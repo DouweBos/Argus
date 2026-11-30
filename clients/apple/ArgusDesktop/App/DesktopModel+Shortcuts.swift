@@ -50,6 +50,24 @@ extension DesktopModel {
     return winner == nil || winner == command.id ? chord.keyboardShortcut : nil
   }
 
+  /// Hands the key equivalent being pressed to the focused editable text, which menus
+  /// otherwise take first. False for a menu click, or when nothing editable has focus.
+  func forwardKeyToFocusedText() -> Bool {
+    guard let event = NSApp.currentEvent, event.type == .keyDown,
+      let responder = (event.window ?? NSApp.keyWindow)?.firstResponder,
+      Self.editsText(responder)
+    else { return false }
+    responder.keyDown(with: event)
+    return true
+  }
+
+  /// An editable text view (a field's editor included), a terminal or any other text input;
+  /// read-only text, such as a selected transcript, doesn't count.
+  static func editsText(_ responder: NSResponder) -> Bool {
+    if let text = responder as? NSTextView { return text.isEditable }
+    return responder is NSTextInputClient
+  }
+
   /// Whether `command`'s key runs it here.
   func binds(_ command: ShortcutCommand) -> Bool { menuShortcut(command) != nil }
 
