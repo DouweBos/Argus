@@ -29,6 +29,7 @@ import {
 } from "../lib/transcriptMerge";
 import { currentTransport } from "./connection";
 import { useAgentsStore } from "./agents";
+import { settleDraft } from "./drafts";
 
 /** Messages fetched per transcript page (tail on open, older on scroll-up). */
 const TRANSCRIPT_PAGE = 80;
@@ -288,6 +289,7 @@ function applyDelta(delta: RemoteTranscriptDelta): void {
     return;
   }
   cursors.set(agentId, { epoch: delta.epoch, revision: delta.revision });
+  settleDraft(agentId, delta.messages);
   useTranscriptsStore.setState((s) => {
     const existing = s.messagesByAgent[agentId] ?? [];
     const messages = applyDeltaMessages(existing, delta);

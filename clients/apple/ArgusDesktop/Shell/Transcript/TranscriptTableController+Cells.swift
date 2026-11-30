@@ -11,6 +11,12 @@ extension TranscriptTableController {
   }
 
   private func cell(_ index: Int) -> NSView {
+    if isDraft(index), let draft {
+      let cell = table.makeView(withIdentifier: TranscriptTextCell.identifier, owner: nil) as? TranscriptTextCell
+        ?? TranscriptTextCell()
+      configure(cell, draft: draft)
+      return cell
+    }
     if let (message, text) = plainText(index) {
       let cell = table.makeView(withIdentifier: TranscriptTextCell.identifier, owner: nil) as? TranscriptTextCell
         ?? TranscriptTextCell()
@@ -103,6 +109,8 @@ extension TranscriptTableController {
   func configureVisibleCell(_ index: Int) {
     guard index < table.numberOfRows else { return }
     switch table.view(atColumn: 0, row: index, makeIfNecessary: false) {
+    case let cell as TranscriptTextCell where isDraft(index):
+      if let draft { configure(cell, draft: draft) }
     case let cell as TranscriptTextCell:
       // A message that gained a tool call or badge needs the other kind of cell.
       if let (message, text) = plainText(index) {
@@ -138,6 +146,7 @@ extension TranscriptTableController {
   func kind(_ index: Int) -> String {
     switch row(index) {
     case .top: "top"
+    case .draft: "draft"
     case .footer: "footer"
     case .segment(.single(let message)): message.toolCalls.isEmpty ? "message" : "message+\(message.toolCalls.first?.name ?? "")"
     case .segment: "run"

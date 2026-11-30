@@ -15,6 +15,7 @@ import type { RemoteNotificationPayload } from "../notifications/broadcast";
 import type { SimulatorDeviceState } from "../simulator/deviceState";
 import type { H264Config } from "../simulator/h264-parser";
 import type {
+  AgentDraftEvent,
   AgentTranscriptDelta,
   PlatformRequest,
   RemoteAgentStatus,
@@ -42,6 +43,7 @@ import {
 import { addHostEventSink } from "@argus/host/bus";
 import { log } from "@argus/host/logger";
 import { appState } from "../../state";
+import { currentDraft } from "../agent/conversation/drafts";
 import { liveMeta } from "../agent/conversation/live";
 import { onBrowserFrame } from "../browser/frameForward";
 import { wantsNotification } from "../notifications/categories";
@@ -655,6 +657,7 @@ export class DeviceConnection implements DeviceMediaController {
         }
         this.subscriptions.add(envelope.agent_id);
         this.replayPendingPermissions(envelope.agent_id);
+        this.replayDraft(envelope.agent_id);
       } else {
         this.subscriptions.delete(envelope.agent_id);
         this.awaitingSent.delete(envelope.agent_id);
@@ -1152,6 +1155,11 @@ export class DeviceConnection implements DeviceMediaController {
         }
         break;
       }
+      case "draft": {
+        const { draft } = args[0] as AgentDraftEvent;
+        this.pushEvent("agent.draft", agentId, { agent_id: agentId, draft });
+        break;
+      }
       case "status":
         this.pushAgentStatus(agentId);
         break;
@@ -1233,6 +1241,14 @@ export class DeviceConnection implements DeviceMediaController {
         tool_name: p.tool_name,
         tool_input: p.tool_input,
       });
+    }
+  }
+
+  /** A viewer joining mid-reply gets the block so far, not just what follows. */
+  private replayDraft(agentId: string): void {
+    const draft = currentDraft(agentId);
+    if (draft) {
+      this.pushEvent("agent.draft", agentId, { agent_id: agentId, draft });
     }
   }
 

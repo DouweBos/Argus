@@ -1006,6 +1006,71 @@ extension ArgusProtocol {
     }
   }
 
+  public struct AgentDraftKind: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let text = AgentDraftKind(rawValue: "text")
+    public static let thinking = AgentDraftKind(rawValue: "thinking")
+  }
+
+  public struct AgentDraft: Codable, Sendable {
+    public var id: String
+    public var kind: AgentDraftKind
+    public var offset: Int
+    public var text: String
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case kind = "kind"
+      case offset = "offset"
+      case text = "text"
+    }
+
+    public init(id: String, kind: AgentDraftKind, offset: Int, text: String) {
+      self.id = id
+      self.kind = kind
+      self.offset = offset
+      self.text = text
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(kind, forKey: .kind)
+      try c.encode(offset, forKey: .offset)
+      try c.encode(text, forKey: .text)
+    }
+  }
+
+  public struct AgentDraftEvent: Codable, Sendable {
+    public var agentId: String
+    public var draft: AgentDraft?
+
+    enum CodingKeys: String, CodingKey {
+      case agentId = "agentId"
+      case draft = "draft"
+    }
+
+    public init(agentId: String, draft: AgentDraft? = nil) {
+      self.agentId = agentId
+      self.draft = draft
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(agentId, forKey: .agentId)
+      try c.encode(draft, forKey: .draft)
+    }
+  }
+
   public struct AgentForkPoint: Codable, Sendable {
     public var claudeSessionId: String?
     public var model: String?
@@ -1655,6 +1720,7 @@ extension ArgusProtocol {
     public var teammateThreadRolloverTurns: Int?
     public var followUpSuggestions: Bool?
     public var claudeArtifacts: Bool?
+    public var streamAgentReplies: Bool?
     public var commitMessageStyle: AppSettingsCommitMessageStyle?
     public var commitMessageInstructions: String?
     public var warmAgents: Int?
@@ -1713,6 +1779,7 @@ extension ArgusProtocol {
       case teammateThreadRolloverTurns = "teammate_thread_rollover_turns"
       case followUpSuggestions = "follow_up_suggestions"
       case claudeArtifacts = "claude_artifacts"
+      case streamAgentReplies = "stream_agent_replies"
       case commitMessageStyle = "commit_message_style"
       case commitMessageInstructions = "commit_message_instructions"
       case warmAgents = "warm_agents"
@@ -1755,7 +1822,7 @@ extension ArgusProtocol {
       case gitIgnoreWhitespace = "git_ignore_whitespace"
     }
 
-    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
+    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
       self.worktreesBaseDir = worktreesBaseDir
       self.automationWorktreesBaseDir = automationWorktreesBaseDir
       self.cloneParentDir = cloneParentDir
@@ -1772,6 +1839,7 @@ extension ArgusProtocol {
       self.teammateThreadRolloverTurns = teammateThreadRolloverTurns
       self.followUpSuggestions = followUpSuggestions
       self.claudeArtifacts = claudeArtifacts
+      self.streamAgentReplies = streamAgentReplies
       self.commitMessageStyle = commitMessageStyle
       self.commitMessageInstructions = commitMessageInstructions
       self.warmAgents = warmAgents
@@ -1832,6 +1900,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(teammateThreadRolloverTurns, forKey: .teammateThreadRolloverTurns)
       try c.encodeIfPresent(followUpSuggestions, forKey: .followUpSuggestions)
       try c.encodeIfPresent(claudeArtifacts, forKey: .claudeArtifacts)
+      try c.encodeIfPresent(streamAgentReplies, forKey: .streamAgentReplies)
       try c.encodeIfPresent(commitMessageStyle, forKey: .commitMessageStyle)
       try c.encodeIfPresent(commitMessageInstructions, forKey: .commitMessageInstructions)
       try c.encodeIfPresent(warmAgents, forKey: .warmAgents)
@@ -7900,6 +7969,7 @@ extension ArgusProtocol {
     public static let agentTranscript = EventEnvelopeEvent(rawValue: "agent.transcript")
     public static let agentQueue = EventEnvelopeEvent(rawValue: "agent.queue")
     public static let agentCapabilities = EventEnvelopeEvent(rawValue: "agent.capabilities")
+    public static let agentDraft = EventEnvelopeEvent(rawValue: "agent.draft")
     public static let permissionRequest = EventEnvelopeEvent(rawValue: "permission.request")
     public static let permissionCancel = EventEnvelopeEvent(rawValue: "permission.cancel")
     public static let deviceClaim = EventEnvelopeEvent(rawValue: "device.claim")

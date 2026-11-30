@@ -6,6 +6,71 @@ import Foundation
 extension ArgusProtocol {
   /// Params and result types for `Events` that no model names.
   public enum EventsTypes {
+    public struct AgentDraftPayloadDraftKind: RawRepresentable, Codable, Hashable, Sendable {
+      public var rawValue: String
+      public init(rawValue: String) { self.rawValue = rawValue }
+      public init(from decoder: Decoder) throws {
+        rawValue = try decoder.singleValueContainer().decode(String.self)
+      }
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+      }
+
+      public static let text = AgentDraftPayloadDraftKind(rawValue: "text")
+      public static let thinking = AgentDraftPayloadDraftKind(rawValue: "thinking")
+    }
+
+    public struct AgentDraftPayloadDraft: Codable, Sendable {
+      public var id: String
+      public var kind: AgentDraftPayloadDraftKind
+      public var offset: Int
+      public var text: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+        case kind = "kind"
+        case offset = "offset"
+        case text = "text"
+      }
+
+      public init(id: String, kind: AgentDraftPayloadDraftKind, offset: Int, text: String) {
+        self.id = id
+        self.kind = kind
+        self.offset = offset
+        self.text = text
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(offset, forKey: .offset)
+        try c.encode(text, forKey: .text)
+      }
+    }
+
+    public struct AgentDraftPayload: Codable, Sendable {
+      public var agentId: String
+      public var draft: AgentDraftPayloadDraft?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case draft = "draft"
+      }
+
+      public init(agentId: String, draft: AgentDraftPayloadDraft? = nil) {
+        self.agentId = agentId
+        self.draft = draft
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encode(draft, forKey: .draft)
+      }
+    }
+
     public struct AgentEventPayload: Codable, Sendable {
       public var agentId: String
       public var event: JSONValue
@@ -363,6 +428,9 @@ extension ArgusProtocol {
   public enum Events {
     /// `agent.capabilities`
     public typealias AgentCapabilities = ArgusProtocol.RemoteAgentCapabilities
+
+    /// `agent.draft`
+    public typealias AgentDraft = ArgusProtocol.EventsTypes.AgentDraftPayload
 
     /// `agent.event`
     public typealias AgentEvent = ArgusProtocol.EventsTypes.AgentEventPayload

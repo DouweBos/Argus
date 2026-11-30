@@ -68,6 +68,8 @@ public final class HostStore {
   public internal(set) var followUpsByAgent: [String: [String]] = [:]
   /// Side questions asked of each agent, oldest first; never part of its transcript.
   public internal(set) var sideQuestionsByAgent: [String: [SideQuestion]] = [:]
+  /// The block each running agent is writing, until its message lands; see `HostStore+Drafts`.
+  public internal(set) var draftsByAgent: [String: AgentReplyDraft] = [:]
   /// Name of the tool currently executing per agent — drives the activity row.
   public internal(set) var pendingToolByAgent: [String: String] = [:]
   /// Cursor for the next older page per agent; nil means the start is reached.
@@ -248,6 +250,7 @@ public final class HostStore {
     for (_, timer) in refetchTimers { timer.cancel() }
     refetchTimers.removeAll()
     forgetTranscriptSync()
+    draftsByAgent = [:]
     await backend?.disconnect()
     backend = savedAnswers.map(offlineBackend)
     connection = .offline
@@ -290,6 +293,7 @@ public final class HostStore {
     followUpsByAgent = [:]
     sideQuestionsByAgent = [:]
     pendingToolByAgent = [:]
+    draftsByAgent = [:]
     prevBeforeByAgent = [:]
     transcriptErrorByAgent = [:]
     gitStatusBySession = [:]
@@ -345,6 +349,8 @@ public final class HostStore {
       if changed { hooks.connectionChanged(state) }
       // Subscriptions belong to a connection; a fresh one starts with none.
       if state == .ready { savedAsOf = nil }
+      // A resubscribe replays any block still being written.
+      if state != .ready, !draftsByAgent.isEmpty { draftsByAgent = [:] }
       if reconnected {
         flushOutbox()
         resyncTranscripts()
@@ -413,6 +419,11 @@ public final class HostStore {
       guard let delta = try? ProtocolCodec.convert(envelope.payload, to: TranscriptDelta.self)
       else { return }
       receive(delta)
+
+    case .agentDraft:
+      guard let payload = try? ProtocolCodec.convert(envelope.payload, to: ArgusProtocol.Events.AgentDraft.self)
+      else { return }
+      receiveDraft(payload)
 
     case .deviceState:
       guard let state = try? ProtocolCodec.convert(
@@ -497,6 +508,7 @@ public final class HostStore {
 
   private func apply(_ status: RemoteAgentStatus) {
     statusByAgent[status.agentId] = status
+    if status.status != .running { clearDraft(status.agentId) }
     for (repo, agents) in agentsByRepo {
       if let index = agents.firstIndex(where: { $0.agentId == status.agentId }) {
         agentsByRepo[repo]?[index] = status

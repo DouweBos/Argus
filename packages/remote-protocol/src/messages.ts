@@ -1963,6 +1963,23 @@ export const EventPayloads = {
     messages: z.array(RemoteQueuedMessage),
   }),
   "agent.capabilities": RemoteAgentCapabilities,
+  /**
+   * The block an agent is still writing: apply `text` after the first `offset`
+   * characters of the draft held under `id`; a new id starts at offset 0, a
+   * gap waits for the next block. Null clears it — the finished message is in
+   * the transcript by then.
+   */
+  "agent.draft": z.object({
+    agent_id: z.string(),
+    draft: z
+      .object({
+        id: z.string(),
+        kind: z.enum(["text", "thinking"]),
+        offset: z.number().int().nonnegative(),
+        text: z.string(),
+      })
+      .nullable(),
+  }),
   "permission.request": RemotePermissionRequest,
   "permission.cancel": z.object({
     agent_id: z.string(),

@@ -362,6 +362,32 @@ data class AgentConversationMeta(
 )
 
 @Serializable
+@JvmInline
+value class AgentDraftKind(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val text = AgentDraftKind("text")
+    val thinking = AgentDraftKind("thinking")
+    val entries: List<AgentDraftKind> = listOf(text, thinking)
+  }
+}
+
+@Serializable
+data class AgentDraft(
+  @SerialName("id") val id: String,
+  @SerialName("kind") val kind: AgentDraftKind,
+  @SerialName("offset") val offset: Long,
+  @SerialName("text") val text: String,
+)
+
+@Serializable
+data class AgentDraftEvent(
+  @SerialName("agentId") val agentId: String,
+  @SerialName("draft") @EncodeDefault val draft: AgentDraft? = null,
+)
+
+@Serializable
 data class AgentForkPoint(
   @SerialName("claudeSessionId") @EncodeDefault val claudeSessionId: String? = null,
   @SerialName("model") val model: String? = null,
@@ -690,6 +716,7 @@ data class AppSettings(
   @SerialName("teammate_thread_rollover_turns") val teammateThreadRolloverTurns: Long? = null,
   @SerialName("follow_up_suggestions") val followUpSuggestions: Boolean? = null,
   @SerialName("claude_artifacts") val claudeArtifacts: Boolean? = null,
+  @SerialName("stream_agent_replies") val streamAgentReplies: Boolean? = null,
   @SerialName("commit_message_style") val commitMessageStyle: AppSettingsCommitMessageStyle? = null,
   @SerialName("commit_message_instructions") val commitMessageInstructions: String? = null,
   @SerialName("warm_agents") val warmAgents: Long? = null,
@@ -2934,6 +2961,7 @@ value class EventEnvelopeEvent(val rawValue: String) {
     val agentTranscript = EventEnvelopeEvent("agent.transcript")
     val agentQueue = EventEnvelopeEvent("agent.queue")
     val agentCapabilities = EventEnvelopeEvent("agent.capabilities")
+    val agentDraft = EventEnvelopeEvent("agent.draft")
     val permissionRequest = EventEnvelopeEvent("permission.request")
     val permissionCancel = EventEnvelopeEvent("permission.cancel")
     val deviceClaim = EventEnvelopeEvent("device.claim")
@@ -2953,7 +2981,7 @@ value class EventEnvelopeEvent(val rawValue: String) {
     val huddleChat = EventEnvelopeEvent("huddle.chat")
     val ipc = EventEnvelopeEvent("ipc")
     val platformRequest = EventEnvelopeEvent("platform.request")
-    val entries: List<EventEnvelopeEvent> = listOf(agentEvent, agentStatus, agentTranscript, agentQueue, agentCapabilities, permissionRequest, permissionCancel, deviceClaim, deviceState, sessionsChanged, projectsChanged, projectsClone, claudeAccountsChanged, usageLimitsChanged, claudeAccountsLogin, notification, hostEndpoints, terminalData, terminalExit, filesSearch, huddleState, huddleChat, ipc, platformRequest)
+    val entries: List<EventEnvelopeEvent> = listOf(agentEvent, agentStatus, agentTranscript, agentQueue, agentCapabilities, agentDraft, permissionRequest, permissionCancel, deviceClaim, deviceState, sessionsChanged, projectsChanged, projectsClone, claudeAccountsChanged, usageLimitsChanged, claudeAccountsLogin, notification, hostEndpoints, terminalData, terminalExit, filesSearch, huddleState, huddleChat, ipc, platformRequest)
   }
 }
 

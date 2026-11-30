@@ -23,6 +23,32 @@ import dev.houwert.argus.kit.protocol.RemoteCommand
 /** Params and result types for `Events` that no model names. */
 object EventsTypes {
   @Serializable
+  @JvmInline
+  value class AgentDraftPayloadDraftKind(val rawValue: String) {
+    override fun toString(): String = rawValue
+
+    companion object {
+      val text = AgentDraftPayloadDraftKind("text")
+      val thinking = AgentDraftPayloadDraftKind("thinking")
+      val entries: List<AgentDraftPayloadDraftKind> = listOf(text, thinking)
+    }
+  }
+
+  @Serializable
+  data class AgentDraftPayloadDraft(
+    @SerialName("id") val id: String,
+    @SerialName("kind") val kind: AgentDraftPayloadDraftKind,
+    @SerialName("offset") val offset: Long,
+    @SerialName("text") val text: String,
+  )
+
+  @Serializable
+  data class AgentDraftPayload(
+    @SerialName("agent_id") val agentId: String,
+    @SerialName("draft") @EncodeDefault val draft: AgentDraftPayloadDraft? = null,
+  )
+
+  @Serializable
   data class AgentEventPayload(
     @SerialName("agent_id") val agentId: String,
     @SerialName("event") val event: JsonElement,
@@ -144,6 +170,9 @@ object EventsTypes {
 object Events {
   /** `agent.capabilities` */
   val AgentCapabilities = EventSpec<RemoteAgentCapabilities>("agent.capabilities", serializer())
+
+  /** `agent.draft` */
+  val AgentDraft = EventSpec<EventsTypes.AgentDraftPayload>("agent.draft", serializer())
 
   /** `agent.event` */
   val AgentEvent = EventSpec<EventsTypes.AgentEventPayload>("agent.event", serializer())

@@ -157,6 +157,8 @@ public struct WorkingIndicator: View {
   let pendingToolName: String?
   let pendingToolInput: [String: JSONValue]?
   let hasPendingPermission: Bool
+  /// Whose thinking streams under the verb; nil shows the verb alone.
+  let agentKey: String?
 
   /// One whimsical verb per thinking episode. Re-rolling it on every redraw
   /// makes the row flicker, so it is keyed to the episode instead.
@@ -176,22 +178,28 @@ public struct WorkingIndicator: View {
     status: RemoteAgentState? = nil,
     pendingToolName: String? = nil,
     pendingToolInput: [String: JSONValue]? = nil,
-    hasPendingPermission: Bool
+    hasPendingPermission: Bool,
+    agentKey: String? = nil
   ) {
     self.status = status
     self.pendingToolName = pendingToolName
     self.pendingToolInput = pendingToolInput
     self.hasPendingPermission = hasPendingPermission
+    self.agentKey = agentKey
   }
 
   public var body: some View {
     if description.state == .working || description.state == .blocked {
-      HStack(spacing: 8) {
-        StatusDot(tone: description.state == .blocked ? .warning : .accent, pulse: true)
-        Text(isThinking ? verb : description.text)
-          .font(.scaled(size: 13))
-          .foregroundStyle(theme.textSecondary)
-        ThinkingDots()
+      VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 8) {
+          StatusDot(tone: description.state == .blocked ? .warning : .accent, pulse: true)
+          Text(isThinking ? verb : description.text)
+            .font(.scaled(size: 13))
+            .foregroundStyle(theme.textSecondary)
+          ThinkingDots()
+        }
+        // Its own view, so a streamed delta redraws the tail rather than the row.
+        if let agentKey { AgentThinkingTail(agentKey: agentKey).padding(.leading, 15) }
       }
       .padding(.vertical, 6)
       .onChange(of: isThinking) { _, nowThinking in

@@ -528,6 +528,8 @@ export const REMOTE_EVENTS = [
   "agent.queue",
   /** Models/commands/subagents became available (post-CLI-handshake). */
   "agent.capabilities",
+  /** The reply an agent is still writing; null clears it. Never stored. */
+  "agent.draft",
   "permission.request",
   "permission.cancel",
   /** Device interaction claim changed (taken, released or stolen). */

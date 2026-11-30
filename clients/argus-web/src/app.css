@@ -338,20 +338,6 @@ button {
   font-size: var(--font-size-sm, 13px);
 }
 
-/* Inline activity row ("Crystallizing…") at the foot of the transcript. */
-.aw-activity {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 4px 4px;
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm, 13px);
-}
-
-.aw-activity-text {
-  color: var(--text-primary);
-}
-
 /* Transcript — messages carry their own padding via the Peacock chat kit, so
    the list stacks them tightly (mirrors the desktop chat). */
 .aw-transcript-list {

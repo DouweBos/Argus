@@ -1,0 +1,39 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 4px 4px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.label {
+  color: var(--text-primary);
+}
+
+/* The newest three lines, pinned to the bottom; older ones scroll off the top. */
+.thinking {
+  --line: 1.45em;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-height: calc(3 * var(--line));
+  overflow: hidden;
+  /* Under the label, past the dot and its gap. */
+  margin-left: 15px;
+  color: var(--text-muted);
+  line-height: var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.thinking[data-clipped] {
+  mask-image: linear-gradient(to bottom, transparent, black var(--line));
+}

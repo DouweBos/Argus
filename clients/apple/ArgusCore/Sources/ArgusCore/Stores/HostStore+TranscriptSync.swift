@@ -104,6 +104,7 @@ extension HostStore {
     if next != existing { messagesByAgent[key] = next }
     for link in Self.newArtifacts(in: delta.messages, before: existing) { hooks.artifactShown(key, link) }
     reconcileOptimistic(for: key, against: next)
+    settleDraft(key, landed: delta.messages)
 
     if tasksByAgent[key] != delta.tasks { tasksByAgent[key] = delta.tasks }
     if todosByAgent[key] != delta.todos { todosByAgent[key] = delta.todos }

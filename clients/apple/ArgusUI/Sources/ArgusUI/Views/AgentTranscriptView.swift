@@ -61,11 +61,17 @@ public struct AgentTranscriptView: View {
             }
           }
 
+          AgentDraftReply(agentKey: agentKey) {
+            // Streamed text follows the tail like a new message, without the animation.
+            if atBottom, hasLandedAtBottom { proxy.scrollTo(Self.bottomAnchor, anchor: .bottom) }
+          }
+
           WorkingIndicator(
             status: host.statusByAgent[agentKey]?.status,
             pendingToolName: host.pendingToolByAgent[agentKey],
             pendingToolInput: nil,
-            hasPendingPermission: hasPendingPermission)
+            hasPendingPermission: hasPendingPermission,
+            agentKey: agentKey)
 
           // Under the turn, as on the Mac: what the agent is doing, then what it's waiting on.
           if let tasks = host.tasksByAgent[agentKey], !tasks.isEmpty {

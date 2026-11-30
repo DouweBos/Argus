@@ -191,6 +191,7 @@ extension HostStore {
       goneAgents.remove(agentId)
     } catch Transport.TransportError.gateway(let payload) where payload.isNotFound {
       goneAgents.insert(agentId)
+      clearDraft(agentId)
     } catch {}
   }
 
@@ -475,6 +476,8 @@ extension HostStore {
     // backend follows every agent whether or not a view is showing it.
     guard Self.parseStoppedKey(key) == nil else { return }
     if on { watchedAgents.insert(key) } else { watchedAgents.remove(key) }
+    // Unsubscribed, nothing would finish it; subscribing again replays it.
+    if !on, !followsAllAgents { clearDraft(key) }
     guard let backend, on || !followsAllAgents else { return }
     await backend.subscribe(agentId: key, on: on)
   }

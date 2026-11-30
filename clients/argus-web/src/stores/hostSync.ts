@@ -20,6 +20,7 @@ import {
 import { resetAutomations } from "./automations";
 import { installConnectionHooks, watchLiveness } from "./connection";
 import { resetDeviceHosts } from "./deviceHosts";
+import { receiveDraft, resetDrafts } from "./drafts";
 import { receiveClaim, receiveDeviceState, resetDevices } from "./devices";
 import { resetFiles } from "./files";
 import { receiveFileSearch, resetFileSearch } from "./fileSearch";
@@ -126,6 +127,7 @@ const HANDLERS: Partial<Record<RemoteEventType, Handler>> = {
     }
   },
   "agent.transcript": (ev) => receiveDelta(payload<"agent.transcript">(ev)),
+  "agent.draft": (ev) => receiveDraft(payload<"agent.draft">(ev)),
   // An older host sends no deltas: refetch the structured transcript.
   "agent.event": (ev) => {
     if (ev.agent_id) {
@@ -164,6 +166,7 @@ export function resetHostStores(): void {
   resetChats();
   resetStart();
   resetTranscripts();
+  resetDrafts();
   resetPrompts();
   resetGit();
   resetFiles();

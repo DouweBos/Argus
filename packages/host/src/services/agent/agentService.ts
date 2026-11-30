@@ -125,6 +125,13 @@ import {
   contextWindowFromModelUsage,
   rememberContextWindow,
 } from "./contextWindow";
+import {
+  clearDraft,
+  dropDraft,
+  isStreamEventLine,
+  noteStreamEvent,
+  streamsAgentReplies,
+} from "./conversation/drafts";
 import { setInflight } from "./conversation/folded";
 import { stageConversation } from "./conversation/live";
 import { fromSavedMessages } from "./conversation/reducer";
@@ -437,6 +444,7 @@ export async function startAgent(
         agentSession.profile?.disabledTools?.includes("device-control"),
       ),
       runner: telemetryRunner(agentSession.runner),
+      streams_replies: streamsAgentReplies(),
     });
   }
 
@@ -545,6 +553,7 @@ function announceStart(
     related_project_count: agent.relatedProjectCount ?? 0,
     device_control_off: false,
     runner: telemetryRunner(agent.runner),
+    streams_replies: streamsAgentReplies(),
   });
   emitAgentStatus(agent.agentId, agent.status);
   info(
@@ -1126,8 +1135,21 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
     syncDurableMeta(agentId);
   });
 
+  const streamReplies = streamsAgentReplies();
   handle.on("stream-event", (line: string) => {
     if (!isCurrent()) {
+      return;
+    }
+    // Partial messages only feed the draft; the whole message follows.
+    if (isStreamEventLine(line)) {
+      const entry = appState.agents.get(agentId);
+      if (entry) {
+        entry.lastEventAt = Date.now();
+      }
+      if (streamReplies) {
+        noteStreamEvent(agentId, line);
+      }
+
       return;
     }
     // A revoked token or spent quota reaches us as an API error in the stream,
@@ -1150,6 +1172,9 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
     // it can trigger.
     emitHostEvent(eventChannel, line);
     onStreamLine(agentId, line);
+    if (endsDraft(line)) {
+      clearDraft(agentId);
+    }
   });
 
   // Before the guards below: a respawn's old child still owns its own sessions.
@@ -1211,6 +1236,7 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
       warn(`[agent:${agentId}] web browser release failed: ${String(e)}`);
     });
 
+    dropDraft(agentId);
     emitHostEvent(`agent:exit:${agentId}`, exitCode);
     dropPendingPrompts(agentId);
     info(`[agent:${agentId}] process exited with code ${exitCode}`);
@@ -1295,6 +1321,21 @@ export async function reattachAgentSession(opts: {
   info(`[agent:${agentId}] reattached for session ${meta.sessionId}`);
 
   return agent;
+}
+
+/**
+ * A top-level message landing replaces the draft; a result or idle means the
+ * turn is over, cut short or not.
+ */
+function endsDraft(line: string): boolean {
+  if (line.startsWith('{"type":"assistant"')) {
+    return !line.includes('"parent_tool_use_id":"');
+  }
+
+  return (
+    line.includes('"type":"result"') ||
+    (line.includes('"session_state_changed"') && line.includes('"idle"'))
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -1852,6 +1893,7 @@ export async function interruptAgent(agentId: string): Promise<void> {
   } catch (e) {
     throw `Failed to interrupt agent ${agentId}: ${String(e)}`;
   }
+  clearDraft(agentId);
 
   info(`[agent:${agentId}] interrupted`);
   telemetryCapture("agent_interrupted");

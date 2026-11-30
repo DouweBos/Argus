@@ -2,6 +2,7 @@
 export * from "./components/AccountMemberActions/AccountMemberActions";
 export * from "./components/AccountMemberList/AccountMemberList";
 export * from "./components/AccountRow/AccountRow";
+export * from "./components/ActivityRow/ActivityRow";
 export * from "./components/AgentRow/AgentRow";
 export * from "./components/AnsweredQuestion/AnsweredQuestion";
 export * from "./components/AppleTVRemote/AppleTVRemote";

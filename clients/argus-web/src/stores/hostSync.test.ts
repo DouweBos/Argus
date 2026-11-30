@@ -8,6 +8,7 @@ import type {
 } from "../lib/protocol";
 import { useAgentsStore } from "./agents";
 import { useConnectionStore } from "./connection";
+import { useDraftsStore } from "./drafts";
 import {
   resetHostStores,
   resyncAfterReconnect,
@@ -167,6 +168,55 @@ describe("transcripts", () => {
     await useTranscriptsStore.getState().sendMessage("a1", "hello");
 
     expect(useTranscriptsStore.getState().optimisticByAgent.a1).toEqual([]);
+  });
+});
+
+describe("drafts", () => {
+  const draft = (id: string, offset: number, text: string) =>
+    event("agent.draft", {
+      agent_id: "a1",
+      draft: { id, kind: "text", offset, text },
+    });
+  const held = () => useDraftsStore.getState().draftByAgent.a1;
+
+  it("builds the reply being written and clears it on null", () => {
+    routeEvent(draft("b1", 0, "Hel"));
+    routeEvent(draft("b1", 3, "lo"));
+    expect(held()).toEqual({ id: "b1", kind: "text", text: "Hello" });
+
+    routeEvent(event("agent.draft", { agent_id: "a1", draft: null }));
+    expect(held()).toBeUndefined();
+  });
+
+  it("keeps the draft out of the transcript store", () => {
+    const before = useTranscriptsStore.getState();
+    routeEvent(draft("b1", 0, "Hel"));
+    expect(useTranscriptsStore.getState()).toBe(before);
+  });
+
+  it("drops the draft once the agent stops running", () => {
+    routeEvent(draft("b1", 0, "Hel"));
+    routeEvent(event("agent.status", agent("a1", "running")));
+    expect(held()).toBeDefined();
+
+    routeEvent(event("agent.status", agent("a1", "idle")));
+    expect(held()).toBeUndefined();
+  });
+
+  it("retires the draft when the finished reply lands in the transcript", async () => {
+    fakeTransport({ "agents.transcript": () => page([msg("m1")], 1) });
+    await useTranscriptsStore.getState().loadTranscript("a1");
+    routeEvent(draft("b1", 0, "Hello wor"));
+
+    routeEvent(event("agent.transcript", delta(2, [msg("m2", "Hello world")])));
+
+    expect(held()).toBeUndefined();
+  });
+
+  it("forgets every draft on a host switch", () => {
+    routeEvent(draft("b1", 0, "Hel"));
+    resetHostStores();
+    expect(useDraftsStore.getState().draftByAgent).toEqual({});
   });
 });
 

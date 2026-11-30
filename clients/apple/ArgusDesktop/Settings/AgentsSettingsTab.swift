@@ -58,6 +58,18 @@ struct AgentsSettingsTab: View {
         }
       }
 
+      Section("Streaming") {
+        if let settings = host.settings {
+          VStack(alignment: .leading, spacing: 4) {
+            Toggle("Stream agent replies", isOn: streamAgentReplies(settings))
+            SettingsCaption(
+              "Show replies and thinking as the agent writes them. Applies to agents started from now on.")
+          }
+        } else {
+          SettingsLoading()
+        }
+      }
+
       Section("Warm agents") {
         if let settings = host.settings {
           VStack(alignment: .leading, spacing: 4) {
@@ -240,6 +252,18 @@ struct AgentsSettingsTab: View {
         Task {
           await host.save(.claudeArtifacts, ["claude_artifacts": .bool(next)]) {
             $0.claudeArtifacts = next
+          }
+        }
+      })
+  }
+
+  private func streamAgentReplies(_ settings: ArgusProtocol.AppSettings) -> Binding<Bool> {
+    Binding(
+      get: { settings.streamAgentReplies != false },
+      set: { next in
+        Task {
+          await host.save(.streamAgentReplies, ["stream_agent_replies": .bool(next)]) {
+            $0.streamAgentReplies = next
           }
         }
       })

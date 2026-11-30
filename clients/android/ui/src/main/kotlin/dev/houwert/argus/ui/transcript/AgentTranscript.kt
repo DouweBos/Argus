@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +42,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.stores.HostStore
+import dev.houwert.argus.core.stores.StreamingDraft
 import dev.houwert.argus.core.stores.hasLoadedTranscript
 import dev.houwert.argus.core.stores.loadOlderMessages
 import dev.houwert.argus.core.stores.loadQueue
@@ -54,6 +56,7 @@ import dev.houwert.argus.core.transcript.TranscriptItems
 import dev.houwert.argus.kit.net.Transport
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageDutyRun
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
 import dev.houwert.argus.kit.util.Activity
 import dev.houwert.argus.kit.util.ArtifactLink
 import dev.houwert.argus.ui.components.EmptyState
@@ -74,6 +77,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Work that must outlive the screen: an answer or an unsubscribe sent as the user leaves. */
@@ -193,6 +198,15 @@ private fun TranscriptList(
   val list = rememberLazyListState()
   val scope = rememberCoroutineScope()
   val hasOlder = agentKey in olderCursors
+  val lastReply = remember(messages) {
+    messages.lastOrNull()?.takeIf { it.role == RemoteMessageRole.assistant }?.textBlocks?.lastOrNull()?.trim()
+  }
+  // Only whether a reply is streaming, so a batch never redraws the list; the row reads the text itself.
+  // The finished message can land a frame before the draft's clearing null: it takes over then.
+  val streamingFlow = remember(host, agentKey, lastReply) {
+    host.draftsByAgent.map { it[agentKey].showsReply(lastReply) }.distinctUntilChanged()
+  }
+  val streaming by streamingFlow.collectAsState(host.draftsByAgent.value[agentKey].showsReply(lastReply))
 
   // Scrolling the transcript by hand means you want to read it, not type.
   val keyboard = LocalSoftwareKeyboardController.current
@@ -228,8 +242,11 @@ private fun TranscriptList(
           item("tasks") { TaskListView("Tasks", list.map { TaskListItem(it.activeForm ?: it.subject, it.status, it.owner) }, column) }
         }
         item("working") {
-          AgentWorkingIndicator(agentState, pendingTools[agentKey], hasPendingPermission, column)
+          val drafts by host.draftsByAgent.collectAsState()
+          val thinking = drafts[agentKey]?.takeIf { it.kind == StreamingDraft.Kind.Thinking }?.text
+          AgentWorkingIndicator(agentState, pendingTools[agentKey], hasPendingPermission, column, thinking)
         }
+        if (streaming) item("streaming-reply") { StreamingReplyRow(host, agentKey, column) }
         items(rows.asReversed(), key = { it.id }, contentType = { it::class }) { row ->
           when (row) {
             is TranscriptItem.Message -> TranscriptMessageView(row.message, column)
@@ -323,13 +340,18 @@ fun AgentWorkingIndicator(
   pendingToolName: String?,
   hasPendingPermission: Boolean,
   modifier: Modifier = Modifier,
+  thinking: String? = null,
 ) {
   val description = Activity.derive(status, pendingToolName, null, hasPendingPermission)
-  val thinking = description.text == "Thinking"
+  val isThinking = description.text == "Thinking"
   // Re-rolled per episode, not per redraw, or the row flickers.
-  val verb = remember(thinking) { Activity.randomSpinnerVerb() }
+  val verb = remember(isThinking) { Activity.randomSpinnerVerb() }
   if (description.state == Activity.State.WORKING || description.state == Activity.State.BLOCKED) {
-    Box(modifier) { WorkingIndicator(if (thinking) verb else description.text, blocked = description.state == Activity.State.BLOCKED) }
+    Column(modifier) {
+      WorkingIndicator(if (isThinking) verb else description.text, blocked = description.state == Activity.State.BLOCKED)
+      // Under the label, past the dot.
+      if (!thinking.isNullOrBlank()) ThinkingTail(thinking, Modifier.padding(start = 15.dp))
+    }
   } else {
     // Zero height but present: the lazy list keeps its slot, so appearing doesn't shift the anchor.
     Spacer(modifier.height(0.dp))

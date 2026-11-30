@@ -66,6 +66,17 @@ struct TranscriptDeltaTests {
     #expect(store.followsTranscriptDeltas("a1"))
   }
 
+  @Test("a delta landing the message a text draft was becoming clears the draft")
+  func landsDraft() async throws {
+    let (store, backend) = await following()
+    try backend.emit(
+      "agent.draft", payload: #"{"agent_id":"a1","draft":{"id":"b1","kind":"text","offset":0,"text":"thr"}}"#)
+    #expect(await eventually { store.draftsByAgent["a1"]?.text == "thr" })
+    try backend.emit("agent.transcript", agentId: "a1", payload: Self.delta(4, messages: [Self.message("m3", "three")]))
+    #expect(await eventually { texts(store).last == "three" })
+    #expect(store.draftsByAgent["a1"] == nil)
+  }
+
   @Test("a delta carrying a title retitles the agent")
   func title() async throws {
     let (store, backend) = await following()

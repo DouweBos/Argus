@@ -37,6 +37,7 @@ import { info, warn } from "@argus/host/logger";
 import { noteCodexRateLimits } from "../../../usage/codexLiveLimits";
 import { toCanonicalPermissionMode } from "../claudeCode/permissionModes";
 import { killChild } from "../killChild";
+import { PartialLines } from "../partialLines";
 import { JsonRpcPeer } from "../rpc";
 import { matchesDisallowed } from "./disallowed";
 import { PLAN_MODE_INSTRUCTIONS, toCodexPermissions } from "./permissionModes";
@@ -71,6 +72,7 @@ export class CodexHandle extends EventEmitter implements LlmRunnerHandle {
   readonly child: RunnerChild;
   private readonly rpc: JsonRpcPeer;
   private readonly transcript = new CodexTranscript();
+  private readonly partial = new PartialLines();
   private readonly agentId: string;
   private readonly preHook: PermissionPreHook | null;
   private readonly disallowed: string[];
@@ -374,9 +376,25 @@ export class CodexHandle extends EventEmitter implements LlmRunnerHandle {
       case "item/completed": {
         const item = p.item as CodexThreadItem;
         this.fileChanges.delete(item.id);
+        this.partial.reset();
         lines = this.transcript.itemCompleted(item);
         break;
       }
+      case "item/agentMessage/delta":
+        lines = this.partial.delta(
+          String(p.itemId ?? ""),
+          "text",
+          String(p.delta ?? ""),
+        );
+        break;
+      case "item/reasoning/summaryTextDelta":
+      case "item/reasoning/textDelta":
+        lines = this.partial.delta(
+          String(p.itemId ?? ""),
+          "thinking",
+          String(p.delta ?? ""),
+        );
+        break;
       case "turn/plan/updated":
         lines = this.transcript.planUpdated(
           (p.plan as Parameters<CodexTranscript["planUpdated"]>[0]) ?? [],

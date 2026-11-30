@@ -8,7 +8,10 @@
   enum TranscriptStories {
     static var all: [GalleryStory] {
       states.map { name, state in
-        GalleryStory("transcript/\(name)", fixtures: GalleryFixtures.transcript(state)) {
+        GalleryStory(
+          "transcript/\(name)", fixtures: GalleryFixtures.transcript(state),
+          setup: { stage in GalleryFixtures.seedDraft(stage.host, state) }
+        ) {
           AgentView(agentId: GalleryFixtures.transcriptAgent, label: "Cap the iPad transcript")
             .navigationTitle("Cap the iPad transcript")
             .inlineNavigationTitle()
@@ -55,6 +58,7 @@
       ("idle", .idle), ("working", .working), ("permission", .permission), ("question", .question),
       ("secret", .secret), ("question-expired", .expiredQuestion), ("plan", .plan), ("subagents", .subagents), ("stopped", .stopped), ("limit", .limit), ("empty", .empty),
       ("handoff", .handoff), ("command", .command), ("artifact", .artifact),
+      ("streaming", .streaming), ("thinking", .thinking),
     ]
 
     private static let waiting = [

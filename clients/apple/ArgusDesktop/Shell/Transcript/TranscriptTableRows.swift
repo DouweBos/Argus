@@ -2,12 +2,14 @@ import ArgusUI
 import SwiftUI
 
 /// What one transcript table row shows: the loading strip above the history,
-/// a message, a turn's folded work, or the foot (working indicator, tasks, the
-/// decisions the agent waits on, queued and unsent messages).
+/// a message, a turn's folded work, the reply still being written, or the foot
+/// (working indicator, tasks, the decisions the agent waits on, queued and unsent messages).
 enum TranscriptRow {
   case top(TopState)
   case segment(ToolGroups.Segment)
   case work(WorkLog)
+  /// Drawn by a text cell from the controller's draft, never hosted.
+  case draft
   case footer(FooterState)
 
   struct TopState: Equatable {
@@ -64,6 +66,8 @@ enum TranscriptRow {
     case .work(let log):
       TranscriptWorkLog(agentKey: agentKey, log: log).equatable()
         .padding(.bottom, TranscriptRow.spacing)
+    case .draft:
+      EmptyView()
     case .footer(let state):
       TranscriptFooter(agentKey: agentKey, state: state)
     }
@@ -78,7 +82,7 @@ extension TranscriptRow {
   var isContent: Bool {
     switch self {
     case .segment, .work: true
-    case .top, .footer: false
+    case .top, .draft, .footer: false
     }
   }
 }
@@ -129,7 +133,8 @@ private struct TranscriptFooter: View {
         status: host.statusByAgent[agentKey]?.status,
         pendingToolName: host.pendingToolByAgent[agentKey],
         pendingToolInput: nil,
-        hasPendingPermission: !state.pending.isEmpty)
+        hasPendingPermission: !state.pending.isEmpty,
+        agentKey: agentKey)
 
       if let tasks = host.tasksByAgent[agentKey], !tasks.isEmpty {
         TaskListView(

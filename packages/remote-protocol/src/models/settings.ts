@@ -74,6 +74,8 @@ export const AppSettings = z.object({
   follow_up_suggestions: z.boolean().optional(),
   /** Let Claude Code agents publish and open claude.ai Artifacts. Defaults to true. */
   claude_artifacts: z.boolean().optional(),
+  /** Show an agent's reply as it is written, not only once it's whole. Defaults to true. */
+  stream_agent_replies: z.boolean().optional(),
   /** Style drafted commit messages and PRs follow. Defaults to `conventions`. */
   commit_message_style: z.enum(["conventions", "custom"]).optional(),
   /** The user's own rules, used when the style is `custom`. */

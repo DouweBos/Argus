@@ -75,6 +75,7 @@ suspend fun HostStore.loadRecentAgents() {
   _recentAgents.value = result.agents
   _recentAgentsLoaded.value = true
   _statusByAgent.update { it + result.agents.associateBy { a -> a.agentId } }
+  dropSettledDrafts(result.agents)
   hooks.agentsSeen(result.agents.map { it.agentId })
 }
 
@@ -170,6 +171,7 @@ suspend fun HostStore.loadAgents(repoRoot: String) {
   val result = runCatching { backend.request(Methods.AgentsList, params) }.getOrNull() ?: return
   _agentsByRepo.update { it + (repoRoot to result.agents) }
   _statusByAgent.update { it + result.agents.associateBy { a -> a.agentId } }
+  dropSettledDrafts(result.agents)
 }
 
 suspend fun HostStore.loadStoppedAgents(repoRoot: String) {
@@ -185,8 +187,12 @@ suspend fun HostStore.loadAgentStatus(agentId: String) {
     val result = backend.request(Methods.AgentsStatus, MethodsTypes.AgentsStatusParams(agentId))
     _statusByAgent.update { it + (agentId to result.agent) }
     _goneAgents.update { it - agentId }
+    dropSettledDrafts(listOf(result.agent))
   } catch (e: TransportException.Gateway) {
-    if (e.payload.isNotFound) _goneAgents.update { it + agentId }
+    if (e.payload.isNotFound) {
+      _goneAgents.update { it + agentId }
+      dropDraft(agentId)
+    }
   } catch (_: Exception) {
   }
 }

@@ -128,6 +128,9 @@ class HostStore(
   /** Queue adds still in flight; separate because a queue event can replace the list first. */
   internal val _sendingQueuedByAgent = MutableStateFlow(emptyMap<String, List<RemoteQueuedMessage>>())
   val sendingQueuedByAgent: StateFlow<Map<String, List<RemoteQueuedMessage>>> = _sendingQueuedByAgent.asStateFlow()
+  /** The block each agent is writing right now, apart from the messages so a delta redraws only its row. */
+  internal val _draftsByAgent = MutableStateFlow(emptyMap<String, StreamingDraft>())
+  val draftsByAgent: StateFlow<Map<String, StreamingDraft>> = _draftsByAgent.asStateFlow()
   internal val _tasksByAgent = MutableStateFlow(emptyMap<String, List<RemoteTask>>())
   val tasksByAgent: StateFlow<Map<String, List<RemoteTask>>> = _tasksByAgent.asStateFlow()
   internal val _todosByAgent = MutableStateFlow(emptyMap<String, List<RemoteTodo>>())
@@ -362,6 +365,7 @@ class HostStore(
     _queuedByAgent.value = emptyMap()
     _sendingQueuedByAgent.value = emptyMap()
     queueSeq.clear()
+    _draftsByAgent.value = emptyMap()
     _tasksByAgent.value = emptyMap()
     _todosByAgent.value = emptyMap()
     _followUpsByAgent.value = emptyMap()
@@ -432,6 +436,8 @@ class HostStore(
         _connection.value = state
         if (changed) hooks.connectionChanged(state)
         if (state == Transport.State.Ready) _savedAsOf.value = null
+        // A resubscribe sends the whole block again; what was held may have missed its end.
+        if (state != Transport.State.Ready) _draftsByAgent.value = emptyMap()
         if (reconnected) {
           flushOutbox()
           resyncTranscripts()
@@ -471,6 +477,7 @@ class HostStore(
       // Never rendered raw: it only says the snapshot is stale.
       Events.AgentEvent.name -> envelope.agentId?.let { refreshUnlessFollowing(it) }
       Events.AgentTranscript.name -> envelope.decode(Events.AgentTranscript)?.let { receive(TranscriptDelta.from(it)) }
+      Events.AgentDraft.name -> envelope.decode(Events.AgentDraft)?.let { receiveDraft(it) }
       Events.DeviceState.name -> envelope.decode(Events.DeviceState)?.let { s -> _deviceStates.update { it + (s.deviceId to s) } }
       Events.DeviceClaim.name -> envelope.decode(Events.DeviceClaim)?.let { c -> _deviceClaims.update { it + (c.deviceId to c) } }
       // Lists are held by the client; a null repo means "refetch whatever you hold".
@@ -493,6 +500,7 @@ class HostStore(
 
   private fun apply(status: RemoteAgentStatus) {
     _statusByAgent.update { it + (status.agentId to status) }
+    dropSettledDrafts(listOf(status))
     _agentsByRepo.update { byRepo ->
       byRepo.mapValues { (_, agents) -> agents.map { if (it.agentId == status.agentId) status else it } }
     }

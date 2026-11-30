@@ -16,6 +16,7 @@ import type {
   AcpToolCall,
   AcpToolContent,
 } from "./protocol";
+import { PartialLines } from "../partialLines";
 
 type Block = Record<string, unknown>;
 
@@ -47,6 +48,9 @@ export class AcpTranscript {
   /** Running cost at the last result, so each result carries only its turn's spend. */
   private costBilled = 0;
   private readonly calls = new Map<string, CallState>();
+  private readonly partial = new PartialLines();
+  /** Numbers each stretch of text or thought, so its draft gets its own id. */
+  private stretchSeq = 0;
 
   setModel(model: string | null): void {
     this.model = model;
@@ -83,14 +87,27 @@ export class AcpTranscript {
       case "agent_message_chunk": {
         // Thinking that came before this text closes first.
         const out = this.flushThought();
-        this.text += textOf(u.content);
+        const chunk = textOf(u.content);
+        if (!this.text) {
+          this.stretchSeq += 1;
+        }
+        this.text += chunk;
 
-        return out;
+        return [...out, ...this.partial.delta(this.stretchId(), "text", chunk)];
       }
-      case "agent_thought_chunk":
-        this.thought += textOf(u.content);
+      case "agent_thought_chunk": {
+        const out = this.flushText();
+        const chunk = textOf(u.content);
+        if (!this.thought) {
+          this.stretchSeq += 1;
+        }
+        this.thought += chunk;
 
-        return this.flushText();
+        return [
+          ...out,
+          ...this.partial.delta(this.stretchId(), "thinking", chunk),
+        ];
+      }
       case "tool_call":
       case "tool_call_update":
         return [...this.flush(), ...this.toolCall(u)];
@@ -176,9 +193,16 @@ export class AcpTranscript {
     return [...this.flushThought(), ...this.flushText()];
   }
 
+  private stretchId(): string {
+    return `acp-${this.sessionId ?? "session"}-${this.stretchSeq}`;
+  }
+
   private flushText(): string[] {
     const text = this.text;
     this.text = "";
+    if (text) {
+      this.partial.reset();
+    }
     if (!text.trim()) {
       return [];
     }
@@ -190,6 +214,9 @@ export class AcpTranscript {
   private flushThought(): string[] {
     const thinking = this.thought;
     this.thought = "";
+    if (thinking) {
+      this.partial.reset();
+    }
 
     return thinking.trim()
       ? [this.assistant([{ type: "thinking", thinking, signature: "" }])]

@@ -93,6 +93,11 @@ export interface AppSettings {
    */
   claude_artifacts?: boolean;
   /**
+   * Stream an agent's reply to clients as it is written. Defaults to true;
+   * off, Claude Code runs without `--include-partial-messages`.
+   */
+  stream_agent_replies?: boolean;
+  /**
    * How drafted commit messages and pull requests are styled: the repository's
    * recent subjects and CLAUDE.md/AGENTS.md, or `commit_message_instructions`.
    * Defaults to `conventions`.

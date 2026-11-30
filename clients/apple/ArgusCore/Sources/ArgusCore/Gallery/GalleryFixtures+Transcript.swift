@@ -38,6 +38,10 @@ extension GalleryFixtures {
     case command
     /// A finished turn that published a claude.ai Artifact.
     case artifact
+    /// Mid-reply: the answer streaming in after its tool calls; see `seedDraft`.
+    case streaming
+    /// Thinking streaming under the working verb, before any reply.
+    case thinking
   }
 
   /// Every reply the agent screen asks for, in `state`. The agent runs as `account`;
@@ -116,7 +120,7 @@ extension GalleryFixtures {
     let status: String =
       switch state {
       case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport: "idle"
-      case .working, .subagents: "running"
+      case .working, .subagents, .streaming, .thinking: "running"
       case .permission, .question, .secret, .plan: "requires_action"
       case .stopped: "stopped"
       }
@@ -178,6 +182,8 @@ extension GalleryFixtures {
     case .empty: return []
     case .idle, .stopped, .limit: return conversation + [finalAnswer]
     case .working: return conversation + working
+    case .streaming: return conversation + streamed
+    case .thinking: return conversation + [finalAnswer, askedToStream]
     case .permission: return conversation + [pending(bashPermission)]
     case .question: return conversation + [pending(question)]
     case .secret: return conversation + [pending(secretRequest)]
@@ -334,7 +340,7 @@ extension GalleryFixtures {
     ]
   }
 
-  private static var finalAnswer: [String: Any] {
+  static var finalAnswer: [String: Any] {
     assistant(
       "m5", 12,
       text: [
@@ -503,17 +509,17 @@ extension GalleryFixtures {
     return (start + minutes) * 60_000
   }
 
-  private static func user(_ id: String, _ minute: Double, _ text: String) -> [String: Any] {
+  static func user(_ id: String, _ minute: Double, _ text: String) -> [String: Any] {
     ["id": id, "role": "user", "text_blocks": [text], "tool_calls": [], "timestamp": t(minute)]
   }
 
-  private static func assistant(
+  static func assistant(
     _ id: String, _ minute: Double, text: [String] = [], calls: [[String: Any]] = []
   ) -> [String: Any] {
     ["id": id, "role": "assistant", "text_blocks": text, "tool_calls": calls, "timestamp": t(minute)]
   }
 
-  private static func call(
+  static func call(
     _ id: String, _ name: String, _ input: [String: Any], output: String? = nil, error: Bool = false,
     status: String? = nil, children: [[String: Any]]? = nil, background: [String: Any]? = nil
   ) -> [String: Any] {

@@ -57,9 +57,10 @@ import dev.houwert.argus.ui.theme.argusFont
 /**
  * Markdown rendered as Compose text. Blocks come from the kit's [MarkdownBlock]; inline
  * formatting from [InlineMarkdown]. [mentions] is what a person typed: only `@paths` link as files.
+ * [streaming] text is still being written: a half-written diagram stays code until it's done.
  */
 @Composable
-fun MarkdownView(text: String, modifier: Modifier = Modifier, baseSize: Int = 15, mentions: Boolean = false) {
+fun MarkdownView(text: String, modifier: Modifier = Modifier, baseSize: Int = 15, mentions: Boolean = false, streaming: Boolean = false) {
   val theme = ArgusTheme.colors
   val blocks = remember(text) { MarkdownBlock.parse(text) }
   val inline = rememberInline(mentions)
@@ -85,7 +86,7 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier, baseSize: Int = 15
         }
         // What a person typed stays as written; a diagram is something an agent or a file drew.
         is MarkdownBlock.Code ->
-          if (!mentions && block.language?.lowercase() == "mermaid") MermaidDiagramView(block.body)
+          if (!mentions && !streaming && block.language?.lowercase() == "mermaid") MermaidDiagramView(block.body)
           else CodeBlockView(block.body, language = block.language)
         is MarkdownBlock.Quote ->
           Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

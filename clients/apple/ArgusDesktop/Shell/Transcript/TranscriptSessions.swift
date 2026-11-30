@@ -14,6 +14,7 @@ final class TranscriptSession {
   init(store: HostStore, sessionId: String) {
     model = TranscriptModel()
     controller = TranscriptTableController(model: model)
+    controller.followDrafts(in: store)
     links = TranscriptLinkHandler(store: store, sessionId: sessionId)
   }
 

@@ -194,3 +194,20 @@ class MessageMenuTest {
     assertFalse(isSignInHost(null))
   }
 }
+
+class StreamingDraftViewsTest {
+  @Test
+  fun theThinkingTailKeepsTheEndAsOneLineOfProseFromAWordBoundary() {
+    assertEquals("one two three", thinkingTail("  one\n\ntwo   three \n"))
+    assertEquals("cd ef", thinkingTail("ab cd ef", limit = 6))
+  }
+
+  @Test
+  fun aReplyDraftHidesOnceTheTranscriptEndsWithIt() {
+    val draft = dev.houwert.argus.core.stores.StreamingDraft("b1", dev.houwert.argus.core.stores.StreamingDraft.Kind.Text, "Done.\n")
+    assertTrue(draft.showsReply(null))
+    assertFalse(draft.showsReply("Done."))
+    assertFalse(draft.copy(kind = dev.houwert.argus.core.stores.StreamingDraft.Kind.Thinking).showsReply(null))
+    assertFalse(draft.copy(text = "  ").showsReply(null))
+  }
+}

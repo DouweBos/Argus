@@ -25,7 +25,11 @@ import dev.houwert.argus.core.stores.FailedSend
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.loadAgentStatus
 import dev.houwert.argus.core.stores.seedImage
+import dev.houwert.argus.kit.protocol.EventEnvelope
+import dev.houwert.argus.kit.protocol.ProtocolJson
 import dev.houwert.argus.kit.protocol.RemoteCommand
+import dev.houwert.argus.kit.protocol.generated.Events
+import dev.houwert.argus.kit.protocol.generated.EventsTypes
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
@@ -58,6 +62,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -93,16 +98,30 @@ internal fun TranscriptGalleryPage() {
     )
   }
   Story("Stopped footer") { TranscriptFooterNote("This agent has stopped, so it can't take new messages.") }
+  Story("Streaming reply") { StreamingTranscript(GalleryTranscript.replyDraft) }
+  Story("Streaming thinking") { StreamingTranscript(GalleryTranscript.thinkingDraft) }
+}
+
+/** The chat with a block mid-stream, as an `agent.draft` leaves it. */
+@Composable
+private fun StreamingTranscript(draft: EventsTypes.AgentDraftPayloadDraft) {
+  val host = rememberGalleryHost(draft)
+  Box(
+    Modifier.fillMaxWidth().height(480.dp)
+      .border(0.5.dp, ArgusTheme.colors.border, RoundedCornerShape(ArgusMetrics.radius)),
+  ) {
+    AgentTranscript(host, AGENT, Modifier.fillMaxWidth())
+  }
 }
 
 @Composable
-private fun rememberGalleryHost(): HostStore {
+private fun rememberGalleryHost(draft: EventsTypes.AgentDraftPayloadDraft? = null): HostStore {
   val scope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
   val host = remember {
     HostStore(scope).apply {
       setCapabilities(listOf("monitor", "control"))
       seedImage(AGENT, SCREENSHOT, screenshotDataUri())
-      attach(TranscriptGalleryBackend)
+      attach(TranscriptGalleryBackend(draft))
       scope.launch { loadAgentStatus(AGENT) }
     }
   }
@@ -111,17 +130,23 @@ private fun rememberGalleryHost(): HostStore {
 }
 
 /** Answers the few requests a transcript makes, from the fixtures below. */
-private object TranscriptGalleryBackend : HostBackend {
+private class TranscriptGalleryBackend(private val draft: EventsTypes.AgentDraftPayloadDraft?) : HostBackend {
   override val kind = HostBackendKind.Gateway
 
-  override fun events(): Flow<HostEvent> = emptyFlow()
+  override fun events(): Flow<HostEvent> {
+    draft ?: return emptyFlow()
+    val payload = ProtocolJson.encode(Events.AgentDraft.payload, EventsTypes.AgentDraftPayload(AGENT, draft))
+    return flowOf(HostEvent.Event(EventEnvelope(1, Events.AgentDraft.name, AGENT, payload)))
+  }
 
   @Suppress("UNCHECKED_CAST")
   override suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P): R = when (command) {
     Methods.AgentsTranscript -> MethodsTypes.AgentsTranscriptResult(
-      messages = GalleryTranscript.messages,
+      // Mid-stream, nothing waits on an answer yet.
+      messages = if (draft == null) GalleryTranscript.messages else GalleryTranscript.messages.dropLast(2),
       todos = GalleryTranscript.todos,
-      pendingToolName = "Bash",
+      // A streaming block is written between tools, not during one.
+      pendingToolName = if (draft == null) "Bash" else null,
     )
     Methods.AgentsQueueList -> MethodsTypes.AgentsQueueListResult(GalleryTranscript.queued)
     Methods.AgentsStatus -> MethodsTypes.AgentsStatusResult(
@@ -245,6 +270,18 @@ private object GalleryTranscript {
 
   val queued = listOf(
     RemoteQueuedMessage("q1", "Then open a draft pull request.", queuedAt = T0 + 420_000),
+  )
+
+  val replyDraft = EventsTypes.AgentDraftPayloadDraft(
+    "b-reply", EventsTypes.AgentDraftPayloadDraftKind.text, 0,
+    "The settings tests pass. Here's what changed:\n\n- **Theme picker** in Settings, defaulting to the system\n- The snapshot now covers the new `ThemeToggle`\n- Dark mode reads from",
+  )
+
+  val thinkingDraft = EventsTypes.AgentDraftPayloadDraft(
+    "b-think", EventsTypes.AgentDraftPayloadDraftKind.thinking, 0,
+    "The snapshot test failed on the toggle's label, not its state. That means the copy changed, not the behaviour.\n\n" +
+      "If I update the snapshot now the README example goes stale too, so I should regenerate both and then check " +
+      "whether the settings screen test still reads the old key from storage before I run the whole suite again.",
   )
 }
 

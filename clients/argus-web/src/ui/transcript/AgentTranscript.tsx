@@ -19,6 +19,7 @@ import { useConnectionStore } from "../../stores/connection";
 import { imageKey, useTranscriptsStore } from "../../stores/transcripts";
 import { WorkingIndicator } from "../WorkingIndicator";
 import { collectImageIds } from "./toolCallData";
+import { DraftReply } from "./DraftReply";
 import { LimitHandoff } from "./LimitHandoff";
 import { QueuedRow } from "./QueuedRow";
 import { TranscriptMessage } from "./TranscriptMessage";
@@ -99,7 +100,8 @@ export function AgentTranscript({
         : [...serverMessages, ...(optimistic ?? [])],
     [serverMessages, optimistic],
   );
-  const { isAtBottom, loadingOlder, scrollToBottom } = useTranscriptScroll({
+  const { isAtBottom, loadingOlder, scrollToBottom, pinToBottom } =
+    useTranscriptScroll({
     endRef,
     content: messages,
     mounted: messages !== undefined,
@@ -149,7 +151,8 @@ export function AgentTranscript({
           title="No messages yet"
           body="This agent hasn't produced any output yet. New messages stream in live."
         />
-        <WorkingIndicator agentId={agentId} />
+        <DraftReply agentId={agentId} onGrow={pinToBottom} />
+        <WorkingIndicator agentId={agentId} onGrow={pinToBottom} />
         <div ref={endRef} />
       </div>
     );
@@ -173,7 +176,8 @@ export function AgentTranscript({
         messages={messages}
         renderMessage={renderMessage}
       />
-      <WorkingIndicator agentId={agentId} />
+      <DraftReply agentId={agentId} onGrow={pinToBottom} />
+      <WorkingIndicator agentId={agentId} onGrow={pinToBottom} />
       {limitResumeAt !== null && (
         <LimitResumeBanner
           resumeAt={limitResumeAt}

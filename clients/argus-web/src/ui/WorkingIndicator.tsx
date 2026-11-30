@@ -1,21 +1,36 @@
 /**
  * Inline activity row shown at the foot of the transcript while the agent is
  * working or blocked — mirrors the desktop's "Crystallizing…" status bubble
- * (pulsing dot + whimsical verb + animated dots).
+ * (pulsing dot + whimsical verb + animated dots), with the thinking it is
+ * still writing streamed underneath.
  */
 
-import { useEffect, useState } from "react";
-import { StatusDot, ThinkingDots } from "@argus/peacock";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { ActivityRow } from "@argus/peacock";
 import { deriveActivity, randomSpinnerVerb } from "../lib/activity";
 import { useAgentsStore } from "../stores/agents";
+import { useDraftsStore } from "../stores/drafts";
 import { usePromptsStore } from "../stores/prompts";
 import { useTranscriptsStore } from "../stores/transcripts";
 
-export function WorkingIndicator({ agentId }: { agentId: string }) {
+export function WorkingIndicator({
+  agentId,
+  onGrow,
+}: {
+  agentId: string;
+  /** The row changed height; keeps the transcript pinned to the bottom. */
+  onGrow?: () => void;
+}) {
   const status = useAgentsStore((s) => s.statusByAgent[agentId]?.status);
   const pendingTool = useTranscriptsStore((s) => s.pendingToolByAgent[agentId] ?? null);
   const messages = useTranscriptsStore((s) => s.messagesByAgent[agentId]);
   const prompts = usePromptsStore((s) => s.prompts);
+  const thinking = useDraftsStore((s) => {
+    const draft = s.draftByAgent[agentId];
+
+    return draft?.kind === "thinking" ? draft.text : undefined;
+  });
+  useLayoutEffect(() => onGrow?.(), [thinking, onGrow]);
 
   // A pending prompt this client can answer, or a tool call still awaiting one.
   const hasPendingPermission =
@@ -56,15 +71,10 @@ export function WorkingIndicator({ agentId }: { agentId: string }) {
   }
 
   return (
-    <div className="aw-activity">
-      <StatusDot
-        tone={activity.state === "working" ? "accent" : "warning"}
-        pulse={activity.state === "working"}
-      />
-      <span className="aw-activity-text">
-        {isThinking ? verb : activity.description}
-      </span>
-      {activity.state === "working" && <ThinkingDots />}
-    </div>
+    <ActivityRow
+      label={isThinking ? verb : activity.description}
+      state={activity.state}
+      thinking={activity.state === "working" ? thinking : undefined}
+    />
   );
 }

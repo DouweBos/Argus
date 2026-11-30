@@ -27,7 +27,13 @@ export function useTranscriptScroll<T>({
   mounted: boolean;
   canLoadOlder: () => boolean;
   loadOlder: () => Promise<void>;
-}): { isAtBottom: boolean; loadingOlder: boolean; scrollToBottom: () => void } {
+}): {
+  isAtBottom: boolean;
+  loadingOlder: boolean;
+  scrollToBottom: () => void;
+  /** Keep a row that grows on its own (a streamed draft) in view, if the reader was at the bottom. */
+  pinToBottom: () => void;
+} {
   const [isAtBottom, setIsAtBottom] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const loadingRef = useRef(false);
@@ -37,6 +43,17 @@ export function useTranscriptScroll<T>({
   useLayoutEffect(() => {
     olderRef.current = { canLoadOlder, loadOlder };
   });
+
+  const atBottomRef = useRef(isAtBottom);
+  useLayoutEffect(() => {
+    atBottomRef.current = isAtBottom;
+  });
+  const pinToBottom = useCallback(() => {
+    const scroller = endRef.current?.closest(".aw-main");
+    if (scroller && atBottomRef.current) {
+      scroller.scrollTop = scroller.scrollHeight;
+    }
+  }, [endRef]);
 
   const scrollToBottom = useCallback(() => {
     endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
@@ -95,5 +112,5 @@ export function useTranscriptScroll<T>({
     }
   }, [endRef, content, isAtBottom]);
 
-  return { isAtBottom, loadingOlder, scrollToBottom };
+  return { isAtBottom, loadingOlder, scrollToBottom, pinToBottom };
 }

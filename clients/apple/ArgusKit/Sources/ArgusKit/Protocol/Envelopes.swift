@@ -256,6 +256,8 @@ public enum RemoteEventName: String, Sendable {
   case agentEvent = "agent.event"
   /// A revisioned change to a subscribed agent's folded transcript.
   case agentTranscript = "agent.transcript"
+  /// The block a subscribed agent is writing right now; never stored.
+  case agentDraft = "agent.draft"
   case agentQueue = "agent.queue"
   case agentCapabilities = "agent.capabilities"
   case permissionRequest = "permission.request"

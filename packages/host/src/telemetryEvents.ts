@@ -236,6 +236,8 @@ export interface EventMap {
     device_control_off: boolean;
     /** The harness it runs on; a user's own runner is just `custom`. */
     runner: TelemetryRunner;
+    /** "Stream agent replies" was on when it started. */
+    streams_replies: boolean;
   };
   /** A spawn was refused because the runner's CLI isn't installed. */
   runner_unavailable: {

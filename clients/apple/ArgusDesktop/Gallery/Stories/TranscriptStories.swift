@@ -9,7 +9,7 @@
       states.map { name, state in
         GalleryStory(
           "transcript/\(name)", size: CGSize(width: 960, height: 820), fixtures: GalleryFixtures.transcript(state),
-          setup: { _ in }
+          setup: { stage in GalleryFixtures.seedDraft(stage.host, state) }
         ) {
           AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
         }
@@ -70,6 +70,7 @@
       ("idle", .idle), ("working", .working), ("permission", .permission), ("question", .question),
       ("secret", .secret), ("question-expired", .expiredQuestion), ("plan", .plan), ("subagents", .subagents), ("stopped", .stopped), ("limit", .limit), ("empty", .empty),
       ("handoff", .handoff), ("command", .command), ("artifact", .artifact),
+      ("streaming", .streaming), ("thinking", .thinking),
     ]
   }
 #endif

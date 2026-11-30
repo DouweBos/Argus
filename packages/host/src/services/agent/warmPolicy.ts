@@ -276,16 +276,16 @@ function onHostEvent(channel: string, payload: unknown): void {
       break;
     case PREFS_CHANGED: {
       const changed = (payload as PrefsChange | null)?.settings ?? [];
-      // A spare's CLI was started with the old Artifact env.
-      if (changed.includes("claude_artifacts")) {
+      // A spare's CLI was started with the old Artifact env or streaming flag.
+      const respawn =
+        changed.includes("claude_artifacts") ||
+        changed.includes("stream_agent_replies");
+      if (respawn) {
         for (const sessionId of warmSessions()) {
           discardSpare(sessionId, "config");
         }
       }
-      if (
-        changed.includes("warm_agents") ||
-        changed.includes("claude_artifacts")
-      ) {
+      if (changed.includes("warm_agents") || respawn) {
         reconcile();
       }
       break;

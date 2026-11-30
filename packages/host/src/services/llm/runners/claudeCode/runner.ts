@@ -21,6 +21,7 @@ import type {
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { info } from "@argus/host/logger";
+import { streamsAgentReplies } from "../../../agent/conversation/drafts";
 import { loadAppSettings } from "../../../appSettings/store";
 import { spawnRunnerChild } from "../spawnChild";
 import { ClaudeCodeHandle } from "./handle";
@@ -118,6 +119,9 @@ export class ClaudeCodeRunner implements LlmRunner {
       "--permission-prompt-tool",
       "stdio",
     ];
+    if (streamsAgentReplies()) {
+      cliArgs.push("--include-partial-messages");
+    }
 
     if (args.model) {
       cliArgs.push("--model", args.model);

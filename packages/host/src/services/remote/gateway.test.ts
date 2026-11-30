@@ -28,6 +28,8 @@ vi.mock("../session/sessionOps", () => ({
 }));
 
 const { DeviceConnection } = await import("./gateway");
+const { noteStreamEvent, resetDrafts } =
+  await import("../agent/conversation/drafts");
 
 const device: PairedDevice = {
   device_id: "dev-1",
@@ -496,5 +498,44 @@ describe("connection.typed_events", () => {
       params: { on: "yes" },
     });
     expect(response(fromGateway, "t")?.error?.code).toBe("bad_request");
+  });
+});
+
+describe("agent drafts", () => {
+  const draftEvents = (sent: Envelope[]) =>
+    sent
+      .filter((e) => (e as { event?: string }).event === "agent.draft")
+      .map((e) => (e as unknown as { payload: unknown }).payload);
+
+  it("forwards a subscribed agent's draft and replays the block so far to a late joiner", async () => {
+    const { conn, send, fromGateway } = connect();
+    await send({ type: "sub", action: "subscribe", agent_id: "ag1" });
+    const draft = { id: "m:0", kind: "text", offset: 0, text: "Hi" };
+    conn.handleBroadcast("agent:draft:ag1", [{ agentId: "ag1", draft }]);
+    conn.handleBroadcast("agent:draft:ag2", [{ agentId: "ag2", draft }]);
+    conn.handleBroadcast("agent:draft:ag1", [{ agentId: "ag1", draft: null }]);
+    expect(draftEvents(fromGateway)).toEqual([
+      { agent_id: "ag1", draft },
+      { agent_id: "ag1", draft: null },
+    ]);
+
+    noteStreamEvent(
+      "ag2",
+      JSON.stringify({
+        type: "stream_event",
+        api_message_id: "m",
+        event: {
+          type: "content_block_delta",
+          index: 0,
+          delta: { type: "text_delta", text: "Hello" },
+        },
+      }),
+    );
+    fromGateway.length = 0;
+    await send({ type: "sub", action: "subscribe", agent_id: "ag2" });
+    expect(draftEvents(fromGateway)).toEqual([
+      { agent_id: "ag2", draft: { ...draft, text: "Hello" } },
+    ]);
+    resetDrafts();
   });
 });

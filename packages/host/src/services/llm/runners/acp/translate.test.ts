@@ -91,16 +91,22 @@ describe("acpTranscript", () => {
     ]);
     const kinds = out.map((l) => {
       const m = l.message as { content: { type: string }[] } | undefined;
+      const e = l.event as { type: string } | undefined;
 
-      return `${l.type}:${m?.content[0]?.type}`;
+      return `${l.type}:${e?.type ?? m?.content[0]?.type}`;
     });
+    // Each stretch streams as a draft first, then lands whole.
     expect(kinds).toEqual([
+      "stream_event:content_block_start",
+      "stream_event:content_block_delta",
       "assistant:thinking",
+      "stream_event:content_block_start",
+      "stream_event:content_block_delta",
       "assistant:text",
       "assistant:tool_use",
       "user:tool_result",
     ]);
-    expect(JSON.stringify(out[3])).toContain("body");
+    expect(JSON.stringify(out[7])).toContain("body");
   });
 
   it("holds an edit's card until its diff arrives", () => {

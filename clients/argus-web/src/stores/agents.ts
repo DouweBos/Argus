@@ -16,6 +16,7 @@ import type {
 } from "../lib/protocol";
 import { request } from "../lib/request";
 import { currentTransport } from "./connection";
+import { clearDraft } from "./drafts";
 import { receiveListedAgentStatus } from "./projects";
 
 export interface ForkRequest {
@@ -117,7 +118,7 @@ export const useAgentsStore = create<AgentsState>()((set, get) => ({
       const { agent } = await request(t, "agents.status", {
         agent_id: agentId,
       });
-      set((s) => ({ statusByAgent: { ...s.statusByAgent, [agentId]: agent } }));
+      receiveAgentStatus(agent);
     } catch {
       // The agent may be gone; leave any prior status in place.
     }
@@ -309,6 +310,10 @@ export const useAgentsStore = create<AgentsState>()((set, get) => ({
 
 /** `agent.status`: the latest word on one agent. */
 export function receiveAgentStatus(agent: RemoteAgentStatus): void {
+  // A turn that ended, or a process that went away, writes no more.
+  if (agent.status !== "running") {
+    clearDraft(agent.agent_id);
+  }
   useAgentsStore.setState((s) => ({
     statusByAgent: { ...s.statusByAgent, [agent.agent_id]: agent },
   }));

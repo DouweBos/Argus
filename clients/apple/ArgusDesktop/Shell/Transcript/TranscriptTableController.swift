@@ -29,8 +29,14 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
   private var lastOffset: CGFloat = 0
 
   private(set) var agentKey = ""
-  private var segments = TranscriptSegments(folding: .turns)
-  private var revisions: [String: Int] = [:]
+  private(set) var segments = TranscriptSegments(folding: .turns)
+  var revisions: [String: Int] = [:]
+  /// The reply being written, as a row above the foot; see `+Draft`.
+  var draft: TranscriptDraft?
+  /// Its agent stopped writing it; the update bringing the message takes it away.
+  var draftEnding = false
+  var thinkingShown = false
+  weak var store: HostStore?
   private var top = TranscriptRow.TopState()
   private var footer = TranscriptRow.FooterState()
   private(set) var environment = EnvironmentValues()
@@ -97,11 +103,12 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
 
   // MARK: Rows
 
-  var rowCount: Int { segments.segments.count + 2 }
+  var rowCount: Int { segments.segments.count + (draft == nil ? 2 : 3) }
 
   func row(_ index: Int) -> TranscriptRow {
     if index == 0 { return .top(top) }
     if index == rowCount - 1 { return .footer(footer) }
+    if isDraft(index) { return .draft }
     switch segments.item(at: index - 1) {
     case .work(let log): return .work(log)
     case .message(let message): return .segment(.single(message))
@@ -112,6 +119,7 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
   func id(_ index: Int) -> String {
     if index == 0 { return "top" }
     if index == rowCount - 1 { return "footer" }
+    if isDraft(index) { return Self.draftId }
     return segments.segments[index - 1].id
   }
 
@@ -171,11 +179,19 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
       table.isHidden = true
       DispatchQueue.main.async { [weak self] in self?.table.isHidden = false }
     }
+    let dropDraft = draft.map { draftEnding || landed($0, in: change) } ?? false
     keepingPlace(anchorShift: change) {
       if wasEmpty {
+        if dropDraft { forgetDraft() }
         table.reloadData()
       } else {
         table.beginUpdates()
+        // First, while its index is still the old one: the message replacing it lands in this same pass.
+        if dropDraft {
+          let index = table.numberOfRows - 2
+          forgetDraft()
+          table.removeRows(at: IndexSet(integer: index))
+        }
         if !change.removed.isEmpty {
           table.removeRows(at: IndexSet(integersIn: (change.removed.lowerBound + 1)..<(change.removed.upperBound + 1)))
         }
@@ -206,6 +222,8 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
     if !landed, !empty {
       landed = true
       scrollToBottom()
+      // A reply already under way when the chat opened; outside this view update, so it isn't observed.
+      DispatchQueue.main.async { [weak self] in self?.syncDraft() }
     }
     measureAroundViewport()
     loadOlderIfNeeded()
@@ -217,6 +235,8 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
     revisions = [:]
     heights = TranscriptRowHeights()
     forgetPrepared()
+    forgetDraft()
+    thinkingShown = false
     landed = false
     follow.atBottom = true
     messageOrder = nil
@@ -290,7 +310,9 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
       let revision = revision(id)
       if always || heights.exact(id, revision: revision, width: width) == nil {
         let height: CGFloat
-        if let (_, text) = plainText(index) {
+        if isDraft(index), let draft {
+          height = TranscriptTextCell.height(of: draft.rendered, width: width, reserve: reserve)
+        } else if let (_, text) = plainText(index) {
           height = TranscriptPerfLog.time("measure.text") {
             TranscriptTextCell.height(of: text, width: width, reserve: reserve)
           }
@@ -323,7 +345,7 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
     let visible = table.rows(in: scrollView.contentView.bounds)
     var indices = Array(visible.location..<(visible.location + visible.length))
     // Mid-resize, hosted rows report the height they lay out at themselves.
-    if CACurrentMediaTime() - widthChangedAt < 0.3 { indices = indices.filter { plainText($0) != nil } }
+    if CACurrentMediaTime() - widthChangedAt < 0.3 { indices = indices.filter(drawnAsText) }
     let moved = measure(indices)
     if !moved.isEmpty { keepingPlace { note(moved) } }
     schedulePrefetch()
@@ -507,7 +529,7 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
     // their cells and report their height; the rest follow as they come near.
     let visible = table.rows(in: scrollView.contentView.bounds)
     let indices = IndexSet(integersIn: visible.location..<(visible.location + visible.length))
-    keepingPlace { note(measure(indices.filter { plainText($0) != nil }).union(indices)) }
+    keepingPlace { note(measure(indices.filter(drawnAsText)).union(indices)) }
   }
 
   private(set) var widthChangedAt: CFTimeInterval = 0

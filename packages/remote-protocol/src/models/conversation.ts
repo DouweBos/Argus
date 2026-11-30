@@ -254,6 +254,27 @@ export type AgentTranscriptDelta = Omit<
   };
 };
 
+/**
+ * The block an agent is still writing, pushed as `agent:draft:<agentId>` while
+ * a reply streams. Never stored: the finished message replaces it. `text` is
+ * what follows the first `offset` characters (UTF-16 units) of the block so far.
+ */
+export const AgentDraft = z.object({
+  /** One per content block; a new id starts a new draft at offset 0. */
+  id: z.string(),
+  kind: z.enum(["text", "thinking"]),
+  offset: z.number().int().nonnegative(),
+  text: z.string(),
+});
+export type AgentDraft = z.infer<typeof AgentDraft>;
+
+/** A draft update, or null once the block is done (finished, interrupted, exited). */
+export const AgentDraftEvent = z.object({
+  agentId: z.string(),
+  draft: AgentDraft.nullable(),
+});
+export type AgentDraftEvent = z.infer<typeof AgentDraftEvent>;
+
 /** What forking a chat at one of its messages needs from the whole history. */
 export const AgentForkPoint = z.object({
   claudeSessionId: z.string().nullable(),

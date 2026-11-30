@@ -54,7 +54,7 @@ struct TranscriptRowHeights {
     switch row {
     case .segment(let segment): shape = { Shape(segment.messages, collapsed: false) }
     case .work(let log): shape = { Shape(log.messages, collapsed: true) }
-    case .top, .footer: return 40
+    case .top, .draft, .footer: return 40
     }
     if estimates[id]?.revision != revision { estimates[id] = (revision, shape()) }
     return estimates[id]!.shape.height(width: width)
