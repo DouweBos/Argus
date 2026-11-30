@@ -98,6 +98,7 @@ fun HomeScreen() {
   val runs by app.automations.runs.collectAsState()
   val proposals by app.proposals.proposals.collectAsState()
   val usageLimits by host.usageLimits.collectAsState()
+  val unreadTeammates by app.teammates.unread.collectAsState(emptyList())
   val hasControl = "control" in capabilities
   val scope = rememberCoroutineScope()
   var refreshing by remember { mutableStateOf(false) }
@@ -114,6 +115,8 @@ fun HomeScreen() {
     host.loadScratchPads()
     app.automations.refresh()
     app.proposals.refresh()
+    // No teammate events reach the phone, so unread reports are polled with the rest.
+    app.teammates.refresh()
   }
 
   LiveRefresh(identity != null && ready, 30.seconds) { refresh() }
@@ -170,6 +173,7 @@ fun HomeScreen() {
         needsYouSection(
           app.proposals.items(runs, emptySet()).needsYou(), { followHomeLink(HomeAction.Inbox) { router.show(AppSection.Inbox) } }, router::push,
         )
+        unreadTeammatesSection(unreadTeammates, { followHomeLink(HomeAction.Teammates) { router.push(Route.Teammates) } }, router::push)
         // Projects
         if (projects.isEmpty()) {
           if (projectsLoaded && recent.isEmpty()) {

@@ -1,39 +1,20 @@
 /** `/teammates`: the named agents on the computer, read like a chat inbox — who, what they are on, when. */
 
-import { useCallback } from "react";
-import { formatRelative, loadPhase } from "@argus/client-core";
+import { loadPhase } from "@argus/client-core";
 import {
-  Badge,
   Banner,
   Button,
   EmptyState,
   Icons,
-  InboxItemRow,
   OverflowMenu,
   Spinner,
-  StatusDot,
-  TeammateAvatar,
 } from "@argus/peacock";
 import { appNavigate } from "../../routing/router";
 import { useConnectionStore } from "../../stores/connection";
 import { useTeammatesStore } from "../../stores/teammates";
-import { useLiveRefresh } from "../useLiveRefresh";
-import { INBOX_REFRESH_MS } from "../automations/useInbox";
 import { showTeammatePage } from "./teammateNav";
-import { teammateLastActivityAt, teammatePreview } from "./teammateRowText";
-
-/** The list, polled like the automations list: duties run without telling the browser. */
-export function useTeammatesRefresh(ready: boolean): void {
-  const poll = useCallback(
-    () =>
-      void useTeammatesStore
-        .getState()
-        .refresh({ background: true })
-        .catch(() => {}),
-    [],
-  );
-  useLiveRefresh(ready, poll, INBOX_REFRESH_MS);
-}
+import { TeammateRow } from "./TeammateRow";
+import { useTeammatesRefresh } from "./useTeammates";
 
 export function TeammatesScreen() {
   const ready = useConnectionStore((s) => s.connection === "ready");
@@ -87,10 +68,9 @@ export function TeammatesScreen() {
   } else {
     body = summaries.map((summary) => {
       const { teammate } = summary;
-      const lastActivity = teammateLastActivityAt(summary);
 
       return (
-        <InboxItemRow
+        <TeammateRow
           actions={
             <OverflowMenu
               items={[
@@ -115,39 +95,7 @@ export function TeammatesScreen() {
             />
           }
           key={teammate.id}
-          leading={
-            <TeammateAvatar
-              avatar={teammate.avatar}
-              color={teammate.color}
-              name={teammate.name}
-              size={40}
-            />
-          }
-          meta={
-            <>
-              {lastActivity !== null && formatRelative(lastActivity)}
-              {summary.has_unread_report && (
-                <StatusDot aria-label="New report" tone="accent" />
-              )}
-            </>
-          }
-          subtitle={
-            summary.working ? (
-              <StatusDot label={teammatePreview(summary)} pulse tone="accent" />
-            ) : (
-              teammatePreview(summary)
-            )
-          }
-          title={
-            <>
-              {teammate.name}{" "}
-              {!teammate.enabled && (
-                <Badge size="tag" tone="neutral">
-                  Paused
-                </Badge>
-              )}
-            </>
-          }
+          summary={summary}
           onOpen={() => open(teammate.id)}
         />
       );

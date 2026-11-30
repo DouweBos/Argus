@@ -41,6 +41,7 @@ import dev.houwert.argus.app.screens.AppScreen
 import dev.houwert.argus.app.screens.automations.rememberHostAccess
 import dev.houwert.argus.app.screens.home.PressableRow
 import dev.houwert.argus.kit.protocol.generated.TeammateSummary
+import dev.houwert.argus.ui.components.Badge
 import dev.houwert.argus.ui.components.Banner
 import dev.houwert.argus.ui.components.EmptyState
 import dev.houwert.argus.ui.components.ListSection
@@ -162,9 +163,8 @@ fun TeammatesEntryRow(summaries: List<TeammateSummary>, onClick: () -> Unit) {
         maxLines = 1, overflow = TextOverflow.Ellipsis,
       )
     }
-    if (summaries.any { it.hasUnreadReport }) {
-      Box(Modifier.size(8.dp).background(theme.accent, CircleShape).semantics { contentDescription = "New report" })
-    }
+    val unread = summaries.count { it.hasUnreadReport }
+    if (unread > 0) Badge("$unread", Modifier.semantics { contentDescription = "$unread unread" }, tone = Tone.Accent)
     Icon(Icon.chevronRight, null, Modifier.size(18.dp), tint = theme.textMuted)
   }
 }

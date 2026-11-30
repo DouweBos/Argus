@@ -504,6 +504,7 @@ sealed interface TelemetryEvent {
 
   enum class HomeAction(val wire: String) {
     Usage("usage"), Inbox("inbox"), Agents("agents"), Automations("automations"), Session("session"), Project("project"),
+    Teammates("teammates"),
   }
 
   enum class NewSessionSource(val wire: String) {

@@ -8,51 +8,51 @@
   enum HomeStories {
     static var all: [GalleryStory] {
       [
-        GalleryStory("home/loaded", fixtures: GalleryFixtures.home, setup: load) { ProjectsView() },
+        GalleryStory("home/loaded", fixtures: homeFixtures, setup: load) { ProjectsView() },
         // The project cards alone, below the fold in `home/loaded`.
-        GalleryStory("home/projects", fixtures: GalleryFixtures.home, setup: load) { ProjectsStory() },
-        GalleryStory("home/empty", fixtures: GalleryFixtures.homeEmpty, setup: load) { ProjectsView() },
+        GalleryStory("home/projects", fixtures: homeFixtures, setup: load) { ProjectsStory() },
+        GalleryStory("home/empty", fixtures: homeEmptyFixtures, setup: load) { ProjectsView() },
         GalleryStory("search/results", fixtures: searchFixtures, setup: loadSearch) { SearchView(query: "fix") },
         GalleryStory("search/empty", fixtures: searchFixtures, setup: loadSearch) { SearchView() },
         accountRemoved,
-        GalleryStory("agents/overview", fixtures: GalleryFixtures.home, setup: load) { AllAgentsView() },
-        GalleryStory("sessions/sidebar", fixtures: GalleryFixtures.home, setup: load) {
+        GalleryStory("agents/overview", fixtures: homeFixtures, setup: load) { AllAgentsView() },
+        GalleryStory("sessions/sidebar", fixtures: homeFixtures, setup: load) {
           ProjectView(repoRoot: GalleryFixtures.argusRoot, name: "Argus")
         },
         // The iPad's sidebar, at the width a split view gives it, against the Mac's `sessions/sidebar`.
-        GalleryStory("sessions/sidebar/ipad", chrome: false, fixtures: GalleryFixtures.home, setup: load) {
+        GalleryStory("sessions/sidebar/ipad", chrome: false, fixtures: homeFixtures, setup: load) {
           HStack(spacing: 0) {
             SessionSidebar().frame(width: 320)
             Spacer(minLength: 0)
           }
         },
         GalleryStory("sessions/agent-tabs", screen: false, chrome: false) { AgentTabsStory() },
-        GalleryStory("sessions/snooze-sheet", fixtures: GalleryFixtures.home, setup: load) {
+        GalleryStory("sessions/snooze-sheet", fixtures: homeFixtures, setup: load) {
           NavigationStack { SnoozeUntilForm(session: GalleryFixtures.argusSession("s-long")) }
         },
-        GalleryStory("sessions/archived", fixtures: GalleryFixtures.home, setup: load) { ArchivedSessionsScreen() },
-        GalleryStory("sessions/note-sheet", fixtures: GalleryFixtures.home, setup: load) {
+        GalleryStory("sessions/archived", fixtures: homeFixtures, setup: load) { ArchivedSessionsScreen() },
+        GalleryStory("sessions/note-sheet", fixtures: homeFixtures, setup: load) {
           NavigationStack { SessionNoteForm(session: GalleryFixtures.argusSession("s-long")) }
         },
         setup("sessions/setup/progress", "s-setup"),
         setup("sessions/setup/failed", "s-failed"),
         setup("sessions/delete/teardown", "s-teardown"),
         setup("sessions/delete/teardown-failed", "s-teardown-failed"),
-        GalleryStory("sessions/stack/context-card", fixtures: GalleryFixtures.home, setup: load) {
+        GalleryStory("sessions/stack/context-card", fixtures: homeFixtures, setup: load) {
           Screen {
             StackCard(sessionId: "s-stack-2", onNewSessionOnTop: {}, onChanged: {})
           }
         },
-        GalleryStory("sessions/stack/new-sheet", fixtures: GalleryFixtures.home, setup: load) {
+        GalleryStory("sessions/stack/new-sheet", fixtures: homeFixtures, setup: load) {
           StackedSessionSheet(parent: GalleryFixtures.argusSession("s-stack-2")) { _ in }
         },
-        GalleryStory("sessions/context-card", fixtures: GalleryFixtures.home, setup: load) {
+        GalleryStory("sessions/context-card", fixtures: homeFixtures, setup: load) {
           SessionDetailsView(
             session: GalleryFixtures.argusSession("s-long"), agentId: "a-perm", open: { _ in }, newAgent: {},
             deleted: {})
         },
         // The details sheet's session usage row, below the fold in `sessions/context-card`.
-        GalleryStory("sessions/context-card-usage-limits", fixtures: GalleryFixtures.home, setup: load) {
+        GalleryStory("sessions/context-card-usage-limits", fixtures: homeFixtures, setup: load) {
           UsageLimitsSectionStory()
         },
       ]
@@ -114,7 +114,7 @@
 
     /// A session's screen while its worktree is set up, or after that failed.
     private static func setup(_ id: String, _ session: String) -> GalleryStory {
-      GalleryStory(id, fixtures: GalleryFixtures.home, setup: load) {
+      GalleryStory(id, fixtures: homeFixtures, setup: load) {
         SessionView(sessionId: session, label: "Session", repoRoot: GalleryFixtures.argusRoot)
       }
     }
@@ -122,7 +122,7 @@
     /// Home under the app-wide notice that another device removed this phone from the account.
     private static var accountRemoved: GalleryStory {
       GalleryStory(
-        "home/account-removed", fixtures: GalleryFixtures.home,
+        "home/account-removed", fixtures: homeFixtures,
         setup: { stage in
           await load(stage)
           stage.app.account.galleryFill(GalleryAccount(phase: .signedOut, selfKind: "ios", removed: true))
@@ -132,14 +132,22 @@
       }
     }
 
-    private static var searchFixtures: [String: String] {
-      GalleryFixtures.home.merging(GalleryFixtures.teammates()) { $1 }
+    /// Home's fixtures plus teammates with unread messages, for Home's section and the Automations badge.
+    private static var homeFixtures: [String: String] {
+      GalleryFixtures.home.merging(GalleryFixtures.teammatesList) { $1 }
     }
 
-    @MainActor static func loadSearch(_ stage: GalleryStage) async {
-      await load(stage)
-      await stage.teammates.refresh()
+    private static var homeEmptyFixtures: [String: String] {
+      GalleryFixtures.homeEmpty.merging([
+        ArgusProtocol.Methods.TeammatesList.name: GalleryJSON.encode(["teammates": [String]()])
+      ]) { $1 }
     }
+
+    private static var searchFixtures: [String: String] {
+      homeFixtures.merging(GalleryFixtures.teammates()) { $1 }
+    }
+
+    @MainActor static func loadSearch(_ stage: GalleryStage) async { await load(stage) }
 
     @MainActor static func load(_ stage: GalleryStage) async {
       let computer = DeviceIdentity(
@@ -152,6 +160,7 @@
       await GalleryFixtures.loadHome(stage.host)
       await stage.automations.refresh()
       await stage.proposals.refresh()
+      await stage.teammates.refresh()
     }
   }
 #endif

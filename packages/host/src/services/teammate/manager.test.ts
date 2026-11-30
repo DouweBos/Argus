@@ -5,11 +5,16 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const {
   createAutomation,
+  createRun,
   getAutomation,
+  getAutomationRun,
   listAutomations,
   resetAutomationCache,
   updateAutomation,
+  updateRun,
 } = await import("../automation/manager");
+const { markTeammateReportsRead, teammateSummaries } =
+  await import("./summaries");
 const { listMemories, saveMemory } = await import("../automation/memory/store");
 const { listAutomationMemories } = await import("../automation/memory/service");
 const { resolvePolicy } = await import("../automation/autonomy");
@@ -85,6 +90,26 @@ describe("teammates", () => {
 
     expect(getAutomation(id)?.teammate_id).toBeNull();
     expect(fs.existsSync(`${file}.bak`)).toBe(false);
+  });
+
+  it("reads a teammate's duty reports when its conversation opens", () => {
+    const teammate = createTeammate({ name: "CI Fixer" });
+    const duty = addDuty(teammate.id, {
+      name: "Shepherd",
+      playbook: "# Watch",
+      trigger: { kind: "manual" },
+    });
+    const other = automation();
+    const mine = createRun(duty.id, "succeeded", "manual");
+    const theirs = createRun(other.id, "succeeded", "manual");
+    updateRun(mine.id, { report_markdown: "Done" });
+    updateRun(theirs.id, { report_markdown: "Done" });
+
+    expect(teammateSummaries()[0]?.has_unread_report).toBe(true);
+    markTeammateReportsRead(teammate.id);
+
+    expect(teammateSummaries()[0]?.has_unread_report).toBe(false);
+    expect(getAutomationRun(theirs.id)?.report_read).toBe(false);
   });
 
   it("gives every teammate a unique handle", () => {

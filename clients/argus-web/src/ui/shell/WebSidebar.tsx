@@ -50,6 +50,7 @@ import { useInboxBadge } from "../automations/useInbox";
 import { ConnectionBadge } from "../ConnectionBadge";
 import { capture } from "../../telemetry/telemetry";
 import { PUSHED_LIST_REFRESH_MS, useLiveRefresh } from "../useLiveRefresh";
+import { useUnreadTeammatesBadge } from "../teammates/useTeammates";
 import { useSessionTriageMenu } from "./SessionTriageMenu";
 import { useShellPrefs } from "./shellPrefs";
 
@@ -285,6 +286,7 @@ export function WebSidebar({
   const hasControl = useConnectionStore((s) => s.hasControl());
   const projects = useProjectsStore((s) => s.projects);
   const waiting = useInboxBadge();
+  const unreadTeammates = useUnreadTeammatesBadge();
   const unseen = useUnseenNotifications();
   const showsIssues = useIntegrationsStore((s) => linearConnected(s.integrations));
   const refreshIntegrations = useIntegrationsStore((s) => s.refreshIntegrations);
@@ -370,7 +372,13 @@ export function WebSidebar({
         nav={destinations.map((d) => (
           <AppSidebarNavItem
             key={d.label}
-            count={d.label === "Inbox" ? waiting : undefined}
+            count={
+              d.label === "Inbox"
+                ? waiting
+                : d.label === "Teammates"
+                  ? unreadTeammates
+                  : undefined
+            }
             icon={d.icon}
             label={d.label}
             selected={d.isOn(screen)}

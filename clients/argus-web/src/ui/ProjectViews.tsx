@@ -31,6 +31,7 @@ import {
   mapAgentStatus,
 } from "./agentStatus";
 import { NewSessionForm, SessionGroup } from "./SessionViews";
+import { HomeTeammates } from "./teammates/HomeTeammates";
 import { PUSHED_LIST_REFRESH_MS, useLiveRefresh } from "./useLiveRefresh";
 
 function Loading({ label }: { label: string }) {
@@ -166,7 +167,7 @@ function HomeLimits() {
   );
 }
 
-/** Home, as on the Mac: plan limits, the projects, and what ran lately. */
+/** Home, as on the Mac: unread teammates, plan limits, the projects, and what ran lately. */
 export function Projects({
   onOpen,
   onOpenAgent,
@@ -200,6 +201,7 @@ export function Projects({
   return (
     <HomeOverview icon={<Icons.ArgusLogo size={16} />} title="Argus">
       {load.error && <Banner tone="warning">{load.error}</Banner>}
+      <HomeTeammates />
       <HomeLimits />
       <HomeSection title="Projects">
         {phase.kind === "failed" ? (

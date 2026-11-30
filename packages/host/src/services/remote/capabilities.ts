@@ -293,7 +293,10 @@ import {
 } from "../teammate/manager";
 import { resumeThread } from "../teammate/recovery";
 import { reviseSoul } from "../teammate/revise";
-import { teammateSummaries } from "../teammate/summaries";
+import {
+  markTeammateReportsRead,
+  teammateSummaries,
+} from "../teammate/summaries";
 import {
   archiveThread,
   deleteTeammateWithThreads,
@@ -2846,9 +2849,15 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       params,
     );
 
-    return await control(() =>
-      openThread(teammate_id, { threadId: thread_id, fresh }),
-    );
+    return await control(async () => {
+      const opened = await openThread(teammate_id, {
+        threadId: thread_id,
+        fresh,
+      });
+      markTeammateReportsRead(teammate_id);
+
+      return opened;
+    });
   },
   "teammates.resume_thread": async (params) => {
     const { thread_id } = parse("teammates.resume_thread", params);

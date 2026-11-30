@@ -53,6 +53,18 @@
   text-transform: uppercase;
 }
 
+.sectionLabel {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sectionNote {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 .sectionActions {
   display: flex;
   gap: 14px;

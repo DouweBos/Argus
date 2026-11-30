@@ -13,7 +13,9 @@ enum AutomationsWiring {
     }
 
     let refresher = Coalescer()
-    _ = model.store.observeIpc { [automations = model.automations, inbox = model.inbox] channel, args, _ in
+    let teammatesRefresher = Coalescer()
+    _ = model.store.observeIpc {
+      [automations = model.automations, inbox = model.inbox, teammates = model.teammates] channel, args, _ in
       inbox.ipc(channel: channel, args: args)
       switch channel {
       // The gateway shapes the screens read are derived from these, so a
@@ -22,17 +24,24 @@ enum AutomationsWiring {
         refresher.schedule { await automations.refresh() }
       default: break
       }
+      // A teammate's unread messages are its duty reports, so runs count too.
+      switch channel {
+      case "teammates:changed", "teammate_threads:changed", "automation_run:changed":
+        teammatesRefresher.schedule { await teammates.refresh() }
+      default: break
+      }
     }
 
     model.palette.register("automations", commands)
   }
 
-  /// On every (re)connect: the palette and the inbox badge read these before
-  /// either screen has been opened.
+  /// On every (re)connect: the palette, the inbox and the sidebar's teammate
+  /// badge read these before any of their screens has been opened.
   static func reload(_ model: DesktopModel) async {
     async let automations: Void = model.automations.refresh()
     async let inbox: Void = model.inbox.refresh()
-    _ = await (automations, inbox)
+    async let teammates: Void = model.teammates.refresh()
+    _ = await (automations, inbox, teammates)
   }
 
   private static func commands(_ model: DesktopModel) -> [PaletteCommand] {

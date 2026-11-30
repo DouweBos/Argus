@@ -141,6 +141,35 @@ struct HomeNeedsYouSection: View {
   }
 }
 
+/// Teammates who've told you something you haven't read — their duty
+/// reports arrive as messages, so home is where you notice them.
+struct HomeTeammateMessagesSection: View {
+  @Environment(DesktopModel.self) private var model
+
+  private static let limit = 3
+
+  var body: some View {
+    let unread = model.teammates.unread
+    if !unread.isEmpty {
+      HomeSection(title: "Teammates", note: "\(unread.count) unread") {
+        Button("View all") { model.navigate(.teammates) }.buttonStyle(.accentLink)
+      } content: {
+        VStack(alignment: .leading, spacing: 8) {
+          ForEach(unread.prefix(Self.limit)) { summary in
+            Button {
+              model.navigate(.teammate(id: summary.teammate.id))
+            } label: {
+              Card { TeammateRow(summary: summary, avatarSize: 32) }.contentShape(.rect)
+            }
+            .buttonStyle(.argusPlain)
+            .accessibilityLabel("\(summary.teammate.name), unread message")
+          }
+        }
+      }
+    }
+  }
+}
+
 /// A proposal as one line that opens its page: a decision wants the whole
 /// proposal, not a clamped one.
 private struct ProposalSummaryRow: View {

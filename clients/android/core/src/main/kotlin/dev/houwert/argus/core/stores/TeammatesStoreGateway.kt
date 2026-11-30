@@ -54,6 +54,8 @@ suspend fun TeammatesStore.openThread(teammateId: String, threadId: String? = nu
       val rest = map[teammateId].orEmpty().filter { it.id != opened.thread.id }
       map + (teammateId to listOf(opened.thread) + rest)
     }
+    // The host marks its reports read on open; mirror that so the badge clears without a refresh.
+    _teammates.update { list -> list.map { if (it.teammate.id == teammateId) it.copy(hasUnreadReport = false) else it } }
     _error.value = null
     opened
   } catch (e: Exception) {

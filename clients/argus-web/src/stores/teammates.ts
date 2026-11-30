@@ -201,7 +201,15 @@ export const useTeammatesStore = create<TeammatesState>()((set, get) => {
         thread_id: threadId,
         fresh,
       });
-      set((s) => ({ openedById: { ...s.openedById, [teammateId]: opened } }));
+      // Opening marks its reports read on the computer; drop the dot without waiting for a poll.
+      set((s) => ({
+        openedById: { ...s.openedById, [teammateId]: opened },
+        summaries: s.summaries.map((t) =>
+          t.teammate.id === teammateId && t.has_unread_report
+            ? { ...t, has_unread_report: false }
+            : t,
+        ),
+      }));
       void get()
         .loadThreads(teammateId)
         .catch(() => {});
@@ -412,6 +420,11 @@ export const useTeammatesStore = create<TeammatesState>()((set, get) => {
     clearError: () => set({ error: null }),
   };
 });
+
+/** Teammates with a report they haven't read, as the sidebar badge and Home count them. */
+export function unreadTeammates(summaries: TeammateSummary[]): TeammateSummary[] {
+  return summaries.filter((t) => t.has_unread_report);
+}
 
 export function resetTeammates(): void {
   useTeammatesStore.setState(EMPTY);

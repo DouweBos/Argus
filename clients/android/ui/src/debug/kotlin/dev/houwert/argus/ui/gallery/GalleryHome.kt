@@ -9,6 +9,8 @@ import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.code.FuzzyFileMatcher
 import dev.houwert.argus.core.compare.CompareGroup
 import dev.houwert.argus.core.sessions.SessionActivity
+import dev.houwert.argus.core.teammates.teammateAvatar
+import dev.houwert.argus.kit.protocol.generated.AutomationGuardrails
 import dev.houwert.argus.kit.protocol.generated.CodeSearchMatch
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
@@ -18,6 +20,11 @@ import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
 import dev.houwert.argus.kit.protocol.generated.SessionPullRequest
 import dev.houwert.argus.kit.protocol.generated.SessionPullRequestState
+import dev.houwert.argus.kit.protocol.generated.Teammate
+import dev.houwert.argus.kit.protocol.generated.TeammateColor
+import dev.houwert.argus.kit.protocol.generated.TeammateScope
+import dev.houwert.argus.kit.protocol.generated.TeammateSummary
+import dev.houwert.argus.kit.protocol.generated.TeammateSymbol
 import dev.houwert.argus.ui.code.CodeView
 import dev.houwert.argus.ui.files.FileSearchGroupHeader
 import dev.houwert.argus.ui.files.FileSearchMatchRow
@@ -28,6 +35,7 @@ import dev.houwert.argus.ui.sessions.ProjectRootState
 import dev.houwert.argus.ui.sessions.SessionRow
 import dev.houwert.argus.ui.sessions.SidebarSectionHeader
 import dev.houwert.argus.ui.syntax.SyntaxLanguage
+import dev.houwert.argus.ui.teammates.TeammateRow
 import dev.houwert.argus.ui.usage.UsageLimitsStrip
 
 private val now = System.currentTimeMillis().toDouble()
@@ -42,6 +50,24 @@ private fun agent(session: String, status: RemoteAgentStatusStatus, minutes: Int
   RemoteAgentStatus(agentId = "a-$session", sessionId = session, status = status, lastActivityAt = now - minutes * 60_000)
 
 private val git = RemoteGitStatus("fix-merge", ahead = 2.0, behind = 1.0, dirtyCount = 0.0, stashCount = 0.0, conflictCount = 0.0, detached = false, upstream = "origin/fix-merge", diffAdditions = 120.0, diffDeletions = 18.0)
+
+private val guardrails = AutomationGuardrails(0.7, 1.0, 10.0, 1.0, 30.0, emptyList(), requireCleanCi = false, retryOtherAccounts = false)
+
+private fun teammate(id: String, name: String, tagline: String, color: TeammateColor, symbol: TeammateSymbol?, minutes: Int, working: Boolean = false) =
+  TeammateSummary(
+    Teammate(
+      id, name, id, tagline, color, teammateAvatar(symbol), enabled = true, scope = TeammateScope(emptyList()), sourceIds = emptyList(),
+      guardrails = guardrails, createdAt = 0.0, updatedAt = 0.0,
+    ),
+    dutyCount = 2.0, lastRunAt = now - minutes * 60_000, hasUnreadReport = true, working = working,
+  )
+
+/** Home's Teammates section: the unread ones, newest report first. */
+private val unreadTeammates = listOf(
+  teammate("ci", "Ci Fixer", "Keeps main green", TeammateColor.blue, TeammateSymbol.wrench, 4, working = true),
+  teammate("deps", "Dep Bumper", "Weekly dependency updates", TeammateColor.green, TeammateSymbol.shippingbox, 42),
+  teammate("review", "Reviewer", "Reads every pull request", TeammateColor.purple, null, 180),
+)
 
 private const val SAMPLE = """import SwiftUI
 
@@ -59,6 +85,10 @@ internal fun HomePage() {
     UsageLimitsStrip(UsageFixtures.limits, Modifier.padding(vertical = 4.dp))
     SidebarSectionHeader("Plan limits, several accounts")
     UsageLimitsStrip(UsageFixtures.pooledLimits, Modifier.padding(vertical = 4.dp))
+  }
+  Story("Teammates with unread reports") {
+    SidebarSectionHeader("Teammates · 4 unread")
+    unreadTeammates.forEach { TeammateRow(it, onClick = {}) }
   }
   Story("Session rows") {
     SidebarSectionHeader("Needs you")

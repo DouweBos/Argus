@@ -10,9 +10,11 @@ import dev.houwert.argus.kit.protocol.generated.TeammateSummary
 import dev.houwert.argus.kit.protocol.generated.TeammateThread
 import dev.houwert.argus.kit.protocol.generated.UpdateTeammateInput
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 
@@ -24,6 +26,8 @@ import kotlinx.coroutines.isActive
 class TeammatesStore(val host: HostStore) {
   internal val _teammates = MutableStateFlow(emptyList<TeammateSummary>())
   val teammates: StateFlow<List<TeammateSummary>> = _teammates.asStateFlow()
+  /** Teammates with a report you haven't opened, newest run first: Home's section and the nav badge. */
+  val unread: Flow<List<TeammateSummary>> = _teammates.map(::unreadOf)
   /** Identity, soul, duties and memory count, keyed by teammate id; loaded when one is opened. */
   internal val _detailById = MutableStateFlow(emptyMap<String, MethodsTypes.TeammatesGetResult>())
   val detailById: StateFlow<Map<String, MethodsTypes.TeammatesGetResult>> = _detailById.asStateFlow()
@@ -151,6 +155,11 @@ class TeammatesStore(val host: HostStore) {
   private fun replace(teammate: Teammate) {
     _teammates.update { list -> list.map { if (it.teammate.id == teammate.id) it.copy(teammate = teammate) else it } }
     _detailById.update { map -> map[teammate.id]?.let { map + (teammate.id to it.copy(teammate = teammate)) } ?: map }
+  }
+
+  companion object {
+    fun unreadOf(teammates: List<TeammateSummary>): List<TeammateSummary> =
+      teammates.filter { it.hasUnreadReport }.sortedByDescending { it.lastRunAt ?: 0.0 }
   }
 
   /** Show it, and report it: a failure the user sees is one worth knowing about. */

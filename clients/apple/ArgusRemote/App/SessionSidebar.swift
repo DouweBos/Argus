@@ -10,6 +10,7 @@ struct SessionSidebar: View {
   @Environment(Router.self) private var router
   @Environment(ProposalsStore.self) private var proposals
   @Environment(AutomationsStore.self) private var automations
+  @Environment(TeammatesStore.self) private var teammates
   @State private var triageSheet: SessionTriageSheet?
 
   var body: some View {
@@ -83,6 +84,8 @@ struct SessionSidebar: View {
   private func badge(for section: AppSection) -> Int {
     switch section {
     case .inbox: proposals.items(runs: automations.runs, sessionIds: []).actionCount
+    // Teammates live under Automations.
+    case .automations: teammates.unread.count
     case .notifications: app.notifications.unseenCount
     default: 0
     }

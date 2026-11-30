@@ -133,10 +133,11 @@ struct RootView: View {
     .animation(.easeOut(duration: 0.25), value: app.host.lastError)
     // A section's root is never pushed, so its screen view is sent here.
     .onChange(of: router.section, initial: true) { _, section in Telemetry.screen(section.root) }
-    // The Inbox badge and Home's "needs you" read the inbox from any tab.
+    // The Inbox and Automations badges and Home's "needs you" are read from any tab.
     .liveRefresh(enabled: app.identity != nil && app.host.connection == .ready, every: .seconds(60)) {
       await proposals?.refresh()
       await automations?.refresh()
+      await teammates?.refresh()
     }
     // Blueprints live on the computer; another one has its own.
     .onChange(of: app.identity?.deviceId) {
@@ -260,10 +261,11 @@ struct RootView: View {
   }
 
   /// What waits behind a tab: decisions, failures and reports on Inbox,
-  /// unseen notifications on More.
+  /// unread teammate messages on Automations, unseen notifications on More.
   private func badge(for section: AppSection) -> Int {
     switch section {
     case .inbox: inboxCount
+    case .automations: teammates?.unread.count ?? 0
     case .more: app.notifications.unseenCount
     default: 0
     }

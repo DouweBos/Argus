@@ -1,6 +1,10 @@
 import type { Teammate } from "./models";
 import type { TeammateThread } from "./threads";
-import { hasUnreadReport, listAutomationRuns } from "../automation/manager";
+import {
+  hasUnreadReport,
+  listAutomationRuns,
+  markRunReportRead,
+} from "../automation/manager";
 import { dutiesOf, listTeammates } from "./manager";
 import { listThreads } from "./threads";
 
@@ -37,4 +41,14 @@ export function teammateSummaries(): TeammateSummary[] {
       ),
     };
   });
+}
+
+/** Duty reports reach you as the teammate's messages, so opening the conversation reads them. */
+export function markTeammateReportsRead(teammateId: string): void {
+  const dutyIds = new Set(dutiesOf(teammateId).map((d) => d.id));
+  for (const run of listAutomationRuns()) {
+    if (dutyIds.has(run.automation_id) && hasUnreadReport(run)) {
+      markRunReportRead(run.id);
+    }
+  }
 }

@@ -9,7 +9,7 @@
     static var all: [GalleryStory] {
       [
         GalleryStory(
-          "home/loaded", size: CGSize(width: 1100, height: 1100), chrome: true, fixtures: GalleryFixtures.home,
+          "home/loaded", size: CGSize(width: 1100, height: 1300), chrome: true, fixtures: withTeammates,
           setup: load
         ) { HomeScreen() },
         GalleryStory(
@@ -22,7 +22,7 @@
           setup: load
         ) { AgentsOverview() },
         GalleryStory(
-          "sessions/sidebar", size: CGSize(width: 280, height: 1000), fixtures: GalleryFixtures.home, setup: load
+          "sessions/sidebar", size: CGSize(width: 280, height: 1000), fixtures: withTeammates, setup: load
         ) { SidebarView() },
         GalleryStory(
           "sessions/snooze-sheet", size: CGSize(width: 340, height: 440), fixtures: GalleryFixtures.home, setup: load
@@ -143,10 +143,16 @@
       }
     }
 
+    /// Two teammates with unread messages, for the sidebar badge and home's section.
+    private static var withTeammates: [String: String] {
+      GalleryFixtures.home.merging(GalleryFixtures.teammatesList) { $1 }
+    }
+
     @MainActor static func load(_ stage: GalleryStage) async {
       await GalleryFixtures.loadHome(stage.host)
       await stage.model.automations.refresh()
       await stage.model.inbox.refresh()
+      await stage.model.teammates.refresh()
     }
   }
 #endif

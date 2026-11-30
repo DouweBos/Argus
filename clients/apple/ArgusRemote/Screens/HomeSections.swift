@@ -115,6 +115,34 @@ struct HomeNeedsYouSection: View {
   }
 }
 
+/// Teammates with a message you haven't read, as the Mac's home lists them;
+/// hidden when there are none.
+struct HomeTeammateMessagesSection: View {
+  @Environment(Router.self) private var router
+  @Environment(TeammatesStore.self) private var teammates
+
+  private static let limit = 3
+
+  var body: some View {
+    let unread = teammates.unread
+    if !unread.isEmpty {
+      Section {
+        ForEach(unread.prefix(Self.limit)) { summary in
+          NavigationLink(value: Route.teammate(id: summary.teammate.id, page: .chat(threadId: nil))) {
+            TeammateRow(summary: summary, avatarSize: 32)
+          }
+          .accessibilityLabel("\(summary.teammate.name), unread message")
+        }
+      } header: {
+        // Teammates live under the Automations tab on the phone.
+        HomeSectionHeader(
+          title: "Teammates", note: "\(unread.count) unread",
+          action: ("View all", { followHomeLink(.automations) { router.open(.teammates, in: .automations) } }))
+      }
+    }
+  }
+}
+
 /// The newest automation runs, unread reports first — they happen while
 /// nobody is looking, so home is where you find out they did.
 struct HomeRecentRunsSection: View {

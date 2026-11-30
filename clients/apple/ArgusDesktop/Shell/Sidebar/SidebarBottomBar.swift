@@ -61,7 +61,10 @@ struct SidebarNav: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 1) {
       ForEach(destinations, id: \.title) { destination in
-        SettingsNavItem(destination.title, systemImage: destination.symbol, selected: destination.isOn(model.route)) {
+        SettingsNavItem(
+          destination.title, systemImage: destination.symbol, selected: destination.isOn(model.route),
+          badge: badge(destination)
+        ) {
           model.navigate(destination.route)
         }
         .help(destination.help)
@@ -72,6 +75,11 @@ struct SidebarNav: View {
     .task(id: store.connection == .ready) {
       if store.connection == .ready { await store.loadIntegrations() }
     }
+  }
+
+  /// Teammates with a message you haven't read.
+  private func badge(_ destination: SidebarDestination) -> Int {
+    destination.route == .teammates ? model.teammates.unread.count : 0
   }
 
   /// Issues only while Linear is connected, as in Electron.

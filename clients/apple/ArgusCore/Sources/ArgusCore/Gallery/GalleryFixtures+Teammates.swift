@@ -183,6 +183,11 @@ extension GalleryFixtures {
     }
   }
 
+  /// Just the teammates list, for screens that badge unread messages beside other fixtures.
+  public static var teammatesList: [String: String] {
+    [ArgusProtocol.Methods.TeammatesList.name: GalleryJSON.encode(["teammates": mates.map(summaryJSON)])]
+  }
+
   /// `failed`: the open conversation stopped at a usage limit.
   public static func teammates(empty: Bool = false, failed: Bool = false) -> [String: String] {
     let threads = threads(failed: failed)

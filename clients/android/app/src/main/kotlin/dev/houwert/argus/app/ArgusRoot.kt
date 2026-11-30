@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -57,12 +59,14 @@ fun ArgusRoot(app: AppStore) {
       Scaffold(
         bottomBar = {
           val chats by router.sessionNav.chatsShown.collectAsState()
+          // Teammates live under Automations, so their unread reports badge that tab.
+          val unreadTeammates by app.teammates.unread.collectAsState(emptyList())
           if (chats == 0) NavigationBar {
             AppSection.tabs.forEach { tab ->
               NavigationBarItem(
                 selected = tab == section,
                 onClick = { router.selectTab(tab) },
-                icon = { Icon(tab.icon, contentDescription = null) },
+                icon = { TabIcon(tab, if (tab == AppSection.Automations) unreadTeammates.size else 0) },
                 label = { Text(tab.title) },
               )
             }
@@ -83,6 +87,17 @@ fun ArgusRoot(app: AppStore) {
       }
     }
   }
+}
+
+@Composable
+private fun TabIcon(tab: AppSection, badge: Int) {
+  if (badge <= 0) return Icon(tab.icon, contentDescription = null)
+  val theme = ArgusTheme.colors
+  BadgedBox(
+    badge = {
+      Badge(Modifier.semantics { contentDescription = "$badge unread" }, containerColor = theme.accent, contentColor = theme.onAccent) { Text("$badge") }
+    },
+  ) { Icon(tab.icon, contentDescription = null) }
 }
 
 /** Quiet status while reconnecting or showing what was saved; it retries on its own. */

@@ -33,6 +33,8 @@ export function HomeOverview({
 
 export interface HomeSectionProps extends HTMLAttributes<HTMLElement> {
   title: string;
+  /** A quiet count beside the title, e.g. "2 unread". */
+  note?: ReactNode;
   /** Links on the far side, e.g. "View usage". */
   actions?: ReactNode;
 }
@@ -40,6 +42,7 @@ export interface HomeSectionProps extends HTMLAttributes<HTMLElement> {
 /** An uppercase section label with its links on the right, then its rows. */
 export function HomeSection({
   title,
+  note,
   actions,
   children,
   className,
@@ -51,7 +54,10 @@ export function HomeSection({
       {...rest}
     >
       <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>{title}</h2>
+        <div className={styles.sectionLabel}>
+          <h2 className={styles.sectionTitle}>{title}</h2>
+          {note && <span className={styles.sectionNote}>{note}</span>}
+        </div>
         {actions && <div className={styles.sectionActions}>{actions}</div>}
       </div>
       {children}

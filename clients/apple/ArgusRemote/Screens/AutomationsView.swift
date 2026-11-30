@@ -27,6 +27,7 @@ struct AutomationsView: View {
         Section {
           if showsTeammates {
             NavigationLink(value: Route.teammates) { TeammatesEntryRow(summaries: teammates.summaries) }
+              .badge(teammates.unread.count)
           }
           NavigationLink(value: Route.upcomingRuns) {
             Label("Upcoming", systemImage: Icon.clock)
@@ -145,9 +146,6 @@ private struct TeammatesEntryRow: View {
         Text(subtitle).font(.scaled(.footnote)).foregroundStyle(.secondary).lineLimit(1)
       }
       Spacer(minLength: 6)
-      if summaries.contains(where: \.hasUnreadReport) {
-        StatusDot(tone: .accent, accessibilityLabel: "New report")
-      }
     }
   }
 

@@ -40,6 +40,7 @@ import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.core.stores.hasUnreadReport
 import dev.houwert.argus.core.usage.UsageLimitFormat
 import dev.houwert.argus.kit.protocol.generated.ClaudeUsageLimits
+import dev.houwert.argus.kit.protocol.generated.TeammateSummary
 import dev.houwert.argus.kit.util.Labels
 import dev.houwert.argus.ui.components.RunStatusBadge
 import dev.houwert.argus.ui.components.StatusDot
@@ -48,6 +49,7 @@ import dev.houwert.argus.ui.components.label
 import dev.houwert.argus.ui.components.rememberInteraction
 import dev.houwert.argus.ui.components.tone
 import dev.houwert.argus.ui.icons.Icon
+import dev.houwert.argus.ui.teammates.TeammateRow
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 import dev.houwert.argus.ui.usage.UsageLimitsStrip
@@ -160,6 +162,19 @@ fun LazyListScope.needsYouSection(needs: dev.houwert.argus.core.stores.InboxItem
         Text("${needs.hidden} more in the inbox", color = ArgusTheme.colors.accent, style = ArgusTheme.typography.body)
       }
     }
+  }
+}
+
+private const val UNREAD_TEAMMATE_LIMIT = 3
+
+/** Teammates whose report you haven't opened, as the Mac's Home shows them under Needs you. */
+fun LazyListScope.unreadTeammatesSection(unread: List<TeammateSummary>, onAll: () -> Unit, push: (Route) -> Unit) {
+  if (unread.isEmpty()) return
+  item("teammates-header") { HomeSectionHeader("Teammates", note = "${unread.size} unread", action = "View all" to onAll) }
+  items(unread.take(UNREAD_TEAMMATE_LIMIT), key = { "teammate:${it.teammate.id}" }) { summary ->
+    TeammateRow(summary, onClick = {
+      followHomeLink(TelemetryEvent.HomeAction.Teammates) { push(Route.Teammate(summary.teammate.id, summary.teammate.name)) }
+    })
   }
 }
 

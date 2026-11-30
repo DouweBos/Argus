@@ -9,6 +9,7 @@ struct ProjectsView: View {
   @Environment(AppStore.self) private var app
   @Environment(HostStore.self) private var host
   @Environment(Router.self) private var router
+  @Environment(TeammatesStore.self) private var teammates
   @Environment(\.stackPush) private var stackPush
 
   @State private var openingPad = false
@@ -41,6 +42,7 @@ struct ProjectsView: View {
         } else {
           planLimits
           HomeNeedsYouSection()
+          HomeTeammateMessagesSection()
           projects
           recentAgents
           HomeRecentRunsSection()
@@ -279,6 +281,8 @@ struct ProjectsView: View {
     await host.refreshProjects()
     await host.loadRecentAgents()
     await host.loadScratchPads()
+    // No live teammate events reach the phone, so Home polls for unread messages.
+    await teammates.refresh()
   }
 }
 

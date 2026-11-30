@@ -54,6 +54,7 @@ struct HomeScreen: View {
           }
         }
         HomeNeedsYouSection()
+        HomeTeammateMessagesSection()
         section("Projects") {
           HStack(spacing: 12) {
             Button("Import from Claude Code") { model.importingCliProjects = true }.buttonStyle(.accentLink)

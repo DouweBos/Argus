@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { ArgusLogo } from "../../icons/Icons";
+import { StatusDot } from "../Badge/Badge";
+import { InboxItemRow } from "../InboxItemRow/InboxItemRow";
+import { TeammateAvatar } from "../TeammateAvatar/TeammateAvatar";
 import { UsageMeter } from "../UsageMeter/UsageMeter";
 import {
   HomeLink,
@@ -24,6 +27,48 @@ export const Default: Story = {
   render: () => (
     <div style={{ maxWidth: 820 }}>
       <HomeOverview icon={<ArgusLogo size={16} />} title="Argus">
+        <HomeSection
+          actions={<HomeLink>View all</HomeLink>}
+          note="2 unread"
+          title="Teammates"
+        >
+          <InboxItemRow
+            leading={
+              <TeammateAvatar
+                avatar={{ kind: "initials" }}
+                color="blue"
+                name="Iris"
+                size={32}
+              />
+            }
+            meta={
+              <>
+                4m <StatusDot aria-label="New report" tone="accent" />
+              </>
+            }
+            subtitle="Nightly dependency sweep"
+            title="Iris"
+            onOpen={noop}
+          />
+          <InboxItemRow
+            leading={
+              <TeammateAvatar
+                avatar={{ kind: "initials" }}
+                color="green"
+                name="Otto"
+                size={32}
+              />
+            }
+            meta={
+              <>
+                1h <StatusDot aria-label="New report" tone="accent" />
+              </>
+            }
+            subtitle="Triage new Linear issues"
+            title="Otto"
+            onOpen={noop}
+          />
+        </HomeSection>
         <HomeSection
           actions={<HomeLink>View usage</HomeLink>}
           title="Plan limits"

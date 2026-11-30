@@ -42,6 +42,11 @@ public final class TeammatesStore {
     LoadPhase(loaded: loaded, error: error, isEmpty: summaries.isEmpty)
   }
 
+  /// Teammates with a message you haven't read, newest first.
+  public var unread: [Summary] {
+    summaries.filter(\.hasUnreadReport).sorted { ($0.lastRunAt ?? 0) > ($1.lastRunAt ?? 0) }
+  }
+
   public func teammate(_ id: String) -> Teammate? {
     detailById[id]?.teammate ?? summaries.first { $0.teammate.id == id }?.teammate
   }

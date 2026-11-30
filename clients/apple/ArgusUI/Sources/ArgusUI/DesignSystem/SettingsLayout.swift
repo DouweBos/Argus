@@ -410,13 +410,18 @@ public struct SettingsNavItem: View {
   let title: String
   let systemImage: String
   let selected: Bool
+  let badge: Int
   let action: () -> Void
   @State private var hovering = false
 
-  public init(_ title: String, systemImage: String, selected: Bool, action: @escaping () -> Void) {
+  /// `badge` counts what's new behind the item; zero shows nothing.
+  public init(
+    _ title: String, systemImage: String, selected: Bool, badge: Int = 0, action: @escaping () -> Void
+  ) {
     self.title = title
     self.systemImage = systemImage
     self.selected = selected
+    self.badge = badge
     self.action = action
   }
 
@@ -429,8 +434,16 @@ public struct SettingsNavItem: View {
           .frame(width: TextScale.shared(16))
         Text(title)
           .font(.scaled(size: 13))
-          .foregroundStyle(selected ? theme.text : theme.textSecondary)
+          .foregroundStyle(selected || badge > 0 ? theme.text : theme.textSecondary)
         Spacer(minLength: 0)
+        if badge > 0 {
+          Text(badge, format: .number)
+            .font(.scaled(size: 10, weight: .semibold, design: .rounded))
+            .foregroundStyle(theme.onAccent)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 16, minHeight: 16)
+            .background(Capsule().fill(theme.accent))
+        }
       }
       .padding(.horizontal, 8)
       .frame(height: TextScale.shared(28))
@@ -444,6 +457,7 @@ public struct SettingsNavItem: View {
     .buttonStyle(.argusPlain)
     .onHover { hovering = $0 }
     .accessibilityAddTraits(selected ? .isSelected : [])
+    .accessibilityValue(badge > 0 ? "\(badge) new" : "")
   }
 }
 
