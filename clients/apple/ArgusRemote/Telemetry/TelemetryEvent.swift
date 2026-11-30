@@ -205,7 +205,7 @@ enum TelemetryEvent {
 
   /// Which of Home's links into another screen was followed.
   enum HomeAction: String {
-    case usage, inbox, agents, automations
+    case usage, inbox, agents, automations, teammates
     /// A session row in a project card.
     case session
     /// A project card's menu, to its sessions and saved chats.

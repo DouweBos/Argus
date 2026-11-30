@@ -173,7 +173,7 @@ fun HomeScreen() {
         needsYouSection(
           app.proposals.items(runs, emptySet()).needsYou(), { followHomeLink(HomeAction.Inbox) { router.show(AppSection.Inbox) } }, router::push,
         )
-        unreadTeammatesSection(unreadTeammates, { followHomeLink(HomeAction.Teammates) { router.push(Route.Teammates) } }, router::push)
+        unreadTeammatesSection(unreadTeammates, { followHomeLink(HomeAction.Teammates) { router.show(AppSection.Teammates) } }, router::push)
         // Projects
         if (projects.isEmpty()) {
           if (projectsLoaded && recent.isEmpty()) {
@@ -204,7 +204,7 @@ fun HomeScreen() {
           }
         }
         recentAgentsSection(host, grouping.recentAgentsByActivity, router::push) { followHomeLink(HomeAction.Agents) { router.show(AppSection.Agents) } }
-        recentRunsSection(runs, { followHomeLink(HomeAction.Automations) { router.show(AppSection.Automations) } }, router::push)
+        recentRunsSection(runs, { followHomeLink(HomeAction.Automations) { router.open(Route.Automations, AppSection.Teammates) } }, router::push)
         // One-off agents that belong to no project; opening one lands in its chat.
         if (scratchPads.isNotEmpty() || hasControl) {
           item("pads-header") { HomeSectionHeader("Scratch pads") }

@@ -189,12 +189,13 @@ extension GalleryFixtures {
   }
 
   /// `failed`: the open conversation stopped at a usage limit.
-  public static func teammates(empty: Bool = false, failed: Bool = false) -> [String: String] {
+  /// `limit` keeps the first few teammates, so what follows the list shows above the fold.
+  public static func teammates(empty: Bool = false, failed: Bool = false, limit: Int? = nil) -> [String: String] {
     let threads = threads(failed: failed)
     return
       automations(empty: empty).merging(transcript(.dutyReport)) { old, _ in old }.merging([
       ArgusProtocol.Methods.TeammatesList.name: GalleryJSON.encode([
-        "teammates": empty ? [] : mates.map(summaryJSON)
+        "teammates": empty ? [] : mates.prefix(limit ?? mates.count).map(summaryJSON)
       ]),
       ArgusProtocol.Methods.TeammatesGet.name: GalleryJSON.encode(ciFixerDetail),
       ArgusProtocol.Methods.TeammatesThreads.name: GalleryJSON.encode(["threads": threads]),

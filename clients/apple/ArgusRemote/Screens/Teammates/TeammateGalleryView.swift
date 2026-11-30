@@ -1,20 +1,32 @@
 import ArgusUI
 import SwiftUI
 
-/// Starting teammates to pick from. One is created paused, on the projects
-/// picked here, and opens on its conversation.
+/// New Teammate: a blank one, one drafted from a sentence, or a template.
+/// Templates are created paused, on the projects picked here, and open on
+/// their conversation.
 struct TeammateGalleryView: View {
   @Environment(HostStore.self) private var host
+  @Environment(Router.self) private var router
   @Environment(TeammatesStore.self) private var store
 
   @State private var picked: TeammatesStore.Template?
   @State private var loaded = false
+  @State private var creatingBlank = false
 
   var body: some View {
     Screen {
       if let error = store.error {
         Banner(text: error, tone: .danger)
       }
+      TeammateStartCard(
+        icon: Icon.plus, title: creatingBlank ? "Creating" : "Start from scratch",
+        caption: "A blank teammate, paused. Name it and give it duties yourself.",
+        onTap: canCreateBlank ? { createBlank() } : nil)
+      TeammateStartCard(
+        icon: Icon.agent, title: "Describe it",
+        caption: "Say what it should do in a sentence. Its first duty is drafted for you to review.",
+        onTap: host.hasControl ? { router.push(.describeTeammate) } : nil)
+      SectionHeader(title: "Templates")
       if !loaded {
         Loading(label: "Reading templates")
       } else if store.templates.isEmpty {
@@ -41,6 +53,20 @@ struct TeammateGalleryView: View {
     }
   }
 
+  private var canCreateBlank: Bool { host.hasControl && !creatingBlank && host.connection == .ready }
+
+  /// Paused like a template, and opened on its profile so it gets a name.
+  private func createBlank() {
+    creatingBlank = true
+    Task {
+      let teammate = await store.create(.init(name: "New teammate", enabled: false))
+      creatingBlank = false
+      guard let teammate else { return }
+      // Back from the new teammate lands on the list, not the gallery.
+      router.replaceTop(with: .teammate(id: teammate.id, page: .profile), dropping: 1)
+    }
+  }
+
   /// What it needs that the computer hasn't connected. Git hosts aren't
   /// reported, so only what the computer can answer for is named.
   private func missing(_ template: TeammatesStore.Template) -> [String] {
@@ -49,6 +75,32 @@ struct TeammateGalleryView: View {
       case .linear: host.linearConnected ? nil : "Linear"
       case .slack: "Slack"
       default: nil
+      }
+    }
+  }
+}
+
+/// A way to start that isn't a template: blank, or described.
+private struct TeammateStartCard: View {
+  @Environment(\.theme) private var theme
+  let icon: String
+  let title: String
+  let caption: String
+  let onTap: (() -> Void)?
+
+  var body: some View {
+    Card(onTap: onTap) {
+      HStack(alignment: .top, spacing: 12) {
+        Image(systemName: icon)
+          .font(.scaled(size: 16, weight: .semibold))
+          .foregroundStyle(theme.accent)
+          .frame(width: 40, height: 40)
+          .background(theme.accent.opacity(0.15), in: .circle)
+        VStack(alignment: .leading, spacing: 4) {
+          Text(title).font(.scaled(size: 16, weight: .semibold)).foregroundStyle(theme.text)
+          MutedText(caption)
+        }
+        Spacer(minLength: 0)
       }
     }
   }

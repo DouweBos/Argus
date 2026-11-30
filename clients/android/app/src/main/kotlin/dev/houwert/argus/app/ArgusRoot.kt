@@ -59,14 +59,14 @@ fun ArgusRoot(app: AppStore) {
       Scaffold(
         bottomBar = {
           val chats by router.sessionNav.chatsShown.collectAsState()
-          // Teammates live under Automations, so their unread reports badge that tab.
+          // Unread teammate reports badge the Teammates tab.
           val unreadTeammates by app.teammates.unread.collectAsState(emptyList())
           if (chats == 0) NavigationBar {
             AppSection.tabs.forEach { tab ->
               NavigationBarItem(
                 selected = tab == section,
                 onClick = { router.selectTab(tab) },
-                icon = { TabIcon(tab, if (tab == AppSection.Automations) unreadTeammates.size else 0) },
+                icon = { TabIcon(tab, if (tab == AppSection.Teammates) unreadTeammates.size else 0) },
                 label = { Text(tab.title) },
               )
             }

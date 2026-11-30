@@ -22,15 +22,12 @@ struct SidebarDestination {
     .init(title: "Agents", symbol: Icon.agents, shortcut: .screen(.agents), route: .agents) { $0 == .agents },
     .init(title: "Devices", symbol: Icon.devices, shortcut: .screen(.devices), route: .devices) { $0.isDevices },
     .init(title: "Runtimes", symbol: Icon.runtimes, shortcut: .screen(.runtimes), route: .runtimes) { $0 == .runtimes },
-    .init(title: "Automations", symbol: Icon.automations, shortcut: .automations, route: .automations) {
+    // Background automations live under Teammates, so their screens light it up too.
+    .init(title: "Teammates", symbol: Icon.teammates, shortcut: .teammates, route: .teammates) {
       switch $0 {
-      case .automations, .automation, .quickRun, .describeAutomation, .upcomingRuns: true
-      default: false
-      }
-    },
-    .init(title: "Teammates", symbol: Icon.teammates, shortcut: nil, route: .teammates) {
-      switch $0 {
-      case .teammates, .teammateGallery, .teammate: true
+      case .teammates, .teammateGallery, .describeTeammate, .teammate, .automations, .automation, .quickRun, .describeAutomation,
+        .upcomingRuns:
+        true
       default: false
       }
     },

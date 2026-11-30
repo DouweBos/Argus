@@ -86,10 +86,14 @@ const PRIMARY: Destination[] = [
     isOn: is("devices", "device"),
   },
   {
-    label: "Automations",
-    icon: <Icons.ClockIcon size={14} />,
-    to: { name: "automations" },
+    label: "Teammates",
+    icon: <Icons.PersonIcon size={14} />,
+    to: { name: "teammates" },
+    // Background automations live under Teammates.
     isOn: is(
+      "teammates",
+      "teammateGallery",
+      "teammate",
       "automations",
       "automation",
       "automationRun",
@@ -98,12 +102,6 @@ const PRIMARY: Destination[] = [
       "upcoming",
       "describe",
     ),
-  },
-  {
-    label: "Teammates",
-    icon: <Icons.PersonIcon size={14} />,
-    to: { name: "teammates" },
-    isOn: is("teammates", "teammateGallery", "teammate"),
   },
 ];
 

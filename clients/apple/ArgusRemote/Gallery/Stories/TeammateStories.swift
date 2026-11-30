@@ -11,10 +11,11 @@
     static var all: [GalleryStory] {
       let id = GalleryFixtures.ciFixerId
       return [
-        GalleryStory("teammates/list", fixtures: fixtures, setup: refresh) { TeammatesView() },
-        GalleryStory("teammates/list/empty", fixtures: GalleryFixtures.teammates(empty: true), setup: refresh) {
+        GalleryStory("teammates/list", fixtures: fixtures, setup: refreshList) { TeammatesView() },
+        GalleryStory("teammates/list/empty", fixtures: GalleryFixtures.teammates(empty: true), setup: refreshList) {
           TeammatesView()
         },
+        GalleryStory("teammates/list/few", fixtures: few, setup: refreshList) { TeammatesView() },
         GalleryStory("teammates/gallery", fixtures: fixtures) { TeammateGalleryView() },
         GalleryStory("teammates/chat", fixtures: chat(), setup: refresh) {
           TeammateView(teammateId: id, threadId: nil)
@@ -32,6 +33,9 @@
     }
 
     private static var fixtures: [String: String] { GalleryFixtures.teammates() }
+
+    /// Three teammates, so Background automations shows above the fold.
+    private static var few: [String: String] { GalleryFixtures.teammates(limit: 3) }
 
     /// The conversation opens on the transcript fixture's agent.
     private static func chat(failed: Bool = false) -> [String: String] {
@@ -51,6 +55,13 @@
     @MainActor
     private static func refresh(_ stage: GalleryStage) async {
       await stage.teammates.refresh()
+    }
+
+    /// The list ends on Background automations, which counts the standalone ones.
+    @MainActor
+    private static func refreshList(_ stage: GalleryStage) async {
+      await stage.teammates.refresh()
+      await stage.automations.refresh()
     }
 
     /// A device without control gets the conversation list.

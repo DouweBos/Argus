@@ -228,8 +228,8 @@ private struct NavigationCommands: View {
     GoMenuCommands(model: model)
     Button("Inbox") { model.navigate(.inbox()) }
       .keyboardShortcut(model.menuShortcut(.inbox))
-    Button("Automations") { model.navigate(.automations) }
-      .keyboardShortcut(model.menuShortcut(.automations))
+    Button("Teammates") { model.navigate(.teammates) }
+      .keyboardShortcut(model.menuShortcut(.teammates))
     Button("Blueprints") { model.navigate(.blueprints) }
       .keyboardShortcut(model.menuShortcut(.blueprints))
     Button("Skills") { model.navigate(.skills) }

@@ -39,7 +39,7 @@ export function registerTeammateCommands(): void {
     createTeammateFromTemplate(p.templateId, p.repoRoots),
   );
   defineTypedCommand("teammate_promote_automation", (p) =>
-    promoteAutomation(p.automationId, p.teammateId),
+    promoteAutomation(p.automationId, p.teammateId, p.described),
   );
   defineTypedCommand("teammate_add_duty", (p) => addDuty(p.id, p.input));
   defineTypedCommand("teammate_remove_duty", (p) => removeDuty(p.automationId));

@@ -1,16 +1,17 @@
 import ArgusUI
 import SwiftUI
 
-/// The connected computer's teammates: named agents that own automations and
-/// share one memory. Under the Automations tab, since that's what they run.
+/// The Teammates tab's root: the named agents on this computer, then the
+/// automations that run on their own, without a teammate.
 struct TeammatesView: View {
   @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var host
   @Environment(TeammatesStore.self) private var store
+  @Environment(AutomationsStore.self) private var automations
 
   var body: some View {
     List {
-      if store.phase.showsContent {
+      if phase.showsContent {
         if let error = store.error {
           Banner(text: error, tone: .danger).listRowBackground(Color.clear)
         }
@@ -29,22 +30,28 @@ struct TeammatesView: View {
               }
             }
           }
+          if store.summaries.isEmpty && store.error == nil { noTeammates }
+        }
+        Section {
+          NavigationLink(value: Route.automations) {
+            BackgroundAutomationsRow(summary: automations.backgroundSummary)
+          }
         }
       }
     }
     .loadPhase(
-      store.phase, loading: "Reading teammates", failedTitle: "Teammates unavailable",
-      retry: { await store.refresh() }
+      phase, loading: "Reading teammates", failedTitle: "Teammates unavailable",
+      retry: { await refresh() }
     ) {
-      EmptyState(
-        icon: Icon.person,
-        title: "No teammates",
-        body: host.hasControl
-          ? "A teammate is a named agent you can talk to, with its own memory and duties. Use + to pick one."
-          : "A teammate is a named agent you can talk to, with its own memory and duties.")
+      EmptyView()
     }
     .navigationTitle("Teammates")
     .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        NavigationLink(value: Route.upcomingRuns) {
+          Label("Upcoming", systemImage: Icon.clock)
+        }
+      }
       if host.hasControl {
         ToolbarItem(placement: .topBarTrailing) {
           NavigationLink(value: Route.teammateGallery) {
@@ -53,8 +60,35 @@ struct TeammatesView: View {
         }
       }
     }
-    .refreshable { await store.refresh() }
-    .liveRefresh(enabled: host.connection == .ready) { await store.refresh() }
+    .refreshable { await refresh() }
+    .liveRefresh(enabled: host.connection == .ready) { await refresh() }
+  }
+
+  /// The Background automations row stays reachable with no teammates, or a
+  /// computer too old to list them.
+  private var phase: LoadPhase {
+    store.loaded || automations.loaded ? .content : store.phase
+  }
+
+  private var noTeammates: some View {
+    HStack(alignment: .top, spacing: 12) {
+      RowGlyph(symbol: Icon.teammates)
+      VStack(alignment: .leading, spacing: 2) {
+        Text("No teammates yet").foregroundStyle(theme.text)
+        Text(
+          host.hasControl
+            ? "A named agent you can talk to, with its own memory and duties. Use + to add one."
+            : "A named agent you can talk to, with its own memory and duties."
+        )
+        .font(.scaled(.footnote)).foregroundStyle(theme.textMuted)
+      }
+    }
+    .padding(.vertical, 2)
+  }
+
+  private func refresh() async {
+    await store.refresh()
+    await automations.refresh()
   }
 
   /// Paused stops its duties and surfaces; talking to it directly still works.
@@ -67,5 +101,35 @@ struct TeammatesView: View {
     }
     .tint(teammate.enabled ? theme.textSecondary : theme.accent)
     .disabled(host.connection != .ready)
+  }
+}
+
+/// The way to the automations that run without a teammate.
+private struct BackgroundAutomationsRow: View {
+  let summary: String
+
+  var body: some View {
+    HStack(spacing: 12) {
+      RowGlyph(symbol: Icon.automations)
+      VStack(alignment: .leading, spacing: 2) {
+        Text("Background automations").lineLimit(1)
+        Text(summary).font(.scaled(.footnote)).foregroundStyle(.secondary).lineLimit(2)
+      }
+      Spacer(minLength: 6)
+    }
+  }
+}
+
+/// A row's symbol in a tinted circle, sized like `TeammateRow`'s avatar so the titles line up.
+private struct RowGlyph: View {
+  @Environment(\.theme) private var theme
+  let symbol: String
+
+  var body: some View {
+    Image(systemName: symbol)
+      .font(.scaled(size: 16, weight: .semibold))
+      .foregroundStyle(theme.accent)
+      .frame(width: 40, height: 40)
+      .background(theme.accent.opacity(0.15), in: .circle)
   }
 }

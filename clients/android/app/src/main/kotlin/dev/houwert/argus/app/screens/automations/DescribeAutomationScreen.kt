@@ -19,6 +19,7 @@ import dev.houwert.argus.core.automations.schedulePreviewText
 import dev.houwert.argus.core.automations.signalEventOptions
 import dev.houwert.argus.core.automations.withAutonomy
 import dev.houwert.argus.core.stores.draftOverGateway
+import dev.houwert.argus.core.stores.promote
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationDetail
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationTriggerKind
 import dev.houwert.argus.kit.util.Labels
@@ -43,11 +44,12 @@ import kotlinx.coroutines.launch
 /**
  * "Describe it": a sentence in, a draft automation out, reviewed right underneath. It saves
  * paused: a generated automation is never live on arrival. Drafting spends the computer's
- * Claude account, so this needs control.
+ * Claude account, so this needs control. [forTeammate] hands the saved draft to a new teammate.
  */
 @Composable
-fun DescribeAutomationScreen() {
+fun DescribeAutomationScreen(forTeammate: Boolean = false) {
   val store = LocalAppStore.current.automations
+  val teammates = LocalAppStore.current.teammates
   val router = LocalRouter.current
   val scope = rememberCoroutineScope()
   val error by store.error.collectAsState()
@@ -57,7 +59,7 @@ fun DescribeAutomationScreen() {
   var working by remember { mutableStateOf(false) }
 
   AutomationsScaffold(
-    "Describe an Automation",
+    if (forTeammate) "Describe a Teammate" else "Describe an Automation",
     actions = {
       if (draft != null) {
         BarTextAction("Create", enabled = !working && draft?.hasValidTrigger == true) {
@@ -67,8 +69,20 @@ fun DescribeAutomationScreen() {
           working = true
           scope.launch {
             val id = store.save(null, toSave)
+            if (id == null) {
+              working = false
+              return@launch
+            }
+            if (!forTeammate) {
+              working = false
+              router.replaceTop(Route.Automation(id, toSave.name), 1)
+              return@launch
+            }
+            val teammate = teammates.promote(id, null, described = true)
+            store.refresh()
             working = false
-            if (id != null) router.replaceTop(Route.Automation(id, toSave.name), 1)
+            // Back lands on the teammates list, past the gallery; a failed hand-off still shows the saved automation.
+            router.replaceTop(teammate?.let { Route.Teammate(it.id, it.name) } ?: Route.Automation(id, toSave.name), 2)
           }
         }
       }

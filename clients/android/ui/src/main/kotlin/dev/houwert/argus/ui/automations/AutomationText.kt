@@ -30,6 +30,17 @@ object AutomationText {
 
   fun plural(count: Int, noun: String): String = "$count $noun${if (count == 1) "" else "s"}"
 
+  /** The Background automations row's subtitle: how many there are, and how many run on a clock. */
+  fun backgroundSummary(automations: List<RemoteAutomation>): String {
+    val scheduled = automations.count { it.triggerKind == RemoteAutomationTriggerKind.schedule }
+    return when {
+      automations.isEmpty() -> "Playbooks on a clock, no teammate needed"
+      scheduled == automations.size -> "$scheduled on a schedule"
+      scheduled == 0 -> plural(automations.size, "automation")
+      else -> "${plural(automations.size, "automation")}, $scheduled on a schedule"
+    }
+  }
+
   fun reportTone(tone: ReportTone?): Tone = when (tone) {
     ReportTone.Critical -> Tone.Danger
     ReportTone.Warning -> Tone.Warning

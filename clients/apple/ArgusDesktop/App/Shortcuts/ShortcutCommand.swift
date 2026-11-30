@@ -75,7 +75,8 @@ struct ShortcutCommand: Hashable, Sendable {
   static let forward = Self("go.forward", "Forward", .go, .global, key("]", .command))
   static let home = Self("go.home", "App Home", .go, .global, key("h", [.shift, .command]))
   static let inbox = Self("go.inbox", "Inbox", .go, .global, key("i", [.shift, .command]))
-  static let automations = Self("go.automations", "Automations", .go, .global, nil)
+  /// Keeps Automations' stored id so a key someone bound there still opens Teammates, where automations live.
+  static let teammates = Self("go.automations", "Teammates", .go, .global, nil)
   static let blueprints = Self("go.blueprints", "Blueprints", .go, .global, nil)
   static let skills = Self("go.skills", "Skills", .go, .global, nil)
   /// ⌥⌘1–⌥⌘5, in `MenuCommand.screens`' order.
@@ -191,7 +192,7 @@ struct ShortcutCommand: Hashable, Sendable {
   static let all: [Self] =
     [
       newSession, deleteSession, addProject, cloneRepository, newProjectFromBlueprint, importCliProjects, openSession, commandPalette,
-      settings, quit, back, forward, home, inbox, automations, blueprints, skills,
+      settings, quit, back, forward, home, inbox, teammates, blueprints, skills,
     ]
     + screens + SessionPanel.allCases.map(panel)
     + [newTab, closeTab, nextTab, previousTab, sidePanel, terminalTab, deviceTab]

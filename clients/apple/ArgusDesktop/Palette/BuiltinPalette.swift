@@ -20,7 +20,7 @@ enum BuiltinPalette {
     let screens: [(DesktopRoute, String, String)] = [
       (.home, "Home", Icon.home),
       (.inbox(), "Inbox", Icon.inbox),
-      (.automations, "Automations", Icon.automations),
+      (.teammates, "Teammates", Icon.teammates),
       (.quickRun(runId: nil), "Quick Run", "bolt"),
       (.blueprints, "Blueprints", BlueprintText.icon),
       (.skills, "Skills", Icon.skills),
@@ -67,7 +67,7 @@ enum BuiltinPalette {
     switch route {
     case .home: .home
     case .inbox: .inbox
-    case .automations: .automations
+    case .teammates: .teammates
     case .blueprints: .blueprints
     case .skills: .skills
     default: ShortcutCommand.screen(route)

@@ -2894,10 +2894,13 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     }));
   },
   "teammates.promote": async (params) => {
-    const { automation_id, teammate_id } = parse("teammates.promote", params);
+    const { automation_id, teammate_id, described } = parse(
+      "teammates.promote",
+      params,
+    );
 
     return await control(() => ({
-      teammate: promoteAutomation(automation_id, teammate_id),
+      teammate: promoteAutomation(automation_id, teammate_id, described),
     }));
   },
   "teammates.add_duty": async (params) => {

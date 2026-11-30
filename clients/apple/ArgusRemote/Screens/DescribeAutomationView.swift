@@ -7,8 +7,14 @@ import SwiftUI
 ///
 /// Needs control: drafting spends the computer's Claude account.
 struct DescribeAutomationView: View {
+  /// `teammate` promotes the saved draft into a new teammate, whose first duty it becomes.
+  enum Mode { case automation, teammate }
+
   @Environment(Router.self) private var router
   @Environment(AutomationsStore.self) private var store
+  @Environment(TeammatesStore.self) private var teammates
+
+  var mode: Mode = .automation
 
   @State private var text = ""
   @State private var draft: RemoteAutomationDetail?
@@ -21,7 +27,7 @@ struct DescribeAutomationView: View {
 
   var body: some View {
     Screen {
-      if let error = store.error {
+      if let error = store.error ?? (mode == .teammate ? teammates.error : nil) {
         Banner(text: error, tone: .danger)
       }
       Field(
@@ -43,7 +49,7 @@ struct DescribeAutomationView: View {
       }
       if let binding = Binding($draft) { review(binding) }
     }
-    .navigationTitle("Describe an Automation")
+    .navigationTitle(mode == .teammate ? "Describe a Teammate" : "Describe an Automation")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       if draft != nil {
@@ -68,7 +74,10 @@ struct DescribeAutomationView: View {
     }
     MutedText(
       "\(Self.scopeLabel(draft.wrappedValue)) · autonomy inherits the "
-        + "computer's default. Saves paused — turn it on once you have read it.")
+        + "computer's default. "
+        + (mode == .teammate
+          ? "Becomes a new teammate's first duty, paused — name it, then turn it on."
+          : "Saves paused — turn it on once you have read it."))
   }
 
   @ViewBuilder
@@ -112,8 +121,21 @@ struct DescribeAutomationView: View {
     working = true
     Task {
       let id = await store.save(id: nil, input: RemoteAutomationInput(input))
+      guard let id else {
+        working = false
+        return
+      }
+      if mode == .teammate,
+        let teammate = await teammates.promote(automationId: id, into: nil, described: true)
+      {
+        working = false
+        // Back from the new teammate lands on the list, not the gallery.
+        let stack = router.isSplit ? router.detailStack : router.path(for: router.section)
+        let underGallery = stack.dropLast().last == .teammateGallery
+        router.replaceTop(with: .teammate(id: teammate.id, page: .chat(threadId: nil)), dropping: underGallery ? 2 : 1)
+        return
+      }
       working = false
-      guard let id else { return }
       router.replaceTop(with: .automation(id: id, label: input.name), dropping: 1)
     }
   }

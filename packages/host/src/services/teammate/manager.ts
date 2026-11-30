@@ -322,6 +322,7 @@ export function removeDuty(automationId: string): Automation {
 export function promoteAutomation(
   automationId: string,
   teammateId: string | null,
+  described = false,
 ): Teammate {
   // `listAutomations`, not `getAutomation`: a quick run has nothing to promote.
   const automation = listAutomations().find((a) => a.id === automationId);
@@ -353,7 +354,7 @@ export function promoteAutomation(
   setDutyOwner(automationId, teammate.id);
   if (!teammateId) {
     telemetryCapture("teammate_created", {
-      source: "promoted",
+      source: described ? "described" : "promoted",
       template_id: "none",
     });
   }

@@ -3,10 +3,13 @@ import ArgusUI
 import SwiftUI
 
 /// "Describe it": a sentence in, a draft automation out, for review. It saves
-/// disabled — a generated automation is never live on arrival.
+/// disabled — a generated automation is never live on arrival. `asTeammate`
+/// hands it to a new teammate named after it, as its first duty.
 struct DescribeAutomationSheet: View {
   @Environment(DesktopModel.self) private var model
   @Environment(AutomationsStore.self) private var store
+  @Environment(TeammatesStore.self) private var teammates
+  var asTeammate = false
   @Environment(\.dismiss) private var dismiss
   @Environment(\.theme) private var theme
 
@@ -30,10 +33,15 @@ struct DescribeAutomationSheet: View {
           )
           .lineLimit(2...5)
         } footer: {
-          Text("One or two sentences. Say when it should run and what you want back.")
+          Text(
+            asTeammate
+              ? "One or two sentences. Say when it should run and what you want back; it becomes the teammate's first duty."
+              : "One or two sentences. Say when it should run and what you want back.")
         }
         if let draft { review(draft) }
-        if let error = store.error { Section { Text(error).foregroundStyle(theme.error) } }
+        if let error = store.error ?? (asTeammate ? teammates.error : nil) {
+          Section { Text(error).foregroundStyle(theme.error) }
+        }
       }
       .formStyle(.grouped)
       HStack {
@@ -48,7 +56,7 @@ struct DescribeAutomationSheet: View {
             .disabled(working || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         if draft != nil {
-          Button("Create Automation") { create() }
+          Button(asTeammate ? "Create Teammate" : "Create Automation") { create() }
             .keyboardShortcut(.defaultAction)
             .disabled(working)
         }
@@ -127,8 +135,19 @@ struct DescribeAutomationSheet: View {
     working = true
     Task {
       let id = await store.create(input)
+      guard let id else {
+        working = false
+        return
+      }
+      if asTeammate {
+        let teammate = await teammates.promote(automationId: id, into: nil, described: true)
+        working = false
+        guard let teammate else { return }
+        dismiss()
+        model.navigate(.teammate(id: teammate.id, page: .profile))
+        return
+      }
       working = false
-      guard let id else { return }
       dismiss()
       model.navigate(.automation(id: id, runId: nil))
     }

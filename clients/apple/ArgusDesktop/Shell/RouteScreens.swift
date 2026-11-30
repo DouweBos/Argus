@@ -8,7 +8,7 @@ struct RouteScreen: View {
 
   static func handles(_ route: DesktopRoute) -> Bool {
     switch route {
-    case .automations, .quickRun, .describeAutomation, .upcomingRuns, .automation, .teammates, .teammateGallery, .teammate, .inbox, .proposal, .notifications, .usage, .usageModel,
+    case .automations, .quickRun, .describeAutomation, .upcomingRuns, .automation, .teammates, .teammateGallery, .describeTeammate, .teammate, .inbox, .proposal, .notifications, .usage, .usageModel,
       .usagePrices, .usageModels, .issues, .design, .compareRun, .blueprints, .blueprint, .generateBlueprint, .newProject, .skills, .installSkill:
       true
     default: false
@@ -24,6 +24,7 @@ struct RouteScreen: View {
     case .automation(let id, let runId): AutomationScreen(automationId: id, runId: runId).id(id)
     case .teammates: TeammatesScreen()
     case .teammateGallery: TeammateGalleryScreen()
+    case .describeTeammate: TeammateGalleryScreen(describing: true)
     case .teammate(let id, let page): TeammateScreen(teammateId: id, page: page).id(id)
     case .blueprints: BlueprintsScreen()
     case .newProject(let blueprintId): BlueprintsScreen(newProject: true, blueprintId: blueprintId).id(blueprintId)

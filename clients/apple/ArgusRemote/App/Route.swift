@@ -69,10 +69,12 @@ enum Route: Hashable {
   case automationEditor(id: String?, label: String)
   /// "Describe it": a sentence in, a draft to review and create.
   case describeAutomation
+  /// "Describe it" from the teammate gallery: the same draft, promoted into a new teammate.
+  case describeTeammate
   /// What runs next across every automation and duty.
   case upcomingRuns
   case run(id: String, label: String)
-  /// The named agents on this computer; under the Automations tab.
+  /// The named agents on this computer: the Teammates tab's root.
   case teammates
   /// Starting teammates to pick from.
   case teammateGallery
@@ -177,6 +179,7 @@ enum Route: Hashable {
     case .commit: "/sessions/:sessionId/git/commits/:hash"
     case .automationEditor(let id, _): id == nil ? "/automations/new" : "/automations/:automationId/edit"
     case .describeAutomation: ArgusRoute.describeAutomation.pattern
+    case .describeTeammate: ArgusRoute.describeTeammate.pattern
     case .upcomingRuns: ArgusRoute.upcomingRuns.pattern
     case .search: "/search"
     case .pair: "/pair"
@@ -197,16 +200,16 @@ enum Route: Hashable {
 /// room for five tabs, so the rest live under More; an iPad's sidebar lists
 /// them all.
 enum AppSection: String, Hashable, CaseIterable, Identifiable {
-  case home, inbox, agents, devices, automations, issues, pullRequests, blueprints, skills, usage, notifications, settings,
+  case home, inbox, agents, devices, teammates, issues, pullRequests, blueprints, skills, usage, notifications, settings,
     more
 
   var id: String { rawValue }
 
   /// The phone's tab bar.
-  static let tabs: [AppSection] = [.home, .inbox, .agents, .automations, .more]
+  static let tabs: [AppSection] = [.home, .inbox, .agents, .teammates, .more]
   /// The iPad sidebar's everyday rows, then the occasional ones — the Mac's
   /// primary list and its foot. Issues only shows with Linear connected.
-  static let primary: [AppSection] = [.home, .inbox, .agents, .devices, .automations, .issues]
+  static let primary: [AppSection] = [.home, .inbox, .agents, .devices, .teammates, .issues]
   static let secondary: [AppSection] = [.pullRequests, .blueprints, .skills, .usage, .notifications, .settings]
   /// What More lists, in order.
   static let underMore: [AppSection] = [.pullRequests, .blueprints, .skills, .issues, .devices, .usage, .notifications, .settings]
@@ -221,7 +224,7 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable {
     case .inbox: .inbox
     case .agents: .agents
     case .devices: .devices
-    case .automations: .automations
+    case .teammates: .teammates
     case .issues: .issues
     case .pullRequests: .pullRequests
     case .blueprints: .blueprints
@@ -239,7 +242,7 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable {
     case .inbox: "Inbox"
     case .agents: "Agents"
     case .devices: "Devices"
-    case .automations: "Automations"
+    case .teammates: "Teammates"
     case .issues: "Issues"
     case .pullRequests: "Pull Requests"
     case .blueprints: "Blueprints"
@@ -257,7 +260,7 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable {
     case .inbox: Icon.inbox
     case .agents: Icon.agents
     case .devices: Icon.devices
-    case .automations: Icon.automations
+    case .teammates: Icon.teammates
     case .issues: Icon.issues
     case .pullRequests: Icon.pullRequests
     case .blueprints: Icon.blueprint

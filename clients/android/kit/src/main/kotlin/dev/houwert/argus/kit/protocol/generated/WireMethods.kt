@@ -3072,6 +3072,7 @@ object MethodsTypes {
   data class TeammatesPromoteParams(
     @SerialName("automation_id") val automationId: String,
     @SerialName("teammate_id") @EncodeDefault val teammateId: String? = null,
+    @SerialName("described") val described: Boolean? = null,
   )
 
   @Serializable

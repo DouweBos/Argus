@@ -9812,21 +9812,25 @@ extension ArgusProtocol {
     public struct TeammatesPromoteParams: Codable, Sendable {
       public var automationId: String
       public var teammateId: String?
+      public var described: Bool?
 
       enum CodingKeys: String, CodingKey {
         case automationId = "automation_id"
         case teammateId = "teammate_id"
+        case described = "described"
       }
 
-      public init(automationId: String, teammateId: String? = nil) {
+      public init(automationId: String, teammateId: String? = nil, described: Bool? = nil) {
         self.automationId = automationId
         self.teammateId = teammateId
+        self.described = described
       }
 
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(automationId, forKey: .automationId)
         try c.encode(teammateId, forKey: .teammateId)
+        try c.encodeIfPresent(described, forKey: .described)
       }
     }
 

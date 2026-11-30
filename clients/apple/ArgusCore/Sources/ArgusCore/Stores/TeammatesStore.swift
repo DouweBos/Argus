@@ -264,13 +264,14 @@ public final class TeammatesStore {
   }
 
   /// Make an automation a duty — of a new teammate named after it, when
-  /// `teammateId` is nil. Its memories move with it.
-  public func promote(automationId: String, into teammateId: String?) async -> Teammate? {
+  /// `teammateId` is nil. Its memories move with it. `described`: it was just drafted by
+  /// the gallery's "Describe it", which the host counts apart.
+  public func promote(automationId: String, into teammateId: String?, described: Bool = false) async -> Teammate? {
     guard let backend = host.backend else { return nil }
     do {
       let teammate = try await backend.request(
         ArgusProtocol.Methods.TeammatesPromote.self,
-        .init(automationId: automationId, teammateId: teammateId)
+        .init(automationId: automationId, teammateId: teammateId, described: described ? true : nil)
       ).teammate
       await refresh()
       return teammate

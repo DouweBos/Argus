@@ -134,10 +134,9 @@ struct HomeTeammateMessagesSection: View {
           .accessibilityLabel("\(summary.teammate.name), unread message")
         }
       } header: {
-        // Teammates live under the Automations tab on the phone.
         HomeSectionHeader(
           title: "Teammates", note: "\(unread.count) unread",
-          action: ("View all", { followHomeLink(.automations) { router.open(.teammates, in: .automations) } }))
+          action: ("View all", { followHomeLink(.teammates) { router.show(.teammates) } }))
       }
     }
   }
@@ -172,7 +171,7 @@ struct HomeRecentRunsSection: View {
       } header: {
         HomeSectionHeader(
           title: "Recent runs", note: unread > 0 ? "\(unread) new report\(unread == 1 ? "" : "s")" : nil,
-          action: ("View all", { followHomeLink(.automations) { router.show(.automations) } }))
+          action: ("View all", { followHomeLink(.automations) { router.open(.automations, in: .teammates) } }))
       }
     }
   }

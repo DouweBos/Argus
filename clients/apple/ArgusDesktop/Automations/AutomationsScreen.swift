@@ -2,8 +2,8 @@ import ArgusCore
 import ArgusUI
 import SwiftUI
 
-/// `/automations`: every automation on this host — trigger, last and next
-/// run, the enable switch and Run now.
+/// `/automations`, reached from Teammates as Background Automations: the automations that
+/// aren't a teammate's duty — trigger, last and next run, the enable switch and Run now.
 struct AutomationsScreen: View {
   @Environment(DesktopModel.self) private var model
   @Environment(AutomationsStore.self) private var store
@@ -24,7 +24,7 @@ struct AutomationsScreen: View {
       switch phase {
       case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       case .failed(let error):
-        EmptyState(icon: "exclamationmark.triangle", title: "Automations unavailable", body: error) {
+        EmptyState(icon: "exclamationmark.triangle", title: "Background automations unavailable", body: error) {
           Button("Try Again") { Task { await store.refresh() } }
         }
       case .empty: empty
@@ -36,7 +36,7 @@ struct AutomationsScreen: View {
         Banner(text: error, tone: .danger).padding([.horizontal, .top])
       }
     }
-    .navigationTitle("Automations")
+    .navigationTitle("Background Automations")
     .navigationSubtitle(AutomationText.plural(automations.count, "automation"))
     .toolbar { toolbar }
     .argusSheet(isPresented: $describing) { DescribeAutomationSheet() }
@@ -50,8 +50,6 @@ struct AutomationsScreen: View {
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
     ToolbarItemGroup {
-      Button { model.navigate(.upcomingRuns) } label: { Label("Upcoming", systemImage: "calendar.badge.clock") }
-        .labelStyle(.titleAndIcon)
       Button {
         model.navigate(.quickRun(runId: nil))
       } label: {
@@ -67,10 +65,10 @@ struct AutomationsScreen: View {
 
   private var empty: some View {
     EmptyState(
-      icon: "clock", title: "No automations yet",
+      icon: "clock", title: "No background automations",
       body:
-        "An automation is a playbook plus a clock: it wakes an agent up on a schedule, or when "
-        + "you press Run. To run something once without saving it, use a quick run."
+        "A background automation is a playbook plus a clock, with no teammate behind it: it wakes "
+        + "an agent up on a schedule, or when you press Run. To run something once, use a quick run."
     ) {
       Button("Describe It") { describing = true }
       Button("New Automation") { create() }.disabled(creating)

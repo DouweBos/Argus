@@ -62,16 +62,19 @@ sealed interface Route {
   @Serializable data class PullRequest(val repo: String, val number: Int, val label: String) : Route
   /** A session's or pull request's review guide. */
   @Serializable data class ReviewGuide(val target: ReviewGuideTarget, val label: String) : Route
+  /** Background automations: the ones no teammate owns; under the Teammates tab. */
   @Serializable data object Automations : Route
   @Serializable data class Automation(val id: String, val label: String) : Route
   @Serializable data object QuickRun : Route
   /** Null id creates a new automation. */
   @Serializable data class AutomationEditor(val id: String? = null, val label: String) : Route
   @Serializable data object DescribeAutomation : Route
+  /** Describe it, then hand the draft to a new teammate. */
+  @Serializable data object DescribeTeammate : Route
   /** The next runs of every automation and teammate duty. */
   @Serializable data object UpcomingRuns : Route
   @Serializable data class Run(val id: String, val label: String) : Route
-  /** The named agents on this computer; under the Automations tab. */
+  /** The named agents on this computer; the Teammates tab's root. */
   @Serializable data object Teammates : Route
   /** Starting teammates to pick from. */
   @Serializable data object TeammateGallery : Route

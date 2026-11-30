@@ -9,7 +9,6 @@ import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Speed
@@ -25,7 +24,7 @@ enum class AppSection(val title: String, val root: Route, val icon: ImageVector)
   Inbox("Inbox", Route.Inbox, Icons.Outlined.Inbox),
   Agents("Agents", Route.Agents, Icons.Outlined.SmartToy),
   Devices("Devices", Route.Devices, Icons.Outlined.PhoneAndroid),
-  Automations("Automations", Route.Automations, Icons.Outlined.Schedule),
+  Teammates("Teammates", Route.Teammates, ArgusIcon.teammates),
   Issues("Issues", Route.Issues, Icons.AutoMirrored.Outlined.List),
   PullRequests("Pull Requests", Route.PullRequests, Icons.Outlined.AccountTree),
   Blueprints("Blueprints", Route.Blueprints, Icons.Outlined.Dashboard),
@@ -40,7 +39,7 @@ enum class AppSection(val title: String, val root: Route, val icon: ImageVector)
 
   companion object {
     /** The phone's tab bar. */
-    val tabs = listOf(Home, Inbox, Agents, Automations, More)
+    val tabs = listOf(Home, Inbox, Agents, Teammates, More)
     /** What More lists, in order. */
     val underMore = listOf(PullRequests, Blueprints, Skills, Issues, Devices, Usage, Notifications, Settings)
   }

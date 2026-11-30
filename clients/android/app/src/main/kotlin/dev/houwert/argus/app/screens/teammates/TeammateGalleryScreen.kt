@@ -13,6 +13,7 @@ import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.app.screens.AppScreen
 import dev.houwert.argus.app.screens.automations.rememberHostAccess
+import dev.houwert.argus.core.stores.createBlank
 import dev.houwert.argus.core.stores.createFromTemplate
 import dev.houwert.argus.core.stores.integrations
 import dev.houwert.argus.core.stores.isConnected
@@ -27,6 +28,8 @@ import dev.houwert.argus.ui.automations.FormSheet
 import dev.houwert.argus.ui.components.Banner
 import dev.houwert.argus.ui.components.EmptyState
 import dev.houwert.argus.ui.components.Field
+import dev.houwert.argus.ui.components.ListRow
+import dev.houwert.argus.ui.components.ListSection
 import dev.houwert.argus.ui.components.Loading
 import dev.houwert.argus.ui.components.MutedText
 import dev.houwert.argus.ui.components.Screen
@@ -36,12 +39,18 @@ import dev.houwert.argus.ui.teammates.TeammateTemplateCard
 import dev.houwert.argus.ui.theme.Tone
 import kotlinx.coroutines.launch
 
-/** Starting teammates to pick from. One is created paused, on the projects picked, and opens on its conversation. */
+/**
+ * How a teammate starts: blank, described in a sentence, or from a template. A template's is created
+ * paused, on the projects picked, and opens on its conversation.
+ */
 @Composable
 fun TeammateGalleryScreen() {
   val app = LocalAppStore.current
   val store = app.teammates
+  val router = LocalRouter.current
   val access = rememberHostAccess()
+  val scope = rememberCoroutineScope()
+  var creatingBlank by remember { mutableStateOf(false) }
   val templates by store.templates.collectAsState()
   val error by store.error.collectAsState()
   val integrations by app.host.integrations.collectAsState()
@@ -55,6 +64,27 @@ fun TeammateGalleryScreen() {
   AppScreen("New Teammate") {
     Screen {
       error?.let { Banner(it, tone = Tone.Danger, onDismiss = store::clearError) }
+      if (access.hasControl) {
+        ListSection {
+          ListRow(
+            "Start from scratch", subtitle = if (creatingBlank) "Creating" else "A blank teammate you name and shape yourself",
+            icon = Icon.plus, enabled = !creatingBlank && access.ready,
+            onClick = {
+              creatingBlank = true
+              scope.launch {
+                val teammate = store.createBlank()
+                creatingBlank = false
+                // Back from its profile lands on the list, not the gallery.
+                if (teammate != null) router.replaceTop(Route.TeammateProfile(teammate.id, teammate.name), 1)
+              }
+            },
+          )
+          ListRow(
+            "Describe it", subtitle = "Say what it should do; Argus drafts its first duty",
+            icon = Icon.agent, enabled = access.ready, onClick = { router.push(Route.DescribeTeammate) },
+          )
+        }
+      }
       val list = templates
       when {
         list == null -> Loading("Reading templates")

@@ -19,6 +19,10 @@
           fixtures: GalleryFixtures.teammates(empty: true), setup: attach
         ) { TeammatesScreen() },
         GalleryStory(
+          "teammates/list/few", size: CGSize(width: 1000, height: 560), chrome: true,
+          fixtures: GalleryFixtures.teammates(limit: 3), setup: attach
+        ) { TeammatesScreen() },
+        GalleryStory(
           "teammates/gallery", size: CGSize(width: 1100, height: 820), chrome: true, fixtures: fixtures,
           setup: attach
         ) { TeammateGalleryScreen() },

@@ -116,6 +116,7 @@ fun RouteScreen(route: Route) {
     is Route.Automation -> AutomationScreen(route.id, route.label)
     is Route.AutomationEditor -> AutomationEditorScreen(route.id, route.label)
     Route.DescribeAutomation -> DescribeAutomationScreen()
+    Route.DescribeTeammate -> DescribeAutomationScreen(forTeammate = true)
     Route.UpcomingRuns -> UpcomingScreen()
     is Route.Run -> RunScreen(route.id, route.label)
     Route.Teammates -> TeammatesScreen()

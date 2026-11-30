@@ -3102,6 +3102,7 @@ object CommandsTypes {
   data class TeammatePromoteAutomationParams(
     @SerialName("automationId") val automationId: String,
     @SerialName("teammateId") @EncodeDefault val teammateId: String? = null,
+    @SerialName("described") val described: Boolean? = null,
   )
 
   @Serializable

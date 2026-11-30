@@ -970,10 +970,14 @@ export const MethodParams = {
     template_id: z.string(),
     repo_roots: z.array(z.string()),
   }),
-  /** Null `teammate_id` makes a new teammate named after the automation. */
+  /**
+   * Null `teammate_id` makes a new teammate named after the automation.
+   * `described`: it was just drafted by "Describe it" in the New Teammate gallery.
+   */
   "teammates.promote": z.object({
     automation_id: z.string(),
     teammate_id: z.string().nullable(),
+    described: z.boolean().optional(),
   }),
   "teammates.add_duty": z.object({
     teammate_id: z.string(),

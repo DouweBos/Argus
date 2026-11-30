@@ -27,6 +27,17 @@ class AutomationLogicTest {
   )
 
   @Test
+  fun theBackgroundSummaryCountsWhatRunsOnAClock() {
+    val scheduled = automation()
+    val manual = automation().copy(triggerKind = RemoteAutomationTriggerKind.manual)
+    assertEquals("Playbooks on a clock, no teammate needed", AutomationText.backgroundSummary(emptyList()))
+    assertEquals("3 on a schedule", AutomationText.backgroundSummary(List(3) { scheduled }))
+    assertEquals("4 automations, 1 on a schedule", AutomationText.backgroundSummary(listOf(scheduled) + List(3) { manual }))
+    assertEquals("1 automation", AutomationText.backgroundSummary(listOf(manual)))
+    assertEquals("2 automations", AutomationText.backgroundSummary(listOf(manual, manual)))
+  }
+
+  @Test
   fun theDotShowsTheLatestRunsOutcome() {
     assertEquals(Tone.Danger, AutomationRowLogic.dotTone(automation(), RemoteAutomationRunStatus.failed))
     assertEquals(Tone.Success, AutomationRowLogic.dotTone(automation(enabled = false), RemoteAutomationRunStatus.succeeded))

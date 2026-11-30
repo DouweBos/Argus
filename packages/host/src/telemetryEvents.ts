@@ -449,7 +449,7 @@ export interface EventMap {
   integration_reauth_needed: { service: "figma" | "linear" };
   /** `template_id`: a built-in gallery id, or `none`. */
   teammate_created: {
-    source: "blank" | "promoted" | "template";
+    source: "blank" | "described" | "promoted" | "template";
     template_id: string;
   };
   teammate_deleted: {

@@ -1,6 +1,7 @@
 /**
- * `/teammates/gallery`: starting teammates. Picking one asks which projects it
- * looks after, then creates it paused, with its soul and duties, and opens it.
+ * `/teammates/gallery`: a blank teammate, one described in a sentence, or a
+ * starting template. A template asks which projects it looks after, then
+ * creates it paused, with its soul and duties, and opens it.
  */
 
 import type { RemoteTeammateTemplate } from "@argus/remote-protocol";
@@ -16,6 +17,9 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  IconBadge,
+  Icons,
+  InboxItemRow,
   Spinner,
   TeammateAvatar,
   TeammateTemplateCard,
@@ -26,6 +30,7 @@ import { appNavigate } from "../../routing/router";
 import { useConnectionStore } from "../../stores/connection";
 import { useProjectsStore } from "../../stores/projects";
 import { useTeammatesStore } from "../../stores/teammates";
+import { DescribeAutomation } from "../automations/DescribeScreen";
 
 const SERVICE_NAMES: Record<RemoteTeammateTemplate["requires"][number], string> =
   { github: "GitHub", gitlab: "GitLab", linear: "Linear", slack: "Slack" };
@@ -107,11 +112,99 @@ function AddTeammateDialog({
   );
 }
 
+/** "Describe it": the automation drafter, its result promoted into a new teammate. */
+function DescribeTeammateDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog
+      size="medium"
+      title="Describe a teammate"
+      titleId="aw-describe-teammate"
+      onClose={onClose}
+    >
+      <DialogBody>
+        <DescribeAutomation
+          onSaved={async (automationId) => {
+            const store = useTeammatesStore.getState();
+            const teammate = await store.promote(automationId, null, true);
+            if (!teammate) {
+              const reason = store.error ?? "Couldn't make it a teammate.";
+              store.clearError();
+              throw new Error(reason);
+            }
+            appNavigate(
+              {
+                name: "teammate",
+                teammateId: teammate.id,
+                page: "chat",
+                threadId: null,
+              },
+              { replace: true },
+            );
+          }}
+        />
+      </DialogBody>
+    </Dialog>
+  );
+}
+
+/** Ways to start that aren't a template. */
+function GalleryStarts({ onDescribe }: { onDescribe: () => void }) {
+  const [creating, setCreating] = useState(false);
+
+  const scratch = async () => {
+    if (creating) {
+      return;
+    }
+    setCreating(true);
+    const teammate = await useTeammatesStore.getState().createBlank();
+    setCreating(false);
+    if (teammate) {
+      appNavigate(
+        {
+          name: "teammate",
+          teammateId: teammate.id,
+          page: "profile",
+          threadId: null,
+        },
+        { replace: true },
+      );
+    }
+  };
+
+  return (
+    <div>
+      <InboxItemRow
+        leading={
+          <IconBadge size="lg">
+            <Icons.PlusIcon size={16} />
+          </IconBadge>
+        }
+        meta={creating ? <Spinner /> : undefined}
+        subtitle="A blank teammate to name and give duties"
+        title="Start from scratch"
+        onOpen={() => void scratch()}
+      />
+      <InboxItemRow
+        leading={
+          <IconBadge size="lg">
+            <Icons.SparklesIcon size={16} />
+          </IconBadge>
+        }
+        subtitle="Say what it should do; Claude drafts its first duty"
+        title="Describe it"
+        onOpen={onDescribe}
+      />
+    </div>
+  );
+}
+
 export function TeammateGalleryScreen() {
   const ready = useConnectionStore((s) => s.connection === "ready");
   const hasControl = useConnectionStore((s) => s.hasControl());
   const templates = useTeammatesStore((s) => s.templates);
   const [picked, setPicked] = useState<RemoteTeammateTemplate | null>(null);
+  const [describing, setDescribing] = useState(false);
+  const error = useTeammatesStore((s) => s.error);
   const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
@@ -140,6 +233,15 @@ export function TeammateGalleryScreen() {
 
   return (
     <div className="aw-automations">
+      {error && (
+        <Banner
+          tone="error"
+          onDismiss={() => useTeammatesStore.getState().clearError()}
+        >
+          {error}
+        </Banner>
+      )}
+      {hasControl && <GalleryStarts onDescribe={() => setDescribing(true)} />}
       <TeammateTemplateGrid>
         {templates.map((template) => (
           <TeammateTemplateCard
@@ -158,6 +260,9 @@ export function TeammateGalleryScreen() {
       </TeammateTemplateGrid>
       {picked && (
         <AddTeammateDialog template={picked} onClose={() => setPicked(null)} />
+      )}
+      {describing && (
+        <DescribeTeammateDialog onClose={() => setDescribing(false)} />
       )}
     </div>
   );

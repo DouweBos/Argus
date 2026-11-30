@@ -77,10 +77,13 @@ interface TeammatesState {
     templateId: string,
     repoRoots: string[],
   ) => Promise<Teammate | null>;
+  /** A blank, paused teammate to name on its profile. */
+  createBlank: () => Promise<Teammate | null>;
   /** Null `teammateId` makes a new teammate named after the automation. */
   promote: (
     automationId: string,
     teammateId: string | null,
+    described?: boolean,
   ) => Promise<Teammate | null>;
   removeDuty: (teammateId: string, automationId: string) => Promise<void>;
   saveMemory: (teammateId: string, memory: MemoryInput) => Promise<void>;
@@ -334,13 +337,32 @@ export const useTeammatesStore = create<TeammatesState>()((set, get) => {
       }
     },
 
-    promote: async (automationId, teammateId) => {
+    createBlank: async () => {
+      try {
+        const { teammate } = await request(transport(), "teammates.create", {
+          input: { name: "New teammate", enabled: false },
+        });
+        background();
+
+        return teammate;
+      } catch (err) {
+        fail("Couldn't add a teammate", err);
+
+        return null;
+      }
+    },
+
+    promote: async (automationId, teammateId, described) => {
       try {
         const { teammate } = await request(transport(), "teammates.promote", {
           automation_id: automationId,
           teammate_id: teammateId,
+          ...(described ? { described } : {}),
         });
-        capture("web_teammate_edited", { action: "add_duty" });
+        // A described teammate is new: the host counts it as created.
+        if (!described) {
+          capture("web_teammate_edited", { action: "add_duty" });
+        }
         background();
         await Promise.allSettled([
           get().loadDetail(teammate.id),

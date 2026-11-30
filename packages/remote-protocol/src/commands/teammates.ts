@@ -77,6 +77,7 @@ export const TEAMMATE_COMMANDS = {
     params: z.object({
       automationId: z.string(),
       teammateId: z.string().nullable(),
+      described: z.boolean().optional(),
     }),
     result: Teammate,
   },

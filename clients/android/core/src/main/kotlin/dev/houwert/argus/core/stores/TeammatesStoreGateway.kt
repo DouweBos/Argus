@@ -1,5 +1,6 @@
 package dev.houwert.argus.core.stores
 
+import dev.houwert.argus.kit.protocol.generated.CreateTeammateInput
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.OpenedTeammateThread
@@ -30,6 +31,20 @@ suspend fun TeammatesStore.createFromTemplate(templateId: String, repoRoots: Lis
     teammate
   } catch (e: Exception) {
     fail("Couldn't create that teammate", e)
+    null
+  }
+}
+
+/** A blank teammate, paused like a template's, for its profile to name. The host counts it. */
+suspend fun TeammatesStore.createBlank(name: String = "New teammate"): Teammate? {
+  val backend = host.backend ?: return null
+  return try {
+    val teammate = backend.request(Methods.TeammatesCreate, MethodsTypes.TeammatesCreateParams(CreateTeammateInput(name, enabled = false))).teammate
+    _error.value = null
+    refresh()
+    teammate
+  } catch (e: Exception) {
+    fail("Couldn't create a teammate", e)
     null
   }
 }
@@ -149,11 +164,14 @@ suspend fun TeammatesStore.reviseSoul(name: String, soul: String, instruction: S
   }
 }
 
-/** Make a standalone automation one of [teammateId]'s duties; null makes a new teammate named after it. */
-suspend fun TeammatesStore.promote(automationId: String, teammateId: String?): Teammate? {
+/**
+ * Make a standalone automation one of [teammateId]'s duties; null makes a new teammate named after it.
+ * [described] marks a teammate started from "Describe it".
+ */
+suspend fun TeammatesStore.promote(automationId: String, teammateId: String?, described: Boolean = false): Teammate? {
   val backend = host.backend ?: return null
   return try {
-    val teammate = backend.request(Methods.TeammatesPromote, MethodsTypes.TeammatesPromoteParams(automationId, teammateId)).teammate
+    val teammate = backend.request(Methods.TeammatesPromote, MethodsTypes.TeammatesPromoteParams(automationId, teammateId, described.takeIf { it })).teammate
     _error.value = null
     refresh()
     if (teammate.id in _detailById.value) loadDetail(teammate.id)

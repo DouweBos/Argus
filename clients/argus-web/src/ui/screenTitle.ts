@@ -131,7 +131,7 @@ export function useScreenTitle(screen: Screen): string {
     case "proposal":
       return proposal?.title ?? "Proposal";
     case "automations":
-      return "Automations";
+      return "Background automations";
     case "automation":
       return (
         automations.find((a) => a.id === screen.automationId)?.name ??

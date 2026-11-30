@@ -48,6 +48,8 @@ public enum ArgusRoute: Hashable, Sendable {
   case teammates
   /// `/teammates/gallery`: starting teammates to pick from.
   case teammateGallery
+  /// `/teammates/gallery/describe`: a teammate drafted from a sentence, its first duty with it.
+  case describeTeammate
   /// `/teammates/:teammateId[/threads/:threadId|/profile|/duties|/memory]`.
   case teammate(id: String, page: TeammatePage = .chat(threadId: nil))
   /// `/blueprints`: this computer's recipes for new projects.
@@ -173,6 +175,7 @@ public enum ArgusRoute: Hashable, Sendable {
       runId == nil ? "/automations/:automationId" : "/automations/:automationId/runs/:runId"
     case .teammates: "/teammates"
     case .teammateGallery: "/teammates/gallery"
+    case .describeTeammate: "/teammates/gallery/describe"
     case .teammate(_, let page): "/teammates/:teammateId" + page.patternSuffix
     case .blueprints: "/blueprints"
     case .blueprint(let id): id == nil ? "/blueprints/new" : "/blueprints/:blueprintId"

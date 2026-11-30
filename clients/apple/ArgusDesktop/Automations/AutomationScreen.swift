@@ -41,7 +41,7 @@ private struct AutomationDetail: View {
           icon: "clock.badge.questionmark", title: "Automation not found",
           body: "It may have been deleted on this host."
         ) {
-          Button("Back to Automations") { model.navigate(.automations) }
+          Button("Back to Background Automations") { model.navigate(.automations) }
         }
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)

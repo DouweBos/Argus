@@ -52,23 +52,24 @@ extension PhoneDestination {
       return PhoneDestination(section: .issues, route: issue.map { .issue(ref: $0) })
     case .design(let url, let sessionId):
       return PhoneDestination(section: .home, route: .design(url: url, sessionId: sessionId))
-    case .automations: return PhoneDestination(section: .automations)
-    case .quickRun(nil): return PhoneDestination(section: .automations, route: .quickRun)
-    case .describeAutomation: return PhoneDestination(section: .automations, route: .describeAutomation)
-    case .upcomingRuns: return PhoneDestination(section: .automations, route: .upcomingRuns)
+    case .automations: return PhoneDestination(section: .teammates, route: .automations)
+    case .quickRun(nil): return PhoneDestination(section: .teammates, route: .quickRun)
+    case .describeAutomation: return PhoneDestination(section: .teammates, route: .describeAutomation)
+    case .upcomingRuns: return PhoneDestination(section: .teammates, route: .upcomingRuns)
     case .automation(let id, let runId?):
       if case .teammateThread(let teammateId, let threadId) = ProposalOrigin(automationId: id, runId: runId) {
         return PhoneDestination(
-          section: .automations, route: .teammate(id: teammateId, page: .chat(threadId: threadId)))
+          section: .teammates, route: .teammate(id: teammateId, page: .chat(threadId: threadId)))
       }
-      return PhoneDestination(section: .automations, route: .run(id: runId, label: "Run"))
+      return PhoneDestination(section: .teammates, route: .run(id: runId, label: "Run"))
     case .quickRun(let runId?):
-      return PhoneDestination(section: .automations, route: .run(id: runId, label: "Run"))
+      return PhoneDestination(section: .teammates, route: .run(id: runId, label: "Run"))
     case .automation(let id, nil):
-      return PhoneDestination(section: .automations, route: .automation(id: id, label: "Automation"))
-    case .teammates: return PhoneDestination(section: .automations, route: .teammates)
-    case .teammateGallery: return PhoneDestination(section: .automations, route: .teammateGallery)
-    case .teammate(let id, let page): return PhoneDestination(section: .automations, route: .teammate(id: id, page: page))
+      return PhoneDestination(section: .teammates, route: .automation(id: id, label: "Automation"))
+    case .teammates: return PhoneDestination(section: .teammates)
+    case .teammateGallery: return PhoneDestination(section: .teammates, route: .teammateGallery)
+    case .describeTeammate: return PhoneDestination(section: .teammates, route: .describeTeammate)
+    case .teammate(let id, let page): return PhoneDestination(section: .teammates, route: .teammate(id: id, page: page))
     case .blueprints: return PhoneDestination(section: .blueprints)
     case .blueprint(let id): return PhoneDestination(section: .blueprints, route: .blueprint(id: id))
     case .generateBlueprint: return PhoneDestination(section: .blueprints, route: .generateBlueprint)

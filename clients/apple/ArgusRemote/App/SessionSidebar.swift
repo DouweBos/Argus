@@ -84,8 +84,7 @@ struct SessionSidebar: View {
   private func badge(for section: AppSection) -> Int {
     switch section {
     case .inbox: proposals.items(runs: automations.runs, sessionIds: []).actionCount
-    // Teammates live under Automations.
-    case .automations: teammates.unread.count
+    case .teammates: teammates.unread.count
     case .notifications: app.notifications.unseenCount
     default: 0
     }

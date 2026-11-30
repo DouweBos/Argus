@@ -65,6 +65,7 @@ extension ArgusRoute {
     case ("teammates", 1): self = .teammates
     case ("teammates", 2) where parts[1] == "gallery": self = .teammateGallery
     case ("teammates", 2): self = .teammate(id: parts[1])
+    case ("teammates", 3) where parts[1] == "gallery" && parts[2] == "describe": self = .describeTeammate
     case ("teammates", 3) where parts[2] == "profile": self = .teammate(id: parts[1], page: .profile)
     case ("teammates", 3) where parts[2] == "duties": self = .teammate(id: parts[1], page: .duties)
     case ("teammates", 3) where parts[2] == "memory": self = .teammate(id: parts[1], page: .memory)
@@ -139,6 +140,7 @@ extension ArgusRoute {
     case .installSkill(let url): "/skills/install" + Self.query([("url", url)])
     case .teammates: "/teammates"
     case .teammateGallery: "/teammates/gallery"
+    case .describeTeammate: "/teammates/gallery/describe"
     case .teammate(let id, let page): "/teammates/\(Self.encode(id))" + Self.teammateSuffix(page)
     case .automations: "/automations"
     case .quickRun(let runId): runId.map { "/automations/quick/runs/\(Self.encode($0))" } ?? "/automations/quick"

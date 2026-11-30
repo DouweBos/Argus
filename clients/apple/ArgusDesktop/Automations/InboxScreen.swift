@@ -85,11 +85,11 @@ struct InboxScreen: View {
       icon: "tray", title: "Nothing needs you",
       body:
         none
-        ? "Turn on an automation and whatever it finds — issues to pick up, work it has already "
+        ? "Turn on a teammate and whatever it finds — issues to pick up, work it has already "
         + "started — shows up here."
         : "Your automations have nothing waiting on you. This is what a quiet inbox looks like."
     ) {
-      Button(none ? "Set Up an Automation" : "Automations") { model.navigate(.automations) }
+      Button(none ? "Set Up a Teammate" : "Teammates") { model.navigate(none ? .teammateGallery : .teammates) }
     }
   }
 

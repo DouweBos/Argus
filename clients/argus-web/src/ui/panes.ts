@@ -28,9 +28,10 @@ function listOf(screen: Screen): Screen | null {
     case "automationRun":
     case "quickRun":
     case "quickRunDetail":
-    case "upcoming":
     case "describe":
       return { name: "automations" };
+    case "automations":
+    case "upcoming":
     case "teammateGallery":
     case "teammate":
       return { name: "teammates" };

@@ -228,6 +228,8 @@ struct RouteScreen: View {
       AutomationEditorView(automationId: id)
     case .describeAutomation:
       DescribeAutomationView()
+    case .describeTeammate:
+      DescribeAutomationView(mode: .teammate)
     case .upcomingRuns:
       UpcomingView()
     case .run(let id, let label):

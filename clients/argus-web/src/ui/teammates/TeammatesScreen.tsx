@@ -1,20 +1,62 @@
-/** `/teammates`: the named agents on the computer, read like a chat inbox — who, what they are on, when. */
+/**
+ * `/teammates`: the named agents on the computer, read like a chat inbox — who,
+ * what they are on, when — then the automations no teammate owns.
+ */
 
+import { useCallback, useMemo } from "react";
 import { loadPhase } from "@argus/client-core";
 import {
   Banner,
   Button,
   EmptyState,
+  IconBadge,
   Icons,
+  InboxItemRow,
   OverflowMenu,
   Spinner,
 } from "@argus/peacock";
 import { appNavigate } from "../../routing/router";
+import { useAutomationsStore } from "../../stores/automations";
 import { useConnectionStore } from "../../stores/connection";
 import { useTeammatesStore } from "../../stores/teammates";
+import { INBOX_REFRESH_MS } from "../automations/useInbox";
+import { useLiveRefresh } from "../useLiveRefresh";
+import {
+  backgroundAutomationsSubtitle,
+  standaloneAutomations,
+} from "./backgroundAutomations";
 import { showTeammatePage } from "./teammateNav";
 import { TeammateRow } from "./TeammateRow";
 import { useTeammatesRefresh } from "./useTeammates";
+
+/** The trailing row into the standalone automations. */
+function BackgroundAutomationsRow({ ready }: { ready: boolean }) {
+  const all = useAutomationsStore((s) => s.automations);
+  const automations = useMemo(() => standaloneAutomations(all), [all]);
+  const poll = useCallback(
+    () =>
+      void useAutomationsStore
+        .getState()
+        .refresh({ background: true })
+        .catch(() => {}),
+    [],
+  );
+  useLiveRefresh(ready, poll, INBOX_REFRESH_MS);
+
+  return (
+    <InboxItemRow
+      leading={
+        <IconBadge size="lg">
+          <Icons.ClockIcon size={18} />
+        </IconBadge>
+      }
+      meta={<Icons.ChevronRightIcon size={12} />}
+      subtitle={backgroundAutomationsSubtitle(automations)}
+      title="Background automations"
+      onOpen={() => appNavigate({ name: "automations" })}
+    />
+  );
+}
 
 export function TeammatesScreen() {
   const ready = useConnectionStore((s) => s.connection === "ready");
@@ -109,8 +151,8 @@ export function TeammatesScreen() {
           {error}
         </Banner>
       )}
-      {hasControl && phase.kind === "content" && (
-        <div>
+      <div className="aw-inline">
+        {hasControl && (
           <Button
             leading={<Icons.PlusIcon size={11} />}
             size="sm"
@@ -118,9 +160,18 @@ export function TeammatesScreen() {
           >
             New teammate
           </Button>
-        </div>
-      )}
+        )}
+        <Button
+          leading={<Icons.CalendarIcon size={11} />}
+          size="sm"
+          variant="secondary"
+          onClick={() => appNavigate({ name: "upcoming" })}
+        >
+          Upcoming
+        </Button>
+      </div>
       {body}
+      {phase.kind !== "loading" && <BackgroundAutomationsRow ready={ready} />}
     </div>
   );
 }
