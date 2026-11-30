@@ -36,6 +36,29 @@ struct TerminalsStoreTests {
     detach()
   }
 
+  @Test func anOldViewDetachingAfterItsReplacementAttachesKeepsTheNewOneFed() async {
+    let backend = RecordingBackend()
+    backend.reply("terminal_scrollback", #"{"data":"\#(base64("$ ls\r\n"))","truncated":false,"exited":false,"exitCode":null}"#)
+    backend.responseSeq = 7
+    let store = makeStore(backend)
+
+    let detachOld = store.attach("t1") { _ in }
+    var shown = Data()
+    var resets = 0
+    let detachNew = store.attach("t1") { output in
+      switch output {
+      case .reset: resets += 1; shown = Data()
+      case .data(let data): shown.append(data)
+      case .exit: break
+      }
+    }
+    detachOld()
+    #expect(await eventually { resets >= 1 })
+    store.ipc(channel: "terminal:data:t1", args: [.string(base64("README"))], seq: 8)
+    #expect(String(decoding: shown, as: UTF8.self) == "$ ls\r\nREADME")
+    detachNew()
+  }
+
   @Test func aShellThatExitsClosesButARunStaysReadable() async {
     let backend = RecordingBackend()
     backend.reply("create_terminal", #""t1""#)

@@ -96,6 +96,8 @@ public final class TerminalsStore {
   @ObservationIgnored private var opened: Set<String> = []
   @ObservationIgnored private var feeds: [String: TerminalFeed] = [:]
   @ObservationIgnored private var sinks: [String: @MainActor (TerminalFeed.Output) -> Void] = [:]
+  /// Which attach owns each sink: a view rebuilt elsewhere attaches before the old one detaches.
+  @ObservationIgnored private var attachments: [String: UUID] = [:]
   @ObservationIgnored private var revealNonce = 0
   /// Each terminal's last write: a paste is three writes (bracket, text, bracket) that must land in order.
   @ObservationIgnored private var writeTails: [String: Task<Void, Never>] = [:]
@@ -294,12 +296,16 @@ public final class TerminalsStore {
   public func attach(
     _ terminalId: String, sink: @escaping @MainActor (TerminalFeed.Output) -> Void
   ) -> () -> Void {
+    let token = UUID()
+    attachments[terminalId] = token
     sinks[terminalId] = sink
     Task { await replay(terminalId) }
     return { [weak self] in
       MainActor.assumeIsolated {
-        self?.sinks.removeValue(forKey: terminalId)
-        self?.feeds.removeValue(forKey: terminalId)
+        guard let self, self.attachments[terminalId] == token else { return }
+        self.attachments.removeValue(forKey: terminalId)
+        self.sinks.removeValue(forKey: terminalId)
+        self.feeds.removeValue(forKey: terminalId)
       }
     }
   }
@@ -485,6 +491,7 @@ public final class TerminalsStore {
     set((tabsBySession[tab.sessionId] ?? []).filter { $0.id != tab.id }, for: tab.sessionId)
     if activeBySession[tab.sessionId] == tab.id { activeBySession[tab.sessionId] = nil }
     subscribed.remove(tab.id)
+    attachments.removeValue(forKey: tab.id)
     sinks.removeValue(forKey: tab.id)
     feeds.removeValue(forKey: tab.id)
     if let backend = backend() {
