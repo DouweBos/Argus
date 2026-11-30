@@ -158,7 +158,7 @@ private struct NewSessionCommand: View {
       .disabled(model.store.projects.isEmpty)
     Button("Delete Session") {
       // ⌘⌫ deletes text in a field; the menu would otherwise take it first.
-      if !model.forwardKeyToFocusedText() { model.requestDeleteSession() }
+      if !model.forwardKeyToFocusedText(.deleteSession) { model.requestDeleteSession() }
     }
       .keyboardShortcut(model.menuShortcut(.deleteSession))
       .disabled(model.deletableSession == nil)
