@@ -213,6 +213,7 @@ async function wake(
       {
         text: wakeMessage(snap, events, logs),
         displayText: summary,
+        author: "PR watch",
       },
       { whenBusy: "after_turn" },
     );

@@ -139,6 +139,7 @@ export async function continueAgentOnRunner(
       {
         text: native ? kickoff(fromRunner) : seedFor(mcp),
         displayText: kickoff(fromRunner),
+        author: "Argus",
       },
       { whenBusy: "after_turn" },
     );

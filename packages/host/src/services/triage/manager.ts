@@ -58,7 +58,7 @@ export async function startTriage(
     // Clients only draw user bubbles for sends they made themselves.
     emitHostEvent(`agent:remote-message:${agent.agent_id}`, {
       message,
-      author: null,
+      author: "Triage",
     });
     capture("triage_started", { has_problem: hasProblem, success: true });
     info(`Started triage agent ${agent.agent_id} in ${session.id}`);

@@ -66,7 +66,7 @@ export async function startConflictFix(
     // Clients only draw user bubbles for sends they made themselves.
     emitHostEvent(`agent:remote-message:${agent.agent_id}`, {
       message: prompt,
-      author: null,
+      author: "Argus",
     });
     capture("conflict_fix_started", {
       file_bucket: fileBucket(files.length),
