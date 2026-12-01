@@ -17,7 +17,7 @@ import dev.houwert.argus.app.screens.AppScreen
  */
 @Composable
 internal fun AutomationsScaffold(title: String, actions: @Composable RowScope.() -> Unit = {}, content: @Composable () -> Unit) {
-  AppScreen(title, actions, content)
+  AppScreen(title, actions, content = content)
 }
 
 /** A text action in the app bar, as iOS's confirmation toolbar items. */

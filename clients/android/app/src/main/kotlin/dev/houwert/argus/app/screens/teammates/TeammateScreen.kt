@@ -71,7 +71,8 @@ fun TeammateScreen(id: String, label: String, threadId: String?) {
   var opening by remember { mutableStateOf(false) }
   var openFailed by remember { mutableStateOf(false) }
   var resuming by remember { mutableStateOf(false) }
-  val name = (detailById[id]?.teammate ?: summaries.firstOrNull { it.teammate.id == id }?.teammate)?.name ?: label
+  val teammate = detailById[id]?.teammate ?: summaries.firstOrNull { it.teammate.id == id }?.teammate
+  val name = teammate?.name ?: label
   val threads = threadsById[id].orEmpty().filter { !it.archived }.sortedByDescending { it.lastOpenedAt }
   val currentThreadId = opened?.thread?.id ?: threadId
   val failure = threads.firstOrNull { it.id == currentThreadId }?.failure
@@ -118,6 +119,7 @@ fun TeammateScreen(id: String, label: String, threadId: String?) {
 
   AppScreen(
     name,
+    subtitle = teammate?.let { TeammateText.headerSubtitle(it.handle, it.enabled) },
     actions = {
       ConversationsMenu(threads, currentThreadId, canStart = access.hasControl && access.ready && !opening, start = { open(fresh = true) }, pick = ::show)
       PagesMenu(id, name)

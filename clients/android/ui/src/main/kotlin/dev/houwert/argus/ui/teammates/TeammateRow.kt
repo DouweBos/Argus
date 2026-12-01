@@ -28,7 +28,7 @@ import dev.houwert.argus.ui.theme.ArgusMetrics
 import dev.houwert.argus.ui.theme.ArgusTheme
 
 /**
- * One teammate as a chat-inbox row: its face, its name over what it is doing or last talked
+ * One teammate as a chat-inbox row: its face, its name and handle over what it is doing or last talked
  * about, and when it was last active with an unread dot.
  */
 @Composable
@@ -70,6 +70,8 @@ fun TeammateRow(
           teammate.name, Modifier.weight(1f, fill = false), color = theme.text, style = ArgusTheme.typography.body,
           maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
+        // What to type to reach it from Slack or Linear.
+        Text(TeammateText.handle(teammate.handle), color = theme.textMuted, style = ArgusTheme.typography.footnote, maxLines = 1)
         if (!teammate.enabled) Text("Paused", color = theme.textMuted, style = ArgusTheme.typography.footnote, maxLines = 1)
       }
       Text(

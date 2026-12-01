@@ -10,8 +10,13 @@ import dev.houwert.argus.ui.components.TopBarScreen
 
 /** A screen under the app bar; pushed screens get a back arrow, a tab's root doesn't. */
 @Composable
-fun AppScreen(title: String, actions: (@Composable RowScope.() -> Unit)? = null, content: @Composable () -> Unit) {
-  TopBarScreen(title, onBack = backAction(), actions = actions, content = content)
+fun AppScreen(
+  title: String,
+  actions: (@Composable RowScope.() -> Unit)? = null,
+  subtitle: String? = null,
+  content: @Composable () -> Unit,
+) {
+  TopBarScreen(title, onBack = backAction(), actions = actions, subtitle = subtitle, content = content)
 }
 
 /** Pop for a pushed screen; null at a tab's root, which has nowhere to go back to. */

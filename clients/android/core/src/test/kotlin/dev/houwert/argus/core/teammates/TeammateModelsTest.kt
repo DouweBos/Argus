@@ -31,6 +31,12 @@ class TeammateModelsTest {
     assertEquals("From a teammate", TeammateText.surfaceLabel(TeammateThreadSurface.handoff))
   }
 
+  @Test
+  fun headerShowsTheHandleAndWhetherItIsPaused() {
+    assertEquals("@reviewer", TeammateText.headerSubtitle("reviewer", enabled = true))
+    assertEquals("@reviewer · paused", TeammateText.headerSubtitle("reviewer", enabled = false))
+  }
+
   private val summary = decode(
     TeammateSummary.serializer(),
     """{"teammate":{"id":"t","name":"Ci Fixer","handle":"ci","tagline":"Fixes CI","color":"blue",

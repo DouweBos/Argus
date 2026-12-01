@@ -37,6 +37,7 @@ struct TeammateView: View {
       .navigationTitle(teammate?.name ?? "Teammate")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
+        if let teammate { ToolbarItem(placement: .principal) { header(teammate) } }
         ToolbarItem(placement: .topBarTrailing) { conversationsMenu }
         ToolbarItem(placement: .topBarTrailing) { pagesMenu }
       }
@@ -45,6 +46,17 @@ struct TeammateView: View {
         await store.loadThreads(teammateId: teammateId)
       }
       .task(id: host.hasControl) { if host.hasControl { await open() } }
+  }
+
+  /// Its name over its handle, so it's clear what to type to reach it from Slack or Linear.
+  private func header(_ teammate: TeammatesStore.Teammate) -> some View {
+    VStack(spacing: 0) {
+      Text(teammate.name).font(.scaled(.subheadline).weight(.semibold)).lineLimit(1)
+      Text("@\(teammate.handle)\(teammate.enabled ? "" : " · paused")")
+        .font(.scaled(.caption)).foregroundStyle(theme.textSecondary).lineLimit(1)
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
   }
 
   @ViewBuilder

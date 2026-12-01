@@ -66,7 +66,7 @@ struct TeammatesScreen: View {
           TeammateRow(summary: summary).padding(.vertical, 4).contentShape(.rect)
         }
         .buttonStyle(.argusPlain)
-        .accessibilityLabel(summary.teammate.name)
+        .accessibilityLabel("\(summary.teammate.name), @\(summary.teammate.handle)")
         .contextMenu { menu(summary.teammate) }
       }
       Section {

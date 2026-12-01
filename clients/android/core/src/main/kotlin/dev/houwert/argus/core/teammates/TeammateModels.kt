@@ -35,6 +35,9 @@ object TeammateText {
 
   fun handle(handle: String): String = "@$handle"
 
+  /** Under its name at the top of its conversation: what to type to reach it, and whether it's paused. */
+  fun headerSubtitle(handle: String, enabled: Boolean): String = handle(handle) + if (enabled) "" else " · paused"
+
   /** Where a conversation came from; null for one started in Argus. */
   fun surfaceLabel(surface: TeammateThreadSurface): String? = when (surface) {
     TeammateThreadSurface.slack -> "Slack"

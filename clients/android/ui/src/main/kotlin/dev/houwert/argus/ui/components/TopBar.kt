@@ -16,10 +16,11 @@ fun TopBarScreen(
   modifier: Modifier = Modifier,
   onBack: (() -> Unit)? = null,
   actions: (@Composable RowScope.() -> Unit)? = null,
+  subtitle: String? = null,
   content: @Composable () -> Unit,
 ) {
   Column(modifier.fillMaxSize().background(ArgusTheme.colors.bg)) {
-    TitleBar(title, onBack = onBack, actions = actions)
+    TitleBar(title, subtitle = subtitle, onBack = onBack, actions = actions)
     Box(Modifier.weight(1f)) { content() }
   }
 }

@@ -100,12 +100,14 @@ public struct TeammateRow: View {
       VStack(alignment: .leading, spacing: 3) {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
           Text(teammate.name).fontWeight(.medium).lineLimit(1)
+          // What to type to reach it from Slack or Linear, so it never truncates; the name gives way.
+          Text("@\(teammate.handle)").font(.scaled(.caption)).foregroundStyle(.secondary).fixedSize()
           if !teammate.enabled {
-            Text("Paused").font(.scaled(.caption)).foregroundStyle(.tertiary)
+            Text("Paused").font(.scaled(.caption)).foregroundStyle(.tertiary).fixedSize()
           }
           Spacer(minLength: 6)
           if let at = TeammateSummaryText.lastActivity(summary) {
-            Text(Labels.timeAgo(at)).font(.scaled(.footnote)).foregroundStyle(.secondary).lineLimit(1)
+            Text(Labels.timeAgo(at)).font(.scaled(.footnote)).foregroundStyle(.secondary).fixedSize()
           }
         }
         HStack(spacing: 6) {
