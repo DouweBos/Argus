@@ -10,6 +10,7 @@
  * stream-json shape, which every transcript consumer reads.
  */
 
+import type { RunnerChild } from "./child";
 import type { InitializeResponse } from "./claudeCode/protocol";
 import type { TurnStop } from "../../agent/backgroundState";
 import type { McpServers } from "../../mcp/userConfig";
@@ -120,6 +121,14 @@ export interface LlmRunnerSpawnArgs {
    * Enforced by the runner itself, ahead of any permission mode.
    */
   disallowedTools?: string[];
+  /** Start it through the agent daemon, so it outlives the host. */
+  durable?: boolean;
+}
+
+/** What a runner needs to take back a process an earlier host started. */
+export interface RunnerAttachState {
+  /** The handshake the process already did with that host. */
+  initializeResponse: InitializeResponse | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -343,6 +352,16 @@ export interface LlmRunner {
   /** Optional: asks the installed CLI whether it's signed in, without prompting. */
   authStatus?: () => Promise<RunnerAuthProbe>;
   spawn: (args: LlmRunnerSpawnArgs) => Promise<LlmRunnerHandle>;
+  /**
+   * Optional: wrap a process an earlier host started (the agent daemon kept
+   * it), skipping the handshake it already did. Without it such agents are
+   * stopped when the host restarts.
+   */
+  attach?: (
+    args: LlmRunnerSpawnArgs,
+    child: RunnerChild,
+    state: RunnerAttachState,
+  ) => LlmRunnerHandle;
   /** One-shot title/slug invocation (replaces direct claudePrint). */
   oneShot: (args: OneShotArgs) => Promise<string | null>;
   /**

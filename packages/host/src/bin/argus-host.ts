@@ -23,7 +23,7 @@ import { nodeSecretStorage } from "../lib/nodeSecretStorage";
 import { nodeHostPlatform, setHostPlatform } from "../platform";
 import { startPowerAssertion } from "../serverMode";
 import { startLink } from "../services/account/link";
-import { stopAgentsForQuit } from "../services/agent/quit";
+import { quitStopsAgents, stopAgentsForQuit } from "../services/agent/quit";
 import { startDevTrust, stopDevTrust } from "../services/remote/devTrust";
 import {
   defaultUiSocketPath,
@@ -92,14 +92,22 @@ function stop(): void {
   }
   stopping = true;
   print("Stopping…");
-  // A supervised quit: agents get to stop cleanly (and save) before the
-  // teardown kills whatever is left. The CLI just goes.
-  const drained = hostBehaviour.drainAgentsOnQuit
-    ? stopAgentsForQuit()
-    : Promise.resolve();
+  // Kept agents stay with the agent daemon for the next host. Stopped ones,
+  // on a supervised quit, get to stop cleanly (and save) before the teardown
+  // kills whatever is left. The CLI just goes.
+  const stopAgents = quitStopsAgents(hostBehaviour.supervised);
+  const drained =
+    stopAgents && hostBehaviour.drainAgentsOnQuit
+      ? stopAgentsForQuit()
+      : Promise.resolve();
   stopDevTrust();
   drained
-    .then(() => Promise.allSettled([uiServer?.close(), shutdownHost()]))
+    .then(() =>
+      Promise.allSettled([
+        uiServer?.close(),
+        shutdownHost({ keepAgents: !stopAgents }),
+      ]),
+    )
     .finally(() => {
       releaseHostLock();
       process.exit(0);

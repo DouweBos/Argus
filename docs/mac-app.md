@@ -134,8 +134,8 @@ go through the host.
 - Handoff of the session on screen to your phone.
 - Updates: the app checks hourly on the channel picked in Settings →
   Advanced, and **Check for Updates** in the Argus menu checks now. It
-  asks before downloading and before restarting, and quitting to install
-  still warns about running agents. Builds without an update key (local
+  asks before downloading and before restarting, and running agents keep
+  going through the restart. Builds without an update key (local
   builds) don't check at all.
 
 ## The menu bar
@@ -424,8 +424,42 @@ the item trusts, so neither app asks for your keychain password.
 
 The app bundles its own Node runtime and the host
 (`Argus.app/Contents/Resources/host/`) and supervises it: it starts the host on
-launch, restarts it if it crashes, and stops it — after letting running agents
-stop cleanly — when you quit. The host's log is at `~/.argus/logs/host.log`.
+launch, restarts it if it crashes, and stops it when you quit. The host's log is
+at `~/.argus/logs/host.log`.
+
+### Agents outlive the app
+
+Agents don't run inside the host. A small agent daemon, `argus-agentd`, starts
+them for it and holds on to them, so quitting, updating or a crash doesn't stop
+an agent in the middle of a turn. When Argus opens again its host takes every
+agent back: the chat picks up from its last save, whatever the agent wrote in
+the meantime is added once, and a permission prompt it asked while Argus was
+closed is waiting for you. The Mac, the phones and the web client all show the
+agent where it is, mid-turn or done.
+
+- **Quitting with agents running** asks: **Keep Running** (the default),
+  **Stop Agents** or **Cancel**. **Don't ask again** makes the choice the
+  **When quitting with agents running** setting (Settings → Agents), which can
+  also be set to keep or stop them without asking. With no agent running,
+  idle agents stop unless the setting says keep them.
+- **An update restart and a crash always keep them.** So does another app
+  taking over the Argus home: the host that takes over picks them up.
+- **While no host is up**, an agent's call to an Argus MCP tool waits up to a
+  minute for one to come back, then fails with a "try again" error; a call
+  already in flight when the host went away fails. Once the host is back, the
+  agent's MCP client opens a new session on its own.
+- **Not yet covered:** terminals still close with the host, and agents on
+  Codex and the ACP runners are stopped when the host quits rather than kept;
+  only Claude Code agents are taken back.
+- Push to the phones needs the host, so an agent that finishes while Argus is
+  closed is announced when Argus opens again, not before.
+
+The daemon lives next to the host in the bundle, listens on an owner-only
+socket (`~/.argus/agentd.sock`), keeps each agent's output under
+`~/.argus/agents/<id>/` until the host has read it, logs to
+`~/.argus/logs/agentd.log`, and quits on its own once it has no agents and no
+host. A newer host talks to an older daemon; one too far apart is replaced
+once its agents are gone.
 [Argus Server](server-app.md) is its sibling: the same bundled host, supervised
 the same way, as a menu bar app on `~/.argus-server`.
 

@@ -159,6 +159,19 @@ export interface EventMap {
     /** The desktop's IPC, or a gateway client (phone, Mac app, web). */
     via: "ipc" | "remote";
   };
+  /** Boot took back the agents the agent daemon kept running. */
+  agents_reattached: {
+    reattached_bucket: "0" | "1" | "2-5" | "6+";
+    /** Exited while no host was up, or stopped because they couldn't come back. */
+    dead_bucket: "0" | "1" | "2-5" | "6+";
+  };
+  /** The host went down with agents running, and what became of them. */
+  agents_quit_choice: {
+    choice: "keep" | "stop";
+    /** `dialog`: the quit prompt; `setting`: the app setting, no prompt; `update`: an update restart. */
+    source: "dialog" | "setting" | "update";
+    running_bucket: "0" | "1" | "2-5" | "6+";
+  };
   agents_auto_resumed: {
     pinned_count: number;
     resumed_count: number;

@@ -37,6 +37,7 @@ import {
   ensureWebBrowserForAgent,
   emitMcpSystemMessage,
 } from "../agent/claude";
+import { agentMcpEndpoint, noteMcpListening } from "../agentd/connection";
 import { forgetAutomationSession } from "../automation/ownedSessions";
 import { sendPushNotification } from "../notifications/push";
 import { createSession, deleteSession, listSessions } from "../session/manager";
@@ -170,7 +171,16 @@ function authorizeRequest(
 
   const auth = req.headers.authorization ?? "";
   const m = /^Bearer\s+(.+)$/i.exec(auth);
-  if (!m || !timingSafeEqualStr(m[1].trim(), mcpAuthToken)) {
+  // Agents the daemon kept from an earlier host carry its token, not ours.
+  const daemonToken = agentMcpEndpoint()?.token;
+  const presented = m?.[1]?.trim() ?? "";
+  if (
+    !m ||
+    !(
+      timingSafeEqualStr(presented, mcpAuthToken) ||
+      (daemonToken !== undefined && timingSafeEqualStr(presented, daemonToken))
+    )
+  ) {
     res.writeHead(401, { "content-type": "application/json" });
     res.end(JSON.stringify({ error: "unauthorized" }));
 
@@ -3200,6 +3210,19 @@ export async function startMcpServer(): Promise<number> {
       // Check for existing session.
       const sessionId = req.headers["mcp-session-id"] as string | undefined;
       let transport = sessionId ? getMcpSession(sessionId) : undefined;
+      // An earlier host's session: 404 tells the agent's client to start over.
+      if (sessionId && !transport) {
+        res.writeHead(404, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: null,
+            error: { code: -32001, message: "Session not found" },
+          }),
+        );
+
+        return;
+      }
       const spawnId =
         (req.headers[SPAWN_ID_HEADER] as string | undefined) ?? null;
 
@@ -3288,6 +3311,7 @@ export async function startMcpServer(): Promise<number> {
       if (typeof addr === "object" && addr) {
         mcpPort = addr.port;
         info(`[mcp] Argus MCP server listening on 127.0.0.1:${mcpPort}`);
+        noteMcpListening(mcpPort);
         try {
           writeEndpointFile({
             url: `http://127.0.0.1:${mcpPort}/mcp`,
@@ -3317,6 +3341,7 @@ export function stopMcpServer(): void {
     httpServer.close();
     httpServer = null;
     mcpPort = null;
+    noteMcpListening(null);
     mcpAuthToken = null;
     info("[mcp] Argus MCP server stopped");
   }

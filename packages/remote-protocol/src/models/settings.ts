@@ -153,6 +153,8 @@ export const AppSettings = z.object({
   import_cli_chats: z.boolean().optional(),
   /** Keep finished agent chats in each project's chat history. On by default. */
   save_chat_history: z.boolean().optional(),
+  /** What quitting does to running agents. Defaults to `ask`. */
+  quit_with_agents_running: z.enum(["ask", "keep", "stop"]).optional(),
   /** Display size. */
   ui_scale: z
     .enum(["default", "large", "larger", "small", "smaller"])

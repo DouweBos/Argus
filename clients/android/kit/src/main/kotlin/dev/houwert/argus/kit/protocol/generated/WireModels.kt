@@ -588,6 +588,19 @@ value class AppSettingsTheme(val rawValue: String) {
 
 @Serializable
 @JvmInline
+value class AppSettingsQuitWithAgentsRunning(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val ask = AppSettingsQuitWithAgentsRunning("ask")
+    val keep = AppSettingsQuitWithAgentsRunning("keep")
+    val stop = AppSettingsQuitWithAgentsRunning("stop")
+    val entries: List<AppSettingsQuitWithAgentsRunning> = listOf(ask, keep, stop)
+  }
+}
+
+@Serializable
+@JvmInline
 value class AppSettingsUiScale(val rawValue: String) {
   override fun toString(): String = rawValue
 
@@ -708,6 +721,7 @@ data class AppSettings(
   @SerialName("color_theme") val colorTheme: ColorTheme? = null,
   @SerialName("import_cli_chats") val importCliChats: Boolean? = null,
   @SerialName("save_chat_history") val saveChatHistory: Boolean? = null,
+  @SerialName("quit_with_agents_running") val quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = null,
   @SerialName("ui_scale") val uiScale: AppSettingsUiScale? = null,
   @SerialName("default_permission_mode") val defaultPermissionMode: AppSettingsDefaultPermissionMode? = null,
   @SerialName("custom_editors") val customEditors: List<AppSettingsCustomEditorsItem>? = null,

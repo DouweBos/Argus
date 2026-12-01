@@ -23,7 +23,9 @@ import {
   stopLimitAutoSwitch,
 } from "./services/agent/limitAutoSwitch";
 import { startPinnedChats } from "./services/agent/pins/resume";
+import { releaseAgentsForQuit } from "./services/agent/quit";
 import { reapOrphanedAgentProcesses } from "./services/agent/reapOrphans";
+import { startAgentReattach } from "./services/agent/reattach";
 import { startWarmPolicy, stopWarmPolicy } from "./services/agent/warmPolicy";
 import { migrateLegacyDefaultModel } from "./services/appSettings/store";
 import { initAutomations } from "./services/automation/manager";
@@ -251,9 +253,6 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
   reapOrphanedAgentProcesses().catch((err) => {
     log.error("reapOrphanedAgentProcesses failed:", err);
   });
-  sweepAgentTmpDirs().catch((err) => {
-    log.error("sweepAgentTmpDirs failed:", err);
-  });
 
   // A GUI-launched process gets launchd's bare PATH, not the login shell's.
   for (const line of fixProcessPath()) {
@@ -292,6 +291,13 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
   registerHostCommands();
   // Until a UI claims them, the host folds agent conversations itself.
   startHostConversations();
+  // Agents the daemon kept running while no host was up; then the temp dirs
+  // nobody owns any more.
+  startAgentReattach()
+    .then(() => sweepAgentTmpDirs())
+    .catch((err) => {
+      log.error("sweepAgentTmpDirs failed:", err);
+    });
   startLineAttribution();
   startLiveActivities();
   startWarmPolicy({ spawn: spawnSpare });
@@ -386,20 +392,29 @@ export function stopHostServices(): void {
  * run-commands and their detached grandchildren don't outlive the host and
  * node-pty's spawn-helpers get reaped instead of reparenting to launchd.
  */
-export async function terminateHostProcesses(): Promise<void> {
+export async function terminateHostProcesses(
+  options: ShutdownOptions = {},
+): Promise<void> {
   await Promise.allSettled([
     // Every EAS session bills until it stops; bounded, the rest is swept next launch.
     stopEasDeviceHosts(),
     destroyAllTerminalsAndWait(1500),
     // `kill()` escalates to SIGKILL after 2 s for a child ignoring SIGTERM.
-    destroyAllAgents(),
+    options.keepAgents ? releaseAgentsForQuit() : destroyAllAgents(),
   ]);
 }
 
+export interface ShutdownOptions {
+  /** Leave the agents the daemon holds running; the next host reattaches them. */
+  keepAgents?: boolean;
+}
+
 /** Orderly shutdown: stop services, then wait for child processes to exit. */
-export async function shutdownHost(): Promise<void> {
+export async function shutdownHost(
+  options: ShutdownOptions = {},
+): Promise<void> {
   stopHostServices();
-  await terminateHostProcesses();
+  await terminateHostProcesses(options);
 }
 
 /**

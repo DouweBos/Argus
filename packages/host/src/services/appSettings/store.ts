@@ -217,6 +217,8 @@ export interface AppSettings {
   import_cli_chats?: boolean;
   /** Keep finished agent chats in each project's chat history. On by default. */
   save_chat_history?: boolean;
+  /** What quitting does to running agents. Defaults to `ask`; a host that can't ask keeps them. */
+  quit_with_agents_running?: "ask" | "keep" | "stop";
   /** Display size. */
   ui_scale?: "default" | "large" | "larger" | "small" | "smaller";
   /** Permission mode for agents started without one. */

@@ -17,11 +17,12 @@ import type {
   RunnerSetup,
   RunnerCapabilities,
 } from "../types";
-import { execFile, spawn } from "node:child_process";
+import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { info } from "@argus/host/logger";
 import { hostPlatform } from "@argus/host/platform";
 import { runAuthProbe } from "../authProbe";
+import { spawnRunnerChild } from "../spawnChild";
 import { forkCodexThread } from "./fork";
 import { CODEX_RUNNER_ID, CodexHandle } from "./handle";
 import { toCodexMcpServers } from "./mcpConfig";
@@ -83,10 +84,12 @@ export class CodexRunner implements LlmRunner {
   }
 
   async spawn(args: LlmRunnerSpawnArgs): Promise<LlmRunnerHandle> {
-    const child = spawn(CODEX_BIN, ["app-server"], {
+    const child = await spawnRunnerChild(CODEX_BIN, ["app-server"], {
       cwd: args.cwd,
-      stdio: ["pipe", "pipe", "pipe"],
       env: { ...(args.env ?? process.env), RUST_LOG: "warn" },
+      durable: args.durable
+        ? { agentId: args.agentId, protocol: "jsonrpc" }
+        : undefined,
     });
     info(`[agent:${args.agentId}] spawned codex app-server`);
 

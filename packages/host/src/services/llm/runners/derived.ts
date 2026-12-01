@@ -40,6 +40,10 @@ export class DerivedRunner implements LlmRunner {
       this.forkTranscript = (args) =>
         fork({ ...args, env: this.applyEnv(args.env ?? process.env) });
     }
+    const attach = base.attach?.bind(base);
+    if (attach) {
+      this.attach = (args, child, state) => attach(args, child, state);
+    }
   }
 
   capabilities(): RunnerCapabilities {
@@ -82,6 +86,9 @@ export class DerivedRunner implements LlmRunner {
       model: args.model ?? this.config.defaultModel ?? undefined,
     });
   }
+
+  /** Absent when the base can't take a process back either. */
+  readonly attach?: LlmRunner["attach"];
 
   /** Absent when the base has none, so callers fall back to a seed. */
   readonly forkTranscript?: (

@@ -19,6 +19,7 @@ import type {
   CodexTurn,
   CodexUserInput,
 } from "./protocol";
+import type { RunnerChild } from "../child";
 import type { InitializeResponse } from "../claudeCode/protocol";
 import type { RpcId, RpcNotification, RpcRequest } from "../rpc";
 import type {
@@ -28,7 +29,6 @@ import type {
   PermissionPreHook,
   RunnerMcpServerStatus,
 } from "../types";
-import type { ChildProcess } from "node:child_process";
 import EventEmitter from "node:events";
 import { mkdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -46,7 +46,7 @@ export const CODEX_RUNNER_ID = "codex";
 
 export interface CodexHandleInit {
   agentId: string;
-  child: ChildProcess;
+  child: RunnerChild;
   cwd: string;
   /** A cross-project session's other worktrees, writable beside `cwd`. */
   additionalDirectories?: string[];
@@ -68,7 +68,7 @@ interface PendingApproval {
 
 export class CodexHandle extends EventEmitter implements LlmRunnerHandle {
   readonly runnerId = CODEX_RUNNER_ID;
-  readonly child: ChildProcess;
+  readonly child: RunnerChild;
   private readonly rpc: JsonRpcPeer;
   private readonly transcript = new CodexTranscript();
   private readonly agentId: string;

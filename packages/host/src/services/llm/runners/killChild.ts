@@ -1,4 +1,4 @@
-import type { ChildProcess } from "node:child_process";
+import type { RunnerChild } from "./child";
 import { info } from "@argus/host/logger";
 
 const TERM_GRACE_MS = 2000;
@@ -7,13 +7,13 @@ const KILL_GRACE_MS = 1000;
 const DRAIN_MS = 250;
 
 /** Whether the OS reaped it; a signalled child has no exit code. */
-export function hasExited(child: ChildProcess): boolean {
+export function hasExited(child: RunnerChild): boolean {
   return (child.exitCode ?? child.signalCode ?? null) !== null;
 }
 
 /** SIGTERM, then SIGKILL if the child is still running two seconds later. */
 export async function killChild(
-  child: ChildProcess,
+  child: RunnerChild,
   agentId: string,
 ): Promise<void> {
   if (hasExited(child)) {

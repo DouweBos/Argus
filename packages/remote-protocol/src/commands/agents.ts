@@ -48,6 +48,15 @@ export const AGENT_COMMANDS = {
     result: AgentInfo,
   },
   stop_agent: { tier: "admin", params: AgentId, result: Void },
+  /** The app is about to stop the host: whether its running agents go with it. */
+  prepare_quit: {
+    tier: "admin",
+    params: z.object({
+      stop_agents: z.boolean(),
+      source: z.enum(["dialog", "setting", "update"]),
+    }),
+    result: Void,
+  },
   /**
    * Restore an agent's conversation in place — kills and respawns the child
    * under the same id. Null session id for a fresh start at turn 0.

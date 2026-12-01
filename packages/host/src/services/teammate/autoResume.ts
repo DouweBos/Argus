@@ -5,6 +5,7 @@
  */
 
 import { warn } from "@argus/host/logger";
+import { appState } from "../../state";
 import { interruptedFailure } from "./failure";
 import { failThread, resumeThread } from "./recovery";
 import { teammatesActive } from "./settings";
@@ -45,6 +46,10 @@ export async function resumeInterruptedThreads(
   }
   await deps.ready();
   for (const thread of interrupted) {
+    // Its agent outlived the restart and is still on that turn.
+    if (appState.agents.has(thread.agent_id)) {
+      continue;
+    }
     if ((thread.auto_resumes ?? 0) >= MAX_AUTO_RESUMES) {
       failThread(thread.id, interruptedFailure(deps.now()));
       summary.failed++;
@@ -69,6 +74,8 @@ export async function resumeInterruptedThreads(
 
 export const defaultAutoResumeDeps: AutoResumeDeps = {
   ready: async () => {
+    const { agentsReattached } = await import("../agent/reattach");
+    await agentsReattached();
     const { getMcpPort } = await import("../mcp/server");
     const deadline = Date.now() + 10_000;
     while (!getMcpPort() && Date.now() < deadline) {

@@ -220,6 +220,8 @@ export interface AgentSession {
   relatedProjectCount?: number;
   /** What its spawner asked for beyond the defaults; a respawn keeps it. */
   profile?: AgentProfile;
+  /** Names its process to the MCP server, which closes its sessions when it exits. */
+  spawnId?: string;
 }
 
 /** A device handed to an agent at spawn, besides any pool reservation. */

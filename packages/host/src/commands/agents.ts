@@ -60,6 +60,7 @@ import {
   setAgentPinned,
   setHistoryPinned,
 } from "../services/agent/pins/pins";
+import { prepareQuit } from "../services/agent/quit";
 import { continueAgentOnRunner } from "../services/agent/runnerHandoff/continueOnRunner";
 import { getStartOptions } from "../services/agent/startOptions";
 import {
@@ -84,6 +85,9 @@ export function registerAgentCommands(): void {
     return agent;
   });
   defineTypedCommand("stop_agent", (p) => stopAgent(p.agentId));
+  defineTypedCommand("prepare_quit", (p) =>
+    prepareQuit(p.stop_agents, p.source),
+  );
   defineTypedCommand("restore_agent_at_turn", (p) => restoreAgentAtTurn(p));
   defineTypedCommand("interrupt_agent", (p) => interruptAgent(p.agentId));
   defineTypedCommand("send_agent_message", (p) =>

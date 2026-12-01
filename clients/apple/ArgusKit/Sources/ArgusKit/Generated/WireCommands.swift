@@ -7932,6 +7932,43 @@ extension ArgusProtocol {
       }
     }
 
+    public struct PrepareQuitParamsSource: RawRepresentable, Codable, Hashable, Sendable {
+      public var rawValue: String
+      public init(rawValue: String) { self.rawValue = rawValue }
+      public init(from decoder: Decoder) throws {
+        rawValue = try decoder.singleValueContainer().decode(String.self)
+      }
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+      }
+
+      public static let dialog = PrepareQuitParamsSource(rawValue: "dialog")
+      public static let setting = PrepareQuitParamsSource(rawValue: "setting")
+      public static let update = PrepareQuitParamsSource(rawValue: "update")
+    }
+
+    public struct PrepareQuitParams: Codable, Sendable {
+      public var stopAgents: Bool
+      public var source: PrepareQuitParamsSource
+
+      enum CodingKeys: String, CodingKey {
+        case stopAgents = "stop_agents"
+        case source = "source"
+      }
+
+      public init(stopAgents: Bool, source: PrepareQuitParamsSource) {
+        self.stopAgents = stopAgents
+        self.source = source
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(stopAgents, forKey: .stopAgents)
+        try c.encode(source, forKey: .source)
+      }
+    }
+
     public struct PreviewReleaseNotesParams: Codable, Sendable {
       public var repoRoot: String
       public var patterns: [ReleaseNotePatternConfig]
@@ -13936,6 +13973,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.PlanWorktreesMoveParams
       public typealias Result = ArgusProtocol.MoveWorktreesPlan
       public static let name = "plan_worktrees_move"
+      public static let tier = "admin"
+    }
+
+    public enum PrepareQuit: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.PrepareQuitParams
+      public typealias Result = IgnoredResult
+      public static let name = "prepare_quit"
       public static let tier = "admin"
     }
 

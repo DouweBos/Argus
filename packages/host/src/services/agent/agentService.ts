@@ -33,8 +33,15 @@ import type {
   AgentStatusValue,
 } from "./models";
 import type { NewSpare } from "./spares";
+import type { RunnerChild } from "../llm/runners/child";
 import type { PermissionRequestPayload } from "../llm/runners/claudeCode/controlHandler";
-import type { LlmRunner, PermissionPreHook } from "../llm/runners/types";
+import type {
+  LlmRunner,
+  LlmRunnerHandle,
+  LlmRunnerSpawnArgs,
+  PermissionPreHook,
+  RunnerAttachState,
+} from "../llm/runners/types";
 import type { RuntimePlatform, Session, SessionKind } from "../session/models";
 import { existsSync, mkdirSync } from "node:fs";
 import os from "node:os";
@@ -44,6 +51,7 @@ import { info, warn } from "@argus/host/logger";
 import { argusHomeDir } from "../../lib/argusHome";
 import { appState } from "../../state";
 import { TELEMETRY_RUNNERS, type TelemetryRunner } from "../../telemetryEvents";
+import { agentMcpEndpoint } from "../agentd/connection";
 import {
   automationDisallowedTools,
   automationPermissionPreHook,
@@ -120,6 +128,7 @@ import {
 import { setInflight } from "./conversation/folded";
 import { stageConversation } from "./conversation/live";
 import { fromSavedMessages } from "./conversation/reducer";
+import { type DurableAgentMeta, syncDurableMeta } from "./durable";
 import { forgetAgent } from "./forget";
 import {
   bindLifecycle,
@@ -672,6 +681,15 @@ interface SpawnArgs {
   register: boolean;
   /** Asked once the child exists; false kills it instead of listing it. */
   mayRegister?: () => boolean;
+  /** Take back a process an earlier host started, instead of spawning one. */
+  attach?: {
+    child: RunnerChild;
+    state: RunnerAttachState;
+    spawnId: string | null;
+    status: AgentStatusValue;
+    /** Listed, its events not yet wired: announce it before its replay lands. */
+    onRegistered: (agent: AgentSession) => void;
+  };
 }
 
 /** Spawn the CLI and wire its events; the caller decides when it's listed. */
@@ -701,9 +719,11 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
 
   // Build MCP servers map (gated on runner capability).
   // Names this process to the MCP server, which closes its sessions when it exits.
-  const spawnId = crypto.randomUUID();
-  const mcpPort = getMcpPort();
-  const mcpToken = getMcpAuthToken();
+  const spawnId = args.attach?.spawnId ?? crypto.randomUUID();
+  // The daemon's endpoint outlives this host, so agents keep reaching MCP across restarts.
+  const durableMcp = agentMcpEndpoint();
+  const mcpPort = durableMcp?.port ?? getMcpPort();
+  const mcpToken = durableMcp?.token ?? getMcpAuthToken();
   const supportsMcp = runner.capabilities().supportsMcp;
   const mcpServers =
     supportsMcp && mcpPort && mcpToken
@@ -913,8 +933,8 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
   };
 
   // A missing CLI would otherwise surface as a bare ENOENT from the child.
-  const preflight = await runner.preflight();
-  if (!preflight.ok) {
+  const preflight = args.attach ? null : await runner.preflight();
+  if (preflight && !preflight.ok) {
     telemetryCapture("runner_unavailable", {
       runner: telemetryRunner(runner),
     });
@@ -923,7 +943,7 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
 
   // Spawn via the runner. The handle owns the child + readline + control
   // protocol; we subscribe to its events below.
-  const handle = await runner.spawn({
+  const spawnArgs: LlmRunnerSpawnArgs = {
     agentId,
     sessionId,
     cwd: worktreePath,
@@ -942,7 +962,17 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
       ...automationDisallowedTools(sessionId),
       ...(deviceControl ? [] : [CONDUCTOR_DISALLOWED]),
     ],
-  });
+    durable: true,
+  };
+  let handle: LlmRunnerHandle;
+  if (args.attach) {
+    if (!runner.attach) {
+      throw `${runner.displayName} agents can't be taken back after a restart`;
+    }
+    handle = runner.attach(spawnArgs, args.attach.child, args.attach.state);
+  } else {
+    handle = await runner.spawn(spawnArgs);
+  }
 
   if (args.register && args.mayRegister?.() === false) {
     // Stopped, deleted, moved or quit while it spawned: nobody owns this child.
@@ -962,7 +992,8 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
     runner,
     handle,
     // A wake is already running for the messages it's waking to deliver.
-    status: previous?.paused ? previous.status : "idle",
+    status:
+      args.attach?.status ?? (previous?.paused ? previous.status : "idle"),
     parentAgentId: parentAgentId ?? null,
     emitsSessionState: false,
     ...carried,
@@ -981,9 +1012,12 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
     profile,
     resumeRef: resumeSessionId ?? null,
     resumed: Boolean(resumeSessionId),
+    spawnId,
   };
   if (args.register) {
     appState.agents.set(agentId, agentSession);
+    args.attach?.onRegistered(agentSession);
+    syncDurableMeta(agentId);
   }
   if (resumeSessionId && agentSession.background && isClaudeBased(runner)) {
     scanResumedTranscript(
@@ -1089,6 +1123,7 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
     }
     rememberStartOptions(runner.id, payload);
     emitHostEvent(`agent:capabilities:${agentId}`, payload);
+    syncDurableMeta(agentId);
   });
 
   handle.on("stream-event", (line: string) => {
@@ -1199,6 +1234,67 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
   });
 
   return agentSession;
+}
+
+/**
+ * Rebuild an agent whose process the agent daemon kept through a host restart,
+ * on the same id, runner, model, mode and counters. `agent:started` goes out
+ * before any replayed line is read, so the conversation folds all of them.
+ */
+export async function reattachAgentSession(opts: {
+  agentId: string;
+  meta: DurableAgentMeta;
+  child: RunnerChild;
+}): Promise<AgentSession> {
+  const { agentId, meta } = opts;
+  const argusSession = liveSession(meta.sessionId);
+  const runner = getRunnerById(meta.runnerId);
+  if (!runner) {
+    throw `Runner ${meta.runnerId} is no longer registered`;
+  }
+  const previous = {
+    createdAt: meta.createdAt,
+    turnsCompleted: meta.turnsCompleted,
+    costUsd: meta.costUsd,
+    profile: meta.profile,
+    appendSystemPrompt: meta.appendSystemPrompt,
+    platformsOverride: meta.platformsOverride,
+    allowRules: meta.allowRules,
+    effort: meta.effort,
+    exitWaiters: [],
+    turnWaiters: [],
+  } as unknown as AgentSession;
+  const agent = await spawnAgentSession({
+    argusSession,
+    agentId,
+    plan: {
+      runner,
+      model: meta.model,
+      permissionMode: meta.permissionMode ?? DEFAULT_AGENT_PERMISSION_MODE,
+      accountId: meta.accountId ?? resolveAccountForSession(argusSession),
+    },
+    parentAgentId: meta.parentAgentId ?? undefined,
+    previous,
+    reused: true,
+    register: true,
+    attach: {
+      child: opts.child,
+      state: { initializeResponse: meta.initialize },
+      spawnId: meta.spawnId,
+      status: meta.status,
+      onRegistered: (registered) => {
+        registered.resumeRef = meta.resumeRef;
+        registered.resumed = Boolean(meta.resumeRef);
+        registered.emitsSessionState = isClaudeBased(runner);
+        registered.inflightPrompts = meta.status === "idle" ? 0 : 1;
+        emitHostEvent("agent:started", agentInfoOf(registered));
+        emitAgentStatus(agentId, registered.status);
+      },
+    },
+  });
+  info(`[agent:${agentId}] reattached for session ${meta.sessionId}`);
+
+  return agent;
 }
 
 // ---------------------------------------------------------------------------
@@ -2363,4 +2459,5 @@ function emitAgentStatus(agentId: string, status: AgentStatusValue): void {
     refreshPin(session);
   }
   emitHostEvent(`agent:status:${agentId}`, status);
+  syncDurableMeta(agentId);
 }

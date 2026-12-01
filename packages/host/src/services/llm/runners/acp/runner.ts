@@ -18,11 +18,11 @@ import type {
   RunnerCapabilities,
   RunnerSetup,
 } from "../types";
-import { spawn } from "node:child_process";
 import { info } from "@argus/host/logger";
 import { hostPlatform } from "@argus/host/platform";
 import { resolveBinary } from "../../../dependencies/check";
 import { type AuthProbeSpec, runAuthProbe } from "../authProbe";
+import { spawnRunnerChild } from "../spawnChild";
 import { AcpHandle } from "./handle";
 import { runAcpOneShot } from "./oneShot";
 
@@ -91,6 +91,7 @@ export class AcpRunner implements LlmRunner {
 
   async spawn(args: LlmRunnerSpawnArgs): Promise<LlmRunnerHandle> {
     const handle = await this.start({
+      durable: args.durable === true,
       agentId: args.agentId,
       cwd: args.cwd,
       env: args.env,
@@ -115,7 +116,7 @@ export class AcpRunner implements LlmRunner {
     init: Omit<
       ConstructorParameters<typeof AcpHandle>[0],
       "child" | "clientVersion" | "preset"
-    > & { env?: NodeJS.ProcessEnv },
+    > & { env?: NodeJS.ProcessEnv; durable?: boolean },
   ): Promise<AcpHandle> {
     const pre = await this.preflight();
     if (!pre.ok) {
@@ -125,11 +126,13 @@ export class AcpRunner implements LlmRunner {
       typeof this.preset.args === "function"
         ? await this.preset.args(pre.binPath)
         : this.preset.args;
-    const { env, ...rest } = init;
-    const child = spawn(pre.binPath, argv, {
+    const { env, durable, ...rest } = init;
+    const child = await spawnRunnerChild(pre.binPath, argv, {
       cwd: init.cwd,
-      stdio: ["pipe", "pipe", "pipe"],
       env: withOverrides(env ?? process.env, this.preset.env),
+      durable: durable
+        ? { agentId: init.agentId, protocol: "jsonrpc" }
+        : undefined,
     });
 
     return new AcpHandle({

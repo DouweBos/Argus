@@ -18,6 +18,7 @@ import { capture as telemetryCapture } from "../../telemetry/telemetry";
 import { launchAgent, setAgentEffort } from "../agentService";
 import { setConversationTitle } from "../conversation/actions";
 import { liveConversation } from "../conversation/live";
+import { agentsReattached } from "../reattach";
 import { dropPinsForSession } from "./pins";
 import { listPins, removePin } from "./store";
 
@@ -49,6 +50,8 @@ export interface ResumeSummary {
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 async function waitForMcp(): Promise<void> {
+  // A pin whose agent the daemon kept running comes back through that instead.
+  await agentsReattached();
   const deadline = Date.now() + MCP_WAIT_MS;
   while (!getMcpPort() && Date.now() < deadline) {
     await sleep(200);

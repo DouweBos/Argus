@@ -382,13 +382,15 @@ export function fromSavedMessages(
     resuming?: boolean;
     sessionId?: string;
     title?: string;
+    /** The process that asked is still there (a reattach), so its prompts stand. */
+    keepPrompts?: boolean;
   } = {},
 ): AgentConversation {
   const tasks = extractTasksFromMessages(messages);
 
   return {
     // The process that asked is gone, so nothing in a saved history is still waiting.
-    messages: expirePrompts(messages),
+    messages: meta.keepPrompts ? messages : expirePrompts(messages),
     model: meta.model,
     sessionId: meta.sessionId,
     resuming: meta.resuming,

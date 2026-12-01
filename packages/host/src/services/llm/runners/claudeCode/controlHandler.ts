@@ -143,6 +143,19 @@ export class ControlHandler {
   }
 
   /**
+   * Take over a CLI an earlier host already initialized: its capabilities
+   * stand, and its subagents still ask for their context.
+   */
+  adoptInitialized(
+    capabilities: InitializeResponse | null,
+    subagentContext?: string,
+  ): void {
+    this.capabilities = capabilities;
+    this.subagentContext = subagentContext ?? null;
+    this.initPromise = Promise.resolve();
+  }
+
+  /**
    * Resolves when the CLI's initialize `control_response` is received, or
    * rejects if the child exits / the handler is cleaned up first. Callers can
    * `await` this before writing the first user message so the CLI has

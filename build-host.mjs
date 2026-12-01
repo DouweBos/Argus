@@ -48,6 +48,19 @@ await esbuild.build({
   logLevel: "info",
 });
 
+// The agent daemon: keeps agents running across host restarts and updates.
+// Self-contained, so an update replacing the files beside it can't break it.
+await esbuild.build({
+  entryPoints: ["packages/host/src/bin/argus-agentd.ts"],
+  outfile: "dist-host/argus-agentd.js",
+  bundle: true,
+  platform: "node",
+  target: "node20",
+  format: "cjs",
+  define: { "process.env.ARGUS_VERSION": JSON.stringify(pkg.version) },
+  logLevel: "info",
+});
+
 // The `argus` CLI; the host writes a shim to it into `$ARGUS_HOME/cli`.
 await esbuild.build({
   entryPoints: ["packages/host/src/bin/argus.ts"],

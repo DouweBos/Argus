@@ -11,6 +11,7 @@ import type {
 import { IMAGES_ONLY_PROMPT } from "@argus/remote-protocol";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../../state";
+import { durableOffset } from "../../agentd/connection";
 import { generateChatTitle } from "../../llm/titleGenerator";
 import { stampUserMessage } from "../../session/lastMessage";
 import { noteTurnStarted } from "../attribution/attribution";
@@ -257,6 +258,7 @@ export function save(agentId: string): void {
       createdAt: conv.messages[0]?.timestamp ?? Date.now(),
       endedAt: Date.now(),
       messages: conv.messages,
+      agentdOffset: durableOffset(agentId) ?? undefined,
     });
   } catch (e) {
     warn(`[conversations] saving ${agentId} failed: ${String(e)}`);

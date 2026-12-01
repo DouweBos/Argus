@@ -17,6 +17,7 @@ import type {
   AcpSessionUpdate,
 } from "./protocol";
 import type { McpServers } from "../../../mcp/userConfig";
+import type { RunnerChild } from "../child";
 import type { InitializeResponse } from "../claudeCode/protocol";
 import type { RpcId, RpcNotification, RpcRequest } from "../rpc";
 import type {
@@ -26,7 +27,6 @@ import type {
   PermissionDecisionInput,
   PermissionPreHook,
 } from "../types";
-import type { ChildProcess } from "node:child_process";
 import EventEmitter from "node:events";
 import { info, warn } from "@argus/host/logger";
 import { TELEMETRY_RUNNERS } from "../../../../telemetryEvents";
@@ -43,7 +43,7 @@ import { AcpTranscript, toolUses } from "./translate";
 
 export interface AcpHandleInit {
   agentId: string;
-  child: ChildProcess;
+  child: RunnerChild;
   preset: AcpPreset;
   cwd: string;
   model: string | null;
@@ -66,7 +66,7 @@ const AUTH_TIMEOUT_MS = 20_000;
 
 export class AcpHandle extends EventEmitter implements LlmRunnerHandle {
   readonly runnerId: string;
-  readonly child: ChildProcess;
+  readonly child: RunnerChild;
   private readonly rpc: JsonRpcPeer;
   private readonly transcript = new AcpTranscript();
   private readonly preset: AcpPreset;

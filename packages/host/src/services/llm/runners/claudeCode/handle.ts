@@ -31,7 +31,7 @@ import type {
   ControlResponse,
   InitializeResponse,
 } from "./protocol";
-import type { ChildProcess } from "node:child_process";
+import type { RunnerChild } from "../child";
 import EventEmitter from "node:events";
 import readline from "node:readline";
 import type { Writable } from "node:stream";
@@ -48,7 +48,7 @@ import { TurnCost } from "./turnCost";
 
 export interface ClaudeCodeHandleInit {
   agentId: string;
-  child: ChildProcess;
+  child: RunnerChild;
   stdin: Writable;
   combinedSystemPrompt: string;
   /** Started with `--resume`. */
@@ -57,6 +57,8 @@ export interface ClaudeCodeHandleInit {
   /** Added to every subagent's context when it starts. */
   subagentContext?: string;
   permissionPreHook?: PermissionPreHook;
+  /** A CLI an earlier host started and initialized; no handshake is sent. */
+  attached?: { initializeResponse: InitializeResponse | null };
 }
 
 /**
@@ -96,7 +98,7 @@ export type ClaudeCodeHandleEvent =
 
 export class ClaudeCodeHandle extends EventEmitter implements LlmRunnerHandle {
   readonly runnerId = "claude-code";
-  readonly child: ChildProcess;
+  readonly child: RunnerChild;
   private readonly stdin: Writable;
   private readonly controlHandler: ControlHandler;
   private readonly agentId: string;
@@ -119,6 +121,14 @@ export class ClaudeCodeHandle extends EventEmitter implements LlmRunnerHandle {
     this.wireStderr();
     this.wireStdoutReadline();
     this.wireExit();
+    if (init.attached) {
+      this.controlHandler.adoptInitialized(
+        init.attached.initializeResponse,
+        init.subagentContext || undefined,
+      );
+
+      return;
+    }
     // Send the initialize handshake immediately so the parent can `await
     // waitForInit()` before sending user prompts.
     const initRequest = this.controlHandler.buildInitializeRequest(

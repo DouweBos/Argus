@@ -2409,6 +2409,25 @@ object CommandsTypes {
   )
 
   @Serializable
+  @JvmInline
+  value class PrepareQuitParamsSource(val rawValue: String) {
+    override fun toString(): String = rawValue
+
+    companion object {
+      val dialog = PrepareQuitParamsSource("dialog")
+      val setting = PrepareQuitParamsSource("setting")
+      val update = PrepareQuitParamsSource("update")
+      val entries: List<PrepareQuitParamsSource> = listOf(dialog, setting, update)
+    }
+  }
+
+  @Serializable
+  data class PrepareQuitParams(
+    @SerialName("stop_agents") val stopAgents: Boolean,
+    @SerialName("source") val source: PrepareQuitParamsSource,
+  )
+
+  @Serializable
   data class PreviewReleaseNotesParams(
     @SerialName("repoRoot") val repoRoot: String,
     @SerialName("patterns") val patterns: List<ReleaseNotePatternConfig>,
@@ -4142,6 +4161,8 @@ object Commands {
   object PauseAllWatchers : RemoteCommand<EmptyParams, IgnoredResult>("pause_all_watchers", "admin", serializer(), serializer())
 
   object PlanWorktreesMove : RemoteCommand<CommandsTypes.PlanWorktreesMoveParams, MoveWorktreesPlan>("plan_worktrees_move", "admin", serializer(), serializer())
+
+  object PrepareQuit : RemoteCommand<CommandsTypes.PrepareQuitParams, IgnoredResult>("prepare_quit", "admin", serializer(), serializer())
 
   object PreviewReleaseNotes : RemoteCommand<CommandsTypes.PreviewReleaseNotesParams, ReleaseNotesPreview>("preview_release_notes", "admin", serializer(), serializer())
 

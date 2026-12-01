@@ -6,6 +6,7 @@
  * behind the runner-agnostic {@link LlmRunner} interface.
  */
 
+import type { RunnerChild } from "../child";
 import type {
   LlmRunner,
   LlmRunnerSpawnArgs,
@@ -15,11 +16,13 @@ import type {
   PreflightResult,
   RunnerSetup,
   RunnerCapabilities,
+  RunnerAttachState,
 } from "../types";
-import { spawn, execFile } from "node:child_process";
+import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { info } from "@argus/host/logger";
 import { loadAppSettings } from "../../../appSettings/store";
+import { spawnRunnerChild } from "../spawnChild";
 import { ClaudeCodeHandle } from "./handle";
 import { runClaudePrint } from "./oneShot";
 import { toClaudePermissionMode } from "./permissionModes";
@@ -43,6 +46,16 @@ export function artifactEnv(): Record<string, string> {
   return {
     CLAUDE_CODE_ARTIFACT: enabled ? "1" : "0",
     CLAUDE_CODE_ARTIFACT_AUTO_OPEN: "0",
+  };
+}
+
+// Opt in to `session_state_changed` — the CLI's own busy/idle signal,
+// which stays `running` through background work after a `result`.
+function claudeEnv(args: LlmRunnerSpawnArgs): NodeJS.ProcessEnv {
+  return {
+    ...(args.env ?? process.env),
+    CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: "1",
+    ...artifactEnv(),
   };
 }
 
@@ -134,16 +147,12 @@ export class ClaudeCodeRunner implements LlmRunner {
       );
     }
 
-    const child = spawn(CLAUDE_BIN, cliArgs, {
+    const child = await spawnRunnerChild(CLAUDE_BIN, cliArgs, {
       cwd: args.cwd,
-      stdio: ["pipe", "pipe", "pipe"],
-      // Opt in to `session_state_changed` — the CLI's own busy/idle signal,
-      // which stays `running` through background work after a `result`.
-      env: {
-        ...(args.env ?? process.env),
-        CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: "1",
-        ...artifactEnv(),
-      },
+      env: claudeEnv(args),
+      durable: args.durable
+        ? { agentId: args.agentId, protocol: "stream-json" }
+        : undefined,
     });
 
     info(`[agent:${args.agentId}] debug log: ${args.debugLogPath}`);
@@ -161,6 +170,28 @@ export class ClaudeCodeRunner implements LlmRunner {
       resumed: Boolean(args.resumeRef),
       subagentContext: args.subagentContext,
       permissionPreHook: args.permissionPreHook,
+    });
+  }
+
+  attach(
+    args: LlmRunnerSpawnArgs,
+    child: RunnerChild,
+    state: RunnerAttachState,
+  ): LlmRunnerHandle {
+    if (!child.stdin) {
+      throw `Failed to acquire stdio pipes for agent ${args.agentId}`;
+    }
+
+    return new ClaudeCodeHandle({
+      agentId: args.agentId,
+      child,
+      stdin: child.stdin,
+      combinedSystemPrompt: args.systemPrompt,
+      allowRules: args.allowRules,
+      resumed: true,
+      subagentContext: args.subagentContext,
+      permissionPreHook: args.permissionPreHook,
+      attached: { initializeResponse: state.initializeResponse },
     });
   }
 

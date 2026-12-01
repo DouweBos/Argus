@@ -56,6 +56,12 @@ export interface SavedConversation extends ChatHistoryEntry {
   messages: unknown[];
 }
 
+/** On disk only, never sent to a client. */
+export interface StoredConversation extends SavedConversation {
+  /** How far into the agent daemon's stdout log these messages go; a reattach replays from here. */
+  agentdOffset?: number;
+}
+
 interface IndexFile {
   version: number;
   entries: ChatHistoryEntry[];
@@ -127,7 +133,7 @@ export function chatHistoryEnabled(): boolean {
  */
 export function saveConversation(
   repoRoot: string,
-  conversation: SavedConversation,
+  conversation: StoredConversation,
 ): void {
   if (!chatHistoryEnabled()) {
     return;
@@ -270,6 +276,19 @@ export function loadConversation(
   repoRoot: string,
   historyId: string,
 ): SavedConversation | null {
+  const stored = loadStoredConversation(repoRoot, historyId);
+  if (!stored) {
+    return null;
+  }
+  const { agentdOffset: _offset, ...saved } = stored;
+
+  return saved;
+}
+
+export function loadStoredConversation(
+  repoRoot: string,
+  historyId: string,
+): StoredConversation | null {
   let raw: string;
   try {
     raw = fs.readFileSync(conversationPath(repoRoot, historyId), "utf8");
@@ -278,7 +297,7 @@ export function loadConversation(
   }
 
   try {
-    return JSON.parse(raw) as SavedConversation;
+    return JSON.parse(raw) as StoredConversation;
   } catch {
     return null;
   }
