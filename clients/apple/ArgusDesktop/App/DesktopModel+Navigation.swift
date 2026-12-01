@@ -147,7 +147,6 @@ extension DesktopModel {
   private func go(to next: DesktopLocation) {
     let current = location
     guard next != current else { return }
-    remember(next.route)
     if !names(current.route, as: next.route) { step(from: current) }
     apply(next)
     history.settle(at: next)
@@ -173,8 +172,9 @@ extension DesktopModel {
     return agentId == focusedAgentId(inSession: id, agents: agents(inSession: id))
   }
 
-  /// Which panel and git view each session was last left on.
-  private func remember(_ route: DesktopRoute) {
+  /// Which panel and git view each session was last left on; every change of screen goes
+  /// through here, Back, Forward and tab switches included, or the sidebar reopens a stale panel.
+  func remember(_ route: DesktopRoute) {
     if let id = route.sessionId,
       let session = store.sessionsByRepo.values.joined().first(where: { $0.id == id })
     {
@@ -205,6 +205,7 @@ extension DesktopModel {
       hosts.focus(host)
       if machineFilter != nil { machineFilter = hosts.focused == Hosts.local ? nil : hosts.focused }
     }
+    remember(location.route)
     route = location.route
   }
 

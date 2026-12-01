@@ -128,6 +128,7 @@ extension DesktopModel {
       hosts.focus(host)
       if machineFilter != nil { machineFilter = hosts.focused == Hosts.local ? nil : hosts.focused }
     }
+    remember(tab.location.route)
     route = tab.location.route
     persistTabs()
   }
