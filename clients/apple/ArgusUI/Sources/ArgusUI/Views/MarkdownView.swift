@@ -187,6 +187,7 @@ public struct CodeBlockView: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(theme.bgTertiary)
     .clipShape(RoundedRectangle(cornerRadius: theme.radiusSmall))
+    .overlay(alignment: .topTrailing) { CodeCopyButton(code: code) }
     .task(id: HighlightKey(code: code, language: language, scheme: theme.scheme)) {
       highlighted = await CodeBlockHighlighting.highlight(code, languageHint: language, theme: theme)
     }

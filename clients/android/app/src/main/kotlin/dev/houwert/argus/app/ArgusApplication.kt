@@ -48,6 +48,14 @@ class ArgusApplication : Application() {
     dev.houwert.argus.ui.mermaid.MermaidRenderer.onRender = { failed ->
       dev.houwert.argus.app.telemetry.Telemetry.capture(dev.houwert.argus.app.telemetry.TelemetryEvent.MermaidRendered(failed))
     }
+    dev.houwert.argus.ui.transcript.CodeCopy.onCopy = {
+      dev.houwert.argus.app.telemetry.Telemetry.capture(
+        dev.houwert.argus.app.telemetry.TelemetryEvent.MessageActionUsed(
+          dev.houwert.argus.app.telemetry.TelemetryEvent.MessageAction.CopyCode,
+          dev.houwert.argus.app.telemetry.TelemetryEvent.MessageRole.Assistant, true,
+        ),
+      )
+    }
     platform = dev.houwert.argus.app.platform.AndroidPlatform(this, app, AndroidSecretStore(this))
     app.platform = platform
     app.initialize()

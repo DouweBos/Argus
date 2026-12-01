@@ -21,6 +21,7 @@ enum MacTelemetry {
   /// attached to another app's host leaves that app's consent alone.
   static func attach(_ backend: LocalBackend, applyMode: Bool = true) async {
     MermaidRenderer.shared.onRender = { capture(.mermaidRendered(failed: $0)) }
+    CodeCopyButton.onCopy = { capture(.messageAction(action: .copyCode, role: .assistant, success: true)) }
     await client.attach(backend, mode: applyMode ? ArgusProtocol.TelemetryMode(rawValue: mode) : nil)
   }
 

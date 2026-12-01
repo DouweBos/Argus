@@ -513,7 +513,7 @@ sealed interface TelemetryEvent {
 
   enum class BlueprintScreen(val wire: String) { List("list"), Editor("editor"), Generate("generate"), NewProject("new_project") }
 
-  enum class MessageAction(val wire: String) { Copy("copy"), Edit("edit"), ForkSession("fork_session"), ForkAgent("fork_agent") }
+  enum class MessageAction(val wire: String) { Copy("copy"), CopyCode("copy_code"), Edit("edit"), ForkSession("fork_session"), ForkAgent("fork_agent") }
 
   enum class MessageRole(val wire: String) { User("user"), Assistant("assistant") }
 

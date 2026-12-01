@@ -145,9 +145,11 @@ enum TelemetryEvent {
     case unreachable
   }
 
-  /// What a message's long-press menu did.
+  /// What a message's long-press menu, or a code block's copy button, did.
   enum MessageAction: String {
     case copy
+    /// One code block's copy button, not the whole message.
+    case copyCode = "copy_code"
     case edit
     case forkSession = "fork_session"
     case forkAgent = "fork_agent"
