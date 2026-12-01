@@ -66,14 +66,14 @@ export function slackTextToPlain(text: string): string {
 }
 
 /**
- * A message addressed to a teammate: `@ci-fixer why is main red?` or
- * `ci-fixer: why is main red?`, first thing in the message. Returns the
- * handle and the rest, or null.
+ * A message addressed to a teammate: `@ci-fixer why is main red?`, first
+ * thing in the message. Only the `@` form counts, so a message that merely
+ * starts with a word that is also a handle stays an ordinary request.
  */
 export function teammateMention(
   text: string,
 ): { handle: string; rest: string } | null {
-  const match = /^@?([a-z0-9][a-z0-9-]{0,31})(?::|,|\s)\s*([\s\S]*)$/.exec(
+  const match = /^@([a-z0-9][a-z0-9-]{0,31})[:,]?(?=\s|$)\s*([\s\S]*)$/.exec(
     text.trim(),
   );
   if (!match) {

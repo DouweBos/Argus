@@ -2,7 +2,12 @@ import type { SlackConfig } from "./store";
 import type { SlackThread } from "./threads";
 import { describe, expect, it } from "vitest";
 import { claimAttempt, isAllowed } from "./access";
-import { routeMessage, slackTextToPlain, stripBotMention } from "./routing";
+import {
+  routeMessage,
+  slackTextToPlain,
+  stripBotMention,
+  teammateMention,
+} from "./routing";
 
 const base: SlackConfig = {
   defaultProject: null,
@@ -153,6 +158,31 @@ describe("message text", () => {
         "a &lt;b&gt; &amp; <https://x.dev|site> <#C1|web> <@U2>",
       ),
     ).toBe("a <b> & site (https://x.dev) #web @U2");
+  });
+});
+
+describe("teammateMention", () => {
+  it("reads a leading @handle", () => {
+    expect(teammateMention("@ci-fixer why is main red?")).toEqual({
+      handle: "ci-fixer",
+      rest: "why is main red?",
+    });
+    expect(teammateMention("@reviewer: look at #37")).toEqual({
+      handle: "reviewer",
+      rest: "look at #37",
+    });
+    expect(teammateMention("@deps")).toEqual({ handle: "deps", rest: "" });
+  });
+
+  it("ignores a handle without the @", () => {
+    expect(teammateMention("reviewer said the build is flaky")).toBeNull();
+    expect(teammateMention("reviewer: look at #37")).toBeNull();
+    expect(teammateMention("reviewer, look at #37")).toBeNull();
+  });
+
+  it("ignores an @handle that isn't first", () => {
+    expect(teammateMention("ask @reviewer about it")).toBeNull();
+    expect(teammateMention("@U0ABC hi")).toBeNull();
   });
 });
 

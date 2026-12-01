@@ -80,6 +80,27 @@ describe("slackBot", () => {
       });
     });
 
+    it("only hands a message to a teammate when it starts with @handle", async () => {
+      const slack = fakeSlack(vi.fn, { defaultProject: "/work/ios" });
+      slack.deps.teammateByHandle = (handle) =>
+        handle === "reviewer" ? { id: "t1", name: "PR Reviewer" } : null;
+      let starts = 0;
+      slack.deps.startTeammate = async () => {
+        starts++;
+
+        return { sessionId: "s", agentId: "a", threadId: "th" };
+      };
+      const bot = new SlackBot(slack.deps);
+      await bot.handleEnvelope(mention("reviewer said the build is flaky"));
+      await bot.handleEnvelope(mention("reviewer: look at #37", { ts: "1.5" }));
+
+      expect(starts).toBe(0);
+      expect(slack.started.map((s) => s.prompt)).toEqual([
+        "reviewer said the build is flaky",
+        "reviewer: look at #37",
+      ]);
+    });
+
     it("treats an unknown handle as an ordinary request", async () => {
       const slack = fakeSlack(vi.fn, { defaultProject: "/work/ios" });
       slack.deps.teammateByHandle = () => null;

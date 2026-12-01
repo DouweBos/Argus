@@ -73,7 +73,7 @@ them: read, edit, delete or add your own.
 ## From Slack
 
 With [Slack connected](./integrations.md#slack), start a message to Argus
-with the teammate's handle — `@Argus @ci-fixer why is main red?` — and the
+with the teammate's `@handle` — `@Argus @ci-fixer why is main red?` — and the
 Slack thread becomes a conversation with it. It answers in the thread under
 its name, and the conversation is also listed on its page here. When a turn
 stops short it posts why, with a **Resume** button that picks it back up.
