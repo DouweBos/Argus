@@ -1,6 +1,7 @@
 import AppKit
 import ArgusCore
 import ArgusUI
+import GroveKit
 import SwiftUI
 
 /// In-flight git actions, offered PR links and merge blockers, by session: the
@@ -230,10 +231,29 @@ struct SessionGitRows: View {
     let id = session.id
     state.pushing.insert(id)
     Task {
-      let result = await store.push(sessionId: id)
-      state.pushing.remove(id)
-      state.pullRequestURLs[id] = result?.pr_url.flatMap(URL.init(string:))
+      defer { state.pushing.remove(id) }
+      guard let workspace = await model.git.ready(session) else {
+        let result = await store.push(sessionId: id)
+        state.pullRequestURLs[id] = result?.pr_url.flatMap(URL.init(string:))
+        return
+      }
+      // Through the git workspace, so a rejection gets the banner the menu's push gets, Pull Then Push included.
+      workspace.willPush(pushCommand)
+      let result = try? await workspace.sendShowingFailure(
+        ArgusProtocol.Methods.SessionsPush.self, .init(sessionId: id), label: "Pushing", track: .push)
+      state.pullRequestURLs[id] = result?.prUrl.flatMap(URL.init(string:))
+      if result == nil { model.gitNotice = GitNotice(sessionId: id) }
     }
+  }
+
+  /// What the host's push does, for the banner's fixes to repeat: the upstream, or publishing the branch.
+  private var pushCommand: GitCommand {
+    if let upstream = git?.upstream, let slash = upstream.firstIndex(of: "/") {
+      return .push(
+        remote: String(upstream[..<slash]), branch: String(upstream[upstream.index(after: slash)...]),
+        forceWithLease: false, setUpstream: false, options: PushOptions())
+    }
+    return .push(remote: "origin", branch: session.branch, forceWithLease: false, setUpstream: true, options: PushOptions())
   }
 
   /// Fast-forwards when there's nothing local; otherwise rebases the unpushed commits onto upstream.
@@ -243,8 +263,18 @@ struct SessionGitRows: View {
     state.pulling.insert(id)
     let strategy: HostStore.PullStrategy = (git?.ahead ?? 0) > 0 ? .rebase : .ffOnly
     Task {
-      _ = await store.pullCurrent(sessionId: id, strategy: strategy)
-      state.pulling.remove(id)
+      defer { state.pulling.remove(id) }
+      guard let workspace = await model.git.ready(session) else {
+        _ = await store.pullCurrent(sessionId: id, strategy: strategy)
+        return
+      }
+      let params = ArgusProtocol.MethodsTypes.SessionsPullParams(
+        sessionId: id, strategy: .init(rawValue: strategy.rawValue))
+      if (try? await workspace.sendShowingFailure(
+        ArgusProtocol.Methods.SessionsPull.self, params, label: "Pulling", track: .pull)) == nil
+      {
+        model.gitNotice = GitNotice(sessionId: id)
+      }
     }
   }
 

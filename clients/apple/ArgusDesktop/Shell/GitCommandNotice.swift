@@ -14,7 +14,7 @@ struct GitCommandNotice: View {
   @Environment(DesktopModel.self) private var model
 
   var body: some View {
-    if let notice = model.gitNotice, notice.sessionId == model.route.sessionId {
+    if let notice = model.gitNotice, showsHere(notice.sessionId) {
       // Opaque: it floats over the composer and transcript, which a translucent fill lets show through.
       content(notice)
         .clipShape(.rect(cornerRadius: theme.radius))
@@ -22,6 +22,14 @@ struct GitCommandNotice: View {
         .frame(maxWidth: 520)
         .padding(12)
     }
+  }
+
+  /// The session on screen, or another repository of its cross-project session, whose card rows act on it.
+  private func showsHere(_ id: String) -> Bool {
+    guard let routed = model.route.sessionId else { return false }
+    if id == routed { return true }
+    guard let session = model.session(routed) else { return false }
+    return model.store.crossProjectRepos(of: session).contains { $0.sessionId == id }
   }
 
   @ViewBuilder
