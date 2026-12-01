@@ -47,13 +47,12 @@ import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
 import kotlinx.coroutines.delay
 
-/** Running is green rather than the accent, which the default theme draws white. Same as the Mac and iPhone. */
 val RemoteAgentStatusStatus.tone: Tone
   get() = when (this) {
-    RemoteAgentStatusStatus.running -> Tone.Success
+    RemoteAgentStatusStatus.running -> Tone.Accent
     RemoteAgentStatusStatus.requiresAction -> Tone.Warning
     RemoteAgentStatusStatus.error -> Tone.Danger
-    RemoteAgentStatusStatus.stopped -> Tone.Accent
+    RemoteAgentStatusStatus.stopped -> Tone.Success
     else -> Tone.Muted
   }
 

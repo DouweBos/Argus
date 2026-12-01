@@ -37,8 +37,8 @@ struct AgentStatusBadgeTests {
   func tone() {
     #expect(agent("running", awaiting: "permission").statusTone == .warning)
     #expect(agent("idle", awaiting: "plan").statusTone == .warning)
-    #expect(agent("running").statusTone == .success)
-    #expect(agent("stopped").statusTone == .accent)
+    #expect(agent("running").statusTone == .accent)
+    #expect(agent("stopped").statusTone == .success)
     #expect(agent("error").statusTone == .danger)
     #expect(agent("idle").statusTone == .muted)
   }

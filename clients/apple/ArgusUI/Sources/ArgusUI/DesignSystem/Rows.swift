@@ -10,13 +10,12 @@ extension RemoteAgentStatus {
 }
 
 extension RemoteAgentState {
-  /// Running is green rather than the accent, which the default theme draws white.
   public var tone: Tone {
     switch self {
-    case .running: .success
+    case .running: .accent
     case .requiresAction: .warning
     case .error: .danger
-    case .stopped: .accent
+    case .stopped: .success
     case .idle: .muted
     }
   }

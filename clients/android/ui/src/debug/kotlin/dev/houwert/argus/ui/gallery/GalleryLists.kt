@@ -45,10 +45,10 @@ internal fun ListsPage() {
   }
   Story("Agents") {
     ListSection {
-      AgentRow("Unify the start composer", Tone.Success, Modifier.padding(16.dp, 11.dp), running = true, meta = "Argus", model = "Opus", project = "Argus", projectKey = "/r/Argus")
+      AgentRow("Unify the start composer", Tone.Accent, Modifier.padding(16.dp, 11.dp), running = true, meta = "Argus", model = "Opus", project = "Argus", projectKey = "/r/Argus")
       AgentRow("Fix the flaky merge test", Tone.Warning, Modifier.padding(16.dp, 11.dp), attention = "Permission", model = "Sonnet")
       AgentRow("Audit dependencies", Tone.Danger, Modifier.padding(16.dp, 11.dp), meta = "Failed 2m ago")
-      AgentRow("Write release notes", Tone.Accent, Modifier.padding(16.dp, 11.dp), meta = "Stopped")
+      AgentRow("Write release notes", Tone.Success, Modifier.padding(16.dp, 11.dp), meta = "Stopped")
       AgentRow("Idle helper", Tone.Muted, Modifier.padding(16.dp, 11.dp))
     }
   }

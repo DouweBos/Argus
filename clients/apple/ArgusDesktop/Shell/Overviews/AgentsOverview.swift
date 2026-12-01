@@ -50,7 +50,7 @@ struct AgentsOverview: View {
         sortPreference = sort?.preference ?? ""
         if let sort {
           MacTelemetry.capture(
-            .agentsTableSorted(column: sort.column.rawValue, ascending: sort.order == .forward))
+            .agentsTableSorted(column: sort.column, ascending: sort.order == .forward))
         }
       })
   }
