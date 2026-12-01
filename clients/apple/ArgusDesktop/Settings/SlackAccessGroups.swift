@@ -60,6 +60,64 @@ struct SlackMembersGroup: View {
   }
 }
 
+/// Who answers a message that names no teammate: a teammate, or a project session.
+struct SlackUntaggedGroup: View {
+  @Environment(HostSettingsModel.self) private var host
+  @Environment(HostStore.self) private var store
+  @Environment(TeammatesStore.self) private var teammates
+  let status: ArgusProtocol.SlackStatus
+  let teamId: String
+
+  var body: some View {
+    if SlackUntaggedChoice.isSupported(status) {
+      SettingsGroup(
+        "Who answers",
+        footer:
+          "A message that starts with a teammate's @handle always goes to that teammate."
+      ) {
+        SettingsRow(
+          "Messages without a handle go to",
+          description:
+            "A teammate answers questions and proposes work with a Start button in the thread. A project session starts an agent right away."
+        ) {
+          Picker("Messages without a handle go to", selection: choice) {
+            ForEach(options, id: \.choice) { option in
+              Text(option.label).tag(option.choice)
+            }
+          }
+          .labelsHidden()
+          .frame(width: 240)
+        }
+      }
+      .task { if !teammates.loaded { await teammates.refresh() } }
+    }
+  }
+
+  private var options: [(choice: SlackUntaggedChoice, label: String)] {
+    SlackUntaggedChoice.options(
+      teammates: teammates.summaries.map(\.teammate), current: SlackUntaggedChoice(status))
+  }
+
+  private var choice: Binding<SlackUntaggedChoice> {
+    Binding(
+      get: { SlackUntaggedChoice(status) },
+      set: { next in
+        let (route, teammateId): (ArgusProtocol.SlackUntaggedRoute, String?) =
+          switch next {
+          case .teammate(let id): (.teammate, id)
+          case .session: (.session, nil)
+          }
+        Task {
+          applySlack(
+            await host.run(
+              ArgusProtocol.Commands.SlackSetUntaggedRoute.self,
+              .init(teamId: teamId, route: route, teammateId: teammateId)),
+            to: store)
+        }
+      })
+  }
+}
+
 /// Which project a DM or a channel's mention starts in.
 struct SlackProjectsGroups: View {
   @Environment(HostSettingsModel.self) private var host
@@ -81,7 +139,7 @@ struct SlackProjectsGroups: View {
       SettingsRow(
         "Default project",
         description:
-          "For direct messages and channels without a project of their own. Ask in the thread offers a button per project."
+          "For direct messages and channels without a project of their own. Ask in the thread offers a button per project. When a teammate answers, this and the channels below are hints it confirms before starting anything."
       ) {
         Picker("Default project", selection: defaultProject) {
           Text("Ask in the thread").tag("")

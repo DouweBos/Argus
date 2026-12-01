@@ -8,6 +8,7 @@ import UIKit
 /// Mac, since that list decides who can run agents there.
 struct SlackIntegrationView: View {
   @Environment(HostStore.self) private var host
+  @Environment(TeammatesStore.self) private var teammates
   @Environment(\.theme) private var theme
   @Environment(\.openURL) private var openURL
 
@@ -61,6 +62,9 @@ struct SlackIntegrationView: View {
         ? "Argus on the computer shows the code to claim the bot with." : nil
     ) {
       SlackStatusRows(status: status) { host.projectName(repoRoot: $0) }
+      if status.configured, let teamId = status.teamId, SlackUntaggedChoice.isSupported(status) {
+        untaggedRow(status, teamId: teamId)
+      }
       SettingsRow("Allowed members", description: status.allowedUsers.isEmpty ? "Only the owner" : nil) {
         MutedText("\(status.allowedUsers.count)")
       }
@@ -91,6 +95,45 @@ struct SlackIntegrationView: View {
     }
   }
 
+  /// Who answers a message that names no teammate.
+  private func untaggedRow(_ status: ArgusProtocol.SlackStatus, teamId: String) -> some View {
+    let current = SlackUntaggedChoice(status)
+    return SettingsRow(
+      "Messages without a handle go to",
+      description:
+        "A teammate answers and proposes work with a Start button. A project session starts an agent right away.",
+      stacked: true
+    ) {
+      Picker(
+        "Messages without a handle go to",
+        selection: Binding(
+          get: { current },
+          set: { next in Task { await setUntagged(teamId: teamId, next) } })
+      ) {
+        ForEach(
+          SlackUntaggedChoice.options(teammates: teammates.summaries.map(\.teammate), current: current),
+          id: \.choice
+        ) { option in
+          Text(option.label).tag(option.choice)
+        }
+      }
+      .pickerStyle(.menu)
+      .disabled(!host.hasControl || busy)
+    }
+    .task { if !teammates.loaded { await teammates.refresh() } }
+  }
+
+  private func setUntagged(teamId: String, _ choice: SlackUntaggedChoice) async {
+    busy = true
+    defer { busy = false }
+    do {
+      try await host.setSlackUntaggedRoute(teamId: teamId, choice: choice)
+      error = nil
+    } catch {
+      self.error = HostStore.describe(error)
+    }
+  }
+
   private func connectGroup(adding: Bool) -> some View {
     SettingsGroup(
       adding ? "Add a workspace" : "Slack",
@@ -100,7 +143,7 @@ struct SlackIntegrationView: View {
       SettingsRow(
         "Slack app",
         description:
-          "Mention the bot or message it, and an agent starts on the computer. Create the app in your workspace from this manifest, install it, then paste its tokens below.",
+          "Mention the bot or message it, and Argus answers from the computer. Create the app in your workspace from this manifest, install it, then paste its tokens below.",
         stacked: true
       ) {
         HStack(spacing: 8) {

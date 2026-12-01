@@ -32,6 +32,8 @@ extension GalleryFixtures {
         ] : [],
       "thread_count": claimed ? 7 : 0,
       "app": ["id": "A07NWS2K9Q", "name": "Argus (Sam)"],
+      "untagged_route": "teammate",
+      "untagged_teammate_id": NSNull(),
     ]
   }
 
@@ -42,6 +44,7 @@ extension GalleryFixtures {
     status["default_project"] = slackRoot + "apple-client"
     status["allowed_users"] = []
     status["thread_count"] = 2
+    status["untagged_route"] = "session"
     return status
   }
 
@@ -80,7 +83,7 @@ extension GalleryFixtures {
         "workspaces": redacted,
       ]),
       ArgusProtocol.Commands.SlackListChannels.name: GalleryJSON.encode(slackChannels),
-    ]
+    ].merging(teammatesList) { $1 }
   }
 
   /// Connected and claimed: an owner, two more members, four channel projects.

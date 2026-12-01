@@ -38,6 +38,7 @@ struct SlackSettingsSection: View {
           SlackConnectionGroup(status: workspace, teamId: teamId)
           if workspace.configured {
             SlackMembersGroup(status: workspace, teamId: teamId)
+            SlackUntaggedGroup(status: workspace, teamId: teamId)
             SlackProjectsGroups(status: workspace, teamId: teamId)
           }
         }
