@@ -299,7 +299,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           if [ "$CHANNEL" = "production" ]; then
-            git add -A -- . ':!release-notes*.md' ':!release-dist'
+            # release-dist and the release notes are gitignored; naming them, even to exclude them, fails git add.
+            git add -A
             git commit -m "chore: release v${VERSION}"
           fi
           # The tag names the commit that was built, even if main moved meanwhile.
