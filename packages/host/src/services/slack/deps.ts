@@ -59,7 +59,7 @@ export interface PendingPrompt {
 export interface SlackBotDeps {
   api: Pick<
     SlackApi,
-    "download" | "postMessage" | "updateMessage" | "userName"
+    "download" | "permalink" | "postMessage" | "updateMessage" | "userName"
   >;
   threads: SlackThreadStore;
   config: () => SlackConfig;
@@ -86,6 +86,8 @@ export interface SlackBotDeps {
     text: string,
     images: ImageAttachment[],
     author: string | null,
+    /** The Slack message it came from, so the transcript can link back to it. */
+    authorUrl?: string | null,
   ) => Promise<{ agentId: string } | null>;
   /**
    * The teammate a handle names, when teammates may answer mentions; null

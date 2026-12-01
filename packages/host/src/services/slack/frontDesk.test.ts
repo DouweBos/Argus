@@ -115,6 +115,10 @@ describe("front desk", () => {
 
     expect(slack.opened).toEqual(["t-rev"]);
     expect(slack.continued[0]?.text).toBe("any new PRs?");
+    // The transcript's Slack chip links back to the message.
+    expect(slack.continued[0]?.authorUrl).toBe(
+      "https://acme.slack.com/archives/CWEB/p11",
+    );
   });
 
   it("hands an unknown @handle to the front desk and suggests the closest one", async () => {

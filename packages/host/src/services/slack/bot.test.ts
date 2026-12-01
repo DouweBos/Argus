@@ -154,7 +154,12 @@ describe("slackBot", () => {
         channelMessage("also the footer", { ts: "1.5", thread_ts: "1.1" }),
       );
       expect(slack.continued).toEqual([
-        { text: "also the footer", author: "Owner (Slack)", images: 0 },
+        {
+          text: "also the footer",
+          author: "Owner (Slack)",
+          images: 0,
+          authorUrl: "https://acme.slack.com/archives/CWEB/p15",
+        },
       ]);
       expect(slack.deps.telemetry.messageHandled).toHaveBeenLastCalledWith({
         kind: "thread_reply",

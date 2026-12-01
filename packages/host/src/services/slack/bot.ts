@@ -464,12 +464,16 @@ export class SlackBot {
     text: string,
   ): Promise<boolean> {
     const images = await downloadImages(this.deps.api, message.files);
-    const author = await this.deps.api.userName(message.user).catch(() => null);
+    const [author, link] = await Promise.all([
+      this.deps.api.userName(message.user).catch(() => null),
+      this.deps.api.permalink(message.channel, message.ts).catch(() => null),
+    ]);
     const sent = await this.deps.continueSession(
       thread,
       withFileNotes(text, message.files),
       images,
       author ? `${author} (Slack)` : "Slack",
+      link,
     );
     if (!sent) {
       this.deps.threads.put(thread.channel, thread.threadTs, {

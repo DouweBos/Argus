@@ -61,6 +61,7 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
     text: string;
     author: string | null;
     images: number;
+    authorUrl?: string | null;
   }[] = [];
   const pending = new Map<
     string,
@@ -92,6 +93,10 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
         });
       }),
       download: spy(async () => Buffer.from("png-bytes")),
+      permalink: spy(
+        async (channel: string, ts: string) =>
+          `https://acme.slack.com/archives/${channel}/p${ts.replace(".", "")}`,
+      ),
       userName: spy(async (id: string) => (id === OWNER ? "Owner" : "Someone")),
     },
     threads,
@@ -111,8 +116,8 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
         agentReady: Promise.resolve(`a${nextSession}`),
       };
     }),
-    continueSession: spy(async (thread, text, images, author) => {
-      continued.push({ text, author, images: images.length });
+    continueSession: spy(async (thread, text, images, author, authorUrl) => {
+      continued.push({ text, author, images: images.length, authorUrl });
 
       return thread.agentId
         ? { agentId: thread.agentId }
