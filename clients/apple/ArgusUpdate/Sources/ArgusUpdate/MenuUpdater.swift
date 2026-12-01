@@ -93,6 +93,7 @@ public enum UpdateSupport {
 
 final class FeedDelegate: NSObject, SPUUpdaterDelegate, @unchecked Sendable {
   var feed: UpdateFeed
+  var willRelaunch: (@MainActor () -> Void)?
 
   init(feed: UpdateFeed) {
     self.feed = feed
@@ -100,6 +101,10 @@ final class FeedDelegate: NSObject, SPUUpdaterDelegate, @unchecked Sendable {
 
   func feedURLString(for updater: SPUUpdater) -> String? {
     feed.url.absoluteString
+  }
+
+  func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
+    MainActor.assumeIsolated { willRelaunch?() }
   }
 }
 

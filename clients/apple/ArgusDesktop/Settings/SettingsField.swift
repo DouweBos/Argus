@@ -34,6 +34,7 @@ enum SettingsField: String {
   case dailyBudget = "daily_budget"
   case importCliChats = "import_cli_chats"
   case saveChatHistory = "save_chat_history"
+  case quitWithAgentsRunning = "quit_with_agents_running"
   case allowedCommands = "allowed_commands"
   case allowedTools = "allowed_tools"
   case refusalAllowed = "refusal_allowed"
@@ -80,7 +81,7 @@ enum SettingsField: String {
     case .accountSelected, .accountAdded, .accountRemoved, .accountRenamed, .accountReauth:
       .accounts
     case .permissionMode, .automationsEnabled, .teammatesEnabled, .teammateRollover, .followUpSuggestions, .claudeArtifacts, .warmAgents,
-      .agentIdleTimeoutMinutes, .defaultAutonomy, .concurrency, .dailyBudget, .importCliChats, .saveChatHistory, .allowedCommands, .allowedTools, .refusalAllowed,
+      .agentIdleTimeoutMinutes, .defaultAutonomy, .concurrency, .dailyBudget, .importCliChats, .saveChatHistory, .quitWithAgentsRunning, .allowedCommands, .allowedTools, .refusalAllowed,
       .refusalDismissed, .usageModelFilter:
       .agents
     case .runner, .llmModel, .customRunnerSaved, .customAcpAgentSaved, .customRunnerDeleted: .llm

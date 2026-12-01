@@ -208,7 +208,7 @@
       var body: some View {
         AgentsSettingsTab()
           .environment(host)
-          .onAppear { host.galleryFill(.init(warmAgents: 1, agentIdleTimeoutMinutes: 60)) }
+          .onAppear { host.galleryFill(.init(warmAgents: 1, agentIdleTimeoutMinutes: 60, quitWithAgentsRunning: .keep)) }
       }
     }
 

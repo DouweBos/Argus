@@ -68,11 +68,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       NSApp.terminate(nil)
       return
     }
-    let running = model.runningAgentCount
-    if running > 0, !confirmQuit(runningAgents: running) { return }
     terminating = true
     Task {
-      await shutdownBounded()
+      guard let decision = await model.decideQuit() else {
+        terminating = false
+        return
+      }
+      await shutdownBounded(decision)
       exit(0)
     }
   }
@@ -91,9 +93,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// A host that won't go must not keep the app alive: the supervisor
   /// SIGKILLs it after its own timeout, and this bounds everything else.
-  private func shutdownBounded() async {
+  private func shutdownBounded(_ decision: QuitDecision? = nil) async {
     await withTaskGroup(of: Void.self) { group in
-      group.addTask { await self.model.shutdown() }
+      group.addTask { await self.model.shutdown(decision) }
       group.addTask { try? await Task.sleep(for: .seconds(25)) }
       await group.next()
       group.cancelAll()
@@ -121,26 +123,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       }
       return .terminateLater
     }
-    let running = model.runningAgentCount
-    if running > 0, !confirmQuit(runningAgents: running) {
-      return .terminateCancel
-    }
     terminating = true
     Task {
-      await shutdownBounded()
+      // Keep Running, Stop Agents or Cancel: asked here when the setting says to.
+      guard let decision = await model.decideQuit() else {
+        terminating = false
+        NSApp.reply(toApplicationShouldTerminate: false)
+        return
+      }
+      await shutdownBounded(decision)
       NSApp.reply(toApplicationShouldTerminate: true)
     }
     return .terminateLater
-  }
-
-  /// The Electron app's guard: quitting stops every running agent.
-  private func confirmQuit(runningAgents: Int) -> Bool {
-    let alert = NSAlert()
-    alert.messageText =
-      runningAgents == 1 ? "An agent is still running" : "\(runningAgents) agents are still running"
-    alert.informativeText = "Quitting Argus stops them."
-    alert.addButton(withTitle: "Quit")
-    alert.addButton(withTitle: "Cancel")
-    return alert.runModal() == .alertFirstButtonReturn
   }
 }

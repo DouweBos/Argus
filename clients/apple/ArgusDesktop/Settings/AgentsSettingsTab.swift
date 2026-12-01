@@ -94,6 +94,26 @@ struct AgentsSettingsTab: View {
         }
       }
 
+      SettingsGroup("Quitting") {
+        if let settings = host.settings {
+          SettingsRow(
+            "When quitting with agents running",
+            description: "Kept agents carry on in the background, and Argus picks them back up when it opens. "
+              + "Updates always keep them."
+          ) {
+            Picker("When quitting with agents running", selection: quitWithAgentsRunning(settings)) {
+              Text("Ask").tag(ArgusProtocol.AppSettingsQuitWithAgentsRunning.ask)
+              Text("Keep running").tag(ArgusProtocol.AppSettingsQuitWithAgentsRunning.keep)
+              Text("Stop them").tag(ArgusProtocol.AppSettingsQuitWithAgentsRunning.stop)
+            }
+            .labelsHidden()
+            .fixedSize()
+          }
+        } else {
+          SettingsLoading()
+        }
+      }
+
       Section("Chat history") {
         if let settings = host.settings {
           VStack(alignment: .leading, spacing: 4) {
@@ -232,6 +252,20 @@ struct AgentsSettingsTab: View {
         Task {
           await host.save(.saveChatHistory, ["save_chat_history": .bool(next)]) {
             $0.saveChatHistory = next
+          }
+        }
+      })
+  }
+
+  private func quitWithAgentsRunning(
+    _ settings: ArgusProtocol.AppSettings
+  ) -> Binding<ArgusProtocol.AppSettingsQuitWithAgentsRunning> {
+    Binding(
+      get: { settings.quitWithAgentsRunning ?? .ask },
+      set: { next in
+        Task {
+          await host.save(.quitWithAgentsRunning, ["quit_with_agents_running": .string(next.rawValue)]) {
+            $0.quitWithAgentsRunning = next
           }
         }
       })

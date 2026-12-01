@@ -59,6 +59,8 @@ final class DesktopModel {
   let runnerSetup = RunnerSetupModel()
   /// Sparkle, on the channel the host's `updater_channel` names.
   let updater = StandardUpdater(feed: UpdateFeed(product: "argus-mac", channel: .latest))
+  /// Sparkle is relaunching into an update: agents always stay running for it.
+  var restartingForUpdate = false
   /// Every request, routed to the host that owns its subject.
   private(set) var backend: HostRouter?
   /// The supervised host alone: platform requests and telemetry are this Mac's.
@@ -251,6 +253,7 @@ final class DesktopModel {
   }
 
   func start() {
+    updater.onWillRelaunch = { [weak self] in self?.restartingForUpdate = true }
     AppPreferences.shared.applyTheme()
     AppPreferences.shared.applyDisplaySize()
     MacTelemetry.capture(.launched)
@@ -503,15 +506,11 @@ final class DesktopModel {
 
   // MARK: Quit
 
-  /// Agents quitting this app would stop: none when it only watches another app's host.
-  var runningAgentCount: Int {
-    guard supervisor.state == .running else { return 0 }
-    return store.statusByAgent.values.filter { $0.status == .running }.count
-  }
-
-  /// Stop the host cleanly: it lets agents finish stopping before it exits.
-  func shutdown() async {
+  /// Stop the host cleanly. With a decision, its agents are kept or stopped as
+  /// it says; without one (a signal), the host keeps them.
+  func shutdown(_ decision: QuitDecision? = nil) async {
     MacTelemetry.capture(.quit(hadRunningAgents: runningAgentCount > 0))
+    if let decision { await prepareHostQuit(decision) }
     menuBar.stop()
     await store.detach()
     platform.detach()
