@@ -20,11 +20,14 @@ public enum Labels {
 
   /// What the agent is blocked on, phrased as a badge.
   public static func awaitingLabel(_ agent: RemoteAgentStatus) -> String? {
-    switch agent.awaiting {
+    agent.awaiting.map(awaitingLabel)
+  }
+
+  public static func awaitingLabel(_ awaiting: RemoteAwaiting) -> String {
+    switch awaiting {
     case .permission: "needs approval"
     case .question: "answer needed"
     case .plan: "review plan"
-    case nil: nil
     }
   }
 

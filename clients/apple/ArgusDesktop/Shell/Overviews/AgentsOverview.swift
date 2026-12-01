@@ -7,17 +7,52 @@ struct AgentsOverview: View {
   @Environment(DesktopModel.self) private var model
   @Environment(HostStore.self) private var store
   @State private var selection: Set<String> = []
+  /// The clicked column header, remembered across visits; empty keeps most recent activity first.
+  @AppStorage(AgentsTableSort.preferenceKey) private var sortPreference = ""
 
   struct Row: Identifiable {
     let agent: RemoteAgentStatus
     let session: RemoteSession?
+    let projectName: String
     var id: String { agent.agentId }
+
+    var agentName: String { Labels.agentName(agent) }
+    /// What wants you first, then running, error, idle, stopped: the default order's own ranking.
+    var statusRank: Int { Labels.activityRank(agent) }
+    var branch: String { session?.branch ?? "" }
+    var sessionName: String { session.map { $0.displayName ?? $0.branch } ?? agent.sessionLabel ?? "" }
   }
 
   private var rows: [Row] {
     let sessions = Dictionary(
       store.sessionsByRepo.values.joined().map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-    return store.recentAgentsByActivity.map { Row(agent: $0, session: sessions[$0.sessionId]) }
+    let projectNames = Dictionary(
+      store.projects.map { ($0.repoRoot, $0.name) }, uniquingKeysWith: { a, _ in a })
+    let rows = store.recentAgentsByActivity.map { agent in
+      let session = sessions[agent.sessionId]
+      return Row(
+        agent: agent, session: session,
+        projectName: session.map {
+          projectNames[$0.repoRoot] ?? URL(fileURLWithPath: $0.repoRoot).lastPathComponent
+        } ?? agent.projectName ?? "")
+    }
+    // `sorted(using:)` is stable, so ties keep most recent activity first.
+    return sortOrder.wrappedValue.isEmpty ? rows : rows.sorted(using: sortOrder.wrappedValue)
+  }
+
+  private var sortOrder: Binding<[KeyPathComparator<Row>]> {
+    Binding(
+      get: { AgentsTableSort(preference: sortPreference)?.comparators ?? [] },
+      set: {
+        let sort = AgentsTableSort(comparators: $0)
+        // The table can write back the order it already has; only a real change counts.
+        guard (sort?.preference ?? "") != sortPreference else { return }
+        sortPreference = sort?.preference ?? ""
+        if let sort {
+          MacTelemetry.capture(
+            .agentsTableSorted(column: sort.column.rawValue, ascending: sort.order == .forward))
+        }
+      })
   }
 
   var body: some View {
@@ -31,34 +66,32 @@ struct AgentsOverview: View {
         )
       } else {
         // Double-click (or Return) opens the agent.
-        Table(rows, selection: $selection) {
-          TableColumn("Agent") { row in
+        // A header click sorts by that column, a second click reverses it.
+        Table(rows, selection: $selection, sortOrder: sortOrder) {
+          TableColumn("Agent", value: \.agentName, comparator: .localizedStandard) { row in
             // A click opens the agent, as a row click does in the desktop app.
             Button { openAgent(row) } label: {
               HStack(spacing: 8) {
-                StatusDot(
-                  tone: row.agent.awaiting != nil ? .warning : row.agent.status.tone,
-                  pulse: row.agent.status == .running)
-                Text(Labels.agentName(row.agent)).lineLimit(1)
+                StatusDot(tone: row.agent.statusTone, pulse: row.agent.status == .running)
+                Text(row.agentName).lineLimit(1)
               }
               .contentShape(.rect)
             }
             .buttonStyle(.argusPlain)
           }
           .width(min: 140)
-          TableColumn("Status") { row in
-            Text(Labels.awaitingLabel(row.agent) ?? Labels.statusLabel(row.agent.status))
-              .foregroundStyle(.secondary)
+          TableColumn("Status", value: \.statusRank) { row in
+            AgentStatusBadge(row.agent)
           }
-          .width(min: 60, ideal: 80)
-          TableColumn("Branch") { row in
-            Text(row.session?.branch ?? "").foregroundStyle(.secondary).lineLimit(1)
+          .width(min: 110, ideal: 115)
+          TableColumn("Branch", value: \.branch, comparator: .localizedStandard) { row in
+            Text(row.branch).foregroundStyle(.secondary).lineLimit(1)
           }
           .width(min: 70)
-          TableColumn("Session") { row in
+          TableColumn("Session", value: \.sessionName, comparator: .localizedStandard) { row in
             if let session = row.session {
               Button { open(session: session) } label: {
-                Text(session.displayName ?? session.branch).lineLimit(1)
+                Text(row.sessionName).lineLimit(1)
               }
               .buttonStyle(.accentLink)
             } else {
@@ -66,14 +99,14 @@ struct AgentsOverview: View {
             }
           }
           .width(min: 70)
-          TableColumn("Project") { row in
+          TableColumn("Project", value: \.projectName, comparator: .localizedStandard) { row in
             if let session = row.session {
               Button { openProject(session.repoRoot) } label: {
-                Text(projectName(session.repoRoot)).lineLimit(1)
+                Text(row.projectName).lineLimit(1)
               }
               .buttonStyle(.accentLink)
             } else {
-              Text(row.agent.projectName ?? "").foregroundStyle(.secondary)
+              Text(row.projectName).foregroundStyle(.secondary)
             }
           }
           .width(min: 70)
@@ -90,11 +123,6 @@ struct AgentsOverview: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .navigationTitle("Agents")
     .task { await store.loadRecentAgents() }
-  }
-
-  private func projectName(_ repoRoot: String) -> String {
-    store.projects.first { $0.repoRoot == repoRoot }?.name
-      ?? URL(fileURLWithPath: repoRoot).lastPathComponent
   }
 
   private func openAgent(_ row: Row) {
