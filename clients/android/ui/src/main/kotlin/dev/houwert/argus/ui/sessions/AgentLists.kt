@@ -56,13 +56,17 @@ val RemoteAgentStatusStatus.tone: Tone
     else -> Tone.Muted
   }
 
+/** Its status dot's tone: anything it's waiting on you for is a warning. Same as the Mac and iPhone. */
+val RemoteAgentStatus.statusTone: Tone
+  get() = if (awaiting != null) Tone.Warning else status.tone
+
 /** One agent across projects: where it works ("Argus · main") tells them apart. */
 @Composable
 fun AgentStatusRow(host: HostStore, agent: RemoteAgentStatus, modifier: Modifier = Modifier, meta: String? = null) {
   val location = listOfNotNull(agent.projectName, agent.sessionLabel).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { null }
   val attention = Labels.awaitingLabel(agent)
   AgentRow(
-    Labels.agentName(agent), if (attention != null) Tone.Warning else agent.status.tone, modifier,
+    Labels.agentName(agent), agent.statusTone, modifier,
     running = agent.status == RemoteAgentStatusStatus.running, attention = attention,
     meta = meta ?: location ?: Labels.statusLabel(agent.status), project = agent.projectName, projectKey = host.repoRoot(agent),
   )

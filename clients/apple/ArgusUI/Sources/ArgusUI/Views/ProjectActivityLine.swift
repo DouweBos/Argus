@@ -25,7 +25,7 @@ public struct ProjectActivityLine: View {
 
   public var body: some View {
     HStack(spacing: 6) {
-      ForEach(agents.prefix(8)) { StatusDot(tone: $0.status.tone, pulse: $0.status == .running) }
+      ForEach(agents.prefix(8)) { StatusDot(tone: $0.statusTone, pulse: $0.status == .running) }
       Text(Self.summary(agents: agents.count, sessions: sessions))
         .font(.scaled(.caption)).foregroundStyle(theme.textSecondary).lineLimit(1)
       Spacer(minLength: 4)

@@ -325,6 +325,8 @@ enum MacTelemetryEvent {
   case agentTabMenuUsed(action: String)
   /// An agent tab was dragged to a new place in its session's tab bar.
   case agentTabReordered
+  /// A column header on `/agents` sorted the table; `column` is the column's name, `ascending` its direction.
+  case agentsTableSorted(column: AgentsTableSort.Column, ascending: Bool)
   /// The plan-limits strip on Home opened Usage; `level` is the most severe limit shown.
   case homeUsageOpened(level: String)
   /// A deep link or launch route was opened; `screen` is its route pattern.
@@ -501,6 +503,7 @@ enum MacTelemetryEvent {
     case .homeUsageOpened: "mac_home_usage_opened"
     case .agentTabMenuUsed: "mac_agent_tab_menu_used"
     case .agentTabReordered: "mac_agent_tab_reordered"
+    case .agentsTableSorted: "mac_agents_table_sorted"
     case .homeCardActed: "mac_home_card_acted"
     case .hostFolderPicked: "mac_host_folder_picked"
     case .tabUsed: "mac_tab_used"
@@ -662,6 +665,8 @@ enum MacTelemetryEvent {
       ["action": action]
     case .agentTabReordered:
       [:]
+    case .agentsTableSorted(let column, let ascending):
+      ["column": column.rawValue, "ascending": ascending]
     case .homeCardActed(let card, let action):
       ["card": card.rawValue, "action": action.rawValue]
     case .hostFolderPicked(let stage):
