@@ -307,7 +307,8 @@ enum MacTelemetryEvent {
   /// The sidebar was searched (once per search) or narrowed to one project.
   case sidebarFiltered(kind: SidebarFilterKind)
   /// A session's context card was shown, hidden, or one of its actions used.
-  case contextCardUsed(action: ContextCardAction)
+  /// `linkedRepo`: the row acted on a cross-project session's linked repository, not its primary.
+  case contextCardUsed(action: ContextCardAction, linkedRepo: Bool = false)
   /// A sidebar session's hover card opened; `hasChanges` says its diff wasn't empty.
   case sessionHoverCardShown(hasChanges: Bool, hasPullRequest: Bool)
   /// The pull request link in a session's hover card was clicked.
@@ -641,8 +642,8 @@ enum MacTelemetryEvent {
       ["kind": kind.rawValue]
     case .sidebarFiltered(let kind):
       ["kind": kind.rawValue]
-    case .contextCardUsed(let action):
-      ["action": action.rawValue]
+    case .contextCardUsed(let action, let linkedRepo):
+      ["action": action.rawValue, "linked_repo": linkedRepo]
     case .sessionHoverCardShown(let hasChanges, let hasPullRequest):
       ["has_changes": hasChanges, "has_pull_request": hasPullRequest]
     case .sessionHoverCardPullRequestOpened:

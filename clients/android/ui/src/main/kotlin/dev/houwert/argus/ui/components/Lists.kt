@@ -82,15 +82,26 @@ fun ListSection(
   header: String? = null,
   footer: String? = null,
   dividerInset: Dp = 16.dp,
+  /** Beside the header, e.g. a project badge before it or a state badge after it. */
+  headerLeading: (@Composable () -> Unit)? = null,
+  headerTrailing: (@Composable () -> Unit)? = null,
   content: @Composable () -> Unit,
 ) {
   val theme = ArgusTheme.colors
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     if (header != null) {
-      Text(
-        header, Modifier.padding(horizontal = 16.dp).semantics { heading() }, color = theme.textMuted,
-        style = SectionHeaderFont,
-      )
+      Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        headerLeading?.invoke()
+        Text(
+          header, Modifier.weight(1f).semantics { heading() }, color = theme.textMuted,
+          style = SectionHeaderFont, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        headerTrailing?.invoke()
+      }
     }
     DividedColumn(
       Modifier.fillMaxWidth().clip(RoundedCornerShape(ArgusMetrics.radius)).background(theme.bgSecondary),

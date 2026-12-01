@@ -21,7 +21,11 @@ developed, and an existing install updates into Argus for Mac by itself (see
   that, its machine, opening it in your editor, its run command and huddle,
   its branch, pushing it, how much it has changed, and **Recent Chats**: a
   dialog that searches the session's past chats (imported ones too), opens,
-  resumes, pins or deletes them, or clears them all. The chevron folds the card
+  resumes, pins or deletes them, or clears them all. On a cross-project
+  session the git rows repeat for each repository, primary first, under its
+  name: each pushes, merges, opens its pull request and shows its changes on
+  its own, from whichever repository's view the card is on. With three or more
+  repositories, they scroll inside the card. The chevron folds the card
   down to its switcher, which then sits in the view's top bar; each view
   remembers its own choice. Agent starts with the card open, Code and Git
   with it folded, so their tab bars stay clear. While it's folded, the run

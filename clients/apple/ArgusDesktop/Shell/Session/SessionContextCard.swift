@@ -13,7 +13,8 @@ enum ContextCardPreference {
 /// The session at a glance, at the top right of its panel: the Agent / Code /
 /// Git switcher, then (unless collapsed) the machine it's on, opening it in an
 /// editor, its run command, huddle and the agent's MCP servers, its ticket and
-/// designs, its branch, pushing it, how much it has changed, and its recent chats.
+/// designs, its branch, pushing it, how much it has changed (per repository on a
+/// cross-project session), and its recent chats.
 struct SessionContextCard: View {
   @Environment(DesktopModel.self) private var model
   @Environment(HostStore.self) private var store
@@ -28,18 +29,11 @@ struct SessionContextCard: View {
   @State private var peeking = false
   @State private var path: String?
   @State private var editors: [ArgusProtocol.EditorDescriptor] = []
-  /// In-flight git actions and offered PR links, by session: the card outlives a switch to another one.
-  @State private var pushingIds: Set<String> = []
-  @State private var pullingIds: Set<String> = []
-  @State private var mergingIds: Set<String> = []
-  @State private var pullRequestURLs: [String: URL] = [:]
-  /// Why the host would refuse a merge into the base branch; empty means it would go through.
-  @State private var mergeBlockers: [String] = []
-  @State private var renamingBranch = false
+  @State private var gitState = ContextCardGitState()
+  /// The cross-project repositories' sections, measured so 3+ of them scroll instead of outgrowing the window.
+  @State private var reposHeight: CGFloat = 0
   @State private var showingChats = false
   @State private var chatCount: Int?
-  /// For the branch row's switcher; read while the card is open.
-  @State private var localBranches: [String] = []
   @AppStorage("argus:contextCard.editor") private var lastEditor = ""
 
   init(session: RemoteSession, panel: SessionPanel, roomToOpen: Bool = true) {
@@ -51,12 +45,12 @@ struct SessionContextCard: View {
 
   private var hostId: HostId { model.host(ofSession: session.id) }
   private var isLocal: Bool { hostId == Hosts.local }
-  private var git: RemoteGitStatus? { store.gitStatusBySession[session.id] }
   private var ready: Bool { session.status == .ready && !session.isUnavailable }
   private var collapsed: Bool { roomToOpen ? savedCollapsed : !peeking }
-  private var pushing: Bool { pushingIds.contains(session.id) }
-  private var pulling: Bool { pullingIds.contains(session.id) }
-  private var merging: Bool { mergingIds.contains(session.id) }
+  /// Every repository of a cross-project session, primary first, even on a linked repo's card; empty for a single-repo one.
+  private var repos: [CrossProjectRepo] { store.crossProjectRepos(of: session) }
+  /// Where the session's ticket and designs live: a cross-project session's primary.
+  private var primary: RemoteSession { store.crossProjectPrimary(of: session) ?? session }
 
   var body: some View {
     ContextCard(chrome: !collapsed) {
@@ -64,23 +58,11 @@ struct SessionContextCard: View {
       if !collapsed { details }
     }
     .onChange(of: roomToOpen) { peeking = false }
-    .argusSheet(isPresented: $renamingBranch) { RenameBranchSheet(session: session) }
     .argusSheet(isPresented: $showingChats) {
       RecentChatsSheet(session: session) { Task { await loadChatCount() } }
     }
     .task(id: "\(session.id):\(session.status.rawValue)") { await loadPaths() }
     .task(id: SessionChats.reloadKey(session, store: store)) { await loadChatCount() }
-    .task(id: collapsed || !ready || session.isOutsideProjects ? nil : "\(session.id):\(git?.branch ?? session.branch)") {
-      guard !collapsed, ready, !session.isOutsideProjects else { return }
-      localBranches = await model.localBranches(repoRoot: session.repoRoot) ?? localBranches
-    }
-    .liveRefresh(enabled: !collapsed && ready && !session.isOutsideProjects, every: .seconds(10)) {
-      await store.loadGitStatus(sessionId: session.id)
-    }
-    .task(id: collapsed || !ready || session.kind != .worktree ? nil : "\(session.id):\(git?.dirtyCount ?? 0):\(git?.ahead ?? 0)") {
-      guard !collapsed, ready, session.kind == .worktree else { return }
-      mergeBlockers = await store.mergeBlockers(sessionId: session.id)
-    }
   }
 
   @ViewBuilder private var details: some View {
@@ -101,24 +83,13 @@ struct SessionContextCard: View {
     // No branch to show or push in a scratch pad's or a run's folder.
     if !session.isOutsideProjects {
       ContextCardDivider()
-      if let issue = session.linkedIssue { linkedIssueRow(issue) }
-      ForEach(session.designRefs ?? [], id: \.url) { designRow($0) }
-      branchRow
-      if ready, (git?.behind ?? 0) > 0 || pulling { pullRow }
-      if ready, session.pushLocked != true { pushRow }
-      // Merged, the session's work is done: offer to clean it up instead.
-      if store.mergedSessionIds.contains(session.id) {
-        deleteRow
-      } else if let pr = session.pullRequest, pr.isOpen {
-        // An open PR is where the branch lands, so it replaces merging locally.
-        pullRequestRow(pr)
-      } else if ready, session.kind == .worktree, session.baseBranch != nil, session.mergeLocked != true {
-        mergeRow
+      if let issue = primary.linkedIssue { linkedIssueRow(issue) }
+      ForEach(primary.designRefs ?? [], id: \.url) { designRow($0) }
+      if repos.isEmpty {
+        SessionGitRows(session: session, state: gitState)
+      } else {
+        repoSections
       }
-      if ready, session.kind == .worktree, session.compareGroup == nil, !store.mergedSessionIds.contains(session.id) {
-        StackContextRows(session: session)
-      }
-      if ready { changesRow }
     }
     ContextCardDivider()
     chatsRow
@@ -203,6 +174,27 @@ struct SessionContextCard: View {
 
   // MARK: Git
 
+  /// One section per repository, each acting on its own session; a long list scrolls inside the card.
+  private var repoSections: some View {
+    ScrollView(.vertical) {
+      VStack(alignment: .leading, spacing: 0) {
+        ForEach(Array(repos.enumerated()), id: \.element.id) { index, repo in
+          if index > 0 { ContextCardDivider() }
+          ContextCardRepoHeader(repo: repo)
+          if let repoSession = repo.session {
+            SessionGitRows(session: repoSession, state: gitState)
+          }
+        }
+      }
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { reposHeight = $0 }
+    }
+    .scrollBounceBehavior(.basedOnSize)
+    .frame(height: min(reposHeight, TextScale.shared(Self.maxReposHeight)))
+  }
+
+  /// About two and a half repositories' rows: enough to see a third is there to scroll to.
+  private static let maxReposHeight: CGFloat = 340
+
   /// The Linear issue the session was started from; opens it on the Issues screen.
   private func linkedIssueRow(_ issue: RemoteLinkedIssue) -> some View {
     ContextSplitRow {
@@ -235,198 +227,7 @@ struct SessionContextCard: View {
     .help("Open the \(design.name) design")
   }
 
-  private var branchRow: some View {
-    ContextSplitRow {
-      MacTelemetry.capture(.contextCardUsed(action: .branch))
-      model.navigate(.sessionGit(id: session.id, view: session.kind == .worktree ? .branch : .history))
-    } row: {
-      ContextCardRow(icon: Icon.branch, title: git?.branch ?? session.branch)
-    } menu: {
-      ChromeMenuItem("Show Branch History", icon: .symbol(Icon.history)) {
-        model.navigate(.sessionGit(id: session.id, view: .branches(git?.branch ?? session.branch)))
-      }
-      if session.kind == .worktree {
-        ChromeMenuItem("Rename Branch", icon: .symbol(Icon.pencil)) { renamingBranch = true }
-      }
-      ChromeMenuItem("Copy Branch Name", icon: .symbol(Icon.copy)) { Clipboard.copy(git?.branch ?? session.branch) }
-      if localBranches.count > 1 {
-        ChromeMenuEntry.header("Switch Branch")
-        for branch in localBranches {
-          ChromeMenuItem(branch, checked: branch == (git?.branch ?? session.branch)) {
-            guard branch != (git?.branch ?? session.branch) else { return }
-            MacTelemetry.capture(.contextCardUsed(action: .switchBranch))
-            Task { await model.switchBranch(session, to: branch) }
-          }
-        }
-      }
-    }
-    .help(session.baseBranch.map { "\(session.branch) from \($0)" } ?? session.branch)
-  }
-
-  private var pullRow: some View {
-    let behind = git?.behind ?? 0
-    return Button {
-      pull()
-    } label: {
-      ContextCardRow(icon: "icloud.and.arrow.down", title: pulling ? "Pulling" : "Pull") {
-        if behind > 0 {
-          Text("↓\(behind)").font(.scaled(size: 11).monospacedDigit()).foregroundStyle(theme.textSecondary)
-        }
-      }
-    }
-    .buttonStyle(ContextRowButtonStyle())
-    .disabled(pulling)
-    .help("Pull \(behind) commit\(behind == 1 ? "" : "s") from \(git?.upstream ?? "upstream")")
-  }
-
-  @ViewBuilder private var pushRow: some View {
-    let ahead = Int(git?.ahead ?? 0)
-    Button {
-      push()
-    } label: {
-      ContextCardRow(icon: "icloud.and.arrow.up", title: pushing ? "Pushing" : "Push", muted: ahead == 0) {
-        if ahead > 0 {
-          Text("↑\(ahead)").font(.scaled(size: 11).monospacedDigit()).foregroundStyle(theme.textSecondary)
-        }
-      }
-    }
-    .buttonStyle(ContextRowButtonStyle())
-    .disabled(pushing)
-    .help(git?.upstream.map { ahead > 0 ? "Push \(ahead) commit\(ahead == 1 ? "" : "s") to \($0)" : "Up to date with \($0)" }
-      ?? "Publish the branch")
-    if let pullRequestURL = pullRequestURLs[session.id] {
-      Button {
-        NSWorkspace.shared.open(pullRequestURL)
-        pullRequestURLs[session.id] = nil
-      } label: {
-        ContextCardRow(icon: "arrow.triangle.pull", title: "Create Pull Request")
-      }
-      .buttonStyle(ContextRowButtonStyle())
-    }
-  }
-
-  private var mergeRow: some View {
-    let base = session.baseBranch ?? "base"
-    return Button {
-      Task { await merge(into: base) }
-    } label: {
-      ContextCardRow(icon: Icon.merge, title: merging ? "Merging" : "Merge into \(base)", muted: !mergeBlockers.isEmpty)
-    }
-    .buttonStyle(ContextRowButtonStyle())
-    .disabled(merging || !mergeBlockers.isEmpty)
-    .help(mergeBlockers.isEmpty ? "Merge this branch into \(base)" : mergeBlockers.joined(separator: "\n"))
-  }
-
-  private var deleteRow: some View {
-    Button {
-      MacTelemetry.capture(.contextCardUsed(action: .deleteSession))
-      model.deletingSession = session
-    } label: {
-      ContextCardRow(icon: Icon.trash, title: "Delete Session")
-    }
-    .buttonStyle(ContextRowButtonStyle())
-    .help("Merged into \(session.baseBranch ?? "base"). Delete the session and its worktree")
-  }
-
-  private func pullRequestRow(_ pr: RemoteSessionPullRequest) -> some View {
-    ContextSplitRow {
-      MacTelemetry.capture(.contextCardUsed(action: .pullRequest))
-      if let url = URL(string: pr.url) { openURL(url) }
-    } row: {
-      ContextCardRow(icon: Icon.pullRequest, title: (PullRequestLabels.isGitLab(pr.url) ? "Merge Request " : "Pull Request ") + PullRequestLabels.ref(number: pr.number, url: pr.url)) {
-        if pr.state == .draft {
-          Text("Draft").font(.scaled(size: 11)).foregroundStyle(theme.textSecondary)
-        }
-      }
-    } menu: {
-      if let remote = model.sessionPullRequest(session) {
-        ChromeMenuItem("Show in Argus", icon: .symbol(Icon.pullRequest)) {
-          MacTelemetry.capture(.contextCardUsed(action: .pullRequest))
-          model.navigate(.pullRequest(repo: remote.repo, number: remote.number))
-        }
-      }
-      ChromeMenuItem("Copy Link", icon: .symbol(Icon.copy)) { Clipboard.copy(pr.url) }
-    }
-    .help("\(PullRequestLabels.openOn(pr.url)): \(PullRequestLabels.ref(number: pr.number, url: pr.url))")
-  }
-
-  private var changesRow: some View {
-    Button {
-      MacTelemetry.capture(.contextCardUsed(action: .changes))
-      model.navigate(.sessionGit(id: session.id, view: .working))
-    } label: {
-      ContextCardRow(icon: Icon.file, title: "Changes") {
-        if let additions = git?.diffAdditions, let deletions = git?.diffDeletions,
-          ChangeCounts.hasChanges(additions: Int(additions), deletions: Int(deletions))
-        {
-          ChangeCounts(additions: Int(additions), deletions: Int(deletions))
-        } else if let dirty = git?.dirtyCount, dirty > 0 {
-          Text("\(Int(dirty))").font(.scaled(size: 11).monospacedDigit()).foregroundStyle(theme.textSecondary)
-        }
-      }
-    }
-    .buttonStyle(ContextRowButtonStyle())
-    .help("Show the working copy")
-  }
-
   // MARK: Actions
-
-  private func push() {
-    MacTelemetry.capture(.contextCardUsed(action: .push))
-    let id = session.id
-    pushingIds.insert(id)
-    Task {
-      let result = await store.push(sessionId: id)
-      pushingIds.remove(id)
-      pullRequestURLs[id] = result?.pr_url.flatMap(URL.init(string:))
-    }
-  }
-
-  /// Fast-forwards when there's nothing local; otherwise rebases the unpushed commits onto upstream.
-  private func pull() {
-    MacTelemetry.capture(.contextCardUsed(action: .pull))
-    let id = session.id
-    pullingIds.insert(id)
-    let strategy: HostStore.PullStrategy = (git?.ahead ?? 0) > 0 ? .rebase : .ffOnly
-    Task {
-      _ = await store.pullCurrent(sessionId: id, strategy: strategy)
-      pullingIds.remove(id)
-    }
-  }
-
-  /// Squashing rewrites the commits the agent wrote, so it's asked rather than assumed.
-  /// A merge that would conflict offers an agent to rebase and resolve it instead.
-  private func merge(into base: String) async {
-    let id = session.id
-    let conflicts = await store.mergeConflicts(sessionId: id)
-    if !conflicts.isEmpty { return await offerConflictFix(conflicts, base: base) }
-    guard
-      let choice = await GitDialogs.choose(
-        "Merge into \(base)?", message: "Uncommitted changes are committed first. A conflict stops the merge.",
-        buttons: [HostStore.MergeStrategy.keep.label, HostStore.MergeStrategy.squash.label])
-    else { return }
-    MacTelemetry.capture(.contextCardUsed(action: .merge))
-    mergingIds.insert(id)
-    defer { mergingIds.remove(id) }
-    _ = await store.mergeIntoBase(sessionId: id, strategy: choice == 0 ? .keep : .squash)
-    await store.loadGitStatus(sessionId: id)
-    let blockers = await store.mergeBlockers(sessionId: id)
-    if id == session.id { mergeBlockers = blockers }
-  }
-
-  private func offerConflictFix(_ files: [String], base: String) async {
-    let id = session.id
-    let shown = files.prefix(6).joined(separator: "\n")
-    let more = files.count > 6 ? "\nand \(files.count - 6) more" : ""
-    guard
-      await GitDialogs.choose(
-        "\(files.count == 1 ? "1 file conflicts" : "\(files.count) files conflict") with \(base)",
-        message: "\(shown)\(more)\n\nAn agent can rebase this session onto \(base) and resolve them. You merge once it's done.",
-        buttons: ["Rebase with an Agent"]) == 0,
-      let agentId = await store.fixConflicts(sessionId: id)
-    else { return }
-    model.navigate(.session(id: id, agentId: agentId))
-  }
 
   private func reveal() {
     guard let path else { return }

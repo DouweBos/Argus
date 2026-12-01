@@ -65,6 +65,13 @@
           Color.clear.sessionContextCard(
             GalleryFixtures.argusSession("s-long", overrides: ["setup_pending": true]), panel: .agents)
         },
+        // Three repositories: Argus clean, react-native-client three commits ahead, conductor in conflict.
+        GalleryStory(
+          "sessions/context-card-cross-project", size: CGSize(width: 900, height: 820),
+          fixtures: GalleryFixtures.crossProjectCard, setup: load
+        ) {
+          Color.clear.sessionContextCard(GalleryFixtures.crossProjectCardPrimary, panel: .agents)
+        },
         GalleryStory(
           "sessions/stack/context-card", size: CGSize(width: 900, height: 760), fixtures: GalleryFixtures.home,
           setup: load

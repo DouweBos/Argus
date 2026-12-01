@@ -20,11 +20,6 @@ struct SessionDetailsView: View {
   @State private var renaming: RenameKind?
   @State private var renameValue = ""
   @State private var confirmingDelete = false
-  @State private var pulling = false
-  @State private var pushing = false
-  /// GitHub's "create a pull request" link, when the last push printed one.
-  @State private var createPullRequestURL: URL?
-  @Environment(\.openURL) private var openURL
 
   enum RenameKind { case name, branch }
 
@@ -47,7 +42,7 @@ struct SessionDetailsView: View {
   var body: some View {
     List {
       summary
-      if ready, !session.isOutsideProjects { gitSection }
+      if ready, !session.isOutsideProjects { gitSections }
       if ready { work }
       references
       agentSection
@@ -128,39 +123,25 @@ struct SessionDetailsView: View {
     }
   }
 
-  /// The Mac context card's git rows: pull, push, the pull request, the changes.
-  private var gitSection: some View {
-    Section {
-      if control, (git?.behind ?? 0) > 0 || pulling {
-        rowButton(pulling ? "Pulling" : "Pull", icon: "icloud.and.arrow.down") { pull() } trailing: {
-          count("↓", git?.behind ?? 0)
-        }
-        .disabled(pulling)
+  /// The Mac context card's git rows: one section, or one per repository of a cross-project session.
+  @ViewBuilder private var gitSections: some View {
+    let repos = host.crossProjectRepos(of: session)
+    if repos.isEmpty {
+      Section {
+        SessionGitRows(session: session, label: label, open: open)
+        timelineRow
       }
-      if control, session.pushLocked != true {
-        let ahead = git?.ahead ?? 0
-        rowButton(pushing ? "Pushing" : "Push", icon: "icloud.and.arrow.up") { push() } trailing: {
-          count("↑", ahead)
-        }
-        .foregroundStyle(ahead == 0 ? theme.textMuted : theme.text)
-        .disabled(pushing)
-      }
-      if let url = createPullRequestURL {
-        rowButton("Create pull request", icon: Icon.pullRequest, chevron: true) {
-          openURL(url)
-          createPullRequestURL = nil
+    } else {
+      ForEach(repos) { repo in
+        Section {
+          if let repoSession = repo.session {
+            SessionGitRows(session: repoSession, label: repo.name, open: open)
+          }
+          if repo.sessionId == session.id { timelineRow }
+        } header: {
+          CrossProjectRepoHeader(repo: repo, conflicts: host.gitStatusBySession[repo.sessionId]?.conflictCount ?? 0)
         }
       }
-      if let pr = session.pullRequest, pr.isOpen {
-        rowButton("Pull request #\(pr.number)", icon: Icon.pullRequest, chevron: true) {
-          Telemetry.capture(.sessionUsed(action: .openPullRequest))
-          openPullRequest(pr)
-        } trailing: {
-          if pr.state == .draft { MutedText("Draft") }
-        }
-      }
-      changesRow
-      timelineRow
     }
   }
 
@@ -169,21 +150,7 @@ struct SessionDetailsView: View {
   }
 
   private var changesRow: some View {
-    row("Changes", icon: Icon.changes, to: .changes(sessionId: session.id, label: label)) {
-      if let additions = git?.diffAdditions, let deletions = git?.diffDeletions,
-        ChangeCounts.hasChanges(additions: additions, deletions: deletions)
-      {
-        ChangeCounts(additions: additions, deletions: deletions)
-      } else if let dirty = git?.dirtyCount, dirty > 0 {
-        Text("\(dirty)").font(.scaled(.footnote).monospacedDigit()).foregroundStyle(theme.textSecondary)
-      }
-    }
-  }
-
-  @ViewBuilder private func count(_ arrow: String, _ value: Int) -> some View {
-    if value > 0 {
-      Text("\(arrow)\(value)").font(.scaled(.footnote).monospacedDigit()).foregroundStyle(theme.textSecondary)
-    }
+    row("Changes", icon: Icon.changes, to: .changes(sessionId: session.id, label: label)) { SessionChangeCounts(git: git) }
   }
 
   private var work: some View {
@@ -316,24 +283,10 @@ struct SessionDetailsView: View {
     _ title: String, icon: String, chevron showsChevron: Bool = false, action: @escaping () -> Void,
     @ViewBuilder trailing: () -> some View = { EmptyView() }
   ) -> some View {
-    Button(action: action) {
-      HStack(spacing: 8) {
-        Label(title, systemImage: icon).lineLimit(1)
-        Spacer(minLength: 4)
-        trailing()
-        if showsChevron { chevron }
-      }
-      .contentShape(.rect)
-    }
-    .foregroundStyle(theme.text)
+    DetailsRowButton(title: title, icon: icon, chevron: showsChevron, action: action, trailing: trailing)
   }
 
-  private var chevron: some View {
-    Image(systemName: Icon.chevronRight)
-      .font(.scaled(.footnote).weight(.semibold))
-      .foregroundStyle(theme.textMuted)
-      .accessibilityHidden(true)
-  }
+  private var chevron: some View { DetailsChevron() }
 
   // MARK: Actions
 
@@ -344,34 +297,6 @@ struct SessionDetailsView: View {
       open(.device(id: only.id, platform: only.platform, name: only.name, isTv: only.isTv))
     } else {
       open(.devices)
-    }
-  }
-
-  /// In the app when the link names a GitHub pull request, else in the browser.
-  private func openPullRequest(_ pr: RemoteSessionPullRequest) {
-    let parts = URL(string: pr.url)?.pathComponents.filter { $0 != "/" } ?? []
-    if parts.count >= 4, parts[2] == "pull" {
-      open(.pullRequest(repo: "\(parts[0])/\(parts[1])", number: pr.number, label: "#\(pr.number)"))
-    } else if let url = URL(string: pr.url) {
-      openURL(url)
-    }
-  }
-
-  private func push() {
-    pushing = true
-    Task {
-      let result = await host.push(sessionId: session.id)
-      pushing = false
-      createPullRequestURL = result?.pr_url.flatMap(URL.init(string:))
-    }
-  }
-
-  /// Fast-forwards when there's nothing local; otherwise rebases the unpushed commits onto upstream.
-  private func pull() {
-    pulling = true
-    Task {
-      _ = await host.pullCurrent(sessionId: session.id, strategy: (git?.ahead ?? 0) > 0 ? .rebase : .ffOnly)
-      pulling = false
     }
   }
 

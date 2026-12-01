@@ -44,6 +44,7 @@
 		B35E55100000000000000001 /* SessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B35E55100000000000000002 /* SessionView.swift */; };
 		D1A5DE0000000000000000A1 /* SessionSidePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A5DE0000000000000000A2 /* SessionSidePanel.swift */; };
 		B35E55100000000000000003 /* SessionDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B35E55100000000000000004 /* SessionDetailsView.swift */; };
+		C7A6D0E10000000000000001 /* SessionGitRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A6D0E10000000000000002 /* SessionGitRows.swift */; };
 		B35E55100000000000000005 /* SessionSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B35E55100000000000000006 /* SessionSidebar.swift */; };
 		D1A5DE0000000000000000A3 /* RouteScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A5DE0000000000000000A4 /* RouteScreen.swift */; };
 		7E2A00000000000000000003 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = 7E2A00000000000000000002 /* SwiftTerm */; };
@@ -244,6 +245,7 @@
 		B35E55100000000000000002 /* SessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionView.swift; sourceTree = "<group>"; };
 		D1A5DE0000000000000000A2 /* SessionSidePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionSidePanel.swift; sourceTree = "<group>"; };
 		B35E55100000000000000004 /* SessionDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionDetailsView.swift; sourceTree = "<group>"; };
+		C7A6D0E10000000000000002 /* SessionGitRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionGitRows.swift; sourceTree = "<group>"; };
 		B35E55100000000000000006 /* SessionSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionSidebar.swift; sourceTree = "<group>"; };
 		D1A5DE0000000000000000A4 /* RouteScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteScreen.swift; sourceTree = "<group>"; };
 		894443D21C1F9129A450074B /* DescribeAutomationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescribeAutomationView.swift; sourceTree = "<group>"; };
@@ -526,6 +528,7 @@
 				B35E55100000000000000002 /* SessionView.swift */,
 				D1A5DE0000000000000000A2 /* SessionSidePanel.swift */,
 				B35E55100000000000000004 /* SessionDetailsView.swift */,
+				C7A6D0E10000000000000002 /* SessionGitRows.swift */,
 				7EA3A7E5000000000000F000 /* Teammates */,
 				4510F50B6943CA7B6707AABE /* AutomationsView.swift */,
 				21E6D65A1867F4CE9D6BE42E /* AutomationView.swift */,
@@ -1116,6 +1119,7 @@
 				B35E55100000000000000001 /* SessionView.swift in Sources */,
 				D1A5DE0000000000000000A1 /* SessionSidePanel.swift in Sources */,
 				B35E55100000000000000003 /* SessionDetailsView.swift in Sources */,
+				C7A6D0E10000000000000001 /* SessionGitRows.swift in Sources */,
 				B35E55100000000000000005 /* SessionSidebar.swift in Sources */,
 				D1A5DE0000000000000000A3 /* RouteScreen.swift in Sources */,
 				FAEB2F8A18B2B7EEA189693B /* AppStore+Push.swift in Sources */,

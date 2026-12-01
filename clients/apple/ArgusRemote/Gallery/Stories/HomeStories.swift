@@ -51,6 +51,21 @@
             session: GalleryFixtures.argusSession("s-long"), agentId: "a-perm", open: { _ in }, newAgent: {},
             deleted: {})
         },
+        // Three repositories: Argus clean, react-native-client three commits ahead, conductor in conflict.
+        GalleryStory(
+          "sessions/context-card-cross-project",
+          fixtures: GalleryFixtures.crossProjectCard.merging(GalleryFixtures.teammatesList) { $1 },
+          setup: { stage in
+            await load(stage)
+            for id in [GalleryFixtures.crossProjectCardSession, "xp-card-rn", "xp-card-conductor"] {
+              await stage.host.loadGitStatus(sessionId: id)
+            }
+          }
+        ) {
+          SessionDetailsView(
+            session: GalleryFixtures.crossProjectCardPrimary, agentId: nil, open: { _ in }, newAgent: {},
+            deleted: {})
+        },
         // The details sheet's session usage row, below the fold in `sessions/context-card`.
         GalleryStory("sessions/context-card-usage-limits", fixtures: homeFixtures, setup: load) {
           UsageLimitsSectionStory()

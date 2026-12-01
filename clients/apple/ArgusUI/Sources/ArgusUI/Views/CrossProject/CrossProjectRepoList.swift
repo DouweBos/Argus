@@ -62,7 +62,7 @@ public struct CrossProjectRepoList: View {
   }
 
   /// Setup first, then where its pull request stands; nothing for a ready one without a PR.
-  nonisolated static func state(_ repo: CrossProjectRepo) -> (label: String, tone: Tone)? {
+  nonisolated public static func state(_ repo: CrossProjectRepo) -> (label: String, tone: Tone)? {
     guard let session = repo.session else { return ("Loading", .muted) }
     switch session.status {
     case .initializing: return ("Setting up", .muted)

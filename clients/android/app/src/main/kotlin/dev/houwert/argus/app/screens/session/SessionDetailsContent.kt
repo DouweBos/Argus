@@ -21,7 +21,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.app.navigation.Route
@@ -30,12 +29,12 @@ import dev.houwert.argus.core.sessions.facts
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.agents
 import dev.houwert.argus.core.stores.canTogglePin
+import dev.houwert.argus.core.stores.crossProjectRepos
 import dev.houwert.argus.core.stores.deleteSession
 import dev.houwert.argus.core.stores.isPinned
 import dev.houwert.argus.core.stores.loadGitStatus
 import dev.houwert.argus.core.stores.loadSessions
 import dev.houwert.argus.core.stores.loadStoppedAgents
-import dev.houwert.argus.core.stores.push
 import dev.houwert.argus.core.stores.refreshDevices
 import dev.houwert.argus.core.stores.renameSession
 import dev.houwert.argus.core.stores.renameSessionBranch
@@ -46,8 +45,6 @@ import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
 import dev.houwert.argus.kit.protocol.generated.SessionPullRequest
-import dev.houwert.argus.kit.protocol.generated.SessionPullRequestState
-import dev.houwert.argus.kit.protocol.isOpen
 import dev.houwert.argus.kit.protocol.isOutsideProjects
 import dev.houwert.argus.kit.protocol.isUnavailable
 import dev.houwert.argus.ui.components.ChangeCounts
@@ -83,7 +80,6 @@ fun SessionDetailsContent(
   modifier: Modifier = Modifier,
 ) {
   val scope = rememberCoroutineScope()
-  val uri = LocalUriHandler.current
   val connection by host.connection.collectAsState()
   val capabilities by host.capabilities.collectAsState()
   val gitBySession by host.gitStatusBySession.collectAsState()
@@ -103,8 +99,6 @@ fun SessionDetailsContent(
 
   var renaming by remember { mutableStateOf<RenameKind?>(null) }
   var confirmingDelete by remember { mutableStateOf(false) }
-  var pushing by remember { mutableStateOf(false) }
-  var createPullRequestUrl by remember { mutableStateOf<String?>(null) }
 
   LaunchedEffect(session.id) {
     if (session.isUnavailable) return@LaunchedEffect
@@ -114,50 +108,32 @@ fun SessionDetailsContent(
     if (connection == Transport.State.Ready) host.refreshDevices()
   }
 
-  fun openPullRequest(pr: SessionPullRequest) {
-    val route = SessionDetailsLinks.pullRequestRoute(pr)
-    if (route != null) open(route) else runCatching { uri.openUri(pr.url) }
-  }
-
   LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
     item("summary") { Summary(session, label, git?.branch) }
 
     if (ready && !outside) {
-      section("git") {
-        if (control && session.pushLocked != true) {
-          val ahead = git?.ahead?.toInt() ?: 0
-          ListRow(
-            if (pushing) "Pushing" else "Push",
-            icon = Glyph.push,
-            value = if (ahead > 0) "↑$ahead" else null,
-            tone = if (ahead == 0) Tone.Muted else null,
-            chevron = false,
-            enabled = !pushing,
-            onClick = {
-              pushing = true
-              scope.launch {
-                createPullRequestUrl = host.push(session.id)?.prUrl
-                pushing = false
+      val repos = host.crossProjectRepos(session)
+      if (repos.isEmpty()) {
+        section("git") {
+          SessionGitRows(host, session, label, control, open)
+          ListRow("Timeline", icon = Glyph.timeline, onClick = { open(Route.Timeline(session.id, label)) })
+        }
+      } else {
+        // One section per repository, each landing on its own.
+        repos.forEach { repo ->
+          item("git-${repo.sessionId}") {
+            ListSection(
+              header = repo.name,
+              headerLeading = { CrossProjectRepoHeaderBadge(repo) },
+              headerTrailing = { CrossProjectRepoHeaderState(repo, gitBySession[repo.sessionId]?.conflictCount?.toInt() ?: 0) },
+            ) {
+              repo.session?.let { SessionGitRows(host, it, repo.name, control, open) }
+              if (repo.sessionId == session.id) {
+                ListRow("Timeline", icon = Glyph.timeline, onClick = { open(Route.Timeline(session.id, label)) })
               }
-            },
-          )
+            }
+          }
         }
-        createPullRequestUrl?.let { url ->
-          ListRow("Create pull request", icon = Glyph.pullRequest, onClick = {
-            runCatching { uri.openUri(url) }
-            createPullRequestUrl = null
-          })
-        }
-        session.pullRequest?.takeIf { it.isOpen }?.let { pr ->
-          ListRow(
-            "Pull request #${pr.number.toInt()}",
-            icon = Glyph.pullRequest,
-            value = if (pr.state == SessionPullRequestState.draft) "Draft" else null,
-            onClick = { openPullRequest(pr) },
-          )
-        }
-        ChangesRow(git, onClick = { open(Route.Changes(session.id, label)) })
-        ListRow("Timeline", icon = Glyph.timeline, onClick = { open(Route.Timeline(session.id, label)) })
       }
     }
 
@@ -326,7 +302,7 @@ private fun Summary(session: RemoteSession, label: String, branch: String?) {
 }
 
 @Composable
-private fun ChangesRow(git: RemoteGitStatus?, onClick: () -> Unit) {
+internal fun ChangesRow(git: RemoteGitStatus?, onClick: () -> Unit) {
   val additions = git?.diffAdditions?.toInt()
   val deletions = git?.diffDeletions?.toInt()
   val dirty = git?.dirtyCount?.toInt() ?: 0
