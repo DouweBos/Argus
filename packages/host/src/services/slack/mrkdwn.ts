@@ -1,6 +1,6 @@
 /**
- * Markdown (what agents write) to Slack's mrkdwn. Code is left alone; Slack's
- * control characters are escaped everywhere else.
+ * Markdown (what agents write) to Slack's mrkdwn. Code is left alone; tables
+ * become bullets; Slack's control characters are escaped everywhere else.
  */
 
 const FENCE = /^\s*(```|~~~)/;
@@ -11,8 +11,7 @@ export function markdownToMrkdwn(markdown: string): string {
   let table: string[] = [];
   const flushTable = (): void => {
     if (table.length) {
-      // Slack has no tables; monospace keeps the columns lined up.
-      out.push("```", ...table.map(escapeText), "```");
+      out.push(...tableToBullets(table));
       table = [];
     }
   };
@@ -47,6 +46,44 @@ export function markdownToMrkdwn(markdown: string): string {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+const CELL_SEPARATOR = " — ";
+
+/**
+ * Slack has no tables and wraps a code block's long rows unreadably, so each
+ * body row becomes a bullet led by its first cell, the rest as `Header: value`.
+ */
+function tableToBullets(rows: string[]): string[] {
+  const [header = [], ...body] = rows.map(splitCells);
+  if (!body.length) {
+    return rowBullet(header.filter(Boolean).map(inline));
+  }
+
+  return body.flatMap((cells) =>
+    rowBullet(
+      cells.flatMap((cell, i) => {
+        if (!cell) {
+          return [];
+        }
+        const label = i > 0 ? stripEmphasis(header[i] ?? "") : "";
+
+        return [label ? `${inline(label)}: ${inline(cell)}` : inline(cell)];
+      }),
+    ),
+  );
+}
+
+function rowBullet(parts: string[]): string[] {
+  return parts.length ? [`• ${parts.join(CELL_SEPARATOR)}`] : [];
+}
+
+function splitCells(row: string): string[] {
+  return row
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.replace(/\\\|/g, "|").trim());
 }
 
 function convertLine(line: string): string {

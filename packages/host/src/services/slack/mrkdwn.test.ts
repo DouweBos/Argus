@@ -44,10 +44,38 @@ describe("markdownToMrkdwn", () => {
     ).toBe("• one\n    • two\n1. first\n☑ done\n☐ todo");
   });
 
-  it("keeps quotes and puts tables in a code block", () => {
+  it("keeps quotes", () => {
     expect(markdownToMrkdwn("> note")).toBe("> note");
-    expect(markdownToMrkdwn("| a | b |\n| --- | --- |\n| 1 | 2 |")).toBe(
-      "```\n| a | b |\n| 1 | 2 |\n```",
+  });
+
+  it("turns table rows into bullets", () => {
+    const md = [
+      "| PR | What | Status |",
+      "|---|---|---|",
+      "| **#7657** (markus101) | fix(library-details): show the server's cast | New push today at 17:49. You haven't reviewed it yet. |",
+      "| **#7660** | docs: tidy | |",
+    ].join("\n");
+    expect(markdownToMrkdwn(md)).toBe(
+      [
+        "• *#7657* (markus101) — What: fix(library-details): show the server's cast — Status: New push today at 17:49. You haven't reviewed it yet.",
+        "• *#7660* — What: docs: tidy",
+      ].join("\n"),
+    );
+  });
+
+  it("shows a value alone under an empty header", () => {
+    expect(
+      markdownToMrkdwn("| a | | c |\n| :-- | --- | --: |\n| 1 | 2 | 3 |"),
+    ).toBe("• 1 — 2 — c: 3");
+  });
+
+  it("puts a header-only table on one line", () => {
+    expect(markdownToMrkdwn("| a | **b** |\n| --- | --- |")).toBe("• a — *b*");
+  });
+
+  it("leaves a table inside a fenced code block alone", () => {
+    expect(markdownToMrkdwn("```\n| a | b |\n| --- | --- |\n```")).toBe(
+      "```\n| a | b |\n| --- | --- |\n```",
     );
   });
 
@@ -72,6 +100,22 @@ describe("truncateMrkdwn", () => {
       "<argus://sessions/s/agents/a|View the full reply in Argus>",
     );
     expect(cut.length).toBeLessThanOrEqual(200);
+  });
+
+  it("cuts a table between bullets", () => {
+    const rows = Array.from(
+      { length: 20 },
+      (_, i) => `| **${i}** | ${"x".repeat(30)} |`,
+    );
+    const text = markdownToMrkdwn(
+      ["| n | v |", "| --- | --- |", ...rows].join("\n"),
+    );
+    const cut = truncateMrkdwn(text, 300, null);
+    const kept = cut.split("\n\n")[0]!.split("\n");
+    expect(kept.every((line) => /^• \*\d+\* — v: x{30}$/.test(line))).toBe(
+      true,
+    );
+    expect(cut).not.toContain("```");
   });
 
   it("closes a code block it cut through", () => {
