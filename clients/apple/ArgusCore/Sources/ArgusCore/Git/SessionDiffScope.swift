@@ -1,3 +1,4 @@
+import ArgusKit
 import Foundation
 
 /// One prompt an agent ran in a session; its diff is what that prompt changed.
@@ -27,12 +28,14 @@ public struct SessionTurn: Decodable, Hashable, Identifiable, Sendable {
   }
 }
 
-/// What a session's diff covers: the working copy, one agent turn, or the whole branch.
+/// What a session's diff covers: the working copy, one agent turn, the whole branch, or its pull request as pushed.
 public enum SessionDiffScope: Hashable, Sendable {
   case uncommitted
   case lastTurn
   case turn(SessionTurn)
   case branch
+  /// Base to the pull request's head commit: what reviewers and CI see, not the worktree since.
+  case pullRequest
 
   public var title: String {
     switch self {
@@ -40,6 +43,7 @@ public enum SessionDiffScope: Hashable, Sendable {
     case .lastTurn: "Last Turn"
     case .turn(let turn): "Turn \(turn.number)"
     case .branch: "Whole Branch"
+    case .pullRequest: "Pull Request"
     }
   }
 
@@ -48,7 +52,7 @@ public enum SessionDiffScope: Hashable, Sendable {
     switch self {
     case .lastTurn: turns.last
     case .turn(let turn): turns.first { $0.checkpointId == turn.checkpointId }
-    case .uncommitted, .branch: nil
+    case .uncommitted, .branch, .pullRequest: nil
     }
   }
 
@@ -57,15 +61,22 @@ public enum SessionDiffScope: Hashable, Sendable {
     switch self {
     case .uncommitted: "uncommitted changes"
     case .branch: "changes on the whole branch"
+    case .pullRequest: "pull request as pushed"
     case .lastTurn, .turn: turn(in: turns).map { "changes from turn \($0.number)" } ?? "changes from the last turn"
     }
   }
 
-  /// The scope as one route-friendly string: `working`, `branch`, `turn` (the latest) or `turn:<checkpoint>`.
+  /// What a pull request's comments say they're about: `pull request #482 at 1a2b3c4`.
+  public static func pullRequestReviewScope(number: Int?, headSha: String?) -> String {
+    "pull request" + (number.map { " #\($0)" } ?? "") + (headSha.map { " at \($0.prefix(7))" } ?? " as pushed")
+  }
+
+  /// The scope as one route-friendly string: `working`, `branch`, `pull_request`, `turn` (the latest) or `turn:<checkpoint>`.
   public var mode: String {
     switch self {
     case .uncommitted: "working"
     case .branch: "branch"
+    case .pullRequest: "pull_request"
     case .lastTurn: "turn"
     case .turn(let turn): "turn:\(turn.checkpointId)"
     }
@@ -76,6 +87,7 @@ public enum SessionDiffScope: Hashable, Sendable {
     switch mode {
     case "working": self = .uncommitted
     case "branch": self = .branch
+    case "pull_request": self = .pullRequest
     default:
       let id = mode.hasPrefix("turn:") ? String(mode.dropFirst("turn:".count)) : nil
       self = turns.first { $0.checkpointId == id }.map { .turn($0) } ?? .lastTurn
@@ -94,6 +106,40 @@ public enum SessionDiffScope: Hashable, Sendable {
     case .lastTurn: .lastTurn
     case .turn: .turn
     case .branch: .branch
+    case .pullRequest: .pullRequest
     }
+  }
+}
+
+/// The two commits a scoped diff compares; `moved` when a pull request's worktree has gone past its pushed head.
+public struct SessionDiffRange: Hashable, Sendable {
+  public let from: String
+  public let to: String
+  public let moved: Bool
+
+  public init(from: String, to: String, moved: Bool = false) {
+    self.from = from
+    self.to = to
+    self.moved = moved
+  }
+}
+
+/// A scoped diff's text; for a pull request, the pushed head it ends at and whether the worktree has moved past it.
+public struct ScopedDiff: Hashable, Sendable {
+  public let diff: String
+  public let headSha: String?
+  public let moved: Bool
+
+  public init(diff: String, headSha: String? = nil, moved: Bool = false) {
+    self.diff = diff
+    self.headSha = headSha
+    self.moved = moved
+  }
+}
+
+extension RemoteSession {
+  /// The pull request the Changes view can show as pushed: an open or draft one.
+  public var reviewablePullRequest: RemoteSessionPullRequest? {
+    pullRequest?.isOpen == true ? pullRequest : nil
   }
 }

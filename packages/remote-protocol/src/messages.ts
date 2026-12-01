@@ -756,7 +756,8 @@ export const MethodParams = {
   }),
   "sessions.diff": z.object({
     session_id: z.string(),
-    mode: z.enum(["branch", "working", "turn"]).optional(),
+    /** `pull_request`: the session's pull request as pushed, base to its head commit. */
+    mode: z.enum(["branch", "working", "turn", "pull_request"]).optional(),
     /** The turn, for mode "turn"; the latest when absent. */
     checkpoint_id: z.string().optional(),
   }),
@@ -775,7 +776,7 @@ export const MethodParams = {
   /** Two commits to diff: a turn (the latest without `checkpoint_id`) or the whole branch, uncommitted work included. */
   "sessions.diff_range": z.object({
     session_id: z.string(),
-    scope: z.enum(["turn", "branch"]),
+    scope: z.enum(["turn", "branch", "pull_request"]),
     checkpoint_id: z.string().optional(),
   }),
   /** Marks kept on the computer, per diff mode; `branch` when omitted. */
@@ -1513,6 +1514,9 @@ export const MethodResult = {
   "sessions.diff": z.object({
     diff: z.string(),
     base_branch: z.string().nullable().optional(),
+    /** Mode `pull_request`: the pushed head it ends at, and whether the worktree has moved past it. */
+    head_sha: z.string().optional(),
+    moved: z.boolean().optional(),
   }),
   /** Only the marked files; the rest are unviewed. */
   "sessions.viewed_files": z.object({ files: z.array(RemoteViewedFile) }),
@@ -1528,7 +1532,12 @@ export const MethodResult = {
   "sessions.line_attribution": LineAttribution,
   "sessions.restore_turn": z.object({ restore: RemoteTimelineRestore }),
   "sessions.undo_restore": z.object({ ok: z.literal(true) }),
-  "sessions.diff_range": z.object({ from: z.string(), to: z.string() }),
+  /** `moved`, for scope `pull_request`: the worktree no longer matches the pushed head `to`. */
+  "sessions.diff_range": z.object({
+    from: z.string(),
+    to: z.string(),
+    moved: z.boolean().optional(),
+  }),
   /** Git's own output, so a refusal reads the same as it does in a terminal. */
   "sessions.commit": z.object({ output: z.string() }),
   "sessions.draft_commit_message": z.object({

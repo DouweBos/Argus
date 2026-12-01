@@ -220,8 +220,11 @@ export async function getSessionBranchDiff(
   return git(sessionPath(id), ["diff", ...diffFlags(opts), mergeBase]);
 }
 
-/** Where the session's branch left its base branch; null without one. */
-export async function sessionMergeBase(id: string): Promise<string | null> {
+/** Where the session's branch (or `head`) left its base branch; null without one. */
+export async function sessionMergeBase(
+  id: string,
+  head = "HEAD",
+): Promise<string | null> {
   const ws = appState.sessions.get(id);
   if (!ws || ws.kind === "project_root" || !ws.base_branch) {
     return null;
@@ -240,7 +243,7 @@ export async function sessionMergeBase(id: string): Promise<string | null> {
   }
 
   try {
-    return (await git(wtPath, ["merge-base", baseRef, "HEAD"])).trim() || null;
+    return (await git(wtPath, ["merge-base", baseRef, head])).trim() || null;
   } catch {
     return null;
   }

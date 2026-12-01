@@ -15,6 +15,8 @@
       [
         panel("git/changes", worktree: true, view: .working),
         panel("git/changes/last-turn", worktree: true, view: .working, scope: .lastTurn),
+        // The draft pull request as pushed, two comments waiting for the agent, and the agent has moved on since.
+        panel("git/changes/pull-request", worktree: true, view: .working, scope: .pullRequest, pullRequest: true),
         panel("git/changes/file", worktree: true, view: .working, file: "src/session/merge.ts"),
         // A staged addition, which takes hunk and line actions like an edit.
         panel("git/changes/added-file", worktree: true, view: .working, file: "src/session/strategy.test.ts"),
@@ -48,18 +50,20 @@
 
     private static func panel(
       _ id: String, worktree: Bool, view: GitRoute, scope: SessionDiffScope = .uncommitted, file: String? = nil,
-      crossProject: Bool = false
+      crossProject: Bool = false, pullRequest: Bool = false
     ) -> GalleryStory {
       let sessionId = worktree ? GalleryGit.worktreeSessionId : GalleryGit.rootSessionId
       let path = worktree ? worktreePath : rootPath
-      let fixtures = (crossProject
+      var fixtures = (crossProject
         ? GalleryFixtures.crossProjectGit(sessionId: sessionId, path: path)
         : GalleryFixtures.git(sessionId: sessionId, path: path))
         .merging(GalleryFixtures.pullRequests) { git, _ in git }
+      if pullRequest { fixtures.merge(GalleryFixtures.gitPullRequest(sessionId: sessionId, path: path)) { _, pr in pr } }
       return GalleryStory(id, size: screen, chrome: true, fixtures: fixtures, setup: { stage in
         await attach(stage)
         if crossProject { await GalleryFixtures.loadCrossProject(stage.host) }
         await load(stage, sessionId: sessionId, view: view, scope: scope, file: file)
+        if pullRequest { seedReview(stage, sessionId: sessionId) }
       }) {
         GitPanelStory(sessionId: sessionId, view: view)
       }
@@ -96,6 +100,31 @@
         }
       }
       await (workspace.visibleHistory ?? workspace.history).loadIfNeeded()
+    }
+
+    /// Two drafts on the first pushed file's added lines, as the scope's review would write them.
+    @MainActor
+    private static func seedReview(_ stage: GalleryStage, sessionId: String) {
+      guard let workspace = stage.model.git.workspace(sessionId),
+        let file = workspace.scopedDiff.files.first(where: { $0.diff?.hunks.isEmpty == false }),
+        let hunk = file.diff?.hunks.first
+      else { return }
+      let store = stage.model.store
+      store.reviews.clear(sessionId)
+      let added = hunk.lines.indices.filter { hunk.lines[$0].type == .addition }
+      let bodies = [
+        "This import pulls the app feature into the generic screen: a circular dependency. Move it behind the screen's props.",
+        "Name what this counts.",
+      ]
+      for (index, body) in zip([added.first, added.last].compactMap { $0 }, bodies) {
+        guard
+          var comment = DiffReviewAnchors.draft(
+            path: file.path, hunk: hunk, indices: [index], side: .new, scope: workspace.scopedDiff.reviewScope)
+        else { continue }
+        comment.body = body
+        store.reviews.add(comment, sessionId: sessionId)
+      }
+      workspace.scopedDiff.selected = file.path
     }
 
     @MainActor private static var built = false

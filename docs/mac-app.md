@@ -92,7 +92,12 @@ developed, and an existing install updates into Argus for Mac by itself (see
   tab) switches the diff from the uncommitted changes to **Last Turn**, any
   earlier turn, or the **Whole Branch**. A turn is what one prompt changed, from
   the checkpoint taken before it to the tree when the agent went idle, so files
-  a merge or a rebase pulled in between turns stay out of it.
+  a merge or a rebase pulled in between turns stay out of it. While the session
+  has an open or draft pull request, **Pull Request #N** shows it as pushed:
+  the base to the pull request's head commit, which is what CI and reviewers
+  see, however far the agent has moved since (the header says when it has).
+  Comments there join the same review and go to the agent with the head commit
+  they were written on, instead of being posted to GitHub.
   The **Guide** tab (a session's git panel, and a pull request's detail) has a
   read-only Claude write a tour of the changes: ordered stops pointing at the
   lines worth reading, **Look closely** flags for judgement calls, and the

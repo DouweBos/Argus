@@ -7341,6 +7341,7 @@ extension ArgusProtocol {
       public static let branch = SessionsDiffParamsMode(rawValue: "branch")
       public static let working = SessionsDiffParamsMode(rawValue: "working")
       public static let turn = SessionsDiffParamsMode(rawValue: "turn")
+      public static let pullRequest = SessionsDiffParamsMode(rawValue: "pull_request")
     }
 
     public struct SessionsDiffParams: Codable, Sendable {
@@ -7371,21 +7372,29 @@ extension ArgusProtocol {
     public struct SessionsDiffResult: Codable, Sendable {
       public var diff: String
       public var baseBranch: String?
+      public var headSha: String?
+      public var moved: Bool?
 
       enum CodingKeys: String, CodingKey {
         case diff = "diff"
         case baseBranch = "base_branch"
+        case headSha = "head_sha"
+        case moved = "moved"
       }
 
-      public init(diff: String, baseBranch: String? = nil) {
+      public init(diff: String, baseBranch: String? = nil, headSha: String? = nil, moved: Bool? = nil) {
         self.diff = diff
         self.baseBranch = baseBranch
+        self.headSha = headSha
+        self.moved = moved
       }
 
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(diff, forKey: .diff)
         try c.encodeIfPresent(baseBranch, forKey: .baseBranch)
+        try c.encodeIfPresent(headSha, forKey: .headSha)
+        try c.encodeIfPresent(moved, forKey: .moved)
       }
     }
 
@@ -7402,6 +7411,7 @@ extension ArgusProtocol {
 
       public static let turn = SessionsDiffRangeParamsScope(rawValue: "turn")
       public static let branch = SessionsDiffRangeParamsScope(rawValue: "branch")
+      public static let pullRequest = SessionsDiffRangeParamsScope(rawValue: "pull_request")
     }
 
     public struct SessionsDiffRangeParams: Codable, Sendable {
@@ -7432,21 +7442,25 @@ extension ArgusProtocol {
     public struct SessionsDiffRangeResult: Codable, Sendable {
       public var from: String
       public var to: String
+      public var moved: Bool?
 
       enum CodingKeys: String, CodingKey {
         case from = "from"
         case to = "to"
+        case moved = "moved"
       }
 
-      public init(from: String, to: String) {
+      public init(from: String, to: String, moved: Bool? = nil) {
         self.from = from
         self.to = to
+        self.moved = moved
       }
 
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(from, forKey: .from)
         try c.encode(to, forKey: .to)
+        try c.encodeIfPresent(moved, forKey: .moved)
       }
     }
 

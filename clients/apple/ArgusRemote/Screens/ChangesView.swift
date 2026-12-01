@@ -14,10 +14,12 @@ struct ChangesView: View {
   let sessionId: String
   let label: String
 
-  /// What the diff covers, as `SessionDiffScope.mode`: a branch, the working copy or an agent turn.
+  /// What the diff covers, as `SessionDiffScope.mode`: a branch, the working copy, an agent turn or the pull request.
   @State private var mode: String
   @State private var turns: [SessionTurn] = []
   @State private var diff: String?
+  /// The pull request scope's pushed head, and whether the worktree has moved past it.
+  @State private var pushed: ScopedDiff?
   /// Why the diff didn't load; a failed refresh keeps the last diff on screen.
   @State private var failure: String?
   @State private var viewed: ViewedFiles?
@@ -40,8 +42,14 @@ struct ChangesView: View {
     Screen {
       SegmentedControl(
         value: segment,
-        options: [("branch", "Branch"), ("working", "Uncommitted"), ("turn", "Last turn")])
+        options: [("branch", "Branch"), ("working", "Uncommitted"), ("turn", "Last turn")]
+          + (pullRequest.map { [("pull_request", "PR #\($0.number)")] } ?? []))
       if isTurn { turnPicker }
+      if mode == "pull_request", let pushed, let head = pushed.headSha {
+        MutedText(
+          pushed.moved ? "At \(head.prefix(7)) · the agent has changed things since this push" : "At \(head.prefix(7)), as pushed",
+          lineLimit: 2)
+      }
 
       if let session = stackSession, case let repos = host.crossProjectRepos(of: session), !repos.isEmpty {
         // Each repository lands on its own: its changes, merge and pull request are a screen apiece.
@@ -138,6 +146,10 @@ struct ChangesView: View {
     .liveRefresh(enabled: host.connection == .ready, every: .seconds(5)) { await refresh() }
     .loadsOffline { await refresh() }
     .diffReviewBar(sessionId: sessionId) { openAgent($0) }
+    // A merged or closed pull request has nothing left to review as pushed.
+    .onChange(of: pullRequest == nil) { _, gone in
+      if gone, mode == "pull_request", host.session(id: sessionId) != nil { mode = "working" }
+    }
     .onChange(of: mode) { _, next in
       host.trackDiffScope(SessionDiffScope(mode: next, turns: turns))
       diff = nil
@@ -147,6 +159,8 @@ struct ChangesView: View {
   }
 
   private var isTurn: Bool { mode.hasPrefix("turn") }
+
+  private var pullRequest: RemoteSessionPullRequest? { host.session(id: sessionId)?.reviewablePullRequest }
 
   /// The segments pick a kind of scope; a pinned turn still sits under Last turn.
   private var segment: Binding<String> {
@@ -165,6 +179,7 @@ struct ChangesView: View {
     switch mode {
     case "branch": "This session has no changes vs its base branch — try Uncommitted for working-tree edits."
     case "working": "No uncommitted changes in the working tree."
+    case "pull_request": "This pull request has no changes vs its base branch."
     default: turns.isEmpty ? "No agent has run a prompt in this session yet." : "This turn didn't change any files."
     }
   }
@@ -220,8 +235,8 @@ struct ChangesView: View {
   private func refresh() async {
     await host.loadGitStatus(sessionId: sessionId)
     let asked = mode
-    if asked.hasPrefix("turn") {
-      // Viewed marks belong to the branch and the working copy; a turn is a look back.
+    if asked.hasPrefix("turn") || asked == "pull_request" {
+      // Viewed marks belong to the branch and the working copy; a turn or a push is a look back.
       viewed = nil
       if let loaded = try? await host.loadSessionTurns(sessionId: sessionId) { turns = loaded }
     } else {
@@ -232,10 +247,11 @@ struct ChangesView: View {
     }
     do {
       let wire = SessionDiffScope.wire(mode: asked)
-      let loaded = try await host.loadDiff(sessionId: sessionId, mode: wire.mode, checkpointId: wire.checkpointId)
+      let loaded = try await host.loadScopedDiff(sessionId: sessionId, mode: wire.mode, checkpointId: wire.checkpointId)
       // A switch of mode mid-load would otherwise get the other mode's diff.
       guard asked == mode else { return }
-      diff = loaded
+      diff = loaded.diff
+      pushed = loaded
       failure = nil
     } catch where !HostStore.isQuiet(error) {
       if asked == mode { failure = HostStore.describe(error) }

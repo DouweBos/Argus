@@ -126,6 +126,7 @@ public enum StoreEvent: Sendable, Equatable {
     case lastTurn = "last_turn"
     case turn
     case branch
+    case pullRequest = "pull_request"
   }
 
   /// What was done with a review guide; writing one and asking about a stop the host counts.

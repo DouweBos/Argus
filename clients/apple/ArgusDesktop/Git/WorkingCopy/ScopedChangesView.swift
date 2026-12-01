@@ -4,7 +4,8 @@ import GroveKit
 import GroveUIKit
 import SwiftUI
 
-/// Picks what the session's diff covers: the working copy, the last turn, an earlier turn or the whole branch.
+/// Picks what the session's diff covers: the working copy, the last turn, an earlier turn, the whole branch
+/// or its pull request as pushed.
 struct DiffScopeMenu: View {
   @Environment(DesktopModel.self) private var model
   let workspace: GitWorkspace
@@ -18,6 +19,9 @@ struct DiffScopeMenu: View {
         Text("Last Turn").tag(SessionDiffScope.lastTurn)
         if !workspace.isProjectRoot {
           Text("Whole Branch").tag(SessionDiffScope.branch)
+        }
+        if let pullRequest = scoped.pullRequest {
+          Text("Pull Request #\(pullRequest.number)").tag(SessionDiffScope.pullRequest)
         }
       }
       .pickerStyle(.inline)
@@ -35,7 +39,7 @@ struct DiffScopeMenu: View {
         model.navigate(.sessionGit(id: workspace.sessionId, view: .timeline(turn: scoped.turn?.checkpointId)))
       }
     } label: {
-      Text(scoped.scope.title)
+      Text(scoped.scope == .pullRequest ? scoped.pullRequest.map { "Pull Request #\($0.number)" } ?? "Pull Request" : scoped.scope.title)
     }
     .menuStyle(.borderlessButton)
     .fixedSize()
@@ -43,6 +47,10 @@ struct DiffScopeMenu: View {
     .help("What the diff covers")
     .accessibilityLabel("Diff Scope")
     .task(id: workspace.generation) { await scoped.loadTurns() }
+    // A merged or closed pull request has nothing left to review as pushed.
+    .onChange(of: scoped.pullRequest == nil) { _, gone in
+      if gone, scoped.scope == .pullRequest { scoped.pick(.uncommitted) }
+    }
   }
 }
 
@@ -59,6 +67,15 @@ struct ScopedChangesList: View {
     VStack(spacing: 0) {
       PanelHeader(title: "Files", detail: scoped.files.isEmpty ? nil : "\(scoped.files.count) changed") {
         if model == nil { DiffScopeMenu(workspace: workspace) }
+      }
+      if model == nil, scoped.scope == .pullRequest, let range = scoped.range {
+        Text(range.moved ? "At \(range.to.prefix(7)) · the agent has changed things since this push" : "At \(range.to.prefix(7)), as pushed")
+          .font(.scaled(size: 11))
+          .foregroundStyle(theme.textSecondary)
+          .lineLimit(1)
+          .padding(.horizontal, 12)
+          .padding(.vertical, 6)
+          .frame(maxWidth: .infinity, alignment: .leading)
       }
       if model == nil, let turn = scoped.turn, !turn.prompt.isEmpty {
         Text(turn.prompt)
@@ -91,6 +108,7 @@ struct ScopedChangesList: View {
   private var emptyMessage: String {
     switch scoped.scope {
     case .branch: "This branch has no changes since its base."
+    case .pullRequest: "The pull request has no changes since its base."
     default: "This turn didn't change any files."
     }
   }

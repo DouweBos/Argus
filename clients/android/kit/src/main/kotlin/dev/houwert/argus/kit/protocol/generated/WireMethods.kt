@@ -2289,7 +2289,8 @@ object MethodsTypes {
       val branch = SessionsDiffParamsMode("branch")
       val working = SessionsDiffParamsMode("working")
       val turn = SessionsDiffParamsMode("turn")
-      val entries: List<SessionsDiffParamsMode> = listOf(branch, working, turn)
+      val pullRequest = SessionsDiffParamsMode("pull_request")
+      val entries: List<SessionsDiffParamsMode> = listOf(branch, working, turn, pullRequest)
     }
   }
 
@@ -2304,6 +2305,8 @@ object MethodsTypes {
   data class SessionsDiffResult(
     @SerialName("diff") val diff: String,
     @SerialName("base_branch") val baseBranch: String? = null,
+    @SerialName("head_sha") val headSha: String? = null,
+    @SerialName("moved") val moved: Boolean? = null,
   )
 
   @Serializable
@@ -2314,7 +2317,8 @@ object MethodsTypes {
     companion object {
       val turn = SessionsDiffRangeParamsScope("turn")
       val branch = SessionsDiffRangeParamsScope("branch")
-      val entries: List<SessionsDiffRangeParamsScope> = listOf(turn, branch)
+      val pullRequest = SessionsDiffRangeParamsScope("pull_request")
+      val entries: List<SessionsDiffRangeParamsScope> = listOf(turn, branch, pullRequest)
     }
   }
 
@@ -2329,6 +2333,7 @@ object MethodsTypes {
   data class SessionsDiffRangeResult(
     @SerialName("from") val from: String,
     @SerialName("to") val to: String,
+    @SerialName("moved") val moved: Boolean? = null,
   )
 
   @Serializable

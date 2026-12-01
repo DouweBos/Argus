@@ -218,6 +218,7 @@ import {
   retrySessionSetup,
 } from "../session/manager";
 import { getSessionProgress } from "../session/progress";
+import { pullRequestDiffRange } from "../session/pullRequestDiff";
 import {
   getSessionBranchDiff,
   getSessionFullDiff,
@@ -2453,6 +2454,19 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const { session_id, mode, checkpoint_id } = parse("sessions.diff", params);
     requireSession(session_id);
     const session = appState.sessions.get(session_id);
+    if (mode === "pull_request") {
+      return control(async () => {
+        const { from, to, moved } = await pullRequestDiffRange(session_id);
+        const diff = await git(session?.path ?? "", ["diff", from, to]);
+
+        return {
+          diff,
+          base_branch: session?.base_branch ?? null,
+          head_sha: to,
+          moved,
+        };
+      });
+    }
     if (mode === "turn") {
       const diff = await control(async () => {
         const { from, to } = await sessionDiffRange(session_id, {
@@ -2576,6 +2590,10 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       params,
     );
     requireSession(session_id);
+
+    if (scope === "pull_request") {
+      return control(() => pullRequestDiffRange(session_id));
+    }
 
     return control(() =>
       sessionDiffRange(

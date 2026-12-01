@@ -1,8 +1,10 @@
 package dev.houwert.argus.core.git
 
+import dev.houwert.argus.core.sessions.session
 import dev.houwert.argus.kit.net.TransportException
 import dev.houwert.argus.kit.protocol.GatewayErrorPayload
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionTurn
+import dev.houwert.argus.kit.protocol.generated.SessionPullRequestState
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -17,7 +19,7 @@ class SessionDiffScopeTest {
   )
 
   @Test fun readsItsModeBack() {
-    for (scope in listOf(SessionDiffScope.Uncommitted, SessionDiffScope.Branch, SessionDiffScope.LastTurn, SessionDiffScope.Turn(turns[0]))) {
+    for (scope in listOf(SessionDiffScope.Uncommitted, SessionDiffScope.Branch, SessionDiffScope.PullRequest, SessionDiffScope.LastTurn, SessionDiffScope.Turn(turns[0]))) {
       assertEquals(scope, SessionDiffScope.fromMode(scope.mode, turns))
     }
   }
@@ -34,6 +36,27 @@ class SessionDiffScopeTest {
   @Test fun reviewCommentsNameTheTurnByNumber() {
     assertEquals("changes from turn 2", SessionDiffScope.LastTurn.reviewScope(turns))
     assertEquals("changes from turn 1", SessionDiffScope.Turn(turns[0]).reviewScope(turns))
+  }
+
+  @Test fun aPullRequestScopeWiresAsItsOwnModeAndKind() {
+    assertEquals("pull_request" to null, SessionDiffScope.wire("pull_request"))
+    assertEquals("pull_request", SessionDiffScope.PullRequest.kind.wire)
+    assertEquals("Pull Request", SessionDiffScope.PullRequest.title)
+    assertEquals("pull request as pushed", SessionDiffScope.PullRequest.reviewScope(turns))
+  }
+
+  @Test fun pullRequestCommentsNameTheNumberAndPushedHead() {
+    assertEquals("pull request #482 at 1a2b3c4", SessionDiffScope.pullRequestReviewScope(482, "1a2b3c4d5e6f"))
+    assertEquals("pull request #482 as pushed", SessionDiffScope.pullRequestReviewScope(482, null))
+    assertEquals("pull request at 1a2b3c4", SessionDiffScope.pullRequestReviewScope(null, "1a2b3c4"))
+  }
+
+  @Test fun onlyAnOpenOrDraftPullRequestIsReviewable() {
+    assertEquals(1.0, session("a", pullRequest = SessionPullRequestState.open).reviewablePullRequest?.number)
+    assertEquals(1.0, session("a", pullRequest = SessionPullRequestState.draft).reviewablePullRequest?.number)
+    assertNull(session("a", pullRequest = SessionPullRequestState.merged).reviewablePullRequest)
+    assertNull(session("a", pullRequest = SessionPullRequestState.closed).reviewablePullRequest)
+    assertNull(session("a").reviewablePullRequest)
   }
 }
 

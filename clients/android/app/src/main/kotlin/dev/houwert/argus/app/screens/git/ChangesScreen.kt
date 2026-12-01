@@ -27,11 +27,12 @@ import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.core.git.ReviewGuideTarget
 import dev.houwert.argus.core.git.SessionDiffScope
+import dev.houwert.argus.core.git.reviewablePullRequest
 import dev.houwert.argus.core.sessions.SessionActivity
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.ViewedFiles
 import dev.houwert.argus.core.stores.crossProjectRepos
-import dev.houwert.argus.core.stores.loadDiff
+import dev.houwert.argus.core.stores.loadScopedDiff
 import dev.houwert.argus.core.stores.loadGitStatus
 import dev.houwert.argus.core.stores.loadSessionTurns
 import dev.houwert.argus.core.stores.requestCodeReview
@@ -73,7 +74,7 @@ internal val NoMarks = MutableStateFlow(emptyMap<String, RemoteViewedFileState>(
 
 /**
  * Review what the agent changed, then land it: the git status summary, the diff by scope
- * (branch, uncommitted, a turn), and commit/push/merge for a device holding `control`.
+ * (branch, uncommitted, a turn, the pull request as pushed), and commit/push/merge for a device holding `control`.
  */
 @Composable
 fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branch") {
@@ -94,6 +95,10 @@ fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branc
   var stackingOn by remember { mutableStateOf<RemoteSession?>(null) }
   val files = remember(diff) { diff?.let(DiffParser::parse).orEmpty() }
   val isTurn = mode.startsWith("turn")
+  // The worktree has gone past the pull request's pushed head.
+  var moved by remember { mutableStateOf(false) }
+  val session = host.session(sessionId)
+  val pullRequest = session?.reviewablePullRequest
 
   suspend fun refresh() {
     host.loadGitStatus(sessionId)
@@ -102,6 +107,8 @@ fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branc
       // Viewed marks belong to the branch and the working copy; a turn is a look back.
       viewed = null
       runCatching { host.loadSessionTurns(sessionId) }.getOrNull()?.let { turns = it }
+    } else if (asked == SessionDiffScope.PullRequest.mode) {
+      viewed = null
     } else {
       val wanted = ViewedFiles.Scope.Session(sessionId, asked)
       val marks = viewed?.takeIf { it.scope == wanted } ?: ViewedFiles(wanted, host).also { viewed = it }
@@ -109,10 +116,11 @@ fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branc
     }
     try {
       val (wireMode, checkpoint) = SessionDiffScope.wire(asked)
-      val loaded = host.loadDiff(sessionId, wireMode, checkpoint)
+      val loaded = host.loadScopedDiff(sessionId, wireMode, checkpoint)
       // A switch of mode mid-load would otherwise get the other mode's diff.
       if (asked != mode) return
-      diff = loaded
+      diff = loaded.diff
+      moved = loaded.moved
       failure = null
     } catch (e: Exception) {
       if (!HostStore.isQuiet(e) && asked == mode) failure = HostStore.describe(e)
@@ -122,6 +130,7 @@ fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branc
   LaunchedEffect(mode) {
     diff = null
     failure = null
+    moved = false
     refresh()
   }
   LiveRefresh(connection == Transport.State.Ready, 5.seconds) { refresh() }
@@ -133,14 +142,18 @@ fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branc
     host.trackDiffScope(SessionDiffScope.fromMode(next, turns))
   }
 
+  // A pull request that merged or closed while on screen leaves nothing as pushed to review.
+  val pullRequestGone = mode == SessionDiffScope.PullRequest.mode && session != null && pullRequest == null
+  LaunchedEffect(pullRequestGone) { if (pullRequestGone) mode = SessionDiffScope.Uncommitted.mode }
+
   // A file opened from the last turn stays on that turn, even once another starts.
   val pinnedMode = if (mode == "turn") turns.lastOrNull()?.let { SessionDiffScope.Turn(it).mode } ?: mode else mode
   val actions = buildList {
     if (control) {
       add(BarAction("Review code", Icons.sideQuestion, enabled = files.isNotEmpty()) {
         scope.launch {
-          val session = host.session(sessionId)
-          val base = if (session?.kind == RemoteSessionKind.worktree) session.baseBranch else null
+          val current = host.session(sessionId)
+          val base = if (current?.kind == RemoteSessionKind.worktree) current.baseBranch else null
           host.requestCodeReview(sessionId, base)?.let { openAgent(host, router::push, it) }
         }
       })
@@ -150,10 +163,17 @@ fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branc
 
   GitScaffold("Changes · $label", actions, bottomBar = { SessionReviewBar(sessionId) }) {
     Screen {
-      SegmentedControl(if (isTurn) "turn" else mode, listOf("branch" to "Branch", "working" to "Uncommitted", "turn" to "Last turn")) {
+      val segments = buildList {
+        add("branch" to "Branch")
+        add("working" to "Uncommitted")
+        add("turn" to "Last turn")
+        pullRequest?.let { add(SessionDiffScope.PullRequest.mode to "PR #${it.number.toInt()}") }
+      }
+      SegmentedControl(if (isTurn) "turn" else mode, segments) {
         if (it != (if (isTurn) "turn" else mode)) setMode(it)
       }
       if (isTurn) TurnPicker(mode, turns) { setMode(it) }
+      if (mode == SessionDiffScope.PullRequest.mode && moved) MutedText("The agent has changed things since this push", maxLines = 2)
       val repos = host.session(sessionId)?.let { host.crossProjectRepos(it) }.orEmpty()
       if (repos.isNotEmpty()) {
         // Each repository lands on its own: its changes, merge and pull request are a screen apiece.
@@ -246,6 +266,7 @@ private fun TurnPicker(mode: String, turns: List<RemoteSessionTurn>, onPick: (St
 private fun emptyMessage(mode: String, turns: List<RemoteSessionTurn>) = when (mode) {
   "branch" -> "This session has no changes vs its base branch. Try Uncommitted for working-tree edits."
   "working" -> "No uncommitted changes in the working tree."
+  "pull_request" -> "This pull request has no changes vs its base branch."
   else -> if (turns.isEmpty()) "No agent has run a prompt in this session yet." else "This turn didn't change any files."
 }
 

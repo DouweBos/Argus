@@ -38,6 +38,20 @@ extension GalleryFixtures {
     ]
   }
 
+  /// The worktree session with its draft pull request open, whose head the agent has moved past.
+  public static func gitPullRequest(sessionId: String, path: String) -> [String: String] {
+    var session = gitSession(sessionId, path: path)
+    session["pull_request"] = ["number": 482, "state": "draft", "url": "https://github.com/acme/luma/pull/482"]
+    return [
+      RemoteMethod.sessionsList.rawValue: GalleryJSON.encode(["sessions": [session]]),
+      ArgusProtocol.Commands.GetSession.name: GalleryJSON.encode(session),
+      RemoteMethod.sessionsDiffRange.rawValue: GalleryJSON.encode(["from": "HEAD~1", "to": "HEAD", "moved": true]),
+      RemoteMethod.sessionsDiff.rawValue: GalleryJSON.encode([
+        "diff": GalleryGit.workingDiff, "base_branch": "main", "head_sha": branchOnly[0].hash, "moved": true,
+      ]),
+    ]
+  }
+
   /// Everything the git screens ask for. `path` is where the Mac's repository is.
   public static func git(sessionId: String, path: String = GalleryGit.repoRoot) -> [String: String] {
     let session = gitSession(sessionId, path: path)

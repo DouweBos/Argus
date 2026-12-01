@@ -518,7 +518,12 @@ extension HostStore {
 
   /// Throws rather than answering "", which would read as "no changes".
   public func loadDiff(sessionId: String, mode: String, checkpointId: String? = nil) async throws -> String {
-    guard let backend else { return "" }
+    try await loadScopedDiff(sessionId: sessionId, mode: mode, checkpointId: checkpointId).diff
+  }
+
+  /// The diff and, for the `pull_request` mode, the pushed head it ends at.
+  public func loadScopedDiff(sessionId: String, mode: String, checkpointId: String? = nil) async throws -> ScopedDiff {
+    guard let backend else { return ScopedDiff(diff: "") }
     struct Params: Encodable {
       let session_id: String
       let mode: String
@@ -526,11 +531,12 @@ extension HostStore {
     }
     struct Result: Decodable {
       let diff: String
-      let base_branch: String?
+      let head_sha: String?
+      let moved: Bool?
     }
-    return try await backend.request(
-      .sessionsDiff, Params(session_id: sessionId, mode: mode, checkpoint_id: checkpointId), as: Result.self
-    ).diff
+    let result = try await backend.request(
+      .sessionsDiff, Params(session_id: sessionId, mode: mode, checkpoint_id: checkpointId), as: Result.self)
+    return ScopedDiff(diff: result.diff, headSha: result.head_sha, moved: result.moved ?? false)
   }
 
   /// The session's agent turns that can still be diffed, oldest first.
@@ -542,7 +548,7 @@ extension HostStore {
   }
 
   /// The two commits a turn or the whole branch spans; nil for the working copy, which git diffs itself.
-  public func diffRange(sessionId: String, scope: SessionDiffScope) async throws -> (from: String, to: String)? {
+  public func diffRange(sessionId: String, scope: SessionDiffScope) async throws -> SessionDiffRange? {
     guard let backend else { return nil }
     struct Params: Encodable {
       let session_id: String
@@ -552,16 +558,18 @@ extension HostStore {
     struct Result: Decodable {
       let from: String
       let to: String
+      let moved: Bool?
     }
     let params: Params
     switch scope {
     case .uncommitted: return nil
     case .branch: params = Params(session_id: sessionId, scope: "branch", checkpoint_id: nil)
+    case .pullRequest: params = Params(session_id: sessionId, scope: "pull_request", checkpoint_id: nil)
     case .lastTurn: params = Params(session_id: sessionId, scope: "turn", checkpoint_id: nil)
     case .turn(let turn): params = Params(session_id: sessionId, scope: "turn", checkpoint_id: turn.checkpointId)
     }
     let result = try await backend.request(.sessionsDiffRange, params, as: Result.self)
-    return (result.from, result.to)
+    return SessionDiffRange(from: result.from, to: result.to, moved: result.moved ?? false)
   }
 
   public func listBranches(sessionId: String) async -> [RemoteGitBranch] {

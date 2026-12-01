@@ -3,7 +3,7 @@ import Foundation
 import GroveKit
 import Observation
 
-/// What the session's diff covers beyond the working copy: an agent turn or the whole branch.
+/// What the session's diff covers beyond the working copy: an agent turn, the whole branch or its pull request.
 /// The host names the two commits; GroveKit diffs them like any comparison.
 @MainActor
 @Observable
@@ -12,7 +12,7 @@ final class ScopedDiffModel {
   private(set) var turns: [SessionTurn] = []
   private(set) var files: [FileDiff] = []
   /// The commits `files` compare; nil until they load.
-  private(set) var range: (from: String, to: String)?
+  private(set) var range: SessionDiffRange?
   private(set) var isLoading = false
   private(set) var errorMessage: String?
   /// The file the diff shows, kept across reloads while it's still changed.
@@ -33,7 +33,14 @@ final class ScopedDiffModel {
   /// The turn on screen, numbered; nil outside the turn scopes or before the turns load.
   var turn: SessionTurn? { scope.turn(in: turns) }
 
-  var reviewScope: String { scope.reviewScope(in: turns) }
+  /// The session's open or draft pull request, which the pull request scope shows as pushed.
+  var pullRequest: RemoteSessionPullRequest? { host.session(id: sessionId)?.reviewablePullRequest }
+
+  /// A pull request's comments name its number and the pushed head they were written on.
+  var reviewScope: String {
+    guard scope == .pullRequest else { return scope.reviewScope(in: turns) }
+    return SessionDiffScope.pullRequestReviewScope(number: pullRequest?.number, headSha: range?.to)
+  }
 
   func pick(_ scope: SessionDiffScope) {
     guard scope != self.scope else { return }

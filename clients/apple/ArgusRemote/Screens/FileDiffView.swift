@@ -29,7 +29,13 @@ struct FileDiffView: View {
 
   @State private var turns: [SessionTurn] = []
 
-  private var scope: String { SessionDiffScope(mode: mode, turns: turns).reviewScope(in: turns) }
+  /// The pull request scope's pushed head, which its comments name.
+  @State private var headSha: String?
+
+  private var scope: String {
+    guard mode == "pull_request" else { return SessionDiffScope(mode: mode, turns: turns).reviewScope(in: turns) }
+    return SessionDiffScope.pullRequestReviewScope(number: host.session(id: sessionId)?.pullRequest?.number, headSha: headSha)
+  }
 
   var body: some View {
     Screen {
@@ -106,16 +112,17 @@ struct FileDiffView: View {
   }
 
   private func refresh() async {
-    // Viewed marks belong to the branch and the working copy; a turn is a look back.
-    if viewed == nil, !mode.hasPrefix("turn") { viewed = ViewedFiles(scope: .session(id: sessionId, mode: mode), host: host) }
+    // Viewed marks belong to the branch and the working copy; a turn or a push is a look back.
+    if viewed == nil, !mode.hasPrefix("turn"), mode != "pull_request" { viewed = ViewedFiles(scope: .session(id: sessionId, mode: mode), host: host) }
     await viewed?.load()
     do {
       if mode.hasPrefix("turn"), turns.isEmpty, let loaded = try? await host.loadSessionTurns(sessionId: sessionId) {
         turns = loaded
       }
       let wire = SessionDiffScope.wire(mode: mode)
-      let diff = try await host.loadDiff(sessionId: sessionId, mode: wire.mode, checkpointId: wire.checkpointId)
-      file = DiffParser.parse(diff).first { $0.displayPath == path }
+      let diff = try await host.loadScopedDiff(sessionId: sessionId, mode: wire.mode, checkpointId: wire.checkpointId)
+      headSha = diff.headSha
+      file = DiffParser.parse(diff.diff).first { $0.displayPath == path }
       await loadAttribution(mode: wire.mode)
       failure = nil
       loaded = true

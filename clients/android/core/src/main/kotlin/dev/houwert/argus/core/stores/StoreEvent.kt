@@ -36,7 +36,7 @@ sealed interface StoreEvent {
 
   enum class DiffReviewAction(val wire: String) { Comment("comment"), Delete("delete"), Send("send"), Discard("discard"), RequestReview("request_review") }
 
-  enum class DiffScopeKind(val wire: String) { Uncommitted("uncommitted"), LastTurn("last_turn"), Turn("turn"), Branch("branch") }
+  enum class DiffScopeKind(val wire: String) { Uncommitted("uncommitted"), LastTurn("last_turn"), Turn("turn"), Branch("branch"), PullRequest("pull_request") }
 
   enum class ReviewGuideAction(val wire: String) { Open("open"), Completed("completed") }
 

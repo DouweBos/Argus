@@ -23,6 +23,19 @@
         GalleryStory("git/changes/last-turn", fixtures: fixtures(worktree), setup: sessions) {
           ChangesView(sessionId: worktree, label: "Merge strategy", mode: "turn")
         },
+        // The draft pull request as pushed, two comments waiting for the agent, and the agent has moved on since.
+        GalleryStory(
+          "git/changes/pull-request",
+          fixtures: fixtures(worktree).merging(GalleryFixtures.gitPullRequest(sessionId: worktree, path: GalleryGit.repoRoot)) {
+            _, pr in pr
+          },
+          setup: { stage in
+            await sessions(stage)
+            seedReview(stage.host)
+          }
+        ) {
+          ChangesView(sessionId: worktree, label: "Merge strategy", mode: "pull_request")
+        },
         GalleryStory("timeline", fixtures: fixtures(worktree), setup: sessions) {
           SessionTimelineView(sessionId: worktree, label: "Merge strategy")
         },
@@ -72,6 +85,21 @@
 
     private static func fixtures(_ sessionId: String) -> [String: String] {
       GalleryFixtures.git(sessionId: sessionId).merging(GalleryFixtures.pullRequests) { git, _ in git }
+    }
+
+    @MainActor
+    private static func seedReview(_ host: HostStore) {
+      host.reviews.clear(worktree)
+      for (line, text, body) in [
+        (18, "  if (!branch) {", "Throw a string here: command handlers surface string errors."),
+        (21, "  return git.merge(branch, { strategy })", "Name what this counts."),
+      ] {
+        host.reviews.add(
+          DiffReviewComment(
+            path: "src/session/merge.ts", side: .new, lines: line...line, excerpt: [text], hunk: "",
+            scope: "pull request #482 at 8d716d2", body: body),
+          sessionId: worktree)
+      }
     }
 
     @MainActor
