@@ -214,6 +214,8 @@ extension MacTelemetryEvent {
     case tabMenu = "tab_menu"
     /// Something that wants its output in view: a run command, a runtime's row.
     case action
+    /// A row of the session's context card.
+    case contextCard = "context_card"
   }
 
   /// Whether a menu command came from its key equivalent or a click.

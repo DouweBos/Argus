@@ -202,7 +202,12 @@ struct SessionGitRows: View {
   private var changesRow: some View {
     Button {
       capture(.changes)
-      model.navigate(.sessionGit(id: session.id, view: .working))
+      // The side panel's Diff keeps the chat in view; it shows the routed session, so another repo's row uses the git view.
+      if session.id == model.route.sessionId, model.panelKindAvailable(.diff) {
+        model.focusPanelTab(.diff, via: .contextCard)
+      } else {
+        model.navigate(.sessionGit(id: session.id, view: .working))
+      }
     } label: {
       ContextCardRow(icon: Icon.file, title: "Changes") {
         if let additions = git?.diffAdditions, let deletions = git?.diffDeletions,
@@ -215,7 +220,7 @@ struct SessionGitRows: View {
       }
     }
     .buttonStyle(ContextRowButtonStyle())
-    .help("Show the working copy")
+    .help("Show the changes in the side panel")
   }
 
   // MARK: Actions
