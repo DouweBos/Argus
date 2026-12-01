@@ -27,9 +27,11 @@ import dev.houwert.argus.app.LocalAppStore
 import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.IntegrationKind
+import dev.houwert.argus.core.stores.SlackUntaggedChoice
 import dev.houwert.argus.core.stores.connectSlack
 import dev.houwert.argus.core.stores.disconnectSlack
 import dev.houwert.argus.core.stores.loadSlackStatus
+import dev.houwert.argus.core.stores.setSlackUntaggedRoute
 import dev.houwert.argus.core.stores.slackManifest
 import dev.houwert.argus.core.stores.slackWorkspaces
 import dev.houwert.argus.kit.net.Transport
@@ -39,6 +41,8 @@ import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.ControlRequiredBanner
 import dev.houwert.argus.ui.components.Loading
+import dev.houwert.argus.ui.components.MenuChip
+import dev.houwert.argus.ui.components.PickerOption
 import dev.houwert.argus.ui.components.SettingsGroup
 import dev.houwert.argus.ui.components.SettingsItem
 import dev.houwert.argus.ui.components.SettingsRow
@@ -75,7 +79,18 @@ internal fun SlackIntegration() {
   val known = workspaces
   when {
     known != null -> {
-      for (workspace in known) SlackWorkspace(workspace, control, busy) { disconnecting = workspace }
+      for (workspace in known) {
+        SlackWorkspace(workspace, control, busy, onUntagged = { choice ->
+          val teamId = workspace.teamId ?: return@SlackWorkspace
+          busy = true
+          scope.launch {
+            runCatching { host.setSlackUntaggedRoute(teamId, choice) }
+              .onSuccess { error = null }
+              .onFailure { error = it.message ?: "Couldn't change who answers." }
+            busy = false
+          }
+        }) { disconnecting = workspace }
+      }
       SlackConnect(control, busy, adding = known.isNotEmpty()) { bot, app, cleared ->
         busy = true
         scope.launch {
@@ -110,14 +125,37 @@ internal fun SlackIntegration() {
 }
 
 @Composable
-private fun SlackWorkspace(status: SlackStatus, control: Boolean, busy: Boolean, onDisconnect: () -> Unit) {
+private fun SlackWorkspace(
+  status: SlackStatus,
+  control: Boolean,
+  busy: Boolean,
+  onUntagged: (SlackUntaggedChoice) -> Unit,
+  onDisconnect: () -> Unit,
+) {
   val clipboard = LocalClipboardManager.current
+  val teammatesStore = LocalAppStore.current.teammates
+  val teammates by teammatesStore.teammates.collectAsState()
+  LaunchedEffect(teammatesStore) { if (!teammatesStore.loaded.value) teammatesStore.refresh() }
   val code = status.claimCode
   SettingsGroup(
     title = status.workspace ?: "Slack",
     footer = if (status.configured && status.owner == null && code == null) "Argus on the computer shows the code to claim the bot with." else null,
   ) {
     SlackStatusRows(status)
+    if (status.configured && status.teamId != null && SlackUntaggedChoice.isSupported(status)) {
+      val current = SlackUntaggedChoice.of(status)
+      val options = SlackUntaggedChoice.options(teammates.map { it.teammate }, current).map { PickerOption(it.first, it.second) }
+      SettingsRow(
+        "Messages without a handle go to",
+        description = "A teammate answers and proposes work with a Start button. A project session starts an agent right away.",
+      ) {
+        if (control) {
+          MenuChip("Messages without a handle go to", current, options, { if (!busy) onUntagged(it) })
+        } else {
+          Text(options.first { it.value == current }.label, color = ArgusTheme.colors.textSecondary, style = argusFont(13))
+        }
+      }
+    }
     SettingsRow("Allowed members", description = if (status.allowedUsers.isEmpty()) "Only the owner" else null) {
       Text("${status.allowedUsers.size}", color = ArgusTheme.colors.textSecondary, style = argusFont(15))
     }
@@ -171,7 +209,7 @@ private fun SlackConnect(control: Boolean, busy: Boolean, adding: Boolean, onCon
   ) {
     SettingsRow(
       "Slack app",
-      description = "Mention the bot or message it, and an agent starts on the computer. Create the app in your workspace from this " +
+      description = "Mention the bot or message it, and Argus answers from the computer. Create the app in your workspace from this " +
         "manifest, install it, then paste its tokens below.",
       stacked = true,
     ) {

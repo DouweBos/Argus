@@ -89,4 +89,28 @@ class SlackStatusTest {
     )
     assertEquals("Slack messages in #deploys", Labels.triggerLabel(automation))
   }
+
+  @Test fun readsWhoAnswersUntaggedMessages() {
+    val desk = decode(SlackStatus.serializer(), connected.dropLast(1) + ""","untagged_route":"teammate","untagged_teammate_id":"desk"}""")
+    val sessions = decode(SlackStatus.serializer(), connected.dropLast(1) + ""","untagged_route":"session"}""")
+    assertEquals(SlackUntaggedChoice.ToTeammate("desk"), SlackUntaggedChoice.of(desk))
+    assertEquals(SlackUntaggedChoice.Session, SlackUntaggedChoice.of(sessions))
+    assertEquals(false, SlackUntaggedChoice.isSupported(decode(SlackStatus.serializer(), connected)))
+  }
+
+  @Test fun offersTeammatesByNameThenSessions() {
+    val options = SlackUntaggedChoice.options(emptyList(), SlackUntaggedChoice.ToTeammate(null))
+    assertEquals(listOf("Argus · @front-desk", "A project session"), options.map { it.second })
+  }
+
+  @Test fun setsWhoAnswersUntaggedMessages() = runTest {
+    val store = HostStore(backgroundScope)
+    val backend = FakeBackend()
+    attach(store, backend)
+    val session = connected.dropLast(1) + ""","team_id":"T1","untagged_route":"session"}"""
+    backend.reply(Methods.SlackSetUntaggedRoute, """{"status":$session,"workspaces":[$session]}""")
+    store.setSlackUntaggedRoute("T1", SlackUntaggedChoice.Session)
+
+    assertEquals(SlackUntaggedChoice.Session, SlackUntaggedChoice.of(store.slackWorkspaces.value!!.single()))
+  }
 }

@@ -4,6 +4,8 @@ import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.SlackConnectionState
 import dev.houwert.argus.kit.protocol.generated.SlackStatus
+import dev.houwert.argus.kit.protocol.generated.SlackUntaggedRoute
+import dev.houwert.argus.kit.protocol.generated.Teammate
 import dev.houwert.argus.kit.util.Labels
 import java.io.File
 import java.util.Collections
@@ -75,4 +77,40 @@ suspend fun HostStore.connectSlack(botToken: String, appToken: String) {
 suspend fun HostStore.disconnectSlack(teamId: String) {
   val backend = backend ?: return
   slackFlow.value = backend.request(Methods.SlackDisconnect, MethodsTypes.SlackDisconnectParams(teamId)).workspaces
+}
+
+/** "Messages without a handle go to": a teammate (null is the front desk before it exists) or a project session. */
+sealed interface SlackUntaggedChoice {
+  data class ToTeammate(val teammateId: String?) : SlackUntaggedChoice
+  data object Session : SlackUntaggedChoice
+
+  companion object {
+    fun of(status: SlackStatus): SlackUntaggedChoice =
+      if (status.untaggedRoute == SlackUntaggedRoute.teammate) ToTeammate(status.untaggedTeammateId) else Session
+
+    /** Older computers don't send the setting. */
+    fun isSupported(status: SlackStatus): Boolean = status.untaggedRoute != null
+
+    /** Every teammate by name, the front desk if it isn't one yet, then project sessions. */
+    fun options(teammates: List<Teammate>, current: SlackUntaggedChoice): List<Pair<SlackUntaggedChoice, String>> {
+      val out = teammates.sortedBy { it.name.lowercase() }
+        .map<Teammate, Pair<SlackUntaggedChoice, String>> { ToTeammate(it.id) to "${it.name} · @${it.handle}" }
+        .toMutableList()
+      if (current is ToTeammate && teammates.none { it.id == current.teammateId }) {
+        out.add(0, current to if (current.teammateId == null) "Argus · @front-desk" else "A teammate that was removed")
+      }
+      out.add(Session to "A project session")
+      return out
+    }
+  }
+}
+
+/** Who answers a workspace's messages that name no teammate. */
+suspend fun HostStore.setSlackUntaggedRoute(teamId: String, choice: SlackUntaggedChoice) {
+  val backend = backend ?: return
+  val params = when (choice) {
+    is SlackUntaggedChoice.ToTeammate -> MethodsTypes.SlackSetUntaggedRouteParams(teamId, SlackUntaggedRoute.teammate, choice.teammateId)
+    SlackUntaggedChoice.Session -> MethodsTypes.SlackSetUntaggedRouteParams(teamId, SlackUntaggedRoute.session, null)
+  }
+  slackFlow.value = backend.request(Methods.SlackSetUntaggedRoute, params).workspaces
 }
