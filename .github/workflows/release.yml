@@ -174,8 +174,9 @@ jobs:
         with:
           install_args: node pnpm
 
+      # Only the release tooling runs here; node-pty's native build fails on Linux and isn't needed.
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Apply changesets
         id: version
@@ -266,8 +267,9 @@ jobs:
         with:
           install_args: node pnpm
 
+      # Only the release tooling runs here; node-pty's native build fails on Linux and isn't needed.
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       # Same commit, same tags: the version both build legs shipped.
       - name: Apply changesets
