@@ -107,7 +107,7 @@ public struct TranscriptMessageView: View {
             label: source.parentLabel.map { "\($0) → \(source.tool)" }
               ?? "MCP · \(source.tool)")
         }
-        if let author = message.author { Badge(label: author) }
+        if let author = message.author { MessageAuthorBadge(author: author, url: message.authorUrl) }
         if message.isError == true { Badge(label: "error", tone: .danger) }
       }
     }

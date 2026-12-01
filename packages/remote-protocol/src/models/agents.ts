@@ -113,6 +113,8 @@ export type QueuedImage = ImageAttachment;
 export const QueuedMessage = z.object({
   /** Who queued it, when a huddle guest rather than the engineer did. */
   author: z.string().optional(),
+  /** The Slack message or Linear comment it came from, when it did. */
+  author_url: z.string().optional(),
   /** What the clients show, when it differs from `text`. */
   display_text: z.string().optional(),
   id: z.string(),

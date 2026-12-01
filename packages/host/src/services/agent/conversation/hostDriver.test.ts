@@ -273,6 +273,23 @@ describe("host conversation driver", () => {
     expect(appState.agentQueues.get(AGENT)).toEqual([]);
   });
 
+  it("carries a queued message's source link onto its bubble", async () => {
+    addAgent("running");
+    started();
+    enqueueMessage(AGENT, {
+      text: "and the signup",
+      author: "Linear",
+      authorUrl: "https://linear.app/x/ENG-1#comment-c1",
+    });
+    emitHostEvent(`agent:status:${AGENT}`, "idle");
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(snapshot()?.messages[0]).toMatchObject({
+      author: "Linear",
+      authorUrl: "https://linear.app/x/ENG-1#comment-c1",
+    });
+  });
+
   it("sends a queued message into a busy agent's turn without interrupting it", async () => {
     addAgent("running");
     started();

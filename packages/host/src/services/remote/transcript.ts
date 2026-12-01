@@ -65,6 +65,7 @@ export interface RawTokenUsage {
 export interface RawMessage {
   id?: string;
   author?: string;
+  authorUrl?: string;
   command?: RemoteMessageCommand;
   role?: string;
   textBlocks?: string[];
@@ -257,6 +258,7 @@ export function toRemoteMessage(m: RawMessage): RemoteMessage {
         }
       : {}),
     ...(m.author ? { author: m.author } : {}),
+    ...(m.authorUrl ? { author_url: m.authorUrl } : {}),
     ...(m.command?.name ? { command: toRemoteCommand(m.command) } : {}),
     is_error: m.isError,
     timestamp: m.timestamp,

@@ -126,7 +126,10 @@ struct TranscriptMessageRow: View, Equatable {
         if let source = message.source {
           Badge(label: source.parentLabel.map { "\($0) → \(source.tool)" } ?? "MCP · \(source.tool)")
         }
-        if let author = message.author { Badge(label: author) }
+        if let author = message.author {
+          MessageAuthorBadge(author: author, url: message.authorUrl)
+            .environment(\.messageSourceOpened) { MacTelemetry.capture(.messageSourceOpened(source: $0)) }
+        }
         if message.isError == true { Badge(label: "error", tone: .danger) }
       }
     }

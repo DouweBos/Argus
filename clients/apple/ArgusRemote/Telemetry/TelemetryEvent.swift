@@ -247,6 +247,8 @@ enum TelemetryEvent {
   case deviceWatched(durationMs: Int, interacted: Bool)
   /// The image on screen in the viewer was copied or its share sheet opened.
   case imageViewerUsed(action: ImageViewerOverlay.Action)
+  /// A message's author badge opened the Slack message or Linear comment it came from.
+  case messageSourceOpened(source: MessageSourceKind)
   case claudeAccountChanged(action: AccountAction)
   case automationEdited(action: AutomationAction)
   case runActed(action: RunAction)
@@ -393,6 +395,7 @@ enum TelemetryEvent {
     case .commitComposed: "ios_commit_composed"
     case .deviceWatched: "ios_device_watched"
     case .imageViewerUsed: "ios_image_viewer_used"
+    case .messageSourceOpened: "ios_message_source_opened"
     case .claudeAccountChanged: "ios_claude_account_changed"
     case .automationEdited: "ios_automation_edited"
     case .runActed: "ios_run_acted"
@@ -518,6 +521,8 @@ enum TelemetryEvent {
       ["duration_ms": durationMs, "interacted": interacted]
     case .imageViewerUsed(let action):
       ["action": action.rawValue]
+    case .messageSourceOpened(let source):
+      ["source": source.rawValue]
     case .claudeAccountChanged(let action):
       ["action": action.rawValue]
     case .automationEdited(let action):

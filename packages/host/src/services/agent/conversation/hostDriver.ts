@@ -170,11 +170,13 @@ function route(channel: string, payload: unknown): void {
       break;
     case "remote-message": {
       // Sent straight to the CLI by the gateway or an automation.
-      const { message, images, author, sent } = payload as RemoteMessage;
+      const { message, images, author, authorUrl, sent } =
+        payload as RemoteMessage;
       entry.inflight = true;
       userMessage(id, entry, message, {
         images,
         author: author ?? undefined,
+        authorUrl: authorUrl ?? undefined,
         sent: sent ?? undefined,
       });
       break;
@@ -210,6 +212,7 @@ interface McpMessage {
 
 interface RemoteMessage {
   author?: string | null;
+  authorUrl?: string | null;
   images?: ImageAttachment[];
   message: string;
   /** What went to the agent, when `message` is only what the bubble shows. */
@@ -526,8 +529,13 @@ export async function sendQueuedMessageNow(
 function shownAs(message: QueuedMessage): {
   displayText?: string;
   author?: string;
+  authorUrl?: string;
 } {
-  return { displayText: message.display_text, author: message.author };
+  return {
+    displayText: message.display_text,
+    author: message.author,
+    authorUrl: message.author_url,
+  };
 }
 
 /**
@@ -552,6 +560,7 @@ function sendMidTurn(agentId: string, entry: Tracked): void {
   userMessage(agentId, entry, next.display_text ?? next.text, {
     images: next.images,
     author: next.author,
+    authorUrl: next.author_url,
     sent: next.text,
   });
 }
@@ -595,6 +604,7 @@ function trySendNextQueued(agentId: string, entry: Tracked): boolean {
       userMessage(agentId, entry, next.display_text ?? next.text, {
         images: next.images,
         author: next.author,
+        authorUrl: next.author_url,
         checkpointId,
         sent: next.text,
       });

@@ -164,6 +164,45 @@ describe("conversation actions", () => {
     expect(listQueue(AGENT).map((q) => q.text)).toEqual(["next"]);
   });
 
+  it("keeps a message's web source link on its bubble and in the queue", async () => {
+    addAgent();
+    const link = "https://acme.slack.com/archives/C1/p1700000000000100";
+
+    await actions.submitAgentMessage(AGENT, {
+      text: "fix it",
+      author: "Ada (Slack)",
+      authorUrl: link,
+    });
+    await actions.submitAgentMessage(AGENT, {
+      text: "and this",
+      author: "Ada (Slack)",
+      authorUrl: link,
+    });
+
+    expect(liveConversation(AGENT)?.messages[0]).toMatchObject({
+      author: "Ada (Slack)",
+      authorUrl: link,
+    });
+    expect(listQueue(AGENT)[0]).toMatchObject({ author_url: link });
+  });
+
+  it("drops a source link that isn't http(s)", async () => {
+    addAgent();
+
+    await actions.submitAgentMessage(AGENT, {
+      text: "fix it",
+      author: "Slack",
+      authorUrl: "slack://channel?id=C1",
+    });
+    await actions.submitAgentMessage(AGENT, {
+      text: "and this",
+      authorUrl: "file:///etc/passwd",
+    });
+
+    expect(liveConversation(AGENT)?.messages[0]?.authorUrl).toBeUndefined();
+    expect(listQueue(AGENT)[0]?.author_url).toBeUndefined();
+  });
+
   it("rewinds to a message, dropping the queue, and resends an edit", async () => {
     const ids = await twoTurns();
     // Queued behind a turn that is still running.

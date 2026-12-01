@@ -39,6 +39,7 @@ export interface LinearMentionDeps {
     teammateId: string,
     threadId: string | null,
     prompt: string,
+    commentUrl: string | null,
   ) => Promise<{ threadId: string; answer: string | null }>;
   now: () => number;
 }
@@ -117,6 +118,7 @@ export async function pollLinearMentions(
           teammate.id,
           known?.teammateId === teammate.id ? known.threadId : null,
           buildMentionPrompt(comment),
+          comment.url,
         );
         state.threads[key] = { teammateId: teammate.id, threadId };
         if (answer?.trim()) {
@@ -156,13 +158,14 @@ export function hostLinearMentionDeps(): LinearMentionDeps {
         await import("../../integrations/service");
       await commentOnLinearIssueById(issueId, body, parentId);
     },
-    ask: async (teammateId, threadId, prompt) => {
+    ask: async (teammateId, threadId, prompt, commentUrl) => {
       const { askTeammate } = await import("../threads");
       const asked = await askTeammate(teammateId, {
         threadId,
         surface: "linear",
         text: prompt,
         author: "Linear",
+        authorUrl: commentUrl ?? undefined,
       });
 
       return { threadId: asked.threadId, answer: asked.answer };

@@ -146,6 +146,27 @@ export class SlackApi {
     });
   }
 
+  /** A message's web link; needs no scope beyond reading its channel. Null on failure. */
+  async permalink(channel: string, ts: string): Promise<string | null> {
+    try {
+      const query = new URLSearchParams({ channel, message_ts: ts });
+      const res = await this.fetchImpl(
+        `${API}/chat.getPermalink?${query.toString()}`,
+        { headers: { Authorization: `Bearer ${this.token}` } },
+      );
+      if (!res.ok) {
+        return null;
+      }
+      const json = (await res.json()) as { ok?: boolean; permalink?: string };
+
+      return json.ok && json.permalink?.startsWith("https://")
+        ? json.permalink
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
   async userName(userId: string): Promise<string | null> {
     try {
       const r = await this.call<{

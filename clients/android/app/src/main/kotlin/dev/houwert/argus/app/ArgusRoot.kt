@@ -37,6 +37,9 @@ import dev.houwert.argus.app.navigation.TabHost
 import dev.houwert.argus.app.screens.account.AccountRemovedNotice
 import dev.houwert.argus.app.screens.account.JoinRequestPrompt
 import dev.houwert.argus.app.stores.AppStore
+import dev.houwert.argus.app.telemetry.Telemetry
+import dev.houwert.argus.app.telemetry.TelemetryEvent
+import dev.houwert.argus.ui.transcript.LocalMessageSourceOpened
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.kit.net.Transport
 import kotlinx.coroutines.delay
@@ -53,7 +56,11 @@ fun ArgusRoot(app: AppStore) {
   val colorTheme by app.prefs.colorTheme.collectAsState()
   ArgusTheme(preference = themePreference, colorTheme = colorTheme) {
     SystemBarsFollowTheme(ArgusTheme.colors.isDark)
-    CompositionLocalProvider(LocalAppStore provides app, LocalRouter provides router) {
+    CompositionLocalProvider(
+      LocalAppStore provides app,
+      LocalRouter provides router,
+      LocalMessageSourceOpened provides { Telemetry.capture(TelemetryEvent.MessageSourceOpened(it)) },
+    ) {
       val section by router.section.collectAsState()
       val tabs = rememberSaveableStateHolder()
       Scaffold(

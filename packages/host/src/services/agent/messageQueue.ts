@@ -16,6 +16,7 @@
 
 import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../state";
+import { sourceUrl } from "./conversation/sourceUrl";
 
 /** Cap per agent so a runaway client can't grow a queue without bound. */
 const MAX_PER_AGENT = 100;
@@ -33,6 +34,8 @@ export interface QueuedMessage {
   display_text?: string;
   /** Who queued it, when a huddle guest rather than the engineer did. */
   author?: string;
+  /** The Slack message or Linear comment it came from. */
+  author_url?: string;
   images?: QueuedImage[];
   queued_at: number;
 }
@@ -60,6 +63,7 @@ export function enqueueMessage(
     text: string;
     displayText?: string;
     author?: string;
+    authorUrl?: string;
     images?: QueuedImage[];
   },
 ): QueuedMessage {
@@ -79,8 +83,11 @@ function toQueued(message: {
   text: string;
   displayText?: string;
   author?: string;
+  authorUrl?: string;
   images?: QueuedImage[];
 }): QueuedMessage {
+  const authorUrl = sourceUrl(message.authorUrl);
+
   return {
     id: crypto.randomUUID(),
     text: message.text,
@@ -88,6 +95,7 @@ function toQueued(message: {
       ? { display_text: message.displayText }
       : {}),
     ...(message.author ? { author: message.author } : {}),
+    ...(authorUrl ? { author_url: authorUrl } : {}),
     ...(message.images?.length ? { images: message.images } : {}),
     queued_at: Date.now(),
   };
@@ -158,6 +166,7 @@ export function requeueUndelivered(
     text: string;
     displayText?: string;
     author?: string;
+    authorUrl?: string;
     images?: QueuedImage[];
   }[],
 ): void {
@@ -192,6 +201,7 @@ export function takeUndelivered(agentId: string): {
   text: string;
   displayText?: string;
   author?: string;
+  authorUrl?: string;
   images?: QueuedImage[];
 }[] {
   const queue = listQueue(agentId);
@@ -209,6 +219,7 @@ export function takeUndelivered(agentId: string): {
     text: m.text,
     displayText: m.display_text,
     author: m.author,
+    authorUrl: m.author_url,
     images: m.images,
   }));
 }

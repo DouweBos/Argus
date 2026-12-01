@@ -47,6 +47,7 @@ struct RootView: View {
         .environment(app)
         .environment(app.host)
         .environment(\.autoExpandImageReads, app.autoExpandImageReads)
+        .environment(\.messageSourceOpened) { Telemetry.capture(.messageSourceOpened(source: $0)) }
         .environment(router)
         .environment(automations)
         .environment(teammates)

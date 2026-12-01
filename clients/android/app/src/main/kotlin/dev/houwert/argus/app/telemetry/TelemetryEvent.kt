@@ -6,6 +6,7 @@ import dev.houwert.argus.core.search.HostSearchResult
 import dev.houwert.argus.core.stores.IntegrationKind
 import dev.houwert.argus.core.stores.StoreEvent
 import dev.houwert.argus.kit.storage.RemoteEndpoint
+import dev.houwert.argus.ui.transcript.MessageSourceKind
 
 /**
  * Every event this app sends, each subclass carrying its own props, so wrong props don't compile.
@@ -180,6 +181,12 @@ sealed interface TelemetryEvent {
   data class ImageViewerUsed(val action: ImageViewerAction) : TelemetryEvent {
     override val name = "android_image_viewer_used"
     override val properties get() = mapOf("action" to action.wire)
+  }
+
+  /** A message's author badge opened the Slack message or Linear comment it came from. */
+  data class MessageSourceOpened(val source: MessageSourceKind) : TelemetryEvent {
+    override val name = "android_message_source_opened"
+    override val properties get() = mapOf("source" to source.wire)
   }
 
   /** A project's folded Done and Snoozed sessions were shown or hidden. */

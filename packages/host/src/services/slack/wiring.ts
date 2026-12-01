@@ -52,9 +52,16 @@ async function continueSession(
   text: string,
   images: ImageAttachment[],
   author: string | null,
+  authorUrl?: string | null,
 ): Promise<{ agentId: string } | null> {
   if (thread.teammate) {
-    return await continueTeammate(thread.teammate, text, images, author);
+    return await continueTeammate(
+      thread.teammate,
+      text,
+      images,
+      author,
+      authorUrl,
+    );
   }
   const sessionId = thread.sessionId;
   if (!sessionId || !appState.sessions.has(sessionId)) {
@@ -82,6 +89,7 @@ async function continueSession(
   await submitAgentMessage(agentId, {
     text,
     author: author ?? undefined,
+    authorUrl: authorUrl ?? undefined,
     images: images.length ? images : undefined,
   });
 
@@ -94,6 +102,7 @@ async function continueTeammate(
   text: string,
   images: ImageAttachment[],
   author: string | null,
+  authorUrl?: string | null,
 ): Promise<{ agentId: string } | null> {
   const { openThread } = await import("../teammate/threads");
   let agentId: string;
@@ -107,6 +116,7 @@ async function continueTeammate(
   await submitAgentMessage(agentId, {
     text,
     author: author ?? undefined,
+    authorUrl: authorUrl ?? undefined,
     images: images.length ? images : undefined,
   });
 

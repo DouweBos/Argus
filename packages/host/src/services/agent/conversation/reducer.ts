@@ -298,6 +298,7 @@ export function withUserMessage(
   text: string,
   options: {
     author?: string;
+    authorUrl?: string;
     checkpointId?: string;
     command?: ConversationCommand;
     dutyRun?: ConversationDutyRun;
@@ -313,6 +314,7 @@ export function withUserMessage(
     images: options.images?.length ? options.images : undefined,
     checkpointId: options.checkpointId,
     author: options.author,
+    authorUrl: options.authorUrl,
     command: options.command,
     dutyRun: options.dutyRun,
   };

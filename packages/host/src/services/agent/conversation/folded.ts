@@ -110,6 +110,7 @@ export function recordUserMessage(
   text: string,
   options: {
     author?: string;
+    authorUrl?: string;
     checkpointId?: string;
     dutyRun?: ConversationDutyRun;
     images?: ImageAttachment[];
@@ -155,6 +156,7 @@ export function userMessage(
   text: string,
   options: {
     author?: string;
+    authorUrl?: string;
     checkpointId?: string;
     dutyRun?: ConversationDutyRun;
     images?: ImageAttachment[];

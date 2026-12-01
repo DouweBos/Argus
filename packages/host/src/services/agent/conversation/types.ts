@@ -243,6 +243,8 @@ export interface ConversationMessage {
    * chosen name. Absent for the engineer's own sends.
    */
   author?: string;
+  /** The Slack message or Linear comment this user message came from. */
+  authorUrl?: string;
   /**
    * Worktree snapshot captured immediately before this user message was sent
    * to the agent. Set only on user messages, and only when the snapshot

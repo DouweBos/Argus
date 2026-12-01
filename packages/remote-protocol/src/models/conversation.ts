@@ -134,6 +134,7 @@ export type ConversationCommand = z.infer<typeof ConversationCommand>;
 
 export const ConversationMessage = z.object({
   author: z.string().optional(),
+  authorUrl: z.string().optional(),
   checkpointId: z.string().optional(),
   command: ConversationCommand.optional(),
   dutyRun: ConversationDutyRun.optional(),

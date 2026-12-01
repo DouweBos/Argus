@@ -91,6 +91,20 @@ describe("toRemoteMessage", () => {
     ).not.toHaveProperty("command");
   });
 
+  it("forwards who sent a message and the link to where they sent it", () => {
+    const out = toRemoteMessage({
+      id: "m1",
+      role: "user",
+      textBlocks: ["fix it"],
+      author: "Linear",
+      authorUrl: "https://linear.app/x/ENG-1#comment-c1",
+    });
+    expect(out).toMatchObject({
+      author: "Linear",
+      author_url: "https://linear.app/x/ENG-1#comment-c1",
+    });
+  });
+
   it("forwards a background call's progress", () => {
     const out = toRemoteMessage({
       id: "m",

@@ -22,6 +22,7 @@ export interface HeldSend {
   /** What its bubble shows, should it go back to the queue. */
   displayText?: string;
   author?: string;
+  authorUrl?: string;
 }
 
 const transitions = new Map<string, Transition>();

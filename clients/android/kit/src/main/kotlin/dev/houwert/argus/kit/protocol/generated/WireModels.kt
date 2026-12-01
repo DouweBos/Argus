@@ -2239,6 +2239,7 @@ value class ConversationMessageTone(val rawValue: String) {
 @Serializable
 data class ConversationMessage(
   @SerialName("author") val author: String? = null,
+  @SerialName("authorUrl") val authorUrl: String? = null,
   @SerialName("checkpointId") val checkpointId: String? = null,
   @SerialName("command") val command: ConversationCommand? = null,
   @SerialName("dutyRun") val dutyRun: ConversationDutyRun? = null,
@@ -5262,6 +5263,7 @@ data class PushV2Opts(
 @Serializable
 data class QueuedMessage(
   @SerialName("author") val author: String? = null,
+  @SerialName("author_url") val authorUrl: String? = null,
   @SerialName("display_text") val displayText: String? = null,
   @SerialName("id") val id: String,
   @SerialName("images") val images: List<ImageAttachment>? = null,
@@ -6090,6 +6092,7 @@ data class RemoteMessage(
   @SerialName("handoff") val handoff: RemoteMessageHandoff? = null,
   @SerialName("duty_run") val dutyRun: RemoteMessageDutyRun? = null,
   @SerialName("author") val author: String? = null,
+  @SerialName("author_url") val authorUrl: String? = null,
   @SerialName("command") val command: RemoteMessageCommand? = null,
   @SerialName("is_error") val isError: Boolean? = null,
   @SerialName("timestamp") val timestamp: Double? = null,
@@ -6406,6 +6409,7 @@ data class RemoteQueuedMessage(
   @SerialName("text") val text: String,
   @SerialName("display_text") val displayText: String? = null,
   @SerialName("author") val author: String? = null,
+  @SerialName("author_url") val authorUrl: String? = null,
   @SerialName("images") val images: List<RemoteQueuedMessageImagesItem>? = null,
   @SerialName("queued_at") val queuedAt: Double,
 )

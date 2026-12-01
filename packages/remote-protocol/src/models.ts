@@ -244,6 +244,8 @@ export const RemoteQueuedMessage = z.object({
   display_text: z.string().optional(),
   /** Who queued it, when a huddle guest rather than the host did. */
   author: z.string().optional(),
+  /** The Slack message or Linear comment it came from, when it did. */
+  author_url: z.string().optional(),
   images: z
     .array(z.object({ data: z.string(), media_type: z.string() }))
     .optional(),
@@ -385,6 +387,8 @@ export const RemoteMessage = z.object({
   duty_run: RemoteMessageDutyRun.optional(),
   /** Who sent a user message, when it came from a remote client or huddle guest. */
   author: z.string().optional(),
+  /** The Slack message or Linear comment a user message came from. */
+  author_url: z.string().optional(),
   /** Set when the message was one of the runner's slash commands. */
   command: RemoteMessageCommand.optional(),
   is_error: z.boolean().optional(),

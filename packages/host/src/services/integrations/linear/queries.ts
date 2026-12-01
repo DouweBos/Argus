@@ -126,7 +126,7 @@ export const COMMENT = `mutation ArgusComment($issueId: String!, $body: String!,
 /** Your own recent comments, for teammates you @-mention in them. */
 export const MY_RECENT_COMMENTS = `query ArgusMyRecentComments($since: DateTimeOrDuration!) {
   comments(first: 50, orderBy: createdAt, filter: { createdAt: { gt: $since }, user: { isMe: { eq: true } } }) {
-    nodes { id body createdAt parent { id } issue { id identifier title url } }
+    nodes { id body url createdAt parent { id } issue { id identifier title url } }
   }
 }`;
 

@@ -374,6 +374,8 @@ export async function askTeammate(
     surface: ThreadSurface;
     text: string;
     author: string;
+    /** The Slack message or Linear comment the question came from. */
+    authorUrl?: string;
     timeoutMs?: number;
   },
 ): Promise<{ threadId: string; agentId: string; answer: string | null }> {
@@ -387,6 +389,7 @@ export async function askTeammate(
   await submitAgentMessage(opened.agent_id, {
     text: ask.text,
     author: ask.author,
+    authorUrl: ask.authorUrl,
   });
 
   return {

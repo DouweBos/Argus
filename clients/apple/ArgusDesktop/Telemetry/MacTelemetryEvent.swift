@@ -341,6 +341,8 @@ enum MacTelemetryEvent {
   case transcriptWorkLogOpened(working: Bool)
   /// The image viewer was opened, paged, or an image copied, saved or opened in Preview from it.
   case imageViewerUsed(action: ImageViewerAction)
+  /// A message's author badge opened the Slack message or Linear comment it came from.
+  case messageSourceOpened(source: MessageSourceKind)
   /// The first layer picked in a design viewer frame, on its render or in its layer list.
   case designLayerSelected(source: DesignViewerModel.SelectionSource)
   /// A message's hover action was used; edit and fork report whether the host took it.
@@ -527,6 +529,7 @@ enum MacTelemetryEvent {
     case .transcriptCopied: "mac_transcript_copied"
     case .transcriptWorkLogOpened: "mac_transcript_work_log_opened"
     case .imageViewerUsed: "mac_image_viewer_used"
+    case .messageSourceOpened: "mac_message_source_opened"
     case .designLayerSelected: "mac_design_layer_selected"
     case .messageAction: "mac_message_action"
     case .inputUsed: "mac_input_used"
@@ -710,6 +713,8 @@ enum MacTelemetryEvent {
       ["working": working]
     case .imageViewerUsed(let action):
       ["action": action.rawValue]
+    case .messageSourceOpened(let source):
+      ["source": source.rawValue]
     case .designLayerSelected(let source):
       ["source": source.rawValue]
     case .messageAction(let action, let role, let success):

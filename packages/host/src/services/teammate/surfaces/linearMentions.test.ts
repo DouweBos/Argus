@@ -28,6 +28,7 @@ function comment(
       title: "Login broken",
       url: "https://linear.app/x/ENG-1",
     },
+    url: `https://linear.app/x/ENG-1#comment-${id}`,
   };
 }
 
@@ -70,6 +71,7 @@ describe("linear mentions", () => {
       teammate.id,
       null,
       expect.stringContaining("ENG-1"),
+      "https://linear.app/x/ENG-1#comment-c1",
     );
     expect(d.reply).toHaveBeenCalledWith(
       "i1",

@@ -658,6 +658,8 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
   public var handoff: RemoteMessageHandoff?
   public var dutyRun: RemoteMessageDutyRun?
   public var author: String?
+  /// The Slack message or Linear comment a user message came from.
+  public var authorUrl: String?
   public var command: RemoteMessageCommand?
   public var isError: Bool?
   public var timestamp: Double?
@@ -673,6 +675,7 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     handoff: RemoteMessageHandoff? = nil,
     dutyRun: RemoteMessageDutyRun? = nil,
     author: String? = nil,
+    authorUrl: String? = nil,
     command: RemoteMessageCommand? = nil,
     isError: Bool? = nil,
     timestamp: Double? = nil,
@@ -687,6 +690,7 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     self.handoff = handoff
     self.dutyRun = dutyRun
     self.author = author
+    self.authorUrl = authorUrl
     self.command = command
     self.isError = isError
     self.timestamp = timestamp
@@ -699,6 +703,7 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     case toolCalls = "tool_calls"
     case isError = "is_error"
     case dutyRun = "duty_run"
+    case authorUrl = "author_url"
   }
 }
 
@@ -733,17 +738,19 @@ public struct RemoteQueuedMessage: Codable, Hashable, Sendable, Identifiable {
   public var text: String
   public var displayText: String?
   public var author: String?
+  public var authorUrl: String?
   public var images: [RemoteImageAttachment]?
   public var queuedAt: Double
 
   public init(
     id: String, text: String, displayText: String? = nil, author: String? = nil,
-    images: [RemoteImageAttachment]? = nil, queuedAt: Double
+    authorUrl: String? = nil, images: [RemoteImageAttachment]? = nil, queuedAt: Double
   ) {
     self.id = id
     self.text = text
     self.displayText = displayText
     self.author = author
+    self.authorUrl = authorUrl
     self.images = images
     self.queuedAt = queuedAt
   }
@@ -752,6 +759,7 @@ public struct RemoteQueuedMessage: Codable, Hashable, Sendable, Identifiable {
     case id, text, author, images
     case displayText = "display_text"
     case queuedAt = "queued_at"
+    case authorUrl = "author_url"
   }
 }
 

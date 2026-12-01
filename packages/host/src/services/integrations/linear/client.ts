@@ -61,6 +61,8 @@ export interface LinearComment {
   createdAt: number;
   parentId: string | null;
   issue: { id: string; identifier: string; title: string; url: string };
+  /** The comment's own link. */
+  url: string | null;
 }
 
 export class LinearApi {
@@ -326,6 +328,7 @@ export class LinearApi {
         nodes: {
           id: string;
           body: string;
+          url?: string | null;
           createdAt: string;
           parent: { id: string } | null;
           issue: {
@@ -346,6 +349,7 @@ export class LinearApi {
         createdAt: Date.parse(c.createdAt),
         parentId: c.parent?.id ?? null,
         issue: c.issue!,
+        url: c.url ?? null,
       }))
       .sort((a, b) => a.createdAt - b.createdAt);
   }

@@ -107,7 +107,7 @@ private fun MessageColumn(message: RemoteMessage, isUser: Boolean, modifier: Mod
     if (message.isError == true || source != null || message.author != null) {
       Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (source != null) Badge(source.parentLabel?.let { "$it → ${source.tool}" } ?: "MCP · ${source.tool}")
-        message.author?.let { Badge(it) }
+        message.author?.let { MessageAuthorBadge(it, message.authorUrl) }
         if (message.isError == true) Badge("error", tone = Tone.Danger)
       }
     }

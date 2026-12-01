@@ -41,6 +41,7 @@ import {
 } from "./folded";
 import { liveConversation } from "./live";
 import { fromSavedMessages } from "./reducer";
+import { sourceUrl } from "./sourceUrl";
 
 /**
  * Whether a turn is still in flight. Status alone understates it: the CLI
@@ -93,6 +94,8 @@ function requireConversation(agentId: string): AgentConversation {
 export interface SubmittedMessage {
   /** Who sent it, when not the engineer at this host. */
   author?: string;
+  /** The Slack message or Linear comment it came from; only http(s) is kept. */
+  authorUrl?: string;
   /** What the transcript shows, when it differs from what the agent gets. */
   displayText?: string;
   /** Marks a finished duty run handed to its teammate; never queued. */
@@ -118,7 +121,7 @@ export async function submitAgentMessage(
   } = {},
 ): Promise<{ queued: boolean }> {
   const agent = requireAgent(agentId);
-  let message = submitted;
+  let message = { ...submitted, authorUrl: sourceUrl(submitted.authorUrl) };
   if (documents && mentionedPaths(message.text).length > 0) {
     const text = await withAttachedDocumentText(agent.sessionId, message.text, {
       anywhere: documents === "anywhere",
@@ -131,13 +134,18 @@ export async function submitAgentMessage(
       };
     }
   }
-  const shownAs = { displayText: message.displayText, author: message.author };
+  const shownAs = {
+    displayText: message.displayText,
+    author: message.author,
+    authorUrl: message.authorUrl,
+  };
   const working = isAgentWorking(agent) || isInflight(agentId);
   // Like the terminal: a message typed mid-turn joins it at the next tool boundary.
   if (working && whenBusy === "mid_turn" && canJoinTurn(agentId, agent)) {
     if (isFolding(agentId)) {
       recordUserMessage(agentId, message.displayText ?? message.text, {
         author: message.author,
+        authorUrl: message.authorUrl,
         images: message.images,
         sent: message.text,
       });
@@ -152,6 +160,7 @@ export async function submitAgentMessage(
         message: message.displayText ?? message.text,
         images: message.images,
         author: message.author ?? null,
+        authorUrl: message.authorUrl ?? null,
         sent: message.text,
       });
     }
@@ -173,6 +182,7 @@ export async function submitAgentMessage(
       message: message.displayText ?? message.text,
       images: message.images,
       author: message.author ?? null,
+      authorUrl: message.authorUrl ?? null,
       sent: message.text,
     });
 
@@ -188,6 +198,7 @@ export async function submitAgentMessage(
   }
   recordUserMessage(agentId, message.displayText ?? message.text, {
     author: message.author,
+    authorUrl: message.authorUrl,
     checkpointId,
     dutyRun: message.dutyRun,
     images: message.images,
