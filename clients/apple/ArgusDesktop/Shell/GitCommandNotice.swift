@@ -15,7 +15,10 @@ struct GitCommandNotice: View {
 
   var body: some View {
     if let notice = model.gitNotice, notice.sessionId == model.route.sessionId {
+      // Opaque: it floats over the composer and transcript, which a translucent fill lets show through.
       content(notice)
+        .clipShape(.rect(cornerRadius: theme.radius))
+        .floatingSurface()
         .frame(maxWidth: 520)
         .padding(12)
     }
@@ -26,7 +29,6 @@ struct GitCommandNotice: View {
     let workspace = model.git.workspace(notice.sessionId)
     if let message = notice.message {
       Banner(text: message, onDismiss: { model.gitNotice = nil })
-        .background(theme.bgTertiary, in: .rect(cornerRadius: theme.radiusSmall))
         .task(id: notice) {
           try? await Task.sleep(for: .seconds(4))
           if model.gitNotice == notice { model.gitNotice = nil }
@@ -37,14 +39,12 @@ struct GitCommandNotice: View {
         Text(label)
       }
       .padding(10)
-      .background(theme.bgTertiary, in: .rect(cornerRadius: theme.radiusSmall))
     } else if model.sessionPanel != .git, let workspace, let failure = workspace.failure {
       // The git panel shows its own banner.
       GitFailureBanner(
         workspace: workspace, session: model.session(notice.sessionId), failure: failure,
         canRetry: workspace.canRetry
       ) { workspace.hostError = nil }
-      .background(theme.bgTertiary, in: .rect(cornerRadius: theme.radiusSmall))
     }
   }
 }
