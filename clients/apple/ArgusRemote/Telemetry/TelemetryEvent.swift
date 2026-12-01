@@ -145,11 +145,9 @@ enum TelemetryEvent {
     case unreachable
   }
 
-  /// What a message's long-press menu, or a code block's copy button, did.
+  /// What a message's long-press menu did.
   enum MessageAction: String {
     case copy
-    /// One code block's copy button, not the whole message.
-    case copyCode = "copy_code"
     case edit
     case forkSession = "fork_session"
     case forkAgent = "fork_agent"
@@ -323,6 +321,8 @@ enum TelemetryEvent {
   case previewOpened(kind: FilePreviewKind)
   /// A Mermaid diagram was drawn (or couldn't be); never one already drawn this launch.
   case mermaidRendered(failed: Bool)
+  /// A code block's own copy button; `surface` is a chat or any other markdown.
+  case codeCopied(surface: CodeCopySurface)
   /// A Figma frame opened in the design viewer.
   case designOpened(source: DesignSource)
   /// The first layer picked in a design viewer frame, on its render or in its layer list.
@@ -433,6 +433,7 @@ enum TelemetryEvent {
     case .fileViewed: "ios_file_viewed"
     case .previewOpened: "ios_preview_opened"
     case .mermaidRendered: "ios_mermaid_rendered"
+    case .codeCopied: "ios_code_copied"
     case .designOpened: "ios_design_opened"
     case .designLayerSelected: "ios_design_layer_selected"
     case .fileSearchRun: "ios_file_search_run"
@@ -595,6 +596,8 @@ enum TelemetryEvent {
       ["kind": kind.rawValue]
     case .mermaidRendered(let failed):
       ["failed": failed]
+    case .codeCopied(let surface):
+      ["surface": surface.rawValue]
     case .designOpened(let source):
       ["source": source.rawValue]
     case .designLayerSelected(let source):

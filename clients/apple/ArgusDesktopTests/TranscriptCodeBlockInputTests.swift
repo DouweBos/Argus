@@ -33,6 +33,16 @@ extension WindowDrivingTests {
       #expect(clip.bounds.minX == 40)
     }
 
+    @Test func swipeAtTheEdgeIsLeftToTheWindow() async throws {
+      let window = try await Self.transcript()
+      defer { Self.close(window) }
+      let block = try #require(Self.block(marked: "plain", in: window))
+      let scroll = try #require(Self.transcriptScroll(in: window.contentView))
+      let point = block.convert(NSPoint(x: block.bounds.midX, y: block.bounds.midY), to: nil)
+      // Already at its left edge, so a swipe that way is back/forward's, not the block's.
+      #expect(!scroll.takeWheel(Self.wheel(at: point, in: window, dx: 40)))
+    }
+
     @Test func verticalWheelStillScrollsTheTranscript() async throws {
       let window = try await Self.transcript()
       defer { Self.close(window) }

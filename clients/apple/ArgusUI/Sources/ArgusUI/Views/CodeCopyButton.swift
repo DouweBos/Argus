@@ -1,13 +1,23 @@
 import SwiftUI
 
+/// Where a code block was copied from, for telemetry: a chat, or any other markdown (previews, notebooks, runs).
+public enum CodeCopySurface: String, Sendable {
+  case chat, other
+}
+
+extension EnvironmentValues {
+  @Entry public var codeCopySurface: CodeCopySurface = .other
+}
+
 /// A code block's copy button: a small boxed icon over the block's top
 /// trailing corner that copies just its code, with a check for a moment after.
 /// Always shown, as a phone has no hover; the Mac's chat draws its own on hover.
 public struct CodeCopyButton: View {
   /// Called after every copy, for the app's telemetry, as `MermaidRenderer.onRender` is.
-  @MainActor public static var onCopy: (() -> Void)?
+  @MainActor public static var onCopy: ((CodeCopySurface) -> Void)?
 
   @Environment(\.theme) private var theme
+  @Environment(\.codeCopySurface) private var surface
   let code: String
   @State private var copied = false
 
@@ -18,7 +28,7 @@ public struct CodeCopyButton: View {
   public var body: some View {
     Button {
       Clipboard.copy(code)
-      Self.onCopy?()
+      Self.onCopy?(surface)
       copied = true
     } label: {
       Image(systemName: copied ? Icon.check : Icon.copy)

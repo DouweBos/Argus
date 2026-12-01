@@ -167,7 +167,7 @@ final class TranscriptScrollView: NSScrollView {
   private func codeBlock(at event: NSEvent, in window: NSWindow) -> TranscriptCodeBlockView? {
     let point = windowPoint(event, in: window)
     guard let table = documentView, bounds.contains(convert(point, from: nil)),
-      let block = Self.codeBlock(in: table, at: point), block.overflows
+      let block = Self.codeBlock(in: table, at: point), block.overflows, block.canScrollSideways(event)
     else { return nil }
     return block
   }

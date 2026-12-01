@@ -187,7 +187,8 @@ internal fun inlineAnnotated(
 fun CodeBlockView(code: String, modifier: Modifier = Modifier, language: String? = null) {
   Box(modifier.fillMaxWidth()) {
     CodeBlockBody(code, language)
-    CodeCopyButton(code, Modifier.align(Alignment.TopEnd))
+    // Sized to the block, so the button's touch target never makes a short block taller.
+    Box(Modifier.matchParentSize(), contentAlignment = Alignment.TopEnd) { CodeCopyButton(code) }
   }
 }
 

@@ -80,6 +80,13 @@ final class TranscriptCodeBlockView: NSView {
     text.frame.width > scroll.contentView.bounds.width + 0.5
   }
 
+  /// It can move the way `event` pushes it; at that edge the swipe is left to the window (back and forward).
+  func canScrollSideways(_ event: NSEvent) -> Bool {
+    let x = scroll.contentView.bounds.minX
+    let limit = max(text.frame.width - scroll.contentView.bounds.width, 0)
+    return event.scrollingDeltaX > 0 ? x > 0 : x < limit
+  }
+
   /// A sideways wheel the transcript took for this block, momentum included.
   /// Moved here rather than through `NSScrollView.scrollWheel`, which drops an
   /// event it didn't hit-test itself.
@@ -136,7 +143,7 @@ final class TranscriptCodeBlockView: NSView {
   private func copyCode() {
     // A table lays its rows out on line separators; the pasteboard gets real newlines.
     TranscriptSystem.copy(content.string.replacingOccurrences(of: TranscriptMarkdown.lineSeparator, with: "\n"))
-    MacTelemetry.capture(.messageAction(action: .copyCode, role: .assistant, success: true))
+    MacTelemetry.capture(.codeCopied(surface: .chat))
   }
 
   // MARK: Measuring

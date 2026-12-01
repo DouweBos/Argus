@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -24,9 +25,14 @@ import dev.houwert.argus.ui.theme.ArgusMetrics
 import dev.houwert.argus.ui.theme.ArgusTheme
 import kotlinx.coroutines.delay
 
+/** Where a code block was copied from, for telemetry: a chat, or any other markdown (previews, notebooks, runs). */
+enum class CodeCopySurface(val wire: String) { Chat("chat"), Other("other") }
+
+val LocalCodeCopySurface = staticCompositionLocalOf { CodeCopySurface.Other }
+
 /** Told of every code block copy, for the app's telemetry, as `MermaidRenderer.onRender` is. */
 object CodeCopy {
-  @Volatile var onCopy: (() -> Unit)? = null
+  @Volatile var onCopy: ((CodeCopySurface) -> Unit)? = null
 }
 
 /**
@@ -37,6 +43,7 @@ object CodeCopy {
 fun CodeCopyButton(code: String, modifier: Modifier = Modifier) {
   val theme = ArgusTheme.colors
   val clipboard = LocalClipboardManager.current
+  val surface = LocalCodeCopySurface.current
   val interaction = rememberInteraction()
   var copied by remember { mutableStateOf(false) }
   LaunchedEffect(copied) {
@@ -52,7 +59,7 @@ fun CodeCopyButton(code: String, modifier: Modifier = Modifier) {
       .size(ArgusMetrics.minTouchTarget)
       .argusClickable(interaction, shape = RoundedCornerShape(50), label = "Copy code", ripple = false) {
         clipboard.setText(AnnotatedString(code))
-        CodeCopy.onCopy?.invoke()
+        CodeCopy.onCopy?.invoke(surface)
         copied = true
       },
     contentAlignment = Alignment.Center,

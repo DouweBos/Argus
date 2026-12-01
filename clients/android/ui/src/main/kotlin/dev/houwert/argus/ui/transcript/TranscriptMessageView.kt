@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -94,7 +95,9 @@ private fun MessageColumn(message: RemoteMessage, isUser: Boolean, modifier: Mod
         if (textBlocks.isNotEmpty()) {
           // On the text alone: a long press on a tool card or its prompt isn't about the message.
           Column(Modifier.messageMenu(env.messageMenu, message), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (block in textBlocks) MarkdownView(block, baseSize = 15, mentions = isUser)
+            CompositionLocalProvider(LocalCodeCopySurface provides CodeCopySurface.Chat) {
+              for (block in textBlocks) MarkdownView(block, baseSize = 15, mentions = isUser)
+            }
           }
         }
         for (call in settledCalls) ToolCallCard(call)
