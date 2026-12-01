@@ -47,14 +47,19 @@ import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
 import kotlinx.coroutines.delay
 
+/** Running is green rather than the accent, which the default theme draws white. Same as the Mac and iPhone. */
 val RemoteAgentStatusStatus.tone: Tone
   get() = when (this) {
-    RemoteAgentStatusStatus.running -> Tone.Accent
+    RemoteAgentStatusStatus.running -> Tone.Success
     RemoteAgentStatusStatus.requiresAction -> Tone.Warning
     RemoteAgentStatusStatus.error -> Tone.Danger
-    RemoteAgentStatusStatus.stopped -> Tone.Success
+    RemoteAgentStatusStatus.stopped -> Tone.Accent
     else -> Tone.Muted
   }
+
+/** Its status dot's tone: anything it's waiting on you for is a warning. Same as the Mac and iPhone. */
+val RemoteAgentStatus.statusTone: Tone
+  get() = if (awaiting != null) Tone.Warning else status.tone
 
 /** One agent across projects: where it works ("Argus · main") tells them apart. */
 @Composable
@@ -62,7 +67,7 @@ fun AgentStatusRow(host: HostStore, agent: RemoteAgentStatus, modifier: Modifier
   val location = listOfNotNull(agent.projectName, agent.sessionLabel).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { null }
   val attention = Labels.awaitingLabel(agent)
   AgentRow(
-    Labels.agentName(agent), if (attention != null) Tone.Warning else agent.status.tone, modifier,
+    Labels.agentName(agent), agent.statusTone, modifier,
     running = agent.status == RemoteAgentStatusStatus.running, attention = attention,
     meta = meta ?: location ?: Labels.statusLabel(agent.status), project = agent.projectName, projectKey = host.repoRoot(agent),
   )
