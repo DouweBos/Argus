@@ -16,7 +16,7 @@ struct PhoneMentionList: View {
         .lineLimit(1)
         .truncationMode(.head)
         .padding(.top, 6)
-      ScrollView {
+      PhoneMenuScroll {
         VStack(alignment: .leading, spacing: 0) {
           ForEach(items) { item in
             Button {
@@ -28,7 +28,6 @@ struct PhoneMentionList: View {
           }
         }
       }
-      .frame(maxHeight: 190)
     }
     .padding(.horizontal, 8)
     .padding(.bottom, 4)

@@ -7,7 +7,7 @@ struct PhoneSlashList: View {
   let pick: (SlashCommandMenu.Command) -> Void
 
   var body: some View {
-    ScrollView {
+    PhoneMenuScroll {
       VStack(alignment: .leading, spacing: 0) {
         ForEach(commands) { command in
           Button {
@@ -38,7 +38,6 @@ struct PhoneSlashList: View {
         }
       }
     }
-    .frame(maxHeight: 190)
     .padding(.horizontal, 8)
     .background(theme.bgTertiary)
     .clipShape(RoundedRectangle(cornerRadius: theme.radiusSmall))
