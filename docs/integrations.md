@@ -205,10 +205,12 @@ Linear**. Pick a team, write a title and a description, then:
 
 ## Slack
 
-Mention the Argus bot in a channel or message it directly, and an agent
-starts on your request in the right project. Its progress, final reply and
-permission prompts come back in that Slack thread; reply in the thread to
-steer it.
+Mention the Argus bot in a channel or message it directly and ask it
+anything. By default a built-in [teammate](./teammates.md), **Argus**,
+answers: it reads across your projects, answers questions directly, and for a
+change works out the project and proposes it with a **Start** button, so
+nothing starts until you say so. Progress, replies and permission prompts come
+back in that Slack thread; reply in the thread to keep the conversation going.
 
 Slack reaches Argus over **Socket Mode**: Argus opens an outbound connection
 to Slack with an app-level token. There is no cloud relay and no open port,
@@ -281,7 +283,43 @@ member ID (in their profile → ⋯ → **Copy member ID**). Anyone else who
 mentions the bot gets a polite refusal, and clicking Approve or Deny on
 someone else's prompt does nothing.
 
+### Who answers
+
+Each workspace has a **Messages without a handle go to** setting (Settings →
+Integrations → Slack on the Mac, and the computer's Slack page on iPhone and
+Android):
+
+- **Argus** (the default), or any other teammate you pick: the message
+  becomes a conversation with that teammate. The built-in Argus teammate is
+  created when you connect Slack, at **Propose**, looking after every project.
+  It answers questions such as "are we already working on this ticket?"
+  directly. For a change it names the most likely project, says why, and
+  proposes it.
+- **A project session**: every message starts an agent in a project straight
+  away, as described under [Which project](#which-project).
+
+A message that starts with a teammate's `@handle` always goes to that
+teammate. One that starts with an `@handle` no teammate has goes to the
+teammate that answers untagged messages, which says so in the thread and
+suggests the closest handle: "No teammate is called @pi-reviewer, so Argus is
+answering. Did you mean @reviewer?"
+
+### Proposals in the thread
+
+When a teammate in a Slack thread proposes work, the proposal appears in the
+thread as a card: what it wants to do, the project it picked, **Start**, a
+project menu to pick another one, and **Dismiss**. Only allowed members can
+press them. **Start** starts the session exactly as the inbox's Start does,
+and the card changes to say who started it and where, with links.
+
+The thread stays with the teammate: it is told the session started and posts
+a link to it, and when the session finishes a turn, stops or crashes it tells
+the thread how it went. Replies in the thread keep going to the teammate,
+which can check on the session or steer it.
+
 ### Which project
+
+When a message goes to a project session:
 
 - **Channels**: map a channel to a project and every mention there starts in
   that project.
@@ -290,6 +328,10 @@ someone else's prompt does nothing.
 - With neither (or when only one project is in Argus, it's used directly),
   the bot asks in the thread which project to work in, with a button per
   project.
+
+When a teammate answers instead, the channel's project and the default
+project are passed to it as hints ("this channel usually means project X"),
+and it still asks before starting anything.
 
 One Slack thread is one Argus session with its own worktree and agent.
 Argus remembers which thread belongs to which session in
@@ -312,6 +354,15 @@ left off.
   where it can be answered properly.
 - **Images** attached to a message are passed to the agent. Other files are
   named in the prompt but not passed on.
+- Agents replying into Slack are told so, and asked to keep replies short,
+  use bullet lists rather than tables or headings, and avoid wide code blocks.
+- Once a project session's turn is **Done** or **Stopped**, its message has a
+  **Delete session** button for allowed members. Slack asks you to confirm
+  first, and says so when the worktree has uncommitted changes (which are
+  lost) or commits that aren't merged yet (the branch is kept, so they
+  stay). It removes the session's worktree only, never your project's own
+  checkout, and the message changes to say who deleted it. A later reply in
+  the thread starts a new session.
 
 ### Talking to a teammate
 
@@ -328,8 +379,8 @@ reviewer said the build is flaky` is an ordinary request, not a message to
 ### On iPhone and Android
 
 With control, the computer's page in the phones' Settings opens **Slack**:
-each connected workspace with its owner and channel projects, a
-**Disconnect** for each, and a form to connect another workspace's bot with
+each connected workspace with its owner and channel projects, who answers
+messages without a handle, a **Disconnect** for each, and a form to connect another workspace's bot with
 its two tokens (copy the manifest and open Slack's app page from there). The
 tokens go over the encrypted channel to the computer's secure storage and
 never come back to the phone. The phone that connected a bot shows the code

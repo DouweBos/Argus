@@ -344,6 +344,7 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "slack.manifest": DENIED,
   "slack.connect": DENIED,
   "slack.disconnect": DENIED,
+  "slack.set_untagged_route": DENIED,
   "linear.issues": DENIED,
   "linear.issue": DENIED,
   "linear.update_issue": DENIED,

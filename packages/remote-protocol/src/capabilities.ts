@@ -422,6 +422,8 @@ export const REMOTE_METHODS = {
   "slack.manifest": "monitor",
   "slack.connect": "control",
   "slack.disconnect": "control",
+  /** Who answers untagged messages; the allowlist still decides who may ask. */
+  "slack.set_untagged_route": "control",
   /** Reads Linear as the computer's connected user. */
   "linear.issues": "monitor",
   "linear.issue": "monitor",

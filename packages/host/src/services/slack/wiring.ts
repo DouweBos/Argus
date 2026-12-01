@@ -14,9 +14,12 @@ import { getPublicUrl, isRemoteActive } from "../remote/remoteService";
 import { startAgentWhenReady } from "../remote/startWhenReady";
 import { createSession } from "../session/manager";
 import { waitForSessionReady } from "../session/waitForReady";
-import { teammateCache } from "../teammate/registry";
+import { ensureFrontDesk } from "../teammate/frontDesk";
+import { findTeammate, teammateCache } from "../teammate/registry";
 import { teammatesActive } from "../teammate/settings";
 import { capture } from "../telemetry/telemetry";
+import { SLACK_REPLY_STYLE } from "./replyStyle";
+import { sessionDeletion, slackProposals } from "./sessionHooks";
 import { loadSlackConfig, loadSlackIdentity, updateSlackConfig } from "./store";
 
 export function sessionLinks(
@@ -70,6 +73,7 @@ async function continueSession(
       undefined,
       undefined,
       thread.resumeRef ?? undefined,
+      SLACK_REPLY_STYLE,
     );
     emitHostEvent("agent:started", info);
     agentId = info.agent_id;
@@ -118,6 +122,19 @@ function teammateByHandle(handle: string): { id: string; name: string } | null {
   return teammate ? { id: teammate.id, name: teammate.name } : null;
 }
 
+/** The teammate untagged messages go to: the one picked, else the front desk. */
+function untaggedTeammate(
+  preferredId: string | null,
+): { id: string; name: string } | null {
+  if (!teammatesActive()) {
+    return null;
+  }
+  const teammate =
+    (preferredId ? findTeammate(preferredId) : null) ?? ensureFrontDesk();
+
+  return { id: teammate.id, name: teammate.name };
+}
+
 async function startTeammate(teammateId: string) {
   const { openThread } = await import("../teammate/threads");
   const opened = await openThread(teammateId, {
@@ -160,12 +177,24 @@ export function hostDeps(
       );
       const agentReady = startAgentWhenReady(session.id, prompt, {
         images: images.length ? images : undefined,
+        appendSystemPrompt: SLACK_REPLY_STYLE,
       });
 
       return { sessionId: session.id, agentReady };
     },
     continueSession,
     teammateByHandle,
+    untaggedTeammate,
+    teammateDirectory: () =>
+      teammatesActive()
+        ? teammateCache().map((t) => ({ handle: t.handle, name: t.name }))
+        : [],
+    proposals: slackProposals,
+    sessionDeletion,
+    deleteSession: async (sessionId) => {
+      const { deleteSession } = await import("../session/manager");
+      await deleteSession(sessionId, false);
+    },
     startTeammate,
     resumeTeammate: async (threadId, author) => {
       const { threadRecord } = await import("../teammate/threads");
@@ -194,6 +223,11 @@ export function hostDeps(
       messageHandled: (props) => capture("slack_message_handled", props),
       permissionAnswered: (decision) =>
         capture("slack_permission_answered", { decision }),
+      proposalCard: (action) => capture("slack_proposal_card", { action }),
+      sessionReported: (success) =>
+        capture("slack_session_reported", { success }),
+      unknownHandle: (props) => capture("slack_unknown_handle", props),
+      sessionDeleted: (props) => capture("slack_session_deleted", props),
     },
     onChannelMessage,
   };

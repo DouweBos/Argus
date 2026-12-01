@@ -294,6 +294,7 @@ async function startThreadAgent(
     buildTeammatePrompt(
       teammate,
       dutiesOf(teammate.id).map((d) => d.id),
+      thread.surface,
     ),
     undefined,
     undefined,

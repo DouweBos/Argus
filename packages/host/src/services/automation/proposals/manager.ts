@@ -133,6 +133,7 @@ export function createProposal(input: CreateProposalInput): Proposal {
 
   cache().push(proposal);
   persist();
+  emitHostEvent("proposal:created", { ...proposal });
 
   return { ...proposal };
 }

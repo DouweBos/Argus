@@ -21281,6 +21281,8 @@ extension ArgusProtocol {
     public var allowedUsers: [SlackUser]
     public var threadCount: Double
     public var app: SlackApp?
+    public var untaggedRoute: SlackUntaggedRoute?
+    public var untaggedTeammateId: String?
 
     enum CodingKeys: String, CodingKey {
       case teamId = "team_id"
@@ -21296,9 +21298,11 @@ extension ArgusProtocol {
       case allowedUsers = "allowed_users"
       case threadCount = "thread_count"
       case app = "app"
+      case untaggedRoute = "untagged_route"
+      case untaggedTeammateId = "untagged_teammate_id"
     }
 
-    public init(teamId: String? = nil, configured: Bool, state: SlackConnectionState, error: String? = nil, workspace: String? = nil, botName: String? = nil, owner: SlackUser? = nil, claimCode: String? = nil, defaultProject: String? = nil, mappings: [SlackChannelMapping], allowedUsers: [SlackUser], threadCount: Double, app: SlackApp? = nil) {
+    public init(teamId: String? = nil, configured: Bool, state: SlackConnectionState, error: String? = nil, workspace: String? = nil, botName: String? = nil, owner: SlackUser? = nil, claimCode: String? = nil, defaultProject: String? = nil, mappings: [SlackChannelMapping], allowedUsers: [SlackUser], threadCount: Double, app: SlackApp? = nil, untaggedRoute: SlackUntaggedRoute? = nil, untaggedTeammateId: String? = nil) {
       self.teamId = teamId
       self.configured = configured
       self.state = state
@@ -21312,6 +21316,8 @@ extension ArgusProtocol {
       self.allowedUsers = allowedUsers
       self.threadCount = threadCount
       self.app = app
+      self.untaggedRoute = untaggedRoute
+      self.untaggedTeammateId = untaggedTeammateId
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -21329,6 +21335,8 @@ extension ArgusProtocol {
       try c.encode(allowedUsers, forKey: .allowedUsers)
       try c.encode(threadCount, forKey: .threadCount)
       try c.encodeIfPresent(app, forKey: .app)
+      try c.encodeIfPresent(untaggedRoute, forKey: .untaggedRoute)
+      try c.encodeIfPresent(untaggedTeammateId, forKey: .untaggedTeammateId)
     }
   }
 
@@ -21346,6 +21354,21 @@ extension ArgusProtocol {
     public static let any = SlackTriggerMatch(rawValue: "any")
     public static let keyword = SlackTriggerMatch(rawValue: "keyword")
     public static let prefix = SlackTriggerMatch(rawValue: "prefix")
+  }
+
+  public struct SlackUntaggedRoute: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let session = SlackUntaggedRoute(rawValue: "session")
+    public static let teammate = SlackUntaggedRoute(rawValue: "teammate")
   }
 
   public struct SlackUser: Codable, Sendable {

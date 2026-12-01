@@ -125,6 +125,7 @@ import {
   SlackChannelRef,
   SlackStatus,
   SlackTriggerMatch,
+  SlackUntaggedRoute,
 } from "./models/slack";
 import {
   CreateTeammateInput,
@@ -1096,6 +1097,12 @@ export const MethodParams = {
   /** Checked with Slack, then encrypted on the computer. */
   "slack.connect": z.object({ bot_token: z.string(), app_token: z.string() }),
   "slack.disconnect": z.object({ team_id: z.string() }),
+  /** Teammate or project session for untagged messages; a null teammate is the front desk. */
+  "slack.set_untagged_route": z.object({
+    team_id: z.string(),
+    route: SlackUntaggedRoute,
+    teammate_id: z.string().nullable(),
+  }),
   /** No query: the connected user's open issues in `scope`, newest first. */
   "linear.issues": z.object({
     query: z.string().max(500).optional(),
@@ -1722,6 +1729,10 @@ export const MethodResult = {
     workspaces: z.array(SlackStatus),
   }),
   "slack.disconnect": z.object({
+    status: SlackStatus,
+    workspaces: z.array(SlackStatus),
+  }),
+  "slack.set_untagged_route": z.object({
     status: SlackStatus,
     workspaces: z.array(SlackStatus),
   }),

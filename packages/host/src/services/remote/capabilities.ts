@@ -3114,6 +3114,24 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
 
     return { status, workspaces: remote.workspaces };
   },
+  "slack.set_untagged_route": async (params) => {
+    const { team_id, route, teammate_id } = parse(
+      "slack.set_untagged_route",
+      params,
+    );
+    await control(() =>
+      invokeCommand("slack_set_untagged_route", {
+        teamId: team_id,
+        route,
+        teammateId: teammate_id,
+      }),
+    );
+    const remote = remoteSlackStatus();
+    const status =
+      remote.workspaces.find((w) => w.team_id === team_id) ?? remote.status;
+
+    return { status, workspaces: remote.workspaces };
+  },
 
   "linear.issues": async (params) => {
     const { query, scope, limit } = parse("linear.issues", params);

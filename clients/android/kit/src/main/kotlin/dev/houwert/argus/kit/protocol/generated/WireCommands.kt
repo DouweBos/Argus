@@ -2986,6 +2986,13 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class SlackSetUntaggedRouteParams(
+    @SerialName("teamId") val teamId: String,
+    @SerialName("route") val route: SlackUntaggedRoute,
+    @SerialName("teammateId") @EncodeDefault val teammateId: String? = null,
+  )
+
+  @Serializable
   data class StageAllParams(
     @SerialName("id") val id: String,
   )
@@ -4355,6 +4362,8 @@ object Commands {
   object SlackSetChannelProject : RemoteCommand<CommandsTypes.SlackSetChannelProjectParams, SlackOverview>("slack_set_channel_project", "admin", serializer(), serializer())
 
   object SlackSetDefaultProject : RemoteCommand<CommandsTypes.SlackSetDefaultProjectParams, SlackOverview>("slack_set_default_project", "admin", serializer(), serializer())
+
+  object SlackSetUntaggedRoute : RemoteCommand<CommandsTypes.SlackSetUntaggedRouteParams, SlackOverview>("slack_set_untagged_route", "admin", serializer(), serializer())
 
   object SlackStatus : RemoteCommand<EmptyParams, SlackOverview>("slack_status", "admin", serializer(), serializer())
 

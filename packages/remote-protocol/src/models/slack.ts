@@ -41,6 +41,10 @@ export const SlackConnectionState = z.enum([
 ]);
 export type SlackConnectionState = z.infer<typeof SlackConnectionState>;
 
+/** `teammate` hands untagged messages to a teammate; `session` starts a project session. */
+export const SlackUntaggedRoute = z.enum(["session", "teammate"]);
+export type SlackUntaggedRoute = z.infer<typeof SlackUntaggedRoute>;
+
 /** One workspace's connection. */
 export const SlackStatus = z.object({
   /** Optional so older hosts, which had one workspace, still decode. */
@@ -67,6 +71,10 @@ export const SlackStatus = z.object({
   thread_count: z.number(),
   /** The app Argus created for this workspace; optional so older hosts still decode. */
   app: SlackApp.nullish(),
+  /** Where messages without a teammate's `@handle` go; missing on older hosts. */
+  untagged_route: SlackUntaggedRoute.nullish(),
+  /** The teammate answering them: the one picked, else the front desk once it exists. */
+  untagged_teammate_id: z.string().nullish(),
 });
 export type SlackStatus = z.infer<typeof SlackStatus>;
 

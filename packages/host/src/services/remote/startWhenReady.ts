@@ -20,6 +20,8 @@ export async function startAgentWhenReady(
     images?: ImageAttachment[];
     /** Set before the prompt goes out, so the first turn already runs at it. */
     effort?: string;
+    /** Extra system instructions, e.g. how to write for where replies land. */
+    appendSystemPrompt?: string;
   } = {},
 ): Promise<string | null> {
   try {
@@ -32,7 +34,7 @@ export async function startAgentWhenReady(
       options.model,
       options.permissionMode,
       undefined,
-      undefined,
+      options.appendSystemPrompt,
       undefined,
       undefined,
       undefined,

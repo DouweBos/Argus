@@ -7890,6 +7890,8 @@ data class SlackStatus(
   @SerialName("allowed_users") val allowedUsers: List<SlackUser>,
   @SerialName("thread_count") val threadCount: Double,
   @SerialName("app") val app: SlackApp? = null,
+  @SerialName("untagged_route") val untaggedRoute: SlackUntaggedRoute? = null,
+  @SerialName("untagged_teammate_id") val untaggedTeammateId: String? = null,
 )
 
 @Serializable
@@ -7902,6 +7904,18 @@ value class SlackTriggerMatch(val rawValue: String) {
     val keyword = SlackTriggerMatch("keyword")
     val prefix = SlackTriggerMatch("prefix")
     val entries: List<SlackTriggerMatch> = listOf(any, keyword, prefix)
+  }
+}
+
+@Serializable
+@JvmInline
+value class SlackUntaggedRoute(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val session = SlackUntaggedRoute("session")
+    val teammate = SlackUntaggedRoute("teammate")
+    val entries: List<SlackUntaggedRoute> = listOf(session, teammate)
   }
 }
 

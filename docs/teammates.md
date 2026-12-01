@@ -78,6 +78,32 @@ Slack thread becomes a conversation with it. It answers in the thread under
 its name, and the conversation is also listed on its page here. When a turn
 stops short it posts why, with a **Resume** button that picks it back up.
 
+### Argus, the front desk
+
+Connecting Slack creates one built-in teammate, **Argus** (`@front-desk`). It
+isn't in the gallery and answers every Slack message that doesn't start with
+another teammate's handle (you can point those at another teammate, or back
+at project sessions, per workspace in Slack's settings). It runs at
+**Propose** and looks after every project: it answers questions directly —
+what's in flight, whether someone is already on a ticket, where code lives —
+and for a change request it picks the most likely project, says why in a
+line, and proposes it. A channel's project and the default project reach it
+as hints, not orders. Like every teammate it starts paused; that only
+affects duties, and it has none, so it answers in Slack either way.
+
+### Proposals become cards
+
+A proposal from a conversation bound to a Slack thread is also posted in
+that thread as a card with **Start**, a project menu and **Dismiss** —
+allowed members only. After **Start** the teammate stays in charge: it hears
+the session started and posts its link, hears again whenever the session
+finishes a turn or stops, and tells the thread how it went. Keep replying in
+the thread; it can check on or steer the session.
+
+In a Slack conversation the teammate is told its replies land in Slack, and
+to keep them short, in bullet lists rather than tables or headings, without
+wide code blocks.
+
 ---
 
 ## From Linear

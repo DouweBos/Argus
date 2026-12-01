@@ -14,6 +14,7 @@ export const ACTION_PICK_PROJECT = "argus_pick_project";
 export const ACTION_ALLOW = "argus_permission_allow";
 export const ACTION_DENY = "argus_permission_deny";
 export const ACTION_RESUME = "argus_resume_thread";
+export const ACTION_DELETE_SESSION = "argus_delete_session";
 
 export interface SessionLinks {
   app: string;
@@ -38,10 +39,40 @@ export function projectToken(repoRoot: string): string {
   return createHash("sha256").update(repoRoot).digest("hex").slice(0, 16);
 }
 
+/** What deleting a finished session would lose, for the button's confirm text. */
+export interface SessionDeletion {
+  sessionId: string;
+  /** Uncommitted files in the worktree. */
+  uncommitted: number;
+  /** Commits not in the base branch; the branch is kept, so they stay. */
+  unmerged: number;
+}
+
+export function deletionWarning(d: SessionDeletion): string {
+  const parts: string[] = [];
+  if (d.uncommitted > 0) {
+    parts.push(
+      `${d.uncommitted} uncommitted ${d.uncommitted === 1 ? "change is" : "changes are"} lost.`,
+    );
+  }
+  if (d.unmerged > 0) {
+    parts.push(
+      `${d.unmerged} ${d.unmerged === 1 ? "commit isn't" : "commits aren't"} merged yet; the branch keeps ${d.unmerged === 1 ? "it" : "them"}.`,
+    );
+  }
+
+  return [
+    "Its worktree is removed and its agents stop. The branch is kept.",
+    ...parts,
+  ].join(" ");
+}
+
 export function statusMessage(opts: {
   activity: Activity;
   project: string;
   links: SessionLinks | null;
+  /** A finished project session offers Delete session. */
+  deletion?: SessionDeletion | null;
 }): { text: string; blocks: SlackBlock[] } {
   const label = ACTIVITY_LABEL[opts.activity];
   const finished = ["done", "failed", "stopped"].includes(opts.activity);
@@ -51,16 +82,68 @@ export function statusMessage(opts: {
     context.push(linkLine(opts.links));
   }
 
+  const blocks: SlackBlock[] = [
+    { type: "section", text: { type: "mrkdwn", text: `*${headline}*` } },
+    {
+      type: "context",
+      elements: [{ type: "mrkdwn", text: context.join("  ·  ") }],
+    },
+  ];
+  if (finished && opts.deletion) {
+    const d = opts.deletion;
+    blocks.push({
+      type: "actions",
+      elements: [
+        {
+          type: "button",
+          action_id: ACTION_DELETE_SESSION,
+          text: { type: "plain_text", text: "Delete session" },
+          value: JSON.stringify({ s: d.sessionId }),
+          confirm: {
+            title: { type: "plain_text", text: "Delete this session?" },
+            text: { type: "plain_text", text: deletionWarning(d) },
+            confirm: { type: "plain_text", text: "Delete" },
+            deny: { type: "plain_text", text: "Cancel" },
+            style: "danger",
+          },
+        },
+      ],
+    });
+  }
+
+  return { text: headline, blocks };
+}
+
+/** The status message once someone deleted the session from Slack. */
+export function sessionDeletedMessage(opts: { project: string; by: string }): {
+  text: string;
+  blocks: SlackBlock[];
+} {
+  const text = `Session deleted by <@${opts.by}>`;
+
   return {
-    text: headline,
+    text,
     blocks: [
-      { type: "section", text: { type: "mrkdwn", text: `*${headline}*` } },
+      { type: "section", text: { type: "mrkdwn", text: `*${text}*` } },
       {
         type: "context",
-        elements: [{ type: "mrkdwn", text: context.join("  ·  ") }],
+        elements: [{ type: "mrkdwn", text: `*${escapeText(opts.project)}*` }],
       },
     ],
   };
+}
+
+export function parseDeleteValue(value: string): string | null {
+  try {
+    const parsed = JSON.parse(value) as { s?: unknown };
+    if (typeof parsed.s === "string") {
+      return parsed.s;
+    }
+  } catch {
+    // Not ours.
+  }
+
+  return null;
 }
 
 export function projectPicker(projects: string[]): {

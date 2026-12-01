@@ -9440,6 +9440,52 @@ extension ArgusProtocol {
       }
     }
 
+    public struct SlackSetUntaggedRouteParams: Codable, Sendable {
+      public var teamId: String
+      public var route: SlackUntaggedRoute
+      public var teammateId: String?
+
+      enum CodingKeys: String, CodingKey {
+        case teamId = "team_id"
+        case route = "route"
+        case teammateId = "teammate_id"
+      }
+
+      public init(teamId: String, route: SlackUntaggedRoute, teammateId: String? = nil) {
+        self.teamId = teamId
+        self.route = route
+        self.teammateId = teammateId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(teamId, forKey: .teamId)
+        try c.encode(route, forKey: .route)
+        try c.encode(teammateId, forKey: .teammateId)
+      }
+    }
+
+    public struct SlackSetUntaggedRouteResult: Codable, Sendable {
+      public var status: SlackStatus
+      public var workspaces: [SlackStatus]
+
+      enum CodingKeys: String, CodingKey {
+        case status = "status"
+        case workspaces = "workspaces"
+      }
+
+      public init(status: SlackStatus, workspaces: [SlackStatus]) {
+        self.status = status
+        self.workspaces = workspaces
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(status, forKey: .status)
+        try c.encode(workspaces, forKey: .workspaces)
+      }
+    }
+
     public struct SlackStatusParams: Codable, Sendable {
 
       public init() {
@@ -11858,6 +11904,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.SlackManifestParams
       public typealias Result = ArgusProtocol.MethodsTypes.SlackManifestResult
       public static let name = "slack.manifest"
+    }
+
+    public enum SlackSetUntaggedRoute: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.SlackSetUntaggedRouteParams
+      public typealias Result = ArgusProtocol.MethodsTypes.SlackSetUntaggedRouteResult
+      public static let name = "slack.set_untagged_route"
     }
 
     public enum SlackStatus: RemoteCommand {

@@ -9862,6 +9862,31 @@ extension ArgusProtocol {
       }
     }
 
+    public struct SlackSetUntaggedRouteParams: Codable, Sendable {
+      public var teamId: String
+      public var route: SlackUntaggedRoute
+      public var teammateId: String?
+
+      enum CodingKeys: String, CodingKey {
+        case teamId = "teamId"
+        case route = "route"
+        case teammateId = "teammateId"
+      }
+
+      public init(teamId: String, route: SlackUntaggedRoute, teammateId: String? = nil) {
+        self.teamId = teamId
+        self.route = route
+        self.teammateId = teammateId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(teamId, forKey: .teamId)
+        try c.encode(route, forKey: .route)
+        try c.encode(teammateId, forKey: .teammateId)
+      }
+    }
+
     public struct StageAllParams: Codable, Sendable {
       public var id: String
 
@@ -14652,6 +14677,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.SlackSetDefaultProjectParams
       public typealias Result = ArgusProtocol.SlackOverview
       public static let name = "slack_set_default_project"
+      public static let tier = "admin"
+    }
+
+    public enum SlackSetUntaggedRoute: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.SlackSetUntaggedRouteParams
+      public typealias Result = ArgusProtocol.SlackOverview
+      public static let name = "slack_set_untagged_route"
       public static let tier = "admin"
     }
 

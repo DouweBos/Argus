@@ -215,14 +215,23 @@ export class ThreadBridge {
     }
     turn.shown = turn.activity;
     turn.lastUpdate = this.now();
+    const finished = ["done", "failed", "stopped"].includes(turn.activity);
+    // A teammate's conversation is not a session anyone deletes from here.
+    const deletion =
+      finished && !thread.teammate && this.deps.sessionDeletion
+        ? await this.deps.sessionDeletion(thread.sessionId).catch(() => null)
+        : null;
     try {
       await this.deps.api.updateMessage({
         channel: thread.channel,
         ts: thread.statusTs,
         ...statusMessage({
           activity: turn.activity,
-          project: thread.repoRoot ? projectName(thread.repoRoot) : "Argus",
+          project:
+            thread.teammate?.name ??
+            (thread.repoRoot ? projectName(thread.repoRoot) : "Argus"),
           links: this.deps.links(thread.sessionId, agentId),
+          deletion,
         }),
       });
     } catch (e) {

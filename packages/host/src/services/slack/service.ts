@@ -15,6 +15,8 @@ import { info, warn } from "@argus/host/logger";
 import { respondToPermission } from "../agent/agentService";
 import { fireAutomationFromEvent } from "../automation/eventDispatch";
 import { getAutomation, listAutomations } from "../automation/manager";
+import { ensureFrontDesk } from "../teammate/frontDesk";
+import { findTeammate } from "../teammate/registry";
 import { capture } from "../telemetry/telemetry";
 import { SlackApi, SlackApiError } from "./api";
 import {
@@ -111,9 +113,9 @@ function listen(): void {
     return;
   }
   unsubscribe = addHostEventSink((channel, args) => {
-    if (channel.startsWith("agent:")) {
+    if (channel.startsWith("agent:") || channel === "proposal:created") {
       for (const w of workspaces.values()) {
-        w.bot.bridge.handleHostEvent(channel, args[0]);
+        w.bot.handleHostEvent(channel, args[0]);
       }
     } else if (channel === "automation_run:changed") {
       reports
@@ -170,10 +172,24 @@ function stopWorkspace(teamId: string): void {
   }
 }
 
+/** The front desk answers untagged messages; an install from before it gets one now. */
+function ensureFrontDeskFor(teamId: string): void {
+  const config = loadSlackConfig(teamId);
+  if (config.untagged !== "teammate" || config.untaggedTeammateId) {
+    return;
+  }
+  try {
+    ensureFrontDesk();
+  } catch (e) {
+    warn(`[slack] couldn't create the front desk teammate: ${sentence(e)}`);
+  }
+}
+
 /** Connects every workspace with saved tokens. */
 export function startSlack(): void {
   for (const { identity, connected } of listSlackWorkspaces()) {
     if (connected) {
+      ensureFrontDeskFor(identity.teamId);
       startWorkspace(identity.teamId);
     }
   }
@@ -238,6 +254,7 @@ export async function connectSlack(
     success: true,
     workspaces: listSlackWorkspaces().length,
   });
+  ensureFrontDeskFor(teamId);
   stopWorkspace(teamId);
   startWorkspace(teamId);
   announce();
@@ -284,6 +301,32 @@ export function setDefaultProject(
   repoRoot: string | null,
 ): SlackOverview {
   return changeConfig(teamId, (c) => ({ ...c, defaultProject: repoRoot }));
+}
+
+/** Where messages without a teammate's handle go; a null teammate is the front desk. */
+export function setUntaggedRoute(
+  teamId: string,
+  route: "session" | "teammate",
+  teammateId: string | null,
+): SlackOverview {
+  if (route === "teammate" && teammateId && !findTeammate(teammateId)) {
+    throw "That teammate doesn't exist any more.";
+  }
+  changeConfig(teamId, (c) => ({
+    ...c,
+    untagged: route,
+    untaggedTeammateId: route === "teammate" ? teammateId : null,
+  }));
+  if (route === "teammate" && !teammateId) {
+    ensureFrontDeskFor(teamId);
+  }
+  const picked = teammateId ? "picked" : "front_desk";
+  capture("slack_untagged_route_set", {
+    route,
+    teammate: route === "teammate" ? picked : "none",
+  });
+
+  return slackOverview();
 }
 
 export function setChannelProject(

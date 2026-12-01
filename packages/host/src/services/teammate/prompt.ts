@@ -7,11 +7,14 @@
 
 import type { Teammate } from "./models";
 import type { AutonomyLevel } from "../automation/models";
+import { appState } from "../../state";
 import { resolveHostAutonomy } from "../automation/autonomy";
 import { listAutomationRuns } from "../automation/manager";
 import { reportPreview } from "../automation/reportPreview";
 import { memorySection } from "../automation/runPrompt";
+import { SLACK_REPLY_STYLE } from "../slack/replyStyle";
 import { teammateChatAutomation } from "./chatPolicy";
+import { isFrontDesk } from "./frontDeskId";
 import { teammateCache } from "./registry";
 import { soulForPrompt } from "./soul";
 
@@ -30,13 +33,11 @@ const ALLOWED: Record<AutonomyLevel, string> = {
 export function buildTeammatePrompt(
   teammate: Teammate,
   dutyIds: string[],
+  surface: string = "direct",
 ): string {
   const soul = soulForPrompt(teammate.id);
   const autonomy = resolveHostAutonomy(teammateChatAutomation(teammate));
-  const projects =
-    teammate.scope.repo_roots.length > 0
-      ? teammate.scope.repo_roots.map((r) => `- \`${r}\``).join("\n")
-      : "- (none set — ask which project before you go looking)";
+  const projects = projectLines(teammate);
 
   return [
     `# You are ${teammate.name} (@${teammate.handle})`,
@@ -68,7 +69,21 @@ export function buildTeammatePrompt(
     ),
     ...recentActivity(dutyIds),
     ...otherTeammates(teammate.id),
+    ...(surface === "slack" ? ["", SLACK_REPLY_STYLE] : []),
   ].join("\n");
+}
+
+/** The front desk with no scope of its own looks after every project. */
+function projectLines(teammate: Teammate): string {
+  const roots =
+    teammate.scope.repo_roots.length === 0 && isFrontDesk(teammate)
+      ? [...appState.repoRoots]
+      : teammate.scope.repo_roots;
+  if (roots.length === 0) {
+    return "- (none set — ask which project before you go looking)";
+  }
+
+  return roots.map((r) => `- \`${r}\``).join("\n");
 }
 
 /** Who else to hand work to with `ask_teammate`. */

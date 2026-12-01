@@ -511,8 +511,33 @@ export interface EventMap {
   slack_disconnected: { reason: "rejected" | "user" };
   slack_message_handled: {
     kind: "dm" | "mention" | "thread_reply";
-    outcome: "asked_project" | "claimed" | "continued" | "refused" | "started";
+    outcome:
+      | "asked_project"
+      | "claimed"
+      | "continued"
+      | "refused"
+      | "started"
+      | "teammate";
     has_images: boolean;
+  };
+  /** A teammate's proposal card in a Slack thread. */
+  slack_proposal_card: {
+    action:
+      | "dismissed"
+      | "project_changed"
+      | "shown"
+      | "start_failed"
+      | "started";
+  };
+  /** A teammate was told how a session started from its card ended. */
+  slack_session_reported: { success: boolean };
+  /** A message opened with an `@handle` no teammate has. */
+  slack_unknown_handle: { suggested: boolean; answered: boolean };
+  /** Delete session on a finished session's status message. */
+  slack_session_deleted: { success: boolean; had_work: boolean };
+  slack_untagged_route_set: {
+    route: "session" | "teammate";
+    teammate: "front_desk" | "none" | "picked";
   };
   slack_permission_answered: { decision: "allow" | "deny" };
   /** `count`: automations one channel message fired. */

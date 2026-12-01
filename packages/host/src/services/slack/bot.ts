@@ -8,7 +8,6 @@
 import type { MessageKind, SlackBotDeps } from "./deps";
 import type { SlackEnvelope } from "./events";
 import type { SlackFileRef, SlackThread } from "./threads";
-import type { ImageAttachment } from "@argus/remote-protocol";
 import { warn } from "@argus/host/logger";
 import {
   claimAttempt,
@@ -17,46 +16,69 @@ import {
   REFUSAL,
   UNCLAIMED,
 } from "./access";
+import { downloadImages, IMAGE_TYPES, withFileNotes } from "./attachments";
 import {
   ACTION_ALLOW,
+  ACTION_DELETE_SESSION,
   ACTION_DENY,
   ACTION_PICK_PROJECT,
   ACTION_RESUME,
-  parsePermissionValue,
-  parseResumeValue,
   pickedProject,
   projectPicker,
   projectToken,
-  resumedMessage,
 } from "./blocks";
 import { ThreadBridge } from "./bridge";
 import { parseEnvelope, type SlackAction, type SlackMessage } from "./events";
+import { isProposalAction, ProposalCards } from "./proposalCards";
 import {
+  closestTeammate,
+  namesHandle,
+  projectHints,
   routeMessage,
   slackTextToPlain,
   stripBotMention,
   teammateMention,
 } from "./routing";
 import { newClaimCode } from "./store";
+import { ThreadButtons } from "./threadButtons";
 
-const IMAGE_TYPES = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/gif",
-  "image/webp",
-]);
-const MAX_IMAGES = 5;
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const SEEN_LIMIT = 1000;
+
+interface Where {
+  channel: string;
+  threadTs: string;
+}
 
 export class SlackBot {
   readonly bridge: ThreadBridge;
+  readonly cards: ProposalCards;
+  private readonly buttons: ThreadButtons;
   private seen = new Set<string>();
   private refused = new Set<string>();
   private claimMisses = 0;
 
   constructor(private readonly deps: SlackBotDeps) {
     this.bridge = new ThreadBridge(deps);
+    this.buttons = new ThreadButtons(deps, this.bridge);
+    this.cards = new ProposalCards(deps, (thread, text) =>
+      this.tellTeammate(thread, text),
+    );
+  }
+
+  /** Every host event: agent output for the threads, proposals for the cards. */
+  handleHostEvent(channel: string, payload: unknown): void {
+    if (channel === "proposal:created") {
+      const p = payload as { id?: string; run_id?: string };
+      if (p.id && p.run_id) {
+        this.cards.proposalCreated(p.id, p.run_id).catch(() => undefined);
+      }
+
+      return;
+    }
+    if (channel.startsWith("agent:")) {
+      this.bridge.handleHostEvent(channel, payload);
+      this.cards.handleHostEvent(channel, payload);
+    }
   }
 
   /** One Socket Mode envelope. Never throws. */
@@ -183,19 +205,9 @@ export class SlackBot {
     }
 
     const thread = this.deps.threads.get(message.channel, root);
-    if (!thread?.sessionId && !thread?.teammate) {
-      const mention = teammateMention(text);
-      const teammate = mention
-        ? (this.deps.teammateByHandle?.(mention.handle) ?? null)
-        : null;
-      if (mention && teammate) {
-        await this.startTeammate(
-          where,
-          message,
-          teammate,
-          mention.rest || text,
-        );
-        track("started");
+    if (!thread?.sessionId && !thread?.teammate && !thread?.pending) {
+      if (await this.toTeammate(where, message, text)) {
+        track("teammate");
 
         return;
       }
@@ -264,6 +276,79 @@ export class SlackBot {
     }
   }
 
+  /**
+   * A new thread's message for a teammate: the one its leading `@handle`
+   * names, else the untagged-messages teammate. False leaves it to routing.
+   */
+  private async toTeammate(
+    where: Where,
+    message: SlackMessage,
+    text: string,
+  ): Promise<boolean> {
+    const mention = teammateMention(text);
+    const named = mention
+      ? (this.deps.teammateByHandle?.(mention.handle) ?? null)
+      : null;
+    if (mention && named) {
+      await this.startTeammate(where, message, named, mention.rest || text);
+
+      return true;
+    }
+    const config = this.deps.config();
+    const unknown = mention && namesHandle(text) ? mention.handle : null;
+    const desk =
+      config.untagged === "teammate" || unknown
+        ? (this.deps.untaggedTeammate?.(config.untaggedTeammateId) ?? null)
+        : null;
+    if (unknown) {
+      const guess = closestTeammate(
+        unknown,
+        this.deps.teammateDirectory?.() ?? [],
+      );
+      this.deps.telemetry.unknownHandle({
+        suggested: guess !== null,
+        answered: desk !== null,
+      });
+      const answering = desk ? `, so ${desk.name} is answering` : "";
+      const hint = guess ? ` Did you mean @${guess.handle}?` : "";
+      await this.reply(
+        where,
+        `No teammate is called @${unknown}${answering}.${hint}`,
+      );
+    }
+    if (!desk) {
+      return false;
+    }
+    const hints = projectHints({
+      config,
+      channel: message.channel,
+      isDm: message.isDm,
+      projects: this.deps.projects(),
+    });
+    await this.startTeammate(
+      where,
+      message,
+      desk,
+      hints ? `${text}\n\n${hints}` : text,
+    );
+
+    return true;
+  }
+
+  /** Argus's own note to the thread's teammate, as a turn posted back to Slack. */
+  private async tellTeammate(thread: SlackThread, text: string): Promise<void> {
+    const sent = await this.deps
+      .continueSession(thread, text, [], "Argus")
+      .catch(() => null);
+    if (!sent) {
+      return;
+    }
+    const next = this.deps.threads.put(thread.channel, thread.threadTs, {
+      agentId: sent.agentId,
+    });
+    await this.bridge.beginTurn(next);
+  }
+
   private async tryClaim(
     message: SlackMessage,
     where: { channel: string; threadTs: string },
@@ -303,7 +388,7 @@ export class SlackBot {
     text: string,
     repoRoot: string,
   ): Promise<void> {
-    const images = await this.images(message.files);
+    const images = await downloadImages(this.deps.api, message.files);
     const prompt = withFileNotes(text, message.files);
     const thread = this.deps.threads.put(where.channel, where.threadTs, {
       kind: message.isDm ? "dm" : "channel",
@@ -378,7 +463,7 @@ export class SlackBot {
     message: SlackMessage,
     text: string,
   ): Promise<boolean> {
-    const images = await this.images(message.files);
+    const images = await downloadImages(this.deps.api, message.files);
     const author = await this.deps.api.userName(message.user).catch(() => null);
     const sent = await this.deps.continueSession(
       thread,
@@ -402,22 +487,6 @@ export class SlackBot {
     return true;
   }
 
-  private async images(files: SlackFileRef[]): Promise<ImageAttachment[]> {
-    const out: ImageAttachment[] = [];
-    for (const file of files
-      .filter((f) => IMAGE_TYPES.has(f.mimetype))
-      .slice(0, MAX_IMAGES)) {
-      try {
-        const data = await this.deps.api.download(file.url, MAX_IMAGE_BYTES);
-        out.push({ data: data.toString("base64"), media_type: file.mimetype });
-      } catch (e) {
-        warn(`[slack] couldn't download an attachment: ${String(e)}`);
-      }
-    }
-
-    return out;
-  }
-
   async handleAction(action: SlackAction): Promise<void> {
     const where = {
       channel: action.channel,
@@ -428,18 +497,28 @@ export class SlackBot {
 
       return;
     }
+    if (isProposalAction(action.actionId)) {
+      await this.cards.handleAction(action, where);
+
+      return;
+    }
+    if (action.actionId === ACTION_DELETE_SESSION) {
+      await this.buttons.deleteSession(action, where);
+
+      return;
+    }
     if (action.actionId.startsWith(ACTION_PICK_PROJECT)) {
       await this.pickProject(action, where);
 
       return;
     }
     if (action.actionId === ACTION_RESUME) {
-      await this.resume(action, where);
+      await this.buttons.resume(action, where);
 
       return;
     }
     if (action.actionId === ACTION_ALLOW || action.actionId === ACTION_DENY) {
-      await this.answerPermission(
+      await this.buttons.answerPermission(
         action,
         where,
         action.actionId === ACTION_ALLOW ? "allow" : "deny",
@@ -484,103 +563,8 @@ export class SlackBot {
     );
   }
 
-  /** Resume on a stopped teammate conversation's failure message. */
-  private async resume(
-    action: SlackAction,
-    where: { channel: string; threadTs: string },
-  ): Promise<void> {
-    const thread = this.deps.threads.get(where.channel, where.threadTs);
-    if (!thread?.teammate || !this.deps.resumeTeammate) {
-      return;
-    }
-    const author = await this.deps.api.userName(action.user).catch(() => null);
-    let resumed;
-    try {
-      resumed = await this.deps.resumeTeammate(
-        thread.teammate.threadId,
-        author ? `${author} (Slack)` : "Slack",
-      );
-    } catch (e) {
-      await this.reply(
-        where,
-        `I couldn't resume it: ${typeof e === "string" ? e : String(e)}`,
-      );
-
-      return;
-    }
-    if (!resumed) {
-      await this.reply(
-        where,
-        "That conversation is gone, so there's nothing to resume.",
-      );
-
-      return;
-    }
-    try {
-      await this.deps.api.updateMessage({
-        channel: action.channel,
-        ts: action.messageTs,
-        ...resumedMessage({
-          line: parseResumeValue(action.value),
-          by: action.user,
-        }),
-      });
-    } catch (e) {
-      warn(`[slack] couldn't update the failure message: ${String(e)}`);
-    }
-    const next = this.deps.threads.put(thread.channel, thread.threadTs, {
-      agentId: resumed.agentId,
-    });
-    await this.bridge.beginTurn(next);
-  }
-
-  private async answerPermission(
-    action: SlackAction,
-    where: { channel: string; threadTs: string },
-    decision: "allow" | "deny",
-  ): Promise<void> {
-    const ref = parsePermissionValue(action.value);
-    if (!ref) {
-      return;
-    }
-    // The button must belong to the agent this thread drives.
-    const thread = this.deps.threads.byAgent(ref.agentId);
-    if (
-      !thread ||
-      thread.channel !== where.channel ||
-      thread.threadTs !== where.threadTs
-    ) {
-      return;
-    }
-    if (!this.deps.pendingPrompt(ref.agentId, ref.toolUseId)) {
-      await this.reply(where, "That request was already answered.");
-
-      return;
-    }
-    this.bridge.noteAnswer(ref.agentId, ref.toolUseId, action.user);
-    try {
-      this.deps.respondToPermission(ref.agentId, ref.toolUseId, decision);
-      this.deps.telemetry.permissionAnswered(decision);
-    } catch (e) {
-      await this.reply(
-        where,
-        `I couldn't pass that on: ${typeof e === "string" ? e : String(e)}`,
-      );
-    }
-  }
-
   dispose(): void {
     this.bridge.dispose();
+    this.cards.dispose();
   }
-}
-
-/** Files the agent can't see are named, so it knows they exist. */
-function withFileNotes(text: string, files: SlackFileRef[]): string {
-  const others = files.filter((f) => !IMAGE_TYPES.has(f.mimetype));
-  if (others.length === 0) {
-    return text;
-  }
-  const names = others.map((f) => f.name).join(", ");
-
-  return `${text}\n\n(Also attached in Slack, not passed on: ${names})`.trim();
 }

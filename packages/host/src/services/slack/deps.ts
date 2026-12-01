@@ -4,7 +4,8 @@
  */
 
 import type { SlackApi } from "./api";
-import type { SessionLinks } from "./blocks";
+import type { SessionDeletion, SessionLinks } from "./blocks";
+import type { ProposalView } from "./proposalBlocks";
 import type { SlackConfig, SlackIdentity } from "./store";
 import type { SlackThread, SlackThreadStore } from "./threads";
 import type { ImageAttachment } from "@argus/remote-protocol";
@@ -16,6 +17,14 @@ export type MessageOutcome =
   | "claimed"
   | "continued"
   | "refused"
+  | "started"
+  | "teammate";
+
+export type ProposalCardAction =
+  | "dismissed"
+  | "project_changed"
+  | "shown"
+  | "start_failed"
   | "started";
 
 export interface SlackTelemetry {
@@ -25,6 +34,21 @@ export interface SlackTelemetry {
     has_images: boolean;
   }) => void;
   permissionAnswered: (decision: "allow" | "deny") => void;
+  proposalCard: (action: ProposalCardAction) => void;
+  /** A teammate was told how a session from one of its cards finished. */
+  sessionReported: (success: boolean) => void;
+  /** A message opened with an `@handle` no teammate has. */
+  unknownHandle: (props: { suggested: boolean; answered: boolean }) => void;
+  sessionDeleted: (props: { success: boolean; had_work: boolean }) => void;
+}
+
+/** Proposals a teammate raised in a Slack thread, as the card needs them. */
+export interface SlackProposalDeps {
+  get: (id: string) => ProposalView | null;
+  setProject: (id: string, repoRoot: string) => void;
+  /** Same path as `proposal_accept`: a session with an agent on the brief. */
+  accept: (id: string) => Promise<{ sessionId: string; agentId: string }>;
+  dismiss: (id: string) => void;
 }
 
 export interface PendingPrompt {
@@ -68,6 +92,23 @@ export interface SlackBotDeps {
    * otherwise, and the message goes to a project session as usual.
    */
   teammateByHandle?: (handle: string) => { id: string; name: string } | null;
+  /**
+   * The teammate that answers messages naming none: `preferredId`, else the
+   * built-in front desk. Null when teammates are off.
+   */
+  untaggedTeammate?: (
+    preferredId: string | null,
+  ) => { id: string; name: string } | null;
+  /** Every teammate, to suggest one for a mistyped handle. */
+  teammateDirectory?: () => { handle: string; name: string }[];
+  proposals?: SlackProposalDeps;
+  /**
+   * A finished project session's worktree, for Delete session: what it would
+   * lose, or null when it isn't a worktree session Slack may delete.
+   */
+  sessionDeletion?: (sessionId: string) => Promise<SessionDeletion | null>;
+  /** Deletes the worktree session through the host's delete; the branch stays. */
+  deleteSession?: (sessionId: string) => Promise<void>;
   /** A fresh conversation with the teammate, its agent ready for a message. */
   startTeammate?: (
     teammateId: string,

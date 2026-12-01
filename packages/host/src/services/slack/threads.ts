@@ -21,6 +21,14 @@ export interface PendingAsk {
   userId: string;
 }
 
+/** A session started from a proposal card, watched so its teammate can report back. */
+export interface WatchedSession {
+  sessionId: string;
+  agentId: string;
+  title: string;
+  repoRoot: string;
+}
+
 export interface SlackThread {
   channel: string;
   threadTs: string;
@@ -36,6 +44,8 @@ export interface SlackThread {
   pending: PendingAsk | null;
   /** A teammate's conversation instead of a project session. Missing on older records. */
   teammate?: { teammateId: string; threadId: string; name?: string } | null;
+  /** Sessions started from this thread's proposal cards. */
+  watching?: WatchedSession[];
   updatedAt: number;
 }
 
@@ -72,6 +82,29 @@ export class SlackThreadStore {
     this.load();
     for (const thread of this.threads.values()) {
       if (thread.sessionId === sessionId) {
+        return thread;
+      }
+    }
+
+    return null;
+  }
+
+  byTeammateThread(threadId: string): SlackThread | null {
+    this.load();
+    for (const thread of this.threads.values()) {
+      if (thread.teammate?.threadId === threadId) {
+        return thread;
+      }
+    }
+
+    return null;
+  }
+
+  /** The thread watching a session started from one of its cards. */
+  byWatchedSession(sessionId: string): SlackThread | null {
+    this.load();
+    for (const thread of this.threads.values()) {
+      if (thread.watching?.some((w) => w.sessionId === sessionId)) {
         return thread;
       }
     }

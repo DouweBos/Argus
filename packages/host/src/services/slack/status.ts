@@ -8,6 +8,7 @@ import type {
   SlackOverview,
   SlackStatus,
 } from "@argus/remote-protocol";
+import { frontDesk } from "../teammate/frontDeskId";
 import {
   listSlackWorkspaces,
   loadPendingSlackApp,
@@ -65,6 +66,8 @@ function offStatus(): SlackStatus {
     allowed_users: [],
     thread_count: 0,
     app: null,
+    untagged_route: null,
+    untagged_teammate_id: null,
   };
 }
 
@@ -88,8 +91,13 @@ export function slackOverview(): SlackOverview {
           allowed_users: config.allowedUsers,
           thread_count: slackThreads(identity.teamId)
             .all()
-            .filter((t) => t.sessionId).length,
+            .filter((t) => t.sessionId || t.teammate).length,
           app,
+          untagged_route: config.untagged,
+          untagged_teammate_id:
+            config.untagged === "teammate"
+              ? (config.untaggedTeammateId ?? frontDesk()?.id ?? null)
+              : null,
         };
       },
     ),

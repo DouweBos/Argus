@@ -2963,6 +2963,19 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class SlackSetUntaggedRouteParams(
+    @SerialName("team_id") val teamId: String,
+    @SerialName("route") val route: SlackUntaggedRoute,
+    @SerialName("teammate_id") @EncodeDefault val teammateId: String? = null,
+  )
+
+  @Serializable
+  data class SlackSetUntaggedRouteResult(
+    @SerialName("status") val status: SlackStatus,
+    @SerialName("workspaces") val workspaces: List<SlackStatus>,
+  )
+
+  @Serializable
   class SlackStatusParams
 
   @Serializable
@@ -3741,6 +3754,8 @@ object Methods {
   object SlackDisconnect : RemoteCommand<MethodsTypes.SlackDisconnectParams, MethodsTypes.SlackDisconnectResult>("slack.disconnect", "control", serializer(), serializer())
 
   object SlackManifest : RemoteCommand<MethodsTypes.SlackManifestParams, MethodsTypes.SlackManifestResult>("slack.manifest", "control", serializer(), serializer())
+
+  object SlackSetUntaggedRoute : RemoteCommand<MethodsTypes.SlackSetUntaggedRouteParams, MethodsTypes.SlackSetUntaggedRouteResult>("slack.set_untagged_route", "control", serializer(), serializer())
 
   object SlackStatus : RemoteCommand<MethodsTypes.SlackStatusParams, MethodsTypes.SlackStatusResult>("slack.status", "control", serializer(), serializer())
 

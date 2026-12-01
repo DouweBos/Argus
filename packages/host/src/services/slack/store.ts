@@ -26,7 +26,13 @@ export interface SlackConfig {
   owner: SlackUser | null;
   /** Until someone claims the bot; null once claimed. */
   claimCode: string | null;
+  /** Where a message without a teammate's handle goes. */
+  untagged: SlackUntaggedRoute;
+  /** The teammate that answers them; null is the built-in front desk. */
+  untaggedTeammateId: string | null;
 }
+
+export type SlackUntaggedRoute = "session" | "teammate";
 
 /** An app Argus created from a configuration token. */
 export interface SlackApp {
@@ -163,6 +169,8 @@ function normalize(config: Partial<SlackConfig> | undefined): SlackConfig {
     allowedUsers: config?.allowedUsers ?? [],
     owner: config?.owner ?? null,
     claimCode: config?.claimCode ?? null,
+    untagged: config?.untagged === "session" ? "session" : "teammate",
+    untaggedTeammateId: config?.untaggedTeammateId ?? null,
   };
 }
 

@@ -43,6 +43,8 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
     allowedUsers: [],
     owner: { user_id: OWNER, name: "Owner" },
     claimCode: null,
+    untagged: "session",
+    untaggedTeammateId: null,
     ...overrides,
   };
   const identity: SlackIdentity = {
@@ -130,6 +132,10 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
       messageHandled: spy<SlackBotDeps["telemetry"]["messageHandled"]>(),
       permissionAnswered:
         spy<SlackBotDeps["telemetry"]["permissionAnswered"]>(),
+      proposalCard: spy<SlackBotDeps["telemetry"]["proposalCard"]>(),
+      sessionReported: spy<SlackBotDeps["telemetry"]["sessionReported"]>(),
+      unknownHandle: spy<SlackBotDeps["telemetry"]["unknownHandle"]>(),
+      sessionDeleted: spy<SlackBotDeps["telemetry"]["sessionDeleted"]>(),
     },
     onChannelMessage: spy<NonNullable<SlackBotDeps["onChannelMessage"]>>(),
   };

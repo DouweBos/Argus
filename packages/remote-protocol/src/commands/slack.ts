@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { SlackChannel, SlackOverview } from "../models/slack";
+import {
+  SlackChannel,
+  SlackOverview,
+  SlackUntaggedRoute,
+} from "../models/slack";
 import { type CommandSpec, NoParams } from "./spec";
 
 /** A Slack workspace's ID (`T…`). */
@@ -55,6 +59,16 @@ export const SLACK_COMMANDS = {
   slack_set_default_project: {
     tier: "admin",
     params: z.object({ ...Team, repoRoot: z.string().nullable() }),
+    result: SlackOverview,
+  },
+  /** Where messages without a `@handle` go; a null `teammateId` is the built-in front desk. */
+  slack_set_untagged_route: {
+    tier: "admin",
+    params: z.object({
+      ...Team,
+      route: SlackUntaggedRoute,
+      teammateId: z.string().nullable(),
+    }),
     result: SlackOverview,
   },
   /** A null `repoRoot` removes the channel's mapping. */

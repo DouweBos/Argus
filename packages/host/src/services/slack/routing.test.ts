@@ -6,6 +6,8 @@ import {
   routeMessage,
   slackTextToPlain,
   stripBotMention,
+  closestTeammate,
+  projectHints,
   teammateMention,
 } from "./routing";
 
@@ -15,6 +17,8 @@ const base: SlackConfig = {
   allowedUsers: [],
   owner: { user_id: "UOWNER", name: null },
   claimCode: null,
+  untagged: "session",
+  untaggedTeammateId: null,
 };
 const projects = ["/web", "/ios"];
 
@@ -205,5 +209,61 @@ describe("access", () => {
     expect(claimAttempt(unclaimed, "111111")).toBe("wrong");
     expect(claimAttempt(unclaimed, "fix the bug")).toBe("none");
     expect(claimAttempt(base, "482913")).toBe("none");
+  });
+});
+
+describe("closestTeammate", () => {
+  const team = [
+    { handle: "reviewer", name: "PR Reviewer" },
+    { handle: "ci-fixer", name: "CI Fixer" },
+    { handle: "deps", name: "Dependency Bumper" },
+  ];
+
+  it("finds a mistyped handle or a name", () => {
+    expect(closestTeammate("pi-reviewer", team)?.handle).toBe("reviewer");
+    expect(closestTeammate("pr-reviewer", team)?.handle).toBe("reviewer");
+    expect(closestTeammate("cifixer", team)?.handle).toBe("ci-fixer");
+    expect(closestTeammate("dependency-bumper", team)?.handle).toBe("deps");
+  });
+
+  it("suggests nothing for a handle that resembles none", () => {
+    expect(closestTeammate("zzzz", team)).toBeNull();
+    expect(closestTeammate("x", [])).toBeNull();
+  });
+});
+
+describe("projectHints", () => {
+  const known = ["/web", "/ios"];
+
+  it("names the channel's project and the default as hints", () => {
+    const hints = projectHints({
+      config: { ...base, defaultProject: "/ios" },
+      channel: "CWEB",
+      isDm: false,
+      projects: known,
+    });
+    expect(hints).toContain(
+      "This channel (#web) usually means the project at `/web`.",
+    );
+    expect(hints).toContain("The default project is `/ios`.");
+  });
+
+  it("gives none in a DM without a default, or for a removed project", () => {
+    expect(
+      projectHints({
+        config: base,
+        channel: "CWEB",
+        isDm: true,
+        projects: known,
+      }),
+    ).toBeNull();
+    expect(
+      projectHints({
+        config: base,
+        channel: "CWEB",
+        isDm: false,
+        projects: ["/ios"],
+      }),
+    ).toBeNull();
   });
 });

@@ -13,6 +13,8 @@ const config: SlackConfig = {
   allowedUsers: [],
   owner: { user_id: "UOWNER", name: null },
   claimCode: null,
+  untagged: "session",
+  untaggedTeammateId: null,
 };
 
 function automation(patch: Partial<Automation>): Automation {

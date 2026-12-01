@@ -11,6 +11,7 @@ import {
   resetOwner,
   setChannelProject,
   setDefaultProject,
+  setUntaggedRoute,
   slackOverview,
 } from "../services/slack/service";
 
@@ -31,6 +32,9 @@ export function registerSlackCommands(): void {
   defineTypedCommand("slack_list_channels", () => listSlackChannels());
   defineTypedCommand("slack_set_default_project", (p) =>
     setDefaultProject(p.teamId, p.repoRoot),
+  );
+  defineTypedCommand("slack_set_untagged_route", (p) =>
+    setUntaggedRoute(p.teamId, p.route, p.teammateId),
   );
   defineTypedCommand("slack_set_channel_project", (p) =>
     setChannelProject(p.teamId, p.channelId, p.channelName, p.repoRoot),
