@@ -68,6 +68,8 @@ function routeToAgent(payload: RemoteNotificationPayload): void {
   emitHostEvent("agent_notification_clicked", {
     agent_id: payload.agent_id,
     session_id: payload.session_id,
+    teammate_id: payload.teammate_id ?? null,
+    thread_id: payload.thread_id ?? null,
   });
 }
 
@@ -146,10 +148,7 @@ export function presentNotification(
   if (
     !options.showLocal ||
     !hostPlatform().notificationsSupported() ||
-    !wantsNotification(
-      desktopNotificationPrefs(loadAppSettings()),
-      payload.kind,
-    )
+    !wantsNotification(desktopNotificationPrefs(loadAppSettings()), payload)
   ) {
     return false;
   }
@@ -168,6 +167,9 @@ export function presentNotification(
     onClick: () => {
       focusWindow();
       routeToAgent(payload);
+      if (payload.teammate_id) {
+        telemetryCapture("teammate_message_opened");
+      }
     },
   });
 

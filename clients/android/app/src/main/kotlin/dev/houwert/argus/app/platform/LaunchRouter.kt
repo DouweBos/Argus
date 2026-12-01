@@ -11,6 +11,7 @@ import dev.houwert.argus.app.notifications.Notifier
 import dev.houwert.argus.app.stores.AppStore
 import dev.houwert.argus.core.routing.ArgusLocation
 import dev.houwert.argus.core.routing.ArgusRoute
+import dev.houwert.argus.core.routing.TeammatePage
 import dev.houwert.argus.kit.push.NotificationExtra
 import dev.houwert.argus.kit.widgets.WidgetLink
 import kotlinx.coroutines.launch
@@ -59,7 +60,14 @@ class LaunchRouter(private val app: AppStore) {
     intent ?: return false
     when (intent.action) {
       Notifier.ACTION_OPEN_NOTIFICATION -> {
-        val agentId = intent.getStringExtra(NotificationExtra.AGENT_ID) ?: return true
+        val agentId = intent.getStringExtra(NotificationExtra.AGENT_ID)
+        val teammateId = intent.getStringExtra(NotificationExtra.TEAMMATE_ID)
+        val threadId = intent.getStringExtra(NotificationExtra.THREAD_ID)
+        if (teammateId != null && threadId != null) {
+          val route = ArgusRoute.Teammate(teammateId, TeammatePage.Chat(threadId))
+          return true.also { open(ArgusLocation(route, agentId?.let { app.hostId(it) }), Source.Notification) }
+        }
+        agentId ?: return true
         openAgent(agentId, intent.getStringExtra(NotificationExtra.LABEL) ?: "Agent")
       }
       ACTION_NEW_AGENT -> openNewAgent(Source.Shortcut)

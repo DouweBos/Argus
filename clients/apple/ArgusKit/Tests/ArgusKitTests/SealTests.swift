@@ -105,4 +105,17 @@ struct SealTests {
     #expect(NotificationCategory.forActions(["approve", "deny"]) == NotificationCategory.permission)
     #expect(NotificationCategory.forActions([]) == nil)
   }
+
+  @Test("a teammate message carries its chat and never replaces the last one")
+  func teammateMessage() throws {
+    let json = Data(
+      """
+      {"agent_id":"teammate-t1","session_id":"teammate-thread-t1","tool_use_id":null,"kind":"finished",
+       "title":"Ada","body":"All green","teammate_id":"m1","thread_id":"t1","actions":[]}
+      """.utf8)
+    let message = try JSONDecoder().decode(RemoteNotification.self, from: json)
+    #expect(message.teammateId == "m1")
+    #expect(message.threadId == "t1")
+    #expect(message.collapseIdentifier == nil)
+  }
 }

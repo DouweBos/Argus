@@ -227,6 +227,10 @@ final class DesktopModel {
       NSApp.activate()
       self?.navigate(.session(id: sessionId, agentId: agentId))
     }
+    store.hooks.teammateNotificationClicked = { [weak self] teammateId, threadId in
+      NSApp.activate()
+      self?.navigate(.teammate(id: teammateId, page: .chat(threadId: threadId)))
+    }
     supervisor.onEvent = { [weak self] event in self?.supervisorEvent(event) }
     platform.focusWindow = { NSApp.activate() }
     code.model = self

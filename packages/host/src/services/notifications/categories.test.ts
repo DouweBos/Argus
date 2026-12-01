@@ -14,17 +14,42 @@ describe("notification categories", () => {
   beforeEach(() => capture.mockClear());
 
   it("puts only finished turns under finished", () => {
-    expect(notificationCategory("finished")).toBe("finished");
-    expect(notificationCategory("failed")).toBe("needs_you");
-    expect(notificationCategory("permission")).toBe("needs_you");
-    expect(notificationCategory("push")).toBe("needs_you");
-    expect(notificationCategory("usage")).toBe("needs_you");
+    expect(notificationCategory({ kind: "finished" })).toBe("finished");
+    expect(notificationCategory({ kind: "failed" })).toBe("needs_you");
+    expect(notificationCategory({ kind: "permission" })).toBe("needs_you");
+    expect(notificationCategory({ kind: "push" })).toBe("needs_you");
+    expect(notificationCategory({ kind: "usage" })).toBe("needs_you");
+  });
+
+  it("puts a teammate's messages, failed or not, under teammate", () => {
+    expect(notificationCategory({ kind: "finished", teammate_id: "m1" })).toBe(
+      "teammate",
+    );
+    expect(notificationCategory({ kind: "failed", teammate_id: "m1" })).toBe(
+      "teammate",
+    );
   });
 
   it("lets everything through without a choice", () => {
-    expect(wantsNotification(undefined, "finished")).toBe(true);
+    expect(wantsNotification(undefined, { kind: "finished" })).toBe(true);
     expect(
-      wantsNotification({ needs_you: true, finished: false }, "finished"),
+      wantsNotification(
+        { needs_you: true, finished: false },
+        { kind: "finished" },
+      ),
+    ).toBe(false);
+  });
+
+  it("sends teammate messages to an older device that never chose", () => {
+    const old = { needs_you: true, finished: false };
+    expect(
+      wantsNotification(old, { kind: "finished", teammate_id: "m1" }),
+    ).toBe(true);
+    expect(
+      wantsNotification(
+        { ...old, teammate: false },
+        { kind: "finished", teammate_id: "m1" },
+      ),
     ).toBe(false);
   });
 
@@ -32,11 +57,14 @@ describe("notification categories", () => {
     expect(desktopNotificationPrefs({})).toEqual({
       needs_you: true,
       finished: true,
+      teammate: true,
     });
-    expect(desktopNotificationPrefs({ notify_finished: false })).toEqual({
-      needs_you: true,
-      finished: false,
-    });
+    expect(
+      desktopNotificationPrefs({
+        notify_finished: false,
+        notify_teammate_messages: false,
+      }),
+    ).toEqual({ needs_you: true, finished: false, teammate: false });
   });
 
   it("captures only the categories that flipped", () => {

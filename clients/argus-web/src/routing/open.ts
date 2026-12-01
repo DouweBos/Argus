@@ -46,6 +46,19 @@ export async function openAgentById(
   }
 }
 
+/** A teammate's chat on one thread, e.g. from its message notification. */
+export function openTeammateChat(target: {
+  teammateId: string;
+  threadId: string;
+}): void {
+  appNavigate({
+    name: "teammate",
+    teammateId: target.teammateId,
+    page: "chat",
+    threadId: target.threadId,
+  });
+}
+
 /** The repo a session belongs to, once its project's sessions are loaded. */
 export function repoOfSession(sessionId: string): string | null {
   for (const [repoRoot, sessions] of Object.entries(

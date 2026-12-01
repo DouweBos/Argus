@@ -2039,6 +2039,9 @@ export const EventPayloads = {
     body: z.string(),
     /** The Claude account `switch_account` moves to; absent from older hosts. */
     account_id: z.string().nullable().optional(),
+    /** A teammate's message: the chat a tap opens. Absent from older hosts. */
+    teammate_id: z.string().nullable().optional(),
+    thread_id: z.string().nullable().optional(),
     /** Buttons on the notification itself — the same set the desktop shows. */
     actions: z
       .array(

@@ -60,6 +60,7 @@ final class AppStore {
   /// Alert categories this phone wants; both on until turned off.
   var alertNeedsYou = true
   var alertFinished = true
+  var alertTeammate = true
 
   /// The connected computer's data and actions.
   let host = HostStore()
@@ -142,6 +143,7 @@ final class AppStore {
     liveActivitiesEnabled = preferences.string(PreferenceKey.liveActivities) != "off"
     alertNeedsYou = preferences.string(PreferenceKey.alertNeedsYou) != "off"
     alertFinished = preferences.string(PreferenceKey.alertFinished) != "off"
+    alertTeammate = preferences.string(PreferenceKey.alertTeammate) != "off"
     deviceName = UIDeviceName.stored(preferences)
     themePreference =
       ThemePreference(rawValue: preferences.string(PreferenceKey.theme) ?? "") ?? .system

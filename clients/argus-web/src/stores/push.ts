@@ -40,9 +40,10 @@ function readAlerts(): NotificationPrefs {
     return {
       needs_you: saved.needs_you !== false,
       finished: saved.finished !== false,
+      teammate: saved.teammate !== false,
     };
   } catch {
-    return { needs_you: true, finished: true };
+    return { needs_you: true, finished: true, teammate: true };
   }
 }
 
@@ -66,7 +67,7 @@ export const usePushStore = create<PushState>()((set, get) => ({
     try {
       localStorage.setItem(ALERTS_KEY, JSON.stringify(alerts));
     } catch {
-      // Still sent for this connection; the next visit falls back to both on.
+      // Still sent for this connection; the next visit falls back to all on.
     }
     const transport = readyTransport();
     if (transport) {

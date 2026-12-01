@@ -56,6 +56,10 @@ function webPushData(n: RemoteNotificationPayload): Record<string, string> {
   if (n.tool_use_id) {
     data.toolUseId = n.tool_use_id;
   }
+  if (n.teammate_id && n.thread_id) {
+    data.teammateId = n.teammate_id;
+    data.threadId = n.thread_id;
+  }
 
   return data;
 }
@@ -220,19 +224,18 @@ async function pushToDevice(
 }
 
 /**
- * Who a notification of `kind` is pushed to: offline devices with a
+ * Who notification `n` is pushed to: offline devices with a
  * registration, and account devices nothing here covers, minus any that
  * turned that category off.
  */
 export function pushTargets(
-  kind: RemoteNotificationPayload["kind"],
+  n: Pick<RemoteNotificationPayload, "kind" | "teammate_id">,
   devices: PairedDevice[],
   accountTargets: AccountPushTarget[],
   connected: Set<string>,
 ): { targets: PairedDevice[]; viaAccount: AccountPushTarget[] } {
   const prefs = new Map(devices.map((d) => [d.device_id, d.notifications]));
-  const wants = (deviceId: string) =>
-    wantsNotification(prefs.get(deviceId), kind);
+  const wants = (deviceId: string) => wantsNotification(prefs.get(deviceId), n);
 
   return {
     targets: devices.filter(
@@ -255,7 +258,7 @@ export function dispatchRemotePush(n: RemoteNotificationPayload): void {
       return;
     }
     const { targets, viaAccount } = pushTargets(
-      n.kind,
+      n,
       await listDevices(),
       await accountPushTargets().catch(() => []),
       new Set(getConnectedDeviceIds()),

@@ -124,6 +124,7 @@ fun AlertsSettingsPage() {
   var pushEnabled by remember { mutableStateOf(push.enabled) }
   var needsYou by remember { mutableStateOf(push.alertNeedsYou) }
   var finished by remember { mutableStateOf(push.alertFinished) }
+  var teammate by remember { mutableStateOf(push.alertTeammate) }
   val scope = rememberCoroutineScope()
   SettingsPage {
     SettingsGroup(footer = "Get alerted when an agent needs you or finishes.") {
@@ -149,6 +150,8 @@ fun AlertsSettingsPage() {
       finished = finished,
       onNeedsYou = { on -> needsYou = on; scope.launch { push.setAlert(needsYou = on) } },
       onFinished = { on -> finished = on; scope.launch { push.setAlert(finished = on) } },
+      teammate = teammate,
+      onTeammate = { on -> teammate = on; scope.launch { push.setAlert(teammate = on) } },
     )
   }
 }

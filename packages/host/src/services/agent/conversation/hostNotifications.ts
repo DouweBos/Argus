@@ -3,14 +3,20 @@
  * on this machine when no Argus window is focused, and a push to the phones.
  */
 
+import type { ConversationMessage } from "./types";
+import type { ThreadSessionRef } from "../../teammate/threadSessions";
 import path from "node:path";
 import { hostPlatform } from "@argus/host/platform";
 import { appState } from "../../../state";
+import { reportPreview } from "../../automation/reportPreview";
 import {
   type AgentNotificationInput,
+  presentNotification,
   showAgentNotification,
 } from "../../notifications/osNotification";
 import { isSecretRequestTool } from "../../secretRequest/toolName";
+import { capture as telemetryCapture } from "../../telemetry/telemetry";
+import { isSessionOnScreen } from "../warmPolicy";
 
 const MIN_TURN_DURATION_MS = 10_000;
 
@@ -117,4 +123,74 @@ export function notifyPrompt(
         : `${ctx.project} agent needs you`,
     body: `${ctx.sessionName} - ${ctx.name} ${what}`,
   });
+}
+
+/**
+ * A teammate wrote in its chat: a message from it, whatever the turn took.
+ * Stays quiet while someone is looking at that chat, and for threads another
+ * surface (Slack, Linear, a teammate) is having with it, unless a duty
+ * report landed there.
+ */
+export function notifyTeammateMessage(
+  agentId: string,
+  sessionId: string,
+  thread: ThreadSessionRef,
+  messages: readonly ConversationMessage[],
+  failed: boolean,
+): void {
+  const { prompt, reply } = lastTurn(messages);
+  const duty = prompt?.dutyRun;
+  if ((thread.surface !== "direct" && !duty) || (!reply && !failed)) {
+    return;
+  }
+  if (isSessionOnScreen(sessionId)) {
+    import("../../teammate/summaries")
+      .then((m) => m.markTeammateReportsRead(thread.teammateId))
+      .catch(() => undefined);
+
+    return;
+  }
+  const name = appState.sessions.get(sessionId)?.display_name || "Teammate";
+  const dutyOutcome = duty?.status === "failed" ? "failed" : "finished";
+  const preview = reply
+    ? reportPreview({ report_blocks: null, report_markdown: reply })
+    : null;
+  presentNotification(
+    {
+      agent_id: agentId,
+      session_id: sessionId,
+      tool_use_id: null,
+      kind: failed ? "failed" : "finished",
+      title: duty ? `${name} - ${duty.automationName} ${dutyOutcome}` : name,
+      body: preview ?? "Couldn't finish replying",
+      teammate_id: thread.teammateId,
+      thread_id: thread.threadId,
+      actions: [],
+    },
+    { showLocal: !hostPlatform().isForeground() },
+  );
+  telemetryCapture("teammate_message_notified", {
+    duty: Boolean(duty),
+    failed,
+  });
+}
+
+/** The turn's prompt and the last text the agent wrote after it. */
+function lastTurn(messages: readonly ConversationMessage[]): {
+  prompt: ConversationMessage | null;
+  reply: string | null;
+} {
+  let reply: string | null = null;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i]!;
+    if (message.role === "user") {
+      return { prompt: message, reply };
+    }
+    const text = message.textBlocks.join("\n").trim();
+    if (message.role === "assistant" && text && reply === null) {
+      reply = text;
+    }
+  }
+
+  return { prompt: null, reply };
 }

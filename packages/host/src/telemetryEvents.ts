@@ -211,7 +211,7 @@ export interface EventMap {
   };
   /** A device or this computer turned an alert category on or off. */
   notification_category_changed: {
-    category: "finished" | "needs_you";
+    category: "finished" | "needs_you" | "teammate";
     on: boolean;
     /** This computer's own banners, or a paired device's alerts. */
     surface: "desktop" | "device";
@@ -488,6 +488,10 @@ export interface EventMap {
     source: "app" | "auto" | "slack";
     kind: "auth" | "crashed" | "error" | "interrupted" | "limit" | null;
   };
+  /** A teammate's reply went out as a banner or push; `duty`: it reported on a duty run. */
+  teammate_message_notified: { duty: boolean; failed: boolean };
+  /** A teammate message banner on this computer was clicked. */
+  teammate_message_opened: undefined;
   /** `delivered`: the teammate's conversation was handed the run. */
   teammate_duty_reported: {
     status: "failed" | "succeeded";

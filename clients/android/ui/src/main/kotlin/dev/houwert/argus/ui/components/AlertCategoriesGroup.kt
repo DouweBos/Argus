@@ -9,6 +9,8 @@ fun AlertCategoriesGroup(
   finished: Boolean,
   onNeedsYou: (Boolean) -> Unit,
   onFinished: (Boolean) -> Unit,
+  teammate: Boolean,
+  onTeammate: (Boolean) -> Unit,
 ) {
   SettingsGroup(
     title = "Alert me when",
@@ -19,5 +21,9 @@ fun AlertCategoriesGroup(
       description = "A permission prompt, a question, a plan to approve, an error, or a usage limit running low.",
     )
     SettingsToggleRow("Agent finished", finished, onFinished, description = "An agent completed its turn.")
+    SettingsToggleRow(
+      "Teammate messages", teammate, onTeammate,
+      description = "A teammate replied in a chat or reported on a duty.",
+    )
   }
 }

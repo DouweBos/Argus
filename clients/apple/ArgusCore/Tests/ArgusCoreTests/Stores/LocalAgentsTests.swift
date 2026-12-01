@@ -94,6 +94,18 @@ struct LocalAgentsTests {
     withExtendedLifetime(store) {}
   }
 
+  @Test("a clicked teammate message opens its chat, not the session")
+  func teammateNotificationClicked() async throws {
+    var clicked: [String] = []
+    let (store, backend) = await Self.attached(clicked: { agent, _ in clicked.append("agent \(agent)") })
+    store.hooks.teammateNotificationClicked = { teammate, thread in clicked.append("\(teammate)/\(thread)") }
+    try backend.ipc(
+      "agent_notification_clicked",
+      #"{"agent_id":"a1","session_id":"teammate-thread-t1","teammate_id":"m1","thread_id":"t1"}"#)
+    #expect(await eventually { clicked == ["m1/t1"] })
+    withExtendedLifetime(store) {}
+  }
+
   @Test("session progress lists the session's repo")
   func sessionProgress() async throws {
     let (store, backend) = await Self.attached()

@@ -20,12 +20,16 @@ public struct SealedNotification: Codable, Sendable {
   public var toolUseId: String?
   /// The Claude account a usage warning's Switch moves to.
   public var accountId: String?
+  /// A teammate's message: the chat a tap opens.
+  public var teammateId: String?
+  public var threadId: String?
   public var actions: [RemoteNotificationAction]
 
   public init(
     title: String, body: String, kind: String,
     agentId: String?, sessionId: String?, toolUseId: String?,
-    accountId: String? = nil, actions: [RemoteNotificationAction]
+    accountId: String? = nil, teammateId: String? = nil, threadId: String? = nil,
+    actions: [RemoteNotificationAction]
   ) {
     self.title = title
     self.body = body
@@ -34,6 +38,8 @@ public struct SealedNotification: Codable, Sendable {
     self.sessionId = sessionId
     self.toolUseId = toolUseId
     self.accountId = accountId
+    self.teammateId = teammateId
+    self.threadId = threadId
     self.actions = actions
   }
 }

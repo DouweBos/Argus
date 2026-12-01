@@ -174,6 +174,11 @@ struct AlertsSettingsPage: View {
           isOn: Binding(
             get: { app.alertFinished },
             set: { on in Task { await app.setAlert(finished: on) } }))
+        SettingsToggleRow(
+          "Teammate messages", description: "A teammate replied in a chat or reported on a duty.",
+          isOn: Binding(
+            get: { app.alertTeammate },
+            set: { on in Task { await app.setAlert(teammate: on) } }))
       }
       SettingsGroup(footer: "Approve and Deny ask for Face ID first.") {
         SettingsToggleRow(

@@ -968,7 +968,7 @@ export class DeviceConnection implements DeviceMediaController {
     // which agent it happens to be subscribed to — that's the whole point.
     if (channel === "remote:notification") {
       const p = args[0] as
-        | Pick<RemoteNotificationPayload, "agent_id" | "kind">
+        | Pick<RemoteNotificationPayload, "agent_id" | "kind" | "teammate_id">
         | undefined;
       const agentId = p?.agent_id ?? null;
       // "Every device" stops at the scope: a guest is told about its own
@@ -977,7 +977,7 @@ export class DeviceConnection implements DeviceMediaController {
         return;
       }
       // A category the device muted is never sent, not merely hidden there.
-      if (p && !wantsNotification(this.device.notifications, p.kind)) {
+      if (p && !wantsNotification(this.device.notifications, p)) {
         return;
       }
       this.pushEvent("notification", agentId, p);

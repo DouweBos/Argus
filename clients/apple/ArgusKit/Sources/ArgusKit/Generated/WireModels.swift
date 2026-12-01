@@ -1744,6 +1744,7 @@ extension ArgusProtocol {
     public var remoteNotifyWhenFocused: Bool?
     public var notifyNeedsYou: Bool?
     public var notifyFinished: Bool?
+    public var notifyTeammateMessages: Bool?
     public var usageWarningPercent: Int?
     public var remoteLanWebClient: Bool?
     public var remoteKeepAwake: Bool?
@@ -1803,6 +1804,7 @@ extension ArgusProtocol {
       case remoteNotifyWhenFocused = "remote_notify_when_focused"
       case notifyNeedsYou = "notify_needs_you"
       case notifyFinished = "notify_finished"
+      case notifyTeammateMessages = "notify_teammate_messages"
       case usageWarningPercent = "usage_warning_percent"
       case remoteLanWebClient = "remote_lan_web_client"
       case remoteKeepAwake = "remote_keep_awake"
@@ -1822,7 +1824,7 @@ extension ArgusProtocol {
       case gitIgnoreWhitespace = "git_ignore_whitespace"
     }
 
-    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
+    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
       self.worktreesBaseDir = worktreesBaseDir
       self.automationWorktreesBaseDir = automationWorktreesBaseDir
       self.cloneParentDir = cloneParentDir
@@ -1863,6 +1865,7 @@ extension ArgusProtocol {
       self.remoteNotifyWhenFocused = remoteNotifyWhenFocused
       self.notifyNeedsYou = notifyNeedsYou
       self.notifyFinished = notifyFinished
+      self.notifyTeammateMessages = notifyTeammateMessages
       self.usageWarningPercent = usageWarningPercent
       self.remoteLanWebClient = remoteLanWebClient
       self.remoteKeepAwake = remoteKeepAwake
@@ -1924,6 +1927,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(remoteNotifyWhenFocused, forKey: .remoteNotifyWhenFocused)
       try c.encodeIfPresent(notifyNeedsYou, forKey: .notifyNeedsYou)
       try c.encodeIfPresent(notifyFinished, forKey: .notifyFinished)
+      try c.encodeIfPresent(notifyTeammateMessages, forKey: .notifyTeammateMessages)
       try c.encodeIfPresent(usageWarningPercent, forKey: .usageWarningPercent)
       try c.encodeIfPresent(remoteLanWebClient, forKey: .remoteLanWebClient)
       try c.encodeIfPresent(remoteKeepAwake, forKey: .remoteKeepAwake)
@@ -12967,21 +12971,25 @@ extension ArgusProtocol {
   public struct NotificationPrefs: Codable, Sendable {
     public var needsYou: Bool
     public var finished: Bool
+    public var teammate: Bool?
 
     enum CodingKeys: String, CodingKey {
       case needsYou = "needs_you"
       case finished = "finished"
+      case teammate = "teammate"
     }
 
-    public init(needsYou: Bool, finished: Bool) {
+    public init(needsYou: Bool, finished: Bool, teammate: Bool? = nil) {
       self.needsYou = needsYou
       self.finished = finished
+      self.teammate = teammate
     }
 
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(needsYou, forKey: .needsYou)
       try c.encode(finished, forKey: .finished)
+      try c.encodeIfPresent(teammate, forKey: .teammate)
     }
   }
 

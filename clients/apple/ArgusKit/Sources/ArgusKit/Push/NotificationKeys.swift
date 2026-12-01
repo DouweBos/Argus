@@ -29,4 +29,6 @@ public enum NotificationUserInfoKey {
   public static let label = "label"
   public static let kind = "kind"
   public static let accountId = "accountId"
+  public static let teammateId = "teammateId"
+  public static let threadId = "threadId"
 }

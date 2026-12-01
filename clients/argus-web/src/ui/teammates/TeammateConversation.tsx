@@ -33,17 +33,27 @@ import { showTeammatePage } from "./teammateNav";
 
 /** The agent a teammate conversation on screen talks to, for the docked composer. */
 export function useTeammateChatAgent(screen: Screen): string | null {
-  return useTeammatesStore((s) => {
-    if (screen.name !== "teammate" || screen.page !== "chat") {
-      return null;
-    }
-    const opened = s.openedById[screen.teammateId];
-    if (!opened || (screen.threadId && opened.thread.id !== screen.threadId)) {
-      return null;
-    }
+  return useTeammatesStore((s) => openedChat(s, screen)?.agent_id ?? null);
+}
 
-    return opened.agent_id;
-  });
+/** The session of the teammate chat on screen, which the host holds message alerts back for. */
+export function useTeammateChatSession(screen: Screen): string | null {
+  return useTeammatesStore((s) => openedChat(s, screen)?.session_id ?? null);
+}
+
+function openedChat(
+  s: ReturnType<typeof useTeammatesStore.getState>,
+  screen: Screen,
+) {
+  if (screen.name !== "teammate" || screen.page !== "chat") {
+    return null;
+  }
+  const opened = s.openedById[screen.teammateId];
+  if (!opened || (screen.threadId && opened.thread.id !== screen.threadId)) {
+    return null;
+  }
+
+  return opened;
 }
 
 const SURFACE_LABELS: Record<TeammateThread["surface"], string | undefined> = {

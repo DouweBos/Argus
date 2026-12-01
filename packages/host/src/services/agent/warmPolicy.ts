@@ -8,6 +8,7 @@
 import type { NewSpare } from "./spares";
 import { addHostEventSink } from "@argus/host/bus";
 import { warn } from "@argus/host/logger";
+import { hostPlatform } from "@argus/host/platform";
 import { appState } from "../../state";
 import { loadAppSettings } from "../appSettings/store";
 import {
@@ -21,6 +22,7 @@ import {
 } from "../remote/connectionScope";
 import { sessionRunnerId } from "../session/models";
 import { markSessionRead } from "../session/triage";
+import { teammateThreadForSession } from "../teammate/threadSessions";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import {
   clearSpares,
@@ -38,6 +40,8 @@ interface Viewer {
   sessionId: string;
   /** The runner the viewer's start composer has picked; null for the session's. */
   runnerId: string | null;
+  /** This machine's own app, which keeps its screen while in the background. */
+  local: boolean;
 }
 
 interface PolicyOptions {
@@ -74,7 +78,11 @@ let teardown: (() => void)[] = [];
  */
 export function setViewingSession(
   sessionId: string | null,
-  opts: { viewerId?: string | null; runnerId?: string | null } = {},
+  opts: {
+    viewerId?: string | null;
+    runnerId?: string | null;
+    local?: boolean;
+  } = {},
 ): void {
   const connectionId = currentConnectionId();
   const key = connectionId ?? `local:${opts.viewerId ?? "default"}`;
@@ -93,7 +101,11 @@ export function setViewingSession(
   if (before?.sessionId !== sessionId) {
     failed.delete(sessionId);
   }
-  viewers.set(key, { sessionId, runnerId: opts.runnerId ?? null });
+  viewers.set(key, {
+    sessionId,
+    runnerId: opts.runnerId ?? null,
+    local: opts.local ?? !connectionId,
+  });
   lastViewedAt.set(sessionId, Date.now());
   markSessionRead(sessionId);
   reconcile();
@@ -102,6 +114,14 @@ export function setViewingSession(
 /** Whether any client has the session open right now. */
 export function isSessionViewed(sessionId: string): boolean {
   return [...viewers.values()].some((v) => v.sessionId === sessionId);
+}
+
+/** Someone is looking at it: a device has it open, or this machine's app has it open in front. */
+export function isSessionOnScreen(sessionId: string): boolean {
+  return [...viewers.values()].some(
+    (v) =>
+      v.sessionId === sessionId && (!v.local || hostPlatform().isForeground()),
+  );
 }
 
 function forgetViewer(key: string): void {
@@ -131,10 +151,18 @@ function viewedSessions(): Map<string, string | null> {
   return viewed;
 }
 
-/** Ready, and on an account with quota left: a spare there would only fail its first prompt. */
+/**
+ * Ready, and on an account with quota left: a spare there would only fail its
+ * first prompt. A teammate's chat keeps its own agent, so it never gets one.
+ */
 function warmable(sessionId: string): boolean {
   const session = appState.sessions.get(sessionId);
-  if (!session || session.status !== "ready" || !session.path) {
+  if (
+    !session ||
+    session.status !== "ready" ||
+    !session.path ||
+    teammateThreadForSession(sessionId)
+  ) {
     return false;
   }
   const account = getClaudeAccount(resolveAccountForSession(session));

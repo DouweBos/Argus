@@ -185,6 +185,8 @@ export interface AppSettings {
   notify_needs_you?: boolean;
   /** Banners on this computer when an agent finishes. On by default. */
   notify_finished?: boolean;
+  /** Banners on this computer when a teammate writes in your chat with it. On by default. */
+  notify_teammate_messages?: boolean;
   /**
    * Warn once per usage window when a plan limit reaches this percent, as a
    * needs-you alert. 0 turns it off; unset means 90.

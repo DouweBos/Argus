@@ -64,6 +64,8 @@ enum TelemetryEvent {
     case control
     /// A row on the agents' Live Activity.
     case liveActivity = "live_activity"
+    /// A teammate's message notification.
+    case notification
 
     init(_ source: WidgetLink.Source) {
       switch source {

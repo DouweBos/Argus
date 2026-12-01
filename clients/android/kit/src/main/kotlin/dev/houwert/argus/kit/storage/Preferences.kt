@@ -13,6 +13,7 @@ object PreferenceKey {
   /** Which alert categories this phone wants; each computer honours them when it sends. */
   const val ALERT_NEEDS_YOU = "alerts.needsYou"
   const val ALERT_FINISHED = "alerts.finished"
+  const val ALERT_TEAMMATE = "alerts.teammate"
   const val AUTO_EXPAND_IMAGE_READS = "transcript.autoExpandImageReads"
   const val DEFAULT_PERMISSION_MODE = "agent.defaultPermissionMode"
   /** The project the last Linear issue was started in. */

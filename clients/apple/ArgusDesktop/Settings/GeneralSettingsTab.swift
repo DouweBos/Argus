@@ -54,6 +54,13 @@ struct GeneralSettingsTab: View {
           isOn: notify(.notifyFinished, get: \.notifyFinished) { $0.notifyFinished = $1 }
         )
         .disabled(!host.loaded)
+        SettingsToggleRow(
+          "Teammate messages",
+          description: "A banner on this Mac when a teammate replies in a chat or reports on a duty, unless "
+            + "that chat is in front.",
+          isOn: notify(.notifyTeammateMessages, get: \.notifyTeammateMessages) { $0.notifyTeammateMessages = $1 }
+        )
+        .disabled(!host.loaded)
         SettingsRow(
           "Usage limit warning",
           description: "Warns once per window when a plan limit reaches this much, with a switch to another "

@@ -567,12 +567,16 @@ this computer.
 
 ## Notifications
 
-Each device picks which agent alerts it gets, in two categories:
+Each device picks which agent alerts it gets, in three categories:
 
 - **Needs you** — a permission prompt, a question, a plan waiting for approval,
   a turn that ended in an error, an agent asking for your attention, or a usage
   limit running low.
 - **Finished** — an agent completed a turn or run.
+- **Teammate messages** — a teammate replied in your chat with it, or told you
+  how one of its duties went. These arrive however short the reply, titled with
+  the teammate's name (and the duty), and a tap opens that chat. Nothing is sent
+  while that chat is on screen.
 
 A common setup is this Mac getting both and the phone only **Needs you**.
 
@@ -580,6 +584,7 @@ A common setup is this Mac getting both and the phone only **Needs you**.
 | ----------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Agent needs you**     | On      | Show a banner on this computer when an agent is waiting on you.                                                                                           |
 | **Agent finished**      | On      | Show a banner on this computer when an agent finishes.                                                                                                    |
+| **Teammate messages**   | On      | Show a banner on this computer when a teammate replies in a chat or reports on a duty (`notify_teammate_messages` in `app-settings.json`).                |
 | **Usage limit warning** | 90%     | Warn when a plan limit in use reaches this much: Off, 75%, 80%, 85%, 90% or 95% (`usage_warning_percent` in `app-settings.json`, `0` for off). See below. |
 
 On Argus for Mac they are under **Settings → General → Notifications**. Each
@@ -945,7 +950,7 @@ on the computer as well.
 ### Phone settings
 
 The phone app's own **Settings** screen holds preferences that stay on that
-phone. Under **Alerts**, **Agent needs you** and **Agent finished** (both on)
+phone. Under **Alerts**, **Agent needs you**, **Agent finished** and **Teammate messages** (all on)
 choose which notifications this phone gets; see
 [Notifications](#notifications). The usage limit warning counts as **Agent
 needs you**; its threshold is the computer's setting. Under **Transcript**, **Expand image reads** (off by default) opens every

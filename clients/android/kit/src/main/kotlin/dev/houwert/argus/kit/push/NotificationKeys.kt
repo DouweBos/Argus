@@ -18,6 +18,8 @@ object NotificationExtra {
   const val LABEL = "label"
   const val KIND = "kind"
   const val ACCOUNT_ID = "accountId"
+  const val TEAMMATE_ID = "teammateId"
+  const val THREAD_ID = "threadId"
 }
 
 /** Keys of the FCM data message the relay forwards. */

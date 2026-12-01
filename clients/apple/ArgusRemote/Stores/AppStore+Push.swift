@@ -83,7 +83,7 @@ extension AppStore {
   }
 
   /// The computer filters by these before sending, so a muted category never reaches this phone.
-  func setAlert(needsYou: Bool? = nil, finished: Bool? = nil) async {
+  func setAlert(needsYou: Bool? = nil, finished: Bool? = nil, teammate: Bool? = nil) async {
     if let needsYou {
       alertNeedsYou = needsYou
       preferences.set(needsYou ? "on" : "off", for: PreferenceKey.alertNeedsYou)
@@ -92,13 +92,18 @@ extension AppStore {
       alertFinished = finished
       preferences.set(finished ? "on" : "off", for: PreferenceKey.alertFinished)
     }
+    if let teammate {
+      alertTeammate = teammate
+      preferences.set(teammate ? "on" : "off", for: PreferenceKey.alertTeammate)
+    }
     if let backend = host.liveBackend { await syncAlertCategories(backend) }
   }
 
   /// Tell the connected computer this phone's choice; other computers hear it when the phone next connects.
   func syncAlertCategories(_ backend: any HostBackend) async {
     _ = try? await backend.request(
-      .deviceSetNotifications, ArgusProtocol.NotificationPrefs(needsYou: alertNeedsYou, finished: alertFinished),
+      .deviceSetNotifications, ArgusProtocol.NotificationPrefs(
+        needsYou: alertNeedsYou, finished: alertFinished, teammate: alertTeammate),
       as: IgnoredResult.self)
   }
 
@@ -298,6 +303,8 @@ enum NotificationPresenter {
       NotificationUserInfoKey.label: notification.title,
       NotificationUserInfoKey.kind: notification.kind.rawValue,
       NotificationUserInfoKey.accountId: notification.accountId as Any,
+      NotificationUserInfoKey.teammateId: notification.teammateId as Any,
+      NotificationUserInfoKey.threadId: notification.threadId as Any,
     ]
 
     // The same collapse key the pushed version uses, so an in-band alert and a

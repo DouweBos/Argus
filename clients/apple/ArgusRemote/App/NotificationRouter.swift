@@ -181,12 +181,16 @@ extension NotificationRouter: UNUserNotificationCenterDelegate {
     let toolUseId = info[NotificationUserInfoKey.toolUseId] as? String
     let label = info[NotificationUserInfoKey.label] as? String ?? "Agent"
     let accountId = info[NotificationUserInfoKey.accountId] as? String
+    let teammateId = info[NotificationUserInfoKey.teammateId] as? String
+    let threadId = info[NotificationUserInfoKey.threadId] as? String
     let action = response.actionIdentifier
     let completion = MainThreadCompletion<Void> { _ in completionHandler() }
 
     Task { @MainActor in
       if action == NotificationAction.switchAccount, let accountId {
         switchAccount(to: accountId)
+      } else if let teammateId, let threadId {
+        openTeammateChat(teammateId: teammateId, threadId: threadId, agentId: agentId)
       } else {
         handle(agentId: agentId, toolUseId: toolUseId, label: label, action: action)
       }
@@ -202,6 +206,13 @@ extension NotificationRouter: UNUserNotificationCenterDelegate {
   ) {
     let completion = MainThreadCompletion(call: completionHandler)
     Task { @MainActor in completion.call([.banner, .list]) }
+  }
+
+  /// A teammate's message: its chat, on the thread it wrote in.
+  private func openTeammateChat(teammateId: String, threadId: String, agentId: String?) {
+    let route = ArgusRoute.teammate(id: teammateId, page: .chat(threadId: threadId))
+    let host = agentId.flatMap { app?.hostId(forAgent: $0) }
+    open(ArgusLocation(route: route, host: host), via: .notification)
   }
 
   /// A usage warning's Switch: make another Claude account the computer's active one.

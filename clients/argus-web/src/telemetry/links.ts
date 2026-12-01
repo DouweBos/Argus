@@ -57,9 +57,11 @@ export function reportLaunchLink(): void {
 }
 
 /** A notification in a running tab was clicked through to its agent. */
-export function reportNotificationOpen(): void {
+export function reportNotificationOpen(
+  screen = "/sessions/:sessionId/agents",
+): void {
   capture("web_link_opened", {
-    screen: "/sessions/:sessionId/agents",
+    screen,
     via: "notification",
     fallback: false,
   });

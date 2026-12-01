@@ -110,11 +110,19 @@ export function startServiceWorkerRouting(): () => void {
       agentId?: string;
       decision?: "allow" | "deny";
       label?: string;
+      teammateId?: string;
+      threadId?: string;
       toolUseId?: string;
       type?: string;
     };
     if (data?.type === "argus-open-agent" && data.agentId) {
-      routeAgentOpen(data.agentId, data.label ?? "Agent");
+      routeAgentOpen(
+        data.agentId,
+        data.label ?? "Agent",
+        data.teammateId && data.threadId
+          ? { teammateId: data.teammateId, threadId: data.threadId }
+          : undefined,
+      );
     }
     if (
       data?.type === "argus-decide-prompt" &&

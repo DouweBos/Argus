@@ -25,6 +25,9 @@ export interface SealedNotification {
   toolUseId: string | null;
   /** The Claude account a usage warning's Switch moves to. */
   accountId: string | null;
+  /** A teammate's message: the chat a tap opens. */
+  teammateId: string | null;
+  threadId: string | null;
   actions: RemoteNotificationPayload["actions"];
 }
 
@@ -39,6 +42,8 @@ export function toSealedNotification(
     sessionId: n.session_id,
     toolUseId: n.tool_use_id,
     accountId: n.account_id ?? null,
+    teammateId: n.teammate_id ?? null,
+    threadId: n.thread_id ?? null,
     actions: n.actions,
   };
 }
@@ -80,13 +85,14 @@ export function sealJson(
  * A turn result supersedes the previous one for that agent. Two pending
  * approvals are separate decisions, so they collapse per prompt rather than
  * per agent — collapsing those would hide one. Anything an agent pushes
- * through the MCP tool is its own event and never replaces anything.
+ * through the MCP tool, and a teammate's message, is its own event and never
+ * replaces anything.
  */
 export function collapseSubject(n: RemoteNotificationPayload): string | null {
   switch (n.kind) {
     case "failed":
     case "finished":
-      return n.agent_id ? `agent-${n.agent_id}` : null;
+      return n.agent_id && !n.teammate_id ? `agent-${n.agent_id}` : null;
     case "permission":
       return n.tool_use_id ? `prompt-${n.tool_use_id}` : null;
     default:

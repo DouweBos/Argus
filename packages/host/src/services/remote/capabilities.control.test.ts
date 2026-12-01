@@ -989,7 +989,10 @@ describe("sessions.viewing", () => {
       makeCtx(["monitor", "control"]),
     );
 
-    expect(setViewingSession).toHaveBeenCalledWith("s1", { runnerId: "codex" });
+    expect(setViewingSession).toHaveBeenCalledWith("s1", {
+      runnerId: "codex",
+      local: false,
+    });
   });
 
   it("ignores a monitor-only device and a huddle guest", async () => {

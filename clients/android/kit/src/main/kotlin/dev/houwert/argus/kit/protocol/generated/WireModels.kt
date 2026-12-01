@@ -740,6 +740,7 @@ data class AppSettings(
   @SerialName("remote_notify_when_focused") val remoteNotifyWhenFocused: Boolean? = null,
   @SerialName("notify_needs_you") val notifyNeedsYou: Boolean? = null,
   @SerialName("notify_finished") val notifyFinished: Boolean? = null,
+  @SerialName("notify_teammate_messages") val notifyTeammateMessages: Boolean? = null,
   @SerialName("usage_warning_percent") val usageWarningPercent: Long? = null,
   @SerialName("remote_lan_web_client") val remoteLanWebClient: Boolean? = null,
   @SerialName("remote_keep_awake") val remoteKeepAwake: Boolean? = null,
@@ -4699,6 +4700,7 @@ data class NodeProps(
 data class NotificationPrefs(
   @SerialName("needs_you") val needsYou: Boolean,
   @SerialName("finished") val finished: Boolean,
+  @SerialName("teammate") val teammate: Boolean? = null,
 )
 
 @Serializable

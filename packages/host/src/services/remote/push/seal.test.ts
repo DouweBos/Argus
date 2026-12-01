@@ -49,6 +49,24 @@ const NOTIFICATION = {
 };
 
 describe("seal", () => {
+  it("carries a teammate message's chat to the extension", () => {
+    const sealed = seal(
+      PUSH_KEY,
+      toSealedNotification({
+        ...NOTIFICATION,
+        kind: "finished",
+        teammate_id: "m1",
+        thread_id: "t1",
+        actions: [],
+      }),
+    );
+
+    expect(open(PUSH_KEY, sealed)).toMatchObject({
+      teammateId: "m1",
+      threadId: "t1",
+    });
+  });
+
   it("round-trips everything the extension needs to render the alert", () => {
     const sealed = seal(PUSH_KEY, toSealedNotification(NOTIFICATION));
 
@@ -60,6 +78,8 @@ describe("seal", () => {
       sessionId: "session-1",
       toolUseId: "tool-1",
       accountId: null,
+      teammateId: null,
+      threadId: null,
       actions: [
         { id: "approve", title: "Approve" },
         { id: "deny", title: "Deny" },
@@ -123,6 +143,12 @@ describe("collapseSubject", () => {
 
   it("never collapses an MCP push — each one is its own event", () => {
     expect(collapseSubject({ ...NOTIFICATION, kind: "push" })).toBeNull();
+  });
+
+  it("stacks a teammate's messages instead of replacing the last one", () => {
+    expect(
+      collapseSubject({ ...NOTIFICATION, kind: "finished", teammate_id: "m1" }),
+    ).toBeNull();
   });
 });
 

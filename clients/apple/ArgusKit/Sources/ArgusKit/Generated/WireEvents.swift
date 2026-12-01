@@ -296,6 +296,8 @@ extension ArgusProtocol {
       public var title: String
       public var body: String
       public var accountId: String?
+      public var teammateId: String?
+      public var threadId: String?
       public var actions: [NotificationPayloadActionsItem]?
 
       enum CodingKeys: String, CodingKey {
@@ -306,10 +308,12 @@ extension ArgusProtocol {
         case title = "title"
         case body = "body"
         case accountId = "account_id"
+        case teammateId = "teammate_id"
+        case threadId = "thread_id"
         case actions = "actions"
       }
 
-      public init(agentId: String? = nil, sessionId: String? = nil, toolUseId: String? = nil, kind: NotificationPayloadKind, title: String, body: String, accountId: String? = nil, actions: [NotificationPayloadActionsItem]? = nil) {
+      public init(agentId: String? = nil, sessionId: String? = nil, toolUseId: String? = nil, kind: NotificationPayloadKind, title: String, body: String, accountId: String? = nil, teammateId: String? = nil, threadId: String? = nil, actions: [NotificationPayloadActionsItem]? = nil) {
         self.agentId = agentId
         self.sessionId = sessionId
         self.toolUseId = toolUseId
@@ -317,6 +321,8 @@ extension ArgusProtocol {
         self.title = title
         self.body = body
         self.accountId = accountId
+        self.teammateId = teammateId
+        self.threadId = threadId
         self.actions = actions
       }
 
@@ -329,6 +335,8 @@ extension ArgusProtocol {
         try c.encode(title, forKey: .title)
         try c.encode(body, forKey: .body)
         try c.encodeIfPresent(accountId, forKey: .accountId)
+        try c.encodeIfPresent(teammateId, forKey: .teammateId)
+        try c.encodeIfPresent(threadId, forKey: .threadId)
         try c.encodeIfPresent(actions, forKey: .actions)
       }
     }

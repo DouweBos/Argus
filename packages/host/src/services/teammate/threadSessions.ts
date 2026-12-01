@@ -4,7 +4,14 @@
  * service.
  */
 
-const bySession = new Map<string, { teammateId: string; threadId: string }>();
+export interface ThreadSessionRef {
+  teammateId: string;
+  threadId: string;
+  /** Where the thread started; only the app's own chats are yours to be told about. */
+  surface: "direct" | "handoff" | "linear" | "slack";
+}
+
+const bySession = new Map<string, ThreadSessionRef>();
 
 export function threadSessionId(threadId: string): string {
   return `teammate-thread-${threadId}`;
@@ -14,8 +21,9 @@ export function registerThreadSession(
   sessionId: string,
   teammateId: string,
   threadId: string,
+  surface: ThreadSessionRef["surface"] = "direct",
 ): void {
-  bySession.set(sessionId, { teammateId, threadId });
+  bySession.set(sessionId, { teammateId, threadId, surface });
 }
 
 export function forgetThreadSession(sessionId: string): void {
@@ -24,7 +32,7 @@ export function forgetThreadSession(sessionId: string): void {
 
 export function teammateThreadForSession(
   sessionId: string | null | undefined,
-): { teammateId: string; threadId: string } | null {
+): ThreadSessionRef | null {
   return (sessionId && bySession.get(sessionId)) || null;
 }
 

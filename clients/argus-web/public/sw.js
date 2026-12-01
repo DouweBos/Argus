@@ -68,6 +68,10 @@ self.addEventListener("notificationclick", (event) => {
       if (data.agentId) {
         params.set("agent", data.agentId);
       }
+      if (data.teammateId && data.threadId) {
+        params.set("teammate", data.teammateId);
+        params.set("thread", data.threadId);
+      }
       if (deciding) {
         params.set("decide", action === "approve" ? "allow" : "deny");
         params.set("tool", data.toolUseId);

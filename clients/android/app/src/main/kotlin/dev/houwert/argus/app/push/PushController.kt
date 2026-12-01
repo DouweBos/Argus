@@ -42,21 +42,23 @@ class PushController(private val context: Context, private val app: AppStore, pr
     }
   }
 
-  /** Alert categories this phone wants; both on until turned off. */
+  /** Alert categories this phone wants; all on until turned off. */
   val alertNeedsYou: Boolean get() = app.preferences.string(PreferenceKey.ALERT_NEEDS_YOU) != "off"
   val alertFinished: Boolean get() = app.preferences.string(PreferenceKey.ALERT_FINISHED) != "off"
+  val alertTeammate: Boolean get() = app.preferences.string(PreferenceKey.ALERT_TEAMMATE) != "off"
 
   /** The computer filters by these before sending, so a muted category never reaches this phone. */
-  suspend fun setAlert(needsYou: Boolean? = null, finished: Boolean? = null) {
+  suspend fun setAlert(needsYou: Boolean? = null, finished: Boolean? = null, teammate: Boolean? = null) {
     needsYou?.let { app.preferences.set(if (it) "on" else "off", PreferenceKey.ALERT_NEEDS_YOU) }
     finished?.let { app.preferences.set(if (it) "on" else "off", PreferenceKey.ALERT_FINISHED) }
+    teammate?.let { app.preferences.set(if (it) "on" else "off", PreferenceKey.ALERT_TEAMMATE) }
     app.host.liveBackend?.let { syncAlerts(it) }
   }
 
   /** Tell the connected computer this phone's choice; other computers hear it when the phone next connects. */
   suspend fun syncAlerts(backend: HostBackend) {
     // An older computer doesn't know the method and sends everything.
-    runCatching { backend.request(Methods.DeviceSetNotifications, NotificationPrefs(alertNeedsYou, alertFinished)) }
+    runCatching { backend.request(Methods.DeviceSetNotifications, NotificationPrefs(alertNeedsYou, alertFinished, alertTeammate)) }
   }
 
   /** FCM rotated the token: tell the connected computer now rather than on the next connection. */

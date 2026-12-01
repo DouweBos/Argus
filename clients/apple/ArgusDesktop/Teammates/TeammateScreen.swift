@@ -163,6 +163,7 @@ private struct TeammateChat: View {
   let sessionId: String
 
   @State private var resuming = false
+  @State private var viewingToken: Int?
 
   private var failure: ArgusProtocol.TeammateThreadFailure? {
     teammates.thread(teammateId: teammate.id, threadId: threadId)?.failure
@@ -202,8 +203,11 @@ private struct TeammateChat: View {
       await store.loadCapabilities(agentId: agentId)
       if store.statusByAgent[agentId] == nil { await store.loadAgentStatus(agentId: agentId) }
     }
+    // The host holds back this teammate's message banners while its chat is in front.
+    .task { viewingToken = await store.reportViewing(sessionId: sessionId) }
     .onDisappear {
       Task { await store.watchAgent(agentId, on: false) }
+      if let viewingToken { Task { await store.stopViewing(token: viewingToken) } }
     }
   }
 

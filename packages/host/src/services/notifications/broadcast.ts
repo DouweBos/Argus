@@ -33,6 +33,9 @@ export interface RemoteNotificationPayload {
   body: string;
   /** The Claude account `switch_account` moves to. Only set for `kind: "usage"`. */
   account_id?: string | null;
+  /** A teammate's message in one of its chats; a tap opens that chat. */
+  teammate_id?: string | null;
+  thread_id?: string | null;
   /** Quick actions, identical on the desktop, the phone, and in browsers. */
   actions: RemoteNotificationAction[];
 }

@@ -11,6 +11,7 @@ public enum PreferenceKey {
   /// Which alert categories this phone wants; each computer honours them when it sends.
   public static let alertNeedsYou = "alerts.needsYou"
   public static let alertFinished = "alerts.finished"
+  public static let alertTeammate = "alerts.teammate"
   public static let autoExpandImageReads = "transcript.autoExpandImageReads"
   public static let defaultPermissionMode = "agent.defaultPermissionMode"
   /// The project the last Linear issue was started in.

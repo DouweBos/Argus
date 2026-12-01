@@ -25,12 +25,14 @@ export const DevicePushToken = z.object({
 });
 export type DevicePushToken = z.infer<typeof DevicePushToken>;
 
-/** Which agent notifications a device wants. Absent means both. */
+/** Which agent notifications a device wants. Absent means all. */
 export const NotificationPrefs = z.object({
   /** Permission prompts, questions, plan approvals, failures and agent nudges. */
   needs_you: z.boolean(),
   /** An agent finished a turn or run. */
   finished: z.boolean(),
+  /** A teammate wrote in one of your chats with it; absent (older clients) means on. */
+  teammate: z.boolean().optional(),
 });
 export type NotificationPrefs = z.infer<typeof NotificationPrefs>;
 

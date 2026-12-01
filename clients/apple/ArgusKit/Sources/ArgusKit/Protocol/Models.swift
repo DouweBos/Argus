@@ -1246,11 +1246,15 @@ public struct RemoteNotification: Codable, Hashable, Sendable {
   public var body: String
   /// The Claude account a usage warning's Switch moves to.
   public var accountId: String?
+  /// A teammate's message: the chat a tap opens.
+  public var teammateId: String?
+  public var threadId: String?
   public var actions: [RemoteNotificationAction]
 
   public init(
     agentId: String?, sessionId: String?, toolUseId: String?,
     kind: Kind, title: String, body: String, accountId: String? = nil,
+    teammateId: String? = nil, threadId: String? = nil,
     actions: [RemoteNotificationAction]
   ) {
     self.agentId = agentId
@@ -1260,6 +1264,8 @@ public struct RemoteNotification: Codable, Hashable, Sendable {
     self.title = title
     self.body = body
     self.accountId = accountId
+    self.teammateId = teammateId
+    self.threadId = threadId
     self.actions = actions
   }
 
@@ -1269,13 +1275,16 @@ public struct RemoteNotification: Codable, Hashable, Sendable {
     case sessionId = "session_id"
     case toolUseId = "tool_use_id"
     case accountId = "account_id"
+    case teammateId = "teammate_id"
+    case threadId = "thread_id"
   }
 
   /// What this notification replaces, or nil to let it stack. Mirrors
   /// `collapseSubject` on the desktop: turn results supersede per agent,
-  /// pending approvals are distinct decisions, MCP pushes never replace.
+  /// pending approvals are distinct decisions, MCP pushes and teammate messages never replace.
   public var collapseIdentifier: String? {
-    switch kind {
+    if teammateId != nil { return nil }
+    return switch kind {
     case .finished, .failed: agentId.map { "agent-\($0)" }
     case .permission: toolUseId.map { "prompt-\($0)" }
     case .push, .usage: nil

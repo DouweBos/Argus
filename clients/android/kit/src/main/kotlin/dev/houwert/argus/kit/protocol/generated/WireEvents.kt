@@ -136,6 +136,8 @@ object EventsTypes {
     @SerialName("title") val title: String,
     @SerialName("body") val body: String,
     @SerialName("account_id") val accountId: String? = null,
+    @SerialName("teammate_id") val teammateId: String? = null,
+    @SerialName("thread_id") val threadId: String? = null,
     @SerialName("actions") val actions: List<NotificationPayloadActionsItem>? = null,
   )
 

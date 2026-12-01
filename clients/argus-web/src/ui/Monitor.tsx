@@ -21,7 +21,7 @@ import {
   setNotificationDecider,
   startServiceWorkerRouting,
 } from "../lib/webpush";
-import { openAgentById } from "../routing/open";
+import { openAgentById, openTeammateChat } from "../routing/open";
 import {
   appNavigate,
   appPath,
@@ -47,7 +47,10 @@ import {
 } from "../telemetry/links";
 import { capture, captureScreen } from "../telemetry/telemetry";
 import { AgentActions, AgentDock, ScreenBody } from "./MonitorPanes";
-import { useTeammateChatAgent } from "./teammates/TeammateConversation";
+import {
+  useTeammateChatAgent,
+  useTeammateChatSession,
+} from "./teammates/TeammateConversation";
 import { QuickOpenPalette, SessionToolActions } from "./SessionToolActions";
 import { parentOf } from "./panes";
 import { SessionHeader } from "./shell/SessionHeader";
@@ -86,13 +89,15 @@ export function Monitor() {
   useEffect(() => setDrawerOpen(false), [screen]);
   const back = useCallback(() => navigateBack(parentOf(screen)), [screen]);
 
-  // The host keeps a warm agent in the session on screen.
+  // The host keeps a warm agent in the session on screen, and holds a
+  // teammate's message alerts back while its chat is.
+  const teammateChatSession = useTeammateChatSession(screen);
   const viewing =
     screen.name === "agent" ||
     screen.name === "session" ||
     screen.name === "sessionHome"
       ? screen.sessionId
-      : null;
+      : teammateChatSession;
   useEffect(() => {
     if (connection === "ready") {
       setViewingSession(viewing);
@@ -143,7 +148,13 @@ export function Monitor() {
   // Let a notification click navigate to its agent — from this tab, or
   // forwarded by the service worker when a background push is tapped.
   useEffect(() => {
-    setNotificationOpener((agentId) => {
+    setNotificationOpener((agentId, _label, teammate) => {
+      if (teammate) {
+        reportNotificationOpen("/teammates/:teammateId/threads/:threadId");
+        openTeammateChat(teammate);
+
+        return;
+      }
       reportNotificationOpen();
       void openAgentById(agentId);
     });
@@ -180,6 +191,14 @@ export function Monitor() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const agentId = params.get("agent");
+    const teammateId = params.get("teammate");
+    const threadId = params.get("thread");
+    if (teammateId && threadId) {
+      stripQuery("agent", "teammate", "thread");
+      openTeammateChat({ teammateId, threadId });
+
+      return;
+    }
     if (!agentId) {
       return;
     }

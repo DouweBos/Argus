@@ -40,21 +40,21 @@ describe("pushTargets", () => {
 
   it("never pushes a category a device turned off", () => {
     expect(
-      ids(pushTargets("finished", [phone, tablet], [], new Set())),
+      ids(pushTargets({ kind: "finished" }, [phone, tablet], [], new Set())),
     ).toEqual({ targets: ["tablet"], viaAccount: [] });
     expect(
-      ids(pushTargets("permission", [phone, tablet], [], new Set())),
+      ids(pushTargets({ kind: "permission" }, [phone, tablet], [], new Set())),
     ).toEqual({ targets: ["phone", "tablet"], viaAccount: [] });
   });
 
   it("counts failures and nudges as needing you", () => {
     const quiet = device("quiet", { needs_you: false, finished: true });
     for (const kind of ["failed", "push", "permission"] as const) {
-      expect(pushTargets(kind, [quiet], [], new Set()).targets).toEqual([]);
+      expect(pushTargets({ kind }, [quiet], [], new Set()).targets).toEqual([]);
     }
-    expect(pushTargets("finished", [quiet], [], new Set()).targets).toEqual([
-      quiet,
-    ]);
+    expect(
+      pushTargets({ kind: "finished" }, [quiet], [], new Set()).targets,
+    ).toEqual([quiet]);
   });
 
   it("applies an account device's choice from its record here", () => {
@@ -62,7 +62,7 @@ describe("pushTargets", () => {
     expect(
       ids(
         pushTargets(
-          "finished",
+          { kind: "finished" },
           [record],
           [account("phone"), account("laptop")],
           new Set(),
@@ -71,9 +71,22 @@ describe("pushTargets", () => {
     ).toEqual({ targets: [], viaAccount: ["laptop"] });
   });
 
+  it("pushes a teammate's message only to devices that want those", () => {
+    const muted = device("muted", {
+      needs_you: true,
+      finished: true,
+      teammate: false,
+    });
+    const message = { kind: "finished", teammate_id: "m1" } as const;
+    expect(
+      ids(pushTargets(message, [phone, muted, tablet], [], new Set())),
+    ).toEqual({ targets: ["phone", "tablet"], viaAccount: [] });
+  });
+
   it("skips connected devices, which hear it in-band", () => {
     expect(
-      pushTargets("permission", [tablet], [], new Set(["tablet"])).targets,
+      pushTargets({ kind: "permission" }, [tablet], [], new Set(["tablet"]))
+        .targets,
     ).toEqual([]);
   });
 });

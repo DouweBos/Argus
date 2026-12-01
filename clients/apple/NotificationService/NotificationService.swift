@@ -53,6 +53,8 @@ final class NotificationService: UNNotificationServiceExtension {
     info[NotificationUserInfoKey.label] = opened.title
     info[NotificationUserInfoKey.kind] = opened.kind
     info[NotificationUserInfoKey.accountId] = opened.accountId
+    info[NotificationUserInfoKey.teammateId] = opened.teammateId
+    info[NotificationUserInfoKey.threadId] = opened.threadId
     info.removeValue(forKey: "e")
     content.userInfo = info
 

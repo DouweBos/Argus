@@ -29,6 +29,9 @@ data class SealedNotification(
   val actions: List<SealedNotificationAction> = emptyList(),
   /** The Claude account a usage warning's Switch moves to. */
   val accountId: String? = null,
+  /** A teammate's message: the chat a tap opens. */
+  val teammateId: String? = null,
+  val threadId: String? = null,
 )
 
 /**
@@ -74,7 +77,12 @@ object ArgusSeal {
   }
 
   /** What a notification may replace in the shade, or null to let it stack; mirrors `collapseSubject`. */
-  fun collapseSubject(kind: String, agentId: String?, toolUseId: String?): String? = when (kind) {
+  fun collapseSubject(kind: String, agentId: String?, toolUseId: String?, teammateId: String? = null): String? = when {
+    teammateId != null -> null
+    else -> collapseSubjectOfKind(kind, agentId, toolUseId)
+  }
+
+  private fun collapseSubjectOfKind(kind: String, agentId: String?, toolUseId: String?): String? = when (kind) {
     "failed", "finished" -> agentId?.let { "agent-$it" }
     "permission" -> toolUseId?.let { "prompt-$it" }
     else -> null

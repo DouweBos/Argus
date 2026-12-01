@@ -45,7 +45,11 @@ extension HostStore {
       return
     case "agent_notification_clicked":
       guard let click = try? ProtocolCodec.convert(arg, to: NotificationClick.self) else { return }
-      hooks.agentNotificationClicked(click.agent_id, click.session_id)
+      if let teammateId = click.teammate_id, let threadId = click.thread_id {
+        hooks.teammateNotificationClicked(teammateId, threadId)
+      } else {
+        hooks.agentNotificationClicked(click.agent_id, click.session_id)
+      }
       return
     case "session:progress":
       if let sessionId = arg.stringValue { Task { await listSessionRepo(sessionId) } }
@@ -118,4 +122,7 @@ private struct StartedAgent: Decodable {
 private struct NotificationClick: Decodable {
   let agent_id: String
   let session_id: String
+  /// A teammate's message: the chat to open instead of the session.
+  let teammate_id: String?
+  let thread_id: String?
 }

@@ -20,6 +20,7 @@ struct TeammateView: View {
   @State private var opening = false
   @State private var openFailed = false
   @State private var resuming = false
+  @State private var viewingToken: Int?
 
   private var teammate: TeammatesStore.Teammate? { store.teammate(teammateId) }
   private var threads: [TeammatesStore.Thread] {
@@ -99,6 +100,15 @@ struct TeammateView: View {
       }
     }
     .task(id: agentId) { await host.loadAgentStatus(agentId: agentId) }
+    // The computer holds back a teammate's message notification while its chat is on screen.
+    .task(id: sessionId) {
+      guard host.hasControl, let sessionId else { return }
+      viewingToken = await host.reportViewing(sessionId: sessionId)
+    }
+    .onDisappear {
+      guard let viewingToken else { return }
+      Task { await host.stopViewing(token: viewingToken) }
+    }
     // A turn ending is when its failure lands on the thread.
     .onChange(of: host.statusByAgent[agentId]?.status) {
       Task { await store.loadThreads(teammateId: teammateId) }

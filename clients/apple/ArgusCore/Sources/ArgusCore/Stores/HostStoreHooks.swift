@@ -22,6 +22,9 @@ public struct HostStoreHooks: Sendable {
   /// A notification for this agent was clicked; navigate to it.
   public var agentNotificationClicked:
     @MainActor @Sendable (_ agentId: String, _ sessionId: String) -> Void
+  /// A teammate's message notification was clicked; open its chat on that thread.
+  public var teammateNotificationClicked:
+    @MainActor @Sendable (_ teammateId: String, _ threadId: String) -> Void = { _, _ in }
   /// Whether a session runs on another machine, so a file dropped here has
   /// to be uploaded before its agent can open it.
   public var sessionIsRemote: @MainActor @Sendable (_ sessionId: String) -> Bool = { _ in false }

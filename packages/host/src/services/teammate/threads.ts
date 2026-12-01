@@ -32,6 +32,7 @@ import {
   forgetThreadSession,
   onThreadMessage,
   registerThreadSession,
+  type ThreadSessionRef,
   threadSessionId,
 } from "./threadSessions";
 
@@ -39,7 +40,7 @@ const SCHEMA_VERSION = 1;
 /** Threads kept per teammate; the oldest archived ones go first. */
 export const MAX_THREADS_PER_TEAMMATE = 200;
 
-export type ThreadSurface = "direct" | "handoff" | "linear" | "slack";
+export type ThreadSurface = ThreadSessionRef["surface"];
 
 export interface TeammateThread {
   id: string;
@@ -186,7 +187,7 @@ function ensureSession(teammate: Teammate, thread: TeammateThread): Session {
   fs.mkdirSync(threadDir(teammate.id, thread.id), { recursive: true });
   const session = threadSession(teammate, thread);
   appState.sessions.set(id, session);
-  registerThreadSession(id, teammate.id, thread.id);
+  registerThreadSession(id, teammate.id, thread.id, thread.surface);
   emitHostEvent("session:created", { ...session });
 
   return session;

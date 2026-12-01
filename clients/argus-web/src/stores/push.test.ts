@@ -18,7 +18,7 @@ function fakeTransport() {
 afterEach(() => {
   resetHostStores();
   localStorage.clear();
-  usePushStore.setState({ alerts: { needs_you: true, finished: true } });
+  usePushStore.setState({ alerts: { needs_you: true, finished: true, teammate: true } });
 });
 
 describe("alert categories", () => {
@@ -29,14 +29,16 @@ describe("alert categories", () => {
     expect(usePushStore.getState().alerts).toEqual({
       needs_you: true,
       finished: false,
+      teammate: true,
     });
     expect(JSON.parse(localStorage.getItem("argus.alerts")!)).toEqual({
       needs_you: true,
       finished: false,
+      teammate: true,
     });
     expect(request.mock.calls[0]?.slice(0, 2)).toEqual([
       "device.set_notifications",
-      { needs_you: true, finished: false },
+      { needs_you: true, finished: false, teammate: true },
     ]);
   });
 });

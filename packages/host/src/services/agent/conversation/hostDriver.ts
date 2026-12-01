@@ -21,6 +21,7 @@ import {
   stampUserMessage,
 } from "../../session/lastMessage";
 import { markSessionUnread } from "../../session/triage";
+import { teammateThreadForSession } from "../../teammate/threadSessions";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";
 import { sendAgentMessage } from "../agentService";
 import {
@@ -55,7 +56,11 @@ import {
   userMessage,
 } from "./folded";
 import { clearFollowUps, suggestFollowUps } from "./followUps";
-import { notifyFinished, notifyPrompt } from "./hostNotifications";
+import {
+  notifyFinished,
+  notifyPrompt,
+  notifyTeammateMessage,
+} from "./hostNotifications";
 import { flushLive } from "./live";
 import { isAwaitingAnswerTool, withPromptsExpired } from "./prompts";
 import {
@@ -309,13 +314,24 @@ function statusChanged(agentId: string, entry: Tracked, status: string): void {
     markSessionUnread(entry.sessionId);
   }
   if (finished) {
-    notifyFinished(
-      agentId,
-      entry.sessionId,
-      conversationOf(agentId).title,
-      finished.durationMs,
-      finished.failed,
-    );
+    const thread = teammateThreadForSession(entry.sessionId);
+    if (thread) {
+      notifyTeammateMessage(
+        agentId,
+        entry.sessionId,
+        thread,
+        conversationOf(agentId).messages,
+        finished.failed,
+      );
+    } else {
+      notifyFinished(
+        agentId,
+        entry.sessionId,
+        conversationOf(agentId).title,
+        finished.durationMs,
+        finished.failed,
+      );
+    }
     if (!finished.failed) {
       suggestFollowUps(agentId, entry);
     }

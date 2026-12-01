@@ -224,7 +224,7 @@ export function AlertsPage() {
             control={
               <SegmentedControl<"off" | "on">
                 aria-label={title}
-                value={alerts[key] ? "on" : "off"}
+                value={alerts[key] !== false ? "on" : "off"}
                 options={PUSH_OPTIONS}
                 onChange={(v) => {
                   setAlert(key, v === "on").catch(() => {});
@@ -252,6 +252,11 @@ const ALERT_CATEGORIES = [
     title: "Agent finished",
     description:
       "An agent completed its turn. Your computer stops sending what you turn off.",
+  },
+  {
+    key: "teammate",
+    title: "Teammate messages",
+    description: "A teammate replied in a chat or reported on a duty.",
   },
 ] as const;
 

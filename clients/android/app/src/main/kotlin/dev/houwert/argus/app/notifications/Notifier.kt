@@ -64,13 +64,15 @@ object Notifier {
         toolUseId = payload.toolUseId,
         actions = payload.actions.orEmpty().map { SealedNotificationAction(it.id.rawValue, it.title) },
         accountId = payload.accountId,
+        teammateId = payload.teammateId,
+        threadId = payload.threadId,
       ),
     )
   }
 
   /** The same tag the pushed copy gets, so an in-band and a pushed alert replace each other instead of stacking. */
   fun tag(notification: SealedNotification): String =
-    ArgusSeal.collapseSubject(notification.kind, notification.agentId, notification.toolUseId) ?: UUID.randomUUID().toString()
+    ArgusSeal.collapseSubject(notification.kind, notification.agentId, notification.toolUseId, notification.teammateId) ?: UUID.randomUUID().toString()
 
   fun post(context: Context, notification: SealedNotification, tag: String = tag(notification)) {
     if (!allowed(context)) return
@@ -117,7 +119,7 @@ object Notifier {
 
   fun cancel(context: Context, tag: String) = NotificationManagerCompat.from(context).cancel(tag, 0)
 
-  /** A tap opens the agent; the launch router switches computers when it belongs to another one. */
+  /** A tap opens the agent, or a teammate's chat; the launch router switches computers when it belongs to another one. */
   private fun openIntent(context: Context, notification: SealedNotification, tag: String): PendingIntent {
     val intent = Intent(context, MainActivity::class.java)
       .setAction(ACTION_OPEN_NOTIFICATION)
@@ -126,6 +128,8 @@ object Notifier {
       .putExtra(NotificationExtra.SESSION_ID, notification.sessionId)
       .putExtra(NotificationExtra.LABEL, notification.title)
       .putExtra(NotificationExtra.KIND, notification.kind)
+      .putExtra(NotificationExtra.TEAMMATE_ID, notification.teammateId)
+      .putExtra(NotificationExtra.THREAD_ID, notification.threadId)
     return PendingIntent.getActivity(context, tag.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   }
 

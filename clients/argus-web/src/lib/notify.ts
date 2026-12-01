@@ -11,7 +11,17 @@
 
 import type { RemoteNotification } from "./protocol";
 
-type OpenAgent = (agentId: string, label: string) => void;
+/** A teammate's message: its chat, on the thread it wrote in. */
+export interface TeammateTarget {
+  teammateId: string;
+  threadId: string;
+}
+
+type OpenAgent = (
+  agentId: string,
+  label: string,
+  teammate?: TeammateTarget,
+) => void;
 
 let openAgent: OpenAgent | null = null;
 
@@ -21,8 +31,18 @@ export function setNotificationOpener(fn: OpenAgent | null): void {
 }
 
 /** Navigate to an agent, e.g. from a service-worker notification click. */
-export function routeAgentOpen(agentId: string, label: string): void {
-  openAgent?.(agentId, label);
+export function routeAgentOpen(
+  agentId: string,
+  label: string,
+  teammate?: TeammateTarget,
+): void {
+  openAgent?.(agentId, label, teammate);
+}
+
+function teammateOf(n: RemoteNotification): TeammateTarget | undefined {
+  return n.teammate_id && n.thread_id
+    ? { teammateId: n.teammate_id, threadId: n.thread_id }
+    : undefined;
 }
 
 export function notificationsSupported(): boolean {
@@ -64,13 +84,14 @@ export function showRemoteNotification(n: RemoteNotification): void {
     label: n.title,
     toolUseId: n.tool_use_id ?? undefined,
     kind: n.kind,
+    ...teammateOf(n),
   };
   const options: NotificationOptions = {
     body: n.body,
     requireInteraction: n.kind === "permission",
     // Same tag as the desktop's push collapse key, so an in-band alert and a
     // pushed one about the same agent replace each other instead of stacking.
-    tag: n.agent_id ? `agent-${n.agent_id}` : undefined,
+    tag: n.agent_id && !n.teammate_id ? `agent-${n.agent_id}` : undefined,
     data,
   };
 
@@ -107,7 +128,7 @@ function showPageNotification(
   notification.onclick = () => {
     window.focus();
     if (n.agent_id) {
-      openAgent?.(n.agent_id, n.title);
+      openAgent?.(n.agent_id, n.title, teammateOf(n));
     }
     notification.close();
   };

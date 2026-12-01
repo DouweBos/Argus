@@ -77,7 +77,11 @@ internal fun SettingsGalleryPage() {
   // The common split: the Mac gets everything, this phone only what waits on you.
   var alertNeedsYou by remember { mutableStateOf(true) }
   var alertFinished by remember { mutableStateOf(false) }
-  AlertCategoriesGroup(alertNeedsYou, alertFinished, { alertNeedsYou = it }, { alertFinished = it })
+  var alertTeammate by remember { mutableStateOf(true) }
+  AlertCategoriesGroup(
+    alertNeedsYou, alertFinished, { alertNeedsYou = it }, { alertFinished = it },
+    alertTeammate, { alertTeammate = it },
+  )
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     SettingsGroupTitle("Appearance")
     ColorSchemeCards(scheme, preset, { scheme = it })
