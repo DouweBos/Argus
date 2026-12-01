@@ -303,6 +303,14 @@ Node:
    `emit_report` are allowed through, so an unattended run never stops to ask
    for the one call it exists to make.
 
+### Taking over a session
+
+The ladder covers what a run does unattended. The moment you send a message
+into one of its sessions — from the Mac, the phone or the web client — the
+session is yours: its agents may push and open PRs as in any session you
+started, and it no longer counts against the automation's concurrency. Messages
+agents and automations send each other don't count; only the composer does.
+
 ---
 
 ## Guardrails

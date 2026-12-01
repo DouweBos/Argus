@@ -7,6 +7,7 @@
  */
 
 import type { Automation } from "./models";
+import type { AgentSession } from "../agent/models";
 import type { Session } from "../session/models";
 import fs from "node:fs";
 import os from "node:os";
@@ -19,8 +20,9 @@ const { createAutomation, createRun, resetAutomationCache, updateRun } =
   await import("./manager");
 const { createProposal, resetProposalCache, updateProposal } =
   await import("./proposals/manager");
-const { recordAutomationSession, resetOwnedSessionCache } =
+const { liveOwnedSessions, recordAutomationSession, resetOwnedSessionCache } =
   await import("./ownedSessions");
+const { noteHumanMessage } = await import("./humanTakeover");
 const {
   automationDisallowedTools,
   automationPermissionPreHook,
@@ -271,6 +273,32 @@ describe("the shell guard", () => {
     registerWorkSession();
 
     expect(attempt(WORK_SESSION_ID, "git push").deny).toBeNull();
+  });
+
+  it("lets a person who writes into an auto-started session push", () => {
+    autoStartedSession("draft");
+    appState.agents.set("work-agent", {
+      sessionId: WORK_SESSION_ID,
+    } as AgentSession);
+
+    noteHumanMessage("work-agent");
+
+    expect(attempt(WORK_SESSION_ID, "git push").deny).toBeNull();
+  });
+
+  it("frees the automation's slot when a person takes a claimed session over", () => {
+    const automation = newAutomation("draft");
+    const run = createRun(automation.id, "running", "manual");
+    registerWorkSession("direct-session");
+    recordAutomationSession(automation.id, run.id, "direct-session");
+    appState.agents.set("direct-agent", {
+      sessionId: "direct-session",
+    } as AgentSession);
+
+    noteHumanMessage("direct-agent");
+
+    expect(attempt("direct-session", "git push").deny).toBeNull();
+    expect(liveOwnedSessions(automation.id)).toEqual([]);
   });
 
   it("leaves a session no automation started alone", () => {

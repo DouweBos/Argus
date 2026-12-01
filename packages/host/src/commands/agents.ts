@@ -69,6 +69,7 @@ import {
   undoTurnRestore,
 } from "../services/agent/timeline";
 import { setViewingSession } from "../services/agent/warmPolicy";
+import { noteHumanMessage } from "../services/automation/humanTakeover";
 import { defineTypedCommand } from "../services/command/registry";
 import { importAllCliChats } from "../services/externalChats/importer";
 import { generateChatTitle } from "../services/llm/titleGenerator";
@@ -240,9 +241,11 @@ export function registerAgentCommands(): void {
 
     return live ? JSON.stringify(live) : null;
   });
-  defineTypedCommand("submit_agent_message", ({ agentId, ...message }) =>
-    submitAgentMessage(agentId, message, { documents: "anywhere" }),
-  );
+  defineTypedCommand("submit_agent_message", ({ agentId, ...message }) => {
+    noteHumanMessage(agentId);
+
+    return submitAgentMessage(agentId, message, { documents: "anywhere" });
+  });
   defineTypedCommand("rewind_agent", ({ agentId, messageId, ...options }) =>
     rewindAgent(agentId, messageId, options),
   );

@@ -31,7 +31,7 @@ import { resolveHostAutonomy, resolvePolicy } from "./autonomy";
 import { recordGateRefusal } from "./gateLog";
 import { atLeastAutonomy } from "./guardrails";
 import { getAutomation, listAutomationRuns } from "./manager";
-import { automationOwningSession } from "./ownedSessions";
+import { automationOwningSession, isSessionAdopted } from "./ownedSessions";
 import { listProposals } from "./proposals/manager";
 
 /** Wrappers whose quoted argument is itself a command. */
@@ -248,6 +248,10 @@ export function automationSessionAutonomy(
     if (automation) {
       return { automation, autonomy: resolveHostAutonomy(automation) };
     }
+  }
+
+  if (isSessionAdopted(sessionId)) {
+    return null;
   }
 
   const claim = automationOwningSession(sessionId);

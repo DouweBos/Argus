@@ -1461,6 +1461,8 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     );
     requireAgent(agent_id);
     const author = messageAuthor(agent_id, ctx);
+    const { noteHumanMessage } = await import("../automation/humanTakeover");
+    noteHumanMessage(agent_id);
 
     // Loaded on use: the conversation stack reaches back to this gateway for push.
     const { submitAgentMessage } =

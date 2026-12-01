@@ -612,7 +612,8 @@ Edit via **Project Settings → Automations**. The limits are enforced by Argus
 itself, not by the instructions an automation is handed — a playbook telling the
 agent to push anyway is refused at the tool call, and so is the agent running
 `git push` or `gh pr create` from a terminal in a session the automation
-started.
+started, until you write into that session yourself
+([Taking over a session](./automations.md#taking-over-a-session)).
 
 ---
 

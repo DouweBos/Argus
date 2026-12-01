@@ -19,6 +19,9 @@ export interface OwnedSession {
   run_id: string | null;
   session_id: string;
   created_at: number;
+  /** When a person took the session over. From then on it is theirs: the
+   * automation's ladder no longer applies and it holds none of its slots. */
+  adopted_at?: number | null;
 }
 
 let owned: OwnedSession[] | null = null;
@@ -66,8 +69,7 @@ export function recordAutomationSession(
   if (cache().some((s) => s.session_id === sessionId)) {
     return;
   }
-  const cutoff = Date.now() - CLAIM_RETENTION_MS;
-  owned = cache().filter((s) => s.created_at >= cutoff);
+  pruneExpiredClaims();
   cache().push({
     automation_id: automationId,
     run_id: runId,
@@ -77,12 +79,52 @@ export function recordAutomationSession(
   persist();
 }
 
+/** Adopted claims are kept past retention: dropping one would hand the
+ * session back to the automation through its `auto_started` proposal. */
+function pruneExpiredClaims(): void {
+  const cutoff = Date.now() - CLAIM_RETENTION_MS;
+  owned = cache().filter((s) => s.adopted_at || s.created_at >= cutoff);
+}
+
+/** The automation that still owns this session; null once a person took it over. */
 export function automationOwningSession(
   sessionId: string,
 ): OwnedSession | null {
   const found = cache().find((s) => s.session_id === sessionId);
 
-  return found ? { ...found } : null;
+  return found && !found.adopted_at ? { ...found } : null;
+}
+
+export function isSessionAdopted(sessionId: string): boolean {
+  return cache().some((s) => s.session_id === sessionId && !!s.adopted_at);
+}
+
+/**
+ * Hand an automation's session to the person now working in it. Idempotent.
+ * Writes a claim when there is none (a session known only through its
+ * proposal), so the adoption itself is what the guards read.
+ */
+export function adoptAutomationSession(
+  sessionId: string,
+  fallbackOwner: { automationId: string; runId: string | null },
+): void {
+  const existing = cache().find((s) => s.session_id === sessionId);
+  if (existing?.adopted_at) {
+    return;
+  }
+  if (existing) {
+    existing.adopted_at = Date.now();
+  } else {
+    pruneExpiredClaims();
+    cache().push({
+      automation_id: fallbackOwner.automationId,
+      run_id: fallbackOwner.runId,
+      session_id: sessionId,
+      created_at: Date.now(),
+      adopted_at: Date.now(),
+    });
+  }
+  persist();
 }
 
 /** Drop the claim — the branch merged, or the session was deleted. */
@@ -111,7 +153,7 @@ export function forgetAutomationSessions(automationId: string): void {
  * restart, and `appState.sessions` is only populated once projects load.
  */
 export function liveOwnedSessions(automationId?: string): OwnedSession[] {
-  return listOwnedSessions(automationId).filter((s) =>
-    appState.sessions.has(s.session_id),
+  return listOwnedSessions(automationId).filter(
+    (s) => !s.adopted_at && appState.sessions.has(s.session_id),
   );
 }

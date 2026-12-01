@@ -16,6 +16,7 @@ import { evaluateMerge, atLeastAutonomy } from "../automation/guardrails";
 import { getAutomation } from "../automation/manager";
 import {
   automationOwningSession,
+  isSessionAdopted,
   recordAutomationSession,
 } from "../automation/ownedSessions";
 import { listProposals } from "../automation/proposals/manager";
@@ -120,6 +121,9 @@ export function recordAutomationSessionForCaller(
 
 /** Whether `sessionId` is one this automation started. */
 function ownsSession(automationId: string, sessionId: string): boolean {
+  if (isSessionAdopted(sessionId)) {
+    return false;
+  }
   if (automationOwningSession(sessionId)?.automation_id === automationId) {
     return true;
   }
