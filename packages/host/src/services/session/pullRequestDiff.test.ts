@@ -7,11 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appState } from "../../state";
 import { pullRequestDiffRange } from "./pullRequestDiff";
 
-const pr = vi.hoisted(() => ({ head: null as string | null, open: true }));
+const pr = vi.hoisted(() => ({
+  base: null as string | null,
+  head: null as string | null,
+  open: true,
+}));
 
 vi.mock("../github/sessionPullRequests", () => ({
   sessionPullRequest: () =>
     pr.open ? { number: 482, state: "draft", url: "u" } : null,
+  sessionPullRequestBase: () => pr.base,
   sessionPullRequestHeadSha: () => pr.head,
 }));
 
@@ -63,6 +68,8 @@ describe("pull request diff range", { timeout: 30_000 }, () => {
       base_branch: "main",
     } as Session);
     pr.open = true;
+    pr.base = null;
+    pr.head = null;
   });
 
   afterEach(() => {
@@ -82,6 +89,59 @@ describe("pull request diff range", { timeout: 30_000 }, () => {
     expect(changed(moved)).toEqual(["pushed.txt"]);
     expect(moved.to).toBe(pr.head);
     expect(moved.moved).toBe(true);
+  });
+
+  /** A session on `branch` forked from `base`, as Argus records it. */
+  function session(branch: string, base: string): void {
+    appState.sessions.set("s1", {
+      id: "s1",
+      kind: "worktree",
+      path: repo,
+      repo_root: repo,
+      branch,
+      base_branch: base,
+    } as Session);
+  }
+
+  /** What `git fetch` would have left: origin's copy of a branch. */
+  function remote(branch: string): void {
+    git(["update-ref", `refs/remotes/origin/${branch}`, branch]);
+  }
+
+  it("diffs against the PR's base when the session forked from the PR branch", async () => {
+    pr.head = commit("pushed.txt");
+    remote("main");
+    git(["checkout", "-qb", "review"]);
+    session("review", "feature");
+    pr.base = "main";
+
+    expect(changed(await pullRequestDiffRange("s1"))).toEqual(["pushed.txt"]);
+  });
+
+  it("diffs a stacked session's PR against the branch it targets", async () => {
+    commit("parent.txt");
+    git(["checkout", "-qb", "top"]);
+    pr.head = commit("top.txt");
+    remote("main");
+    session("top", "feature");
+    pr.base = "main";
+
+    expect(changed(await pullRequestDiffRange("s1"))).toEqual([
+      "parent.txt",
+      "top.txt",
+    ]);
+  });
+
+  it("falls back to the session's base when the PR's base is unknown or unreachable", async () => {
+    commit("parent.txt");
+    git(["checkout", "-qb", "top"]);
+    pr.head = commit("top.txt");
+    session("top", "feature");
+
+    expect(changed(await pullRequestDiffRange("s1"))).toEqual(["top.txt"]);
+    // No origin to fetch it from.
+    pr.base = "release";
+    expect(changed(await pullRequestDiffRange("s1"))).toEqual(["top.txt"]);
   });
 
   it("refuses a session without a pull request", async () => {

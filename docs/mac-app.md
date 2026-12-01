@@ -94,7 +94,7 @@ developed, and an existing install updates into Argus for Mac by itself (see
   the checkpoint taken before it to the tree when the agent went idle, so files
   a merge or a rebase pulled in between turns stay out of it. While the session
   has an open or draft pull request, **Pull Request #N** shows it as pushed:
-  the base to the pull request's head commit, which is what CI and reviewers
+  the pull request's own base branch to its head commit, which is what CI and reviewers
   see, however far the agent has moved since (the header says when it has).
   Comments there join the same review and go to the agent with the head commit
   they were written on, instead of being posted to GitHub.

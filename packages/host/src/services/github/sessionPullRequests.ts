@@ -42,6 +42,8 @@ const FAILURE_BACKOFF_MS = 15 * 60_000;
 interface PrNode {
   createdAt: string;
   headRepository: { nameWithOwner: string } | null;
+  /** The branch the PR merges into. */
+  baseRefName?: string;
   /** The commit the PR's head pointed at; after a merge, what GitHub holds of the branch. */
   headRefOid?: string;
   isDraft: boolean;
@@ -59,6 +61,7 @@ export interface PrLookup {
 
 const cache = new Map<string, SessionPullRequest | null>();
 const headShas = new Map<string, string>();
+const bases = new Map<string, string>();
 
 export function sessionPullRequest(
   sessionId: string,
@@ -69,6 +72,22 @@ export function sessionPullRequest(
 /** The head commit of the session's newest PR, as GitHub last reported it. */
 export function sessionPullRequestHeadSha(sessionId: string): string | null {
   return headShas.get(sessionId) ?? null;
+}
+
+/** The branch the session's newest PR merges into, as the code host last reported it. */
+export function sessionPullRequestBase(sessionId: string): string | null {
+  return bases.get(sessionId) ?? null;
+}
+
+function rememberBase(
+  sessionId: string,
+  base: string | null | undefined,
+): void {
+  if (base) {
+    bases.set(sessionId, base);
+  } else {
+    bases.delete(sessionId);
+  }
 }
 
 /** The session with its cached PR attached, for listings. */
@@ -114,7 +133,7 @@ export function buildPullRequestQuery(lookups: PrLookup[]): {
   lookups.forEach((l, i) => {
     decls.push(`$o${i}: String!, $n${i}: String!, $h${i}: String!`);
     fields.push(
-      `q${i}: repository(owner: $o${i}, name: $n${i}) { pullRequests(headRefName: $h${i}, first: 5, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { number url state isDraft createdAt headRefOid headRepository { nameWithOwner } } } }`,
+      `q${i}: repository(owner: $o${i}, name: $n${i}) { pullRequests(headRefName: $h${i}, first: 5, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { number url state isDraft createdAt baseRefName headRefOid headRepository { nameWithOwner } } } }`,
     );
     variables.push(`o${i}=${l.owner}`, `n${i}=${l.name}`, `h${i}=${l.branch}`);
   });
@@ -267,6 +286,7 @@ async function lookupGithub(
     } else {
       headShas.delete(session.id);
     }
+    rememberBase(session.id, node?.baseRefName);
 
     return node ? toSessionPullRequest(node) : null;
   });
@@ -347,7 +367,20 @@ export async function refreshRepoPullRequests(
   }
 
   await lookupOn("github", github, lookupGithub);
-  await lookupOn("gitlab", gitlab, lookupSessionMergeRequests);
+  await lookupOn("gitlab", gitlab, lookupGitlab);
+}
+
+/** GitLab's MRs, remembering each one's target branch as GitHub's lookup does. */
+async function lookupGitlab(
+  targets: (Target & { refs: RepoRef[] })[],
+): Promise<(SessionPullRequest | null)[]> {
+  const found = await lookupSessionMergeRequests(targets);
+
+  return targets.map(({ session }, i) => {
+    rememberBase(session.id, found[i]?.base);
+
+    return found[i]?.pr ?? null;
+  });
 }
 
 function allRepoRoots(): string[] {
@@ -433,6 +466,7 @@ function onHostEvent(channel: string, args: unknown[]): void {
     | undefined;
   if (channel === "session:deleted" && typeof payload === "string") {
     cache.delete(payload);
+    bases.delete(payload);
 
     return;
   }
@@ -497,6 +531,7 @@ export function stopSessionPullRequests(): void {
 export function resetSessionPullRequests(): void {
   stopSessionPullRequests();
   cache.clear();
+  bases.clear();
   reported.clear();
   backoffUntil.github = 0;
   backoffUntil.gitlab = 0;

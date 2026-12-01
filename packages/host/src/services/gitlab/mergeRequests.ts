@@ -21,6 +21,8 @@ export interface BranchMrNode {
   sourceBranch: string;
   sourceProject: { fullPath: string } | null;
   state: "closed" | "locked" | "merged" | "opened";
+  /** The branch the MR merges into. */
+  targetBranch?: string;
   webUrl: string;
 }
 
@@ -44,6 +46,16 @@ export function pickMergeRequest(
   branch: string,
   ownPaths: string[],
 ): SessionPullRequest | null {
+  const newest = pickMergeRequestNode(nodes, branch, ownPaths);
+
+  return newest ? toSessionMergeRequest(newest) : null;
+}
+
+function pickMergeRequestNode(
+  nodes: BranchMrNode[],
+  branch: string,
+  ownPaths: string[],
+): BranchMrNode | null {
   const own = new Set(ownPaths.map((p) => p.toLowerCase()));
   const newest = nodes
     .filter(
@@ -54,7 +66,7 @@ export function pickMergeRequest(
     )
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
 
-  return newest ? toSessionMergeRequest(newest) : null;
+  return newest ?? null;
 }
 
 export function buildBranchQuery(
@@ -62,7 +74,7 @@ export function buildBranchQuery(
 ): string {
   const fields = projects.map(
     (p, i) =>
-      `p${i}: project(fullPath: ${gqlString(p.path)}) { mergeRequests(sourceBranches: [${p.branches.map(gqlString).join(", ")}], sort: CREATED_DESC, first: 100) { nodes { iid webUrl state draft createdAt sourceBranch sourceProject { fullPath } } } }`,
+      `p${i}: project(fullPath: ${gqlString(p.path)}) { mergeRequests(sourceBranches: [${p.branches.map(gqlString).join(", ")}], sort: CREATED_DESC, first: 100) { nodes { iid webUrl state draft createdAt sourceBranch targetBranch sourceProject { fullPath } } } }`,
   );
 
   return `query { ${fields.join(" ")} }`;
@@ -94,7 +106,7 @@ export async function mergeRequestsForBranches(
 /** The session MR for each `(refs, branch)` target, null when there is none. */
 export async function lookupSessionMergeRequests(
   targets: { branch: string; refs: RepoRef[] }[],
-): Promise<(SessionPullRequest | null)[]> {
+): Promise<({ base: string | null; pr: SessionPullRequest } | null)[]> {
   const byHost = new Map<string, Map<string, Set<string>>>();
   for (const { branch, refs } of targets) {
     for (const ref of refs) {
@@ -119,15 +131,19 @@ export async function lookupSessionMergeRequests(
     }
   }
 
-  return targets.map(({ branch, refs }) =>
-    pickMergeRequest(
+  return targets.map(({ branch, refs }) => {
+    const node = pickMergeRequestNode(
       refs.flatMap(
         (r) => nodes.get(`${r.host}\0${r.path.toLowerCase()}`) ?? [],
       ),
       branch,
       refs.map((r) => r.path),
-    ),
-  );
+    );
+
+    return node
+      ? { pr: toSessionMergeRequest(node), base: node.targetBranch ?? null }
+      : null;
+  });
 }
 
 interface ListMrNode {
