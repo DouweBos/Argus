@@ -9,7 +9,7 @@ import Testing
 
 extension WindowDrivingTests {
   /// A code block too wide for the column scrolls sideways under the wheel,
-  /// in a plain text row and in a hosted one.
+  /// in a plain text row and in a hosted one, and copies just its code.
   @MainActor
   @Suite(.serialized)
   struct TranscriptCodeBlockInputTests {
@@ -43,6 +43,23 @@ extension WindowDrivingTests {
       _ = scroll.takeWheel(Self.wheel(at: point, in: window, dx: 0, dy: 40))
       Self.pass(window)
       #expect(clip.bounds.minX == 0)
+    }
+
+    @Test func copyButtonCopiesOnlyTheCode() async throws {
+      let window = try await Self.transcript()
+      defer { Self.close(window) }
+      let block = try #require(Self.block(marked: "plain", in: window))
+      setenv("ARGUS_TEST_PASTEBOARD", "argus-code-block-copy-tests", 1)
+      defer { unsetenv("ARGUS_TEST_PASTEBOARD") }
+      let board = TranscriptSystem.pasteboard
+      board.clearContents()
+      // Out of sight until hovered, but still there for VoiceOver.
+      #expect(!block.copyButton.isShown)
+      #expect(!block.copyButton.isHiddenOrHasHiddenAncestor && block.copyButton.isAccessibilityElement())
+      let middle = NSPoint(x: block.copyButton.frame.midX, y: block.copyButton.frame.midY)
+      #expect(block.copyButton.hitTest(middle) == nil)
+      #expect(block.copyButton.accessibilityPerformPress())
+      #expect(board.string(forType: .string) == "// plain\n\(Self.long)")
     }
 
     // MARK: Helpers

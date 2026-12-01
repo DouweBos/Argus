@@ -40,6 +40,8 @@ enum MacTelemetryEvent {
 
   enum MessageAction: String {
     case copy
+    /// One code block's copy button, not the whole message.
+    case copyCode = "copy_code"
     case edit
     case forkSession = "fork_session"
     case forkAgent = "fork_agent"

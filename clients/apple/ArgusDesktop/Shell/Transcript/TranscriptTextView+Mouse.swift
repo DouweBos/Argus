@@ -101,6 +101,12 @@ extension TranscriptNSTextView {
   }
 
   private func updateCursor(_ event: NSEvent) {
+    // A code block's copy button sits over its text, and this area still sees the pointer there.
+    if let button = (enclosingScrollView?.superview as? TranscriptCodeBlockView)?.copyButton, button.isShown,
+      button.bounds.contains(button.convert(event.locationInWindow, from: nil))
+    {
+      return NSCursor.pointingHand.set()
+    }
     (link(atWindowPoint: event.locationInWindow) != nil ? NSCursor.pointingHand : NSCursor.iBeam).set()
   }
 }

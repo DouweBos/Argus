@@ -161,6 +161,9 @@ final class TranscriptScrollView: NSScrollView {
   }
 
   /// The code block under the event, when its lines run past its width.
+  /// Nothing drawn over it is consulted: a popover or sheet is another window,
+  /// which `takeWheel` already turns away, and an overlay SwiftUI draws in this
+  /// one hit-tests the same as the hosted rows that made geometry necessary.
   private func codeBlock(at event: NSEvent, in window: NSWindow) -> TranscriptCodeBlockView? {
     let point = windowPoint(event, in: window)
     guard let table = documentView, bounds.contains(convert(point, from: nil)),
