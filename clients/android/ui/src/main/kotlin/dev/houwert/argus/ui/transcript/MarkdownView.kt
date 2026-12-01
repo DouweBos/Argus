@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -180,15 +181,24 @@ internal fun inlineAnnotated(
 
 /**
  * A fenced code block, coloured when the info string names a grammar; plain monospaced text until
- * (or unless) one does. Scrolls sideways rather than wrapping.
+ * (or unless) one does. Scrolls sideways rather than wrapping; its corner button copies just the code.
  */
 @Composable
 fun CodeBlockView(code: String, modifier: Modifier = Modifier, language: String? = null) {
+  Box(modifier.fillMaxWidth()) {
+    CodeBlockBody(code, language)
+    // Sized to the block, so the button's touch target never makes a short block taller.
+    Box(Modifier.matchParentSize(), contentAlignment = Alignment.TopEnd) { CodeCopyButton(code) }
+  }
+}
+
+@Composable
+private fun CodeBlockBody(code: String, language: String?) {
   val theme = ArgusTheme.colors
   val palette = ArgusTheme.syntax
   val highlighted = remember(code, language, palette) { highlightedCode(code, language, palette) }
   Column(
-    modifier.fillMaxWidth().clip(RoundedCornerShape(ArgusMetrics.radiusSmall)).background(theme.bgTertiary),
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(ArgusMetrics.radiusSmall)).background(theme.bgTertiary),
   ) {
     if (!language.isNullOrEmpty()) {
       Text(

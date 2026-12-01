@@ -473,6 +473,8 @@ enum MacTelemetryEvent {
   case previewOpened(kind: FilePreviewKind)
   /// A Mermaid diagram was drawn (or couldn't be), in a transcript or a preview; never a cached one.
   case mermaidRendered(failed: Bool)
+  /// A code block's own copy button; `surface` is a chat or any other markdown.
+  case codeCopied(surface: CodeCopySurface)
 
   var name: String {
     switch self {
@@ -600,6 +602,7 @@ enum MacTelemetryEvent {
     case .editorBlameCommitOpened: "mac_editor_blame_commit_opened"
     case .previewOpened: "mac_preview_opened"
     case .mermaidRendered: "mac_mermaid_rendered"
+    case .codeCopied: "mac_code_copied"
     }
   }
 
@@ -851,6 +854,8 @@ enum MacTelemetryEvent {
       ["kind": kind.rawValue]
     case .mermaidRendered(let failed):
       ["failed": failed]
+    case .codeCopied(let surface):
+      ["surface": surface.rawValue]
     }
   }
 

@@ -68,6 +68,7 @@ public struct AgentDraftReply: View {
   public var body: some View {
     if let draft = host.draftsByAgent[agentKey], draft.kind == .text, !draft.text.isEmpty {
       MarkdownView(text: draft.text, baseSize: 15)
+        .environment(\.codeCopySurface, .chat)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear(perform: onGrow)
         .onChange(of: draft.text.utf16.count) { onGrow() }

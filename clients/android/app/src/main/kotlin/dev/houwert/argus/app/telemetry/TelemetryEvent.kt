@@ -339,6 +339,12 @@ sealed interface TelemetryEvent {
     override val properties get() = mapOf("failed" to failed)
   }
 
+  /** A code block's own copy button; [surface] is a chat or any other markdown. */
+  data class CodeCopied(val surface: String) : TelemetryEvent {
+    override val name = "android_code_copied"
+    override val properties get() = mapOf("surface" to surface)
+  }
+
   data class DesignOpened(val source: DesignSource) : TelemetryEvent {
     override val name = "android_design_opened"
     override val properties get() = mapOf("source" to source.wire)

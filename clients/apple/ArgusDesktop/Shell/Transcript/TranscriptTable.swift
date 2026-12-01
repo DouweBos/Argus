@@ -82,7 +82,8 @@ final class TranscriptHostingView: NSHostingView<AnyView> {
 
 /// Code blocks, tables and diffs scroll sideways in scroll views of their own,
 /// AppKit's or SwiftUI's, which swallow a vertical wheel and its momentum;
-/// `takeWheel` hands a vertical gesture over any row to the transcript.
+/// `takeWheel` hands a vertical gesture over any row to the transcript, and a
+/// sideways one over a code block to that block.
 final class TranscriptScrollView: NSScrollView {
   /// A wheel toward older messages, which ends following the tail.
   var onScrollUp: () -> Void = {}
@@ -103,35 +104,81 @@ final class TranscriptScrollView: NSScrollView {
   /// Decided on a gesture's first moving event and kept through its momentum,
   /// so a fling never changes hands when a card passes under the pointer.
   private var latched: Bool?
+  /// The code block a sideways gesture started over, latched the same way.
+  /// Found by geometry rather than hit-testing: a block in a hosted row sits
+  /// under SwiftUI, which doesn't reliably hand it the wheel.
+  private weak var sideways: TranscriptCodeBlockView?
 
   func takeWheel(_ event: NSEvent) -> Bool {
     guard let window, event.window == nil || event.window === window else { return false }
     let fresh = event.phase.contains(.began) || event.phase.contains(.mayBegin)
       || (event.phase.isEmpty && event.momentumPhase.isEmpty)
-    if fresh { latched = nil }
+    if fresh {
+      latched = nil
+      sideways = nil
+    }
     let moving = event.scrollingDeltaX != 0 || event.scrollingDeltaY != 0
     if latched == nil, moving {
-      latched = abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX) && overRow(event, in: window)
+      if abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX) {
+        latched = overRow(event, in: window)
+      } else {
+        latched = false
+        sideways = codeBlock(at: event, in: window)
+      }
     }
     let take = latched ?? false
+    let block = sideways
     if event.momentumPhase.contains(.ended) || event.momentumPhase.contains(.cancelled)
       || (event.momentumPhase.isEmpty && event.phase.isEmpty)
     {
       latched = nil
+      sideways = nil
     }
-    if take { scrollWheel(with: event) }
-    return take
+    if take {
+      scrollWheel(with: event)
+      return true
+    }
+    if let block {
+      block.scrollSideways(with: event)
+      return true
+    }
+    return false
+  }
+
+  /// The event's point in window coordinates: a windowless event carries a screen point.
+  private func windowPoint(_ event: NSEvent, in window: NSWindow) -> NSPoint {
+    event.window == nil ? window.convertPoint(fromScreen: event.locationInWindow) : event.locationInWindow
   }
 
   /// Inside a row, where something other than the table may take the wheel.
   private func overRow(_ event: NSEvent, in window: NSWindow) -> Bool {
-    // A windowless event carries a screen point.
-    let point = event.window == nil ? window.convertPoint(fromScreen: event.locationInWindow) : event.locationInWindow
+    let point = windowPoint(event, in: window)
     let local = convert(point, from: nil)
     guard let table = documentView, bounds.contains(local),
       let hit = window.contentView?.superview?.hitTest(point)
     else { return false }
     return hit !== table && hit.isDescendant(of: table)
+  }
+
+  /// The code block under the event, when its lines run past its width.
+  /// Nothing drawn over it is consulted: a popover or sheet is another window,
+  /// which `takeWheel` already turns away, and an overlay SwiftUI draws in this
+  /// one hit-tests the same as the hosted rows that made geometry necessary.
+  private func codeBlock(at event: NSEvent, in window: NSWindow) -> TranscriptCodeBlockView? {
+    let point = windowPoint(event, in: window)
+    guard let table = documentView, bounds.contains(convert(point, from: nil)),
+      let block = Self.codeBlock(in: table, at: point), block.overflows, block.canScrollSideways(event)
+    else { return nil }
+    return block
+  }
+
+  static func codeBlock(in view: NSView, at point: NSPoint) -> TranscriptCodeBlockView? {
+    for child in view.subviews.reversed() where !child.isHidden {
+      guard child.bounds.contains(child.convert(point, from: nil)) else { continue }
+      if let block = child as? TranscriptCodeBlockView { return block }
+      if let block = codeBlock(in: child, at: point) { return block }
+    }
+    return nil
   }
 }
 

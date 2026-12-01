@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,7 +34,9 @@ import dev.houwert.argus.ui.theme.argusFont
 @Composable
 fun StreamingReply(text: String, modifier: Modifier = Modifier) {
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    MarkdownView(text, baseSize = 15, streaming = true)
+    CompositionLocalProvider(LocalCodeCopySurface provides CodeCopySurface.Chat) {
+      MarkdownView(text, baseSize = 15, streaming = true)
+    }
     // Holds the timestamp's line, which the finished message fills.
     Text(" ", Modifier.alpha(0f).clearAndSetSemantics {}, style = argusFont(11))
   }

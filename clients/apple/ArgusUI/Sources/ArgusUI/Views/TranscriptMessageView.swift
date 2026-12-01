@@ -81,6 +81,7 @@ public struct TranscriptMessageView: View {
         VStack(alignment: isUser ? .trailing : .leading, spacing: 6) {
           ForEach(Array(textBlocks.enumerated()), id: \.offset) { _, block in
             MarkdownView(text: block, baseSize: 15, mentions: isUser)
+              .environment(\.codeCopySurface, .chat)
           }
         }
         .contentShape(.rect)
