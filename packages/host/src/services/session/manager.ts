@@ -57,6 +57,7 @@ import {
   crossProjectFields,
   unlinkFromPrimary,
 } from "./crossProjectState";
+import { readDefaultBranch } from "./defaultBranch";
 import {
   addWorktree,
   branchToDir,
@@ -86,6 +87,10 @@ import { clearSessionProgress, trackDeleteProgress } from "./progress";
 import { loadPersistedRepoRoots, persistRepoRoots } from "./repoRootsStore";
 import { runSetupPipeline } from "./setup";
 import { evacuateWorktreeRoots } from "./sidecars";
+import {
+  claimSpawnedWorktree,
+  settleSpawnedWorktrees,
+} from "./spawnedWorktrees";
 import { reparentChildrenOf, requireStackParent, revParse } from "./stack";
 import { teardownSession } from "./teardown";
 import {
@@ -323,6 +328,7 @@ export async function listSessions(
       ws.description = existing.description;
       ws.status = existing.status;
       ws.display_name = existing.display_name;
+      ws.spawned_by_session_id = existing.spawned_by_session_id ?? null;
     }
 
     // Persisted metadata overwrites (it survives restarts).
@@ -336,6 +342,8 @@ export async function listSessions(
       ws.description = m.description;
       ws.base_branch = m.base_branch;
       ws.parent_session_id = m.parent_session_id ?? null;
+      ws.spawned_by_session_id =
+        m.spawned_by_session_id ?? ws.spawned_by_session_id ?? null;
       ws.runner_id = m.runner_id ?? null;
       ws.model = m.model ?? null;
       ws.claude_account_id = m.claude_account_id ?? null;
@@ -351,6 +359,7 @@ export async function listSessions(
     if (adopted) {
       const origin = adoptedWorktreeOrigin(repoRoot, ws.path);
       ws.display_name = humanizeBranchName(ws.branch);
+      ws.spawned_by_session_id ??= claimSpawnedWorktree(ws.path);
       // Conductor ran its own setup script in its workspaces.
       ws.setup_pending =
         (origin !== "conductor" && hasSetupSteps(repoRoot)) || undefined;
@@ -399,6 +408,7 @@ export async function listSessions(
       env_index: null,
       base_branch: entry.base_branch ?? null,
       parent_session_id: entry.parent_session_id ?? null,
+      spawned_by_session_id: entry.spawned_by_session_id ?? null,
       runner_id: entry.runner_id ?? null,
       model: entry.model ?? null,
       claude_account_id: entry.claude_account_id ?? null,
@@ -426,6 +436,7 @@ export async function listSessions(
         description: w.description,
         base_branch: w.base_branch,
         parent_session_id: w.parent_session_id ?? null,
+        spawned_by_session_id: w.spawned_by_session_id ?? null,
         stack_base: getMeta(meta, w.path)?.stack_base ?? null,
         runner_id: w.runner_id ?? null,
         model: w.model ?? null,
@@ -1726,6 +1737,14 @@ export async function deleteSession(
     });
   }
   reparentChildrenOf(session);
+  // Before its branch goes: subagent worktrees whose work it already has go with it.
+  await settleSpawnedWorktrees(
+    session,
+    [session.branch, readDefaultBranch(repoRoot)].filter((b): b is string =>
+      Boolean(b),
+    ),
+    (childId) => deleteSession(childId, true),
+  );
   // A cross-project session takes every repo's worktree (and branch) with it.
   for (const linked of session.linked_repos ?? []) {
     if (appState.sessions.has(linked.session_id)) {

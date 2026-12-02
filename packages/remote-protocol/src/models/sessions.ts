@@ -79,6 +79,8 @@ export const Session = z.object({
   base_branch: z.string().nullish(),
   /** The session this one is stacked on; its branch is `base_branch`. */
   parent_session_id: z.string().nullish(),
+  /** The session whose agent made this worktree for a subagent; it is listed under it and goes with it. */
+  spawned_by_session_id: z.string().nullish(),
   /** The feature branch checked out in this worktree. */
   branch: z.string(),
   /**

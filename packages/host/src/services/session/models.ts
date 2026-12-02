@@ -76,6 +76,8 @@ export interface Session {
   base_branch?: string | null;
   /** The session this one is stacked on; its branch is `base_branch`. */
   parent_session_id?: string | null;
+  /** The session whose agent made this worktree for a subagent; it is listed under it and goes with it. */
+  spawned_by_session_id?: string | null;
   /**
    * Transient terminal id for the setup pipeline's PTY, included on the
    * response from `create_session` so the renderer can attach a Setup tab

@@ -2,6 +2,9 @@ package dev.houwert.argus.core.sessions
 
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 
+/** The session this one is listed under: the one it's stacked on, else the one whose subagent made it. */
+val RemoteSession.listParentId: String? get() = parentSessionId ?: spawnedBySessionId
+
 /** Sessions stacked on one another: each child branches from its parent's branch. */
 object SessionStack {
   data class Entry(
@@ -22,9 +25,15 @@ object SessionStack {
   )
 
   /** Where stack placement put a session: its depth, and its parent when that's in another list. */
-  data class Nesting(val depth: Int, val parentElsewhere: RemoteSession?) {
-    /** "On top of …" when its parent is in another list. */
-    val caption: String? get() = caption(parentElsewhere)
+  data class Nesting(
+    val depth: Int,
+    val parentElsewhere: RemoteSession?,
+    /** Listed under the session whose subagent made it, not stacked on it. */
+    val spawned: Boolean = false,
+  ) {
+    /** "On top of …" (or "From …" for a subagent's worktree) when its parent is in another list. */
+    val caption: String?
+      get() = if (spawned) parentElsewhere?.let { "From ${it.displayName ?: it.branch}" } else caption(parentElsewhere)
 
     companion object {
       val none = Nesting(0, null)
@@ -37,11 +46,16 @@ object SessionStack {
    * [items] in their order, each stacked one moved under its parent when the parent is in the same
    * list. Items with no session stay where they are.
    */
-  fun <T> place(items: List<T>, session: (T) -> RemoteSession?, all: List<RemoteSession> = emptyList()): List<Placed<T>> {
+  fun <T> place(
+    items: List<T>,
+    session: (T) -> RemoteSession?,
+    all: List<RemoteSession> = emptyList(),
+    parent: (RemoteSession) -> String? = { it.parentSessionId },
+  ): List<Placed<T>> {
     val ids = items.mapNotNull { session(it)?.id }.toSet()
     val byId = HashMap<String, RemoteSession>()
     for (s in all) byId.putIfAbsent(s.id, s)
-    fun parentHere(item: T): String? = session(item)?.parentSessionId?.takeIf { it in ids }
+    fun parentHere(item: T): String? = session(item)?.let(parent)?.takeIf { it in ids }
     val children = items.filter { parentHere(it) != null }.groupBy { parentHere(it) ?: "" }
     val index = HashMap<String, Int>()
     items.forEachIndexed { i, item -> session(item)?.let { index.putIfAbsent(it.id, i) } }
@@ -50,7 +64,7 @@ object SessionStack {
     fun visit(i: Int, depth: Int) {
       if (!seen.add(i)) return
       val item = items[i]
-      val parentId = session(item)?.parentSessionId
+      val parentId = session(item)?.let(parent)
       val elsewhere = if (depth == 0) parentId?.let { if (it in ids) null else byId[it] } else null
       out += Placed(item, depth, elsewhere)
       val id = session(item)?.id ?: return
@@ -72,9 +86,12 @@ object SessionStack {
    * Compare runs group from this order: a compare slot is never stacked, so it keeps its place.
    */
   fun <T> arrange(items: List<T>, session: (T) -> RemoteSession?, all: List<RemoteSession>): Arranged<T> {
-    val placed = place(items, session, all)
+    val placed = place(items, session, all) { it.listParentId }
     val nesting = HashMap<String, Nesting>()
-    for (entry in placed) session(entry.item)?.id?.let { nesting[it] = Nesting(entry.depth, entry.parentElsewhere) }
+    for (entry in placed) {
+      val s = session(entry.item) ?: continue
+      nesting[s.id] = Nesting(entry.depth, entry.parentElsewhere, s.parentSessionId == null && s.spawnedBySessionId != null)
+    }
     return Arranged(placed.map { it.item }, nesting)
   }
 

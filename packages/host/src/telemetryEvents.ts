@@ -152,6 +152,8 @@ export interface EventMap {
     success: boolean;
     duration_bucket: "<1s" | "1-3s" | "3-10s" | "10s+";
   };
+  /** A subagent's worktree, when the session that made it was deleted: gone with it, or kept on its own. */
+  spawned_worktree_settled: { outcome: "deleted" | "kept" };
   /** The agent took a turn nobody sent it, and why. */
   agent_self_started: {
     reason: "agent" | "command" | "message" | "other" | "scheduled" | "task";

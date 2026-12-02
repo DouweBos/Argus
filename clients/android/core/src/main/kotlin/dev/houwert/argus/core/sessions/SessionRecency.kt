@@ -18,7 +18,7 @@ object SessionRecency {
       var current = s
       val seen = mutableSetOf(s.id)
       while (true) {
-        val parent = current.parentSessionId?.let { byId[it] } ?: break
+        val parent = current.listParentId?.let { byId[it] } ?: break
         if (!seen.add(parent.id)) break
         current = parent
       }

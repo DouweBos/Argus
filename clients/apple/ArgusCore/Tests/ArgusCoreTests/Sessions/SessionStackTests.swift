@@ -4,11 +4,14 @@ import Testing
 
 @testable import ArgusCore
 
-private func session(_ id: String, parent: String? = nil, compare: (String, Int)? = nil) -> RemoteSession {
+private func session(
+  _ id: String, parent: String? = nil, spawnedBy: String? = nil, compare: (String, Int)? = nil
+) -> RemoteSession {
   var json: [String: Any] = [
     "id": id, "repo_root": "/r", "kind": "worktree", "branch": id, "status": "ready",
   ]
   if let parent { json["parent_session_id"] = parent }
+  if let spawnedBy { json["spawned_by_session_id"] = spawnedBy }
   if let compare { json["compare_group"] = ["id": compare.0, "slot": compare.1] }
   return try! JSONDecoder().decode(RemoteSession.self, from: JSONSerialization.data(withJSONObject: json))
 }
@@ -21,6 +24,19 @@ struct SessionStackTests {
     let ordered = SessionStack.ordered(sessions)
     #expect(ordered.map(\.id) == ["x", "a", "b", "c"])
     #expect(ordered.map(\.depth) == [0, 0, 1, 2])
+  }
+
+  @Test("a subagent's worktree is listed under the session that made it, but isn't in its stack")
+  func spawnedUnderParent() {
+    let sessions = [session("w", spawnedBy: "a"), session("x"), session("a")]
+    let arranged = SessionStack.arrange(sessions, session: { $0 }, all: sessions)
+    #expect(arranged.items.map(\.id) == ["x", "a", "w"])
+    #expect(arranged.nesting["w"]?.depth == 1)
+    #expect(arranged.nesting["w"]?.spawned == true)
+    #expect(SessionStack.members(of: "w", in: sessions).isEmpty)
+
+    let apart = SessionStack.arrange([session("w", spawnedBy: "a")], session: { $0 }, all: sessions)
+    #expect(apart.nesting["w"]?.caption == "From a")
   }
 
   @Test("a child whose parent is gone stays at the top level")

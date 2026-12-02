@@ -12,7 +12,7 @@ public enum SessionRecency {
       if let run = s.compareGroup?.id { return "run:\(run)" }
       var current = s
       var seen: Set<String> = [s.id]
-      while let parent = current.parentSessionId.flatMap({ byId[$0] }), seen.insert(parent.id).inserted {
+      while let parent = current.listParentId.flatMap({ byId[$0] }), seen.insert(parent.id).inserted {
         current = parent
       }
       return current.id

@@ -21,6 +21,10 @@ import {
   stampAgentMessage,
   stampUserMessage,
 } from "../../session/lastMessage";
+import {
+  noteSubagentStarted,
+  subagentIdFromResult,
+} from "../../session/spawnedWorktrees";
 import { markSessionUnread } from "../../session/triage";
 import { teammateThreadForSession } from "../../teammate/threadSessions";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";
@@ -42,7 +46,7 @@ import {
 import { runnerCommandFor } from "../runnerCommand";
 import { isSessionViewed } from "../warmPolicy";
 import { observeArtifactCalls } from "./artifactTelemetry";
-import { withBackgroundSettled } from "./background";
+import { findInMessages, withBackgroundSettled } from "./background";
 import { parseCliDiagnostic } from "./cliDiagnostics";
 import {
   conversationOf,
@@ -258,6 +262,28 @@ function observeWake(
   }
 }
 
+/** A subagent that may get a worktree of its own: remember which session it came from. */
+function observeSubagents(
+  sessionId: string,
+  conv: AgentConversation,
+  event: Extract<LlmStreamEvent, { type: "user" }>,
+): void {
+  for (const block of event.message.content ?? []) {
+    const call = findInMessages(conv.messages, block.tool_use_id);
+    if (call?.name !== "Agent" && call?.name !== "Task") {
+      continue;
+    }
+    const text =
+      typeof block.content === "string"
+        ? block.content
+        : JSON.stringify(block.content ?? "");
+    const subagentId = subagentIdFromResult(text);
+    if (subagentId) {
+      noteSubagentStarted(sessionId, subagentId);
+    }
+  }
+}
+
 function streamLine(agentId: string, entry: Tracked, line: string): void {
   let event: LlmStreamEvent;
   try {
@@ -268,6 +294,9 @@ function streamLine(agentId: string, entry: Tracked, line: string): void {
   const before = conversationOf(agentId);
   update(agentId, entry, (c) => reduceEvent(c, event));
   observeWake(before, conversationOf(agentId));
+  if (event.type === "user") {
+    observeSubagents(entry.sessionId, before, event);
+  }
   observeArtifactCalls(event);
   observeAttributionEvent(entry.sessionId, event);
   if (event.type === "assistant") {

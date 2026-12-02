@@ -1,5 +1,10 @@
 import ArgusKit
 
+extension RemoteSession {
+  /// The session this one is listed under: the one it's stacked on, else the one whose subagent made it.
+  public var listParentId: String? { parentSessionId ?? spawnedBySessionId }
+}
+
 /// Sessions stacked on one another: each child branches from its parent's branch.
 public enum SessionStack {
   public struct Entry: Identifiable, Hashable, Sendable {
@@ -21,12 +26,13 @@ public enum SessionStack {
   /// `items` in their order, each stacked one moved under its parent when the
   /// parent is in the same list. Items with no session stay where they are.
   public static func place<Item>(
-    _ items: [Item], session: (Item) -> RemoteSession?, all: [RemoteSession] = []
+    _ items: [Item], session: (Item) -> RemoteSession?, all: [RemoteSession] = [],
+    parent: (RemoteSession) -> String? = { $0.parentSessionId }
   ) -> [Placed<Item>] {
     let ids = Set(items.compactMap { session($0)?.id })
     let byId = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     func parentHere(_ item: Item) -> String? {
-      session(item)?.parentSessionId.flatMap { ids.contains($0) ? $0 : nil }
+      session(item).flatMap(parent).flatMap { ids.contains($0) ? $0 : nil }
     }
     let children = Dictionary(grouping: items.filter { parentHere($0) != nil }) { parentHere($0) ?? "" }
     var out: [Placed<Item>] = []
@@ -37,7 +43,7 @@ public enum SessionStack {
     func visit(_ i: Int, _ depth: Int) {
       guard seen.insert(i).inserted else { return }
       let item = items[i]
-      let parentId = session(item)?.parentSessionId
+      let parentId = session(item).flatMap(parent)
       let elsewhere = depth == 0 ? parentId.flatMap { ids.contains($0) ? nil : byId[$0] } : nil
       out.append(Placed(item: item, depth: depth, parentElsewhere: elsewhere))
       guard let id = session(item)?.id else { return }
@@ -61,11 +67,17 @@ public enum SessionStack {
   public struct Nesting: Hashable, Sendable {
     public let depth: Int
     public let parentElsewhere: RemoteSession?
+    /// Listed under the session whose subagent made it, not stacked on it.
+    public var spawned = false
 
     public static let none = Nesting(depth: 0, parentElsewhere: nil)
 
-    /// "On top of …" when its parent is in another list.
-    public var caption: String? { SessionStack.caption(parentElsewhere: parentElsewhere) }
+    /// "On top of …" (or "From …" for a subagent's worktree) when its parent is in another list.
+    public var caption: String? {
+      spawned
+        ? parentElsewhere.map { "From \($0.displayName ?? $0.branch)" }
+        : SessionStack.caption(parentElsewhere: parentElsewhere)
+    }
   }
 
   /// `items` reordered so stacked sessions follow their parents, with each one's nesting by id.
@@ -73,11 +85,13 @@ public enum SessionStack {
   public static func arrange<Item>(
     _ items: [Item], session: (Item) -> RemoteSession?, all: [RemoteSession]
   ) -> (items: [Item], nesting: [String: Nesting]) {
-    let placed = place(items, session: session, all: all)
+    let placed = place(items, session: session, all: all, parent: \.listParentId)
     var nesting: [String: Nesting] = [:]
     for entry in placed {
-      if let id = session(entry.item)?.id {
-        nesting[id] = Nesting(depth: entry.depth, parentElsewhere: entry.parentElsewhere)
+      if let s = session(entry.item) {
+        var n = Nesting(depth: entry.depth, parentElsewhere: entry.parentElsewhere)
+        n.spawned = s.parentSessionId == nil && s.spawnedBySessionId != nil
+        nesting[s.id] = n
       }
     }
     return (placed.map(\.item), nesting)

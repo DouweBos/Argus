@@ -44,6 +44,8 @@ export const RemoteSession = z.object({
   base_branch: z.string().nullable().optional(),
   /** The session this one is stacked on; its branch is `base_branch`. Absent on older hosts. */
   parent_session_id: z.string().nullable().optional(),
+  /** The session whose agent made this worktree for a subagent; list it under that one. Absent on older hosts. */
+  spawned_by_session_id: z.string().nullable().optional(),
   /** Claude account the session is pinned to; null follows the active one. */
   claude_account_id: z.string().nullable().optional(),
   status: z.enum(["deleting", "initializing", "ready", "error"]),

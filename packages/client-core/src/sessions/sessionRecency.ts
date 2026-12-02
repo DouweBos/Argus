@@ -8,7 +8,11 @@ import type { RemoteSession } from "@argus/remote-protocol";
 
 type Session = Pick<
   RemoteSession,
-  "compare_group" | "id" | "last_message_at" | "parent_session_id"
+  | "compare_group"
+  | "id"
+  | "last_message_at"
+  | "parent_session_id"
+  | "spawned_by_session_id"
 >;
 
 export function sortSessionsByRecency<T extends Session>(sessions: T[]): T[] {
@@ -21,9 +25,10 @@ export function sortSessionsByRecency<T extends Session>(sessions: T[]): T[] {
     let current = s;
     const seen = new Set([s.id]);
     for (;;) {
-      const parent = current.parent_session_id
-        ? byId.get(current.parent_session_id)
-        : undefined;
+      // Stacked on it, else made by its subagent: either way it sorts with it.
+      const parentId =
+        current.parent_session_id ?? current.spawned_by_session_id;
+      const parent = parentId ? byId.get(parentId) : undefined;
       if (!parent || seen.has(parent.id)) {
         return current.id;
       }

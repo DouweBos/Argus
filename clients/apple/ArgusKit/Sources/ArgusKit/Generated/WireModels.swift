@@ -18059,6 +18059,7 @@ extension ArgusProtocol {
     public var displayName: String?
     public var baseBranch: String?
     public var parentSessionId: String?
+    public var spawnedBySessionId: String?
     public var claudeAccountId: String?
     public var status: RemoteSessionStatus
     public var setupError: String?
@@ -18093,6 +18094,7 @@ extension ArgusProtocol {
       case displayName = "display_name"
       case baseBranch = "base_branch"
       case parentSessionId = "parent_session_id"
+      case spawnedBySessionId = "spawned_by_session_id"
       case claudeAccountId = "claude_account_id"
       case status = "status"
       case setupError = "setup_error"
@@ -18120,7 +18122,7 @@ extension ArgusProtocol {
       case crossProjectOf = "cross_project_of"
     }
 
-    public init(id: String, repoRoot: String, kind: RemoteSessionKind, branch: String, displayName: String? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, claudeAccountId: String? = nil, status: RemoteSessionStatus, setupError: String? = nil, progress: RemoteSessionProgress? = nil, deleteFailed: RemoteSessionDeleteFailed? = nil, availability: RemoteSessionAvailability? = nil, unavailableVolume: String? = nil, volume: String? = nil, linkedIssue: LinkedIssue? = nil, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, settled: Bool? = nil, workflowStatus: SessionWorkflowStatus? = nil, statusNote: String? = nil, archivedAt: Double? = nil, snoozedUntil: Double? = nil, unread: Bool? = nil, lastMessageAt: Double? = nil, compareGroup: SessionCompareGroup? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, linkedRepos: [RemoteSessionLinkedRepo]? = nil, crossProjectOf: String? = nil) {
+    public init(id: String, repoRoot: String, kind: RemoteSessionKind, branch: String, displayName: String? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, claudeAccountId: String? = nil, status: RemoteSessionStatus, setupError: String? = nil, progress: RemoteSessionProgress? = nil, deleteFailed: RemoteSessionDeleteFailed? = nil, availability: RemoteSessionAvailability? = nil, unavailableVolume: String? = nil, volume: String? = nil, linkedIssue: LinkedIssue? = nil, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, settled: Bool? = nil, workflowStatus: SessionWorkflowStatus? = nil, statusNote: String? = nil, archivedAt: Double? = nil, snoozedUntil: Double? = nil, unread: Bool? = nil, lastMessageAt: Double? = nil, compareGroup: SessionCompareGroup? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, linkedRepos: [RemoteSessionLinkedRepo]? = nil, crossProjectOf: String? = nil) {
       self.id = id
       self.repoRoot = repoRoot
       self.kind = kind
@@ -18128,6 +18130,7 @@ extension ArgusProtocol {
       self.displayName = displayName
       self.baseBranch = baseBranch
       self.parentSessionId = parentSessionId
+      self.spawnedBySessionId = spawnedBySessionId
       self.claudeAccountId = claudeAccountId
       self.status = status
       self.setupError = setupError
@@ -18164,6 +18167,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(displayName, forKey: .displayName)
       try c.encodeIfPresent(baseBranch, forKey: .baseBranch)
       try c.encodeIfPresent(parentSessionId, forKey: .parentSessionId)
+      try c.encodeIfPresent(spawnedBySessionId, forKey: .spawnedBySessionId)
       try c.encodeIfPresent(claudeAccountId, forKey: .claudeAccountId)
       try c.encode(status, forKey: .status)
       try c.encodeIfPresent(setupError, forKey: .setupError)
@@ -20279,6 +20283,7 @@ extension ArgusProtocol {
     public var availability: SessionAvailability?
     public var baseBranch: String?
     public var parentSessionId: String?
+    public var spawnedBySessionId: String?
     public var branch: String
     public var claudeAccountId: String?
     public var compareGroup: SessionCompareGroup?
@@ -20311,6 +20316,7 @@ extension ArgusProtocol {
       case availability = "availability"
       case baseBranch = "base_branch"
       case parentSessionId = "parent_session_id"
+      case spawnedBySessionId = "spawned_by_session_id"
       case branch = "branch"
       case claudeAccountId = "claude_account_id"
       case compareGroup = "compare_group"
@@ -20340,10 +20346,11 @@ extension ArgusProtocol {
       case volume = "volume"
     }
 
-    public init(availability: SessionAvailability? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, branch: String, claudeAccountId: String? = nil, compareGroup: SessionCompareGroup? = nil, linkedRepos: [SessionLinkedRepo]? = nil, crossProjectOf: String? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, description: String, displayName: String? = nil, envIndex: Double? = nil, id: String, kind: SessionKind, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, linkedIssue: LinkedIssue? = nil, model: String? = nil, path: String, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, repoRoot: String, runnerId: String? = nil, setupTerminalId: String? = nil, status: SessionStatus, unavailableReason: String? = nil, deleteFailed: SessionDeleteFailed? = nil, unavailableVolume: String? = nil, volume: String? = nil) {
+    public init(availability: SessionAvailability? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, branch: String, claudeAccountId: String? = nil, compareGroup: SessionCompareGroup? = nil, linkedRepos: [SessionLinkedRepo]? = nil, crossProjectOf: String? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, description: String, displayName: String? = nil, envIndex: Double? = nil, id: String, kind: SessionKind, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, linkedIssue: LinkedIssue? = nil, model: String? = nil, path: String, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, repoRoot: String, runnerId: String? = nil, setupTerminalId: String? = nil, status: SessionStatus, unavailableReason: String? = nil, deleteFailed: SessionDeleteFailed? = nil, unavailableVolume: String? = nil, volume: String? = nil) {
       self.availability = availability
       self.baseBranch = baseBranch
       self.parentSessionId = parentSessionId
+      self.spawnedBySessionId = spawnedBySessionId
       self.branch = branch
       self.claudeAccountId = claudeAccountId
       self.compareGroup = compareGroup
@@ -20378,6 +20385,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(availability, forKey: .availability)
       try c.encodeIfPresent(baseBranch, forKey: .baseBranch)
       try c.encodeIfPresent(parentSessionId, forKey: .parentSessionId)
+      try c.encodeIfPresent(spawnedBySessionId, forKey: .spawnedBySessionId)
       try c.encode(branch, forKey: .branch)
       try c.encodeIfPresent(claudeAccountId, forKey: .claudeAccountId)
       try c.encodeIfPresent(compareGroup, forKey: .compareGroup)
