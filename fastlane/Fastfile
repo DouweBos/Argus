@@ -13,6 +13,20 @@ SIGN_IDENTITY_RELEASE = "Douwe Bos (#{TEAM_ID})"
 # Commit-count builds reached 1837; the offset keeps run-number builds above them.
 BUILD_NUMBER_OFFSET = 2000
 
+# CI Mac runners and Apple's notary service fail now and then for a moment
+# ("Resource busy", a request timeout); a release shouldn't die on one.
+def sh_retrying(command, attempts: 4, pause: 20)
+  (1..attempts).each do |attempt|
+    begin
+      return sh(command)
+    rescue StandardError => e
+      raise if attempt == attempts
+      UI.important("Attempt #{attempt} of #{attempts} failed (#{e.message.lines.first&.strip}); retrying in #{pause}s")
+      sleep(pause)
+    end
+  end
+end
+
 # Sparkle and TestFlight order builds by CFBundleVersion: the workflow's run number keeps it growing.
 def ci_build_number
   run = ENV["GITHUB_RUN_NUMBER"].to_s
@@ -182,7 +196,7 @@ platform :mac do
     # Notarize the zip, staple the app, then zip the stapled app for shipping.
     prepare_notarize_env
     sh(["ditto", "-c", "-k", "--keepParent", app, zip].shelljoin)
-    sh([
+    sh_retrying([
       "xcrun", "notarytool", "submit", zip, "--wait",
       "--key", ENV["APPLE_API_KEY"], "--key-id", ENV["APPLE_API_KEY_ID"], "--issuer", ENV["APPLE_API_ISSUER"],
     ].shelljoin)
@@ -229,9 +243,9 @@ platform :mac do
       sh(["ditto", app, File.join(stage, File.basename(app))].shelljoin)
       File.symlink("/Applications", File.join(stage, "Applications"))
       dmg = File.join(out, "#{dmg_name}-#{version}-arm64.dmg")
-      sh(["hdiutil", "create", "-volname", app_name, "-srcfolder", stage, "-ov", "-format", "UDZO", dmg].shelljoin)
+      sh_retrying(["hdiutil", "create", "-volname", app_name, "-srcfolder", stage, "-ov", "-format", "UDZO", dmg].shelljoin)
       sh(["codesign", "--sign", "Developer ID Application: #{SIGN_IDENTITY_RELEASE}", "--timestamp", dmg].shelljoin)
-      sh([
+      sh_retrying([
         "xcrun", "notarytool", "submit", dmg, "--wait",
         "--key", ENV["APPLE_API_KEY"], "--key-id", ENV["APPLE_API_KEY_ID"], "--issuer", ENV["APPLE_API_ISSUER"],
       ].shelljoin)
