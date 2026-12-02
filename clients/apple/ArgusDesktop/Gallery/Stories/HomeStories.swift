@@ -100,6 +100,14 @@
         ) {
           DeleteSessionSheet(session: GalleryFixtures.argusSession("s-long")) {}
         },
+        GalleryStory(
+          "sessions/delete-scratch-pad-sheet", size: CGSize(width: 420, height: 0), fixtures: GalleryFixtures.home,
+          setup: load
+        ) {
+          DeleteSessionSheet(
+            session: GalleryFixtures.argusSession(
+              "s-long", overrides: ["kind": "scratch_pad", "display_name": "Scratch pad 3"])) {}
+        },
         // Mac only: installers and sign-in run in a terminal on this Mac, which the phone can't drive.
         runnerSetup("runners/setup-installing", installed: false, phase: .running(terminalId: "gallery-setup")),
         runnerSetup("runners/setup-sign-in", installed: true, phase: .finished(terminalId: "gallery-setup", exitCode: 0)),

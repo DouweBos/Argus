@@ -188,7 +188,8 @@ struct NewSessionSheet: View {
   }
 }
 
-/// Deleting removes the worktree; the branch only goes when asked.
+/// Deleting removes the worktree; the branch only goes when asked. A scratch
+/// pad is a plain folder, so it has no branch to ask about.
 struct DeleteSessionSheet: View {
   @Environment(HostStore.self) private var store
   @Environment(\.dismiss) private var dismiss
@@ -200,9 +201,14 @@ struct DeleteSessionSheet: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       Text("Delete “\(session.displayName ?? session.branch)”?").font(.scaled(.headline))
-      Text("Its worktree is removed and any agents in it are stopped.")
-        .foregroundStyle(.secondary)
-      Toggle("Also delete the branch \(session.branch)", isOn: $deleteBranch)
+      if isScratchPad {
+        Text("Its agents are stopped and every file in its folder is removed.")
+          .foregroundStyle(.secondary)
+      } else {
+        Text("Its worktree is removed and any agents in it are stopped.")
+          .foregroundStyle(.secondary)
+        Toggle("Also delete the branch \(session.branch)", isOn: $deleteBranch)
+      }
       HStack {
         Spacer()
         Button("Cancel", role: .cancel) { dismiss() }
@@ -210,9 +216,14 @@ struct DeleteSessionSheet: View {
         Button("Delete", role: .destructive) {
           let session = session
           let deleteBranch = deleteBranch
+          let isScratchPad = isScratchPad
           Task {
-            await store.deleteSession(
-              id: session.id, repoRoot: session.repoRoot, deleteBranch: deleteBranch)
+            if isScratchPad {
+              await store.deleteScratchPad(id: session.id)
+            } else {
+              await store.deleteSession(
+                id: session.id, repoRoot: session.repoRoot, deleteBranch: deleteBranch)
+            }
           }
           onDeleted()
           dismiss()
@@ -224,4 +235,6 @@ struct DeleteSessionSheet: View {
     .padding(20)
     .frame(width: 420)
   }
+
+  private var isScratchPad: Bool { session.kind == .scratchPad }
 }
