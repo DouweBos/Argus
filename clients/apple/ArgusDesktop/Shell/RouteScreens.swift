@@ -8,7 +8,7 @@ struct RouteScreen: View {
 
   static func handles(_ route: DesktopRoute) -> Bool {
     switch route {
-    case .automations, .quickRun, .describeAutomation, .upcomingRuns, .automation, .teammates, .teammateGallery, .describeTeammate, .teammate, .inbox, .proposal, .notifications, .usage, .usageModel,
+    case .automations, .quickRun, .describeAutomation, .upcomingRuns, .automation, .automationSection, .teammates, .teammateGallery, .describeTeammate, .teammate, .inbox, .proposal, .notifications, .usage, .usageModel,
       .usagePrices, .usageModels, .issues, .design, .compareRun, .blueprints, .blueprint, .generateBlueprint, .newProject, .skills, .installSkill:
       true
     default: false
@@ -21,7 +21,9 @@ struct RouteScreen: View {
     case .describeAutomation: AutomationsScreen(describing: true)
     case .upcomingRuns: UpcomingScreen()
     case .quickRun(let runId): QuickRunScreen(runId: runId)
-    case .automation(let id, let runId): AutomationScreen(automationId: id, runId: runId).id(id)
+    // One case for every page, so moving between them keeps the unsaved draft.
+    case .automation(let id, _), .automationSection(let id, _):
+      AutomationScreen(automationId: id, runId: route.automationRunId, section: route.automationSection).id(id)
     case .teammates: TeammatesScreen()
     case .teammateGallery: TeammateGalleryScreen()
     case .describeTeammate: TeammateGalleryScreen(describing: true)
@@ -46,5 +48,15 @@ struct RouteScreen: View {
     case .compareRun(let groupId): CompareRunView(groupId: groupId).id(groupId)
     default: EmptyView()
     }
+  }
+}
+
+extension DesktopRoute {
+  fileprivate var automationRunId: String? {
+    if case .automation(_, let runId) = self { runId } else { nil }
+  }
+
+  fileprivate var automationSection: AutomationSection? {
+    if case .automationSection(_, let section) = self { section } else { nil }
   }
 }

@@ -51,7 +51,7 @@ struct TeammateView: View {
             }
           }
           ToolbarItem(placement: .topBarTrailing) { threadsButton }
-          ToolbarItem(placement: .topBarTrailing) { pagesMenu }
+          ToolbarItem(placement: .topBarTrailing) { settingsLink }
         } else if host.hasControl, let id = sideId {
           ToolbarItem(placement: .topBarTrailing) {
             Button { Task { await archive(id) } } label: { Label("Archive", systemImage: Icon.archive) }
@@ -196,19 +196,10 @@ struct TeammateView: View {
     .accessibilityValue(sideThreads.isEmpty ? "" : "\(sideThreads.count)")
   }
 
-  private var pagesMenu: some View {
-    Menu {
-      NavigationLink(value: Route.teammate(id: teammateId, page: .profile)) {
-        Label("Profile", systemImage: Icon.person)
-      }
-      NavigationLink(value: Route.teammate(id: teammateId, page: .duties)) {
-        Label("Duties", systemImage: Icon.automations)
-      }
-      NavigationLink(value: Route.teammate(id: teammateId, page: .memory)) {
-        Label("Memory", systemImage: "brain")
-      }
-    } label: {
-      Label("More", systemImage: Icon.ellipsis)
+  /// Profile, soul, projects, autonomy, duties and memory, one row each.
+  private var settingsLink: some View {
+    NavigationLink(value: Route.teammate(id: teammateId, page: .overview)) {
+      Label("Settings", systemImage: Icon.gear)
     }
   }
 

@@ -7,6 +7,7 @@
   /// and fixtures as the iOS gallery's `TeammateStories`.
   enum TeammateStories {
     private static let screen = CGSize(width: 1100, height: 760)
+    private static let settings = CGSize(width: 1100, height: 820)
 
     static var all: [GalleryStory] {
       [
@@ -37,19 +38,24 @@
           setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: nil)) },
         GalleryStory(
-          "teammates/profile", size: CGSize(width: 1000, height: 1500), chrome: true, fixtures: fixtures,
-          setup: attach
+          "teammates/profile", size: settings, chrome: true, fixtures: fixtures, setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .profile) },
         GalleryStory(
-          "teammates/profile/projects", size: CGSize(width: 1000, height: 2400), chrome: false, fixtures: fixtures,
-          setup: attach
-        ) { TeammateScreen(teammateId: GalleryFixtures.reviewerId, page: .profile) },
+          "teammates/soul", size: settings, chrome: true, fixtures: fixtures, setup: attach
+        ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .soul) },
         GalleryStory(
-          "teammates/duties", size: CGSize(width: 1000, height: 600), chrome: true, fixtures: fixtures,
+          "teammates/projects", size: settings, chrome: true, fixtures: fixtures, setup: attach
+        ) { TeammateScreen(teammateId: GalleryFixtures.reviewerId, page: .projects) },
+        GalleryStory(
+          "teammates/autonomy", size: CGSize(width: 1100, height: 1100), chrome: true, fixtures: fixtures,
+          setup: attach
+        ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .autonomy) },
+        GalleryStory(
+          "teammates/duties", size: settings, chrome: true, fixtures: fixtures,
           setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .duties) },
         GalleryStory(
-          "teammates/memory", size: CGSize(width: 1000, height: 600), chrome: true, fixtures: fixtures,
+          "teammates/memory", size: settings, chrome: true, fixtures: fixtures,
           setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .memory) },
       ]

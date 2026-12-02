@@ -75,7 +75,7 @@ fun TeammateGalleryScreen() {
                 val teammate = store.createBlank()
                 creatingBlank = false
                 // Back from its profile lands on the list, not the gallery.
-                if (teammate != null) router.replaceTop(Route.TeammateProfile(teammate.id, teammate.name), 1)
+                if (teammate != null) router.replaceTop(Route.TeammateSection(teammate.id, teammate.name, "profile"), 1)
               }
             },
           )

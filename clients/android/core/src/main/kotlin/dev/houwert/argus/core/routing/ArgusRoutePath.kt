@@ -65,6 +65,7 @@ internal fun parseRoute(raw: String): ArgusRoute? {
       count == 4 && parts[1] == "quick" && parts[2] == "runs" -> ArgusRoute.QuickRun(parts[3])
       count == 2 -> ArgusRoute.Automation(parts[1], null)
       count == 4 && parts[2] == "runs" -> ArgusRoute.Automation(parts[1], parts[3])
+      count == 3 -> AutomationSection.fromRaw(parts[2])?.let { ArgusRoute.AutomationSettings(parts[1], it) }
       else -> null
     }
     "sessions" -> if (count == 2 && parts[1] == "archived") ArgusRoute.ArchivedSessions else parseSession(parts, query)
@@ -75,12 +76,7 @@ internal fun parseRoute(raw: String): ArgusRoute? {
 private fun parseTeammate(parts: List<String>): ArgusRoute? = when (parts.size) {
   1 -> ArgusRoute.Teammates
   2 -> if (parts[1] == "gallery") ArgusRoute.TeammateGallery else ArgusRoute.Teammate(parts[1])
-  3 -> when (parts[2]) {
-    "profile" -> ArgusRoute.Teammate(parts[1], TeammatePage.Profile)
-    "duties" -> ArgusRoute.Teammate(parts[1], TeammatePage.Duties)
-    "memory" -> ArgusRoute.Teammate(parts[1], TeammatePage.Memory)
-    else -> null
-  }
+  3 -> (listOf(TeammatePage.Overview) + TeammatePage.settings).firstOrNull { it.segment == parts[2] }?.let { ArgusRoute.Teammate(parts[1], it) }
   4 -> if (parts[2] == "threads") ArgusRoute.Teammate(parts[1], TeammatePage.Chat(parts[3])) else null
   else -> null
 }
@@ -235,6 +231,7 @@ internal fun routePath(route: ArgusRoute): String {
     ArgusRoute.DescribeAutomation -> "/automations/describe"
     ArgusRoute.UpcomingRuns -> "/automations/upcoming"
     is ArgusRoute.Automation -> "/automations/${e(route.id)}" + (route.runId?.let { "/runs/${e(it)}" } ?: "")
+    is ArgusRoute.AutomationSettings -> "/automations/${e(route.id)}/${route.section.rawValue}"
     is ArgusRoute.Session -> "/sessions/${e(route.id)}/agents" + (route.agentId?.let { "/${e(it)}" } ?: "")
     is ArgusRoute.SessionGit -> "/sessions/${e(route.id)}/git/${route.view.pathSuffix}"
     is ArgusRoute.SessionCode ->

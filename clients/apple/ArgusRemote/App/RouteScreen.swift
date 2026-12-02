@@ -222,6 +222,8 @@ struct RouteScreen: View {
       AutomationsView()
     case .automation(let id, let label):
       AutomationView(automationId: id, label: label)
+    case .automationSection(let id, let section):
+      AutomationSectionView(automationId: id, section: section).id(route)
     case .quickRun:
       QuickRunView()
     case .automationEditor(let id, _):
@@ -241,8 +243,12 @@ struct RouteScreen: View {
     case .teammate(let id, .chat(let threadId)):
       // Keyed so switching conversations starts the new one's agent afresh.
       TeammateView(teammateId: id, threadId: threadId).id(route)
-    case .teammate(let id, .profile):
-      TeammateProfileView(teammateId: id).id(id)
+    case .teammate(let id, .overview):
+      TeammateSettingsView(teammateId: id)
+    case .teammate(let id, .profile): TeammateSettingsPage(teammateId: id, page: .profile).id(route)
+    case .teammate(let id, .soul): TeammateSettingsPage(teammateId: id, page: .soul).id(route)
+    case .teammate(let id, .projects): TeammateSettingsPage(teammateId: id, page: .projects).id(route)
+    case .teammate(let id, .autonomy): TeammateSettingsPage(teammateId: id, page: .autonomy).id(route)
     case .teammate(let id, .duties):
       TeammateDutiesView(teammateId: id)
     case .teammate(let id, .memory):

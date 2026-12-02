@@ -64,6 +64,8 @@ enum Route: Hashable {
   case reviewGuide(target: ReviewGuideTarget, label: String)
   case automations
   case automation(id: String, label: String)
+  /// One page of an automation's settings.
+  case automationSection(id: String, section: AutomationSection)
   case quickRun
   /// Nil id creates a new automation.
   case automationEditor(id: String?, label: String)
@@ -78,7 +80,7 @@ enum Route: Hashable {
   case teammates
   /// Starting teammates to pick from.
   case teammateGallery
-  /// One teammate: a conversation, or its profile, duties or memory.
+  /// One teammate: a conversation, or one of its settings pages.
   case teammate(id: String, page: TeammatePage)
   /// The computer's recipes for new projects.
   case blueprints
@@ -150,6 +152,7 @@ enum Route: Hashable {
     case .design(let url, let sessionId): ArgusRoute.design(url: url, sessionId: sessionId).pattern
     case .automations: ArgusRoute.automations.pattern
     case .automation(let id, _): ArgusRoute.automation(id: id, runId: nil).pattern
+    case .automationSection(let id, let section): ArgusRoute.automationSection(id: id, section: section).pattern
     case .quickRun: ArgusRoute.quickRun(runId: nil).pattern
     case .run(let id, _): ArgusRoute.automation(id: "", runId: id).pattern
     case .teammates: ArgusRoute.teammates.pattern

@@ -4,6 +4,7 @@ import dev.houwert.argus.core.stores.InboxFilter
 
 import dev.houwert.argus.core.usage.UsageTab
 import dev.houwert.argus.core.routing.ArgusRoute.Automation
+import dev.houwert.argus.core.routing.ArgusRoute.AutomationSettings
 import dev.houwert.argus.core.routing.ArgusRoute.Blueprint
 import dev.houwert.argus.core.routing.ArgusRoute.Design
 import dev.houwert.argus.core.routing.ArgusRoute.Device
@@ -95,8 +96,13 @@ class ArgusRouteTest {
       "/teammates/t1" to Teammate("t1"),
       "/teammates/t1/threads/th1" to Teammate("t1", TeammatePage.Chat("th1")),
       "/teammates/t1/profile" to Teammate("t1", TeammatePage.Profile),
+      "/teammates/t1/settings" to Teammate("t1", TeammatePage.Overview),
       "/teammates/t1/duties" to Teammate("t1", TeammatePage.Duties),
       "/teammates/t1/memory" to Teammate("t1", TeammatePage.Memory),
+      "/teammates/t1/soul" to Teammate("t1", TeammatePage.Soul),
+      "/teammates/t1/projects" to Teammate("t1", TeammatePage.Projects),
+      "/teammates/t1/autonomy" to Teammate("t1", TeammatePage.Autonomy),
+      "/automations/a1/trigger" to AutomationSettings("a1", AutomationSection.Trigger),
       // The session home is gone; old links open the session's agents.
       "/sessions/s1" to Session("s1"),
       "/sessions/s1/home" to Session("s1"),
@@ -147,7 +153,7 @@ class ArgusRouteTest {
     val paths = listOf(
       "/nope", "/sessions", "/sessions/s1/git/nope", "/devices/ios", "/devices/ios/a/b", "/pull-requests/a/b/notanumber",
       "/agents/extra", "/issues/created/ENG-1/extra", "/design", "/design?url=", "/design/extra?url=x",
-      "/teammates/t1/nope", "/teammates/t1/threads", "/teammates/t1/nope/x", "/teammates/t1/threads/a/b",
+      "/teammates/t1/nope", "/teammates/t1/threads", "/automations/a1/nope", "/teammates/t1/nope/x", "/teammates/t1/threads/a/b",
     )
     for (path in paths) assertNull(ArgusRoute.parse(path), path)
   }
@@ -171,7 +177,9 @@ class ArgusRouteTest {
       ArgusRoute.Automations, QuickRun(null), ArgusRoute.DescribeAutomation, ArgusRoute.UpcomingRuns,
       QuickRun("r"), Automation("a"), Automation("a", "r"),
       ArgusRoute.Teammates, ArgusRoute.TeammateGallery, Teammate("t 1"), Teammate("t", TeammatePage.Chat("th/1")),
-      Teammate("t", TeammatePage.Profile), Teammate("t", TeammatePage.Duties), Teammate("t", TeammatePage.Memory),
+      Teammate("t", TeammatePage.Overview), Teammate("t", TeammatePage.Profile), Teammate("t", TeammatePage.Duties), Teammate("t", TeammatePage.Memory),
+      Teammate("t", TeammatePage.Soul), Teammate("t", TeammatePage.Projects), Teammate("t", TeammatePage.Autonomy),
+      AutomationSettings("a 1", AutomationSection.Playbook), AutomationSettings("a", AutomationSection.Memory),
       Session("s"), Session("s", "a"), Session("s/1", "a#2"),
       SessionCode("s"), SessionCode("s", "dir/f ü.kt", 3), SessionCode("s", "a.kt"),
       SessionGit("s", GitRoute.Working), SessionGit("s", GitRoute.Branches(null)),
@@ -192,6 +200,16 @@ class ArgusRouteTest {
     assertEquals("/teammates/:teammateId/threads/:threadId", Teammate("t", TeammatePage.Chat("x")).pattern)
     assertEquals("/teammates/:teammateId/memory", Teammate("t", TeammatePage.Memory).pattern)
     assertEquals("/teammates/gallery", ArgusRoute.TeammateGallery.pattern)
+    assertEquals("/teammates/:teammateId/projects", Teammate("t", TeammatePage.Projects).pattern)
+  }
+
+  @Test
+  fun automationSectionsRoundTripAndLeaveTheIdOut() {
+    for (section in AutomationSection.entries) {
+      val route = AutomationSettings("a/1", section)
+      assertEquals(route, ArgusRoute.parse(route.path), route.path)
+      assertEquals("/automations/:automationId/${section.rawValue}", route.pattern)
+    }
   }
 
   @Test

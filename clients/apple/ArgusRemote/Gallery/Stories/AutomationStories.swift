@@ -15,23 +15,26 @@
         GalleryStory("automations/detail", fixtures: fixtures, setup: loadSessions) {
           AutomationView(automationId: GalleryFixtures.triageId, label: "Triage new GitHub issues")
         },
-        GalleryStory("automations/editor", fixtures: fixtures) {
-          AutomationEditorView(automationId: GalleryFixtures.triageId)
+        GalleryStory("automations/detail/monitor", fixtures: fixtures, setup: monitorSessions) {
+          AutomationView(automationId: GalleryFixtures.triageId, label: "Triage new GitHub issues")
         },
-        GalleryStory(
-          "automations/editor/signal", fixtures: GalleryFixtures.automations(detailId: GalleryFixtures.redCiId)
-        ) { AutomationEditorView(automationId: GalleryFixtures.redCiId) },
-        GalleryStory(
-          "automations/editor/webhook", fixtures: GalleryFixtures.automations(detailId: GalleryFixtures.deployHookId)
-        ) { AutomationEditorView(automationId: GalleryFixtures.deployHookId) },
-        GalleryStory("automations/editor/precheck", fixtures: fixtures) {
-          Screen {
-            RunStartFields(
-              draft: .constant(
-                RemoteAutomationDetail(
-                  precheckCommand: "git fetch -q && [ \"$(git rev-parse HEAD)\" != \"$(git rev-parse @{u})\" ]",
-                  precheckTimeoutSeconds: 30, continueConversation: true)))
-          }
+        GalleryStory("automations/editor", fixtures: fixtures) { AutomationEditorView(automationId: nil) },
+        section("general", .general),
+        section("trigger", .trigger),
+        section("trigger/signal", .trigger, detailId: GalleryFixtures.redCiId),
+        section("trigger/webhook", .trigger, detailId: GalleryFixtures.deployHookId),
+        section("playbook", .playbook),
+        section("projects", .projects),
+        GalleryStory("automations/settings/projects/add", fixtures: fixtures, setup: loadProjects) {
+          AddProjectsStory(picked: GalleryFixtures.triageRoots)
+        },
+        section("sources", .sources),
+        section("autonomy", .autonomy),
+        section("model", .model),
+        section("start", .start),
+        section("memory", .memory),
+        GalleryStory("automations/settings/monitor", fixtures: fixtures, setup: monitor) {
+          AutomationSectionView(automationId: GalleryFixtures.triageId, section: .trigger)
         },
         GalleryStory("automations/run", fixtures: fixtures, setup: loadSessions) {
           RunView(runId: "r-deps-1", label: "Weekly dependency digest")
@@ -80,12 +83,54 @@
     }
 
     private static var fixtures: [String: String] { GalleryFixtures.teammates() }
+
+    /// One settings page of an automation, as `/automations/:id/:section`.
+    private static func section(
+      _ id: String, _ section: AutomationSection, detailId: String = GalleryFixtures.triageId
+    ) -> GalleryStory {
+      let fixtures = GalleryFixtures.teammates().merging(GalleryFixtures.automations(detailId: detailId)) { _, new in new }
+      return GalleryStory("automations/settings/\(id)", fixtures: fixtures, setup: loadProjects) {
+        AutomationSectionView(automationId: detailId, section: section)
+      }
+    }
+
+    @MainActor
+    private static func loadProjects(_ stage: GalleryStage) async {
+      await stage.host.refreshProjects()
+      await stage.automations.loadSources()
+    }
+
+    /// A device without control reads the pages but can't save them.
+    @MainActor
+    private static func monitor(_ stage: GalleryStage) async {
+      stage.host.capabilities = ["monitor"]
+      await stage.host.refreshProjects()
+    }
     private static var empty: [String: String] { GalleryFixtures.automations(empty: true) }
+
+    @MainActor
+    private static func monitorSessions(_ stage: GalleryStage) async {
+      stage.host.capabilities = ["monitor"]
+      await loadSessions(stage)
+    }
 
     /// The inbox's "on it" group only lists work whose session still exists.
     @MainActor
     private static func loadSessions(_ stage: GalleryStage) async {
       for project in stage.host.projects { await stage.host.loadSessions(repoRoot: project.repoRoot) }
+    }
+  }
+
+  /// The Add Projects sheet as it opens from a projects page.
+  struct AddProjectsStory: View {
+    @Environment(HostStore.self) private var host
+    let picked: [String]
+
+    var body: some View {
+      PhonePickerSheet(
+        title: "Add Projects", items: ScopeItems.projects(host.projects, picked: picked).filter { !picked.contains($0.id) },
+        emptyTitle: "All added", emptyMessage: "Every one of them is already in scope."
+      ) { _ in }
     }
   }
 #endif

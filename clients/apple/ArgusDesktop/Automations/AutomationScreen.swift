@@ -2,24 +2,29 @@ import ArgusCore
 import ArgusUI
 import SwiftUI
 
-/// `/automations/:automationId` — what it does, its track record and memories,
-/// and every time it has run — or, with a run id, that one run.
+/// `/automations/:automationId[/:section]` — its overview or one settings page
+/// beside the list of them; with a run id, that one run.
 struct AutomationScreen: View {
-  let automationId: String; let runId: String?
+  let automationId: String
+  let runId: String?
+  var section: AutomationSection?
 
   var body: some View {
     if let runId {
       RunScreen(runId: runId, automationId: automationId).id(runId)
     } else {
-      AutomationDetail(automationId: automationId)
+      AutomationDetail(automationId: automationId, section: section)
     }
   }
 }
 
+/// One draft for every page, so Save covers them all and switching pages keeps edits.
 private struct AutomationDetail: View {
   @Environment(DesktopModel.self) private var model
   @Environment(AutomationsStore.self) private var store
+  @Environment(TeammatesStore.self) private var teammates
   let automationId: String
+  let section: AutomationSection?
 
   @State private var draft = RemoteAutomationDetail()
   /// What the host holds, so Save only lights up on a real change.
@@ -35,7 +40,11 @@ private struct AutomationDetail: View {
   var body: some View {
     Group {
       if let automation {
-        form(automation)
+        SourceListSplit {
+          AutomationSourceList(automation: automation, section: section, draft: draft, loaded: saved != nil)
+        } detail: {
+          page(automation).id(section)
+        }
       } else if store.loaded {
         EmptyState(
           icon: "clock.badge.questionmark", title: "Automation not found",
@@ -48,7 +57,7 @@ private struct AutomationDetail: View {
       }
     }
     .navigationTitle(automation?.name ?? "Automation")
-    .navigationSubtitle(automation.map(subtitle) ?? "")
+    .navigationSubtitle(section?.title ?? "Overview")
     .toolbar { if let automation { toolbar(automation) } }
     .confirmationDialog("Delete this automation?", isPresented: $confirmingDelete) {
       Button("Delete Automation", role: .destructive) { delete() }
@@ -62,67 +71,41 @@ private struct AutomationDetail: View {
         draft = detail
         saved = detail
       }
+      await store.loadMemories(automationId: automationId)
+      // The More menu lists them to move this automation into.
+      if !teammates.loaded { await teammates.refresh() }
     }
     .task(id: store.runs(for: automationId).count) {
       await store.loadCalibration(automationId: automationId)
     }
   }
 
-  /// Event triggers have no next time; their "when" already says what they wait for.
-  private func subtitle(_ automation: RemoteAutomation) -> String {
-    let trigger = Labels.triggerLabel(automation)
-    let next = AutomationText.nextRun(automation)
-    switch automation.triggerKind {
-    case .signal, .webhook: return automation.enabled ? next : "\(trigger) · \(next)"
-    default: return "\(trigger) · next \(next)"
-    }
-  }
-
-  private func form(_ automation: RemoteAutomation) -> some View {
+  @ViewBuilder
+  private func page(_ automation: RemoteAutomation) -> some View {
     Form {
       if let error = store.error {
         Section { Banner(text: error, tone: .danger) }
       }
-      TrackRecordSection(calibration: store.calibrationById[automationId])
-      if saved != nil {
-        AutomationEditorForm(draft: $draft) {
-          // The secret flag isn't an edit: keep Save dark when only it changed.
-          let made = await store.rotateWebhook(id: automationId)
-          if let made {
-            saved?.webhook?.hasSecret = true
-            saved?.webhook?.url = made.url
+      if let section {
+        if saved != nil {
+          AutomationSectionPage(automationId: automationId, section: section, draft: $draft) {
+            // The secret flag isn't an edit: keep Save dark when only it changed.
+            let made = await store.rotateWebhook(id: automationId)
+            if let made {
+              saved?.webhook?.hasSecret = true
+              saved?.webhook?.url = made.url
+            }
+            return made
           }
-          return made
+        } else {
+          Section { ProgressView().frame(maxWidth: .infinity) }
         }
       } else {
-        Section("Configuration") { ProgressView() }
+        AutomationOverviewPage(automation: automation, draft: saved)
       }
-      MemoriesSection(automationId: automationId)
-      runHistory
     }
     .formStyle(.grouped)
     .toggleStyle(.argusSwitch)
-  }
-
-  private var runHistory: some View {
-    let runs = store.runs(for: automationId)
-    return Section {
-      if runs.isEmpty {
-        Text("This automation has never run. Press Run now to see what it does.")
-          .foregroundStyle(.secondary)
-      }
-      ForEach(runs) { run in
-        RunHistoryRow(run: run, title: run.triggerReason) {
-          model.navigate(.automation(id: automationId, runId: run.id))
-        }
-      }
-    } header: {
-      HStack {
-        Text("Run history")
-        Spacer()
-        Text(AutomationText.plural(runs.count, "run")).foregroundStyle(.secondary)
-      }
-    }
   }
 
   @ToolbarContentBuilder
@@ -139,15 +122,24 @@ private struct AutomationDetail: View {
           })
       )
       .toggleStyle(.argusSwitch)
+      .help(automation.enabled ? "Pause it" : "Turn it on")
       AutomationRunButton(automationId: automationId)
-      Button("Duplicate") { duplicate() }
-        .disabled(duplicating)
-        .help("Make a paused copy to adapt, e.g. for another project")
-      TeammateOwnershipButton(automation: automation)
-      Button("Delete") { confirmingDelete = true }
+      if automation.teammateId != nil { TeammateOwnershipButton(automation: automation) }
+      Menu {
+        Button("Duplicate") { duplicate() }
+          .disabled(duplicating)
+        if automation.teammateId == nil { TeammateOwnershipMenu(automation: automation) }
+        Divider()
+        Button("Delete", role: .destructive) { confirmingDelete = true }
+      } label: {
+        Label("More", systemImage: "ellipsis.circle")
+      }
+      .clickable()
+      .help("Duplicate, move to a teammate or delete")
       Button(saving ? "Saving" : saved == draft ? "Saved" : "Save Changes") { save() }
         .keyboardShortcut("s", modifiers: .command)
         .disabled(saving || saved == nil || saved == draft || !canSave)
+        .help("Save every page's changes (⌘S)")
     }
   }
 
@@ -182,27 +174,6 @@ private struct AutomationDetail: View {
     Task {
       guard await store.delete(id: automationId) else { return }
       model.navigate(.automations)
-    }
-  }
-}
-
-/// The track record, stated plainly: an automation that is wrong seven times
-/// out of ten should read as wrong here.
-private struct TrackRecordSection: View {
-  let calibration: ArgusProtocol.AutomationCalibration?
-
-  var body: some View {
-    if let calibration, calibration.sample > 0 {
-      Section {
-        CalibrationStats(calibration)
-      } header: {
-        HStack {
-          Text("Track record")
-          Spacer()
-          Text("last \(AutomationText.plural(Int(calibration.sample), "proposal"))")
-            .foregroundStyle(.secondary)
-        }
-      }
     }
   }
 }

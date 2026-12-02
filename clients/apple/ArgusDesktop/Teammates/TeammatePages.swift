@@ -117,140 +117,103 @@ struct TeammateMemoryView: View {
   }
 }
 
-/// `/teammates/:id/profile`: who it is, its soul, what it looks after and
-/// how far it may go. Saving is explicit.
-struct TeammateProfileForm: View {
-  @Environment(DesktopModel.self) private var model
-  @Environment(TeammatesStore.self) private var store
-  let teammateId: String
-
-  @State private var draft: TeammateDraft?
-  @State private var saved: TeammateDraft?
-  @State private var saving = false
-  @State private var confirmingDelete = false
+/// The settings pages that edit the teammate's draft: profile, soul, projects
+/// and autonomy. The settings screen saves.
+struct TeammateDraftPage: View {
+  let page: TeammatePage
+  @Binding var draft: TeammateDraft
   @State private var revising = false
 
   var body: some View {
-    Group {
-      if let draft = Binding($draft) {
-        form(draft)
-      } else {
-        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-      }
-    }
-    .toolbar {
-      ToolbarItemGroup {
-        Button("Delete", role: .destructive) { confirmingDelete = true }
-        Button(saving ? "Saving" : "Save") { save() }
-          .disabled(saving || draft == saved || !(draft?.canSave ?? false))
-      }
-    }
-    .confirmationDialog("Delete this teammate?", isPresented: $confirmingDelete) {
-      Button("Delete and Keep Its Automations") { delete(keepDuties: true) }
-      Button("Delete With Its Automations", role: .destructive) { delete(keepDuties: false) }
-    } message: {
-      Text("Its conversations and memory go with it. Kept automations stay paused, on their own.")
-    }
-    .task {
-      if let detail = await store.loadDetail(id: teammateId) {
-        let loaded = TeammateDraft(detail.teammate, soul: detail.soul)
-        draft = loaded
-        saved = loaded
-      }
-    }
-  }
-
-  private func form(_ draft: Binding<TeammateDraft>) -> some View {
-    Form {
-      Section("Identity") {
-        HStack(spacing: 12) {
-          TeammateAvatar(
-            name: draft.wrappedValue.name, color: draft.wrappedValue.color,
-            avatar: draft.wrappedValue.avatar, size: 44)
-          VStack(alignment: .leading) {
-            TextField("Name", text: draft.name)
-            TextField("Handle", text: draft.handle)
-          }
-        }
-        if let error = draft.wrappedValue.handleError {
-          Text(error).font(.scaled(.caption)).foregroundStyle(.red)
-        }
-        TextField("Tagline", text: draft.tagline)
-        Picker("Colour", selection: draft.color) {
-          ForEach(TeammateDraft.colors, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-        }
-        Picker("Symbol", selection: draft.symbol) {
-          Text("Initials").tag(ArgusProtocol.TeammateSymbol?.none)
-          ForEach(TeammateDraft.symbols, id: \.self) { symbol in
-            Label(symbol.rawValue.capitalized, systemImage: TeammateAvatar.systemName(symbol))
-              .tag(ArgusProtocol.TeammateSymbol?.some(symbol))
-          }
-        }
-      }
-      Section {
-        TextEditor(text: draft.soul)
-          .font(.system(.body, design: .monospaced))
-          .frame(minHeight: 180)
-      } header: {
-        HStack {
-          Text("Soul")
-          Spacer()
-          Button("Rewrite with Claude") { revising = true }.controlSize(.small)
-        }
-      } footer: {
-        Text("Who it is and how it works, in markdown. Every duty and conversation starts from it.")
-      }
+    switch page {
+    case .profile: profile
+    case .soul: soul
+    case .projects:
       ProjectScopeSection(
-        selection: draft.repoRoots,
-        footer: "Projects it looks after; new duties start here. Its autonomy in one replaces the teammate's there, higher or lower; the project's own ceiling still applies."
+        selection: $draft.repoRoots,
+        footer: "Projects it looks after; new duties start here. Its autonomy in one replaces the teammate's there, "
+          + "higher or lower; the project's own ceiling still applies."
       ) { root in
-        ProjectAutonomyPicker(draft: draft, repoRoot: root)
+        ProjectAutonomyPicker(draft: $draft, repoRoot: root)
       }
-      AutonomySection(autonomy: draft.autonomy, guardrails: draft.guardrails)
+    case .autonomy:
+      AutonomyRungsSection(
+        autonomy: $draft.autonomy, inheritCaption: "Uses the app-wide default from Settings.",
+        footer: "Every duty and conversation stops here, unless a project on the Projects page sets its own.")
+      GuardrailsSection(guardrails: $draft.guardrails)
+    default: EmptyView()
     }
-    .formStyle(.grouped)
+  }
+
+  @ViewBuilder private var profile: some View {
+    Section {
+      HStack(spacing: 14) {
+        TeammateAvatar(name: draft.name, color: draft.color, avatar: draft.avatar, size: 52)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(draft.name.isEmpty ? "Unnamed" : draft.name).font(.scaled(.title3).weight(.semibold))
+          Text(draft.tagline.isEmpty ? "@\(draft.handle)" : draft.tagline).foregroundStyle(.secondary)
+        }
+      }
+      .padding(.vertical, 4)
+    }
+    Section("Identity") {
+      TextField("Name", text: $draft.name)
+      TextField(text: $draft.handle) {
+        Text("Handle")
+        if let error = draft.handleError { Text(error).foregroundStyle(.red) } else { Text("How you mention it: @\(draft.handle)") }
+      }
+      TextField("Tagline", text: $draft.tagline, prompt: Text("Keeps CI green"))
+    }
+    Section("Look") {
+      Picker("Colour", selection: $draft.color) {
+        ForEach(TeammateDraft.colors, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+      }
+      Picker("Symbol", selection: $draft.symbol) {
+        Text("Initials").tag(ArgusProtocol.TeammateSymbol?.none)
+        ForEach(TeammateDraft.symbols, id: \.self) { symbol in
+          Label(symbol.rawValue.capitalized, systemImage: TeammateAvatar.systemName(symbol))
+            .tag(ArgusProtocol.TeammateSymbol?.some(symbol))
+        }
+      }
+    }
+  }
+
+  private var soul: some View {
+    Section {
+      TextEditor(text: $draft.soul)
+        .font(.system(.body, design: .monospaced))
+        .scrollContentBackground(.hidden)
+        .frame(minHeight: 360)
+    } header: {
+      HStack {
+        Text("Soul")
+        Spacer()
+        Button("Rewrite with Claude", systemImage: "sparkles") { revising = true }.controlSize(.small)
+      }
+    } footer: {
+      Text("Who it is and how it works, in markdown. Every duty and conversation starts from it.")
+    }
     .argusSheet(isPresented: $revising) {
-      SoulRewriteSheet(name: draft.wrappedValue.name, soul: draft.wrappedValue.soul) { draft.wrappedValue.soul = $0 }
-    }
-  }
-
-  /// Back to inheriting what was set; the wire's patch can't carry a null.
-  private func cleared(_ draft: TeammateDraft) -> [ArgusProtocol.TeammateClearableField] {
-    saved?.autonomy != nil && draft.autonomy == nil ? [.autonomy] : []
-  }
-
-  private func save() {
-    guard let draft else { return }
-    saving = true
-    Task {
-      var ok = await store.update(teammateId, draft.patch, clear: cleared(draft))
-      if ok, draft.soul != saved?.soul { ok = await store.saveSoul(teammateId, soul: draft.soul) }
-      saving = false
-      if ok { saved = draft }
-    }
-  }
-
-  private func delete(keepDuties: Bool) {
-    Task {
-      if await store.delete(teammateId, keepDuties: keepDuties) { model.navigate(.teammates) }
+      SoulRewriteSheet(name: draft.name, soul: draft.soul) { draft.soul = $0 }
     }
   }
 }
 
-/// A picked project's autonomy: the teammate's own, or a rung replacing it there.
+/// A project's autonomy: the teammate's own, or a rung replacing it there.
 private struct ProjectAutonomyPicker: View {
   @Binding var draft: TeammateDraft
   let repoRoot: String
 
   var body: some View {
-    Picker(selection: level) {
+    Picker("Autonomy", selection: level) {
       Text(draft.projectDefaultLabel).tag(RemoteAutonomy?.none)
       Divider()
       ForEach(RemoteAutonomy.allRungs, id: \.self) { Text($0.label).tag(RemoteAutonomy?.some($0)) }
-    } label: {
-      Text("Autonomy").padding(.leading, 28)
     }
     .pickerStyle(.menu)
+    .labelsHidden()
+    .fixedSize()
+    .help("Its autonomy in this project")
   }
 
   private var level: Binding<RemoteAutonomy?> {
@@ -280,7 +243,7 @@ private struct SoulRewriteSheet: View {
           )
           .lineLimit(2...5)
         } footer: {
-          Text("Claude rewrites the soul around this, keeping the rest. Nothing is saved until you save the profile.")
+          Text("Claude rewrites the soul around this, keeping the rest. Nothing is saved until you press Save.")
         }
         if let rewritten {
           Section("Rewritten") {

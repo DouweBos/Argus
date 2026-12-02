@@ -25,8 +25,8 @@ import dev.houwert.argus.kit.protocol.generated.Teammate
 import dev.houwert.argus.ui.components.Banner
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ButtonTone
-import dev.houwert.argus.ui.components.ListRow
-import dev.houwert.argus.ui.components.ListSection
+import dev.houwert.argus.ui.components.SettingsGroup
+import dev.houwert.argus.ui.components.SettingsLinkRow
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.teammates.TeammateAvatar
 import dev.houwert.argus.ui.theme.ArgusTheme
@@ -56,13 +56,12 @@ fun AutomationTeammateSection(automation: RemoteAutomation, hasControl: Boolean,
   val teammates = summaries.map { it.teammate }
   val owner = automation.teammateId?.let { id -> teammates.firstOrNull { it.id == id } }
   if (automation.teammateId != null) {
-    ListSection(header = "Teammate") {
-      ListRow(
+    SettingsGroup(title = "Teammate") {
+      SettingsLinkRow(
         owner?.name ?: "Teammate",
-        subtitle = owner?.let { "One of ${TeammateText.handle(it.handle)}'s duties" },
-        onClick = { router.push(Route.TeammateDuties(automation.teammateId!!, owner?.name ?: "Teammate")) },
-        leading = owner?.let { { TeammateAvatar(it.name, it.color, it.avatar) } },
-      )
+        value = owner?.let { TeammateText.handle(it.handle) },
+        leading = owner?.let { { TeammateAvatar(it.name, it.color, it.avatar, size = 24.dp) } },
+      ) { router.push(Route.TeammateDuties(automation.teammateId!!, owner?.name ?: "Teammate")) }
     }
     return
   }

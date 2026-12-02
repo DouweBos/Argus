@@ -66,9 +66,9 @@ extension ArgusRoute {
     case ("teammates", 2) where parts[1] == "gallery": self = .teammateGallery
     case ("teammates", 2): self = .teammate(id: parts[1])
     case ("teammates", 3) where parts[1] == "gallery" && parts[2] == "describe": self = .describeTeammate
-    case ("teammates", 3) where parts[2] == "profile": self = .teammate(id: parts[1], page: .profile)
-    case ("teammates", 3) where parts[2] == "duties": self = .teammate(id: parts[1], page: .duties)
-    case ("teammates", 3) where parts[2] == "memory": self = .teammate(id: parts[1], page: .memory)
+    case ("teammates", 3):
+      guard let page = ([.overview] + TeammatePage.settings).first(where: { $0.segment == parts[2] }) else { return nil }
+      self = .teammate(id: parts[1], page: page)
     case ("teammates", 4) where parts[2] == "threads":
       self = .teammate(id: parts[1], page: .chat(threadId: parts[3]))
     case ("automations", 1): self = .automations
@@ -79,6 +79,9 @@ extension ArgusRoute {
       self = .quickRun(runId: parts[3])
     case ("automations", 2): self = .automation(id: parts[1], runId: nil)
     case ("automations", 4) where parts[2] == "runs": self = .automation(id: parts[1], runId: parts[3])
+    case ("automations", 3):
+      guard let section = AutomationSection(rawValue: parts[2]) else { return nil }
+      self = .automationSection(id: parts[1], section: section)
     // A session's home is gone; old links land on its agents.
     case ("sessions", 2): self = .session(id: parts[1], agentId: nil)
     case ("sessions", 3...) where parts[2] == "home": self = .session(id: parts[1], agentId: nil)
@@ -148,6 +151,7 @@ extension ArgusRoute {
     case .upcomingRuns: "/automations/upcoming"
     case .automation(let id, let runId):
       "/automations/\(Self.encode(id))" + (runId.map { "/runs/\(Self.encode($0))" } ?? "")
+    case .automationSection(let id, let section): "/automations/\(Self.encode(id))/\(section.rawValue)"
     case .session(let id, let agentId):
       "/sessions/\(Self.encode(id))/agents" + (agentId.map { "/\(Self.encode($0))" } ?? "")
     case .sessionGit(let id, let view): "/sessions/\(Self.encode(id))/git/\(view.pathSuffix)"
@@ -174,9 +178,7 @@ extension ArgusRoute {
   static func teammateSuffix(_ page: TeammatePage) -> String {
     switch page {
     case .chat(let threadId): threadId.map { "/threads/\(encode($0))" } ?? ""
-    case .profile: "/profile"
-    case .duties: "/duties"
-    case .memory: "/memory"
+    default: "/" + (page.segment ?? "")
     }
   }
 

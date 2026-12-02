@@ -150,6 +150,17 @@ object AutomationFieldsText {
     )
   }
 
+  fun autonomyOptions(): List<PickerOption<String>> =
+    listOf(PickerOption("", "Inherit", "Use the computer's default")) + Autonomy.allRungs.map { PickerOption(it.rawValue, it.label, it.caption) }
+
+  fun runnerOptions(runners: List<RemoteRunner>): List<PickerOption<String>> =
+    listOf(PickerOption("", "Default", "Use the computer's default")) +
+      runners.map { PickerOption(it.id, it.displayName, it.pickerHint, disabled = !it.isAvailable) }
+
+  fun modelOptions(runner: RemoteRunner?): List<PickerOption<String>> =
+    listOf(PickerOption("", "Default", "Use the runner's default")) +
+      runner?.models.orEmpty().map { PickerOption(it.value, it.displayName, it.description) }
+
   /** The computer's projects, plus any the draft still names that it no longer lists, so one can be switched off. */
   fun projectOptions(projects: List<RemoteProject>, picked: List<String>): List<ToggleOption> {
     val known = projects.map { it.repoRoot }.toSet()
@@ -172,10 +183,17 @@ private fun Trigger(draft: RemoteAutomationDetail, onChange: (RemoteAutomationDe
 
 @Composable
 private fun ClockTrigger(draft: RemoteAutomationDetail, onChange: (RemoteAutomationDetail) -> Unit, context: AutomationFieldsContext) {
-  val theme = ArgusTheme.colors
   Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     SegmentedControl(draft.triggerKind, AutomationFieldsText.triggerOptions) { onChange(AutomationFieldsText.withTriggerKind(draft, it)) }
+    TriggerKindFields(draft, onChange, context)
+  }
+}
 
+/** The picked trigger kind's own fields: the cron, the time, the events or the webhook, then zone and catch-up. */
+@Composable
+internal fun TriggerKindFields(draft: RemoteAutomationDetail, onChange: (RemoteAutomationDetail) -> Unit, context: AutomationFieldsContext) {
+  val theme = ArgusTheme.colors
+  Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     if (draft.triggerKind == RemoteAutomationTriggerKind.schedule) {
       ThemedTextField(draft.cron ?: "", { onChange(draft.copy(cron = it)) }, "0 9 * * 1-5", mono = true, input = TextInput.Code)
     }
@@ -250,16 +268,12 @@ private fun Behaviour(
   ) {
     FlowRow(Modifier.fillMaxWidth(), spacing = 6.dp, rowSpacing = 6.dp, packed = true) {
       MenuChip(
-        "Autonomy", draft.autonomyRung?.rawValue ?: "",
-        listOf(PickerOption("", "Inherit", "Use the computer's default")) +
-          Autonomy.allRungs.map { PickerOption(it.rawValue, it.label, it.caption) },
+        "Autonomy", draft.autonomyRung?.rawValue ?: "", AutomationFieldsText.autonomyOptions(),
         { onChange(draft.withAutonomy(Autonomy.fromRaw(it))) }, showsTitle = true,
       )
       if (context.runners.isNotEmpty()) {
         MenuChip(
-          "Runner", draft.runner ?: "",
-          listOf(PickerOption("", "Default", "Use the computer's default")) +
-            context.runners.map { PickerOption(it.id, it.displayName, it.pickerHint, disabled = !it.isAvailable) },
+          "Runner", draft.runner ?: "", AutomationFieldsText.runnerOptions(context.runners),
           { onChange(AutomationFieldsText.withRunner(draft, it)) }, icon = Icon.terminal, showsTitle = true,
         )
       }
@@ -273,9 +287,7 @@ private fun Behaviour(
       }
       if (declaredModels.isNotEmpty()) {
         MenuChip(
-          "Model", draft.model ?: "",
-          listOf(PickerOption("", "Default", "Use the runner's default")) +
-            declaredModels.map { PickerOption(it.value, it.displayName, it.description) },
+          "Model", draft.model ?: "", AutomationFieldsText.modelOptions(selectedRunner),
           { onChange(draft.copy(model = it.ifEmpty { null })) }, showsTitle = true,
         )
       }

@@ -44,13 +44,15 @@ public enum ArgusRoute: Hashable, Sendable {
   case upcomingRuns
   /// `/automations/:automationId`, or one of its runs.
   case automation(id: String, runId: String?)
+  /// `/automations/:automationId/:section`: one page of its settings.
+  case automationSection(id: String, section: AutomationSection)
   /// `/teammates`: the named agents on this host.
   case teammates
   /// `/teammates/gallery`: starting teammates to pick from.
   case teammateGallery
   /// `/teammates/gallery/describe`: a teammate drafted from a sentence, its first duty with it.
   case describeTeammate
-  /// `/teammates/:teammateId[/threads/:threadId|/profile|/duties|/memory]`.
+  /// `/teammates/:teammateId[/threads/:threadId|/settings|/profile|/soul|/projects|/autonomy|/duties|/memory]`.
   case teammate(id: String, page: TeammatePage = .chat(threadId: nil))
   /// `/blueprints`: this computer's recipes for new projects.
   case blueprints
@@ -173,6 +175,7 @@ public enum ArgusRoute: Hashable, Sendable {
     case .upcomingRuns: "/automations/upcoming"
     case .automation(_, let runId):
       runId == nil ? "/automations/:automationId" : "/automations/:automationId/runs/:runId"
+    case .automationSection(_, let section): "/automations/:automationId/\(section.rawValue)"
     case .teammates: "/teammates"
     case .teammateGallery: "/teammates/gallery"
     case .describeTeammate: "/teammates/gallery/describe"
@@ -200,16 +203,58 @@ public enum ArgusRoute: Hashable, Sendable {
 public enum TeammatePage: Hashable, Sendable {
   /// The newest conversation, or one in particular.
   case chat(threadId: String?)
+  /// Its settings: a row per page on phones, the first page on the Mac.
+  case overview
+  /// Name, handle and look.
   case profile
+  case soul
+  /// The projects it looks after, and its autonomy in each.
+  case projects
+  /// Its autonomy and guardrails.
+  case autonomy
   case duties
   case memory
+
+  /// The pages its settings list, in order; the conversation is not one.
+  public static let settings: [TeammatePage] = [.profile, .soul, .projects, .autonomy, .duties, .memory]
+
+  public var segment: String? {
+    switch self {
+    case .chat: nil
+    case .overview: "settings"
+    case .profile: "profile"
+    case .soul: "soul"
+    case .projects: "projects"
+    case .autonomy: "autonomy"
+    case .duties: "duties"
+    case .memory: "memory"
+    }
+  }
 
   var patternSuffix: String {
     switch self {
     case .chat(let threadId): threadId == nil ? "" : "/threads/:threadId"
-    case .profile: "/profile"
-    case .duties: "/duties"
-    case .memory: "/memory"
+    default: "/" + (segment ?? "")
     }
   }
+}
+
+/// One page of an automation's settings, in the order they are listed.
+public enum AutomationSection: String, CaseIterable, Hashable, Sendable {
+  /// Name and description.
+  case general
+  case trigger
+  /// The playbook and any extra instructions.
+  case playbook
+  case projects
+  case sources
+  /// Autonomy and guardrails.
+  case autonomy
+  /// Runner, model and account.
+  case model
+  /// Where its reports go.
+  case reporting
+  /// Precheck and conversation carry-over.
+  case start
+  case memory
 }

@@ -25,8 +25,8 @@ struct TeammatesView: View {
             }
             .contextMenu {
               if host.hasControl { enableButton(summary.teammate) }
-              NavigationLink(value: Route.teammate(id: summary.teammate.id, page: .profile)) {
-                Label("Profile", systemImage: Icon.person)
+              NavigationLink(value: Route.teammate(id: summary.teammate.id, page: .overview)) {
+                Label("Settings", systemImage: Icon.gear)
               }
             }
           }

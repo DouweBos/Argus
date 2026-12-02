@@ -115,8 +115,8 @@ fun TeammatesScreen() {
                   onClick = { router.push(Route.Teammate(teammate.id, teammate.name)) },
                   menu = { dismiss ->
                     DropdownMenuItem(
-                      { Text("Profile") }, { dismiss(); router.push(Route.TeammateProfile(teammate.id, teammate.name)) },
-                      leadingIcon = { Icon(Icon.person, null) },
+                      { Text("Settings") }, { dismiss(); router.push(Route.TeammateSettings(teammate.id, teammate.name)) },
+                      leadingIcon = { Icon(Icon.settings, null) },
                     )
                     // Paused stops its duties and surfaces; talking to it directly still works.
                     if (access.hasControl) {

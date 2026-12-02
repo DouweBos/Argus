@@ -43,6 +43,8 @@ object RouteLink {
       PhoneDestination(AppSection.Teammates, route.runId?.let { Route.Run(it, "Run") } ?: Route.QuickRun)
     is ArgusRoute.Automation ->
       PhoneDestination(AppSection.Teammates, route.runId?.let { Route.Run(it, "Run") } ?: Route.Automation(route.id, "Automation"))
+    is ArgusRoute.AutomationSettings ->
+      PhoneDestination(AppSection.Teammates, Route.AutomationSection(route.id, "Automation", route.section.rawValue))
     ArgusRoute.Teammates -> PhoneDestination(AppSection.Teammates)
     ArgusRoute.TeammateGallery -> PhoneDestination(AppSection.Teammates, Route.TeammateGallery)
     is ArgusRoute.Teammate -> PhoneDestination(AppSection.Teammates, teammateScreen(route))
@@ -82,9 +84,11 @@ object RouteLink {
     val label = "Teammate"
     return when (val page = route.page) {
       is TeammatePage.Chat -> Route.Teammate(route.id, label, page.threadId)
-      TeammatePage.Profile -> Route.TeammateProfile(route.id, label)
+      TeammatePage.Overview -> Route.TeammateSettings(route.id, label)
       TeammatePage.Duties -> Route.TeammateDuties(route.id, label)
       TeammatePage.Memory -> Route.TeammateMemory(route.id, label)
+      TeammatePage.Profile, TeammatePage.Soul, TeammatePage.Projects, TeammatePage.Autonomy ->
+        Route.TeammateSection(route.id, label, page.segment.orEmpty())
     }
   }
 

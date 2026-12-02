@@ -7,6 +7,8 @@
   /// same ids and fixtures as the iOS gallery's `AutomationStories`.
   enum AutomationStories {
     private static let screen = CGSize(width: 1000, height: 900)
+    /// An automation's settings: the source list beside one page.
+    private static let page = CGSize(width: 1100, height: 900)
 
     static var all: [GalleryStory] {
       [
@@ -27,18 +29,48 @@
           fixtures: GalleryFixtures.automations(empty: true), setup: attachModel
         ) { UpcomingScreen() },
         GalleryStory(
-          "automations/detail", size: CGSize(width: 1000, height: 2400), chrome: true, fixtures: fixtures,
-          setup: attachModel
+          "automations/detail", size: page, chrome: true, fixtures: fixtures, setup: attachModel
         ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil) },
-        // The Mac edits an automation on its detail screen; same ids as the iOS editor's.
         GalleryStory(
-          "automations/editor/signal", size: CGSize(width: 1000, height: 2000), chrome: true,
-          fixtures: GalleryFixtures.automations(detailId: GalleryFixtures.redCiId), setup: attachModel
-        ) { AutomationScreen(automationId: GalleryFixtures.redCiId, runId: nil) },
+          "automations/general", size: page, chrome: true, fixtures: fixtures, setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .general) },
         GalleryStory(
-          "automations/editor/webhook", size: CGSize(width: 1000, height: 1900), chrome: true,
-          fixtures: GalleryFixtures.automations(detailId: GalleryFixtures.deployHookId), setup: attachModel
-        ) { AutomationScreen(automationId: GalleryFixtures.deployHookId, runId: nil) },
+          "automations/trigger", size: page, chrome: true, fixtures: fixtures, setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .trigger) },
+        // Same ids as the iOS editor's event-trigger stories.
+        GalleryStory(
+          "automations/editor/signal", size: CGSize(width: 1100, height: 1100), chrome: true,
+          fixtures: GalleryFixtures.automations(detailId: GalleryFixtures.redCiId).merging(GalleryFixtures.teammates()) { a, _ in a }, setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.redCiId, runId: nil, section: .trigger) },
+        GalleryStory(
+          "automations/editor/webhook", size: page, chrome: true,
+          fixtures: GalleryFixtures.automations(detailId: GalleryFixtures.deployHookId).merging(GalleryFixtures.teammates()) { a, _ in a }, setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.deployHookId, runId: nil, section: .trigger) },
+        GalleryStory(
+          "automations/playbook", size: page, chrome: true, fixtures: fixtures, setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .playbook) },
+        GalleryStory(
+          "automations/projects", size: page, chrome: true, fixtures: fixtures, setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .projects) },
+        GalleryStory("automations/projects/add", size: CGSize(width: 480, height: 560), fixtures: fixtures) {
+          AddProjectsPreview()
+        },
+        GalleryStory(
+          "automations/sources", size: CGSize(width: 1100, height: 640), chrome: true, fixtures: fixtures,
+          setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .sources) },
+        GalleryStory(
+          "automations/autonomy", size: CGSize(width: 1100, height: 1100), chrome: true, fixtures: fixtures,
+          setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .autonomy) },
+        GalleryStory(
+          "automations/model", size: CGSize(width: 1100, height: 640), chrome: true, fixtures: fixtures,
+          setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .model) },
+        GalleryStory(
+          "automations/memory", size: CGSize(width: 1100, height: 640), chrome: true, fixtures: fixtures,
+          setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .memory) },
         GalleryStory(
           "automations/run", size: screen, chrome: true, fixtures: fixtures, setup: attachModel
         ) { AutomationScreen(automationId: "deps", runId: "r-deps-1") },
@@ -48,7 +80,7 @@
           setup: attachModel
         ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: "r-triage-4") },
         GalleryStory(
-          "automations/quick-run", size: CGSize(width: 1000, height: 1100), chrome: true, fixtures: fixtures,
+          "automations/quick-run", size: CGSize(width: 1000, height: 1000), chrome: true, fixtures: fixtures,
           setup: attachModel
         ) { QuickRunScreen(runId: nil) },
         GalleryStory(
@@ -58,8 +90,11 @@
         GalleryStory("automations/describe", size: CGSize(width: 620, height: 0), fixtures: fixtures) {
           DescribeAutomationSheet()
         },
-        GalleryStory("automations/project-scope", size: CGSize(width: 640, height: 640), fixtures: fixtures) {
-          ScopeForm(picked: ["/Users/dev/Projects/Argus"])
+        GalleryStory("automations/project-scope", size: CGSize(width: 640, height: 340), fixtures: fixtures) {
+          ScopeForm(picked: ["/Users/dev/Projects/Argus", "/Users/dev/Projects/conductor"])
+        },
+        GalleryStory("automations/project-scope/empty", size: CGSize(width: 640, height: 260), fixtures: fixtures) {
+          ScopeForm(picked: [])
         },
         GalleryStory("automations/editor/precheck", size: CGSize(width: 720, height: 340), fixtures: fixtures) {
           Form {
@@ -142,7 +177,10 @@
       ]
     }
 
-    private static var fixtures: [String: String] { GalleryFixtures.automations() }
+    /// The More menu lists teammates to move an automation into.
+    private static var fixtures: [String: String] {
+      GalleryFixtures.automations().merging(GalleryFixtures.teammates()) { automations, _ in automations }
+    }
 
     /// Some Mac screens read the app model's stores (the inbox, automation
     /// names) rather than the environment's, so they get the fixtures too.
@@ -175,6 +213,21 @@
 
     private static func decoded(_ run: [String: Any]) -> RemoteAutomationRun {
       try! ProtocolCodec.decoder.decode(RemoteAutomationRun.self, from: Data(GalleryJSON.encode(run).utf8))
+    }
+  }
+
+  /// The Add Projects sheet over a scope with two projects in it already.
+  private struct AddProjectsPreview: View {
+    @Environment(HostStore.self) private var host
+
+    var body: some View {
+      ScopePickerSheet(
+        title: "Add Projects",
+        items: host.projects.filter { !["Argus", "conductor"].contains($0.name) }.map {
+          ScopeItem(id: $0.repoRoot, title: $0.name, subtitle: HostScopedPath.path($0.repoRoot), systemImage: "folder")
+        }
+      ) { _ in }
+      .task { await host.refreshProjects() }
     }
   }
 

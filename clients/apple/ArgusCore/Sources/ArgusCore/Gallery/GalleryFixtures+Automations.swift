@@ -491,3 +491,8 @@ extension GalleryFixtures {
       source: "sessions")
   }
 }
+
+extension GalleryFixtures {
+  /// The projects the triage automation reads, as its detail lists them.
+  public static var triageRoots: [String] { [root("Argus"), root("conductor")] }
+}

@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E3185B972322C2CFD245F3B8 /* TeammateSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C280030B2A83E6A13B7BCEF3 /* TeammateSettingsView.swift */; };
+		3DDBEE6F57697995F53672A3 /* AutomationScopePages.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBF16F7899DB032658B8F020 /* AutomationScopePages.swift */; };
+		4171D6C7F00220D5724381D1 /* AutomationTriggerPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354987FDC0A97DC4C56CE50C /* AutomationTriggerPage.swift */; };
+		091A4CAFE633F0A3CEFBFD05 /* AutomationSectionPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 957A9A867A83BB28C18893A9 /* AutomationSectionPages.swift */; };
+		374566B147226CB735DC9C5E /* AutomationSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4581850EA11E9FE368F97F05 /* AutomationSectionView.swift */; };
 		1A7E00000000000000000011 /* IntentRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A7E00000000000000000010 /* IntentRuntime.swift */; };
 		1A7E00000000000000000021 /* IntentEntities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A7E00000000000000000020 /* IntentEntities.swift */; };
 		1A7E00000000000000000031 /* AgentSessionEntities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A7E00000000000000000030 /* AgentSessionEntities.swift */; };
@@ -137,7 +142,7 @@
 		7EA3A7E5000000000000F002 /* TeammatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F001 /* TeammatesView.swift */; };
 		7EA3A7E5000000000000F004 /* TeammateGalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F003 /* TeammateGalleryView.swift */; };
 		7EA3A7E5000000000000F006 /* TeammateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F005 /* TeammateView.swift */; };
-		7EA3A7E5000000000000F008 /* TeammateProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F007 /* TeammateProfileView.swift */; };
+		7EA3A7E5000000000000F008 /* TeammateSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F007 /* TeammateSettingsPage.swift */; };
 		7EA3A7E5000000000000F010 /* TeammateDutiesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F009 /* TeammateDutiesView.swift */; };
 		7EA3A7E5000000000000F012 /* TeammateMemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F011 /* TeammateMemoryView.swift */; };
 		7EA3A7E5000000000000F014 /* TeammateThreadsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F013 /* TeammateThreadsSheet.swift */; };
@@ -198,6 +203,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C280030B2A83E6A13B7BCEF3 /* TeammateSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateSettingsView.swift; sourceTree = "<group>"; };
+		DBF16F7899DB032658B8F020 /* AutomationScopePages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationScopePages.swift; sourceTree = "<group>"; };
+		354987FDC0A97DC4C56CE50C /* AutomationTriggerPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationTriggerPage.swift; sourceTree = "<group>"; };
+		957A9A867A83BB28C18893A9 /* AutomationSectionPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationSectionPages.swift; sourceTree = "<group>"; };
+		4581850EA11E9FE368F97F05 /* AutomationSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationSectionView.swift; sourceTree = "<group>"; };
 		1A7E00000000000000000010 /* IntentRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentRuntime.swift; sourceTree = "<group>"; };
 		1A7E00000000000000000020 /* IntentEntities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentEntities.swift; sourceTree = "<group>"; };
 		1A7E00000000000000000030 /* AgentSessionEntities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentSessionEntities.swift; sourceTree = "<group>"; };
@@ -319,7 +329,7 @@
 		7EA3A7E5000000000000F001 /* TeammatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammatesView.swift; sourceTree = "<group>"; };
 		7EA3A7E5000000000000F003 /* TeammateGalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateGalleryView.swift; sourceTree = "<group>"; };
 		7EA3A7E5000000000000F005 /* TeammateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateView.swift; sourceTree = "<group>"; };
-		7EA3A7E5000000000000F007 /* TeammateProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateProfileView.swift; sourceTree = "<group>"; };
+		7EA3A7E5000000000000F007 /* TeammateSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateSettingsPage.swift; sourceTree = "<group>"; };
 		7EA3A7E5000000000000F009 /* TeammateDutiesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateDutiesView.swift; sourceTree = "<group>"; };
 		7EA3A7E5000000000000F011 /* TeammateMemoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateMemoryView.swift; sourceTree = "<group>"; };
 		7EA3A7E5000000000000F013 /* TeammateThreadsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateThreadsSheet.swift; sourceTree = "<group>"; };
@@ -534,6 +544,10 @@
 				7EA3A7E5000000000000F000 /* Teammates */,
 				4510F50B6943CA7B6707AABE /* AutomationsView.swift */,
 				21E6D65A1867F4CE9D6BE42E /* AutomationView.swift */,
+				4581850EA11E9FE368F97F05 /* AutomationSectionView.swift */,
+				957A9A867A83BB28C18893A9 /* AutomationSectionPages.swift */,
+				354987FDC0A97DC4C56CE50C /* AutomationTriggerPage.swift */,
+				DBF16F7899DB032658B8F020 /* AutomationScopePages.swift */,
 				D15E7D98AC7167AE4C6BCF68 /* AutomationEditorView.swift */,
 				15A4D014E40765F1D11AAEF5 /* QuickRunView.swift */,
 				0814D7758DD96C699F098851 /* NewSessionView.swift */,
@@ -709,8 +723,9 @@
 				7EA3A7E5000000000000F001 /* TeammatesView.swift */,
 				7EA3A7E5000000000000F003 /* TeammateGalleryView.swift */,
 				7EA3A7E5000000000000F005 /* TeammateView.swift */,
-				7EA3A7E5000000000000F007 /* TeammateProfileView.swift */,
+				7EA3A7E5000000000000F007 /* TeammateSettingsPage.swift */,
 				7EA3A7E5000000000000F009 /* TeammateDutiesView.swift */,
+				C280030B2A83E6A13B7BCEF3 /* TeammateSettingsView.swift */,
 				7EA3A7E5000000000000F011 /* TeammateMemoryView.swift */,
 				7EA3A7E5000000000000F013 /* TeammateThreadsSheet.swift */,
 			);
@@ -1130,6 +1145,10 @@
 				E79376838450019576305370 /* AppStore.swift in Sources */,
 				DF3A5B1A8FDA279FDAA8D8FF /* ArgusRemoteApp.swift in Sources */,
 				AD0D5B2D0F246BA5D6CAF9F2 /* AutomationView.swift in Sources */,
+				374566B147226CB735DC9C5E /* AutomationSectionView.swift in Sources */,
+				091A4CAFE633F0A3CEFBFD05 /* AutomationSectionPages.swift in Sources */,
+				4171D6C7F00220D5724381D1 /* AutomationTriggerPage.swift in Sources */,
+				3DDBEE6F57697995F53672A3 /* AutomationScopePages.swift in Sources */,
 				613A936BB70479302327501E /* AutomationEditorView.swift in Sources */,
 				5891A5D53C0F0C7CEF4DE90D /* QuickRunView.swift in Sources */,
 				FA90B6E7D2E7F0414B40A70D /* NewSessionView.swift in Sources */,
@@ -1163,8 +1182,9 @@
 				7EA3A7E5000000000000F002 /* TeammatesView.swift in Sources */,
 				7EA3A7E5000000000000F004 /* TeammateGalleryView.swift in Sources */,
 				7EA3A7E5000000000000F006 /* TeammateView.swift in Sources */,
-				7EA3A7E5000000000000F008 /* TeammateProfileView.swift in Sources */,
+				7EA3A7E5000000000000F008 /* TeammateSettingsPage.swift in Sources */,
 				7EA3A7E5000000000000F010 /* TeammateDutiesView.swift in Sources */,
+				E3185B972322C2CFD245F3B8 /* TeammateSettingsView.swift in Sources */,
 				7EA3A7E5000000000000F012 /* TeammateMemoryView.swift in Sources */,
 				7EA3A7E5000000000000F014 /* TeammateThreadsSheet.swift in Sources */,
 				8B82B5637BDFB9252A8D9AD0 /* BranchesView.swift in Sources */,

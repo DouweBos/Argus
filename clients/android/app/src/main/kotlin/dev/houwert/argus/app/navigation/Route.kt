@@ -65,6 +65,8 @@ sealed interface Route {
   /** Background automations: the ones no teammate owns; under the Teammates tab. */
   @Serializable data object Automations : Route
   @Serializable data class Automation(val id: String, val label: String) : Route
+  /** One settings page of an automation, by its `AutomationSection` raw value. */
+  @Serializable data class AutomationSection(val id: String, val label: String, val section: String) : Route
   @Serializable data object QuickRun : Route
   /** Null id creates a new automation. */
   @Serializable data class AutomationEditor(val id: String? = null, val label: String) : Route
@@ -80,7 +82,10 @@ sealed interface Route {
   @Serializable data object TeammateGallery : Route
   /** Talking to a teammate; a null [threadId] is its newest conversation. */
   @Serializable data class Teammate(val id: String, val label: String, val threadId: String? = null) : Route
-  @Serializable data class TeammateProfile(val id: String, val label: String) : Route
+  /** A teammate's settings: one row per page. */
+  @Serializable data class TeammateSettings(val id: String, val label: String) : Route
+  /** Its profile, soul, projects or autonomy page, by the page's path segment. */
+  @Serializable data class TeammateSection(val id: String, val label: String, val page: String) : Route
   @Serializable data class TeammateDuties(val id: String, val label: String) : Route
   @Serializable data class TeammateMemory(val id: String, val label: String) : Route
   @Serializable data object Blueprints : Route

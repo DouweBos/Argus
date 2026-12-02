@@ -72,7 +72,7 @@ struct TeammateGalleryScreen: View {
               }
             }
           }
-          ProjectScopeSection(selection: $repoRoots, footer: "Projects this teammate looks after.")
+          ProjectPickSection(selection: $repoRoots, footer: "Projects this teammate looks after.")
         }
         .formStyle(.grouped)
         .navigationTitle("Add \(template.name)")

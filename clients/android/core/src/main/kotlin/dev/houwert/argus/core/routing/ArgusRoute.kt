@@ -56,11 +56,13 @@ sealed interface ArgusRoute {
   data object UpcomingRuns : ArgusRoute
   /** `/automations/:automationId`, or one of its runs. */
   data class Automation(val id: String, val runId: String? = null) : ArgusRoute
+  /** `/automations/:automationId/:section`: one page of its settings. */
+  data class AutomationSettings(val id: String, val section: AutomationSection) : ArgusRoute
   /** `/teammates`: the named agents on this host. */
   data object Teammates : ArgusRoute
   /** `/teammates/gallery`: starting teammates to pick from. */
   data object TeammateGallery : ArgusRoute
-  /** `/teammates/:teammateId[/threads/:threadId|/profile|/duties|/memory]`. */
+  /** `/teammates/:teammateId[/threads/:threadId|/profile|/soul|/projects|/autonomy|/duties|/memory]`. */
   data class Teammate(val id: String, val page: TeammatePage = TeammatePage.Chat(null)) : ArgusRoute
   /** `/blueprints`: this computer's recipes for new projects. */
   data object Blueprints : ArgusRoute
@@ -151,6 +153,7 @@ sealed interface ArgusRoute {
       DescribeAutomation -> "/automations/describe"
       UpcomingRuns -> "/automations/upcoming"
       is Automation -> if (runId == null) "/automations/:automationId" else "/automations/:automationId/runs/:runId"
+      is AutomationSettings -> "/automations/:automationId/${section.rawValue}"
       Teammates -> "/teammates"
       TeammateGallery -> "/teammates/gallery"
       is Teammate -> "/teammates/:teammateId" + page.patternSuffix
@@ -209,17 +212,65 @@ sealed interface ArgusRoute {
 sealed interface TeammatePage {
   /** The newest conversation, or one in particular. */
   data class Chat(val threadId: String? = null) : TeammatePage
+  /** Its settings: a row per page. */
+  data object Overview : TeammatePage
+  /** Name, handle and look. */
   data object Profile : TeammatePage
+  data object Soul : TeammatePage
+  /** The projects it looks after, and its autonomy in each. */
+  data object Projects : TeammatePage
+  /** Its autonomy and guardrails. */
+  data object Autonomy : TeammatePage
   data object Duties : TeammatePage
   data object Memory : TeammatePage
+
+  /** The path segment of a settings page; null for the conversation. */
+  val segment: String?
+    get() = when (this) {
+      is Chat -> null
+      Overview -> "settings"
+      Profile -> "profile"
+      Soul -> "soul"
+      Projects -> "projects"
+      Autonomy -> "autonomy"
+      Duties -> "duties"
+      Memory -> "memory"
+    }
 
   val patternSuffix: String
     get() = when (this) {
       is Chat -> if (threadId == null) "" else "/threads/:threadId"
-      Profile -> "/profile"
-      Duties -> "/duties"
-      Memory -> "/memory"
+      else -> "/$segment"
     }
+
+  companion object {
+    /** The pages its settings list, in order; the conversation is not one. */
+    val settings: List<TeammatePage> = listOf(Profile, Soul, Projects, Autonomy, Duties, Memory)
+  }
+}
+
+/** One page of an automation's settings, in the order they are listed. */
+enum class AutomationSection(val rawValue: String) {
+  /** Name and description. */
+  General("general"),
+  Trigger("trigger"),
+  /** The playbook and any extra instructions. */
+  Playbook("playbook"),
+  Projects("projects"),
+  Sources("sources"),
+  /** Autonomy and guardrails. */
+  Autonomy("autonomy"),
+  /** Runner, model and account. */
+  Model("model"),
+  /** Where its reports go. */
+  Reporting("reporting"),
+  /** Precheck and conversation carry-over. */
+  Start("start"),
+  Memory("memory");
+
+  companion object {
+    fun fromRaw(raw: String): AutomationSection? = entries.firstOrNull { it.rawValue == raw }
+  }
 }
 
 /** A route plus the machine it reads from: `?host=<id>` on any path. Null host is this one. */

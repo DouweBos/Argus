@@ -25,7 +25,7 @@ struct SidebarDestination {
     // Background automations live under Teammates, so their screens light it up too.
     .init(title: "Teammates", symbol: Icon.teammates, shortcut: .teammates, route: .teammates) {
       switch $0 {
-      case .teammates, .teammateGallery, .describeTeammate, .teammate, .automations, .automation, .quickRun, .describeAutomation,
+      case .teammates, .teammateGallery, .describeTeammate, .teammate, .automations, .automation, .automationSection, .quickRun, .describeAutomation,
         .upcomingRuns:
         true
       default: false

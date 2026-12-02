@@ -213,7 +213,7 @@ private fun FailureBanner(failure: TeammateThreadFailure, onResume: (() -> Unit)
   TeammateFailureBanner(failure, onResume, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
 }
 
-/** Profile, Duties and Memory: each a page of its own. */
+/** Settings, and the two pages worth reaching straight from the conversation. */
 @Composable
 private fun PagesMenu(id: String, name: String) {
   val router = LocalRouter.current
@@ -225,7 +225,7 @@ private fun PagesMenu(id: String, name: String) {
         open = false
         router.push(route)
       }
-      MenuItem("Profile", Icon.person) { go(Route.TeammateProfile(id, name)) }
+      MenuItem("Settings", Icon.settings) { go(Route.TeammateSettings(id, name)) }
       MenuItem("Duties", Icon.automations) { go(Route.TeammateDuties(id, name)) }
       MenuItem("Memory", Icon.model) { go(Route.TeammateMemory(id, name)) }
     }

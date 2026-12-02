@@ -502,9 +502,13 @@
       case "usage": self = .usage
       case "automations": self = .automations
       case "automation": self = .automation(id: arg(1), label: arg(2))
+      case "automationSection":
+        guard let section = AutomationSection(rawValue: arg(2)) else { return nil }
+        self = .automationSection(id: arg(1), section: section)
       case "run": self = .run(id: arg(1), label: arg(2))
       case "teammates": self = .teammates
       case "teammateGallery": self = .teammateGallery
+      case "teammateSettings": self = .teammate(id: arg(1), page: .overview)
       case "teammate": self = .teammate(id: arg(1), page: .chat(threadId: arg(2).isEmpty ? nil : arg(2)))
       case "blueprints": self = .blueprints
       case "blueprint": self = .blueprint(id: arg(1).isEmpty ? nil : arg(1))

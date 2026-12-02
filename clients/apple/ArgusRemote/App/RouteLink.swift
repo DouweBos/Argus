@@ -66,6 +66,8 @@ extension PhoneDestination {
       return PhoneDestination(section: .teammates, route: .run(id: runId, label: "Run"))
     case .automation(let id, nil):
       return PhoneDestination(section: .teammates, route: .automation(id: id, label: "Automation"))
+    case .automationSection(let id, let section):
+      return PhoneDestination(section: .teammates, route: .automationSection(id: id, section: section))
     case .teammates: return PhoneDestination(section: .teammates)
     case .teammateGallery: return PhoneDestination(section: .teammates, route: .teammateGallery)
     case .describeTeammate: return PhoneDestination(section: .teammates, route: .describeTeammate)

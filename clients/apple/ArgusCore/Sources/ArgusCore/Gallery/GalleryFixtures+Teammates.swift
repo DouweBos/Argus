@@ -224,3 +224,15 @@ extension GalleryFixtures {
     ]) { _, new in new }
   }
 }
+
+extension GalleryFixtures {
+  /// Maya looks after no projects yet: merge over `teammates()` for an empty scope.
+  public static var unscopedTeammate: [String: String] {
+    var maya = mates.first { $0.id == "maya" } ?? mates[0]
+    maya.projects = []
+    let detail: [String: Any] = [
+      "teammate": teammateJSON(maya), "soul": "", "memory_count": 0, "duties": [[String: Any]](),
+    ]
+    return ["\(ArgusProtocol.Methods.TeammatesGet.name)?teammate_id=maya": GalleryJSON.encode(detail)]
+  }
+}

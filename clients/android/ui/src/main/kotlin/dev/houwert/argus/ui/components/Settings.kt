@@ -240,7 +240,10 @@ fun SettingsLinkRow(
       icon != null -> SettingsRowIcon(icon)
     }
     if (showsTitle) Text(title, Modifier.weight(1f), color = theme.text, style = argusFont(15))
-    if (value != null) Text(value, color = theme.textSecondary, style = argusFont(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // Capped so a long value (a list of projects) never squeezes the title out.
+    if (value != null) {
+      Text(value, Modifier.widthIn(max = 200.dp), color = theme.textSecondary, style = argusFont(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
     Icon(Icon.chevronRight, null, Modifier.size(18.dp), tint = theme.textMuted)
   }
 }

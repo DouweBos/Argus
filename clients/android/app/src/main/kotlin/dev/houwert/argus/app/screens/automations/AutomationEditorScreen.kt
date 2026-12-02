@@ -112,7 +112,7 @@ fun AutomationEditorScreen(id: String?, label: String) {
 }
 
 /** The computer's Claude accounts, read once for the pin menu; null when it couldn't say. */
-private suspend fun claudeAccounts(host: HostStore): Pair<List<RemoteClaudeAccount>, String?>? {
+internal suspend fun claudeAccounts(host: HostStore): Pair<List<RemoteClaudeAccount>, String?>? {
   val backend = host.backend ?: return null
   return runCatching { backend.request(Methods.ClaudeAccountsList, MethodsTypes.ClaudeAccountsListParams()) }
     .getOrNull()?.let { it.accounts to it.activeId }

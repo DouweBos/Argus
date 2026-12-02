@@ -3,35 +3,26 @@ import ArgusUI
 import SwiftUI
 
 /// `/teammates/:teammateId[/…]`: one teammate. Its conversation by default;
-/// the profile, duties and memory are pages of their own route.
+/// Settings shows its pages beside a list of them, each its own route.
 struct TeammateScreen: View {
   @Environment(DesktopModel.self) private var model
   @Environment(TeammatesStore.self) private var store
   let teammateId: String
   let page: TeammatePage
 
-  private enum Tab: String, CaseIterable {
-    case chat = "Conversation", profile = "Profile", duties = "Duties", memory = "Memory"
-  }
-
-  private var tab: Tab {
-    switch page {
-    case .chat: .chat
-    case .profile: .profile
-    case .duties: .duties
-    case .memory: .memory
-    }
+  private var showsSettings: Bool {
+    if case .chat = page { false } else { true }
   }
 
   var body: some View {
     let teammate = store.teammate(teammateId)
     Group {
       if let teammate {
-        switch page {
-        case .chat(let threadId): TeammateConversation(teammate: teammate, threadId: threadId)
-        case .profile: TeammateProfileForm(teammateId: teammateId)
-        case .duties: TeammateDutiesView(teammateId: teammateId)
-        case .memory: TeammateMemoryView(teammateId: teammateId)
+        if case .chat(let threadId) = page {
+          TeammateConversation(teammate: teammate, threadId: threadId)
+        } else {
+          // The Mac has no overview of its own: the list beside the first page is one.
+          TeammateSettings(teammate: teammate, page: page == .overview ? .profile : page)
         }
       } else if store.loaded {
         EmptyState(
@@ -44,14 +35,16 @@ struct TeammateScreen: View {
       }
     }
     .navigationTitle(teammate?.name ?? "Teammate")
-    .navigationSubtitle(teammate.map { "@\($0.handle)\($0.enabled ? "" : " · paused")" } ?? "")
+    .navigationSubtitle(subtitle(teammate))
     .toolbar {
       ToolbarItem(placement: .principal) {
-        Picker("Page", selection: Binding(get: { tab }, set: show)) {
-          ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        Picker("Page", selection: Binding(get: { showsSettings }, set: show)) {
+          Text("Conversation").tag(false)
+          Text("Settings").tag(true)
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        .fixedSize()
       }
     }
     .task {
@@ -60,15 +53,16 @@ struct TeammateScreen: View {
     }
   }
 
-  private func show(_ tab: Tab) {
-    let page: TeammatePage =
-      switch tab {
-      case .chat: .chat(threadId: nil)
-      case .profile: .profile
-      case .duties: .duties
-      case .memory: .memory
-      }
-    model.navigate(.teammate(id: teammateId, page: page))
+  private func subtitle(_ teammate: TeammatesStore.Teammate?) -> String {
+    guard let teammate else { return "" }
+    if showsSettings { return page.settingsTitle }
+    return "@\(teammate.handle)\(teammate.enabled ? "" : " · paused")"
+  }
+
+  /// Settings opens on its first page.
+  private func show(_ settings: Bool) {
+    guard settings != showsSettings else { return }
+    model.navigate(.teammate(id: teammateId, page: settings ? .profile : .chat(threadId: nil)))
   }
 }
 

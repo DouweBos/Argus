@@ -29,11 +29,24 @@
         GalleryStory("teammates/chat/monitor", fixtures: fixtures, setup: monitor) {
           TeammateView(teammateId: id, threadId: nil)
         },
-        GalleryStory("teammates/profile", fixtures: fixtures) { TeammateProfileView(teammateId: id) },
-        GalleryStory("teammates/profile/projects", fixtures: fixtures, setup: loadProjects) {
-          // Scrolled to the Scope projects and their autonomy menus.
-          TeammateProfileView(teammateId: GalleryFixtures.reviewerId).defaultScrollAnchor(UnitPoint(x: 0.5, y: 0.45))
+        GalleryStory("teammates/settings", fixtures: fixtures, setup: loadProjects) {
+          TeammateSettingsView(teammateId: GalleryFixtures.reviewerId)
         },
+        GalleryStory("teammates/settings/monitor", fixtures: fixtures, setup: monitorProjects) {
+          TeammateSettingsView(teammateId: id)
+        },
+        GalleryStory("teammates/profile", fixtures: fixtures) { TeammateSettingsPage(teammateId: id, page: .profile) },
+        GalleryStory("teammates/soul", fixtures: fixtures) { TeammateSettingsPage(teammateId: id, page: .soul) },
+        GalleryStory("teammates/projects", fixtures: fixtures, setup: loadProjects) {
+          TeammateSettingsPage(teammateId: GalleryFixtures.reviewerId, page: .projects)
+        },
+        GalleryStory(
+          "teammates/projects/empty",
+          fixtures: fixtures.merging(GalleryFixtures.unscopedTeammate) { _, new in new }, setup: loadProjects
+        ) {
+          TeammateSettingsPage(teammateId: "maya", page: .projects)
+        },
+        GalleryStory("teammates/autonomy", fixtures: fixtures) { TeammateSettingsPage(teammateId: id, page: .autonomy) },
         GalleryStory("teammates/duties", fixtures: fixtures, setup: loadRuns) { TeammateDutiesView(teammateId: id) },
         GalleryStory("teammates/memory", fixtures: fixtures) { TeammateMemoryView(teammateId: id) },
       ]
@@ -80,6 +93,13 @@
 
     @MainActor
     private static func loadProjects(_ stage: GalleryStage) async {
+      await stage.host.refreshProjects()
+      await stage.automations.loadSources()
+    }
+
+    @MainActor
+    private static func monitorProjects(_ stage: GalleryStage) async {
+      stage.host.capabilities = ["monitor"]
       await stage.host.refreshProjects()
     }
 

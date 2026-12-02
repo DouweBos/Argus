@@ -16,31 +16,36 @@ import dev.houwert.argus.ui.components.ThemedTextField
 @Composable
 fun RunStartFields(draft: RemoteAutomationDetail, onChange: (RemoteAutomationDetail) -> Unit) {
   Field("Before each run", caption = RunStartText.PRECHECK_CAPTION) {
-    if (draft.precheckCommand != null) {
-      MutedText("Precheck command: blank runs every time.")
-      ThemedTextField(
-        draft.precheckCommand.orEmpty(), { onChange(draft.copy(precheckCommand = it)) },
-        "./scripts/has-new-work.sh", mono = true, input = TextInput.Code,
-      )
-      MutedText("Timeout (seconds)")
-      // Keep what was typed until it parses, as the guardrail numbers do.
-      var timeout by rememberSaveable {
-        mutableStateOf(GuardrailText.format(draft.precheckTimeoutSeconds ?: RunStartText.DEFAULT_TIMEOUT))
-      }
-      ThemedTextField(
-        timeout,
-        { typed ->
-          timeout = typed
-          onChange(draft.copy(precheckTimeoutSeconds = RunStartText.timeout(typed)))
-        },
-        "60", keyboard = TextKeyboard.DecimalPad, mono = true, input = TextInput.Code,
-      )
-    }
+    PrecheckContent(draft, onChange)
     draft.continueConversation?.let { continues ->
       SwitchRow("Continue the previous run's conversation", continues) { onChange(draft.copy(continueConversation = it)) }
       MutedText(RunStartText.CONTINUE_CAPTION)
     }
   }
+}
+
+/** The precheck command and its timeout; nothing on a computer that has no precheck. */
+@Composable
+internal fun PrecheckContent(draft: RemoteAutomationDetail, onChange: (RemoteAutomationDetail) -> Unit) {
+  if (draft.precheckCommand == null) return
+  MutedText("Precheck command: blank runs every time.")
+  ThemedTextField(
+    draft.precheckCommand.orEmpty(), { onChange(draft.copy(precheckCommand = it)) },
+    "./scripts/has-new-work.sh", mono = true, input = TextInput.Code,
+  )
+  MutedText("Timeout (seconds)")
+  // Keep what was typed until it parses, as the guardrail numbers do.
+  var timeout by rememberSaveable {
+    mutableStateOf(GuardrailText.format(draft.precheckTimeoutSeconds ?: RunStartText.DEFAULT_TIMEOUT))
+  }
+  ThemedTextField(
+    timeout,
+    { typed ->
+      timeout = typed
+      onChange(draft.copy(precheckTimeoutSeconds = RunStartText.timeout(typed)))
+    },
+    "60", keyboard = TextKeyboard.DecimalPad, mono = true, input = TextInput.Code,
+  )
 }
 
 object RunStartText {

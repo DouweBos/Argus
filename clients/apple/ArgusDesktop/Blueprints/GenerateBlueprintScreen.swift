@@ -28,7 +28,7 @@ struct GenerateBlueprintScreen: View {
           if let error = store.error {
             Section { Banner(text: error, tone: .danger) }
           }
-          ProjectScopeSection(
+          ProjectPickSection(
             selection: $selection,
             footer: "Claude reads these projects and drafts a blueprint from what they have in common. "
               + "One project works too.")

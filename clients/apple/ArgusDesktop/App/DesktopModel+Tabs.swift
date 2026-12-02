@@ -94,7 +94,7 @@ extension DesktopModel {
     case .pullRequest(let repo, let number), .pullRequestGuide(let repo, let number): screen = "\(repo)#\(number)"
     case .issues: screen = "Issues"
     case .design: screen = "Design"
-    case .automations, .automation, .quickRun, .describeAutomation, .upcomingRuns: screen = "Background Automations"
+    case .automations, .automation, .automationSection, .quickRun, .describeAutomation, .upcomingRuns: screen = "Background Automations"
     case .teammates, .teammateGallery, .describeTeammate: screen = "Teammates"
     case .teammate(let id, _): screen = teammates.teammate(id)?.name ?? "Teammate"
     case .blueprints, .blueprint, .generateBlueprint, .newProject: screen = "Blueprints"

@@ -10,6 +10,11 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PanTool
 import androidx.compose.material.icons.outlined.SettingsInputAntenna
 import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.PlayCircleOutline
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Sensors
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.CallMerge
@@ -301,6 +306,13 @@ object Icon {
   val alerts = Icons.Outlined.NotificationsActive
   val privacy = Icons.Outlined.PanTool
   val connection = Icons.Outlined.SettingsInputAntenna
+  // Automation and teammate settings pages.
+  val playbook = Icons.Outlined.Description
+  val autonomy = Icons.Outlined.Speed
+  val signals = Icons.Outlined.Sensors
+  val reporting = Icons.Outlined.Campaign
+  val runStart = Icons.Outlined.PlayCircleOutline
+  val soul = Icons.Outlined.Psychology
   /** The phone's tab for every destination without one of its own. */
   val more = Icons.Outlined.MoreHoriz
   /** A session's uncommitted changes. */

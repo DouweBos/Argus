@@ -3,6 +3,7 @@ package dev.houwert.argus.app.navigation
 import androidx.compose.runtime.Composable
 import dev.houwert.argus.app.screens.automations.AutomationEditorScreen
 import dev.houwert.argus.app.screens.automations.AutomationScreen
+import dev.houwert.argus.app.screens.automations.AutomationSectionScreen
 import dev.houwert.argus.app.screens.automations.AutomationsScreen
 import dev.houwert.argus.app.screens.automations.DescribeAutomationScreen
 import dev.houwert.argus.app.screens.automations.UpcomingScreen
@@ -61,7 +62,8 @@ import dev.houwert.argus.app.screens.session.StoppedAgentScreen
 import dev.houwert.argus.app.screens.teammates.TeammateDutiesScreen
 import dev.houwert.argus.app.screens.teammates.TeammateGalleryScreen
 import dev.houwert.argus.app.screens.teammates.TeammateMemoryScreen
-import dev.houwert.argus.app.screens.teammates.TeammateProfileScreen
+import dev.houwert.argus.app.screens.teammates.TeammateSectionScreen
+import dev.houwert.argus.app.screens.teammates.TeammateSettingsScreen
 import dev.houwert.argus.app.screens.teammates.TeammateScreen
 import dev.houwert.argus.app.screens.teammates.TeammatesScreen
 import dev.houwert.argus.app.screens.terminals.TerminalScreen
@@ -114,6 +116,7 @@ fun RouteScreen(route: Route) {
     is Route.Search -> SearchScreen(route.query)
     Route.Automations -> AutomationsScreen()
     is Route.Automation -> AutomationScreen(route.id, route.label)
+    is Route.AutomationSection -> AutomationSectionScreen(route.id, route.label, route.section)
     is Route.AutomationEditor -> AutomationEditorScreen(route.id, route.label)
     Route.DescribeAutomation -> DescribeAutomationScreen()
     Route.DescribeTeammate -> DescribeAutomationScreen(forTeammate = true)
@@ -122,7 +125,8 @@ fun RouteScreen(route: Route) {
     Route.Teammates -> TeammatesScreen()
     Route.TeammateGallery -> TeammateGalleryScreen()
     is Route.Teammate -> TeammateScreen(route.id, route.label, route.threadId)
-    is Route.TeammateProfile -> TeammateProfileScreen(route.id, route.label)
+    is Route.TeammateSettings -> TeammateSettingsScreen(route.id, route.label)
+    is Route.TeammateSection -> TeammateSectionScreen(route.id, route.label, route.page)
     is Route.TeammateDuties -> TeammateDutiesScreen(route.id, route.label)
     is Route.TeammateMemory -> TeammateMemoryScreen(route.id, route.label)
     Route.Inbox -> InboxScreen()
