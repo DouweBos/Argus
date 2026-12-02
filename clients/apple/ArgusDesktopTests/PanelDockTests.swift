@@ -13,6 +13,11 @@ struct PanelDockTests {
     return defaults
   }
 
+  /// The bottom panel's height as `DockedPanelSplit` lays it out.
+  private func height(_ wanted: CGFloat, total: CGFloat) -> CGFloat {
+    DockedPanelSplit<EmptyView, EmptyView>.extent(.bottom, wanted, total: total, centreMinWidth: 420)
+  }
+
   @Test func defaultsToRightAndPersistsBottom() {
     let store = defaults()
     let prefs = AppPreferences(defaults: store)
@@ -64,18 +69,17 @@ struct PanelDockTests {
   }
 
   @Test func aBottomPanelLeavesTheCentreItsMinimum() {
-    typealias Split = DockedPanelSplit<EmptyView, EmptyView>
     // A drag past the top stops where the centre keeps 280 and the divider 7.
-    #expect(Split.bottomHeight(320 + 500, total: 700) == 413)
+    #expect(height(320 + 500, total: 700) == 413)
     // A drag past the bottom stops at the panel's minimum.
-    #expect(Split.bottomHeight(320 - 500, total: 900) == 180)
+    #expect(height(320 - 500, total: 900) == 180)
     // A window too short for both: the panel gives way below its own minimum.
-    #expect(Split.bottomHeight(320, total: 400) == 113)
+    #expect(height(320, total: 400) == 113)
   }
 
   @Test func aBottomPanelKeepsItsHeightBeforeItsFirstLayout() {
-    #expect(DockedPanelSplit<EmptyView, EmptyView>.bottomHeight(320, total: 0) == 320)
-    #expect(DockedPanelSplit<EmptyView, EmptyView>.bottomHeight(320, total: 200) == 0)
+    #expect(height(320, total: 0) == 320)
+    #expect(height(320, total: 200) == 0)
   }
 
   @Test func theInspectorRowStartsPastOnePointSixToOne() {
@@ -91,10 +95,12 @@ struct PanelDockTests {
   }
 
   @Test func aRightPanelStaysBetweenItsBoundsAndLeavesTheCentreItsMinimum() {
-    typealias Split = DockedPanelSplit<EmptyView, EmptyView>
-    #expect(Split.rightWidth(2000, total: 3000, centreMin: 420) == SidePanelModel.maxWidth)
-    #expect(Split.rightWidth(100, total: 1400, centreMin: 420) == SidePanelModel.minWidth)
-    #expect(Split.rightWidth(1300, total: 900, centreMin: 420) == 473)
+    func width(_ wanted: CGFloat, total: CGFloat) -> CGFloat {
+      DockedPanelSplit<EmptyView, EmptyView>.extent(.right, wanted, total: total, centreMinWidth: 420)
+    }
+    #expect(width(2000, total: 3000) == SidePanelModel.maxWidth)
+    #expect(width(100, total: 1400) == SidePanelModel.minWidth)
+    #expect(width(1300, total: 900) == 473)
   }
 
   @Test func theInspectorRowHoldsUntilOnePointFourToOne() {

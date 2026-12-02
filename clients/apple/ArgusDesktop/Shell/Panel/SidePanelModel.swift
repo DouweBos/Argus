@@ -238,7 +238,7 @@ final class SidePanelModel {
     scheduleSave()
   }
 
-  /// A drag changes the width every frame; the file and the host hear it once it settles.
+  /// Several changes come in a row (tabs, a size); the file and the host hear them once they settle.
   private func scheduleSave() {
     saveTask?.cancel()
     saveTask = Task { [weak self] in

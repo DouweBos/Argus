@@ -26,16 +26,22 @@ struct ResizableSplit<First: View, Second: View>: View {
   @ViewBuilder let second: () -> Second
 
   @State private var total: CGSize = .zero
-  @State private var dragStart: CGFloat?
+  /// The size while a drag is under way; the binding hears it once, when the drag ends, so a model or the
+  /// defaults aren't written (and everything watching them redrawn) every frame. Gesture state, so a drag
+  /// that's cancelled rather than ended (the split rebuilt, the window giving up key) can't leave it behind.
+  @GestureState private var dragged: CGFloat?
 
   private var horizontal: Bool { axis == .horizontal }
   private var length: CGFloat { horizontal ? total.width : total.height }
   private var divider: CGFloat { gap ?? SplitHandle.thickness }
 
-  /// The pinned pane's size as laid out.
-  private var extent: CGFloat {
+  /// The pinned pane's size as kept, held as shown; a drag starts from it, since nothing writes it mid-drag.
+  private var held: CGFloat {
     Self.extent(CGFloat(size), total: length, min: pinnedMin, max: pinnedMax, otherMin: otherMin, divider: divider)
   }
+
+  /// The pinned pane's size as laid out.
+  private var extent: CGFloat { dragged ?? held }
 
   /// `wanted`, held between its bounds and squeezed when the other pane would
   /// drop below its minimum; too little room for both, the pinned pane gives way.
@@ -57,9 +63,9 @@ struct ResizableSplit<First: View, Second: View>: View {
           sized(first())
           handle
         }
-        second().frame(maxWidth: .infinity, maxHeight: .infinity)
+        flexible(second())
       } else {
-        first().frame(maxWidth: .infinity, maxHeight: .infinity)
+        flexible(first())
         if showsPinned {
           handle
           sized(second())
@@ -69,24 +75,45 @@ struct ResizableSplit<First: View, Second: View>: View {
     .onGeometryChange(for: CGSize.self) { $0.size } action: { total = $0 }
   }
 
+  /// The other pane takes the rest along the axis, and only along it, as each split did on its own.
+  private func flexible(_ pane: some View) -> some View {
+    pane.frame(maxWidth: horizontal ? .infinity : nil, maxHeight: horizontal ? nil : .infinity)
+  }
+
   private func sized(_ pane: some View) -> some View {
     pane.frame(width: horizontal ? extent : nil, height: horizontal ? nil : extent)
+  }
+
+  /// The pinned pane's size `translation` from `start`, held as shown, so an over-drag doesn't make a bigger
+  /// window jump to it later. Dragging towards the pinned pane shrinks it.
+  nonisolated static func dragged(
+    from start: CGFloat, by translation: CGSize, axis: Axis, pinned: Pinned, total: CGFloat, min lower: CGFloat,
+    max upper: CGFloat, otherMin: CGFloat, divider: CGFloat = SplitHandle.thickness
+  ) -> CGFloat {
+    let moved = axis == .horizontal ? translation.width : translation.height
+    return extent(
+      pinned == .first ? start + moved : start - moved, total: total, min: lower, max: upper, otherMin: otherMin,
+      divider: divider)
+  }
+
+  private func dragged(by translation: CGSize) -> CGFloat {
+    Self.dragged(
+      from: held, by: translation, axis: axis, pinned: pinned, total: length, min: pinnedMin, max: pinnedMax,
+      otherMin: otherMin, divider: divider)
   }
 
   private var handle: some View {
     SplitHandle(axis: axis, gap: gap)
       .gesture(
-        DragGesture(minimumDistance: 1)
-          .onChanged { value in
-            let start = dragStart ?? extent
-            dragStart = start
-            let moved = horizontal ? value.translation.width : value.translation.height
-            // Stored as shown, so an over-drag doesn't make a bigger window jump to it later.
-            size = Double(
-              Self.extent(
-                pinned == .first ? start + moved : start - moved, total: length, min: pinnedMin, max: pinnedMax,
-                otherMin: otherMin, divider: divider))
-          }
-          .onEnded { _ in dragStart = nil })
+        // Measured in the window: the handle moves with the drag, so its own coordinates would feed each
+        // frame's movement back into the next and the divider would jitter.
+        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+          .updating($dragged) { value, state, _ in state = dragged(by: value.translation) }
+          .onEnded { value in
+            // From the release itself: the last move can arrive with it, never as a change of its own.
+            // And only a drag that moved it, or a click on a squeezed pane's divider would keep the squeezed size.
+            let final = dragged(by: value.translation)
+            if final != held { size = Double(final) }
+          })
   }
 }

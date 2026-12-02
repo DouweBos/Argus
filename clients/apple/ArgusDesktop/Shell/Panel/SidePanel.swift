@@ -115,6 +115,7 @@ private struct SidePanelEmpty: View {
   @Environment(\.panelDock) private var dock
 
   var body: some View {
+    // On the right, the icon this empty state always had; at the bottom, the dock's own.
     EmptyState(icon: dock == .right ? "sidebar.right" : dock.symbol, title: "Nothing open", body: "Open a tab from + or one of these.") {
       VStack(spacing: 6) {
         ForEach(PanelTabKind.openable.filter(model.panelKindAvailable), id: \.self) { kind in

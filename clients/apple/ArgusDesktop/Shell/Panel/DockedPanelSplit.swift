@@ -15,28 +15,35 @@ struct DockedPanelSplit<Centre: View, Panel: View>: View {
   @ViewBuilder let centre: () -> Centre
   @ViewBuilder let panel: () -> Panel
 
-  /// A right panel's width: between its bounds, and never so wide the centre drops below `centreMin`.
-  static func rightWidth(_ wanted: CGFloat, total: CGFloat, centreMin: CGFloat) -> CGFloat {
-    ResizableSplit<EmptyView, EmptyView>.extent(
-      wanted, total: total, min: SidePanelModel.minWidth, max: SidePanelModel.maxWidth, otherMin: centreMin)
+  /// The panel's bounds and what it leaves the centre, along the dock's axis — one place for the layout and the tests.
+  struct Bounds: Equatable {
+    var min: CGFloat
+    var max: CGFloat
+    var centreMin: CGFloat
   }
 
-  /// A bottom panel's height: at least its minimum, and never so tall the
-  /// centre drops below its own; a window too short for both squeezes the panel.
-  static func bottomHeight(_ wanted: CGFloat, total: CGFloat) -> CGFloat {
-    ResizableSplit<EmptyView, EmptyView>.extent(
-      wanted, total: total, min: SidePanelModel.minHeight, max: .greatestFiniteMagnitude,
-      otherMin: SidePanelModel.centreMinHeight)
+  static func bounds(_ dock: PanelDock, centreMinWidth: CGFloat) -> Bounds {
+    switch dock {
+    case .right: Bounds(min: SidePanelModel.minWidth, max: SidePanelModel.maxWidth, centreMin: centreMinWidth)
+    case .bottom:
+      Bounds(min: SidePanelModel.minHeight, max: .greatestFiniteMagnitude, centreMin: SidePanelModel.centreMinHeight)
+    }
+  }
+
+  /// The panel's extent along the dock's axis for `wanted`, in `total` of room.
+  static func extent(_ dock: PanelDock, _ wanted: CGFloat, total: CGFloat, centreMinWidth: CGFloat) -> CGFloat {
+    let bounds = bounds(dock, centreMinWidth: centreMinWidth)
+    return ResizableSplit<EmptyView, EmptyView>.extent(
+      wanted, total: total, min: bounds.min, max: bounds.max, otherMin: bounds.centreMin)
   }
 
   var body: some View {
     let right = dock == .right
+    let bounds = Self.bounds(dock, centreMinWidth: centreMinWidth)
     ResizableSplit(
-      axis: right ? .horizontal : .vertical, pinned: .second,
-      pinnedMin: right ? SidePanelModel.minWidth : SidePanelModel.minHeight,
-      pinnedMax: right ? SidePanelModel.maxWidth : .greatestFiniteMagnitude,
-      otherMin: right ? centreMinWidth : SidePanelModel.centreMinHeight,
-      showsPinned: showsPanel, size: right ? $width : $height, first: centre, second: panel
+      axis: right ? .horizontal : .vertical, pinned: .second, pinnedMin: bounds.min, pinnedMax: bounds.max,
+      otherMin: bounds.centreMin, showsPinned: showsPanel, size: right ? $width : $height, first: centre,
+      second: panel
     )
     // The panel's own chrome (its dock button, its icons) follows where it's drawn.
     .environment(\.panelDock, dock)
