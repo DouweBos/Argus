@@ -1,5 +1,18 @@
 # argus
 
+## 0.84.0
+
+### Minor Changes
+
+- 2652486: Each teammate now has one chat, like a direct message. Duty reports land there instead of in whichever conversation was newest, so they no longer show up in a Slack thread. Slack, Linear and handoff conversations open from Threads, and Start Fresh begins a new chat that keeps the teammate's memory.
+
+### Patch Changes
+
+- b8f8eac: When an agent picks back up on its own, because a background agent or command finished, a scheduled check-in came due or another agent wrote to it, the chat now shows a divider saying why, instead of the agent appearing to carry on unprompted.
+- b368750: A worktree a session's agent makes for one of its subagents is now listed under that session instead of as a separate session. Deleting the session also removes its subagent worktrees when their work has already landed; any with unsaved changes or unmerged commits stay, listed on their own.
+- a60f900: A long chat with a teammate no longer starts over after 200 turns. On Claude Code the chat continues and compacts its context. On runners that can't compact, the fresh chat starts with a summary of the old one.
+- 57fb35d: Teammates and their conversations are now ordered by the latest message, like a chat app, and show when that message was sent instead of when the conversation was last opened.
+
 ## 0.83.0
 
 ### Minor Changes
