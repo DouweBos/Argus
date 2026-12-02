@@ -4,6 +4,7 @@
   /// The side panel's dock, for a driven build.
   /// `panelDock` (`dock`: right | bottom): what View → Panel Position does.
   /// `panelMaximize`: what the panel's Maximize button does, for the session on screen.
+  /// `windowSize` (`width`, `height`): resizes the window's content, to see what gives way.
   /// `panelState`: the dock, whether the panel is open or maximized, the window's content size, and each
   /// terminal view's object id and frame, so a dock switch can be shown to keep the same views.
   /// `panelDrag` (`x`, `y`: the divider, top-left window coordinates; `dx`, `dy`: how far; `steps`): a
@@ -31,6 +32,12 @@
         model.panels.toggleMaximized(model.route.sessionId)
         return state(model, window)
       case "panelState":
+        return state(model, window)
+      case "windowSize":
+        // A window resize as dragging its edge would make it, down to the window's minimum.
+        let size = window.contentLayoutRect.size
+        window.setContentSize(
+          NSSize(width: command["width"] as? Double ?? size.width, height: command["height"] as? Double ?? size.height))
         return state(model, window)
       case "panelDrag":
         guard let x = command["x"] as? Double, let y = command["y"] as? Double else { return ["error": "x, y?"] }

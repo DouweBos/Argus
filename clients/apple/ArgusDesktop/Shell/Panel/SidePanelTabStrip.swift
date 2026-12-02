@@ -7,6 +7,7 @@ struct SidePanelTabStrip: View {
   @Environment(DesktopModel.self) private var model
   @Environment(TerminalsStore.self) private var terminals
   @Environment(\.panelDock) private var dock
+  @Environment(\.panelDockedToFit) private var dockedToFit
   let sessionId: String?
   let tabs: [PanelTab]
   let selected: PanelTab?
@@ -64,7 +65,8 @@ struct SidePanelTabStrip: View {
       Label("Move Panel to \(to.title)", systemImage: to.symbol)
     }
     .buttonStyle(FlatIconButtonStyle(size: 22))
-    .help("Move the panel to the \(to.title.lowercased())")
+    .disabled(dockedToFit)
+    .help(dockedToFit ? "The panel moves back to the right once the window is wide enough" : "Move the panel to the \(to.title.lowercased())")
   }
 
   private var addMenu: some View {

@@ -63,9 +63,10 @@ struct PanelDockTests {
     #expect(!InspectionView.isWide(.zero))
   }
 
-  @Test func aBottomPanelLeavesTheGitViewItsSidebarSooner() {
-    #expect(MainWindow.roomyGitWidth(dock: .right) == MainWindow.roomyGitWidth)
-    #expect(MainWindow.roomyGitWidth(dock: .bottom) == MainWindow.roomyGitWidth - SidePanelModel.minWidth - SplitHandle.thickness)
+  @Test func theWindowFitsInHalfAScreenWithTheGitViewAtItsLeast() {
+    #expect(MainWindow.minWindowWidth == 700)
+    #expect(MainWindow.gitPanesMinWidth <= MainWindow.minWindowWidth)
+    #expect(MainWindow.contentMinWidth <= MainWindow.minWindowWidth)
   }
 
   @Test func aBottomPanelLeavesTheCentreItsMinimum() {

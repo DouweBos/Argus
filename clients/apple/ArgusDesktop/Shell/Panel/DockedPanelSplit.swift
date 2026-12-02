@@ -53,4 +53,8 @@ struct DockedPanelSplit<Centre: View, Panel: View>: View {
 extension EnvironmentValues {
   /// Where the side panel around a view is docked; `DockedPanelSplit` sets it.
   @Entry var panelDock: PanelDock = .right
+  /// The panel sits at the bottom only because the window is too narrow for it on the right.
+  @Entry var panelDockedToFit = false
+  /// The git view's sidebar gave way because the window is too narrow for it.
+  @Entry var gitSidebarCollapsed = false
 }

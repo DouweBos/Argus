@@ -8,9 +8,11 @@ struct MainWindow: View {
   @Environment(HostStore.self) private var store
   @State private var imageViewer = ImageViewerState()
   @State private var columns: NavigationSplitViewVisibility = .all
-  /// The sidebar was hidden to make room, not by the user, so it comes back.
-  @State private var sidebarAutoHidden = false
+  /// What gave way to make room, not by the user's hand, so it comes back.
+  @State private var fit = WindowFit.State(sidebar: .init(shown: true, autoHidden: false))
   @State private var windowWidth: CGFloat = 0
+  /// The sidebar column as last drawn; kept while it's hidden.
+  @State private var sidebarWidth: CGFloat = 272
 
   /// The device whose details are open, as the route says.
   private var deviceSelection: Binding<DeviceRef?> {
@@ -30,13 +32,14 @@ struct MainWindow: View {
       SidebarView()
         // Room for the screens along the sidebar's foot.
         .navigationSplitViewColumnWidth(min: 256, ideal: 272, max: 380)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if $0 > 0 { sidebarWidth = $0 } }
     } detail: {
       // The side panel keeps the size it was given and the centre takes the
       // rest; a split view's detail column would grow with the window and
       // leave the chat squeezed. Maximized, it covers the centre, which stays
       // laid out underneath so the session's toolbar keeps its items.
       DockedPanelSplit(
-        dock: AppPreferences.shared.panelDock, width: panelWidth, height: panelHeight,
+        dock: panelDock, width: panelWidth, height: panelHeight,
         centreMinWidth: contentMinWidth, showsPanel: model.sidePanelVisible && !panelMaximized
       ) {
         centre.overlay {
@@ -45,6 +48,8 @@ struct MainWindow: View {
       } panel: {
         SidePanel(sessionId: model.route.sessionId)
       }
+      .environment(\.panelDockedToFit, fit.panelAtBottom)
+      .environment(\.gitSidebarCollapsed, fit.gitSidebarCollapsed)
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { model.toolbarLayout.detailWidth = $0 }
       .modifier(CanvasBackground())
     }
@@ -57,6 +62,10 @@ struct MainWindow: View {
     }
     .onChange(of: model.route) { fitColumns() }
     .onChange(of: AppPreferences.shared.panelDock) { fitColumns() }
+    .onChange(of: model.sidePanelVisible) { fitColumns() }
+    .onChange(of: panelMaximized) { fitColumns() }
+    .onChange(of: panelWidth.wrappedValue) { fitColumns() }
+    .onChange(of: sidebarWidth) { fitColumns() }
     // One image viewer for the window: a card over the window, as the desktop shows one.
     .overlay { ImageViewerPanel() }
     // Menus, keys and toolbar items have no view of their own to hang a git dialog on.
@@ -127,20 +136,16 @@ extension MainWindow {
     }
   }
 
-  /// The git panel's own sidebar (230), the changes list's minimum (220) and
-  /// the diff's (280); its panes narrow down to these, so nothing is clipped.
-  static let gitContentMinWidth: CGFloat = 740
+  /// The git view's own sidebar and the rule beside it.
+  static let gitSidebarWidth: CGFloat = 231
+  /// The git view's panes without its sidebar: the changes list (220), the diff (280) and their divider.
+  static let gitPanesMinWidth: CGFloat = 509
   static let contentMinWidth: CGFloat = 420
-  /// Centre and side panel minimums with the git panel open and the sidebar hidden. Fixed
-  /// for a right panel even when it docks at the bottom, so docking it back never resizes the window.
-  static let minWindowWidth: CGFloat = gitContentMinWidth + SidePanelModel.minWidth + SplitHandle.thickness
-  /// App sidebar, git panel and side panel at their minimums.
-  static let roomyGitWidth: CGFloat = 1260
+  /// Half a MacBook screen: the app sidebar, a right panel and the git sidebar give way, in that order, to fit.
+  static let minWindowWidth: CGFloat = 700
 
-  /// The width the git panel needs to keep the app sidebar: a bottom panel takes none of it.
-  static func roomyGitWidth(dock: PanelDock) -> CGFloat {
-    dock == .right ? roomyGitWidth : roomyGitWidth - SidePanelModel.minWidth - SplitHandle.thickness
-  }
+  /// The panel's dock as drawn: the user's, or the bottom while a right panel doesn't fit beside the centre.
+  private var panelDock: PanelDock { fit.panelAtBottom ? .bottom : AppPreferences.shared.panelDock }
 
   private var panelMaximized: Bool { model.panels.isMaximized(model.route.sessionId) }
 
@@ -160,19 +165,25 @@ extension MainWindow {
       set: { model.panels.setHeight($0, session: session) })
   }
 
-  /// The app sidebar gives way first when the git panel needs the room, so
-  /// the side panel keeps its place; it comes back once there's space.
+  /// What the window's width leaves room for, as `WindowFit` decides; each part comes back once there's space.
   private func fitColumns() {
-    let cramped = model.route.gitView != nil && windowWidth > 0 && windowWidth < Self.roomyGitWidth(dock: AppPreferences.shared.panelDock)
-    let now = SidebarFit.State(shown: columns != .detailOnly, autoHidden: sidebarAutoHidden)
-    let next = SidebarFit.fit(now, cramped: cramped)
-    guard next != now else { return }
-    columns = next.shown ? .all : .detailOnly
-    sidebarAutoHidden = next.autoHidden
+    let git = model.route.gitView != nil
+    let beside = model.sidePanelVisible && !panelMaximized && AppPreferences.shared.panelDock == .right
+    let panel = min(max(panelWidth.wrappedValue, SidePanelModel.minWidth), SidePanelModel.maxWidth)
+    let room = WindowFit.Room(
+      width: windowWidth, sidebar: sidebarWidth, panel: beside ? panel + SplitHandle.thickness : 0,
+      centre: git ? Self.gitPanesMinWidth : Self.contentMinWidth, gitSidebar: git ? Self.gitSidebarWidth : 0)
+    var now = fit
+    now.sidebar.shown = columns != .detailOnly
+    let next = WindowFit.fit(now, room: room)
+    guard next != fit || next.sidebar.shown != (columns != .detailOnly) else { return }
+    columns = next.sidebar.shown ? .all : .detailOnly
+    fit = next
   }
 
   private var contentMinWidth: CGFloat {
-    model.route.gitView == nil ? Self.contentMinWidth : Self.gitContentMinWidth
+    guard model.route.gitView != nil else { return Self.contentMinWidth }
+    return Self.gitPanesMinWidth + (fit.gitSidebarCollapsed ? 0 : Self.gitSidebarWidth)
   }
 
   private var hostFolderRequest: Binding<HostFolderRequest?> {
