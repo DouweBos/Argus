@@ -359,6 +359,9 @@ data class AgentConversationMeta(
   @SerialName("tools") val tools: List<String>? = null,
   @SerialName("totalCost") val totalCost: Double? = null,
   @SerialName("totalDuration") val totalDuration: Double? = null,
+  @SerialName("turnOpen") val turnOpen: Boolean? = null,
+  @SerialName("wakeCause") val wakeCause: ConversationWakeReason? = null,
+  @SerialName("wakeTurnStart") val wakeTurnStart: Double? = null,
 )
 
 @Serializable
@@ -2253,6 +2256,7 @@ data class ConversationMessage(
   @SerialName("tone") val tone: ConversationMessageTone? = null,
   @SerialName("toolCalls") val toolCalls: List<ConversationToolCall>,
   @SerialName("usage") val usage: ConversationTokenUsage? = null,
+  @SerialName("wake") val wake: ConversationWake? = null,
 )
 
 @Serializable
@@ -2414,6 +2418,27 @@ sealed interface ConversationToolResultBlock {
       is Text -> json.encodeToJsonElement(value.value)
       is Unknown -> value.value
     }
+  }
+}
+
+@Serializable
+data class ConversationWake(
+  @SerialName("reason") val reason: ConversationWakeReason,
+)
+
+@Serializable
+@JvmInline
+value class ConversationWakeReason(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val agent = ConversationWakeReason("agent")
+    val command = ConversationWakeReason("command")
+    val task = ConversationWakeReason("task")
+    val scheduled = ConversationWakeReason("scheduled")
+    val message = ConversationWakeReason("message")
+    val other = ConversationWakeReason("other")
+    val entries: List<ConversationWakeReason> = listOf(agent, command, task, scheduled, message, other)
   }
 }
 
@@ -6094,6 +6119,7 @@ data class RemoteMessage(
   @SerialName("author") val author: String? = null,
   @SerialName("author_url") val authorUrl: String? = null,
   @SerialName("command") val command: RemoteMessageCommand? = null,
+  @SerialName("wake") val wake: RemoteMessageWake? = null,
   @SerialName("is_error") val isError: Boolean? = null,
   @SerialName("timestamp") val timestamp: Double? = null,
   @SerialName("usage") val usage: RemoteTokenUsage? = null,
@@ -6138,6 +6164,27 @@ data class RemoteMessageSource(
   @SerialName("tool") val tool: String,
   @SerialName("parent_agent_id") val parentAgentId: String? = null,
   @SerialName("parent_label") val parentLabel: String? = null,
+)
+
+@Serializable
+@JvmInline
+value class RemoteMessageWakeReason(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val agent = RemoteMessageWakeReason("agent")
+    val command = RemoteMessageWakeReason("command")
+    val task = RemoteMessageWakeReason("task")
+    val scheduled = RemoteMessageWakeReason("scheduled")
+    val message = RemoteMessageWakeReason("message")
+    val other = RemoteMessageWakeReason("other")
+    val entries: List<RemoteMessageWakeReason> = listOf(agent, command, task, scheduled, message, other)
+  }
+}
+
+@Serializable
+data class RemoteMessageWake(
+  @SerialName("reason") val reason: RemoteMessageWakeReason,
 )
 
 @Serializable

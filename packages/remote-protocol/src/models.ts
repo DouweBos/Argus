@@ -365,6 +365,12 @@ export const RemoteMessageDutyRun = z.object({
 });
 export type RemoteMessageDutyRun = z.infer<typeof RemoteMessageDutyRun>;
 
+/** Set on the divider at the start of a turn the agent took on its own. */
+export const RemoteMessageWake = z.object({
+  reason: z.enum(["agent", "command", "task", "scheduled", "message", "other"]),
+});
+export type RemoteMessageWake = z.infer<typeof RemoteMessageWake>;
+
 /** A message that was one of the runner's own slash commands. */
 export const RemoteMessageCommand = z.object({
   name: z.string(),
@@ -391,6 +397,8 @@ export const RemoteMessage = z.object({
   author_url: z.string().optional(),
   /** Set when the message was one of the runner's slash commands. */
   command: RemoteMessageCommand.optional(),
+  /** Set on the divider at the start of a turn the agent took on its own. */
+  wake: RemoteMessageWake.optional(),
   is_error: z.boolean().optional(),
   timestamp: z.number().optional(),
   /** Token usage (assistant turns only) — drives the context-window meter. */

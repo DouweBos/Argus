@@ -7,6 +7,7 @@
 import type { AgentInfo } from "../models";
 import type {
   AgentCapabilities,
+  AgentConversation,
   ConversationMessage,
   ImageAttachment,
   LlmStreamEvent,
@@ -242,6 +243,21 @@ function started(info: AgentInfo & { initial_prompt?: string }): void {
   }
 }
 
+/** Counts the turns an agent takes on its own: a divider just went in, at the turn's end or its start. */
+function observeWake(
+  before: AgentConversation,
+  after: AgentConversation,
+): void {
+  if (after.messages.length !== before.messages.length + 1) {
+    return;
+  }
+  const at = before.wakeTurnStart ?? before.messages.length;
+  const wake = after.messages[at]?.wake;
+  if (wake && !before.messages[at]?.wake) {
+    telemetryCapture("agent_self_started", { reason: wake.reason });
+  }
+}
+
 function streamLine(agentId: string, entry: Tracked, line: string): void {
   let event: LlmStreamEvent;
   try {
@@ -249,7 +265,9 @@ function streamLine(agentId: string, entry: Tracked, line: string): void {
   } catch {
     return;
   }
+  const before = conversationOf(agentId);
   update(agentId, entry, (c) => reduceEvent(c, event));
+  observeWake(before, conversationOf(agentId));
   observeArtifactCalls(event);
   observeAttributionEvent(entry.sessionId, event);
   if (event.type === "assistant") {

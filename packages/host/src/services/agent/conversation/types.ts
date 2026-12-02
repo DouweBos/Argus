@@ -10,6 +10,8 @@ import type {
   ConversationCommand,
   ConversationDutyRun,
   ConversationHandoff,
+  ConversationWake,
+  ConversationWakeReason,
   AgentSlashCommand as SlashCommand,
   ImageAttachment,
 } from "@argus/remote-protocol";
@@ -19,6 +21,8 @@ export type {
   BackgroundTask,
   ConversationCommand,
   ConversationDutyRun,
+  ConversationWake,
+  ConversationWakeReason,
   ImageAttachment,
   SlashCommand,
 };
@@ -76,6 +80,8 @@ export type LlmStreamEvent =
       duration_ms: number;
       /** Per-model usage; each entry carries the CLI's `contextWindow`. */
       modelUsage?: Record<string, { contextWindow?: number }>;
+      /** Set when the runner started the turn itself: `task-notification`, a wake-up, a peer message. */
+      origin?: { kind?: string };
       result?: string;
       subtype: "error" | "success";
       /** This turn's, not a running total; absent when the runner didn't say. */
@@ -269,6 +275,8 @@ export interface ConversationMessage {
   tone?: "error" | "warning";
   toolCalls: ToolCallInfo[];
   usage?: TokenUsage;
+  /** Set on the divider at the start of a turn the agent took on its own. */
+  wake?: ConversationWake;
 }
 
 export interface AgentConversation {
@@ -319,4 +327,10 @@ export interface AgentConversation {
   tools?: string[];
   totalCost?: number;
   totalDuration?: number;
+  /** The runner is mid-turn: from `running` until it goes idle again. */
+  turnOpen?: boolean;
+  /** A background task settled since the last turn, so a turn nobody sent is its doing. */
+  wakeCause?: ConversationWakeReason | null;
+  /** Where the running turn began when nobody sent it, until it is labelled. */
+  wakeTurnStart?: number | null;
 }

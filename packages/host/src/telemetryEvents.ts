@@ -152,6 +152,10 @@ export interface EventMap {
     success: boolean;
     duration_bucket: "<1s" | "1-3s" | "3-10s" | "10s+";
   };
+  /** The agent took a turn nobody sent it, and why. */
+  agent_self_started: {
+    reason: "agent" | "command" | "message" | "other" | "scheduled" | "task";
+  };
   agent_pinned: {
     action: "pin" | "unpin";
     /** A live agent, or a saved chat whose agent is gone. */

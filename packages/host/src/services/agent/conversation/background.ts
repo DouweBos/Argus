@@ -53,7 +53,7 @@ function findCall(calls: ToolCallInfo[], id: string): ToolCallInfo | undefined {
   return undefined;
 }
 
-function findInMessages(
+export function findInMessages(
   messages: ConversationMessage[],
   id: string,
 ): ToolCallInfo | undefined {

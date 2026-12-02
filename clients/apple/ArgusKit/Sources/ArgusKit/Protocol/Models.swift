@@ -636,6 +636,16 @@ public struct RemoteMessageDutyRun: Codable, Hashable, Sendable {
   }
 }
 
+/// Why the agent took a turn nobody sent it; shown as a divider where that turn began.
+public struct RemoteMessageWake: Codable, Hashable, Sendable {
+  /// `agent`, `command`, `task`, `scheduled`, `message` or `other`.
+  public var reason: String
+
+  public init(reason: String) {
+    self.reason = reason
+  }
+}
+
 /// A message that was one of the runner's own slash commands (`/compact keep the plan`).
 public struct RemoteMessageCommand: Codable, Hashable, Sendable {
   public var name: String
@@ -664,6 +674,7 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
   public var isError: Bool?
   public var timestamp: Double?
   public var usage: RemoteTokenUsage?
+  public var wake: RemoteMessageWake?
 
   public init(
     id: String,
@@ -679,7 +690,8 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     command: RemoteMessageCommand? = nil,
     isError: Bool? = nil,
     timestamp: Double? = nil,
-    usage: RemoteTokenUsage? = nil
+    usage: RemoteTokenUsage? = nil,
+    wake: RemoteMessageWake? = nil
   ) {
     self.id = id
     self.role = role
@@ -695,10 +707,11 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     self.isError = isError
     self.timestamp = timestamp
     self.usage = usage
+    self.wake = wake
   }
 
   enum CodingKeys: String, CodingKey {
-    case id, role, images, source, handoff, author, command, timestamp, usage
+    case id, role, images, source, handoff, author, command, timestamp, usage, wake
     case textBlocks = "text_blocks"
     case toolCalls = "tool_calls"
     case isError = "is_error"

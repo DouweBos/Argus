@@ -30,6 +30,8 @@ public struct TranscriptMessageView: View {
       HandoffDivider(handoff: handoff)
     } else if let dutyRun = message.dutyRun {
       DutyRunDivider(dutyRun: dutyRun)
+    } else if let wake = message.wake {
+      WakeDivider(wake: wake, label: message.textBlocks.first ?? "Picked back up on its own")
     } else {
       bubbleRow
     }

@@ -155,3 +155,48 @@ extension EnvironmentValues {
   /// Opens a duty run's report; each app routes it its own way.
   @Entry public var openDutyRun: ((RemoteMessageDutyRun) -> Void)? = nil
 }
+
+/// Where the agent took a turn nobody sent it: a background agent or command
+/// finished, a check-in came due, another agent wrote. Says why, so the turn
+/// doesn't read as the agent carrying on unprompted.
+public struct WakeDivider: View {
+  @Environment(\.theme) private var theme
+  let wake: RemoteMessageWake
+  let label: String
+
+  public init(wake: RemoteMessageWake, label: String) {
+    self.wake = wake
+    self.label = label
+  }
+
+  public var body: some View {
+    HStack(spacing: 10) {
+      rule
+      Label {
+        Text(label)
+      } icon: {
+        Image(systemName: icon)
+      }
+      .font(.scaled(size: 12, weight: .medium))
+      .foregroundStyle(theme.textMuted)
+      .lineLimit(1)
+      .layoutPriority(1)
+      rule
+    }
+    .padding(.vertical, 4)
+    .accessibilityElement(children: .combine)
+  }
+
+  private var icon: String {
+    switch wake.reason {
+    case "scheduled": "alarm"
+    case "message": "bubble.left"
+    case "agent", "command", "task": "checkmark.circle"
+    default: "arrow.clockwise"
+    }
+  }
+
+  private var rule: some View {
+    Rectangle().fill(theme.border).frame(height: 1).frame(maxWidth: .infinity)
+  }
+}

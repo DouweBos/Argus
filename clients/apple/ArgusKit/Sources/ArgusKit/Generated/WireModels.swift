@@ -937,6 +937,9 @@ extension ArgusProtocol {
     public var tools: [String]?
     public var totalCost: Double?
     public var totalDuration: Double?
+    public var turnOpen: Bool?
+    public var wakeCause: ConversationWakeReason?
+    public var wakeTurnStart: Double?
 
     enum CodingKeys: String, CodingKey {
       case capabilities = "capabilities"
@@ -958,9 +961,12 @@ extension ArgusProtocol {
       case tools = "tools"
       case totalCost = "totalCost"
       case totalDuration = "totalDuration"
+      case turnOpen = "turnOpen"
+      case wakeCause = "wakeCause"
+      case wakeTurnStart = "wakeTurnStart"
     }
 
-    public init(capabilities: AgentCapabilities? = nil, contextWindow: Double? = nil, firstUserText: String? = nil, followUps: [String]? = nil, lastEventType: String? = nil, model: String? = nil, pendingToolInput: [String: JSONValue]? = nil, pendingToolName: String? = nil, resuming: Bool? = nil, runningSubagents: Bool? = nil, sessionId: String? = nil, slashCommands: [AgentSlashCommand]? = nil, taskOrder: [String]? = nil, tasks: [String: ConversationTask]? = nil, title: String? = nil, todos: [ConversationTodo]? = nil, tools: [String]? = nil, totalCost: Double? = nil, totalDuration: Double? = nil) {
+    public init(capabilities: AgentCapabilities? = nil, contextWindow: Double? = nil, firstUserText: String? = nil, followUps: [String]? = nil, lastEventType: String? = nil, model: String? = nil, pendingToolInput: [String: JSONValue]? = nil, pendingToolName: String? = nil, resuming: Bool? = nil, runningSubagents: Bool? = nil, sessionId: String? = nil, slashCommands: [AgentSlashCommand]? = nil, taskOrder: [String]? = nil, tasks: [String: ConversationTask]? = nil, title: String? = nil, todos: [ConversationTodo]? = nil, tools: [String]? = nil, totalCost: Double? = nil, totalDuration: Double? = nil, turnOpen: Bool? = nil, wakeCause: ConversationWakeReason? = nil, wakeTurnStart: Double? = nil) {
       self.capabilities = capabilities
       self.contextWindow = contextWindow
       self.firstUserText = firstUserText
@@ -980,6 +986,9 @@ extension ArgusProtocol {
       self.tools = tools
       self.totalCost = totalCost
       self.totalDuration = totalDuration
+      self.turnOpen = turnOpen
+      self.wakeCause = wakeCause
+      self.wakeTurnStart = wakeTurnStart
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -1003,6 +1012,9 @@ extension ArgusProtocol {
       try c.encodeIfPresent(tools, forKey: .tools)
       try c.encodeIfPresent(totalCost, forKey: .totalCost)
       try c.encodeIfPresent(totalDuration, forKey: .totalDuration)
+      try c.encodeIfPresent(turnOpen, forKey: .turnOpen)
+      try c.encodeIfPresent(wakeCause, forKey: .wakeCause)
+      try c.encodeIfPresent(wakeTurnStart, forKey: .wakeTurnStart)
     }
   }
 
@@ -5867,6 +5879,7 @@ extension ArgusProtocol {
     public var tone: ConversationMessageTone?
     public var toolCalls: [ConversationToolCall]
     public var usage: ConversationTokenUsage?
+    public var wake: ConversationWake?
 
     enum CodingKeys: String, CodingKey {
       case author = "author"
@@ -5884,9 +5897,10 @@ extension ArgusProtocol {
       case tone = "tone"
       case toolCalls = "toolCalls"
       case usage = "usage"
+      case wake = "wake"
     }
 
-    public init(author: String? = nil, authorUrl: String? = nil, checkpointId: String? = nil, command: ConversationCommand? = nil, dutyRun: ConversationDutyRun? = nil, handoff: ConversationHandoff? = nil, id: String, images: [ImageAttachment]? = nil, role: ConversationMessageRole, source: ConversationMessageSource? = nil, textBlocks: [String], timestamp: Double, tone: ConversationMessageTone? = nil, toolCalls: [ConversationToolCall], usage: ConversationTokenUsage? = nil) {
+    public init(author: String? = nil, authorUrl: String? = nil, checkpointId: String? = nil, command: ConversationCommand? = nil, dutyRun: ConversationDutyRun? = nil, handoff: ConversationHandoff? = nil, id: String, images: [ImageAttachment]? = nil, role: ConversationMessageRole, source: ConversationMessageSource? = nil, textBlocks: [String], timestamp: Double, tone: ConversationMessageTone? = nil, toolCalls: [ConversationToolCall], usage: ConversationTokenUsage? = nil, wake: ConversationWake? = nil) {
       self.author = author
       self.authorUrl = authorUrl
       self.checkpointId = checkpointId
@@ -5902,6 +5916,7 @@ extension ArgusProtocol {
       self.tone = tone
       self.toolCalls = toolCalls
       self.usage = usage
+      self.wake = wake
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -5921,6 +5936,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(tone, forKey: .tone)
       try c.encode(toolCalls, forKey: .toolCalls)
       try c.encodeIfPresent(usage, forKey: .usage)
+      try c.encodeIfPresent(wake, forKey: .wake)
     }
   }
 
@@ -6311,6 +6327,42 @@ extension ArgusProtocol {
       case .unknown(let value): try value.encode(to: encoder)
       }
     }
+  }
+
+  public struct ConversationWake: Codable, Sendable {
+    public var reason: ConversationWakeReason
+
+    enum CodingKeys: String, CodingKey {
+      case reason = "reason"
+    }
+
+    public init(reason: ConversationWakeReason) {
+      self.reason = reason
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(reason, forKey: .reason)
+    }
+  }
+
+  public struct ConversationWakeReason: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let agent = ConversationWakeReason(rawValue: "agent")
+    public static let command = ConversationWakeReason(rawValue: "command")
+    public static let task = ConversationWakeReason(rawValue: "task")
+    public static let scheduled = ConversationWakeReason(rawValue: "scheduled")
+    public static let message = ConversationWakeReason(rawValue: "message")
+    public static let other = ConversationWakeReason(rawValue: "other")
   }
 
   public struct CreateAutomationInputScope: Codable, Sendable {
@@ -16543,6 +16595,7 @@ extension ArgusProtocol {
     public var author: String?
     public var authorUrl: String?
     public var command: RemoteMessageCommand?
+    public var wake: RemoteMessageWake?
     public var isError: Bool?
     public var timestamp: Double?
     public var usage: RemoteTokenUsage?
@@ -16559,12 +16612,13 @@ extension ArgusProtocol {
       case author = "author"
       case authorUrl = "author_url"
       case command = "command"
+      case wake = "wake"
       case isError = "is_error"
       case timestamp = "timestamp"
       case usage = "usage"
     }
 
-    public init(id: String, role: RemoteMessageRole, textBlocks: [String], toolCalls: [RemoteToolCall], images: [RemoteImageRef]? = nil, source: RemoteMessageSource? = nil, handoff: RemoteMessageHandoff? = nil, dutyRun: RemoteMessageDutyRun? = nil, author: String? = nil, authorUrl: String? = nil, command: RemoteMessageCommand? = nil, isError: Bool? = nil, timestamp: Double? = nil, usage: RemoteTokenUsage? = nil) {
+    public init(id: String, role: RemoteMessageRole, textBlocks: [String], toolCalls: [RemoteToolCall], images: [RemoteImageRef]? = nil, source: RemoteMessageSource? = nil, handoff: RemoteMessageHandoff? = nil, dutyRun: RemoteMessageDutyRun? = nil, author: String? = nil, authorUrl: String? = nil, command: RemoteMessageCommand? = nil, wake: RemoteMessageWake? = nil, isError: Bool? = nil, timestamp: Double? = nil, usage: RemoteTokenUsage? = nil) {
       self.id = id
       self.role = role
       self.textBlocks = textBlocks
@@ -16576,6 +16630,7 @@ extension ArgusProtocol {
       self.author = author
       self.authorUrl = authorUrl
       self.command = command
+      self.wake = wake
       self.isError = isError
       self.timestamp = timestamp
       self.usage = usage
@@ -16594,6 +16649,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(author, forKey: .author)
       try c.encodeIfPresent(authorUrl, forKey: .authorUrl)
       try c.encodeIfPresent(command, forKey: .command)
+      try c.encodeIfPresent(wake, forKey: .wake)
       try c.encodeIfPresent(isError, forKey: .isError)
       try c.encodeIfPresent(timestamp, forKey: .timestamp)
       try c.encodeIfPresent(usage, forKey: .usage)
@@ -16716,6 +16772,42 @@ extension ArgusProtocol {
       try c.encode(tool, forKey: .tool)
       try c.encodeIfPresent(parentAgentId, forKey: .parentAgentId)
       try c.encodeIfPresent(parentLabel, forKey: .parentLabel)
+    }
+  }
+
+  public struct RemoteMessageWakeReason: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let agent = RemoteMessageWakeReason(rawValue: "agent")
+    public static let command = RemoteMessageWakeReason(rawValue: "command")
+    public static let task = RemoteMessageWakeReason(rawValue: "task")
+    public static let scheduled = RemoteMessageWakeReason(rawValue: "scheduled")
+    public static let message = RemoteMessageWakeReason(rawValue: "message")
+    public static let other = RemoteMessageWakeReason(rawValue: "other")
+  }
+
+  public struct RemoteMessageWake: Codable, Sendable {
+    public var reason: RemoteMessageWakeReason
+
+    enum CodingKeys: String, CodingKey {
+      case reason = "reason"
+    }
+
+    public init(reason: RemoteMessageWakeReason) {
+      self.reason = reason
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(reason, forKey: .reason)
     }
   }
 

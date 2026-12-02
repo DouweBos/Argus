@@ -19,6 +19,7 @@ import type {
 } from "./types";
 import { contextWindowFromModelUsage } from "../contextWindowUsage";
 import {
+  findInMessages,
   newToolCall,
   withTaskNotification,
   withTaskStarted,
@@ -33,6 +34,7 @@ import {
 } from "./tasks";
 import { toToolResult, updateToolCallInMessages } from "./toolCalls";
 import { isMetaText } from "./visibility";
+import { onTaskSettled, onTurnResult, onTurnRunning } from "./wake";
 
 export function emptyConversation(): AgentConversation {
   return { messages: [] };
@@ -240,16 +242,28 @@ export function reduceEvent(
         return withInit(existing, event);
       }
       if (event.subtype === "session_state_changed") {
-        return {
+        const next = {
           ...existing,
           lastEventType: `system:${event.subtype}:${event.state}`,
         };
+        if (event.state === "running") {
+          return onTurnRunning(next);
+        }
+
+        return event.state === "idle" ? { ...next, turnOpen: false } : next;
       }
       if (event.subtype === "task_started") {
         return withTaskStarted(existing, event, Date.now());
       }
       if (event.subtype === "task_notification") {
-        return withTaskNotification(existing, event, Date.now());
+        const call = event.tool_use_id
+          ? findInMessages(existing.messages, event.tool_use_id)
+          : null;
+
+        return onTaskSettled(
+          withTaskNotification(existing, event, Date.now()),
+          call?.background ? call.name : undefined,
+        );
       }
       if (event.subtype === "api_retry") {
         return {
@@ -279,7 +293,7 @@ export function reduceEvent(
       return withToolResults(existing, event);
     case "result":
       return {
-        ...existing,
+        ...onTurnResult(existing, event.origin?.kind),
         lastEventType: event.type,
         pendingToolName: null,
         pendingToolInput: null,

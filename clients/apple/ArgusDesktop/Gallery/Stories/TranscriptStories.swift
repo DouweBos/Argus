@@ -69,7 +69,7 @@
     static let states: [(String, GalleryFixtures.TranscriptState)] = [
       ("idle", .idle), ("working", .working), ("permission", .permission), ("question", .question),
       ("secret", .secret), ("question-expired", .expiredQuestion), ("plan", .plan), ("subagents", .subagents), ("stopped", .stopped), ("limit", .limit), ("empty", .empty),
-      ("handoff", .handoff), ("command", .command), ("artifact", .artifact),
+      ("handoff", .handoff), ("command", .command), ("artifact", .artifact), ("woke", .woke),
       ("streaming", .streaming), ("thinking", .thinking),
     ]
   }

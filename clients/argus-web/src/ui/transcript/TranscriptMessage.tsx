@@ -22,6 +22,7 @@ import {
   QuestionForm,
   SecretRequestForm,
   ToolCall,
+  WakeDivider,
 } from "@argus/peacock";
 import type { RemoteMessage, RemoteToolCall } from "../../lib/protocol";
 import { parseSecretRequest } from "../../lib/secretRequest";
@@ -166,6 +167,15 @@ export const TranscriptMessage = memo(function TranscriptMessage({
   const prompts = usePromptsStore((s) => s.prompts);
   const answered = usePromptsStore((s) => s.answered);
   const respond = usePromptsStore((s) => s.respond);
+
+  if (msg.wake) {
+    return (
+      <WakeDivider
+        reason={msg.wake.reason}
+        label={msg.text_blocks[0] ?? "Picked back up on its own"}
+      />
+    );
+  }
 
   if (edit) {
     return (

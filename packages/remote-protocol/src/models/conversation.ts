@@ -124,6 +124,25 @@ export const ConversationDutyRun = z.object({
 });
 export type ConversationDutyRun = z.infer<typeof ConversationDutyRun>;
 
+/**
+ * Why the agent took a turn nobody sent it: a background agent or command it
+ * started finished, a check-in it scheduled came due, another agent wrote to
+ * it, or something else the runner did not name.
+ */
+export const ConversationWakeReason = z.enum([
+  "agent",
+  "command",
+  "task",
+  "scheduled",
+  "message",
+  "other",
+]);
+export type ConversationWakeReason = z.infer<typeof ConversationWakeReason>;
+
+/** Marks the divider at the start of a turn the agent took on its own. */
+export const ConversationWake = z.object({ reason: ConversationWakeReason });
+export type ConversationWake = z.infer<typeof ConversationWake>;
+
 /** A message that was one of the runner's own slash commands (`/compact keep the plan`). */
 export const ConversationCommand = z.object({
   /** Whatever followed the command's name. */
@@ -148,6 +167,7 @@ export const ConversationMessage = z.object({
   tone: z.enum(["error", "warning"]).optional(),
   toolCalls: z.array(ConversationToolCall),
   usage: ConversationTokenUsage.optional(),
+  wake: ConversationWake.optional(),
 });
 export type ConversationMessage = z.infer<typeof ConversationMessage>;
 
@@ -197,6 +217,9 @@ export const AgentConversationMeta = z.object({
   tools: z.array(z.string()).optional(),
   totalCost: z.number().optional(),
   totalDuration: z.number().optional(),
+  turnOpen: z.boolean().optional(),
+  wakeCause: ConversationWakeReason.nullable().optional(),
+  wakeTurnStart: z.number().nullable().optional(),
 });
 export type AgentConversationMeta = z.infer<typeof AgentConversationMeta>;
 

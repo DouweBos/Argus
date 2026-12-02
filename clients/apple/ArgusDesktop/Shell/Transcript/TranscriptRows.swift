@@ -51,6 +51,8 @@ struct TranscriptMessageRow: View, Equatable {
       HandoffDivider(handoff: handoff)
     } else if let dutyRun = message.dutyRun {
       DutyRunDivider(dutyRun: dutyRun)
+    } else if let wake = message.wake {
+      WakeDivider(wake: wake, label: message.textBlocks.first ?? "Picked back up on its own")
     } else if isUser {
       // A sent message: a quiet bubble at the trailing edge, at most 70% of the column.
       TrailingFractionLayout(fraction: Self.bubbleFraction) { content }

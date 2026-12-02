@@ -42,6 +42,8 @@ extension GalleryFixtures {
     case streaming
     /// Thinking streaming under the working verb, before any reply.
     case thinking
+    /// Turns nobody sent: a background agent finished, then a scheduled check-in.
+    case woke
   }
 
   /// Every reply the agent screen asks for, in `state`. The agent runs as `account`;
@@ -119,7 +121,7 @@ extension GalleryFixtures {
   private static func agentStatus(_ state: TranscriptState) -> [String: Any] {
     let status: String =
       switch state {
-      case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport: "idle"
+      case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport, .woke: "idle"
       case .working, .subagents, .streaming, .thinking: "running"
       case .permission, .question, .secret, .plan: "requires_action"
       case .stopped: "stopped"
@@ -196,6 +198,7 @@ extension GalleryFixtures {
     case .subagents: return conversation + subagents
     case .handoff: return handedOff
     case .dutyReport: return dutyReport
+    case .woke: return conversation + [finalAnswer] + woke
     case .command: return commandChat
     case .artifact: return conversation + published
     }
@@ -227,6 +230,24 @@ extension GalleryFixtures {
           """
         ]),
       user("d2", 14, "Post them, but make the snapshot one a suggestion."),
+    ]
+  }
+
+  private static var woke: [[String: Any]] {
+    [
+      wake("w0", 20, "agent", "A background agent finished"),
+      assistant(
+        "w1", 21,
+        text: ["The iOS agent is done: the teammate screen builds and its gallery story renders in both themes."]),
+      wake("w2", 50, "scheduled", "Scheduled check-in"),
+      assistant("w3", 51, text: ["Nothing left to do: all three platforms are in and committed."]),
+    ]
+  }
+
+  private static func wake(_ id: String, _ minute: Double, _ reason: String, _ label: String) -> [String: Any] {
+    [
+      "id": id, "role": "system", "text_blocks": [label], "tool_calls": [], "timestamp": t(minute),
+      "wake": ["reason": reason],
     ]
   }
 
