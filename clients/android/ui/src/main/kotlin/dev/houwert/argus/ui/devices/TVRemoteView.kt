@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
@@ -43,8 +45,11 @@ fun TVRemoteView(press: (String) -> Unit, isAndroid: Boolean, modifier: Modifier
       active = null
     }
   }
+  val haptics = LocalHapticFeedback.current
   val fire: (String) -> Unit = { id ->
     active = id
+    // A light tick per press, like a real remote's click.
+    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
     press(id)
   }
   Column(

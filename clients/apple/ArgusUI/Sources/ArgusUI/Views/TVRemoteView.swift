@@ -11,6 +11,8 @@ public struct TVRemoteView: View {
   let isAndroid: Bool
 
   @State private var active: String?
+  /// Bumped on every press so each one taps the hand, like a real remote's click.
+  @State private var presses = 0
 
   private static let padSize: CGFloat = 220
 
@@ -34,6 +36,7 @@ public struct TVRemoteView: View {
       }
     }
     .padding(theme.space)
+    .sensoryFeedback(.impact(weight: .light), trigger: presses)
   }
 
   private var clickpad: some View {
@@ -84,6 +87,7 @@ public struct TVRemoteView: View {
   /// without it a press looks like it went nowhere.
   private func fire(_ id: String) {
     active = id
+    presses += 1
     press(id)
     Task { @MainActor in
       try? await Task.sleep(for: .milliseconds(150))
