@@ -29,5 +29,7 @@ describe("teammateLastActivityAt", () => {
     expect(teammateLastActivityAt(summary)).toBeNull();
     expect(teammateLastActivityAt({ ...summary, last_run_at: 9, latest_thread: thread("x", 5) })).toBe(9);
     expect(teammateLastActivityAt({ ...summary, last_run_at: 9, latest_thread: thread("x", 12) })).toBe(12);
+    const replied = { ...thread("x", 5), last_message_at: 20 };
+    expect(teammateLastActivityAt({ ...summary, last_run_at: 9, latest_thread: replied })).toBe(20);
   });
 });

@@ -1,4 +1,4 @@
-import type { TeammateSummary } from "@argus/remote-protocol";
+import type { TeammateSummary, TeammateThread } from "@argus/remote-protocol";
 
 /** The inbox row's second line: what it is doing, else the conversation touched last, else who it is. */
 export function teammatePreview(summary: TeammateSummary): string {
@@ -13,9 +13,15 @@ export function teammatePreview(summary: TeammateSummary): string {
   return summary.teammate.tagline.trim() || "No conversations yet";
 }
 
-/** When it last did anything: a duty ran or a conversation was opened. */
+/** When either side last said something; older hosts only know when it was opened. */
+export function threadLastActiveAt(thread: TeammateThread): number {
+  return thread.last_message_at ?? thread.last_opened_at;
+}
+
+/** When it last did anything: a duty ran or someone said something to it. */
 export function teammateLastActivityAt(summary: TeammateSummary): number | null {
-  const times = [summary.last_run_at, summary.latest_thread?.last_opened_at].filter(
+  const thread = summary.latest_thread;
+  const times = [summary.last_run_at, thread ? threadLastActiveAt(thread) : null].filter(
     (t): t is number => typeof t === "number",
   );
 

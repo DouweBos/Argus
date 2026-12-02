@@ -24,7 +24,7 @@ struct TeammateView: View {
 
   private var teammate: TeammatesStore.Teammate? { store.teammate(teammateId) }
   private var threads: [TeammatesStore.Thread] {
-    (store.threadsById[teammateId] ?? []).filter { !$0.archived }.sorted { $0.lastOpenedAt > $1.lastOpenedAt }
+    (store.threadsById[teammateId] ?? []).filter { !$0.archived }.sorted { $0.lastActiveAt > $1.lastActiveAt }
   }
   private var currentThreadId: String? { opened?.thread.id ?? threadId }
   private var failure: ArgusProtocol.TeammateThreadFailure? {
@@ -250,7 +250,7 @@ private struct ThreadRow: View {
           Image(systemName: icon)
           Text("\(label) ·")
         }
-        Text(Labels.timeAgo(thread.lastOpenedAt))
+        Text(Labels.timeAgo(thread.lastActiveAt))
       }
       .font(.scaled(.footnote)).foregroundStyle(.secondary).lineLimit(1)
     }

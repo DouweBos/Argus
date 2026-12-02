@@ -136,6 +136,8 @@ export const TeammateThread = z.object({
   agent_id: z.string(),
   created_at: z.number(),
   last_opened_at: z.number(),
+  /** Either side last said something; order the list by it. Absent from older hosts. */
+  last_message_at: z.number().optional(),
   archived: z.boolean(),
   /** Why the last turn stopped short; absent or null when it didn't. */
   failure: TeammateThreadFailure.nullish(),

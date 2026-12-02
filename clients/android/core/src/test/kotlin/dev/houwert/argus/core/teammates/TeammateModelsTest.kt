@@ -48,7 +48,7 @@ class TeammateModelsTest {
   )
 
   private fun thread(title: String, openedAt: Double) =
-    TeammateThread("th", "t", TeammateThreadSurface.direct, title, "a", 0.0, openedAt, false)
+    TeammateThread("th", "t", TeammateThreadSurface.direct, title, "a", 0.0, openedAt, archived = false)
 
   @Test
   fun previewPrefersWorkThenTheLatestConversationThenTheTagline() {
@@ -65,5 +65,6 @@ class TeammateModelsTest {
     assertEquals(9.0, TeammateText.lastActivityAt(summary.copy(lastRunAt = 9.0, latestThread = thread("x", 5.0))))
     assertEquals(12.0, TeammateText.lastActivityAt(summary.copy(lastRunAt = 9.0, latestThread = thread("x", 12.0))))
     assertEquals(5.0, TeammateText.lastActivityAt(summary.copy(latestThread = thread("x", 5.0))))
+    assertEquals(20.0, TeammateText.lastActivityAt(summary.copy(lastRunAt = 9.0, latestThread = thread("x", 5.0).copy(lastMessageAt = 20.0))))
   }
 }

@@ -22032,6 +22032,7 @@ extension ArgusProtocol {
     public var agentId: String
     public var createdAt: Double
     public var lastOpenedAt: Double
+    public var lastMessageAt: Double?
     public var archived: Bool
     public var failure: TeammateThreadFailure?
 
@@ -22043,11 +22044,12 @@ extension ArgusProtocol {
       case agentId = "agent_id"
       case createdAt = "created_at"
       case lastOpenedAt = "last_opened_at"
+      case lastMessageAt = "last_message_at"
       case archived = "archived"
       case failure = "failure"
     }
 
-    public init(id: String, teammateId: String, surface: TeammateThreadSurface, title: String, agentId: String, createdAt: Double, lastOpenedAt: Double, archived: Bool, failure: TeammateThreadFailure? = nil) {
+    public init(id: String, teammateId: String, surface: TeammateThreadSurface, title: String, agentId: String, createdAt: Double, lastOpenedAt: Double, lastMessageAt: Double? = nil, archived: Bool, failure: TeammateThreadFailure? = nil) {
       self.id = id
       self.teammateId = teammateId
       self.surface = surface
@@ -22055,6 +22057,7 @@ extension ArgusProtocol {
       self.agentId = agentId
       self.createdAt = createdAt
       self.lastOpenedAt = lastOpenedAt
+      self.lastMessageAt = lastMessageAt
       self.archived = archived
       self.failure = failure
     }
@@ -22068,6 +22071,7 @@ extension ArgusProtocol {
       try c.encode(agentId, forKey: .agentId)
       try c.encode(createdAt, forKey: .createdAt)
       try c.encode(lastOpenedAt, forKey: .lastOpenedAt)
+      try c.encodeIfPresent(lastMessageAt, forKey: .lastMessageAt)
       try c.encode(archived, forKey: .archived)
       try c.encodeIfPresent(failure, forKey: .failure)
     }

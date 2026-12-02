@@ -12,7 +12,7 @@ import {
   type TeammateThreadFailure,
 } from "./failure";
 import { onThreadTurn, type ThreadTurnEvent } from "./threadSessions";
-import { openThread, saveThreads, threadRecord } from "./threads";
+import { openThread, saveThreads, threadRecord, touchThread } from "./threads";
 
 export type ResumeSource = "app" | "auto" | "slack";
 
@@ -51,6 +51,9 @@ export function handleThreadTurn(
   const thread = threadRecord(threadId);
   if (!thread) {
     return;
+  }
+  if (event.kind !== "exit") {
+    touchThread(threadId, now);
   }
   switch (event.kind) {
     case "started":

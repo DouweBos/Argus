@@ -31,6 +31,7 @@ import dev.houwert.argus.core.stores.loadThreads
 import dev.houwert.argus.core.stores.openThread
 import dev.houwert.argus.core.stores.resumeThread
 import dev.houwert.argus.core.teammates.TeammateText
+import dev.houwert.argus.core.teammates.lastActiveAt
 import dev.houwert.argus.kit.protocol.generated.OpenedTeammateThread
 import dev.houwert.argus.kit.protocol.generated.TeammateThread
 import dev.houwert.argus.kit.protocol.generated.TeammateThreadFailure
@@ -73,7 +74,7 @@ fun TeammateScreen(id: String, label: String, threadId: String?) {
   var resuming by remember { mutableStateOf(false) }
   val teammate = detailById[id]?.teammate ?: summaries.firstOrNull { it.teammate.id == id }?.teammate
   val name = teammate?.name ?: label
-  val threads = threadsById[id].orEmpty().filter { !it.archived }.sortedByDescending { it.lastOpenedAt }
+  val threads = threadsById[id].orEmpty().filter { !it.archived }.sortedByDescending { it.lastActiveAt }
   val currentThreadId = opened?.thread?.id ?: threadId
   val failure = threads.firstOrNull { it.id == currentThreadId }?.failure
 
@@ -189,7 +190,7 @@ private fun ThreadList(id: String, name: String, threads: List<TeammateThread>) 
   Screen {
     ListSection(footer = READ_ONLY_NOTE) {
       for (thread in threads) {
-        val subtitle = listOfNotNull(TeammateText.surfaceLabel(thread.surface), Labels.timeAgo(thread.lastOpenedAt)).joinToString(" · ")
+        val subtitle = listOfNotNull(TeammateText.surfaceLabel(thread.surface), Labels.timeAgo(thread.lastActiveAt)).joinToString(" · ")
         ListRow(
           threadTitle(thread), subtitle = subtitle, icon = if (thread.failure != null) Icon.warning else surfaceIcon(thread.surface),
           onClick = { router.push(Route.Teammate(id, name, thread.id)) },

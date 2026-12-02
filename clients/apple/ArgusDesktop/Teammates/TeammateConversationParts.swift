@@ -46,7 +46,7 @@ struct TeammateThreadRow: View {
   }
 
   private var meta: String {
-    let when = Labels.timeAgo(thread.lastOpenedAt)
+    let when = Labels.timeAgo(thread.lastActiveAt)
     return thread.surface.label.map { "\($0) · \(when)" } ?? when
   }
 }

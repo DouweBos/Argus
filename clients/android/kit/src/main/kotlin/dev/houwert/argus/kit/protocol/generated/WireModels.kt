@@ -8202,6 +8202,7 @@ data class TeammateThread(
   @SerialName("agent_id") val agentId: String,
   @SerialName("created_at") val createdAt: Double,
   @SerialName("last_opened_at") val lastOpenedAt: Double,
+  @SerialName("last_message_at") val lastMessageAt: Double? = null,
   @SerialName("archived") val archived: Boolean,
   @SerialName("failure") val failure: TeammateThreadFailure? = null,
 )

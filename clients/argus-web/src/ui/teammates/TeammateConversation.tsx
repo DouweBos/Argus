@@ -30,6 +30,7 @@ import { useTeammatesStore } from "../../stores/teammates";
 import { AgentTranscript } from "../transcript/AgentTranscript";
 import styles from "./TeammateConversation.module.css";
 import { showTeammatePage } from "./teammateNav";
+import { threadLastActiveAt } from "./teammateRowText";
 
 /** The agent a teammate conversation on screen talks to, for the docked composer. */
 export function useTeammateChatAgent(screen: Screen): string | null {
@@ -238,7 +239,7 @@ export function TeammateConversation({
             threads={(threads ?? []).map((t) => ({
               id: t.id,
               title: t.title,
-              lastOpenedLabel: formatRelative(t.last_opened_at),
+              lastMessageLabel: formatRelative(threadLastActiveAt(t)),
               surfaceLabel: SURFACE_LABELS[t.surface],
               failed: Boolean(t.failure),
             }))}

@@ -101,6 +101,35 @@ describe("teammate thread failures", () => {
     expect(listThreads(teammate.id)[0]?.failure).toBeNull();
   });
 
+  it("orders conversations by their last message, not by when they were opened", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
+    const { teammate, opened: first } = await started();
+    now.mockReturnValue(2_000);
+    const second = await openThread(teammate.id, { fresh: true });
+    noteThreadMessage(second.session_id, "and the deploy?");
+    expect(listThreads(teammate.id).map((t) => t.id)).toEqual([
+      second.thread.id,
+      first.thread.id,
+    ]);
+
+    now.mockReturnValue(3_000);
+    await openThread(teammate.id, { threadId: first.thread.id });
+    expect(listThreads(teammate.id)[0]?.id).toBe(second.thread.id);
+
+    now.mockReturnValue(4_000);
+    noteThreadTurn(first.session_id, {
+      kind: "result",
+      failed: false,
+      text: "fixed",
+      resetsAt: null,
+    });
+    expect(listThreads(teammate.id)[0]).toMatchObject({
+      id: first.thread.id,
+      last_message_at: 4_000,
+    });
+    now.mockRestore();
+  });
+
   it("calls an exit mid-turn a crash, but not a stop or a shutdown", async () => {
     const { teammate, opened } = await started();
     noteThreadTurn(opened.session_id, {

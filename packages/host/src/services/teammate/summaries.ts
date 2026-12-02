@@ -19,28 +19,39 @@ export interface TeammateSummary {
   working?: boolean;
 }
 
-export function teammateSummaries(): TeammateSummary[] {
-  return listTeammates().map((teammate) => {
-    const dutyIds = new Set(dutiesOf(teammate.id).map((d) => d.id));
-    const runs = listAutomationRuns().filter((r) =>
-      dutyIds.has(r.automation_id),
-    );
+/** When it last did anything: a duty ran or someone said something to it. */
+function lastActivityAt(summary: TeammateSummary): number {
+  const thread = summary.latest_thread;
 
-    return {
-      teammate,
-      duty_count: dutyIds.size,
-      last_run_at: runs.reduce<number | null>(
-        (newest, r) =>
-          newest === null || r.started_at > newest ? r.started_at : newest,
-        null,
-      ),
-      has_unread_report: runs.some(hasUnreadReport),
-      latest_thread: listThreads(teammate.id)[0] ?? null,
-      working: runs.some(
-        (r) => r.status === "running" || r.status === "queued",
-      ),
-    };
-  });
+  return Math.max(
+    summary.last_run_at ?? 0,
+    thread ? (thread.last_message_at ?? thread.last_opened_at) : 0,
+  );
+}
+
+/** Most recently active first, like a chat app's conversation list. */
+export function teammateSummaries(): TeammateSummary[] {
+  return listTeammates()
+    .map((teammate) => summarize(teammate))
+    .sort((a, b) => lastActivityAt(b) - lastActivityAt(a));
+}
+
+function summarize(teammate: Teammate): TeammateSummary {
+  const dutyIds = new Set(dutiesOf(teammate.id).map((d) => d.id));
+  const runs = listAutomationRuns().filter((r) => dutyIds.has(r.automation_id));
+
+  return {
+    teammate,
+    duty_count: dutyIds.size,
+    last_run_at: runs.reduce<number | null>(
+      (newest, r) =>
+        newest === null || r.started_at > newest ? r.started_at : newest,
+      null,
+    ),
+    has_unread_report: runs.some(hasUnreadReport),
+    latest_thread: listThreads(teammate.id)[0] ?? null,
+    working: runs.some((r) => r.status === "running" || r.status === "queued"),
+  };
 }
 
 /** Duty reports reach you as the teammate's messages, so opening the conversation reads them. */

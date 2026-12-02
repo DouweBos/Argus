@@ -5,9 +5,13 @@ import dev.houwert.argus.kit.protocol.generated.TeammateAvatarInitials
 import dev.houwert.argus.kit.protocol.generated.TeammateAvatarSymbol
 import dev.houwert.argus.kit.protocol.generated.TeammateSummary
 import dev.houwert.argus.kit.protocol.generated.TeammateSymbol
+import dev.houwert.argus.kit.protocol.generated.TeammateThread
 import dev.houwert.argus.kit.protocol.generated.TeammateThreadSurface
 
 // The computed members the teammate screens read, on the generated types.
+
+/** When either side last said something; older hosts only know when it was opened. */
+val TeammateThread.lastActiveAt: Double get() = lastMessageAt ?: lastOpenedAt
 
 object TeammateText {
   /** Up to two letters: the first of the first two words, or the first two of a single word. */
@@ -29,9 +33,9 @@ object TeammateText {
     else -> "No conversations yet"
   }
 
-  /** When it last did anything: a duty ran or a conversation was opened. */
+  /** When it last did anything: a duty ran or someone said something to it. */
   fun lastActivityAt(summary: TeammateSummary): Double? =
-    listOfNotNull(summary.lastRunAt, summary.latestThread?.lastOpenedAt).maxOrNull()
+    listOfNotNull(summary.lastRunAt, summary.latestThread?.lastActiveAt).maxOrNull()
 
   fun handle(handle: String): String = "@$handle"
 

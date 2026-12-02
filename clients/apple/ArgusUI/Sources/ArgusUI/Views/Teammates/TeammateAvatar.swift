@@ -137,6 +137,6 @@ public enum TeammateSummaryText {
 
   /// The newer of its last duty run and its last conversation.
   public static func lastActivity(_ summary: ArgusProtocol.TeammateSummary) -> Double? {
-    [summary.lastRunAt, summary.latestThread?.lastOpenedAt].compactMap { $0 }.max()
+    [summary.lastRunAt, summary.latestThread?.lastActiveAt].compactMap { $0 }.max()
   }
 }

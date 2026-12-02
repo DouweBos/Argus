@@ -1,5 +1,6 @@
 package dev.houwert.argus.core.stores
 
+import dev.houwert.argus.core.teammates.lastActiveAt
 import dev.houwert.argus.kit.protocol.generated.CreateTeammateInput
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
@@ -52,7 +53,7 @@ suspend fun TeammatesStore.createBlank(name: String = "New teammate"): Teammate?
 suspend fun TeammatesStore.loadThreads(teammateId: String) {
   val backend = host.backend ?: return
   runCatching { backend.request(Methods.TeammatesThreads, MethodsTypes.TeammatesThreadsParams(teammateId)).threads }
-    .onSuccess { threads -> _threadsById.update { it + (teammateId to threads.sortedByDescending { t -> t.lastOpenedAt }) } }
+    .onSuccess { threads -> _threadsById.update { it + (teammateId to threads.sortedByDescending { t -> t.lastActiveAt }) } }
 }
 
 /**

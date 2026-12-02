@@ -9,7 +9,7 @@ export interface TeammateThreadListItem {
   /** Empty until something is said in it. */
   title: string;
   /** "2h ago". */
-  lastOpenedLabel: string;
+  lastMessageLabel: string;
   /** Where it started when not here: "Slack", "Linear", "Handoff". */
   surfaceLabel?: string;
   /** Its last turn stopped short. */
@@ -86,7 +86,7 @@ export function TeammateThreadList({
                     {thread.surfaceLabel}
                   </Badge>
                 )}
-                {thread.lastOpenedLabel}
+                {thread.lastMessageLabel}
               </span>
             </span>
           </button>

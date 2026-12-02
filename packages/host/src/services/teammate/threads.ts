@@ -53,6 +53,8 @@ export interface TeammateThread {
   agent_id: string;
   created_at: number;
   last_opened_at: number;
+  /** Either side last said something; the list is ordered by it. */
+  last_message_at?: number;
   archived: boolean;
   /** Why the last turn stopped short; cleared when the next one starts. */
   failure?: TeammateThreadFailure | null;
@@ -89,6 +91,25 @@ function threads(): StoredThread[] {
   return cache;
 }
 
+/** Threads from before messages were timed fall back to when they were opened. */
+function lastMessageAt(t: TeammateThread): number {
+  return t.last_message_at ?? t.last_opened_at;
+}
+
+/** Newest message first, like a chat app. */
+function byRecency(a: TeammateThread, b: TeammateThread): number {
+  return lastMessageAt(b) - lastMessageAt(a);
+}
+
+/** Someone said something in the thread, so it moves to the top. */
+export function touchThread(threadId: string, at: number = Date.now()): void {
+  const thread = threads().find((t) => t.id === threadId);
+  if (thread && at > lastMessageAt(thread)) {
+    thread.last_message_at = at;
+    persist();
+  }
+}
+
 function persist(): void {
   const byTeammate = new Map<string, StoredThread[]>();
   for (const thread of threads()) {
@@ -100,9 +121,7 @@ function persist(): void {
   for (const list of byTeammate.values()) {
     list
       .sort(
-        (a, b) =>
-          Number(a.archived) - Number(b.archived) ||
-          b.last_opened_at - a.last_opened_at,
+        (a, b) => Number(a.archived) - Number(b.archived) || byRecency(a, b),
       )
       .slice(0, MAX_THREADS_PER_TEAMMATE)
       .forEach((t) => keep.add(t.id));
@@ -143,7 +162,7 @@ export function listThreads(teammateId: string): TeammateThread[] {
 
   return threads()
     .filter((t) => t.teammate_id === teammateId && !t.archived)
-    .sort((a, b) => b.last_opened_at - a.last_opened_at)
+    .sort(byRecency)
     .map(toWire);
 }
 
@@ -242,6 +261,7 @@ export async function openThread(
       agent_id: `teammate-${id}`,
       created_at: Date.now(),
       last_opened_at: Date.now(),
+      last_message_at: Date.now(),
       archived: false,
     };
     threads().push(thread);
