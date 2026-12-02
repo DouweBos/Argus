@@ -223,13 +223,14 @@ private let hidConsumerPage: UInt32 = 0x0C
 
 private func remoteButtonToUsage(_ button: String) -> UInt32? {
     switch button {
-    case "menu":      return 0x40
+    // Menu Escape is Back; Menu (0x40) is the TV button and goes home.
+    case "menu":      return 0x46
     case "select":    return 0x41
     case "up":        return 0x42
     case "down":      return 0x43
     case "left":      return 0x44
     case "right":     return 0x45
-    case "home":      return 0x30
+    case "home":      return 0x40
     case "playpause": return 0xCD
     default:          return nil
     }
