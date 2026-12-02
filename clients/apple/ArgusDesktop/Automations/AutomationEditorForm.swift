@@ -230,11 +230,19 @@ private struct SchedulePreviewRow: View {
   }
 }
 
+extension AutonomySection where PerProject == EmptyView {
+  init(autonomy: Binding<RemoteAutonomy?>, guardrails: Binding<RemoteAutomationGuardrails>) {
+    self.init(autonomy: autonomy, guardrails: guardrails) { EmptyView() }
+  }
+}
+
 /// The ladder and its limits. A ceiling request, not a guarantee: the host
 /// takes the lowest of this, the app default and the project's own ceiling.
-struct AutonomySection: View {
+struct AutonomySection<PerProject: View>: View {
   @Binding var autonomy: RemoteAutonomy?
   @Binding var guardrails: RemoteAutomationGuardrails
+  /// Rows right under the ladder that change it for one project.
+  @ViewBuilder var perProject: PerProject
 
   var body: some View {
     Section {
@@ -243,6 +251,7 @@ struct AutonomySection: View {
         ForEach(RemoteAutonomy.allRungs, id: \.self) { Text($0.label).tag(RemoteAutonomy?.some($0)) }
       }
       .pickerStyle(.segmented)
+      perProject
       number("Confidence threshold", "Below this, a proposal waits for you.", \.confidenceThreshold)
       number("Sessions at once", "Auto-started, in flight.", \.maxConcurrentSessions)
       number("Files changed", "A bigger branch is never pushed.", \.maxFilesChanged)

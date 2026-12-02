@@ -5,6 +5,8 @@ import Foundation
 /// and the template gallery — the gateway's `teammates.*` answers.
 extension GalleryFixtures {
   public static let ciFixerId = "ci-fixer"
+  /// Looks after four projects and auto-merges on Argus alone.
+  public static let reviewerId = "reviewer"
 
   private struct Mate {
     let id: String
@@ -20,6 +22,8 @@ extension GalleryFixtures {
     var autonomy: String? = "propose"
     var lastTalk: (String, Double)? = nil
     var working = false
+    var projects = ["Argus"]
+    var projectAutonomy: [String: String] = [:]
   }
 
   private static let mates: [Mate] = [
@@ -29,9 +33,10 @@ extension GalleryFixtures {
       duties: 2, lastRunMinutes: 12, unread: true, autonomy: "draft",
       lastTalk: ("Why does the iOS job keep timing out on main?", 8)),
     Mate(
-      id: "reviewer", name: "PR Reviewer", handle: "reviewer",
+      id: reviewerId, name: "PR Reviewer", handle: "reviewer",
       tagline: "Drafts the review when someone asks for yours.", color: "purple", symbol: "eye",
-      lastRunMinutes: 45, working: true),
+      lastRunMinutes: 45, working: true, projects: ["Argus", "conductor", "luma", "houwert.dev"],
+      projectAutonomy: ["Argus": "auto_merge"]),
     Mate(
       id: "triager", name: "Issue Triager", handle: "triager",
       tagline: "Sorts new issues and picks what to work on next.", color: "orange", symbol: "tray",
@@ -85,8 +90,11 @@ extension GalleryFixtures {
     [
       "id": m.id, "name": m.name, "handle": m.handle, "tagline": m.tagline, "color": m.color,
       "avatar": m.symbol.map { ["kind": "symbol", "symbol": $0] } ?? ["kind": "initials"],
-      "enabled": m.enabled, "scope": ["repo_roots": ["/Users/dev/Projects/Argus"]],
+      "enabled": m.enabled, "scope": ["repo_roots": m.projects.map(root)],
       "source_ids": ["github-prs"], "autonomy": m.autonomy as Any,
+      "project_autonomy": m.projectAutonomy.sorted { $0.key < $1.key }.map {
+        ["repo_root": root($0.key), "autonomy": $0.value]
+      },
       "guardrails": [
         "confidence_threshold": 0.8, "max_concurrent_sessions": 2, "max_files_changed": 25,
         "max_cost_usd_per_run": 0, "max_run_minutes": 20, "path_denylist": [String](),
@@ -125,6 +133,13 @@ extension GalleryFixtures {
         duty(id: redCiId, name: "Fix my red CI", trigger: "signal", running: true),
         duty(id: "shepherd", name: "PR shepherd", trigger: "schedule", cron: "*/30 * * * *"),
       ],
+    ]
+  }
+
+  private static var reviewerDetail: [String: Any] {
+    [
+      "teammate": teammateJSON(mates[1]), "soul": "You are PR Reviewer. Read the diff before the description.",
+      "memory_count": 0, "duties": [[String: Any]](),
     ]
   }
 
@@ -199,6 +214,7 @@ extension GalleryFixtures {
         "teammates": empty ? [] : mates.prefix(limit ?? mates.count).map(summaryJSON)
       ]),
       ArgusProtocol.Methods.TeammatesGet.name: GalleryJSON.encode(ciFixerDetail),
+      "\(ArgusProtocol.Methods.TeammatesGet.name)?teammate_id=\(reviewerId)": GalleryJSON.encode(reviewerDetail),
       ArgusProtocol.Methods.TeammatesThreads.name: GalleryJSON.encode(["threads": threads]),
       ArgusProtocol.Methods.TeammatesMemories.name: GalleryJSON.encode(["memories": teammateMemories]),
       ArgusProtocol.Methods.TeammatesTemplates.name: GalleryJSON.encode(["templates": templates]),

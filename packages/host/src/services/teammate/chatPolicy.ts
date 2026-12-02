@@ -23,7 +23,8 @@ export function teammateIdOfChat(automationId: string): string | null {
 
 /**
  * What a conversation is held to, in the shape every guard already reads:
- * the teammate's own autonomy, guardrails and scope. Never persisted.
+ * the teammate's own guardrails and scope. Never persisted. Its autonomy is
+ * left to `resolvePolicy`, so a per-project level can raise it in that repo.
  */
 export function teammateChatAutomation(teammate: Teammate): Automation {
   return {
@@ -36,7 +37,7 @@ export function teammateChatAutomation(teammate: Teammate): Automation {
     source_ids: [...teammate.source_ids],
     playbook: "",
     extra_instructions: "",
-    autonomy: teammate.autonomy,
+    autonomy: null,
     guardrails: { ...teammate.guardrails },
     model: teammate.model,
     runner: teammate.runner,

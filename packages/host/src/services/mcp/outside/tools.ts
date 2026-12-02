@@ -66,6 +66,8 @@ export const OUTSIDE_TOOL_ACCESS: Record<string, McpAccess | null> = {
   save_memory: null,
   delete_memory: null,
   open_session_pr: null,
+  review_pull_request: null,
+  merge_pull_request: null,
   github_get: null,
   search_github_artifact: null,
   watch_pull_request: null,

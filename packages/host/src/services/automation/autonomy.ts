@@ -2,7 +2,7 @@
  * Resolving the gate's inputs from live state: how far this automation may go
  * in this repo, and how many sessions it already has running.
  *
- * Effective autonomy is `min(app default, teammate.autonomy,
+ * Effective autonomy is `min(app default, the teammate's level in this repo,
  * automation.autonomy, project ceiling)`, ignoring whichever of those is unset. A repo can always cap
  * itself lower than the app; never higher. Nothing set anywhere falls back to
  * `propose`.
@@ -12,7 +12,7 @@ import type { Automation, AutomationGuardrails, AutonomyLevel } from "./models";
 import { loadAppSettings } from "../appSettings/store";
 import { loadArgusConfig } from "../session/argusConfig";
 import { isOnMissingVolume } from "../session/volumeAvailability";
-import { findTeammate } from "../teammate/registry";
+import { findTeammate, teammateAutonomyIn } from "../teammate/registry";
 import {
   isAutonomyLevel,
   minAutonomy,
@@ -110,7 +110,7 @@ export function resolvePolicy(
     ? "propose"
     : minAutonomy(
         appDefaultAutonomy(),
-        teammate?.autonomy,
+        teammate ? teammateAutonomyIn(teammate, repoRoot) : null,
         automation.autonomy,
         project?.autonomy_ceiling,
       );
@@ -139,6 +139,34 @@ export function resolveHostAutonomy(automation: Automation): AutonomyLevel {
       (repoRoot) => resolvePolicy(automation, repoRoot).autonomy,
     ),
   );
+}
+
+/**
+ * Prompt lines for the projects where the caller goes further than its overall
+ * level, and the tools that use it; empty when every project is the same.
+ */
+export function perProjectAutonomyLines(
+  automation: Automation,
+  hostLevel: AutonomyLevel,
+): string[] {
+  const higher = automation.scope.repo_roots
+    .map((repoRoot) => ({
+      repoRoot,
+      level: resolvePolicy(automation, repoRoot).autonomy,
+    }))
+    .filter(({ level }) => level !== hostLevel);
+  if (higher.length === 0) {
+    return [];
+  }
+
+  return [
+    "",
+    "Some projects have a level of their own:",
+    "",
+    ...higher.map(({ repoRoot, level }) => `- \`${repoRoot}\`: **${level}**`),
+    "",
+    "The shell stays at your overall level everywhere. To review or merge a pull request in a project above it, use `review_pull_request` (needs pr) and `merge_pull_request` (needs auto_merge) with that project's path.",
+  ];
 }
 
 /**

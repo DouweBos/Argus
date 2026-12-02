@@ -478,6 +478,13 @@ export interface EventMap {
     duty_count_bucket: "0" | "1" | "2-5" | "6+";
   };
   teammate_soul_changed: { via: "edit" | "revise" };
+  /** An automation or teammate used `review_pull_request` / `merge_pull_request`. */
+  automation_pull_request_acted: {
+    tool: "merge" | "review";
+    outcome: "done" | "failed" | "refused";
+  };
+  /** `overrides`: projects with a level of their own after the change. */
+  teammate_project_autonomy_changed: { overrides: number };
   /** `resumed`: an earlier conversation was picked back up from disk. */
   teammate_thread_opened: {
     new_thread: boolean;

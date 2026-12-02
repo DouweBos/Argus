@@ -25,6 +25,7 @@ import {
 import { registerAutomationGithubTools } from "./automationGithubTools";
 import { registerAutomationInboxTools } from "./automationInboxTools";
 import { registerAutomationMemoryTools } from "./automationMemoryTools";
+import { registerAutomationPrReviewTools } from "./automationPrReviewTools";
 import { registerAutomationPrTool } from "./automationPrTool";
 import { registerAutomationReportTool } from "./automationReportTool";
 import { registerTeammateTools } from "./teammateTools";
@@ -38,6 +39,7 @@ export function registerAutomationTools(
   }
 
   registerAutomationPrTool(server, callerAgentId);
+  registerAutomationPrReviewTools(server, callerAgentId);
   registerAutomationReportTool(server, callerAgentId);
   registerAutomationInboxTools(server, callerAgentId);
   registerAutomationMemoryTools(server, callerAgentId);

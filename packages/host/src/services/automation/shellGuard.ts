@@ -188,6 +188,9 @@ function inspectWords(raw: string[]): PublishingAction | null {
     if (group === "pr" && action === "merge") {
       return { level: "auto_merge", what: "gh pr merge" };
     }
+    if (group === "pr" && action === "review") {
+      return { level: "pr", what: "gh pr review" };
+    }
     if (
       (group === "pr" &&
         (action === "create" || action === "ready" || action === "reopen")) ||
@@ -982,6 +985,7 @@ export function automationDisallowedTools(sessionId: string): string[] {
     deny("gh pr create");
     deny("gh pr ready");
     deny("gh pr reopen");
+    deny("gh pr review");
     deny("gh release create");
     deny("gh api");
   }
@@ -1005,6 +1009,15 @@ const RUN_REPORTING_TOOLS = new Set([
   "mcp__argus__ask_teammate",
   "mcp__argus__save_memory",
   "mcp__argus__withdraw_proposal",
+]);
+
+/**
+ * Tools that check the caller's autonomy in the repo they name, so the host
+ * session's own level (the lowest across its projects) must not refuse them first.
+ */
+const REPO_GATED_TOOLS = new Set([
+  "mcp__argus__merge_pull_request",
+  "mcp__argus__review_pull_request",
 ]);
 
 /** Whether `sessionId` is an automation run's own neutral host session. */
@@ -1038,6 +1051,12 @@ export function automationPermissionPreHook(
 ): PermissionPreHook {
   return (req) => {
     const owner = automationSessionAutonomy(sessionId);
+
+    if (owner && REPO_GATED_TOOLS.has(req.toolName)) {
+      controlResponse(req, { behavior: "allow", updatedInput: req.input });
+
+      return { kind: "handled" };
+    }
 
     // A read-only run's host agent runs in plan mode, where an unanswered
     // request is a 20-minute hang. So every request gets an answer here:

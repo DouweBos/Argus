@@ -43,6 +43,11 @@ export type TeammateAvatar =
   | { kind: "initials" }
   | { kind: "symbol"; symbol: TeammateSymbol };
 
+export interface TeammateProjectAutonomy {
+  repo_root: string;
+  autonomy: AutonomyLevel;
+}
+
 export interface Teammate {
   id: string;
   name: string;
@@ -57,6 +62,8 @@ export interface Teammate {
   source_ids: string[];
   /** A ceiling over every duty and the conversation; null inherits the app's. */
   autonomy: AutonomyLevel | null;
+  /** Per-project levels that replace `autonomy` in that repo, higher or lower. */
+  project_autonomy?: TeammateProjectAutonomy[];
   guardrails: AutomationGuardrails;
   runner: string | null;
   model: string | null;
@@ -78,6 +85,7 @@ export interface CreateTeammateInput {
   scope?: { repo_roots: string[] };
   source_ids?: string[];
   autonomy?: AutonomyLevel | null;
+  project_autonomy?: TeammateProjectAutonomy[];
   guardrails?: Partial<AutomationGuardrails>;
   runner?: string | null;
   model?: string | null;

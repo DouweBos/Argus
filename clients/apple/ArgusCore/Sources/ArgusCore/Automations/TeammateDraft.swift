@@ -13,6 +13,8 @@ public struct TeammateDraft: Equatable, Sendable {
   public var soul: String
   /// Nil inherits the computer's default rung.
   public var autonomy: RemoteAutonomy?
+  /// Repo root → the rung that replaces `autonomy` in that project.
+  public var projectAutonomy: [String: RemoteAutonomy]
   public var repoRoots: [String]
   public var sourceIds: [String]
   public var guardrails: RemoteAutomationGuardrails
@@ -25,6 +27,11 @@ public struct TeammateDraft: Equatable, Sendable {
     if case .symbol(let avatar) = teammate.avatar { symbol = avatar.symbol }
     self.soul = soul
     autonomy = teammate.autonomy.flatMap { RemoteAutonomy(rawValue: $0.rawValue) }
+    projectAutonomy = Dictionary(
+      (teammate.projectAutonomy ?? []).compactMap { entry in
+        RemoteAutonomy(rawValue: entry.autonomy.rawValue).map { (entry.repoRoot, $0) }
+      }
+    ) { _, last in last }
     repoRoots = teammate.scope.repoRoots
     sourceIds = teammate.sourceIds
     guardrails = WireRecode.convert(teammate.guardrails) ?? RemoteAutomationGuardrails()
@@ -48,6 +55,18 @@ public struct TeammateDraft: Equatable, Sendable {
     return "Lowercase letters, digits and dashes, up to 32."
   }
 
+  /// Overrides for projects still in scope; one dropped from scope loses its override.
+  public var scopedProjectAutonomy: [ArgusProtocol.TeammateProjectAutonomy] {
+    repoRoots.compactMap { root in
+      projectAutonomy[root].map { .init(repoRoot: root, autonomy: ArgusProtocol.AutonomyLevel(rawValue: $0.rawValue)) }
+    }
+  }
+
+  /// The "Default" choice in a project's menu, naming what it resolves to.
+  public var projectDefaultLabel: String {
+    "Default (\(autonomy?.label ?? "Inherit"))"
+  }
+
   public var canSave: Bool {
     !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && handleError == nil
   }
@@ -63,6 +82,7 @@ public struct TeammateDraft: Equatable, Sendable {
       scope: .init(repoRoots: repoRoots),
       sourceIds: sourceIds,
       autonomy: autonomy.map { ArgusProtocol.AutonomyLevel(rawValue: $0.rawValue) },
+      projectAutonomy: scopedProjectAutonomy,
       guardrails: WireRecode.convert(guardrails))
   }
 

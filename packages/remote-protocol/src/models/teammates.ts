@@ -40,6 +40,13 @@ export const TeammateAvatar = z.discriminatedUnion("kind", [
 ]);
 export type TeammateAvatar = z.infer<typeof TeammateAvatar>;
 
+/** One project where a teammate works at its own level instead of its default. */
+export const TeammateProjectAutonomy = z.object({
+  repo_root: z.string(),
+  autonomy: AutonomyLevel,
+});
+export type TeammateProjectAutonomy = z.infer<typeof TeammateProjectAutonomy>;
+
 /** A named, long-lived agent whose duties are automations. */
 export const Teammate = z.object({
   id: z.string(),
@@ -55,6 +62,8 @@ export const Teammate = z.object({
   source_ids: z.array(z.string()),
   /** A ceiling over every duty and the conversation. */
   autonomy: AutonomyLevel.nullable(),
+  /** Replaces `autonomy` in these projects, higher or lower. Absent from older hosts. */
+  project_autonomy: z.array(TeammateProjectAutonomy).optional(),
   guardrails: AutomationGuardrails,
   runner: z.string().nullable(),
   model: z.string().nullable(),
@@ -76,6 +85,7 @@ export const CreateTeammateInput = z.object({
   scope: z.object({ repo_roots: z.array(z.string()) }).optional(),
   source_ids: z.array(z.string()).optional(),
   autonomy: AutonomyLevel.nullish(),
+  project_autonomy: z.array(TeammateProjectAutonomy).optional(),
   guardrails: AutomationGuardrails.partial().optional(),
   runner: z.string().nullish(),
   model: z.string().nullish(),

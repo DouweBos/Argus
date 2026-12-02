@@ -2538,6 +2538,7 @@ data class CreateTeammateInput(
   @SerialName("scope") val scope: CreateTeammateInputScope? = null,
   @SerialName("source_ids") val sourceIds: List<String>? = null,
   @SerialName("autonomy") val autonomy: AutonomyLevel? = null,
+  @SerialName("project_autonomy") val projectAutonomy: List<TeammateProjectAutonomy>? = null,
   @SerialName("guardrails") val guardrails: CreateTeammateInputGuardrails? = null,
   @SerialName("runner") val runner: String? = null,
   @SerialName("model") val model: String? = null,
@@ -8085,6 +8086,7 @@ data class Teammate(
   @SerialName("scope") val scope: TeammateScope,
   @SerialName("source_ids") val sourceIds: List<String>,
   @SerialName("autonomy") @EncodeDefault val autonomy: AutonomyLevel? = null,
+  @SerialName("project_autonomy") val projectAutonomy: List<TeammateProjectAutonomy>? = null,
   @SerialName("guardrails") val guardrails: AutomationGuardrails,
   @SerialName("runner") @EncodeDefault val runner: String? = null,
   @SerialName("model") @EncodeDefault val model: String? = null,
@@ -8165,6 +8167,12 @@ data class TeammateDetail(
   @SerialName("soul") val soul: String,
   @SerialName("duties") val duties: List<Automation>,
   @SerialName("memory_count") val memoryCount: Double,
+)
+
+@Serializable
+data class TeammateProjectAutonomy(
+  @SerialName("repo_root") val repoRoot: String,
+  @SerialName("autonomy") val autonomy: AutonomyLevel,
 )
 
 @Serializable
@@ -8451,6 +8459,7 @@ data class UpdateTeammateInput(
   @SerialName("scope") val scope: UpdateTeammateInputScope? = null,
   @SerialName("source_ids") val sourceIds: List<String>? = null,
   @SerialName("autonomy") val autonomy: AutonomyLevel? = null,
+  @SerialName("project_autonomy") val projectAutonomy: List<TeammateProjectAutonomy>? = null,
   @SerialName("guardrails") val guardrails: AutomationGuardrails? = null,
   @SerialName("runner") val runner: String? = null,
   @SerialName("model") val model: String? = null,

@@ -41,6 +41,10 @@
           setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .profile) },
         GalleryStory(
+          "teammates/profile/projects", size: CGSize(width: 1000, height: 2400), chrome: false, fixtures: fixtures,
+          setup: attach
+        ) { TeammateScreen(teammateId: GalleryFixtures.reviewerId, page: .profile) },
+        GalleryStory(
           "teammates/duties", size: CGSize(width: 1000, height: 600), chrome: true, fixtures: fixtures,
           setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .duties) },

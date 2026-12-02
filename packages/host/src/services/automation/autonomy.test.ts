@@ -11,6 +11,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const { createAutomation, resetAutomationCache } = await import("./manager");
 const { resolveHostAutonomy, resolvePolicy } = await import("./autonomy");
+const { createTeammate } = await import("../teammate/manager");
+const { resetTeammateCache } = await import("../teammate/registry");
+const { teammateChatAutomation } = await import("../teammate/chatPolicy");
 
 let home: string;
 let previousHome: string | undefined;
@@ -50,6 +53,7 @@ describe("effective autonomy", () => {
     repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "argus-autonomy-repo-"));
     process.env.ARGUS_HOME = home;
     resetAutomationCache();
+    resetTeammateCache();
   });
 
   afterEach(() => {
@@ -84,5 +88,52 @@ describe("effective autonomy", () => {
     writeProjectConfig({ automations: { autonomy_ceiling: "propose" } });
 
     expect(resolvePolicy(newAutomation(), repoRoot).autonomy).toBe("propose");
+  });
+
+  describe("a teammate's per-project level", () => {
+    let other: string;
+
+    beforeEach(() => {
+      other = fs.mkdtempSync(path.join(os.tmpdir(), "argus-autonomy-other-"));
+    });
+
+    afterEach(() => {
+      fs.rmSync(other, { force: true, recursive: true });
+    });
+
+    function reviewer() {
+      return createTeammate({
+        name: "Reviewer",
+        scope: { repo_roots: [repoRoot, other] },
+        autonomy: "propose",
+        project_autonomy: [{ repo_root: repoRoot, autonomy: "auto_merge" }],
+      });
+    }
+
+    it("raises the conversation in that project only", () => {
+      const chat = teammateChatAutomation(reviewer());
+
+      expect(resolvePolicy(chat, repoRoot).autonomy).toBe("auto_merge");
+      expect(resolvePolicy(chat, other).autonomy).toBe("propose");
+      expect(resolveHostAutonomy(chat)).toBe("propose");
+    });
+
+    it("still answers to the project's own ceiling", () => {
+      writeProjectConfig({ automations: { autonomy_ceiling: "pr" } });
+
+      expect(
+        resolvePolicy(teammateChatAutomation(reviewer()), repoRoot).autonomy,
+      ).toBe("pr");
+    });
+
+    it("still answers to a duty's own level", () => {
+      const teammate = reviewer();
+      const duty = newAutomation({
+        autonomy: "draft",
+        teammate_id: teammate.id,
+      });
+
+      expect(resolvePolicy(duty, repoRoot).autonomy).toBe("draft");
+    });
   });
 });

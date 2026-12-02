@@ -6,7 +6,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.houwert.argus.core.automations.Autonomy
 import dev.houwert.argus.core.automations.ReportBlockView
+import dev.houwert.argus.core.teammates.ProjectAutonomy
+import dev.houwert.argus.ui.components.Field
+import dev.houwert.argus.ui.components.ToggleOption
+import dev.houwert.argus.ui.icons.Icon
+import dev.houwert.argus.ui.teammates.ProjectAutonomyList
 import dev.houwert.argus.core.automations.newAutomationDetail
 import dev.houwert.argus.kit.protocol.generated.AutomationCalibration
 import dev.houwert.argus.kit.protocol.generated.AutomationCalibrationDismissalsItem
@@ -251,6 +257,14 @@ internal fun AutomationsGalleryPage() {
   Story("Quick run fields") {
     var draft by remember { mutableStateOf(newAutomationDetail(name = "Rename the settings keys")) }
     AutomationFields(draft, { draft = it }, fieldsContext, showsSchedule = false)
+  }
+  Story("Teammate autonomy per project") {
+    var overrides by remember { mutableStateOf(mapOf("/Users/me/Work/argus" to Autonomy.AutoMerge)) }
+    val projects = listOf("argus", "website", "billing-service").map { ToggleOption("/Users/me/Work/$it", it, icon = Icon.folder) } +
+      ToggleOption("/Users/me/Work/legacy", "legacy", hint = "not open on this computer", icon = Icon.folder)
+    Field("Autonomy per project", caption = ProjectAutonomy.CAPTION) {
+      ProjectAutonomyList(projects, overrides, Autonomy.Propose) { overrides = it }
+    }
   }
   InboxGalleryStories()
 }

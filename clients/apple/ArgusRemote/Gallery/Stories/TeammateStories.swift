@@ -30,6 +30,10 @@
           TeammateView(teammateId: id, threadId: nil)
         },
         GalleryStory("teammates/profile", fixtures: fixtures) { TeammateProfileView(teammateId: id) },
+        GalleryStory("teammates/profile/projects", fixtures: fixtures, setup: loadProjects) {
+          // Scrolled to the per-project autonomy rows.
+          TeammateProfileView(teammateId: GalleryFixtures.reviewerId).defaultScrollAnchor(UnitPoint(x: 0.5, y: 0.72))
+        },
         GalleryStory("teammates/duties", fixtures: fixtures, setup: loadRuns) { TeammateDutiesView(teammateId: id) },
         GalleryStory("teammates/memory", fixtures: fixtures) { TeammateMemoryView(teammateId: id) },
       ]
@@ -72,6 +76,11 @@
     private static func monitor(_ stage: GalleryStage) async {
       stage.host.capabilities = ["monitor"]
       await stage.teammates.refresh()
+    }
+
+    @MainActor
+    private static func loadProjects(_ stage: GalleryStage) async {
+      await stage.host.refreshProjects()
     }
 
     @MainActor

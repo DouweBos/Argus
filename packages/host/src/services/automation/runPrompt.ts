@@ -13,6 +13,7 @@ import type { ScopeAvailability } from "./scopeAvailability";
 import type { GatheredSignals } from "../signals/registry";
 import { fenceUntrusted } from "../signals/injectionScan";
 import { serializeWorkItems } from "../signals/registry";
+import { perProjectAutonomyLines } from "./autonomy";
 import { normalizeGuardrails } from "./guardrails";
 import { memoryOwnerForAutomation } from "./memory/owner";
 import {
@@ -164,6 +165,7 @@ function autonomySection(
     "## Autonomy",
     "",
     `This run's autonomy is **${autonomy}**. ${allowed}`,
+    ...perProjectAutonomyLines(automation, autonomy),
     "",
     `Guardrails: confidence threshold ${guardrails.confidence_threshold}, at most ${guardrails.max_concurrent_sessions} session(s) in flight, at most ${guardrails.max_files_changed} files changed per branch${guardrails.path_denylist.length > 0 ? `, never touching ${guardrails.path_denylist.join(", ")}` : ""}.`,
     "",

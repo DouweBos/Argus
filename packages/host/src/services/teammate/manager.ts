@@ -42,7 +42,12 @@ import { getClaudeAccount } from "../claudeAuth/accounts";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { TEAMMATE_COLORS, TEAMMATE_SYMBOLS } from "./models";
 import { teammateDir } from "./paths";
-import { findTeammate, persistTeammates, teammateCache } from "./registry";
+import {
+  findTeammate,
+  normalizeProjectAutonomy,
+  persistTeammates,
+  teammateCache,
+} from "./registry";
 import { readSoul, writeSoul } from "./soul";
 import { getTeammateTemplate } from "./templates";
 
@@ -164,6 +169,7 @@ export function createTeammate(
     scope: { repo_roots: input.scope?.repo_roots ?? [] },
     source_ids: input.source_ids ?? [],
     autonomy: input.autonomy ?? null,
+    project_autonomy: normalizeProjectAutonomy(input.project_autonomy),
     guardrails: normalizeGuardrails(input.guardrails),
     runner: input.runner ?? null,
     model: input.model ?? null,
@@ -211,10 +217,19 @@ export function updateTeammate(
   }
 
   const wasEnabled = teammate.enabled;
+  const before = JSON.stringify(teammate.project_autonomy ?? []);
   Object.assign(teammate, patch, { updated_at: Date.now() });
   teammate.name = teammate.name.trim();
   teammate.guardrails = normalizeGuardrails(teammate.guardrails);
+  teammate.project_autonomy = normalizeProjectAutonomy(
+    teammate.project_autonomy,
+  );
   persistTeammates();
+  if (JSON.stringify(teammate.project_autonomy) !== before) {
+    telemetryCapture("teammate_project_autonomy_changed", {
+      overrides: teammate.project_autonomy.length,
+    });
+  }
 
   // The teammate's switch is its duties' switch; each keeps its own clock.
   if (patch.enabled !== undefined && patch.enabled !== wasEnabled) {

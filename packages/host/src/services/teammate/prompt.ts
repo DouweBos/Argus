@@ -8,7 +8,10 @@
 import type { Teammate } from "./models";
 import type { AutonomyLevel } from "../automation/models";
 import { appState } from "../../state";
-import { resolveHostAutonomy } from "../automation/autonomy";
+import {
+  perProjectAutonomyLines,
+  resolveHostAutonomy,
+} from "../automation/autonomy";
 import { listAutomationRuns } from "../automation/manager";
 import { reportPreview } from "../automation/reportPreview";
 import { memorySection } from "../automation/runPrompt";
@@ -36,7 +39,8 @@ export function buildTeammatePrompt(
   surface: string = "direct",
 ): string {
   const soul = soulForPrompt(teammate.id);
-  const autonomy = resolveHostAutonomy(teammateChatAutomation(teammate));
+  const chat = teammateChatAutomation(teammate);
+  const autonomy = resolveHostAutonomy(chat);
   const projects = projectLines(teammate);
 
   return [
@@ -61,6 +65,7 @@ export function buildTeammatePrompt(
     "## Autonomy",
     "",
     `Your autonomy is **${autonomy}**. ${ALLOWED[autonomy]} These limits are enforced by Argus, not by you.`,
+    ...perProjectAutonomyLines(chat, autonomy),
     ...memorySection({ kind: "teammate", id: teammate.id }).map((line) =>
       line.replace(
         "Don't save this run's findings; those belong in the report.",

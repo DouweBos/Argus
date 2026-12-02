@@ -201,7 +201,9 @@ struct TeammateProfileForm: View {
         Text("Who it is and how it works, in markdown. Every duty and conversation starts from it.")
       }
       ProjectScopeSection(selection: draft.repoRoots, footer: "Projects it looks after; new duties start here.")
-      AutonomySection(autonomy: draft.autonomy, guardrails: draft.guardrails)
+      AutonomySection(autonomy: draft.autonomy, guardrails: draft.guardrails) {
+        ProjectAutonomyRows(draft: draft)
+      }
     }
     .formStyle(.grouped)
     .argusSheet(isPresented: $revising) {
@@ -229,6 +231,38 @@ struct TeammateProfileForm: View {
     Task {
       if await store.delete(teammateId, keepDuties: keepDuties) { model.navigate(.teammates) }
     }
+  }
+}
+
+/// One row per project in scope, each either following the teammate's
+/// autonomy or replacing it there.
+private struct ProjectAutonomyRows: View {
+  @Environment(HostStore.self) private var host
+  @Binding var draft: TeammateDraft
+
+  var body: some View {
+    if !draft.repoRoots.isEmpty {
+      LabeledContent {
+      } label: {
+        Text("Per project")
+        Text("Replaces its autonomy in that project, higher or lower. The project's own ceiling still applies.")
+      }
+      ForEach(draft.repoRoots, id: \.self) { root in
+        Picker(selection: level(root)) {
+          Text(draft.projectDefaultLabel).tag(RemoteAutonomy?.none)
+          Divider()
+          ForEach(RemoteAutonomy.allRungs, id: \.self) { Text($0.label).tag(RemoteAutonomy?.some($0)) }
+        } label: {
+          Label(host.projectName(repoRoot: root), systemImage: "folder")
+        }
+        .pickerStyle(.menu)
+        .help(HostScopedPath.path(root))
+      }
+    }
+  }
+
+  private func level(_ root: String) -> Binding<RemoteAutonomy?> {
+    Binding(get: { draft.projectAutonomy[root] }, set: { draft.projectAutonomy[root] = $0 })
   }
 }
 

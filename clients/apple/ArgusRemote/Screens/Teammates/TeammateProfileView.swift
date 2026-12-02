@@ -9,6 +9,7 @@ struct TeammateProfileView: View {
   @Environment(TeammatesStore.self) private var store
   @Environment(AutomationsStore.self) private var automations
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.theme) private var theme
 
   let teammateId: String
 
@@ -116,8 +117,34 @@ struct TeammateProfileView: View {
     ) {
       MenuChip("Autonomy", selection: autonomyBinding(draft), options: autonomyOptions, showsTitle: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+      if !draft.wrappedValue.repoRoots.isEmpty {
+        VStack(alignment: .leading, spacing: 10) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text("Per project").font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.textSecondary)
+            MutedText("Replaces its autonomy in that project, higher or lower. The project's own ceiling still applies.")
+          }
+          ForEach(draft.wrappedValue.repoRoots, id: \.self) { root in
+            ProjectAutonomyRow(
+              name: host.projectName(repoRoot: root),
+              selection: projectBinding(draft, root),
+              options: projectOptions(draft.wrappedValue))
+          }
+        }
+        .padding(.vertical, 4)
+      }
       GuardrailFields(guardrails: draft.guardrails)
     }
+  }
+
+  private func projectOptions(_ draft: TeammateDraft) -> [MenuChip<String>.Option] {
+    [.init(value: "", label: draft.projectDefaultLabel, hint: "Follow the teammate's autonomy")]
+      + RemoteAutonomy.allRungs.map { .init(value: $0.rawValue, label: $0.label, hint: $0.caption) }
+  }
+
+  private func projectBinding(_ draft: Binding<TeammateDraft>, _ root: String) -> Binding<String> {
+    Binding(
+      get: { draft.wrappedValue.projectAutonomy[root]?.rawValue ?? "" },
+      set: { draft.wrappedValue.projectAutonomy[root] = RemoteAutonomy(rawValue: $0) })
   }
 
   private var autonomyOptions: [MenuChip<String>.Option] {
@@ -165,6 +192,23 @@ struct TeammateProfileView: View {
       guard await store.delete(teammateId, keepDuties: keepDuties) else { return }
       // The teammate and every page of it are gone.
       router.popToRoot()
+    }
+  }
+}
+
+/// A project in scope and the rung its teammate works at there.
+private struct ProjectAutonomyRow: View {
+  @Environment(\.theme) private var theme
+  let name: String
+  @Binding var selection: String
+  let options: [MenuChip<String>.Option]
+
+  var body: some View {
+    HStack(spacing: 10) {
+      Image(systemName: "folder").font(.scaled(size: 15)).foregroundStyle(theme.textSecondary)
+      Text(name).font(.scaled(size: 15)).lineLimit(1)
+      Spacer(minLength: 8)
+      MenuChip("Autonomy in \(name)", selection: $selection, options: options)
     }
   }
 }

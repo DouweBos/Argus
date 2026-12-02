@@ -6691,6 +6691,7 @@ extension ArgusProtocol {
     public var scope: CreateTeammateInputScope?
     public var sourceIds: [String]?
     public var autonomy: AutonomyLevel?
+    public var projectAutonomy: [TeammateProjectAutonomy]?
     public var guardrails: CreateTeammateInputGuardrails?
     public var runner: String?
     public var model: String?
@@ -6707,6 +6708,7 @@ extension ArgusProtocol {
       case scope = "scope"
       case sourceIds = "source_ids"
       case autonomy = "autonomy"
+      case projectAutonomy = "project_autonomy"
       case guardrails = "guardrails"
       case runner = "runner"
       case model = "model"
@@ -6714,7 +6716,7 @@ extension ArgusProtocol {
       case soul = "soul"
     }
 
-    public init(name: String, handle: String? = nil, tagline: String? = nil, color: TeammateColor? = nil, avatar: TeammateAvatar? = nil, enabled: Bool? = nil, scope: CreateTeammateInputScope? = nil, sourceIds: [String]? = nil, autonomy: AutonomyLevel? = nil, guardrails: CreateTeammateInputGuardrails? = nil, runner: String? = nil, model: String? = nil, claudeAccountId: String? = nil, soul: String? = nil) {
+    public init(name: String, handle: String? = nil, tagline: String? = nil, color: TeammateColor? = nil, avatar: TeammateAvatar? = nil, enabled: Bool? = nil, scope: CreateTeammateInputScope? = nil, sourceIds: [String]? = nil, autonomy: AutonomyLevel? = nil, projectAutonomy: [TeammateProjectAutonomy]? = nil, guardrails: CreateTeammateInputGuardrails? = nil, runner: String? = nil, model: String? = nil, claudeAccountId: String? = nil, soul: String? = nil) {
       self.name = name
       self.handle = handle
       self.tagline = tagline
@@ -6724,6 +6726,7 @@ extension ArgusProtocol {
       self.scope = scope
       self.sourceIds = sourceIds
       self.autonomy = autonomy
+      self.projectAutonomy = projectAutonomy
       self.guardrails = guardrails
       self.runner = runner
       self.model = model
@@ -6742,6 +6745,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(scope, forKey: .scope)
       try c.encodeIfPresent(sourceIds, forKey: .sourceIds)
       try c.encodeIfPresent(autonomy, forKey: .autonomy)
+      try c.encodeIfPresent(projectAutonomy, forKey: .projectAutonomy)
       try c.encodeIfPresent(guardrails, forKey: .guardrails)
       try c.encodeIfPresent(runner, forKey: .runner)
       try c.encodeIfPresent(model, forKey: .model)
@@ -21767,6 +21771,7 @@ extension ArgusProtocol {
     public var scope: TeammateScope
     public var sourceIds: [String]
     public var autonomy: AutonomyLevel?
+    public var projectAutonomy: [TeammateProjectAutonomy]?
     public var guardrails: AutomationGuardrails
     public var runner: String?
     public var model: String?
@@ -21787,6 +21792,7 @@ extension ArgusProtocol {
       case scope = "scope"
       case sourceIds = "source_ids"
       case autonomy = "autonomy"
+      case projectAutonomy = "project_autonomy"
       case guardrails = "guardrails"
       case runner = "runner"
       case model = "model"
@@ -21797,7 +21803,7 @@ extension ArgusProtocol {
       case updatedAt = "updated_at"
     }
 
-    public init(id: String, name: String, handle: String, tagline: String, color: TeammateColor, avatar: TeammateAvatar, enabled: Bool, scope: TeammateScope, sourceIds: [String], autonomy: AutonomyLevel? = nil, guardrails: AutomationGuardrails, runner: String? = nil, model: String? = nil, claudeAccountId: String? = nil, templateId: String? = nil, seededSoulHash: String? = nil, createdAt: Double, updatedAt: Double) {
+    public init(id: String, name: String, handle: String, tagline: String, color: TeammateColor, avatar: TeammateAvatar, enabled: Bool, scope: TeammateScope, sourceIds: [String], autonomy: AutonomyLevel? = nil, projectAutonomy: [TeammateProjectAutonomy]? = nil, guardrails: AutomationGuardrails, runner: String? = nil, model: String? = nil, claudeAccountId: String? = nil, templateId: String? = nil, seededSoulHash: String? = nil, createdAt: Double, updatedAt: Double) {
       self.id = id
       self.name = name
       self.handle = handle
@@ -21808,6 +21814,7 @@ extension ArgusProtocol {
       self.scope = scope
       self.sourceIds = sourceIds
       self.autonomy = autonomy
+      self.projectAutonomy = projectAutonomy
       self.guardrails = guardrails
       self.runner = runner
       self.model = model
@@ -21830,6 +21837,7 @@ extension ArgusProtocol {
       try c.encode(scope, forKey: .scope)
       try c.encode(sourceIds, forKey: .sourceIds)
       try c.encode(autonomy, forKey: .autonomy)
+      try c.encodeIfPresent(projectAutonomy, forKey: .projectAutonomy)
       try c.encode(guardrails, forKey: .guardrails)
       try c.encode(runner, forKey: .runner)
       try c.encode(model, forKey: .model)
@@ -21968,6 +21976,27 @@ extension ArgusProtocol {
       try c.encode(soul, forKey: .soul)
       try c.encode(duties, forKey: .duties)
       try c.encode(memoryCount, forKey: .memoryCount)
+    }
+  }
+
+  public struct TeammateProjectAutonomy: Codable, Sendable {
+    public var repoRoot: String
+    public var autonomy: AutonomyLevel
+
+    enum CodingKeys: String, CodingKey {
+      case repoRoot = "repo_root"
+      case autonomy = "autonomy"
+    }
+
+    public init(repoRoot: String, autonomy: AutonomyLevel) {
+      self.repoRoot = repoRoot
+      self.autonomy = autonomy
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(repoRoot, forKey: .repoRoot)
+      try c.encode(autonomy, forKey: .autonomy)
     }
   }
 
@@ -22737,6 +22766,7 @@ extension ArgusProtocol {
     public var scope: UpdateTeammateInputScope?
     public var sourceIds: [String]?
     public var autonomy: AutonomyLevel?
+    public var projectAutonomy: [TeammateProjectAutonomy]?
     public var guardrails: AutomationGuardrails?
     public var runner: String?
     public var model: String?
@@ -22752,13 +22782,14 @@ extension ArgusProtocol {
       case scope = "scope"
       case sourceIds = "source_ids"
       case autonomy = "autonomy"
+      case projectAutonomy = "project_autonomy"
       case guardrails = "guardrails"
       case runner = "runner"
       case model = "model"
       case claudeAccountId = "claude_account_id"
     }
 
-    public init(name: String? = nil, handle: String? = nil, tagline: String? = nil, color: TeammateColor? = nil, avatar: TeammateAvatar? = nil, enabled: Bool? = nil, scope: UpdateTeammateInputScope? = nil, sourceIds: [String]? = nil, autonomy: AutonomyLevel? = nil, guardrails: AutomationGuardrails? = nil, runner: String? = nil, model: String? = nil, claudeAccountId: String? = nil) {
+    public init(name: String? = nil, handle: String? = nil, tagline: String? = nil, color: TeammateColor? = nil, avatar: TeammateAvatar? = nil, enabled: Bool? = nil, scope: UpdateTeammateInputScope? = nil, sourceIds: [String]? = nil, autonomy: AutonomyLevel? = nil, projectAutonomy: [TeammateProjectAutonomy]? = nil, guardrails: AutomationGuardrails? = nil, runner: String? = nil, model: String? = nil, claudeAccountId: String? = nil) {
       self.name = name
       self.handle = handle
       self.tagline = tagline
@@ -22768,6 +22799,7 @@ extension ArgusProtocol {
       self.scope = scope
       self.sourceIds = sourceIds
       self.autonomy = autonomy
+      self.projectAutonomy = projectAutonomy
       self.guardrails = guardrails
       self.runner = runner
       self.model = model
@@ -22785,6 +22817,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(scope, forKey: .scope)
       try c.encodeIfPresent(sourceIds, forKey: .sourceIds)
       try c.encodeIfPresent(autonomy, forKey: .autonomy)
+      try c.encodeIfPresent(projectAutonomy, forKey: .projectAutonomy)
       try c.encodeIfPresent(guardrails, forKey: .guardrails)
       try c.encodeIfPresent(runner, forKey: .runner)
       try c.encodeIfPresent(model, forKey: .model)

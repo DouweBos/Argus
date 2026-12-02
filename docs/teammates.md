@@ -142,6 +142,20 @@ enforced in the same places. A conversation runs at the teammate's own rung:
 at **Propose** it can read the projects, answer and remember, and it is
 refused anything that edits, starts a session or publishes.
 
+A teammate can work at a different level in some projects: under
+**Autonomy**, each project it looks after has its own menu, **Default** or a
+rung. That rung replaces the teammate's own in that project, higher or lower —
+a PR Reviewer at **Propose** can still be at **Auto-merge** in one repository.
+The app default and the project's ceiling still cap it, and so does a duty's
+own level.
+
+The shell can't tell one project from another, so `gh pr review` and
+`gh pr merge` stay at the teammate's lowest level across its projects. In a
+project set higher it reviews and merges through Argus instead —
+`review_pull_request` (approve, comment or request changes, on anyone's pull
+request; needs **Pull request**) and `merge_pull_request` (needs
+**Auto-merge**, and green CI when the guardrails ask for it).
+
 A project can turn a teammate off by listing its handle under
 `automations.disabled` in `.argus.json`; its duties then drop to Propose in
 that repository.

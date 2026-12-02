@@ -26,6 +26,7 @@ import dev.houwert.argus.app.screens.automations.rememberHostAccess
 import dev.houwert.argus.core.automations.Autonomy
 import dev.houwert.argus.core.stores.TeammatesStore
 import dev.houwert.argus.core.stores.reviseSoul
+import dev.houwert.argus.core.teammates.ProjectAutonomy
 import dev.houwert.argus.core.teammates.TeammateText
 import dev.houwert.argus.core.teammates.symbol
 import dev.houwert.argus.core.teammates.teammateAvatar
@@ -55,6 +56,7 @@ import dev.houwert.argus.ui.components.Screen
 import dev.houwert.argus.ui.components.TextInput
 import dev.houwert.argus.ui.components.ThemedTextField
 import dev.houwert.argus.ui.components.ToggleList
+import dev.houwert.argus.ui.teammates.ProjectAutonomyList
 import dev.houwert.argus.ui.teammates.TeammateAvatar
 import dev.houwert.argus.ui.teammates.TeammateColorPicker
 import dev.houwert.argus.ui.teammates.TeammateSymbolPicker
@@ -72,6 +74,7 @@ private data class ProfileDraft(
   val enabled: Boolean,
   val autonomy: Autonomy?,
   val repoRoots: List<String>,
+  val projectAutonomy: Map<String, Autonomy>,
   val soul: String,
 ) {
   companion object {
@@ -79,7 +82,7 @@ private data class ProfileDraft(
       val t = detail.teammate
       return ProfileDraft(
         t.name, t.handle, t.tagline, t.color, t.avatar.symbol, t.enabled, Autonomy.fromRaw(t.autonomy?.rawValue),
-        t.scope.repoRoots, detail.soul,
+        t.scope.repoRoots, ProjectAutonomy.of(t), detail.soul,
       )
     }
   }
@@ -200,15 +203,19 @@ private fun ProfileFields(
       { onChange(draft.copy(autonomy = Autonomy.fromRaw(it))) }, showsTitle = true,
     )
   }
-  ScopeField(draft, onChange)
-}
-
-@Composable
-private fun ScopeField(draft: ProfileDraft, onChange: (ProfileDraft) -> Unit) {
   val projects by LocalAppStore.current.host.projects.collectAsState()
+  val options = AutomationFieldsText.projectOptions(projects, draft.repoRoots)
+  if (draft.repoRoots.isNotEmpty()) {
+    Field("Autonomy per project", caption = ProjectAutonomy.CAPTION) {
+      ProjectAutonomyList(
+        draft.repoRoots.mapNotNull { root -> options.firstOrNull { it.id == root } },
+        draft.projectAutonomy, draft.autonomy, { onChange(draft.copy(projectAutonomy = it)) },
+      )
+    }
+  }
   Field("Scope", caption = "The repos it may read and work in.") {
     ToggleList(
-      AutomationFieldsText.projectOptions(projects, draft.repoRoots), draft.repoRoots, { onChange(draft.copy(repoRoots = it)) },
+      options, draft.repoRoots, { onChange(draft.copy(repoRoots = it)) },
       title = "Projects", emptyMessage = "This computer has no projects registered.",
     )
   }
@@ -228,6 +235,13 @@ private fun ReadOnlyProfile(draft: ProfileDraft) {
     }
     if (draft.tagline.isNotBlank()) MutedText(draft.tagline)
     MutedText("Autonomy: ${draft.autonomy?.label ?: "Inherit"}")
+    val overrides = ProjectAutonomy.wire(draft.projectAutonomy, draft.repoRoots)
+    if (overrides.isNotEmpty()) {
+      MutedText(
+        "Per project: ${overrides.joinToString(", ") { "${it.repoRoot.substringAfterLast('/')} ${Autonomy.fromRaw(it.autonomy.rawValue)?.label}" }}",
+        maxLines = 3,
+      )
+    }
     if (draft.repoRoots.isNotEmpty()) MutedText("Projects: ${draft.repoRoots.joinToString(", ") { it.substringAfterLast('/') }}", maxLines = 3)
   }
   Field("Soul") { ReportMarkdown(draft.soul.ifBlank { "No soul written yet." }, baseSize = 14) }
@@ -272,6 +286,7 @@ private suspend fun save(
     name = draft.name.trim(), handle = draft.handle.trim(), tagline = draft.tagline.trim(), color = draft.color,
     avatar = teammateAvatar(draft.symbol), enabled = draft.enabled,
     scope = UpdateTeammateInputScope(draft.repoRoots), autonomy = draft.autonomy?.let { AutonomyLevel(it.rawValue) },
+    projectAutonomy = ProjectAutonomy.patch(saved?.projectAutonomy, saved?.repoRoots, draft.projectAutonomy, draft.repoRoots),
   )
   store.update(id, patch, clearAutonomy = draft.autonomy == null) ?: return false
   return draft.soul == saved?.soul || store.saveSoul(id, draft.soul)
