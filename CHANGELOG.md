@@ -1,5 +1,86 @@
 # argus
 
+## 0.83.0
+
+### Minor Changes
+
+- 0cec0a9: Agents keep running when Argus quits, updates or crashes, and Argus picks them back up mid-turn when it opens again, with anything they asked in the meantime waiting for you.
+- 34864bd: Word, PowerPoint, Excel and RTF files attached to a message now reach the agent as their text, not only as a file it can't open.
+- cf0cc51: Automations can continue the previous run's conversation instead of starting fresh each time, and start fresh with a note when that conversation is gone.
+- 783c11f: Automations can run a precheck command before each run: when it exits non-zero or takes too long, the run is skipped with the command's output as the reason.
+- 468509b: Update the bundled conductor CLI to v0.35.0.
+- d91201a: Clone Repository adds a project straight from a git URL, an ssh address or owner/repo: pick the folder and name, watch its progress, cancel it if you need to, and it opens once cloned — from the Mac or your phone.
+- 00ce3ba: Code blocks have a copy button that copies just that code. In a chat on the Mac it shows while you hover over the block; everywhere else, including on iPhone and Android, it sits in the block's corner.
+- f213af9: The code view's status bar shows who last changed the line you're on, when, and the commit's summary; click it to open the commit in History. Turn on Inline blame in Settings → Editor to show the same at the end of the line.
+- f0cfa0a: A cross-project session's details show each repository's own branch, push, pull request and changes, so a linked repository lands without a trip to its Git view.
+- c410412: A session can span several projects: when a message links another project, Argus offers to give the session a worktree of it on the same branch, set up by that project. The agent works in every repository, the git view lists each one, and each is merged or opened as a pull request on its own; deleting the session removes every worktree.
+- 8385d22: HTML files open rendered in a sandboxed preview that loads the worktree's own styles, scripts and images but stays off the network unless you allow it.
+- a554b27: Files too large to open whole now open read-only, a page at a time, instead of showing "too large".
+- 6651578: Diffs and the code view now mark which lines an agent wrote and which a person edited afterwards, with a legend and counts.
+- 9325235: Change any keyboard shortcut in Settings → Keyboard: record a new key, see when two commands clash or macOS already uses the key, and reset one or all of them. Menus, the command palette and tooltips show your keys.
+- 02ab3f7: Mirror a window of any app on your Mac in the Device tab, and click, scroll and type into it. Turn on macOS apps in Settings → Tools; Argus walks you through the Screen Recording and Accessibility permissions it needs, and agents can drive the same apps.
+- 6d3f303: A message that came from Slack or Linear links its sender badge to the Slack message or Linear comment it was sent from.
+- 4b7caba: A message sent while an agent is working now reaches it at its next step, like typing in Claude Code's terminal, instead of waiting for the whole turn to end. Choose Send After This Turn to queue it instead.
+- b2ddc5c: Jupyter notebooks open as their cells, with rendered Markdown, highlighted code and the outputs saved with each cell: text, tables, charts and errors.
+- c4f00ce: Word, Excel, PowerPoint, Keynote, Pages and Numbers files open in a preview on the Mac and iPhone, and in an installed app from Android.
+- 3bb81fa: The command palette jumps straight to any chat, terminal, run or open file across your sessions, and the session switcher (⇧⌘O) finds chats too.
+- eca6054: Connect or disconnect Linear and Figma with an API key and Slack with its app's tokens from your phone, and Linear and Figma from the web client too. The keys go to your computer and never come back.
+- abd01e0: Search from Home on your phone finds agents, sessions and teammates by name and opens the one you tap.
+- 9ec7392: Each picked element has its own note field, and the note goes to the agent next to that element.
+- 5cfdb44: Elements picked in the browser now come with the file and line they're written in for React 19, Vue and Svelte apps too, read from the dev server's source maps when the framework doesn't say, with paths relative to the project.
+- 0361495: Elements picked in the browser or a device are kept with the chat's draft, so they survive switching away and relaunching until the message is sent.
+- 4edf77d: A session's Changes view can show its open pull request as pushed, so you can comment on what CI and reviewers see and send those comments straight to the agent instead of posting them on GitHub.
+- a84870c: Quitting with agents running now offers Keep Running, Stop Agents or Cancel, and a new setting under Agents decides it for you.
+- 097c295: Archive a session to hide it from the list without deleting it, and restore it from the new Archived screen.
+- f39c703: Mark a session as unread to keep it under Needs you until you open it again, or mark it read without opening it.
+- 68da592: Give a session a status — To do, In progress, In review or Done — and a one-line note, shown on its row. Agents can set it too.
+- c2fb33e: A Skills screen lists the Claude Code and Codex skills on your computer, yours and each project's, and installs new ones from a git or gist URL, a folder or a .skill file, then updates or removes them — from the Mac or your phone.
+- d8be1ea: Share a skill as a gist or a GitHub repository and get a link anyone can install it from, or save it as a .skill file on the Mac.
+- 3ac42f3: Slack setup creates the Slack app for you from a configuration token, named after you so teammates who run their own Argus each get a bot they can tell apart.
+- cabb3f7: Slack messages now go to Argus, a built-in teammate that answers questions across your projects and proposes work with a Start button in the thread instead of starting a session straight away. Pick per workspace whether untagged messages go to a teammate or a project session, delete a finished session from its Slack message, and get a suggestion when an `@handle` doesn't match any teammate.
+- 12cbcb4: Connect Argus to several Slack workspaces, each with its own bot, owner, members and projects. Phones list every connected workspace.
+- 549e338: Click a column header on the Agents overview to sort agents by name, status, branch, session or project; status sorts by urgency, with agents waiting on you first. Click it again to reverse the order, and Argus remembers your choice. Each agent's status shows as a colored badge matching its status dot.
+- b3dca49: Agent replies now stream into the chat as they're written, and thinking shows in the working indicator. Turn it off with Stream agent replies in Settings → Agents.
+- cbd1cdf: Teammate conversations that were mid-reply when Argus quit or crashed pick themselves back up when it starts again, and say they were interrupted if that keeps happening.
+- 1aca827: When a teammate's duty finishes, the teammate tells you what it found in its conversation, with the full report a tap away, and you can reply to it right there.
+- 86d2d04: A teammate conversation that stops short now says why, such as a usage limit, a sign-in or a crash, and offers Resume in the app and in Slack.
+- fe09d9d: You now get a notification when a teammate messages you or reports on a duty, however short the reply, and tapping it opens that chat. Nothing arrives while the chat is already on screen, and a new Teammate messages setting turns them off.
+- d847fbd: A teammate with a message you haven't read now shows a count beside Teammates in the sidebar and a Teammates section on Home. Opening the conversation marks it read.
+- e154b59: Automations now live inside Teammates: start a teammate from scratch or describe one in a sentence, and find plain scheduled automations under Background automations at the foot of the Teammates list.
+- c0e9126: Teammates are listed like conversations, with what you last talked about, who is busy and when each was last active, and an empty conversation greets you with the teammate.
+- fec81c1: A new Upcoming view lists the next run of every automation and teammate duty, soonest first, and what each one is waiting on: a usage limit reset, an approval, a run still going, or being paused.
+- 96ebfe5: Argus warns you once per usage window when a plan limit reaches 90% (set it in Settings → General), naming the runner and when it resets, with a button to switch to another Claude account that has room.
+- 5586c30: Voice mode waits longer before sending what you said, and Voice settings let you choose how long a pause sends it.
+
+### Patch Changes
+
+- 549e338: A project's agent dots turn amber when an agent is waiting on you, the same as everywhere else.
+- 6a2f335: Agents may start their own long-running processes again, as long as they don't clash with the project's run commands, and pick their own tools for device work, with conductor available among them.
+- abca902: ⌘⌫ in a text field deletes text again instead of asking to delete the session.
+- 00ce3ba: Code blocks in a chat that are wider than the column scroll sideways again with a trackpad swipe or Shift and the mouse wheel.
+- 605f20b: The Changes row on a session's context card opens the side panel's Diff, keeping the chat in view.
+- 14fdd0d: A push or pull from a session's details card that fails now shows the same message with fixes, like Pull Then Push, as one run from the menu or a shortcut.
+- ca3d228: The Automations list no longer shows teammates' duties; they stay on their teammate's page.
+- c4267ca: The chat composer's settings stay on one row above the send buttons instead of stacking one per line when space runs short.
+- e404caa: The file and slash-command suggestions above the composer now show while the keyboard is open.
+- 6fec859: When an agent answers you and then starts working, its answer stays visible above the folded work instead of being tucked away with the tool calls.
+- bf7e5d5: Dictation, voice mode and camera capture ask for permission again instead of failing straight away.
+- 514a5ec: Sheets no longer show the window's black background behind their content, such as when editing a queued message.
+- 6d6fd01: Voice mode on the Mac hears you again: what you say shows up as you talk, and a pause sends it.
+- cb3e22e: Teammate report and handoff dividers in a chat no longer show the copy, edit and fork buttons on hover, which covered the link to open the report.
+- 216dd87: Git messages that float over a session, like a rejected push with its fixes, now have a solid background so the chat underneath no longer shows through.
+- b798d0a: The command palette and session switcher take the keyboard as soon as they open, even when a terminal or the browser had focus.
+- e8770cd: Pasting text and an image together into the message box now keeps the text as well as attaching the image.
+- ddf8182: Going back from a session's Git or Code panel no longer makes the sidebar reopen that panel the next time you open the session.
+- 5ca758a: A Slack message reaches a teammate only when it starts with its `@handle`, so a message that merely begins with a word like "reviewer" is no longer handed to that teammate.
+- 3d65483: Tables in agent replies posted to Slack now read as bulleted lists instead of hard-to-read code blocks.
+- 83dc7b0: Agents run much like Claude Code in the terminal: Argus adds only a few lines of instructions, so they answer directly instead of spawning helper agents, checking devices or comparing designs unless the task calls for it.
+- 00db618: Messages Argus sends an agent on its own, such as pull request watch updates, triage and conflict-fix prompts, and the kickoff after continuing on another runner, are now labelled so they no longer look like yours.
+- ac7cf9e: Every card in the New Teammate gallery is the same height.
+- a94f2ce: The Teammates list and each teammate's conversation now show its @handle, so you know what to type to reach it from Slack.
+- e7dbdf0: A terminal no longer goes blank when you maximize or restore its panel.
+- 53a6a1a: Voice mode no longer sends a lone "." from background noise, and on the Mac it ignores keyboard clicks while you type.
+
 ## 0.82.0
 
 ### Minor Changes
