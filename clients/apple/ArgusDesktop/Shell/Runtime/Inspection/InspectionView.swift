@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The device UI inspector: the captured screen on top, the hierarchy and the
 /// selected node's metadata below it — the renderer's `InspectionPanel` and
-/// the metadata panel it swaps in for the log, stacked for a narrow column.
+/// the metadata panel it swaps in for the log, stacked for a narrow column
+/// and side by side in a wide, short one (the side panel docked at the bottom).
 struct InspectionView: View {
   @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var store
@@ -12,7 +13,29 @@ struct InspectionView: View {
   /// Where Attach to Chat sends the selection; nil outside a session.
   var sessionId: String?
 
-  @State private var model = InspectionModel()
+  @State private var model: InspectionModel
+  /// Row or stack; nil until the content is measured, so it isn't built one way and then rebuilt the other.
+  @State private var wide: Bool?
+  /// The tree-and-metadata pane, then the metadata, in each layout (the keys the splits used before).
+  @AppStorage("split.inspection.panes") private var panes = 440.0
+  @AppStorage("split.inspection.panes.wide") private var panesWide = 620.0
+  @AppStorage("split.inspection.metadata") private var metadata = 240.0
+  @AppStorage("split.inspection.metadata.wide") private var metadataWide = 280.0
+
+  /// `model` is the gallery's, with a capture already in it; otherwise the view makes its own.
+  /// `@State` keeps the first one a view gets, as it did with a property initializer.
+  init(deviceKey: String?, sessionId: String? = nil, model: InspectionModel? = nil) {
+    self.deviceKey = deviceKey
+    self.sessionId = sessionId
+    _model = State(wrappedValue: model ?? InspectionModel())
+  }
+
+  /// Wide enough for the screen, the tree and the metadata in a row rather than a stack. A row
+  /// stays one down to 1.4 : 1, so a drag hovering at the threshold doesn't rebuild the panes back and forth.
+  nonisolated static func isWide(_ size: CGSize, wasWide: Bool = false) -> Bool {
+    guard size.height > 0 else { return wasWide }
+    return size.width > size.height * (wasWide ? 1.4 : 1.6)
+  }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -42,16 +65,37 @@ struct InspectionView: View {
   @ViewBuilder
   private var content: some View {
     if let snapshot = model.active, let root = model.treeRoot {
-      ResizableVSplit(key: "inspection.panes", topMin: 180, bottomMin: 200, bottomIdeal: 440, showsBottom: true) {
-        InspectionOverlay(model: model, snapshot: snapshot, root: root)
-      } bottom: {
-        ResizableVSplit(key: "inspection.metadata", topMin: 100, bottomMin: 100, bottomIdeal: 240, showsBottom: true) {
-          InspectionTreeView(model: model, root: root)
-        } bottom: {
-          InspectionMetadataView(model: model)
+      Group {
+        if wide == nil {
+          Color.clear
+        } else {
+          let row = wide == true
+          // One split per level whose axis follows the shape, so the panes keep their state when it flips;
+          // each axis keeps its own sizes.
+          ResizableSplit(
+            axis: row ? .horizontal : .vertical, pinned: .second, pinnedMin: row ? 360 : 200,
+            pinnedMax: row ? 1400 : .greatestFiniteMagnitude, otherMin: row ? 200 : 180,
+            size: row ? $panesWide : $panes
+          ) {
+            InspectionOverlay(model: model, snapshot: snapshot, root: root)
+          } second: {
+            ResizableSplit(
+              axis: row ? .horizontal : .vertical, pinned: .second, pinnedMin: row ? 180 : 100,
+              pinnedMax: row ? 600 : .greatestFiniteMagnitude, otherMin: row ? 160 : 100,
+              size: row ? $metadataWide : $metadata
+            ) {
+              InspectionTreeView(model: model, root: root)
+            } second: {
+              InspectionMetadataView(model: model)
+            }
+          }
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+        let next = Self.isWide(size, wasWide: wide ?? false)
+        if next != wide { wide = next }
+      }
     } else if let prompt = model.launchPrompt {
       InspectionLauncherView(model: model, prompt: prompt)
     } else if model.capturing {

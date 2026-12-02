@@ -85,10 +85,12 @@ struct PanelState: Codable, Equatable {
   var tabs: [PanelTab] = []
   var selected: String?
   var width: Double?
+  /// Docked at the bottom; kept apart from the width so switching back restores it.
+  var height: Double?
 }
 
 /// The side panel of each session (or of the screens off a session): open or
-/// closed, its tabs and width. Closed until the user opens it, and kept per session.
+/// closed, its tabs and size. Closed until the user opens it, and kept per session.
 @MainActor
 @Observable
 final class SidePanelModel {
@@ -97,6 +99,10 @@ final class SidePanelModel {
   static let minWidth: CGFloat = 280
   static let idealWidth: CGFloat = 420
   static let maxWidth: CGFloat = 1200
+  static let minHeight: CGFloat = 180
+  static let idealHeight: CGFloat = 320
+  /// What a bottom panel leaves the centre: the transcript and the composer.
+  static let centreMinHeight: CGFloat = 280
 
   private let defaults: HomeDefaults
   private(set) var states: [String: PanelState] = [:]
@@ -213,6 +219,12 @@ final class SidePanelModel {
 
   func setWidth(_ width: Double, session: String?) {
     update(session) { $0.width = width }
+  }
+
+  func height(_ session: String?) -> Double { state(session).height ?? Double(Self.idealHeight) }
+
+  func setHeight(_ height: Double, session: String?) {
+    update(session) { $0.height = height }
   }
 
   // MARK: Persistence

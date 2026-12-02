@@ -4,7 +4,13 @@ import SwiftUI
 
 /// Colour scheme, colour theme and how large the interface is drawn.
 struct AppearanceSettingsTab: View {
+  @Environment(DesktopModel.self) private var model
   @State private var prefs = AppPreferences.shared
+
+  /// Through the model, so the change is counted once as `mac_panel_docked`.
+  private var panelDock: Binding<PanelDock> {
+    Binding(get: { prefs.panelDock }, set: { model.setPanelDock($0, via: .settings) })
+  }
 
   var body: some View {
     SettingsPage {
@@ -22,6 +28,15 @@ struct AppearanceSettingsTab: View {
         ) {
           Picker("Display size", selection: $prefs.displaySize.tracked(.displaySize)) {
             ForEach(DisplaySize.allCases, id: \.self) { Text($0.label).tag($0) }
+          }
+          .pickerStyle(.segmented)
+        }
+        SettingsRow(
+          "Side panel position",
+          description: "Dock the side panel and all its tabs beside the agent, or along the bottom for more width."
+        ) {
+          Picker("Side panel position", selection: panelDock) {
+            ForEach(PanelDock.allCases, id: \.self) { Text($0.title).tag($0) }
           }
           .pickerStyle(.segmented)
         }

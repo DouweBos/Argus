@@ -174,7 +174,7 @@ it can:
   destination instead, the Mac's primary rows then its footer ones, and
   highlights the session a link opened. On iPad the session screen's details
   are a side panel beside the chat (Details, Changes, Files, Terminals,
-  Device), as on the Mac; it isn't part of the link.
+  Device), as on the Mac (where it can also dock along the bottom); it isn't part of the link.
 
 - **Web client** — the browser app the computer serves on its own address
   (the network bundle) and the hosted app at `/argus/app/` use real paths on

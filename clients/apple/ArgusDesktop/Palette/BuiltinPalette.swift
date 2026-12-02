@@ -79,12 +79,17 @@ enum BuiltinPalette {
     let shortcuts: [PanelTabKind: String] = [
       .terminal: ShortcutCommand.terminalTab.hint, .device: ShortcutCommand.deviceTab.hint,
     ].compactMapValues { $0 }
+    let dock = AppPreferences.shared.panelDock
     return [
       PaletteCommand(
         id: "session.side-panel", title: model.sidePanelVisible ? "Hide Side Panel" : "Show Side Panel",
-        section: "Session", systemImage: "rectangle.righthalf.inset.filled",
+        section: "Session", systemImage: dock.symbol,
         shortcut: ShortcutCommand.sidePanel.hint
-      ) { model.toggleSidePanel(via: .palette) }
+      ) { model.toggleSidePanel(via: .palette) },
+      PaletteCommand(
+        id: "session.panel-dock", title: "Move Panel to \(dock.other.title)", section: "Session",
+        systemImage: dock.other.symbol
+      ) { model.setPanelDock(dock.other, via: .palette) },
     ]
       + PanelTabKind.openable.filter(model.panelKindAvailable).map { kind in
         PaletteCommand(

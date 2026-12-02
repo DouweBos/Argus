@@ -368,6 +368,8 @@ enum MacTelemetryEvent {
   case macAppsToggled(enabled: Bool)
   /// The side panel was shown or hidden for the session on screen.
   case panelToggled(shown: Bool, via: PanelSource)
+  /// The side panel was docked to the right of the centre or under it.
+  case panelDocked(position: PanelDock, via: PanelDockSource)
   /// A side panel tab was opened or brought to the front.
   case panelTabOpened(kind: PanelTabKind, via: PanelSource)
   /// An Artifact an agent published or opened was shown in the side panel.
@@ -543,6 +545,7 @@ enum MacTelemetryEvent {
     case .macAppMirrorStarted: "mac_app_mirror_started"
     case .macAppsToggled: "mac_apps_toggled"
     case .panelToggled: "mac_panel_toggled"
+    case .panelDocked: "mac_panel_docked"
     case .panelTabOpened: "mac_panel_tab_opened"
     case .artifactOpened: "mac_artifact_opened"
     case .devicePower: "mac_device_power"
@@ -741,6 +744,8 @@ enum MacTelemetryEvent {
       ["platform": platform]
     case .panelToggled(let shown, let via):
       ["shown": shown, "via": via.rawValue]
+    case .panelDocked(let position, let via):
+      ["position": position.rawValue, "via": via.rawValue]
     case .panelTabOpened(let kind, let via):
       ["kind": kind.rawValue, "via": via.rawValue]
     case .artifactOpened(let via):

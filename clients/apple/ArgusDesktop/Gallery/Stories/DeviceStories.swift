@@ -23,7 +23,7 @@
   }
 
   /// The panel's device toolbar over a stand-in for the stream, drawn from the capture.
-  private struct DevicePickStory: View {
+  struct DevicePickStory: View {
     @Environment(\.theme) private var theme
     let picker: DeviceElementPicker
 
@@ -70,7 +70,7 @@
   }
 
   /// A sign-in form as `device_element_capture` would read it.
-  private enum PickFixture {
+  enum PickFixture {
     static let screen = CGSize(width: 390, height: 844)
 
     static let capture: Inspection.Capture = {

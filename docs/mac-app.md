@@ -42,12 +42,16 @@ developed, and an existing install updates into Argus for Mac by itself (see
 - **Agents** and **Runtimes** in the sidebar: every agent, and every run
   command's process, across all your sessions. Runtimes also shows the
   `workspace_env` values (ports and the like) Argus gave each process.
-- A side panel beside each session (⌘J), closed until you open it: tabs for
+- A side panel for each session (⌘J), closed until you open it: tabs for
   terminals, the device, the browser, the session's files, its diff and its
   pull request. Its **+** menu opens a tab (press B, T, F, D, P or M while it's
   open; kinds with nothing to show are dimmed), tabs drag to reorder, and the
   panel can fill the window. It never opens by itself; open tabs, the one in
-  front and the width are remembered for each session.
+  front and its size are remembered for each session. It docks on the right
+  or along the bottom of the window (Settings → Appearance, View → Panel
+  Position, or the dock button in its tab strip); at the bottom it spans the
+  centre's width, the app sidebar staying full height. A phone in the Device
+  tab letterboxes there, so the right suits portrait devices best.
 - Terminals as side panel tabs (⇧⌘T): several at once, the project's run
   commands in the context card (the toolbar when it's folded) opening their
   output in a tab, find (⌘F), and links that open on this Mac. A terminal you

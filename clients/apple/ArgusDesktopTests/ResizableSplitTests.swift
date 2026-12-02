@@ -5,7 +5,7 @@ import Testing
 
 struct ResizableSplitTests {
   private func width(_ stored: CGFloat, total: CGFloat) -> CGFloat {
-    ResizableHSplit<EmptyView, EmptyView>.leadingWidth(stored: stored, total: total, min: 200, max: 500, trailingMin: 300)
+    ResizableSplit<EmptyView, EmptyView>.extent(stored, total: total, min: 200, max: 500, otherMin: 300)
   }
 
   @Test func keepsTheRememberedWidthWithinItsBounds() {

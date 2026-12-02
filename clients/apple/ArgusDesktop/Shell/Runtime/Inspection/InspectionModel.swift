@@ -204,6 +204,16 @@ final class InspectionModel {
     }
   }
 
+  #if DEBUG
+    /// A capture already in hand, for the gallery: no host to read one from.
+    func galleryShow(_ capture: Inspection.Capture, deviceKey: String, selected: String? = nil) {
+      attach(backend: nil, deviceKey: deviceKey)
+      add(Snapshot(capture: capture, image: nil))
+      selectedId = selected
+      if let selected { expanded.formUnion(capture.hierarchy.path(to: selected).map(\.id)) }
+    }
+  #endif
+
   // MARK: Private
 
   private func fetch(_ backend: any HostBackend, _ deviceKey: String) async throws -> Snapshot {

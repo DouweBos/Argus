@@ -78,7 +78,7 @@ struct TerminalsSection: View {
   var body: some View {
     SectionIntro(
       title: "Terminals",
-      text: "Terminal tabs that auto-open in the bottom panel when a session is selected.")
+      text: "Terminal tabs that auto-open in the side panel when a session is selected.")
     Section {
       if draft.terminals.isEmpty { Text("No terminals configured").foregroundStyle(theme.textMuted) }
       ForEach($draft.terminals) { $terminal in

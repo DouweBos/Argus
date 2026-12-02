@@ -45,7 +45,7 @@ struct SessionToolbar: ToolbarContent {
     Toggle(
       isOn: Binding(get: { model.sidePanelVisible }, set: { _ in model.toggleSidePanel(via: .button) })
     ) {
-      Label("Side Panel", systemImage: "rectangle.righthalf.inset.filled")
+      Label("Side Panel", systemImage: AppPreferences.shared.panelDock.symbol)
     }
     .toggleStyle(.button)
     .labelStyle(.iconOnly)

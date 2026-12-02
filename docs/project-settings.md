@@ -183,7 +183,7 @@ under **Project Settings → Teardown**.
 
 ## `terminals` — auto-opened terminal tabs
 
-Tabs spawned in the bottom panel when a session is selected.
+Terminal tabs opened in the side panel when a session is selected.
 
 ```jsonc
 "terminals": [

@@ -6,6 +6,7 @@ import SwiftUI
 struct SidePanelTabStrip: View {
   @Environment(DesktopModel.self) private var model
   @Environment(TerminalsStore.self) private var terminals
+  @Environment(\.panelDock) private var dock
   let sessionId: String?
   let tabs: [PanelTab]
   let selected: PanelTab?
@@ -30,6 +31,7 @@ struct SidePanelTabStrip: View {
           addMenu
         }
       }
+      dockButton
       Button {
         model.panels.toggleMaximized(sessionId)
       } label: {
@@ -51,6 +53,18 @@ struct SidePanelTabStrip: View {
     .padding(.horizontal, 8)
     // A scroll view takes all the height it's offered; a tab strip is one row.
     .frame(height: 34)
+  }
+
+  /// Moves the panel to the other edge; the icon shows where it goes.
+  private var dockButton: some View {
+    let to = dock.other
+    return Button {
+      model.setPanelDock(to, via: .tabStrip)
+    } label: {
+      Label("Move Panel to \(to.title)", systemImage: to.symbol)
+    }
+    .buttonStyle(FlatIconButtonStyle(size: 22))
+    .help("Move the panel to the \(to.title.lowercased())")
   }
 
   private var addMenu: some View {
