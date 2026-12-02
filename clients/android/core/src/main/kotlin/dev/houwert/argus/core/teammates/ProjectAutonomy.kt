@@ -28,5 +28,7 @@ object ProjectAutonomy {
 
   fun defaultLabel(teammateAutonomy: Autonomy?): String = "Default (${teammateAutonomy?.label ?: "Inherit"})"
 
-  const val CAPTION = "Replaces this teammate's autonomy in that project, higher or lower. The project's own ceiling still applies."
+  const val SCOPE_CAPTION =
+    "The repos it may read and work in. A project's autonomy replaces this teammate's own there, higher or lower; " +
+      "the project's own ceiling still applies."
 }

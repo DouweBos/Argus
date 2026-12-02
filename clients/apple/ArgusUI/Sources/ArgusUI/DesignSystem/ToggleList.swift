@@ -23,15 +23,19 @@ public struct ToggleList: View {
   @Binding var selection: [String]
   var emptyMessage: String?
   var title: String?
+  var detail: ((Option) -> AnyView?)?
 
   /// A `title` adds the Mac's scope header: the title, Select All / Clear and "n of m".
+  /// `detail` sits under a row while it's switched on, e.g. a per-project setting.
   public init(
-    title: String? = nil, options: [Option], selection: Binding<[String]>, emptyMessage: String? = nil
+    title: String? = nil, options: [Option], selection: Binding<[String]>, emptyMessage: String? = nil,
+    detail: ((Option) -> AnyView?)? = nil
   ) {
     self.title = title
     self.options = options
     self._selection = selection
     self.emptyMessage = emptyMessage
+    self.detail = detail
   }
 
   public var body: some View {
@@ -51,6 +55,7 @@ public struct ToggleList: View {
           }
         }
         .toggleStyle(.argusSwitch)
+        if selection.contains(option.id), let row = detail?(option) { row }
       }
     }
   }

@@ -4,10 +4,12 @@ import SwiftUI
 
 /// The projects a run may read, one form row each — shared by the automation
 /// editor and Quick Run so both pick scope the same way.
-struct ProjectScopeSection: View {
+struct ProjectScopeSection<Detail: View>: View {
   @Environment(HostStore.self) private var host
   @Binding var selection: [String]
   var footer = "Repos the run may read."
+  /// Shown under a project's toggle while it is picked.
+  @ViewBuilder var detail: (String) -> Detail
 
   var body: some View {
     Section {
@@ -17,6 +19,7 @@ struct ProjectScopeSection: View {
           Label(project.name, systemImage: "folder")
         }
         .help(HostScopedPath.path(project.repoRoot))
+        if selection.contains(project.repoRoot) { detail(project.repoRoot) }
       }
     } header: {
       ScopeHeader(
@@ -24,6 +27,12 @@ struct ProjectScopeSection: View {
     } footer: {
       Text(footer)
     }
+  }
+}
+
+extension ProjectScopeSection where Detail == EmptyView {
+  init(selection: Binding<[String]>, footer: String = "Repos the run may read.") {
+    self.init(selection: selection, footer: footer) { _ in EmptyView() }
   }
 }
 

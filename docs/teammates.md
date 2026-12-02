@@ -142,8 +142,8 @@ enforced in the same places. A conversation runs at the teammate's own rung:
 at **Propose** it can read the projects, answer and remember, and it is
 refused anything that edits, starts a session or publishes.
 
-A teammate can work at a different level in some projects: under
-**Autonomy**, each project it looks after has its own menu, **Default** or a
+A teammate can work at a different level in some projects: each project it
+looks after has an **Autonomy** menu right under its switch, **Default** or a
 rung. That rung replaces the teammate's own in that project, higher or lower —
 a PR Reviewer at **Propose** can still be at **Auto-merge** in one repository.
 The app default and the project's ceiling still cap it, and so does a duty's

@@ -9,7 +9,6 @@ struct TeammateProfileView: View {
   @Environment(TeammatesStore.self) private var store
   @Environment(AutomationsStore.self) private var automations
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.theme) private var theme
 
   let teammateId: String
 
@@ -96,12 +95,23 @@ struct TeammateProfileView: View {
         draft.wrappedValue.soul = rewritten
       }
     }
-    Field(label: "Scope", caption: "Repos its duties and conversations may read, and what feeds it work.") {
+    Field(
+      label: "Scope",
+      caption: "Repos its duties and conversations may read, and what feeds it work. "
+        + "A project's autonomy replaces the teammate's there; the project's own ceiling still applies."
+    ) {
       ToggleList(
         title: "Projects",
         options: AutomationFields.projectOptions(host.projects, picked: draft.wrappedValue.repoRoots),
         selection: draft.repoRoots,
-        emptyMessage: "This computer has no projects registered.")
+        emptyMessage: "This computer has no projects registered.",
+        detail: { option in
+          AnyView(
+            ProjectAutonomyRow(
+              name: option.label,
+              selection: projectBinding(draft, option.id),
+              options: projectOptions(draft.wrappedValue)))
+        })
       ToggleList(
         title: "Signal sources",
         options: automations.sources.map {
@@ -117,21 +127,6 @@ struct TeammateProfileView: View {
     ) {
       MenuChip("Autonomy", selection: autonomyBinding(draft), options: autonomyOptions, showsTitle: true)
         .frame(maxWidth: .infinity, alignment: .leading)
-      if !draft.wrappedValue.repoRoots.isEmpty {
-        VStack(alignment: .leading, spacing: 10) {
-          VStack(alignment: .leading, spacing: 2) {
-            Text("Per project").font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.textSecondary)
-            MutedText("Replaces its autonomy in that project, higher or lower. The project's own ceiling still applies.")
-          }
-          ForEach(draft.wrappedValue.repoRoots, id: \.self) { root in
-            ProjectAutonomyRow(
-              name: host.projectName(repoRoot: root),
-              selection: projectBinding(draft, root),
-              options: projectOptions(draft.wrappedValue))
-          }
-        }
-        .padding(.vertical, 4)
-      }
       GuardrailFields(guardrails: draft.guardrails)
     }
   }
@@ -196,19 +191,18 @@ struct TeammateProfileView: View {
   }
 }
 
-/// A project in scope and the rung its teammate works at there.
+/// The rung a teammate works at in one project in scope, under that project's toggle.
 private struct ProjectAutonomyRow: View {
-  @Environment(\.theme) private var theme
   let name: String
   @Binding var selection: String
   let options: [MenuChip<String>.Option]
 
   var body: some View {
     HStack(spacing: 10) {
-      Image(systemName: "folder").font(.scaled(size: 15)).foregroundStyle(theme.textSecondary)
-      Text(name).font(.scaled(size: 15)).lineLimit(1)
+      MutedText("Autonomy")
       Spacer(minLength: 8)
       MenuChip("Autonomy in \(name)", selection: $selection, options: options)
     }
+    .padding(.leading, 30)
   }
 }

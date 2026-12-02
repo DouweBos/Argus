@@ -200,10 +200,13 @@ struct TeammateProfileForm: View {
       } footer: {
         Text("Who it is and how it works, in markdown. Every duty and conversation starts from it.")
       }
-      ProjectScopeSection(selection: draft.repoRoots, footer: "Projects it looks after; new duties start here.")
-      AutonomySection(autonomy: draft.autonomy, guardrails: draft.guardrails) {
-        ProjectAutonomyRows(draft: draft)
+      ProjectScopeSection(
+        selection: draft.repoRoots,
+        footer: "Projects it looks after; new duties start here. Its autonomy in one replaces the teammate's there, higher or lower; the project's own ceiling still applies."
+      ) { root in
+        ProjectAutonomyPicker(draft: draft, repoRoot: root)
       }
+      AutonomySection(autonomy: draft.autonomy, guardrails: draft.guardrails)
     }
     .formStyle(.grouped)
     .argusSheet(isPresented: $revising) {
@@ -234,35 +237,24 @@ struct TeammateProfileForm: View {
   }
 }
 
-/// One row per project in scope, each either following the teammate's
-/// autonomy or replacing it there.
-private struct ProjectAutonomyRows: View {
-  @Environment(HostStore.self) private var host
+/// A picked project's autonomy: the teammate's own, or a rung replacing it there.
+private struct ProjectAutonomyPicker: View {
   @Binding var draft: TeammateDraft
+  let repoRoot: String
 
   var body: some View {
-    if !draft.repoRoots.isEmpty {
-      LabeledContent {
-      } label: {
-        Text("Per project")
-        Text("Replaces its autonomy in that project, higher or lower. The project's own ceiling still applies.")
-      }
-      ForEach(draft.repoRoots, id: \.self) { root in
-        Picker(selection: level(root)) {
-          Text(draft.projectDefaultLabel).tag(RemoteAutonomy?.none)
-          Divider()
-          ForEach(RemoteAutonomy.allRungs, id: \.self) { Text($0.label).tag(RemoteAutonomy?.some($0)) }
-        } label: {
-          Label(host.projectName(repoRoot: root), systemImage: "folder")
-        }
-        .pickerStyle(.menu)
-        .help(HostScopedPath.path(root))
-      }
+    Picker(selection: level) {
+      Text(draft.projectDefaultLabel).tag(RemoteAutonomy?.none)
+      Divider()
+      ForEach(RemoteAutonomy.allRungs, id: \.self) { Text($0.label).tag(RemoteAutonomy?.some($0)) }
+    } label: {
+      Text("Autonomy").padding(.leading, 28)
     }
+    .pickerStyle(.menu)
   }
 
-  private func level(_ root: String) -> Binding<RemoteAutonomy?> {
-    Binding(get: { draft.projectAutonomy[root] }, set: { draft.projectAutonomy[root] = $0 })
+  private var level: Binding<RemoteAutonomy?> {
+    Binding(get: { draft.projectAutonomy[repoRoot] }, set: { draft.projectAutonomy[repoRoot] = $0 })
   }
 }
 

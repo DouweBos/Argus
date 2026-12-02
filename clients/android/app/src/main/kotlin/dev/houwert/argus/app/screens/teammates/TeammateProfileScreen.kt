@@ -56,7 +56,7 @@ import dev.houwert.argus.ui.components.Screen
 import dev.houwert.argus.ui.components.TextInput
 import dev.houwert.argus.ui.components.ThemedTextField
 import dev.houwert.argus.ui.components.ToggleList
-import dev.houwert.argus.ui.teammates.ProjectAutonomyList
+import dev.houwert.argus.ui.teammates.ProjectAutonomyChip
 import dev.houwert.argus.ui.teammates.TeammateAvatar
 import dev.houwert.argus.ui.teammates.TeammateColorPicker
 import dev.houwert.argus.ui.teammates.TeammateSymbolPicker
@@ -204,20 +204,13 @@ private fun ProfileFields(
     )
   }
   val projects by LocalAppStore.current.host.projects.collectAsState()
-  val options = AutomationFieldsText.projectOptions(projects, draft.repoRoots)
-  if (draft.repoRoots.isNotEmpty()) {
-    Field("Autonomy per project", caption = ProjectAutonomy.CAPTION) {
-      ProjectAutonomyList(
-        draft.repoRoots.mapNotNull { root -> options.firstOrNull { it.id == root } },
-        draft.projectAutonomy, draft.autonomy, { onChange(draft.copy(projectAutonomy = it)) },
-      )
-    }
-  }
-  Field("Scope", caption = "The repos it may read and work in.") {
+  Field("Scope", caption = ProjectAutonomy.SCOPE_CAPTION) {
     ToggleList(
-      options, draft.repoRoots, { onChange(draft.copy(repoRoots = it)) },
+      AutomationFieldsText.projectOptions(projects, draft.repoRoots), draft.repoRoots, { onChange(draft.copy(repoRoots = it)) },
       title = "Projects", emptyMessage = "This computer has no projects registered.",
-    )
+    ) { project ->
+      ProjectAutonomyChip(project, draft.projectAutonomy, draft.autonomy, { onChange(draft.copy(projectAutonomy = it)) })
+    }
   }
 }
 

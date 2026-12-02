@@ -1,6 +1,7 @@
 package dev.houwert.argus.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,6 +47,7 @@ data class ToggleOption(val id: String, val label: String, val hint: String? = n
 /**
  * A short multi-select picked in place: one switch per option. `selection` keeps the order things
  * were turned on. A `title` adds the scope header: the title, Select All / Clear and "n of m".
+ * A `detail` shows under each turned-on row, outside its toggle.
  */
 @Composable
 fun ToggleList(
@@ -55,6 +57,7 @@ fun ToggleList(
   modifier: Modifier = Modifier,
   title: String? = null,
   emptyMessage: String? = null,
+  detail: (@Composable (ToggleOption) -> Unit)? = null,
 ) {
   val theme = ArgusTheme.colors
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -90,6 +93,9 @@ fun ToggleList(
           if (option.hint != null) MutedText(option.hint, maxLines = 1)
         }
         ArgusSwitch(on, null)
+      }
+      if (on && detail != null) {
+        Box(Modifier.fillMaxWidth().padding(start = if (option.icon != null) 30.dp else 0.dp, bottom = 6.dp)) { detail(option) }
       }
     }
   }

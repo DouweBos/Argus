@@ -31,8 +31,8 @@
         },
         GalleryStory("teammates/profile", fixtures: fixtures) { TeammateProfileView(teammateId: id) },
         GalleryStory("teammates/profile/projects", fixtures: fixtures, setup: loadProjects) {
-          // Scrolled to the per-project autonomy rows.
-          TeammateProfileView(teammateId: GalleryFixtures.reviewerId).defaultScrollAnchor(UnitPoint(x: 0.5, y: 0.72))
+          // Scrolled to the Scope projects and their autonomy menus.
+          TeammateProfileView(teammateId: GalleryFixtures.reviewerId).defaultScrollAnchor(UnitPoint(x: 0.5, y: 0.45))
         },
         GalleryStory("teammates/duties", fixtures: fixtures, setup: loadRuns) { TeammateDutiesView(teammateId: id) },
         GalleryStory("teammates/memory", fixtures: fixtures) { TeammateMemoryView(teammateId: id) },
