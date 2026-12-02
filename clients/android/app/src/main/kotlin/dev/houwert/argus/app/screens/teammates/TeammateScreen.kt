@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -14,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -28,23 +28,21 @@ import dev.houwert.argus.app.screens.AppScreen
 import dev.houwert.argus.app.screens.automations.rememberHostAccess
 import dev.houwert.argus.app.screens.session.AgentView
 import dev.houwert.argus.core.stores.loadThreads
+import dev.houwert.argus.core.stores.archiveThread
 import dev.houwert.argus.core.stores.openThread
 import dev.houwert.argus.core.stores.resumeThread
 import dev.houwert.argus.core.teammates.TeammateText
-import dev.houwert.argus.core.teammates.lastActiveAt
+import dev.houwert.argus.core.teammates.mainThread
+import dev.houwert.argus.core.teammates.sideThreads
 import dev.houwert.argus.kit.protocol.generated.OpenedTeammateThread
 import dev.houwert.argus.kit.protocol.generated.TeammateThread
 import dev.houwert.argus.kit.protocol.generated.TeammateThreadFailure
 import dev.houwert.argus.kit.protocol.generated.TeammateThreadSurface
-import dev.houwert.argus.kit.util.Labels
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.EmptyState
-import dev.houwert.argus.ui.components.ListRow
-import dev.houwert.argus.ui.components.ListSection
 import dev.houwert.argus.ui.components.Loading
 import dev.houwert.argus.ui.components.MutedText
-import dev.houwert.argus.ui.components.Screen
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.teammates.TeammateFailureBanner
 import dev.houwert.argus.ui.theme.ArgusTheme
@@ -54,9 +52,9 @@ import kotlinx.coroutines.launch
 private const val READ_ONLY_NOTE = "This device can read conversations but not talk to teammates."
 
 /**
- * Talking to a teammate: one conversation's transcript over the composer, its other
- * conversations and its pages in the top bar. Opening a conversation wakes its agent, which
- * needs control; a monitor device gets the conversation list and a read-only transcript.
+ * Talking to a teammate: its one chat, like a DM, over the composer. A Slack, Linear, handoff or
+ * earlier conversation is a thread of its own route, opened from the top bar. Opening a
+ * conversation wakes its agent, which needs control; a monitor device reads it.
  */
 @Composable
 fun TeammateScreen(id: String, label: String, threadId: String?) {
@@ -72,39 +70,47 @@ fun TeammateScreen(id: String, label: String, threadId: String?) {
   var opening by remember { mutableStateOf(false) }
   var openFailed by remember { mutableStateOf(false) }
   var resuming by remember { mutableStateOf(false) }
+  var showingThreads by remember { mutableStateOf(false) }
   val teammate = detailById[id]?.teammate ?: summaries.firstOrNull { it.teammate.id == id }?.teammate
   val name = teammate?.name ?: label
-  val threads = threadsById[id].orEmpty().filter { !it.archived }.sortedByDescending { it.lastActiveAt }
-  val currentThreadId = opened?.thread?.id ?: threadId
-  val failure = threads.firstOrNull { it.id == currentThreadId }?.failure
-
-  fun show(thread: String) {
-    // Another conversation is another route; swapping keeps back on the list.
-    if (thread != currentThreadId) router.replaceTop(Route.Teammate(id, name, thread), 1)
-  }
+  val threads = threadsById[id]
+  val main = mainThread(threads.orEmpty())
+  val side = sideThreads(threads.orEmpty())
+  // The route names a thread other than the chat itself.
+  val sideId = threadId?.takeIf { it != main?.id }
+  val shownId = opened?.thread?.id ?: sideId ?: main?.id
+  val shown = threads?.firstOrNull { it.id == shownId }
 
   fun open(fresh: Boolean = false) {
     opening = true
     openFailed = false
     scope.launch {
-      val result = store.openThread(id, if (fresh) null else threadId, fresh)
+      val result = store.openThread(id, if (fresh) null else sideId, fresh)
       opening = false
-      when {
-        result == null -> openFailed = opened == null
-        fresh -> show(result.thread.id)
-        else -> opened = result
-      }
+      if (result == null) openFailed = opened == null else opened = result
     }
+  }
+
+  fun showThread(thread: TeammateThread) {
+    showingThreads = false
+    if (thread.id == sideId) return
+    val route = Route.Teammate(id, name, thread.id)
+    // Back from a thread always returns to the chat.
+    if (sideId == null) router.push(route) else router.replaceTop(route, 1)
   }
 
   LaunchedEffect(id) {
     if (store.teammate(id) == null) store.loadDetail(id)
     store.loadThreads(id)
   }
-  LaunchedEffect(id, threadId, access.hasControl) { if (access.hasControl) open() }
+  // A rollover or a fresh start elsewhere moves the chat on.
+  val openKey = sideId ?: main?.id
+  LaunchedEffect(id, openKey, access.hasControl) {
+    if (access.hasControl && (opened == null || opened?.thread?.id != openKey)) open()
+  }
 
   fun resume() {
-    val thread = currentThreadId ?: return
+    val thread = shownId ?: return
     resuming = true
     scope.launch {
       store.resumeThread(id, thread)?.let { opened = it }
@@ -115,26 +121,54 @@ fun TeammateScreen(id: String, label: String, threadId: String?) {
 
   // A turn ending is when its failure lands on the thread.
   val statusByAgent by LocalAppStore.current.host.statusByAgent.collectAsState()
-  val openAgentStatus = (opened?.agentId ?: threads.firstOrNull { it.id == threadId }?.agentId)?.let { statusByAgent[it]?.status }
+  val openAgentStatus = (opened?.agentId ?: shown?.agentId)?.let { statusByAgent[it]?.status }
   LaunchedEffect(openAgentStatus) { if (openAgentStatus != null) store.loadThreads(id) }
 
   AppScreen(
     name,
-    subtitle = teammate?.let { TeammateText.headerSubtitle(it.handle, it.enabled) },
+    subtitle = if (sideId != null) shown?.let(::threadTitle) else teammate?.let { TeammateText.headerSubtitle(it.handle, it.enabled) },
     actions = {
-      ConversationsMenu(threads, currentThreadId, canStart = access.hasControl && access.ready && !opening, start = { open(fresh = true) }, pick = ::show)
+      ThreadsButton(side.size) { showingThreads = true }
+      if (sideId == null && access.hasControl) {
+        IconButton({ open(fresh = true) }, enabled = access.ready && !opening) { Icon(Icon.compose, "Start Fresh") }
+      }
       PagesMenu(id, name)
     },
   ) {
     val current = opened
-    when {
-      access.hasControl && current != null -> Conversation(current.agentId, name, failure, onResume, waking = opening) { open() }
-      access.hasControl && openFailed -> EmptyState(
-        Icon.warning, "Couldn't open the conversation", body = error ?: "The computer didn't answer.",
-      ) { Btn("Retry", tone = ButtonTone.Secondary, small = true, icon = Icon.refresh, hugs = true) { open() } }
-      access.hasControl -> Loading("Waking $name")
-      else -> threads.firstOrNull { it.id == threadId }?.let { ReadOnlyConversation(it.agentId, name, it.failure) }
-        ?: ThreadList(id, name, threads)
+    val earlier = side.firstOrNull { it.surface == TeammateThreadSurface.direct }.takeIf { sideId == null }
+    Column(Modifier.fillMaxSize()) {
+      earlier?.let { EarlierChatBar { showThread(it) } }
+      Box(Modifier.weight(1f)) {
+        when {
+          access.hasControl && current != null -> key(current.agentId) {
+            Conversation(current.agentId, name, shown?.failure, onResume, waking = opening) { open() }
+          }
+          access.hasControl && openFailed -> EmptyState(
+            Icon.warning, "Couldn't open the conversation", body = error ?: "The computer didn't answer.",
+          ) { Btn("Retry", tone = ButtonTone.Secondary, small = true, icon = Icon.refresh, hugs = true) { open() } }
+          access.hasControl -> Loading("Waking $name")
+          shown != null -> key(shown.agentId) { ReadOnlyConversation(shown.agentId, name, shown.failure) }
+          threads == null -> Loading("Loading conversations")
+          else -> EmptyState(Icon.chat, "No conversations", body = "A device with control can start one.")
+        }
+      }
+    }
+  }
+
+  if (showingThreads) {
+    ThreadsSheet(
+      side, sideId, canArchive = access.hasControl,
+      onDismiss = { showingThreads = false },
+      pick = ::showThread,
+    ) { thread ->
+      scope.launch {
+        // Archiving the thread on screen leaves it.
+        if (store.archiveThread(id, thread.id) && thread.id == sideId) {
+          showingThreads = false
+          router.pop()
+        }
+      }
     }
   }
 }
@@ -179,66 +213,6 @@ private fun FailureBanner(failure: TeammateThreadFailure, onResume: (() -> Unit)
   TeammateFailureBanner(failure, onResume, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
 }
 
-/** A monitor device's view: which conversations there are. */
-@Composable
-private fun ThreadList(id: String, name: String, threads: List<TeammateThread>) {
-  val router = LocalRouter.current
-  if (threads.isEmpty()) {
-    EmptyState(Icon.chat, "No conversations", body = "A device with control can start one.")
-    return
-  }
-  Screen {
-    ListSection(footer = READ_ONLY_NOTE) {
-      for (thread in threads) {
-        val subtitle = listOfNotNull(TeammateText.surfaceLabel(thread.surface), Labels.timeAgo(thread.lastActiveAt)).joinToString(" · ")
-        ListRow(
-          threadTitle(thread), subtitle = subtitle, icon = if (thread.failure != null) Icon.warning else surfaceIcon(thread.surface),
-          onClick = { router.push(Route.Teammate(id, name, thread.id)) },
-        )
-      }
-    }
-  }
-}
-
-@Composable
-private fun ConversationsMenu(
-  threads: List<TeammateThread>,
-  currentThreadId: String?,
-  canStart: Boolean,
-  start: () -> Unit,
-  pick: (String) -> Unit,
-) {
-  var open by remember { mutableStateOf(false) }
-  Box {
-    IconButton({ open = true }) { Icon(Icon.history, "Conversations") }
-    DropdownMenu(open, { open = false }, containerColor = ArgusTheme.colors.surface) {
-      if (canStart) {
-        MenuItem("New conversation", Icon.compose) {
-          open = false
-          start()
-        }
-        if (threads.isNotEmpty()) HorizontalDivider()
-      }
-      for (thread in threads) {
-        val surface = TeammateText.surfaceLabel(thread.surface)
-        DropdownMenuItem(
-          text = { Text(threadTitle(thread)) },
-          leadingIcon = when {
-            thread.id == currentThreadId -> ({ Icon(Icon.check, null) })
-            thread.failure != null -> ({ Icon(Icon.warning, "Stopped", tint = ArgusTheme.colors.error) })
-            else -> null
-          },
-          trailingIcon = surfaceIcon(thread.surface)?.let { icon -> { Icon(icon, surface, tint = ArgusTheme.colors.textSecondary) } },
-          onClick = {
-            open = false
-            pick(thread.id)
-          },
-        )
-      }
-    }
-  }
-}
-
 /** Profile, Duties and Memory: each a page of its own. */
 @Composable
 private fun PagesMenu(id: String, name: String) {
@@ -262,13 +236,3 @@ private fun PagesMenu(id: String, name: String) {
 private fun MenuItem(label: String, icon: ImageVector?, onClick: () -> Unit) {
   DropdownMenuItem(text = { Text(label) }, leadingIcon = icon?.let { { Icon(it, null) } }, onClick = onClick)
 }
-
-/** Where an outside conversation came from; none for one started in Argus. */
-private fun surfaceIcon(surface: TeammateThreadSurface): ImageVector? = when (surface) {
-  TeammateThreadSurface.slack -> Icon.chat
-  TeammateThreadSurface.linear -> Icon.issue
-  TeammateThreadSurface.handoff -> Icon.person
-  else -> null
-}
-
-private fun threadTitle(thread: TeammateThread): String = thread.title.trim().ifEmpty { "New conversation" }

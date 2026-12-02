@@ -67,4 +67,37 @@ class TeammateModelsTest {
     assertEquals(5.0, TeammateText.lastActivityAt(summary.copy(latestThread = thread("x", 5.0))))
     assertEquals(20.0, TeammateText.lastActivityAt(summary.copy(lastRunAt = 9.0, latestThread = thread("x", 5.0).copy(lastMessageAt = 20.0))))
   }
+
+  private fun chat(id: String, surface: TeammateThreadSurface, createdAt: Double, lastAt: Double, main: Boolean? = null, archived: Boolean = false) =
+    TeammateThread(id, "t", surface, id, "a", createdAt, lastAt, archived = archived, main = main)
+
+  @Test
+  fun mainThreadIsTheMarkedOne() {
+    val threads = listOf(
+      chat("old", TeammateThreadSurface.direct, 1.0, 9.0),
+      chat("marked", TeammateThreadSurface.direct, 0.5, 2.0, main = true),
+      chat("slack", TeammateThreadSurface.slack, 5.0, 10.0),
+    )
+    assertEquals("marked", mainThread(threads)?.id)
+    assertEquals(listOf("slack", "old"), sideThreads(threads).map { it.id })
+  }
+
+  @Test
+  fun olderHostsFallBackToTheNewestDirectThread() {
+    val threads = listOf(
+      chat("first", TeammateThreadSurface.direct, 1.0, 20.0),
+      chat("second", TeammateThreadSurface.direct, 3.0, 4.0),
+      chat("newer-archived", TeammateThreadSurface.direct, 8.0, 8.0, archived = true),
+      chat("linear", TeammateThreadSurface.linear, 9.0, 9.0),
+    )
+    assertEquals("second", mainThread(threads)?.id)
+    assertEquals(listOf("first", "linear"), sideThreads(threads).map { it.id })
+  }
+
+  @Test
+  fun archivedMainIsSkipped() {
+    val threads = listOf(chat("gone", TeammateThreadSurface.direct, 5.0, 5.0, main = true, archived = true), chat("slack", TeammateThreadSurface.slack, 1.0, 1.0))
+    assertNull(mainThread(threads))
+    assertEquals(listOf("slack"), sideThreads(threads).map { it.id })
+  }
 }

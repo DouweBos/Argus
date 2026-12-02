@@ -8,37 +8,39 @@ const meta: Meta<typeof TeammateThreadList> = {
   args: {
     threads: [
       {
-        id: "t1",
-        title: "What did you find this morning?",
-        lastMessageLabel: "just now",
-      },
-      {
-        id: "t2",
-        title: "Why is the e2e suite flaky on CI?",
-        lastMessageLabel: "3h ago",
-      },
-      {
         id: "t4",
-        title: "Can you look at the deploy alert?",
-        lastMessageLabel: "5h ago",
-        surfaceLabel: "Slack",
+        title:
+          "Can you look at the deploy alert in #releases before the 3pm cut?",
+        surface: "slack",
+        lastMessageLabel: "12m ago",
+      },
+      {
+        id: "t6",
+        title: "ENG-412: Checkout button overlaps the footer on iPad",
+        surface: "linear",
+        lastMessageLabel: "1h ago",
       },
       {
         id: "t5",
         title: "Asked by PR Reviewer: is this flake known?",
+        surface: "handoff",
         lastMessageLabel: "1d ago",
-        surfaceLabel: "Handoff",
       },
-      { id: "t3", title: "", lastMessageLabel: "2d ago" },
+      {
+        id: "t2",
+        title: "Why is the e2e suite flaky on CI?",
+        surface: "direct",
+        lastMessageLabel: "3d ago",
+      },
+      { id: "t3", title: "", surface: "direct", lastMessageLabel: "1w ago" },
     ],
-    selectedId: "t1",
+    selectedId: "t6",
     onOpen: () => undefined,
-    onNew: () => undefined,
     onArchive: () => undefined,
   },
   decorators: [
     (Story) => (
-      <div style={{ width: 240 }}>
+      <div style={{ width: 300 }}>
         <Story />
       </div>
     ),
@@ -53,16 +55,19 @@ export const Empty: Story = { args: { threads: [] } };
 
 export const Failed: Story = {
   args: {
+    selectedId: null,
     threads: [
       {
         id: "t1",
         title: "Why does the iOS job keep timing out?",
+        surface: "slack",
         lastMessageLabel: "just now",
         failed: true,
       },
       {
         id: "t2",
         title: "Why is the e2e suite flaky on CI?",
+        surface: "direct",
         lastMessageLabel: "3h ago",
       },
     ],
@@ -70,5 +75,5 @@ export const Failed: Story = {
 };
 
 export const MonitorOnly: Story = {
-  args: { onNew: undefined, onArchive: undefined },
+  args: { onArchive: undefined },
 };

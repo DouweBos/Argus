@@ -23,8 +23,9 @@
 
 .empty {
   margin: 0;
-  padding: 4px 8px;
+  padding: 4px 8px 8px;
   font-size: 12px;
+  line-height: 1.4;
   color: var(--text-muted);
 }
 
@@ -59,15 +60,8 @@
   cursor: pointer;
 }
 
-.icon {
-  flex-shrink: 0;
-  margin-top: 3px;
-  color: var(--text-muted);
-}
-
 .failedIcon {
   flex-shrink: 0;
-  margin-top: 3px;
   color: var(--error);
 }
 
@@ -79,17 +73,18 @@
 }
 
 .threadTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   font-size: 13px;
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .when {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   font-size: 11px;
   color: var(--text-muted);
 }

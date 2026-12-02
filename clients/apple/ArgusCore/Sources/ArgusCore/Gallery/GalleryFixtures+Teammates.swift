@@ -130,6 +130,7 @@ extension GalleryFixtures {
 
   private static func threads(failed: Bool) -> [[String: Any]] {
     var first = thread("th1", "Why does the iOS job keep timing out on main?", minutes: 8)
+    first["main"] = true
     if failed {
       first["failure"] = [
         "kind": "limit", "reason": "Hit the usage limit.", "at": ago(3),

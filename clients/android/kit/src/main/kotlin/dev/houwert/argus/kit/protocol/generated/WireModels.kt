@@ -8205,6 +8205,7 @@ data class TeammateThread(
   @SerialName("last_message_at") val lastMessageAt: Double? = null,
   @SerialName("archived") val archived: Boolean,
   @SerialName("failure") val failure: TeammateThreadFailure? = null,
+  @SerialName("main") val main: Boolean? = null,
 )
 
 @Serializable

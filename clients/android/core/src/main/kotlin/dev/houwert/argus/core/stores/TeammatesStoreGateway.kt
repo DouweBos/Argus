@@ -67,7 +67,9 @@ suspend fun TeammatesStore.openThread(teammateId: String, threadId: String? = nu
       Methods.TeammatesOpenThread, MethodsTypes.TeammatesOpenThreadParams(teammateId, threadId, fresh.takeIf { it }),
     )
     _threadsById.update { map ->
+      // A fresh chat takes over as the main one.
       val rest = map[teammateId].orEmpty().filter { it.id != opened.thread.id }
+        .map { if (opened.thread.main == true && it.main == true) it.copy(main = false) else it }
       map + (teammateId to listOf(opened.thread) + rest)
     }
     // The host marks its reports read on open; mirror that so the badge clears without a refresh.

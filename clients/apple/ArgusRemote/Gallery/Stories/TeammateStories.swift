@@ -20,6 +20,9 @@
         GalleryStory("teammates/chat", fixtures: chat(), setup: refresh) {
           TeammateView(teammateId: id, threadId: nil)
         },
+        GalleryStory("teammates/chat/thread", fixtures: chat(), setup: refresh) {
+          TeammateView(teammateId: id, threadId: "th2")
+        },
         GalleryStory("teammates/chat/failed", fixtures: chat(failed: true), setup: refresh) {
           TeammateView(teammateId: id, threadId: nil)
         },

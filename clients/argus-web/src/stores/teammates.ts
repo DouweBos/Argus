@@ -41,8 +41,10 @@ interface TeammatesState {
   detailById: Record<string, TeammateDetail>;
   memoriesById: Record<string, RemoteAutomationMemory[]>;
   threadsById: Record<string, TeammateThread[]>;
-  /** The conversation last opened per teammate, whose agent the composer talks to. */
-  openedById: Record<string, OpenedTeammateThread>;
+  /** Opened conversations by thread id, whose agents the composers talk to. */
+  openedByThread: Record<string, OpenedTeammateThread>;
+  /** The thread id of each teammate's main chat, once opened. */
+  mainOpenedById: Record<string, string>;
   /** Null until the gallery asks. */
   templates: RemoteTeammateTemplate[] | null;
   /** A failed action, for the screen's banner. */
@@ -53,7 +55,7 @@ interface TeammatesState {
   loadTemplates: () => Promise<void>;
   loadMemories: (id: string) => Promise<void>;
   loadThreads: (id: string) => Promise<void>;
-  /** No `threadId`: the newest, or a new one with `fresh`. Throws the computer's reason. */
+  /** No `threadId`: the main chat, or a new one with `fresh`. Throws the computer's reason. */
   openThread: (
     teammateId: string,
     threadId: string | null,
@@ -97,7 +99,8 @@ const EMPTY = {
   detailById: {},
   memoriesById: {},
   threadsById: {},
-  openedById: {},
+  openedByThread: {},
+  mainOpenedById: {},
   templates: null,
   error: null,
 } satisfies Partial<TeammatesState>;
@@ -206,7 +209,10 @@ export const useTeammatesStore = create<TeammatesState>()((set, get) => {
       });
       // Opening marks its reports read on the computer; drop the dot without waiting for a poll.
       set((s) => ({
-        openedById: { ...s.openedById, [teammateId]: opened },
+        openedByThread: { ...s.openedByThread, [opened.thread.id]: opened },
+        mainOpenedById: threadId
+          ? s.mainOpenedById
+          : { ...s.mainOpenedById, [teammateId]: opened.thread.id },
         summaries: s.summaries.map((t) =>
           t.teammate.id === teammateId && t.has_unread_report
             ? { ...t, has_unread_report: false }
@@ -224,7 +230,9 @@ export const useTeammatesStore = create<TeammatesState>()((set, get) => {
       const opened = await request(transport(), "teammates.resume_thread", {
         thread_id: threadId,
       });
-      set((s) => ({ openedById: { ...s.openedById, [teammateId]: opened } }));
+      set((s) => ({
+        openedByThread: { ...s.openedByThread, [opened.thread.id]: opened },
+      }));
       await get().loadThreads(teammateId);
     },
 

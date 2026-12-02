@@ -1,6 +1,58 @@
+/* Fills the screen's scroller, so each chat scrolls on its own above its composer.
+   The negative bottom margin lets the composers sit flush, as the docked one does. */
+.layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  margin-bottom: -12px;
+}
+
+.column {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.side {
+  flex: 0 0 400px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin-left: 16px;
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+
+.scroller {
+  padding-bottom: 12px;
+}
+
+.layout .dock {
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* No room for two chats: the open thread takes the screen until it is closed. */
+@media (max-width: 899px) {
+  .withSide .column {
+    display: none;
+  }
+
+  .side {
+    flex: 1 1 auto;
+    margin-left: 0;
+    padding-left: 0;
+    border-left: none;
+  }
+}
+
 .failure {
   flex-shrink: 0;
-  margin: var(--space-2) var(--space-4);
+  margin: var(--space-2) 0;
 }
 
 .failureTitle {

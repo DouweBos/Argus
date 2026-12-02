@@ -231,7 +231,13 @@ export function AgentActions({
 }
 
 /** The control-only chat input, pinned below the transcript scroll area. */
-export function AgentDock({ agentId }: { agentId: string }) {
+export function AgentDock({
+  agentId,
+  className,
+}: {
+  agentId: string;
+  className?: string;
+}) {
   const hasControl = useConnectionStore((s) => s.hasControl());
   const sessionId = useAgentsStore((s) => s.statusByAgent[agentId]?.session_id);
   const loadAgentStatus = useAgentsStore((s) => s.loadAgentStatus);
@@ -247,7 +253,7 @@ export function AgentDock({ agentId }: { agentId: string }) {
   }
 
   return (
-    <div className="aw-chat-dock">
+    <div className={className ? `aw-chat-dock ${className}` : "aw-chat-dock"}>
       <ChatInput agentId={agentId} sessionId={sessionId} />
     </div>
   );

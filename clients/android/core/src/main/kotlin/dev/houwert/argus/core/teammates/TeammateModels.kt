@@ -13,6 +13,19 @@ import dev.houwert.argus.kit.protocol.generated.TeammateThreadSurface
 /** When either side last said something; older hosts only know when it was opened. */
 val TeammateThread.lastActiveAt: Double get() = lastMessageAt ?: lastOpenedAt
 
+/** The teammate's one chat; older hosts don't mark it, so it's their newest app-started one. */
+fun mainThread(threads: List<TeammateThread>): TeammateThread? {
+  val live = threads.filter { !it.archived }
+  return live.firstOrNull { it.main == true }
+    ?: live.filter { it.surface == TeammateThreadSurface.direct }.maxByOrNull { it.createdAt }
+}
+
+/** Everything but the main chat: Slack, Linear and handoff threads, and earlier chats, newest message first. */
+fun sideThreads(threads: List<TeammateThread>): List<TeammateThread> {
+  val mainId = mainThread(threads)?.id
+  return threads.filter { !it.archived && it.id != mainId }.sortedByDescending { it.lastActiveAt }
+}
+
 object TeammateText {
   /** Up to two letters: the first of the first two words, or the first two of a single word. */
   fun initials(name: String): String {

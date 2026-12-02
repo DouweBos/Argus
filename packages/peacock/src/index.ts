@@ -272,6 +272,8 @@ export * from "./components/TeammateAvatar/TeammateLookPicker";
 export * from "./components/TeammateRow/TeammateRow";
 export * from "./components/TeammateTemplateCard/TeammateTemplateCard";
 export * from "./components/TeammateThreadList/TeammateThreadList";
+export * from "./components/TeammateThreadPanel/TeammateThreadPanel";
+export * from "./components/TeammateEarlierChatBar/TeammateEarlierChatBar";
 export * from "./components/TeammatePageBar/TeammatePageBar";
 export * from "./components/TeammateProfileFields/TeammateProfileFields";
 export * from "./components/TeammateDutiesPanel/TeammateDutiesPanel";

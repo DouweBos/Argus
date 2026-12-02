@@ -16,9 +16,9 @@ export const Conversation: Story = {
     actions: (
       <>
         <Button size="sm" variant="secondary">
-          Conversations
+          Threads (3)
         </Button>
-        <Button size="sm">New conversation</Button>
+        <Button size="sm">Start Fresh</Button>
       </>
     ),
   },

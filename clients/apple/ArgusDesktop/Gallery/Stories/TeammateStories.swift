@@ -30,6 +30,9 @@
           "teammates/chat", size: screen, chrome: true, fixtures: fixtures, setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: nil)) },
         GalleryStory(
+          "teammates/chat/thread", size: screen, chrome: true, fixtures: fixtures, setup: attach
+        ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: "th2")) },
+        GalleryStory(
           "teammates/chat/failed", size: screen, chrome: true, fixtures: GalleryFixtures.teammates(failed: true),
           setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: nil)) },

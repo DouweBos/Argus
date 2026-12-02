@@ -90,6 +90,28 @@ describe("teammate conversations", () => {
     expect(startAgent).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps one main chat that Slack and Linear conversations don't take over", async () => {
+    const teammate = createTeammate({ name: "Fixer" });
+    const main = await openThread(teammate.id);
+    const slack = await openThread(teammate.id, {
+      fresh: true,
+      surface: "slack",
+    });
+    noteThreadMessage(slack.session_id, "any new PRs to review?");
+
+    expect((await openThread(teammate.id)).thread.id).toBe(main.thread.id);
+    expect(listThreads(teammate.id).map((t) => [t.id, t.main])).toEqual([
+      [slack.thread.id, false],
+      [main.thread.id, true],
+    ]);
+
+    const fresh = await openThread(teammate.id, { fresh: true });
+    expect((await openThread(teammate.id)).thread.id).toBe(fresh.thread.id);
+    expect(listThreads(teammate.id).find((t) => t.main)?.id).toBe(
+      fresh.thread.id,
+    );
+  });
+
   it("starts the agent with the teammate's soul, in plan mode at propose", async () => {
     const teammate = createTeammate({
       name: "Fixer",

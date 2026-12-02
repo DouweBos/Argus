@@ -2275,3 +2275,12 @@ export function PersonIcon(props: IconProps) {
     </StrokeIcon>
   );
 }
+
+/** A channel's hash: something said in Slack. */
+export function HashIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M6.25 2.5 5 13.5M11 2.5 9.75 13.5M2.75 5.75h11M2.25 10.25h11" />
+    </StrokeIcon>
+  );
+}

@@ -58,6 +58,8 @@ export interface TeammateThread {
   archived: boolean;
   /** Why the last turn stopped short; cleared when the next one starts. */
   failure?: TeammateThreadFailure | null;
+  /** The teammate's one chat: what the app opens and where duty reports land. */
+  main?: boolean;
 }
 
 /** What the host keeps beside the wire shape, to notice an unfinished turn. */
@@ -75,7 +77,23 @@ function toWire(thread: StoredThread): TeammateThread {
     ...wire
   } = thread;
 
-  return wire;
+  return { ...wire, main: thread.id === mainThread(thread.teammate_id)?.id };
+}
+
+/**
+ * The newest conversation started in the app. Earlier ones are where it left
+ * off; Slack, Linear and handoff ones belong to where they were asked.
+ */
+function mainThread(teammateId: string): StoredThread | undefined {
+  return threads()
+    .filter(
+      (t) =>
+        t.teammate_id === teammateId && !t.archived && t.surface === "direct",
+    )
+    .reduce<StoredThread | undefined>(
+      (newest, t) => (!newest || t.created_at > newest.created_at ? t : newest),
+      undefined,
+    );
 }
 
 let cache: StoredThread[] | null = null;
@@ -219,8 +237,8 @@ export interface OpenedThread {
 }
 
 /**
- * The thread to talk in — the newest one, a specific one, or a fresh one —
- * with its agent running or paused and ready for a message.
+ * The thread to talk in — the teammate's main chat, a specific one, or a
+ * fresh one — with its agent running or paused and ready for a message.
  */
 export async function openThread(
   teammateId: string,
@@ -240,7 +258,7 @@ export async function openThread(
       throw `Thread not found: ${options.threadId}`;
     }
   } else if (!options.fresh) {
-    thread = threads().find((t) => t.id === listThreads(teammateId)[0]?.id);
+    thread = mainThread(teammateId);
     // A long conversation is left for a fresh one; what mattered is in memory.
     const turns = thread
       ? appState.agents.get(thread.agent_id)?.turnsCompleted
@@ -275,7 +293,11 @@ export async function openThread(
   if (!appState.agents.has(thread.agent_id)) {
     resumed = await startThreadAgent(teammate, thread, session);
   }
-  telemetryCapture("teammate_thread_opened", { new_thread: isNew, resumed });
+  telemetryCapture("teammate_thread_opened", {
+    new_thread: isNew,
+    resumed,
+    kind: options.threadId ? "thread" : options.fresh ? "fresh" : "main",
+  });
 
   return {
     thread: toWire(thread),

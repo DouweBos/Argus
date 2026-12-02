@@ -1,0 +1,25 @@
+.bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bar:hover {
+  color: var(--text-primary);
+}
+
+.bar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

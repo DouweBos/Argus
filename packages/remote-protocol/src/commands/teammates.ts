@@ -96,7 +96,7 @@ export const TEAMMATE_COMMANDS = {
     params: ById,
     result: z.array(TeammateThread),
   },
-  /** No `threadId`: the newest thread, or a new one with `fresh`. */
+  /** No `threadId`: the teammate's main chat, or a new one with `fresh`. */
   teammate_thread_open: {
     tier: "admin",
     params: ById.extend({

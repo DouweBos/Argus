@@ -22035,6 +22035,7 @@ extension ArgusProtocol {
     public var lastMessageAt: Double?
     public var archived: Bool
     public var failure: TeammateThreadFailure?
+    public var main: Bool?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -22047,9 +22048,10 @@ extension ArgusProtocol {
       case lastMessageAt = "last_message_at"
       case archived = "archived"
       case failure = "failure"
+      case main = "main"
     }
 
-    public init(id: String, teammateId: String, surface: TeammateThreadSurface, title: String, agentId: String, createdAt: Double, lastOpenedAt: Double, lastMessageAt: Double? = nil, archived: Bool, failure: TeammateThreadFailure? = nil) {
+    public init(id: String, teammateId: String, surface: TeammateThreadSurface, title: String, agentId: String, createdAt: Double, lastOpenedAt: Double, lastMessageAt: Double? = nil, archived: Bool, failure: TeammateThreadFailure? = nil, main: Bool? = nil) {
       self.id = id
       self.teammateId = teammateId
       self.surface = surface
@@ -22060,6 +22062,7 @@ extension ArgusProtocol {
       self.lastMessageAt = lastMessageAt
       self.archived = archived
       self.failure = failure
+      self.main = main
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -22074,6 +22077,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(lastMessageAt, forKey: .lastMessageAt)
       try c.encode(archived, forKey: .archived)
       try c.encodeIfPresent(failure, forKey: .failure)
+      try c.encodeIfPresent(main, forKey: .main)
     }
   }
 

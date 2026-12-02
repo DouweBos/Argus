@@ -1,11 +1,11 @@
 import ArgusUI
 import SwiftUI
 
-/// Talking to a teammate: one conversation's transcript over the composer.
-/// Its other conversations, profile, duties and memory are in the toolbar.
+/// Talking to a teammate: its one chat, like a DM. Slack, Linear, handoff and
+/// earlier chats are in the Threads sheet and open on a screen of their own.
 ///
-/// Opening a conversation wakes its agent, which needs control. A monitor
-/// device gets the conversation list instead, and a read-only transcript.
+/// Opening a chat wakes its agent, which needs control. A monitor device gets
+/// a read-only transcript.
 struct TeammateView: View {
   @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var host
@@ -13,7 +13,7 @@ struct TeammateView: View {
   @Environment(TeammatesStore.self) private var store
 
   let teammateId: String
-  /// Nil is the newest conversation.
+  /// Nil, or the main chat's id, is the main chat; any other is a side thread.
   let threadId: String?
 
   @State private var opened: ArgusProtocol.OpenedTeammateThread?
@@ -21,12 +21,17 @@ struct TeammateView: View {
   @State private var openFailed = false
   @State private var resuming = false
   @State private var viewingToken: Int?
+  @State private var showingThreads = false
 
   private var teammate: TeammatesStore.Teammate? { store.teammate(teammateId) }
-  private var threads: [TeammatesStore.Thread] {
-    (store.threadsById[teammateId] ?? []).filter { !$0.archived }.sorted { $0.lastActiveAt > $1.lastActiveAt }
+  private var mainThread: TeammatesStore.Thread? { store.mainThread(teammateId: teammateId) }
+  private var sideThreads: [TeammatesStore.Thread] { store.sideThreads(teammateId: teammateId) }
+  private var sideId: String? { threadId == mainThread?.id ? nil : threadId }
+  /// What a monitor device reads, without opening it.
+  private var shownThread: TeammatesStore.Thread? {
+    sideId.flatMap { store.thread(teammateId: teammateId, threadId: $0) } ?? (sideId == nil ? mainThread : nil)
   }
-  private var currentThreadId: String? { opened?.thread.id ?? threadId }
+  private var currentThreadId: String? { opened?.thread.id ?? shownThread?.id }
   private var failure: ArgusProtocol.TeammateThreadFailure? {
     currentThreadId.flatMap { store.thread(teammateId: teammateId, threadId: $0)?.failure }
   }
@@ -37,23 +42,55 @@ struct TeammateView: View {
       .navigationTitle(teammate?.name ?? "Teammate")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        if let teammate { ToolbarItem(placement: .principal) { header(teammate) } }
-        ToolbarItem(placement: .topBarTrailing) { conversationsMenu }
-        ToolbarItem(placement: .topBarTrailing) { pagesMenu }
+        ToolbarItem(placement: .principal) { header }
+        if sideId == nil {
+          if host.hasControl {
+            ToolbarItem(placement: .topBarTrailing) {
+              Button { Task { await open(fresh: true) } } label: { Label("Start Fresh", systemImage: Icon.compose) }
+                .disabled(opening || host.connection != .ready)
+            }
+          }
+          ToolbarItem(placement: .topBarTrailing) { threadsButton }
+          ToolbarItem(placement: .topBarTrailing) { pagesMenu }
+        } else if host.hasControl, let id = sideId {
+          ToolbarItem(placement: .topBarTrailing) {
+            Button { Task { await archive(id) } } label: { Label("Archive", systemImage: Icon.archive) }
+          }
+        }
+      }
+      .sheet(isPresented: $showingThreads) {
+        TeammateThreadsSheet(teammateId: teammateId) { show($0) }
       }
       .task {
         if teammate == nil { await store.loadDetail(id: teammateId) }
         await store.loadThreads(teammateId: teammateId)
       }
-      .task(id: host.hasControl) { if host.hasControl { await open() } }
+      // A rollover or a fresh start elsewhere moves the main chat on.
+      .task(id: OpenKey(control: host.hasControl, mainId: sideId == nil ? mainThread?.id : nil)) {
+        if host.hasControl { await open() }
+      }
   }
 
-  /// Its name over its handle, so it's clear what to type to reach it from Slack or Linear.
-  private func header(_ teammate: TeammatesStore.Teammate) -> some View {
+  private struct OpenKey: Equatable {
+    let control: Bool
+    let mainId: String?
+  }
+
+  /// The teammate's name over its handle, so it's clear what to type to reach it
+  /// from Slack or Linear. A side thread shows its title over where it came from.
+  @ViewBuilder
+  private var header: some View {
+    if sideId != nil, let thread = shownThread ?? opened?.thread {
+      headerLines(TeammateThreadRow.title(thread), TeammateThreadRow.meta(thread))
+    } else if let teammate {
+      headerLines(teammate.name, "@\(teammate.handle)\(teammate.enabled ? "" : " · paused")")
+    }
+  }
+
+  private func headerLines(_ title: String, _ subtitle: String) -> some View {
     VStack(spacing: 0) {
-      Text(teammate.name).font(.scaled(.subheadline).weight(.semibold)).lineLimit(1)
-      Text("@\(teammate.handle)\(teammate.enabled ? "" : " · paused")")
-        .font(.scaled(.caption)).foregroundStyle(theme.textSecondary).lineLimit(1)
+      Text(title).font(.scaled(.subheadline).weight(.semibold)).lineLimit(1)
+      Text(subtitle).font(.scaled(.caption)).foregroundStyle(theme.textSecondary).lineLimit(1)
     }
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isHeader)
@@ -75,16 +112,19 @@ struct TeammateView: View {
       } else {
         Loading(label: "Waking \(teammate?.name ?? "the teammate")")
       }
-    } else if let thread = threads.first(where: { $0.id == threadId }) {
+    } else if let thread = shownThread {
       transcript(agentId: thread.agentId, sessionId: nil)
     } else {
-      threadList
+      EmptyState(icon: Icon.chat, title: "No conversation yet", body: "A device with control can start one.")
     }
   }
 
   @ViewBuilder
   private func transcript(agentId: String, sessionId: String?) -> some View {
     VStack(spacing: 0) {
+      if sideId == nil, let earlier = sideThreads.first(where: { $0.surface == .direct }) {
+        earlierChatBar(earlier.id)
+      }
       AgentTranscriptView(agentKey: agentId, isLive: !host.isGone(agentId)) { working in
         Telemetry.capture(.transcriptWorkLogOpened(working: working))
       }
@@ -127,66 +167,33 @@ struct TeammateView: View {
     }
   }
 
-  private func resume() async {
-    guard let threadId = currentThreadId else { return }
-    resuming = true
-    if let resumed = await store.resumeThread(teammateId: teammateId, threadId: threadId) {
-      opened = resumed
+  /// Above a chat that started fresh: the earlier one is a tap away.
+  private func earlierChatBar(_ id: String) -> some View {
+    Button { show(id) } label: {
+      HStack(spacing: 6) {
+        Image(systemName: Icon.history)
+        Text("Picked up from memory. Show the earlier chat")
+      }
+      .font(.scaled(.caption))
+      .foregroundStyle(theme.textSecondary)
+      .frame(maxWidth: .infinity)
+      .padding(.vertical, 8)
+      .contentShape(.rect)
     }
-    resuming = false
+    .buttonStyle(.plain)
   }
 
-  /// A monitor device's view: which conversations there are.
-  private var threadList: some View {
-    List {
-      Section {
-        ForEach(threads) { thread in
-          NavigationLink(value: Route.teammate(id: teammateId, page: .chat(threadId: thread.id))) {
-            ThreadRow(thread: thread)
-          }
-        }
-      } footer: {
-        Text("This device can read conversations but not talk to teammates.")
-      }
-    }
-    .emptyState(when: threads.isEmpty) {
-      EmptyState(
-        icon: Icon.chat, title: "No conversations",
-        body: "A device with control can start one.")
-    }
-  }
-
-  private var conversationsMenu: some View {
-    Menu {
-      if host.hasControl {
-        Button {
-          Task { await open(fresh: true) }
-        } label: {
-          Label("New conversation", systemImage: Icon.compose)
-        }
-        .disabled(opening || host.connection != .ready)
-      }
-      Section("Conversations") {
-        ForEach(threads) { thread in
-          Button {
-            show(thread.id)
-          } label: {
-            if thread.id == currentThreadId {
-              Label(ThreadRow.title(thread), systemImage: Icon.check)
-            } else if let icon = thread.surface.icon {
-              Label(ThreadRow.title(thread), systemImage: icon)
-            } else {
-              Text(ThreadRow.title(thread))
-            }
-            if let surface = thread.surface.label {
-              Text(surface)
-            }
-          }
+  private var threadsButton: some View {
+    Button { showingThreads = true } label: {
+      HStack(spacing: 3) {
+        Image(systemName: "bubble.left.and.bubble.right")
+        if !sideThreads.isEmpty {
+          Text("\(sideThreads.count)").font(.scaled(.caption).weight(.semibold)).monospacedDigit()
         }
       }
-    } label: {
-      Label("Conversations", systemImage: Icon.history)
     }
+    .accessibilityLabel("Threads")
+    .accessibilityValue(sideThreads.isEmpty ? "" : "\(sideThreads.count)")
   }
 
   private var pagesMenu: some View {
@@ -205,54 +212,35 @@ struct TeammateView: View {
     }
   }
 
-  /// Another conversation is another route; swapping keeps back on the list.
+  /// A side thread is pushed over the main chat, so back returns to it.
   private func show(_ threadId: String) {
-    guard threadId != currentThreadId else { return }
-    router.replaceTop(with: .teammate(id: teammateId, page: .chat(threadId: threadId)), dropping: 1)
+    router.push(.teammate(id: teammateId, page: .chat(threadId: threadId)))
+  }
+
+  private func resume() async {
+    guard let threadId = currentThreadId else { return }
+    resuming = true
+    if let resumed = await store.resumeThread(teammateId: teammateId, threadId: threadId) {
+      opened = resumed
+    }
+    resuming = false
+  }
+
+  private func archive(_ id: String) async {
+    await store.archiveThread(teammateId: teammateId, threadId: id)
+    router.pop()
   }
 
   private func open(fresh: Bool = false) async {
     opening = true
     openFailed = false
     let result = await store.openThread(
-      teammateId: teammateId, threadId: fresh ? nil : threadId, fresh: fresh)
+      teammateId: teammateId, threadId: fresh ? nil : sideId, fresh: fresh)
     opening = false
     guard let result else {
       openFailed = opened == nil
       return
     }
-    if fresh {
-      show(result.thread.id)
-    } else {
-      opened = result
-    }
-  }
-}
-
-/// One conversation in a list: what it was about, and when it was last open.
-private struct ThreadRow: View {
-  @Environment(\.theme) private var theme
-  let thread: TeammatesStore.Thread
-
-  static func title(_ thread: TeammatesStore.Thread) -> String {
-    let title = thread.title.trimmingCharacters(in: .whitespacesAndNewlines)
-    return title.isEmpty ? "New conversation" : title
-  }
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(Self.title(thread)).lineLimit(1)
-      HStack(spacing: 4) {
-        if thread.failure != nil {
-          Image(systemName: Icon.warning).foregroundStyle(theme.error).accessibilityLabel("Stopped")
-        }
-        if let icon = thread.surface.icon, let label = thread.surface.label {
-          Image(systemName: icon)
-          Text("\(label) ·")
-        }
-        Text(Labels.timeAgo(thread.lastActiveAt))
-      }
-      .font(.scaled(.footnote)).foregroundStyle(.secondary).lineLimit(1)
-    }
+    opened = result
   }
 }

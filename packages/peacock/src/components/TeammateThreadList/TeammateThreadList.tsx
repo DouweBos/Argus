@@ -1,17 +1,49 @@
-import { ChatIcon, ComposeIcon, WarningIcon } from "../../icons/Icons";
-import { Badge } from "../Badge/Badge";
+import type { ComponentType } from "react";
+import {
+  GuestsIcon,
+  HashIcon,
+  HistoryIcon,
+  LinearIcon,
+  WarningIcon,
+  type IconProps,
+} from "../../icons/Icons";
 import { Button } from "../Button/Button";
-import { FlatIconButton } from "../FlatIconButton/FlatIconButton";
 import styles from "./TeammateThreadList.module.css";
+
+/** Where a teammate conversation started; `direct` beside the main chat is an earlier chat. */
+export type TeammateThreadSurface = "direct" | "handoff" | "linear" | "slack";
+
+const SURFACE_LABELS: Record<TeammateThreadSurface, string> = {
+  direct: "Earlier chat",
+  handoff: "From a teammate",
+  linear: "Linear",
+  slack: "Slack",
+};
+
+const SURFACE_ICONS: Record<TeammateThreadSurface, ComponentType<IconProps>> = {
+  direct: HistoryIcon,
+  handoff: GuestsIcon,
+  linear: LinearIcon,
+  slack: HashIcon,
+};
+
+/** The icon for where a teammate conversation started. */
+export function TeammateThreadSurfaceIcon({
+  surface,
+  ...props
+}: IconProps & { surface: TeammateThreadSurface }) {
+  const Icon = SURFACE_ICONS[surface];
+
+  return <Icon {...props} />;
+}
 
 export interface TeammateThreadListItem {
   id: string;
   /** Empty until something is said in it. */
   title: string;
-  /** "2h ago". */
+  surface: TeammateThreadSurface;
+  /** When its last message was: "2h ago". */
   lastMessageLabel: string;
-  /** Where it started when not here: "Slack", "Linear", "Handoff". */
-  surfaceLabel?: string;
   /** Its last turn stopped short. */
   failed?: boolean;
 }
@@ -20,38 +52,26 @@ export interface TeammateThreadListProps {
   threads: TeammateThreadListItem[];
   selectedId?: string | null;
   onOpen: (threadId: string) => void;
-  /** Omit both where this client may not start or archive one. */
-  onNew?: () => void;
+  /** Omit where this client may not archive one. */
   onArchive?: (threadId: string) => void;
-  /** A new one is being opened. */
-  creating?: boolean;
 }
 
-/** A teammate's conversations, newest first, with New conversation and Archive. */
+/** A teammate's threads beside its main chat, newest message first, like a message list. */
 export function TeammateThreadList({
-  creating,
   onArchive,
-  onNew,
   onOpen,
   selectedId,
   threads,
 }: TeammateThreadListProps) {
   return (
-    <nav aria-label="Conversations" className={styles.list}>
+    <nav aria-label="Threads" className={styles.list}>
       <div className={styles.head}>
-        <span className={styles.title}>Conversations</span>
-        {onNew && (
-          <FlatIconButton
-            disabled={creating}
-            icon={<ComposeIcon size={14} />}
-            label="New conversation"
-            size="sm"
-            onClick={onNew}
-          />
-        )}
+        <span className={styles.title}>Threads</span>
       </div>
       {threads.length === 0 && (
-        <p className={styles.empty}>No conversations yet.</p>
+        <p className={styles.empty}>
+          Conversations from Slack, Linear and other teammates show up here.
+        </p>
       )}
       {threads.map((thread) => (
         <div
@@ -67,26 +87,24 @@ export function TeammateThreadList({
             type="button"
             onClick={() => onOpen(thread.id)}
           >
-            {thread.failed ? (
-              <WarningIcon
-                aria-label="Stopped"
-                className={styles.failedIcon}
-                size={12}
-              />
-            ) : (
-              <ChatIcon className={styles.icon} size={12} />
-            )}
             <span className={styles.text}>
               <span className={styles.threadTitle}>
                 {thread.title || "New conversation"}
               </span>
               <span className={styles.when}>
-                {thread.surfaceLabel && (
-                  <Badge size="tag" tone="neutral">
-                    {thread.surfaceLabel}
-                  </Badge>
+                {thread.failed ? (
+                  <WarningIcon
+                    aria-label="Stopped"
+                    className={styles.failedIcon}
+                    size={10}
+                  />
+                ) : (
+                  <TeammateThreadSurfaceIcon
+                    size={10}
+                    surface={thread.surface}
+                  />
                 )}
-                {thread.lastMessageLabel}
+                {SURFACE_LABELS[thread.surface]} · {thread.lastMessageLabel}
               </span>
             </span>
           </button>

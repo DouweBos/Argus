@@ -141,6 +141,8 @@ export const TeammateThread = z.object({
   archived: z.boolean(),
   /** Why the last turn stopped short; absent or null when it didn't. */
   failure: TeammateThreadFailure.nullish(),
+  /** The teammate's one chat: what the app opens and where duty reports land. Absent from older hosts. */
+  main: z.boolean().optional(),
 });
 export type TeammateThread = z.infer<typeof TeammateThread>;
 

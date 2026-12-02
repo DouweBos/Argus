@@ -2,8 +2,8 @@ import ArgusCore
 import ArgusUI
 import SwiftUI
 
-/// One conversation in a teammate's side list: what it's about, where it
-/// started and when it was last open, like a message list.
+/// One thread in a teammate's thread list: what it's about, where it
+/// started and when it last had a message, like a message list.
 struct TeammateThreadRow: View {
   @Environment(\.theme) private var theme
   let thread: ArgusProtocol.TeammateThread
@@ -46,8 +46,28 @@ struct TeammateThreadRow: View {
   }
 
   private var meta: String {
-    let when = Labels.timeAgo(thread.lastActiveAt)
-    return thread.surface.label.map { "\($0) · \(when)" } ?? when
+    "\(thread.surface.label ?? "Earlier chat") · \(Labels.timeAgo(thread.lastActiveAt))"
+  }
+}
+
+/// Above a chat that started fresh: the earlier one is a click away.
+struct TeammateEarlierChatBar: View {
+  @Environment(\.theme) private var theme
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 6) {
+        Image(systemName: "clock.arrow.circlepath")
+        Text("Picked up from memory. Show the earlier chat")
+      }
+      .font(.scaled(.caption))
+      .foregroundStyle(theme.textSecondary)
+      .frame(maxWidth: .infinity)
+      .padding(.vertical, 6)
+      .contentShape(.rect)
+    }
+    .buttonStyle(.argusPlain)
   }
 }
 

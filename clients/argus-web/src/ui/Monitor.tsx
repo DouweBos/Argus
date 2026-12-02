@@ -48,7 +48,6 @@ import {
 import { capture, captureScreen } from "../telemetry/telemetry";
 import { AgentActions, AgentDock, ScreenBody } from "./MonitorPanes";
 import {
-  useTeammateChatAgent,
   useTeammateChatSession,
 } from "./teammates/TeammateConversation";
 import { QuickOpenPalette, SessionToolActions } from "./SessionToolActions";
@@ -228,8 +227,6 @@ export function Monitor() {
     setPanelOpen(!panelShown);
   };
   const agentId = screen.name === "agent" ? screen.agentId : null;
-  const teammateAgentId = useTeammateChatAgent(screen);
-  const dockedAgentId = agentId ?? teammateAgentId;
 
   return (
     <div className="aw-window">
@@ -275,9 +272,7 @@ export function Monitor() {
         {offlineBanner && <div className="aw-window-banner">{offlineBanner}</div>}
         {toolSession && <SessionHeader screen={screen} sessionId={toolSession} />}
         <ScreenFrame screen={screen} />
-        {dockedAgentId && (
-          <AgentDock agentId={dockedAgentId} key={dockedAgentId} />
-        )}
+        {agentId && <AgentDock agentId={agentId} key={agentId} />}
       </AppShell>
       {palette}
       <TelemetryConsent />
