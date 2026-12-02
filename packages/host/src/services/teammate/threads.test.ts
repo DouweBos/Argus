@@ -53,6 +53,21 @@ const {
 const { noteThreadMessage, teammateThreadForSession } =
   await import("./threadSessions");
 
+const { seedLive } = await import("../agent/conversation/live");
+
+function seedConversation(agentId: string, ask: string, answer: string) {
+  const message = (role: "assistant" | "user", text: string) => ({
+    id: crypto.randomUUID(),
+    role,
+    textBlocks: [text],
+    toolCalls: [],
+    timestamp: 0,
+  });
+  seedLive(agentId, {
+    messages: [message("user", ask), message("assistant", answer)],
+  } as unknown as Parameters<typeof seedLive>[1]);
+}
+
 let home: string;
 let previousHome: string | undefined;
 
@@ -110,6 +125,29 @@ describe("teammate conversations", () => {
     expect(listThreads(teammate.id).find((t) => t.main)?.id).toBe(
       fresh.thread.id,
     );
+  });
+
+  it("keeps a long chat on a runner that compacts, and hands one over on a runner that can't", async () => {
+    const teammate = createTeammate({ name: "Fixer" });
+    const first = await openThread(teammate.id);
+    const agent = appState.agents.get(first.agent_id)!;
+    agent.turnsCompleted = 500;
+    agent.handle = {
+      initializeResponse: () => ({ commands: [{ name: "compact" }] }),
+    } as unknown as AgentSession["handle"];
+    expect((await openThread(teammate.id)).thread.id).toBe(first.thread.id);
+
+    agent.handle = {
+      initializeResponse: () => ({ commands: [] }),
+    } as unknown as AgentSession["handle"];
+    agent.runner = { displayName: "Other" } as AgentSession["runner"];
+    seedConversation(first.agent_id, "why is main red?", "a flaky snapshot");
+    const next = await openThread(teammate.id);
+
+    expect(next.thread.id).not.toBe(first.thread.id);
+    expect(next.thread.main).toBe(true);
+    expect(startAgent.mock.lastCall?.[4]).toContain("## Where you left off");
+    expect(startAgent.mock.lastCall?.[4]).toContain("a flaky snapshot");
   });
 
   it("starts the agent with the teammate's soul, in plan mode at propose", async () => {

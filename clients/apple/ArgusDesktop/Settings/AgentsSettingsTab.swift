@@ -188,8 +188,8 @@ struct AgentsSettingsTab: View {
             isOn: teammatesEnabled(settings))
           NumberSetting(
             label: "Turns per conversation",
-            caption: "After this many turns, opening a teammate starts a fresh conversation. "
-              + "What it learned stays in its memory.",
+            caption: "For runners that can't compact their context, a teammate's chat starts fresh "
+              + "after this many turns, with a summary of the old one. Claude Code compacts instead.",
             value: Int(settings.teammateThreadRolloverTurns ?? 200), minimum: 20
           ) { next in
             await host.save(.teammateRollover, ["teammate_thread_rollover_turns": .number(Double(next))]) {

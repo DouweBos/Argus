@@ -68,12 +68,15 @@ export interface StoredThread extends TeammateThread {
   inflight_since?: number | null;
   /** Restarts that picked this turn back up; reset once a turn ends. */
   auto_resumes?: number;
+  /** The chat this one took over from, for a runner that can't compact its own. */
+  carried_over?: string | null;
 }
 
 function toWire(thread: StoredThread): TeammateThread {
   const {
     inflight_since: _inflight,
     auto_resumes: _autoResumes,
+    carried_over: _carriedOver,
     ...wire
   } = thread;
 
@@ -250,6 +253,7 @@ export async function openThread(
 ): Promise<OpenedThread> {
   const teammate = requireTeammate(teammateId);
   let thread: StoredThread | undefined;
+  let carriedOver: string | null = null;
   if (options.threadId) {
     thread = threads().find(
       (t) => t.id === options.threadId && t.teammate_id === teammateId,
@@ -259,11 +263,8 @@ export async function openThread(
     }
   } else if (!options.fresh) {
     thread = mainThread(teammateId);
-    // A long conversation is left for a fresh one; what mattered is in memory.
-    const turns = thread
-      ? appState.agents.get(thread.agent_id)?.turnsCompleted
-      : 0;
-    if (turns !== undefined && turns >= threadRolloverTurns()) {
+    if (thread && outgrown(thread)) {
+      carriedOver = await chatSoFar(thread);
       thread = undefined;
     }
   }
@@ -281,6 +282,7 @@ export async function openThread(
       last_opened_at: Date.now(),
       last_message_at: Date.now(),
       archived: false,
+      carried_over: carriedOver,
     };
     threads().push(thread);
   }
@@ -304,6 +306,40 @@ export async function openThread(
     agent_id: thread.agent_id,
     session_id: session.id,
   };
+}
+
+/**
+ * A runner that compacts its own context keeps one chat forever; any other
+ * hands a long chat over to a fresh one.
+ */
+function outgrown(thread: StoredThread): boolean {
+  const agent = appState.agents.get(thread.agent_id);
+  if (!agent || !(agent.turnsCompleted >= threadRolloverTurns())) {
+    return false;
+  }
+  const commands = agent.handle?.initializeResponse()?.commands ?? [];
+
+  return !commands.some((c) => c.name === "compact");
+}
+
+const CARRY_OVER_TOKENS = 8_000;
+
+/** What the fresh chat is told about the one it takes over from. */
+async function chatSoFar(thread: StoredThread): Promise<string | null> {
+  const [{ liveConversation }, { buildHistorySeed }] = await Promise.all([
+    import("../agent/conversation/live"),
+    import("../agent/runnerHandoff/seed"),
+  ]);
+  const agent = appState.agents.get(thread.agent_id);
+  const messages = liveConversation(thread.agent_id)?.messages ?? [];
+  if (!agent || messages.length === 0) {
+    return null;
+  }
+
+  return (
+    buildHistorySeed(messages, agent.runner.displayName, CARRY_OVER_TOKENS)
+      .text || null
+  );
 }
 
 /** Start the thread's agent, resuming its transcript when there is one. */
@@ -333,10 +369,13 @@ async function startThreadAgent(
     teammate.model ?? undefined,
     permissionMode,
     resumeRef,
-    buildTeammatePrompt(
-      teammate,
-      dutiesOf(teammate.id).map((d) => d.id),
-      thread.surface,
+    withCarryOver(
+      buildTeammatePrompt(
+        teammate,
+        dutiesOf(teammate.id).map((d) => d.id),
+        thread.surface,
+      ),
+      threadRecord(thread.id)?.carried_over,
     ),
     undefined,
     undefined,
@@ -356,6 +395,12 @@ async function startThreadAgent(
   });
 
   return resumeRef !== undefined;
+}
+
+function withCarryOver(prompt: string, carried: string | null | undefined) {
+  return carried
+    ? `${prompt}\n\n## Where you left off\n\nThis chat took over from a longer one with the user. What was said and done there:\n\n${carried}`
+    : prompt;
 }
 
 /** Name a thread after the first thing said in it. */
