@@ -203,6 +203,15 @@ extension MacTelemetryEvent {
     case chat
   }
 
+  /// Where the side panel was docked right or bottom from.
+  enum PanelDockSource: String {
+    case settings
+    case menu
+    /// The dock button in the panel's own tab strip.
+    case tabStrip = "tab_strip"
+    case palette
+  }
+
   /// Where the side panel was shown, hidden or given a tab from.
   enum PanelSource: String {
     /// The toolbar's panel button, or the panel's own close button.

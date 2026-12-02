@@ -7,6 +7,7 @@ import SwiftUI
 struct SessionToolbar: ToolbarContent {
   @Environment(DesktopModel.self) private var model
   @Environment(HostStore.self) private var store
+  @Environment(\.panelDock) private var panelDock
   let session: RemoteSession?
   let sessionId: String
   /// The card carries the run command and huddle; folded, they sit here.
@@ -45,7 +46,7 @@ struct SessionToolbar: ToolbarContent {
     Toggle(
       isOn: Binding(get: { model.sidePanelVisible }, set: { _ in model.toggleSidePanel(via: .button) })
     ) {
-      Label("Side Panel", systemImage: "rectangle.righthalf.inset.filled")
+      Label("Side Panel", systemImage: panelDock.symbol)
     }
     .toggleStyle(.button)
     .labelStyle(.iconOnly)

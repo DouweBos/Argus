@@ -112,9 +112,11 @@ private struct SidePanelTabContent: View {
 /// An open panel with no tabs: the kinds there are, one click each.
 private struct SidePanelEmpty: View {
   @Environment(DesktopModel.self) private var model
+  @Environment(\.panelDock) private var dock
 
   var body: some View {
-    EmptyState(icon: "sidebar.right", title: "Nothing open", body: "Open a tab from + or one of these.") {
+    // On the right, the icon this empty state always had; at the bottom, the dock's own.
+    EmptyState(icon: dock == .right ? "sidebar.right" : dock.symbol, title: "Nothing open", body: "Open a tab from + or one of these.") {
       VStack(spacing: 6) {
         ForEach(PanelTabKind.openable.filter(model.panelKindAvailable), id: \.self) { kind in
           Button {

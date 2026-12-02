@@ -15,7 +15,7 @@
   /// `out-<n>.json`. Ops: `tree`, `press` / `click` (by accessibility label or
   /// title, optional `index`), `key` (`key`, `mods`, `viaQueue`), `type` (`text`), `codeInsert` (`text`), `menu`
   /// (`title`), `mainMenu` (`title`: a menu bar menu's items and shortcuts),
-  /// `mouseButton` (`button`: 3 back, 4 forward).
+  /// `mouseButton` (`button`: 3 back, 4 forward). The side panel's dock: `DevDriver+Panel.swift`.
   @MainActor
   final class DevDriver {
     private let dir: URL
@@ -732,7 +732,8 @@
         return ["ok": NSApp.sendAction(action, to: item.target, from: item)]
       default:
         return StallDriver.run(command) ?? ShotsActiveAppearance.run(command)
-          ?? TranscriptDriver.run(command, window: window) ?? ["error": "unknown op"]
+          ?? TranscriptDriver.run(command, window: window) ?? PanelDriver.run(command, window: window)
+          ?? ["error": "unknown op"]
       }
     }
 

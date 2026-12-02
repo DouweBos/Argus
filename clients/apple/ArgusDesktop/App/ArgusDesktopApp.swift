@@ -242,6 +242,13 @@ private struct NavigationCommands: View {
       model.toggleSidePanel(via: NSApp.currentEvent?.type == .keyDown ? .shortcut : .menu)
     }
     .keyboardShortcut(model.menuShortcut(.sidePanel))
+    Picker(
+      "Panel Position",
+      selection: Binding(get: { AppPreferences.shared.panelDock }, set: { model.setPanelDock($0, via: .menu) })
+    ) {
+      ForEach(PanelDock.allCases, id: \.self) { Text($0.title).tag($0) }
+    }
+    .pickerStyle(.menu)
     Button("Terminal Tab") {
       model.togglePanelTab(.terminal, via: NSApp.currentEvent?.type == .keyDown ? .shortcut : .menu)
     }

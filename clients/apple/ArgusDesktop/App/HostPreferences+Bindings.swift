@@ -89,7 +89,7 @@ extension HostPreferences {
         }),
       homeStringMap("runtime.ios_by_session", key: RuntimeModel.Keys.ios, home),
       homeStringMap("runtime.android_by_session", key: RuntimeModel.Keys.android, home),
-      // The Mac's alone: each session's side panel, its tabs and width.
+      // The Mac's alone: each session's side panel, its tabs and size.
       Binding(
         slot: .uiState("mac.side_panels"),
         read: {

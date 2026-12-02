@@ -41,6 +41,7 @@ struct GitScreen: View {
 struct GitWorkspaceView: View {
   @Environment(DesktopModel.self) private var model
   @Environment(\.theme) private var theme
+  @Environment(\.gitSidebarCollapsed) private var sidebarCollapsed
   let workspace: GitWorkspace
   let session: RemoteSession
   let view: GitRoute
@@ -49,9 +50,12 @@ struct GitWorkspaceView: View {
     // Not a split view: HSplitView holds its sidebar at full width and won't
     // shrink, pushing the panel over the app sidebar and runtime panel.
     HStack(spacing: 0) {
-      GitSidebar(workspace: workspace, session: session, view: view)
-        .frame(width: 230)
-      Rectangle().fill(theme.border).frame(width: 1)
+      // Gives way in a narrow window; the views' pills still switch between the main views.
+      if !sidebarCollapsed {
+        GitSidebar(workspace: workspace, session: session, view: view)
+          .frame(width: 230)
+        Rectangle().fill(theme.border).frame(width: 1)
+      }
       VStack(spacing: 0) {
         if let failure = workspace.failure {
           GitFailureBanner(workspace: workspace, session: session, failure: failure, canRetry: workspace.canRetry) {

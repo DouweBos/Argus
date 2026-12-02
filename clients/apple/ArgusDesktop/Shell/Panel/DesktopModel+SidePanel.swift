@@ -20,6 +20,11 @@ extension DesktopModel {
     MacTelemetry.capture(.panelToggled(shown: shown, via: via))
   }
 
+  /// Docks the side panel, for every session; a no-op when it's already there.
+  func setPanelDock(_ dock: PanelDock, via: MacTelemetryEvent.PanelDockSource) {
+    if let event = AppPreferences.shared.dock(dock, via: via) { MacTelemetry.capture(event) }
+  }
+
   /// Whether `kind` has anything to show for the screen in front.
   func panelKindAvailable(_ kind: PanelTabKind) -> Bool {
     guard kind.needsSession else { return true }

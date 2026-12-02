@@ -36,6 +36,7 @@ final class AppPreferences {
     static let showInMenuBar = AppPreferences.showInMenuBarKey
     static let usageLimitsInDetails = "argus:contextCard.usageLimits"
     static let shortcuts = "argus:keyboard.shortcuts"
+    static let panelDock = "argus:panel.dock"
   }
 
   private let defaults: UserDefaults
@@ -87,6 +88,18 @@ final class AppPreferences {
   /// The session details card lists what's left of the front agent's plan limits.
   var showUsageLimitsInDetails: Bool {
     didSet { defaults.set(showUsageLimitsInDetails, forKey: Key.usageLimitsInDetails) }
+  }
+
+  /// Where the side panel docks: beside the centre or under it.
+  var panelDock: PanelDock {
+    didSet { defaults.set(panelDock.rawValue, forKey: Key.panelDock) }
+  }
+
+  /// Docks the side panel: the event to report, or nil when it's already there, so a change is counted once.
+  func dock(_ dock: PanelDock, via: MacTelemetryEvent.PanelDockSource) -> MacTelemetryEvent? {
+    guard panelDock != dock else { return nil }
+    panelDock = dock
+    return .panelDocked(position: dock, via: via)
   }
 
   /// Every command's key: the defaults with Settings → Keyboard's changes, which are all it stores.
@@ -187,6 +200,7 @@ final class AppPreferences {
     // Registered rather than stored, so it follows a server installed later until it's set.
     defaults.register(defaults: [Key.showInMenuBar: !InstalledServer.isInstalled()])
     showInMenuBar = defaults.bool(forKey: Key.showInMenuBar)
+    panelDock = PanelDock(rawValue: defaults.string(forKey: Key.panelDock) ?? "") ?? .right
     showUsageLimitsInDetails = defaults.object(forKey: Key.usageLimitsInDetails) as? Bool ?? true
     customEditors = CustomEditor.sanitize(defaults.data(forKey: Key.customEditors))
     editorFontName = defaults.string(forKey: Key.editorFontName) ?? ""
@@ -288,7 +302,28 @@ enum FormatOnSave: String, CaseIterable {
   }
 }
 
-/// Where a chat file link opens.
+/// Settings → Appearance → Side panel position.
+enum PanelDock: String, CaseIterable {
+  case right, bottom
+
+  var title: String {
+    switch self {
+    case .right: "Right"
+    case .bottom: "Bottom"
+    }
+  }
+
+  /// The toolbar's panel toggle, drawn where the panel sits.
+  var symbol: String {
+    switch self {
+    case .right: "rectangle.righthalf.inset.filled"
+    case .bottom: "rectangle.bottomhalf.inset.filled"
+    }
+  }
+
+  var other: PanelDock { self == .right ? .bottom : .right }
+}
+
 /// A Markdown file in the code view: its text, the rendered page, or both side by side.
 enum MarkdownViewMode: String, CaseIterable {
   case source, preview, split
@@ -302,6 +337,7 @@ enum MarkdownViewMode: String, CaseIterable {
   }
 }
 
+/// Where a chat file link opens.
 enum FileLinkTarget: String, CaseIterable {
   /// The session's code view, at the line.
   case argus
