@@ -143,10 +143,14 @@ const baseTypeScriptRules = {
   "@typescript-eslint/explicit-function-return-type": "off",
 };
 
+// The plain-Node packages: the host core and the pieces extracted from it.
+const NODE_PACKAGES =
+  "packages/{host,host-kit,tunnel,agent-runner,device-stream,gateway}/**/*.ts";
+
 export default tseslint.config(
   {
     ignores: [
-      "dist",
+      "**/dist",
       "dist-host",
       // The removed Electron app's build output, left in older checkouts.
       "dist-electron",
@@ -173,14 +177,7 @@ export default tseslint.config(
       "import/resolver": {
         typescript: {
           noWarnOnMultipleProjects: true,
-          project: [
-            "./tsconfig.node.json",
-            "./packages/host/tsconfig.json",
-            "./packages/peacock/tsconfig.json",
-            "./packages/remote-protocol/tsconfig.json",
-            "./packages/remote-client/tsconfig.json",
-            "./packages/client-core/tsconfig.json",
-          ],
+          project: ["./tsconfig.node.json", "./packages/*/tsconfig.json"],
         },
       },
     },
@@ -189,14 +186,7 @@ export default tseslint.config(
     files: ["**/*.{ts,tsx}"],
     languageOptions: {
       parserOptions: {
-        project: [
-          "./tsconfig.node.json",
-          "./packages/host/tsconfig.json",
-          "./packages/peacock/tsconfig.json",
-          "./packages/remote-protocol/tsconfig.json",
-          "./packages/remote-client/tsconfig.json",
-          "./packages/client-core/tsconfig.json",
-        ],
+        project: ["./tsconfig.node.json", "./packages/*/tsconfig.json"],
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -207,7 +197,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["packages/host/**/*.ts"],
+    files: [NODE_PACKAGES],
     languageOptions: {
       globals: globals.node,
     },
@@ -218,7 +208,7 @@ export default tseslint.config(
   {
     // `@argus/host` is plain Node — the desktop shell is reached through
     // `HostPlatform`, never by importing electron.
-    files: ["packages/host/**/*.ts"],
+    files: [NODE_PACKAGES],
     rules: {
       "no-restricted-imports": [
         "error",
