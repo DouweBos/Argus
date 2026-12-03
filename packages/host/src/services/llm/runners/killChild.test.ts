@@ -1,10 +1,10 @@
+import { ClaudeCodeHandle } from "@argus/agent-runner/claudeCode/handle";
+import { killChild } from "@argus/agent-runner/killChild";
 import type { ChildProcess } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ClaudeCodeHandle } from "./claudeCode/handle";
 import { CodexHandle } from "./codex/handle";
-import { killChild } from "./killChild";
 
 const PID = 4_000_001;
 

@@ -1,5 +1,5 @@
 import type { RunnerChild } from "./child";
-import { info } from "@argus/host/logger";
+import { info } from "@argus/host-kit";
 
 const TERM_GRACE_MS = 2000;
 const KILL_GRACE_MS = 1000;

@@ -32,10 +32,10 @@ import type {
   InitializeResponse,
 } from "./protocol";
 import type { RunnerChild } from "../child";
+import { info, warn } from "@argus/host-kit";
 import EventEmitter from "node:events";
 import readline from "node:readline";
 import type { Writable } from "node:stream";
-import { info, warn } from "@argus/host/logger";
 import { hasExited, killChild } from "../killChild";
 import { ControlHandler } from "./controlHandler";
 import {

@@ -6,12 +6,12 @@
 
 import type { AcpPermissionOption, AcpToolCall } from "./protocol";
 import type { RpcId, JsonRpcPeer } from "../rpc";
+import type { ToolUse } from "./translate";
 import type {
   CanonicalPermissionMode,
   PermissionDecisionInput,
   PermissionPreHook,
-} from "../types";
-import type { ToolUse } from "./translate";
+} from "@argus/agent-runner";
 import { acpVerdict, pickOption } from "./permissions";
 
 interface Pending {

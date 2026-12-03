@@ -3,10 +3,10 @@
  * it outlives the host, or as a plain child when there's no daemon.
  */
 
+import type { StreamProtocol } from "./agentd/protocol";
 import type { RunnerChild } from "./child";
-import type { StreamProtocol } from "../../agentd/protocol";
 import { spawn } from "node:child_process";
-import { spawnDurable } from "../../agentd/connection";
+import { spawnDurable } from "./agentd/connection";
 
 export interface RunnerSpawnOptions {
   cwd: string;

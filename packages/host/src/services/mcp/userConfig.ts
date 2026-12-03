@@ -6,6 +6,7 @@
  * alongside `--mcp-config`, so merging them here only added duplicates.
  */
 
+import type { McpServers } from "@argus/agent-runner";
 import { readFileSync, existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -14,8 +15,7 @@ import { loadAppMcpServers } from "../appSettings/store";
 import { getActiveAccessToken } from "./oauth";
 import { listPluginMcpServers } from "./pluginServers";
 
-type McpServerConfig = Record<string, unknown>;
-export type McpServers = Record<string, McpServerConfig>;
+export type { McpServers };
 
 function readJson<T>(file: string): T | null {
   try {

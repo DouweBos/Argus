@@ -1,6 +1,6 @@
 import type { AgentSession } from "./models";
-import type { LlmRunner } from "../llm/runners/types";
 import type { Session } from "../session/models";
+import type { LlmRunner } from "@argus/agent-runner";
 import { existsSync } from "node:fs";
 import { appState } from "../../state";
 import {

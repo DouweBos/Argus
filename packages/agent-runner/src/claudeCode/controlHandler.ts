@@ -15,14 +15,14 @@ import type {
   McpControlPayload,
   PermissionDecision,
 } from "./protocol";
-import type { TurnStop } from "../../../agent/backgroundState";
-import { info, warn } from "@argus/host/logger";
+import type { TurnStop } from "../types";
+import { info, warn } from "@argus/host-kit";
 import {
   type AllowRule,
   parseAllowRule,
   extractSpecifier,
   globMatch,
-} from "../../../agent/allowRules";
+} from "./allowRules";
 
 // ---------------------------------------------------------------------------
 // Types

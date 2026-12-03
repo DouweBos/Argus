@@ -5,6 +5,7 @@
  * Nothing is written back to the conversation the agent works from.
  */
 
+import { ensureClaudeTranscriptAt } from "@argus/agent-runner";
 import { execFile } from "node:child_process";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../state";
@@ -12,7 +13,6 @@ import {
   envForAccount,
   resolveAccountForSession,
 } from "../claudeAuth/accounts";
-import { ensureClaudeTranscriptAt } from "../llm/runners/claudeCode/transcriptFork";
 import { capture } from "../telemetry/telemetry";
 import { telemetryRunner } from "./agentService";
 import { historySeed } from "./conversation/actions";

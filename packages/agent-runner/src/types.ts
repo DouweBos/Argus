@@ -12,8 +12,17 @@
 
 import type { RunnerChild } from "./child";
 import type { InitializeResponse } from "./claudeCode/protocol";
-import type { TurnStop } from "../../agent/backgroundState";
-import type { McpServers } from "../../mcp/userConfig";
+
+/** What a runner reports as the main turn stops. */
+export interface TurnStop {
+  /** Live background tasks, or null when it didn't say. */
+  tasks: number | null;
+  /** Wakeups, loops and crons that will start a turn later, or null when it didn't say. */
+  scheduled: number | null;
+}
+
+/** MCP server definitions keyed by name, in the CLI's `--mcp-config` shape. */
+export type McpServers = Record<string, Record<string, unknown>>;
 
 // ---------------------------------------------------------------------------
 // Permission modes

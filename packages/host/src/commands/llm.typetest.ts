@@ -10,7 +10,7 @@ import type {
   RunnerCapabilities as HostRunnerCapabilities,
   RunnerModelOption as HostRunnerModelOption,
   RunnerSetup as HostRunnerSetup,
-} from "../services/llm/runners/types";
+} from "@argus/agent-runner/types";
 import type {
   CustomRunner,
   CustomRunnerModel,

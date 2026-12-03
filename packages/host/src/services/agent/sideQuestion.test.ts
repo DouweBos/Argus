@@ -8,7 +8,7 @@ vi.mock("../claudeAuth/accounts", () => ({
   envForAccount: vi.fn(() => ({ PATH: "/bin" })),
   resolveAccountForSession: vi.fn(() => "default"),
 }));
-vi.mock("../llm/runners/claudeCode/transcriptFork", () => ({
+vi.mock("@argus/agent-runner/claudeCode/transcriptFork", () => ({
   ensureClaudeTranscriptAt: vi.fn(),
 }));
 const liveConversation = vi.fn();

@@ -4,7 +4,7 @@
  * every automation to Claude Code whatever the settings say.
  */
 
-import type { LlmRunner } from "../llm/runners/types";
+import type { LlmRunner } from "@argus/agent-runner/types";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

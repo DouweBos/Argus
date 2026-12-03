@@ -10,7 +10,7 @@
  */
 
 import type { AutomationGuardrails, AutonomyLevel } from "./models";
-import { globMatch } from "../agent/allowRules";
+import { globMatch } from "@argus/agent-runner";
 
 /** Ascending. Index is the rung; each level contains the one before it. */
 export const AUTONOMY_LEVELS: readonly AutonomyLevel[] = [

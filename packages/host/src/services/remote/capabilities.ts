@@ -9,9 +9,9 @@
  */
 
 import type { AgentSession } from "../agent/models";
-import type { InitializeResponse } from "../llm/runners/claudeCode/protocol";
 import type { Session } from "../session/models";
 import type { SimulatorDeviceState } from "../simulator/deviceState";
+import type { InitializeResponse } from "@argus/agent-runner";
 import {
   browserClaimId,
   isAgentInScope,

@@ -10,6 +10,7 @@
  * authenticates through its own env vars, not the base runner's login flow.
  */
 
+import type { CustomRunner } from "../customRunners/store";
 import type {
   ForkTranscriptArgs,
   LlmRunner,
@@ -19,8 +20,7 @@ import type {
   PreflightResult,
   RunnerCapabilities,
   RunnerModelOption,
-} from "./types";
-import type { CustomRunner } from "../customRunners/store";
+} from "@argus/agent-runner";
 
 export class DerivedRunner implements LlmRunner {
   readonly id: string;

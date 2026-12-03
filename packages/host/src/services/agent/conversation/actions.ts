@@ -11,7 +11,7 @@ import type {
   ConversationMessage,
   ImageAttachment,
 } from "./types";
-import type { LlmRunner } from "../../llm/runners/types";
+import type { LlmRunner } from "@argus/agent-runner";
 import type { ForkReplayOp } from "@argus/remote-protocol";
 import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../../state";

@@ -4,7 +4,7 @@
  */
 
 import type { AcpHandle, AcpHandleInit } from "./handle";
-import type { OneShotArgs } from "../types";
+import type { OneShotArgs } from "@argus/agent-runner";
 import os from "node:os";
 import { warn } from "@argus/host/logger";
 

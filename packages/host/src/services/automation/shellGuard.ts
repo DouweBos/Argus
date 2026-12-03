@@ -22,7 +22,7 @@
  */
 
 import type { Automation, AutonomyLevel } from "./models";
-import type { PermissionPreHook } from "../llm/runners/types";
+import type { PermissionPreHook } from "@argus/agent-runner";
 import { appState } from "../../state";
 import { loadAppSettings } from "../appSettings/store";
 import { chatAutomationFor } from "../teammate/chatPolicy";

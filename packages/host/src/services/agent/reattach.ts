@@ -4,17 +4,17 @@
  * the last save and replay its output since, so clients see it mid-turn.
  */
 
-import type { AgentRecord } from "../agentd/protocol";
 import type { ConversationMessage } from "./conversation/types";
-import { createLogger } from "@argus/host/logger";
-import { appState } from "../../state";
 import {
+  type AgentRecord,
   attachDurable,
   connectAgentd,
   forgetDurable,
   listDurableAgents,
   signalDurable,
-} from "../agentd/connection";
+} from "@argus/agent-runner";
+import { createLogger } from "@argus/host/logger";
+import { appState } from "../../state";
 import { getRunnerById } from "../llm/registry";
 import { listSessions } from "../session/manager";
 import { capture as telemetryCapture } from "../telemetry/telemetry";

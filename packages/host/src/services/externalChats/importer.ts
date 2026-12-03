@@ -7,6 +7,7 @@
 
 import type { CliSession } from "./cliSession";
 import type { SavedConversation } from "../agent/chatHistory";
+import { claudeProjectSlug } from "@argus/agent-runner";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -20,7 +21,6 @@ import {
 } from "../agent/chatHistory";
 import { liveMeta } from "../agent/conversation/live";
 import { loadAppSettings } from "../appSettings/store";
-import { claudeProjectSlug } from "../llm/runners/claudeCode/transcriptFork";
 import { isConductorWorkspacePath } from "../session/conductorWorkspaces";
 import { capture } from "../telemetry/telemetry";
 import { isCliSessionId, readCliSession } from "./cliSession";

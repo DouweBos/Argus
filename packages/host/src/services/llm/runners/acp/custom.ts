@@ -3,14 +3,14 @@
  * runner, started with the command they gave instead of a built-in preset.
  */
 
+import type { AcpPreset } from "./preset";
 import type { CustomAcpAgent, CustomRunner } from "../../customRunners/store";
 import type {
   LlmRunnerHandle,
   LlmRunnerSpawnArgs,
   OneShotArgs,
   RunnerModelOption,
-} from "../types";
-import type { AcpPreset } from "./preset";
+} from "@argus/agent-runner";
 import { AcpRunner } from "./runner";
 
 export class CustomAcpRunner extends AcpRunner {

@@ -1,5 +1,5 @@
-import type { LlmRunner, LlmRunnerSpawnArgs } from "./types";
 import type { CustomRunner } from "../customRunners/store";
+import type { LlmRunner, LlmRunnerSpawnArgs } from "@argus/agent-runner/types";
 import { describe, expect, it, vi } from "vitest";
 import { DerivedRunner } from "./derived";
 

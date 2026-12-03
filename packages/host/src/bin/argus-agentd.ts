@@ -4,7 +4,7 @@
  * agents and no host. See `services/agentd/daemon.ts`.
  */
 
-import { AgentDaemon } from "../services/agentd/daemon";
+import { AgentDaemon } from "@argus/agent-runner/daemon";
 
 // The socket, records and logs are the owner's alone.
 process.umask(0o077);

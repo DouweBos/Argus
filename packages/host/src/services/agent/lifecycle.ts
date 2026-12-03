@@ -7,7 +7,7 @@
 import type { HeldSend, Transition } from "./lifecycleState";
 import type { AgentSession, AgentStatusValue } from "./models";
 import type { EventMap } from "../../telemetryEvents";
-import type { LlmRunnerHandle } from "../llm/runners/types";
+import type { LlmRunnerHandle } from "@argus/agent-runner";
 import { emitHostEvent } from "@argus/host/bus";
 import { info, warn } from "@argus/host/logger";
 import { appState } from "../../state";

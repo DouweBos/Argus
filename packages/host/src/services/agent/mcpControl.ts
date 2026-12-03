@@ -1,5 +1,5 @@
 import type { AgentSession } from "./models";
-import type { RunnerMcpControl } from "../llm/runners/types";
+import type { RunnerMcpControl } from "@argus/agent-runner";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 
 /** Discovery, client registration and a reconnect can each take a while; a wedged CLI never answers. */

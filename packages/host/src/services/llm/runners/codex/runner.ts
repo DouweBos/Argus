@@ -6,23 +6,23 @@
  * as a read-only `codex exec` on the chat's history.
  */
 
-import type {
-  ForkTranscriptArgs,
-  LlmRunner,
-  LlmRunnerHandle,
-  LlmRunnerSpawnArgs,
-  OneShotArgs,
-  PreflightResult,
-  RunnerAuthProbe,
-  RunnerSetup,
-  RunnerCapabilities,
-} from "../types";
+import {
+  type ForkTranscriptArgs,
+  type LlmRunner,
+  type LlmRunnerHandle,
+  type LlmRunnerSpawnArgs,
+  type OneShotArgs,
+  type PreflightResult,
+  type RunnerAuthProbe,
+  type RunnerSetup,
+  type RunnerCapabilities,
+  spawnRunnerChild,
+} from "@argus/agent-runner";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { info } from "@argus/host/logger";
 import { hostPlatform } from "@argus/host/platform";
 import { runAuthProbe } from "../authProbe";
-import { spawnRunnerChild } from "../spawnChild";
 import { forkCodexThread } from "./fork";
 import { CODEX_RUNNER_ID, CodexHandle } from "./handle";
 import { toCodexMcpServers } from "./mcpConfig";

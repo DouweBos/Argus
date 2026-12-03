@@ -8,10 +8,9 @@
  * any failure (timeout, missing binary, non-zero exit, parse error).
  */
 
+import { emitHostEvent, warn } from "@argus/host-kit";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { warn } from "@argus/host/logger";
-import { broadcastNotification } from "../../../notifications/notify";
 
 const execFileAsync = promisify(execFile);
 
@@ -103,7 +102,8 @@ function broadcastFailure(source: string, e: unknown): void {
     return;
   }
   lastBroadcastAt = now;
-  broadcastNotification({
+  // The host's `notification` event: a toast on every client.
+  emitHostEvent("notification", {
     level: "warning",
     message: describeClaudeFailure(e),
     source,

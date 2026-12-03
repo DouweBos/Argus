@@ -1,11 +1,11 @@
-import type { AgentRecord } from "../agentd/protocol";
+import type { AgentRecord } from "@argus/agent-runner/agentd/protocol";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const records: AgentRecord[] = [];
 const signalled: [string, string][] = [];
 const forgotten: string[] = [];
 
-vi.mock("../agentd/connection", () => ({
+vi.mock("@argus/agent-runner/agentd/connection", () => ({
   connectAgentd: async () => ({}),
   listDurableAgents: async () => records,
   signalDurable: (agentId: string, signal: string) =>

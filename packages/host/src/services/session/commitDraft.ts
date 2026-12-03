@@ -3,9 +3,9 @@
  * from the diff, the session's chat and the configured message style.
  */
 
+import { runClaudePrint } from "@argus/agent-runner";
 import { appState } from "../../state";
 import { liveConversation } from "../agent/conversation/live";
-import { runClaudePrint } from "../llm/runners/claudeCode/oneShot";
 import { capture } from "../telemetry/telemetry";
 import { resolveMessageStyle } from "./messageStyle";
 import {

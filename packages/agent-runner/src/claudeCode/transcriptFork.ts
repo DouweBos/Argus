@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { truncateClaudeJsonl } from "../../../session/truncateClaudeJsonl";
+import { truncateClaudeJsonl } from "./truncateClaudeJsonl";
 
 /** Past this the CLI cuts a project dir's name short and adds a hash of the cwd. */
 const MAX_SLUG = 200;

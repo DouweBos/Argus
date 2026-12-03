@@ -6,10 +6,10 @@
 
 import type { QueuedMessage } from "./services/agent/messageQueue";
 import type { AgentSession } from "./services/agent/models";
-import type { PermissionRequestPayload } from "./services/llm/runners/claudeCode/controlHandler";
 import type { Session } from "./services/session/models";
 import type { WatcherHandle } from "./services/session/watcher";
 import type { TerminalSession } from "./services/terminal/multiplexer";
+import type { PermissionRequestPayload } from "@argus/agent-runner";
 
 export interface BrowserSession {
   id: string;

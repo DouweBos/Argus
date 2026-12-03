@@ -4,8 +4,8 @@
  * in the configured message style. Used by "Fill in with Claude".
  */
 
+import { runClaudePrint } from "@argus/agent-runner";
 import { appState } from "../../state";
-import { runClaudePrint } from "../llm/runners/claudeCode/oneShot";
 import { capture } from "../telemetry/telemetry";
 import { parseCommitMessage } from "./commitDraft";
 import { git } from "./git";

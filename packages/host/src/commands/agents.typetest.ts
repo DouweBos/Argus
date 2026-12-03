@@ -30,8 +30,8 @@ import type {
   TimelineRestore as HostTimelineRestore,
   TimelineTurn as HostTimelineTurn,
 } from "../services/agent/timeline";
-import type { InitializeResponse } from "../services/llm/runners/claudeCode/protocol";
 import type { AgentNotificationInput as HostAgentNotificationInput } from "../services/notifications/osNotification";
+import type { InitializeResponse } from "@argus/agent-runner/claudeCode/protocol";
 import type {
   AgentCapabilities,
   AgentConversationMeta,

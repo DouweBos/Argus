@@ -1,4 +1,4 @@
-import type { PermissionPreHook } from "../llm/runners/types";
+import type { PermissionPreHook } from "@argus/agent-runner";
 
 /** The runner-enforced refusal for an agent spawned with device control off. */
 export const CONDUCTOR_DISALLOWED = "Bash(conductor:*)";

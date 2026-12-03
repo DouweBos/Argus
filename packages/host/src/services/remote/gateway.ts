@@ -10,10 +10,10 @@
 
 import type { PairedDevice } from "./deviceStore";
 import type { NoiseSession } from "./noise";
-import type { PermissionRequestPayload } from "../llm/runners/claudeCode/controlHandler";
 import type { RemoteNotificationPayload } from "../notifications/broadcast";
 import type { SimulatorDeviceState } from "../simulator/deviceState";
 import type { H264Config } from "../simulator/h264-parser";
+import type { PermissionRequestPayload } from "@argus/agent-runner";
 import type {
   AgentDraftEvent,
   AgentTranscriptDelta,

@@ -1,4 +1,4 @@
-import type { LlmRunner, RunnerAuthProbe } from "./runners/types";
+import type { LlmRunner, RunnerAuthProbe } from "@argus/agent-runner/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({

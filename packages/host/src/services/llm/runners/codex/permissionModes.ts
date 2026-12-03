@@ -8,8 +8,10 @@
  */
 
 import type { CodexApprovalPolicy, CodexSandboxMode } from "./protocol";
-import type { CanonicalPermissionMode } from "../types";
-import { toCanonicalPermissionMode } from "../claudeCode/permissionModes";
+import {
+  type CanonicalPermissionMode,
+  toCanonicalPermissionMode,
+} from "@argus/agent-runner";
 
 export interface CodexPermissions {
   approvalPolicy: CodexApprovalPolicy;

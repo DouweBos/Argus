@@ -1,5 +1,5 @@
-import type { RunnerAuthProbe } from "../../types";
 import type { AcpPreset } from "../preset";
+import type { RunnerAuthProbe } from "@argus/agent-runner";
 
 export const OPENCODE_PRESET: AcpPreset = {
   id: "opencode",

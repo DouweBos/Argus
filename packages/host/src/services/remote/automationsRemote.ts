@@ -17,7 +17,7 @@ import type {
   CreateAutomationInput,
   UpdateAutomationInput,
 } from "../automation/models";
-import type { RunnerSetup } from "../llm/runners/types";
+import type { RunnerSetup } from "@argus/agent-runner";
 import type {
   AutomationInput,
   RemoteAutomation,

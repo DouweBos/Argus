@@ -6,11 +6,10 @@
  */
 
 import type { AgentRecord, AttachResult, StreamProtocol } from "./protocol";
+import { argusHomeDir, createLogger } from "@argus/host-kit";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { createLogger } from "@argus/host/logger";
-import { argusHomeDir } from "../../lib/argusHome";
 import { DaemonChild } from "./child";
 import { AgentdClient } from "./client";
 import { agentdLogPath, agentdSocketPath } from "./paths";

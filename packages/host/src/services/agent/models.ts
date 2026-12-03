@@ -3,10 +3,13 @@
  */
 
 import type { BackgroundState } from "./backgroundState";
-import type { InitializeResponse } from "../llm/runners/claudeCode/protocol";
-import type { LlmRunner, LlmRunnerHandle } from "../llm/runners/types";
 import type { RuntimePlatform } from "../session/models";
 import type { ToolId } from "../tools/types";
+import type {
+  InitializeResponse,
+  LlmRunner,
+  LlmRunnerHandle,
+} from "@argus/agent-runner";
 import type { RemoteMcpServerStatus } from "@argus/remote-protocol";
 
 // ---------------------------------------------------------------------------

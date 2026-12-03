@@ -20,6 +20,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@argus/agent-runner": "workspace:*",
     "@argus/client-core": "workspace:*",
     "@argus/host-kit": "workspace:*",
     "@argus/remote-protocol": "workspace:*",

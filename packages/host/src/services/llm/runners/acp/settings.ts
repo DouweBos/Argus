@@ -12,7 +12,7 @@ import type {
   AcpSessionResult,
 } from "./protocol";
 import type { JsonRpcPeer } from "../rpc";
-import type { CanonicalPermissionMode } from "../types";
+import type { CanonicalPermissionMode } from "@argus/agent-runner";
 import { warn } from "@argus/host/logger";
 
 export class AcpSessionSettings {

@@ -5,7 +5,7 @@
  */
 
 import type { AgentdClient } from "./client";
-import type { RunnerChild } from "../llm/runners/child";
+import type { RunnerChild } from "../child";
 import { EventEmitter } from "node:events";
 import { Readable, Writable } from "node:stream";
 

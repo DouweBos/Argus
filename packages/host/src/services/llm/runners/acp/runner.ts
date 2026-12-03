@@ -8,21 +8,21 @@
  */
 
 import type { AcpPreset } from "./preset";
-import type {
-  LlmRunner,
-  LlmRunnerHandle,
-  LlmRunnerSpawnArgs,
-  OneShotArgs,
-  PreflightResult,
-  RunnerAuthProbe,
-  RunnerCapabilities,
-  RunnerSetup,
-} from "../types";
+import {
+  type LlmRunner,
+  type LlmRunnerHandle,
+  type LlmRunnerSpawnArgs,
+  type OneShotArgs,
+  type PreflightResult,
+  type RunnerAuthProbe,
+  type RunnerCapabilities,
+  type RunnerSetup,
+  spawnRunnerChild,
+} from "@argus/agent-runner";
 import { info } from "@argus/host/logger";
 import { hostPlatform } from "@argus/host/platform";
 import { resolveBinary } from "../../../dependencies/check";
 import { type AuthProbeSpec, runAuthProbe } from "../authProbe";
-import { spawnRunnerChild } from "../spawnChild";
 import { AcpHandle } from "./handle";
 import { runAcpOneShot } from "./oneShot";
 

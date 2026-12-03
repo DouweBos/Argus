@@ -8,10 +8,10 @@ import type {
   ConversationDutyRun,
   ImageAttachment,
 } from "./types";
+import { durableOffset } from "@argus/agent-runner";
 import { IMAGES_ONLY_PROMPT } from "@argus/remote-protocol";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../../state";
-import { durableOffset } from "../../agentd/connection";
 import { generateChatTitle } from "../../llm/titleGenerator";
 import { stampUserMessage } from "../../session/lastMessage";
 import { noteTurnStarted } from "../attribution/attribution";

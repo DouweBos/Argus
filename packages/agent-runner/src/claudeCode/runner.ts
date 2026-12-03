@@ -18,11 +18,9 @@ import type {
   RunnerCapabilities,
   RunnerAttachState,
 } from "../types";
+import { info } from "@argus/host-kit";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { info } from "@argus/host/logger";
-import { streamsAgentReplies } from "../../../agent/conversation/drafts";
-import { loadAppSettings } from "../../../appSettings/store";
 import { spawnRunnerChild } from "../spawnChild";
 import { ClaudeCodeHandle } from "./handle";
 import { runClaudePrint } from "./oneShot";
@@ -41,9 +39,7 @@ const CLAUDE_BIN = "claude";
  * The CLI turns its Artifact tools off for `--print` runs unless asked. Argus
  * shows them in its own panel, so the CLI must not open a browser as well.
  */
-export function artifactEnv(): Record<string, string> {
-  const enabled = loadAppSettings().claude_artifacts !== false;
-
+export function artifactEnv(enabled: boolean): Record<string, string> {
   return {
     CLAUDE_CODE_ARTIFACT: enabled ? "1" : "0",
     CLAUDE_CODE_ARTIFACT_AUTO_OPEN: "0",
@@ -52,17 +48,42 @@ export function artifactEnv(): Record<string, string> {
 
 // Opt in to `session_state_changed` — the CLI's own busy/idle signal,
 // which stays `running` through background work after a `result`.
-function claudeEnv(args: LlmRunnerSpawnArgs): NodeJS.ProcessEnv {
+function claudeEnv(
+  args: LlmRunnerSpawnArgs,
+  artifacts: boolean,
+): NodeJS.ProcessEnv {
   return {
     ...(args.env ?? process.env),
     CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: "1",
-    ...artifactEnv(),
+    ...artifactEnv(artifacts),
   };
 }
+
+/** The settings a spawn reads, asked for on every spawn so changes apply to the next agent. */
+export interface ClaudeCodeSettings {
+  /** Keep the CLI's Artifact tools on. */
+  artifacts: boolean;
+  /** Stream partial assistant messages (`--include-partial-messages`). */
+  partialMessages: boolean;
+}
+
+export interface ClaudeCodeRunnerOptions {
+  settings?: () => ClaudeCodeSettings;
+}
+
+const DEFAULT_SETTINGS: ClaudeCodeSettings = {
+  artifacts: true,
+  partialMessages: true,
+};
 
 export class ClaudeCodeRunner implements LlmRunner {
   readonly id = "claude-code";
   readonly displayName = "Claude Code";
+  private readonly settings: () => ClaudeCodeSettings;
+
+  constructor(opts: ClaudeCodeRunnerOptions = {}) {
+    this.settings = opts.settings ?? (() => DEFAULT_SETTINGS);
+  }
 
   capabilities(): RunnerCapabilities {
     return {
@@ -119,7 +140,8 @@ export class ClaudeCodeRunner implements LlmRunner {
       "--permission-prompt-tool",
       "stdio",
     ];
-    if (streamsAgentReplies()) {
+    const settings = this.settings();
+    if (settings.partialMessages) {
       cliArgs.push("--include-partial-messages");
     }
 
@@ -153,7 +175,7 @@ export class ClaudeCodeRunner implements LlmRunner {
 
     const child = await spawnRunnerChild(CLAUDE_BIN, cliArgs, {
       cwd: args.cwd,
-      env: claudeEnv(args),
+      env: claudeEnv(args, settings.artifacts),
       durable: args.durable
         ? { agentId: args.agentId, protocol: "stream-json" }
         : undefined,
