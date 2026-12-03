@@ -17,6 +17,7 @@ import { useAppLocation } from "../routing/useAppLocation";
 import { useConnectionStore } from "../stores/connection";
 import { Monitor } from "../ui/Monitor";
 import { ComputersScreen } from "./ComputersScreen";
+import { hostedBrand } from "./brand";
 import { HostedAuthFrame, HostedFrame } from "./HostedFrame";
 import { JoinScreen } from "./JoinScreen";
 import { capture } from "../telemetry/telemetry";
@@ -79,7 +80,7 @@ function HostGate({ hostId }: { hostId: string }) {
 
   if (reachable || !refreshed) {
     return (
-      <HostedFrame title="Argus">
+      <HostedFrame title={hostedBrand().name}>
         <Waiting label={computer ? `Opening ${computer.name}` : "Finding the computer"} />
       </HostedFrame>
     );
@@ -147,13 +148,13 @@ export function HostedApp({ connected: Connected = Monitor }: HostedAppProps) {
     case "loading":
     case "settingUp":
       return (
-        <HostedAuthFrame title="Argus">
+        <HostedAuthFrame title={hostedBrand().name}>
           <Waiting label="Checking your account" />
         </HostedAuthFrame>
       );
     case "unsupported":
       return (
-        <HostedAuthFrame title="Argus">
+        <HostedAuthFrame title={hostedBrand().name}>
           <Banner tone="warning">
             This browser can't keep an Argus device key. Use a current Chrome,
             Edge, Firefox or Safari, outside private browsing.
@@ -162,7 +163,7 @@ export function HostedApp({ connected: Connected = Monitor }: HostedAppProps) {
       );
     case "unavailable":
       return (
-        <HostedAuthFrame title="Argus">
+        <HostedAuthFrame title={hostedBrand().name}>
           <Banner tone="error">
             Couldn't reach the Argus account service. Check your connection
             and reload.
@@ -172,8 +173,8 @@ export function HostedApp({ connected: Connected = Monitor }: HostedAppProps) {
     case "signedOut":
       return (
         <HostedAuthFrame
-          title="Sign in to Argus"
-          subtitle="Your computers, their agents and simulators — from any browser."
+          title={`Sign in to ${hostedBrand().name}`}
+          subtitle={hostedBrand().tagline}
           step={0}
         >
           {banner}

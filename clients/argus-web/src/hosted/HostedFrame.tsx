@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Icons, Stepper } from "@argus/peacock";
+import { Stepper } from "@argus/peacock";
+import { hostedBrand } from "./brand";
 
 /** The three things a browser does before it reaches a computer. */
 const ONBOARDING_STEPS = [
@@ -18,10 +19,12 @@ export function HostedFrame({
   actions?: ReactNode;
   children: ReactNode;
 }) {
+  const { Logo } = hostedBrand();
+
   return (
     <div className="aw-shell aw-hosted">
       <header className="aw-hero">
-        <Icons.ArgusLogo size={24} />
+        <Logo size={24} />
         <h1 className="aw-title">{title}</h1>
         {actions && <div className="aw-hosted-actions">{actions}</div>}
       </header>
@@ -43,12 +46,14 @@ export function HostedAuthFrame({
   step?: number;
   children: ReactNode;
 }) {
+  const { Logo } = hostedBrand();
+
   return (
     <div className="aw-auth">
       <div className="aw-auth-glow" aria-hidden />
       <main className="aw-auth-column">
         <header className="aw-auth-hero">
-          <Icons.ArgusLogo size={72} className="aw-auth-logo" />
+          <Logo size={72} className="aw-auth-logo" />
           <h1 className="aw-auth-title">{title}</h1>
           {subtitle && <p className="aw-auth-subtitle">{subtitle}</p>}
         </header>
