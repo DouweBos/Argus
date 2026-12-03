@@ -23,7 +23,7 @@ vi.mock("../session/git", () => ({ git: vi.fn(async () => "") }));
 
 const { appState } = await import("../../state");
 const { closeConnection, runInConnection } =
-  await import("../remote/connectionScope");
+  await import("@argus/gateway/connectionScope");
 const { sha1, writeCodeFile } = await import("./files");
 const watch = await import("./watch");
 

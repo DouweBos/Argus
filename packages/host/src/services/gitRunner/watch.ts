@@ -5,14 +5,11 @@
  * held by every connection that opened it and closed when the last one drops.
  */
 
+import { currentConnectionId, onConnectionClose } from "@argus/gateway";
 import fs from "node:fs";
 import path from "node:path";
 import { emitHostEvent } from "@argus/host/bus";
 import { warn } from "@argus/host/logger";
-import {
-  currentConnectionId,
-  onConnectionClose,
-} from "../remote/connectionScope";
 
 export interface WatchedRepo {
   worktree: string;

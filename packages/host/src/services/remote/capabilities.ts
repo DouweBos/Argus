@@ -21,6 +21,15 @@ import {
   getVideoDims,
 } from "@argus/device-stream";
 import {
+  claimDevice,
+  claimState,
+  getClaim,
+  releaseDevice,
+  type ClaimHolder,
+  type RemoteExtension,
+  remoteExtension,
+} from "@argus/gateway";
+import {
   browserClaimId,
   isAgentInScope,
   isBrowserInScope,
@@ -347,13 +356,6 @@ import {
   scoreCompareRun,
 } from "./compareRemote";
 import {
-  claimDevice,
-  claimState,
-  getClaim,
-  releaseDevice,
-  type ClaimHolder,
-} from "./deviceClaims";
-import {
   clearDevicePush,
   renameDevice,
   setDeviceNotifications,
@@ -412,7 +414,6 @@ import {
   registerLiveActivity,
   unregisterLiveActivity,
 } from "./push/liveActivity/dispatch";
-import { type RemoteExtension, remoteExtension } from "./remoteExtensions";
 import { ShareError } from "./shareError";
 import { startAgentWhenReady } from "./startWhenReady";
 import {

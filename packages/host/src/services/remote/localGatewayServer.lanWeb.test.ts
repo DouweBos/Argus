@@ -1,8 +1,8 @@
+import { generateKeypair } from "@argus/gateway/noise";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { generateKeypair } from "./noise";
 
 const directLan = vi.hoisted(() => ({ value: false }));
 vi.mock("@argus/tunnel/endpoints", () => ({

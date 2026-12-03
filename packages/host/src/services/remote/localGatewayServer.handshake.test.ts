@@ -1,8 +1,8 @@
 import type { DesktopIdentity, PairedDevice } from "./deviceStore";
 import type { HandshakeRate } from "./localGatewayServer";
+import { generateKeypair, NoiseHandshake } from "@argus/gateway/noise";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
-import { generateKeypair, NoiseHandshake } from "./noise";
 
 const DEVICES: PairedDevice[] = [];
 const gatewayMock = vi.hoisted(() => ({

@@ -11,6 +11,7 @@
  * WebSockets or capabilities, and the gateway can call in without a cycle.
  */
 
+import { getClaim } from "@argus/gateway";
 import type {
   GrantScope,
   HuddleChatMessage,
@@ -21,7 +22,6 @@ import type {
 } from "@argus/remote-protocol";
 import { randomUUID, randomBytes, timingSafeEqual } from "node:crypto";
 import { emitHostEvent } from "@argus/host/bus";
-import { getClaim } from "./deviceClaims";
 
 /** Backstop lifetime for a forgotten share. The engineer normally ends it. */
 export const ROOM_TTL_MS = 4 * 60 * 60 * 1000;

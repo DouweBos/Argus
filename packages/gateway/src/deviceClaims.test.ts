@@ -1,5 +1,5 @@
+import { addHostEventSink, resetHostEventSinks } from "@argus/host-kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addHostEventSink, resetHostEventSinks } from "@argus/host/bus";
 import {
   CLAIM_IDLE_MS,
   claimDevice,

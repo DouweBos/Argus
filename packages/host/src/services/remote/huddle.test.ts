@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@argus/host/bus", () => ({ emitHostEvent: vi.fn() }));
 
 const { claimDevice, releaseDevice, resetClaims } =
-  await import("./deviceClaims");
+  await import("@argus/gateway/deviceClaims");
 
 const {
   approveGuest,

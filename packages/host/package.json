@@ -23,6 +23,7 @@
     "@argus/agent-runner": "workspace:*",
     "@argus/client-core": "workspace:*",
     "@argus/device-stream": "workspace:*",
+    "@argus/gateway": "workspace:*",
     "@argus/host-kit": "workspace:*",
     "@argus/remote-protocol": "workspace:*",
     "@argus/tunnel": "workspace:*",

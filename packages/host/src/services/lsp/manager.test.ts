@@ -27,7 +27,7 @@ vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
 const { appState } = await import("../../state");
 const { capture } = await import("../telemetry/telemetry");
 const { closeConnection, runInConnection } =
-  await import("../remote/connectionScope");
+  await import("@argus/gateway/connectionScope");
 const { writeCodeFile } = await import("../code/files");
 const servers = await import("./servers");
 const manager = await import("./manager");

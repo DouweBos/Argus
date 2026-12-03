@@ -22,7 +22,7 @@ const {
   watchedSessions,
 } = await import("./watch");
 const { closeConnection, runInConnection } =
-  await import("../remote/connectionScope");
+  await import("@argus/gateway/connectionScope");
 
 const linked = {
   worktree: "/w/feature",

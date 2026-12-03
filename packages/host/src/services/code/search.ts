@@ -4,6 +4,7 @@
  * finish, hitting `maxResults`, a cancel, or the client going away.
  */
 
+import { onConnectionClose } from "@argus/gateway";
 import type {
   CodeSearchEvent,
   CodeSearchMatch,
@@ -13,7 +14,6 @@ import { type ChildProcess, spawn } from "node:child_process";
 import crypto from "node:crypto";
 import readline from "node:readline";
 import { emitHostEvent } from "@argus/host/bus";
-import { onConnectionClose } from "../remote/connectionScope";
 import { ripgrepPath } from "./bundled";
 import { sessionRoot } from "./paths";
 

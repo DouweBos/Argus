@@ -1,9 +1,9 @@
+import { derivePairingPsk, deriveSas } from "@argus/gateway/derive";
+import { generateKeypair, NoiseHandshake } from "@argus/gateway/noise";
 import type { PairingClientInfo } from "@argus/remote-protocol";
 import { PairingPayload, PairingGrant } from "@argus/remote-protocol";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
-import { derivePairingPsk, deriveSas } from "./derive";
-import { generateKeypair, NoiseHandshake } from "./noise";
 
 // Real PairingSession + local gateway server; stub persistence + identity +
 // the gateway's service-layer/broadcast imports.

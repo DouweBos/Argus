@@ -35,7 +35,7 @@ const { nodeHostPlatform } = await import("../../platform");
 const { encodeFrame, frameReader, startLocalUiSocket } =
   await import("./localUiSocket");
 const { uiHostPlatform } = await import("./uiHostPlatform");
-const { onConnectionClose } = await import("./connectionScope");
+const { onConnectionClose } = await import("@argus/gateway/connectionScope");
 const connectionClosed = vi.fn();
 let releaseSlow: ((value: unknown) => void) | null = null;
 

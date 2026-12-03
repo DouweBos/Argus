@@ -5,9 +5,13 @@
  */
 
 import type { PairedDevice } from "./deviceStore";
+import {
+  generateKeypair,
+  NoiseHandshake,
+  type NoiseSession,
+} from "@argus/gateway/noise";
 import type { Envelope } from "@argus/remote-protocol";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { generateKeypair, NoiseHandshake, type NoiseSession } from "./noise";
 
 vi.mock("../../state", () => ({
   appState: {
@@ -60,7 +64,7 @@ vi.mock("@argus/device-stream/videoForward", () => ({
 }));
 
 const { DeviceConnection, removeConnection } = await import("./gateway");
-const { resetClaims } = await import("./deviceClaims");
+const { resetClaims } = await import("@argus/gateway/deviceClaims");
 const { respondToPermission } = vi.mocked(
   await import("../agent/agentService"),
 );

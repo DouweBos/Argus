@@ -13,7 +13,7 @@ vi.mock("../claudeAuth/accounts", () => ({
 const { emitHostEvent, resetHostEventSinks } = await import("@argus/host/bus");
 const { appState } = await import("../../state");
 const { closeConnection, runInConnection } =
-  await import("../remote/connectionScope");
+  await import("@argus/gateway/connectionScope");
 const { getSpare, hasSpare, onSpareEvent, takeSpare } =
   await import("./spares");
 const { setViewingSession, startWarmPolicy, stopWarmPolicy } =

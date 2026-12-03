@@ -9,7 +9,6 @@
  */
 
 import net from "node:net";
-import { appState } from "../../state";
 import {
   TUNNEL_CLOSE,
   TUNNEL_DATA,
@@ -39,7 +38,8 @@ export interface OpenTunnelParams {
 
 export interface TunnelHubOptions {
   connect?: (port: number) => net.Socket;
-  sessionExists?: (sessionId: string) => boolean;
+  /** Whether a tunnel's session still exists; a tunnel closes once it doesn't. */
+  sessionExists: (sessionId: string) => boolean;
 }
 
 interface Tunnel {
@@ -55,15 +55,14 @@ export class PortTunnelHub {
 
   constructor(
     private readonly sink: TunnelSink,
-    options: TunnelHubOptions = {},
+    options: TunnelHubOptions,
   ) {
     // Dev servers bind `localhost`, which is ::1 on some setups and 127.0.0.1 on others.
     this.connect =
       options.connect ??
       ((port) =>
         net.connect({ host: "localhost", port, autoSelectFamily: true }));
-    this.sessionExists =
-      options.sessionExists ?? ((id) => appState.sessions.has(id));
+    this.sessionExists = options.sessionExists;
   }
 
   get size(): number {

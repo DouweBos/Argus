@@ -11,6 +11,12 @@
  */
 
 import {
+  derivePairingPsk,
+  deriveSas,
+  NoiseHandshake,
+  type NoiseSession,
+} from "@argus/gateway";
+import {
   PairingClientInfo,
   PairingGrant,
   PairingPayload,
@@ -20,7 +26,6 @@ import { execFile } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { hostname } from "node:os";
 import { promisify } from "node:util";
-import { derivePairingPsk, deriveSas } from "./derive";
 import {
   capabilitiesFor,
   getDesktopIdentity,
@@ -29,7 +34,6 @@ import {
   type PairedDevice,
 } from "./deviceStore";
 import { setPairingHandler } from "./localGatewayServer";
-import { NoiseHandshake, type NoiseSession } from "./noise";
 
 const PAIRING_TIMEOUT_MS = 2 * 60 * 1000;
 const encoder = new TextEncoder();

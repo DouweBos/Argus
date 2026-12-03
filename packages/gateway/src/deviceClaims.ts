@@ -12,8 +12,8 @@
  * keeps direct control, and the claim only arbitrates between remote clients.
  */
 
+import { emitHostEvent } from "@argus/host-kit";
 import type { RemoteDeviceClaimState } from "@argus/remote-protocol";
-import { emitHostEvent } from "@argus/host/bus";
 
 /** A claim left untouched this long is up for grabs without an explicit takeover. */
 export const CLAIM_IDLE_MS = 30_000;

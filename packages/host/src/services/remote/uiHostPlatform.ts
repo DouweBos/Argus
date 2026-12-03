@@ -14,7 +14,7 @@
 
 import type { LocalUiChannel } from "./localUiSocket";
 import type { HostPlatform } from "../../platform";
-import { currentConnectionId } from "./connectionScope";
+import { currentConnectionId } from "@argus/gateway";
 
 export function uiHostPlatform(
   channel: LocalUiChannel,

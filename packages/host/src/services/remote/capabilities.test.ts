@@ -429,7 +429,8 @@ describe("sessions.list", () => {
 
 describe("remote extensions", () => {
   it("routes a registered method by tier and refuses scoped grants", async () => {
-    const { registerRemoteExtension } = await import("./remoteExtensions");
+    const { registerRemoteExtension } =
+      await import("@argus/gateway/remoteExtensions");
     const handler = vi.fn(async () => ({ ok: true }));
     const unregister = registerRemoteExtension("embedder.ping", {
       tier: "monitor",
@@ -459,7 +460,8 @@ describe("remote extensions", () => {
   });
 
   it("needs the declared tier and can't shadow a built-in", async () => {
-    const { registerRemoteExtension } = await import("./remoteExtensions");
+    const { registerRemoteExtension } =
+      await import("@argus/gateway/remoteExtensions");
     const unregister = registerRemoteExtension("embedder.act", {
       tier: "control",
       handler: async () => null,

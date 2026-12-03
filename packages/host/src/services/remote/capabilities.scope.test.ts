@@ -89,7 +89,7 @@ vi.mock("@argus/device-stream/videoForward", () => ({
 
 const { appState } = await import("../../state");
 const { dispatch, scopeSafeCapabilities } = await import("./capabilities");
-const { resetClaims } = await import("./deviceClaims");
+const { resetClaims } = await import("@argus/gateway/deviceClaims");
 
 const SCOPE: GrantScope = {
   agent_ids: ["a1"],

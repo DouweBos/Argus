@@ -7,6 +7,7 @@
  * pending guest may speak) and the room store (who mints the grant).
  */
 
+import { generateKeypair, NoiseHandshake } from "@argus/gateway/noise";
 import type { Envelope } from "@argus/remote-protocol";
 import {
   afterAll,
@@ -18,7 +19,6 @@ import {
   vi,
 } from "vitest";
 import WebSocket from "ws";
-import { generateKeypair, NoiseHandshake } from "./noise";
 
 const saved: unknown[] = [];
 const renamed: unknown[] = [];

@@ -22,6 +22,7 @@
  * handshake, and only pinned devices (or a valid pairing PSK) get through.
  */
 
+import { NoiseHandshake } from "@argus/gateway";
 import { isDirectLanPeer, HEALTH_PATH, healthBody } from "@argus/tunnel";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import {
@@ -49,7 +50,6 @@ import {
   removeConnection,
 } from "./gateway";
 import { hasOpenRooms } from "./huddle";
-import { NoiseHandshake } from "./noise";
 
 /** A /pair socket handler supplied by the active pairing session. */
 export interface PairingSocketHandler {

@@ -1,7 +1,7 @@
 import type { PairedDevice } from "./deviceStore";
+import { generateKeypair, NoiseHandshake } from "@argus/gateway/noise";
 import type { Envelope, RemoteAgentStatus } from "@argus/remote-protocol";
 import { describe, expect, it, vi } from "vitest";
-import { generateKeypair, NoiseHandshake } from "./noise";
 
 vi.mock("../../state", () => ({
   appState: {

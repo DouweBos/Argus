@@ -7,8 +7,8 @@
  * when it ends, however it ends (by hand, at expiry, or on shutdown).
  */
 
+import { setClaimChangedListener } from "@argus/gateway";
 import type { HuddleRoom } from "@argus/remote-protocol";
-import { setClaimChangedListener } from "./deviceClaims";
 import {
   approveGuest,
   createRoom,

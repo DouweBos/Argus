@@ -1,4 +1,5 @@
 import type { PairedDevice } from "./deviceStore";
+import { generateKeypair, NoiseHandshake } from "@argus/gateway/noise";
 import type { GrantScope } from "@argus/remote-protocol";
 import net from "node:net";
 import {
@@ -10,7 +11,6 @@ import {
   it,
   vi,
 } from "vitest";
-import { generateKeypair, NoiseHandshake } from "./noise";
 
 vi.mock("../../state", () => ({
   appState: {
@@ -21,9 +21,9 @@ vi.mock("../../state", () => ({
 }));
 
 const { DeviceConnection } = await import("./gateway");
-const { allowTunnelPort } = await import("../tunnel/allowedPorts");
+const { allowTunnelPort } = await import("@argus/gateway/tunnel/allowedPorts");
 const { TAG_TUNNEL, TUNNEL_DATA, decodeTunnel, encodeTunnel } =
-  await import("../tunnel/protocol");
+  await import("@argus/gateway/tunnel/protocol");
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
