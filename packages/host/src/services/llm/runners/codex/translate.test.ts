@@ -1,9 +1,6 @@
 import type { CodexThreadItem } from "./protocol";
+import { emptyConversation, reduceEvent } from "@argus/conversation/reducer";
 import { describe, expect, it } from "vitest";
-import {
-  emptyConversation,
-  reduceEvent,
-} from "../../../agent/conversation/reducer";
 import { CodexTranscript, fileChangeTool, splitDiff } from "./translate";
 
 const parse = (lines: string[]) => lines.map((l) => JSON.parse(l));

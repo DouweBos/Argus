@@ -18,7 +18,7 @@ vi.mock("../agentService", () => ({
   setAgentEffort: vi.fn(),
 }));
 vi.mock("../../session/manager", () => ({ listSessions: vi.fn() }));
-vi.mock("../conversation/live", () => ({ liveConversation: () => null }));
+vi.mock("@argus/conversation/live", () => ({ liveConversation: () => null }));
 const setTitle = vi.fn();
 vi.mock("../conversation/actions", () => ({
   setConversationTitle: (...args: unknown[]) => setTitle(...args),

@@ -3,10 +3,10 @@
  * subagents it ran, which otherwise never show up in it.
  */
 
+import { readConversation } from "@argus/conversation/live";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { appState } from "../../state";
-import { readConversation } from "../agent/conversation/live";
 import {
   listSubagents,
   readSubagent,

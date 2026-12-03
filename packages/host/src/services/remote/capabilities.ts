@@ -13,6 +13,19 @@ import type { Session } from "../session/models";
 import type { SimulatorDeviceState } from "../simulator/deviceState";
 import type { InitializeResponse } from "@argus/agent-runner";
 import {
+  liveConversation,
+  liveCursor,
+  readConversation,
+} from "@argus/conversation/live";
+import {
+  findImage,
+  type RawConversation,
+  type RawMessage,
+  toRemoteTasks,
+  toRemoteTodos,
+  transcriptPage,
+} from "@argus/conversation/transcript";
+import {
   androidButton,
   androidKeyboard,
   androidTouch,
@@ -80,11 +93,6 @@ import {
   searchChatHistory,
 } from "../agent/chatHistory";
 import { agentContextWindow } from "../agent/contextWindow";
-import {
-  liveConversation,
-  liveCursor,
-  readConversation,
-} from "../agent/conversation/live";
 import { showsPaused } from "../agent/lifecycleState";
 import { limitHandoffAccounts } from "../agent/limitHandoff";
 import {
@@ -422,14 +430,6 @@ import {
   remoteTeammateTemplates,
   removeRemoteDuty,
 } from "./teammatesRemote";
-import {
-  findImage,
-  type RawConversation,
-  type RawMessage,
-  toRemoteTasks,
-  toRemoteTodos,
-  transcriptPage,
-} from "./transcript";
 
 export class GatewayError extends Error {
   constructor(

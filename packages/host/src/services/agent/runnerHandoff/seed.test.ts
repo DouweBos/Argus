@@ -2,7 +2,7 @@ import type {
   AgentConversation,
   ConversationMessage,
   ToolCallInfo,
-} from "../conversation/types";
+} from "@argus/conversation/types";
 import { describe, expect, it } from "vitest";
 import {
   INLINE_SEED_TOKENS,

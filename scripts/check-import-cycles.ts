@@ -29,6 +29,7 @@ const SEARCH_ROOTS = [
   "packages/agent-runner/src",
   "packages/device-stream/src",
   "packages/gateway/src",
+  "packages/conversation/src",
   "packages/peacock/src",
 ];
 

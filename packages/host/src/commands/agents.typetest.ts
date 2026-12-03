@@ -10,13 +10,6 @@ import type {
 import type { Checkpoint as HostCheckpoint } from "../services/agent/checkpoints";
 import type { AgentForkPoint as HostAgentForkPoint } from "../services/agent/conversation/actions";
 import type {
-  AgentConversation as HostAgentConversation,
-  ConversationMessage as HostConversationMessage,
-  Task as HostTask,
-  TodoItem as HostTodoItem,
-  ToolCallInfo as HostToolCallInfo,
-} from "../services/agent/conversation/types";
-import type {
   QueuedImage as HostQueuedImage,
   QueuedMessage as HostQueuedMessage,
 } from "../services/agent/messageQueue";
@@ -32,6 +25,13 @@ import type {
 } from "../services/agent/timeline";
 import type { AgentNotificationInput as HostAgentNotificationInput } from "../services/notifications/osNotification";
 import type { InitializeResponse } from "@argus/agent-runner/claudeCode/protocol";
+import type {
+  AgentConversation as HostAgentConversation,
+  ConversationMessage as HostConversationMessage,
+  Task as HostTask,
+  TodoItem as HostTodoItem,
+  ToolCallInfo as HostToolCallInfo,
+} from "@argus/conversation/types";
 import type {
   AgentCapabilities,
   AgentConversationMeta,

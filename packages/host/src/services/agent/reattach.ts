@@ -4,7 +4,6 @@
  * the last save and replay its output since, so clients see it mid-turn.
  */
 
-import type { ConversationMessage } from "./conversation/types";
 import {
   type AgentRecord,
   attachDurable,
@@ -13,6 +12,9 @@ import {
   listDurableAgents,
   signalDurable,
 } from "@argus/agent-runner";
+import { stageConversation } from "@argus/conversation/live";
+import { fromSavedMessages } from "@argus/conversation/reducer";
+import type { ConversationMessage } from "@argus/conversation/types";
 import { createLogger } from "@argus/host/logger";
 import { appState } from "../../state";
 import { getRunnerById } from "../llm/registry";
@@ -20,8 +22,6 @@ import { listSessions } from "../session/manager";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { reattachAgentSession } from "./agentService";
 import { loadHistoryIndex, loadStoredConversation } from "./chatHistory";
-import { stageConversation } from "./conversation/live";
-import { fromSavedMessages } from "./conversation/reducer";
 import { type DurableAgentMeta, parseDurableMeta } from "./durable";
 
 const log = createLogger("agent:reattach");

@@ -24,7 +24,7 @@ vi.mock("./limitResume", async (importOriginal) => ({
   forgetLimitResume,
   limitResumeAt,
 }));
-vi.mock("./conversation/live", async (importOriginal) => ({
+vi.mock("@argus/conversation/live", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   liveConversation: () => ({ sessionId: "claude-1" }),
 }));

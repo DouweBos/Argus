@@ -4,7 +4,7 @@
  * the conversation's meta, so every viewer gets it with the transcript.
  */
 
-import type { AgentConversation } from "./types";
+import type { AgentConversation } from "@argus/conversation/types";
 import { loadAppSettings } from "../../appSettings/store";
 import { generateFollowUps } from "../../llm/followUps";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";

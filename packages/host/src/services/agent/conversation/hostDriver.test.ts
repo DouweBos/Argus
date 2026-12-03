@@ -1,6 +1,6 @@
-import type { AgentConversation } from "./types";
 import type { Session } from "../../session/models";
 import type { AgentSession } from "../models";
+import type { AgentConversation } from "@argus/conversation/types";
 import type { AgentTranscriptDelta } from "@argus/remote-protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -64,7 +64,7 @@ vi.mock("../../notifications/osNotification", () => ({
 const { sendQueuedMessageNow, startHostConversations, stopHostConversations } =
   await import("./hostDriver");
 const { readConversation, resetLive, stageConversation } =
-  await import("./live");
+  await import("@argus/conversation/live");
 const { forgetAgent } = await import("../forget");
 const { trackedAgentIds } = await import("./folded");
 
@@ -455,7 +455,7 @@ describe("host conversation driver", () => {
   });
 
   it("serves the newest page, lined up with the deltas", async () => {
-    const { livePage } = await import("./live");
+    const { livePage } = await import("@argus/conversation/live");
     addAgent();
     started();
     line(INIT);
@@ -585,7 +585,7 @@ describe("host conversation driver", () => {
 
     it("never restores a saved prompt as waiting", async () => {
       addAgent();
-      const { fromSavedMessages } = await import("./reducer");
+      const { fromSavedMessages } = await import("@argus/conversation/reducer");
       stageConversation(
         AGENT,
         fromSavedMessages(

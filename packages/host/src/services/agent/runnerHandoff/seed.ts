@@ -10,7 +10,7 @@ import type {
   AgentConversation,
   ConversationMessage,
   ToolCallInfo,
-} from "../conversation/types";
+} from "@argus/conversation/types";
 
 /** Agents that can call `read_agent_transcript` get a lean seed and page the rest. */
 export const MCP_SEED_TOKENS = 8_000;

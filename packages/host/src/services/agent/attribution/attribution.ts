@@ -5,7 +5,7 @@
  * to human. Kept under ARGUS_HOME per session, never in the worktree.
  */
 
-import type { LlmStreamEvent } from "../conversation/types";
+import type { LlmStreamEvent } from "@argus/conversation/types";
 import fs from "node:fs";
 import path from "node:path";
 import { addHostEventSink } from "@argus/host/bus";

@@ -4,9 +4,9 @@
  */
 
 import type { ActivityAgent, ActivityPhase, ActivityPrompt } from "./state";
+import { liveConversation } from "@argus/conversation/live";
 import path from "node:path";
 import { appState } from "../../../../state";
-import { liveConversation } from "../../../agent/conversation/live";
 import { isSecretRequestTool } from "../../../secretRequest/toolName";
 import { OUTCOME_LINGER_MS, stepSummary } from "./state";
 

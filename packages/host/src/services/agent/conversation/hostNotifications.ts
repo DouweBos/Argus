@@ -3,8 +3,8 @@
  * on this machine when no Argus window is focused, and a push to the phones.
  */
 
-import type { ConversationMessage } from "./types";
 import type { ThreadSessionRef } from "../../teammate/threadSessions";
+import type { ConversationMessage } from "@argus/conversation/types";
 import path from "node:path";
 import { hostPlatform } from "@argus/host/platform";
 import { appState } from "../../../state";

@@ -6,6 +6,7 @@
  */
 
 import { ensureClaudeTranscriptAt } from "@argus/agent-runner";
+import { liveConversation } from "@argus/conversation/live";
 import { execFile } from "node:child_process";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../state";
@@ -16,7 +17,6 @@ import {
 import { capture } from "../telemetry/telemetry";
 import { telemetryRunner } from "./agentService";
 import { historySeed } from "./conversation/actions";
-import { liveConversation } from "./conversation/live";
 
 const TIMEOUT_MS = 180_000;
 export const MAX_SIDE_QUESTION_CHARS = 4000;

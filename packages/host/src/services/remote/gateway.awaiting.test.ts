@@ -18,7 +18,7 @@ vi.mock("../mcp/projectDiscovery", () => ({
   collectAllProjects: vi.fn(() => []),
 }));
 vi.mock("../session/manager", () => ({ listSessions: vi.fn(async () => []) }));
-vi.mock("../agent/conversation/live", async (orig) => ({
+vi.mock("@argus/conversation/live", async (orig) => ({
   ...(await orig<object>()),
   liveMeta: vi.fn(() => ({})),
 }));

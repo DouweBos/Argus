@@ -68,7 +68,8 @@ const { sendQueuedMessageNow, startHostConversations, stopHostConversations } =
   await import("./conversation/hostDriver");
 const { changeConversation, isInflight } =
   await import("./conversation/folded");
-const { readConversation, resetLive } = await import("./conversation/live");
+const { readConversation, resetLive } =
+  await import("@argus/conversation/live");
 const { fakeClaude } = await import("./agentService.testkit");
 
 let fake: ReturnType<typeof fakeClaude>;

@@ -24,7 +24,6 @@
  *     - `agent:permission-mode-changed:{agentId}` permission-mode swap
  */
 
-import type { ConversationMessage } from "./conversation/types";
 import type {
   AgentInfo,
   AgentProfile,
@@ -48,6 +47,9 @@ import {
   claudeProjectSlug,
   findClaudeTranscript,
 } from "@argus/agent-runner";
+import { stageConversation } from "@argus/conversation/live";
+import { fromSavedMessages } from "@argus/conversation/reducer";
+import type { ConversationMessage } from "@argus/conversation/types";
 import { existsSync, mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -131,8 +133,6 @@ import {
   streamsAgentReplies,
 } from "./conversation/drafts";
 import { setInflight } from "./conversation/folded";
-import { stageConversation } from "./conversation/live";
-import { fromSavedMessages } from "./conversation/reducer";
 import { type DurableAgentMeta, syncDurableMeta } from "./durable";
 import { forgetAgent } from "./forget";
 import {

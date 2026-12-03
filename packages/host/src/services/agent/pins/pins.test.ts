@@ -18,7 +18,7 @@ vi.mock("../chatHistory", () => ({
   loadHistoryIndex: () => history.entries,
 }));
 const conversations = new Map<string, { sessionId?: string; title?: string }>();
-vi.mock("../conversation/live", () => ({
+vi.mock("@argus/conversation/live", () => ({
   liveConversation: (id: string) => conversations.get(id) ?? null,
 }));
 

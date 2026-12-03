@@ -33,7 +33,7 @@ vi.mock("./agentService", () => ({
   respawnAgent: h.respawn,
   sendAgentMessage: h.send,
 }));
-vi.mock("./conversation/live", () => ({
+vi.mock("@argus/conversation/live", () => ({
   liveConversation: () => ({ sessionId: "claude-1" }),
 }));
 vi.mock("./limitResume", () => ({

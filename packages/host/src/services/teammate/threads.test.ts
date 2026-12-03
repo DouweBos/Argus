@@ -53,7 +53,7 @@ const {
 const { noteThreadMessage, teammateThreadForSession } =
   await import("./threadSessions");
 
-const { seedLive } = await import("../agent/conversation/live");
+const { seedLive } = await import("@argus/conversation/live");
 
 function seedConversation(agentId: string, ask: string, answer: string) {
   const message = (role: "assistant" | "user", text: string) => ({

@@ -1,4 +1,4 @@
-import type { AgentConversation } from "../conversation/types";
+import type { AgentConversation } from "@argus/conversation/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({

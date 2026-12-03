@@ -1,7 +1,7 @@
 import type { RemoteNotificationPayload } from "../../notifications/broadcast";
-import type { AgentInfo } from "../models";
-import type { ConversationDutyRun } from "./types";
 import type { Session } from "../../session/models";
+import type { AgentInfo } from "../models";
+import type { ConversationDutyRun } from "@argus/conversation/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emitHostEvent, resetHostEventSinks } from "@argus/host/bus";
 import { appState } from "../../../state";
@@ -50,7 +50,7 @@ vi.mock("../../notifications/osNotification", () => ({
 
 const { startHostConversations, stopHostConversations } =
   await import("./hostDriver");
-const { resetLive } = await import("./live");
+const { resetLive } = await import("@argus/conversation/live");
 const { recordUserMessage } = await import("./folded");
 const { forgetAgent } = await import("../forget");
 const { registerThreadSession, forgetThreadSession, threadSessionId } =

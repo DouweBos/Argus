@@ -3,12 +3,24 @@
  * event routing (`./hostDriver`) and viewer requests (`./actions`) share.
  */
 
+import { durableOffset } from "@argus/agent-runner";
+import {
+  dropLive,
+  liveConversation,
+  seedLive,
+  setLive,
+  takeStagedConversation,
+} from "@argus/conversation/live";
+import {
+  deriveTitle,
+  emptyConversation,
+  withUserMessage,
+} from "@argus/conversation/reducer";
 import type {
   AgentConversation,
   ConversationDutyRun,
   ImageAttachment,
-} from "./types";
-import { durableOffset } from "@argus/agent-runner";
+} from "@argus/conversation/types";
 import { IMAGES_ONLY_PROMPT } from "@argus/remote-protocol";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../../state";
@@ -17,14 +29,6 @@ import { stampUserMessage } from "../../session/lastMessage";
 import { noteTurnStarted } from "../attribution/attribution";
 import { saveConversation } from "../chatHistory";
 import { runnerCommandFor } from "../runnerCommand";
-import {
-  dropLive,
-  liveConversation,
-  seedLive,
-  setLive,
-  takeStagedConversation,
-} from "./live";
-import { deriveTitle, emptyConversation, withUserMessage } from "./reducer";
 
 /**
  * Mid-turn history writes, at most this often: a long chat is megabytes. Turn

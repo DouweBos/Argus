@@ -5,6 +5,22 @@
  */
 
 import type { AgentInfo } from "../models";
+import {
+  findInMessages,
+  withBackgroundSettled,
+} from "@argus/conversation/background";
+import { flushLive } from "@argus/conversation/live";
+import {
+  isAwaitingAnswerTool,
+  withPromptsExpired,
+} from "@argus/conversation/prompts";
+import {
+  reduceEvent,
+  withCapabilities,
+  withInjectedPrompt,
+  withPermissionPending,
+  withSystemMessage,
+} from "@argus/conversation/reducer";
 import type {
   AgentCapabilities,
   AgentConversation,
@@ -12,7 +28,11 @@ import type {
   ImageAttachment,
   LlmStreamEvent,
   PermissionRequest,
-} from "./types";
+} from "@argus/conversation/types";
+import {
+  type WakeFailure,
+  withWakeFailure,
+} from "@argus/conversation/wakeFailure";
 import { addHostEventSink } from "@argus/host/bus";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../../state";
@@ -46,7 +66,6 @@ import {
 import { runnerCommandFor } from "../runnerCommand";
 import { isSessionViewed } from "../warmPolicy";
 import { observeArtifactCalls } from "./artifactTelemetry";
-import { findInMessages, withBackgroundSettled } from "./background";
 import { parseCliDiagnostic } from "./cliDiagnostics";
 import {
   conversationOf,
@@ -66,16 +85,6 @@ import {
   notifyPrompt,
   notifyTeammateMessage,
 } from "./hostNotifications";
-import { flushLive } from "./live";
-import { isAwaitingAnswerTool, withPromptsExpired } from "./prompts";
-import {
-  reduceEvent,
-  withCapabilities,
-  withInjectedPrompt,
-  withPermissionPending,
-  withSystemMessage,
-} from "./reducer";
-import { type WakeFailure, withWakeFailure } from "./wakeFailure";
 
 const AWAITING_ANSWER_GRACE_MS = 750;
 const PERMISSION_RETRY_MS = 50;

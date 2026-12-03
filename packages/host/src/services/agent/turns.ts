@@ -4,6 +4,7 @@
  * when it went idle, else the next turn's checkpoint, else the tree as it is now.
  */
 
+import { readConversation } from "@argus/conversation/live";
 import { appState } from "../../state";
 import { git } from "../session/git";
 import { sessionMergeBase } from "../session/sessionOps";
@@ -15,7 +16,6 @@ import {
   sessionWorktreePath,
   snapshotWorktree,
 } from "./checkpoints";
-import { readConversation } from "./conversation/live";
 
 export interface SessionTurn {
   /** 1-based, oldest first, across every agent that ran in the session. */

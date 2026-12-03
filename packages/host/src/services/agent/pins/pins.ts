@@ -5,12 +5,12 @@
  */
 
 import type { AgentSession } from "../models";
+import { liveConversation } from "@argus/conversation/live";
 import { emitHostEvent } from "@argus/host/bus";
 import { info } from "@argus/host/logger";
 import { appState } from "../../../state";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";
 import { loadHistoryIndex } from "../chatHistory";
-import { liveConversation } from "../conversation/live";
 import { resumeRefOf } from "../resumeRef";
 import {
   type PinnedChat,

@@ -24,7 +24,7 @@ const { registerRunner, getRunnerById } = await import("../llm/registry");
 const { getPin, removePin } = await import("./pins/store");
 const { setAgentPinned } = await import("./pins/pins");
 const { emptyConversation, reduceEvent } =
-  await import("./conversation/reducer");
+  await import("@argus/conversation/reducer");
 const { fakeClaude } = await import("./agentService.testkit");
 
 let fake: ReturnType<typeof fakeClaude>;

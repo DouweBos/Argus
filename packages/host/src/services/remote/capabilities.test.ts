@@ -1,6 +1,6 @@
 import type { GatewayContext } from "./capabilities";
 import type { PairedDevice } from "./deviceStore";
-import type { AgentConversation } from "../agent/conversation/types";
+import type { AgentConversation } from "@argus/conversation/types";
 import { MethodResult } from "@argus/remote-protocol";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -39,7 +39,7 @@ vi.mock("../session/manager", () => ({
 
 const { appState } = await import("../../state");
 const { dispatch } = await import("./capabilities");
-const { resetLive, seedLive } = await import("../agent/conversation/live");
+const { resetLive, seedLive } = await import("@argus/conversation/live");
 
 /** Loose fixtures: the mapping reads whatever a folded conversation holds. */
 const asConversation = (conv: unknown) => conv as AgentConversation;

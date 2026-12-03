@@ -1,6 +1,6 @@
 import type { Session } from "../../session/models";
-import type { LlmStreamEvent } from "../conversation/types";
 import type { AgentSession } from "../models";
+import type { LlmStreamEvent } from "@argus/conversation/types";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

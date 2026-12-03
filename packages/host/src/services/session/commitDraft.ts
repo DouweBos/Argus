@@ -4,8 +4,8 @@
  */
 
 import { runClaudePrint } from "@argus/agent-runner";
+import { liveConversation } from "@argus/conversation/live";
 import { appState } from "../../state";
-import { liveConversation } from "../agent/conversation/live";
 import { capture } from "../telemetry/telemetry";
 import { resolveMessageStyle } from "./messageStyle";
 import {

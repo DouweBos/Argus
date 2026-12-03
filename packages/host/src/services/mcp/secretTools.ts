@@ -7,7 +7,7 @@
 import type {
   ConversationMessage,
   ToolCallInfo,
-} from "../agent/conversation/types";
+} from "@argus/conversation/types";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { appState } from "../../state";

@@ -17,10 +17,7 @@ import type {
   RemoteToolResultBlock,
 } from "@argus/remote-protocol";
 import type { z } from "zod";
-import {
-  type VisibilityOptions,
-  visibleMessages,
-} from "../agent/conversation/visibility";
+import { type VisibilityOptions, visibleMessages } from "./visibility";
 
 /**
  * The conversation shapes this reads — a folded `AgentConversation`, or one

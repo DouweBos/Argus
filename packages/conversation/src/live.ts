@@ -6,12 +6,12 @@
  */
 
 import type { AgentConversation } from "./types";
+import { emitHostEvent } from "@argus/host-kit";
 import type {
   AgentConversationMeta,
   AgentTranscriptDelta,
   AgentTranscriptPage,
 } from "@argus/remote-protocol";
-import { emitHostEvent } from "@argus/host/bus";
 import { conversationMeta, diffMessages, diffMeta } from "./delta";
 
 /** Long enough to fold a burst of events into one delta, short enough to read as live. */

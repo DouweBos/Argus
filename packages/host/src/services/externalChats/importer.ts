@@ -8,6 +8,7 @@
 import type { CliSession } from "./cliSession";
 import type { SavedConversation } from "../agent/chatHistory";
 import { claudeProjectSlug } from "@argus/agent-runner";
+import { liveMeta } from "@argus/conversation/live";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -19,7 +20,6 @@ import {
   loadHistoryIndex,
   removeImportedEntries,
 } from "../agent/chatHistory";
-import { liveMeta } from "../agent/conversation/live";
 import { loadAppSettings } from "../appSettings/store";
 import { isConductorWorkspacePath } from "../session/conductorWorkspaces";
 import { capture } from "../telemetry/telemetry";

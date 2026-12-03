@@ -1,6 +1,6 @@
 /** Counts Claude Code's Artifact tool calls, by action, once each one's result lands. */
 
-import type { LlmStreamEvent } from "./types";
+import type { LlmStreamEvent } from "@argus/conversation/types";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";
 
 export type ArtifactAction = "open" | "other" | "publish" | "read";

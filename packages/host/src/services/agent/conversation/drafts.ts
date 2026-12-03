@@ -5,10 +5,10 @@
  * flight — the finished `assistant` message replaces it.
  */
 
+import { flushLive } from "@argus/conversation/live";
 import type { AgentDraft, AgentDraftEvent } from "@argus/remote-protocol";
 import { emitHostEvent } from "@argus/host/bus";
 import { loadAppSettings } from "../../appSettings/store";
-import { flushLive } from "./live";
 
 /** Often enough to read as typing, rare enough not to flood a phone. */
 export const DRAFT_BATCH_MS = 50;

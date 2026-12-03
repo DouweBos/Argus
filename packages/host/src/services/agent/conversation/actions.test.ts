@@ -41,7 +41,8 @@ vi.mock("../../notifications/osNotification", () => ({
 const { startHostConversations, stopHostConversations } =
   await import("./hostDriver");
 const actions = await import("./actions");
-const { liveConversation, resetLive } = await import("./live");
+const { liveConversation, resetLive } =
+  await import("@argus/conversation/live");
 
 const AGENT = "agent-1";
 

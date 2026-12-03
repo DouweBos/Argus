@@ -6,6 +6,7 @@
 import type { AgentInfo } from "../models";
 import type { PinnedChat } from "./store";
 import type { Session } from "../../session/models";
+import { liveConversation } from "@argus/conversation/live";
 import { existsSync } from "node:fs";
 import { addHostEventSink } from "@argus/host/bus";
 import { info, warn } from "@argus/host/logger";
@@ -17,7 +18,6 @@ import { isOnMissingVolume } from "../../session/volumeAvailability";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";
 import { launchAgent, setAgentEffort } from "../agentService";
 import { setConversationTitle } from "../conversation/actions";
-import { liveConversation } from "../conversation/live";
 import { agentsReattached } from "../reattach";
 import { dropPinsForSession } from "./pins";
 import { listPins, removePin } from "./store";

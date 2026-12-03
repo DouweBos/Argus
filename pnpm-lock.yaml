@@ -237,6 +237,28 @@ importers:
         specifier: ~5.8.3
         version: 5.8.3
 
+  packages/conversation:
+    dependencies:
+      '@argus/host-kit':
+        specifier: workspace:*
+        version: link:../host-kit
+      '@argus/remote-protocol':
+        specifier: workspace:*
+        version: link:../remote-protocol
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.19.15
+      typescript:
+        specifier: ~5.8.3
+        version: 5.8.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.19.15)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1(@noble/hashes@2.2.0))(vite@7.3.8(@types/node@22.19.15)(jiti@2.6.1)(tsx@4.23.15)(yaml@2.8.3))
+
   packages/device-stream:
     dependencies:
       '@argus/host-kit':
@@ -298,6 +320,9 @@ importers:
       '@argus/client-core':
         specifier: workspace:*
         version: link:../client-core
+      '@argus/conversation':
+        specifier: workspace:*
+        version: link:../conversation
       '@argus/device-stream':
         specifier: workspace:*
         version: link:../device-stream

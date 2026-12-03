@@ -5,13 +5,15 @@
  */
 
 import type { AgentSession } from "../models";
+import type { LlmRunner } from "@argus/agent-runner";
+import { liveConversation } from "@argus/conversation/live";
+import { fromSavedMessages } from "@argus/conversation/reducer";
 import type {
   AgentConversation,
   ConversationDutyRun,
   ConversationMessage,
   ImageAttachment,
-} from "./types";
-import type { LlmRunner } from "@argus/agent-runner";
+} from "@argus/conversation/types";
 import type { ForkReplayOp } from "@argus/remote-protocol";
 import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../../state";
@@ -39,8 +41,6 @@ import {
   reseedConversation,
   setInflight,
 } from "./folded";
-import { liveConversation } from "./live";
-import { fromSavedMessages } from "./reducer";
 import { sourceUrl } from "./sourceUrl";
 
 /**

@@ -12,6 +12,8 @@ import type { PairedDevice } from "./deviceStore";
 import type { RemoteNotificationPayload } from "../notifications/broadcast";
 import type { SimulatorDeviceState } from "../simulator/deviceState";
 import type { PermissionRequestPayload } from "@argus/agent-runner";
+import { liveMeta } from "@argus/conversation/live";
+import { toRemoteTranscriptDelta } from "@argus/conversation/transcript";
 import {
   type H264Config,
   forceStopAndroidCapture,
@@ -67,7 +69,6 @@ import { addHostEventSink } from "@argus/host/bus";
 import { log } from "@argus/host/logger";
 import { appState } from "../../state";
 import { currentDraft } from "../agent/conversation/drafts";
-import { liveMeta } from "../agent/conversation/live";
 import { onBrowserFrame } from "../browser/frameForward";
 import { wantsNotification } from "../notifications/categories";
 import {
@@ -101,7 +102,6 @@ import {
   say,
   setGuestTyping,
 } from "./huddle";
-import { toRemoteTranscriptDelta } from "./transcript";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

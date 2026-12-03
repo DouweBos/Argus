@@ -1,13 +1,10 @@
-import type { LlmStreamEvent } from "../../agent/conversation/types";
 import { ClaudeCodeHandle } from "@argus/agent-runner/claudeCode/handle";
+import { emptyConversation, reduceEvent } from "@argus/conversation/reducer";
+import type { LlmStreamEvent } from "@argus/conversation/types";
 import type { ChildProcess } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
-import {
-  emptyConversation,
-  reduceEvent,
-} from "../../agent/conversation/reducer";
 
 const result = (total: number, extra: object = {}) => ({
   type: "result",

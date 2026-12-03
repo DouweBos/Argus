@@ -17,7 +17,7 @@ const conversations = vi.hoisted(
   () => new Map<string, { messages: unknown[] }>(),
 );
 
-vi.mock("./conversation/live", () => ({
+vi.mock("@argus/conversation/live", () => ({
   readConversation: (id: string) => conversations.get(id) ?? null,
 }));
 vi.mock("./chatHistory", () => ({

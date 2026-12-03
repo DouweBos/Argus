@@ -4,7 +4,7 @@ import path from "node:path";
 import { argusHomeDir } from "../../lib/argusHome";
 
 // Pure, so the renderer's reducer can use it without pulling in `node:fs`.
-export { contextWindowFromModelUsage } from "./contextWindowUsage";
+export { contextWindowFromModelUsage } from "@argus/conversation/contextWindowUsage";
 
 const ONE_MILLION = 1_000_000;
 const DEFAULT_WINDOW = 200_000;

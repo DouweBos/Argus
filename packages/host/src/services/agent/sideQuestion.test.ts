@@ -12,7 +12,7 @@ vi.mock("@argus/agent-runner/claudeCode/transcriptFork", () => ({
   ensureClaudeTranscriptAt: vi.fn(),
 }));
 const liveConversation = vi.fn();
-vi.mock("./conversation/live", () => ({ liveConversation }));
+vi.mock("@argus/conversation/live", () => ({ liveConversation }));
 vi.mock("./agentService", () => ({
   telemetryRunner: (r: { id: string }) => r.id,
 }));

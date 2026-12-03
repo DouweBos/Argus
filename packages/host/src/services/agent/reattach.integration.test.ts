@@ -5,8 +5,8 @@
  * and the prompt that went unanswered is answered by the second host.
  */
 
-import type { ConversationMessage } from "./conversation/types";
 import type { Session } from "../session/models";
+import type { ConversationMessage } from "@argus/conversation/types";
 import * as esbuild from "esbuild";
 import fs from "node:fs";
 import os from "node:os";
@@ -37,7 +37,7 @@ async function bootHost(session: Session) {
   const agentService = await import("./agentService");
   const hostDriver = await import("./conversation/hostDriver");
   const folded = await import("./conversation/folded");
-  const live = await import("./conversation/live");
+  const live = await import("@argus/conversation/live");
   const actions = await import("./conversation/actions");
   const connection = await import("@argus/agent-runner/agentd/connection");
   const reattach = await import("./reattach");

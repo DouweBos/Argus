@@ -1,5 +1,5 @@
 import type { AgentSession } from "./models";
-import { liveConversation } from "./conversation/live";
+import { liveConversation } from "@argus/conversation/live";
 
 /** What `--resume` needs to bring the agent's conversation back; null without one. */
 export function resumeRefOf(agent: AgentSession): string | null {

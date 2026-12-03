@@ -327,7 +327,7 @@ const CARRY_OVER_TOKENS = 8_000;
 /** What the fresh chat is told about the one it takes over from. */
 async function chatSoFar(thread: StoredThread): Promise<string | null> {
   const [{ liveConversation }, { buildHistorySeed }] = await Promise.all([
-    import("../agent/conversation/live"),
+    import("@argus/conversation/live"),
     import("../agent/runnerHandoff/seed"),
   ]);
   const agent = appState.agents.get(thread.agent_id);

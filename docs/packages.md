@@ -14,6 +14,7 @@ scripts and a README listing its API.
 | `@argus/agent-runner`    | The `LlmRunner` contract, the Claude Code runner and one-shot helper, the agent daemon                                   | host-kit                     |
 | `@argus/device-stream`   | iOS simulator bridge and input clients, Android capture (scrcpy, emulator gRPC) and input, H.264/RTP/WebRTC video        | host-kit                     |
 | `@argus/gateway`         | Noise channel, pairing key derivation, frame and media encoding, the extension method table, port tunnels, device claims | host-kit, remote-protocol    |
+| `@argus/conversation`    | The stream-json reducer, live conversations and their deltas, the transcript wire translation                            | host-kit, remote-protocol    |
 | `@argus/remote-protocol` | The command catalog, wire models and capabilities                                                                        | —                            |
 | `@argus/remote-client`   | The client half of the gateway: handshake, pairing, transport, `H264CanvasDecoder`                                       | —                            |
 | `@argus/client-core`     | Client logic shared by the web client and others: routes, load phases, errors                                            | remote-protocol              |

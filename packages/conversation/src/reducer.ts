@@ -17,13 +17,13 @@ import type {
   ToolCallChild,
   ToolCallInfo,
 } from "./types";
-import { contextWindowFromModelUsage } from "../contextWindowUsage";
 import {
   findInMessages,
   newToolCall,
   withTaskNotification,
   withTaskStarted,
 } from "./background";
+import { contextWindowFromModelUsage } from "./contextWindowUsage";
 import { expirePrompts } from "./prompts";
 import {
   applyTaskCallsLive,

@@ -22,6 +22,7 @@
   "dependencies": {
     "@argus/agent-runner": "workspace:*",
     "@argus/client-core": "workspace:*",
+    "@argus/conversation": "workspace:*",
     "@argus/device-stream": "workspace:*",
     "@argus/gateway": "workspace:*",
     "@argus/host-kit": "workspace:*",
