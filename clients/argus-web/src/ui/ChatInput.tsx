@@ -5,7 +5,14 @@
  * for devices holding the "control" grant (gated by the caller).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Button,
   ChatInputShell,
@@ -34,6 +41,7 @@ import {
 import { hasHardwareKeyboard } from "../lib/keyboard";
 import { buildLinkedProjectsPreamble } from "@argus/client-core";
 import type {
+  RemoteImageAttachment,
   RemoteModelInfo,
   RemotePermissionMode,
   RemoteSlashCommand,
@@ -140,12 +148,25 @@ function ContextMeterChip({
   );
 }
 
+/** What a send carries; an embedder's `compose` may extend it before it goes out. */
+export interface ComposedSend {
+  message: string;
+  displayText: string;
+  images: RemoteImageAttachment[] | undefined;
+}
+
 export function ChatInput({
   agentId,
   sessionId,
+  accessory,
+  compose,
 }: {
   agentId: string;
   sessionId?: string;
+  /** Shown above the attachments, e.g. what an embedder will add to the next send. */
+  accessory?: ReactNode;
+  /** Adjusts every send (text and images) just before it goes out. */
+  compose?: (send: ComposedSend) => ComposedSend;
 }) {
   const status = useAgentsStore((s) => s.statusByAgent[agentId]);
   const caps = useAgentsStore((s) => s.capabilitiesByAgent[agentId]);
@@ -329,10 +350,13 @@ export function ChatInput({
       return;
     }
     usageLimits.close();
-    const images =
-      pending.length > 0 ? pending.map((p) => p.attachment) : undefined;
-    const displayText = value || "(see attached images)";
-    const message = buildLinkedProjectsPreamble(linked, displayText);
+    const plain: ComposedSend = {
+      images: pending.length > 0 ? pending.map((p) => p.attachment) : undefined,
+      displayText: value || "(see attached images)",
+      message: "",
+    };
+    plain.message = buildLinkedProjectsPreamble(linked, plain.displayText);
+    const { images, displayText, message } = compose ? compose(plain) : plain;
     // A plain send joins a busy agent's turn at its next tool boundary (the
     // host queues it itself when it can't); "after this turn" parks it on the queue.
     if (isRunning && timing === "after_turn") {
@@ -364,6 +388,7 @@ export function ChatInput({
     dismissMention,
     linked,
     usageLimits,
+    compose,
   ]);
 
   const applySuggestion = useCallback(
@@ -581,6 +606,7 @@ export function ChatInput({
         />
       )}
 
+      {accessory}
       <ImageAttachmentStrip
         scroll
         items={pending}
