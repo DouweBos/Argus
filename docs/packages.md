@@ -20,7 +20,7 @@ scripts and a README listing its API.
 | `@argus/remote-client`   | The client half of the gateway: handshake, pairing, transport, `H264CanvasDecoder`                                                        | —                                          |
 | `@argus/client-core`     | Client logic shared by the web client and others: routes, load phases, errors                                                             | remote-protocol                            |
 | `@argus/peacock`         | The design system                                                                                                                         | client-core, remote-protocol               |
-| `@argus/host`            | Everything else, composed: sessions, agents, the gateway server, commands, `startHost()`                                                  | all of the above                           |
+| `@argus/host`            | Everything else, composed: sessions, agents, the method handlers, commands, `startHost()`                                                 | all of the above                           |
 
 None of the extracted packages imports `@argus/host`, and none reads
 `appState`. Where they used to, the host now passes the value in:
@@ -51,48 +51,42 @@ one module; only the index (and `@argus/agent-runner/daemon`) is public.
 
 ## Composing an embedder
 
-The simplest embedder still runs the whole host and adds to it, as
-Playable's runner does (it starts the host through `@argus/host/bin/argus-host`):
+The simplest embedder runs the whole host and adds to it:
 
 ```ts
 import { startHost } from "@argus/host/boot";
 import { allowTunnelPort, registerRemoteExtension } from "@argus/gateway";
 
 startHost({ forceRemote: true });
-registerRemoteExtension("playable.create_project", {
+registerRemoteExtension("myapp.create_project", {
   tier: "control",
   handler: async (params, ctx) => createProject(params, ctx.deviceId),
 });
-allowTunnelPort(8081); // Metro, reachable through the gateway's port tunnels
+allowTunnelPort(8081); // a dev server, reachable through the gateway's port tunnels
 ```
 
-An embedder that wants less than the host builds on the packages directly:
+An embedder that wants less builds its own host from the packages, as
+Playable's runner does (`apps/runner/src/host/` in Playable):
 
-```ts
-import { ClaudeCodeRunner } from "@argus/agent-runner";
-import {
-  listAndroidDevices,
-  onVideo,
-  setDeviceAssetResolver,
-  startAndroidCapture,
-} from "@argus/device-stream";
-import { setErrorSink } from "@argus/host-kit";
-
-setErrorSink((scope, args) => report(scope, args));
-setDeviceAssetResolver((name) => path.join(resourcesDir, name));
-
-const runner = new ClaudeCodeRunner();
-const agent = await runner.spawn({ agentId, cwd, prompt /* … */ });
-
-const [device] = await listAndroidDevices();
-await startAndroidCapture(device.serial);
-onVideo(device.serial, (event) => forwardToClient(event));
-```
-
-What it cannot get without `@argus/host` yet is the gateway server itself
-(`DeviceConnection`, the WebSocket server, pairing and the device store) and
-Argus's agent service (conversations, chat history, scratch pads). Each
-package README says where that seam is.
+- **Gateway**: a `GatewayConnection` subclass whose `route` answers the methods
+  its clients call and whose `handleBroadcast` turns bus events into wire
+  events; `configureGatewayServer` with `resolveGatewayDevice` from
+  `@argus/account` (account-trusted devices only, no guests), then
+  `startLocalGateway(port, await getDesktopIdentity(), …)`. The same
+  connection runs over a Unix socket with `PASS_THROUGH`, `frameReader` and
+  `encodeFrame`.
+- **Account**: `startAccount({ disconnect })` for presence, the member log and
+  the managed tunnel; `attachConsoleAccount(print)` for `login` in a terminal;
+  `remoteAccountStatus` and `applyPushedEntries` for `account.status` and
+  `account.sync`.
+- **Agents**: `new ClaudeCodeRunner().spawn(…)`, each stream line through
+  `reduceEvent` into `seedLive`/`setLive` (which emit the deltas
+  `toRemoteTranscriptDelta` puts on the wire), `transcriptPage` for
+  `agents.transcript`, and `configureChatHistory` + `saveConversation` /
+  `loadConversationByRunnerSession` + `fromSavedMessages` to resume.
+- **Devices**: `setDeviceAssetResolver`, a `MachineSession` on `localMachine`
+  per simulator handed to `startIosVideoStream`, `startAndroidCapture` for
+  emulators, and `watchRemoteVideo` to forward frames with `emitMedia`.
 
 The old deep paths an embedder may already import keep working:
 `@argus/host/logger`, `@argus/host/bus`, `@argus/host/lib/argusHome`,
