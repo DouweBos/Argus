@@ -49,6 +49,7 @@ vi.mock("./gateway", () => ({
 }));
 
 const {
+  allowHostedWebOrigin,
   isAllowedOrigin,
   setPairingHandler,
   startLocalGateway,
@@ -306,6 +307,19 @@ describe("local gateway handshakes", () => {
       ["https://evil.example", [undefined, undefined], false],
     ] as const)("%s against %j → %s", (origin, hosts, allowed) => {
       expect(isAllowedOrigin(origin, [...hosts])).toBe(allowed);
+    });
+
+    it("admits an origin an embedder allows, and only that one", () => {
+      expect(
+        isAllowedOrigin("https://app.example", ["argus-0123.houwert.dev"]),
+      ).toBe(false);
+      allowHostedWebOrigin("https://app.example/");
+      expect(
+        isAllowedOrigin("https://app.example", ["argus-0123.houwert.dev"]),
+      ).toBe(true);
+      expect(
+        isAllowedOrigin("https://evil.example", ["argus-0123.houwert.dev"]),
+      ).toBe(false);
     });
   });
 });

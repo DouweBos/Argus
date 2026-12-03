@@ -423,6 +423,11 @@ function handlePairSocket(ws: WebSocket): void {
 
 /** The hosted web client, which dials computers over their tunnels cross-origin. */
 const HOSTED_WEB_ORIGINS = new Set(["https://houwert.dev"]);
+
+/** Lets a host embedder (e.g. Playable) admit the web app it serves from another origin. */
+export function allowHostedWebOrigin(origin: string): void {
+  HOSTED_WEB_ORIGINS.add(new URL(origin).origin);
+}
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 function hostnameOf(host: string | undefined): string | null {
