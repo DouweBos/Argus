@@ -5,17 +5,17 @@
  */
 
 import type { EasHost } from "./host";
-import type {
-  DeviceCapability,
-  DeviceInput,
-  DeviceSession,
-  DeviceSource,
-  DeviceSourceProvider,
-  SimulatorDevice,
-  VideoSource,
-} from "../../simulator/deviceSource";
 import type { DisplayInfo } from "../../simulator/deviceState";
-import { NO_CAPS } from "../../simulator/deviceSource";
+import {
+  type DeviceCapability,
+  type DeviceInput,
+  type DeviceSession,
+  type DeviceSource,
+  type DeviceSourceProvider,
+  type SimulatorDevice,
+  type VideoSource,
+  NO_CAPS,
+} from "@argus/device-stream";
 import { EasError } from "./credential";
 import { EAS_ID_PREFIX, parseEasDeviceId } from "./ids";
 import { openServeSimVideo } from "./serveSim";

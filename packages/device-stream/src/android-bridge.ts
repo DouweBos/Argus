@@ -11,12 +11,11 @@
  */
 
 import type { AndroidCaptureBackend } from "./android-backend";
+import { emitHostEvent, log } from "@argus/host-kit";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import * as net from "node:net";
 import { promisify } from "node:util";
-import { emitHostEvent } from "@argus/host/bus";
-import { log } from "@argus/host/logger";
-import { resolveAssetPath } from "../tools/assets";
+import { deviceAssetPath } from "./assets";
 import { BUTTON_TO_KEYCODE } from "./emulator-input";
 import { H264AccessUnitParser } from "./h264-parser";
 import { clearVideo, emitVideoConfig, emitVideoFrame } from "./videoForward";
@@ -30,7 +29,7 @@ const execFileAsync = promisify(execFile);
 const JAR_NAME = "scrcpy-server.jar";
 
 function scrcpyServerPath(): string {
-  return resolveAssetPath(JAR_NAME);
+  return deviceAssetPath(JAR_NAME);
 }
 
 // ---------------------------------------------------------------------------

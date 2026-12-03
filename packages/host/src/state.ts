@@ -10,6 +10,10 @@ import type { Session } from "./services/session/models";
 import type { WatcherHandle } from "./services/session/watcher";
 import type { TerminalSession } from "./services/terminal/multiplexer";
 import type { PermissionRequestPayload } from "@argus/agent-runner";
+import {
+  androidCaptureSessions,
+  type AndroidDeviceSession,
+} from "@argus/device-stream";
 
 export interface BrowserSession {
   id: string;
@@ -25,12 +29,7 @@ export interface SimulatorSession {
   mjpegPort: number | null;
 }
 
-export interface AndroidDeviceSession {
-  serial: string;
-  deviceName: string;
-  type: "emulator" | "physical";
-  captureActive: boolean;
-}
+export type { AndroidDeviceSession };
 
 /** A web browser reserved for exclusive use by a single agent. */
 export interface WebBrowserReservation {
@@ -66,7 +65,7 @@ class AppState {
   simulators = new Map<string, SimulatorSession>();
 
   /** Active Android device capture sessions, keyed by serial. */
-  androidDevices = new Map<string, AndroidDeviceSession>();
+  androidDevices: Map<string, AndroidDeviceSession> = androidCaptureSessions;
 
   /** Active file system watchers, keyed by session UUID. */
   watchers = new Map<string, WatcherHandle>();

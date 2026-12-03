@@ -5,31 +5,27 @@
  * path only still carries digitizer events).
  */
 
-import type {
-  AdaptiveVideoSource,
-  DeviceInput,
-  DeviceSession,
-  VideoSource,
-} from "./deviceSource";
 import type { DisplayInfo } from "./deviceState";
-import type { StreamTarget } from "./remoteBitrate";
 import type { DeviceMachine } from "../deviceHosts/machine";
-import { log } from "@argus/host/logger";
-import { capture } from "../telemetry/telemetry";
-import { readAnnexB } from "./annexBVideo";
-import { SimBridge } from "./bridge";
-import { rotationForUiOrientation } from "./deviceState";
 import {
+  type AdaptiveVideoSource,
+  type DeviceInput,
+  type DeviceSession,
+  type VideoSource,
+  type StreamTarget,
+  readAnnexB,
+  SimBridge,
   HID_CONSUMER_USAGE,
   HID_PAGE_CONSUMER,
   HID_PAGE_KEYBOARD,
-} from "./hidUsage";
-import {
   type SimInputTarget,
   sendButtonUsage,
   sendKeyUsage,
   stopSimInput,
-} from "./simInput";
+} from "@argus/device-stream";
+import { log } from "@argus/host/logger";
+import { capture } from "../telemetry/telemetry";
+import { rotationForUiOrientation } from "./deviceState";
 
 function bridgeParams(target: StreamTarget): Record<string, number> {
   return {

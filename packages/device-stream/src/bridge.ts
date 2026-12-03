@@ -15,10 +15,10 @@
  *           "modifierFlags":0,"isDown":true}                → {"ok":true}
  */
 
+import { error, warn } from "@argus/host-kit";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import * as readline from "node:readline";
-import { error, warn } from "@argus/host/logger";
-import { resolveAssetPath } from "../tools/assets";
+import { deviceAssetPath } from "./assets";
 
 // ---------------------------------------------------------------------------
 // Binary path resolution
@@ -33,7 +33,7 @@ const BINARY_NAME = "argus-sim-bridge";
  * dev tree (`native/argus-sim-bridge/`).
  */
 function bridgeBinaryPath(): string {
-  return resolveAssetPath(BINARY_NAME);
+  return deviceAssetPath(BINARY_NAME);
 }
 
 // ---------------------------------------------------------------------------

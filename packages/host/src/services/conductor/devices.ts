@@ -4,15 +4,15 @@
  * agent / session / project.
  */
 
-import type { SimulatorProblem } from "../simulator/simctlProblems";
+import {
+  type SimulatorProblem,
+  disconnectAndroidDevice,
+  listAndroidDevices,
+} from "@argus/device-stream";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { appState } from "../../state";
 import { webBrowserPool } from "../browser/pool";
-import {
-  disconnectAndroidDevice,
-  listAndroidDevices,
-} from "../simulator/android";
 import { resolveDeviceSource } from "../simulator/deviceSources";
 import { disconnectSimulator, listAllSimulators } from "../simulator/ios";
 

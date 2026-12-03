@@ -1,8 +1,11 @@
 /** Touch, button and keyboard input for a captured iOS device. */
 
-import type { DeviceInput } from "./deviceSource";
+import {
+  type DeviceInput,
+  hidUsageForKeyCode,
+  modifierUsages,
+} from "@argus/device-stream";
 import { appState } from "../../state";
-import { hidUsageForKeyCode, modifierUsages } from "./hidUsage";
 import { captureSessionFor } from "./iosCapture";
 
 /** The capture's input; throws when there's no capture to send it to. */

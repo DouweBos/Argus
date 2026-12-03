@@ -14,10 +14,10 @@
  * hundred milliseconds to every key.
  */
 
-import type { DeviceMachine } from "../deviceHosts/machine";
+import type { DeviceMachine } from "./machine";
+import { error, warn } from "@argus/host-kit";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import * as readline from "node:readline";
-import { error, warn } from "@argus/host/logger";
 
 /** The device a helper runs in, and the machine that reaches it. */
 export interface SimInputTarget {

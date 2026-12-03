@@ -1,5 +1,8 @@
 import type { ServeSimEndpoint } from "./ids";
-import type { H264Config } from "../../simulator/h264-parser";
+import { lengthPrefixed } from "@argus/device-stream/accessUnits";
+import type { H264Config } from "@argus/device-stream/h264-parser";
+import { packetizeH264 } from "@argus/device-stream/h264Rtp";
+import { h264PeerConfig } from "@argus/device-stream/webrtcVideo";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,9 +13,6 @@ import {
   RtpPacket,
 } from "werift";
 import { WebSocketServer } from "ws";
-import { lengthPrefixed } from "../../simulator/accessUnits";
-import { packetizeH264 } from "../../simulator/h264Rtp";
-import { h264PeerConfig } from "../../simulator/webrtcVideo";
 import { openServeSimVideo } from "./serveSim";
 import { ServeSimInput } from "./serveSimInput";
 import { rotationFor } from "./source";

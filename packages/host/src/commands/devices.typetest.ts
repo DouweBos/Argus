@@ -15,7 +15,6 @@ import type {
   InstalledApp as HostInstalledApp,
 } from "../services/inspection/launcher";
 import type { NodeProps as HostNodeProps } from "../services/inspection/props";
-import type { AndroidDevice as HostAndroidDevice } from "../services/simulator/android";
 import type { DeviceInputEndpoint as HostDeviceInputEndpoint } from "../services/simulator/deviceInput";
 import type {
   DeviceOrientation as HostDeviceOrientation,
@@ -25,7 +24,8 @@ import type {
   SimulatorDeviceState as HostSimulatorDeviceState,
 } from "../services/simulator/deviceState";
 import type { SimulatorDevice as HostSimulatorDevice } from "../services/simulator/ios";
-import type { SimulatorProblem as HostSimulatorProblem } from "../services/simulator/simctlProblems";
+import type { AndroidDevice as HostAndroidDevice } from "@argus/device-stream/android";
+import type { SimulatorProblem as HostSimulatorProblem } from "@argus/device-stream/simctlProblems";
 import type {
   AndroidDevice,
   ConductorLogEntry,

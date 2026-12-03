@@ -4,6 +4,7 @@
  * and menu work; `bin/argus-host.ts` calls them and nothing else.
  */
 
+import { setDeviceAssetResolver } from "@argus/device-stream";
 import { killManagedTunnelNow, killTunnelsNow } from "@argus/tunnel";
 import { addHostEventSink } from "@argus/host/bus";
 import { registerHostCommands } from "./commands/index";
@@ -135,6 +136,7 @@ import {
 } from "./services/terminal/multiplexer";
 import { reapOrphanedSpawnHelpers } from "./services/terminal/reapOrphans";
 import { fixProcessPath } from "./services/terminal/shellEnv";
+import { resolveAssetPath } from "./services/tools/assets";
 import {
   startUsageWarnings,
   stopUsageWarnings,
@@ -204,6 +206,9 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
   // Restore a user-pinned conductor version, installing it in the background
   // if it isn't provisioned yet. Falls back to the bundled version meanwhile.
   initConductorOverride();
+
+  // Where device capture finds argus-sim-bridge, scrcpy-server and friends.
+  setDeviceAssetResolver(resolveAssetPath);
 
   // Before anything opens the device store or an MCP token.
   migrateSecretStores();

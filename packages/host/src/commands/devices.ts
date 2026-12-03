@@ -1,3 +1,15 @@
+import {
+  androidButton,
+  androidKeyboard,
+  androidTouch,
+  bootAndroidEmulator,
+  checkAndroidTools,
+  disconnectAndroidDevice,
+  listAndroidDevices,
+  listAvds,
+  startAndroidCapture,
+  stopAndroidCapture,
+} from "@argus/device-stream";
 import { defineTypedCommand } from "../services/command/registry";
 import {
   listDebugStreams,
@@ -33,18 +45,6 @@ import {
 } from "../services/inspection/launcher";
 import { capturePickable } from "../services/inspection/pickCapture";
 import { getNodeProps } from "../services/inspection/props";
-import {
-  androidButton,
-  androidKeyboard,
-  androidTouch,
-  bootAndroidEmulator,
-  checkAndroidTools,
-  disconnectAndroidDevice,
-  listAndroidDevices,
-  listAvds,
-  startAndroidCapture,
-  stopAndroidCapture,
-} from "../services/simulator/android";
 import { getDeviceInputEndpoint } from "../services/simulator/deviceInput";
 import {
   activeSimulator,

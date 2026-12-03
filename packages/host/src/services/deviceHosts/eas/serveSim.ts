@@ -8,18 +8,17 @@
  */
 
 import type { ServeSimEndpoint } from "./ids";
-import type { VideoSink, VideoStream } from "../../simulator/deviceSource";
-import { randomUUID } from "node:crypto";
-import { createLogger } from "@argus/host/logger";
 import {
+  type VideoSink,
+  type VideoStream,
   AccessUnitWriter,
   parseAvcC,
   splitLengthPrefixed,
-} from "../../simulator/accessUnits";
-import {
   type IceServer,
   receiveWebRtcVideo,
-} from "../../simulator/webrtcVideo";
+} from "@argus/device-stream";
+import { randomUUID } from "node:crypto";
+import { createLogger } from "@argus/host/logger";
 import { EasError, scrub } from "./credential";
 import { easFetch } from "./http";
 

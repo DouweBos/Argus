@@ -1,6 +1,6 @@
 /** Listing and booting iOS simulators across every device source. */
 
-import type { DeviceSource, SimulatorDevice } from "./deviceSource";
+import type { DeviceSource, SimulatorDevice } from "@argus/device-stream";
 import { warn } from "@argus/host/logger";
 import { localMachine } from "../deviceHosts/machine";
 import {

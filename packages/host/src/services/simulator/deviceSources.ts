@@ -4,13 +4,13 @@
  * fallback, so a new prefix registers in front of it without touching callers.
  */
 
-import type {
-  DeviceCapability,
-  DeviceCaps,
-  DeviceSource,
-  DeviceSourceProvider,
-} from "./deviceSource";
-import { NO_CAPS } from "./deviceSource";
+import {
+  type DeviceCapability,
+  type DeviceCaps,
+  type DeviceSource,
+  type DeviceSourceProvider,
+  NO_CAPS,
+} from "@argus/device-stream";
 import { machineDeviceProvider } from "./machineSource";
 
 const providers: DeviceSourceProvider[] = [];

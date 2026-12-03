@@ -4,13 +4,16 @@
  * so the same code serves both; only what conductor can reach differs.
  */
 
-import type {
-  DeviceCapability,
-  DeviceCaps,
-  DeviceSource,
-  DeviceSourceProvider,
-  SimulatorDevice,
-} from "./deviceSource";
+import {
+  type DeviceCapability,
+  type DeviceCaps,
+  type DeviceSource,
+  type DeviceSourceProvider,
+  type SimulatorDevice,
+  LOCAL_SOURCE_ID,
+  listSimulatorsOn,
+  describeSimctlFailure,
+} from "@argus/device-stream";
 import { execFile } from "node:child_process";
 import { warn } from "@argus/host/logger";
 import { parseDeviceId, remoteDeviceId } from "../deviceHosts/deviceId";
@@ -21,10 +24,7 @@ import {
   reachableDeviceHosts,
 } from "../deviceHosts/registry";
 import { capture } from "../telemetry/telemetry";
-import { LOCAL_SOURCE_ID } from "./deviceSource";
 import { MachineSession } from "./machineSession";
-import { listSimulatorsOn } from "./simctl";
-import { describeSimctlFailure } from "./simctlProblems";
 
 /** How long one device host gets to answer before the list goes without it. */
 const REMOTE_LIST_TIMEOUT_MS = 15_000;

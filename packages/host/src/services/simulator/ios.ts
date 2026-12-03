@@ -7,8 +7,8 @@
  * capture and device state in `iosCapture.ts`, input in `iosInput.ts`.
  */
 
-export type { SimulatorDevice } from "./deviceSource";
-export { fixupRuntimeVersion, runtimeIdToHuman } from "./simctl";
+export type { SimulatorDevice } from "@argus/device-stream";
+export { fixupRuntimeVersion, runtimeIdToHuman } from "@argus/device-stream";
 export {
   activeSimulator,
   bootSimulator,

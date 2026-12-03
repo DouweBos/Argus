@@ -13,6 +13,14 @@ import type { Session } from "../session/models";
 import type { SimulatorDeviceState } from "../simulator/deviceState";
 import type { InitializeResponse } from "@argus/agent-runner";
 import {
+  androidButton,
+  androidKeyboard,
+  androidTouch,
+  isAndroidCapturing,
+  listAndroidDevices,
+  getVideoDims,
+} from "@argus/device-stream";
+import {
   browserClaimId,
   isAgentInScope,
   isBrowserInScope,
@@ -255,13 +263,6 @@ import {
 } from "../session/viewedFiles";
 import { computeSessionDiffStats } from "../session/watcher";
 import {
-  androidButton,
-  androidKeyboard,
-  androidTouch,
-  isAndroidCapturing,
-  listAndroidDevices,
-} from "../simulator/android";
-import {
   isSimulatorCapturing,
   listAllSimulators,
   restartSimulator,
@@ -273,7 +274,6 @@ import {
   simulatorTouch,
 } from "../simulator/ios";
 import { devicePng } from "../simulator/screenshot";
-import { getVideoDims } from "../simulator/videoForward";
 import {
   installSkill,
   removeSkill,

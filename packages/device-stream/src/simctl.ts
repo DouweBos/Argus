@@ -1,7 +1,7 @@
 /** `simctl list` on a machine, turned into {@link SimulatorDevice}s. */
 
 import type { SimulatorDevice } from "./deviceSource";
-import type { DeviceMachine } from "../deviceHosts/machine";
+import type { DeviceMachine } from "./machine";
 import { type SimctlDeviceHealth, simulatorProblem } from "./simctlProblems";
 
 interface SimctlOutput {

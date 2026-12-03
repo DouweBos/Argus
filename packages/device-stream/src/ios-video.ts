@@ -10,8 +10,7 @@
  */
 
 import type { VideoSource, VideoStream } from "./deviceSource";
-import { emitHostEvent } from "@argus/host/bus";
-import { error, log } from "@argus/host/logger";
+import { emitHostEvent, error, log } from "@argus/host-kit";
 import { clearVideo, emitVideoConfig, emitVideoFrame } from "./videoForward";
 
 /** Per-UDID stream registry, mirroring the capture registry. */

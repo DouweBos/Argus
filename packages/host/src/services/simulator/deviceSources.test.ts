@@ -4,7 +4,8 @@ import type {
   DeviceSource,
   DeviceSourceProvider,
   VideoSink,
-} from "./deviceSource";
+} from "@argus/device-stream/deviceSource";
+import { NO_CAPS } from "@argus/device-stream/deviceSource";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,7 +19,6 @@ import {
   resetDeviceHostsForTests,
 } from "../deviceHosts/registry";
 import { getDeviceInputEndpoint } from "./deviceInput";
-import { NO_CAPS } from "./deviceSource";
 import {
   deviceCapabilities,
   deviceSourceIdOf,

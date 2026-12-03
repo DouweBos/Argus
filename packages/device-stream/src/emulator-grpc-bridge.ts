@@ -15,6 +15,7 @@
  */
 
 import type { AndroidCaptureBackend } from "./android-backend";
+import { emitHostEvent, log } from "@argus/host-kit";
 import * as grpc from "@grpc/grpc-js";
 import * as protoLoader from "@grpc/proto-loader";
 import {
@@ -24,9 +25,7 @@ import {
   type ChildProcess,
 } from "node:child_process";
 import { promisify } from "node:util";
-import { emitHostEvent } from "@argus/host/bus";
-import { log } from "@argus/host/logger";
-import { resolveAssetPath } from "../tools/assets";
+import { deviceAssetPath } from "./assets";
 import { AdbKeyInjector, guestHasKeyboard } from "./emulator-adb-keys";
 import { discoverEmulatorGrpc } from "./emulator-discovery";
 import {
@@ -268,7 +267,7 @@ export class EmulatorGrpcBridge implements AndroidCaptureBackend {
   // -------------------------------------------------------------------------
 
   private createClient(port: number): EmulatorClient {
-    const protoPath = resolveAssetPath("emulator_controller.proto");
+    const protoPath = deviceAssetPath("emulator_controller.proto");
     const def = protoLoader.loadSync(protoPath, {
       keepCase: true,
       longs: String,

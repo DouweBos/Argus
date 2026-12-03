@@ -72,7 +72,7 @@ vi.mock("../simulator/ios", () => ({
   stopSimulatorCapture: vi.fn(),
   forceStopSimulatorCapture: vi.fn(),
 }));
-vi.mock("../simulator/android", () => ({
+vi.mock("@argus/device-stream/android", () => ({
   isAndroidCapturing: () => false,
   listAndroidDevices: async () => [],
   androidTouch: vi.fn(async () => undefined),
@@ -82,7 +82,7 @@ vi.mock("../simulator/android", () => ({
   stopAndroidCapture: vi.fn(),
   forceStopAndroidCapture: vi.fn(),
 }));
-vi.mock("../simulator/videoForward", () => ({
+vi.mock("@argus/device-stream/videoForward", () => ({
   onVideo: () => () => undefined,
   getVideoDims: () => null,
 }));

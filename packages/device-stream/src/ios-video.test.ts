@@ -1,7 +1,7 @@
 import type { H264Config } from "./h264-parser";
+import { addHostEventSink } from "@argus/host-kit";
 import * as net from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { addHostEventSink } from "@argus/host/bus";
 import { readAnnexB } from "./annexBVideo";
 import { startIosVideoStream, stopIosVideoStream } from "./ios-video";
 import { onVideo } from "./videoForward";

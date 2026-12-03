@@ -12,8 +12,15 @@ import type { PairedDevice } from "./deviceStore";
 import type { NoiseSession } from "./noise";
 import type { RemoteNotificationPayload } from "../notifications/broadcast";
 import type { SimulatorDeviceState } from "../simulator/deviceState";
-import type { H264Config } from "../simulator/h264-parser";
 import type { PermissionRequestPayload } from "@argus/agent-runner";
+import {
+  type H264Config,
+  forceStopAndroidCapture,
+  isAndroidCapturing,
+  startAndroidCapture,
+  stopAndroidCapture,
+  onVideo,
+} from "@argus/device-stream";
 import type {
   AgentDraftEvent,
   AgentTranscriptDelta,
@@ -48,19 +55,12 @@ import { liveMeta } from "../agent/conversation/live";
 import { onBrowserFrame } from "../browser/frameForward";
 import { wantsNotification } from "../notifications/categories";
 import {
-  forceStopAndroidCapture,
-  isAndroidCapturing,
-  startAndroidCapture,
-  stopAndroidCapture,
-} from "../simulator/android";
-import {
   forceStopSimulatorCapture,
   isSimulatorCapturing,
   startSimulatorCapture,
   stopSimulatorCapture,
 } from "../simulator/ios";
 import { watchRemoteVideo } from "../simulator/remoteVideo";
-import { onVideo } from "../simulator/videoForward";
 import { TransferHub } from "../transfer/hub";
 import { TAG_XFER } from "../transfer/protocol";
 import { isTunnelPortAllowed } from "../tunnel/allowedPorts";

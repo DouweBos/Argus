@@ -8,10 +8,21 @@
  * on a device host. A source maps them to whatever it addresses internally.
  */
 
-import type { DisplayInfo } from "./deviceState";
 import type { H264Config } from "./h264-parser";
 import type { StreamTarget } from "./remoteBitrate";
 import type { SimulatorProblem } from "./simctlProblems";
+
+/** The panel currently being captured, and how its contents are rotated. */
+export interface DisplayInfo {
+  /** Framebuffer height in pixels, before rotation. */
+  height: number;
+  /** Clockwise degrees the view must rotate the stream by to sit upright. */
+  rotation: 0 | 90 | 180 | 270;
+  /** CoreSimulator screen ID — changes when a fold lights the other panel. */
+  screenID: number;
+  /** Framebuffer width in pixels, before rotation. */
+  width: number;
+}
 
 /** Source id of this Mac. Device-host sources use their host id. */
 export const LOCAL_SOURCE_ID = "local";
