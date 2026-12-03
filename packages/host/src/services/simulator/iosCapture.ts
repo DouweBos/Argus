@@ -6,6 +6,7 @@
 
 import {
   type DeviceSession,
+  setAdaptiveVideoSource,
   startIosVideoStream,
   stopIosVideoStream,
 } from "@argus/device-stream";
@@ -79,6 +80,11 @@ function cancelPendingTeardown(udid: string): void {
 export function captureSessionFor(udid: string): DeviceSession | null {
   return sessionsByUdid.get(udid) ?? null;
 }
+
+// Remote viewers share the session's bitrate-capped encode.
+setAdaptiveVideoSource(
+  (udid) => captureSessionFor(udid)?.adaptiveVideo ?? undefined,
+);
 
 /** Whether a capture session is currently active for this UDID. */
 export function isSimulatorCapturing(udid: string): boolean {

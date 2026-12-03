@@ -12,18 +12,29 @@
  * stream without adaptation — as does iOS if the remote encode can't start.
  */
 
+import type { AdaptiveVideoSource, AdaptiveVideoStream } from "./deviceSource";
+import type { H264Config } from "./h264-parser";
+import { capture, error, log } from "@argus/host-kit";
 import {
-  type AdaptiveVideoStream,
-  type H264Config,
   RemoteBitrateController,
   type StreamTarget,
   type ViewerSample,
-  onVideo,
-} from "@argus/device-stream";
-import type { RemotePlatform } from "@argus/remote-protocol";
-import { error, log } from "@argus/host/logger";
-import { capture } from "../telemetry/telemetry";
-import { captureSessionFor } from "./iosCapture";
+} from "./remoteBitrate";
+import { onVideo } from "./videoForward";
+
+/** Remote viewers' platform; Android rides the shared stream. */
+type RemotePlatform = "android" | "ios";
+
+/** The second, bitrate-capped encode a device's capture offers, if any. */
+let adaptiveSourceFor: (
+  deviceId: string,
+) => AdaptiveVideoSource | undefined = () => undefined;
+
+export function setAdaptiveVideoSource(
+  fn: (deviceId: string) => AdaptiveVideoSource | undefined,
+): void {
+  adaptiveSourceFor = fn;
+}
 
 /** Shed delta frames once a viewer's socket queues more than this (bytes). */
 const BACKPRESSURE_LIMIT = 1_000_000;
@@ -163,7 +174,7 @@ function useSharedStream(stream: RemoteStream): void {
 
 async function startAdaptive(stream: RemoteStream): Promise<void> {
   // A source without an adaptive encode rides the shared stream instead.
-  const source = captureSessionFor(stream.deviceId)?.adaptiveVideo;
+  const source = adaptiveSourceFor(stream.deviceId);
   if (!source) {
     throw new Error("no adaptive video for device");
   }

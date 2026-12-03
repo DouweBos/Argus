@@ -5,27 +5,52 @@
  * path only still carries digitizer events).
  */
 
-import type { DisplayInfo } from "./deviceState";
-import type { DeviceMachine } from "../deviceHosts/machine";
+import type {
+  AdaptiveVideoSource,
+  DeviceInput,
+  DeviceSession,
+  DisplayInfo,
+  VideoSource,
+} from "./deviceSource";
+import type { DeviceMachine } from "./machine";
+import type { StreamTarget } from "./remoteBitrate";
+import { capture, log } from "@argus/host-kit";
+import { readAnnexB } from "./annexBVideo";
+import { SimBridge } from "./bridge";
 import {
-  type AdaptiveVideoSource,
-  type DeviceInput,
-  type DeviceSession,
-  type VideoSource,
-  type StreamTarget,
-  readAnnexB,
-  SimBridge,
   HID_CONSUMER_USAGE,
   HID_PAGE_CONSUMER,
   HID_PAGE_KEYBOARD,
+} from "./hidUsage";
+import {
   type SimInputTarget,
   sendButtonUsage,
   sendKeyUsage,
   stopSimInput,
-} from "@argus/device-stream";
-import { log } from "@argus/host/logger";
-import { capture } from "../telemetry/telemetry";
-import { rotationForUiOrientation } from "./deviceState";
+} from "./simInput";
+
+/**
+ * Map CoreSimulator's `uiOrientation` to the clockwise rotation the view has to
+ * apply. The framebuffer is always panel-native, so a rotated UI is rendered
+ * rotated into it and arrives that way in the stream.
+ *
+ * Calibrated by sweeping every orientation against captured frames; the values
+ * are not UIInterfaceOrientation's, which number portrait first.
+ */
+export function rotationForUiOrientation(
+  uiOrientation: number,
+): 0 | 90 | 180 | 270 {
+  switch (uiOrientation) {
+    case 2:
+      return 180;
+    case 3:
+      return 90;
+    case 4:
+      return 270;
+    default:
+      return 0;
+  }
+}
 
 function bridgeParams(target: StreamTarget): Record<string, number> {
   return {

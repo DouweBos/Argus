@@ -13,6 +13,7 @@ import {
   LOCAL_SOURCE_ID,
   listSimulatorsOn,
   describeSimctlFailure,
+  MachineSession,
 } from "@argus/device-stream";
 import { execFile } from "node:child_process";
 import { warn } from "@argus/host/logger";
@@ -24,7 +25,6 @@ import {
   reachableDeviceHosts,
 } from "../deviceHosts/registry";
 import { capture } from "../telemetry/telemetry";
-import { MachineSession } from "./machineSession";
 
 /** How long one device host gets to answer before the list goes without it. */
 const REMOTE_LIST_TIMEOUT_MS = 15_000;

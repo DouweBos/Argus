@@ -22,6 +22,7 @@ import {
   stopAndroidCapture,
   onVideo,
 } from "@argus/device-stream";
+import { watchRemoteVideo } from "@argus/device-stream";
 import {
   type NoiseSession,
   allocStreamId,
@@ -70,7 +71,6 @@ import {
   startSimulatorCapture,
   stopSimulatorCapture,
 } from "../simulator/ios";
-import { watchRemoteVideo } from "../simulator/remoteVideo";
 import { TransferHub } from "../transfer/hub";
 import { TAG_XFER } from "../transfer/protocol";
 import {

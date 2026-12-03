@@ -1,3 +1,4 @@
+import { watchRemoteVideo } from "@argus/device-stream";
 import type {
   DeviceCaps,
   DeviceSession,
@@ -35,7 +36,6 @@ import {
   startSimulatorCapture,
 } from "./ios";
 import { localDeviceSource } from "./machineSource";
-import { watchRemoteVideo } from "./remoteVideo";
 
 vi.mock("../telemetry/telemetry", () => ({ capture: () => {} }));
 

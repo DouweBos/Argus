@@ -18,6 +18,14 @@ the checkout's `native/` build output).
   classification (`simulatorProblem`), `startIosVideoStream`.
 - **Where a device runs**: `DeviceMachine` and `localMachine`; anything that
   can exec, spawn and connect (the host's SSH device hosts) plugs in.
+  `new MachineSession(machine, deviceId, udid)` is one simulator's capture on
+  it: `start()`, its `video` (hand it to `startIosVideoStream`), a
+  bitrate-capped `adaptiveVideo`, `input` (touch, buttons, keys) and
+  `displayInfo()`.
+- **Remote viewers**: `watchRemoteVideo(deviceId, platform, viewer)` shares one
+  adaptive encode between every viewer over the network and retargets it for
+  the most congested; `setAdaptiveVideoSource(fn)` says where a device's
+  adaptive encode comes from (else viewers ride the shared stream).
 - **Video**: `H264AccessUnitParser`, `readAnnexB`, `AccessUnitWriter`, RTP
   (de)packetizing and `receiveWebRtcVideo`, adaptive bitrate targets
   (`remoteBitrate`), and the fan-out `onVideo(listener)` every encoded frame
@@ -29,11 +37,11 @@ the checkout's `native/` build output).
 ## What stays in `@argus/host`
 
 The iOS session layer: the device hub and source registry (`deviceHub`,
-`deviceSources`, `machineSource`, `machineSession`, `iosCapture`, `ios.ts`),
-the simulator pool agents reserve devices from, fold/orientation state through
-conductor, remote-viewer bitrate (`remoteVideo`) and simulator repair. They
-read `appState`, send telemetry, call conductor and the SSH device-host
-registry. They compose this package's pieces; extracting them next means
-injecting telemetry and the device-host registry into `machineSource`.
+`deviceSources`, `machineSource`, `iosCapture`, `ios.ts`), the simulator pool
+agents reserve devices from, fold/orientation state through conductor and
+simulator repair. They read `appState`, call conductor and the SSH
+device-host registry, and compose this package's pieces. An embedder that
+only streams local simulators drives a `MachineSession` on `localMachine`
+directly, as Playable's runner does.
 
 `pnpm build`, `pnpm test`, `pnpm typecheck`.

@@ -55,28 +55,7 @@ export interface SimulatorDeviceState {
   udid: string;
 }
 
-/**
- * Map CoreSimulator's `uiOrientation` to the clockwise rotation the view has to
- * apply. The framebuffer is always panel-native, so a rotated UI is rendered
- * rotated into it and arrives that way in the stream.
- *
- * Calibrated by sweeping every orientation against captured frames; the values
- * are not UIInterfaceOrientation's, which number portrait first.
- */
-export function rotationForUiOrientation(
-  uiOrientation: number,
-): 0 | 90 | 180 | 270 {
-  switch (uiOrientation) {
-    case 2:
-      return 180;
-    case 3:
-      return 90;
-    case 4:
-      return 270;
-    default:
-      return 0;
-  }
-}
+export { rotationForUiOrientation } from "@argus/device-stream";
 
 /** Orientations that present the panel rotated a quarter turn. */
 const LANDSCAPE: ReadonlySet<string> = new Set([

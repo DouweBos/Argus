@@ -1,17 +1,12 @@
-import type { H264Config } from "@argus/device-stream/h264-parser";
-import {
-  clearVideo,
-  emitVideoConfig,
-  emitVideoFrame,
-} from "@argus/device-stream/videoForward";
+import type { H264Config } from "./h264-parser";
 import { describe, expect, it, vi } from "vitest";
 import { watchRemoteVideo } from "./remoteVideo";
+import { clearVideo, emitVideoConfig, emitVideoFrame } from "./videoForward";
 
 const captured = vi.hoisted(() => [] as unknown[]);
-vi.mock("../telemetry/telemetry", () => ({
+vi.mock("@argus/host-kit/telemetry", () => ({
   capture: (...args: unknown[]) => captured.push(args),
 }));
-vi.mock("./iosCapture", () => ({ captureSessionFor: () => null }));
 
 const CONFIG: H264Config = {
   codec: "avc1.4d0028",
