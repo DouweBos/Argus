@@ -109,43 +109,52 @@
             .padding(.horizontal, 10)
             .padding(.top, 10)
         }
-        ZStack(alignment: .topLeading) {
-          PastingTextView(
-            text: $composer.text, caret: $composer.caret, height: $inputHeight, controller: controller,
-            onPasteImages: { pasted in
-              guard composer.offersImagesAndEffort else { return }
-              composer.attach(pasted.compactMap(ImageAttachments.pending(image:)), via: .imagePaste)
-            })
-          if let ghost = placeholder {
-            ghost
-              .font(.scaled(size: 15))
-              .padding(.horizontal, 6)
-              .padding(.vertical, 8)
-              .allowsHitTesting(false)
+        if simple {
+          // One line: the field, then attach and send beside it.
+          HStack(alignment: .bottom, spacing: 4) {
+            field
+            actions
           }
-        }
-        .frame(height: inputHeight)
-        .padding(.horizontal, 8)
-        .padding(.top, 6)
-        // Pills beside the actions on one line when they fit, then without chevrons; otherwise
-        // on a full-width row of their own that wraps, since beside the actions it'd stack one per line.
-        Group {
-          if simple {
-            HStack(spacing: 4) { Spacer(minLength: 0); actions }
-          } else {
-            ViewThatFits(in: .horizontal) {
-              HStack(alignment: .bottom, spacing: 4) { pills(.full); actions }
-              HStack(alignment: .bottom, spacing: 4) { pills(.compact); actions }
-              VStack(alignment: .trailing, spacing: 6) { pills(.wrapped); actions }
-            }
+          .padding(.leading, 8)
+          .padding(.trailing, 8)
+          .padding(.vertical, 8)
+        } else {
+          field
+            .padding(.horizontal, 8)
+            .padding(.top, 6)
+          // Pills beside the actions on one line when they fit, then without chevrons; otherwise
+          // on a full-width row of their own that wraps, since beside the actions it'd stack one per line.
+          ViewThatFits(in: .horizontal) {
+            HStack(alignment: .bottom, spacing: 4) { pills(.full); actions }
+            HStack(alignment: .bottom, spacing: 4) { pills(.compact); actions }
+            VStack(alignment: .trailing, spacing: 6) { pills(.wrapped); actions }
           }
+          .padding(.leading, 6)
+          .padding(.trailing, 8)
+          .padding(.bottom, 8)
         }
-        .padding(.leading, 6)
-        .padding(.trailing, 8)
-        .padding(.bottom, 8)
       }
       .background(theme.surface, in: .rect(cornerRadius: Self.radius))
       .overlay { RoundedRectangle(cornerRadius: Self.radius).strokeBorder(theme.border, lineWidth: 1) }
+    }
+
+    private var field: some View {
+      ZStack(alignment: .topLeading) {
+        PastingTextView(
+          text: $composer.text, caret: $composer.caret, height: $inputHeight, controller: controller,
+          onPasteImages: { pasted in
+            guard composer.offersImagesAndEffort else { return }
+            composer.attach(pasted.compactMap(ImageAttachments.pending(image:)), via: .imagePaste)
+          })
+        if let ghost = placeholder {
+          ghost
+            .font(.scaled(size: 15))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 8)
+            .allowsHitTesting(false)
+        }
+      }
+      .frame(height: inputHeight)
     }
 
     private func pills(_ style: PhoneComposerPills.Style) -> some View {

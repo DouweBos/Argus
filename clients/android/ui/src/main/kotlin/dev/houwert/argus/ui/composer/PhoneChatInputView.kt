@@ -155,23 +155,28 @@ private fun ComposerBox(
         Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp),
       )
     }
-    key(composer) {
-      ComposerField(
-        composer,
-        placeholder(composer, redirect, customPlaceholder),
-        Modifier.padding(horizontal = 8.dp).padding(top = 6.dp),
-        enabled = composer.isEnabled,
-        onKey = { onArrow(it); composer.handle(it, redirect) },
-        onPasteImages = if (!composer.offersImagesAndEffort.value) null else { uris ->
-          scope.launch { composer.attach(readImages(resolver, uris), ChatInputAffordance.ImagePaste) }
-        },
-      )
+    val field = @Composable { fieldModifier: Modifier ->
+      key(composer) {
+        ComposerField(
+          composer,
+          placeholder(composer, redirect, customPlaceholder),
+          fieldModifier,
+          enabled = composer.isEnabled,
+          onKey = { onArrow(it); composer.handle(it, redirect) },
+          onPasteImages = if (!composer.offersImagesAndEffort.value) null else { uris ->
+            scope.launch { composer.attach(readImages(resolver, uris), ChatInputAffordance.ImagePaste) }
+          },
+        )
+      }
     }
     if (simple) {
-      Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+      // One line: the field, then attach and send beside it.
+      Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.Bottom) {
+        field(Modifier.weight(1f))
         ComposerActions(composer, redirect, simple = true)
       }
     } else {
+      field(Modifier.padding(horizontal = 8.dp).padding(top = 6.dp))
       PillsBesideActions(
         Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, bottom = 8.dp),
         pills = { PhoneComposerPills(composer, onPick = onPick) },
