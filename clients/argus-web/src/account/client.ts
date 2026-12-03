@@ -10,8 +10,9 @@ import type {
   LogEntry,
 } from "@argus/remote-protocol/account";
 
-/** Same origin as the hosted app, so no CORS and a strict `connect-src`. */
-export const DEFAULT_ACCOUNT_URL = "/argus/account/v1";
+/** Same origin as the hosted app, so no CORS and a strict `connect-src`; an embedder on another origin sets `VITE_ARGUS_ACCOUNT_URL`. */
+export const DEFAULT_ACCOUNT_URL =
+  import.meta.env.VITE_ARGUS_ACCOUNT_URL || "/argus/account/v1";
 
 export interface AccountConfig {
   clerk_publishable_key: string;

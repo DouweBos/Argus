@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   /** PostHog project key; without one the client sends nothing. */
   readonly VITE_POSTHOG_KEY?: string;
   readonly VITE_POSTHOG_HOST?: string;
+  /** The account service, when the app isn't served next to it. */
+  readonly VITE_ARGUS_ACCOUNT_URL?: string;
 }
 
 declare module "*.module.css" {

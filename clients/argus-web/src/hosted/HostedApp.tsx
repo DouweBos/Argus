@@ -8,7 +8,7 @@
  * another computer.
  */
 
-import { useEffect, useState } from "react";
+import { type ComponentType, useEffect, useState } from "react";
 import { Banner, Button, Card, Spinner } from "@argus/peacock";
 import { useAccountStore } from "../account/accountStore";
 import { appNavigate } from "../routing/router";
@@ -115,7 +115,12 @@ function HostGate({ hostId }: { hostId: string }) {
   );
 }
 
-export function HostedApp() {
+export interface HostedAppProps {
+  /** What shows once a computer is open; an embedder swaps in its own screen. */
+  connected?: ComponentType;
+}
+
+export function HostedApp({ connected: Connected = Monitor }: HostedAppProps) {
   const phase = useAccountStore((s) => s.phase);
   const error = useAccountStore((s) => s.error);
   const boot = useAccountStore((s) => s.boot);
@@ -134,7 +139,7 @@ export function HostedApp() {
   }, [openHost, hostId]);
 
   if (phase === "ready" && hostId) {
-    return openHost?.hostId === hostId ? <Monitor /> : <HostGate hostId={hostId} />;
+    return openHost?.hostId === hostId ? <Connected /> : <HostGate hostId={hostId} />;
   }
 
   const banner = error && <Banner tone="error">{error}</Banner>;
