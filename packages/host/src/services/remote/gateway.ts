@@ -63,6 +63,7 @@ import { watchRemoteVideo } from "../simulator/remoteVideo";
 import { onVideo } from "../simulator/videoForward";
 import { TransferHub } from "../transfer/hub";
 import { TAG_XFER } from "../transfer/protocol";
+import { isTunnelPortAllowed } from "../tunnel/allowedPorts";
 import { PortTunnelHub } from "../tunnel/hub";
 import { TAG_TUNNEL } from "../tunnel/protocol";
 import {
@@ -344,7 +345,7 @@ export class DeviceConnection implements DeviceMediaController {
     send: (body) => this.emitXfer(body),
     buffered: () => this.bufferedProbe?.() ?? 0,
   });
-  /** Forwarded TCP connections to this host's ports, admin devices only. */
+  /** Forwarded TCP connections to this host's ports: admin, or an embedder-allowed port. */
   private readonly tunnels = new PortTunnelHub({
     send: (body) => this.emitTagged(TAG_TUNNEL, body),
     buffered: () => this.bufferedProbe?.() ?? 0,
@@ -622,10 +623,9 @@ export class DeviceConnection implements DeviceMediaController {
 
         return;
       }
+      // Only tunnels `tunnel.open` let through exist; bytes for any other id are dropped.
       if (plain.length > 0 && plain[0] === TAG_TUNNEL) {
-        if (this.raw) {
-          this.tunnels.onBody(plain.subarray(1));
-        }
+        this.tunnels.onBody(plain.subarray(1));
 
         return;
       }
@@ -855,19 +855,20 @@ export class DeviceConnection implements DeviceMediaController {
 
   /**
    * The `tunnel.*` control plane: forward a client's loopback connection to a
-   * port on this host. Admin only — it reaches anything listening here.
+   * port on this host. Admin only — it reaches anything listening here — except
+   * the ports an embedder allowed (`allowTunnelPort`), open to unscoped control devices.
    */
   private async handleTunnel(
     method: string,
     params: unknown,
   ): Promise<unknown> {
-    if (!this.raw) {
+    const p = (params ?? {}) as Record<string, unknown>;
+    if (!this.raw && !this.mayTunnelTo(method, p.port)) {
       throw new GatewayError(
         "capability_denied",
         "device lacks 'admin' capability",
       );
     }
-    const p = (params ?? {}) as Record<string, unknown>;
     switch (method) {
       case "tunnel.open":
         return await this.tunnels.open({
@@ -882,6 +883,22 @@ export class DeviceConnection implements DeviceMediaController {
       default:
         throw unknownMethodError("capability_denied", method);
     }
+  }
+
+  private mayTunnelTo(method: string, port: unknown): boolean {
+    if (
+      this.scope ||
+      this.guest ||
+      !this.device.capabilities.includes("control")
+    ) {
+      return false;
+    }
+
+    // Closing only ever reaches tunnels this connection opened.
+    return (
+      method === "tunnel.close" ||
+      (typeof port === "number" && isTunnelPortAllowed(port))
+    );
   }
 
   /** `connection.typed_events`: raw (admin) connections only. */
