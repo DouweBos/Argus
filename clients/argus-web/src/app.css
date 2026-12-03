@@ -939,3 +939,12 @@ button {
   gap: 8px;
   margin-bottom: 12px;
 }
+
+/* An attached image opened from the transcript: whole, fitted to the dialog. */
+.aw-image-viewer {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 160px);
+  margin: 0 auto;
+  object-fit: contain;
+}

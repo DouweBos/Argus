@@ -3,7 +3,7 @@
  * wait on drawn inline, and the copy / edit / fork menu.
  */
 
-import { memo, type ReactNode } from "react";
+import { memo, type ReactNode, useState } from "react";
 import {
   displayBlocks,
   editableText,
@@ -28,6 +28,7 @@ import type { RemoteMessage, RemoteToolCall } from "../../lib/protocol";
 import { parseSecretRequest } from "../../lib/secretRequest";
 import { usePromptsStore } from "../../stores/prompts";
 import { Mermaid } from "../Mermaid";
+import { ImageViewer } from "./ImageViewer";
 import { type ImageBlock, mcpLabel, toToolCallData } from "./toolCallData";
 
 // Deny messages mirror the desktop's ToolCallCard so the agent gets the same
@@ -167,6 +168,9 @@ export const TranscriptMessage = memo(function TranscriptMessage({
   const prompts = usePromptsStore((s) => s.prompts);
   const answered = usePromptsStore((s) => s.answered);
   const respond = usePromptsStore((s) => s.respond);
+  const [viewing, setViewing] = useState<{ src: string; alt: string } | null>(
+    null,
+  );
 
   if (msg.wake) {
     return (
@@ -196,10 +200,13 @@ export const TranscriptMessage = memo(function TranscriptMessage({
     block.imageId ? imageSrc(block.imageId) : undefined;
   const blocks = displayBlocks(msg).map((t) => t.trim());
   const images: MessageImage[] = (msg.images ?? [])
-    .map((img, i) => {
+    .map((img, i): MessageImage | null => {
       const src = imageSrc(img.image_id);
+      const alt = `Attachment ${i + 1}`;
 
-      return src ? { src, alt: `Attachment ${i + 1}` } : null;
+      return src
+        ? { src, alt, onActivate: () => setViewing({ src, alt }) }
+        : null;
     })
     .filter((x): x is MessageImage => x != null);
 
@@ -241,6 +248,7 @@ export const TranscriptMessage = memo(function TranscriptMessage({
   );
 
   return (
+    <>
     <MessageBubble
       role={msg.role}
       mcp={mcpLabel(msg)}
@@ -259,5 +267,13 @@ export const TranscriptMessage = memo(function TranscriptMessage({
       images={images}
       actions={actions || undefined}
     />
+    {viewing && (
+      <ImageViewer
+        src={viewing.src}
+        alt={viewing.alt}
+        onClose={() => setViewing(null)}
+      />
+    )}
+    </>
   );
 });
