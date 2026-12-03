@@ -1,0 +1,42 @@
+{
+  "name": "@argus/tunnel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reaching a machine from outside: cloudflared download and supervision, quick and managed Cloudflare tunnels, Tailscale funnel, the LAN/tailnet endpoint list and gateway reachability probes",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "test": "cd ../.. && vitest run packages/tunnel/",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@argus/host-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.8.3",
+    "vitest": "^4.1.12"
+  },
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  },
+  "license": "MIT",
+  "author": "Douwe Bos <douwe@douwebos.nl> (https://houwert.dev)"
+}

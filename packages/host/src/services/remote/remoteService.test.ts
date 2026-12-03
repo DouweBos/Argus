@@ -1,5 +1,5 @@
 import type { ShareError } from "./shareError";
-import type { TunnelProvider, TunnelState } from "./tunnelManager";
+import type { TunnelProvider, TunnelState } from "@argus/tunnel/tunnelManager";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** The typed failure a share attempt rejected with. */
@@ -95,7 +95,7 @@ vi.mock("./localGatewayServer", () => ({
     gateway.stops += 1;
   },
 }));
-vi.mock("./cloudflared", () => ({
+vi.mock("@argus/tunnel/cloudflared", () => ({
   CloudflaredInstallError: class extends Error {},
   ensureCloudflared: async () => {
     if (!tunnels.installed) {
@@ -105,7 +105,7 @@ vi.mock("./cloudflared", () => ({
     return { path: "/opt/cloudflared", source: "managed", downloaded: false };
   },
 }));
-vi.mock("./tunnelManager", () => ({
+vi.mock("@argus/tunnel/tunnelManager", () => ({
   notifyTunnelChange: () => {
     for (const cb of [...tunnels.listeners]) {
       cb();
@@ -156,7 +156,7 @@ vi.mock("./tunnelManager", () => ({
     }
   },
 }));
-vi.mock("./reachability", () => ({
+vi.mock("@argus/tunnel/reachability", () => ({
   probeGatewayUrl: async (url: string) => reach.unreachable.has(url) === false,
   QUICK_TUNNEL_RETRY_DELAYS_MS: [],
 }));
@@ -198,7 +198,7 @@ const {
   setWebClientDir,
   stopRemote,
 } = await import("./remoteService");
-const { setManagedTunnelState } = await import("./managedTunnel");
+const { setManagedTunnelState } = await import("@argus/tunnel/managedTunnel");
 
 const MANAGED_URL = "wss://argus-0123456789abcdef.houwert.dev";
 

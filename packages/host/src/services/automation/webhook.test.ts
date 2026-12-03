@@ -10,7 +10,7 @@ vi.mock("@argus/host/bus", () => ({ emitHostEvent: vi.fn() }));
 vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
 const fireAutomationFromEvent = vi.fn();
 vi.mock("./eventDispatch", () => ({ fireAutomationFromEvent }));
-vi.mock("../remote/managedTunnel", () => ({
+vi.mock("@argus/tunnel/managedTunnel", () => ({
   getManagedTunnelUrl: () => "wss://host.example.dev",
 }));
 

@@ -11,6 +11,7 @@ import type {
   AccountResetNotice,
   AccountStatus,
 } from "@argus/remote-protocol";
+import { getManagedTunnelState } from "@argus/tunnel";
 import { addHostEventSink } from "../bus";
 import {
   approveJoin,
@@ -29,7 +30,6 @@ import {
   switchManagedTunnel,
 } from "../services/account/service";
 import { getApprovalState, getLinkState } from "../services/account/status";
-import { getManagedTunnelState } from "../services/remote/managedTunnel";
 
 const YES_NO: Record<string, boolean> = {
   y: true,

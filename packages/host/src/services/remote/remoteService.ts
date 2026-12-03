@@ -5,6 +5,29 @@
  * Started from `main.ts` and re-applied whenever the settings change.
  */
 
+import {
+  CloudflaredInstallError,
+  ensureCloudflared,
+  getEndpoints,
+  getLanUrl,
+  getTailnetUrl,
+  LOCAL_GATEWAY_PORT,
+  setGatewayOnLan,
+  type EndpointKind,
+  type RemoteEndpoint,
+  getManagedTunnelState,
+  type ManagedTunnelState,
+  probeGatewayUrl,
+  QUICK_TUNNEL_RETRY_DELAYS_MS,
+  type ProbeOpts,
+  getTunnelState,
+  markTunnelReachability,
+  onTunnelChange,
+  startTunnel,
+  stopTunnel,
+  subscribeTunnelChange,
+  type TunnelProvider,
+} from "@argus/tunnel";
 import { loadAppSettings, saveAppSettings } from "../appSettings/store";
 import {
   mcpGrantViews,
@@ -13,22 +36,12 @@ import {
   type McpClientGrantView,
 } from "../mcp/outside/admin";
 import { onOutsideMcpChanged } from "../mcp/outside/store";
-import { CloudflaredInstallError, ensureCloudflared } from "./cloudflared";
 import {
   getDesktopIdentity,
   listDevices,
   onDevicesChanged,
   type PairedDevice,
 } from "./deviceStore";
-import {
-  getEndpoints,
-  getLanUrl,
-  getTailnetUrl,
-  LOCAL_GATEWAY_PORT,
-  setGatewayOnLan,
-  type EndpointKind,
-  type RemoteEndpoint,
-} from "./endpoints";
 import {
   broadcastEndpoints,
   clearConnections,
@@ -48,28 +61,10 @@ import {
   stopLocalGateway,
   type LocalGatewayOpts,
 } from "./localGatewayServer";
-import {
-  getManagedTunnelState,
-  type ManagedTunnelState,
-} from "./managedTunnel";
-import {
-  probeGatewayUrl,
-  QUICK_TUNNEL_RETRY_DELAYS_MS,
-  type ProbeOpts,
-} from "./reachability";
 import { cloudflaredMissingError, quickTunnelError } from "./shareError";
-import {
-  getTunnelState,
-  markTunnelReachability,
-  onTunnelChange,
-  startTunnel,
-  stopTunnel,
-  subscribeTunnelChange,
-  type TunnelProvider,
-} from "./tunnelManager";
 
 export { getEndpoints, getLanUrl, LOCAL_GATEWAY_PORT };
-export type { EndpointKind, RemoteEndpoint } from "./endpoints";
+export type { EndpointKind, RemoteEndpoint } from "@argus/tunnel";
 
 let running = false;
 let webClientDir: string | null = null;

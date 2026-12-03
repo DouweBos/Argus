@@ -8,11 +8,11 @@
  * the clear — loopback, the tailnet and https tunnels only.
  */
 
+import { isDirectLanPeer } from "@argus/tunnel";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import crypto from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { loadAppSettings } from "../../appSettings/store";
-import { isDirectLanPeer } from "../../remote/endpoints";
 import { capture } from "../../telemetry/telemetry";
 import { createMcpServer } from "../server";
 import { baseUrl, handleOAuthRoute, json } from "./oauth";

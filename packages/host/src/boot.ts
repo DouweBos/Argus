@@ -4,6 +4,7 @@
  * and menu work; `bin/argus-host.ts` calls them and nothing else.
  */
 
+import { killManagedTunnelNow, killTunnelsNow } from "@argus/tunnel";
 import { addHostEventSink } from "@argus/host/bus";
 import { registerHostCommands } from "./commands/index";
 import { createLogger } from "./logger";
@@ -80,7 +81,6 @@ import {
 import { startMcpServer, stopMcpServer } from "./services/mcp/server";
 import { disconnectDevice } from "./services/remote/gateway";
 import { setOutsideHttpHandler } from "./services/remote/localGatewayServer";
-import { killManagedTunnelNow } from "./services/remote/managedTunnel";
 import {
   startLiveActivities,
   stopLiveActivities,
@@ -92,7 +92,6 @@ import {
   setWebClientDir,
   stopRemote,
 } from "./services/remote/remoteService";
-import { killTunnelsNow } from "./services/remote/tunnelManager";
 import { restoreScratchPads } from "./services/scratchPad/manager";
 import { migrateLegacySecretStores } from "./services/secrets/legacyStores";
 import { stopAllBranchTracking } from "./services/session/branchTracker";

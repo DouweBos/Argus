@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { generateKeypair } from "./noise";
 
 const directLan = vi.hoisted(() => ({ value: false }));
-vi.mock("./endpoints", () => ({
+vi.mock("@argus/tunnel/endpoints", () => ({
   isDirectLanPeer: () => directLan.value,
 }));
 vi.mock("@argus/host/bus", () => ({

@@ -6,15 +6,15 @@
  */
 
 import type { AppSettings } from "../appSettings/store";
-import { loadAppSettings, saveAppSettings } from "../appSettings/store";
-import { capture } from "../telemetry/telemetry";
 import {
   getTunnelState,
   startTunnel,
   stopTunnel,
   type TunnelProvider,
   type TunnelStatus,
-} from "./tunnelManager";
+} from "@argus/tunnel";
+import { loadAppSettings, saveAppSettings } from "../appSettings/store";
+import { capture } from "../telemetry/telemetry";
 
 export type LegacyTunnelKind =
   | "cloudflare_quick"

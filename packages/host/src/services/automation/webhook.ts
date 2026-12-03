@@ -7,11 +7,11 @@
  * and the no-overlap rule.
  */
 
+import { getManagedTunnelUrl } from "@argus/tunnel";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { warn } from "@argus/host/logger";
-import { getManagedTunnelUrl } from "../remote/managedTunnel";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { fireAutomationFromEvent } from "./eventDispatch";
 import { writeJson } from "./jsonFile";

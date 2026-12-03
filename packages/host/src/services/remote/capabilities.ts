@@ -37,6 +37,7 @@ import {
   type RemoteStoppedAgent,
   type SlackOverview,
 } from "@argus/remote-protocol";
+import { getEndpoints } from "@argus/tunnel";
 import type { z } from "zod";
 import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../state";
@@ -359,7 +360,6 @@ import {
   setDevicePush,
   type PairedDevice,
 } from "./deviceStore";
-import { getEndpoints } from "./endpoints";
 import {
   cancelSessionSearch,
   readSessionFile,

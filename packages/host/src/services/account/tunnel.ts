@@ -7,25 +7,21 @@
  */
 
 import type { AccountRecord, StoredTunnel } from "./store";
-import { warn } from "@argus/host/logger";
 import {
   CloudflaredInstallError,
   ensureCloudflared,
   type CloudflaredSource,
-} from "../remote/cloudflared";
-import {
   isGatewayOnLan,
   LOCAL_GATEWAY_PORT,
   onLanChange,
-} from "../remote/endpoints";
-import {
   getManagedTunnelState,
   runningToken,
   setManagedTunnelState,
   startManagedTunnel,
   stopManagedTunnel,
   type ManagedTunnelOffReason,
-} from "../remote/managedTunnel";
+} from "@argus/tunnel";
+import { warn } from "@argus/host/logger";
 import { capture } from "../telemetry/telemetry";
 import { AccountClient, AccountServiceError } from "./client";
 import { serviceUrl, writeAccountRecord } from "./store";

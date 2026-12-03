@@ -7,10 +7,13 @@
  * installs itself wherever a pinned release exists.
  */
 
-import { canInstallCloudflared, findCloudflared } from "./cloudflared";
-import { getEndpoints } from "./endpoints";
+import {
+  canInstallCloudflared,
+  findCloudflared,
+  getEndpoints,
+  getTunnelState,
+} from "@argus/tunnel";
 import { cloudflaredMissingError, type ShareErrorPayload } from "./shareError";
-import { getTunnelState } from "./tunnelManager";
 
 export interface ShareReadiness {
   ready: boolean;

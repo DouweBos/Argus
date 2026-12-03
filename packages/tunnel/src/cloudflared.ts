@@ -9,6 +9,7 @@
  * download can't happen.
  */
 
+import { argusHomeDir } from "@argus/host-kit";
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -23,7 +24,6 @@ import {
 } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
-import { argusHomeDir } from "../../lib/argusHome";
 
 const execFileAsync = promisify(execFile);
 
