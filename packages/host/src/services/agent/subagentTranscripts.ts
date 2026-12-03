@@ -5,10 +5,10 @@
  * background — so a transcript without them hides that work.
  */
 
+import { claudeProjectSlug } from "@argus/agent-runner";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { claudeProjectSlug } from "../llm/runners/claudeCode/transcriptFork";
 
 /** A tool result longer than this is cut; page the subagent for the gist, not the bytes. */
 const MAX_RESULT_CHARS = 4000;

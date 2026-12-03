@@ -12,7 +12,7 @@ const env = vi.hoisted(() => ({
   tailnetOnly: false,
 }));
 
-vi.mock("./endpoints", () => ({
+vi.mock("@argus/tunnel/endpoints", () => ({
   getEndpoints: () => [
     ...(env.tunnelUp
       ? [{ kind: "cloudflare", url: "wss://x", priority: 2 }]
@@ -22,12 +22,12 @@ vi.mock("./endpoints", () => ({
       : []),
   ],
 }));
-vi.mock("./cloudflared", () => ({
+vi.mock("@argus/tunnel/cloudflared", () => ({
   canInstallCloudflared: () => env.installable,
   findCloudflared: async () =>
     env.found ? { path: "/usr/local/bin/cloudflared", source: "path" } : null,
 }));
-vi.mock("./tunnelManager", () => ({
+vi.mock("@argus/tunnel/tunnelManager", () => ({
   getTunnelState: () => ({ status: "stopped", publicUrl: null }),
 }));
 

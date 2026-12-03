@@ -12,6 +12,7 @@
  */
 
 import type { AccountRecord } from "../account/store";
+import { generateKeypair } from "@argus/gateway";
 import type { Capability, NotificationPrefs } from "@argus/remote-protocol";
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -23,7 +24,6 @@ import {
   secretStorageFor,
   usesLegacySecretStorage,
 } from "../secrets/legacyStores";
-import { generateKeypair } from "./noise";
 
 /** A device's push registration, handed over the gateway after pairing. */
 export interface DevicePushToken {

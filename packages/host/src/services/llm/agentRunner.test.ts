@@ -1,5 +1,5 @@
-import type { LlmRunner } from "./runners/types";
 import type { AgentSession } from "../agent/models";
+import type { LlmRunner } from "@argus/agent-runner/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const respawnAgent = vi.fn(async (_id: string) => {});

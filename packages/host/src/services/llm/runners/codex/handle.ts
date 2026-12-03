@@ -19,25 +19,25 @@ import type {
   CodexTurn,
   CodexUserInput,
 } from "./protocol";
-import type { RunnerChild } from "../child";
-import type { InitializeResponse } from "../claudeCode/protocol";
 import type { RpcId, RpcNotification, RpcRequest } from "../rpc";
-import type {
-  ImageAttachment,
-  LlmRunnerHandle,
-  PermissionDecisionInput,
-  PermissionPreHook,
-  RunnerMcpServerStatus,
-} from "../types";
+import {
+  type RunnerChild,
+  type InitializeResponse,
+  type ImageAttachment,
+  type LlmRunnerHandle,
+  type PermissionDecisionInput,
+  type PermissionPreHook,
+  type RunnerMcpServerStatus,
+  toCanonicalPermissionMode,
+  killChild,
+  PartialLines,
+} from "@argus/agent-runner";
 import EventEmitter from "node:events";
 import { mkdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { info, warn } from "@argus/host/logger";
 import { noteCodexRateLimits } from "../../../usage/codexLiveLimits";
-import { toCanonicalPermissionMode } from "../claudeCode/permissionModes";
-import { killChild } from "../killChild";
-import { PartialLines } from "../partialLines";
 import { JsonRpcPeer } from "../rpc";
 import { matchesDisallowed } from "./disallowed";
 import { PLAN_MODE_INSTRUCTIONS, toCodexPermissions } from "./permissionModes";

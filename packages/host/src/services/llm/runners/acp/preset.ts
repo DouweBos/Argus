@@ -4,7 +4,7 @@
  */
 
 import type { AuthProbeSpec } from "../authProbe";
-import type { CanonicalPermissionMode } from "../types";
+import type { CanonicalPermissionMode } from "@argus/agent-runner";
 
 export interface AcpPreset {
   /** Runner id, e.g. `gemini`. */

@@ -22,7 +22,15 @@ import { error, info } from "@argus/host/logger";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 
-const SEARCH_ROOTS = ["packages/host/src", "packages/peacock/src"];
+const SEARCH_ROOTS = [
+  "packages/host/src",
+  "packages/host-kit/src",
+  "packages/tunnel/src",
+  "packages/agent-runner/src",
+  "packages/device-stream/src",
+  "packages/gateway/src",
+  "packages/peacock/src",
+];
 
 /**
  * Cycles that predate this check, each as its files in dependency order.

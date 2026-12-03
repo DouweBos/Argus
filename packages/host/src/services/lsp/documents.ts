@@ -4,6 +4,7 @@
  * when the last one lets go or drops.
  */
 
+import { currentConnectionId, onConnectionClose } from "@argus/gateway";
 import type { LspContentChange, LspLanguage } from "@argus/remote-protocol";
 import {
   DidChangeTextDocumentNotification,
@@ -13,10 +14,6 @@ import {
 import { emitHostEvent } from "@argus/host/bus";
 import { clientPath } from "../code/paths";
 import { resolveContainedPath } from "../file/operations";
-import {
-  currentConnectionId,
-  onConnectionClose,
-} from "../remote/connectionScope";
 import { applyChanges, toUri } from "./convert";
 import {
   allHandles,

@@ -1,7 +1,11 @@
 import type { PairedDevice } from "./deviceStore";
+import {
+  generateKeypair,
+  NoiseHandshake,
+  type NoiseSession,
+} from "@argus/gateway/noise";
 import type { Envelope } from "@argus/remote-protocol";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { generateKeypair, NoiseHandshake, type NoiseSession } from "./noise";
 
 // The gateway calls into the service layer + appState; stub them so the test
 // stays focused on dispatch/capability behaviour, not on spinning up agents.

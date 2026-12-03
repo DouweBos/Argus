@@ -6,15 +6,12 @@
  * actually differ from what was last reported.
  */
 
+import { currentConnectionId, onConnectionClose } from "@argus/gateway";
 import type { CodeFileChanged } from "@argus/remote-protocol";
 import fs from "node:fs";
 import path from "node:path";
 import { addHostEventSink, emitHostEvent } from "@argus/host/bus";
 import { resolveContainedPath } from "../file/operations";
-import {
-  currentConnectionId,
-  onConnectionClose,
-} from "../remote/connectionScope";
 import { currentVersion, onCodeFileWritten } from "./files";
 import { clientPath } from "./paths";
 

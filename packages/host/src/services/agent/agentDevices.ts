@@ -5,8 +5,8 @@
  */
 
 import type { AttachedDevice } from "./models";
+import { listAndroidDevices } from "@argus/device-stream";
 import { appState } from "../../state";
-import { listAndroidDevices } from "../simulator/android";
 import { listSimulators } from "../simulator/simulatorList";
 
 interface DeviceLister {

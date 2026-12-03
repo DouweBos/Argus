@@ -4,8 +4,8 @@
  * was, minus any continue it had scheduled for after its usage limit.
  */
 
-import type { LlmRunner } from "../../llm/runners/types";
 import type { AgentInfo } from "../models";
+import type { LlmRunner } from "@argus/agent-runner";
 import { appState } from "../../../state";
 import { getRunnerById, runnerAvailability } from "../../llm/registry";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";

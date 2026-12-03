@@ -18,7 +18,7 @@
  * 2B). When a level isn't supplied, we just skip it.
  */
 
-import type { CanonicalPermissionMode, LlmRunner } from "./runners/types";
+import type { CanonicalPermissionMode, LlmRunner } from "@argus/agent-runner";
 import { warn } from "@argus/host/logger";
 import { getRunnerById, resolveDefaultRunner } from "./registry";
 

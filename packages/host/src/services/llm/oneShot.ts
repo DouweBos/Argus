@@ -11,4 +11,4 @@ export {
   runClaudePrint,
   DEFAULT_TIMEOUT_MS,
   type RunClaudePrintOptions,
-} from "./runners/claudeCode/oneShot";
+} from "@argus/agent-runner";

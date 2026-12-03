@@ -6,9 +6,13 @@
  */
 
 import type { PairedDevice } from "./deviceStore";
+import {
+  generateKeypair,
+  NoiseHandshake,
+  type NoiseSession,
+} from "@argus/gateway/noise";
 import type { Envelope, GrantScope } from "@argus/remote-protocol";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { generateKeypair, NoiseHandshake, type NoiseSession } from "./noise";
 
 vi.mock("../../state", () => ({
   appState: {
@@ -43,7 +47,7 @@ vi.mock("../simulator/ios", () => ({
   stopSimulatorCapture: vi.fn(() => undefined),
   forceStopSimulatorCapture: vi.fn(() => undefined),
 }));
-vi.mock("../simulator/android", () => ({
+vi.mock("@argus/device-stream/android", () => ({
   isAndroidCapturing: vi.fn(() => false),
   listAndroidDevices: vi.fn(async () => []),
   androidTouch: vi.fn(async () => undefined),
@@ -53,13 +57,13 @@ vi.mock("../simulator/android", () => ({
   stopAndroidCapture: vi.fn(() => undefined),
   forceStopAndroidCapture: vi.fn(() => undefined),
 }));
-vi.mock("../simulator/videoForward", () => ({
+vi.mock("@argus/device-stream/videoForward", () => ({
   onVideo: vi.fn(() => () => undefined),
   getVideoDims: vi.fn(() => null),
 }));
 
 const { DeviceConnection } = await import("./gateway");
-const { resetClaims } = await import("./deviceClaims");
+const { resetClaims } = await import("@argus/gateway/deviceClaims");
 const { respondToPermission } = vi.mocked(
   await import("../agent/agentService"),
 );

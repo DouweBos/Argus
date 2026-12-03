@@ -25,6 +25,7 @@ pnpm monorepo. Three-panel layout: workspace sidebar / agent control / runtime &
 
 - `packages/peacock` → `@argus/peacock` design system (tokens, icons, components)
 - `packages/host` → `@argus/host` host core — sessions, agents, git, terminals, simulators, the command registry. **Plain Node, never imports `electron`** (enforced by `packages/host/src/noElectron.test.ts` and a `no-restricted-imports` rule)
+- `packages/{host-kit,tunnel,agent-runner,device-stream,gateway}` → pieces extracted from the host so embedders can use them alone; they never import `@argus/host` or `appState` (see [`docs/packages.md`](docs/packages.md))
 - `packages/remote-protocol` (the command catalog, wire models, capabilities), `packages/client-core` and `packages/remote-client` → shared by the host and the web client
 - `clients/argus-web` → the web client (React + Vite), served by the host to paired browsers and hosted at `houwert.dev/argus/app/`
 - `clients/apple` → the native Swift apps, one Xcode project (`ArgusRemote.xcodeproj`):

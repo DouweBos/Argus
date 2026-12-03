@@ -4,8 +4,8 @@
  */
 
 import type { AgentForkPoint } from "./actions";
-import type { LlmRunner } from "../../llm/runners/types";
 import type { AgentInfo } from "../models";
+import type { LlmRunner } from "@argus/agent-runner";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../../state";
 import { forkChatInSession, forkSession } from "../../session/manager";

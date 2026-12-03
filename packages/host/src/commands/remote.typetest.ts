@@ -3,12 +3,10 @@ import type {
   DevicePushToken as HostDevicePushToken,
   PairedDevice as HostPairedDevice,
 } from "../services/remote/deviceStore";
-import type { RemoteEndpoint as HostRemoteEndpoint } from "../services/remote/endpoints";
 import type {
   LegacyTunnelKind as HostLegacyTunnelKind,
   LegacyTunnelState as HostLegacyTunnelState,
 } from "../services/remote/legacyTunnels";
-import type { ManagedTunnelState as HostManagedTunnelState } from "../services/remote/managedTunnel";
 import type { PairingStart } from "../services/remote/pairing";
 import type {
   PushConfigPatch,
@@ -21,7 +19,6 @@ import type {
 } from "../services/remote/remoteService";
 import type { ShareErrorPayload as HostShareErrorPayload } from "../services/remote/shareError";
 import type { ShareReadiness as HostShareReadiness } from "../services/remote/shareReadiness";
-import type { TunnelStatus } from "../services/remote/tunnelManager";
 import type {
   DevicePushToken,
   HuddleGuest,
@@ -43,6 +40,9 @@ import type {
   ShareErrorPayload,
   ShareReadiness,
 } from "@argus/remote-protocol";
+import type { RemoteEndpoint as HostRemoteEndpoint } from "@argus/tunnel/endpoints";
+import type { ManagedTunnelState as HostManagedTunnelState } from "@argus/tunnel/managedTunnel";
+import type { TunnelStatus } from "@argus/tunnel/tunnelManager";
 import type { z } from "zod";
 
 export type RemoteModelChecks = [

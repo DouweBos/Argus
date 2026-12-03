@@ -1,3 +1,4 @@
+import { NO_CAPS } from "@argus/device-stream/deviceSource";
 import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -9,7 +10,6 @@ import {
   resetHostPlatform,
   setHostPlatform,
 } from "../../../platform";
-import { NO_CAPS } from "../../simulator/deviceSource";
 import {
   deviceCapabilities,
   resolveDeviceSource,

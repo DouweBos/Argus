@@ -12,18 +12,18 @@
  * stream without adaptation — as does iOS if the remote encode can't start.
  */
 
-import type { AdaptiveVideoStream } from "./deviceSource";
-import type { H264Config } from "./h264-parser";
+import {
+  type AdaptiveVideoStream,
+  type H264Config,
+  RemoteBitrateController,
+  type StreamTarget,
+  type ViewerSample,
+  onVideo,
+} from "@argus/device-stream";
 import type { RemotePlatform } from "@argus/remote-protocol";
 import { error, log } from "@argus/host/logger";
 import { capture } from "../telemetry/telemetry";
 import { captureSessionFor } from "./iosCapture";
-import {
-  RemoteBitrateController,
-  type StreamTarget,
-  type ViewerSample,
-} from "./remoteBitrate";
-import { onVideo } from "./videoForward";
 
 /** Shed delta frames once a viewer's socket queues more than this (bytes). */
 const BACKPRESSURE_LIMIT = 1_000_000;

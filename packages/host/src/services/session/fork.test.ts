@@ -1,12 +1,12 @@
 import type * as GitModule from "./git";
 import type { ForkReplayOp } from "./manager";
 import type { Session } from "./models";
+import { forkClaudeSessionFile } from "@argus/agent-runner/claudeCode/transcriptFork";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appState } from "../../state";
-import { forkClaudeSessionFile } from "../llm/runners/claudeCode/transcriptFork";
 import { addWorktree, git } from "./git";
 import { forkChatInSession, forkSession } from "./manager";
 
@@ -33,10 +33,13 @@ vi.mock("./argusConfig", () => ({
   loadArgusConfig: () => null,
 }));
 
-vi.mock("../llm/runners/claudeCode/transcriptFork", async (importActual) => ({
-  ...(await importActual<object>()),
-  forkClaudeSessionFile: vi.fn(async () => "claude-forked"),
-}));
+vi.mock(
+  "@argus/agent-runner/claudeCode/transcriptFork",
+  async (importActual) => ({
+    ...(await importActual<object>()),
+    forkClaudeSessionFile: vi.fn(async () => "claude-forked"),
+  }),
+);
 
 const FORK_MS = Date.parse("2026-04-01T12:00:00.000Z");
 const COMMIT_SECS = Date.parse("2026-04-01T11:00:00.000Z") / 1000;

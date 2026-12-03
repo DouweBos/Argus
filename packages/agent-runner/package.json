@@ -1,0 +1,47 @@
+{
+  "name": "@argus/agent-runner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runs coding agents as subprocesses: the runner-agnostic LlmRunner contract, the Claude Code stream-json runner and one-shot helper, and the agent daemon that keeps agents alive across host restarts",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./daemon": "./src/agentd/daemon.ts",
+    "./*": "./src/*.ts"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "test": "cd ../.. && vitest run packages/agent-runner/",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@argus/host-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.8.3",
+    "vitest": "^4.1.12"
+  },
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./daemon": {
+        "types": "./dist/agentd/daemon.d.ts",
+        "import": "./dist/daemon.js"
+      }
+    }
+  },
+  "license": "MIT",
+  "author": "Douwe Bos <douwe@douwebos.nl> (https://houwert.dev)"
+}

@@ -138,12 +138,14 @@ exec sleep 30
   }
 
   async function gatewayUp(): Promise<void> {
-    const endpoints = await import("../remote/endpoints");
+    const endpoints = await import("@argus/tunnel/endpoints");
     endpoints.setGatewayOnLan(true);
   }
 
   async function tunnelState() {
-    return (await import("../remote/managedTunnel")).getManagedTunnelState();
+    return (
+      await import("@argus/tunnel/managedTunnel")
+    ).getManagedTunnelState();
   }
 
   it("stays off until the gateway listens", async () => {
@@ -159,19 +161,19 @@ exec sleep 30
   it("asks for this host's tunnel, runs it and publishes its address", async () => {
     const hostId = await linked();
     await gatewayUp();
-    const managed = await import("../remote/managedTunnel");
+    const managed = await import("@argus/tunnel/managedTunnel");
     await until(() => managed.getManagedTunnelState().phase === "running");
 
     const issued = fake.tunnels.get(hostId)!;
     expect(fake.tunnelRequests).toEqual([hostId]);
     expect(issued.port).toBe(
-      (await import("../remote/endpoints")).LOCAL_GATEWAY_PORT,
+      (await import("@argus/tunnel/endpoints")).LOCAL_GATEWAY_PORT,
     );
     expect(launches()).toEqual([issued.token]);
     const url = `wss://${issued.hostname}`;
     expect(managed.getManagedTunnelUrl()).toBe(url);
 
-    const { getEndpoints } = await import("../remote/endpoints");
+    const { getEndpoints } = await import("@argus/tunnel/endpoints");
     expect(getEndpoints().at(-1)).toEqual({
       kind: "cloudflare",
       url,
@@ -199,7 +201,7 @@ exec sleep 30
   it("reuses stored credentials after a restart", async () => {
     await linked();
     await gatewayUp();
-    const managed = await import("../remote/managedTunnel");
+    const managed = await import("@argus/tunnel/managedTunnel");
     await until(() => managed.getManagedTunnelState().phase === "running");
     const { startAccount, stopAccount } = await import("./service");
     stopAccount();
@@ -216,7 +218,7 @@ exec sleep 30
     // The tunnel was reclaimed and re-created: the first token is dead.
     fake.tunnelTokens = ["bad-token", "good-token"];
     await gatewayUp();
-    const managed = await import("../remote/managedTunnel");
+    const managed = await import("@argus/tunnel/managedTunnel");
 
     await until(() => managed.getManagedTunnelState().phase === "running");
 
@@ -230,18 +232,18 @@ exec sleep 30
     await gatewayUp();
 
     await until(() => fake.tunnelRequests.length === 1);
-    const managed = await import("../remote/managedTunnel");
+    const managed = await import("@argus/tunnel/managedTunnel");
     await until(() => managed.getManagedTunnelState().phase === "unavailable");
 
     expect(launches()).toEqual([]);
-    const { getEndpoints } = await import("../remote/endpoints");
+    const { getEndpoints } = await import("@argus/tunnel/endpoints");
     expect(getEndpoints().some((e) => e.kind === "cloudflare")).toBe(false);
   });
 
   it("turns off with the account setting and back on", async () => {
     await linked();
     await gatewayUp();
-    const managed = await import("../remote/managedTunnel");
+    const managed = await import("@argus/tunnel/managedTunnel");
     await until(() => managed.getManagedTunnelState().phase === "running");
     const { setAccountConfig } = await import("./service");
 
@@ -261,7 +263,7 @@ exec sleep 30
   it("gives the tunnel back on unlink", async () => {
     const hostId = await linked();
     await gatewayUp();
-    const managed = await import("../remote/managedTunnel");
+    const managed = await import("@argus/tunnel/managedTunnel");
     await until(() => managed.getManagedTunnelState().phase === "running");
     const { logout } = await import("./service");
 

@@ -7,9 +7,12 @@
 
 import type { PresenceEndpoint } from "@argus/remote-protocol";
 import { presenceSigningBytes, signB64 } from "@argus/remote-protocol";
+import {
+  getEndpoints,
+  onLanChange,
+  subscribeTunnelChange,
+} from "@argus/tunnel";
 import { warn } from "@argus/host/logger";
-import { getEndpoints, onLanChange } from "../remote/endpoints";
-import { subscribeTunnelChange } from "../remote/tunnelManager";
 import { AccountClient } from "./client";
 import { emitAccountStatus } from "./status";
 import { serviceUrl, writeAccountRecord } from "./store";

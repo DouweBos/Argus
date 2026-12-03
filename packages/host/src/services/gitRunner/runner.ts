@@ -6,6 +6,7 @@
  * Errors are thrown as plain strings to match IPC error handling.
  */
 
+import { currentConnectionId, onConnectionClose } from "@argus/gateway";
 import { type ChildProcess, spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -15,10 +16,6 @@ import { StringDecoder } from "node:string_decoder";
 import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../state";
 import { resolveContainedPath } from "../file/operations";
-import {
-  currentConnectionId,
-  onConnectionClose,
-} from "../remote/connectionScope";
 import { git } from "../session/git";
 import {
   classifyGitStderr,

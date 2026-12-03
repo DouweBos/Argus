@@ -7,6 +7,7 @@ export default defineConfig({
     include: [
       "packages/client-core/src/**/*.test.ts",
       "packages/host/**/*.test.ts",
+      "packages/{host-kit,tunnel,agent-runner,device-stream,gateway}/src/**/*.test.ts",
       "packages/peacock/src/**/*.test.{ts,tsx}",
       "packages/remote-client/src/**/*.test.ts",
       "packages/remote-protocol/src/**/*.test.ts",

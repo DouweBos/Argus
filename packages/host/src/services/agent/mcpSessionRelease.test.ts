@@ -1,5 +1,5 @@
-import type { LlmRunner, LlmRunnerSpawnArgs } from "../llm/runners/types";
 import type { Session } from "../session/models";
+import type { LlmRunner, LlmRunnerSpawnArgs } from "@argus/agent-runner/types";
 import { EventEmitter } from "node:events";
 import { mkdtempSync } from "node:fs";
 import os from "node:os";

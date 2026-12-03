@@ -1,7 +1,7 @@
 /** Which transition each agent is in, and the sends waiting on it. */
 
 import type { AgentSession } from "./models";
-import type { LlmRunnerHandle } from "../llm/runners/types";
+import type { LlmRunnerHandle } from "@argus/agent-runner";
 
 export type TransitionKind = "pausing" | "respawning" | "restoring" | "waking";
 

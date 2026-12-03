@@ -13,6 +13,7 @@
 
 import type { Session } from "../session/models";
 import type { ToolId } from "../tools/types";
+import { agentMcpEndpoint, noteMcpListening } from "@argus/agent-runner";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import crypto from "node:crypto";
@@ -37,7 +38,6 @@ import {
   ensureWebBrowserForAgent,
   emitMcpSystemMessage,
 } from "../agent/claude";
-import { agentMcpEndpoint, noteMcpListening } from "../agentd/connection";
 import { forgetAutomationSession } from "../automation/ownedSessions";
 import { sendPushNotification } from "../notifications/push";
 import { createSession, deleteSession, listSessions } from "../session/manager";

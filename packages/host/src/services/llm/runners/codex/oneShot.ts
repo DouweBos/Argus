@@ -3,7 +3,7 @@
  * effort, answer read back from `--output-last-message`.
  */
 
-import type { OneShotArgs } from "../types";
+import type { OneShotArgs } from "@argus/agent-runner";
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";

@@ -1,5 +1,5 @@
-import type { LlmRunner, LlmRunnerHandle } from "../llm/runners/types";
 import type { Session } from "../session/models";
+import type { LlmRunner, LlmRunnerHandle } from "@argus/agent-runner/types";
 import { mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";

@@ -9,7 +9,7 @@
  */
 
 import type { AcpPermissionOption, AcpToolCall } from "./protocol";
-import type { CanonicalPermissionMode } from "../types";
+import type { CanonicalPermissionMode } from "@argus/agent-runner";
 import path from "node:path";
 import { matchesDisallowed } from "../codex/disallowed";
 

@@ -9,10 +9,10 @@
  * simulator booted.
  */
 
+import { LOCAL_SOURCE_ID } from "@argus/device-stream";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { capture } from "../telemetry/telemetry";
-import { LOCAL_SOURCE_ID } from "./deviceSource";
 import { deviceSourceIdOf } from "./deviceSources";
 
 const execFileAsync = promisify(execFile);

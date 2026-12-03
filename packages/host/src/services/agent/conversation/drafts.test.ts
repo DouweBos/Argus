@@ -1,7 +1,7 @@
+import { PartialLines } from "@argus/agent-runner/partialLines";
 import type { AgentDraftEvent } from "@argus/remote-protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addHostEventSink } from "@argus/host/bus";
-import { PartialLines } from "../../llm/runners/partialLines";
 import {
   clearDraft,
   currentDraft,

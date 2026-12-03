@@ -5,11 +5,10 @@
 
 import type { AgentSession } from "./models";
 import type { Session } from "../session/models";
+import { isClaudeBased, findClaudeTranscript } from "@argus/agent-runner";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../state";
 import { loadAppSettings } from "../appSettings/store";
-import { isClaudeBased } from "../llm/runners/claudeCode/family";
-import { findClaudeTranscript } from "../llm/runners/claudeCode/transcriptFork";
 import { hasOpenMcpCall } from "../mcp/openCalls";
 import { teammateThreadForSession } from "../teammate/threadSessions";
 import { isInflight } from "./conversation/folded";

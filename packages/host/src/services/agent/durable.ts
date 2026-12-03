@@ -4,10 +4,13 @@
  */
 
 import type { AgentProfile, AgentSession, AgentStatusValue } from "./models";
-import type { InitializeResponse } from "../llm/runners/claudeCode/protocol";
 import type { RuntimePlatform } from "../session/models";
+import {
+  type InitializeResponse,
+  isDurable,
+  setDurableMeta,
+} from "@argus/agent-runner";
 import { appState } from "../../state";
-import { isDurable, setDurableMeta } from "../agentd/connection";
 
 export interface DurableAgentMeta {
   v: 1;

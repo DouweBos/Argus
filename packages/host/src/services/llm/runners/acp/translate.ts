@@ -16,7 +16,7 @@ import type {
   AcpToolCall,
   AcpToolContent,
 } from "./protocol";
-import { PartialLines } from "../partialLines";
+import { PartialLines } from "@argus/agent-runner";
 
 type Block = Record<string, unknown>;
 

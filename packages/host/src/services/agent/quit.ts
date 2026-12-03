@@ -1,6 +1,6 @@
+import { disconnectAgentd, isDurable } from "@argus/agent-runner";
 import { createLogger } from "@argus/host/logger";
 import { appState } from "../../state";
-import { disconnectAgentd, isDurable } from "../agentd/connection";
 import { loadAppSettings } from "../appSettings/store";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { stopAgent } from "./agentService";

@@ -20,8 +20,13 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@argus/agent-runner": "workspace:*",
     "@argus/client-core": "workspace:*",
+    "@argus/device-stream": "workspace:*",
+    "@argus/gateway": "workspace:*",
+    "@argus/host-kit": "workspace:*",
     "@argus/remote-protocol": "workspace:*",
+    "@argus/tunnel": "workspace:*",
     "@grpc/grpc-js": "^1.14.7",
     "@grpc/proto-loader": "^0.8.1",
     "@linear/sdk": "^99.0.0",

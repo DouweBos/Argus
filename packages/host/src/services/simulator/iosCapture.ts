@@ -4,7 +4,11 @@
  * orientation for as long as they run.
  */
 
-import type { DeviceSession } from "./deviceSource";
+import {
+  type DeviceSession,
+  startIosVideoStream,
+  stopIosVideoStream,
+} from "@argus/device-stream";
 import { warn } from "@argus/host/logger";
 import { hostPlatform } from "@argus/host/platform";
 import { appState } from "../../state";
@@ -27,7 +31,6 @@ import {
   setSimulatorFold,
   setSimulatorOrientation,
 } from "./deviceState";
-import { startIosVideoStream, stopIosVideoStream } from "./ios-video";
 
 /**
  * Per-device capture sessions. Each runs independently (for the bridge, its own

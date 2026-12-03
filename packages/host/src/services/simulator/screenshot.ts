@@ -3,12 +3,12 @@
  * null when the device is gone, remote, or the tooling isn't installed.
  */
 
+import { findAdb } from "@argus/device-stream";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { findAdb } from "./android";
 
 const execFileAsync = promisify(execFile);
 const TIMEOUT_MS = 15_000;

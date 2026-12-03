@@ -33,16 +33,21 @@ import type {
   AgentStatusValue,
 } from "./models";
 import type { NewSpare } from "./spares";
-import type { RunnerChild } from "../llm/runners/child";
-import type { PermissionRequestPayload } from "../llm/runners/claudeCode/controlHandler";
-import type {
-  LlmRunner,
-  LlmRunnerHandle,
-  LlmRunnerSpawnArgs,
-  PermissionPreHook,
-  RunnerAttachState,
-} from "../llm/runners/types";
 import type { RuntimePlatform, Session, SessionKind } from "../session/models";
+import {
+  type RunnerChild,
+  type PermissionRequestPayload,
+  type LlmRunner,
+  type LlmRunnerHandle,
+  type LlmRunnerSpawnArgs,
+  type PermissionPreHook,
+  type RunnerAttachState,
+  agentMcpEndpoint,
+  isClaudeBased,
+  toCanonicalPermissionMode,
+  claudeProjectSlug,
+  findClaudeTranscript,
+} from "@argus/agent-runner";
 import { existsSync, mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -51,7 +56,6 @@ import { info, warn } from "@argus/host/logger";
 import { argusHomeDir } from "../../lib/argusHome";
 import { appState } from "../../state";
 import { TELEMETRY_RUNNERS, type TelemetryRunner } from "../../telemetryEvents";
-import { agentMcpEndpoint } from "../agentd/connection";
 import {
   automationDisallowedTools,
   automationPermissionPreHook,
@@ -70,12 +74,6 @@ import { emitAccountsChanged } from "../claudeAuth/claudeAuth";
 import { getConductorBinDir } from "../cli/conductor";
 import { getRunnerById, resolveDefaultRunner } from "../llm/registry";
 import { resolveModelForAgent } from "../llm/resolve";
-import { isClaudeBased } from "../llm/runners/claudeCode/family";
-import { toCanonicalPermissionMode } from "../llm/runners/claudeCode/permissionModes";
-import {
-  claudeProjectSlug,
-  findClaudeTranscript,
-} from "../llm/runners/claudeCode/transcriptFork";
 import { getMcpAuthToken, getMcpPort } from "../mcp/server";
 import { closeMcpSessionsForSpawn, SPAWN_ID_HEADER } from "../mcp/sessions";
 import { buildMergedMcpServers } from "../mcp/userConfig";

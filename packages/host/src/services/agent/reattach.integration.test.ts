@@ -39,7 +39,7 @@ async function bootHost(session: Session) {
   const folded = await import("./conversation/folded");
   const live = await import("./conversation/live");
   const actions = await import("./conversation/actions");
-  const connection = await import("../agentd/connection");
+  const connection = await import("@argus/agent-runner/agentd/connection");
   const reattach = await import("./reattach");
   hostDriver.startHostConversations();
 

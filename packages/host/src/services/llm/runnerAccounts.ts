@@ -4,7 +4,11 @@
  * section of their own).
  */
 
-import type { LlmRunner, RunnerAuthProbe, RunnerSetup } from "./runners/types";
+import type {
+  LlmRunner,
+  RunnerAuthProbe,
+  RunnerSetup,
+} from "@argus/agent-runner";
 import { TELEMETRY_RUNNERS, type TelemetryRunner } from "../../telemetryEvents";
 import { capture } from "../telemetry/telemetry";
 import { CUSTOM_ACP_BASE_ID } from "./customRunners/store";

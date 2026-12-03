@@ -6,6 +6,7 @@
  */
 
 import type { NewSpare } from "./spares";
+import { currentConnectionId, onConnectionClose } from "@argus/gateway";
 import { addHostEventSink } from "@argus/host/bus";
 import { warn } from "@argus/host/logger";
 import { hostPlatform } from "@argus/host/platform";
@@ -16,10 +17,6 @@ import {
   resolveAccountForSession,
 } from "../claudeAuth/accounts";
 import { PREFS_CHANGED, type PrefsChange } from "../prefsChanged";
-import {
-  currentConnectionId,
-  onConnectionClose,
-} from "../remote/connectionScope";
 import { sessionRunnerId } from "../session/models";
 import { markSessionRead } from "../session/triage";
 import { teammateThreadForSession } from "../teammate/threadSessions";

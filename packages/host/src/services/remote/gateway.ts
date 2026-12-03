@@ -9,11 +9,34 @@
  */
 
 import type { PairedDevice } from "./deviceStore";
-import type { NoiseSession } from "./noise";
-import type { PermissionRequestPayload } from "../llm/runners/claudeCode/controlHandler";
 import type { RemoteNotificationPayload } from "../notifications/broadcast";
 import type { SimulatorDeviceState } from "../simulator/deviceState";
-import type { H264Config } from "../simulator/h264-parser";
+import type { PermissionRequestPayload } from "@argus/agent-runner";
+import {
+  type H264Config,
+  forceStopAndroidCapture,
+  isAndroidCapturing,
+  startAndroidCapture,
+  stopAndroidCapture,
+  onVideo,
+} from "@argus/device-stream";
+import {
+  type NoiseSession,
+  allocStreamId,
+  BACKPRESSURE_LIMIT,
+  buildConfigBody,
+  buildFrameBody,
+  buildJpegBody,
+  TAG_JSON,
+  TAG_MEDIA,
+  isTunnelPortAllowed,
+  PortTunnelHub,
+  TAG_TUNNEL,
+  closeConnection,
+  runInConnection,
+  releaseConnection,
+  releaseDevice,
+} from "@argus/gateway";
 import type {
   AgentDraftEvent,
   AgentTranscriptDelta,
@@ -48,24 +71,14 @@ import { liveMeta } from "../agent/conversation/live";
 import { onBrowserFrame } from "../browser/frameForward";
 import { wantsNotification } from "../notifications/categories";
 import {
-  forceStopAndroidCapture,
-  isAndroidCapturing,
-  startAndroidCapture,
-  stopAndroidCapture,
-} from "../simulator/android";
-import {
   forceStopSimulatorCapture,
   isSimulatorCapturing,
   startSimulatorCapture,
   stopSimulatorCapture,
 } from "../simulator/ios";
 import { watchRemoteVideo } from "../simulator/remoteVideo";
-import { onVideo } from "../simulator/videoForward";
 import { TransferHub } from "../transfer/hub";
 import { TAG_XFER } from "../transfer/protocol";
-import { isTunnelPortAllowed } from "../tunnel/allowedPorts";
-import { PortTunnelHub } from "../tunnel/hub";
-import { TAG_TUNNEL } from "../tunnel/protocol";
 import {
   agentAwaiting,
   dispatch,
@@ -80,8 +93,6 @@ import {
   type DeviceMediaController,
   type GatewayContext,
 } from "./capabilities";
-import { closeConnection, runInConnection } from "./connectionScope";
-import { releaseConnection, releaseDevice } from "./deviceClaims";
 import {
   guestChatIdentity,
   guestState,
@@ -94,81 +105,6 @@ import { toRemoteTranscriptDelta } from "./transcript";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-
-/** Plaintext tag distinguishing JSON envelopes from binary media frames. */
-const TAG_JSON = 0x00;
-const TAG_MEDIA = 0x01;
-
-/** Media message types (first header byte after the tag). */
-const MEDIA_CONFIG = 0;
-const MEDIA_FRAME = 1;
-const MEDIA_JPEG = 2;
-
-/** Drop delta frames once the socket's send buffer exceeds this (bytes). */
-const BACKPRESSURE_LIMIT = 1_000_000;
-
-let nextStreamId = 1;
-function allocStreamId(): number {
-  const id = nextStreamId;
-  nextStreamId = (nextStreamId + 1) & 0xffff || 1;
-
-  return id;
-}
-
-/** Build the binary body (after the media tag) for a config message. */
-function buildConfigBody(streamId: number, config: H264Config): Uint8Array {
-  const codec = encoder.encode(config.codec);
-  const body = new Uint8Array(
-    12 + 5 + codec.length + config.description.length,
-  );
-  const view = new DataView(body.buffer);
-  view.setUint8(0, MEDIA_CONFIG);
-  view.setUint8(1, 0);
-  view.setUint16(2, streamId, true);
-  view.setFloat64(4, 0, true);
-  view.setUint16(12, config.codedWidth, true);
-  view.setUint16(14, config.codedHeight, true);
-  view.setUint8(16, codec.length);
-  body.set(codec, 17);
-  body.set(config.description, 17 + codec.length);
-
-  return body;
-}
-
-/** Build the binary body (after the media tag) for a frame message. */
-function buildFrameBody(
-  streamId: number,
-  data: Uint8Array,
-  keyFrame: boolean,
-  timestamp: number,
-): Uint8Array {
-  const body = new Uint8Array(12 + data.length);
-  const view = new DataView(body.buffer);
-  view.setUint8(0, MEDIA_FRAME);
-  view.setUint8(1, keyFrame ? 1 : 0);
-  view.setUint16(2, streamId, true);
-  view.setFloat64(4, timestamp, true);
-  body.set(data, 12);
-
-  return body;
-}
-
-/** Build the binary body for a standalone JPEG frame (embedded browser). */
-function buildJpegBody(
-  streamId: number,
-  data: Uint8Array,
-  timestamp: number,
-): Uint8Array {
-  const body = new Uint8Array(12 + data.length);
-  const view = new DataView(body.buffer);
-  view.setUint8(0, MEDIA_JPEG);
-  view.setUint8(1, 0);
-  view.setUint16(2, streamId, true);
-  view.setFloat64(4, timestamp, true);
-  body.set(data, 12);
-
-  return body;
-}
 
 /**
  * Device video already rides the binary TAG_MEDIA channel, so mirroring these
@@ -346,10 +282,13 @@ export class DeviceConnection implements DeviceMediaController {
     buffered: () => this.bufferedProbe?.() ?? 0,
   });
   /** Forwarded TCP connections to this host's ports: admin, or an embedder-allowed port. */
-  private readonly tunnels = new PortTunnelHub({
-    send: (body) => this.emitTagged(TAG_TUNNEL, body),
-    buffered: () => this.bufferedProbe?.() ?? 0,
-  });
+  private readonly tunnels = new PortTunnelHub(
+    {
+      send: (body) => this.emitTagged(TAG_TUNNEL, body),
+      buffered: () => this.bufferedProbe?.() ?? 0,
+    },
+    { sessionExists: (id) => appState.sessions.has(id) },
+  );
 
   /**
    * Narrows this connection to one agent + device (a huddle guest). Mutable:

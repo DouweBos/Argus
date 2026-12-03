@@ -15,12 +15,14 @@
     "./reset.css": "./src/styles/reset.css"
   },
   "files": [
+    "dist",
     "src"
   ],
   "scripts": {
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "node ../../scripts/build-package.mjs && cp src/styles/*.css dist/"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -53,5 +55,27 @@
     "remark-gfm": "^4.0.1"
   },
   "license": "MIT",
-  "author": "Douwe Bos <douwe@douwebos.nl> (https://houwert.dev)"
+  "author": "Douwe Bos <douwe@douwebos.nl> (https://houwert.dev)",
+  "argusBuild": {
+    "platform": "browser"
+  },
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./icons": {
+        "types": "./dist/icons/Icons.d.ts",
+        "import": "./dist/icons/Icons.js"
+      },
+      "./index.css": "./dist/index.css",
+      "./styles": "./dist/tokens.css",
+      "./tokens.css": "./dist/tokens.css",
+      "./fonts.css": "./dist/fonts.css",
+      "./reset.css": "./dist/reset.css"
+    }
+  }
 }

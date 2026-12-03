@@ -1,4 +1,4 @@
-import type { LlmRunner } from "./runners/types";
+import type { LlmRunner } from "@argus/agent-runner/types";
 import { beforeEach, describe, expect, it } from "vitest";
 import { listRunners, registerRunner } from "./registry";
 import { resolveModelForAgent, resolveRunnerForSession } from "./resolve";

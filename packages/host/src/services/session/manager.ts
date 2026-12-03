@@ -4,6 +4,7 @@
 
 import type { WorktreePurpose } from "./worktreeLocationCore";
 import type { SessionListTrigger } from "../../telemetryEvents";
+import { forkClaudeSessionFile } from "@argus/agent-runner";
 import type {
   DesignRef,
   LinkedIssue,
@@ -22,7 +23,6 @@ import { writeDesignFiles } from "../design/files";
 import { withSessionPullRequest } from "../github/sessionPullRequests";
 import { issueSessionStarted } from "../integrations/service";
 import { type AppDefaultLlm, resolveRunnerForSession } from "../llm/resolve";
-import { forkClaudeSessionFile } from "../llm/runners/claudeCode/transcriptFork";
 import {
   generateBranchAndTitle,
   generateSessionTitle,

@@ -13,7 +13,8 @@
     "./linearLabels": "./src/linearLabels.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "node ../../scripts/build-package.mjs"
   },
   "dependencies": {
     "@noble/curves": "^2.2.0",
@@ -24,5 +25,31 @@
     "typescript": "~5.8.3"
   },
   "license": "MIT",
-  "author": "Douwe Bos <douwe@douwebos.nl> (https://houwert.dev)"
+  "author": "Douwe Bos <douwe@douwebos.nl> (https://houwert.dev)",
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./account": {
+        "types": "./dist/account/index.d.ts",
+        "import": "./dist/account/index.js"
+      },
+      "./issueTime": {
+        "types": "./dist/issueTime.d.ts",
+        "import": "./dist/issueTime.js"
+      },
+      "./linearLabels": {
+        "types": "./dist/linearLabels.d.ts",
+        "import": "./dist/linearLabels.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ]
 }

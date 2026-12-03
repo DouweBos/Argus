@@ -3,16 +3,11 @@
  * it would lose. Fails closed: what it hasn't told us counts as work.
  */
 
+import type { TurnStop } from "@argus/agent-runner";
 import { createReadStream } from "node:fs";
 import { warn } from "@argus/host/logger";
 
-/** What a runner reports as the main turn stops. */
-export interface TurnStop {
-  /** Live background tasks, or null when it didn't say. */
-  tasks: number | null;
-  /** Wakeups, loops and crons that will start a turn later, or null when it didn't say. */
-  scheduled: number | null;
-}
+export type { TurnStop };
 
 export interface BackgroundState {
   /** Live background tasks, without the ambient ones. */

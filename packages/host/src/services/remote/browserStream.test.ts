@@ -1,7 +1,11 @@
 import type { PairedDevice } from "./deviceStore";
+import {
+  generateKeypair,
+  NoiseHandshake,
+  type NoiseSession,
+} from "@argus/gateway/noise";
 import type { Envelope } from "@argus/remote-protocol";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { generateKeypair, NoiseHandshake, type NoiseSession } from "./noise";
 
 vi.mock("../../state", () => ({
   appState: {
@@ -16,7 +20,7 @@ vi.mock("../mcp/projectDiscovery", () => ({
 const { DeviceConnection } = await import("./gateway");
 const { emitBrowserFrame, resetBrowserFrames } =
   await import("../browser/frameForward");
-const { resetClaims } = await import("./deviceClaims");
+const { resetClaims } = await import("@argus/gateway/deviceClaims");
 const { defineCommand } = await import("../command/registry");
 
 const enc = new TextEncoder();

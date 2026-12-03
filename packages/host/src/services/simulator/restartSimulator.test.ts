@@ -3,9 +3,9 @@ import type {
   DeviceSource,
   DeviceSourceProvider,
   VideoSink,
-} from "./deviceSource";
+} from "@argus/device-stream/deviceSource";
+import { NO_CAPS } from "@argus/device-stream/deviceSource";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NO_CAPS } from "./deviceSource";
 import { registerDeviceSourceProvider } from "./deviceSources";
 import {
   forceStopSimulatorCapture,

@@ -36,7 +36,7 @@ const {
   gitRunnerRun,
 } = await import("./runner");
 const { closeConnection, runInConnection } =
-  await import("../remote/connectionScope");
+  await import("@argus/gateway/connectionScope");
 
 let base: string;
 let repo: string;

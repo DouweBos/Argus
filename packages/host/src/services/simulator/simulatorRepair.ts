@@ -3,11 +3,11 @@
  * boot, such as one whose data folder was removed.
  */
 
+import { describeSimctlFailure } from "@argus/device-stream";
 import { warn } from "@argus/host/logger";
 import { capture } from "../telemetry/telemetry";
 import { requireCapability, resolveDeviceSource } from "./deviceSources";
 import { disconnectSimulator } from "./ios";
-import { describeSimctlFailure } from "./simctlProblems";
 
 /** Both need a shut-down device; one that already is says so, which is fine. */
 async function shutDown(udid: string): Promise<void> {

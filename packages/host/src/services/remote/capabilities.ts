@@ -9,9 +9,26 @@
  */
 
 import type { AgentSession } from "../agent/models";
-import type { InitializeResponse } from "../llm/runners/claudeCode/protocol";
 import type { Session } from "../session/models";
 import type { SimulatorDeviceState } from "../simulator/deviceState";
+import type { InitializeResponse } from "@argus/agent-runner";
+import {
+  androidButton,
+  androidKeyboard,
+  androidTouch,
+  isAndroidCapturing,
+  listAndroidDevices,
+  getVideoDims,
+} from "@argus/device-stream";
+import {
+  claimDevice,
+  claimState,
+  getClaim,
+  releaseDevice,
+  type ClaimHolder,
+  type RemoteExtension,
+  remoteExtension,
+} from "@argus/gateway";
 import {
   browserClaimId,
   isAgentInScope,
@@ -37,6 +54,7 @@ import {
   type RemoteStoppedAgent,
   type SlackOverview,
 } from "@argus/remote-protocol";
+import { getEndpoints } from "@argus/tunnel";
 import type { z } from "zod";
 import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../state";
@@ -254,13 +272,6 @@ import {
 } from "../session/viewedFiles";
 import { computeSessionDiffStats } from "../session/watcher";
 import {
-  androidButton,
-  androidKeyboard,
-  androidTouch,
-  isAndroidCapturing,
-  listAndroidDevices,
-} from "../simulator/android";
-import {
   isSimulatorCapturing,
   listAllSimulators,
   restartSimulator,
@@ -272,7 +283,6 @@ import {
   simulatorTouch,
 } from "../simulator/ios";
 import { devicePng } from "../simulator/screenshot";
-import { getVideoDims } from "../simulator/videoForward";
 import {
   installSkill,
   removeSkill,
@@ -346,20 +356,12 @@ import {
   scoreCompareRun,
 } from "./compareRemote";
 import {
-  claimDevice,
-  claimState,
-  getClaim,
-  releaseDevice,
-  type ClaimHolder,
-} from "./deviceClaims";
-import {
   clearDevicePush,
   renameDevice,
   setDeviceNotifications,
   setDevicePush,
   type PairedDevice,
 } from "./deviceStore";
-import { getEndpoints } from "./endpoints";
 import {
   cancelSessionSearch,
   readSessionFile,
@@ -412,7 +414,6 @@ import {
   registerLiveActivity,
   unregisterLiveActivity,
 } from "./push/liveActivity/dispatch";
-import { type RemoteExtension, remoteExtension } from "./remoteExtensions";
 import { ShareError } from "./shareError";
 import { startAgentWhenReady } from "./startWhenReady";
 import {

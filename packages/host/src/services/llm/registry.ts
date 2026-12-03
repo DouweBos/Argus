@@ -7,14 +7,17 @@
  * runner-specific modules.
  */
 
-import type {
-  LlmRunner,
-  PreflightResult,
-  RunnerCapabilities,
-  RunnerModelOption,
-  RunnerSetup,
-} from "./runners/types";
+import {
+  type LlmRunner,
+  type PreflightResult,
+  type RunnerCapabilities,
+  type RunnerModelOption,
+  type RunnerSetup,
+  ClaudeCodeRunner,
+} from "@argus/agent-runner";
 import { warn } from "@argus/host/logger";
+import { streamsAgentReplies } from "../agent/conversation/drafts";
+import { loadAppSettings } from "../appSettings/store";
 import {
   CUSTOM_ACP_BASE_ID,
   type CustomRunner,
@@ -25,7 +28,6 @@ import {
 import { CustomAcpRunner } from "./runners/acp/custom";
 import { ACP_PRESETS } from "./runners/acp/presets";
 import { AcpRunner } from "./runners/acp/runner";
-import { ClaudeCodeRunner } from "./runners/claudeCode/runner";
 import { CodexRunner } from "./runners/codex/runner";
 import { DerivedRunner } from "./runners/derived";
 
@@ -192,7 +194,14 @@ export function deleteCustomRunnerAndSync(id: string): void {
 }
 
 // Register built-in runners on module load, then layer the user's on top.
-registerRunner(new ClaudeCodeRunner());
+registerRunner(
+  new ClaudeCodeRunner({
+    settings: () => ({
+      artifacts: loadAppSettings().claude_artifacts !== false,
+      partialMessages: streamsAgentReplies(),
+    }),
+  }),
+);
 registerRunner(new CodexRunner());
 for (const preset of ACP_PRESETS) {
   registerRunner(new AcpRunner(preset));

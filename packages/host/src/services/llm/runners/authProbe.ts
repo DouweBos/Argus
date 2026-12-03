@@ -3,7 +3,7 @@
  * stdin and a short timeout, its output read by the runner's own parser.
  */
 
-import type { RunnerAuthProbe } from "./types";
+import type { RunnerAuthProbe } from "@argus/agent-runner";
 import { execFile } from "node:child_process";
 import { stripAnsi } from "../../terminal/multiplexer";
 

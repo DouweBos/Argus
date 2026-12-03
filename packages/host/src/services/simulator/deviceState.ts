@@ -13,6 +13,7 @@
  */
 
 import type { InputBlocked } from "./deviceHub";
+import type { DisplayInfo } from "@argus/device-stream";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { emitHostEvent } from "@argus/host/bus";
@@ -36,17 +37,7 @@ export interface FoldState {
   pose: FoldPose;
 }
 
-/** The panel currently being captured, and how its contents are rotated. */
-export interface DisplayInfo {
-  /** Framebuffer height in pixels, before rotation. */
-  height: number;
-  /** Clockwise degrees the view must rotate the stream by to sit upright. */
-  rotation: 0 | 90 | 180 | 270;
-  /** CoreSimulator screen ID — changes when a fold lights the other panel. */
-  screenID: number;
-  /** Framebuffer width in pixels, before rotation. */
-  width: number;
-}
+export type { DisplayInfo };
 
 export interface SimulatorDeviceState {
   /** Null while nothing is being captured. */

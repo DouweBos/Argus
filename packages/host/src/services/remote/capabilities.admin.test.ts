@@ -55,7 +55,8 @@ vi.mock("../organization/manager", () => ({
 const { dispatch, GatewayError } = await import("./capabilities");
 const { defineCommand } = await import("../command/registry");
 
-const { releaseDevice, resetClaims } = await import("./deviceClaims");
+const { releaseDevice, resetClaims } =
+  await import("@argus/gateway/deviceClaims");
 const { resolveMentionPath } = await import("../file/operations");
 const { collectAllProjects } = await import("../mcp/projectDiscovery");
 const { GitError } = await import("../session/gitError");

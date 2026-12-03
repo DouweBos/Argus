@@ -13,7 +13,7 @@
 
 import type { EasHostConfig } from "./config";
 import type { LedgerEntry } from "./ledger";
-import type { SimulatorDevice } from "../../simulator/deviceSource";
+import type { SimulatorDevice } from "@argus/device-stream";
 import { randomBytes } from "node:crypto";
 import { createLogger } from "@argus/host/logger";
 import { capture } from "../../telemetry/telemetry";
