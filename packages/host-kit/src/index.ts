@@ -1,4 +1,5 @@
 export { argusHomeDir, isServerMode } from "./argusHome";
+export { canonicalPath } from "./canonicalPath";
 export {
   addHostEventSink,
   emitHostEvent,
@@ -17,3 +18,12 @@ export {
   type Logger,
   type LogLevel,
 } from "./logger";
+export {
+  defaultSecretKeyBackend,
+  isNodeSecretBlob,
+  isTempArgusHome,
+  nodeSecretStorage,
+  type SecretKeyBackend,
+  type SecretStorage,
+} from "./nodeSecretStorage";
+export { capture, setTelemetrySink, type TelemetrySink } from "./telemetry";

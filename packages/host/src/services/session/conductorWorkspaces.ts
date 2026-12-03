@@ -5,11 +5,11 @@
  * under a key its docs don't name, so any workspace-ish path there counts.
  */
 
+import { canonicalPath } from "@argus/host-kit";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parse as parseToml } from "smol-toml";
-import { canonicalPath } from "../../lib/canonicalPath";
 import { isInsideRoot } from "./worktreeLocationCore";
 
 const WORKSPACE_KEY = /workspace.*(dir|path|location|root)/i;

@@ -5,11 +5,11 @@
  */
 
 import type { SecretStorage } from "../../platform";
+import { nodeSecretStorage } from "@argus/host-kit/nodeSecretStorage";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nodeSecretStorage } from "../../lib/nodeSecretStorage";
 
 /** A `safeStorage` stand-in: `v10` + reversed bytes. */
 const safeStorage: SecretStorage = {

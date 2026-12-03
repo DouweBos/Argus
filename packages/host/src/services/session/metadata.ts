@@ -8,6 +8,7 @@
  * and kind, so a session can be drawn with no access to its files at all.
  */
 
+import { canonicalPath } from "@argus/host-kit";
 import type {
   DesignRef,
   LinkedIssue,
@@ -19,7 +20,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { warn } from "@argus/host/logger";
 import { argusHomeDir } from "../../lib/argusHome";
-import { canonicalPath } from "../../lib/canonicalPath";
 import { isOnMissingVolume } from "./volumeAvailability";
 import { worktreeRootsForRepo } from "./worktreeLocation";
 

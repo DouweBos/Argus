@@ -9,10 +9,10 @@
  * with a warning — better than refusing to authenticate at all.
  */
 
+import { isNodeSecretBlob } from "@argus/host-kit/nodeSecretStorage";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { warn } from "@argus/host/logger";
-import { isNodeSecretBlob } from "../../lib/nodeSecretStorage";
 import { argusDirPath } from "../onboarding/state";
 import {
   legacySecretStoreMessage,

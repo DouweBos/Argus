@@ -11,6 +11,7 @@
  */
 
 import type { LocalUiServer } from "../services/remote/localUiSocket";
+import { nodeSecretStorage } from "@argus/host-kit/nodeSecretStorage";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -19,7 +20,6 @@ import { shutdownHost, startHost, syncHostCleanup } from "../boot";
 import { argusHomeDir } from "../lib/argusHome";
 import { checkoutRoot } from "../lib/checkoutRoot";
 import { acquireHostLock, releaseHostLock } from "../lib/hostLock";
-import { nodeSecretStorage } from "../lib/nodeSecretStorage";
 import { nodeHostPlatform, setHostPlatform } from "../platform";
 import { startPowerAssertion } from "../serverMode";
 import { startLink } from "../services/account/link";

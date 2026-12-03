@@ -115,7 +115,8 @@ describe("headless host", () => {
       reapOrphanedSpawnHelpers: async () => undefined,
     }));
     const platform = await import("./platform");
-    const { nodeSecretStorage } = await import("./lib/nodeSecretStorage");
+    const { nodeSecretStorage } =
+      await import("@argus/host-kit/nodeSecretStorage");
     // As `argus-host` does: the gateway won't start without encryption.
     platform.setHostPlatform(
       platform.nodeHostPlatform({ secretStorage: nodeSecretStorage("file") }),

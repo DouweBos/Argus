@@ -3,11 +3,11 @@
  * host can't read must stop the gateway, never be regenerated over.
  */
 
+import { nodeSecretStorage } from "@argus/host-kit/nodeSecretStorage";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nodeSecretStorage } from "../../lib/nodeSecretStorage";
 
 /** Installs the platform on the fresh module graph `resetModules` leaves behind. */
 async function installPlatform(encrypted: boolean): Promise<void> {

@@ -8,15 +8,11 @@
  * over the UI socket; a headless host installs `nodeHostPlatform`.
  */
 
+import type { SecretStorage } from "@argus/host-kit";
 import { argusHomeDir } from "./lib/argusHome";
 
 /** OS-backed encryption for tokens at rest (`nodeSecretStorage` on every host). */
-export interface SecretStorage {
-  /** Whether encryption is actually backed by the OS keychain. */
-  isAvailable: () => boolean;
-  encrypt: (plaintext: string) => Buffer;
-  decrypt: (ciphertext: Buffer) => string;
-}
+export type { SecretStorage };
 
 export type HostNotificationUrgency = "critical" | "normal";
 

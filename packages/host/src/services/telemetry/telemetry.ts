@@ -20,6 +20,7 @@ import type {
   EventMap,
   EventName,
 } from "@argus/host/telemetryEvents";
+import { setTelemetrySink } from "@argus/host-kit";
 import os from "node:os";
 import { PostHog } from "posthog-node";
 import { createLogger, setErrorSink } from "@argus/host/logger";
@@ -358,6 +359,9 @@ export function captureFromClient(
 ): void {
   capture(event as EventName, props as never);
 }
+
+// The extracted packages capture through host-kit; their names are in `EventMap` too.
+setTelemetrySink((event, props) => captureFromClient(event, props ?? {}));
 
 /** Report an error a client caught, rebuilt from its message and stack. */
 export function captureClientException(

@@ -7,10 +7,10 @@
  */
 
 import type { Session } from "./models";
+import { canonicalPath } from "@argus/host-kit";
 import path from "node:path";
 import { emitHostEvent } from "@argus/host/bus";
 import { info } from "@argus/host/logger";
-import { canonicalPath } from "../../lib/canonicalPath";
 import { appState } from "../../state";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { git } from "./git";

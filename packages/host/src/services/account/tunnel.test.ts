@@ -5,6 +5,7 @@
  * unlinking gives the tunnel back.
  */
 
+import { nodeSecretStorage } from "@argus/host-kit/nodeSecretStorage";
 import type { LogEntry } from "@argus/remote-protocol";
 import {
   generateSigningKey,
@@ -16,7 +17,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nodeSecretStorage } from "../../lib/nodeSecretStorage";
 import { resetHostPlatform } from "../../platform";
 import { FakeAccountService } from "./fakeAccountService";
 

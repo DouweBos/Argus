@@ -13,11 +13,11 @@
 
 import type { AccountRecord } from "../account/store";
 import { generateKeypair } from "@argus/gateway";
+import { isNodeSecretBlob } from "@argus/host-kit/nodeSecretStorage";
 import type { Capability, NotificationPrefs } from "@argus/remote-protocol";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { warn } from "@argus/host/logger";
-import { isNodeSecretBlob } from "../../lib/nodeSecretStorage";
 import { argusDirPath } from "../onboarding/state";
 import {
   legacySecretStoreMessage,

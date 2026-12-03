@@ -4,6 +4,7 @@
  * made from another device, and the list's Rename editing the same setting.
  */
 
+import { nodeSecretStorage } from "@argus/host-kit/nodeSecretStorage";
 import {
   entryHash,
   generateSigningKey,
@@ -13,7 +14,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nodeSecretStorage } from "../../lib/nodeSecretStorage";
 import { resetHostPlatform } from "../../platform";
 import { FakeAccountService } from "./fakeAccountService";
 

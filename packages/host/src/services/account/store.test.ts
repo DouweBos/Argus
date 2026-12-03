@@ -3,11 +3,11 @@
  * setting's default, so upgrading never turns a feature off by accident.
  */
 
+import { nodeSecretStorage } from "@argus/host-kit/nodeSecretStorage";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nodeSecretStorage } from "../../lib/nodeSecretStorage";
 import { resetHostPlatform } from "../../platform";
 
 describe("account record", () => {

@@ -15,9 +15,9 @@
  * that reads the settings stores.
  */
 
+import { canonicalPath } from "@argus/host-kit";
 import path from "node:path";
 import { argusHomeDir } from "../../lib/argusHome";
-import { canonicalPath } from "../../lib/canonicalPath";
 import { loadAppSettings } from "../appSettings/store";
 import { loadUserProjectSettings } from "../userProjectSettings/store";
 import { isConductorWorkspacePath } from "./conductorWorkspaces";

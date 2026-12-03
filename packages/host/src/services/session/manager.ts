@@ -5,6 +5,7 @@
 import type { WorktreePurpose } from "./worktreeLocationCore";
 import type { SessionListTrigger } from "../../telemetryEvents";
 import { forkClaudeSessionFile } from "@argus/agent-runner";
+import { canonicalPath } from "@argus/host-kit";
 import type {
   DesignRef,
   LinkedIssue,
@@ -15,7 +16,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { emitHostEvent } from "@argus/host/bus";
 import { error, info } from "@argus/host/logger";
-import { canonicalPath } from "../../lib/canonicalPath";
 import { appState } from "../../state";
 import { forgetAgent } from "../agent/forget";
 import { loadAppSettings } from "../appSettings/store";

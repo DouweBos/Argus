@@ -4,6 +4,7 @@
  * for account devices, revocation via the log, and unlinking.
  */
 
+import { nodeSecretStorage } from "@argus/host-kit/nodeSecretStorage";
 import type { LogEntry } from "@argus/remote-protocol";
 import {
   accountSas,
@@ -18,7 +19,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nodeSecretStorage } from "../../lib/nodeSecretStorage";
 import { resetHostPlatform } from "../../platform";
 import { FakeAccountService } from "./fakeAccountService";
 

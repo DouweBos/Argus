@@ -10,10 +10,10 @@
  */
 
 import type { SecretStorage } from "../../platform";
+import { isNodeSecretBlob } from "@argus/host-kit/nodeSecretStorage";
 import fs from "node:fs";
 import path from "node:path";
 import { argusHomeDir } from "../../lib/argusHome";
-import { isNodeSecretBlob } from "../../lib/nodeSecretStorage";
 import { hostPlatform } from "../../platform";
 
 export type SecretStoreId = "mcp_tokens" | "remote_devices";

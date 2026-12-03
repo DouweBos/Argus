@@ -4,6 +4,7 @@
  * and doesn't double up on a phone it already holds a registration for.
  */
 
+import { nodeSecretStorage } from "@argus/host-kit/nodeSecretStorage";
 import type { DeviceMember, LogEntry } from "@argus/remote-protocol";
 import {
   generateSigningKey,
@@ -17,7 +18,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nodeSecretStorage } from "../../lib/nodeSecretStorage";
 import { resetHostPlatform } from "../../platform";
 import { FakeAccountService } from "./fakeAccountService";
 import { openPushKey, sealPushKey } from "./pushKey";

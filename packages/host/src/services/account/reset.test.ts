@@ -4,6 +4,7 @@
  * devices, and a link started before it noticed unlinks first.
  */
 
+import { nodeSecretStorage } from "@argus/host-kit/nodeSecretStorage";
 import {
   accountSas,
   generateSigningKey,
@@ -14,7 +15,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nodeSecretStorage } from "../../lib/nodeSecretStorage";
 import { resetHostPlatform } from "../../platform";
 import { FakeAccountService } from "./fakeAccountService";
 import { resetNotice } from "./reset";

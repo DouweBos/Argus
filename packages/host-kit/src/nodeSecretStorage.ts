@@ -11,7 +11,6 @@
  * rather than yielding garbage.
  */
 
-import type { SecretStorage } from "../platform";
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -19,6 +18,14 @@ import os from "node:os";
 import path from "node:path";
 import { argusHomeDir } from "./argusHome";
 import { canonicalPath } from "./canonicalPath";
+
+/** OS-backed encryption for tokens at rest. */
+export interface SecretStorage {
+  /** Whether encryption is actually backed by the OS keychain. */
+  isAvailable: () => boolean;
+  encrypt: (plaintext: string) => Buffer;
+  decrypt: (ciphertext: Buffer) => string;
+}
 
 const MAGIC = Buffer.from("ah1");
 
