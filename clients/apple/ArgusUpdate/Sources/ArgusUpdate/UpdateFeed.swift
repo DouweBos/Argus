@@ -24,16 +24,19 @@ public struct UpdateFeed: Sendable, Equatable {
   /// `argus-mac` or `argus-server`: one appcast per product and channel.
   public var product: String
   public var channel: UpdateChannel
+  /// Where the appcasts live; an embedder hosting its own app's feed passes its own.
+  public var base: URL
 
-  public static let base = URL(string: "https://houwert.dev/argus/updates/")!
+  public static let defaultBase = URL(string: "https://houwert.dev/argus/updates/")!
 
-  public init(product: String, channel: UpdateChannel) {
+  public init(product: String, channel: UpdateChannel, base: URL = UpdateFeed.defaultBase) {
     self.product = product
     self.channel = channel
+    self.base = base
   }
 
   public var url: URL {
-    Self.base.appendingPathComponent("\(product)-\(channel.rawValue).xml")
+    base.appendingPathComponent("\(product)-\(channel.rawValue).xml")
   }
 }
 

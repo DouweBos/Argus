@@ -17,11 +17,14 @@
  * so this does: every Mach-O with the hardened runtime, and `node` with the JIT
  * entitlements it can't run without.
  *
- *   tsx scripts/build-mac-host.ts --out <dir> [--sign <identity>] [--app <bundle>] [--skip-build]
+ *   tsx scripts/build-mac-host.ts --out <dir> [--sign <identity>] [--app <bundle>] [--skip-build] [--lean]
  *
  * `--app` names the app bundle. Xcode skips its own CodeSign when no Swift
  * changed, so when staging changed the bundle this reseals it, or the app
  * fails verification.
+ *
+ * `--lean` is for an embedder running its own entry on this runtime: no web
+ * client, ripgrep or language servers.
  */
 
 import * as esbuild from "esbuild";
@@ -45,6 +48,7 @@ interface Options {
   sign: string | null;
   app: string | null;
   skipBuild: boolean;
+  lean: boolean;
 }
 
 function parseArgs(argv: string[]): Options {
@@ -65,6 +69,7 @@ function parseArgs(argv: string[]): Options {
     sign: sign && sign.length > 0 ? sign : null,
     app: value("--app"),
     skipBuild: argv.includes("--skip-build"),
+    lean: argv.includes("--lean"),
   };
 }
 
@@ -203,7 +208,10 @@ function stage(options: Options): boolean {
     }
     // The gateway serves the browser client; build it once rather than ship
     // an app whose web address answers 404.
-    if (!fs.existsSync(path.join(ROOT, "clients/argus-web/dist/index.html"))) {
+    if (
+      !options.lean &&
+      !fs.existsSync(path.join(ROOT, "clients/argus-web/dist/index.html"))
+    ) {
       execFileSync("pnpm", ["build:web-client"], {
         cwd: ROOT,
         stdio: "inherit",
@@ -255,9 +263,14 @@ function stage(options: Options): boolean {
   changed =
     sync(path.join(pty, prebuild), path.join(ptyOut, prebuild)) || changed;
 
-  changed = stageCodeTools(out) || changed;
+  if (!options.lean) {
+    changed = stageCodeTools(out) || changed;
+  }
 
   for (const resource of RESOURCES) {
+    if (options.lean && resource.optional) {
+      continue;
+    }
     const src = path.join(ROOT, resource.from);
     if (!fs.existsSync(src)) {
       if (resource.optional) {
