@@ -18,6 +18,8 @@ This computer's identity, and its place in an Argus account.
   `setLinkBrowserOpener(fn)` opens the claim page for an in-app link.
 - **Managed tunnel** (`tunnel`): the account's named cloudflared tunnel,
   started and stopped with the link (`syncAccountTunnel`).
+- **Console**: `attachConsoleAccount(print)` answers `login`, `approve`,
+  `account` and `logout` typed into the terminal a host runs in.
 - **Fixtures**: `fixtureBuilder` and `fakeAccountService` for tests.
 
 Telemetry goes through `@argus/host-kit`'s `capture`, state changes onto its

@@ -11,6 +11,7 @@
  */
 
 import type { LocalUiServer } from "../services/remote/localUiSocket";
+import { attachConsoleAccount } from "@argus/account/console";
 import { startLink } from "@argus/account/link";
 import { nodeSecretStorage } from "@argus/host-kit/nodeSecretStorage";
 import fs from "node:fs";
@@ -29,7 +30,6 @@ import {
   defaultUiSocketPath,
   serveLocalUi,
 } from "../services/remote/serveLocalUi";
-import { attachConsoleAccount } from "./consoleAccount";
 import { attachConsolePairing } from "./consolePairing";
 import { parseHostArgs } from "./hostArgs";
 import { gatewayLine } from "./hostBanner";

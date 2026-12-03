@@ -1,5 +1,6 @@
 export * from "./approvals";
 export * from "./client";
+export * from "./console";
 export * from "./deviceStore";
 export * from "./gatewayTrust";
 export * from "./lifecycle";
