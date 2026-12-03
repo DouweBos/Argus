@@ -285,6 +285,8 @@ class Transport(private val identity: DeviceIdentity, val url: String = identity
       "get_claude_usage_limits" to 30.seconds,
       // Claude reads the code before it answers a guide question.
       "review_guides.ask" to 4.minutes,
+      // The host gives a side question's fork 3 minutes to answer.
+      "agents.ask_side" to 3.minutes + 10.seconds,
       // The host gives Claude 10 minutes to draft or revise a blueprint.
       "blueprints.draft" to 11.minutes,
       "blueprints.revise" to 11.minutes,

@@ -49,6 +49,8 @@ public actor Transport {
     ArgusProtocol.Commands.GetClaudeUsageLimits.name: .seconds(30),
     // Claude reads the code before it answers a guide question.
     RemoteMethod.reviewGuidesAsk.rawValue: .seconds(4 * 60),
+    // The host gives a side question's fork 3 minutes to answer.
+    RemoteMethod.agentsAskSide.rawValue: .seconds(3 * 60 + 10),
     // The host gives Claude 10 minutes to read the projects and draft or revise a blueprint.
     ArgusProtocol.Methods.BlueprintsDraft.name: .seconds(11 * 60),
     ArgusProtocol.Methods.BlueprintsRevise.name: .seconds(11 * 60),
