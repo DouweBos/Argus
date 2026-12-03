@@ -45,6 +45,12 @@ private struct PullRequestDetailContent: View {
   @State private var merging = false
   @State private var confirmingClose = false
 
+  /// "Close pull request #123?", with the number as written rather than locale-grouped.
+  private var closeTitle: Text {
+    let url = model.detail?.url
+    return Text(verbatim: "Close \(PullRequestLabels.noun(url).lowercased()) \(PullRequestLabels.ref(number: model.number, url: url))?")
+  }
+
   /// The route decides the Guide tab; the rest are this view's own.
   private var shown: PullRequestDetailTab { showsGuide ? .guide : tab == .guide && !embedded ? .conversation : tab }
 
@@ -95,8 +101,8 @@ private struct PullRequestDetailContent: View {
         MergePullRequestSheet(detail: detail) { strategy in Task { await model.merge(strategy) } }
       }
     }
-    .confirmationDialog("Close pull request #\(model.number)?", isPresented: $confirmingClose) {
-      Button("Close Pull Request", role: .destructive) { Task { await model.close() } }
+    .confirmationDialog(closeTitle, isPresented: $confirmingClose) {
+      Button("Close \(PullRequestLabels.noun(model.detail?.url).capitalized)", role: .destructive) { Task { await model.close() } }
     } message: {
       Text("It can be reopened on \(PullRequestLabels.host(model.detail?.url)). The branch is kept.")
     }
@@ -190,7 +196,7 @@ private struct PullRequestLoadingTitle: ViewModifier {
   let embedded: Bool
 
   func body(content: Content) -> some View {
-    if embedded { content } else { content.navigationTitle("#\(number)") }
+    if embedded { content } else { content.navigationTitle(PullRequestLabels.ref(number: number, url: nil)) }
   }
 }
 

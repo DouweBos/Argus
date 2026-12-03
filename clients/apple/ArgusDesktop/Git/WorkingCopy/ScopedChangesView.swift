@@ -21,7 +21,7 @@ struct DiffScopeMenu: View {
           Text("Whole Branch").tag(SessionDiffScope.branch)
         }
         if let pullRequest = scoped.pullRequest {
-          Text("Pull Request #\(pullRequest.number)").tag(SessionDiffScope.pullRequest)
+          Text(pullRequestTitle(pullRequest)).tag(SessionDiffScope.pullRequest)
         }
       }
       .pickerStyle(.inline)
@@ -39,7 +39,7 @@ struct DiffScopeMenu: View {
         model.navigate(.sessionGit(id: workspace.sessionId, view: .timeline(turn: scoped.turn?.checkpointId)))
       }
     } label: {
-      Text(scoped.scope == .pullRequest ? scoped.pullRequest.map { "Pull Request #\($0.number)" } ?? "Pull Request" : scoped.scope.title)
+      Text(scoped.scope == .pullRequest ? scoped.pullRequest.map(pullRequestTitle) ?? "Pull Request" : scoped.scope.title)
     }
     .menuStyle(.borderlessButton)
     .fixedSize()
@@ -51,6 +51,11 @@ struct DiffScopeMenu: View {
     .onChange(of: scoped.pullRequest == nil) { _, gone in
       if gone, scoped.scope == .pullRequest { scoped.pick(.uncommitted) }
     }
+  }
+
+  /// "Pull Request #123", or "Merge Request !123" on GitLab.
+  private func pullRequestTitle(_ pr: RemoteSessionPullRequest) -> String {
+    "\(PullRequestLabels.noun(pr.url).capitalized) \(PullRequestLabels.ref(number: pr.number, url: pr.url))"
   }
 }
 
