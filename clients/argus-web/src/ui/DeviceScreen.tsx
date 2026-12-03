@@ -26,6 +26,9 @@ import {
 } from "./DeviceInputBlocked";
 import { EasEndSession } from "./EasEndSession";
 
+/** What shows over the picture before frames arrive, by stream status. */
+export type DevicePlaceholderCopy = Partial<Record<"connecting" | "error" | "novideo", string>>;
+
 const PLACEHOLDER: Record<string, string> = {
   connecting: "Connecting to device",
   error: "Couldn't start the stream. Is the device still booted?",
@@ -55,6 +58,7 @@ export function DeviceScreen({
   isTv,
   showClaims = true,
   inputBlockedCopy,
+  placeholderCopy,
 }: {
   deviceId: string;
   platform: RemotePlatform;
@@ -63,6 +67,8 @@ export function DeviceScreen({
   showClaims?: boolean;
   /** The "taps aren't getting through" banner's words, for an embedder's own audience. */
   inputBlockedCopy?: DeviceInputBlockedCopy;
+  /** The waiting and failure lines over the picture, for an embedder's own audience. */
+  placeholderCopy?: DevicePlaceholderCopy;
 }) {
   const connection = useConnectionStore((s) => s.connection);
   const hasControl = useConnectionStore((s) => s.hasControl());
@@ -346,7 +352,10 @@ export function DeviceScreen({
       />
       {status !== "streaming" && (
         <div className="aw-device-placeholder">
-          <p>{PLACEHOLDER[status]}</p>
+          <p>
+            {placeholderCopy?.[status as keyof DevicePlaceholderCopy] ??
+              PLACEHOLDER[status]}
+          </p>
         </div>
       )}
     </>
