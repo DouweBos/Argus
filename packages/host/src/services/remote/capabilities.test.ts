@@ -426,3 +426,56 @@ describe("sessions.list", () => {
     ]);
   });
 });
+
+describe("remote extensions", () => {
+  it("routes a registered method by tier and refuses scoped grants", async () => {
+    const { registerRemoteExtension } = await import("./remoteExtensions");
+    const handler = vi.fn(async () => ({ ok: true }));
+    const unregister = registerRemoteExtension("embedder.ping", {
+      tier: "monitor",
+      handler,
+    });
+    try {
+      await expect(dispatch("embedder.ping", { a: 1 }, ctx)).resolves.toEqual({
+        ok: true,
+      });
+      expect(handler).toHaveBeenCalledWith(
+        { a: 1 },
+        { deviceId: "dev-1", connectionId: "conn-1" },
+      );
+      await expect(
+        dispatch(
+          "embedder.ping",
+          {},
+          { ...ctx, scope: { agent_ids: [], device_keys: [] } },
+        ),
+      ).rejects.toMatchObject({ code: "capability_denied" });
+    } finally {
+      unregister();
+    }
+    await expect(dispatch("embedder.ping", {}, ctx)).rejects.toMatchObject({
+      code: "capability_denied",
+    });
+  });
+
+  it("needs the declared tier and can't shadow a built-in", async () => {
+    const { registerRemoteExtension } = await import("./remoteExtensions");
+    const unregister = registerRemoteExtension("embedder.act", {
+      tier: "control",
+      handler: async () => null,
+    });
+    try {
+      await expect(dispatch("embedder.act", {}, ctx)).rejects.toMatchObject({
+        code: "capability_denied",
+      });
+    } finally {
+      unregister();
+    }
+    expect(() =>
+      registerRemoteExtension("agents.status", {
+        tier: "monitor",
+        handler: async () => null,
+      }),
+    ).toThrow(/shadows/);
+  });
+});

@@ -411,6 +411,7 @@ import {
   registerLiveActivity,
   unregisterLiveActivity,
 } from "./push/liveActivity/dispatch";
+import { type RemoteExtension, remoteExtension } from "./remoteExtensions";
 import { ShareError } from "./shareError";
 import { startAgentWhenReady } from "./startWhenReady";
 import {
@@ -4020,6 +4021,42 @@ async function dispatchAdmin(
   }
 }
 
+async function dispatchExtension(
+  extension: RemoteExtension,
+  params: unknown,
+  ctx: GatewayContext,
+): Promise<unknown> {
+  // Extensions can't declare a scope rule, so a narrowed grant gets nothing.
+  if (ctx.scope) {
+    throw new GatewayError(
+      "capability_denied",
+      "scoped grants cannot use extension methods",
+    );
+  }
+  if (!hasCapability(ctx, extension.tier)) {
+    throw new GatewayError(
+      "capability_denied",
+      `device lacks '${extension.tier}' capability`,
+    );
+  }
+  try {
+    return (
+      (await extension.handler(params, {
+        deviceId: ctx.device.device_id,
+        connectionId: ctx.connectionId,
+      })) ?? null
+    );
+  } catch (err) {
+    if (err instanceof GatewayError) {
+      throw err;
+    }
+    throw new GatewayError(
+      "bad_request",
+      err instanceof Error ? err.message : String(err),
+    );
+  }
+}
+
 /**
  * Dispatch a decrypted request. Enforces the capability grant, then routes to
  * the handler. Throws `GatewayError` (mapped to a wire error by the caller).
@@ -4033,6 +4070,10 @@ export async function dispatch(
   ctx: GatewayContext,
 ): Promise<unknown> {
   if (!(method in REMOTE_METHODS)) {
+    const extension = remoteExtension(method);
+    if (extension) {
+      return dispatchExtension(extension, params, ctx);
+    }
     if (!ctx.scope && ctx.device.capabilities.includes("admin")) {
       return dispatchAdmin(method, params, ctx);
     }
