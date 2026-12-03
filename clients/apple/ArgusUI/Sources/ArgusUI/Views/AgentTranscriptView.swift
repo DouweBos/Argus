@@ -8,6 +8,7 @@ import SwiftUI
 /// older history when you scroll to the top.
 public struct AgentTranscriptView: View {
   @Environment(\.autoExpandImageReads) private var autoExpandImageReads
+  @Environment(\.transcriptSimple) private var simple
   @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var host
 
@@ -49,15 +50,19 @@ public struct AgentTranscriptView: View {
         LazyVStack(alignment: .leading, spacing: 10) {
           topSentinel
 
-          ForEach(items(messages)) { item in
-            switch item {
-            case .message(let message):
-              TranscriptMessageView(agentKey: agentKey, message: message)
-            case .run(let group):
-              ForEach(group) { TranscriptMessageView(agentKey: agentKey, message: $0) }
-            case .work(let log):
-              WorkLogRow(
-                agentKey: agentKey, log: log, expanded: expandedBinding(log.id), onOpen: onWorkLogOpened)
+          if simple {
+            simpleRows
+          } else {
+            ForEach(items(messages)) { item in
+              switch item {
+              case .message(let message):
+                TranscriptMessageView(agentKey: agentKey, message: message)
+              case .run(let group):
+                ForEach(group) { TranscriptMessageView(agentKey: agentKey, message: $0) }
+              case .work(let log):
+                WorkLogRow(
+                  agentKey: agentKey, log: log, expanded: expandedBinding(log.id), onOpen: onWorkLogOpened)
+              }
             }
           }
 
@@ -66,25 +71,28 @@ public struct AgentTranscriptView: View {
             if atBottom, hasLandedAtBottom { proxy.scrollTo(Self.bottomAnchor, anchor: .bottom) }
           }
 
-          WorkingIndicator(
-            status: host.statusByAgent[agentKey]?.status,
-            pendingToolName: host.pendingToolByAgent[agentKey],
-            pendingToolInput: nil,
-            hasPendingPermission: hasPendingPermission,
-            agentKey: agentKey)
+          // Simple mode says all of this in each turn's line and its decisions.
+          if !simple {
+            WorkingIndicator(
+              status: host.statusByAgent[agentKey]?.status,
+              pendingToolName: host.pendingToolByAgent[agentKey],
+              pendingToolInput: nil,
+              hasPendingPermission: hasPendingPermission,
+              agentKey: agentKey)
 
-          // Under the turn, as on the Mac: what the agent is doing, then what it's waiting on.
-          if let tasks = host.tasksByAgent[agentKey], !tasks.isEmpty {
-            TaskListView(
-              title: "Tasks",
-              items: tasks.map { ($0.activeForm ?? $0.subject, $0.status, $0.owner) })
+            // Under the turn, as on the Mac: what the agent is doing, then what it's waiting on.
+            if let tasks = host.tasksByAgent[agentKey], !tasks.isEmpty {
+              TaskListView(
+                title: "Tasks",
+                items: tasks.map { ($0.activeForm ?? $0.subject, $0.status, $0.owner) })
+            }
+            if let todos = host.todosByAgent[agentKey], !todos.isEmpty {
+              TaskListView(
+                title: "Todos",
+                items: todos.map { ($0.activeForm ?? $0.content, $0.status, nil) })
+            }
+            TranscriptPrompts(agentKey: agentKey, pending: pendingCalls)
           }
-          if let todos = host.todosByAgent[agentKey], !todos.isEmpty {
-            TaskListView(
-              title: "Todos",
-              items: todos.map { ($0.activeForm ?? $0.content, $0.status, nil) })
-          }
-          TranscriptPrompts(agentKey: agentKey, pending: pendingCalls)
 
           queued
           waiting
@@ -183,6 +191,26 @@ public struct AgentTranscriptView: View {
     .onDisappear {
       guard isLive else { return }
       Task { await host.watchAgent(agentKey, on: false) }
+    }
+  }
+
+  /// Each turn's work as one friendly line, its last screenshot and any decision, around the words.
+  @ViewBuilder
+  private var simpleRows: some View {
+    let items = SimpleTranscript.items(
+      messages, agentRunning: host.statusByAgent[agentKey]?.status == .running
+    ) { host.isToolCallPending(agentKey: agentKey, call: $0) }
+    ForEach(items) { item in
+      switch item {
+      case .message(let message):
+        TranscriptMessageView(agentKey: agentKey, message: message)
+      case .steps(_, let working, let labels):
+        TranscriptStepsRow(working: working, labels: labels)
+      case .image(_, let imageId):
+        TranscriptImage(agentKey: agentKey, imageId: imageId, maxHeight: 280)
+      case .decision(_, _, let call, let action):
+        SimpleDecisionCard(agentKey: agentKey, call: call, action: action)
+      }
     }
   }
 
