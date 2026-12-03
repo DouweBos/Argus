@@ -146,8 +146,11 @@ final class TranscriptMessageTextView: NSView {
       }
       return CGSize(width: widths.max() ?? 0, height: 0)
     }
-    guard proposed >= 24 else { return CGSize(width: max(proposed, 0), height: 0) }
     let width = (proposed * 2).rounded(.down) / 2
+    // A hugging bubble proposes its text's own width, which for a short word is under the floor.
+    guard width >= 24 || (width > 0 && !fills && size(of: rendered, forWidth: nil, fills: false).width <= width) else {
+      return CGSize(width: max(proposed, 0), height: 0)
+    }
     let used: CGFloat
     if fills {
       used = width
