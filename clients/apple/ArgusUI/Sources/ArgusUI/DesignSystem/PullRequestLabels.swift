@@ -20,6 +20,9 @@ public enum PullRequestLabels {
     isGitLab(url) ? "!\(number)" : "#\(number)"
   }
 
+  /// "Pull request", or "Merge request" on GitLab.
+  public static func noun(_ url: String?) -> String { isGitLab(url) ? "Merge request" : "Pull request" }
+
   /// "Pull request #123 · Merged", or "Merge request !123" on GitLab.
   public static func state(_ pr: RemoteSessionPullRequest) -> String {
     let state =
@@ -29,8 +32,7 @@ public enum PullRequestLabels {
       case .merged: "Merged"
       case .closed: "Closed"
       }
-    let noun = isGitLab(pr.url) ? "Merge request" : "Pull request"
-    return "\(noun) \(ref(number: pr.number, url: pr.url)) · \(state)"
+    return "\(noun(pr.url)) \(ref(number: pr.number, url: pr.url)) · \(state)"
   }
 
   /// The state, plus that an agent is watching it.

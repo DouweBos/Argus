@@ -152,7 +152,7 @@ struct StartComposerFooter: View {
     } label: {
       HStack(spacing: 4) {
         Image(systemName: Icon.pullRequest).font(.scaled(size: 11))
-        Text("#\(pr.number)").font(.scaled(size: 12)).monospacedDigit()
+        Text(PullRequestLabels.ref(number: pr.number, url: pr.url)).font(.scaled(size: 12)).monospacedDigit()
       }
       .foregroundStyle(pr.isDraft ? theme.textMuted : theme.success)
       .padding(.horizontal, 7)
@@ -160,7 +160,7 @@ struct StartComposerFooter: View {
       .contentShape(.rect)
     }
     .buttonStyle(.argusPlain)
-    .help("Open pull request #\(pr.number): \(pr.title)")
+    .help(Text(verbatim: "Open \(PullRequestLabels.noun(pr.url).lowercased()) \(PullRequestLabels.ref(number: pr.number, url: pr.url)): \(pr.title)"))
   }
 
   private func pick(_ kind: StartWorkspace.Kind) {
