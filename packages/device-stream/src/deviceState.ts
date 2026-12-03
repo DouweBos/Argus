@@ -61,6 +61,19 @@ const LANDSCAPE: ReadonlySet<string> = new Set([
   "landscapeRight",
 ]);
 
+const ORIENTATIONS: ReadonlySet<string> = new Set([
+  ...LANDSCAPE,
+  "portrait",
+  "portraitUpsideDown",
+]);
+
+/** conductor says `unknown` until a freshly booted device first rotates; it is upright then. */
+export function toOrientation(value: string | undefined): DeviceOrientation {
+  return value && ORIENTATIONS.has(value)
+    ? (value as DeviceOrientation)
+    : "portrait";
+}
+
 /** True when this orientation presents the device on its side. */
 export function isLandscape(orientation: DeviceOrientation): boolean {
   return LANDSCAPE.has(orientation);
@@ -108,10 +121,10 @@ async function readFold(udid: string): Promise<FoldState | null> {
 async function readOrientation(udid: string): Promise<DeviceOrientation> {
   try {
     const res = (await conductor(["get-orientation", "--device", udid])) as {
-      orientation?: DeviceOrientation;
+      orientation?: string;
     } | null;
 
-    return res?.orientation ?? "portrait";
+    return toOrientation(res?.orientation);
   } catch {
     return "portrait";
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLandscape } from "./deviceState";
+import { isLandscape, toOrientation } from "./deviceState";
 import { rotationForUiOrientation } from "./machineSession";
 
 describe("rotationForUiOrientation", () => {
@@ -22,5 +22,16 @@ describe("isLandscape", () => {
     expect(isLandscape("landscapeRight")).toBe(true);
     expect(isLandscape("portrait")).toBe(false);
     expect(isLandscape("portraitUpsideDown")).toBe(false);
+  });
+});
+
+describe("toOrientation", () => {
+  it("keeps what conductor reports", () => {
+    expect(toOrientation("landscapeRight")).toBe("landscapeRight");
+  });
+
+  it("reads a fresh boot's unknown as upright", () => {
+    expect(toOrientation("unknown")).toBe("portrait");
+    expect(toOrientation(undefined)).toBe("portrait");
   });
 });
