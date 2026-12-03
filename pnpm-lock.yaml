@@ -22,6 +22,9 @@ importers:
 
   .:
     dependencies:
+      '@argus/conversation':
+        specifier: workspace:*
+        version: link:packages/conversation
       '@argus/host':
         specifier: workspace:*
         version: link:packages/host

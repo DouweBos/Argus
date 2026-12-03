@@ -1,5 +1,5 @@
 import type { FixtureEvent, FixtureResolver } from "../types";
-import type { LlmStreamEvent } from "@argus/host/services/agent/conversation/types";
+import type { LlmStreamEvent } from "@argus/conversation/types";
 
 export const AGENT_ID = "agt_ses_offline";
 export const MODEL = "claude-opus-5-5";

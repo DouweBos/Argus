@@ -9,11 +9,10 @@
 
 import type { FixtureEvent, FixtureScenario } from "./fixture/types";
 import type { FixtureHost } from "./fixtureHost";
-import type { LlmStreamEvent } from "@argus/host/services/agent/conversation/types";
+import type { LlmStreamEvent } from "@argus/conversation/types";
 import path, { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { z } from "zod";
-import { addHostEventSink } from "@argus/host/bus";
 import {
   flushLive,
   liveConversation,
@@ -23,17 +22,18 @@ import {
   resetLive,
   seedLive,
   setLive,
-} from "@argus/host/services/agent/conversation/live";
+} from "@argus/conversation/live";
 import {
   emptyConversation,
   reduceEvent,
   withUserMessage,
-} from "@argus/host/services/agent/conversation/reducer";
+} from "@argus/conversation/reducer";
 import {
   toRemoteTranscriptDelta,
   transcriptPage,
   type RawConversation,
-} from "@argus/host/services/remote/transcript";
+} from "@argus/conversation/transcript";
+import { addHostEventSink } from "@argus/host/bus";
 import {
   COMMANDS,
   MethodResult,

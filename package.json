@@ -49,6 +49,7 @@
     "typecheck": "pnpm typecheck:host && pnpm -r --filter=!@argus/host --filter=!@argus/remote-protocol typecheck"
   },
   "dependencies": {
+    "@argus/conversation": "workspace:*",
     "@argus/host": "workspace:*",
     "@argus/remote-protocol": "workspace:*",
     "@grpc/grpc-js": "^1.14.7",

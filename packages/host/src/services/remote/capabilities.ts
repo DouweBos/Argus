@@ -19,7 +19,10 @@ import {
   type PairedDevice,
 } from "@argus/account/deviceStore";
 import { applyPushedEntries } from "@argus/account/lifecycle";
-import { remoteAccountStatus, requestLinkFromPaired } from "@argus/account/service";
+import {
+  remoteAccountStatus,
+  requestLinkFromPaired,
+} from "@argus/account/service";
 import type { InitializeResponse } from "@argus/agent-runner";
 import {
   liveConversation,
