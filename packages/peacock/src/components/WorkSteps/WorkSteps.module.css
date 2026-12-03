@@ -1,0 +1,35 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 20px;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.badgeDone,
+.badgeWorking {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  border-radius: 999px;
+}
+
+.badgeDone {
+  width: 20px;
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+  color: var(--success);
+}
+
+.badgeWorking {
+  padding: 0 7px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.label {
+  min-width: 0;
+}

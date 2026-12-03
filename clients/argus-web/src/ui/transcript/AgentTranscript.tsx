@@ -22,6 +22,7 @@ import { collectImageIds } from "./toolCallData";
 import { DraftReply } from "./DraftReply";
 import { LimitHandoff } from "./LimitHandoff";
 import { QueuedRow } from "./QueuedRow";
+import { SimpleTranscriptRows } from "./SimpleTranscriptRows";
 import { TranscriptMessage } from "./TranscriptMessage";
 import { TranscriptRows } from "./TranscriptRows";
 import { useMessageMenu } from "./useMessageMenu";
@@ -71,10 +72,13 @@ function useFollowAgent(agentId: string): void {
 export function AgentTranscript({
   agentId,
   messageMenu = true,
+  simple = false,
 }: {
   agentId: string;
   /** Copy / edit / fork; a huddle guest goes without. */
   messageMenu?: boolean;
+  /** For people who don't read code: each turn's work as one friendly line, no tool calls, tasks or timings. */
+  simple?: boolean;
 }) {
   const serverMessages = useTranscriptsStore((s) => s.messagesByAgent[agentId]);
   const optimistic = useTranscriptsStore((s) => s.optimisticByAgent[agentId]);
@@ -152,7 +156,7 @@ export function AgentTranscript({
           body="This agent hasn't produced any output yet. New messages stream in live."
         />
         <DraftReply agentId={agentId} onGrow={pinToBottom} />
-        <WorkingIndicator agentId={agentId} onGrow={pinToBottom} />
+        {!simple && <WorkingIndicator agentId={agentId} onGrow={pinToBottom} />}
         <div ref={endRef} />
       </div>
     );
@@ -168,16 +172,26 @@ export function AgentTranscript({
           <span className="aw-muted">Loading earlier messages</span>
         </div>
       )}
-      {tasks && tasks.length > 0 && <TaskList tasks={tasks} />}
-      {todos && todos.length > 0 && <TodoList todos={todos} />}
-      <TranscriptRows
-        agentId={agentId}
-        agentRunning={status?.status === "running"}
-        messages={messages}
-        renderMessage={renderMessage}
-      />
+      {!simple && tasks && tasks.length > 0 && <TaskList tasks={tasks} />}
+      {!simple && todos && todos.length > 0 && <TodoList todos={todos} />}
+      {simple ? (
+        <SimpleTranscriptRows
+          agentId={agentId}
+          agentRunning={status?.status === "running"}
+          imageSrc={imageSrc}
+          messages={messages}
+          renderMessage={renderMessage}
+        />
+      ) : (
+        <TranscriptRows
+          agentId={agentId}
+          agentRunning={status?.status === "running"}
+          messages={messages}
+          renderMessage={renderMessage}
+        />
+      )}
       <DraftReply agentId={agentId} onGrow={pinToBottom} />
-      <WorkingIndicator agentId={agentId} onGrow={pinToBottom} />
+      {!simple && <WorkingIndicator agentId={agentId} onGrow={pinToBottom} />}
       {limitResumeAt !== null && (
         <LimitResumeBanner
           resumeAt={limitResumeAt}

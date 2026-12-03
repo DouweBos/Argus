@@ -253,6 +253,7 @@ export * from "./lib/useUnreadCount";
 export * from "./components/DragLayer/DragLayer";
 export * from "./components/GateLogRow/GateLogRow";
 export * from "./components/WorkLogRow/WorkLogRow";
+export * from "./components/WorkSteps/WorkSteps";
 export * from "./components/MenuChip/MenuChip";
 export * from "./components/OverflowMenu/OverflowMenu";
 export * from "./components/ToggleList/ToggleList";

@@ -47,7 +47,7 @@ export const renderMarkdown = (text: string, className?: string) => (
   <Markdown className={className} text={text} renderMermaid={renderMermaid} />
 );
 
-type Respond = (
+export type Respond = (
   agentId: string,
   toolUseId: string,
   decision: "allow" | "deny",
@@ -55,7 +55,7 @@ type Respond = (
 ) => Promise<void>;
 
 /** Allow/Deny and the secret, AskUserQuestion and ExitPlanMode forms, inline on the pending call. */
-function pendingActions(
+export function pendingActions(
   agentId: string,
   tc: RemoteToolCall,
   respond: Respond,

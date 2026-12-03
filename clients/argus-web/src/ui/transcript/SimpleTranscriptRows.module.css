@@ -1,0 +1,9 @@
+.inset {
+  padding: 6px 20px;
+}
+
+.screenshot {
+  max-height: 360px;
+  border-radius: var(--border-radius-md);
+  margin-top: 0;
+}

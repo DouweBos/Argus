@@ -43,6 +43,7 @@ export * from "./startAgent";
 export * from "./terminals/terminalFeed";
 export * from "./transcript/backgroundTasks";
 export * from "./transcript/messageText";
+export * from "./transcript/simpleTranscript";
 export * from "./transcript/toolGroups";
 export * from "./transcript/workLog";
 export * from "./transcriptDelta";
