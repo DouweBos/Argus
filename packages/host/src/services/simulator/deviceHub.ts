@@ -10,9 +10,6 @@
  */
 
 import { execFile } from "node:child_process";
-import { stat } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { promisify } from "node:util";
 import { capture } from "../telemetry/telemetry";
 import { LOCAL_SOURCE_ID } from "./deviceSource";
@@ -25,15 +22,6 @@ export type InputBlocked = "device_hub" | null;
 
 const DEVICE_HUB_BINARY = "DeviceHub.app/Contents/MacOS/DeviceHub";
 
-/**
- * DeviceHub's preferences, rewritten when its windows move or it quits. Its
- * mtime catches a run that started and ended while Argus wasn't looking.
- */
-const DEVICE_HUB_PREFS = join(
-  "Library/Containers/com.apple.dt.Devices/Data/Library/Preferences",
-  "com.apple.dt.Devices.plist",
-);
-
 /** `ps` reports elapsed time to the second, so a boot time is only that precise. */
 const BOOT_SLACK_MS = 2000;
 
@@ -42,6 +30,8 @@ const SAMPLE_TTL_MS = 1500;
 
 export interface ProcessSample {
   deviceHubRunning: boolean;
+  /** When the running DeviceHub started (epoch ms); null when it isn't running. */
+  deviceHubStartedAt: number | null;
   /** Boot time (epoch ms) per UDID, from each simulator's launchd_sim. */
   bootedAt: Map<string, number>;
 }
@@ -69,6 +59,7 @@ const LAUNCHD_SIM =
 export function parseProcessTable(stdout: string, now: number): ProcessSample {
   const bootedAt = new Map<string, number>();
   let deviceHubRunning = false;
+  let deviceHubStartedAt: number | null = null;
   for (const line of stdout.split("\n")) {
     const m = /^\s*(\S+)\s+(.*)$/.exec(line);
     if (!m) {
@@ -77,6 +68,8 @@ export function parseProcessTable(stdout: string, now: number): ProcessSample {
     const [, etime, command] = m;
     if (command.includes(DEVICE_HUB_BINARY)) {
       deviceHubRunning = true;
+      const elapsed = parseEtime(etime);
+      deviceHubStartedAt = elapsed === null ? null : now - elapsed * 1000;
       continue;
     }
     const sim = LAUNCHD_SIM.exec(command);
@@ -86,37 +79,30 @@ export function parseProcessTable(stdout: string, now: number): ProcessSample {
     }
   }
 
-  return { deviceHubRunning, bootedAt };
+  return { deviceHubRunning, deviceHubStartedAt, bootedAt };
 }
 
 export interface BlockEvidence {
-  deviceHubRunning: boolean;
   /** Null when the simulator isn't booted. */
   bootedAt: number | null;
-  /** Last time Argus saw DeviceHub running. */
-  lastSeenRunningAt: number | null;
-  /** When DeviceHub last wrote its preferences. */
-  prefsWrittenAt: number | null;
+  /** The latest DeviceHub start Argus has seen, running now or since quit. */
+  deviceHubStartedAt: number | null;
 }
 
-/** DeviceHub holds a simulator it is running beside, or ran beside since it booted. */
+/**
+ * DeviceHub claims the simulators already running when it opens; one booted after it started
+ * is free, which is why restarting the simulator fixes it even with DeviceHub still open.
+ */
 export function decideInputBlocked(evidence: BlockEvidence): InputBlocked {
-  const { bootedAt } = evidence;
-  if (bootedAt === null) {
+  const { bootedAt, deviceHubStartedAt } = evidence;
+  if (bootedAt === null || deviceHubStartedAt === null) {
     return null;
   }
-  if (evidence.deviceHubRunning) {
-    return "device_hub";
-  }
-  const since = bootedAt + BOOT_SLACK_MS;
-  const ranSinceBoot = [evidence.lastSeenRunningAt, evidence.prefsWrittenAt]
-    .filter((t): t is number => t !== null)
-    .some((t) => t > since);
 
-  return ranSinceBoot ? "device_hub" : null;
+  return deviceHubStartedAt > bootedAt + BOOT_SLACK_MS ? "device_hub" : null;
 }
 
-let lastSeenRunningAt: number | null = null;
+let latestDeviceHubStart: number | null = null;
 let sample: { at: number; value: Promise<ProcessSample> } | null = null;
 
 async function readProcesses(now: number): Promise<ProcessSample> {
@@ -127,7 +113,11 @@ async function readProcesses(now: number): Promise<ProcessSample> {
 
     return parseProcessTable(stdout, now);
   } catch {
-    return { deviceHubRunning: false, bootedAt: new Map() };
+    return {
+      deviceHubRunning: false,
+      deviceHubStartedAt: null,
+      bootedAt: new Map(),
+    };
   }
 }
 
@@ -138,14 +128,6 @@ function sampleProcesses(): Promise<ProcessSample> {
   }
 
   return sample.value;
-}
-
-async function prefsWrittenAt(): Promise<number | null> {
-  try {
-    return (await stat(join(homedir(), DEVICE_HUB_PREFS))).mtimeMs;
-  } catch {
-    return null;
-  }
 }
 
 /** Whether DeviceHub is running right now. */
@@ -172,18 +154,18 @@ export async function simulatorInputBlocked(
   ) {
     return null;
   }
-  const [processes, prefs] = await Promise.all([
-    sampleProcesses(),
-    prefsWrittenAt(),
-  ]);
-  if (processes.deviceHubRunning) {
-    lastSeenRunningAt = Date.now();
+  const processes = await sampleProcesses();
+  // Remembered after it quits: its claim outlives it until the simulator restarts.
+  if (
+    processes.deviceHubStartedAt !== null &&
+    (latestDeviceHubStart === null ||
+      processes.deviceHubStartedAt > latestDeviceHubStart)
+  ) {
+    latestDeviceHubStart = processes.deviceHubStartedAt;
   }
   const blocked = decideInputBlocked({
-    deviceHubRunning: processes.deviceHubRunning,
     bootedAt: processes.bootedAt.get(udid.toUpperCase()) ?? null,
-    lastSeenRunningAt,
-    prefsWrittenAt: prefs,
+    deviceHubStartedAt: latestDeviceHubStart,
   });
   noteTransition(udid, blocked);
 
@@ -207,7 +189,7 @@ function noteTransition(udid: string, blocked: InputBlocked): void {
 
 /** Test seam: forget what was observed. */
 export function resetDeviceHubObservations(): void {
-  lastSeenRunningAt = null;
+  latestDeviceHubStart = null;
   sample = null;
   blockedUdids.clear();
 }

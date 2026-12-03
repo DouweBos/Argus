@@ -29,6 +29,7 @@ describe("parseProcessTable", () => {
     const sample = parseProcessTable(table, NOW);
 
     expect(sample.deviceHubRunning).toBe(true);
+    expect(sample.deviceHubStartedAt).toBe(NOW - 600 * 1000);
     expect(sample.bootedAt.get(UDID)).toBe(NOW - 3600 * 1000);
     expect(sample.bootedAt.size).toBe(1);
   });
@@ -44,48 +45,41 @@ describe("parseProcessTable", () => {
 });
 
 describe("decideInputBlocked", () => {
-  const booted = NOW - 60_000;
-  const quiet = {
-    deviceHubRunning: false,
-    bootedAt: booted,
-    lastSeenRunningAt: null,
-    prefsWrittenAt: null,
-  };
+  const booted = NOW - 600_000;
 
-  it("is clear when DeviceHub never ran", () => {
-    expect(decideInputBlocked(quiet)).toBeNull();
-  });
-
-  it("is blocked while DeviceHub runs, even right after a restart", () => {
+  it("is clear when DeviceHub never ran, or the simulator isn't booted", () => {
     expect(
-      decideInputBlocked({ ...quiet, deviceHubRunning: true, bootedAt: NOW }),
-    ).toBe("device_hub");
-  });
-
-  it("stays blocked after DeviceHub quits, until the simulator boots again", () => {
-    const ranAfterBoot = { ...quiet, lastSeenRunningAt: booted + 30_000 };
-    expect(decideInputBlocked(ranAfterBoot)).toBe("device_hub");
-    expect(decideInputBlocked({ ...ranAfterBoot, bootedAt: NOW })).toBeNull();
-  });
-
-  it("counts a run Argus only saw through DeviceHub's preferences", () => {
+      decideInputBlocked({ bootedAt: booted, deviceHubStartedAt: null }),
+    ).toBeNull();
     expect(
-      decideInputBlocked({ ...quiet, prefsWrittenAt: booted + 30_000 }),
-    ).toBe("device_hub");
-    expect(
-      decideInputBlocked({ ...quiet, prefsWrittenAt: booted - 30_000 }),
+      decideInputBlocked({ bootedAt: null, deviceHubStartedAt: NOW }),
     ).toBeNull();
   });
 
-  it("forgives a quit within ps's one-second precision of the boot", () => {
+  it("blocks a simulator that was already running when DeviceHub started", () => {
     expect(
-      decideInputBlocked({ ...quiet, prefsWrittenAt: booted + 500 }),
+      decideInputBlocked({
+        bootedAt: booted,
+        deviceHubStartedAt: booted + 30_000,
+      }),
+    ).toBe("device_hub");
+  });
+
+  it("clears once the simulator boots again after DeviceHub started, even with it still open", () => {
+    expect(
+      decideInputBlocked({
+        bootedAt: booted,
+        deviceHubStartedAt: booted - 30_000,
+      }),
     ).toBeNull();
   });
 
-  it("says nothing about a simulator that isn't booted", () => {
+  it("allows for ps reporting whole seconds", () => {
     expect(
-      decideInputBlocked({ ...quiet, deviceHubRunning: true, bootedAt: null }),
+      decideInputBlocked({
+        bootedAt: booted,
+        deviceHubStartedAt: booted + 500,
+      }),
     ).toBeNull();
   });
 });
