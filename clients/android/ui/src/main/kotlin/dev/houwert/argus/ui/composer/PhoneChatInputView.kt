@@ -46,7 +46,8 @@ import kotlinx.coroutines.launch
 /**
  * The phone chat input: menus and suggestions above, then one rounded card with the
  * attachments, the field, and the agent's settings as pills beside attach and send. With a
- * starter it's a start composer, and `footer` tucks a strip under the card.
+ * starter it's a start composer, and `footer` tucks a strip under the card. `simple` keeps only
+ * the field, attach, send and stop, for an embedder whose people aren't developers.
  */
 @Composable
 fun PhoneChatInputView(
@@ -56,7 +57,10 @@ fun PhoneChatInputView(
   footer: (@Composable () -> Unit)? = null,
   typing: ComposerTyping? = null,
   onOpenContinuedAgent: ((RemoteAgentStatus) -> Unit)? = null,
+  simple: Boolean = false,
+  placeholder: String? = null,
 ) {
+  composer.simple = simple
   composer.observe()
   val host = composer.host
   val theme = ArgusTheme.colors
@@ -103,7 +107,7 @@ fun PhoneChatInputView(
         )
       }
       val linked by composer.linkedProjects.collectAsState()
-      if (composer.starter == null && linked.isNotEmpty()) {
+      if (!simple && composer.starter == null && linked.isNotEmpty()) {
         val branch = host.sessionsByRepo.value.values.flatten().firstOrNull { it.id == composer.sessionId }?.branch
         CrossProjectOffer(host, composer.sessionId, branch, linked)
       }
@@ -120,7 +124,7 @@ fun PhoneChatInputView(
         !composer.hasContent && composer.followUps.isNotEmpty() -> FollowUpSuggestionRow(composer.followUps) { composer.acceptFollowUp(it) }
       }
       Column {
-        ComposerBox(composer, redirect, { if (it == ComposerKey.Up || it == ComposerKey.Down) keyboardMenu = true }) { picker = it }
+        ComposerBox(composer, redirect, simple, placeholder, { if (it == ComposerKey.Up || it == ComposerKey.Down) keyboardMenu = true }) { picker = it }
         if (footer != null) Box(Modifier.padding(horizontal = 12.dp)) { footer() }
       }
     }
@@ -129,7 +133,14 @@ fun PhoneChatInputView(
 }
 
 @Composable
-private fun ComposerBox(composer: ComposerModel, redirect: ComposerStarter?, onArrow: (ComposerKey) -> Unit, onPick: (PhoneComposerPicker) -> Unit) {
+private fun ComposerBox(
+  composer: ComposerModel,
+  redirect: ComposerStarter?,
+  simple: Boolean,
+  customPlaceholder: String?,
+  onArrow: (ComposerKey) -> Unit,
+  onPick: (PhoneComposerPicker) -> Unit,
+) {
   composer.observe()
   val theme = ArgusTheme.colors
   val shape = RoundedCornerShape(ComposerMetrics.boxRadius)
@@ -147,7 +158,7 @@ private fun ComposerBox(composer: ComposerModel, redirect: ComposerStarter?, onA
     key(composer) {
       ComposerField(
         composer,
-        placeholder(composer, redirect),
+        placeholder(composer, redirect, customPlaceholder),
         Modifier.padding(horizontal = 8.dp).padding(top = 6.dp),
         enabled = composer.isEnabled,
         onKey = { onArrow(it); composer.handle(it, redirect) },
@@ -156,28 +167,34 @@ private fun ComposerBox(composer: ComposerModel, redirect: ComposerStarter?, onA
         },
       )
     }
-    PillsBesideActions(
-      Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, bottom = 8.dp),
-      pills = { PhoneComposerPills(composer, onPick = onPick) },
-      actions = { ComposerActions(composer, redirect) },
-    )
+    if (simple) {
+      Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+        ComposerActions(composer, redirect, simple = true)
+      }
+    } else {
+      PillsBesideActions(
+        Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, bottom = 8.dp),
+        pills = { PhoneComposerPills(composer, onPick = onPick) },
+        actions = { ComposerActions(composer, redirect) },
+      )
+    }
   }
 }
 
 /** Attach, then send; or, while the agent works, steer it (long-press to wait for the turn) and stop. */
 @Composable
-private fun ComposerActions(composer: ComposerModel, redirect: ComposerStarter?) {
+private fun ComposerActions(composer: ComposerModel, redirect: ComposerStarter?, simple: Boolean = false) {
   composer.observe()
   val theme = ArgusTheme.colors
   var attaching by remember { mutableStateOf(false) }
   Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
     val tokens = composer.contextTokens
-    if (tokens > 0) ContextMeter(tokens, composer.contextLimit)
+    if (!simple && tokens > 0) ContextMeter(tokens, composer.contextLimit)
     // Voice mode talks to a live agent; a start composer has none yet.
-    if (composer.voice != null && composer.dictationEngine != null && composer.starter == null) {
+    if (!simple && composer.voice != null && composer.dictationEngine != null && composer.starter == null) {
       VoiceModeButton(composer.voiceMode.value, composer.speaking.value, enabled = composer.isEnabled) { composer.toggleVoiceMode() }
     }
-    if (composer.dictationEngine != null) {
+    if (!simple && composer.dictationEngine != null) {
       DictationButton(composer.dictation.value, enabled = composer.isEnabled) { composer.toggleDictation() }
     }
     if (composer.offersImagesAndEffort.value) {
@@ -209,10 +226,10 @@ private fun ComposerActions(composer: ComposerModel, redirect: ComposerStarter?)
 }
 
 /** "Ask anything" while empty; the field draws a command's hint or a follow-up's rest itself. */
-private fun placeholder(composer: ComposerModel, redirect: ComposerStarter?): String =
+private fun placeholder(composer: ComposerModel, redirect: ComposerStarter?, custom: String?): String =
   composer.dictation.value.placeholder
     ?: if (!composer.isEnabled) "Agent is not running"
-    else (redirect ?: composer.starter)?.placeholder ?: "Ask anything, @ for files, / for commands"
+    else (redirect ?: composer.starter)?.placeholder ?: custom ?: "Ask anything, @ for files, / for commands"
 
 /** The model's getters read these flows; collecting them is what recomposes a reader. */
 @Composable

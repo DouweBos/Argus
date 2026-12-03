@@ -49,4 +49,8 @@ extension EnvironmentValues {
   @Entry public var composerRedirect: ComposerStarter?
   /// A strip attached under the composer's box, e.g. where the agent will work.
   @Entry public var composerFooter: AnyView?
+  /// Set: the composer is a text field, attach, send and stop, for an embedder's non-developer audience.
+  @Entry public var composerSimple = false
+  /// Replaces the empty composer's "Ask anything" hint.
+  @Entry public var composerPlaceholder: String?
 }

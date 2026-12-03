@@ -160,6 +160,8 @@ export function ChatInput({
   sessionId,
   accessory,
   compose,
+  simple = false,
+  placeholder,
 }: {
   agentId: string;
   sessionId?: string;
@@ -167,6 +169,9 @@ export function ChatInput({
   accessory?: ReactNode;
   /** Adjusts every send (text and images) just before it goes out. */
   compose?: (send: ComposedSend) => ComposedSend;
+  /** Text, images, send and stop only: no pickers, slash commands, mentions or linked projects. */
+  simple?: boolean;
+  placeholder?: string;
 }) {
   const status = useAgentsStore((s) => s.statusByAgent[agentId]);
   const caps = useAgentsStore((s) => s.capabilitiesByAgent[agentId]);
@@ -305,7 +310,7 @@ export function ChatInput({
 
   const updateSuggestions = useCallback(() => {
     const el = textareaRef.current;
-    if (!el || commands.length === 0) {
+    if (!el || commands.length === 0 || simple) {
       setSuggestions([]);
 
       return;
@@ -321,16 +326,25 @@ export function ChatInput({
     } else {
       setSuggestions([]);
     }
-  }, [commands]);
+  }, [commands, simple]);
 
   const handleInput = useCallback(() => {
     adjustHeight();
     updateSuggestions();
-    updateMentions(textareaRef.current);
+    if (!simple) {
+      updateMentions(textareaRef.current);
+    }
     typingReporter.keystroke();
     setHasText((textareaRef.current?.value.trim().length ?? 0) > 0);
     localStorage.setItem(draftKey(agentId), textareaRef.current?.value ?? "");
-  }, [adjustHeight, updateSuggestions, updateMentions, typingReporter, agentId]);
+  }, [
+    adjustHeight,
+    updateSuggestions,
+    updateMentions,
+    typingReporter,
+    agentId,
+    simple,
+  ]);
 
   const submit = useCallback((timing: SendTiming = "now") => {
     const value = textareaRef.current?.value.trim() ?? "";
@@ -514,7 +528,7 @@ export function ChatInput({
         return;
       }
 
-      if (e.key === "Tab" && e.shiftKey) {
+      if (e.key === "Tab" && e.shiftKey && !simple) {
         e.preventDefault();
         const next =
           PERMISSION_MODES[
@@ -567,6 +581,7 @@ export function ChatInput({
       setPermissionMode,
       shownFollowUps,
       fillFollowUp,
+      simple,
     ],
   );
 
@@ -624,7 +639,7 @@ export function ChatInput({
     </>
   );
 
-  const actions = (
+  const actions = simple ? undefined : (
     <>
       <ContextMeterChip agentId={agentId} modelValue={modelValue} models={models} />
       {(models.length > 0 || modelValue) && (
@@ -819,7 +834,9 @@ export function ChatInput({
         above={above}
         actions={actions}
         overflow={
-          <ComposerOverflowMenu agentId={agentId} sessionId={sessionId} />
+          simple ? undefined : (
+            <ComposerOverflowMenu agentId={agentId} sessionId={sessionId} />
+          )
         }
         trailing={trailing}
         dragOver={dragOver}
@@ -857,9 +874,10 @@ export function ChatInput({
           aria-label="Message the agent"
           className="aw-chat-textarea"
           placeholder={
-            sendsOnEnter
+            placeholder ??
+            (sendsOnEnter
               ? "Ask anything, @ for files, / for commands"
-              : "Ask anything, @ for files, / for commands (⌘/Ctrl+Enter to send)"
+              : "Ask anything, @ for files, / for commands (⌘/Ctrl+Enter to send)")
           }
           rows={1}
           onInput={handleInput}
@@ -874,7 +892,11 @@ export function ChatInput({
               addImageFiles(imgs).catch(() => {});
             }
           }}
-          onSelect={() => updateMentions(textareaRef.current)}
+          onSelect={() => {
+            if (!simple) {
+              updateMentions(textareaRef.current);
+            }
+          }}
         />
         <input
           ref={fileInputRef}

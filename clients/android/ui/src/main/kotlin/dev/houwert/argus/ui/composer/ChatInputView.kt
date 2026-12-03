@@ -32,10 +32,12 @@ fun ChatInputView(
   draftImages: DraftAttachments = ComposerDrafts.images,
   onAffordance: ((ChatInputAffordance) -> Unit)? = null,
   onOpenContinuedAgent: ((RemoteAgentStatus) -> Unit)? = null,
+  simple: Boolean = false,
+  placeholder: String? = null,
 ) {
   val composerHost = remember(host) { host.asComposerHost() }
   val composer = rememberComposerModel(composerHost, agentId, sessionId, starter, preferences, draftImages, onAffordance)
-  PhoneChatInputView(composer, modifier, redirect, footer, typing, onOpenContinuedAgent)
+  PhoneChatInputView(composer, modifier, redirect, footer, typing, onOpenContinuedAgent, simple, placeholder)
 }
 
 /** Over a host the caller holds: a fake in the gallery, or a start pane keeping its own model. */
@@ -47,7 +49,9 @@ fun ChatInputView(
   footer: (@Composable () -> Unit)? = null,
   typing: ComposerTyping? = null,
   onOpenContinuedAgent: ((RemoteAgentStatus) -> Unit)? = null,
-) = PhoneChatInputView(composer, modifier, redirect, footer, typing, onOpenContinuedAgent)
+  simple: Boolean = false,
+  placeholder: String? = null,
+) = PhoneChatInputView(composer, modifier, redirect, footer, typing, onOpenContinuedAgent, simple, placeholder)
 
 /** A model per agent: switching agents starts a fresh composer over that agent's draft. */
 @Composable

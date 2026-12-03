@@ -89,6 +89,8 @@ class ComposerModel(
   val runner: StateFlow<RemoteRunner?> = _runner.asStateFlow()
   /** A start that can't carry images or effort (one per Linear issue) hides both. */
   val offersImagesAndEffort = MutableStateFlow(true)
+  /** Text, images, send and stop only: no slash commands or mentions (an embedder's `simple` composer). */
+  var simple = false
   internal val _starting = MutableStateFlow(false)
   val starting: StateFlow<Boolean> = _starting.asStateFlow()
   internal val _dictation = MutableStateFlow<DictationPhase>(DictationPhase.Idle)
@@ -168,10 +170,10 @@ class ComposerModel(
     get() = SlashCommandMenu.merged(capabilities.commands.map(SlashCommandMenu::Command))
 
   val slashItems: List<SlashCommandMenu.Command>
-    get() = if (dismissedText.value == _text.value) emptyList() else SlashCommandMenu.suggestions(_text.value, commands)
+    get() = if (simple || dismissedText.value == _text.value) emptyList() else SlashCommandMenu.suggestions(_text.value, commands)
 
   val mentionContext: MentionPicker.Context?
-    get() = if (dismissedText.value == _text.value) null else MentionPicker.detect(_text.value, _caret.value)
+    get() = if (simple || dismissedText.value == _text.value) null else MentionPicker.detect(_text.value, _caret.value)
 
   val mentionItems: List<MentionPicker.Item>
     get() {

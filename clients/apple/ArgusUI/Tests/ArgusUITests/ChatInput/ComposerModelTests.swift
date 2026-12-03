@@ -471,6 +471,19 @@ struct ComposerModelTests {
     #expect(!composer.slashItems.isEmpty)
   }
 
+  @Test("a simple composer opens neither the / nor the @ menu")
+  func simple() async {
+    let composer = model()
+    host.files = ["src/app.swift"]
+    await composer.load()
+    composer.simple = true
+    composer.text = "/"
+    #expect(composer.slashItems.isEmpty)
+    composer.text = "see @app"
+    composer.caret = 8
+    #expect(composer.mentionItems.isEmpty)
+  }
+
   @Test("Return sends; ⇧Return passes through")
   func keys() async {
     let composer = model()

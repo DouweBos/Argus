@@ -350,6 +350,15 @@ class ComposerModelTest {
     assertTrue(composer.slashItems.isNotEmpty())
   }
 
+  @Test fun `a simple composer opens neither the slash nor the mention menu`() {
+    val composer = model()
+    composer.simple = true
+    composer.setText("/")
+    assertTrue(composer.slashItems.isEmpty())
+    composer.setText("see @app", 8)
+    assertTrue(composer.mentionContext == null)
+  }
+
   @Test fun `Return sends and Shift+Return passes through`() {
     val composer = model()
     composer.setText("go")

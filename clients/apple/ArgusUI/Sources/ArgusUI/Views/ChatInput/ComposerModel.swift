@@ -69,6 +69,8 @@ public final class ComposerModel {
   public internal(set) var compareSlots: [CompareSlot] = []
   /// A start that can't carry images or effort (one per Linear issue) hides both.
   public var offersImagesAndEffort = true
+  /// Text, images, send and stop only: no slash commands or mentions (an embedder's `composerSimple`).
+  public var simple = false
   public internal(set) var starting = false
   public internal(set) var dictation: DictationPhase = .idle
   @ObservationIgnored let makeDictationEngine: @MainActor (_ handsFree: Bool) -> any DictationEngine
@@ -175,12 +177,12 @@ public final class ComposerModel {
   }
 
   public var slashItems: [SlashCommandMenu.Command] {
-    guard dismissedText != text else { return [] }
+    guard !simple, dismissedText != text else { return [] }
     return SlashCommandMenu.suggestions(for: text, in: commands)
   }
 
   public var mentionContext: MentionPicker.Context? {
-    guard dismissedText != text else { return nil }
+    guard !simple, dismissedText != text else { return nil }
     return MentionPicker.detect(in: text, caret: caret)
   }
 

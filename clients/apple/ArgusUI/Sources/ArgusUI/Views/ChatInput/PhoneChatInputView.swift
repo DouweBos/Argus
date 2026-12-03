@@ -11,6 +11,8 @@
     @Environment(HostStore.self) private var host
     @Environment(\.composerRedirect) private var redirect
     @Environment(\.composerFooter) private var footer
+    @Environment(\.composerSimple) private var simple
+    @Environment(\.composerPlaceholder) private var customPlaceholder
 
     @State private var composer: ComposerModel
     @State private var controller: PastingTextController
@@ -46,7 +48,7 @@
         {
           LimitHandoffCard(agentId: composer.agentId, accounts: handoffAccounts ?? []) { handoffAccounts = [] }
         }
-        if composer.starter == nil, !composer.linkedProjects.isEmpty {
+        if !simple, composer.starter == nil, !composer.linkedProjects.isEmpty {
           CrossProjectOffer(sessionId: composer.sessionId, linked: composer.linkedProjects)
         }
         if let failure = composer.dictation.failure {
@@ -78,6 +80,7 @@
       .padding(.bottom, 8)
       // Runs to the bottom edge, so it fills the home-indicator strip as the keyboard moves.
       .background(theme.bg.ignoresSafeArea(edges: .bottom))
+      .onChange(of: simple, initial: true) { _, value in composer.simple = value }
       .task(id: composer.agentId) { await composer.load() }
       .onDisappear { composer.stopDictation() }
       .voiceLoop(composer)
@@ -126,10 +129,16 @@
         .padding(.top, 6)
         // Pills beside the actions on one line when they fit, then without chevrons; otherwise
         // on a full-width row of their own that wraps, since beside the actions it'd stack one per line.
-        ViewThatFits(in: .horizontal) {
-          HStack(alignment: .bottom, spacing: 4) { pills(.full); actions }
-          HStack(alignment: .bottom, spacing: 4) { pills(.compact); actions }
-          VStack(alignment: .trailing, spacing: 6) { pills(.wrapped); actions }
+        Group {
+          if simple {
+            HStack(spacing: 4) { Spacer(minLength: 0); actions }
+          } else {
+            ViewThatFits(in: .horizontal) {
+              HStack(alignment: .bottom, spacing: 4) { pills(.full); actions }
+              HStack(alignment: .bottom, spacing: 4) { pills(.compact); actions }
+              VStack(alignment: .trailing, spacing: 6) { pills(.wrapped); actions }
+            }
+          }
         }
         .padding(.leading, 6)
         .padding(.trailing, 8)
@@ -146,17 +155,19 @@
     /// Attach, then send — or, while the agent works, send into the turn and stop.
     private var actions: some View {
       HStack(spacing: 6) {
-        if composer.contextTokens > 0 {
+        if !simple, composer.contextTokens > 0 {
           ContextMeter(tokens: composer.contextTokens, limit: composer.contextLimit)
         }
-        if composer.starter == nil {
+        if !simple, composer.starter == nil {
           VoiceModeButton(isOn: composer.voiceMode, speaking: composer.speaking, size: 34) {
             composer.toggleVoiceMode()
           }
           .disabled(!composer.isEnabled)
         }
-        DictationButton(phase: composer.dictation, size: 34) { composer.toggleDictation() }
-          .disabled(!composer.isEnabled)
+        if !simple {
+          DictationButton(phase: composer.dictation, size: 34) { composer.toggleDictation() }
+            .disabled(!composer.isEnabled)
+        }
         if composer.offersImagesAndEffort {
           Button { showingAttachMenu = true } label: { Label("Attach", systemImage: Icon.paperclip) }
             .buttonStyle(FlatIconButtonStyle(size: 34))
@@ -202,7 +213,9 @@
         if let listening = composer.dictation.placeholder { return Text(listening).foregroundStyle(theme.textMuted) }
         let ghost =
           !composer.isEnabled
-          ? "Agent is not running" : (redirect ?? composer.starter)?.placeholder ?? "Ask anything, @ for files, / for commands"
+          ? "Agent is not running"
+          : (redirect ?? composer.starter)?.placeholder ?? customPlaceholder
+            ?? "Ask anything, @ for files, / for commands"
         return Text(ghost).foregroundStyle(theme.textMuted)
       }
       guard let hint = composer.argumentHint else { return nil }

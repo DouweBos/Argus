@@ -17,6 +17,8 @@
     @Environment(\.composerFocusRequest) var focusRequest
     @Environment(\.composerRedirect) var redirect
     @Environment(\.composerFooter) var footer
+    @Environment(\.composerSimple) var simple
+    @Environment(\.composerPlaceholder) var customPlaceholder
 
     @State var composer: ComposerModel
     @State var controller: ComposerController
@@ -51,7 +53,7 @@
         {
           LimitHandoffCard(agentId: composer.agentId, accounts: handoffAccounts ?? []) { handoffAccounts = [] }
         }
-        if composer.starter == nil, !composer.linkedProjects.isEmpty {
+        if !simple, composer.starter == nil, !composer.linkedProjects.isEmpty {
           CrossProjectOffer(sessionId: composer.sessionId, linked: composer.linkedProjects)
         }
         if let failure = composer.dictation.failure {
@@ -79,6 +81,7 @@
       .readingColumn()
       .padding(.top, 6)
       .padding(.bottom, 14)
+      .onChange(of: simple, initial: true) { _, value in composer.simple = value }
       .task(id: composer.agentId) { await composer.load() }
       // Which affordances the agent's runner supports.
       .task { await host.loadRunners() }
@@ -147,7 +150,7 @@
           .padding(.horizontal, 6)
           .padding(.top, 4)
         HStack(alignment: .bottom, spacing: 6) {
-          controlRow
+          if simple { Spacer(minLength: 0) } else { controlRow }
           actions
         }
         .padding(.leading, 8)
@@ -166,25 +169,28 @@
     private var placeholder: String {
       if let listening = composer.dictation.placeholder { return listening }
       guard composer.isEnabled else { return "Agent is not running" }
-      return composer.followUps.first.map { "\($0)  (Tab)" } ?? "Ask anything, @ for files, / for commands"
+      return composer.followUps.first.map { "\($0)  (Tab)" } ?? customPlaceholder
+        ?? "Ask anything, @ for files, / for commands"
     }
 
     /// Attach, then send — or, while the agent works, send into the turn and stop.
     private var actions: some View {
       HStack(spacing: 6) {
-        if composer.contextTokens > 0 {
-          ContextMeter(tokens: composer.contextTokens, limit: composer.contextLimit)
-        }
-        if composer.starter == nil {
-          VoiceModeButton(isOn: composer.voiceMode, speaking: composer.speaking, size: 26) {
-            composer.toggleVoiceMode()
+        if !simple {
+          if composer.contextTokens > 0 {
+            ContextMeter(tokens: composer.contextTokens, limit: composer.contextLimit)
+          }
+          if composer.starter == nil {
+            VoiceModeButton(isOn: composer.voiceMode, speaking: composer.speaking, size: 26) {
+              composer.toggleVoiceMode()
+            }
+            .disabled(!composer.isEnabled)
+          }
+          DictationButton(phase: composer.dictation, size: 26, help: "Dictate (hold ⌥Space)") {
+            composer.toggleDictation()
           }
           .disabled(!composer.isEnabled)
         }
-        DictationButton(phase: composer.dictation, size: 26, help: "Dictate (hold ⌥Space)") {
-          composer.toggleDictation()
-        }
-        .disabled(!composer.isEnabled)
         Button(action: pickFiles) { Label("Attach files", systemImage: Icon.paperclip) }
           .buttonStyle(FlatIconButtonStyle(size: 26))
           .help("Attach images or files")
