@@ -10,10 +10,10 @@
 
 import type { RelayTarget } from "../relay";
 import type { ActivityPhase, ActivitySnapshot } from "./state";
+import { getPushConfig } from "@argus/account/deviceStore";
 import { addHostEventSink } from "@argus/host/bus";
 import { log, warn } from "@argus/host/logger";
 import { capture } from "../../../telemetry/telemetry";
-import { getPushConfig } from "../../deviceStore";
 import { relayUrlFor } from "../config";
 import { isRelayRegistrationDead, sendActivityViaRelay } from "../relay";
 import { sealJson } from "../seal";

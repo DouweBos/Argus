@@ -1,3 +1,4 @@
+import { getHostKey, listDevices } from "@argus/account/deviceStore";
 import { claimState } from "@argus/gateway";
 import { defineTypedCommand } from "../services/command/registry";
 import {
@@ -5,7 +6,6 @@ import {
   revokeMcpGrant,
   setMcpGrantAccess,
 } from "../services/mcp/outside/admin";
-import { getHostKey, listDevices } from "../services/remote/deviceStore";
 import {
   approveGuest,
   denyGuest,

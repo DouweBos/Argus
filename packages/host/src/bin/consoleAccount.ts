@@ -4,6 +4,23 @@
  * device's join from this console, `account` shows where things stand, `logout` unlinks.
  */
 
+import {
+  approveJoin,
+  confirmJoin,
+  listRequests,
+} from "@argus/account/approvals";
+import { cancelLink, confirmLink, startLink } from "@argus/account/link";
+import { setComputerName } from "@argus/account/name";
+import { dismissReset } from "@argus/account/reset";
+import {
+  getAccountStatus,
+  listHosts,
+  listMembers,
+  logout,
+  setAccountConfig,
+  switchManagedTunnel,
+} from "@argus/account/service";
+import { getApprovalState, getLinkState } from "@argus/account/status";
 import type {
   AccountApprovalState,
   AccountConfigPatch,
@@ -13,23 +30,6 @@ import type {
 } from "@argus/remote-protocol";
 import { getManagedTunnelState } from "@argus/tunnel";
 import { addHostEventSink } from "../bus";
-import {
-  approveJoin,
-  confirmJoin,
-  listRequests,
-} from "../services/account/approvals";
-import { cancelLink, confirmLink, startLink } from "../services/account/link";
-import { setComputerName } from "../services/account/name";
-import { dismissReset } from "../services/account/reset";
-import {
-  getAccountStatus,
-  listHosts,
-  listMembers,
-  logout,
-  setAccountConfig,
-  switchManagedTunnel,
-} from "../services/account/service";
-import { getApprovalState, getLinkState } from "../services/account/status";
 
 const YES_NO: Record<string, boolean> = {
   y: true,

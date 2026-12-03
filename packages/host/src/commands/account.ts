@@ -1,15 +1,13 @@
-import type { CommandName, ParamsOf, ResultOf } from "@argus/remote-protocol";
-import { warn } from "@argus/host/logger";
 import {
   approveJoin,
   confirmJoin,
   denyJoin,
   listRequests,
-} from "../services/account/approvals";
-import { cancelLink, confirmLink, startLink } from "../services/account/link";
-import { renameMember, revokeMember } from "../services/account/members";
-import { setComputerName } from "../services/account/name";
-import { dismissReset } from "../services/account/reset";
+} from "@argus/account/approvals";
+import { cancelLink, confirmLink, startLink } from "@argus/account/link";
+import { renameMember, revokeMember } from "@argus/account/members";
+import { setComputerName } from "@argus/account/name";
+import { dismissReset } from "@argus/account/reset";
 import {
   deviceKey,
   getAccountStatus,
@@ -19,7 +17,9 @@ import {
   listMembers,
   logout,
   setAccountConfig,
-} from "../services/account/service";
+} from "@argus/account/service";
+import type { CommandName, ParamsOf, ResultOf } from "@argus/remote-protocol";
+import { warn } from "@argus/host/logger";
 import { defineTypedCommand } from "../services/command/registry";
 
 /** Like `defineTypedCommand`, but a refusal also lands in host.log: the app shows it in one place at most. */

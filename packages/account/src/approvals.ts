@@ -6,6 +6,7 @@
  */
 
 import type { JoinRequestRow } from "./client";
+import { capture } from "@argus/host-kit";
 import type {
   AccountApprovalState,
   AccountJoinRequest,
@@ -21,7 +22,6 @@ import {
   verifyB64,
   verifyLog,
 } from "@argus/remote-protocol";
-import { capture } from "../telemetry/telemetry";
 import { AccountServiceError } from "./client";
 import { memberClient, syncLog } from "./lifecycle";
 import {

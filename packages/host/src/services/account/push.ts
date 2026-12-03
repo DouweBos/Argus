@@ -7,14 +7,14 @@
  */
 
 import type { PushOutcome } from "../remote/push/types";
+import { AccountServiceError } from "@argus/account/client";
+import { getDesktopIdentity } from "@argus/account/deviceStore";
+import { memberClient } from "@argus/account/lifecycle";
+import { openPushKey } from "@argus/account/pushKey";
+import { currentRecord, currentState, isLinked } from "@argus/account/trust";
 import { fromB64 } from "@argus/remote-protocol";
 import { warn } from "@argus/host/logger";
-import { getDesktopIdentity } from "../remote/deviceStore";
 import { capture } from "../telemetry/telemetry";
-import { AccountServiceError } from "./client";
-import { memberClient } from "./lifecycle";
-import { openPushKey } from "./pushKey";
-import { currentRecord, currentState, isLinked } from "./trust";
 
 export interface AccountPushTarget {
   device_id: string;

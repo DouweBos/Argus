@@ -5,7 +5,7 @@
  * a forwarded permission prompt is what makes `permission.respond` answerable.
  */
 
-import type { PairedDevice } from "./deviceStore";
+import type { PairedDevice } from "@argus/account/deviceStore";
 import {
   generateKeypair,
   NoiseHandshake,

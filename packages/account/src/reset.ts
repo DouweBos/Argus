@@ -5,10 +5,10 @@
  * and asks to be linked again from its own console.
  */
 
+import { info, warn } from "@argus/host-kit";
+import { capture } from "@argus/host-kit";
 import type { AccountResetNotice, AccountStatus } from "@argus/remote-protocol";
 import { verifyLog } from "@argus/remote-protocol";
-import { info, warn } from "@argus/host/logger";
-import { capture } from "../telemetry/telemetry";
 import { type AccountResetSignal, setAccountResetHandler } from "./client";
 import { forgetAccount, syncLog } from "./lifecycle";
 import { accountStatus, emitAccountStatus } from "./status";

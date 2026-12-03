@@ -3,9 +3,9 @@
  * it links as, and — while linked — owns its name on the account.
  */
 
+import { capture } from "@argus/host-kit";
 import type { AccountStatus } from "@argus/remote-protocol";
 import { normalizeMemberName } from "@argus/remote-protocol";
-import { capture } from "../telemetry/telemetry";
 import { flushComputerName } from "./lifecycle";
 import { accountStatus, emitAccountStatus } from "./status";
 import { ensureAccountRecord, writeAccountRecord } from "./store";

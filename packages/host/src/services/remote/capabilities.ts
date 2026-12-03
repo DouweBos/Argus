@@ -11,6 +11,15 @@
 import type { AgentSession } from "../agent/models";
 import type { Session } from "../session/models";
 import type { SimulatorDeviceState } from "../simulator/deviceState";
+import {
+  clearDevicePush,
+  renameDevice,
+  setDeviceNotifications,
+  setDevicePush,
+  type PairedDevice,
+} from "@argus/account/deviceStore";
+import { applyPushedEntries } from "@argus/account/lifecycle";
+import { remoteAccountStatus, requestLinkFromPaired } from "@argus/account/service";
 import type { InitializeResponse } from "@argus/agent-runner";
 import {
   liveConversation,
@@ -71,8 +80,6 @@ import { getEndpoints } from "@argus/tunnel";
 import type { z } from "zod";
 import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../state";
-import { applyPushedEntries } from "../account/lifecycle";
-import { remoteAccountStatus, requestLinkFromPaired } from "../account/service";
 import {
   ensureAwake,
   interruptAgent,
@@ -363,13 +370,6 @@ import {
   keepCompareSlot,
   scoreCompareRun,
 } from "./compareRemote";
-import {
-  clearDevicePush,
-  renameDevice,
-  setDeviceNotifications,
-  setDevicePush,
-  type PairedDevice,
-} from "./deviceStore";
 import {
   cancelSessionSearch,
   readSessionFile,

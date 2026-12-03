@@ -11,6 +11,13 @@
  */
 
 import {
+  capabilitiesFor,
+  getDesktopIdentity,
+  saveDevice,
+  type DeviceGrants,
+  type PairedDevice,
+} from "@argus/account/deviceStore";
+import {
   derivePairingPsk,
   deriveSas,
   NoiseHandshake,
@@ -26,13 +33,6 @@ import { execFile } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { hostname } from "node:os";
 import { promisify } from "node:util";
-import {
-  capabilitiesFor,
-  getDesktopIdentity,
-  saveDevice,
-  type DeviceGrants,
-  type PairedDevice,
-} from "./deviceStore";
 import { setPairingHandler } from "./localGatewayServer";
 
 const PAIRING_TIMEOUT_MS = 2 * 60 * 1000;

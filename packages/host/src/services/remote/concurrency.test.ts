@@ -4,7 +4,7 @@
  * at a time may inject HID events into a device.
  */
 
-import type { PairedDevice } from "./deviceStore";
+import type { PairedDevice } from "@argus/account/deviceStore";
 import {
   generateKeypair,
   NoiseHandshake,

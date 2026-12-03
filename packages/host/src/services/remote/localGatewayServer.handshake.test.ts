@@ -1,5 +1,5 @@
-import type { DesktopIdentity, PairedDevice } from "./deviceStore";
 import type { HandshakeRate } from "./localGatewayServer";
+import type { DesktopIdentity, PairedDevice } from "@argus/account/deviceStore";
 import { generateKeypair, NoiseHandshake } from "@argus/gateway/noise";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
@@ -13,16 +13,16 @@ vi.mock("@argus/host/bus", () => ({
   addHostEventSink: () => () => {},
   emitHostEvent: () => {},
 }));
-vi.mock("./deviceStore", () => ({
+vi.mock("@argus/account/deviceStore", () => ({
   findDeviceByStaticKey: async (pub: string) =>
     DEVICES.find((d) => d.dev_static_pub === pub) ?? null,
   updateLastSeen: vi.fn(async () => {}),
 }));
-vi.mock("../account/lifecycle", () => ({
+vi.mock("@argus/account/lifecycle", () => ({
   findAccountDeviceFresh: async () => null,
   syncSoon: () => {},
 }));
-vi.mock("../account/trust", () => ({
+vi.mock("@argus/account/trust", () => ({
   accountAllowsDevice: () => true,
   currentState: () => null,
 }));

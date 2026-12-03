@@ -4,6 +4,8 @@
  * and menu work; `bin/argus-host.ts` calls them and nothing else.
  */
 
+import { setLinkBrowserOpener } from "@argus/account/link";
+import { startAccount, stopAccount } from "@argus/account/service";
 import { setDeviceAssetResolver } from "@argus/device-stream";
 import { killManagedTunnelNow, killTunnelsNow } from "@argus/tunnel";
 import { addHostEventSink } from "@argus/host/bus";
@@ -11,7 +13,6 @@ import { registerHostCommands } from "./commands/index";
 import { createLogger } from "./logger";
 import { hostPlatform } from "./platform";
 import { stopPowerAssertion } from "./serverMode";
-import { startAccount, stopAccount } from "./services/account/service";
 import { destroyAllAgents, spawnSpare } from "./services/agent/agentService";
 import { sweepAgentTmpDirs } from "./services/agent/agentTmp";
 import { startLineAttribution } from "./services/agent/attribution/attribution";
@@ -94,7 +95,10 @@ import {
   stopRemote,
 } from "./services/remote/remoteService";
 import { restoreScratchPads } from "./services/scratchPad/manager";
-import { migrateLegacySecretStores } from "./services/secrets/legacyStores";
+import {
+  configureHostDeviceStore,
+  migrateLegacySecretStores,
+} from "./services/secrets/legacyStores";
 import { stopAllBranchTracking } from "./services/session/branchTracker";
 import { stopLastMessageStamps } from "./services/session/lastMessage";
 import { restoreRepoRoots } from "./services/session/manager";
@@ -212,6 +216,8 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
 
   // Before anything opens the device store or an MCP token.
   migrateSecretStores();
+  configureHostDeviceStore();
+  setLinkBrowserOpener((url) => hostPlatform().openExternal(url));
   migrateLegacyDefaultModel();
 
   // The projects this host had open last run. Must happen before the gateway

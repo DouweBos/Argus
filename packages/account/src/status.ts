@@ -4,13 +4,13 @@
  * state machines importing each other.
  */
 
+import { emitHostEvent } from "@argus/host-kit";
 import type {
   AccountApprovalState,
   AccountLinkState,
   AccountStatus,
 } from "@argus/remote-protocol";
 import { safetyCode } from "@argus/remote-protocol";
-import { emitHostEvent } from "@argus/host/bus";
 import { computerName, DEFAULT_ACCOUNT_CONFIG, machineName } from "./store";
 import {
   currentLogError,

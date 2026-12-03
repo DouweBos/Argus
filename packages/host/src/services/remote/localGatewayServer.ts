@@ -22,6 +22,14 @@
  * handshake, and only pinned devices (or a valid pairing PSK) get through.
  */
 
+import {
+  findDeviceByStaticKey,
+  updateLastSeen,
+  type DesktopIdentity,
+  type PairedDevice,
+} from "@argus/account/deviceStore";
+import { findAccountDeviceFresh, syncSoon } from "@argus/account/lifecycle";
+import { accountAllowsDevice, currentState } from "@argus/account/trust";
 import { NoiseHandshake } from "@argus/gateway";
 import { isDirectLanPeer, HEALTH_PATH, healthBody } from "@argus/tunnel";
 import { createReadStream, existsSync, statSync } from "node:fs";
@@ -34,15 +42,7 @@ import {
 import path from "node:path";
 import { WebSocketServer, type WebSocket } from "ws";
 import { warn } from "@argus/host/logger";
-import { findAccountDeviceFresh, syncSoon } from "../account/lifecycle";
-import { accountAllowsDevice, currentState } from "../account/trust";
 import { capture } from "../telemetry/telemetry";
-import {
-  findDeviceByStaticKey,
-  updateLastSeen,
-  type DesktopIdentity,
-  type PairedDevice,
-} from "./deviceStore";
 import {
   DeviceConnection,
   addConnection,

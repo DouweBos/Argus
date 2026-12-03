@@ -22,7 +22,7 @@ import WebSocket from "ws";
 
 const saved: unknown[] = [];
 const renamed: unknown[] = [];
-vi.mock("./deviceStore", () => ({
+vi.mock("@argus/account/deviceStore", () => ({
   getDesktopIdentity: async () => ({ priv: IDENTITY.priv, pub: IDENTITY.pub }),
   saveDevice: async (d: unknown) => {
     saved.push(d);

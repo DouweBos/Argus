@@ -9,6 +9,8 @@
 
 import type { RequestStatus } from "./client";
 import type { AccountRecord } from "./store";
+import { warn } from "@argus/host-kit";
+import { capture } from "@argus/host-kit";
 import type {
   AccountLinkState,
   AccountLinkSurface,
@@ -23,9 +25,6 @@ import {
   makeProof,
   verifyLog,
 } from "@argus/remote-protocol";
-import { warn } from "@argus/host/logger";
-import { hostPlatform } from "../../platform";
-import { capture } from "../telemetry/telemetry";
 import { AccountClient, AccountServiceError } from "./client";
 import { adoptAccount } from "./lifecycle";
 import { refreshBeforeLink } from "./reset";
@@ -39,6 +38,13 @@ import {
   writeAccountRecord,
 } from "./store";
 import { isLinked } from "./trust";
+
+/** Opens the claim page for an in-app link; the host points it at the user's browser. */
+let openBrowser: (url: string) => Promise<void> = async () => undefined;
+
+export function setLinkBrowserOpener(fn: (url: string) => Promise<void>): void {
+  openBrowser = fn;
+}
 
 export type LinkSurface = AccountLinkSurface | "paired" | "server_tray";
 type FailStage =
@@ -182,9 +188,7 @@ export async function startLink(
     expires_at: Date.now() + start.expires_in * 1000,
   });
   if (surface === "electron") {
-    hostPlatform()
-      .openExternal(start.verification_uri_complete)
-      .catch(() => undefined);
+    openBrowser(start.verification_uri_complete).catch(() => undefined);
   }
   schedule(s);
 

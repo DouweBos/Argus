@@ -12,7 +12,7 @@ vi.mock("@argus/host/bus", () => ({
   addHostEventSink: () => () => {},
   emitHostEvent: () => {},
 }));
-vi.mock("./deviceStore", () => ({
+vi.mock("@argus/account/deviceStore", () => ({
   findDeviceByStaticKey: async () => null,
   updateLastSeen: vi.fn(async () => {}),
 }));

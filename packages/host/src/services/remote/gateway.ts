@@ -8,9 +8,9 @@
  * socket in production and by an in-memory pipe in tests.
  */
 
-import type { PairedDevice } from "./deviceStore";
 import type { RemoteNotificationPayload } from "../notifications/broadcast";
 import type { SimulatorDeviceState } from "../simulator/deviceState";
+import type { PairedDevice } from "@argus/account/deviceStore";
 import type { PermissionRequestPayload } from "@argus/agent-runner";
 import { liveMeta } from "@argus/conversation/live";
 import { toRemoteTranscriptDelta } from "@argus/conversation/transcript";

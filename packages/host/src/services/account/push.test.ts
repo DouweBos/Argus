@@ -4,6 +4,8 @@
  * and doesn't double up on a phone it already holds a registration for.
  */
 
+import { FakeAccountService } from "@argus/account/fakeAccountService";
+import { openPushKey, sealPushKey } from "@argus/account/pushKey";
 import { nodeSecretStorage } from "@argus/host-kit/nodeSecretStorage";
 import type { DeviceMember, LogEntry } from "@argus/remote-protocol";
 import {
@@ -19,8 +21,6 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetHostPlatform } from "../../platform";
-import { FakeAccountService } from "./fakeAccountService";
-import { openPushKey, sealPushKey } from "./pushKey";
 
 const fixture = JSON.parse(
   fs.readFileSync(
@@ -115,7 +115,7 @@ describe("account push", () => {
   });
 
   afterEach(async () => {
-    const { stopAccount } = await import("./service");
+    const { stopAccount } = await import("@argus/account/service");
     stopAccount();
     vi.unstubAllGlobals();
     process.env.ARGUS_HOME = prev.home;
@@ -142,7 +142,7 @@ describe("account push", () => {
     fake.append([
       phoneWrites(phone, { type: "genesis", member: phone.member }),
     ]);
-    const service = await import("./service");
+    const service = await import("@argus/account/service");
     await service.startAccount({ disconnect: vi.fn() });
     const offer = await service.linkLocalBegin();
     for (const fields of [
@@ -159,7 +159,7 @@ describe("account push", () => {
       epoch: 0,
       genesisHash: state.genesis_hash,
     });
-    const deviceStore = await import("../remote/deviceStore");
+    const deviceStore = await import("@argus/account/deviceStore");
     await deviceStore.savePushConfig({ enabled: true });
 
     return { phone, tablet, host: offer.host };
@@ -243,7 +243,7 @@ describe("account push", () => {
         reason: "removed",
       }),
     ]);
-    const { syncLog } = await import("./lifecycle");
+    const { syncLog } = await import("@argus/account/lifecycle");
     await syncLog();
     await expect(push.accountPushTargets()).resolves.toEqual([]);
   });

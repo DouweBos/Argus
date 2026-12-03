@@ -1,4 +1,5 @@
-import type { PushConfig } from "../deviceStore";
+import type { PushConfig } from "@argus/account/deviceStore";
+import { EMPTY_PUSH_CONFIG } from "@argus/account/deviceStore";
 import {
   createDecipheriv,
   createECDH,
@@ -7,7 +8,6 @@ import {
   verify as cryptoVerify,
 } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { EMPTY_PUSH_CONFIG } from "../deviceStore";
 import {
   encryptWebPush,
   generateVapidKeys,

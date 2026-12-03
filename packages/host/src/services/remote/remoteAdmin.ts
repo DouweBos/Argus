@@ -4,11 +4,6 @@
  * fan-out, and the status broadcast.
  */
 
-import { emitHostEvent } from "@argus/host/bus";
-import { warn } from "@argus/host/logger";
-import { revokeMember } from "../account/members";
-import { accountStatus } from "../account/status";
-import { blockAccountDevice } from "../account/trust";
 import {
   getDevice,
   listDevices,
@@ -16,7 +11,12 @@ import {
   setDeviceGrants,
   type DeviceGrants,
   type PairedDevice,
-} from "./deviceStore";
+} from "@argus/account/deviceStore";
+import { revokeMember } from "@argus/account/members";
+import { accountStatus } from "@argus/account/status";
+import { blockAccountDevice } from "@argus/account/trust";
+import { emitHostEvent } from "@argus/host/bus";
+import { warn } from "@argus/host/logger";
 import { disconnectDevice } from "./gateway";
 import { startPairing, type PairingStart } from "./pairing";
 import {

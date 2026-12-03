@@ -11,7 +11,7 @@
  * same tagged plaintext a gateway WebSocket message would.
  */
 
-import type { PairedDevice } from "./deviceStore";
+import type { PairedDevice } from "@argus/account/deviceStore";
 import {
   LocalUiMethods,
   type LocalUiMethod,

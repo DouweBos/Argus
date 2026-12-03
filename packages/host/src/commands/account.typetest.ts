@@ -1,7 +1,7 @@
 import type { Equal, Expect } from "./typeEquality";
-import type { listRequests } from "../services/account/approvals";
-import type { applyPushedEntries } from "../services/account/lifecycle";
-import type { LinkSurface } from "../services/account/link";
+import type { listRequests } from "@argus/account/approvals";
+import type { applyPushedEntries } from "@argus/account/lifecycle";
+import type { LinkSurface } from "@argus/account/link";
 import type {
   deviceKey,
   getAccountStatus,
@@ -9,8 +9,8 @@ import type {
   listHosts,
   listMembers,
   remoteAccountStatus,
-} from "../services/account/service";
-import type { AccountRecord } from "../services/account/store";
+} from "@argus/account/service";
+import type { AccountRecord } from "@argus/account/store";
 import type {
   AccountConfig,
   AccountDeviceKey,

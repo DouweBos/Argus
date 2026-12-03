@@ -8,8 +8,8 @@
  * it can't read.
  */
 
-import type { PushConfig } from "../deviceStore";
 import type { PushOutcome } from "./types";
+import type { PushConfig } from "@argus/account/deviceStore";
 import type { KeyObject } from "node:crypto";
 import {
   createCipheriv,

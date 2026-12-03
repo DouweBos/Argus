@@ -145,7 +145,7 @@ const baseTypeScriptRules = {
 
 // The plain-Node packages: the host core and the pieces extracted from it.
 const NODE_PACKAGES =
-  "packages/{host,host-kit,tunnel,agent-runner,device-stream,gateway,conversation}/**/*.ts";
+  "packages/{host,host-kit,tunnel,agent-runner,device-stream,gateway,conversation,account}/**/*.ts";
 
 export default tseslint.config(
   {

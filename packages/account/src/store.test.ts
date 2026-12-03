@@ -8,7 +8,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetHostPlatform } from "../../platform";
 
 describe("account record", () => {
   let home: string;
@@ -18,22 +17,21 @@ describe("account record", () => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), "argus-account-store-"));
     process.env.ARGUS_HOME = home;
     vi.resetModules();
-    // After resetModules, so the modules under test see this platform.
-    const platform = await import("../../platform");
-    platform.setHostPlatform(
-      platform.nodeHostPlatform({ secretStorage: nodeSecretStorage("file") }),
-    );
+    // After resetModules, so the modules under test see this cipher.
+    const storage = nodeSecretStorage("file");
+    (await import("./deviceStore")).configureDeviceStore({
+      storage: () => storage,
+    });
   });
 
   afterEach(() => {
     process.env.ARGUS_HOME = prev;
-    resetHostPlatform();
     fs.rmSync(home, { recursive: true, force: true });
   });
 
   it("turns the managed tunnel on for a record from before it existed", async () => {
     const store = await import("./store");
-    const deviceStore = await import("../remote/deviceStore");
+    const deviceStore = await import("./deviceStore");
     const record = await store.ensureAccountRecord();
     const { tunnel: _dropped, ...older } = record.config;
     await deviceStore.saveAccountRecord({

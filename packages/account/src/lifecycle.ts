@@ -4,16 +4,16 @@
  * background work (presence, polling) that follows from it.
  */
 
+import type { PairedDevice } from "./deviceStore";
 import type { AccountRecord } from "./store";
-import type { PairedDevice } from "../remote/deviceStore";
+import { warn } from "@argus/host-kit";
+import { capture } from "@argus/host-kit";
 import type {
   AccountResetNotice,
   LogEntry,
   LogState,
 } from "@argus/remote-protocol";
 import { verifyLog } from "@argus/remote-protocol";
-import { warn } from "@argus/host/logger";
-import { capture } from "../telemetry/telemetry";
 import { AccountClient, AccountServiceError } from "./client";
 import { reflectedName, renameEntries } from "./nameEntries";
 import { startPresence, stopPresence } from "./presence";

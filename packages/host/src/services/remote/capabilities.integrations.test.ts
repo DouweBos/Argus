@@ -4,8 +4,8 @@
  */
 
 import type { GatewayContext } from "./capabilities";
-import type { PairedDevice } from "./deviceStore";
 import type * as Registry from "../command/registry";
+import type { PairedDevice } from "@argus/account/deviceStore";
 import type { RemoteMethod } from "@argus/remote-protocol";
 import {
   MethodResult,

@@ -4,7 +4,7 @@
  * imports the gateway back).
  */
 
-import { getPushConfig, savePushConfig, type PushConfig } from "../deviceStore";
+import { getPushConfig, savePushConfig, type PushConfig } from "@argus/account/deviceStore";
 import { DEFAULT_RELAY_URL } from "./relay";
 import { generateVapidKeys, isWebPushConfigured } from "./webpush";
 

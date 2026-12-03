@@ -10,7 +10,7 @@ vi.mock("./collect", () => ({
   recordStatus: () => undefined,
   resetCollected: () => undefined,
 }));
-vi.mock("../../deviceStore", () => ({
+vi.mock("@argus/account/deviceStore", () => ({
   getPushConfig: async () => ({ enabled: true, relay_url: "" }),
 }));
 vi.mock("../../../telemetry/telemetry", () => ({

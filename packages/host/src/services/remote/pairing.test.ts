@@ -8,7 +8,7 @@ import WebSocket from "ws";
 // Real PairingSession + local gateway server; stub persistence + identity +
 // the gateway's service-layer/broadcast imports.
 const saved: unknown[] = [];
-vi.mock("./deviceStore", () => ({
+vi.mock("@argus/account/deviceStore", () => ({
   getDesktopIdentity: async () => ({ priv: IDENTITY.priv, pub: IDENTITY.pub }),
   saveDevice: async (d: unknown) => {
     saved.push(d);

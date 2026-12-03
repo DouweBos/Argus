@@ -1,4 +1,4 @@
-import type { PairedDevice, DesktopIdentity } from "./deviceStore";
+import type { PairedDevice, DesktopIdentity } from "@argus/account/deviceStore";
 import { generateKeypair, NoiseHandshake } from "@argus/gateway/noise";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
@@ -27,7 +27,7 @@ vi.mock("../session/sessionOps", () => ({
   getSessionBranchDiff: vi.fn(async () => ""),
   getSessionFullDiff: vi.fn(async () => ""),
 }));
-vi.mock("./deviceStore", () => ({
+vi.mock("@argus/account/deviceStore", () => ({
   findDeviceByStaticKey: async (pub: string) =>
     DEVICES.find((d) => d.dev_static_pub === pub) ?? null,
   updateLastSeen: vi.fn(async () => {}),

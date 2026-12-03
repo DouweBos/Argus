@@ -7,7 +7,7 @@ vi.mock("@argus/host/logger", async (original) => ({
   ...(await original<object>()),
   warn,
 }));
-vi.mock("../services/account/service", async (original) => ({
+vi.mock("@argus/account/service", async (original) => ({
   ...(await original<object>()),
   linkLocalBegin: () =>
     Promise.reject("This computer is already linked to an account"),

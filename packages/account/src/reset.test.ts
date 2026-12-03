@@ -15,7 +15,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetHostPlatform } from "../../platform";
 import { FakeAccountService } from "./fakeAccountService";
 import { resetNotice } from "./reset";
 
@@ -75,11 +74,11 @@ describe("account reset", () => {
     process.env.ARGUS_ACCOUNT_URL = fake.baseUrl;
     vi.stubGlobal("fetch", fake.fetch);
     vi.resetModules();
-    // After resetModules, so the modules under test see this platform.
-    const platform = await import("../../platform");
-    platform.setHostPlatform(
-      platform.nodeHostPlatform({ secretStorage: nodeSecretStorage("file") }),
-    );
+    // After resetModules, so the modules under test see this cipher.
+    const storage = nodeSecretStorage("file");
+    (await import("./deviceStore")).configureDeviceStore({
+      storage: () => storage,
+    });
   });
 
   afterEach(async () => {
@@ -88,7 +87,6 @@ describe("account reset", () => {
     vi.unstubAllGlobals();
     process.env.ARGUS_HOME = prev.home;
     process.env.ARGUS_ACCOUNT_URL = prev.url;
-    resetHostPlatform();
     fs.rmSync(home, { recursive: true, force: true });
   });
 
@@ -159,7 +157,7 @@ describe("account reset", () => {
       by_name: "New phone",
     });
     expect(disconnect).toHaveBeenCalledWith(phone.id);
-    const { listDevices } = await import("../remote/deviceStore");
+    const { listDevices } = await import("./deviceStore");
     await expect(listDevices()).resolves.toEqual([]);
     const trust = await import("./trust");
     // A fresh identity: the service never takes an old member id back.

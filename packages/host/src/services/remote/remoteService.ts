@@ -6,6 +6,12 @@
  */
 
 import {
+  getDesktopIdentity,
+  listDevices,
+  onDevicesChanged,
+  type PairedDevice,
+} from "@argus/account/deviceStore";
+import {
   CloudflaredInstallError,
   ensureCloudflared,
   getEndpoints,
@@ -36,12 +42,6 @@ import {
   type McpClientGrantView,
 } from "../mcp/outside/admin";
 import { onOutsideMcpChanged } from "../mcp/outside/store";
-import {
-  getDesktopIdentity,
-  listDevices,
-  onDevicesChanged,
-  type PairedDevice,
-} from "./deviceStore";
 import {
   broadcastEndpoints,
   clearConnections,

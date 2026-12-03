@@ -11,19 +11,18 @@
  * still reads, and is re-sealed the first time it loads on a host that can.
  */
 
-import type { AccountRecord } from "../account/store";
+import type { AccountRecord } from "./store";
 import { generateKeypair } from "@argus/gateway";
-import { isNodeSecretBlob } from "@argus/host-kit/nodeSecretStorage";
+import {
+  argusHomeDir,
+  isNodeSecretBlob,
+  nodeSecretStorage,
+  type SecretStorage,
+  warn,
+} from "@argus/host-kit";
 import type { Capability, NotificationPrefs } from "@argus/remote-protocol";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { warn } from "@argus/host/logger";
-import { argusDirPath } from "../onboarding/state";
-import {
-  legacySecretStoreMessage,
-  secretStorageFor,
-  usesLegacySecretStorage,
-} from "../secrets/legacyStores";
 
 /** A device's push registration, handed over the gateway after pairing. */
 export interface DevicePushToken {
@@ -106,8 +105,29 @@ interface FileShape {
   enc: boolean;
 }
 
+/**
+ * How the store is sealed. Unset, it is `nodeSecretStorage()`; Argus passes the
+ * cipher its secret-store migration chose, and the legacy check for a store an
+ * older desktop app sealed in a format only that app can read.
+ */
+export interface DeviceStoreCipher {
+  storage: () => SecretStorage;
+  /** A blob this host's own scheme didn't write still decrypts with `storage`. */
+  readsLegacy?: () => boolean;
+  legacyMessage?: (what: string) => string;
+}
+
+let defaultStorage: SecretStorage | null = null;
+let cipher: DeviceStoreCipher = {
+  storage: () => (defaultStorage ??= nodeSecretStorage()),
+};
+
+export function configureDeviceStore(next: DeviceStoreCipher): void {
+  cipher = next;
+}
+
 function storePath(): string {
-  return path.join(argusDirPath(), "remote-devices.json");
+  return path.join(argusHomeDir(), "remote-devices.json");
 }
 
 function freshState(): RemoteState {
@@ -144,18 +164,20 @@ async function readState(): Promise<{
   const file = JSON.parse(raw) as FileShape;
   if (file.enc) {
     const blob = Buffer.from(file.data as string, "base64");
-    if (!isNodeSecretBlob(blob) && !usesLegacySecretStorage("remote_devices")) {
+    if (!isNodeSecretBlob(blob) && !cipher.readsLegacy?.()) {
+      const what = "Your paired devices and remote access key";
       throw new Error(
-        legacySecretStoreMessage("Your paired devices and remote access key"),
+        cipher.legacyMessage?.(what) ??
+          `${what} were sealed in a format this host can't read.`,
       );
     }
-    if (!secretStorageFor("remote_devices").isAvailable()) {
+    if (!cipher.storage().isAvailable()) {
       throw new Error(
         "the remote device store is encrypted but this host has no secret storage to decrypt it",
       );
     }
     try {
-      const json = secretStorageFor("remote_devices").decrypt(blob);
+      const json = cipher.storage().decrypt(blob);
 
       return { state: JSON.parse(json) as RemoteState, plaintext: false };
     } catch (err) {
@@ -169,8 +191,8 @@ async function readState(): Promise<{
 }
 
 async function writeState(state: RemoteState): Promise<void> {
-  await fs.mkdir(argusDirPath(), { recursive: true });
-  const storage = secretStorageFor("remote_devices");
+  await fs.mkdir(argusHomeDir(), { recursive: true });
+  const storage = cipher.storage();
   if (!storage.isAvailable()) {
     throw new Error(
       "remote access needs secret storage to encrypt this host's identity, and none is available",

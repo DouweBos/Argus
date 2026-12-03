@@ -20,6 +20,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@argus/account": "workspace:*",
     "@argus/agent-runner": "workspace:*",
     "@argus/client-core": "workspace:*",
     "@argus/conversation": "workspace:*",

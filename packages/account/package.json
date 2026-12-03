@@ -1,0 +1,46 @@
+{
+  "name": "@argus/account",
+  "version": "0.1.0",
+  "private": true,
+  "description": "This computer's identity and its Argus account: the host key and paired-device store, the account link, the signed member log that decides which devices may connect, presence and the managed tunnel",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "test": "cd ../.. && vitest run packages/account/",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@argus/gateway": "workspace:*",
+    "@argus/host-kit": "workspace:*",
+    "@argus/remote-protocol": "workspace:*",
+    "@argus/tunnel": "workspace:*",
+    "@noble/curves": "^2.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.8.3",
+    "vitest": "^4.1.12"
+  },
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  },
+  "license": "MIT",
+  "author": "Douwe Bos <douwe@douwebos.nl> (https://houwert.dev)"
+}

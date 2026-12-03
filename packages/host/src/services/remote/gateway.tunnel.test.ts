@@ -1,4 +1,4 @@
-import type { PairedDevice } from "./deviceStore";
+import type { PairedDevice } from "@argus/account/deviceStore";
 import { generateKeypair, NoiseHandshake } from "@argus/gateway/noise";
 import type { GrantScope } from "@argus/remote-protocol";
 import net from "node:net";

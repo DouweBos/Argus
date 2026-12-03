@@ -9,14 +9,19 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/** Installs the platform on the fresh module graph `resetModules` leaves behind. */
-async function installPlatform(encrypted: boolean): Promise<void> {
-  const platform = await import("../../platform");
-  platform.setHostPlatform(
-    platform.nodeHostPlatform(
-      encrypted ? { secretStorage: nodeSecretStorage("file") } : {},
-    ),
-  );
+/** No secret storage: what a host without a keychain or key file has. */
+const UNAVAILABLE = {
+  isAvailable: () => false,
+  encrypt: (plaintext: string) => Buffer.from(plaintext, "utf8"),
+  decrypt: (ciphertext: Buffer) => ciphertext.toString("utf8"),
+};
+
+/** Installs the cipher on the fresh module graph `resetModules` leaves behind. */
+async function installCipher(encrypted: boolean): Promise<void> {
+  const storage = encrypted ? nodeSecretStorage("file") : UNAVAILABLE;
+  (await import("./deviceStore")).configureDeviceStore({
+    storage: () => storage,
+  });
 }
 
 describe("remote device store", () => {
@@ -36,7 +41,7 @@ describe("remote device store", () => {
   });
 
   it("refuses an encrypted store it cannot decrypt instead of replacing it", async () => {
-    await installPlatform(false);
+    await installCipher(false);
     const file = path.join(home, "remote-devices.json");
     const sealed = Buffer.from("ah1sealed").toString("base64");
     const original = JSON.stringify({ enc: true, data: sealed });
@@ -47,21 +52,19 @@ describe("remote device store", () => {
     expect(fs.readFileSync(file, "utf-8")).toBe(original);
   });
 
-  it("tells a host to open Electron once when the store is in safeStorage's format", async () => {
-    await installPlatform(true);
+  it("refuses a store sealed in another scheme rather than replacing it", async () => {
+    await installCipher(true);
     const file = path.join(home, "remote-devices.json");
     const original = JSON.stringify({ enc: true, data: "djEwc2VjcmV0" });
     fs.writeFileSync(file, original);
 
     const { listDevices } = await import("./deviceStore");
-    await expect(listDevices()).rejects.toThrow(
-      /Open the Argus Electron app once/,
-    );
+    await expect(listDevices()).rejects.toThrow(/can't read/);
     expect(fs.readFileSync(file, "utf-8")).toBe(original);
   });
 
   it("creates a fresh identity when there is no store yet", async () => {
-    await installPlatform(true);
+    await installCipher(true);
     const { getDesktopIdentity } = await import("./deviceStore");
     const identity = await getDesktopIdentity();
     expect(identity).toBeTruthy();
@@ -71,7 +74,7 @@ describe("remote device store", () => {
   // The gateway, pairing and the account all ask at boot: two keys would pin
   // the phone to one while the gateway answers with the other.
   it("hands every concurrent first caller the same identity", async () => {
-    await installPlatform(true);
+    await installCipher(true);
     const { getDesktopIdentity, getHostKey, saveDevice } =
       await import("./deviceStore");
     const [a, b] = await Promise.all([getDesktopIdentity(), getHostKey()]);
@@ -86,7 +89,7 @@ describe("remote device store", () => {
       last_seen: null,
     });
     vi.resetModules();
-    await installPlatform(true);
+    await installCipher(true);
     const reloaded = await import("./deviceStore");
     const again = await reloaded.getDesktopIdentity();
     expect(Buffer.from(again.pub).toString("base64url")).toBe(b);
@@ -96,14 +99,14 @@ describe("remote device store", () => {
   });
 
   it("refuses to write the identity without secret storage", async () => {
-    await installPlatform(false);
+    await installCipher(false);
     const { getDesktopIdentity } = await import("./deviceStore");
     await expect(getDesktopIdentity()).rejects.toThrow(/secret storage/);
     expect(fs.existsSync(path.join(home, "remote-devices.json"))).toBe(false);
   });
 
   it("reads an older plaintext store and seals it in place", async () => {
-    await installPlatform(true);
+    await installCipher(true);
     const file = path.join(home, "remote-devices.json");
     const state = { ds_priv: "cHJpdg==", ds_pub: "cHVi", devices: {} };
     fs.writeFileSync(file, JSON.stringify({ enc: false, data: state }));
@@ -119,7 +122,7 @@ describe("remote device store", () => {
   });
 
   it("still reads a plaintext store when it cannot seal it", async () => {
-    await installPlatform(false);
+    await installCipher(false);
     const file = path.join(home, "remote-devices.json");
     const original = JSON.stringify({
       enc: false,

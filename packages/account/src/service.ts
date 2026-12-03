@@ -3,6 +3,8 @@
  * local link (§5.2b), settings, and the read models the consoles show.
  */
 
+import { warn } from "@argus/host-kit";
+import { capture } from "@argus/host-kit";
 import type {
   AccountConfigPatch,
   AccountDeviceKey,
@@ -19,8 +21,6 @@ import {
   verifyLog,
   verifyPresence,
 } from "@argus/remote-protocol";
-import { warn } from "@argus/host/logger";
-import { capture } from "../telemetry/telemetry";
 import { AccountClient } from "./client";
 import {
   adoptAccount,

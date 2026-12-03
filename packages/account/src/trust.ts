@@ -6,21 +6,21 @@
  */
 
 import type { AccountRecord } from "./store";
+import { warn } from "@argus/host-kit";
+import { capture } from "@argus/host-kit";
 import type {
   AccountGrantSetting,
   DeviceMember,
   LogState,
 } from "@argus/remote-protocol";
 import { verifyLog } from "@argus/remote-protocol";
-import { warn } from "@argus/host/logger";
 import {
   capabilitiesFor,
   listDevices,
   revokeDevice,
   saveDevice,
   type PairedDevice,
-} from "../remote/deviceStore";
-import { capture } from "../telemetry/telemetry";
+} from "./deviceStore";
 import { readAccountRecord, writeAccountRecord } from "./store";
 
 let record: AccountRecord | null = null;

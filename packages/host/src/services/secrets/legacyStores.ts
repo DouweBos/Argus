@@ -10,6 +10,7 @@
  */
 
 import type { SecretStorage } from "../../platform";
+import { configureDeviceStore } from "@argus/account/deviceStore";
 import { isNodeSecretBlob } from "@argus/host-kit/nodeSecretStorage";
 import fs from "node:fs";
 import path from "node:path";
@@ -270,4 +271,13 @@ export function migrateLegacySecretStores(
   }
 
   return results;
+}
+
+/** Seal the device store the way every other store here is: what boot installs. */
+export function configureHostDeviceStore(): void {
+  configureDeviceStore({
+    storage: () => secretStorageFor("remote_devices"),
+    readsLegacy: () => usesLegacySecretStorage("remote_devices"),
+    legacyMessage: legacySecretStoreMessage,
+  });
 }

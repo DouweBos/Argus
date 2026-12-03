@@ -4,7 +4,7 @@
  */
 
 import type { GatewayContext } from "./capabilities";
-import type { PairedDevice } from "./deviceStore";
+import type { PairedDevice } from "@argus/account/deviceStore";
 import { METHOD_SCOPE, REMOTE_METHODS } from "@argus/remote-protocol";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

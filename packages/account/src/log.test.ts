@@ -23,7 +23,7 @@ import { buildFixtures } from "./fixtureBuilder";
 
 const DIR = path.resolve(
   __dirname,
-  "../../../../remote-protocol/src/account/fixtures",
+  "../../remote-protocol/src/account/fixtures",
 );
 
 interface Fixture {

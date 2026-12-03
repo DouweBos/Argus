@@ -67,7 +67,7 @@ vi.mock("../appSettings/store", () => ({
     settings.value = { ...settings.value, ...patch };
   },
 }));
-vi.mock("./deviceStore", () => ({
+vi.mock("@argus/account/deviceStore", () => ({
   getDesktopIdentity: async () => ({
     priv: new Uint8Array(32),
     pub: new Uint8Array(32),

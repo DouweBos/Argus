@@ -7,6 +7,8 @@
  */
 
 import type { AccountRecord, StoredTunnel } from "./store";
+import { warn } from "@argus/host-kit";
+import { capture } from "@argus/host-kit";
 import {
   CloudflaredInstallError,
   ensureCloudflared,
@@ -21,8 +23,6 @@ import {
   stopManagedTunnel,
   type ManagedTunnelOffReason,
 } from "@argus/tunnel";
-import { warn } from "@argus/host/logger";
-import { capture } from "../telemetry/telemetry";
 import { AccountClient, AccountServiceError } from "./client";
 import { serviceUrl, writeAccountRecord } from "./store";
 import { currentRecord, isLinked } from "./trust";

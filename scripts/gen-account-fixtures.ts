@@ -3,9 +3,9 @@
  * Run: `pnpm gen:account-fixtures`
  */
 
+import { buildFixtures } from "@argus/account/fixtureBuilder";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
-import { buildFixtures } from "@argus/host/services/account/fixtureBuilder";
 
 const FIXTURE_DIR = path.join(
   import.meta.dirname,

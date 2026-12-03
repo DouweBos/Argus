@@ -4,9 +4,9 @@
  * without one may only rename or remove itself (§4.2).
  */
 
+import { capture } from "@argus/host-kit";
 import type { AccountStatus, EntrySigner } from "@argus/remote-protocol";
 import { makeEntry, MemberName } from "@argus/remote-protocol";
-import { capture } from "../telemetry/telemetry";
 import { appendOwn } from "./lifecycle";
 import { INVALID_NAME, setComputerName } from "./name";
 import { logout } from "./service";

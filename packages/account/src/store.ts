@@ -21,7 +21,7 @@ import {
   getAccountRecord,
   getDesktopIdentity,
   saveAccountRecord,
-} from "../remote/deviceStore";
+} from "./deviceStore";
 
 /** The Electron window as an account device: it dials other account hosts. */
 export interface StoredDevice {

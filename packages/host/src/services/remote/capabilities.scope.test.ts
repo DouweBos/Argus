@@ -8,7 +8,7 @@
  */
 
 import type { GatewayContext } from "./capabilities";
-import type { PairedDevice } from "./deviceStore";
+import type { PairedDevice } from "@argus/account/deviceStore";
 import type { GrantScope, RemoteMethod } from "@argus/remote-protocol";
 import {
   ALL_REMOTE_METHODS,

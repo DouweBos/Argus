@@ -19,7 +19,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetHostPlatform } from "../../platform";
 import { FakeAccountService } from "./fakeAccountService";
 
 async function waitFor(check: () => boolean, ms = 3000): Promise<void> {
@@ -66,11 +65,11 @@ describe("account link", () => {
     process.env.ARGUS_ACCOUNT_URL = fake.baseUrl;
     vi.stubGlobal("fetch", fake.fetch);
     vi.resetModules();
-    // After resetModules, so the modules under test see this platform.
-    const platform = await import("../../platform");
-    platform.setHostPlatform(
-      platform.nodeHostPlatform({ secretStorage: nodeSecretStorage("file") }),
-    );
+    // After resetModules, so the modules under test see this cipher.
+    const storage = nodeSecretStorage("file");
+    (await import("./deviceStore")).configureDeviceStore({
+      storage: () => storage,
+    });
   });
 
   afterEach(async () => {
@@ -79,7 +78,6 @@ describe("account link", () => {
     vi.unstubAllGlobals();
     process.env.ARGUS_HOME = prev.home;
     process.env.ARGUS_ACCOUNT_URL = prev.url;
-    resetHostPlatform();
     fs.rmSync(home, { recursive: true, force: true });
   });
 
@@ -230,7 +228,7 @@ describe("account link", () => {
 
     expect(disconnect).toHaveBeenCalledWith(phone.id);
     expect(trust.accountAllowsDevice(device!)).toBe(false);
-    const { listDevices } = await import("../remote/deviceStore");
+    const { listDevices } = await import("./deviceStore");
     await expect(listDevices()).resolves.toEqual([]);
   });
 

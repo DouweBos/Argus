@@ -1,5 +1,5 @@
 import type { AccountPushTarget } from "../../account/push";
-import type { PairedDevice } from "../deviceStore";
+import type { PairedDevice } from "@argus/account/deviceStore";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../gateway", () => ({ getConnectedDeviceIds: () => [] }));

@@ -5,6 +5,7 @@
  * them at an address this host never named.
  */
 
+import { warn } from "@argus/host-kit";
 import type { PresenceEndpoint } from "@argus/remote-protocol";
 import { presenceSigningBytes, signB64 } from "@argus/remote-protocol";
 import {
@@ -12,7 +13,6 @@ import {
   onLanChange,
   subscribeTunnelChange,
 } from "@argus/tunnel";
-import { warn } from "@argus/host/logger";
 import { AccountClient } from "./client";
 import { emitAccountStatus } from "./status";
 import { serviceUrl, writeAccountRecord } from "./store";

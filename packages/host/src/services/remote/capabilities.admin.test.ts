@@ -6,8 +6,8 @@
  */
 
 import type { GatewayContext } from "./capabilities";
-import type { PairedDevice } from "./deviceStore";
 import type { CommandArgs, CommandTier } from "../command/registry";
+import type { PairedDevice } from "@argus/account/deviceStore";
 import { COMMANDS, REMOTE_METHODS } from "@argus/remote-protocol";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";

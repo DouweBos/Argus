@@ -128,6 +128,7 @@ describe("a failed move off safeStorage", () => {
       }),
     );
     const stores = await import("./legacyStores");
+    stores.configureHostDeviceStore();
     const results = stores.migrateLegacySecretStores(
       safeStorage,
       platform.hostPlatform().secretStorage,
@@ -136,7 +137,7 @@ describe("a failed move off safeStorage", () => {
     return {
       results,
       stores,
-      devices: await import("../remote/deviceStore"),
+      devices: await import("@argus/account/deviceStore"),
       tokens: await import("../mcp/oauthStore"),
     };
   }
@@ -213,7 +214,8 @@ describe("a failed move off safeStorage", () => {
     platform.setHostPlatform(
       platform.nodeHostPlatform({ secretStorage: nodeSecretStorage("file") }),
     );
-    const { listDevices } = await import("../remote/deviceStore");
+    (await import("./legacyStores")).configureHostDeviceStore();
+    const { listDevices } = await import("@argus/account/deviceStore");
     const { loadToken } = await import("../mcp/oauthStore");
 
     await expect(listDevices()).rejects.toThrow(/Open the Argus Electron app/);

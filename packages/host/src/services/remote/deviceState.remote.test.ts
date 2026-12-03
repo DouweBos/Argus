@@ -4,7 +4,7 @@
  */
 
 import type { GatewayContext } from "./capabilities";
-import type { PairedDevice } from "./deviceStore";
+import type { PairedDevice } from "@argus/account/deviceStore";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@argus/host/bus", () => ({ emitHostEvent: vi.fn() }));

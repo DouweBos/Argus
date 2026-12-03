@@ -30,6 +30,7 @@ const SEARCH_ROOTS = [
   "packages/device-stream/src",
   "packages/gateway/src",
   "packages/conversation/src",
+  "packages/account/src",
   "packages/peacock/src",
 ];
 

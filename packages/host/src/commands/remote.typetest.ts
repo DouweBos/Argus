@@ -1,9 +1,5 @@
 import type { Equal, Expect } from "./typeEquality";
 import type {
-  DevicePushToken as HostDevicePushToken,
-  PairedDevice as HostPairedDevice,
-} from "../services/remote/deviceStore";
-import type {
   LegacyTunnelKind as HostLegacyTunnelKind,
   LegacyTunnelState as HostLegacyTunnelState,
 } from "../services/remote/legacyTunnels";
@@ -19,6 +15,10 @@ import type {
 } from "../services/remote/remoteService";
 import type { ShareErrorPayload as HostShareErrorPayload } from "../services/remote/shareError";
 import type { ShareReadiness as HostShareReadiness } from "../services/remote/shareReadiness";
+import type {
+  DevicePushToken as HostDevicePushToken,
+  PairedDevice as HostPairedDevice,
+} from "@argus/account/deviceStore";
 import type {
   DevicePushToken,
   HuddleGuest,
