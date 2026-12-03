@@ -1,4 +1,5 @@
 export * from "./background";
+export * from "./chatHistory";
 export * from "./contextWindowUsage";
 export * from "./delta";
 export * from "./live";

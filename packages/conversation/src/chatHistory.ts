@@ -2,17 +2,15 @@
  * Chat history persistence service.
  *
  * Saves and loads agent conversations to disk. Stored per project (repo root)
- * alongside session metadata, in `~/.argus/projects/{key}/.argus-chat-history/`.
+ * wherever `configureChatHistory` says (Argus: `~/.argus/projects/{key}/.argus-chat-history/`).
  *
  * Each conversation is an individual JSON file ({id}.json). A lightweight
  * `index.json` stores summaries for fast listing without parsing every file.
  */
 
+import { warn } from "@argus/host-kit";
 import fs from "node:fs";
 import path from "node:path";
-import { warn } from "@argus/host/logger";
-import { loadAppSettings } from "../appSettings/store";
-import { CHAT_HISTORY_DIR, sidecarPath } from "../session/sidecars";
 
 const INDEX_FILENAME = "index.json";
 const SCHEMA_VERSION = 1;
@@ -67,9 +65,29 @@ interface IndexFile {
   entries: ChatHistoryEntry[];
 }
 
+/** Where an embedder keeps each project's history, and whether it saves at all. */
+export interface ChatHistoryOptions {
+  dir: (repoRoot: string) => string;
+  enabled: () => boolean;
+}
+
+let options: ChatHistoryOptions | null = null;
+
+export function configureChatHistory(next: ChatHistoryOptions): void {
+  options = next;
+}
+
+function configured(): ChatHistoryOptions {
+  if (!options) {
+    throw new Error("chat history is not configured");
+  }
+
+  return options;
+}
+
 function historyDir(repoRoot: string): string {
   // Per project, not per purpose — automations must not get a second history.
-  return sidecarPath(repoRoot, CHAT_HISTORY_DIR);
+  return configured().dir(repoRoot);
 }
 
 function indexPath(repoRoot: string): string {
@@ -121,7 +139,7 @@ function saveIndex(repoRoot: string, entries: ChatHistoryEntry[]): void {
 
 /** Whether finished chats join project history; the `save_chat_history` app setting, on by default. */
 export function chatHistoryEnabled(): boolean {
-  return loadAppSettings().save_chat_history !== false;
+  return configured().enabled();
 }
 
 /**

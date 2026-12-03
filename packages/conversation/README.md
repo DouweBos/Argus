@@ -16,10 +16,13 @@ renders, and into the transcript the gateway serves.
 - **Wire**: `transcriptPage`, `toRemoteTranscriptDelta`, `toRemoteTasks`,
   `toRemoteTodos`, `findImage` — `agents.transcript`, `agents.image` and the
   `agent.transcript` event.
+- **Chat history**: `configureChatHistory({ dir, enabled })`, then
+  `saveConversation`, `loadHistoryIndex`, `loadConversation`,
+  `loadConversationByRunnerSession` — one JSON file per chat plus an index.
 - **Types**: `AgentConversation`, `ConversationMessage`, `LlmStreamEvent`, …
 
 What feeds it stays with the embedder: Argus's agent service
 (`services/agent/conversation/hostDriver.ts`) routes runner events into the
-reducer, saves chat history and generates titles.
+reducer, decides when to save and generates titles.
 
 `pnpm build`, `pnpm test`, `pnpm typecheck`.
