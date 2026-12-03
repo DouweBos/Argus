@@ -12,8 +12,9 @@ import {
   type SimulatorDevice,
   LOCAL_SOURCE_ID,
   listSimulatorsOn,
-  describeSimctlFailure,
+  bootSimulatorOn,
   MachineSession,
+  shutdownSimulatorOn,
 } from "@argus/device-stream";
 import { execFile } from "node:child_process";
 import { warn } from "@argus/host/logger";
@@ -112,42 +113,16 @@ export class MachineDeviceSource implements DeviceSource {
    * error, mirroring the Rust implementation's tolerance for simctl's "Booted".
    */
   async open(id: string): Promise<void> {
-    try {
-      await this.machine.exec("xcrun", ["simctl", "boot", this.udid(id)]);
-    } catch (e) {
-      const msg = String(e);
-      // simctl exits non-zero with "Unable to boot device in current state: Booted"
-      // when the device is already running — that is not a real error.
-      if (!msg.includes("Booted")) {
-        warn(`[Simulator] boot failed for ${id}:`, msg);
-        const failure = describeSimctlFailure(msg);
+    await bootSimulatorOn(this.machine, this.udid(id), {
+      waitMs: BOOT_WAIT_MS,
+      onFailure: (raw, failure) => {
+        warn(`[Simulator] boot failed for ${id}:`, raw);
         capture("simulator_boot_failed", { reason: failure.reason });
-        throw failure.message;
-      }
-    }
-
-    await this.waitForBoot(id);
+      },
+    });
 
     // Bring Simulator.app to the foreground showing this device
     this.show(id);
-  }
-
-  /**
-   * Block until the device reports a finished boot. `simctl boot` returns as
-   * soon as the request is accepted, and capture against a half-booted device
-   * only ever sees a nil framebuffer surface.
-   */
-  private async waitForBoot(id: string): Promise<void> {
-    const udid = this.udid(id);
-    try {
-      await this.machine.exec("xcrun", ["simctl", "bootstatus", udid, "-b"], {
-        timeoutMs: BOOT_WAIT_MS,
-      });
-    } catch (e) {
-      // bootstatus is advisory — an older runtime may not support `-b`, and the
-      // capture loop retries anyway. Don't fail the boot over it.
-      warn(`[Simulator] bootstatus failed for ${udid}:`, e);
-    }
   }
 
   /**
@@ -172,15 +147,7 @@ export class MachineDeviceSource implements DeviceSource {
   }
 
   async close(id: string): Promise<void> {
-    try {
-      await this.machine.exec("xcrun", ["simctl", "shutdown", this.udid(id)]);
-    } catch (e) {
-      const msg = String(e);
-      // Already shut down is not a real error.
-      if (!msg.includes("Shutdown") && !msg.includes("current state")) {
-        throw `Failed to shutdown simulator: ${msg}`;
-      }
-    }
+    await shutdownSimulatorOn(this.machine, this.udid(id));
   }
 
   async erase(id: string): Promise<void> {

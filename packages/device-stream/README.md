@@ -22,6 +22,15 @@ the checkout's `native/` build output).
   it: `start()`, its `video` (hand it to `startIosVideoStream`), a
   bitrate-capped `adaptiveVideo`, `input` (touch, buttons, keys) and
   `displayInfo()`.
+- **Device state**: `getSimulatorDeviceState(udid, display, inputBlocked)`
+  (orientation and hinge through conductor; `setConductorPathResolver` says
+  where it is, `conductor` on PATH by default), `setSimulatorOrientation`,
+  `setSimulatorFold`, and `publishSimulatorDeviceState`, which emits
+  `simulator_device_state` on the bus when anything moved.
+  `deviceHubInputBlocked(udid)` says when Xcode's DeviceHub holds a
+  simulator's input: it started after the simulator booted, and only a
+  restart without it releases that. `rebootSimulatorOn(machine, udid)` (and
+  `bootSimulatorOn` / `shutdownSimulatorOn`) does the restart.
 - **Remote viewers**: `watchRemoteVideo(deviceId, platform, viewer)` shares one
   adaptive encode between every viewer over the network and retargets it for
   the most congested; `setAdaptiveVideoSource(fn)` says where a device's
@@ -36,11 +45,11 @@ the checkout's `native/` build output).
 
 ## What stays in `@argus/host`
 
-The iOS session layer: the device hub and source registry (`deviceHub`,
-`deviceSources`, `machineSource`, `iosCapture`, `ios.ts`), the simulator pool
-agents reserve devices from, fold/orientation state through conductor and
-simulator repair. They read `appState`, call conductor and the SSH
-device-host registry, and compose this package's pieces. An embedder that
+The iOS session layer: the source registry (`deviceSources`,
+`machineSource`, `iosCapture`, `ios.ts`), the simulator pool agents reserve
+devices from, the bundled conductor's path, DeviceHub telemetry and simulator
+repair. They read `appState` and the SSH device-host registry, and compose
+this package's pieces. An embedder that
 only streams local simulators drives a `MachineSession` on `localMachine`
 directly, as Playable's runner does.
 

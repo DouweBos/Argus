@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isLandscape, rotationForUiOrientation } from "./deviceState";
+import { isLandscape } from "./deviceState";
+import { rotationForUiOrientation } from "./machineSession";
 
 describe("rotationForUiOrientation", () => {
   it("maps each panel orientation to its clockwise correction", () => {
