@@ -12,6 +12,7 @@
  */
 
 import type { PairedDevice } from "@argus/account/deviceStore";
+import { encodeFrame, frameReader, PASS_THROUGH } from "@argus/gateway";
 import {
   LocalUiMethods,
   type LocalUiMethod,
@@ -23,15 +24,9 @@ import path from "node:path";
 import { addHostEventSink } from "@argus/host/bus";
 import { log, warn } from "@argus/host/logger";
 import { GatewayError } from "./capabilities";
-import { DeviceConnection, type FrameCipher } from "./gateway";
+import { DeviceConnection } from "./gateway";
 
-/** Matches the gateway's `MAX_PAYLOAD`; a transcript page can be large. */
-const MAX_FRAME = 64 * 1024 * 1024;
-
-const PASS_THROUGH: FrameCipher = {
-  encrypt: (plain) => plain,
-  decrypt: (cipher) => cipher,
-};
+export { encodeFrame, frameReader };
 
 /** Never persisted, never listed as a paired device. */
 function consoleDevice(): PairedDevice {
@@ -196,38 +191,6 @@ export interface LocalUiServer {
   path: string;
   channel: LocalUiChannel;
   close: () => Promise<void>;
-}
-
-/** Split a byte stream into length-prefixed frames. */
-export function frameReader(
-  onFrame: (frame: Uint8Array) => void,
-  onError: () => void,
-): (chunk: Buffer) => void {
-  let buffer = Buffer.alloc(0);
-
-  return (chunk) => {
-    buffer = buffer.length === 0 ? chunk : Buffer.concat([buffer, chunk]);
-    while (buffer.length >= 4) {
-      const length = buffer.readUInt32BE(0);
-      if (length > MAX_FRAME) {
-        onError();
-
-        return;
-      }
-      if (buffer.length < 4 + length) {
-        return;
-      }
-      onFrame(new Uint8Array(buffer.subarray(4, 4 + length)));
-      buffer = buffer.subarray(4 + length);
-    }
-  };
-}
-
-export function encodeFrame(bytes: Uint8Array): Buffer {
-  const header = Buffer.alloc(4);
-  header.writeUInt32BE(bytes.length, 0);
-
-  return Buffer.concat([header, bytes]);
 }
 
 function attach(socket: net.Socket, channel: LocalUiChannel): void {

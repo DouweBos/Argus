@@ -22,12 +22,15 @@
   "dependencies": {
     "@argus/host-kit": "workspace:*",
     "@argus/remote-protocol": "workspace:*",
+    "@argus/tunnel": "workspace:*",
     "@noble/ciphers": "^2.2.0",
     "@noble/curves": "^2.2.0",
-    "@noble/hashes": "^2.2.0"
+    "@noble/hashes": "^2.2.0",
+    "ws": "^8.21.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/ws": "^8.18.1",
     "typescript": "~5.8.3",
     "vitest": "^4.1.12"
   },

@@ -5,7 +5,8 @@ export * from "./derive";
 // Plaintext framing: JSON envelopes and the binary media channel.
 export * from "./media";
 
-// The method table embedders extend.
+// Errors a method handler throws, and the method table embedders extend.
+export * from "./errors";
 export * from "./remoteExtensions";
 
 // Per-connection request scope and device input claims.
@@ -16,3 +17,8 @@ export * from "./deviceClaims";
 export * from "./tunnel/allowedPorts";
 export * from "./tunnel/hub";
 export * from "./tunnel/protocol";
+
+// A client channel, and the WebSocket server that hands sockets to it.
+export * from "./connection";
+export * from "./streamFrames";
+export * from "./server";

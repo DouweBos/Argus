@@ -29,14 +29,10 @@ import {
   buildConfigBody,
   buildFrameBody,
   buildJpegBody,
-  TAG_JSON,
-  TAG_MEDIA,
+  type FrameCipher,
+  GatewayConnection,
   isTunnelPortAllowed,
-  PortTunnelHub,
-  TAG_TUNNEL,
-  closeConnection,
   runInConnection,
-  releaseConnection,
   releaseDevice,
 } from "@argus/gateway";
 import type {
@@ -48,8 +44,6 @@ import type {
 import {
   CONNECTION_TYPED_EVENTS,
   ConnectionTypedEventsParams,
-  Envelope,
-  EventPayloads,
   HuddleJoinParams,
   HuddleSayParams,
   HuddleTypingParams,
@@ -62,7 +56,6 @@ import {
   type HuddleChatPayload,
   type HuddleStatePayload,
   type RemoteEndpoint,
-  type RemoteEventType,
   type RemotePlatform,
 } from "@argus/remote-protocol";
 import { addHostEventSink } from "@argus/host/bus";
@@ -102,9 +95,6 @@ import {
   say,
   setGuestTyping,
 } from "./huddle";
-
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
 /**
  * Device video already rides the binary TAG_MEDIA channel, so mirroring these
@@ -210,7 +200,7 @@ function repoRootFromBroadcast(args: unknown[]): string | null {
 }
 
 /** The two halves of a session cipher a connection needs. */
-export type FrameCipher = Pick<NoiseSession, "decrypt" | "encrypt">;
+export type { FrameCipher };
 
 export interface DeviceConnectionOptions {
   /**
@@ -243,12 +233,10 @@ const TYPED_AGENT_KINDS = new Set([
   "transcript",
 ]);
 
-export class DeviceConnection implements DeviceMediaController {
-  /** Identifies this connection for claims; a reconnect is a new holder. */
-  readonly connectionId = crypto.randomUUID();
-  private sendSeq = 0;
-  private recvSeq = -1;
-  private readonly subscriptions = new Set<string>();
+export class DeviceConnection
+  extends GatewayConnection
+  implements DeviceMediaController
+{
   /** The `awaiting` each agent's last pushed status carried. */
   private readonly awaitingSent = new Map<
     string,
@@ -264,8 +252,6 @@ export class DeviceConnection implements DeviceMediaController {
    */
   private typedEvents = false;
   private readonly localRoute: DeviceConnectionOptions["localRoute"];
-  private closer: (() => void) | null = null;
-  private bufferedProbe: (() => number) | null = null;
   /** Active screen streams for this connection, keyed by device id. */
   private readonly watched = new Map<
     string,
@@ -281,14 +267,6 @@ export class DeviceConnection implements DeviceMediaController {
     send: (body) => this.emitXfer(body),
     buffered: () => this.bufferedProbe?.() ?? 0,
   });
-  /** Forwarded TCP connections to this host's ports: admin, or an embedder-allowed port. */
-  private readonly tunnels = new PortTunnelHub(
-    {
-      send: (body) => this.emitTagged(TAG_TUNNEL, body),
-      buffered: () => this.bufferedProbe?.() ?? 0,
-    },
-    { sessionExists: (id) => appState.sessions.has(id) },
-  );
 
   /**
    * Narrows this connection to one agent + device (a huddle guest). Mutable:
@@ -301,11 +279,13 @@ export class DeviceConnection implements DeviceMediaController {
 
   constructor(
     readonly device: PairedDevice,
-    private readonly session: FrameCipher,
-    private readonly sink: (bytes: Uint8Array) => void,
+    session: FrameCipher,
+    sink: (bytes: Uint8Array) => void,
     scope?: GrantScope,
     options: DeviceConnectionOptions = {},
   ) {
+    // Forwarded TCP connections to this host's ports: admin, or an embedder-allowed port.
+    super(session, sink, { sessionExists: (id) => appState.sessions.has(id) });
     this.scope = scope;
     this.console = !scope && Boolean(options.console);
     this.localRoute = options.localRoute;
@@ -323,16 +303,6 @@ export class DeviceConnection implements DeviceMediaController {
     // A scoped grant is never admin, and raw broadcasts cannot be scoped.
     this.raw =
       this.console || (!scope && device.capabilities.includes("admin"));
-  }
-
-  /** Register how to tear down the underlying socket (set by the server). */
-  setCloser(fn: () => void): void {
-    this.closer = fn;
-  }
-
-  /** Probe the socket's outbound buffer, for backpressure-based frame dropping. */
-  setBufferedProbe(fn: () => number): void {
-    this.bufferedProbe = fn;
   }
 
   /**
@@ -401,10 +371,6 @@ export class DeviceConnection implements DeviceMediaController {
     this.pushEvent("huddle.chat", null, payload);
   }
 
-  close(): void {
-    this.closer?.();
-  }
-
   /**
    * Release everything this connection held — screen streams and any device
    * claim. Called when the connection goes away, so a dropped client never
@@ -419,12 +385,10 @@ export class DeviceConnection implements DeviceMediaController {
     }
     // A transfer cut off mid-flight must leave no partial behind.
     this.transfers.dispose();
-    this.tunnels.dispose();
     if (this.guest?.roomId) {
       leaveGuest(this.guest.roomId, this.guest.devStaticPub);
     }
-    releaseConnection(this.connectionId);
-    closeConnection(this.connectionId);
+    super.dispose();
   }
 
   // --- DeviceMediaController -------------------------------------------------
@@ -547,90 +511,32 @@ export class DeviceConnection implements DeviceMediaController {
     this.watchedBrowsers.delete(sessionId);
   }
 
-  /** Handle one encrypted inbound frame from the transport. */
-  async onFrame(cipher: Uint8Array): Promise<void> {
-    let envelope: Envelope;
-    try {
-      const plain = this.session.decrypt(cipher);
-      // Transfer chunks are handled synchronously, before any await, so the
-      // socket's frame order is the order the receiver sees — the `end` message
-      // always lands before the `transfer.complete` request that follows it.
-      if (plain.length > 0 && plain[0] === TAG_XFER) {
-        if (this.raw) {
-          this.transfers.onBody(plain.subarray(1));
-        }
-
-        return;
-      }
-      // Only tunnels `tunnel.open` let through exist; bytes for any other id are dropped.
-      if (plain.length > 0 && plain[0] === TAG_TUNNEL) {
-        this.tunnels.onBody(plain.subarray(1));
-
-        return;
-      }
-      // Inbound media (tag 0x01) is client→gateway only in theory; the client
-      // never sends it, so drop anything that isn't a JSON envelope.
-      if (plain.length === 0 || plain[0] !== TAG_JSON) {
-        return;
-      }
-      envelope = Envelope.parse(JSON.parse(decoder.decode(plain.subarray(1))));
-    } catch {
-      // Undecryptable or malformed frames are dropped silently — a
-      // well-behaved peer never produces them, an attacker learns nothing.
-      return;
+  /** Transfer chunks: admin devices only, in socket order. */
+  protected override onTaggedFrame(tag: number, body: Uint8Array): boolean {
+    if (tag !== TAG_XFER) {
+      return false;
+    }
+    if (this.raw) {
+      this.transfers.onBody(body);
     }
 
-    // Reject stale/replayed app-layer frames (Noise already blocks replays
-    // within a session; this guards reordering across the envelope layer).
-    if (envelope.seq <= this.recvSeq) {
-      return;
-    }
-    this.recvSeq = envelope.seq;
-
-    if (envelope.type === "sub") {
-      if (envelope.action === "subscribe") {
-        // Subscribing out of scope would leak another agent's transcript and —
-        // via the forwarded prompts — let a guest answer its permissions.
-        if (this.scope && !isAgentInScope(this.scope, envelope.agent_id)) {
-          return;
-        }
-        this.subscriptions.add(envelope.agent_id);
-        this.replayPendingPermissions(envelope.agent_id);
-        this.replayDraft(envelope.agent_id);
-      } else {
-        this.subscriptions.delete(envelope.agent_id);
-        this.awaitingSent.delete(envelope.agent_id);
-      }
-
-      return;
-    }
-
-    if (envelope.type === "req") {
-      await this.handleRequest(envelope.id, envelope.method, envelope.params);
-    }
-    // "res"/"evt" are gateway→device only; ignore if a client sends them.
+    return true;
   }
 
-  private async handleRequest(
-    id: string,
-    method: string,
-    params: unknown,
-  ): Promise<void> {
-    try {
-      const ok = await this.route(method, params);
-      this.emit({ type: "res", seq: this.nextSeq(), id, ok });
-    } catch (err) {
-      const code =
-        err instanceof GatewayError ? err.code : ("internal" as const);
-      const message = err instanceof Error ? err.message : "error";
-      const data = err instanceof GatewayError ? err.data : undefined;
-      this.emit({
-        type: "res",
-        seq: this.nextSeq(),
-        id,
-        error: { code, message, data },
-      });
+  protected override subscribe(agentId: string): void {
+    // Subscribing out of scope would leak another agent's transcript and —
+    // via the forwarded prompts — let a guest answer its permissions.
+    if (this.scope && !isAgentInScope(this.scope, agentId)) {
+      return;
     }
+    super.subscribe(agentId);
+    this.replayPendingPermissions(agentId);
+    this.replayDraft(agentId);
+  }
+
+  protected override unsubscribe(agentId: string): void {
+    super.unsubscribe(agentId);
+    this.awaitingSent.delete(agentId);
   }
 
   /** Ask the attached UI to do something only a window can. */
@@ -644,7 +550,10 @@ export class DeviceConnection implements DeviceMediaController {
   }
 
   /** Pick the dialect a request belongs to: huddle, transfer, or the allowlist. */
-  private async route(method: string, params: unknown): Promise<unknown> {
+  protected override async route(
+    method: string,
+    params: unknown,
+  ): Promise<unknown> {
     const local = this.localRoute?.(method, params);
     if (local) {
       return await local;
@@ -792,36 +701,9 @@ export class DeviceConnection implements DeviceMediaController {
     }
   }
 
-  /**
-   * The `tunnel.*` control plane: forward a client's loopback connection to a
-   * port on this host. Admin only — it reaches anything listening here — except
-   * the ports an embedder allowed (`allowTunnelPort`), open to unscoped control devices.
-   */
-  private async handleTunnel(
-    method: string,
-    params: unknown,
-  ): Promise<unknown> {
-    const p = (params ?? {}) as Record<string, unknown>;
-    if (!this.raw && !this.mayTunnelTo(method, p.port)) {
-      throw new GatewayError(
-        "capability_denied",
-        "device lacks 'admin' capability",
-      );
-    }
-    switch (method) {
-      case "tunnel.open":
-        return await this.tunnels.open({
-          tunnel_id: Number(p.tunnel_id),
-          session_id: String(p.session_id ?? ""),
-          port: Number(p.port),
-        });
-      case "tunnel.close":
-        this.tunnels.close(Number(p.tunnel_id));
-
-        return {};
-      default:
-        throw unknownMethodError("capability_denied", method);
-    }
+  /** `tunnel.*`: admin, or an embedder-allowed port for an unscoped control device. */
+  protected override tunnelAllowed(method: string, port: unknown): boolean {
+    return this.raw || this.mayTunnelTo(method, port);
   }
 
   private mayTunnelTo(method: string, port: unknown): boolean {
@@ -1219,57 +1101,9 @@ export class DeviceConnection implements DeviceMediaController {
     }
   }
 
-  private pushEvent(
-    event: RemoteEventType,
-    agentId: string | null,
-    payload: unknown,
-  ): void {
-    // Validate our own outgoing payload against the shared schema — a bug that
-    // leaks an unexpected field is caught here rather than shipped.
-    const schema = EventPayloads[event];
-    const parsed = schema.safeParse(payload);
-    if (!parsed.success) {
-      return;
-    }
-    this.emit({
-      type: "evt",
-      seq: this.nextSeq(),
-      event,
-      agent_id: agentId,
-      payload: parsed.data,
-    });
-  }
-
-  private nextSeq(): number {
-    return this.sendSeq++;
-  }
-
-  private emit(envelope: Envelope): void {
-    const json = encoder.encode(JSON.stringify(envelope));
-    const plain = new Uint8Array(1 + json.length);
-    plain[0] = TAG_JSON;
-    plain.set(json, 1);
-    this.sink(this.session.encrypt(plain));
-  }
-
-  /** Send a binary media message (config/frame) on the same encrypted channel. */
-  private emitMedia(body: Uint8Array): void {
-    const plain = new Uint8Array(1 + body.length);
-    plain[0] = TAG_MEDIA;
-    plain.set(body, 1);
-    this.sink(this.session.encrypt(plain));
-  }
-
   /** Send one transfer chunk on the same encrypted channel. */
   private emitXfer(body: Uint8Array): void {
     this.emitTagged(TAG_XFER, body);
-  }
-
-  private emitTagged(tag: number, body: Uint8Array): void {
-    const plain = new Uint8Array(1 + body.length);
-    plain[0] = tag;
-    plain.set(body, 1);
-    this.sink(this.session.encrypt(plain));
   }
 }
 

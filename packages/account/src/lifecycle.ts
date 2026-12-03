@@ -6,8 +6,7 @@
 
 import type { PairedDevice } from "./deviceStore";
 import type { AccountRecord } from "./store";
-import { warn } from "@argus/host-kit";
-import { capture } from "@argus/host-kit";
+import { capture, warn } from "@argus/host-kit";
 import type {
   AccountResetNotice,
   LogEntry,

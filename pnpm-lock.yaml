@@ -320,6 +320,9 @@ importers:
       '@argus/remote-protocol':
         specifier: workspace:*
         version: link:../remote-protocol
+      '@argus/tunnel':
+        specifier: workspace:*
+        version: link:../tunnel
       '@noble/ciphers':
         specifier: ^2.2.0
         version: 2.2.0
@@ -329,10 +332,16 @@ importers:
       '@noble/hashes':
         specifier: ^2.2.0
         version: 2.2.0
+      ws:
+        specifier: ^8.21.0
+        version: 8.22.2
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
         version: 22.19.15
+      '@types/ws':
+        specifier: ^8.18.1
+        version: 8.18.1
       typescript:
         specifier: ~5.8.3
         version: 5.8.3

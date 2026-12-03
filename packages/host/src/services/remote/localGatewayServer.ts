@@ -1,47 +1,15 @@
 /**
- * Local WebSocket + static server that a tunnel (cloudflared / tailscale) or the
- * LAN exposes. Binds 127.0.0.1 by default (tunnel-only); in LAN mode it binds
- * 0.0.0.0 so other devices on the network can reach it directly.
- *
- * Paths:
- *   /device — steady-state. A client sends Noise IK message 1; we respond, then
- *             identify it by the transmitted static key. Only a pinned device
- *             completes the handshake and gets a capability-gated connection.
- *   /pair   — enrollment. Delegated to the active PairingSession (IKpsk1).
- *   GET /huddle/host-key — the desktop's static public key, so a huddle guest
- *             with only a link can handshake. Served only while a room is open.
- *   /mcp, /oauth/*, /.well-known/oauth-* — the MCP server for outside clients,
- *             behind OAuth (see `services/mcp/outside`). Off unless enabled.
- *   GET /__argus/health — unauthenticated liveness probe, so a caller can tell
- *             a tunnel that published a URL from one that actually reaches us.
- *   GET *   — the static web client bundle (when a dir is configured). Over a
- *             tunnel or the tailnet always; to a direct local-network browser
- *             only with `lanWebClient` on, since that hop is plain http.
- *
- * Opening a LAN port does NOT bypass auth: every socket still completes a Noise
- * handshake, and only pinned devices (or a valid pairing PSK) get through.
+ * Argus's half of the gateway server (`@argus/gateway`'s `server.ts`): who may
+ * connect (QR-paired devices, then account devices, then huddle guests while a
+ * room is open) and the `DeviceConnection` each socket gets.
  */
 
-import {
-  findDeviceByStaticKey,
-  updateLastSeen,
-  type DesktopIdentity,
-  type PairedDevice,
-} from "@argus/account/deviceStore";
-import { findAccountDeviceFresh, syncSoon } from "@argus/account/lifecycle";
-import { accountAllowsDevice, currentState } from "@argus/account/trust";
-import { NoiseHandshake } from "@argus/gateway";
-import { isDirectLanPeer, HEALTH_PATH, healthBody } from "@argus/tunnel";
-import { createReadStream, existsSync, statSync } from "node:fs";
-import {
-  createServer,
-  type IncomingMessage,
-  type Server,
-  type ServerResponse,
-} from "node:http";
-import path from "node:path";
-import { WebSocketServer, type WebSocket } from "ws";
-import { warn } from "@argus/host/logger";
+import type { PairedDevice } from "@argus/account/deviceStore";
+import { updateLastSeen } from "@argus/account/deviceStore";
+import { resolveGatewayDevice } from "@argus/account/gatewayTrust";
+import { syncSoon } from "@argus/account/lifecycle";
+import { currentState } from "@argus/account/trust";
+import { configureGatewayServer } from "@argus/gateway";
 import { capture } from "../telemetry/telemetry";
 import {
   DeviceConnection,
@@ -51,22 +19,20 @@ import {
 } from "./gateway";
 import { hasOpenRooms } from "./huddle";
 
-/** A /pair socket handler supplied by the active pairing session. */
-export interface PairingSocketHandler {
-  /** False when the frame was refused (wrong PSK, pairing taken), to drop the socket. */
-  onData: (bytes: Uint8Array, send: (out: Uint8Array) => void) => boolean;
-  onClose: () => void;
-}
-
-/**
- * Caps on the unauthenticated pre-handshake surface (LAN- and tunnel-reachable):
- * a frame ceiling well above legit envelopes+image attachments but far below the
- * ws 100 MiB default, a handshake deadline so idle sockets can't be parked, and
- * a total socket cap so an attacker can't exhaust handles/memory before auth.
- */
-const MAX_PAYLOAD = 16 * 1024 * 1024;
-const HANDSHAKE_TIMEOUT_MS = 10_000;
-const MAX_CONNECTIONS = 64;
+export {
+  allowHostedWebOrigin,
+  HOST_KEY_PATH,
+  isAllowedOrigin,
+  isGatewayOnLan,
+  setOutsideHttpHandler,
+  setPairingHandler,
+  startLocalGateway,
+  stopLocalGateway,
+  type HandshakeRate,
+  type LocalGatewayOpts,
+  type OutsideHttpHandler,
+  type PairingSocketHandler,
+} from "@argus/gateway";
 
 /**
  * How long a guest socket may sit without presenting a room token. Unknown
@@ -74,183 +40,6 @@ const MAX_CONNECTIONS = 64;
  * parking on the tunnel once it is.
  */
 const HUDDLE_JOIN_TIMEOUT_MS = 30_000;
-
-/**
- * Global token bucket on handshake attempts across /device and /pair, so a
- * reconnect loop can't burn CPU on DH. Sized so every route of several devices
- * plus huddle guests dialing at once stays far below it.
- */
-export interface HandshakeRate {
-  burst: number;
-  perSecond: number;
-}
-
-const DEFAULT_HANDSHAKE_RATE: HandshakeRate = { burst: 120, perSecond: 20 };
-
-let handshakeRate = DEFAULT_HANDSHAKE_RATE;
-let handshakeTokens = handshakeRate.burst;
-let handshakeRefilledAt = Date.now();
-
-function resetHandshakeBucket(rate: HandshakeRate): void {
-  handshakeRate = rate;
-  handshakeTokens = rate.burst;
-  handshakeRefilledAt = Date.now();
-}
-
-function takeHandshakeToken(): boolean {
-  const now = Date.now();
-  handshakeTokens = Math.min(
-    handshakeRate.burst,
-    handshakeTokens +
-      ((now - handshakeRefilledAt) / 1000) * handshakeRate.perSecond,
-  );
-  handshakeRefilledAt = now;
-  if (handshakeTokens < 1) {
-    return false;
-  }
-  handshakeTokens -= 1;
-
-  return true;
-}
-
-let httpServer: Server | null = null;
-let wss: WebSocketServer | null = null;
-let pairingHandler: PairingSocketHandler | null = null;
-let socketCount = 0;
-
-/** Plain-HTTP routes served beside the gateway: the outside MCP endpoint. */
-export interface OutsideHttpHandler {
-  matches: (pathname: string) => boolean;
-  handle: (req: IncomingMessage, res: ServerResponse) => Promise<void>;
-}
-
-const outsideHttp = new Map<string, OutsideHttpHandler>();
-
-/**
- * Set at boot, one per name (`mcp`, `webhooks`); injected rather than imported
- * so remote never imports the services behind them.
- */
-export function setOutsideHttpHandler(
-  handler: OutsideHttpHandler | null,
-  name = "mcp",
-): void {
-  if (handler) {
-    outsideHttp.set(name, handler);
-  } else {
-    outsideHttp.delete(name);
-  }
-}
-
-export function setPairingHandler(handler: PairingSocketHandler | null): void {
-  pairingHandler = handler;
-}
-
-function send(ws: WebSocket, bytes: Uint8Array): void {
-  ws.send(bytes);
-}
-
-const MIME: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".ico": "image/x-icon",
-  ".woff2": "font/woff2",
-  ".map": "application/json",
-};
-
-/** Serve the static web client, guarding against path traversal (SPA fallback). */
-function serveStatic(
-  staticDir: string,
-  urlPath: string,
-  res: ServerResponse,
-): void {
-  const clean = decodeURIComponent(urlPath.split("?")[0]);
-  const rel = clean === "/" ? "index.html" : clean.replace(/^\/+/, "");
-  const resolved = path.resolve(staticDir, rel);
-  const base = path.resolve(staticDir);
-  // Trailing separator so a sibling dir sharing the prefix (e.g. `${base}-x`)
-  // can't pass the containment check.
-  const inside = resolved === base || resolved.startsWith(base + path.sep);
-  let file =
-    inside && existsSync(resolved)
-      ? resolved
-      : path.join(staticDir, "index.html"); // SPA fallback
-  if (!existsSync(file) || statSync(file).isDirectory()) {
-    file = path.join(staticDir, "index.html");
-  }
-  if (!existsSync(file)) {
-    res.writeHead(404).end("web client not built");
-
-    return;
-  }
-  res.writeHead(200, {
-    "content-type": MIME[path.extname(file)] ?? "application/octet-stream",
-    // The service worker must never be served stale, or a rebuilt client keeps
-    // running the old push handler.
-    ...(path.basename(file) === "sw.js" ? { "cache-control": "no-cache" } : {}),
-  });
-  createReadStream(file).pipe(res);
-}
-
-/** What a direct local-network browser sees while the web client is off for it. */
-const LAN_WEB_OFF_PAGE = `<!doctype html>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Argus</title>
-<h1>Argus</h1>
-<p>The web client isn't served on this network, because it would travel unencrypted.</p>
-<p>Open it through this computer's tunnel address or at houwert.dev/argus/app,
-or turn on <b>Web client on this network</b> in Argus under Settings, Remote Access.</p>
-`;
-
-function serveLanWebOff(res: ServerResponse): void {
-  res
-    .writeHead(403, {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "no-store",
-      "content-security-policy": "default-src 'none'",
-    })
-    .end(LAN_WEB_OFF_PAGE);
-}
-
-/** Path a huddle guest reads the host's static public key from. */
-export const HOST_KEY_PATH = "/huddle/host-key";
-
-/**
- * The host's static public key, so a guest with only a link can run the Noise
- * IK handshake — it has no pairing to learn the key from. Public by design
- * (pairing prints it in the QR) and served only while a room is open, so a
- * host that is not sharing publishes nothing.
- */
-function serveHostKey(identity: DesktopIdentity, res: ServerResponse): void {
-  if (!hasOpenRooms()) {
-    res.writeHead(404).end("no huddle");
-
-    return;
-  }
-  res
-    .writeHead(200, {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-    })
-    .end(
-      JSON.stringify({ ds_pub: Buffer.from(identity.pub).toString("base64") }),
-    );
-}
-
-/** Drop a guest socket that never presents a room token. */
-function armJoinDeadline(ws: WebSocket, conn: DeviceConnection): void {
-  const timer = setTimeout(() => {
-    if (conn.isUnjoinedGuest()) {
-      ws.close();
-    }
-  }, HUDDLE_JOIN_TIMEOUT_MS);
-  timer.unref?.();
-  ws.on("close", () => clearTimeout(timer));
-}
 
 /** Device id → day it last reported a connection, so the event fires once a day. */
 const connectionReported = new Map<string, string>();
@@ -268,331 +57,27 @@ function reportConnection(device: PairedDevice): void {
   });
 }
 
-/**
- * Who a handshaking key is, in order (§4.3): a QR-paired device, then a live
- * device on this host's account (materialized on first sight). An account
- * device the log no longer lists is refused even though its record exists.
- */
-async function resolveDevice(clientPub: string): Promise<{
-  device: PairedDevice | null;
-  refused: boolean;
-}> {
-  const paired = await findDeviceByStaticKey(clientPub);
-  if (paired) {
-    return accountAllowsDevice(paired)
-      ? { device: paired, refused: false }
-      : { device: null, refused: true };
-  }
-
-  return { device: await findAccountDeviceFresh(clientPub), refused: false };
-}
-
-function handleDeviceSocket(ws: WebSocket, identity: DesktopIdentity): void {
-  let handshakeStarted = false;
-  let connection: DeviceConnection | null = null;
-
-  // Drop a socket that never completes the Noise handshake — no parking pre-auth.
-  const deadline = setTimeout(() => {
-    if (!connection) {
-      ws.close();
-    }
-  }, HANDSHAKE_TIMEOUT_MS);
-  deadline.unref?.();
-  ws.on("close", () => clearTimeout(deadline));
-
-  ws.on("message", (raw: Buffer) => {
-    const bytes = new Uint8Array(raw);
-    if (connection) {
-      connection.onFrame(bytes).catch(() => {});
-
-      return;
-    }
-    // One handshake per socket: a client can't send again before our reply,
-    // so a second pre-auth frame is junk and would race a second connection.
-    if (handshakeStarted) {
-      ws.close();
-
-      return;
-    }
-    handshakeStarted = true;
-    if (!takeHandshakeToken()) {
-      ws.close();
-
-      return;
-    }
-    const handshake = new NoiseHandshake({
-      role: "responder",
-      staticKey: { priv: identity.priv, pub: identity.pub },
-    });
-    try {
-      handshake.readMessage(bytes);
-    } catch {
-      ws.close();
-
-      return;
-    }
-    const clientPub = Buffer.from(handshake.remoteStaticKey()).toString(
-      "base64",
-    );
-    resolveDevice(clientPub)
-      .then(({ device, refused }) => {
-        if (refused || ws.readyState !== ws.OPEN) {
-          ws.close();
-
-          return;
-        }
-        // An unknown key is a huddle guest — but only while a room is open, so
-        // with no share running the surface is exactly what it was: pinned
-        // devices only. The guest still gets nothing until it presents a valid
-        // token AND the host approves it.
-        if (!device && !hasOpenRooms()) {
-          ws.close();
-
-          return;
-        }
-        send(ws, handshake.writeMessage(new Uint8Array(0)));
-        const conn = device
-          ? new DeviceConnection(device, handshake.session(), (out) =>
-              send(ws, out),
-            )
-          : createGuestConnection(clientPub, handshake.session(), (out) =>
-              send(ws, out),
-            );
-        conn.setCloser(() => ws.close());
-        conn.setBufferedProbe(() => ws.bufferedAmount);
-        connection = conn;
-        addConnection(conn);
-        if (device) {
-          updateLastSeen(device.device_id, Date.now()).catch(() => {});
-          reportConnection(device);
-          if (device.source === "account") {
-            syncSoon();
-          }
-        } else {
-          armJoinDeadline(ws, conn);
-        }
-      })
-      .catch(() => ws.close());
-  });
-
-  ws.on("close", () => {
-    if (connection) {
-      removeConnection(connection);
-      connection = null;
-    }
-  });
-  ws.on("error", () => ws.close());
-}
-
-function handlePairSocket(ws: WebSocket): void {
-  // A legit client sends its handshake immediately, then waits (up to the
-  // pairing session's own 2-min timeout) for the user's SAS confirm. Close a
-  // socket that sends nothing so silent-idle sockets can't be parked.
-  let gotData = false;
-  const deadline = setTimeout(() => {
-    if (!gotData) {
-      ws.close();
-    }
-  }, HANDSHAKE_TIMEOUT_MS);
-  deadline.unref?.();
-
-  // The client sends exactly one handshake and then only listens, so any
-  // further frame — or a refused first one — ends the socket.
-  ws.on("message", (raw: Buffer) => {
-    if (gotData) {
-      ws.close();
-
-      return;
-    }
-    gotData = true;
-    const accepted =
-      takeHandshakeToken() &&
-      (pairingHandler?.onData(new Uint8Array(raw), (out) => send(ws, out)) ??
-        false);
-    if (!accepted) {
-      ws.close();
-    }
-  });
-  ws.on("close", () => {
-    clearTimeout(deadline);
-    pairingHandler?.onClose();
-  });
-  ws.on("error", () => ws.close());
-}
-
-/** The hosted web client, which dials computers over their tunnels cross-origin. */
-const HOSTED_WEB_ORIGINS = new Set(["https://houwert.dev"]);
-
-/** Lets a host embedder (e.g. Playable) admit the web app it serves from another origin. */
-export function allowHostedWebOrigin(origin: string): void {
-  HOSTED_WEB_ORIGINS.add(new URL(origin).origin);
-}
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-
-function hostnameOf(host: string | undefined): string | null {
-  if (!host) {
-    return null;
-  }
-  try {
-    return new URL(`http://${host.split(",")[0].trim()}`).hostname;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Cross-site WebSocket defense in depth; Noise auth is what actually keeps a
- * foreign page out. Native clients send no Origin. A browser may come from
- * this gateway's own web client (same host, possibly via a tunnel that sets
- * X-Forwarded-Host), the hosted client, or a local dev server.
- */
-export function isAllowedOrigin(
-  origin: string | undefined,
-  hosts: (string | undefined)[],
-): boolean {
-  if (origin === undefined) {
-    return true;
-  }
-  let parsed: URL;
-  try {
-    parsed = new URL(origin);
-  } catch {
-    return false;
-  }
-  if (HOSTED_WEB_ORIGINS.has(parsed.origin)) {
-    return true;
-  }
-  if (LOOPBACK_HOSTS.has(parsed.hostname)) {
-    return true;
-  }
-
-  return hosts.some((h) => hostnameOf(h) === parsed.hostname);
-}
-
-function headerValue(value: string[] | string | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-/** Interface the gateway is actually bound to, or null when it is not up. */
-let boundHost: string | null = null;
-
-/**
- * True when the gateway accepts connections from off-box. Pairing must not
- * advertise a LAN address the socket is not listening on.
- */
-export function isGatewayOnLan(): boolean {
-  return boundHost !== null && boundHost !== "127.0.0.1";
-}
-
-export interface LocalGatewayOpts {
-  /** Bind address: "127.0.0.1" (tunnel-only) or "0.0.0.0" (LAN). */
-  host: string;
-  /** Directory of the built web client to serve, or null to skip. */
-  staticDir: string | null;
-  /** Whether a direct local-network browser may load the web client. */
-  lanWebClient?: () => boolean;
-  /** Handshake attempt budget; tests shrink it. */
-  handshakeRate?: HandshakeRate;
-}
-
-export function startLocalGateway(
-  port: number,
-  identity: DesktopIdentity,
-  opts: LocalGatewayOpts = { host: "127.0.0.1", staticDir: null },
-): Promise<number> {
-  resetHandshakeBucket(opts.handshakeRate ?? DEFAULT_HANDSHAKE_RATE);
-
-  return new Promise((resolve, reject) => {
-    const server = createServer((req, res) => {
-      const route = (req.url ?? "").split("?")[0];
-      const outside = [...outsideHttp.values()].find((h) => h.matches(route));
-      if (outside) {
-        outside.handle(req, res).catch(() => {
-          if (!res.headersSent) {
-            res.writeHead(500).end();
-          }
-        });
-      } else if (req.method === "GET" && route === HEALTH_PATH) {
-        res
-          .writeHead(200, {
-            "content-type": "application/json",
-            "cache-control": "no-store",
-          })
-          .end(healthBody());
-      } else if (req.method === "GET" && route === HOST_KEY_PATH) {
-        serveHostKey(identity, res);
-      } else if (opts.staticDir && req.method === "GET") {
-        if (
-          isDirectLanPeer(req.socket.remoteAddress) &&
-          !opts.lanWebClient?.()
-        ) {
-          serveLanWebOff(res);
-        } else {
-          serveStatic(opts.staticDir, req.url ?? "/", res);
-        }
-      } else {
-        res.writeHead(426).end("upgrade required");
+configureGatewayServer<PairedDevice>({
+  resolveDevice: resolveGatewayDevice,
+  acceptsGuests: hasOpenRooms,
+  connect: (device, clientPub, session, send) =>
+    device
+      ? new DeviceConnection(device, session, send)
+      : createGuestConnection(clientPub, session, send),
+  connected: (device, conn, closeUnless) => {
+    addConnection(conn as DeviceConnection);
+    if (device) {
+      updateLastSeen(device.device_id, Date.now()).catch(() => {});
+      reportConnection(device);
+      if (device.source === "account") {
+        syncSoon();
       }
-    });
-    const sockets = new WebSocketServer({
-      noServer: true,
-      maxPayload: MAX_PAYLOAD,
-    });
-
-    server.on("upgrade", (req, socket, head) => {
-      const upgradePath = (req.url ?? "").split("?")[0];
-      if (upgradePath !== "/device" && upgradePath !== "/pair") {
-        socket.destroy();
-
-        return;
-      }
-      if (
-        !isAllowedOrigin(req.headers.origin, [
-          req.headers.host,
-          headerValue(req.headers["x-forwarded-host"]),
-        ])
-      ) {
-        socket.destroy();
-
-        return;
-      }
-      if (socketCount >= MAX_CONNECTIONS) {
-        socket.destroy();
-
-        return;
-      }
-      sockets.handleUpgrade(req, socket, head, (ws) => {
-        socketCount += 1;
-        ws.once("close", () => {
-          socketCount -= 1;
-        });
-        if (upgradePath === "/device") {
-          handleDeviceSocket(ws, identity);
-        } else {
-          handlePairSocket(ws);
-        }
-      });
-    });
-
-    server.on("error", (err) => {
-      warn(`[remote] local gateway server error: ${err.message}`);
-      reject(err);
-    });
-    boundHost = opts.host;
-    server.listen(port, opts.host, () => {
-      httpServer = server;
-      wss = sockets;
-      const addr = server.address();
-      resolve(typeof addr === "object" && addr ? addr.port : port);
-    });
-  });
-}
-
-export function stopLocalGateway(): void {
-  boundHost = null;
-  pairingHandler = null;
-  wss?.close();
-  wss = null;
-  httpServer?.close();
-  httpServer = null;
-}
+    } else {
+      closeUnless(
+        HUDDLE_JOIN_TIMEOUT_MS,
+        () => !(conn as DeviceConnection).isUnjoinedGuest(),
+      );
+    }
+  },
+  disconnected: (conn) => removeConnection(conn as DeviceConnection),
+});

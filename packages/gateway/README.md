@@ -20,20 +20,26 @@ web app talks to, minus what Argus answers.
 - **Per connection**: `runInConnection` / `onConnectionClose` scope work to a
   client and undo it when the client drops; `claimDevice` / `releaseDevice`
   arbitrate which remote client drives a device (soft, expires when idle).
+- **Client channel**: `GatewayConnection` decrypts frames, parses envelopes,
+  tracks subscriptions, answers requests through its abstract `route`, carries
+  port tunnels (`tunnelAllowed`) and sends events (`pushEvent`, validated
+  against the protocol's schemas) and media (`emitMedia`). `GatewayError` /
+  `unknownMethodError` are what a handler throws. `PASS_THROUGH`,
+  `frameReader` and `encodeFrame` run the same channel over a Unix socket.
+- **Server**: `startLocalGateway(port, identity, opts)` serves `/device`
+  (Noise IK, then a connection), `/pair`, the health probe and a static web
+  client. `configureGatewayServer(hooks)` says who may connect and what each socket gets;
+  `allowHostedWebOrigin(origin)` admits a web app on another origin.
 
 ## What stays in `@argus/host`, and why
 
-`DeviceConnection` (`services/remote/gateway.ts`), the WebSocket server
-(`localGatewayServer.ts`, including `allowHostedWebOrigin`), pairing
-(`pairing.ts`), the device store and the built-in method handlers
-(`capabilities.ts`). `DeviceConnection.handleBroadcast` translates ~40 host
-event channels (agents, sessions, drafts, huddles, transfers) into the wire
-protocol and reads `appState` throughout; the server checks account trust; the
-device store shares secret storage with the account service; and
-`capabilities.ts` dispatches into ~40 host services. The seam to cut next is
-`DeviceConnection`: give it a broadcast translator and a method dispatcher as
-constructor arguments, with Argus's as the default, and move it here with the
-server. Until then an embedder adds methods through `registerRemoteExtension`
-and runs the whole gateway through `startHost()`.
+`DeviceConnection` (`services/remote/gateway.ts`), Argus's `GatewayConnection`:
+it translates ~40 host event channels (agents, sessions, drafts, huddles,
+transfers) into the wire protocol and reads `appState` throughout. The
+server's hooks (`localGatewayServer.ts`: account trust, huddle guests,
+telemetry), QR pairing (`pairing.ts`) and the built-in method handlers
+(`capabilities.ts`, which dispatch into ~40 host services) stay with it. An
+embedder that wants less writes its own `GatewayConnection` and methods, as
+Playable's runner does.
 
 `pnpm build`, `pnpm test`, `pnpm typecheck`.
