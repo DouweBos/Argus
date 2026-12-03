@@ -20,7 +20,10 @@ import { toNativeKey } from "../lib/keymap";
 import type { RemoteDeviceOrientation, RemotePlatform } from "../lib/protocol";
 import { useConnectionStore } from "../stores/connection";
 import { useDevicesStore } from "../stores/devices";
-import { DeviceInputBlocked } from "./DeviceInputBlocked";
+import {
+  DeviceInputBlocked,
+  type DeviceInputBlockedCopy,
+} from "./DeviceInputBlocked";
 import { EasEndSession } from "./EasEndSession";
 
 const PLACEHOLDER: Record<string, string> = {
@@ -51,12 +54,15 @@ export function DeviceScreen({
   platform,
   isTv,
   showClaims = true,
+  inputBlockedCopy,
 }: {
   deviceId: string;
   platform: RemotePlatform;
   isTv: boolean;
   /** The who's-driving bar; an embedder with one viewer per device drops it (input still claims). */
   showClaims?: boolean;
+  /** The "taps aren't getting through" banner's words, for an embedder's own audience. */
+  inputBlockedCopy?: DeviceInputBlockedCopy;
 }) {
   const connection = useConnectionStore((s) => s.connection);
   const hasControl = useConnectionStore((s) => s.hasControl());
@@ -351,6 +357,7 @@ export function DeviceScreen({
       {deviceState?.input_blocked === "device_hub" && (
         <DeviceInputBlocked
           canRestart={hasControl}
+          copy={inputBlockedCopy}
           deviceId={deviceId}
           platform={platform}
         />
