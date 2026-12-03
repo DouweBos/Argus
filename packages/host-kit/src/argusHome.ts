@@ -17,7 +17,14 @@
 
 import os from "node:os";
 import path from "node:path";
-import { isServerMode } from "../serverMode";
+
+/**
+ * Whether this process is the headless server rather than the desktop app.
+ * Decided by `ARGUS_SERVER=1`, set before any module reads `ARGUS_HOME`.
+ */
+export function isServerMode(): boolean {
+  return process.env.ARGUS_SERVER === "1";
+}
 
 export function argusHomeDir(): string {
   const override = process.env.ARGUS_HOME;

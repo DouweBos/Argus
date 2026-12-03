@@ -9,16 +9,12 @@
  * `ARGUS_HOME` or `ARGUS_REMOTE_PORT` at import time (see `bin/hostMode.ts`).
  *
  * Leaf-level on purpose — node builtins and `lib/powerAssertion` only — so
- * `lib/argusHome.ts` can depend on it without pulling the service layer into
- * unit tests.
+ * importing it never pulls the service layer into unit tests.
  */
 
 import { type PowerAssertion, powerAssertion } from "./lib/powerAssertion";
 
-/** Whether this process is the headless server rather than the desktop app. */
-export function isServerMode(): boolean {
-  return process.env.ARGUS_SERVER === "1";
-}
+export { isServerMode } from "@argus/host-kit";
 
 /**
  * Held for as long as the server runs: a sleeping mini stops agents mid-run

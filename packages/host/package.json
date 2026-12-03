@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@argus/client-core": "workspace:*",
+    "@argus/host-kit": "workspace:*",
     "@argus/remote-protocol": "workspace:*",
     "@grpc/grpc-js": "^1.14.7",
     "@grpc/proto-loader": "^0.8.1",
