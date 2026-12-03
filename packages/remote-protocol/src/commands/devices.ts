@@ -74,6 +74,13 @@ const SIMULATOR_COMMANDS = {
     params: Udid,
     result: SimulatorDeviceState,
   },
+  /** Shut down and boot again, resuming any capture; releases DeviceHub's hold once it is closed. */
+  restart_simulator: {
+    tier: "admin",
+    tool: "device-control",
+    params: Udid,
+    result: SimulatorDeviceState,
+  },
   simulator_set_fold: {
     tier: "admin",
     tool: "device-control",

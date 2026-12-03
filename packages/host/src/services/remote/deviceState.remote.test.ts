@@ -27,24 +27,38 @@ vi.mock("../simulator/ios", () => ({
     fold: { angle: 180, pose: "open" },
     orientation: "landscapeLeft",
     display: { width: 1080, height: 2340, rotation: 90, screenID: 7 },
+    inputBlocked: "device_hub",
   })),
   simulatorSetOrientation: vi.fn(async (udid: string) => ({
     udid,
     fold: null,
     orientation: "portrait",
     display: null,
+    inputBlocked: null,
+  })),
+  restartSimulator: vi.fn(async (udid: string) => ({
+    udid,
+    fold: null,
+    orientation: "portrait",
+    display: null,
+    inputBlocked: "device_hub",
   })),
   simulatorSetFold: vi.fn(async (udid: string) => ({
     udid,
     fold: { angle: 0, pose: "closed" },
     orientation: "portrait",
     display: null,
+    inputBlocked: null,
   })),
 }));
 
 const { dispatch } = await import("./capabilities");
-const { simulatorSetFold, simulatorSetOrientation, simulatorDeviceState } =
-  vi.mocked(await import("../simulator/ios"));
+const {
+  restartSimulator,
+  simulatorSetFold,
+  simulatorSetOrientation,
+  simulatorDeviceState,
+} = vi.mocked(await import("../simulator/ios"));
 
 function makeCtx(capabilities: PairedDevice["capabilities"]): GatewayContext {
   return {
@@ -81,6 +95,7 @@ describe("devices.state", () => {
         fold: { angle: 180, pose: "open" },
         orientation: "landscapeLeft",
         display: { width: 1080, height: 2340, rotation: 90, screen_id: 7 },
+        input_blocked: "device_hub",
       },
     });
   });
@@ -145,6 +160,36 @@ describe("devices.state", () => {
           platform: "android",
           orientation: "portrait",
         },
+        makeCtx(["control"]),
+      ),
+    ).rejects.toThrow(/iOS-only/);
+  });
+
+  it("restarts only for a control device, reporting a hold that outlived it", async () => {
+    restartSimulator.mockClear();
+    await expect(
+      dispatch(
+        "devices.restart",
+        { device_id: "udid-1", platform: "ios" },
+        makeCtx(["monitor"]),
+      ),
+    ).rejects.toThrow(/capability/i);
+    expect(restartSimulator).not.toHaveBeenCalled();
+
+    const res = await dispatch(
+      "devices.restart",
+      { device_id: "udid-1", platform: "ios" },
+      makeCtx(["control"]),
+    );
+    expect(restartSimulator).toHaveBeenCalledWith("udid-1");
+    expect(res).toMatchObject({ state: { input_blocked: "device_hub" } });
+  });
+
+  it("refuses to restart an Android emulator", async () => {
+    await expect(
+      dispatch(
+        "devices.restart",
+        { device_id: "emulator-5554", platform: "android" },
         makeCtx(["control"]),
       ),
     ).rejects.toThrow(/iOS-only/);

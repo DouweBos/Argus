@@ -2651,6 +2651,11 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class RestartSimulatorParams(
+    @SerialName("udid") val udid: String,
+  )
+
+  @Serializable
   data class RestoreAgentAtTurnParams(
     @SerialName("agentId") val agentId: String,
     @SerialName("sourceClaudeSessionId") val sourceClaudeSessionId: String,
@@ -4254,6 +4259,8 @@ object Commands {
   object RespondToPermission : RemoteCommand<CommandsTypes.RespondToPermissionParams, IgnoredResult>("respond_to_permission", "admin", serializer(), serializer())
 
   object RestackSession : RemoteCommand<CommandsTypes.RestackSessionParams, RestackResult>("restack_session", "admin", serializer(), serializer())
+
+  object RestartSimulator : RemoteCommand<CommandsTypes.RestartSimulatorParams, dev.houwert.argus.kit.protocol.generated.SimulatorDeviceState>("restart_simulator", "admin", serializer(), serializer())
 
   object RestoreAgentAtTurn : RemoteCommand<CommandsTypes.RestoreAgentAtTurnParams, ForkChatResult>("restore_agent_at_turn", "admin", serializer(), serializer())
 

@@ -14,6 +14,7 @@ export * from "./chatHistory";
 export * from "./design/designViewer";
 export * from "./devices/deviceHosts";
 export * from "./devices/easBilling";
+export * from "./devices/inputBlocked";
 export * from "./errors";
 export * from "./integrations/integrationStatus";
 export * from "./files/codeLanguage";

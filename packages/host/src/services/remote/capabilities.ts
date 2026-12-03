@@ -263,6 +263,7 @@ import {
 import {
   isSimulatorCapturing,
   listAllSimulators,
+  restartSimulator,
   simulatorButton,
   simulatorDeviceState,
   simulatorKeyboard,
@@ -547,6 +548,7 @@ export function toRemoteDeviceState(
           screen_id: state.display.screenID,
         }
       : null,
+    input_blocked: state.inputBlocked,
   };
 }
 
@@ -3599,6 +3601,16 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     }
     requireDeviceInput(device_id, ctx);
     const state = await control(() => simulatorSetFold(device_id, pose));
+
+    return { state: toRemoteDeviceState(state) };
+  },
+  "devices.restart": async (params, ctx) => {
+    const { device_id, platform } = parse("devices.restart", params);
+    if (platform !== "ios") {
+      throw new GatewayError("bad_request", "restarting is iOS-only");
+    }
+    requireDeviceInput(device_id, ctx);
+    const state = await control(() => restartSimulator(device_id));
 
     return { state: toRemoteDeviceState(state) };
   },

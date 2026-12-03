@@ -20,6 +20,7 @@ import { toNativeKey } from "../lib/keymap";
 import type { RemoteDeviceOrientation, RemotePlatform } from "../lib/protocol";
 import { useConnectionStore } from "../stores/connection";
 import { useDevicesStore } from "../stores/devices";
+import { DeviceInputBlocked } from "./DeviceInputBlocked";
 import { EasEndSession } from "./EasEndSession";
 
 const PLACEHOLDER: Record<string, string> = {
@@ -347,6 +348,13 @@ export function DeviceScreen({
 
   return (
     <div className="aw-device">
+      {deviceState?.input_blocked === "device_hub" && (
+        <DeviceInputBlocked
+          canRestart={hasControl}
+          deviceId={deviceId}
+          platform={platform}
+        />
+      )}
       {hasControl && showClaims && (
         // While someone else drives, the overlay on the picture offers the takeover.
         <DeviceClaimBar

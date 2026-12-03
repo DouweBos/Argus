@@ -542,6 +542,15 @@ export const RemoteDeviceState = z.object({
     })
     .nullable()
     .default(null),
+  /**
+   * Why taps, buttons and keys can't reach the device though its video still
+   * streams. `device_hub`: Xcode's DeviceHub is running, or ran since the
+   * simulator booted, and claimed it — input is accepted and silently dropped
+   * until DeviceHub is quit and the simulator restarted (`devices.restart`).
+   * Inferred, not reported by the device. Null when nothing is known to block
+   * it, on Android, and on device hosts' simulators.
+   */
+  input_blocked: z.literal("device_hub").nullable().default(null),
 });
 export type RemoteDeviceState = z.infer<typeof RemoteDeviceState>;
 

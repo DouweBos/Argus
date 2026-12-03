@@ -867,6 +867,11 @@ export const MethodParams = {
     platform: RemotePlatform,
     pose: z.union([RemoteFoldPose, z.number()]),
   }),
+  /** Shut an iOS simulator down and boot it again, resuming its stream. */
+  "devices.restart": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+  }),
   /** Begin streaming an embedded browser's screen; returns its stream id. */
   "browser.watch": z.object({ session_id: z.string() }),
   "browser.unwatch": z.object({ session_id: z.string() }),
@@ -1585,6 +1590,8 @@ export const MethodResult = {
   "devices.state": z.object({ state: RemoteDeviceState.nullable() }),
   "devices.set_orientation": z.object({ state: RemoteDeviceState.nullable() }),
   "devices.set_fold": z.object({ state: RemoteDeviceState.nullable() }),
+  /** The state after the boot; still blocked when DeviceHub is running. */
+  "devices.restart": z.object({ state: RemoteDeviceState.nullable() }),
   "browser.watch": z.object({ stream_id: z.number().int().nonnegative() }),
   "browser.unwatch": z.object({ accepted: z.boolean() }),
   /** `holder` is the incumbent when `granted` is false. */
@@ -2010,7 +2017,7 @@ export const EventPayloads = {
   "platform.request": PlatformRequest,
   /** The claim on a device changed — including being stolen from you. */
   "device.claim": RemoteDeviceClaimState,
-  /** The hinge or orientation moved — from here, Device Hub, or an agent. */
+  /** The hinge or orientation moved — from here, Device Hub, or an agent — or DeviceHub took or let go of its input. */
   "device.state": RemoteDeviceState,
   /** This guest's standing in its huddle room changed (host approved/denied/ended). */
   "huddle.state": HuddleStatePayload,

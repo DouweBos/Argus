@@ -306,6 +306,8 @@ export const REMOTE_METHODS = {
    *  same bar as a tap, and it is arbitrated by the same claim. */
   "devices.set_orientation": "control",
   "devices.set_fold": "control",
+  /** Restarting kills whatever runs on the device, so control. */
+  "devices.restart": "control",
   /** Claim interaction on a device. Two clients may watch one screen, but both
    *  injecting HID events into it is nonsense, so it is arbitrated. */
   "devices.claim": "control",

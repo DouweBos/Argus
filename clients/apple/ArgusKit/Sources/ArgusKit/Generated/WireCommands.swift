@@ -8720,6 +8720,23 @@ extension ArgusProtocol {
       }
     }
 
+    public struct RestartSimulatorParams: Codable, Sendable {
+      public var udid: String
+
+      enum CodingKeys: String, CodingKey {
+        case udid = "udid"
+      }
+
+      public init(udid: String) {
+        self.udid = udid
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(udid, forKey: .udid)
+      }
+    }
+
     public struct RestoreAgentAtTurnParams: Codable, Sendable {
       public var agentId: String
       public var sourceClaudeSessionId: String
@@ -14299,6 +14316,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.RestackSessionParams
       public typealias Result = ArgusProtocol.RestackResult
       public static let name = "restack_session"
+      public static let tier = "admin"
+    }
+
+    public enum RestartSimulator: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.RestartSimulatorParams
+      public typealias Result = ArgusProtocol.SimulatorDeviceState
+      public static let name = "restart_simulator"
       public static let tier = "admin"
     }
 

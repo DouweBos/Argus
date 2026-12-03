@@ -18,7 +18,31 @@
         GalleryStory("devices/preview/reading", size: CGSize(width: 420, height: 640)) {
           DevicePickStory(picker: .preview(capture: nil, hovered: nil))
         },
+        GalleryStory("devices/preview/held", size: CGSize(width: 420, height: 640)) {
+          DeviceHeldStory(restarting: false)
+        },
+        GalleryStory("devices/preview/restarting", size: CGSize(width: 420, height: 640)) {
+          DeviceHeldStory(restarting: true)
+        },
       ]
+    }
+  }
+
+  /// DeviceHub holds the simulator: the banner over a stand-in for its still-moving picture.
+  struct DeviceHeldStory: View {
+    @Environment(\.theme) private var theme
+    let restarting: Bool
+
+    var body: some View {
+      VStack(spacing: 0) {
+        DeviceInputBlockedBanner(canRestart: true, restarting: restarting) {}
+          .padding(theme.space)
+        RoundedRectangle(cornerRadius: 24).fill(theme.bgSecondary)
+          .aspectRatio(390.0 / 844.0, contentMode: .fit)
+          .padding(theme.space)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
+      .background(theme.bg)
     }
   }
 

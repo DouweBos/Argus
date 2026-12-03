@@ -1005,10 +1005,17 @@ public struct RemoteDeviceState: Codable, Hashable, Sendable {
   public var fold: RemoteFoldState?
   public var orientation: RemoteDeviceOrientation
   public var display: RemoteDisplayInfo?
+  /// Why taps, buttons and keys can't reach it though the video streams:
+  /// `device_hub` while Xcode's DeviceHub holds it. Nil when nothing does.
+  public var inputBlocked: String?
+
+  /// DeviceHub claimed it: input is dropped until DeviceHub quits and the simulator restarts.
+  public var isHeldByDeviceHub: Bool { inputBlocked == "device_hub" }
 
   enum CodingKeys: String, CodingKey {
     case fold, orientation, display
     case deviceId = "device_id"
+    case inputBlocked = "input_blocked"
   }
 }
 

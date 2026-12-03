@@ -5962,6 +5962,7 @@ data class RemoteDeviceState(
   @SerialName("fold") val fold: RemoteDeviceStateFold? = null,
   @SerialName("orientation") val orientation: RemoteDeviceOrientation,
   @SerialName("display") val display: RemoteDeviceStateDisplay? = null,
+  @SerialName("input_blocked") val inputBlocked: String? = null,
 )
 
 @Serializable
@@ -7716,6 +7717,7 @@ data class SimulatorDevice(
 data class SimulatorDeviceState(
   @SerialName("display") @EncodeDefault val display: DisplayInfo? = null,
   @SerialName("fold") @EncodeDefault val fold: FoldState? = null,
+  @SerialName("inputBlocked") @EncodeDefault val inputBlocked: String? = null,
   @SerialName("orientation") val orientation: DeviceOrientation,
   @SerialName("udid") val udid: String,
 )

@@ -63,6 +63,13 @@ export const SimulatorDeviceState = z.object({
   display: DisplayInfo.nullable(),
   /** Null on devices with no hinge, which is every simulator but the Duo. */
   fold: FoldState.nullable(),
+  /**
+   * Why injected touches, buttons and keys can't reach the device, though the
+   * video still streams. `device_hub`: Xcode's DeviceHub claimed it, and holds
+   * it until DeviceHub is closed and the simulator restarted. Null when nothing
+   * is known to block it.
+   */
+  inputBlocked: z.literal("device_hub").nullable(),
   orientation: DeviceOrientation,
   udid: z.string(),
 });

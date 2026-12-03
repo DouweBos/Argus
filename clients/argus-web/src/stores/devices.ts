@@ -58,6 +58,8 @@ interface DevicesState {
     platform: RemotePlatform,
     pose: RemoteFoldPose,
   ) => Promise<void>;
+  /** Shut an iOS simulator down and boot it again; its stream resumes. */
+  restartDevice: (deviceId: string, platform: RemotePlatform) => Promise<void>;
   /** Route parsed media frames for a stream to a sink (the device view). */
   registerMediaSink: (
     streamId: number,
@@ -189,6 +191,23 @@ export const useDevicesStore = create<DevicesState>()((set) => ({
       setDeviceState(deviceId, state);
     } catch (err) {
       adoptClaimDenial(err);
+    }
+  },
+
+  restartDevice: async (deviceId, platform) => {
+    const t = currentTransport();
+    if (!t) {
+      return;
+    }
+    try {
+      const { state } = await request(t, "devices.restart", {
+        device_id: deviceId,
+        platform,
+      });
+      setDeviceState(deviceId, state);
+    } catch (err) {
+      adoptClaimDenial(err);
+      throw err;
     }
   },
 

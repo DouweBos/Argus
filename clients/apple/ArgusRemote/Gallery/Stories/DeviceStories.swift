@@ -11,8 +11,25 @@
           "devices/list", fixtures: GalleryFixtures.deviceList, setup: { await $0.host.refreshDevices() }
         ) {
           DevicesView()
-        }
+        },
+        GalleryStory("devices/preview/held") { DeviceHeldStory(restarting: false) },
+        GalleryStory("devices/preview/restarting") { DeviceHeldStory(restarting: true) },
       ]
+    }
+  }
+
+  /// DeviceHub holds the simulator: the banner over a stand-in for its still-moving picture.
+  struct DeviceHeldStory: View {
+    @Environment(\.theme) private var theme
+    let restarting: Bool
+
+    var body: some View {
+      VStack(spacing: 0) {
+        DeviceInputBlockedBanner(canRestart: true, restarting: restarting) {}
+          .padding(theme.space)
+        theme.mediaBg
+      }
+      .background(theme.bg)
     }
   }
 #endif

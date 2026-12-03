@@ -1332,6 +1332,17 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class DevicesRestartParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+  )
+
+  @Serializable
+  data class DevicesRestartResult(
+    @SerialName("state") @EncodeDefault val state: RemoteDeviceState? = null,
+  )
+
+  @Serializable
   data class DevicesSetFoldParams(
     @SerialName("device_id") val deviceId: String,
     @SerialName("platform") val platform: RemotePlatform,
@@ -3498,6 +3509,8 @@ object Methods {
   object DevicesList : RemoteCommand<MethodsTypes.DevicesListParams, MethodsTypes.DevicesListResult>("devices.list", "control", serializer(), serializer())
 
   object DevicesRelease : RemoteCommand<MethodsTypes.DevicesReleaseParams, MethodsTypes.DevicesReleaseResult>("devices.release", "control", serializer(), serializer())
+
+  object DevicesRestart : RemoteCommand<MethodsTypes.DevicesRestartParams, MethodsTypes.DevicesRestartResult>("devices.restart", "control", serializer(), serializer())
 
   object DevicesSetFold : RemoteCommand<MethodsTypes.DevicesSetFoldParams, MethodsTypes.DevicesSetFoldResult>("devices.set_fold", "control", serializer(), serializer())
 

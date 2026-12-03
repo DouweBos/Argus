@@ -52,6 +52,7 @@ import {
   checkIosTools,
   disconnectSimulator,
   listAllSimulators,
+  restartSimulator,
   simulatorButton,
   simulatorDeviceState,
   simulatorKeyboard,
@@ -88,6 +89,7 @@ function registerSimulatorCommands(): void {
   defineTypedCommand("simulator_device_state", (p) =>
     simulatorDeviceState(p.udid),
   );
+  defineTypedCommand("restart_simulator", (p) => restartSimulator(p.udid));
   defineTypedCommand("simulator_set_fold", (p) =>
     simulatorSetFold(p.udid, p.pose),
   );

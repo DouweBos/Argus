@@ -12,6 +12,7 @@
  * panel-native framebuffer.
  */
 
+import type { InputBlocked } from "./deviceHub";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { emitHostEvent } from "@argus/host/bus";
@@ -52,6 +53,13 @@ export interface SimulatorDeviceState {
   display: DisplayInfo | null;
   /** Null on devices with no hinge, which is every simulator but the Duo. */
   fold: FoldState | null;
+  /**
+   * Why injected touches, buttons and keys can't reach the device, though the
+   * video still streams. `device_hub`: Xcode's DeviceHub claimed it, and holds
+   * it until DeviceHub is closed and the simulator restarted. Null when nothing
+   * is known to block it.
+   */
+  inputBlocked: InputBlocked;
   orientation: DeviceOrientation;
   udid: string;
 }
@@ -141,13 +149,14 @@ async function readOrientation(udid: string): Promise<DeviceOrientation> {
 export async function getSimulatorDeviceState(
   udid: string,
   display: DisplayInfo | null = null,
+  inputBlocked: InputBlocked = null,
 ): Promise<SimulatorDeviceState> {
   const [fold, orientation] = await Promise.all([
     readFold(udid),
     readOrientation(udid),
   ]);
 
-  return { udid, fold, orientation, display };
+  return { udid, fold, orientation, display, inputBlocked };
 }
 
 const lastStateByUdid = new Map<string, string>();

@@ -827,6 +827,10 @@ export interface EventMap {
       | "timeout"
       | "unknown";
   };
+  simulator_input_blocked: {
+    action: "cleared" | "detected" | "restarted";
+    still_blocked: boolean;
+  };
   simulator_inspection_launched: {
     platform: "ios" | "tvos";
     outcome: "failed" | "ok" | "unavailable";

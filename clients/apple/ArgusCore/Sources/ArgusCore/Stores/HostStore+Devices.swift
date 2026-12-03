@@ -95,6 +95,23 @@ extension HostStore {
     return result?.state
   }
 
+  /// Shut an iOS simulator down and boot it again; the host resumes its stream.
+  /// The only release from DeviceHub's hold, once DeviceHub is quit.
+  @discardableResult
+  public func restartDevice(deviceId: String, platform: RemotePlatform) async -> Bool {
+    guard let backend else { return false }
+    struct Params: Encodable {
+      let device_id: String
+      let platform: String
+    }
+    struct Result: Decodable { let state: RemoteDeviceState? }
+    guard let result = try? await backend.request(
+      .devicesRestart, Params(device_id: deviceId, platform: platform.rawValue), as: Result.self)
+    else { return false }
+    if let state = result.state { deviceStates[deviceId] = state }
+    return true
+  }
+
   /// Returns at once: a touch that waits for a round trip feels broken.
   public func deviceTouch(
     deviceId: String, platform: RemotePlatform, x: Double, y: Double, eventType: Int

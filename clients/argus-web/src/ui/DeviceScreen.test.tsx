@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RemoteDeviceState } from "../lib/protocol";
 import { DeviceScreen } from "./DeviceScreen";
 
@@ -10,6 +16,7 @@ const loadDeviceState = vi.fn().mockResolvedValue(undefined);
 const deviceButton = vi.fn().mockResolvedValue(undefined);
 const claimDevice = vi.fn().mockResolvedValue(undefined);
 const releaseDevice = vi.fn();
+const restartDevice = vi.fn().mockResolvedValue(undefined);
 
 let claimByDevice: Record<string, { connection_id: string; label: string } | null> = {};
 let claimConnectionId: string | null = null;
@@ -19,6 +26,7 @@ let deviceState: RemoteDeviceState = {
   fold: null,
   orientation: "portrait",
   display: { width: 390, height: 844, rotation: 0, screen_id: 0 },
+  input_blocked: null,
 };
 
 vi.mock("@argus/remote-client", () => ({
@@ -49,6 +57,7 @@ const fakeStore = () => ({
   loadDeviceState,
   setDeviceOrientation,
   setDeviceFold,
+  restartDevice,
   deviceStateById: { "sim-1": deviceState },
 });
 
@@ -74,6 +83,8 @@ beforeEach(() => {
   claimConnectionId = null;
 });
 
+afterEach(cleanup);
+
 function renderScreen() {
   return render(
     <DeviceScreen deviceId="sim-1" platform="ios" isTv={false} />,
@@ -87,6 +98,7 @@ describe("the device screen's pose controls", () => {
       fold: null,
       orientation: "portrait",
       display: { width: 390, height: 844, rotation: 0, screen_id: 0 },
+      input_blocked: null,
     };
   });
 
@@ -127,6 +139,25 @@ describe("the device screen's pose controls", () => {
     const { container } = renderScreen();
 
     expect(container.querySelector("canvas")?.dataset.rotation).toBe("90");
+  });
+});
+
+describe("a simulator DeviceHub holds", () => {
+  it("says why taps die and restarts it on request", () => {
+    deviceState = { ...deviceState, input_blocked: "device_hub" };
+    renderScreen();
+
+    expect(screen.getByText(/DeviceHub is holding this simulator/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Restart simulator"));
+
+    expect(restartDevice).toHaveBeenCalledWith("sim-1", "ios");
+  });
+
+  it("stays quiet when nothing holds it", () => {
+    deviceState = { ...deviceState, input_blocked: null };
+    renderScreen();
+
+    expect(screen.queryByText("Restart simulator")).toBeNull();
   });
 });
 

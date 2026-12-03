@@ -21,6 +21,7 @@ export {
   disconnectSimulator,
   forceStopSimulatorCapture,
   isSimulatorCapturing,
+  restartSimulator,
   simulatorDeviceState,
   simulatorSetFold,
   simulatorSetOrientation,

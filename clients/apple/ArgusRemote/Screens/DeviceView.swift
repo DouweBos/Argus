@@ -23,6 +23,7 @@ struct DeviceView: View {
   @State private var lastDragPoint: CGPoint?
   @State private var busy = false
   @State private var confirmingEnd = false
+  @State private var restarting = false
 
   /// An EAS Simulator session: a billed cloud device that can't rotate.
   private var isEas: Bool { deviceId.hasPrefix("eas:") }
@@ -44,6 +45,10 @@ struct DeviceView: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      if deviceState?.isHeldByDeviceHub == true {
+        DeviceInputBlockedBanner(canRestart: host.hasControl, restarting: restarting, onRestart: restart)
+          .padding(theme.space)
+      }
       stage
       if !host.hasControl {
         ControlRequiredBanner(action: "tap and type here")
@@ -118,6 +123,14 @@ struct DeviceView: View {
     case .error: "Couldn't start the stream. Is the device still booted?"
     case .noVideo: "No video from this device — it's booted but not producing a stream."
     case .streaming: ""
+    }
+  }
+
+  private func restart() {
+    restarting = true
+    Task {
+      await host.restartDevice(deviceId: deviceId, platform: platform)
+      restarting = false
     }
   }
 

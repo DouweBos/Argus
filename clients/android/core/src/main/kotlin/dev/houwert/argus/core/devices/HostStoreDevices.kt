@@ -33,6 +33,9 @@ val RemoteDeviceOrientation.next: RemoteDeviceOrientation get() = when (this) {
 val RemoteDeviceState.rotation: Double
   get() = runCatching { display?.rotation?.jsonPrimitive?.doubleOrNull }.getOrNull() ?: 0.0
 
+/** Xcode's DeviceHub claimed the simulator: input is dropped until DeviceHub quits and it restarts. */
+val RemoteDeviceState.isHeldByDeviceHub: Boolean get() = inputBlocked == "device_hub"
+
 /** Receive [streamId]'s parsed frames, including any buffered before this call. Returns a remover. */
 fun HostStore.registerMediaSink(streamId: Int, sink: (MediaMessage) -> Unit): () -> Unit =
   mediaRouter.register(streamId, sink)
@@ -83,6 +86,15 @@ suspend fun HostStore.setDeviceFold(deviceId: String, platform: RemotePlatform, 
   return runCatching {
     backend.request(Methods.DevicesSetFold, MethodsTypes.DevicesSetFoldParams(deviceId, platform, JsonPrimitive(pose.rawValue)))
   }.getOrNull()?.state
+}
+
+/** Shut an iOS simulator down and boot it again; the host resumes its stream. False when it failed. */
+suspend fun HostStore.restartDevice(deviceId: String, platform: RemotePlatform): Boolean {
+  val backend = backend ?: return false
+  val result = runCatching { backend.request(Methods.DevicesRestart, MethodsTypes.DevicesRestartParams(deviceId, platform)) }
+    .getOrNull() ?: return false
+  result.state?.let { state -> _deviceStates.update { it + (deviceId to state) } }
+  return true
 }
 
 /** Returns at once: a touch that waits for a round trip feels broken. Only moves coalesce. */

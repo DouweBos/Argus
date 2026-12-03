@@ -49,6 +49,8 @@ import dev.houwert.argus.core.devices.claimDevice
 import dev.houwert.argus.core.devices.deviceButton
 import dev.houwert.argus.core.devices.deviceKeyboard
 import dev.houwert.argus.core.devices.deviceTouch
+import dev.houwert.argus.core.devices.isHeldByDeviceHub
+import dev.houwert.argus.core.devices.restartDevice
 import dev.houwert.argus.core.devices.rotation
 import dev.houwert.argus.core.devices.setDeviceFold
 import dev.houwert.argus.core.devices.setDeviceOrientation
@@ -59,6 +61,7 @@ import dev.houwert.argus.kit.protocol.generated.RemotePlatform
 import dev.houwert.argus.kit.util.KeyMap
 import dev.houwert.argus.ui.components.Banner
 import dev.houwert.argus.ui.components.ControlRequiredBanner
+import dev.houwert.argus.ui.devices.DeviceInputBlockedBanner
 import dev.houwert.argus.ui.devices.DeviceVideoHandle
 import dev.houwert.argus.ui.devices.DeviceVideoView
 import dev.houwert.argus.ui.devices.TVRemoteView
@@ -88,6 +91,7 @@ fun DeviceScreen(route: Route.Device) {
   val coded by session.codedSize.collectAsState()
   var confirmingEnd by remember { mutableStateOf(false) }
   var busy by remember { mutableStateOf(false) }
+  var restarting by remember { mutableStateOf(false) }
 
   // The host's own reading: the hinge and orientation move from the desktop or an agent too.
   val deviceState = states[route.id]
@@ -116,6 +120,21 @@ fun DeviceScreen(route: Route.Device) {
 
   AppScreen(route.name) {
     Column(Modifier.fillMaxSize().background(theme.bg)) {
+      if (deviceState?.isHeldByDeviceHub == true) {
+        DeviceInputBlockedBanner(
+          restarting = restarting,
+          onRestart = if (!hasControl) null else {
+            {
+              restarting = true
+              scope.launch {
+                host.restartDevice(route.id, platform)
+                restarting = false
+              }
+            }
+          },
+          modifier = Modifier.padding(ArgusMetrics.space),
+        )
+      }
       Stage(
         handle, session, status, DeviceGeometry(coded, DSize.Zero, deviceState?.rotation ?: 0.0),
         touchEnabled = hasControl && !route.isTv,

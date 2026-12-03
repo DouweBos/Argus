@@ -193,6 +193,7 @@ describe("device source resolution", () => {
       fold: null,
       orientation: "portrait",
       display: null,
+      inputBlocked: null,
     });
     // A removed host's devices support nothing.
     removeDeviceHost(host.id);

@@ -28,6 +28,7 @@ struct RuntimeDeviceView: View {
   }
   @State private var stageSize = CGSize.zero
   @State private var width: CGFloat = 0
+  @State private var restarting = false
 
   private static let remoteBesideMinWidth: CGFloat = 640
 
@@ -47,13 +48,19 @@ struct RuntimeDeviceView: View {
     // A TV picture is landscape: in a narrow column the remote goes under it
     // rather than beside it, or the picture shrinks to a sliver.
     let remoteBeside = width >= Self.remoteBesideMinWidth
-    (remoteBeside ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))) {
-      stage
-      if isTv {
-        TVRemoteView(press: sendButton, isAndroid: platform == .android)
-          .frame(width: remoteBeside ? 240 : nil)
-          .frame(maxWidth: remoteBeside ? nil : .infinity)
-          .background(theme.bgSecondary)
+    VStack(spacing: 0) {
+      if deviceState?.isHeldByDeviceHub == true {
+        DeviceInputBlockedBanner(canRestart: store.hasControl, restarting: restarting, onRestart: restart)
+          .padding(theme.space)
+      }
+      (remoteBeside ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))) {
+        stage
+        if isTv {
+          TVRemoteView(press: sendButton, isAndroid: platform == .android)
+            .frame(width: remoteBeside ? 240 : nil)
+            .frame(maxWidth: remoteBeside ? nil : .infinity)
+            .background(theme.bgSecondary)
+        }
       }
     }
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -106,6 +113,14 @@ struct RuntimeDeviceView: View {
     case .error: "Couldn't start the stream. Is the device still booted?"
     case .noVideo: "No video from this device — it's booted but not producing a stream."
     case .streaming: ""
+    }
+  }
+
+  private func restart() {
+    restarting = true
+    Task {
+      await store.restartDevice(deviceId: deviceId, platform: platform)
+      restarting = false
     }
   }
 

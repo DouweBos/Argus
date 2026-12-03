@@ -4208,6 +4208,44 @@ extension ArgusProtocol {
       }
     }
 
+    public struct DevicesRestartParams: Codable, Sendable {
+      public var deviceId: String
+      public var platform: RemotePlatform
+
+      enum CodingKeys: String, CodingKey {
+        case deviceId = "device_id"
+        case platform = "platform"
+      }
+
+      public init(deviceId: String, platform: RemotePlatform) {
+        self.deviceId = deviceId
+        self.platform = platform
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceId, forKey: .deviceId)
+        try c.encode(platform, forKey: .platform)
+      }
+    }
+
+    public struct DevicesRestartResult: Codable, Sendable {
+      public var state: RemoteDeviceState?
+
+      enum CodingKeys: String, CodingKey {
+        case state = "state"
+      }
+
+      public init(state: RemoteDeviceState? = nil) {
+        self.state = state
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(state, forKey: .state)
+      }
+    }
+
     public struct DevicesSetFoldParams: Codable, Sendable {
       public var deviceId: String
       public var platform: RemotePlatform
@@ -11136,6 +11174,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.DevicesReleaseParams
       public typealias Result = ArgusProtocol.MethodsTypes.DevicesReleaseResult
       public static let name = "devices.release"
+    }
+
+    public enum DevicesRestart: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesRestartParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesRestartResult
+      public static let name = "devices.restart"
     }
 
     public enum DevicesSetFold: RemoteCommand {

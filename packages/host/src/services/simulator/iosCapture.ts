@@ -8,6 +8,8 @@ import type { DeviceSession } from "./deviceSource";
 import { warn } from "@argus/host/logger";
 import { hostPlatform } from "@argus/host/platform";
 import { appState } from "../../state";
+import { capture } from "../telemetry/telemetry";
+import { simulatorInputBlocked } from "./deviceHub";
 import {
   deviceCapabilities,
   deviceSourceIdOf,
@@ -59,6 +61,9 @@ const pendingTeardownByUdid = new Map<string, ReturnType<typeof setTimeout>>();
 
 const TEARDOWN_GRACE_MS = 10 * 60 * 1000;
 
+/** Restarts in progress; a capture asked for meanwhile waits for the boot. */
+const restartsByUdid = new Map<string, Promise<void>>();
+
 function cancelPendingTeardown(udid: string): void {
   const timer = pendingTeardownByUdid.get(udid);
   if (timer) {
@@ -85,6 +90,13 @@ export function isSimulatorCapturing(udid: string): boolean {
  * dedicated to this UDID — other simulators keep streaming unaffected.
  */
 export async function startSimulatorCapture(udid: string): Promise<number> {
+  const restarting = restartsByUdid.get(udid);
+  if (restarting) {
+    await restarting.catch(() => {});
+
+    return startSimulatorCapture(udid);
+  }
+
   // A previous holder dropped to zero refs but the grace timer hasn't fired
   // yet — reclaim the session instead of letting it be torn down.
   cancelPendingTeardown(udid);
@@ -124,8 +136,8 @@ export async function startSimulatorCapture(udid: string): Promise<number> {
 }
 
 /** Actually boot + start the session. Serialized per UDID by the in-flight
- *  guard in {@link startSimulatorCapture}; sets the ref count to 1. */
-async function beginCapture(udid: string): Promise<number> {
+ *  guard in {@link startSimulatorCapture}; sets the ref count to `refs`. */
+async function beginCapture(udid: string, refs = 1): Promise<number> {
   const source = resolveDeviceSource(udid);
   // Resolve the human-readable device name for the session record
   const device = await source.find(udid);
@@ -162,7 +174,7 @@ async function beginCapture(udid: string): Promise<number> {
     captureActive: true,
     mjpegPort: port,
   });
-  captureRefsByUdid.set(udid, 1);
+  captureRefsByUdid.set(udid, refs);
 
   // The hinge and orientation drive how the view has to present the stream, so
   // they need watching for as long as there is one.
@@ -239,13 +251,57 @@ export function disconnectSimulator(udid: string): void {
 export async function simulatorDeviceState(
   udid: string,
 ): Promise<SimulatorDeviceState> {
-  const display = (await sessionsByUdid.get(udid)?.displayInfo()) ?? null;
+  const [display, inputBlocked] = await Promise.all([
+    sessionsByUdid.get(udid)?.displayInfo() ?? null,
+    simulatorInputBlocked(udid),
+  ]);
   const caps = deviceCapabilities(udid);
   if (!caps.rotation && !caps.fold) {
-    return { udid, fold: null, orientation: "portrait", display };
+    return { udid, fold: null, orientation: "portrait", display, inputBlocked };
   }
 
-  return getSimulatorDeviceState(udid, display);
+  return getSimulatorDeviceState(udid, display, inputBlocked);
+}
+
+/**
+ * Shut the simulator down and boot it again, then bring back the capture its
+ * viewers were watching. The only thing that releases DeviceHub's hold on it —
+ * provided DeviceHub is closed first; a restart beside it is claimed again.
+ */
+export async function restartSimulator(
+  udid: string,
+): Promise<SimulatorDeviceState> {
+  const source = resolveDeviceSource(udid);
+  let wasBlocked = false;
+  const prior = startInFlightByUdid.get(udid);
+  const restart = (async () => {
+    await prior?.catch(() => {});
+    wasBlocked = (await simulatorInputBlocked(udid)) !== null;
+    const refs = captureRefsByUdid.get(udid) ?? 0;
+    forceStopSimulatorCapture(udid);
+    await source.close(udid);
+    await source.open(udid);
+    if (refs > 0) {
+      await beginCapture(udid, refs);
+    }
+  })();
+  restartsByUdid.set(udid, restart);
+  try {
+    await restart;
+  } finally {
+    restartsByUdid.delete(udid);
+  }
+
+  const state = await simulatorDeviceState(udid);
+  publishSimulatorDeviceState(state);
+  if (wasBlocked) {
+    capture("simulator_input_blocked", {
+      action: "restarted",
+      still_blocked: state.inputBlocked !== null,
+    });
+  }
+
+  return state;
 }
 
 /**

@@ -16201,19 +16201,22 @@ extension ArgusProtocol {
     public var fold: RemoteDeviceStateFold?
     public var orientation: RemoteDeviceOrientation
     public var display: RemoteDeviceStateDisplay?
+    public var inputBlocked: String?
 
     enum CodingKeys: String, CodingKey {
       case deviceId = "device_id"
       case fold = "fold"
       case orientation = "orientation"
       case display = "display"
+      case inputBlocked = "input_blocked"
     }
 
-    public init(deviceId: String, fold: RemoteDeviceStateFold? = nil, orientation: RemoteDeviceOrientation, display: RemoteDeviceStateDisplay? = nil) {
+    public init(deviceId: String, fold: RemoteDeviceStateFold? = nil, orientation: RemoteDeviceOrientation, display: RemoteDeviceStateDisplay? = nil, inputBlocked: String? = nil) {
       self.deviceId = deviceId
       self.fold = fold
       self.orientation = orientation
       self.display = display
+      self.inputBlocked = inputBlocked
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -16222,6 +16225,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(fold, forKey: .fold)
       try c.encode(orientation, forKey: .orientation)
       try c.encodeIfPresent(display, forKey: .display)
+      try c.encodeIfPresent(inputBlocked, forKey: .inputBlocked)
     }
   }
 
@@ -20846,19 +20850,22 @@ extension ArgusProtocol {
   public struct SimulatorDeviceState: Codable, Sendable {
     public var display: DisplayInfo?
     public var fold: FoldState?
+    public var inputBlocked: String?
     public var orientation: DeviceOrientation
     public var udid: String
 
     enum CodingKeys: String, CodingKey {
       case display = "display"
       case fold = "fold"
+      case inputBlocked = "inputBlocked"
       case orientation = "orientation"
       case udid = "udid"
     }
 
-    public init(display: DisplayInfo? = nil, fold: FoldState? = nil, orientation: DeviceOrientation, udid: String) {
+    public init(display: DisplayInfo? = nil, fold: FoldState? = nil, inputBlocked: String? = nil, orientation: DeviceOrientation, udid: String) {
       self.display = display
       self.fold = fold
+      self.inputBlocked = inputBlocked
       self.orientation = orientation
       self.udid = udid
     }
@@ -20867,6 +20874,7 @@ extension ArgusProtocol {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(display, forKey: .display)
       try c.encode(fold, forKey: .fold)
+      try c.encode(inputBlocked, forKey: .inputBlocked)
       try c.encode(orientation, forKey: .orientation)
       try c.encode(udid, forKey: .udid)
     }
