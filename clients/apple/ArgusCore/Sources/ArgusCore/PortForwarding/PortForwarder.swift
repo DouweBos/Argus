@@ -17,11 +17,12 @@ extension Transport: TunnelOpener {}
 
 /// A loopback listener on this machine; every connection it accepts is piped
 /// to `remotePort` on the host. It outlives reconnects: each new connection
-/// asks `opener` for whatever link is current.
-final class PortForwarder: Sendable {
-  enum Failure: Error { case portInUse }
+/// asks `opener` for whatever link is current. `opener` must not need the main
+/// actor: React Native checks its dev server synchronously on the main thread.
+public final class PortForwarder: Sendable {
+  public enum Failure: Error { case portInUse }
 
-  let localPort: Int
+  public let localPort: Int
   private let listeners: [NWListener]
   private let connections = Mutex<[ObjectIdentifier: NWConnection]>([:])
   private static let queue = DispatchQueue(label: "dev.houwert.argus.port-forward")
@@ -32,7 +33,7 @@ final class PortForwarder: Sendable {
   }
 
   /// Listens on `preferredPort` when it is free, any free port otherwise.
-  static func start(
+  public static func start(
     preferredPort: Int, sessionId: String, remotePort: Int,
     opener: @escaping @Sendable () async -> (any TunnelOpener)?
   ) async throws -> PortForwarder {
@@ -53,7 +54,7 @@ final class PortForwarder: Sendable {
     return forwarder
   }
 
-  func stop() {
+  public func stop() {
     for listener in listeners { listener.cancel() }
     let open = connections.withLock { open in
       defer { open.removeAll() }
