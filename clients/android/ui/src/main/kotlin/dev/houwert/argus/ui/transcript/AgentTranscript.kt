@@ -51,6 +51,7 @@ import dev.houwert.argus.core.stores.refreshTranscript
 import dev.houwert.argus.core.stores.watchAgent
 import dev.houwert.argus.core.transcript.FileLinks
 import dev.houwert.argus.core.transcript.PendingPrompts
+import dev.houwert.argus.core.transcript.SimpleTranscript
 import dev.houwert.argus.core.transcript.TranscriptItem
 import dev.houwert.argus.core.transcript.TranscriptItems
 import dev.houwert.argus.kit.net.Transport
@@ -108,6 +109,7 @@ fun AgentTranscript(
   autoExpandImageReads: Boolean = false,
   onWorkLogOpened: (working: Boolean) -> Unit = {},
   openDutyRun: ((RemoteMessageDutyRun) -> Unit)? = null,
+  simple: Boolean = LocalTranscriptSimple.current,
 ) {
   key(agentKey) {
     var shownArtifact by remember { mutableStateOf<ArtifactLink?>(null) }
@@ -124,7 +126,7 @@ fun AgentTranscript(
       )
     }
     CompositionLocalProvider(LocalTranscript provides env, LocalOpenFileLink provides openFileLink) {
-      TranscriptList(host, agentKey, isLive, autoExpandImageReads, onWorkLogOpened, modifier)
+      TranscriptList(host, agentKey, isLive, autoExpandImageReads, onWorkLogOpened, simple, modifier)
       ImageViewerOverlay(viewer, host)
       shownArtifact?.let { ArtifactSheet(it) { shownArtifact = null } }
     }
@@ -159,6 +161,7 @@ private fun TranscriptList(
   isLive: Boolean,
   hoistImageReads: Boolean,
   onWorkLogOpened: (Boolean) -> Unit,
+  simple: Boolean,
   modifier: Modifier,
 ) {
   val theme = ArgusTheme.colors
@@ -192,6 +195,9 @@ private fun TranscriptList(
   }
   val pendingCalls = remember(messages, pending) {
     PendingPrompts.pendingCalls(agentKey, messages, pending.promptKeys, pending.answered, agentState)
+  }
+  val simpleRows = remember(simple, messages, pending) {
+    if (simple) SimpleTranscript.items(messages, agentState == RemoteAgentStatusStatus.running, pending::hasPendingCall) else emptyList()
   }
   val hasPendingPermission = remember(messages, pending) { messages.any { m -> m.toolCalls.any(pending::hasPendingCall) } }
   val expandedLogs = remember { mutableStateMapOf<String, Boolean>() }
@@ -232,22 +238,31 @@ private fun TranscriptList(
         // Bottom-up: the anchor, then what's waiting, then the turn's footer, then history newest first.
         item(BOTTOM_KEY) { Spacer(Modifier.height(1.dp)) }
         footer(agentKey, failed[agentKey].orEmpty(), outbox[agentKey].orEmpty(), queued[agentKey].orEmpty(), sending[agentKey].orEmpty(), column)
-        if (pendingCalls.isNotEmpty()) item("prompts") { TranscriptPrompts(pendingCalls, column) }
-        todos[agentKey]?.takeIf { it.isNotEmpty() }?.let { list ->
+        if (!simple && pendingCalls.isNotEmpty()) item("prompts") { TranscriptPrompts(pendingCalls, column) }
+        todos[agentKey]?.takeIf { !simple && it.isNotEmpty() }?.let { list ->
           item("todos") {
             TaskListView("Todos", list.map { TaskListItem(it.activeForm ?: it.content, dev.houwert.argus.kit.protocol.generated.RemoteTaskStatus(it.status.rawValue)) }, column)
           }
         }
-        tasks[agentKey]?.takeIf { it.isNotEmpty() }?.let { list ->
+        tasks[agentKey]?.takeIf { !simple && it.isNotEmpty() }?.let { list ->
           item("tasks") { TaskListView("Tasks", list.map { TaskListItem(it.activeForm ?: it.subject, it.status, it.owner) }, column) }
         }
-        item("working") {
+        if (!simple) item("working") {
           val drafts by host.draftsByAgent.collectAsState()
           val thinking = drafts[agentKey]?.takeIf { it.kind == StreamingDraft.Kind.Thinking }?.text
           AgentWorkingIndicator(agentState, pendingTools[agentKey], hasPendingPermission, column, thinking)
         }
         if (streaming) item("streaming-reply") { StreamingReplyRow(host, agentKey, column) }
-        items(rows.asReversed(), key = { it.id }, contentType = { it::class }) { row ->
+        // Simple: the steps line stands in for the working indicator, the task lists and the prompts at the foot.
+        if (simple) items(simpleRows.asReversed(), key = { it.id }, contentType = { it::class }) { row ->
+          when (row) {
+            is SimpleTranscript.Item.Message -> TranscriptMessageView(row.message, column)
+            is SimpleTranscript.Item.Steps -> SimpleStepsRow(row.working, row.labels, column)
+            is SimpleTranscript.Item.Image -> Box(column) { SimpleScreenshot(row.imageId) }
+            is SimpleTranscript.Item.Decision -> SimpleDecision(row, column)
+          }
+        }
+        if (!simple) items(rows.asReversed(), key = { it.id }, contentType = { it::class }) { row ->
           when (row) {
             is TranscriptItem.Message -> TranscriptMessageView(row.message, column)
             is TranscriptItem.Run -> androidx.compose.foundation.layout.Column(column, verticalArrangement = Arrangement.spacedBy(10.dp)) {
