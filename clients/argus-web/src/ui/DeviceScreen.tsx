@@ -49,10 +49,13 @@ export function DeviceScreen({
   deviceId,
   platform,
   isTv,
+  showClaims = true,
 }: {
   deviceId: string;
   platform: RemotePlatform;
   isTv: boolean;
+  /** The who's-driving bar; an embedder with one viewer per device drops it (input still claims). */
+  showClaims?: boolean;
 }) {
   const connection = useConnectionStore((s) => s.connection);
   const hasControl = useConnectionStore((s) => s.hasControl());
@@ -344,7 +347,7 @@ export function DeviceScreen({
 
   return (
     <div className="aw-device">
-      {hasControl && (
+      {hasControl && showClaims && (
         // While someone else drives, the overlay on the picture offers the takeover.
         <DeviceClaimBar
           holderLabel={holder?.label ?? null}
