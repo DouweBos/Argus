@@ -7,7 +7,7 @@ struct UpdateFeedTests {
   @Test func feedsArePerProductAndChannel() {
     #expect(
       UpdateFeed(product: "argus-server", channel: .latest).url.absoluteString
-        == "https://houwert.dev/argus/updates/argus-server-latest.xml")
+        == "https://argus.houwert.dev/updates/argus-server-latest.xml")
     #expect(UpdateFeed(product: "argus-mac", channel: .beta).url.lastPathComponent == "argus-mac-beta.xml")
   }
 

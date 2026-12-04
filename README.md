@@ -10,7 +10,7 @@ Argus runs Claude Code, Codex and other agent CLIs side by side, each in its own
 own terminals, browser, iOS simulator or Android emulator. Steer the agents and tap through their
 devices from the iPhone, Android or web app. **Free and MIT licensed**, on your own subscription.
 
-<a href="https://houwert.dev/argus/updates/Argus-latest-arm64.dmg"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS%20·%20Apple%20Silicon-d97757?style=for-the-badge&logo=apple&logoColor=white" /></a>
+<a href="https://argus.houwert.dev/updates/Argus-latest-arm64.dmg"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS%20·%20Apple%20Silicon-d97757?style=for-the-badge&logo=apple&logoColor=white" /></a>
 <a href="https://argus.houwert.dev"><img alt="Website" src="https://img.shields.io/badge/argus.houwert.dev-website-4c6ef5?style=for-the-badge" /></a>
 <a href="https://argus.houwert.dev/docs/"><img alt="Docs" src="https://img.shields.io/badge/docs-read-1f2937?style=for-the-badge" /></a>
 
@@ -117,7 +117,7 @@ decides how far a run may go on its own: propose, draft, open a PR, or merge whe
 
 ## Download
 
-**[Download Argus for macOS](https://houwert.dev/argus/updates/Argus-latest-arm64.dmg)** (Apple
+**[Download Argus for macOS](https://argus.houwert.dev/updates/Argus-latest-arm64.dmg)** (Apple
 Silicon, macOS 15+). It updates itself. Bring your own agent CLI, such as
 [Claude Code](https://docs.anthropic.com/en/docs/claude-code), with your own subscription or API key.
 Then read [Getting started](https://argus.houwert.dev/docs/getting-started), or open

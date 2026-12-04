@@ -1,8 +1,7 @@
 /** Where the landing page sends people. */
 export const APP_URL = "/app/";
-/** The houwert.dev → GitHub Releases proxy's latest Apple-silicon DMG. */
-export const DOWNLOAD_URL =
-  "https://houwert.dev/argus/updates/Argus-latest-arm64.dmg";
+/** The latest Apple-silicon DMG, from this site's GitHub Releases proxy. */
+export const DOWNLOAD_URL = "/updates/Argus-latest-arm64.dmg";
 export const DOCS_URL = "/docs/";
 export const BROWSER_DOCS_URL = "/docs/accounts#in-a-browser";
 export const REPO_URL = "https://github.com/DouweBos/Argus";

@@ -216,7 +216,7 @@ platform :mac do
       name = "#{product}-#{c}.xml"
       path = File.join(out, "appcasts", name)
       FileUtils.mkdir_p(File.dirname(path))
-      sh("curl -fsSL https://houwert.dev/argus/updates/#{name} -o #{path.shellescape} || rm -f #{path.shellescape}")
+      sh("curl -fsSL https://argus.houwert.dev/updates/#{name} -o #{path.shellescape} || rm -f #{path.shellescape}")
       path
     end
     # Sparkle's update window shows these; the lane's own CHANGELOG section, embedded.
@@ -229,7 +229,7 @@ platform :mac do
     appcasts.each do |appcast|
       sh([
         generate_appcast, "--ed-key-file", key_file,
-        "--download-url-prefix", "https://houwert.dev/argus/updates/",
+        "--download-url-prefix", "https://argus.houwert.dev/updates/",
         "--embed-release-notes",
         "-o", appcast, feeds,
       ].shelljoin)

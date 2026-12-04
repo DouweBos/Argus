@@ -19,7 +19,7 @@ public enum UpdateChannel: String, CaseIterable, Sendable {
 }
 
 /// Where an app's Sparkle appcast lives: next to the release assets, through
-/// the houwert.dev proxy that reads them off the (private) GitHub releases.
+/// the argus.houwert.dev proxy that reads them off the GitHub releases.
 public struct UpdateFeed: Sendable, Equatable {
   /// `argus-mac` or `argus-server`: one appcast per product and channel.
   public var product: String
@@ -27,7 +27,7 @@ public struct UpdateFeed: Sendable, Equatable {
   /// Where the appcasts live; an embedder hosting its own app's feed passes its own.
   public var base: URL
 
-  public static let defaultBase = URL(string: "https://houwert.dev/argus/updates/")!
+  public static let defaultBase = URL(string: "https://argus.houwert.dev/updates/")!
 
   public init(product: String, channel: UpdateChannel, base: URL = UpdateFeed.defaultBase) {
     self.product = product
