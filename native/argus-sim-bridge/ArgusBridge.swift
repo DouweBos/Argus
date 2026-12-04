@@ -5,7 +5,7 @@ import AppKit
 // MARK: - Frame callback type
 typealias FrameCallback = @convention(c) (UnsafePointer<UInt8>, UInt) -> Void
 
-// MARK: - IOSurface Framebuffer Capture (via ObjC — see ArgusHID.m)
+// MARK: - IOSurface Framebuffer Capture (via ObjC — see ArgusCapture.m)
 
 // ObjC functions that handle SimDeviceIOClient and IOSurface via XPC proxies.
 // Must be in ObjC because the IO port objects are ROCKRemoteProxy instances

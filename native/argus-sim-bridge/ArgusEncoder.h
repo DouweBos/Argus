@@ -11,9 +11,14 @@ typedef void (*SHEncodedCallback)(const uint8_t *data, uintptr_t len);
 /// Route the local (uncapped, quality-VBR) stream to `callback`; NULL stops it.
 void SHEncoderSetLocalCallback(SHEncodedCallback callback);
 
-/// Encode one captured framebuffer into every active stream. Called at ~30Hz
-/// from the capture queue; `width`/`height` are the source surface dims.
-void SHEncoderEncode(CVPixelBufferRef pixelBuffer, int32_t width, int32_t height);
+/// Encode one captured framebuffer into every active stream, from the capture
+/// queue; `width`/`height` are the source surface dims. Returns the ns until a
+/// stream whose fps cap skipped this frame wants another one, or 0.
+uint64_t SHEncoderEncode(CVPixelBufferRef pixelBuffer, int32_t width, int32_t height);
+
+/// Ask the capture pump for a frame now, even if the screen hasn't changed
+/// (defined in ArgusCapture.m).
+void SHCaptureWantFrame(void);
 
 /// Tear down every compression session and stop both streams (capture ended).
 void SHEncoderStopAll(void);
@@ -23,7 +28,7 @@ void SHRequestKeyframe(void);
 
 /// Start the bitrate-capped stream for remote viewers. Idempotent: a running
 /// stream just takes the new parameters. `maxDim` caps the longest encoded side
-/// and `fps` (1..30) decimates the 30Hz capture.
+/// and `fps` (1..30) caps its frame rate.
 void SHStartRemoteStream(SHEncodedCallback callback, int32_t bitrate,
                          int32_t maxDim, int32_t fps);
 

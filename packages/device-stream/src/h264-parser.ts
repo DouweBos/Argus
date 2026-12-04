@@ -34,6 +34,8 @@ const NAL_IDR = 5;
 const NAL_SEI = 6;
 const NAL_SPS = 7;
 const NAL_PPS = 8;
+/** Access unit delimiter: framing only, nothing a decoder needs. */
+const NAL_AUD = 9;
 
 // ---------------------------------------------------------------------------
 // Exp-Golomb reader (minimal, for SPS parsing)
@@ -410,6 +412,11 @@ export class H264AccessUnitParser {
       return;
     }
 
+    // The simulator bridge ends each frame with one so it is emitted right away.
+    if (nalType === NAL_AUD) {
+      return;
+    }
+
     // SEI — include in current access unit but don't trigger flush
     if (nalType === NAL_SEI) {
       this.addToAccessUnit(nal, startCodeLen);
@@ -417,14 +424,9 @@ export class H264AccessUnitParser {
       return;
     }
 
-    // VCL NAL (IDR or non-IDR slice) — starts a new access unit if we
-    // already have one buffered
+    // VCL NAL (IDR or non-IDR slice). Anything buffered is its prefix (SEI):
+    // part of this frame, not a frame of its own a decoder would reject.
     if (nalType === NAL_IDR || nalType === NAL_SLICE) {
-      // Flush previous access unit if any
-      if (this.currentAccessUnit.length > 0) {
-        this.emitAccessUnit();
-      }
-
       this.currentIsKey = nalType === NAL_IDR;
       this.addToAccessUnit(nal, startCodeLen);
 

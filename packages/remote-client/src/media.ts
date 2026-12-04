@@ -118,7 +118,15 @@ export class H264CanvasDecoder {
     // A malformed codec/description throws synchronously here — drop the config
     // rather than tearing down the media read path.
     try {
-      decoder.configure({ codec, codedWidth, codedHeight, description });
+      // Without it a decoder may hold a frame until the next one arrives, and a
+      // still device screen sends the next one only a second later.
+      decoder.configure({
+        codec,
+        codedWidth,
+        codedHeight,
+        description,
+        optimizeForLatency: true,
+      });
     } catch {
       this.decoder = null;
       this.configKey = null;

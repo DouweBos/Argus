@@ -55,6 +55,9 @@ function sps(width: number, height: number): Uint8Array {
 
 const PPS = new Uint8Array([0x68, 0xce, 0x3c, 0x80]);
 const IDR = new Uint8Array([0x65, 0x88, 0x84, 0x00]);
+const AUD = new Uint8Array([0x09, 0xf0]);
+const SEI = new Uint8Array([0x06, 0x05, 0x01, 0x80]);
+const SLICE = new Uint8Array([0x41, 0x9a, 0x02, 0x00]);
 const START = [0, 0, 0, 1];
 
 function annexB(...nals: Uint8Array[]): Uint8Array {
@@ -97,5 +100,33 @@ describe("h264AccessUnitParser", () => {
     expect(sizes).toContain("320x480");
     expect(sizes).toContain("640x320");
     expect(sizes.at(-1)).toBe("640x320");
+  });
+
+  it("emits a frame followed by a delimiter without waiting for the next one", () => {
+    const frames: { key: boolean; size: number }[] = [];
+    const parser = new H264AccessUnitParser({
+      onConfig: () => undefined,
+      onFrame: (data, key) => frames.push({ key, size: data.length }),
+    });
+    parser.push(annexB(sps(320, 480), PPS, IDR, AUD));
+    expect(frames).toEqual([{ key: true, size: 4 + IDR.length }]);
+
+    // The delimiter never becomes a frame of its own.
+    parser.push(annexB(SLICE, AUD));
+    expect(frames).toEqual([
+      { key: true, size: 4 + IDR.length },
+      { key: false, size: 4 + SLICE.length },
+    ]);
+  });
+
+  it("keeps a keyframe's SEI inside its access unit", () => {
+    const frames: { key: boolean; size: number }[] = [];
+    const parser = new H264AccessUnitParser({
+      onConfig: () => undefined,
+      onFrame: (data, key) => frames.push({ key, size: data.length }),
+    });
+    parser.push(annexB(sps(320, 480), PPS, SEI, IDR, AUD));
+
+    expect(frames).toEqual([{ key: true, size: 8 + SEI.length + IDR.length }]);
   });
 });

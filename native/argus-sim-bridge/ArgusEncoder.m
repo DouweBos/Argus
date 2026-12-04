@@ -22,7 +22,8 @@ typedef struct {
     int32_t srcH;
     int32_t maxDim;    // longest encoded side; 0 = native
     int32_t bitrate;   // bits/s; 0 = quality-driven VBR, uncapped
-    int32_t fps;       // 1..30, decimates the 30Hz capture
+    int32_t fps;       // 1..30, caps the capture rate
+    uint64_t lastEncodeNs;
     bool rebuild;      // recreate the session on the next frame
     _Atomic(bool) forceKeyframe;
     _Atomic(SHEncodedCallback) callback;
@@ -36,9 +37,17 @@ static SHEncoder g_remote = { .name = "remote", .maxDim = 1280, .fps = 30 };
 // Guards both encoders: frames arrive on the capture queue, parameter changes on
 // the stdin thread. Output callbacks never take it, so teardown can't deadlock.
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
-static int64_t g_tick = 0;
+// Capture clock: frames are sparse on a still screen, so timestamps follow real
+// time rather than a frame count, or the 1s keyframe interval and rate control
+// would stretch with the gaps.
+static uint64_t g_epochNs = 0;
+static int64_t g_lastPtsMs = -1;
 
 static const uint8_t kAnnexBStartCode[4] = {0x00, 0x00, 0x00, 0x01};
+// Access unit delimiter after every frame: the host's Annex B parser ends a NAL
+// at the next start code, so without it a still screen's last frame waits for
+// the next heartbeat.
+static const uint8_t kTrailingAUD[6] = {0x00, 0x00, 0x00, 0x01, 0x09, 0xF0};
 
 /// Aspect-preserving, even H.264 encode dimensions for a source framebuffer.
 static void _encodeDims(int32_t maxDim, int32_t sw, int32_t sh, int32_t *ew, int32_t *eh) {
@@ -113,6 +122,7 @@ static void _vtOutputCallback(void *outputCallbackRefCon,
     }
 
     if (out.length > 0) {
+        [out appendBytes:kTrailingAUD length:sizeof(kTrailingAUD)];
         cb((const uint8_t *)out.bytes, out.length);
     }
 }
@@ -225,11 +235,19 @@ static BOOL _ensureSession(SHEncoder *enc, int32_t w, int32_t h) {
     return YES;
 }
 
-static void _encodeInto(SHEncoder *enc, CVPixelBufferRef pb, int32_t w, int32_t h, int64_t tick) {
-    if (!atomic_load(&enc->callback)) return;
-    int32_t stride = enc->fps >= 30 ? 1 : 30 / (enc->fps < 1 ? 1 : enc->fps);
-    if (tick % stride != 0) return;
-    if (!_ensureSession(enc, w, h)) return;
+/// Returns the ns until this stream's fps cap lets the frame it skipped through, or 0.
+static uint64_t _encodeInto(SHEncoder *enc, CVPixelBufferRef pb, int32_t w, int32_t h,
+                            uint64_t now, int64_t ptsMs) {
+    if (!atomic_load(&enc->callback)) return 0;
+    uint64_t interval = NSEC_PER_SEC / (uint64_t)(enc->fps < 1 ? 1 : enc->fps);
+    // Slack so a 30Hz capture with timer jitter isn't decimated at 30fps.
+    uint64_t slack = 4 * NSEC_PER_MSEC;
+    if (enc->lastEncodeNs && now + slack < enc->lastEncodeNs + interval &&
+        !atomic_load(&enc->forceKeyframe)) {
+        return enc->lastEncodeNs + interval - now;
+    }
+    if (!_ensureSession(enc, w, h)) return 0;
+    enc->lastEncodeNs = now;
 
     CFDictionaryRef frameProps = NULL;
     if (atomic_exchange(&enc->forceKeyframe, false)) {
@@ -238,23 +256,27 @@ static void _encodeInto(SHEncoder *enc, CVPixelBufferRef pb, int32_t w, int32_t 
         frameProps = CFDictionaryCreate(NULL, keys, vals, 1,
             &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
     }
-    // Both sessions share the capture clock, so a decimated stream keeps
-    // real-time timestamps.
-    VTCompressionSessionEncodeFrame(enc->session, pb, CMTimeMake(tick, 30), kCMTimeInvalid,
+    VTCompressionSessionEncodeFrame(enc->session, pb, CMTimeMake(ptsMs, 1000), kCMTimeInvalid,
                                     frameProps, NULL, NULL);
     if (frameProps) CFRelease(frameProps);
+    return 0;
 }
 
 void SHEncoderSetLocalCallback(SHEncodedCallback callback) {
     atomic_store(&g_local.callback, callback);
 }
 
-void SHEncoderEncode(CVPixelBufferRef pixelBuffer, int32_t width, int32_t height) {
+uint64_t SHEncoderEncode(CVPixelBufferRef pixelBuffer, int32_t width, int32_t height) {
     pthread_mutex_lock(&g_lock);
-    int64_t tick = g_tick++;
-    _encodeInto(&g_local, pixelBuffer, width, height, tick);
-    _encodeInto(&g_remote, pixelBuffer, width, height, tick);
+    uint64_t now = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+    if (!g_epochNs) g_epochNs = now;
+    int64_t ptsMs = (int64_t)((now - g_epochNs) / NSEC_PER_MSEC);
+    if (ptsMs <= g_lastPtsMs) ptsMs = g_lastPtsMs + 1;
+    g_lastPtsMs = ptsMs;
+    uint64_t a = _encodeInto(&g_local, pixelBuffer, width, height, now, ptsMs);
+    uint64_t b = _encodeInto(&g_remote, pixelBuffer, width, height, now, ptsMs);
     pthread_mutex_unlock(&g_lock);
+    return (a && b) ? (a < b ? a : b) : (a | b);
 }
 
 void SHEncoderStopAll(void) {
@@ -265,16 +287,21 @@ void SHEncoderStopAll(void) {
     _teardown(&g_remote);
     atomic_store(&g_local.forceKeyframe, false);
     atomic_store(&g_remote.forceKeyframe, false);
-    g_tick = 0;
+    g_local.lastEncodeNs = 0;
+    g_remote.lastEncodeNs = 0;
+    g_epochNs = 0;
+    g_lastPtsMs = -1;
     pthread_mutex_unlock(&g_lock);
 }
 
 void SHRequestKeyframe(void) {
     atomic_store(&g_local.forceKeyframe, true);
+    SHCaptureWantFrame();
 }
 
 void SHRequestRemoteKeyframe(void) {
     atomic_store(&g_remote.forceKeyframe, true);
+    SHCaptureWantFrame();
 }
 
 /// Clamp and store remote parameters; caller holds g_lock.
@@ -300,12 +327,14 @@ void SHStartRemoteStream(SHEncodedCallback callback, int32_t bitrate,
     atomic_store(&g_remote.forceKeyframe, true);
     atomic_store(&g_remote.callback, callback);
     pthread_mutex_unlock(&g_lock);
+    SHCaptureWantFrame();
 }
 
 void SHSetRemoteStreamParams(int32_t bitrate, int32_t maxDim, int32_t fps) {
     pthread_mutex_lock(&g_lock);
     _setRemoteParams(bitrate, maxDim, fps);
     pthread_mutex_unlock(&g_lock);
+    SHCaptureWantFrame();
     NSLog(@"[Encoder] remote: retarget %d kbps, max %d px, %d fps",
           bitrate / 1000, maxDim, fps);
 }
@@ -314,5 +343,6 @@ void SHStopRemoteStream(void) {
     pthread_mutex_lock(&g_lock);
     atomic_store(&g_remote.callback, NULL);
     _teardown(&g_remote);
+    g_remote.lastEncodeNs = 0;
     pthread_mutex_unlock(&g_lock);
 }
