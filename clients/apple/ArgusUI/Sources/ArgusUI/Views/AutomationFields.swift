@@ -192,7 +192,9 @@ public struct AutomationFields: View {
             "Runner", selection: runnerBinding,
             options: [.init(value: "", label: "Default", hint: "Use the computer's default")]
               + runners.map {
-                .init(value: $0.id, label: $0.displayName, hint: $0.pickerHint, disabled: !$0.isAvailable)
+                .init(
+                  value: $0.id, label: $0.displayName, hint: $0.pickerHint, disabled: !$0.isAvailable,
+                  image: RunnerIcon.image($0.icon))
               },
             icon: Icon.terminal, showsTitle: true)
         }

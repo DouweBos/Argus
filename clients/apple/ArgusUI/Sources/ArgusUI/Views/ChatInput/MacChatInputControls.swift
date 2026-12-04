@@ -72,39 +72,15 @@
     /// listed disabled with how to install it where setup can't run.
     private var runnerMenu: some View {
       ChromeMenuButton(edge: .above) {
-        ChromeMenuEntry.header("Runner")
-        ChromeMenuItem("Default", subtitle: "Use the computer's default", checked: composer.runner == nil) {
-          pickRunner(nil)
-        }
-        for runner in host.runners {
-          let installable = runnerSetup != nil && RunnerSetupAction.offers(runner)
-          ChromeMenuItem(
-            runner.displayName, subtitle: installable ? "Not installed · Install" : runner.pickerHint,
-            checked: runner.id == composer.runner?.id, disabled: !runner.isAvailable && !installable
-          ) {
-            if runner.isAvailable { pickRunner(runner) } else { runnerSetup?(runner) }
-          }
-        }
-        if composer.offersCompare {
-          ChromeMenuEntry.divider
-          ChromeMenuItem("Compare runners", subtitle: "Start the prompt on several at once", icon: .symbol(Icon.compare)) {
-            composer.beginCompare()
-          }
-        }
+        ComposerRunnerMenu.entries(composer, runners: host.runners, runnerSetup: runnerSetup)
       } label: { open in
         ComposerPillLabel(
-          icon: Icon.terminal, title: composer.runner?.displayName ?? "Default runner",
+          icon: Icon.terminal, mark: composer.runner?.icon, title: composer.runner?.displayName ?? "Default runner",
           accent: composer.runner != nil, open: open)
       }
       .buttonStyle(.argusPlain)
       .fixedSize()
       .help("The CLI the agent runs on")
-    }
-
-    private func pickRunner(_ runner: RemoteRunner?) {
-      guard runner?.id != composer.runner?.id else { return }
-      composer.setRunner(runner)
-      composer.onAffordance?(.runnerPicked)
     }
 
     private var permissionMenu: some View {

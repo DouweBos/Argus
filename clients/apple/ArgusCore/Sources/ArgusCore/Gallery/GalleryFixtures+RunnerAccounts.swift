@@ -40,6 +40,7 @@ extension GalleryFixtures {
     if let account { record["account"] = account }
     if let detail { record["detail"] = detail }
     if let setup { record["setup"] = setup }
+    if let icon = runnerIconRecord(id) { record["icon"] = icon }
     return record
   }
 }

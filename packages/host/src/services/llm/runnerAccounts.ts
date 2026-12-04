@@ -9,6 +9,7 @@ import type {
   RunnerAuthProbe,
   RunnerSetup,
 } from "@argus/agent-runner";
+import type { RunnerIcon } from "@argus/remote-protocol";
 import { TELEMETRY_RUNNERS, type TelemetryRunner } from "../../telemetryEvents";
 import { capture } from "../telemetry/telemetry";
 import { isRegistryRunnerId } from "./acpRegistry/store";
@@ -17,6 +18,7 @@ import {
   forgetRunnerAvailability,
   listRunners,
   runnerAvailability,
+  runnerIcon,
 } from "./registry";
 
 export type RunnerAccountStatus =
@@ -38,6 +40,8 @@ export interface RunnerAccount {
   /** Whether the CLI can be asked; false means signed-in is always unknown. */
   canProbe: boolean;
   setup: RunnerSetup | null;
+  /** The runner's mark; null draws a generic glyph. */
+  icon?: RunnerIcon | null;
 }
 
 const AUTH_TTL_MS = 60_000;
@@ -89,6 +93,7 @@ export async function listRunnerAccounts(
         detail: installed ? null : (a?.unavailableReason ?? null),
         canProbe: Boolean(r.authStatus),
         setup: r.setup?.() ?? null,
+        icon: runnerIcon(r),
       };
     }),
   );

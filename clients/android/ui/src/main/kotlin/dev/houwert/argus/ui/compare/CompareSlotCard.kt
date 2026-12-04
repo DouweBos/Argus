@@ -36,12 +36,14 @@ import dev.houwert.argus.kit.protocol.generated.RemoteCompareRun
 import dev.houwert.argus.kit.protocol.generated.RemoteCompareRunState
 import dev.houwert.argus.kit.protocol.generated.RemoteCompareSlot
 import dev.houwert.argus.kit.protocol.generated.RemoteCompareSlotAgentStatus
+import dev.houwert.argus.kit.protocol.generated.RunnerIcon
 import dev.houwert.argus.ui.components.Badge
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.Card
 import dev.houwert.argus.ui.components.StatusDot
 import dev.houwert.argus.ui.icons.Icon
+import dev.houwert.argus.ui.icons.RunnerIcon
 import dev.houwert.argus.ui.theme.ArgusMetrics
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
@@ -64,12 +66,14 @@ fun CompareSlotCard(
   screenshot: ImageBitmap? = null,
   loadingScreenshot: Boolean = false,
   keeping: Boolean = false,
+  runnerIcon: RunnerIcon? = null,
 ) {
   val theme = ArgusTheme.colors
   val status = CompareFormat.status(score.agentStatus)
   Card(modifier.semantics { contentDescription = runner + (model?.let { ", $it" } ?: "") }) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
       StatusDot(status.second, pulse = score.isWorking, contentDescription = status.first)
+      RunnerIcon(runnerIcon, tint = theme.textSecondary)
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(runner, color = theme.text, style = argusFont(14, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (model != null) Text(model, color = theme.textSecondary, style = argusFont(12), maxLines = 1, overflow = TextOverflow.Ellipsis)

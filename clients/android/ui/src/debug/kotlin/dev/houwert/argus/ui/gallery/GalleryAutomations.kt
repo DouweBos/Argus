@@ -172,8 +172,14 @@ private val fieldsContext = AutomationFieldsContext(
     RemoteSignalSource("linear", "Linear issues", RemoteSignalSourceMode.native, false),
   ),
   runners = listOf(
-    RemoteRunner("claude-code", "Claude Code", isCustom = false, models = emptyList()),
-    RemoteRunner("codex", "Codex", isCustom = false, models = listOf(RemoteRunnerModel("gpt-5", "GPT-5")), available = false),
+    RemoteRunner("claude-code", "Claude Code", isCustom = false, models = emptyList(), icon = galleryRunnerIcons["claude-code"]),
+    RemoteRunner(
+      "codex", "Codex", isCustom = false, models = listOf(RemoteRunnerModel("gpt-5", "GPT-5")), available = false,
+      icon = galleryRunnerIcons["codex"],
+    ),
+    RemoteRunner("gemini", "Gemini CLI", isCustom = false, models = emptyList(), icon = galleryRunnerIcons["gemini"]),
+    RemoteRunner("cursor", "Cursor", isCustom = false, models = emptyList(), icon = galleryRunnerIcons["cursor"]),
+    RemoteRunner("my-gateway", "My gateway", isCustom = true, models = emptyList()),
   ),
   projects = listOf(RemoteProject("/Users/me/Work/argus", "argus"), RemoteProject("/Users/me/Work/peacock", "peacock")),
   accounts = listOf(

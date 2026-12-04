@@ -26,6 +26,7 @@ import dev.houwert.argus.ui.components.Badge
 import dev.houwert.argus.ui.components.SettingsGroup
 import dev.houwert.argus.ui.components.SettingsLayout
 import dev.houwert.argus.ui.components.SettingsLinkRow
+import dev.houwert.argus.ui.icons.RunnerIcon
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
 import dev.houwert.argus.ui.theme.argusFont
@@ -72,6 +73,7 @@ private fun RunnerAccountRow(account: RunnerAccount) {
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
+    RunnerIcon(account.icon, size = 18.dp, tint = theme.textSecondary)
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
       Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(account.displayName, color = theme.text, style = argusFont(15, FontWeight.SemiBold))

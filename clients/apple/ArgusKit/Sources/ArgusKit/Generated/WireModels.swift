@@ -15080,6 +15080,7 @@ extension ArgusProtocol {
     public var available: Bool?
     public var unavailableReason: String?
     public var setup: RunnerSetup?
+    public var icon: RunnerIcon?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -15092,9 +15093,10 @@ extension ArgusProtocol {
       case available = "available"
       case unavailableReason = "unavailableReason"
       case setup = "setup"
+      case icon = "icon"
     }
 
-    public init(id: String, displayName: String, capabilities: RunnerCapabilities, isCustom: Bool, baseRunnerId: String? = nil, models: [RunnerModelOption], defaultModel: String? = nil, available: Bool? = nil, unavailableReason: String? = nil, setup: RunnerSetup? = nil) {
+    public init(id: String, displayName: String, capabilities: RunnerCapabilities, isCustom: Bool, baseRunnerId: String? = nil, models: [RunnerModelOption], defaultModel: String? = nil, available: Bool? = nil, unavailableReason: String? = nil, setup: RunnerSetup? = nil, icon: RunnerIcon? = nil) {
       self.id = id
       self.displayName = displayName
       self.capabilities = capabilities
@@ -15105,6 +15107,7 @@ extension ArgusProtocol {
       self.available = available
       self.unavailableReason = unavailableReason
       self.setup = setup
+      self.icon = icon
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -15119,6 +15122,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(available, forKey: .available)
       try c.encodeIfPresent(unavailableReason, forKey: .unavailableReason)
       try c.encodeIfPresent(setup, forKey: .setup)
+      try c.encodeIfPresent(icon, forKey: .icon)
     }
   }
 
@@ -18303,6 +18307,7 @@ extension ArgusProtocol {
     public var available: Bool?
     public var unavailableReason: String?
     public var setup: RemoteRunnerSetup?
+    public var icon: RunnerIcon?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -18316,9 +18321,10 @@ extension ArgusProtocol {
       case available = "available"
       case unavailableReason = "unavailable_reason"
       case setup = "setup"
+      case icon = "icon"
     }
 
-    public init(id: String, displayName: String, isCustom: Bool, defaultModel: String? = nil, models: [RemoteRunnerModel], reportedModels: [RemoteModelInfo]? = nil, supportsTranscriptFork: Bool? = nil, supportsSideQuestion: Bool? = nil, available: Bool? = nil, unavailableReason: String? = nil, setup: RemoteRunnerSetup? = nil) {
+    public init(id: String, displayName: String, isCustom: Bool, defaultModel: String? = nil, models: [RemoteRunnerModel], reportedModels: [RemoteModelInfo]? = nil, supportsTranscriptFork: Bool? = nil, supportsSideQuestion: Bool? = nil, available: Bool? = nil, unavailableReason: String? = nil, setup: RemoteRunnerSetup? = nil, icon: RunnerIcon? = nil) {
       self.id = id
       self.displayName = displayName
       self.isCustom = isCustom
@@ -18330,6 +18336,7 @@ extension ArgusProtocol {
       self.available = available
       self.unavailableReason = unavailableReason
       self.setup = setup
+      self.icon = icon
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -18345,6 +18352,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(available, forKey: .available)
       try c.encodeIfPresent(unavailableReason, forKey: .unavailableReason)
       try c.encodeIfPresent(setup, forKey: .setup)
+      try c.encodeIfPresent(icon, forKey: .icon)
     }
   }
 
@@ -20229,6 +20237,7 @@ extension ArgusProtocol {
     public var detail: String?
     public var canProbe: Bool
     public var setup: RunnerSetup?
+    public var icon: RunnerIcon?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -20239,9 +20248,10 @@ extension ArgusProtocol {
       case detail = "detail"
       case canProbe = "canProbe"
       case setup = "setup"
+      case icon = "icon"
     }
 
-    public init(id: String, displayName: String, isCustom: Bool, status: RunnerAccountStatus, account: String? = nil, detail: String? = nil, canProbe: Bool, setup: RunnerSetup? = nil) {
+    public init(id: String, displayName: String, isCustom: Bool, status: RunnerAccountStatus, account: String? = nil, detail: String? = nil, canProbe: Bool, setup: RunnerSetup? = nil, icon: RunnerIcon? = nil) {
       self.id = id
       self.displayName = displayName
       self.isCustom = isCustom
@@ -20250,6 +20260,7 @@ extension ArgusProtocol {
       self.detail = detail
       self.canProbe = canProbe
       self.setup = setup
+      self.icon = icon
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -20262,6 +20273,7 @@ extension ArgusProtocol {
       try c.encode(detail, forKey: .detail)
       try c.encode(canProbe, forKey: .canProbe)
       try c.encode(setup, forKey: .setup)
+      try c.encodeIfPresent(icon, forKey: .icon)
     }
   }
 
@@ -20324,6 +20336,60 @@ extension ArgusProtocol {
       try c.encode(supportsInterrupt, forKey: .supportsInterrupt)
       try c.encode(supportsSideQuestion, forKey: .supportsSideQuestion)
       try c.encodeIfPresent(supportsMidTurnMessages, forKey: .supportsMidTurnMessages)
+    }
+  }
+
+  public struct RunnerIcon: Codable, Sendable {
+    public var minX: Double
+    public var minY: Double
+    public var width: Double
+    public var height: Double
+    public var paths: [RunnerIconPath]
+
+    enum CodingKeys: String, CodingKey {
+      case minX = "minX"
+      case minY = "minY"
+      case width = "width"
+      case height = "height"
+      case paths = "paths"
+    }
+
+    public init(minX: Double, minY: Double, width: Double, height: Double, paths: [RunnerIconPath]) {
+      self.minX = minX
+      self.minY = minY
+      self.width = width
+      self.height = height
+      self.paths = paths
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(minX, forKey: .minX)
+      try c.encode(minY, forKey: .minY)
+      try c.encode(width, forKey: .width)
+      try c.encode(height, forKey: .height)
+      try c.encode(paths, forKey: .paths)
+    }
+  }
+
+  public struct RunnerIconPath: Codable, Sendable {
+    public var d: String
+    public var evenOdd: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case d = "d"
+      case evenOdd = "evenOdd"
+    }
+
+    public init(d: String, evenOdd: Bool) {
+      self.d = d
+      self.evenOdd = evenOdd
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(d, forKey: .d)
+      try c.encode(evenOdd, forKey: .evenOdd)
     }
   }
 

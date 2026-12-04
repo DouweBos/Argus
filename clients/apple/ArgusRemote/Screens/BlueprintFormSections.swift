@@ -135,7 +135,9 @@ struct BlueprintFormSections: View {
       if !runners.isEmpty {
         Picker("Runner", selection: runnerBinding) {
           Text("Default").tag("")
-          ForEach(runners, id: \.id) { Text($0.displayName).tag($0.id) }
+          ForEach(runners, id: \.id) { runner in
+            Label { Text(runner.displayName) } icon: { RunnerIcon.image(runner.icon) }.tag(runner.id)
+          }
         }
       }
       if let models = selectedRunner?.models, !models.isEmpty {

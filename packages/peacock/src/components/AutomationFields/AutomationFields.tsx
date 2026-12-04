@@ -17,6 +17,7 @@ import { Button } from "../Button/Button";
 import { FormField } from "../FormField/FormField";
 import { Input, TextArea } from "../Input/Input";
 import { MenuChip } from "../MenuChip/MenuChip";
+import { RunnerIcon } from "../RunnerIcon/RunnerIcon";
 import { Toggle } from "../Toggle/Toggle";
 import { ToggleList, type ToggleListOption } from "../ToggleList/ToggleList";
 import styles from "./AutomationFields.module.css";
@@ -177,6 +178,7 @@ export function AutomationFields({
                 ...runners.map((r) => ({
                   value: r.id,
                   label: r.display_name,
+                  leading: <RunnerIcon icon={r.icon} size={12} />,
                   ...runnerHint(r),
                 })),
               ]}

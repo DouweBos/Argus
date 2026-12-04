@@ -22,7 +22,8 @@ struct LLMSettingsTab: View {
             HStack(spacing: 8) {
               Picker("Runner", selection: runner) {
                 ForEach(runnerOptions, id: \.id) { option in
-                  Text(option.label).tag(option.id).disabled(!option.available)
+                  Label { Text(option.label) } icon: { RunnerIcon.image(option.icon) }
+                    .tag(option.id).disabled(!option.available)
                 }
               }
               RunnerSetupMenu(flows: host.runners.compactMap(RunnerSetupFlow.init), window: .settings)
@@ -81,11 +82,11 @@ struct LLMSettingsTab: View {
   }
 
   /// Never empty: Claude Code until the host's list arrives.
-  private var runnerOptions: [(id: String, label: String, available: Bool)] {
+  private var runnerOptions: [(id: String, label: String, available: Bool, icon: ArgusProtocol.RunnerIcon?)] {
     host.runners.isEmpty
-      ? [("claude-code", "Claude Code", true)]
+      ? [("claude-code", "Claude Code", true, nil)]
       : host.runners.map {
-        ($0.id, $0.isAvailable ? $0.displayName : "\($0.displayName) (not installed)", $0.isAvailable)
+        ($0.id, $0.isAvailable ? $0.displayName : "\($0.displayName) (not installed)", $0.isAvailable, $0.icon)
       }
   }
 

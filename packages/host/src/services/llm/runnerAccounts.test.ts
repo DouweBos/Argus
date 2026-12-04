@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("./registry", () => ({
   listRunners: () => state.runners,
+  runnerIcon: () => null,
   forgetRunnerAvailability: (id: string) => state.forgotten.push(id),
   runnerAvailability: async () =>
     new Map(

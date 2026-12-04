@@ -58,6 +58,27 @@ export const RunnerAccountStatus = z.enum([
 ]);
 export type RunnerAccountStatus = z.infer<typeof RunnerAccountStatus>;
 
+/** One filled shape of a runner's mark, as SVG path data. */
+export const RunnerIconPath = z.object({
+  d: z.string(),
+  /** `fill-rule="evenodd"`; nonzero otherwise. */
+  evenOdd: z.boolean(),
+});
+export type RunnerIconPath = z.infer<typeof RunnerIconPath>;
+
+/**
+ * A runner's monochrome mark: filled paths in a view box, tinted by the
+ * client. Path data only, so no markup a client could execute ever ships.
+ */
+export const RunnerIcon = z.object({
+  minX: z.number(),
+  minY: z.number(),
+  width: z.number(),
+  height: z.number(),
+  paths: z.array(RunnerIconPath),
+});
+export type RunnerIcon = z.infer<typeof RunnerIcon>;
+
 /** One runner on the Accounts page: its sign-in, and how to change it. */
 export const RunnerAccount = z.object({
   id: z.string(),
@@ -72,6 +93,8 @@ export const RunnerAccount = z.object({
   /** Whether the CLI can be asked; false means signed-in is always unknown. */
   canProbe: z.boolean(),
   setup: RunnerSetup.nullable(),
+  /** The runner's mark; null draws a generic glyph, absent from older hosts. */
+  icon: RunnerIcon.nullable().optional(),
 });
 export type RunnerAccount = z.infer<typeof RunnerAccount>;
 
@@ -106,6 +129,8 @@ export const RegisteredRunner = z.object({
   unavailableReason: z.string().nullable().optional(),
   /** How Argus installs and signs in to it; absent when it can't. */
   setup: RunnerSetup.nullable().optional(),
+  /** The runner's mark; null draws a generic glyph, absent from older hosts. */
+  icon: RunnerIcon.nullable().optional(),
 });
 export type RegisteredRunner = z.infer<typeof RegisteredRunner>;
 

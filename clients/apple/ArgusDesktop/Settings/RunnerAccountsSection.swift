@@ -86,10 +86,8 @@ private struct RunnerAccountRow: View {
 
   var body: some View {
     HStack(spacing: 10) {
-      Image(systemName: symbol)
-        .foregroundStyle(color)
-        .frame(width: 16)
-        .accessibilityHidden(true)
+      RunnerIcon(account.icon, size: TextScale.shared(16))
+        .foregroundStyle(theme.text)
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 6) {
           Text(account.displayName)
@@ -97,7 +95,11 @@ private struct RunnerAccountRow: View {
             Text("Custom").font(.scaled(.caption)).foregroundStyle(.secondary)
           }
         }
-        Text(account.subtitle).font(.scaled(.caption)).foregroundStyle(subtitleColor)
+        HStack(spacing: 4) {
+          Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
+          Text(account.subtitle).foregroundStyle(subtitleColor)
+        }
+        .font(.scaled(.caption))
       }
       Spacer()
       if checking {
