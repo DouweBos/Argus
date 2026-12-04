@@ -225,6 +225,11 @@ extension HostStore {
       case .rebase: "Rebase"
       }
     }
+
+    /// Fast-forwards when there's nothing local; otherwise rebases the unpushed commits onto upstream.
+    public static func catchingUp(_ git: RemoteGitStatus?) -> PullStrategy {
+      (git?.ahead ?? 0) > 0 ? .rebase : .ffOnly
+    }
   }
 
   public func pullCurrent(sessionId: String, strategy: PullStrategy) async -> Bool {

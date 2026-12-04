@@ -51,7 +51,8 @@ struct ProjectHeader: View {
         project: project, root: root, git: git, rootAgents: rootAgents,
         sessions: worktrees.map { SessionActivity(session: $0, agents: store.agents(inSession: $0)) })
     }
-    .task(id: root?.id) {
+    // Keyed on readiness too: a root that becomes ready later still gets its status (and the menu's Pull).
+    .task(id: root.map { "\($0.id):\($0.status.rawValue)" }) {
       guard let root, root.status == .ready, !root.isUnavailable else { return }
       await store.loadGitStatus(sessionId: root.id)
     }

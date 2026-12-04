@@ -15,6 +15,7 @@ struct HomeProjectSection<Header: View>: View {
   let remove: () -> Void
   /// The list's own header, above the first card.
   @ViewBuilder let header: Header
+  @State private var pulling = false
 
   private var sessions: [RemoteSession] { host.listedSessions(project.repoRoot) }
   private var collapsed: Bool { hasWorktrees && router.collapsedProjects.contains(project.repoRoot) }
@@ -110,6 +111,11 @@ struct HomeProjectSection<Header: View>: View {
       }
     }
     .contextMenu { projectMenu(root: sessions.first { $0.kind == .projectRoot }) }
+    // For the menu's Pull, which shows while the root checkout is behind its upstream.
+    .task(id: rootSession.map { "\($0.id):\($0.status.rawValue)" }) {
+      guard let rootSession, rootSession.status == .ready else { return }
+      await host.loadGitStatus(sessionId: rootSession.id)
+    }
   }
 
   private var chevron: some View {
@@ -133,6 +139,7 @@ struct HomeProjectSection<Header: View>: View {
     }
     if let root, !root.isUnavailable {
       Button("Open \(root.branch)", systemImage: Icon.branch) { open(root) }
+      pullButton(root)
     }
     Button("Sessions and Chats", systemImage: Icon.history) {
       followHomeLink(.project) {
@@ -147,6 +154,30 @@ struct HomeProjectSection<Header: View>: View {
     if host.hasControl {
       Divider()
       Button("Remove Project", systemImage: Icon.trash, role: .destructive, action: remove)
+    }
+  }
+
+  /// Offered while the root checkout is behind its upstream (origin/main, usually) and can fast-forward.
+  /// With commits of its own a pull would rebase the main checkout, which the session's Pull row handles.
+  @ViewBuilder
+  private func pullButton(_ root: RemoteSession) -> some View {
+    if host.hasControl, root.status == .ready, let git = host.gitStatusBySession[root.id], git.behind > 0,
+      git.ahead == 0, let upstream = git.upstream
+    {
+      Button("Pull \(git.behind) commit\(git.behind == 1 ? "" : "s") from \(upstream)", systemImage: "icloud.and.arrow.down") {
+        pull(root)
+      }
+      .disabled(pulling)
+    }
+  }
+
+  /// The pull itself is counted by the store's `ios_branch_acted`; this counts the menu.
+  private func pull(_ root: RemoteSession) {
+    Telemetry.capture(.homeUsed(action: .pull))
+    pulling = true
+    Task {
+      defer { pulling = false }
+      _ = await host.pullCurrent(sessionId: root.id, strategy: .ffOnly)
     }
   }
 

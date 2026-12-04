@@ -216,6 +216,8 @@ enum TelemetryEvent {
     case session
     /// A project card's menu, to its sessions and saved chats.
     case project
+    /// A project card's menu, pulling its root checkout up to its upstream.
+    case pull
   }
 
   /// Which list of projects a project was folded in.

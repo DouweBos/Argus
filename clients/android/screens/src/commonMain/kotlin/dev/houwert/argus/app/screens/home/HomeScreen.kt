@@ -32,6 +32,8 @@ import dev.houwert.argus.app.LocalAppStore
 import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.app.navigation.AppSection
 import dev.houwert.argus.app.navigation.Route
+import dev.houwert.argus.app.telemetry.Telemetry
+import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.app.telemetry.TelemetryEvent.HomeAction
 import dev.houwert.argus.core.sessions.isArchived
 import dev.houwert.argus.core.sessions.archivedSessions
@@ -42,6 +44,8 @@ import dev.houwert.argus.core.stores.deleteScratchPad
 import dev.houwert.argus.core.stores.loadRecentAgents
 import dev.houwert.argus.core.stores.loadScratchPads
 import dev.houwert.argus.core.stores.loadSessions
+import dev.houwert.argus.core.stores.PullStrategy
+import dev.houwert.argus.core.stores.pullCurrent
 import dev.houwert.argus.core.stores.grouping
 import dev.houwert.argus.core.stores.groupingFlow
 import dev.houwert.argus.core.stores.refreshProjects
@@ -108,6 +112,7 @@ fun HomeScreen() {
   var refreshing by remember { mutableStateOf(false) }
   var padToDelete by remember { mutableStateOf<RemoteSession?>(null) }
   var projectToRemove by remember { mutableStateOf<RemoteProject?>(null) }
+  var pulling by remember { mutableStateOf(emptySet<String>()) }
   var triageSheet by remember { mutableStateOf<SessionTriageSheet?>(null) }
   var openingPad by remember { mutableStateOf(false) }
   val hostName = identity?.label ?: "Argus"
@@ -211,7 +216,19 @@ fun HomeScreen() {
               else -> router.push(route)
             }
           }
-          val actions = HomeProjectActions(push, ::newSession, { triageSheet = it }, { projectToRemove = it })
+          val actions = HomeProjectActions(push, ::newSession, { triageSheet = it }, { projectToRemove = it }, pulling) { root ->
+            // The pull itself is counted by the store's android_branch_acted; this counts the menu.
+            Telemetry.capture(TelemetryEvent.HomeUsed(HomeAction.Pull))
+            pulling = pulling + root.id
+            // The app's scope: leaving Home mustn't drop the result or the status refresh after it.
+            app.scope.launch {
+              try {
+                host.pullCurrent(root.id, PullStrategy.FfOnly)
+              } finally {
+                pulling = pulling - root.id
+              }
+            }
+          }
           for (project in projects) {
             homeProjectSection(
               host, project, sessionsByRepo[project.repoRoot].orEmpty().filterNot { it.isLinkedRepo }, grouping.sessionGroups(project.repoRoot), all, gitStatus,
