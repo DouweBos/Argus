@@ -48,6 +48,10 @@ build number.
      appcasts and the Android `.apk`, and the CHANGELOG section as the release
      body.
 
+- On a production cut with a Mac build, bump `Casks/argus.rb` in
+  [DouweBos/homebrew-tap](https://github.com/DouweBos/homebrew-tap) to the
+  new version and the `.dmg`'s sha256.
+
 3. Send the `.dmg` link to friends.
 
 ## Version and build numbers
@@ -170,6 +174,7 @@ and variables → Actions**:
 | `ANDROID_KEY_PASSWORD`                | The upload key's password                                                                                                                                                                                                                                         |
 | `PLAY_SERVICE_ACCOUNT_JSON`           | JSON key of the Google Play service account `supply` uploads with                                                                                                                                                                                                 |
 | `RELEASE_TOKEN`                       | GitHub PAT used to push the version-bump commit/tag back to `main` and to create the release. Needs `contents: write` on the Argus repo. The default `GITHUB_TOKEN` can't push past branch protection — `RELEASE_TOKEN` (issued by a human or a bot account) can. |
+| `HOMEBREW_TAP_TOKEN`                  | Fine-grained PAT with `Contents: Read and write` on `DouweBos/homebrew-tap` only; the publish job commits the cask bump with it. Unset skips the bump with a warning.                                                                                             |
 
 ## Branch protection
 

@@ -15,6 +15,12 @@ opening your first project.
 Download the `.dmg` (or `.zip`) for Apple Silicon from the
 [Argus website](https://argus.houwert.dev). Drag it to **Applications** and launch it.
 
+Or install it with Homebrew:
+
+```sh
+brew install --cask douwebos/tap/argus
+```
+
 Updates install automatically.
 
 ---

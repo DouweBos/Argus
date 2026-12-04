@@ -40,6 +40,12 @@ export function Hero() {
             macOS 15 or later on Apple silicon. The browser, iPhone and Android
             apps connect to a Mac running Argus.
           </p>
+          <p className={styles.note}>
+            Or with Homebrew:{" "}
+            <code className={styles.brew}>
+              brew install --cask douwebos/tap/argus
+            </code>
+          </p>
         </div>
         <Shot
           shot={SHOTS.agent}

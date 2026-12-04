@@ -118,7 +118,13 @@ decides how far a run may go on its own: propose, draft, open a PR, or merge whe
 ## Download
 
 **[Download Argus for macOS](https://argus.houwert.dev/updates/Argus-latest-arm64.dmg)** (Apple
-Silicon, macOS 15+). It updates itself. Bring your own agent CLI, such as
+Silicon, macOS 15+), or install it with Homebrew:
+
+```sh
+brew install --cask douwebos/tap/argus
+```
+
+It updates itself. Bring your own agent CLI, such as
 [Claude Code](https://docs.anthropic.com/en/docs/claude-code), with your own subscription or API key.
 Then read [Getting started](https://argus.houwert.dev/docs/getting-started), or open
 [argus.houwert.dev](https://argus.houwert.dev) for the web app.
