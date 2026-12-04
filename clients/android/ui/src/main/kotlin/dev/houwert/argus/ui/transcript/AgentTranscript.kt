@@ -197,7 +197,7 @@ private fun TranscriptList(
     PendingPrompts.pendingCalls(agentKey, messages, pending.promptKeys, pending.answered, agentState)
   }
   val simpleRows = remember(simple, messages, pending) {
-    if (simple) SimpleTranscript.items(messages, agentState == RemoteAgentStatusStatus.running, pending::hasPendingCall) else emptyList()
+    if (simple) SimpleTranscript.items(messages, agentState == RemoteAgentStatusStatus.running, pending::isPending) else emptyList()
   }
   val hasPendingPermission = remember(messages, pending) { messages.any { m -> m.toolCalls.any(pending::hasPendingCall) } }
   val expandedLogs = remember { mutableStateMapOf<String, Boolean>() }

@@ -189,7 +189,6 @@ private fun ExpandedBody(
   onShowPlan: () -> Unit,
 ) {
   val theme = ArgusTheme.colors
-  val pending = LocalPending.current
   val answered = remember(call, isPending) { answeredQuestions(call, isPending) }
   // The form below a pending call already shows its questions or plan.
   val formOwnsInput = isPending && PendingForm.of(call.name, call.input).ownsInput
@@ -231,11 +230,8 @@ private fun ExpandedBody(
     for (child in children) {
       when (child) {
         is RemoteToolCallChild.Text -> MutedText(child.value.text)
-        is RemoteToolCallChild.ToolUse -> {
-          val nested = child.value.toolCall
-          ToolCallCard(nested, depth + 1)
-          if (pending.isPending(nested)) PendingCallForm(nested)
-        }
+        // A nested call's pending form is lifted to the transcript foot with the top-level ones.
+        is RemoteToolCallChild.ToolUse -> ToolCallCard(child.value.toolCall, depth + 1)
         is RemoteToolCallChild.Unknown -> Unit
       }
     }

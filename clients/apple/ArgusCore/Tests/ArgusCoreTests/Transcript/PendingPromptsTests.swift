@@ -35,6 +35,17 @@ struct PendingPromptsTests {
     #expect(pending.first?.id == "c10")
   }
 
+  @Test("lifts a sub-agent's pending call out of its parent, however far up")
+  func nested() throws {
+    let parent =
+      #"{"id":"agent","name":"Agent","input":{},"result_blocks":[],"status":"running","children":[{"kind":"tool_use","tool_call":{"id":"s1","name":"mcp__argus__request_secret","input":{},"result_blocks":[],"status":"pending"}}]}"#
+    let json = #"{"id":"old","role":"assistant","text_blocks":[],"tool_calls":[\#(parent)]}"#
+    let old = try JSONDecoder().decode(RemoteMessage.self, from: Data(json.utf8))
+    let tail = (0..<50).map { message("m\($0)", calls: []) }
+    let pending = PendingPrompts.calls(in: [old] + tail) { $0.status == .pending }
+    #expect(pending.map(\.id) == ["s1"])
+  }
+
   @Test("titles follow the form the call gets")
   func titles() {
     #expect(PendingPrompts.title(for: call("Bash")) == "Permission needed")

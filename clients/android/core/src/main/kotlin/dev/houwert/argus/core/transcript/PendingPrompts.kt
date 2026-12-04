@@ -15,9 +15,33 @@ object PendingPrompts {
   /** How the store keys a prompt: `agentId:toolUseId`. */
   fun promptKey(agentKey: String, toolUseId: String): String = "$agentKey:$toolUseId"
 
-  /** Top-level calls still awaiting a decision. Decisions sit at the tail, so only the last [window] messages are walked. */
-  fun calls(messages: List<RemoteMessage>, window: Int = 40, isPending: (RemoteToolCall) -> Boolean): List<RemoteToolCall> =
-    messages.takeLast(window).flatMap { message -> message.toolCalls.filter(isPending) }
+  /**
+   * Calls still awaiting a decision, in transcript order. Top-level ones sit at the tail, so only the last [window]
+   * messages are checked; a running sub-agent's parent call can be far up, so its nested calls are searched everywhere.
+   */
+  fun calls(messages: List<RemoteMessage>, window: Int = 40, isPending: (RemoteToolCall) -> Boolean): List<RemoteToolCall> {
+    val result = mutableListOf<RemoteToolCall>()
+    val seen = mutableSetOf<String>()
+    fun add(call: RemoteToolCall) {
+      if (seen.add(call.id)) result += call
+    }
+    fun nested(call: RemoteToolCall) {
+      for (child in call.children.orEmpty()) {
+        if (child !is RemoteToolCallChild.ToolUse) continue
+        val inner = child.value.toolCall
+        if (isPending(inner)) add(inner)
+        nested(inner)
+      }
+    }
+    val tail = messages.size - window
+    messages.forEachIndexed { index, message ->
+      for (call in message.toolCalls) {
+        if (index >= tail && isPending(call)) add(call)
+        nested(call)
+      }
+    }
+    return result
+  }
 
   /**
    * A call is pending until it's answered here, expires, or its agent stops; a forwarded prompt
@@ -45,7 +69,7 @@ object PendingPrompts {
       it is RemoteToolCallChild.ToolUse && hasPendingCall(it.value.toolCall, isPending)
     }
 
-  /** Top-level calls in [messages] the agent is waiting on (`HostStore.pendingCalls` in Swift). */
+  /** Calls in [messages], sub-agents' included, the agent is waiting on (`HostStore.pendingCalls` in Swift). */
   fun pendingCalls(
     agentKey: String,
     messages: List<RemoteMessage>,

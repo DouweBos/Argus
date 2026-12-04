@@ -4,10 +4,11 @@
  */
 
 import { Fragment, type ReactNode, useMemo } from "react";
-import { awaitsDecision, simpleTranscriptItems } from "@argus/client-core";
+import { simpleTranscriptItems } from "@argus/client-core";
 import { Button, CalloutCard, ToolResultImage, WorkSteps } from "@argus/peacock";
 import type { RemoteMessage, RemoteToolCall } from "../../lib/protocol";
 import { usePromptsStore } from "../../stores/prompts";
+import { isCallPending } from "./pendingCalls";
 import { pendingActions } from "./TranscriptMessage";
 import styles from "./SimpleTranscriptRows.module.css";
 
@@ -72,11 +73,10 @@ export function SimpleTranscriptRows({
   const answered = usePromptsStore((s) => s.answered);
   const items = useMemo(
     () =>
-      simpleTranscriptItems(messages, agentRunning, (call) => {
-        const key = `${agentId}:${call.id}`;
-
-        return !answered[key] && (awaitsDecision(call) || prompts[key] != null);
-      }),
+      // Top-level calls only: a sub-agent's decision is answered at the transcript's foot.
+      simpleTranscriptItems(messages, agentRunning, (call) =>
+        isCallPending(agentId, call, true, { prompts, answered }),
+      ),
     [messages, agentRunning, agentId, prompts, answered],
   );
 

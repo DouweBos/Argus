@@ -4,6 +4,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteMessage
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCallChild
+import dev.houwert.argus.kit.protocol.generated.RemoteToolCallStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteToolResultBlock
 import dev.houwert.argus.kit.util.ToolGroups
 import kotlinx.serialization.json.JsonObject
@@ -78,6 +79,15 @@ object SimpleTranscript {
     val children = call.children.orEmpty().mapNotNull { (it as? RemoteToolCallChild.ToolUse)?.value?.toolCall }
     listOfNotNull(step(call)) + steps(children)
   }
+
+  /** [calls] and everything sub-agents ran under them, depth-first. */
+  private fun flattened(calls: List<RemoteToolCall>): List<RemoteToolCall> = calls.flatMap { call ->
+    listOf(call) + flattened(call.children.orEmpty().mapNotNull { (it as? RemoteToolCallChild.ToolUse)?.value?.toolCall })
+  }
+
+  /** The call itself waits on the user; its sub-agents' calls are checked on their own. */
+  fun isAwaitingDecision(call: RemoteToolCall): Boolean =
+    call.status == RemoteToolCallStatus.pending || call.pendingPermission == true
 
   private fun where(platforms: Set<String>): String = when {
     "ios" in platforms && "android" in platforms -> "on the iPhone and Android"
@@ -157,7 +167,8 @@ object SimpleTranscript {
       addAll(opening)
       if (labels.isNotEmpty()) add(Item.Steps("steps-${work[0].id}", working, labels))
       for (message in work) {
-        for (call in message.toolCalls) if (pending(call)) add(Item.Decision(message, call, decisionAction(call)))
+        // Sub-agents' calls too, so a decision answers the nested call rather than its parent.
+        for (call in flattened(message.toolCalls)) if (pending(call)) add(Item.Decision(message, call, decisionAction(call)))
       }
       if (image != null) add(Item.Image(image))
       turn.subList(last + 1, turn.size).flatMapTo(this, ::said)
@@ -171,7 +182,7 @@ object SimpleTranscript {
   fun items(
     messages: List<RemoteMessage>,
     agentRunning: Boolean,
-    pending: (RemoteToolCall) -> Boolean = ToolGroups::awaitsDecision,
+    pending: (RemoteToolCall) -> Boolean = ::isAwaitingDecision,
   ): List<Item> {
     val items = mutableListOf<Item>()
     val current = mutableListOf<RemoteMessage>()

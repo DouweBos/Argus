@@ -249,10 +249,8 @@ public struct ToolCallCard: View {
         case .text(let text):
           MutedText(text)
         case .toolUse(let nested):
+          // A pending one is answered from the transcript's foot (`TranscriptPrompts`).
           ToolCallCard(agentKey: agentKey, call: nested, depth: depth + 1)
-          if host.isToolCallPending(agentKey: agentKey, call: nested) {
-            PendingCallForm(agentKey: agentKey, call: nested)
-          }
         }
       }
     }

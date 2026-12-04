@@ -3,6 +3,7 @@ package dev.houwert.argus.core.transcript
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
+import dev.houwert.argus.kit.protocol.generated.RemoteToolCallStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -30,6 +31,19 @@ class PendingPromptsTest {
     val pending = PendingPrompts.calls(messages) { true }
     assertEquals(40, pending.size)
     assertEquals("c10", pending.first().id)
+  }
+
+  @Test fun liftsSubAgentPromptsFromAnywhereInTheTranscript() {
+    val nested = { id: String, status: String, children: String ->
+      """{"kind":"tool_use","tool_call":{"id":"$id","name":"mcp__argus__request_secret","input":{},"result_blocks":[],"status":"$status","children":[$children]}}"""
+    }
+    val agent = decodeMessage(
+      """{"id":"old","role":"assistant","text_blocks":[],"tool_calls":[{"id":"task","name":"Agent","input":{},"result_blocks":[],"status":"running",""" +
+        """"children":[${nested("deep-parent", "running", nested("secret", "pending", ""))},${nested("secret", "pending", "")}]}]}""",
+    )
+    val messages = listOf(agent) + (0 until 50).map { message("m$it", Call("c$it", "Bash")) }
+    val pending = PendingPrompts.calls(messages) { it.status == RemoteToolCallStatus.pending }
+    assertEquals(listOf("secret") + (10 until 50).map { "c$it" }, pending.map { it.id })
   }
 
   @Test fun titlesFollowTheFormTheCallGets() {

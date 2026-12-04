@@ -156,4 +156,12 @@ class SimpleTranscriptTest {
       items(listOf(user("u1"), work("a1", call("c1", "Edit", extra = """"status":"pending","pending_permission":true"""))), true),
     )
   }
+
+  @Test fun asksForASubAgentsWaitingCallNotItsParent() {
+    val secret = call("s1", "mcp__argus__request_secret", extra = """"status":"pending"""")
+    val agent = call("t1", "Agent", extra = """"status":"running","children":[{"kind":"tool_use","tool_call":$secret}]""")
+    val decisions = SimpleTranscript.items(listOf(user("u1"), work("a1", agent)), true)
+      .filterIsInstance<SimpleTranscript.Item.Decision>()
+    assertEquals(listOf("s1"), decisions.map { it.call.id })
+  }
 }

@@ -131,6 +131,13 @@ public enum SimpleTranscript {
     return found
   }
 
+  private static func withNested(_ call: RemoteToolCall) -> [RemoteToolCall] {
+    [call] + (call.children ?? []).flatMap { child -> [RemoteToolCall] in
+      guard case .toolUse(let nested) = child else { return [] }
+      return withNested(nested)
+    }
+  }
+
   private static func hasText(_ message: RemoteMessage) -> Bool {
     message.textBlocks.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
   }
@@ -165,7 +172,8 @@ public enum SimpleTranscript {
     var items = head.flatMap(said) + opening
     if !labels.isEmpty { items.append(.steps(id: "steps-\(turn[first].id)", working: working, labels: labels)) }
     for message in work {
-      for call in message.toolCalls where pending(call) {
+      // A sub-agent's decision is its own call's, answered by that call's id.
+      for call in message.toolCalls.flatMap(withNested) where pending(call) {
         items.append(.decision(id: "decision-\(call.id)", message: message, call: call, action: decisionAction(call)))
       }
     }
@@ -177,7 +185,7 @@ public enum SimpleTranscript {
   /// line say what's happening; `pending` says which calls wait on the user.
   public static func items(
     _ messages: [RemoteMessage], agentRunning: Bool,
-    pending: (RemoteToolCall) -> Bool = ToolGroups.awaitsDecision
+    pending: (RemoteToolCall) -> Bool = { $0.status == .pending || $0.pendingPermission == true }
   ) -> [Item] {
     var items: [Item] = []
     var turn: [RemoteMessage] = []

@@ -564,6 +564,15 @@ public struct RemoteToolCall: Codable, Hashable, Sendable, Identifiable {
   }
 }
 
+extension RemoteToolCall {
+  /// The call a forwarded prompt stands for, when its message isn't loaded.
+  public init(prompt: RemotePermissionRequest) {
+    self.init(
+      id: prompt.toolUseId, name: prompt.toolName, input: prompt.toolInput, resultBlocks: [],
+      children: nil, pendingPermission: true, isError: nil, status: .pending)
+  }
+}
+
 public struct RemoteMessageSource: Codable, Hashable, Sendable {
   public var kind: String
   public var tool: String

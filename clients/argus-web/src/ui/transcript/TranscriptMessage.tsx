@@ -29,6 +29,7 @@ import { parseSecretRequest } from "../../lib/secretRequest";
 import { usePromptsStore } from "../../stores/prompts";
 import { Mermaid } from "../Mermaid";
 import { ImageViewer } from "./ImageViewer";
+import { isCallPending } from "./pendingCalls";
 import { type ImageBlock, mcpLabel, toToolCallData } from "./toolCallData";
 
 // Deny messages mirror the desktop's ToolCallCard so the agent gets the same
@@ -213,13 +214,10 @@ export const TranscriptMessage = memo(function TranscriptMessage({
   const toolCalls =
     msg.tool_calls.length > 0
       ? msg.tool_calls.map((tc) => {
-          const key = `${agentId}:${tc.id}`;
-          const isPending =
-            live &&
-            !answered[key] &&
-            (tc.status === "pending" ||
-              !!tc.pending_permission ||
-              prompts[key] != null);
+          const isPending = isCallPending(agentId, tc, live, {
+            prompts,
+            answered,
+          });
           const { pendingForm, permissionActions } = isPending
             ? pendingActions(agentId, tc, respond)
             : {};

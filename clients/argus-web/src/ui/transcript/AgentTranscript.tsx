@@ -23,6 +23,7 @@ import { DraftReply } from "./DraftReply";
 import { LimitHandoff } from "./LimitHandoff";
 import { QueuedRow } from "./QueuedRow";
 import { SimpleTranscriptRows } from "./SimpleTranscriptRows";
+import { SubagentPrompts } from "./SubagentPrompts";
 import { TranscriptMessage } from "./TranscriptMessage";
 import { TranscriptRows } from "./TranscriptRows";
 import { useMessageMenu } from "./useMessageMenu";
@@ -190,6 +191,7 @@ export function AgentTranscript({
           renderMessage={renderMessage}
         />
       )}
+      <SubagentPrompts agentId={agentId} imageSrc={imageSrc} messages={messages} />
       <DraftReply agentId={agentId} onGrow={pinToBottom} />
       {!simple && <WorkingIndicator agentId={agentId} onGrow={pinToBottom} />}
       {limitResumeAt !== null && (
