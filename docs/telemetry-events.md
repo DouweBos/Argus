@@ -438,9 +438,10 @@ or server messages. `language` is one of `typescript`, `json`, `css`, `html`,
 
 ## Feedback
 
-| Event           | Source | When                                                  | Extra props                                         |
-| --------------- | ------ | ----------------------------------------------------- | --------------------------------------------------- |
-| `user_feedback` | host   | Feedback message delivered (carries the message body) | `message`, `$set_once.has_submitted_feedback: true` |
+| Event           | Source | When                                                                                                                                                                      | Extra props                                                                                                                         |
+| --------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `user_feedback` | host   | Feedback message delivered (carries the message body)                                                                                                                     | `message`, `$set_once.has_submitted_feedback: true`                                                                                 |
+| `star_prompt`   | host   | The "Star Argus on GitHub" card was shown (once per time it comes due), or answered: starred with the host's `gh` login, the repository page opened instead, or dismissed | `action` (`shown`, `starred`, `opened_repo`, `dismissed`), `client` (`mac`, `ios`, `android`) — the app it was shown or answered on |
 
 ## Errors
 
@@ -818,7 +819,7 @@ Everything the host already sees (`agent_started`, `session_created`,
 
 `mac_settings_changed`'s `section` is `general`, `appearance`, `accounts`, `agents`, `llm`,
 `mcp`, `integrations`, `tools`, `git`, `worktrees`, `editor` or `advanced`, and `setting` is one of `theme`, `color_theme`, `display_size`,
-`launch_route`, `notify_needs_you`, `notify_finished`, `notify_teammate_messages`, `usage_warning_percent`, `clone_location`, `worktree_location`, `automation_worktree_location`,
+`launch_route`, `notify_needs_you`, `notify_finished`, `notify_teammate_messages`, `usage_warning_percent`, `star_prompt`, `clone_location`, `worktree_location`, `automation_worktree_location`,
 `worktree_cleanup_enabled`, `worktree_cleanup_landed_days`, `worktree_cleanup_idle_days`, `worktree_cleanup_max_size`, `disk_cleanup_enabled`, `worktree_pool_max_free`, `worktree_pool_idle_days`,
 `custom_editors`, `telemetry_mode`, `account_selected`, `account_added`,
 `account_removed`, `account_renamed`, `account_reauth`,

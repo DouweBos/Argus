@@ -9,6 +9,7 @@ import dev.houwert.argus.core.devices.DeviceInputQueue
 import dev.houwert.argus.core.devices.MediaRouter
 import dev.houwert.argus.core.offline.Outbox
 import dev.houwert.argus.core.offline.SavedAnswers
+import dev.houwert.argus.core.starprompt.loadStarPrompt
 import dev.houwert.argus.core.usage.mergeUsageLimits
 import dev.houwert.argus.kit.net.Transport
 import dev.houwert.argus.kit.net.TransportException
@@ -243,6 +244,9 @@ class HostStore(
   val usageModelFilter: StateFlow<UsageModelFilter?> = _usageModelFilter.asStateFlow()
   internal val _usageModelFilterError = MutableStateFlow<String?>(null)
   val usageModelFilterError: StateFlow<String?> = _usageModelFilterError.asStateFlow()
+  /** The "Star Argus on GitHub" card is due; the host decides, every client shows it. */
+  internal val _starPromptDue = MutableStateFlow(false)
+  val starPromptDue: StateFlow<Boolean> = _starPromptDue.asStateFlow()
   /** A model the price editor should open with, added by "Set price" on its detail. */
   var pendingPriceModel: String? = null
 
@@ -424,6 +428,7 @@ class HostStore(
     _usagePricesError.value = null
     _usageModelFilter.value = null
     _usageModelFilterError.value = null
+    _starPromptDue.value = false
     _assistant.value = null
     _assistantChanges.value = emptyMap()
     _assistantUndoing.value = emptySet()
@@ -462,6 +467,7 @@ class HostStore(
           resyncQueues()
           // The host forgot what a dropped connection was looking at, and its subscriptions.
           scope.launch { sendViewing() }
+          scope.launch { loadStarPrompt() }
           for (agentId in watchedAgents) scope.launch { backend?.subscribe(agentId, true) }
         }
       }
@@ -510,6 +516,7 @@ class HostStore(
         _activeClaudeAccountId.value = it.activeId
       }
       Events.ClaudeAccountsLogin.name -> envelope.decode(Events.ClaudeAccountsLogin)?.let { _claudeLogin.value = it }
+      Events.StarPromptChanged.name -> envelope.decode(Events.StarPromptChanged)?.let { _starPromptDue.value = it.due }
       Events.UsageLimitsChanged.name -> envelope.decode(Events.UsageLimitsChanged)?.let { mergeUsageLimits(it) }
       Events.Notification.name -> envelope.decode(Events.Notification)?.let { hooks.notify(it) }
       Events.AssistantNavigate.name -> envelope.decode(Events.AssistantNavigate)?.let { request ->

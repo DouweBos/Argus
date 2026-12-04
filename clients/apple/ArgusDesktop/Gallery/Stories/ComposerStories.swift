@@ -95,12 +95,26 @@
           ChatInputView(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
             .padding(.vertical, 12)
         },
+        // Due after the fifth good turn: the ask above an idle agent's composer.
+        GalleryStory(
+          "composer/star-prompt", size: CGSize(width: 760, height: 0), fixtures: GalleryFixtures.starPrompt,
+          setup: { await loadStarPrompt($0.host) }
+        ) {
+          ChatInputView(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+            .padding(.vertical, 12)
+        },
+        GalleryStory("composer/star-prompt/states", size: CGSize(width: 760, height: 0)) { StarPromptStatesStory() },
         GalleryStory(
           "composer/usage-limits", size: CGSize(width: 760, height: 0),
           fixtures: GalleryFixtures.composer.merging(GalleryFixtures.usage) { $1 },
           setup: { await $0.host.loadUsageLimits() }
         ) { UsageLimitsComposerStory() },
       ]
+    }
+
+    private static func loadStarPrompt(_ host: HostStore) async {
+      await host.loadAgentStatus(agentId: GalleryFixtures.transcriptAgent)
+      await host.loadStarPrompt()
     }
 
     private static func loadAccountMenu(_ host: HostStore) async {
@@ -252,6 +266,16 @@
         },
         remove: { _ in }
       )
+    }
+  }
+  /// Starring with the host's `gh` login, then the thank-you it leaves behind.
+  private struct StarPromptStatesStory: View {
+    var body: some View {
+      VStack(spacing: 12) {
+        StarPromptCard(phase: .starring, onStar: {}, onDismiss: {})
+        StarPromptCard(phase: .thanked, onStar: {}, onDismiss: {})
+      }
+      .padding(12)
     }
   }
 #endif

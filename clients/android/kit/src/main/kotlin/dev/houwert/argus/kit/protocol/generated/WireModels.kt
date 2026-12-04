@@ -765,6 +765,8 @@ data class AppSettings(
   @SerialName("git_file_view") val gitFileView: AppSettingsGitFileView? = null,
   @SerialName("git_diff_layout") val gitDiffLayout: AppSettingsGitDiffLayout? = null,
   @SerialName("git_ignore_whitespace") val gitIgnoreWhitespace: Boolean? = null,
+  @SerialName("star_prompt") val starPrompt: Boolean? = null,
+  @SerialName("star_prompt_progress") val starPromptProgress: StarPromptProgress? = null,
 )
 
 @Serializable
@@ -3149,6 +3151,7 @@ value class EventEnvelopeEvent(val rawValue: String) {
     val projectsClone = EventEnvelopeEvent("projects.clone")
     val claudeAccountsChanged = EventEnvelopeEvent("claude_accounts.changed")
     val usageLimitsChanged = EventEnvelopeEvent("usage_limits.changed")
+    val starPromptChanged = EventEnvelopeEvent("star_prompt.changed")
     val assistantNavigate = EventEnvelopeEvent("assistant.navigate")
     val claudeAccountsLogin = EventEnvelopeEvent("claude_accounts.login")
     val notification = EventEnvelopeEvent("notification")
@@ -3160,7 +3163,7 @@ value class EventEnvelopeEvent(val rawValue: String) {
     val huddleChat = EventEnvelopeEvent("huddle.chat")
     val ipc = EventEnvelopeEvent("ipc")
     val platformRequest = EventEnvelopeEvent("platform.request")
-    val entries: List<EventEnvelopeEvent> = listOf(agentEvent, agentStatus, agentTranscript, agentQueue, agentCapabilities, agentDraft, permissionRequest, permissionCancel, deviceClaim, deviceState, sessionsChanged, projectsChanged, projectsClone, claudeAccountsChanged, usageLimitsChanged, assistantNavigate, claudeAccountsLogin, notification, hostEndpoints, terminalData, terminalExit, filesSearch, huddleState, huddleChat, ipc, platformRequest)
+    val entries: List<EventEnvelopeEvent> = listOf(agentEvent, agentStatus, agentTranscript, agentQueue, agentCapabilities, agentDraft, permissionRequest, permissionCancel, deviceClaim, deviceState, sessionsChanged, projectsChanged, projectsClone, claudeAccountsChanged, usageLimitsChanged, starPromptChanged, assistantNavigate, claudeAccountsLogin, notification, hostEndpoints, terminalData, terminalExit, filesSearch, huddleState, huddleChat, ipc, platformRequest)
   }
 }
 
@@ -8170,6 +8173,68 @@ value class SshKeyType(val rawValue: String) {
     val entries: List<SshKeyType> = listOf(dsa, ecdsa, ed25519, other, rsa)
   }
 }
+
+@Serializable
+@JvmInline
+value class StarPromptAction(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val dismiss = StarPromptAction("dismiss")
+    val shown = StarPromptAction("shown")
+    val star = StarPromptAction("star")
+    val entries: List<StarPromptAction> = listOf(dismiss, shown, star)
+  }
+}
+
+@Serializable
+@JvmInline
+value class StarPromptClient(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val android = StarPromptClient("android")
+    val ios = StarPromptClient("ios")
+    val mac = StarPromptClient("mac")
+    val entries: List<StarPromptClient> = listOf(android, ios, mac)
+  }
+}
+
+@Serializable
+@JvmInline
+value class StarPromptOutcome(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val dismissed = StarPromptOutcome("dismissed")
+    val openedRepo = StarPromptOutcome("opened_repo")
+    val shown = StarPromptOutcome("shown")
+    val starred = StarPromptOutcome("starred")
+    val entries: List<StarPromptOutcome> = listOf(dismissed, openedRepo, shown, starred)
+  }
+}
+
+@Serializable
+data class StarPromptProgress(
+  @SerialName("turns") val turns: Long,
+  @SerialName("ask_at") val askAt: Long,
+  @SerialName("dismissals") val dismissals: Long,
+  @SerialName("done") val done: Boolean,
+  @SerialName("shown") val shown: Boolean,
+)
+
+@Serializable
+data class StarPromptResponse(
+  @SerialName("outcome") val outcome: StarPromptOutcome,
+  @SerialName("url") val url: String,
+  @SerialName("opened") val opened: Boolean,
+  @SerialName("state") val state: StarPromptState,
+)
+
+@Serializable
+data class StarPromptState(
+  @SerialName("due") val due: Boolean,
+)
 
 @Serializable
 data class StartCloneInput(

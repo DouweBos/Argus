@@ -75,6 +75,16 @@ struct GeneralSettingsTab: View {
         }
       }
 
+      SettingsGroup("Star on GitHub") {
+        SettingsToggleRow(
+          "Ask to star on GitHub",
+          description: "Once, after a few finished agent turns, a card above the message field asks for a star. "
+            + "Answering on one device clears it on all of them.",
+          isOn: notify(.starPrompt, get: \.starPrompt) { $0.starPrompt = $1 }
+        )
+        .disabled(!host.loaded)
+      }
+
       CustomEditorsSection()
 
       CloneLocationSection()

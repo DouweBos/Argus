@@ -669,6 +669,24 @@ without the button.
 
 ---
 
+## Star on GitHub
+
+After the fifth agent turn that finishes without an error on this computer, a
+card above the message field asks once for a star on GitHub. **Star on GitHub**
+stars the repository with this computer's `gh` login when it has one, and opens
+the repository page otherwise. **Not now** asks once more 20 turns later; a
+second dismissal or a star ends it. Answering on one device clears the card on
+every other. Turns run by automations, teammates, subagents and the assistant
+don't count.
+
+| Setting                   | Default | Description                                                      |
+| ------------------------- | ------- | ---------------------------------------------------------------- |
+| **Ask to star on GitHub** | On      | Off never shows the card (`star_prompt` in `app-settings.json`). |
+
+On Argus for Mac it is under **Settings → General → Star on GitHub**.
+
+---
+
 ## Privacy
 
 | Setting       | Default    | Description                                                                                                                                                                                                                                                  |

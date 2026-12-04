@@ -2629,6 +2629,12 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class RespondStarPromptParams(
+    @SerialName("action") val action: StarPromptAction,
+    @SerialName("client") val client: StarPromptClient,
+  )
+
+  @Serializable
   @JvmInline
   value class RespondToPermissionParamsDecision(val rawValue: String) {
     override fun toString(): String = rawValue
@@ -3721,6 +3727,8 @@ object Commands {
 
   object GetSessionUntrackedDiff : RemoteCommand<CommandsTypes.GetSessionUntrackedDiffParams, String>("get_session_untracked_diff", "admin", serializer(), serializer())
 
+  object GetStarPrompt : RemoteCommand<EmptyParams, StarPromptState>("get_star_prompt", "admin", serializer(), serializer())
+
   object GetStartOptions : RemoteCommand<CommandsTypes.GetStartOptionsParams, StartOptions>("get_start_options", "monitor", serializer(), serializer())
 
   object GetUsagePrices : RemoteCommand<CommandsTypes.GetUsagePricesParams, UsagePrices>("get_usage_prices", "admin", serializer(), serializer())
@@ -4264,6 +4272,8 @@ object Commands {
   object RenameSessionBranch : RemoteCommand<CommandsTypes.RenameSessionBranchParams, IgnoredResult>("rename_session_branch", "admin", serializer(), serializer())
 
   object ResolveMentionPath : RemoteCommand<CommandsTypes.ResolveMentionPathParams, MentionPathResult>("resolve_mention_path", "admin", serializer(), serializer())
+
+  object RespondStarPrompt : RemoteCommand<CommandsTypes.RespondStarPromptParams, StarPromptResponse>("respond_star_prompt", "admin", serializer(), serializer())
 
   object RespondToPermission : RemoteCommand<CommandsTypes.RespondToPermissionParams, IgnoredResult>("respond_to_permission", "admin", serializer(), serializer())
 

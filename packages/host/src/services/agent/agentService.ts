@@ -88,6 +88,7 @@ import { loadArgusConfig } from "../session/argusConfig";
 import { incrementCommandMetric } from "../session/commandMetrics";
 import { sessionRunnerId } from "../session/models";
 import { simulatorPool } from "../simulator/pool";
+import { noteSuccessfulTurn } from "../starPrompt/starPrompt";
 import {
   noteThreadMessage,
   noteThreadTurn,
@@ -1548,6 +1549,12 @@ export function onStreamLine(agentId: string, line: string): void {
           session.inflightPrompts -= 1;
         }
         session.turnsCompleted += 1;
+        if (
+          session.resultSummary.subtype === "success" &&
+          isUserDrivenAgent(session)
+        ) {
+          noteSuccessfulTurn();
+        }
         noteThreadTurn(session.sessionId, {
           kind: "result",
           failed: session.resultSummary.subtype === "error",
@@ -2504,4 +2511,16 @@ function emitAgentStatus(agentId: string, status: AgentStatusValue): void {
   }
   emitHostEvent(`agent:status:${agentId}`, status);
   syncDurableMeta(agentId);
+}
+
+/** A person's own agent: not a subagent, an automation run, a teammate or the assistant. */
+function isUserDrivenAgent(session: AgentSession): boolean {
+  const kind = appState.sessions.get(session.sessionId)?.kind;
+
+  return (
+    session.parentAgentId === null &&
+    kind !== "automation_host" &&
+    kind !== "assistant" &&
+    !teammateThreadForSession(session.sessionId)
+  );
 }

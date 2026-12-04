@@ -8668,6 +8668,27 @@ extension ArgusProtocol {
       }
     }
 
+    public struct RespondStarPromptParams: Codable, Sendable {
+      public var action: StarPromptAction
+      public var client: StarPromptClient
+
+      enum CodingKeys: String, CodingKey {
+        case action = "action"
+        case client = "client"
+      }
+
+      public init(action: StarPromptAction, client: StarPromptClient) {
+        self.action = action
+        self.client = client
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(action, forKey: .action)
+        try c.encode(client, forKey: .client)
+      }
+    }
+
     public struct RespondToPermissionParamsDecision: RawRepresentable, Codable, Hashable, Sendable {
       public var rawValue: String
       public init(rawValue: String) { self.rawValue = rawValue }
@@ -12432,6 +12453,13 @@ extension ArgusProtocol {
       public static let tier = "admin"
     }
 
+    public enum GetStarPrompt: RemoteCommand {
+      public typealias Params = EmptyParams
+      public typealias Result = ArgusProtocol.StarPromptState
+      public static let name = "get_star_prompt"
+      public static let tier = "admin"
+    }
+
     public enum GetStartOptions: RemoteCommand {
       public typealias Params = ArgusProtocol.CommandsTypes.GetStartOptionsParams
       public typealias Result = ArgusProtocol.StartOptions
@@ -14333,6 +14361,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.ResolveMentionPathParams
       public typealias Result = ArgusProtocol.MentionPathResult
       public static let name = "resolve_mention_path"
+      public static let tier = "admin"
+    }
+
+    public enum RespondStarPrompt: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.RespondStarPromptParams
+      public typealias Result = ArgusProtocol.StarPromptResponse
+      public static let name = "respond_star_prompt"
       public static let tier = "admin"
     }
 

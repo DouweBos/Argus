@@ -84,6 +84,8 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "usage.set_prices": DENIED,
   "usage.model_filter": DENIED,
   "usage.set_model_filter": DENIED,
+  "star_prompt.get": DENIED,
+  "star_prompt.respond": DENIED,
   "claude_accounts.login_start": DENIED,
   "claude_accounts.login_cancel": DENIED,
   "claude_accounts.login_submit_code": DENIED,

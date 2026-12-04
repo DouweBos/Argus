@@ -859,6 +859,10 @@ export interface EventMap {
       | "timeout"
       | "unknown";
   };
+  star_prompt: {
+    action: "dismissed" | "opened_repo" | "shown" | "starred";
+    client: "android" | "ios" | "mac";
+  };
   simulator_input_blocked: {
     action: "cleared" | "detected" | "restarted";
     still_blocked: boolean;

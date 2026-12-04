@@ -9,6 +9,12 @@ import {
   TelemetryInit,
   TelemetryMode,
 } from "../models/settings";
+import {
+  StarPromptAction,
+  StarPromptClient,
+  StarPromptResponse,
+  StarPromptState,
+} from "../models/starPrompt";
 import { type CommandSpec, NoParams, Void } from "./spec";
 
 const HostPath = z.object({ path: z.string() });
@@ -124,6 +130,13 @@ export const SETTINGS_COMMANDS = {
       props: TelemetryProps.optional(),
     }),
     result: Void,
+  },
+  /** Whether the "Star Argus on GitHub" card is due. */
+  get_star_prompt: { tier: "admin", params: NoParams, result: StarPromptState },
+  respond_star_prompt: {
+    tier: "admin",
+    params: z.object({ action: StarPromptAction, client: StarPromptClient }),
+    result: StarPromptResponse,
   },
   telemetry_capture_feedback: {
     tier: "admin",

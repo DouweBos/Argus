@@ -71,6 +71,7 @@ import {
   startSimulatorCapture,
   stopSimulatorCapture,
 } from "../simulator/ios";
+import { STAR_PROMPT_CHANGED } from "../starPrompt/starPrompt";
 import { TransferHub } from "../transfer/hub";
 import { TAG_XFER } from "../transfer/protocol";
 import {
@@ -896,6 +897,14 @@ export class DeviceConnection
     if (channel === "assistant:navigate") {
       if (!this.scope) {
         this.pushEvent("assistant.navigate", null, args[0]);
+      }
+
+      return;
+    }
+
+    if (channel === STAR_PROMPT_CHANGED) {
+      if (!this.scope) {
+        this.pushEvent("star_prompt.changed", null, args[0]);
       }
 
       return;

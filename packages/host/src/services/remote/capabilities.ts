@@ -315,6 +315,7 @@ import {
 import { shareSkill } from "../skills/share";
 import { slackManifestJson } from "../slack/manifest";
 import { remoteSlackStatus, slackOverview } from "../slack/status";
+import { respondStarPrompt, starPromptState } from "../starPrompt/starPrompt";
 import {
   createBlankTeammate,
   createTeammateFromTemplate,
@@ -3716,6 +3717,16 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
         saveAppSettings({ usage_model_filter: empty ? undefined : filter })
           .usage_model_filter ?? null,
     }));
+  },
+
+  "star_prompt.get": async () => starPromptState(),
+
+  "star_prompt.respond": async (params, ctx) => {
+    const { action, client } = parse("star_prompt.respond", params);
+
+    return control(() =>
+      respondStarPrompt(action, client, ctx.console === true),
+    );
   },
 
   "claude_accounts.set_active": async (params) => {

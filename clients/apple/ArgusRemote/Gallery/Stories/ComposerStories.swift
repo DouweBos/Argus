@@ -36,6 +36,23 @@
           .padding(16)
         },
         GalleryStory("composer/chat", fixtures: GalleryFixtures.composer) { ChatComposerStory() },
+        // Due after the fifth good turn: the ask above an idle agent's composer.
+        GalleryStory(
+          "composer/star-prompt", fixtures: GalleryFixtures.starPrompt,
+          setup: {
+            await $0.host.loadAgentStatus(agentId: GalleryFixtures.transcriptAgent)
+            await $0.host.loadStarPrompt()
+          }
+        ) {
+          ChatComposerStory(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+        },
+        GalleryStory("composer/star-prompt/states") {
+          VStack(spacing: 12) {
+            StarPromptCard(phase: .starring, onStar: {}, onDismiss: {})
+            StarPromptCard(phase: .thanked, onStar: {}, onDismiss: {})
+          }
+          .padding(16)
+        },
         // Two files on the computer and one still uploading.
         GalleryStory("composer/attachments") {
           PhoneAttachmentStrip(

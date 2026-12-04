@@ -44,6 +44,7 @@ export * from "../models/clone";
 export * from "../models/skills";
 export * from "../models/onboarding";
 export * from "../models/settings";
+export * from "../models/starPrompt";
 export * from "../models/llm";
 export * from "../models/devices";
 export * from "../models/browser";

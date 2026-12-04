@@ -3033,6 +3033,15 @@ object MethodsTypes {
   )
 
   @Serializable
+  class StarPromptGetParams
+
+  @Serializable
+  data class StarPromptRespondParams(
+    @SerialName("action") val action: StarPromptAction,
+    @SerialName("client") val client: StarPromptClient,
+  )
+
+  @Serializable
   data class TeammatesAddDutyParams(
     @SerialName("teammate_id") val teammateId: String,
     @SerialName("input") val input: AutomationInput,
@@ -3822,6 +3831,10 @@ object Methods {
   object SlackSetUntaggedRoute : RemoteCommand<MethodsTypes.SlackSetUntaggedRouteParams, MethodsTypes.SlackSetUntaggedRouteResult>("slack.set_untagged_route", "control", serializer(), serializer())
 
   object SlackStatus : RemoteCommand<MethodsTypes.SlackStatusParams, MethodsTypes.SlackStatusResult>("slack.status", "control", serializer(), serializer())
+
+  object StarPromptGet : RemoteCommand<MethodsTypes.StarPromptGetParams, StarPromptState>("star_prompt.get", "control", serializer(), serializer())
+
+  object StarPromptRespond : RemoteCommand<MethodsTypes.StarPromptRespondParams, StarPromptResponse>("star_prompt.respond", "control", serializer(), serializer())
 
   object TeammatesAddDuty : RemoteCommand<MethodsTypes.TeammatesAddDutyParams, MethodsTypes.TeammatesAddDutyResult>("teammates.add_duty", "control", serializer(), serializer())
 

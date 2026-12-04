@@ -27,6 +27,11 @@ import {
   revealInFinder,
 } from "../services/shell/operations";
 import {
+  announceStarPrompt,
+  respondStarPrompt,
+  starPromptState,
+} from "../services/starPrompt/starPrompt";
+import {
   capture,
   captureClientException,
   captureFeedback,
@@ -54,8 +59,17 @@ export function registerSettingsCommands(): void {
       desktopNotificationPrefs({ ...settings, ...p.settings }),
     );
 
-    return saveAppSettings(p.settings);
+    const saved = saveAppSettings(p.settings);
+    if (p.settings.star_prompt !== undefined) {
+      announceStarPrompt();
+    }
+
+    return saved;
   });
+  defineTypedCommand("get_star_prompt", () => starPromptState());
+  defineTypedCommand("respond_star_prompt", (p) =>
+    respondStarPrompt(p.action, p.client, false),
+  );
   defineTypedCommand("check_dependencies", () => checkDependencies());
   defineTypedCommand("ui_state_get", (p) => getUiState(p.key));
   defineTypedCommand("ui_state_set", (p) => {
