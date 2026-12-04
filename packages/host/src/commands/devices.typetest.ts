@@ -25,9 +25,11 @@ import type {
 } from "../services/simulator/deviceState";
 import type { SimulatorDevice as HostSimulatorDevice } from "../services/simulator/ios";
 import type { AndroidDevice as HostAndroidDevice } from "@argus/device-stream/android";
+import type { AndroidWirelessDiscovery as HostAndroidWirelessDiscovery } from "@argus/device-stream/android-wireless-parse";
 import type { SimulatorProblem as HostSimulatorProblem } from "@argus/device-stream/simctlProblems";
 import type {
   AndroidDevice,
+  AndroidWirelessDiscovery,
   ConductorLogEntry,
   ConductorLogKind,
   DebugCommandResult,
@@ -58,6 +60,7 @@ export type DeviceModelChecks = [
   Expect<Equal<SimulatorDeviceState, HostSimulatorDeviceState>>,
   Expect<Equal<DeviceInputEndpoint, HostDeviceInputEndpoint>>,
   Expect<Equal<AndroidDevice, HostAndroidDevice>>,
+  Expect<Equal<AndroidWirelessDiscovery, HostAndroidWirelessDiscovery>>,
   Expect<Equal<DevicePlatform, HostDevicePlatform>>,
   Expect<Equal<DeviceInfo, HostDeviceInfo>>,
   Expect<Equal<ConductorLogKind, HostConductorLogKind>>,

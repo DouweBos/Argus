@@ -308,6 +308,21 @@ export const REMOTE_METHODS = {
   "devices.set_fold": "control",
   /** Restarting kills whatever runs on the device, so control. */
   "devices.restart": "control",
+  /** Wireless debugging: pairing trusts a phone with this computer's adb key
+   *  and connecting adds a device, so control. Discovery only feeds pairing. */
+  "devices.android_discover": "control",
+  "devices.android_pair": "control",
+  "devices.android_connect": "control",
+  "devices.android_disconnect": "control",
+  /** What the Device Tools panel shows (appearance, foreground app, radios). */
+  "devices.tool_state": "monitor",
+  /** Appearance, location, permissions, push, killing the app: all act. */
+  "devices.tool": "control",
+  /** A still of a screen the client may already watch. */
+  "devices.screenshot": "monitor",
+  /** Booting spends the host's memory; shutting down kills what runs on it. */
+  "devices.boot": "control",
+  "devices.shutdown": "control",
   /** Claim interaction on a device. Two clients may watch one screen, but both
    *  injecting HID events into it is nonsense, so it is arbitrated. */
   "devices.claim": "control",
@@ -321,6 +336,7 @@ export const REMOTE_METHODS = {
   "devices.touch": "control",
   "devices.button": "control",
   "devices.keyboard": "control",
+  "devices.text": "control",
   /** Automations and their runs. The clock belongs to the host, so a phone
    *  reads the host's automations; firing one starts an agent, hence control. */
   "automations.list": "monitor",

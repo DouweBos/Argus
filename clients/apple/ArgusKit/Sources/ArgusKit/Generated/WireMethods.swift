@@ -4074,6 +4074,160 @@ extension ArgusProtocol {
       }
     }
 
+    public struct DevicesAndroidConnectParams: Codable, Sendable {
+      public var address: String
+
+      enum CodingKeys: String, CodingKey {
+        case address = "address"
+      }
+
+      public init(address: String) {
+        self.address = address
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(address, forKey: .address)
+      }
+    }
+
+    public struct DevicesAndroidConnectResult: Codable, Sendable {
+      public var serial: String
+
+      enum CodingKeys: String, CodingKey {
+        case serial = "serial"
+      }
+
+      public init(serial: String) {
+        self.serial = serial
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(serial, forKey: .serial)
+      }
+    }
+
+    public struct DevicesAndroidDisconnectParams: Codable, Sendable {
+      public var serial: String
+
+      enum CodingKeys: String, CodingKey {
+        case serial = "serial"
+      }
+
+      public init(serial: String) {
+        self.serial = serial
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(serial, forKey: .serial)
+      }
+    }
+
+    public struct DevicesAndroidDisconnectResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct DevicesAndroidDiscoverParams: Codable, Sendable {
+
+      public init() {
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        _ = encoder.container(keyedBy: AnyCodingKey.self)
+      }
+    }
+
+    public struct DevicesAndroidPairParams: Codable, Sendable {
+      public var address: String
+      public var pairingCode: String
+
+      enum CodingKeys: String, CodingKey {
+        case address = "address"
+        case pairingCode = "pairing_code"
+      }
+
+      public init(address: String, pairingCode: String) {
+        self.address = address
+        self.pairingCode = pairingCode
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(address, forKey: .address)
+        try c.encode(pairingCode, forKey: .pairingCode)
+      }
+    }
+
+    public struct DevicesAndroidPairResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct DevicesBootParams: Codable, Sendable {
+      public var deviceId: String
+      public var platform: RemotePlatform
+
+      enum CodingKeys: String, CodingKey {
+        case deviceId = "device_id"
+        case platform = "platform"
+      }
+
+      public init(deviceId: String, platform: RemotePlatform) {
+        self.deviceId = deviceId
+        self.platform = platform
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceId, forKey: .deviceId)
+        try c.encode(platform, forKey: .platform)
+      }
+    }
+
+    public struct DevicesBootResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct DevicesButtonParams: Codable, Sendable {
       public var deviceId: String
       public var platform: RemotePlatform
@@ -4247,12 +4401,19 @@ extension ArgusProtocol {
     }
 
     public struct DevicesListParams: Codable, Sendable {
+      public var includeShutdown: Bool?
 
-      public init() {
+      enum CodingKeys: String, CodingKey {
+        case includeShutdown = "include_shutdown"
+      }
+
+      public init(includeShutdown: Bool? = nil) {
+        self.includeShutdown = includeShutdown
       }
 
       public func encode(to encoder: Encoder) throws {
-        _ = encoder.container(keyedBy: AnyCodingKey.self)
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(includeShutdown, forKey: .includeShutdown)
       }
     }
 
@@ -4345,6 +4506,44 @@ extension ArgusProtocol {
       }
     }
 
+    public struct DevicesScreenshotParams: Codable, Sendable {
+      public var deviceId: String
+      public var platform: RemotePlatform
+
+      enum CodingKeys: String, CodingKey {
+        case deviceId = "device_id"
+        case platform = "platform"
+      }
+
+      public init(deviceId: String, platform: RemotePlatform) {
+        self.deviceId = deviceId
+        self.platform = platform
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceId, forKey: .deviceId)
+        try c.encode(platform, forKey: .platform)
+      }
+    }
+
+    public struct DevicesScreenshotResult: Codable, Sendable {
+      public var png: String
+
+      enum CodingKeys: String, CodingKey {
+        case png = "png"
+      }
+
+      public init(png: String) {
+        self.png = png
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(png, forKey: .png)
+      }
+    }
+
     public struct DevicesSetFoldParams: Codable, Sendable {
       public var deviceId: String
       public var platform: RemotePlatform
@@ -4429,6 +4628,48 @@ extension ArgusProtocol {
       }
     }
 
+    public struct DevicesShutdownParams: Codable, Sendable {
+      public var deviceId: String
+      public var platform: RemotePlatform
+      public var force: Bool?
+
+      enum CodingKeys: String, CodingKey {
+        case deviceId = "device_id"
+        case platform = "platform"
+        case force = "force"
+      }
+
+      public init(deviceId: String, platform: RemotePlatform, force: Bool? = nil) {
+        self.deviceId = deviceId
+        self.platform = platform
+        self.force = force
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceId, forKey: .deviceId)
+        try c.encode(platform, forKey: .platform)
+        try c.encodeIfPresent(force, forKey: .force)
+      }
+    }
+
+    public struct DevicesShutdownResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct DevicesStateParams: Codable, Sendable {
       public var deviceId: String
       public var platform: RemotePlatform
@@ -4458,6 +4699,147 @@ extension ArgusProtocol {
       }
 
       public init(state: RemoteDeviceState? = nil) {
+        self.state = state
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(state, forKey: .state)
+      }
+    }
+
+    public struct DevicesTextParamsVia: RawRepresentable, Codable, Hashable, Sendable {
+      public var rawValue: String
+      public init(rawValue: String) { self.rawValue = rawValue }
+      public init(from decoder: Decoder) throws {
+        rawValue = try decoder.singleValueContainer().decode(String.self)
+      }
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+      }
+
+      public static let typing = DevicesTextParamsVia(rawValue: "typing")
+      public static let clipboard = DevicesTextParamsVia(rawValue: "clipboard")
+    }
+
+    public struct DevicesTextParams: Codable, Sendable {
+      public var deviceId: String
+      public var platform: RemotePlatform
+      public var text: String
+      public var via: DevicesTextParamsVia?
+
+      enum CodingKeys: String, CodingKey {
+        case deviceId = "device_id"
+        case platform = "platform"
+        case text = "text"
+        case via = "via"
+      }
+
+      public init(deviceId: String, platform: RemotePlatform, text: String, via: DevicesTextParamsVia? = nil) {
+        self.deviceId = deviceId
+        self.platform = platform
+        self.text = text
+        self.via = via
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceId, forKey: .deviceId)
+        try c.encode(platform, forKey: .platform)
+        try c.encode(text, forKey: .text)
+        try c.encodeIfPresent(via, forKey: .via)
+      }
+    }
+
+    public struct DevicesTextResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct DevicesToolParams: Codable, Sendable {
+      public var deviceId: String
+      public var platform: RemotePlatform
+      public var tool: DeviceToolRequest
+
+      enum CodingKeys: String, CodingKey {
+        case deviceId = "device_id"
+        case platform = "platform"
+        case tool = "tool"
+      }
+
+      public init(deviceId: String, platform: RemotePlatform, tool: DeviceToolRequest) {
+        self.deviceId = deviceId
+        self.platform = platform
+        self.tool = tool
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceId, forKey: .deviceId)
+        try c.encode(platform, forKey: .platform)
+        try c.encode(tool, forKey: .tool)
+      }
+    }
+
+    public struct DevicesToolResult: Codable, Sendable {
+      public var state: DeviceToolState
+
+      enum CodingKeys: String, CodingKey {
+        case state = "state"
+      }
+
+      public init(state: DeviceToolState) {
+        self.state = state
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(state, forKey: .state)
+      }
+    }
+
+    public struct DevicesToolStateParams: Codable, Sendable {
+      public var deviceId: String
+      public var platform: RemotePlatform
+
+      enum CodingKeys: String, CodingKey {
+        case deviceId = "device_id"
+        case platform = "platform"
+      }
+
+      public init(deviceId: String, platform: RemotePlatform) {
+        self.deviceId = deviceId
+        self.platform = platform
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceId, forKey: .deviceId)
+        try c.encode(platform, forKey: .platform)
+      }
+    }
+
+    public struct DevicesToolStateResult: Codable, Sendable {
+      public var state: DeviceToolState
+
+      enum CodingKeys: String, CodingKey {
+        case state = "state"
+      }
+
+      public init(state: DeviceToolState) {
         self.state = state
       }
 
@@ -11440,6 +11822,36 @@ extension ArgusProtocol {
       public static let name = "device_hosts.stop_eas_session"
     }
 
+    public enum DevicesAndroidConnect: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesAndroidConnectParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesAndroidConnectResult
+      public static let name = "devices.android_connect"
+    }
+
+    public enum DevicesAndroidDisconnect: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesAndroidDisconnectParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesAndroidDisconnectResult
+      public static let name = "devices.android_disconnect"
+    }
+
+    public enum DevicesAndroidDiscover: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesAndroidDiscoverParams
+      public typealias Result = ArgusProtocol.AndroidWirelessDiscovery
+      public static let name = "devices.android_discover"
+    }
+
+    public enum DevicesAndroidPair: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesAndroidPairParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesAndroidPairResult
+      public static let name = "devices.android_pair"
+    }
+
+    public enum DevicesBoot: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesBootParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesBootResult
+      public static let name = "devices.boot"
+    }
+
     public enum DevicesButton: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.DevicesButtonParams
       public typealias Result = ArgusProtocol.MethodsTypes.DevicesButtonResult
@@ -11482,6 +11894,12 @@ extension ArgusProtocol {
       public static let name = "devices.restart"
     }
 
+    public enum DevicesScreenshot: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesScreenshotParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesScreenshotResult
+      public static let name = "devices.screenshot"
+    }
+
     public enum DevicesSetFold: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.DevicesSetFoldParams
       public typealias Result = ArgusProtocol.MethodsTypes.DevicesSetFoldResult
@@ -11494,10 +11912,34 @@ extension ArgusProtocol {
       public static let name = "devices.set_orientation"
     }
 
+    public enum DevicesShutdown: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesShutdownParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesShutdownResult
+      public static let name = "devices.shutdown"
+    }
+
     public enum DevicesState: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.DevicesStateParams
       public typealias Result = ArgusProtocol.MethodsTypes.DevicesStateResult
       public static let name = "devices.state"
+    }
+
+    public enum DevicesText: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesTextParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesTextResult
+      public static let name = "devices.text"
+    }
+
+    public enum DevicesTool: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesToolParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesToolResult
+      public static let name = "devices.tool"
+    }
+
+    public enum DevicesToolState: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesToolStateParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesToolStateResult
+      public static let name = "devices.tool_state"
     }
 
     public enum DevicesTouch: RemoteCommand {

@@ -34,11 +34,17 @@ import {
   BUTTON_TO_KEYCODE,
 } from "./emulator-input";
 import { H264AccessUnitParser } from "./h264-parser";
+import { isAsciiTypeable, planText } from "./textInput";
 import { clearVideo, emitVideoConfig, emitVideoFrame } from "./videoForward";
 
 const execFileAsync = promisify(execFile);
 
 const MAX_GRPC_MESSAGE = 64 * 1024 * 1024;
+
+const KEYCODE_ENTER = 66;
+const KEYCODE_V = 50;
+const KEYCODE_CTRL_LEFT = 113;
+const META_CTRL_ON = 0x1000;
 
 // Minimal typing for the dynamically-loaded gRPC client. Requests/responses are
 // plain objects matching emulator_controller.proto.
@@ -56,6 +62,11 @@ interface EmulatorClient {
   ) => void;
   sendKey: (
     req: unknown,
+    meta: grpc.Metadata,
+    cb: (err: grpc.ServiceError | null) => void,
+  ) => void;
+  setClipboard: (
+    req: { text: string },
     meta: grpc.Metadata,
     cb: (err: grpc.ServiceError | null) => void,
   ) => void;
@@ -213,6 +224,51 @@ export class EmulatorGrpcBridge implements AndroidCaptureBackend {
       this.meta,
       () => {},
     );
+  }
+
+  /**
+   * ASCII as typed keys; anything else goes on the emulator's clipboard and is
+   * pasted with Ctrl+V, which text fields and Chrome both take.
+   */
+  async sendText(text: string): Promise<void> {
+    const client = this.client;
+    if (!client) {
+      throw "No active Android capture session";
+    }
+    for (const step of planText(text, isAsciiTypeable)) {
+      if (step.kind === "enter") {
+        this.sendKey(0, KEYCODE_ENTER, 0);
+        this.sendKey(1, KEYCODE_ENTER, 0);
+      } else if (step.kind === "type") {
+        if (this.adbKeys) {
+          this.adbKeys.text(step.text);
+        } else {
+          await this.grpc((cb) =>
+            client.sendKey(
+              { eventType: "keypress", text: step.text },
+              this.meta,
+              cb,
+            ),
+          );
+        }
+      } else {
+        await this.grpc((cb) =>
+          client.setClipboard({ text: step.text }, this.meta, cb),
+        );
+        this.sendKey(0, KEYCODE_CTRL_LEFT, 0);
+        this.sendKey(0, KEYCODE_V, META_CTRL_ON);
+        this.sendKey(1, KEYCODE_V, META_CTRL_ON);
+        this.sendKey(1, KEYCODE_CTRL_LEFT, 0);
+      }
+    }
+  }
+
+  private grpc(
+    call: (cb: (err: grpc.ServiceError | null) => void) => void,
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      call((err) => (err ? reject(err) : resolve()));
+    });
   }
 
   sendButton(button: string): Promise<void> {

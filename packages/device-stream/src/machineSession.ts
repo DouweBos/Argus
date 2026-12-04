@@ -28,6 +28,7 @@ import {
   sendKeyUsage,
   stopSimInput,
 } from "./simInput";
+import { hardwareLayoutOf, readSimKeyboards } from "./simKeyboardLayout";
 
 /**
  * Map CoreSimulator's `uiOrientation` to the clockwise rotation the view has to
@@ -191,7 +192,39 @@ export class MachineSession implements DeviceSession {
     },
     key: (usage, down) =>
       sendKeyUsage(this.target, HID_PAGE_KEYBOARD, usage, down),
+    setPasteboard: (text) => this.setPasteboard(text),
+    hardwareLayout: async () =>
+      hardwareLayoutOf(await readSimKeyboards(this.machine, this.udid)),
   };
+
+  /** `simctl pbcopy` reads stdin in the locale's encoding, so pin it to UTF-8. */
+  private setPasteboard(text: string): Promise<void> {
+    const child = this.machine.spawn("env", [
+      "LANG=en_US.UTF-8",
+      "LC_ALL=en_US.UTF-8",
+      "xcrun",
+      "simctl",
+      "pbcopy",
+      this.udid,
+    ]);
+    let stderr = "";
+    child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
+    child.stdout.resume();
+
+    return new Promise((resolve, reject) => {
+      child.on("error", reject);
+      child.on("close", (code) => {
+        if (code === 0) {
+          resolve();
+        } else {
+          reject(
+            `Paste failed: simctl pbcopy exited ${String(code)} ${stderr.trim()}`,
+          );
+        }
+      });
+      child.stdin.end(Buffer.from(text, "utf8"));
+    });
+  }
 
   async displayInfo(): Promise<DisplayInfo | null> {
     try {

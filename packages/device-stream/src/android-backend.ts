@@ -23,6 +23,8 @@ export interface AndroidCaptureBackend {
    * `action`: 0=down, 1=up. `keyCode`: Android AKEYCODE_* value.
    */
   sendKey: (action: number, keyCode: number, metaState: number) => void;
+  /** Type Unicode text; what a key map can't type is pasted. */
+  sendText: (text: string) => Promise<void>;
   /** Press a named hardware button (home/back/recents/power/volume_*). */
   sendButton: (button: string) => Promise<void>;
   /** Tear everything down. */

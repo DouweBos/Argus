@@ -19,6 +19,7 @@ struct ToolsSettingsTab: View {
           SettingsLoading()
         }
       }
+      SimulatorKeyboardSection()
       ConductorVersionSection()
       DeviceHostsSection()
       EasDeviceHostsSection()
@@ -62,6 +63,32 @@ private struct ToolRow: View {
       // Checks only run for tooling you've turned on.
       if on, !tool.prereqs.isEmpty {
         PrereqListView(ids: tool.prereqs)
+      }
+    }
+  }
+}
+
+/// Simulators read keys through the Mac's layout, as Simulator.app does.
+private struct SimulatorKeyboardSection: View {
+  @Environment(HostSettingsModel.self) private var host
+
+  var body: some View {
+    SettingsGroup("Simulators") {
+      if let settings = host.settings {
+        SettingsToggleRow(
+          "Match the Mac's keyboard layout",
+          description: "Give iOS simulators this Mac's keyboard layout when Argus starts driving them, so keys land as they're labelled.",
+          isOn: Binding(
+            get: { settings.simulatorMatchKeyboardLayout != false },
+            set: { next in
+              Task {
+                await host.save(.simulatorMatchKeyboardLayout, ["simulator_match_keyboard_layout": .bool(next)]) {
+                  $0.simulatorMatchKeyboardLayout = next
+                }
+              }
+            }))
+      } else {
+        SettingsLoading()
       }
     }
   }

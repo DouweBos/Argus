@@ -12,6 +12,28 @@
         ) {
           DevicesScreen()
         },
+        GalleryStory("devices/pair-android/discovered", size: CGSize(width: 520, height: 520)) {
+          AndroidPairingSheet(
+            model: AndroidPairingModel(
+              step: .pair, phones: GalleryFixtures.androidPairingPhones, discoveryAvailable: true,
+              pairingAddress: "192.168.1.23:37099", pairingCode: "482913"),
+            discovers: false)
+        },
+        GalleryStory("devices/pair-android/manual", size: CGSize(width: 520, height: 460)) {
+          AndroidPairingSheet(
+            model: AndroidPairingModel(
+              step: .pair, phones: [], discoveryAvailable: false,
+              error: "The phone rejected the pairing code. Check the code, or tap Pair device with pairing code again for a new one.",
+              pairingAddress: "192.168.1.23:37099", pairingCode: "482913"),
+            discovers: false)
+        },
+        GalleryStory("devices/pair-android/connect", size: CGSize(width: 520, height: 460)) {
+          AndroidPairingSheet(
+            model: AndroidPairingModel(
+              step: .connect, phones: GalleryFixtures.androidPairingPhones, discoveryAvailable: true,
+              connectAddress: "192.168.1.23:"),
+            discovers: false)
+        },
         GalleryStory("devices/preview/picking", size: CGSize(width: 420, height: 640)) {
           DevicePickStory(picker: .preview(capture: PickFixture.capture, hovered: "save"))
         },
@@ -24,7 +46,28 @@
         GalleryStory("devices/preview/restarting", size: CGSize(width: 420, height: 640)) {
           DeviceHeldStory(restarting: true)
         },
+        GalleryStory("devices/tools/ios", size: CGSize(width: 380, height: 1180), fixtures: GalleryFixtures.deviceToolsIos) {
+          DeviceToolsStory(platform: .ios)
+        },
+        GalleryStory(
+          "devices/tools/android", size: CGSize(width: 380, height: 1180), fixtures: GalleryFixtures.deviceToolsAndroid
+        ) {
+          DeviceToolsStory(platform: .android)
+        },
       ]
+    }
+  }
+
+  /// The Tools popover's content, loaded from fixtures.
+  struct DeviceToolsStory: View {
+    @Environment(HostStore.self) private var store
+    @Environment(\.theme) private var theme
+    let platform: RemotePlatform
+
+    var body: some View {
+      DeviceToolsPanel(model: DeviceToolsModel(host: store, deviceId: "gallery-device", platform: platform))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(theme.bg)
     }
   }
 

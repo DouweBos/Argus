@@ -1,6 +1,12 @@
 import { z } from "zod";
 import {
+  DeviceToolPlatform,
+  DeviceToolRequest,
+  DeviceToolState,
+} from "../models/deviceTools";
+import {
   AndroidDevice,
+  AndroidWirelessDiscovery,
   ConductorLogEntry,
   DebugCommandResult,
   DebugStreamInfo,
@@ -27,6 +33,7 @@ import { type CommandSpec, NoParams, Void } from "./spec";
 const Udid = z.object({ udid: z.string() });
 const Serial = z.object({ serial: z.string() });
 const DeviceKey = z.object({ deviceKey: z.string() });
+const ToolDevice = DeviceKey.extend({ platform: DeviceToolPlatform });
 const Touch = z.object({ x: z.number(), y: z.number(), eventType: z.number() });
 const ConductorArgs = DeviceKey.extend({ args: z.array(z.string()) });
 
@@ -109,12 +116,33 @@ const SIMULATOR_COMMANDS = {
     }),
     result: Void,
   },
+  /** Arbitrary Unicode: typed as keys when a US layout can, pasted otherwise. */
+  simulator_text: {
+    tier: "admin",
+    tool: "device-control",
+    params: Udid.extend({ text: z.string().max(100_000) }),
+    result: Void,
+  },
   /** Null when conductor can't provide one; the caller uses native input. */
   device_input_endpoint: {
     tier: "admin",
     tool: "device-control",
     params: DeviceKey,
     result: DeviceInputEndpoint.nullable(),
+  },
+  /** What the Device Tools panel shows. Local simulators and adb devices only. */
+  device_tool_state: {
+    tier: "admin",
+    tool: "device-control",
+    params: ToolDevice,
+    result: DeviceToolState,
+  },
+  /** Run one Device Tools action; resolves with the state after it. */
+  device_tool: {
+    tier: "admin",
+    tool: "device-control",
+    params: ToolDevice.extend({ tool: DeviceToolRequest }),
+    result: DeviceToolState,
   },
   device_open_link: {
     tier: "admin",
@@ -173,11 +201,43 @@ const ANDROID_COMMANDS = {
     }),
     result: Void,
   },
+  android_set_orientation: {
+    tier: "admin",
+    tool: "device-control",
+    params: Serial.extend({ orientation: DeviceOrientation }),
+    result: Void,
+  },
+  /** Arbitrary Unicode: ASCII typed, the rest pasted from the clipboard. */
+  android_text: {
+    tier: "admin",
+    tool: "device-control",
+    params: Serial.extend({ text: z.string().max(100_000) }),
+    result: Void,
+  },
   android_button: {
     tier: "admin",
     tool: "device-control",
     params: Serial.extend({ button: z.string() }),
     result: Void,
+  },
+  /** `adb pair host:port code`; the address is the pairing dialog's, not the connect one. */
+  android_wireless_pair: {
+    tier: "admin",
+    params: z.object({ address: z.string(), pairingCode: z.string() }),
+    result: Void,
+  },
+  /** Resolves with the serial the phone gets in `adb devices`. */
+  android_wireless_connect: {
+    tier: "admin",
+    params: z.object({ address: z.string() }),
+    result: z.string(),
+  },
+  android_wireless_disconnect: { tier: "admin", params: Serial, result: Void },
+  /** Phones advertising wireless debugging over mDNS. */
+  android_wireless_discover: {
+    tier: "admin",
+    params: NoParams,
+    result: AndroidWirelessDiscovery,
   },
 } as const satisfies Record<string, CommandSpec>;
 

@@ -758,6 +758,10 @@ Each tool row in Settings runs its declared prereq checks live and surfaces **In
 
 The four core checks (`claude_cli`, `claude_auth`, `git_cli`, `git_identity`) run on the home screen instead, and only show a card when something needs fixing.
 
+### Match the Mac's keyboard layout
+
+On by default. When Argus starts driving an iOS simulator on this Mac, it sets the simulator's hardware keyboard layout to the Mac's current one (German, French, Dvorak and so on), as Simulator.app's "Use the Same Keyboard Language as macOS" does, so keys land as they're labelled. Text that a US keyboard can't type — accented letters, emoji, CJK — reaches the device either way. Stored as `simulator_match_keyboard_layout`.
+
 ### Conductor version
 
 Argus ships with a bundled version of the `conductor` CLI (the tool agents use to drive iOS/Android/web devices). The **Conductor version** dropdown under Settings → Tools lets you pin a different published version without waiting for an Argus release — useful for picking up a conductor fix or trying a newer build.

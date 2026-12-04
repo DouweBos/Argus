@@ -18,9 +18,16 @@ import { promisify } from "node:util";
 import { deviceAssetPath } from "./assets";
 import { BUTTON_TO_KEYCODE } from "./emulator-input";
 import { H264AccessUnitParser } from "./h264-parser";
+import {
+  buildInjectTextMessages,
+  buildSetClipboardMessage,
+} from "./scrcpyText";
+import { isAsciiTypeable, planText } from "./textInput";
 import { clearVideo, emitVideoConfig, emitVideoFrame } from "./videoForward";
 
 const execFileAsync = promisify(execFile);
+
+const KEYCODE_ENTER = 66;
 
 // ---------------------------------------------------------------------------
 // scrcpy-server jar path resolution
@@ -183,6 +190,26 @@ export class AndroidBridge implements AndroidCaptureBackend {
     }
     const msg = buildKeyMessage(action, keycode, 0, metaState);
     this.controlSocket.write(msg);
+  }
+
+  /** ASCII through scrcpy's key map; anything else is set as the clipboard and pasted. */
+  sendText(text: string): Promise<void> {
+    const socket = this.controlSocket;
+    if (!socket) {
+      return Promise.reject("No active Android capture session");
+    }
+    for (const step of planText(text, isAsciiTypeable)) {
+      if (step.kind === "type") {
+        buildInjectTextMessages(step.text).forEach((m) => socket.write(m));
+      } else if (step.kind === "paste") {
+        socket.write(buildSetClipboardMessage(step.text));
+      } else {
+        this.sendKey(0, KEYCODE_ENTER, 0);
+        this.sendKey(1, KEYCODE_ENTER, 0);
+      }
+    }
+
+    return Promise.resolve();
   }
 
   /** Send back-or-screen-on event. */

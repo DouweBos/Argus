@@ -99,6 +99,8 @@ import {
   StartCloneInput,
 } from "./models/clone";
 import { CodeFile, CodeFileRange, CodeSearchEvent } from "./models/code";
+import { DeviceToolRequest, DeviceToolState } from "./models/deviceTools";
+import { AndroidWirelessDiscovery } from "./models/devices";
 import {
   DiskCategory,
   DiskCleanupPolicy,
@@ -862,7 +864,9 @@ export const MethodParams = {
     session_id: z.string(),
     strategy: z.enum(["keep", "squash"]),
   }),
-  "devices.list": z.object({}),
+  /** `include_shutdown` adds the devices that can be booted; older clients
+   *  leave it out and see only running ones. */
+  "devices.list": z.object({ include_shutdown: z.boolean().optional() }),
   "device_hosts.list": z.object({}),
   /** Start a billed EAS Simulator session on one of the host's free slots. */
   "device_hosts.start_eas_session": z.object({ host_id: z.string() }),
@@ -895,6 +899,45 @@ export const MethodParams = {
     device_id: z.string(),
     platform: RemotePlatform,
   }),
+  /** Phones on the host's network advertising wireless debugging. */
+  "devices.android_discover": z.object({}),
+  /** `adb pair` with the address and 6-digit code from "Pair device with pairing code". */
+  "devices.android_pair": z.object({
+    address: z.string(),
+    pairing_code: z.string(),
+  }),
+  /** `adb connect` to the address under Wireless debugging. */
+  "devices.android_connect": z.object({ address: z.string() }),
+  /** `adb disconnect` a phone connected over Wi-Fi. */
+  "devices.android_disconnect": z.object({ serial: z.string() }),
+  /** What the Device Tools panel shows; local simulators and adb devices only. */
+  "devices.tool_state": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+  }),
+  /** One Device Tools action (appearance, location, permissions, push…). */
+  "devices.tool": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+    tool: DeviceToolRequest,
+  }),
+  /** A PNG of what a local simulator or Android device shows right now. */
+  "devices.screenshot": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+  }),
+  /** Start booting a simulator (UDID) or emulator (AVD, as listed). Returns
+   *  once the boot is under way; the device list shows it come up. */
+  "devices.boot": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+  }),
+  /** Shut a device down. `force` confirms one an agent is using. */
+  "devices.shutdown": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+    force: z.boolean().optional(),
+  }),
   /** Begin streaming an embedded browser's screen; returns its stream id. */
   "browser.watch": z.object({ session_id: z.string() }),
   "browser.unwatch": z.object({ session_id: z.string() }),
@@ -926,6 +969,18 @@ export const MethodParams = {
     key_code: z.number(),
     modifiers: z.number(),
     is_down: z.boolean(),
+  }),
+  /**
+   * Arbitrary Unicode text. Plain ASCII is typed as keys; anything else (é,
+   * emoji, CJK, any text on a non-US layout) is pasted from the device's
+   * clipboard. Trailing newlines press Return. `via: "clipboard"` marks a
+   * paste of the client's own clipboard, for telemetry only.
+   */
+  "devices.text": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+    text: z.string().max(100_000),
+    via: z.enum(["typing", "clipboard"]).optional(),
   }),
   "automations.list": z.object({}),
   /** Every scheduled automation and duty's next run, soonest first. */
@@ -1641,6 +1696,17 @@ export const MethodResult = {
   "devices.set_fold": z.object({ state: RemoteDeviceState.nullable() }),
   /** The state after the boot; still blocked when DeviceHub is running. */
   "devices.restart": z.object({ state: RemoteDeviceState.nullable() }),
+  "devices.android_discover": AndroidWirelessDiscovery,
+  "devices.android_pair": z.object({ accepted: z.boolean() }),
+  /** The serial the phone gets in the device list. */
+  "devices.android_connect": z.object({ serial: z.string() }),
+  "devices.android_disconnect": z.object({ accepted: z.boolean() }),
+  "devices.tool_state": z.object({ state: DeviceToolState }),
+  "devices.tool": z.object({ state: DeviceToolState }),
+  /** Base64 PNG. */
+  "devices.screenshot": z.object({ png: z.string() }),
+  "devices.boot": z.object({ accepted: z.boolean() }),
+  "devices.shutdown": z.object({ accepted: z.boolean() }),
   "browser.watch": z.object({ stream_id: z.number().int().nonnegative() }),
   "browser.unwatch": z.object({ accepted: z.boolean() }),
   /** `holder` is the incumbent when `granted` is false. */
@@ -1657,6 +1723,7 @@ export const MethodResult = {
   "devices.touch": z.object({ accepted: z.boolean() }),
   "devices.button": z.object({ accepted: z.boolean() }),
   "devices.keyboard": z.object({ accepted: z.boolean() }),
+  "devices.text": z.object({ accepted: z.boolean() }),
   "automations.list": z.object({ automations: z.array(RemoteAutomation) }),
   "automations.upcoming": z.object({ runs: z.array(UpcomingRun) }),
   "automations.runs": z.object({ runs: z.array(RemoteAutomationRun) }),

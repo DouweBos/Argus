@@ -5,6 +5,7 @@ import SwiftUI
 struct DeviceView: View {
   @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var host
+  @Environment(\.dismiss) private var dismiss
 
   let deviceId: String
   let platform: RemotePlatform
@@ -17,13 +18,17 @@ struct DeviceView: View {
   }
   @State private var streams: RuntimeStreamHub?
   @State private var stageSize = CGSize.zero
-  @State private var keyboardText = ""
   @State private var keyboardFocused = false
-  @FocusState private var keyboardField: Bool
   @State private var lastDragPoint: CGPoint?
   @State private var busy = false
   @State private var confirmingEnd = false
   @State private var restarting = false
+  @State private var showingTools = false
+  /// Android reports no orientation, so the last one asked for.
+  @State private var androidOrientation: RemoteDeviceOrientation = .portrait
+  @State private var confirmingShutdown = false
+  @State private var shuttingDown = false
+  @State private var shutdownError: String?
 
   /// An EAS Simulator session: a billed cloud device that can't rotate.
   private var isEas: Bool { deviceId.hasPrefix("eas:") }
@@ -47,6 +52,10 @@ struct DeviceView: View {
     VStack(spacing: 0) {
       if deviceState?.isHeldByDeviceHub == true {
         DeviceInputBlockedBanner(canRestart: host.hasControl, restarting: restarting, onRestart: restart)
+          .padding(theme.space)
+      }
+      if let shutdownError {
+        Banner(text: shutdownError, tone: .danger, onDismiss: { self.shutdownError = nil }, wraps: true)
           .padding(theme.space)
       }
       stage
@@ -76,6 +85,21 @@ struct DeviceView: View {
     .background(theme.bg)
     .navigationTitle(name)
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      // EAS sessions end from the button bar; shutting one down is ending it.
+      if host.hasControl, !isEas {
+        ToolbarItem(placement: .topBarTrailing) { moreMenu }
+      }
+    }
+    .confirmationDialog("Shut down \(name)?", isPresented: $confirmingShutdown, titleVisibility: .visible) {
+      Button("Shut Down", role: .destructive, action: shutdown)
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text(
+        heldByAgent
+          ? "An agent is using this device. Shutting it down stops whatever it's running."
+          : "Whatever is running on it stops.")
+    }
     .confirmationDialog("End this EAS Simulator session?", isPresented: $confirmingEnd, titleVisibility: .visible) {
       Button("End session", role: .destructive, action: endSession)
       Button("Cancel", role: .cancel) {}
@@ -123,6 +147,47 @@ struct DeviceView: View {
     case .error: "Couldn't start the stream. Is the device still booted?"
     case .noVideo: "No video from this device — it's booted but not producing a stream."
     case .streaming: ""
+    }
+  }
+
+  private var moreMenu: some View {
+    Menu {
+      Button(role: .destructive) {
+        // Fresh word on whether an agent holds it, for the confirmation to say so.
+        Task {
+          await host.refreshDevices()
+          confirmingShutdown = true
+        }
+      } label: {
+        Label(shuttingDown ? "Shutting down" : "Shut Down", systemImage: Icon.stop)
+      }
+      .disabled(shuttingDown || host.connection != .ready)
+    } label: {
+      Label("More", systemImage: Icon.ellipsis)
+    }
+  }
+
+  /// The host's last word on whether an agent holds it, for the confirmation.
+  private var heldByAgent: Bool {
+    host.devices.first { $0.id == deviceId }?.heldByAgent == true
+  }
+
+  private func shutdown() {
+    let device =
+      host.devices.first { $0.id == deviceId }
+      ?? RemoteDevice(id: deviceId, platform: platform, name: name, booted: true, isTv: isTv)
+    shuttingDown = true
+    shutdownError = nil
+    Task {
+      defer { shuttingDown = false }
+      do {
+        // The dialog said whether an agent holds it, so the user confirmed that.
+        try await host.shutdownDevice(device, force: heldByAgent)
+        session.stop()
+        dismiss()
+      } catch {
+        shutdownError = HostStore.describe(error)
+      }
     }
   }
 
@@ -189,13 +254,15 @@ struct DeviceView: View {
         IconBtn(systemName: button.icon, label: button.label) { sendButton(button.id) }
       }
       IconBtn(systemName: Icon.keyboard, label: "Keyboard") { keyboardFocused = true }
+      IconBtn(systemName: Icon.paste, label: "Paste") { pasteClipboard() }
       if isEas {
         // Ending the session ends the device and its billing.
         IconBtn(systemName: Icon.stop, label: "End session") { confirmingEnd = true }
           .disabled(busy)
-      } else if platform == .ios {
+      } else {
         IconBtn(systemName: Icon.rotate, label: "Rotate") { rotate() }
           .disabled(busy)
+        IconBtn(systemName: "slider.horizontal.3", label: "Tools") { showingTools = true }
       }
       if let fold = deviceState?.fold {
         IconBtn(
@@ -209,6 +276,9 @@ struct DeviceView: View {
     .padding(.vertical, 8)
     .background(theme.bgSecondary)
     .overlay(alignment: .top) { Rectangle().fill(theme.border).frame(height: 1) }
+    .sheet(isPresented: $showingTools) {
+      DeviceToolsSheet(model: DeviceToolsModel(host: host, deviceId: deviceId, platform: platform))
+    }
   }
 
   private func endSession() {
@@ -220,11 +290,13 @@ struct DeviceView: View {
   }
 
   private func rotate() {
-    let next = (deviceState?.orientation ?? .portrait).next
+    let current = platform == .ios ? deviceState?.orientation ?? .portrait : androidOrientation
+    let next = current.next
     busy = true
     Task {
       await host.setDeviceOrientation(
         deviceId: deviceId, platform: platform, orientation: next)
+      if platform == .android { androidOrientation = next }
       busy = false
     }
   }
@@ -239,22 +311,23 @@ struct DeviceView: View {
     }
   }
 
-  /// An off-screen field that forwards each character as a key event and keeps
-  /// nothing locally — the device holds the real text.
   private var keyboardCapture: some View {
-    TextField("", text: $keyboardText)
-      .focused($keyboardField)
-      .textInputAutocapitalization(.never)
-      .autocorrectionDisabled()
-      .frame(height: 0)
-      .opacity(0.01)
-      .onChange(of: keyboardText) { _, text in
-        for character in text { sendKey(String(character)) }
-        keyboardText = ""
-      }
-      .onSubmit { sendKey("Enter") }
-      .onChange(of: keyboardFocused) { _, focused in keyboardField = focused }
-      .onChange(of: keyboardField) { _, focused in keyboardFocused = focused }
+    DeviceKeyboardField(
+      focused: $keyboardFocused,
+      onText: { sendText($0) },
+      onKey: { sendKey($0 == .enter ? "Enter" : "Backspace") }
+    )
+    .frame(width: 1, height: 1)
+  }
+
+  private func sendText(_ text: String, via: HostStore.DeviceTextSource = .typing) {
+    session.markInteracted()
+    host.deviceText(deviceId: deviceId, platform: platform, text: text, via: via)
+  }
+
+  private func pasteClipboard() {
+    guard let text = UIPasteboard.general.string, !text.isEmpty else { return }
+    sendText(text, via: .clipboard)
   }
 
   private func sendKey(_ character: String) {

@@ -54,6 +54,7 @@ public enum Icon {
   public static let home = "house"
   public static let arrowBack = "arrow.left"
   public static let keyboard = "keyboard"
+  public static let paste = "doc.on.clipboard"
   public static let check = "checkmark"
   public static let done = "checkmark.circle"
   public static let snooze = "moon.zzz"
@@ -133,6 +134,9 @@ public enum Icon {
   public static let notification = "bell.fill"
   public static let androidBack = "arrow.left"
   public static let androidRecents = "square.on.square"
+  /// A phone reached over Wi-Fi (wireless debugging).
+  public static let wirelessPhone = "wifi"
+  public static let pairPhone = "candybarphone"
 
   // MARK: Destinations — one glyph per screen, read by both apps' navigation.
 

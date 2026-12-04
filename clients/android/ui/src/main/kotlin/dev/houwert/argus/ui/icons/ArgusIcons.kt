@@ -5,6 +5,8 @@ import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
 import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PanTool
@@ -124,6 +126,9 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material.icons.outlined.Snooze
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.StickyNote2
@@ -210,6 +215,7 @@ object Icon {
   val home = Icons.Outlined.Home
   val arrowBack = Icons.AutoMirrored.Outlined.ArrowBack
   val keyboard = Icons.Outlined.Keyboard
+  val paste = Icons.Outlined.ContentPaste
   val check = Icons.Outlined.Check
   val taskDone = Icons.Filled.CheckBox
   val taskOpen = Icons.Outlined.CheckBoxOutlineBlank
@@ -291,6 +297,10 @@ object Icon {
   val notification = Icons.Filled.Notifications
   val androidBack = Icons.AutoMirrored.Outlined.ArrowBack
   val androidRecents = Icons.Outlined.FilterNone
+  /** A phone reached over Wi-Fi (wireless debugging). */
+  val wirelessPhone = Icons.Outlined.Wifi
+  val wirelessDisconnect = Icons.Outlined.WifiOff
+  val pairPhone = Icons.Outlined.PhoneAndroid
 
   // Destinations: one glyph per screen, read by navigation.
 
@@ -305,6 +315,8 @@ object Icon {
   val pullRequests = pullRequest
   val issues = issue
   val settings = gear
+  /** Device Tools: appearance, location, permissions. */
+  val tools = Icons.Outlined.Tune
   val notifications = Icons.Outlined.Notifications
   // Settings pages.
   val textCursor = Icons.Outlined.TextFields

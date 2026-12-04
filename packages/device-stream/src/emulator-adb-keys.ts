@@ -8,6 +8,7 @@
  */
 
 import { spawn, type ChildProcess } from "node:child_process";
+import { adbInputTextCommand } from "./scrcpyText";
 
 /** True when some guest input device can type, i.e. gRPC keys will land. */
 export function guestHasKeyboard(geteventLp: string): boolean {
@@ -70,6 +71,12 @@ export class AdbKeyInjector {
     }
     this.flush();
     this.write(command);
+  }
+
+  /** One line of ASCII, after any keys still waiting. */
+  text(line: string): void {
+    this.flush();
+    this.write(adbInputTextCommand(line));
   }
 
   close(): void {

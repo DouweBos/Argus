@@ -45,7 +45,19 @@ import {
 } from "../services/inspection/launcher";
 import { capturePickable } from "../services/inspection/pickCapture";
 import { getNodeProps } from "../services/inspection/props";
+import {
+  connectAndroidPhone,
+  disconnectAndroidPhone,
+  discoverAndroidPhones,
+  pairAndroidPhone,
+} from "../services/simulator/androidWireless";
 import { getDeviceInputEndpoint } from "../services/simulator/deviceInput";
+import { typeDeviceText } from "../services/simulator/deviceText";
+import {
+  androidSetOrientation,
+  deviceTool,
+  deviceToolState,
+} from "../services/simulator/deviceTools";
 import {
   activeSimulator,
   bootSimulator,
@@ -102,8 +114,17 @@ function registerSimulatorCommands(): void {
   defineTypedCommand("simulator_keyboard", (p) =>
     simulatorKeyboard(p.udid, p.keyCode, p.modifierFlags, p.isDown),
   );
+  defineTypedCommand("simulator_text", (p) =>
+    typeDeviceText("ios", p.udid, p.text),
+  );
   defineTypedCommand("device_input_endpoint", (p) =>
     getDeviceInputEndpoint(p.deviceKey),
+  );
+  defineTypedCommand("device_tool_state", (p) =>
+    deviceToolState(p.deviceKey, p.platform),
+  );
+  defineTypedCommand("device_tool", (p) =>
+    deviceTool(p.deviceKey, p.platform, p.tool),
   );
   defineTypedCommand("device_open_link", (p) =>
     openDeepLink(p.deviceKey, p.url),
@@ -132,8 +153,26 @@ function registerAndroidCommands(): void {
   defineTypedCommand("android_keyboard", (p) =>
     androidKeyboard(p.serial, p.keyCode, p.metaState, p.isDown),
   );
+  defineTypedCommand("android_set_orientation", (p) =>
+    androidSetOrientation(p.serial, p.orientation),
+  );
+  defineTypedCommand("android_text", (p) =>
+    typeDeviceText("android", p.serial, p.text),
+  );
   defineTypedCommand("android_button", (p) =>
     androidButton(p.serial, p.button),
+  );
+  defineTypedCommand("android_wireless_pair", (p) =>
+    pairAndroidPhone(p.address, p.pairingCode),
+  );
+  defineTypedCommand("android_wireless_connect", (p) =>
+    connectAndroidPhone(p.address),
+  );
+  defineTypedCommand("android_wireless_disconnect", (p) =>
+    disconnectAndroidPhone(p.serial),
+  );
+  defineTypedCommand("android_wireless_discover", () =>
+    discoverAndroidPhones(),
   );
 }
 

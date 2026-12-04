@@ -13,6 +13,7 @@ import * as net from "node:net";
 import path from "node:path";
 import { promisify } from "node:util";
 import { AndroidBridge } from "./android-bridge";
+import { isWirelessSerial } from "./android-wireless-parse";
 import { EmulatorGrpcBridge } from "./emulator-grpc-bridge";
 
 /** An Android device with a live capture. */
@@ -79,10 +80,15 @@ export interface AndroidDevice {
   type: "emulator" | "physical";
   /** Android TV form factor (Chromecast / leanback) — dpad-driven, not touch. */
   isTv: boolean;
+  /** Reached over Wi-Fi (wireless debugging) rather than USB. */
+  wireless: boolean;
 }
 
 /** Cached `ro.build.characteristics` TV check per serial (hardware is static). */
 const tvBySerial = new Map<string, boolean>();
+
+/** A wedged device can leave `adb shell` hanging; the listing must still answer. */
+const PROBE_TIMEOUT_MS = 5_000;
 
 /** Resolve (and cache) whether a booted device is an Android TV. */
 async function resolveIsTv(serial: string, adbPath: string): Promise<boolean> {
@@ -92,13 +98,11 @@ async function resolveIsTv(serial: string, adbPath: string): Promise<boolean> {
   }
   let isTv = false;
   try {
-    const { stdout } = await execFileAsync(adbPath, [
-      "-s",
-      serial,
-      "shell",
-      "getprop",
-      "ro.build.characteristics",
-    ]);
+    const { stdout } = await execFileAsync(
+      adbPath,
+      ["-s", serial, "shell", "getprop", "ro.build.characteristics"],
+      { timeout: PROBE_TIMEOUT_MS },
+    );
     isTv = stdout.toLowerCase().includes("tv");
   } catch {
     // Unreachable device — assume not a TV; don't cache so we retry later.
@@ -223,6 +227,7 @@ export async function listAndroidDevices(): Promise<AndroidDevice[]> {
         serial: `avd:${avd}`,
         type: "emulator",
         isTv: false,
+        wireless: false,
       });
     }
   }
@@ -294,6 +299,7 @@ async function listAdbDevices(): Promise<AndroidDevice[]> {
       serial,
       type: isEmulator ? "emulator" : "physical",
       isTv: false,
+      wireless: !isEmulator && isWirelessSerial(serial),
     });
   }
 
@@ -307,13 +313,11 @@ async function listAdbDevices(): Promise<AndroidDevice[]> {
           return;
         }
         try {
-          const { stdout: avdOut } = await execFileAsync(adbPath, [
-            "-s",
-            d.serial,
-            "emu",
-            "avd",
-            "name",
-          ]);
+          const { stdout: avdOut } = await execFileAsync(
+            adbPath,
+            ["-s", d.serial, "emu", "avd", "name"],
+            { timeout: PROBE_TIMEOUT_MS },
+          );
           const avdName = avdOut.split("\n")[0].trim();
           if (avdName && avdName !== "OK") {
             d.avdName = avdName;
@@ -648,6 +652,32 @@ export function androidKeyboard(
   }
 
   backend.sendKey(isDown ? 0 : 1, keyCode, metaState);
+}
+
+/** Text by the capture's own path, one call at a time per device. */
+const textQueueBySerial = new Map<string, Promise<void>>();
+
+/**
+ * Type arbitrary Unicode. ASCII goes in as keys; the rest is set as the
+ * device's clipboard and pasted.
+ */
+export function androidText(serial: string, text: string): Promise<void> {
+  const backend = backends.get(serial);
+  if (!backend) {
+    throw "No active Android capture session";
+  }
+  const previous = textQueueBySerial.get(serial) ?? Promise.resolve();
+  const next = previous.catch(() => {}).then(() => backend.sendText(text));
+  textQueueBySerial.set(serial, next);
+  next
+    .finally(() => {
+      if (textQueueBySerial.get(serial) === next) {
+        textQueueBySerial.delete(serial);
+      }
+    })
+    .catch(() => {});
+
+  return next;
 }
 
 /**

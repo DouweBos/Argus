@@ -17,6 +17,12 @@ export interface DeviceStageProps {
   className?: string;
   onKeyDown?: (e: React.KeyboardEvent<HTMLDivElement>) => void;
   onKeyUp?: (e: React.KeyboardEvent<HTMLDivElement>) => void;
+  /**
+   * Committed text: typed, composed by an input method or pasted. Given, the
+   * stage keeps a hidden text field focused so the browser's input methods
+   * work; `onKeyDown` should then leave printable keys alone.
+   */
+  onText?: (text: string) => void;
   /** Normalized, un-rotated point in the stream's own space. */
   onTouch: (x: number, y: number, eventType: number) => void;
   rotation?: StreamRotation;
@@ -62,11 +68,13 @@ export function DeviceStage({
   className,
   onKeyDown,
   onKeyUp,
+  onText,
   onTouch,
   rotation = 0,
   videoHeight,
   videoWidth,
 }: DeviceStageProps) {
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const touchFailed = useRef(false);
   const lastDragTime = useRef(0);
   const isPointerDown = useRef(false);
@@ -115,6 +123,7 @@ export function DeviceStage({
       }
       touchFailed.current = false;
       isPointerDown.current = true;
+      textRef.current?.focus({ preventScroll: true });
       e.currentTarget.setPointerCapture(e.pointerId);
       document.body.classList.add("sim-touching");
       const { x, y } = getNormCoords(e);
@@ -166,10 +175,29 @@ export function DeviceStage({
     [blocked, getNormCoords, onTouch],
   );
 
+  // Composition ends with an input event on some browsers and before it on
+  // others; taking the field's value and clearing it makes either order safe.
+  const flushText = useCallback(() => {
+    const field = textRef.current;
+    if (!field || field.value === "") {
+      return;
+    }
+    const text = field.value;
+    field.value = "";
+    if (!blocked) {
+      onText?.(text);
+    }
+  }, [blocked, onText]);
+
   return (
     <div
       className={className ? `${styles.body} ${className}` : styles.body}
       tabIndex={0}
+      onFocus={(e) => {
+        if (e.target === e.currentTarget) {
+          textRef.current?.focus({ preventScroll: true });
+        }
+      }}
       onKeyDown={blocked ? undefined : onKeyDown}
       onKeyUp={blocked ? undefined : onKeyUp}
     >
@@ -192,6 +220,24 @@ export function DeviceStage({
           width={videoWidth || undefined}
         />
         {children}
+        {onText && (
+          <textarea
+            ref={textRef}
+            aria-label="Type on the device"
+            autoCapitalize="off"
+            autoComplete="off"
+            autoCorrect="off"
+            className={styles.textSink}
+            inputMode="none"
+            spellCheck={false}
+            onCompositionEnd={flushText}
+            onInput={(e) => {
+              if (!(e.nativeEvent as InputEvent).isComposing) {
+                flushText();
+              }
+            }}
+          />
+        )}
       </div>
     </div>
   );

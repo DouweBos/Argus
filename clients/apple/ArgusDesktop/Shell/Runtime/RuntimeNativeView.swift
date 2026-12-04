@@ -176,6 +176,8 @@ struct RuntimeDeviceActions: View {
   var clearsSelection = true
 
   @State private var busy = false
+  /// Android reports no orientation, so the last one asked for.
+  @State private var androidOrientation: RemoteDeviceOrientation = .portrait
 
   private var state: RemoteDeviceState? { store.deviceStates[deviceId] }
 
@@ -194,12 +196,16 @@ struct RuntimeDeviceActions: View {
         action("Back", Icon.androidBack) { button("back") }
         action("Home", Icon.home) { button("home") }
         action("Recents", Icon.androidRecents) { button("recents") }
+        action("Rotate device", Icon.rotate) { rotate() }.disabled(busy)
       }
       if let fold = state?.fold {
         action(fold.pose == .open ? "Fold device" : "Unfold device", Icon.fold) { toggleFold(fold) }
           .disabled(busy)
       }
       RuntimeLinkMenu(deviceId: deviceId)
+      if !isTv {
+        DeviceToolsButton(deviceId: deviceId, platform: platform)
+      }
       // A TV is driven by its remote; there's no pointer to pick with.
       if !isTv {
         ElementPickButton(active: picker.engaged, loading: picker.phase == .capturing, size: 22) {
@@ -228,10 +234,12 @@ struct RuntimeDeviceActions: View {
   }
 
   private func rotate() {
-    let next = (state?.orientation ?? .portrait).next
+    let current = platform == .ios ? state?.orientation ?? .portrait : androidOrientation
+    let next = current.next
     busy = true
     Task {
       await store.setDeviceOrientation(deviceId: deviceId, platform: platform, orientation: next)
+      if platform == .android { androidOrientation = next }
       busy = false
     }
   }

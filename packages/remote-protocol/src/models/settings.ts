@@ -320,6 +320,12 @@ export const AppSettings = z.object({
   color_theme: ColorTheme.optional().describe(
     "Accent and surface tint layered on the scheme. Absent means muted.",
   ),
+  simulator_match_keyboard_layout: z
+    .boolean()
+    .optional()
+    .describe(
+      "Give iOS simulators the Mac's keyboard layout when Argus drives them. On by default.",
+    ),
   import_cli_chats: z
     .boolean()
     .optional()

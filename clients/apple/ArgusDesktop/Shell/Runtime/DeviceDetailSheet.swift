@@ -28,6 +28,7 @@ struct DeviceDetailSheet: View {
   let busy: Bool
   let onBoot: () -> Void
   let onShutdown: () -> Void
+  let onDisconnect: () -> Void
   let onPopout: () -> Void
   let onOpen: (_ agent: Bool) -> Void
   let onOpenProject: () -> Void
@@ -59,6 +60,9 @@ struct DeviceDetailSheet: View {
   private var metadata: some View {
     Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 8) {
       row("Key") { Text(device.deviceKey).textSelection(.enabled) }
+      if device.wireless == true {
+        row("Connection") { Text("Wi-Fi") }
+      }
       if let runtime = device.runtime, !runtime.isEmpty {
         row("Runtime") { Text(runtime) }
       }
@@ -114,6 +118,10 @@ struct DeviceDetailSheet: View {
       }
       if device.platform == .ios, device.online {
         Button(busy ? "Shutting down" : "Shut Down", systemImage: "stop.circle", role: .destructive, action: onShutdown)
+          .disabled(busy)
+      }
+      if device.wireless == true {
+        Button(busy ? "Disconnecting" : "Disconnect", systemImage: "wifi.slash", role: .destructive, action: onDisconnect)
           .disabled(busy)
       }
       // The browser lives in the main window and can't be detached.

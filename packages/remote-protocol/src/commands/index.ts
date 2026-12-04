@@ -48,6 +48,7 @@ export * from "../models/starPrompt";
 export * from "../models/llm";
 export * from "../models/runnerRegistry";
 export * from "../models/devices";
+export * from "../models/deviceTools";
 export * from "../models/browser";
 export * from "../models/remote";
 export * from "../models/mcp";

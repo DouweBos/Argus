@@ -12,11 +12,24 @@ area, what's included, and which configuration controls it.
 - Agents (and you) can tap, swipe, scroll, type, press hardware
   buttons, rotate, and trigger system gestures.
 - Per-session isolation — parallel sessions never interfere.
+- Type in any language: accented letters, emoji, CJK and text from an input
+  method all reach the device, from the Mac, the phones and the web. ⌘V in
+  the device view pastes the Mac's clipboard into it.
+- The simulator's hardware keyboard follows the Mac's keyboard layout, like
+  Simulator.app's "Use the Same Keyboard Language as macOS" (Settings →
+  Tools → **Match the Mac's keyboard layout**).
 - **Select element** on the device's toolbar: Argus reads the screen once,
   hovering outlines the element under the pointer, and a click attaches it to
   the chat with its class, view path, identifiers, frame and a cropped
   screenshot. Esc cancels. Apps launched with inspection give the full native
   view tree; any other app gives the accessibility tree.
+- **Device tools** from the toolbar's Tools button: switch light and dark
+  mode, text size and Increase Contrast, mock a location (presets or any
+  latitude and longitude), grant, revoke or reset the foreground app's
+  permissions, terminate or relaunch it, send it a test push (plain text or a
+  JSON payload) and open any URL. Its Hardware section presses Lock and the
+  volume buttons and takes a screenshot to share or copy. The iPhone and
+  Android apps have the same panel under the device's Tools button.
 
 Argus detects iOS projects (Xcode, Expo, React Native, Flutter) on its own.
 
@@ -26,9 +39,22 @@ Argus detects iOS projects (Xcode, Expo, React Native, Flutter) on its own.
 
 - Boot any installed AVD per-session.
 - Mirrored live in the Runtime.
-- Tap, swipe, type, hardware keys.
+- Tap, swipe, type, hardware keys. Text in any language goes in, pasted
+  from the device's clipboard when its keyboard can't type it.
 - Per-session isolation, like iOS.
 - **Select element**, as on iOS, from the emulator's accessibility tree.
+- **Wireless debugging**: pair a physical phone over Wi-Fi from the Devices
+  screen (**Pair Android Phone**), on the Mac or from the phone apps. Pick it
+  from the phones Argus finds on the network, or type the address and the
+  6-digit code from Developer options → Wireless debugging → Pair device with
+  pairing code. It then streams and takes input like a phone on a cable, and
+  **Disconnect** drops it.
+- Rotate from the toolbar, on emulators and USB or wireless devices.
+- **Device tools**, as on iOS: dark mode, font size, Reduce Motion (every
+  animation scale off), Wi-Fi and mobile data, the foreground app's
+  permissions, force stop and relaunch, open any URL, mock location on
+  emulators, the power and volume buttons, and a screenshot (the Android app
+  saves it to Photos).
 
 Argus detects Android projects (Gradle, Expo, React Native, Flutter) on its own.
 
@@ -335,6 +361,11 @@ ciphertext.
 - **Integrations from the phones** — with Control, connect or disconnect
   the computer's Linear and Figma with an API key and its Slack bot with
   its tokens; see [Integrations](integrations.md).
+- **Boot and shut down devices from anywhere** — with Control, the
+  iPhone, Android and web clients list the computer's shut-down
+  simulators and emulators too. **Boot** starts one and opens it once
+  it's up; **Shut Down** in a device's menu asks first, and says so when
+  an agent is using it.
 - **Phone or tablet** — the web client is one column on a phone and
   splits into a two-pane layout on an iPad or a desktop browser, with the
   session list beside whatever you have open.

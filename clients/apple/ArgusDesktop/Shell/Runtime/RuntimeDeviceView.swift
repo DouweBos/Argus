@@ -85,7 +85,7 @@ struct RuntimeDeviceView: View {
           .frame(width: geometry.renderedSize.width, height: geometry.renderedSize.height)
           .rotationEffect(.degrees(rotation))
         DevicePickOverlay(picker: picker, geometry: geometry)
-        RuntimeInputView(tracksHover: picker.phase == .active, onInput: receive)
+        RuntimeInputView(tracksHover: picker.phase == .active, typesText: !isTv, onInput: receive)
         if session.status != .streaming {
           Text(placeholder)
             .font(.scaled(size: 12))
@@ -141,6 +141,11 @@ struct RuntimeDeviceView: View {
       break
     case .key(let down, let keyCode, let modifiers, _):
       sendKey(down: down, keyCode: keyCode, modifiers: modifiers)
+    case .text(let text, let fromClipboard):
+      guard !isTv else { return }
+      session.markInteracted()
+      store.deviceText(
+        deviceId: deviceId, platform: platform, text: text, via: fromClipboard ? .clipboard : .typing)
     }
   }
 
@@ -159,7 +164,7 @@ struct RuntimeDeviceView: View {
       }
     case .key(true, 53, _, _):
       picker.cancel()
-    case .pointer, .wheel, .key:
+    case .pointer, .wheel, .key, .text:
       break
     }
   }

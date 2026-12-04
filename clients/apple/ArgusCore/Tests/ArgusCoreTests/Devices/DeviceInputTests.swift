@@ -39,3 +39,33 @@ struct DeviceInputTests {
     #expect(names.last == "devices.keyboard")
   }
 }
+
+@MainActor
+@Suite("Device text")
+struct DeviceTextTests {
+  private func texts(_ backend: RecordingBackend) -> [String] {
+    backend.calls("devices.text").compactMap {
+      if case .object(let fields) = $0.params, case .string(let text) = fields["text"] { return text }
+      return nil
+    }
+  }
+
+  @Test("text typed while earlier text waits joins it, but never jumps a key queued between")
+  func coalesces() async throws {
+    let backend = RecordingBackend()
+    backend.reply("state_hydrate", #"{"projects":[],"sessions":[],"agents":[]}"#)
+    let store = HostStore()
+    await store.attach(backend)
+    store.deviceText(deviceId: "d", platform: .ios, text: "a")
+    store.deviceText(deviceId: "d", platform: .ios, text: "ü")
+    store.deviceText(deviceId: "d", platform: .ios, text: "ß")
+    store.deviceKeyboard(deviceId: "d", platform: .ios, keyCode: 51, modifiers: 0, isDown: true)
+    store.deviceText(deviceId: "d", platform: .ios, text: "日")
+
+    #expect(await eventually { self.texts(backend).count == 2 })
+    let names = backend.calls.map(\.name).filter { $0.hasPrefix("devices.") }
+    #expect(names == ["devices.text", "devices.keyboard", "devices.text"])
+    #expect(texts(backend).last == "日")
+    #expect(texts(backend).joined() == "aüß日")
+  }
+}

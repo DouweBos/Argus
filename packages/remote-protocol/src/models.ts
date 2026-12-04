@@ -490,6 +490,17 @@ export const RemoteDevice = z.object({
   height: z.number().optional(),
   /** Label of the device host (another Mac over SSH) it runs on; absent here. */
   device_host_label: z.string().optional(),
+  /** Android only: a phone reached over Wi-Fi (wireless debugging). */
+  wireless: z.boolean().optional(),
+  /** An Android emulator's AVD, which keeps its name across a boot while its
+   *  id changes from the AVD to the running serial. */
+  avd_name: z.string().optional(),
+  /** A boot asked for over the gateway is still under way. */
+  booting: z.boolean().optional(),
+  /** Why the last boot asked for over the gateway failed. */
+  boot_error: z.string().optional(),
+  /** An agent is using the device, so shutting it down needs `force`. */
+  held_by_agent: z.boolean().optional(),
 });
 export type RemoteDevice = z.infer<typeof RemoteDevice>;
 

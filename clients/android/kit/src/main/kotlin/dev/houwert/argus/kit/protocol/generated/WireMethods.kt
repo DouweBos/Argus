@@ -1294,6 +1294,51 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class DevicesAndroidConnectParams(
+    @SerialName("address") val address: String,
+  )
+
+  @Serializable
+  data class DevicesAndroidConnectResult(
+    @SerialName("serial") val serial: String,
+  )
+
+  @Serializable
+  data class DevicesAndroidDisconnectParams(
+    @SerialName("serial") val serial: String,
+  )
+
+  @Serializable
+  data class DevicesAndroidDisconnectResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  class DevicesAndroidDiscoverParams
+
+  @Serializable
+  data class DevicesAndroidPairParams(
+    @SerialName("address") val address: String,
+    @SerialName("pairing_code") val pairingCode: String,
+  )
+
+  @Serializable
+  data class DevicesAndroidPairResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class DevicesBootParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+  )
+
+  @Serializable
+  data class DevicesBootResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class DevicesButtonParams(
     @SerialName("device_id") val deviceId: String,
     @SerialName("platform") val platform: RemotePlatform,
@@ -1343,7 +1388,9 @@ object MethodsTypes {
   )
 
   @Serializable
-  class DevicesListParams
+  data class DevicesListParams(
+    @SerialName("include_shutdown") val includeShutdown: Boolean? = null,
+  )
 
   @Serializable
   data class DevicesListResult(
@@ -1372,6 +1419,17 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class DevicesScreenshotParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+  )
+
+  @Serializable
+  data class DevicesScreenshotResult(
+    @SerialName("png") val png: String,
+  )
+
+  @Serializable
   data class DevicesSetFoldParams(
     @SerialName("device_id") val deviceId: String,
     @SerialName("platform") val platform: RemotePlatform,
@@ -1396,6 +1454,18 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class DevicesShutdownParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+    @SerialName("force") val force: Boolean? = null,
+  )
+
+  @Serializable
+  data class DevicesShutdownResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class DevicesStateParams(
     @SerialName("device_id") val deviceId: String,
     @SerialName("platform") val platform: RemotePlatform,
@@ -1404,6 +1474,54 @@ object MethodsTypes {
   @Serializable
   data class DevicesStateResult(
     @SerialName("state") @EncodeDefault val state: RemoteDeviceState? = null,
+  )
+
+  @Serializable
+  @JvmInline
+  value class DevicesTextParamsVia(val rawValue: String) {
+    override fun toString(): String = rawValue
+
+    companion object {
+      val typing = DevicesTextParamsVia("typing")
+      val clipboard = DevicesTextParamsVia("clipboard")
+      val entries: List<DevicesTextParamsVia> = listOf(typing, clipboard)
+    }
+  }
+
+  @Serializable
+  data class DevicesTextParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+    @SerialName("text") val text: String,
+    @SerialName("via") val via: DevicesTextParamsVia? = null,
+  )
+
+  @Serializable
+  data class DevicesTextResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class DevicesToolParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+    @SerialName("tool") val tool: DeviceToolRequest,
+  )
+
+  @Serializable
+  data class DevicesToolResult(
+    @SerialName("state") val state: DeviceToolState,
+  )
+
+  @Serializable
+  data class DevicesToolStateParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+  )
+
+  @Serializable
+  data class DevicesToolStateResult(
+    @SerialName("state") val state: DeviceToolState,
   )
 
   @Serializable
@@ -3587,6 +3705,16 @@ object Methods {
 
   object DeviceHostsStopEasSession : RemoteCommand<MethodsTypes.DeviceHostsStopEasSessionParams, MethodsTypes.DeviceHostsStopEasSessionResult>("device_hosts.stop_eas_session", "control", serializer(), serializer())
 
+  object DevicesAndroidConnect : RemoteCommand<MethodsTypes.DevicesAndroidConnectParams, MethodsTypes.DevicesAndroidConnectResult>("devices.android_connect", "control", serializer(), serializer())
+
+  object DevicesAndroidDisconnect : RemoteCommand<MethodsTypes.DevicesAndroidDisconnectParams, MethodsTypes.DevicesAndroidDisconnectResult>("devices.android_disconnect", "control", serializer(), serializer())
+
+  object DevicesAndroidDiscover : RemoteCommand<MethodsTypes.DevicesAndroidDiscoverParams, AndroidWirelessDiscovery>("devices.android_discover", "control", serializer(), serializer())
+
+  object DevicesAndroidPair : RemoteCommand<MethodsTypes.DevicesAndroidPairParams, MethodsTypes.DevicesAndroidPairResult>("devices.android_pair", "control", serializer(), serializer())
+
+  object DevicesBoot : RemoteCommand<MethodsTypes.DevicesBootParams, MethodsTypes.DevicesBootResult>("devices.boot", "control", serializer(), serializer())
+
   object DevicesButton : RemoteCommand<MethodsTypes.DevicesButtonParams, MethodsTypes.DevicesButtonResult>("devices.button", "control", serializer(), serializer())
 
   object DevicesClaim : RemoteCommand<MethodsTypes.DevicesClaimParams, MethodsTypes.DevicesClaimResult>("devices.claim", "control", serializer(), serializer())
@@ -3601,11 +3729,21 @@ object Methods {
 
   object DevicesRestart : RemoteCommand<MethodsTypes.DevicesRestartParams, MethodsTypes.DevicesRestartResult>("devices.restart", "control", serializer(), serializer())
 
+  object DevicesScreenshot : RemoteCommand<MethodsTypes.DevicesScreenshotParams, MethodsTypes.DevicesScreenshotResult>("devices.screenshot", "control", serializer(), serializer())
+
   object DevicesSetFold : RemoteCommand<MethodsTypes.DevicesSetFoldParams, MethodsTypes.DevicesSetFoldResult>("devices.set_fold", "control", serializer(), serializer())
 
   object DevicesSetOrientation : RemoteCommand<MethodsTypes.DevicesSetOrientationParams, MethodsTypes.DevicesSetOrientationResult>("devices.set_orientation", "control", serializer(), serializer())
 
+  object DevicesShutdown : RemoteCommand<MethodsTypes.DevicesShutdownParams, MethodsTypes.DevicesShutdownResult>("devices.shutdown", "control", serializer(), serializer())
+
   object DevicesState : RemoteCommand<MethodsTypes.DevicesStateParams, MethodsTypes.DevicesStateResult>("devices.state", "control", serializer(), serializer())
+
+  object DevicesText : RemoteCommand<MethodsTypes.DevicesTextParams, MethodsTypes.DevicesTextResult>("devices.text", "control", serializer(), serializer())
+
+  object DevicesTool : RemoteCommand<MethodsTypes.DevicesToolParams, MethodsTypes.DevicesToolResult>("devices.tool", "control", serializer(), serializer())
+
+  object DevicesToolState : RemoteCommand<MethodsTypes.DevicesToolStateParams, MethodsTypes.DevicesToolStateResult>("devices.tool_state", "control", serializer(), serializer())
 
   object DevicesTouch : RemoteCommand<MethodsTypes.DevicesTouchParams, MethodsTypes.DevicesTouchResult>("devices.touch", "control", serializer(), serializer())
 

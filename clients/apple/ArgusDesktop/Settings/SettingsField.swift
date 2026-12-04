@@ -58,6 +58,7 @@ enum SettingsField: String {
   case toolToggled = "tool_toggled"
   case prereqFixed = "prereq_fixed"
   case conductorVersion = "conductor_version"
+  case simulatorMatchKeyboardLayout = "simulator_match_keyboard_layout"
   case updateChannel = "update_channel"
   case editorFont = "editor_font"
   case editorFontSize = "editor_font_size"
@@ -96,7 +97,7 @@ enum SettingsField: String {
       .agents
     case .runner, .llmModel, .assistantModel, .customRunnerSaved, .customAcpAgentSaved, .customRunnerDeleted: .llm
     case .mcpServers, .mcpTested, .mcpSignedIn, .mcpSignedOut: .mcp
-    case .toolToggled, .prereqFixed, .conductorVersion: .tools
+    case .toolToggled, .prereqFixed, .conductorVersion, .simulatorMatchKeyboardLayout: .tools
     case .updateChannel: .advanced
     case .linearMarkStarted, .linearReport: .integrations
     case .commitMessageStyle, .commitMessageInstructions: .git

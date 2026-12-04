@@ -28,6 +28,8 @@ export const HID_PAGE_CONSUMER = 0x0c;
 export const HID_CONSUMER_USAGE: Record<string, number> = {
   ios_home: 0x40,
   ios_power: 0x30,
+  ios_volume_up: 0xe9,
+  ios_volume_down: 0xea,
 };
 
 /**
