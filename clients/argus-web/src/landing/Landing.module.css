@@ -191,6 +191,16 @@
   line-height: 1.5;
 }
 
+.note + .note {
+  margin-top: 4px;
+}
+
+.brew {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  user-select: all;
+}
+
 /* ─── Shots ─── */
 
 .shot {

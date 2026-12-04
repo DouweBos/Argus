@@ -327,6 +327,31 @@ jobs:
           if [ -s release-notes.md ]; then flags+=(--notes-file release-notes.md); else flags+=(--notes ""); fi
           gh release create "v${VERSION}" "${flags[@]}" release-dist/*
 
+      # HOMEBREW_TAP_TOKEN is a fine-grained PAT with `Contents: Read and write` on DouweBos/homebrew-tap.
+      - name: Bump the Homebrew cask
+        if: ${{ steps.version.outputs.has_changes == 'true' && env.CHANNEL == 'production' }}
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          dmg="release-dist/Argus-${VERSION}-arm64.dmg"
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "::warning::HOMEBREW_TAP_TOKEN is not set: skipping the Homebrew cask bump"
+            exit 0
+          fi
+          # Absent when this release had no Mac changes.
+          [ -f "$dmg" ] || { echo "No Mac DMG in this release: cask unchanged"; exit 0; }
+          sha=$(sha256sum "$dmg" | cut -d' ' -f1)
+          tap="$RUNNER_TEMP/homebrew-tap"
+          git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/DouweBos/homebrew-tap.git" "$tap"
+          cd "$tap"
+          sed -i -E "s/^  version \".*\"/  version \"${VERSION}\"/; s/^  sha256 \".*\"/  sha256 \"${sha}\"/" Casks/argus.rb
+          if git diff --quiet; then echo "Cask already at ${VERSION}"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -am "argus ${VERSION}"
+          git push origin HEAD:main
+
       - name: Notify houwert.dev to sync changelogs
         # Fires a repository_dispatch on DouweBos/houwert.dev so its
         # `Sync changelogs` workflow regenerates src/data/changelogs.generated.json
