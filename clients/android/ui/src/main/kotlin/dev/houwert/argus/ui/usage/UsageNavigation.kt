@@ -1,10 +1,22 @@
 package dev.houwert.argus.ui.usage
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.font.FontWeight
+import dev.houwert.argus.ui.theme.argusFont
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -12,6 +24,14 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -58,12 +78,57 @@ internal fun UsageLevel.tone(): Tone = when (this) {
   UsageLevel.Critical -> Tone.Danger
 }
 
-/** A rounded bar filled with the used share; the track is the theme's hover tint. */
+/**
+ * A rounded bar filled with the used share; the track is the theme's hover tint. With [pace], a tick
+ * labelled "Pace" marks where an even spend would have the fill by now.
+ */
 @Composable
-fun UsageBar(fraction: Double, tone: Tone, modifier: Modifier = Modifier) {
+fun UsageBar(fraction: Double, tone: Tone, modifier: Modifier = Modifier, pace: Double? = null) {
   val theme = ArgusTheme.colors
-  Box(modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(theme.bgHover).clearAndSetSemantics {}) {
-    Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.toFloat().coerceIn(0f, 1f)).clip(CircleShape).background(tone.color(theme)))
+  Column(modifier.fillMaxWidth().clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Box(Modifier.fillMaxWidth().height(6.dp)) {
+      Box(Modifier.fillMaxSize().paceNotch(pace).clip(CircleShape).background(theme.bgHover)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.toFloat().coerceIn(0f, 1f)).clip(CircleShape).background(tone.color(theme)))
+      }
+      if (pace != null) {
+        AtFraction(pace, Modifier.matchParentSize().wrapContentHeight(unbounded = true)) {
+          // As wide as the notch, so both stay inside the bar's ends at the same spot.
+          Box(Modifier.padding(horizontal = 1.5.dp)) {
+            Box(Modifier.size(2.dp, 12.dp).clip(RoundedCornerShape(1.dp)).background(theme.textSecondary))
+          }
+        }
+      }
+    }
+    if (pace != null) {
+      AtFraction(pace, Modifier.fillMaxWidth()) {
+        Text("Pace", color = theme.textSecondary, style = argusFont(10, FontWeight.Medium))
+      }
+    }
+  }
+}
+
+/** Cuts a 5dp gap out of the bar at [pace], so the tick reads on the fill and the track alike. */
+private fun Modifier.paceNotch(pace: Double?): Modifier {
+  pace ?: return this
+  return graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+    drawContent()
+    val notch = 5.dp.toPx()
+    val left = (size.width * pace.toFloat() - notch / 2).coerceIn(0f, maxOf(0f, size.width - notch))
+    drawRect(Color.Transparent, Offset(left, 0f), Size(notch, size.height), blendMode = BlendMode.Clear)
+  }
+}
+
+/** Centres [content] at [fraction] of the width, kept inside both ends. */
+@Composable
+private fun AtFraction(fraction: Double, modifier: Modifier, content: @Composable () -> Unit) {
+  Layout(content, modifier) { measurables, constraints ->
+    val placeable = measurables.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
+    val width = constraints.maxWidth
+    val height = constraints.constrainHeight(placeable.height)
+    layout(width, height) {
+      val x = (width * fraction - placeable.width / 2.0).roundToInt().coerceIn(0, maxOf(0, width - placeable.width))
+      placeable.place(x, (height - placeable.height) / 2)
+    }
   }
 }
 

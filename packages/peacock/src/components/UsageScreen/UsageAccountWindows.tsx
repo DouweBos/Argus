@@ -12,6 +12,8 @@ export interface UsageWindowRowData {
   /** "73% left". */
   value: string;
   progress: number;
+  /** Elapsed share of the window, 0–1: the pace marker. Null hides it. */
+  pace?: number | null;
   tone: UsageTone;
   hint: string | null;
   aside: string | null;
@@ -85,6 +87,7 @@ export function AccountWindows({
                   aside={w.aside}
                   hint={w.hint}
                   label={w.label}
+                  pace={w.pace}
                   progress={w.progress}
                   size="lg"
                   tone={w.tone}

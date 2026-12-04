@@ -20,6 +20,7 @@ import {
   formatTokens,
   formatUsd,
   limitTone,
+  paceFraction,
   paceLabel,
   percentLeft,
   resetHint,
@@ -43,6 +44,8 @@ export interface UsageWindowView {
   value: string;
   /** Used share, 0–1. */
   progress: number;
+  /** Elapsed share of the window, 0–1: where an even spend would be. */
+  pace: number | null;
   tone: UsageLimitTone;
   hint: string | null;
   aside: string | null;
@@ -75,6 +78,7 @@ export function usageWindowViews(
     label: w.label,
     value: `${String(percentLeft(w.used_percent))}% left`,
     progress: Math.min(1, Math.max(0, w.used_percent / 100)),
+    pace: paceFraction(w.resets_at, w.window_minutes, now),
     tone: limitTone(w),
     hint: resetHint(w.resets_at, now),
     aside: paceLabel(w.pace),

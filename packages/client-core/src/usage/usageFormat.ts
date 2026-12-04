@@ -46,6 +46,27 @@ export function resetHint(resetsAt: number | null, now: number): string | null {
   return countdown ? `Resets in ${countdown}` : "Resetting now";
 }
 
+/**
+ * How far through its window the plan is, 0–1: where the used share would sit
+ * on an even spend. `null` without a reset time and length, or once due.
+ */
+export function paceFraction(
+  resetsAt: number | null,
+  windowMinutes: number | null,
+  now: number,
+): number | null {
+  if (resetsAt === null || windowMinutes === null || windowMinutes <= 0) {
+    return null;
+  }
+  const length = windowMinutes * MINUTE;
+  const remaining = resetsAt - now;
+  if (remaining <= 0) {
+    return null;
+  }
+
+  return Math.min(1, Math.max(0, (length - remaining) / length));
+}
+
 const PACE_LABELS: Record<UsagePace, string> = {
   ahead: "Ahead of pace",
   on: "On pace",

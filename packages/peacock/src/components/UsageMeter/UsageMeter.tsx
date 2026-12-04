@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import styles from "./UsageMeter.module.css";
 
 export type UsageTone = "accent" | "danger" | "warning";
@@ -14,6 +14,11 @@ export interface UsageMeterProps extends HTMLAttributes<HTMLDivElement> {
   value: ReactNode;
   /** Progress 0–1. Omit to render the meter as text-only (no bar). */
   progress?: number;
+  /**
+   * Where an even spend would have the bar by now, 0–1: a tick across the bar
+   * labelled "Pace". Omit or null to leave it out.
+   */
+  pace?: number | null;
   tone?: UsageTone;
   /** Optional trailing text (e.g. "resets in 2h 13m"). */
   hint?: ReactNode;
@@ -26,6 +31,7 @@ export function UsageMeter({
   label,
   value,
   progress,
+  pace,
   tone = "accent",
   hint,
   aside,
@@ -35,6 +41,8 @@ export function UsageMeter({
 }: UsageMeterProps) {
   const pct =
     progress == null ? null : Math.max(0, Math.min(1, progress)) * 100;
+  const pacePct =
+    pct == null || pace == null ? null : Math.max(0, Math.min(1, pace)) * 100;
   const toneClassMap: Record<UsageTone, string> = {
     accent: styles.accent,
     danger: styles.danger,
@@ -67,13 +75,23 @@ export function UsageMeter({
       </div>
       {pct != null && (
         <div
-          className={styles.track}
-          role="meter"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(pct)}
+          className={pacePct == null ? undefined : styles.paced}
+          style={
+            pacePct == null
+              ? undefined
+              : ({ "--pace": `${pacePct}%` } as CSSProperties)
+          }
         >
-          <div className={styles.fill} style={{ width: `${pct}%` }} />
+          <div
+            className={styles.track}
+            role="meter"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(pct)}
+          >
+            <div className={styles.fill} style={{ width: `${pct}%` }} />
+          </div>
+          {pacePct != null && <PaceMarker />}
         </div>
       )}
       {!inlineHint && (hint != null || aside != null) && (
@@ -82,6 +100,20 @@ export function UsageMeter({
           {aside != null && <span className={styles.aside}>{aside}</span>}
         </div>
       )}
+    </div>
+  );
+}
+
+/** A tick across the bar at the wrapper's `--pace`, "Pace" beneath it. */
+function PaceMarker() {
+  return (
+    <div
+      aria-hidden
+      className={styles.pace}
+      title="Where the bar would be on an even spend through the window"
+    >
+      <span className={styles.paceTick} />
+      <span className={styles.paceLabel}>Pace</span>
     </div>
   );
 }
