@@ -16410,6 +16410,10 @@ extension ArgusProtocol {
     public var width: Double?
     public var height: Double?
     public var deviceHostLabel: String?
+    public var avdName: String?
+    public var booting: Bool?
+    public var bootError: String?
+    public var heldByAgent: Bool?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -16422,9 +16426,13 @@ extension ArgusProtocol {
       case width = "width"
       case height = "height"
       case deviceHostLabel = "device_host_label"
+      case avdName = "avd_name"
+      case booting = "booting"
+      case bootError = "boot_error"
+      case heldByAgent = "held_by_agent"
     }
 
-    public init(id: String, platform: RemoteDevicePlatform, name: String, runtime: String? = nil, booted: Bool, isTv: Bool, capturing: Bool, width: Double? = nil, height: Double? = nil, deviceHostLabel: String? = nil) {
+    public init(id: String, platform: RemoteDevicePlatform, name: String, runtime: String? = nil, booted: Bool, isTv: Bool, capturing: Bool, width: Double? = nil, height: Double? = nil, deviceHostLabel: String? = nil, avdName: String? = nil, booting: Bool? = nil, bootError: String? = nil, heldByAgent: Bool? = nil) {
       self.id = id
       self.platform = platform
       self.name = name
@@ -16435,6 +16443,10 @@ extension ArgusProtocol {
       self.width = width
       self.height = height
       self.deviceHostLabel = deviceHostLabel
+      self.avdName = avdName
+      self.booting = booting
+      self.bootError = bootError
+      self.heldByAgent = heldByAgent
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -16449,6 +16461,10 @@ extension ArgusProtocol {
       try c.encodeIfPresent(width, forKey: .width)
       try c.encodeIfPresent(height, forKey: .height)
       try c.encodeIfPresent(deviceHostLabel, forKey: .deviceHostLabel)
+      try c.encodeIfPresent(avdName, forKey: .avdName)
+      try c.encodeIfPresent(booting, forKey: .booting)
+      try c.encodeIfPresent(bootError, forKey: .bootError)
+      try c.encodeIfPresent(heldByAgent, forKey: .heldByAgent)
     }
   }
 

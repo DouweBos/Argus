@@ -198,9 +198,11 @@ suspend fun HostStore.loadAgentStatus(agentId: String) {
   }
 }
 
+/** Shut-down devices too, so they can be booted from here; an older computer lists only running ones. */
 suspend fun HostStore.refreshDevices() {
   val backend = backend ?: return
-  val result = runCatching { backend.request(Methods.DevicesList, MethodsTypes.DevicesListParams()) }.getOrNull() ?: return
+  val result = runCatching { backend.request(Methods.DevicesList, MethodsTypes.DevicesListParams(includeShutdown = true)) }
+    .getOrNull() ?: return
   _devices.value = result.devices
   _devicesLoaded.value = true
 }

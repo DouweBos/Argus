@@ -84,6 +84,9 @@ export interface AndroidDevice {
 /** Cached `ro.build.characteristics` TV check per serial (hardware is static). */
 const tvBySerial = new Map<string, boolean>();
 
+/** A wedged device can leave `adb shell` hanging; the listing must still answer. */
+const PROBE_TIMEOUT_MS = 5_000;
+
 /** Resolve (and cache) whether a booted device is an Android TV. */
 async function resolveIsTv(serial: string, adbPath: string): Promise<boolean> {
   const cached = tvBySerial.get(serial);
@@ -92,13 +95,11 @@ async function resolveIsTv(serial: string, adbPath: string): Promise<boolean> {
   }
   let isTv = false;
   try {
-    const { stdout } = await execFileAsync(adbPath, [
-      "-s",
-      serial,
-      "shell",
-      "getprop",
-      "ro.build.characteristics",
-    ]);
+    const { stdout } = await execFileAsync(
+      adbPath,
+      ["-s", serial, "shell", "getprop", "ro.build.characteristics"],
+      { timeout: PROBE_TIMEOUT_MS },
+    );
     isTv = stdout.toLowerCase().includes("tv");
   } catch {
     // Unreachable device — assume not a TV; don't cache so we retry later.
@@ -307,13 +308,11 @@ async function listAdbDevices(): Promise<AndroidDevice[]> {
           return;
         }
         try {
-          const { stdout: avdOut } = await execFileAsync(adbPath, [
-            "-s",
-            d.serial,
-            "emu",
-            "avd",
-            "name",
-          ]);
+          const { stdout: avdOut } = await execFileAsync(
+            adbPath,
+            ["-s", d.serial, "emu", "avd", "name"],
+            { timeout: PROBE_TIMEOUT_MS },
+          );
           const avdName = avdOut.split("\n")[0].trim();
           if (avdName && avdName !== "OK") {
             d.avdName = avdName;

@@ -18,7 +18,10 @@ import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
 
-/** One device in a list: running or not, its name, the runtime it boots, and whether it streams. */
+/**
+ * One device in a list: running or not, its name, the runtime it boots, whether it streams, and a
+ * trailing control (Boot on a shut-down one).
+ */
 @Composable
 fun DeviceRow(
   name: String,
@@ -27,7 +30,9 @@ fun DeviceRow(
   isTv: Boolean,
   live: Boolean,
   modifier: Modifier = Modifier,
+  booting: Boolean = false,
   onClick: (() -> Unit)? = null,
+  action: (@Composable () -> Unit)? = null,
 ) {
   val theme = ArgusTheme.colors
   ListRow(
@@ -39,12 +44,24 @@ fun DeviceRow(
       Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
         Icon(if (isTv) Icon.tv else Icon.devices, null, Modifier.size(22.dp), tint = if (booted) theme.text else theme.textMuted)
         StatusDot(
-          if (booted) Tone.Success else Tone.Muted,
+          when {
+            booted -> Tone.Success
+            booting -> Tone.Warning
+            else -> Tone.Muted
+          },
           Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 3.dp).background(theme.bgSecondary, CircleShape).padding(2.dp),
-          contentDescription = if (booted) "Running" else "Stopped",
+          pulse = booting,
+          contentDescription = when {
+            booted -> "Running"
+            booting -> "Booting"
+            else -> "Stopped"
+          },
         )
       }
     },
-    trailing = { if (live) Badge("Live", tone = Tone.Success) },
+    trailing = {
+      if (live) Badge("Live", tone = Tone.Success)
+      action?.invoke()
+    },
   )
 }

@@ -380,6 +380,12 @@ import {
   scoreCompareRun,
 } from "./compareRemote";
 import {
+  bootStatus,
+  heldByAgent,
+  shutdownDevice,
+  startDeviceBoot,
+} from "./devicePower";
+import {
   cancelSessionSearch,
   readSessionFile,
   readSessionFileBytes,
@@ -3489,16 +3495,34 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     // Spends the host's LLM; nothing is saved.
     return await control(async () => reviseBlueprintInstructions(input));
   },
-  "devices.list": async () => {
+  "devices.list": async (params) => {
+    const { include_shutdown } = parse("devices.list", params);
     // A missing toolchain (no Xcode / no Android SDK) contributes an empty
     // list rather than failing the whole call.
     const [ios, android] = await Promise.all([
       listAllSimulators().catch(() => []),
       listAndroidDevices().catch(() => []),
     ]);
+    if (!include_shutdown) {
+      return {
+        devices: [
+          ...ios.filter((d) => d.booted).map(iosToRemoteDevice),
+          ...android.filter((d) => d.online).map(androidToRemoteDevice),
+        ],
+      };
+    }
     const devices: RemoteDevice[] = [
-      ...ios.filter((d) => d.booted).map(iosToRemoteDevice),
-      ...android.filter((d) => d.online).map(androidToRemoteDevice),
+      ...ios.map((d) => ({
+        ...iosToRemoteDevice(d),
+        ...(d.booted ? {} : bootStatus("ios", d.udid)),
+        ...(heldByAgent(d.udid) ? { held_by_agent: true } : {}),
+      })),
+      ...android.map((d) => ({
+        ...androidToRemoteDevice(d),
+        ...(d.avdName ? { avd_name: d.avdName } : {}),
+        ...(!d.online && d.avdName ? bootStatus("android", d.avdName) : {}),
+        ...(heldByAgent(d.serial) ? { held_by_agent: true } : {}),
+      })),
     ];
 
     return { devices };
@@ -3627,6 +3651,18 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const state = await control(() => restartSimulator(device_id));
 
     return { state: toRemoteDeviceState(state) };
+  },
+  "devices.boot": async (params) => {
+    const { device_id, platform } = parse("devices.boot", params);
+    await control(() => startDeviceBoot(platform, device_id));
+
+    return { accepted: true };
+  },
+  "devices.shutdown": async (params) => {
+    const { device_id, platform, force } = parse("devices.shutdown", params);
+    await control(() => shutdownDevice(platform, device_id, force ?? false));
+
+    return { accepted: true };
   },
   "devices.touch": async (params, ctx) => {
     const { device_id, platform, x, y, event_type } = parse(

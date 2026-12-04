@@ -308,6 +308,9 @@ export const REMOTE_METHODS = {
   "devices.set_fold": "control",
   /** Restarting kills whatever runs on the device, so control. */
   "devices.restart": "control",
+  /** Booting spends the host's memory; shutting down kills what runs on it. */
+  "devices.boot": "control",
+  "devices.shutdown": "control",
   /** Claim interaction on a device. Two clients may watch one screen, but both
    *  injecting HID events into it is nonsense, so it is arbitrated. */
   "devices.claim": "control",

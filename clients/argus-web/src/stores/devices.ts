@@ -60,6 +60,11 @@ interface DevicesState {
   ) => Promise<void>;
   /** Shut an iOS simulator down and boot it again; its stream resumes. */
   restartDevice: (deviceId: string, platform: RemotePlatform) => Promise<void>;
+  /** Boot a shut-down device and wait for the list to show it running. An
+   *  emulator's id changes as it comes up, so the running device is returned. */
+  bootDevice: (device: RemoteDevice) => Promise<RemoteDevice>;
+  /** `force` is the user's word that they saw an agent was using it. */
+  shutdownDevice: (device: RemoteDevice, force: boolean) => Promise<void>;
   /** Route parsed media frames for a stream to a sink (the device view). */
   registerMediaSink: (
     streamId: number,
@@ -99,6 +104,15 @@ interface DevicesState {
   releaseDevice: (deviceId: string) => void;
 }
 
+const BOOT_POLL_MS = 2_000;
+/** An emulator's cold boot is the slow case. */
+const BOOT_TIMEOUT_MS = 240_000;
+
+/** What names a device across a boot: the AVD for an emulator, else its id. */
+export function bootKey(device: RemoteDevice): string {
+  return device.avd_name ?? device.id;
+}
+
 /** Adopt the holder a refused input reports, in case it beat the broadcast. */
 function adoptClaimDenial(err: unknown): void {
   const data =
@@ -120,7 +134,7 @@ function setDeviceState(deviceId: string, state: RemoteDeviceState | null) {
   }));
 }
 
-export const useDevicesStore = create<DevicesState>()((set) => ({
+export const useDevicesStore = create<DevicesState>()((set, get) => ({
   devices: [],
   devicesLoad: INITIAL_LOAD,
   claimByDevice: {},
@@ -133,7 +147,10 @@ export const useDevicesStore = create<DevicesState>()((set) => ({
       return;
     }
     try {
-      const { devices } = await request(t, "devices.list", {});
+      // Shut-down devices too, so they can be booted from here.
+      const { devices } = await request(t, "devices.list", {
+        include_shutdown: true,
+      });
       set({ devices, devicesLoad: { loaded: true, error: null } });
     } catch (err) {
       // The toolchain may be missing; any prior list stays on screen.
@@ -216,6 +233,45 @@ export const useDevicesStore = create<DevicesState>()((set) => ({
       adoptClaimDenial(err);
       throw err;
     }
+  },
+
+  bootDevice: async (device) => {
+    const t = currentTransport();
+    if (!t) {
+      throw new Error("Not connected to the computer.");
+    }
+    await request(t, "devices.boot", {
+      device_id: device.id,
+      platform: device.platform,
+    });
+    const deadline = Date.now() + BOOT_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, BOOT_POLL_MS));
+      await get().refreshDevices({ background: true });
+      const match = get().devices.find(
+        (d) => d.platform === device.platform && bootKey(d) === bootKey(device),
+      );
+      if (match?.booted) {
+        return match;
+      }
+      if (match && !match.booting && match.boot_error) {
+        throw new Error(match.boot_error);
+      }
+    }
+    throw new Error(`${device.name} didn't finish booting.`);
+  },
+
+  shutdownDevice: async (device, force) => {
+    const t = currentTransport();
+    if (!t) {
+      throw new Error("Not connected to the computer.");
+    }
+    await request(t, "devices.shutdown", {
+      device_id: device.id,
+      platform: device.platform,
+      force,
+    });
+    await get().refreshDevices({ background: true });
   },
 
   setDeviceFold: async (deviceId, platform, pose) => {

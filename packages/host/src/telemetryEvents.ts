@@ -714,6 +714,11 @@ export interface EventMap {
     trust: "account" | "paired";
     hosted_web: boolean;
   };
+  remote_device_power: {
+    action: "boot" | "shutdown";
+    platform: "android" | "ios";
+    success: boolean;
+  };
   remote_device_watched: { success: boolean };
   repository_clone_finished: {
     cancelled: boolean;

@@ -195,11 +195,14 @@ extension HostStore {
     } catch {}
   }
 
+  /// Shut-down devices too, so they can be booted from here; a computer that
+  /// predates booting from a phone lists only running ones.
   public func refreshDevices() async {
     guard let backend else { return }
+    struct Params: Encodable, Sendable { let include_shutdown = true }
     struct Result: Decodable { let devices: [RemoteDevice] }
     guard let result = try? await backend.request(
-      .devicesList, EmptyParams(), as: Result.self) else { return }
+      .devicesList, Params(), as: Result.self) else { return }
     devices = result.devices
     devicesLoaded = true
   }

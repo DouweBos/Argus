@@ -5,6 +5,7 @@ import SwiftUI
 struct DeviceView: View {
   @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var host
+  @Environment(\.dismiss) private var dismiss
 
   let deviceId: String
   let platform: RemotePlatform
@@ -22,6 +23,9 @@ struct DeviceView: View {
   @State private var busy = false
   @State private var confirmingEnd = false
   @State private var restarting = false
+  @State private var confirmingShutdown = false
+  @State private var shuttingDown = false
+  @State private var shutdownError: String?
 
   /// An EAS Simulator session: a billed cloud device that can't rotate.
   private var isEas: Bool { deviceId.hasPrefix("eas:") }
@@ -45,6 +49,10 @@ struct DeviceView: View {
     VStack(spacing: 0) {
       if deviceState?.isHeldByDeviceHub == true {
         DeviceInputBlockedBanner(canRestart: host.hasControl, restarting: restarting, onRestart: restart)
+          .padding(theme.space)
+      }
+      if let shutdownError {
+        Banner(text: shutdownError, tone: .danger, onDismiss: { self.shutdownError = nil }, wraps: true)
           .padding(theme.space)
       }
       stage
@@ -74,6 +82,21 @@ struct DeviceView: View {
     .background(theme.bg)
     .navigationTitle(name)
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      // EAS sessions end from the button bar; shutting one down is ending it.
+      if host.hasControl, !isEas {
+        ToolbarItem(placement: .topBarTrailing) { moreMenu }
+      }
+    }
+    .confirmationDialog("Shut down \(name)?", isPresented: $confirmingShutdown, titleVisibility: .visible) {
+      Button("Shut Down", role: .destructive, action: shutdown)
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text(
+        heldByAgent
+          ? "An agent is using this device. Shutting it down stops whatever it's running."
+          : "Whatever is running on it stops.")
+    }
     .confirmationDialog("End this EAS Simulator session?", isPresented: $confirmingEnd, titleVisibility: .visible) {
       Button("End session", role: .destructive, action: endSession)
       Button("Cancel", role: .cancel) {}
@@ -121,6 +144,47 @@ struct DeviceView: View {
     case .error: "Couldn't start the stream. Is the device still booted?"
     case .noVideo: "No video from this device — it's booted but not producing a stream."
     case .streaming: ""
+    }
+  }
+
+  private var moreMenu: some View {
+    Menu {
+      Button(role: .destructive) {
+        // Fresh word on whether an agent holds it, for the confirmation to say so.
+        Task {
+          await host.refreshDevices()
+          confirmingShutdown = true
+        }
+      } label: {
+        Label(shuttingDown ? "Shutting down" : "Shut Down", systemImage: Icon.stop)
+      }
+      .disabled(shuttingDown || host.connection != .ready)
+    } label: {
+      Label("More", systemImage: Icon.ellipsis)
+    }
+  }
+
+  /// The host's last word on whether an agent holds it, for the confirmation.
+  private var heldByAgent: Bool {
+    host.devices.first { $0.id == deviceId }?.heldByAgent == true
+  }
+
+  private func shutdown() {
+    let device =
+      host.devices.first { $0.id == deviceId }
+      ?? RemoteDevice(id: deviceId, platform: platform, name: name, booted: true, isTv: isTv)
+    shuttingDown = true
+    shutdownError = nil
+    Task {
+      defer { shuttingDown = false }
+      do {
+        // The dialog said whether an agent holds it, so the user confirmed that.
+        try await host.shutdownDevice(device, force: heldByAgent)
+        session.stop()
+        dismiss()
+      } catch {
+        shutdownError = HostStore.describe(error)
+      }
     }
   }
 

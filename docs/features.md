@@ -342,6 +342,11 @@ ciphertext.
 - **Integrations from the phones** — with Control, connect or disconnect
   the computer's Linear and Figma with an API key and its Slack bot with
   its tokens; see [Integrations](integrations.md).
+- **Boot and shut down devices from anywhere** — with Control, the
+  iPhone, Android and web clients list the computer's shut-down
+  simulators and emulators too. **Boot** starts one and opens it once
+  it's up; **Shut Down** in a device's menu asks first, and says so when
+  an agent is using it.
 - **Phone or tablet** — the web client is one column on a phone and
   splits into a two-pane layout on an iPad or a desktop browser, with the
   session list beside whatever you have open.

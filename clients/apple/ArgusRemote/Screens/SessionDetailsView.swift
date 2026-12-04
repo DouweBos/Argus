@@ -293,7 +293,7 @@ struct SessionDetailsView: View {
   /// Straight to the screen when there is only one device to mean; otherwise
   /// the list, which is also what explains an empty one.
   private func openDevices() {
-    if host.devices.count == 1, let only = host.devices.first {
+    if host.runningDevices.count == 1, let only = host.runningDevices.first {
       open(.device(id: only.id, platform: only.platform, name: only.name, isTv: only.isTv))
     } else {
       open(.devices)

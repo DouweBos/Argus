@@ -6045,6 +6045,10 @@ data class RemoteDevice(
   @SerialName("width") val width: Double? = null,
   @SerialName("height") val height: Double? = null,
   @SerialName("device_host_label") val deviceHostLabel: String? = null,
+  @SerialName("avd_name") val avdName: String? = null,
+  @SerialName("booting") val booting: Boolean? = null,
+  @SerialName("boot_error") val bootError: String? = null,
+  @SerialName("held_by_agent") val heldByAgent: Boolean? = null,
 )
 
 @Serializable
