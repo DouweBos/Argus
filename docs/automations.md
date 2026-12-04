@@ -131,7 +131,7 @@ anyone else's message is ignored. Like the other event triggers, matches
 queue, fire one run each or one for the batch, and stop at a per-hour cap. Set it up in Argus for Mac; the phones and the
 web client show it but can't change the channel.
 
-**No automation at all** — see [Quick runs](#quick-runs-one-off-without-saving).
+**No automation at all** — see [Quick runs](#quick-runs--one-off-without-saving).
 
 ### Only when there is work — the precheck
 

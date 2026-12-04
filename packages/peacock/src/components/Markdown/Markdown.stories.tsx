@@ -35,3 +35,11 @@ export const InterceptedLinks: Story = {
     onLinkClick: (url: string) => url.includes("figma.com"),
   },
 };
+
+/** `breaks={false}` joins hard-wrapped lines, as in a document. */
+export const HardWrapped: Story = {
+  args: {
+    text: "A paragraph written\nacross three lines\nreads as one.",
+    breaks: false,
+  },
+};

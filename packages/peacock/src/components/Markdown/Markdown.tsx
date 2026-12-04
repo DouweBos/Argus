@@ -65,6 +65,11 @@ export interface MarkdownProps {
    */
   baseProse?: boolean;
   /**
+   * Treat a single newline as a line break, as chat messages expect. Default
+   * `true`; `false` for hard-wrapped documents.
+   */
+  breaks?: boolean;
+  /**
    * Called before an http(s) link opens. Return true to handle it in-app (the
    * default navigation is then cancelled), false to let it open as usual.
    */
@@ -106,6 +111,7 @@ export const Markdown = memo(function Markdown({
   rehypePlugins,
   renderMermaid,
   baseProse = true,
+  breaks = true,
   onLinkClick,
   renderEmbed,
 }: MarkdownProps) {
@@ -196,7 +202,7 @@ export const Markdown = memo(function Markdown({
       <ReactMarkdown
         components={components}
         rehypePlugins={rehypePlugins}
-        remarkPlugins={[remarkGfm, remarkBreaks]}
+        remarkPlugins={breaks ? [remarkGfm, remarkBreaks] : [remarkGfm]}
         urlTransform={urlTransform}
       >
         {text}
