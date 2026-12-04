@@ -520,6 +520,32 @@ data class AndroidDevice(
   @SerialName("online") val online: Boolean,
   @SerialName("serial") val serial: String,
   @SerialName("type") val type: AndroidDeviceType,
+  @SerialName("wireless") val wireless: Boolean,
+)
+
+@Serializable
+data class AndroidWirelessDiscovery(
+  @SerialName("available") val available: Boolean,
+  @SerialName("services") val services: List<AndroidWirelessService>,
+)
+
+@Serializable
+@JvmInline
+value class AndroidWirelessServiceKind(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val connect = AndroidWirelessServiceKind("connect")
+    val pairing = AndroidWirelessServiceKind("pairing")
+    val entries: List<AndroidWirelessServiceKind> = listOf(connect, pairing)
+  }
+}
+
+@Serializable
+data class AndroidWirelessService(
+  @SerialName("name") val name: String,
+  @SerialName("kind") val kind: AndroidWirelessServiceKind,
+  @SerialName("address") val address: String,
 )
 
 @Serializable
@@ -2869,6 +2895,7 @@ data class DeviceInfo(
   @SerialName("online") val online: Boolean,
   @SerialName("platform") val platform: DevicePlatform,
   @SerialName("problem") val problem: SimulatorProblem? = null,
+  @SerialName("wireless") val wireless: Boolean? = null,
   @SerialName("repoRoot") @EncodeDefault val repoRoot: String? = null,
   @SerialName("reservationKey") val reservationKey: String,
   @SerialName("reserved") val reserved: Boolean,
@@ -6163,6 +6190,7 @@ data class RemoteDevice(
   @SerialName("width") val width: Double? = null,
   @SerialName("height") val height: Double? = null,
   @SerialName("device_host_label") val deviceHostLabel: String? = null,
+  @SerialName("wireless") val wireless: Boolean? = null,
   @SerialName("avd_name") val avdName: String? = null,
   @SerialName("booting") val booting: Boolean? = null,
   @SerialName("boot_error") val bootError: String? = null,

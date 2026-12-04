@@ -9,6 +9,8 @@ struct DevicesView: View {
   @Environment(Router.self) private var router
   @Environment(\.stackPush) private var stackPush
 
+  /// The open Pair Android Phone sheet's flow.
+  @State private var pairing: AndroidPairingModel?
   /// Boot keys of the devices this screen is booting.
   @State private var booting: Set<String> = []
   @State private var actionError: String?
@@ -22,20 +24,27 @@ struct DevicesView: View {
       ForEach(groups, id: \.host) { group in
         Section {
           ForEach(group.devices) { device in
-            if device.booted {
-              StackLink(route: route(device)) {
-                DeviceListRow(device: device, booting: false)
-              }
-            } else {
-              DeviceListRow(device: device, booting: isBooting(device)) {
-                // EAS devices start and end through their device host.
-                if host.hasControl, !device.isEas {
-                  Btn(
-                    label: isBooting(device) ? "Booting" : "Boot", tone: .secondary, small: true,
-                    hugs: true, busy: isBooting(device)
-                  ) { boot(device) }
-                  .disabled(isBooting(device))
+            Group {
+              if device.booted {
+                StackLink(route: route(device)) {
+                  DeviceListRow(device: device, booting: false)
                 }
+              } else {
+                DeviceListRow(device: device, booting: isBooting(device)) {
+                  // EAS devices start and end through their device host.
+                  if host.hasControl, !device.isEas {
+                    Btn(
+                      label: isBooting(device) ? "Booting" : "Boot", tone: .secondary, small: true,
+                      hugs: true, busy: isBooting(device)
+                    ) { boot(device) }
+                    .disabled(isBooting(device))
+                  }
+                }
+              }
+            }
+            .swipeActions {
+              if device.wireless == true, host.hasControl {
+                Button("Disconnect", systemImage: "wifi.slash", role: .destructive) { disconnect(device) }
               }
             }
           }
@@ -65,8 +74,36 @@ struct DevicesView: View {
         body: "Simulators and emulators on your computer show up here.")
     }
     .navigationTitle("Devices")
+    .toolbar {
+      if host.hasControl {
+        ToolbarItem(placement: .primaryAction) {
+          Button("Pair Android Phone", systemImage: Icon.pairPhone) {
+            pairing = AndroidPairingModel(host: host)
+          }
+        }
+      }
+    }
+    .sheet(isPresented: pairingPresented) {
+      if let pairing {
+        AndroidPairingSheet(model: pairing) { _ in Task { await host.refreshDevices() } }
+      }
+    }
     .refreshable { await host.refreshDevices() }
     .liveRefresh(enabled: host.connection == .ready) { await host.refreshDevices() }
+  }
+
+  private var pairingPresented: Binding<Bool> {
+    Binding(get: { pairing != nil }, set: { if !$0 { pairing = nil } })
+  }
+
+  private func disconnect(_ device: RemoteDevice) {
+    actionError = nil
+    Task {
+      if let error = await AndroidPairingModel.disconnect(device.id, host: host) {
+        actionError = "\(device.name): \(error)"
+      }
+      await host.refreshDevices()
+    }
   }
 
   /// Streaming the simulator this app runs in would mirror the screen into itself.
@@ -164,6 +201,9 @@ private struct DeviceListRow<Trailing: View>: View {
   }
 
   private var detail: String {
+    if device.wireless == true {
+      return [device.runtime, "Wi-Fi"].compactMap { $0.flatMap { $0.isEmpty ? nil : $0 } }.joined(separator: " · ")
+    }
     let kind = device.platform == .ios ? "Simulator" : "Emulator"
     let runtime = device.runtime.flatMap { $0.isEmpty ? nil : $0 } ?? kind
     if device.booted { return runtime }

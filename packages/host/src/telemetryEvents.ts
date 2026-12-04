@@ -913,6 +913,11 @@ export interface EventMap {
     platform: "android" | "ios";
   };
   simulator_repaired: { action: "delete" | "erase"; success: boolean };
+  /** Wireless debugging: an Android phone was paired, connected or disconnected over Wi-Fi. */
+  android_wireless: {
+    action: "connect" | "disconnect" | "pair";
+    success: boolean;
+  };
   skill_installed: {
     /** True when it replaced a skill of the same name. */
     overwrote: boolean;

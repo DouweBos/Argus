@@ -13,6 +13,7 @@ import * as net from "node:net";
 import path from "node:path";
 import { promisify } from "node:util";
 import { AndroidBridge } from "./android-bridge";
+import { isWirelessSerial } from "./android-wireless-parse";
 import { EmulatorGrpcBridge } from "./emulator-grpc-bridge";
 
 /** An Android device with a live capture. */
@@ -79,6 +80,8 @@ export interface AndroidDevice {
   type: "emulator" | "physical";
   /** Android TV form factor (Chromecast / leanback) — dpad-driven, not touch. */
   isTv: boolean;
+  /** Reached over Wi-Fi (wireless debugging) rather than USB. */
+  wireless: boolean;
 }
 
 /** Cached `ro.build.characteristics` TV check per serial (hardware is static). */
@@ -224,6 +227,7 @@ export async function listAndroidDevices(): Promise<AndroidDevice[]> {
         serial: `avd:${avd}`,
         type: "emulator",
         isTv: false,
+        wireless: false,
       });
     }
   }
@@ -295,6 +299,7 @@ async function listAdbDevices(): Promise<AndroidDevice[]> {
       serial,
       type: isEmulator ? "emulator" : "physical",
       isTv: false,
+      wireless: !isEmulator && isWirelessSerial(serial),
     });
   }
 

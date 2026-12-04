@@ -139,6 +139,22 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class AndroidWirelessConnectParams(
+    @SerialName("address") val address: String,
+  )
+
+  @Serializable
+  data class AndroidWirelessDisconnectParams(
+    @SerialName("serial") val serial: String,
+  )
+
+  @Serializable
+  data class AndroidWirelessPairParams(
+    @SerialName("address") val address: String,
+    @SerialName("pairingCode") val pairingCode: String,
+  )
+
+  @Serializable
   data class AutofillPrTemplateParams(
     @SerialName("sessionId") val sessionId: String,
     @SerialName("title") val title: String,
@@ -3437,6 +3453,14 @@ object Commands {
   object AndroidText : RemoteCommand<CommandsTypes.AndroidTextParams, IgnoredResult>("android_text", "admin", serializer(), serializer())
 
   object AndroidTouch : RemoteCommand<CommandsTypes.AndroidTouchParams, IgnoredResult>("android_touch", "admin", serializer(), serializer())
+
+  object AndroidWirelessConnect : RemoteCommand<CommandsTypes.AndroidWirelessConnectParams, String>("android_wireless_connect", "admin", serializer(), serializer())
+
+  object AndroidWirelessDisconnect : RemoteCommand<CommandsTypes.AndroidWirelessDisconnectParams, IgnoredResult>("android_wireless_disconnect", "admin", serializer(), serializer())
+
+  object AndroidWirelessDiscover : RemoteCommand<EmptyParams, AndroidWirelessDiscovery>("android_wireless_discover", "admin", serializer(), serializer())
+
+  object AndroidWirelessPair : RemoteCommand<CommandsTypes.AndroidWirelessPairParams, IgnoredResult>("android_wireless_pair", "admin", serializer(), serializer())
 
   object AutofillPrTemplate : RemoteCommand<CommandsTypes.AutofillPrTemplateParams, String?>("autofill_pr_template", "admin", serializer(), serializer())
 

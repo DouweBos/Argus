@@ -4074,6 +4074,122 @@ extension ArgusProtocol {
       }
     }
 
+    public struct DevicesAndroidConnectParams: Codable, Sendable {
+      public var address: String
+
+      enum CodingKeys: String, CodingKey {
+        case address = "address"
+      }
+
+      public init(address: String) {
+        self.address = address
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(address, forKey: .address)
+      }
+    }
+
+    public struct DevicesAndroidConnectResult: Codable, Sendable {
+      public var serial: String
+
+      enum CodingKeys: String, CodingKey {
+        case serial = "serial"
+      }
+
+      public init(serial: String) {
+        self.serial = serial
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(serial, forKey: .serial)
+      }
+    }
+
+    public struct DevicesAndroidDisconnectParams: Codable, Sendable {
+      public var serial: String
+
+      enum CodingKeys: String, CodingKey {
+        case serial = "serial"
+      }
+
+      public init(serial: String) {
+        self.serial = serial
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(serial, forKey: .serial)
+      }
+    }
+
+    public struct DevicesAndroidDisconnectResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct DevicesAndroidDiscoverParams: Codable, Sendable {
+
+      public init() {
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        _ = encoder.container(keyedBy: AnyCodingKey.self)
+      }
+    }
+
+    public struct DevicesAndroidPairParams: Codable, Sendable {
+      public var address: String
+      public var pairingCode: String
+
+      enum CodingKeys: String, CodingKey {
+        case address = "address"
+        case pairingCode = "pairing_code"
+      }
+
+      public init(address: String, pairingCode: String) {
+        self.address = address
+        self.pairingCode = pairingCode
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(address, forKey: .address)
+        try c.encode(pairingCode, forKey: .pairingCode)
+      }
+    }
+
+    public struct DevicesAndroidPairResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct DevicesBootParams: Codable, Sendable {
       public var deviceId: String
       public var platform: RemotePlatform
@@ -11554,6 +11670,30 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.DeviceHostsStopEasSessionParams
       public typealias Result = ArgusProtocol.MethodsTypes.DeviceHostsStopEasSessionResult
       public static let name = "device_hosts.stop_eas_session"
+    }
+
+    public enum DevicesAndroidConnect: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesAndroidConnectParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesAndroidConnectResult
+      public static let name = "devices.android_connect"
+    }
+
+    public enum DevicesAndroidDisconnect: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesAndroidDisconnectParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesAndroidDisconnectResult
+      public static let name = "devices.android_disconnect"
+    }
+
+    public enum DevicesAndroidDiscover: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesAndroidDiscoverParams
+      public typealias Result = ArgusProtocol.AndroidWirelessDiscovery
+      public static let name = "devices.android_discover"
+    }
+
+    public enum DevicesAndroidPair: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesAndroidPairParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesAndroidPairResult
+      public static let name = "devices.android_pair"
     }
 
     public enum DevicesBoot: RemoteCommand {

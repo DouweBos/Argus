@@ -21,6 +21,8 @@ import dev.houwert.argus.app.LocalAppStore
 import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.app.screens.AppScreen
+import dev.houwert.argus.core.devices.AndroidPairingModel
+import dev.houwert.argus.core.devices.disconnectAndroidPhone
 import dev.houwert.argus.core.devices.bootDevice
 import dev.houwert.argus.core.devices.bootKey
 import dev.houwert.argus.core.devices.isEas
@@ -33,10 +35,13 @@ import dev.houwert.argus.ui.components.Banner
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.EmptyState
+import dev.houwert.argus.ui.components.IconBtn
 import dev.houwert.argus.ui.components.ListSection
 import dev.houwert.argus.ui.components.LiveRefresh
 import dev.houwert.argus.ui.components.LoadPhaseBox
+import dev.houwert.argus.ui.components.MenuAction
 import dev.houwert.argus.ui.components.MutedText
+import dev.houwert.argus.ui.components.OverflowMenu
 import dev.houwert.argus.ui.devices.DeviceRow
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.Tone
@@ -53,12 +58,22 @@ fun DevicesScreen() {
   val loaded by host.devicesLoaded.collectAsState()
   val connection by host.connection.collectAsState()
   val scope = rememberCoroutineScope()
-  var refreshing by remember { mutableStateOf(false) }
   val capabilities by host.capabilities.collectAsState()
   val hasControl = "control" in capabilities
+  var refreshing by remember { mutableStateOf(false) }
+  // The open Pair Android Phone sheet's flow.
+  var pairing by remember { mutableStateOf<AndroidPairingModel?>(null) }
   // Boot keys of the devices this screen is booting.
   var booting by remember { mutableStateOf(emptySet<String>()) }
   var actionError by remember { mutableStateOf<String?>(null) }
+
+  fun disconnect(device: RemoteDevice) {
+    actionError = null
+    scope.launch {
+      host.disconnectAndroidPhone(device.id)?.let { actionError = "${device.name}: $it" }
+      host.refreshDevices()
+    }
+  }
 
   fun isBooting(device: RemoteDevice) = device.bootKey in booting || device.booting == true
 
@@ -82,7 +97,12 @@ fun DevicesScreen() {
 
   LiveRefresh(enabled = connection == Transport.State.Ready) { host.refreshDevices() }
 
-  AppScreen("Devices") {
+  AppScreen(
+    "Devices",
+    actions = {
+      if (hasControl) IconBtn(Icon.pairPhone, "Pair Android Phone") { pairing = AndroidPairingModel(host) }
+    },
+  ) {
     LoadPhaseBox(
       loaded = loaded, error = null, isEmpty = devices.isEmpty(), modifier = Modifier.fillMaxSize(),
       loadingLabel = "Looking for devices",
@@ -117,10 +137,20 @@ fun DevicesScreen() {
             ListSection(header = if (groups.size > 1) label ?: "This computer" else null, dividerInset = 56.dp) {
               members.forEach { device ->
                 val bootingIt = isBooting(device)
+                val wireless = device.wireless == true
                 if (device.booted) {
                   DeviceRow(
                     device.name, detail(device, false), true, device.isTv, device.capturing,
+                    wireless = wireless,
                     onClick = { router.push(Route.Device(device.id, device.platform.rawValue, device.name, device.isTv)) },
+                    action = if (wireless && hasControl) {
+                      {
+                        OverflowMenu(
+                          "${device.name} actions",
+                          listOf(MenuAction("Disconnect", Icon.wirelessDisconnect, destructive = true) { disconnect(device) }),
+                        )
+                      }
+                    } else null,
                   )
                 } else {
                   DeviceRow(
@@ -143,6 +173,10 @@ fun DevicesScreen() {
       }
     }
   }
+
+  pairing?.let { model ->
+    AndroidPairingSheet(model, onDismiss = { pairing = null }, onConnected = { scope.launch { host.refreshDevices() } })
+  }
 }
 
 /** The computer's own devices first, then each device host; running first. */
@@ -151,6 +185,7 @@ private fun groups(devices: List<RemoteDevice>): List<Pair<String?, List<RemoteD
     .map { (label, members) -> label to members.sortedByDescending { it.booted } }
 
 private fun detail(device: RemoteDevice, booting: Boolean): String {
+  if (device.wireless == true) return listOfNotNull(device.runtime?.takeIf { it.isNotEmpty() }, "Wi-Fi").joinToString(" · ")
   val kind = if (device.platform == RemoteDevicePlatform.ios) "Simulator" else "Emulator"
   val runtime = device.runtime?.takeIf { it.isNotEmpty() } ?: kind
   return when {

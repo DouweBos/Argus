@@ -14,6 +14,7 @@ extension GalleryFixtures {
     var project: String?
     var hostLabel: String?
     var capturing = false
+    var wireless = false
     var avd: String?
     /// A boot a phone asked for, still under way.
     var booting = false
@@ -29,6 +30,9 @@ extension GalleryFixtures {
     Device(
       key: "emulator-5554", name: "Pixel 9 Pro", platform: "android", runtime: "Android 15 (API 35)", online: true,
       agent: "c3e5a7b9", project: "react-native-client", avd: "Pixel_9_Pro"),
+    Device(
+      key: "192.168.1.23:41235", name: "Pixel 8", platform: "android", runtime: "Android 15 (API 35)",
+      online: true, wireless: true),
     Device(
       key: "D4E6F8A0-3C5E-4A7B-9C1D-5E7F9A1B3C5D", name: "iPhone 17", platform: "ios", runtime: "iOS 26.1",
       online: true, hostLabel: "Studio Mac mini"),
@@ -58,6 +62,7 @@ extension GalleryFixtures {
       json["sessionId"] = device.agent.map { "s-\($0)" }
       json["repoRoot"] = device.project.map { "/Users/dev/Projects/\($0)" }
       json["deviceHostLabel"] = device.hostLabel
+      if device.wireless { json["wireless"] = true }
       return json
     }
     let phone: [[String: Any]] = devices.filter { $0.platform != "web" }.map { device in
@@ -67,6 +72,7 @@ extension GalleryFixtures {
       ]
       json["runtime"] = device.runtime
       json["device_host_label"] = device.hostLabel
+      if device.wireless { json["wireless"] = true }
       json["avd_name"] = device.avd
       if device.booting { json["booting"] = true }
       if device.agent != nil { json["held_by_agent"] = true }
@@ -77,4 +83,10 @@ extension GalleryFixtures {
       RemoteMethod.devicesList.rawValue: GalleryJSON.encode(["devices": phone]),
     ]
   }
+
+  /// Two phones on the network: one showing its pairing code, one already paired.
+  public static let androidPairingPhones: [AndroidPairingModel.Phone] = [
+    .init(id: "adb-R58M12345AB-AbCdEf", pairingAddress: "192.168.1.23:37099"),
+    .init(id: "adb-35091FDH2001X7-QwErTy", connectAddress: "192.168.1.31:43817"),
+  ]
 }

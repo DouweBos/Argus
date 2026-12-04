@@ -889,6 +889,8 @@ public struct RemoteDevice: Codable, Hashable, Sendable, Identifiable {
   public var height: Int?
   /// The other Mac it runs on, reached over SSH; nil when it's on the computer.
   public var deviceHostLabel: String?
+  /// An Android phone reached over Wi-Fi (wireless debugging); absent otherwise.
+  public var wireless: Bool?
   /// An Android emulator's AVD, which outlives the id change a boot brings.
   public var avdName: String?
   /// A boot asked for from a paired client is still under way.
@@ -901,7 +903,7 @@ public struct RemoteDevice: Codable, Hashable, Sendable, Identifiable {
   public init(
     id: String, platform: RemotePlatform, name: String, runtime: String? = nil, booted: Bool,
     isTv: Bool = false, capturing: Bool = false, deviceHostLabel: String? = nil, avdName: String? = nil,
-    booting: Bool? = nil, bootError: String? = nil, heldByAgent: Bool? = nil
+    booting: Bool? = nil, bootError: String? = nil, heldByAgent: Bool? = nil, wireless: Bool? = nil
   ) {
     self.id = id
     self.platform = platform
@@ -915,6 +917,7 @@ public struct RemoteDevice: Codable, Hashable, Sendable, Identifiable {
     self.booting = booting
     self.bootError = bootError
     self.heldByAgent = heldByAgent
+    self.wireless = wireless
   }
 
   /// What names it across a boot: the AVD for an emulator, else its id.
@@ -923,7 +926,7 @@ public struct RemoteDevice: Codable, Hashable, Sendable, Identifiable {
   public var isEas: Bool { id.hasPrefix("eas:") }
 
   enum CodingKeys: String, CodingKey {
-    case id, platform, name, runtime, booted, capturing, width, height, booting
+    case id, platform, name, runtime, booted, capturing, width, height, booting, wireless
     case isTv = "is_tv"
     case deviceHostLabel = "device_host_label"
     case avdName = "avd_name"

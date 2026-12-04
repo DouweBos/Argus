@@ -1434,6 +1434,7 @@ extension ArgusProtocol {
     public var online: Bool
     public var serial: String
     public var type: AndroidDeviceType
+    public var wireless: Bool
 
     enum CodingKeys: String, CodingKey {
       case avdName = "avdName"
@@ -1442,15 +1443,17 @@ extension ArgusProtocol {
       case online = "online"
       case serial = "serial"
       case type = "type"
+      case wireless = "wireless"
     }
 
-    public init(avdName: String? = nil, isTv: Bool, name: String, online: Bool, serial: String, type: AndroidDeviceType) {
+    public init(avdName: String? = nil, isTv: Bool, name: String, online: Bool, serial: String, type: AndroidDeviceType, wireless: Bool) {
       self.avdName = avdName
       self.isTv = isTv
       self.name = name
       self.online = online
       self.serial = serial
       self.type = type
+      self.wireless = wireless
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -1461,6 +1464,68 @@ extension ArgusProtocol {
       try c.encode(online, forKey: .online)
       try c.encode(serial, forKey: .serial)
       try c.encode(type, forKey: .type)
+      try c.encode(wireless, forKey: .wireless)
+    }
+  }
+
+  public struct AndroidWirelessDiscovery: Codable, Sendable {
+    public var available: Bool
+    public var services: [AndroidWirelessService]
+
+    enum CodingKeys: String, CodingKey {
+      case available = "available"
+      case services = "services"
+    }
+
+    public init(available: Bool, services: [AndroidWirelessService]) {
+      self.available = available
+      self.services = services
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(available, forKey: .available)
+      try c.encode(services, forKey: .services)
+    }
+  }
+
+  public struct AndroidWirelessServiceKind: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let connect = AndroidWirelessServiceKind(rawValue: "connect")
+    public static let pairing = AndroidWirelessServiceKind(rawValue: "pairing")
+  }
+
+  public struct AndroidWirelessService: Codable, Sendable {
+    public var name: String
+    public var kind: AndroidWirelessServiceKind
+    public var address: String
+
+    enum CodingKeys: String, CodingKey {
+      case name = "name"
+      case kind = "kind"
+      case address = "address"
+    }
+
+    public init(name: String, kind: AndroidWirelessServiceKind, address: String) {
+      self.name = name
+      self.kind = kind
+      self.address = address
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(name, forKey: .name)
+      try c.encode(kind, forKey: .kind)
+      try c.encode(address, forKey: .address)
     }
   }
 
@@ -7637,6 +7702,7 @@ extension ArgusProtocol {
     public var online: Bool
     public var platform: DevicePlatform
     public var problem: SimulatorProblem?
+    public var wireless: Bool?
     public var repoRoot: String?
     public var reservationKey: String
     public var reserved: Bool
@@ -7652,6 +7718,7 @@ extension ArgusProtocol {
       case online = "online"
       case platform = "platform"
       case problem = "problem"
+      case wireless = "wireless"
       case repoRoot = "repoRoot"
       case reservationKey = "reservationKey"
       case reserved = "reserved"
@@ -7660,7 +7727,7 @@ extension ArgusProtocol {
       case sessionPath = "sessionPath"
     }
 
-    public init(agentId: String? = nil, deviceKey: String, deviceHostLabel: String? = nil, name: String, online: Bool, platform: DevicePlatform, problem: SimulatorProblem? = nil, repoRoot: String? = nil, reservationKey: String, reserved: Bool, runtime: String? = nil, sessionId: String? = nil, sessionPath: String? = nil) {
+    public init(agentId: String? = nil, deviceKey: String, deviceHostLabel: String? = nil, name: String, online: Bool, platform: DevicePlatform, problem: SimulatorProblem? = nil, wireless: Bool? = nil, repoRoot: String? = nil, reservationKey: String, reserved: Bool, runtime: String? = nil, sessionId: String? = nil, sessionPath: String? = nil) {
       self.agentId = agentId
       self.deviceKey = deviceKey
       self.deviceHostLabel = deviceHostLabel
@@ -7668,6 +7735,7 @@ extension ArgusProtocol {
       self.online = online
       self.platform = platform
       self.problem = problem
+      self.wireless = wireless
       self.repoRoot = repoRoot
       self.reservationKey = reservationKey
       self.reserved = reserved
@@ -7685,6 +7753,7 @@ extension ArgusProtocol {
       try c.encode(online, forKey: .online)
       try c.encode(platform, forKey: .platform)
       try c.encodeIfPresent(problem, forKey: .problem)
+      try c.encodeIfPresent(wireless, forKey: .wireless)
       try c.encode(repoRoot, forKey: .repoRoot)
       try c.encode(reservationKey, forKey: .reservationKey)
       try c.encode(reserved, forKey: .reserved)
@@ -16621,6 +16690,7 @@ extension ArgusProtocol {
     public var width: Double?
     public var height: Double?
     public var deviceHostLabel: String?
+    public var wireless: Bool?
     public var avdName: String?
     public var booting: Bool?
     public var bootError: String?
@@ -16637,13 +16707,14 @@ extension ArgusProtocol {
       case width = "width"
       case height = "height"
       case deviceHostLabel = "device_host_label"
+      case wireless = "wireless"
       case avdName = "avd_name"
       case booting = "booting"
       case bootError = "boot_error"
       case heldByAgent = "held_by_agent"
     }
 
-    public init(id: String, platform: RemoteDevicePlatform, name: String, runtime: String? = nil, booted: Bool, isTv: Bool, capturing: Bool, width: Double? = nil, height: Double? = nil, deviceHostLabel: String? = nil, avdName: String? = nil, booting: Bool? = nil, bootError: String? = nil, heldByAgent: Bool? = nil) {
+    public init(id: String, platform: RemoteDevicePlatform, name: String, runtime: String? = nil, booted: Bool, isTv: Bool, capturing: Bool, width: Double? = nil, height: Double? = nil, deviceHostLabel: String? = nil, wireless: Bool? = nil, avdName: String? = nil, booting: Bool? = nil, bootError: String? = nil, heldByAgent: Bool? = nil) {
       self.id = id
       self.platform = platform
       self.name = name
@@ -16654,6 +16725,7 @@ extension ArgusProtocol {
       self.width = width
       self.height = height
       self.deviceHostLabel = deviceHostLabel
+      self.wireless = wireless
       self.avdName = avdName
       self.booting = booting
       self.bootError = bootError
@@ -16672,6 +16744,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(width, forKey: .width)
       try c.encodeIfPresent(height, forKey: .height)
       try c.encodeIfPresent(deviceHostLabel, forKey: .deviceHostLabel)
+      try c.encodeIfPresent(wireless, forKey: .wireless)
       try c.encodeIfPresent(avdName, forKey: .avdName)
       try c.encodeIfPresent(booting, forKey: .booting)
       try c.encodeIfPresent(bootError, forKey: .bootError)

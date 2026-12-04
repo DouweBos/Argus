@@ -294,6 +294,12 @@ import {
   setSessionFileViewed,
 } from "../session/viewedFiles";
 import { computeSessionDiffStats } from "../session/watcher";
+import {
+  connectAndroidPhone,
+  disconnectAndroidPhone,
+  discoverAndroidPhones,
+  pairAndroidPhone,
+} from "../simulator/androidWireless";
 import { typeDeviceText } from "../simulator/deviceText";
 import {
   androidSetOrientation,
@@ -575,6 +581,7 @@ function androidToRemoteDevice(d: {
   name: string;
   online: boolean;
   isTv: boolean;
+  wireless: boolean;
 }): RemoteDevice {
   const dims = getVideoDims(d.serial);
 
@@ -587,6 +594,7 @@ function androidToRemoteDevice(d: {
     capturing: isAndroidCapturing(d.serial),
     width: dims?.width,
     height: dims?.height,
+    ...(d.wireless ? { wireless: true } : {}),
   };
 }
 
@@ -3552,6 +3560,25 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   "device_hosts.stop_eas_session": async (params) => {
     const { device_id } = parse("device_hosts.stop_eas_session", params);
     await control(() => stopEasSession(device_id));
+
+    return { accepted: true };
+  },
+  "devices.android_discover": async () =>
+    await control(() => discoverAndroidPhones()),
+  "devices.android_pair": async (params) => {
+    const { address, pairing_code } = parse("devices.android_pair", params);
+    await control(() => pairAndroidPhone(address, pairing_code));
+
+    return { accepted: true };
+  },
+  "devices.android_connect": async (params) => {
+    const { address } = parse("devices.android_connect", params);
+
+    return { serial: await control(() => connectAndroidPhone(address)) };
+  },
+  "devices.android_disconnect": async (params) => {
+    const { serial } = parse("devices.android_disconnect", params);
+    await control(() => disconnectAndroidPhone(serial));
 
     return { accepted: true };
   },

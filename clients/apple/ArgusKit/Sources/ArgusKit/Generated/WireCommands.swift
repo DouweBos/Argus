@@ -414,6 +414,61 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AndroidWirelessConnectParams: Codable, Sendable {
+      public var address: String
+
+      enum CodingKeys: String, CodingKey {
+        case address = "address"
+      }
+
+      public init(address: String) {
+        self.address = address
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(address, forKey: .address)
+      }
+    }
+
+    public struct AndroidWirelessDisconnectParams: Codable, Sendable {
+      public var serial: String
+
+      enum CodingKeys: String, CodingKey {
+        case serial = "serial"
+      }
+
+      public init(serial: String) {
+        self.serial = serial
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(serial, forKey: .serial)
+      }
+    }
+
+    public struct AndroidWirelessPairParams: Codable, Sendable {
+      public var address: String
+      public var pairingCode: String
+
+      enum CodingKeys: String, CodingKey {
+        case address = "address"
+        case pairingCode = "pairingCode"
+      }
+
+      public init(address: String, pairingCode: String) {
+        self.address = address
+        self.pairingCode = pairingCode
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(address, forKey: .address)
+        try c.encode(pairingCode, forKey: .pairingCode)
+      }
+    }
+
     public struct AutofillPrTemplateParams: Codable, Sendable {
       public var sessionId: String
       public var title: String
@@ -11439,6 +11494,34 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.AndroidTouchParams
       public typealias Result = IgnoredResult
       public static let name = "android_touch"
+      public static let tier = "admin"
+    }
+
+    public enum AndroidWirelessConnect: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.AndroidWirelessConnectParams
+      public typealias Result = String
+      public static let name = "android_wireless_connect"
+      public static let tier = "admin"
+    }
+
+    public enum AndroidWirelessDisconnect: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.AndroidWirelessDisconnectParams
+      public typealias Result = IgnoredResult
+      public static let name = "android_wireless_disconnect"
+      public static let tier = "admin"
+    }
+
+    public enum AndroidWirelessDiscover: RemoteCommand {
+      public typealias Params = EmptyParams
+      public typealias Result = ArgusProtocol.AndroidWirelessDiscovery
+      public static let name = "android_wireless_discover"
+      public static let tier = "admin"
+    }
+
+    public enum AndroidWirelessPair: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.AndroidWirelessPairParams
+      public typealias Result = IgnoredResult
+      public static let name = "android_wireless_pair"
       public static let tier = "admin"
     }
 

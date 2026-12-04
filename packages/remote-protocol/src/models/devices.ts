@@ -93,8 +93,28 @@ export const AndroidDevice = z.object({
   online: z.boolean(),
   serial: z.string(),
   type: z.enum(["emulator", "physical"]),
+  /** Reached over Wi-Fi (wireless debugging) rather than USB. */
+  wireless: z.boolean(),
 });
 export type AndroidDevice = z.infer<typeof AndroidDevice>;
+
+/** A phone advertising wireless debugging over mDNS. */
+export const AndroidWirelessService = z.object({
+  /** mDNS instance name, e.g. `adb-R58M12345AB-AbCdEf`. */
+  name: z.string(),
+  /** `pairing` while the phone shows its pairing code, `connect` once it can be connected. */
+  kind: z.enum(["connect", "pairing"]),
+  /** `host:port` to pair with or connect to. */
+  address: z.string(),
+});
+export type AndroidWirelessService = z.infer<typeof AndroidWirelessService>;
+
+export const AndroidWirelessDiscovery = z.object({
+  /** False when adb's mDNS daemon is unavailable; addresses are typed instead. */
+  available: z.boolean(),
+  services: z.array(AndroidWirelessService),
+});
+export type AndroidWirelessDiscovery = z.infer<typeof AndroidWirelessDiscovery>;
 
 export const DevicePlatform = z.enum(["android", "ios", "web"]);
 export type DevicePlatform = z.infer<typeof DevicePlatform>;
@@ -112,6 +132,8 @@ export const DeviceInfo = z.object({
   platform: DevicePlatform,
   /** iOS only: why the simulator can't boot as it is. */
   problem: SimulatorProblem.optional(),
+  /** Android only: a phone reached over Wi-Fi (wireless debugging). */
+  wireless: z.boolean().optional(),
   /** Repo root of the owning session. */
   repoRoot: z.string().nullable(),
   /** Key used when talking to pool/stream APIs for this device. */

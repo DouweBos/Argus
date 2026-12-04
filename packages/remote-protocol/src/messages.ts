@@ -100,6 +100,7 @@ import {
 } from "./models/clone";
 import { CodeFile, CodeFileRange, CodeSearchEvent } from "./models/code";
 import { DeviceToolRequest, DeviceToolState } from "./models/deviceTools";
+import { AndroidWirelessDiscovery } from "./models/devices";
 import {
   DiskCategory,
   DiskCleanupPolicy,
@@ -888,6 +889,17 @@ export const MethodParams = {
     device_id: z.string(),
     platform: RemotePlatform,
   }),
+  /** Phones on the host's network advertising wireless debugging. */
+  "devices.android_discover": z.object({}),
+  /** `adb pair` with the address and 6-digit code from "Pair device with pairing code". */
+  "devices.android_pair": z.object({
+    address: z.string(),
+    pairing_code: z.string(),
+  }),
+  /** `adb connect` to the address under Wireless debugging. */
+  "devices.android_connect": z.object({ address: z.string() }),
+  /** `adb disconnect` a phone connected over Wi-Fi. */
+  "devices.android_disconnect": z.object({ serial: z.string() }),
   /** What the Device Tools panel shows; local simulators and adb devices only. */
   "devices.tool_state": z.object({
     device_id: z.string(),
@@ -1662,6 +1674,11 @@ export const MethodResult = {
   "devices.set_fold": z.object({ state: RemoteDeviceState.nullable() }),
   /** The state after the boot; still blocked when DeviceHub is running. */
   "devices.restart": z.object({ state: RemoteDeviceState.nullable() }),
+  "devices.android_discover": AndroidWirelessDiscovery,
+  "devices.android_pair": z.object({ accepted: z.boolean() }),
+  /** The serial the phone gets in the device list. */
+  "devices.android_connect": z.object({ serial: z.string() }),
+  "devices.android_disconnect": z.object({ accepted: z.boolean() }),
   "devices.tool_state": z.object({ state: DeviceToolState }),
   "devices.tool": z.object({ state: DeviceToolState }),
   /** Base64 PNG. */

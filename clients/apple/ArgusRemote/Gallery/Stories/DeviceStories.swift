@@ -12,6 +12,28 @@
         ) {
           DevicesView()
         },
+        GalleryStory("devices/pair-android/discovered") {
+          AndroidPairingSheet(
+            model: AndroidPairingModel(
+              step: .pair, phones: GalleryFixtures.androidPairingPhones, discoveryAvailable: true,
+              pairingAddress: "192.168.1.23:37099", pairingCode: "482913"),
+            discovers: false)
+        },
+        GalleryStory("devices/pair-android/manual") {
+          AndroidPairingSheet(
+            model: AndroidPairingModel(
+              step: .pair, phones: [], discoveryAvailable: false,
+              error: "The phone rejected the pairing code. Check the code, or tap Pair device with pairing code again for a new one.",
+              pairingAddress: "192.168.1.23:37099", pairingCode: "482913"),
+            discovers: false)
+        },
+        GalleryStory("devices/pair-android/connect") {
+          AndroidPairingSheet(
+            model: AndroidPairingModel(
+              step: .connect, phones: GalleryFixtures.androidPairingPhones, discoveryAvailable: true,
+              connectAddress: "192.168.1.23:"),
+            discovers: false)
+        },
         GalleryStory("devices/preview/held") { DeviceHeldStory(restarting: false) },
         GalleryStory("devices/preview/restarting") { DeviceHeldStory(restarting: true) },
         GalleryStory("devices/tools/ios", fixtures: GalleryFixtures.deviceToolsIos) {

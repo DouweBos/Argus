@@ -308,6 +308,12 @@ export const REMOTE_METHODS = {
   "devices.set_fold": "control",
   /** Restarting kills whatever runs on the device, so control. */
   "devices.restart": "control",
+  /** Wireless debugging: pairing trusts a phone with this computer's adb key
+   *  and connecting adds a device, so control. Discovery only feeds pairing. */
+  "devices.android_discover": "control",
+  "devices.android_pair": "control",
+  "devices.android_connect": "control",
+  "devices.android_disconnect": "control",
   /** What the Device Tools panel shows (appearance, foreground app, radios). */
   "devices.tool_state": "monitor",
   /** Appearance, location, permissions, push, killing the app: all act. */

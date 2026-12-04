@@ -260,6 +260,11 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "devices.set_orientation": device(),
   "devices.set_fold": device(),
   "devices.restart": device(),
+  // Pairing a phone is the host's business, not one agent's.
+  "devices.android_discover": DENIED,
+  "devices.android_pair": DENIED,
+  "devices.android_connect": DENIED,
+  "devices.android_disconnect": DENIED,
   "devices.tool_state": device(),
   "devices.tool": device(),
   "devices.screenshot": device(),

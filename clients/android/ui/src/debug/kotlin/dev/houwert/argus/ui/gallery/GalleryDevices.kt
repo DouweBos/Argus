@@ -21,6 +21,7 @@ internal fun DevicesPage() {
     DividedColumn(Modifier.panel()) {
       DeviceRow("iPhone 17 Pro", "iOS 26.1", booted = true, isTv = false, live = true, onClick = {})
       DeviceRow("Pixel 9", "Android 16", booted = true, isTv = false, live = false, onClick = {})
+      DeviceRow("Pixel 8a", "Android 15 · Wi-Fi", booted = true, isTv = false, live = true, wireless = true, onClick = {})
       DeviceRow("Apple TV 4K", "tvOS 26.0", booted = true, isTv = true, live = false, onClick = {})
       DeviceRow("iPad Air 13-inch", "iOS 26.1 · Stopped", booted = false, isTv = false, live = false, onClick = {})
     }
