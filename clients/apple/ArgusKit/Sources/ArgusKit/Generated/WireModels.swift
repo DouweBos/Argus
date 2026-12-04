@@ -20352,6 +20352,169 @@ extension ArgusProtocol {
     }
   }
 
+  public struct RunnerRegistryAgent: Codable, Sendable {
+    public var id: String
+    public var name: String
+    public var version: String
+    public var description: String
+    public var repository: String?
+    public var website: String?
+    public var license: String?
+    public var licenseUrl: String?
+    public var authors: [String]
+    public var icon: String?
+    public var distribution: RunnerRegistryDistribution?
+    public var unverified: Bool
+    public var builtInRunnerId: String?
+    public var installed: RunnerRegistryInstalled?
+    public var updateAvailable: Bool
+    public var status: RunnerRegistryStatus
+    public var error: String?
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case name = "name"
+      case version = "version"
+      case description = "description"
+      case repository = "repository"
+      case website = "website"
+      case license = "license"
+      case licenseUrl = "licenseUrl"
+      case authors = "authors"
+      case icon = "icon"
+      case distribution = "distribution"
+      case unverified = "unverified"
+      case builtInRunnerId = "builtInRunnerId"
+      case installed = "installed"
+      case updateAvailable = "updateAvailable"
+      case status = "status"
+      case error = "error"
+    }
+
+    public init(id: String, name: String, version: String, description: String, repository: String? = nil, website: String? = nil, license: String? = nil, licenseUrl: String? = nil, authors: [String], icon: String? = nil, distribution: RunnerRegistryDistribution? = nil, unverified: Bool, builtInRunnerId: String? = nil, installed: RunnerRegistryInstalled? = nil, updateAvailable: Bool, status: RunnerRegistryStatus, error: String? = nil) {
+      self.id = id
+      self.name = name
+      self.version = version
+      self.description = description
+      self.repository = repository
+      self.website = website
+      self.license = license
+      self.licenseUrl = licenseUrl
+      self.authors = authors
+      self.icon = icon
+      self.distribution = distribution
+      self.unverified = unverified
+      self.builtInRunnerId = builtInRunnerId
+      self.installed = installed
+      self.updateAvailable = updateAvailable
+      self.status = status
+      self.error = error
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(name, forKey: .name)
+      try c.encode(version, forKey: .version)
+      try c.encode(description, forKey: .description)
+      try c.encode(repository, forKey: .repository)
+      try c.encode(website, forKey: .website)
+      try c.encode(license, forKey: .license)
+      try c.encode(licenseUrl, forKey: .licenseUrl)
+      try c.encode(authors, forKey: .authors)
+      try c.encode(icon, forKey: .icon)
+      try c.encode(distribution, forKey: .distribution)
+      try c.encode(unverified, forKey: .unverified)
+      try c.encode(builtInRunnerId, forKey: .builtInRunnerId)
+      try c.encode(installed, forKey: .installed)
+      try c.encode(updateAvailable, forKey: .updateAvailable)
+      try c.encode(status, forKey: .status)
+      try c.encode(error, forKey: .error)
+    }
+  }
+
+  public struct RunnerRegistryDistribution: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let npx = RunnerRegistryDistribution(rawValue: "npx")
+    public static let uvx = RunnerRegistryDistribution(rawValue: "uvx")
+    public static let binary = RunnerRegistryDistribution(rawValue: "binary")
+  }
+
+  public struct RunnerRegistryInstalled: Codable, Sendable {
+    public var version: String
+    public var runnerId: String
+    public var distribution: RunnerRegistryDistribution
+
+    enum CodingKeys: String, CodingKey {
+      case version = "version"
+      case runnerId = "runnerId"
+      case distribution = "distribution"
+    }
+
+    public init(version: String, runnerId: String, distribution: RunnerRegistryDistribution) {
+      self.version = version
+      self.runnerId = runnerId
+      self.distribution = distribution
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(version, forKey: .version)
+      try c.encode(runnerId, forKey: .runnerId)
+      try c.encode(distribution, forKey: .distribution)
+    }
+  }
+
+  public struct RunnerRegistryListing: Codable, Sendable {
+    public var agents: [RunnerRegistryAgent]
+    public var fetchedAt: Double
+    public var offline: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case agents = "agents"
+      case fetchedAt = "fetchedAt"
+      case offline = "offline"
+    }
+
+    public init(agents: [RunnerRegistryAgent], fetchedAt: Double, offline: Bool) {
+      self.agents = agents
+      self.fetchedAt = fetchedAt
+      self.offline = offline
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(agents, forKey: .agents)
+      try c.encode(fetchedAt, forKey: .fetchedAt)
+      try c.encode(offline, forKey: .offline)
+    }
+  }
+
+  public struct RunnerRegistryStatus: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let idle = RunnerRegistryStatus(rawValue: "idle")
+    public static let installing = RunnerRegistryStatus(rawValue: "installing")
+    public static let failed = RunnerRegistryStatus(rawValue: "failed")
+  }
+
   public struct RunnerSetup: Codable, Sendable {
     public var installCommand: String?
     public var installUrl: String?

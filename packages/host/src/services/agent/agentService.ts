@@ -74,6 +74,7 @@ import {
 } from "../claudeAuth/accounts";
 import { emitAccountsChanged } from "../claudeAuth/claudeAuth";
 import { getConductorBinDir } from "../cli/conductor";
+import { isRegistryRunnerId } from "../llm/acpRegistry/store";
 import { getRunnerById, resolveDefaultRunner } from "../llm/registry";
 import { resolveModelForAgent } from "../llm/resolve";
 import { getMcpAuthToken, getMcpPort } from "../mcp/server";
@@ -470,6 +471,9 @@ export async function startAgent(
 }
 
 export function telemetryRunner(runner: LlmRunner): TelemetryRunner {
+  if (isRegistryRunnerId(runner.id)) {
+    return "registry";
+  }
   if (runner.isCustom) {
     return "custom";
   }

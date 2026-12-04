@@ -2066,6 +2066,41 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class RunnersRegistryParams(
+    @SerialName("refresh") val refresh: Boolean? = null,
+  )
+
+  @Serializable
+  data class RunnersRegistryAddParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
+  data class RunnersRegistryAddResult(
+    @SerialName("agent") val agent: RunnerRegistryAgent,
+  )
+
+  @Serializable
+  data class RunnersRegistryRemoveParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
+  data class RunnersRegistryRemoveResult(
+    @SerialName("agent") @EncodeDefault val agent: RunnerRegistryAgent? = null,
+  )
+
+  @Serializable
+  data class RunnersRegistryUpdateParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
+  data class RunnersRegistryUpdateResult(
+    @SerialName("agent") val agent: RunnerRegistryAgent,
+  )
+
+  @Serializable
   data class ScratchPadsCreateParams(
     @SerialName("name") val name: String? = null,
   )
@@ -3672,6 +3707,14 @@ object Methods {
   object ReviewGuidesGet : RemoteCommand<MethodsTypes.ReviewGuidesGetParams, MethodsTypes.ReviewGuidesGetResult>("review_guides.get", "control", serializer(), serializer())
 
   object RunnersAccounts : RemoteCommand<MethodsTypes.RunnersAccountsParams, MethodsTypes.RunnersAccountsResult>("runners.accounts", "control", serializer(), serializer())
+
+  object RunnersRegistry : RemoteCommand<MethodsTypes.RunnersRegistryParams, RunnerRegistryListing>("runners.registry", "control", serializer(), serializer())
+
+  object RunnersRegistryAdd : RemoteCommand<MethodsTypes.RunnersRegistryAddParams, MethodsTypes.RunnersRegistryAddResult>("runners.registry_add", "control", serializer(), serializer())
+
+  object RunnersRegistryRemove : RemoteCommand<MethodsTypes.RunnersRegistryRemoveParams, MethodsTypes.RunnersRegistryRemoveResult>("runners.registry_remove", "control", serializer(), serializer())
+
+  object RunnersRegistryUpdate : RemoteCommand<MethodsTypes.RunnersRegistryUpdateParams, MethodsTypes.RunnersRegistryUpdateResult>("runners.registry_update", "control", serializer(), serializer())
 
   object ScratchPadsCreate : RemoteCommand<MethodsTypes.ScratchPadsCreateParams, MethodsTypes.ScratchPadsCreateResult>("scratch_pads.create", "control", serializer(), serializer())
 

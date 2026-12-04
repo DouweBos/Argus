@@ -110,6 +110,8 @@ sealed interface Route {
   @Serializable data object Account : Route
   @Serializable data object AddComputer : Route
   @Serializable data object ClaudeAccounts : Route
+  /** Agents from the ACP Registry, to add as runners. */
+  @Serializable data object RunnerRegistry : Route
   @Serializable data object Usage : Route
   /** One model's detail under Cost or Tokens, as the desktop's `/usage/:tab/models/:runner/:model`. */
   @Serializable data class UsageModel(val tab: UsageTab, val runner: String, val model: String, val range: UsageRange) : Route

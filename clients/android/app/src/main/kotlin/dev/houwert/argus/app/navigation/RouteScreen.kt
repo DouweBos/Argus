@@ -32,6 +32,7 @@ import dev.houwert.argus.app.screens.git.WarningsScreen
 import dev.houwert.argus.app.screens.account.AccountScreen
 import dev.houwert.argus.app.screens.account.AddComputerScreen
 import dev.houwert.argus.app.screens.accounts.ClaudeAccountsScreen
+import dev.houwert.argus.app.screens.accounts.RunnerRegistryScreen
 import dev.houwert.argus.app.screens.computers.ComputerScreen
 import dev.houwert.argus.app.screens.computers.IntegrationScreen
 import dev.houwert.argus.app.screens.devices.DeviceScreen
@@ -146,6 +147,7 @@ fun RouteScreen(route: Route) {
     is Route.Computer -> ComputerScreen(route.deviceId)
     is Route.Integration -> IntegrationScreen(route.kind)
     Route.ClaudeAccounts -> ClaudeAccountsScreen()
+    Route.RunnerRegistry -> RunnerRegistryScreen()
     Route.Devices -> DevicesScreen()
     is Route.Device -> DeviceScreen(route)
     Route.Usage -> UsageScreen()

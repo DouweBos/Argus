@@ -63,6 +63,7 @@ object RouteLink {
     is ArgusRoute.UsageModel -> PhoneDestination(AppSection.Usage, isFallback = true)
     ArgusRoute.UsagePrices -> PhoneDestination(AppSection.Usage, Route.UsagePrices)
     ArgusRoute.UsageModels -> PhoneDestination(AppSection.Usage, Route.UsageModels)
+    ArgusRoute.RunnerRegistry -> PhoneDestination(AppSection.Settings, Route.RunnerRegistry)
     is ArgusRoute.CompareRun -> PhoneDestination(AppSection.Home, Route.CompareRun(route.groupId))
     is ArgusRoute.Session -> {
       val agentId = route.agentId

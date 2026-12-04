@@ -97,6 +97,8 @@ sealed interface ArgusRoute {
   data object UsagePrices : ArgusRoute
   /** `/usage/models`: which models Usage counts or leaves out. */
   data object UsageModels : ArgusRoute
+  /** `/settings/accounts/registry`: add agents from the ACP Registry as runners. */
+  data object RunnerRegistry : ArgusRoute
 
   /** A pull request's detail screen, and whether it's on its Guide tab. */
   data class PullRequestDetail(val repo: String, val number: Int, val guide: Boolean)
@@ -175,6 +177,7 @@ sealed interface ArgusRoute {
       is UsageModel -> "/usage/${tab.rawValue}/models/:runner/:model"
       UsagePrices -> "/usage/prices"
       UsageModels -> "/usage/models"
+      RunnerRegistry -> "/settings/accounts/registry"
     }
 
   companion object {

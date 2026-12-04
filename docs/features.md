@@ -750,6 +750,13 @@ telemetry choice. Everything else happens in place.
   Not installed, Not signed in or Signed in (with the account when its CLI
   says), with Install, Sign In, Sign Out and Check Again. See
   [Accounts](app-settings.md#accounts).
+- **ACP Registry** — **Settings → LLM → ACP Registry** lists the
+  agents in the Agent Client Protocol registry (Amp, Cline, Devin, Junie,
+  Kilo, Pi and dozens more) with their license and repository. Add one and
+  it becomes a runner in every picker: a binary downloads and is checked
+  against the registry's checksum, an `npx` or `uvx` agent starts on demand.
+  Update and Remove sit on the same row, and the phones can do all three.
+  See [ACP Registry](app-settings.md#acp-registry).
 - **Tools** — device tooling is opt-in from **Settings → Tools**.
   Turning a tool off hides its UI surfaces and disables its IPC
   handlers so Argus stays focused on what you use.
