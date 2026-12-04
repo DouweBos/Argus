@@ -13,11 +13,13 @@ import {
 } from "./install";
 import { MANIFEST_FILE, readManifest } from "./manifest";
 
-// Clones copy a local repository instead of reaching the network.
+// Clones a local repository instead of reaching the network; copying its .git raced git's own writes on CI.
 const origin = vi.hoisted(() => ({ dir: "" }));
 vi.mock("../clone/run", () => ({
   runClone: (opts: { dest: string }) => {
-    fs.cpSync(origin.dir, opts.dest, { recursive: true });
+    execFileSync("git", ["clone", "--quiet", origin.dir, opts.dest], {
+      stdio: "ignore",
+    });
 
     return Promise.resolve();
   },
