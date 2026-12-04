@@ -46,6 +46,7 @@ export * from "../models/onboarding";
 export * from "../models/settings";
 export * from "../models/starPrompt";
 export * from "../models/llm";
+export * from "../models/runnerRegistry";
 export * from "../models/devices";
 export * from "../models/browser";
 export * from "../models/remote";

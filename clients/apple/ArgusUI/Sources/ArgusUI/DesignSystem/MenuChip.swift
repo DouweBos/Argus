@@ -11,12 +11,15 @@ public struct MenuChip<Value: Hashable>: View {
     public var hint: String?
     /// Listed, but can't be picked; the hint says why.
     public var disabled: Bool
+    /// A template image in the menu row, e.g. a runner's mark.
+    public var image: Image?
 
-    public init(value: Value, label: String, hint: String? = nil, disabled: Bool = false) {
+    public init(value: Value, label: String, hint: String? = nil, disabled: Bool = false, image: Image? = nil) {
       self.value = value
       self.label = label
       self.hint = hint
       self.disabled = disabled
+      self.image = image
     }
   }
 
@@ -53,8 +56,17 @@ public struct MenuChip<Value: Hashable>: View {
         ForEach(options) { option in
           Button {
           } label: {
-            Text(option.label)
-            if let hint = option.hint { Text(hint) }
+            if let image = option.image {
+              Label {
+                Text(option.label)
+                if let hint = option.hint { Text(hint) }
+              } icon: {
+                image
+              }
+            } else {
+              Text(option.label)
+              if let hint = option.hint { Text(hint) }
+            }
           }
           .tag(option.value)
           .disabled(option.disabled)

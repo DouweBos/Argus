@@ -43,7 +43,7 @@
           composer.setCompareSlot(slot.id, runnerId: nil)
         }
         for runner in composer.availableRunners {
-          ChromeMenuItem(runner.displayName, checked: slot.runnerId == runner.id) {
+          ChromeMenuItem(runner.displayName, icon: .runner(runner.icon), checked: slot.runnerId == runner.id) {
             guard slot.runnerId != runner.id else { return }
             composer.setCompareSlot(slot.id, runnerId: runner.id)
           }
@@ -64,7 +64,9 @@
         ChromeMenuEntry.divider
         ChromeMenuItem("Remove", icon: .symbol(Icon.trash), role: .destructive) { composer.removeCompareSlot(slot.id) }
       } label: { open in
-        ComposerPillLabel(icon: Icon.terminal, title: composer.compareSlotLabel(slot), open: open)
+        ComposerPillLabel(
+          icon: Icon.terminal, mark: composer.host.runners.first { $0.id == slot.runnerId }?.icon,
+          title: composer.compareSlotLabel(slot), open: open)
       }
       .buttonStyle(.argusPlain)
       .fixedSize()

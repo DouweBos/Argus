@@ -212,12 +212,15 @@ public struct PickerSheet<Value: Hashable>: View {
     public var hint: String?
     /// Shown, but can't be picked; the hint says why.
     public var disabled: Bool
+    /// A template image before the label, e.g. a runner's mark.
+    public var image: Image?
 
-    public init(value: Value, label: String, hint: String? = nil, disabled: Bool = false) {
+    public init(value: Value, label: String, hint: String? = nil, disabled: Bool = false, image: Image? = nil) {
       self.value = value
       self.label = label
       self.hint = hint
       self.disabled = disabled
+      self.image = image
     }
   }
 
@@ -262,6 +265,11 @@ public struct PickerSheet<Value: Hashable>: View {
                 if !multi { dismiss() }
               } label: {
                 HStack(spacing: 10) {
+                  if let image = option.image {
+                    image.resizable().scaledToFit()
+                      .frame(width: TextScale.shared(18), height: TextScale.shared(18))
+                      .foregroundStyle(theme.text)
+                  }
                   VStack(alignment: .leading, spacing: 2) {
                     Text(option.label)
                       .font(.scaled(size: 15))

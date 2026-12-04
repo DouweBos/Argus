@@ -159,6 +159,8 @@ export interface PickerOptionProps {
   selected?: boolean;
   /** Listed but not pickable; say why in `description`. */
   disabled?: boolean;
+  /** An icon before the name, e.g. a runner's mark. */
+  leading?: ReactNode;
 }
 
 function Option({
@@ -167,7 +169,15 @@ function Option({
   onSelect,
   selected,
   disabled,
+  leading,
 }: PickerOptionProps) {
+  const label = (
+    <span className={styles.label}>
+      <span className={styles.name}>{name}</span>
+      {description && <span className={styles.description}>{description}</span>}
+    </span>
+  );
+
   return (
     <button
       type="button"
@@ -184,12 +194,14 @@ function Option({
         }
       }}
     >
-      <span className={styles.label}>
-        <span className={styles.name}>{name}</span>
-        {description && (
-          <span className={styles.description}>{description}</span>
-        )}
-      </span>
+      {leading ? (
+        <span className={styles.leadingRow}>
+          <span className={styles.leading}>{leading}</span>
+          {label}
+        </span>
+      ) : (
+        label
+      )}
       {selected && <span className={styles.check}>✓</span>}
     </button>
   );

@@ -76,7 +76,8 @@ struct LLMSection: View {
       Picker("Runner", selection: $draft.llmRunner) {
         Text("Inherit app default").tag("")
         ForEach(runners, id: \.id) { runner in
-          Text(runner.label).tag(runner.id).disabled(!runner.available)
+          Label { Text(runner.label) } icon: { RunnerIcon.image(runner.icon) }
+            .tag(runner.id).disabled(!runner.available)
         }
       }
       RunnerSetupMenu(flows: store.runners.compactMap(RunnerSetupFlow.init), window: .projectSettings)
@@ -92,13 +93,16 @@ struct LLMSection: View {
 
   /// Registered runners, plus a saved id this app doesn't know, so saving
   /// doesn't quietly change it.
-  private var runners: [(id: String, label: String, available: Bool)] {
+  private var runners: [(id: String, label: String, available: Bool, icon: RunnerMark?)] {
     var list = store.runners.map {
-      (id: $0.id, label: $0.isAvailable ? $0.displayName : "\($0.displayName) (not installed)", available: $0.isAvailable)
+      (
+        id: $0.id, label: $0.isAvailable ? $0.displayName : "\($0.displayName) (not installed)",
+        available: $0.isAvailable, icon: $0.icon
+      )
     }
-    if list.isEmpty { list = [("claude-code", "Claude Code", true)] }
+    if list.isEmpty { list = [("claude-code", "Claude Code", true, nil)] }
     if !draft.llmRunner.isEmpty, !list.contains(where: { $0.id == draft.llmRunner }) {
-      list.append((draft.llmRunner, "\(draft.llmRunner) (unknown)", true))
+      list.append((draft.llmRunner, "\(draft.llmRunner) (unknown)", true, nil))
     }
     return list
   }

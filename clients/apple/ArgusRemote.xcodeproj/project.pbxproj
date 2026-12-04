@@ -83,6 +83,7 @@
 		A7CA00EFEA917C9540802DFC /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C7B226438808577288DF012 /* NotificationService.swift */; };
 		AA1000000000000000000001 /* ClaudeAccountsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000002 /* ClaudeAccountsView.swift */; };
 		AA1000000000000000000101 /* RunnerAccountsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000102 /* RunnerAccountsSection.swift */; };
+		AA10000000000000000002B1 /* RunnerRegistryScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA10000000000000000002B2 /* RunnerRegistryScreen.swift */; };
 		AAC53DE55E408A8C4899520D /* DeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B760406B1B2B956C52E89F9 /* DeviceView.swift */; };
 		AC0A00000000000000000001 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0A00000000000000000002 /* AccountView.swift */; };
 		AC0A00000000000000000003 /* AddComputerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0A00000000000000000004 /* AddComputerView.swift */; };
@@ -282,6 +283,7 @@
 		A5C0DE0000000000000C0004 /* ArgusUI */ = {isa = PBXFileReference; lastKnownFileType = folder; path = ArgusUI; sourceTree = SOURCE_ROOT; };
 		AA1000000000000000000002 /* ClaudeAccountsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeAccountsView.swift; sourceTree = "<group>"; };
 		AA1000000000000000000102 /* RunnerAccountsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerAccountsSection.swift; sourceTree = "<group>"; };
+		AA10000000000000000002B2 /* RunnerRegistryScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerRegistryScreen.swift; sourceTree = "<group>"; };
 		AC0A00000000000000000002 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		AC0A00000000000000000004 /* AddComputerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddComputerView.swift; sourceTree = "<group>"; };
 		AC0A00000000000000000008 /* ApproveJoinView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApproveJoinView.swift; sourceTree = "<group>"; };
@@ -594,6 +596,7 @@
 				57ADDE446C44DCB7D8E5AA3C /* DevicesView.swift */,
 				AA1000000000000000000002 /* ClaudeAccountsView.swift */,
 				AA1000000000000000000102 /* RunnerAccountsSection.swift */,
+				AA10000000000000000002B2 /* RunnerRegistryScreen.swift */,
 				7B760406B1B2B956C52E89F9 /* DeviceView.swift */,
 				B6C14566E26586DC89C61830 /* HomeView.swift */,
 				2AA1C76CC7A23652BD96252A /* InboxView.swift */,
@@ -1178,6 +1181,7 @@
 				D5E51A9E0000DE5160000010 /* DesignView.swift in Sources */,
 				AA1000000000000000000001 /* ClaudeAccountsView.swift in Sources */,
 				AA1000000000000000000101 /* RunnerAccountsSection.swift in Sources */,
+				AA10000000000000000002B1 /* RunnerRegistryScreen.swift in Sources */,
 				0C2CEA8B85053A238EB47BA7 /* AutomationsView.swift in Sources */,
 				7EA3A7E5000000000000F002 /* TeammatesView.swift in Sources */,
 				7EA3A7E5000000000000F004 /* TeammateGalleryView.swift in Sources */,

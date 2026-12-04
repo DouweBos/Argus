@@ -2723,6 +2723,26 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class RunnerRegistryAddParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
+  data class RunnerRegistryListParams(
+    @SerialName("refresh") val refresh: Boolean? = null,
+  )
+
+  @Serializable
+  data class RunnerRegistryRemoveParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
+  data class RunnerRegistryUpdateParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
   data class SaveChatHistoryParams(
     @SerialName("repoRoot") val repoRoot: String,
     @SerialName("conversation") val conversation: SavedConversation,
@@ -4296,6 +4316,14 @@ object Commands {
   object RewindAgent : RemoteCommand<CommandsTypes.RewindAgentParams, CommandsTypes.RewindAgentResult>("rewind_agent", "admin", serializer(), serializer())
 
   object RunConductorCommand : RemoteCommand<CommandsTypes.RunConductorCommandParams, IgnoredResult>("run_conductor_command", "admin", serializer(), serializer())
+
+  object RunnerRegistryAdd : RemoteCommand<CommandsTypes.RunnerRegistryAddParams, RunnerRegistryAgent>("runner_registry_add", "admin", serializer(), serializer())
+
+  object RunnerRegistryList : RemoteCommand<CommandsTypes.RunnerRegistryListParams, RunnerRegistryListing>("runner_registry_list", "admin", serializer(), serializer())
+
+  object RunnerRegistryRemove : RemoteCommand<CommandsTypes.RunnerRegistryRemoveParams, RunnerRegistryAgent?>("runner_registry_remove", "admin", serializer(), serializer())
+
+  object RunnerRegistryUpdate : RemoteCommand<CommandsTypes.RunnerRegistryUpdateParams, RunnerRegistryAgent>("runner_registry_update", "admin", serializer(), serializer())
 
   object SaveChatHistory : RemoteCommand<CommandsTypes.SaveChatHistoryParams, IgnoredResult>("save_chat_history", "admin", serializer(), serializer())
 

@@ -1,4 +1,10 @@
 import { defineTypedCommand } from "../services/command/registry";
+import {
+  addRegistryAgent,
+  listRegistry,
+  removeRegistryAgent,
+  updateRegistryAgent,
+} from "../services/llm/acpRegistry/service";
 import { setAgentRunner } from "../services/llm/agentRunner";
 import { CUSTOM_RUNNER_PRESETS } from "../services/llm/customRunners/presets";
 import { listCustomRunners } from "../services/llm/customRunners/store";
@@ -31,5 +37,15 @@ export function registerLlmCommands(): void {
   );
   defineTypedCommand("llm_delete_custom_runner", (p) =>
     deleteCustomRunnerAndSync(p.id),
+  );
+  defineTypedCommand("runner_registry_list", (p) =>
+    listRegistry({ refresh: p.refresh }),
+  );
+  defineTypedCommand("runner_registry_add", (p) => addRegistryAgent(p.id));
+  defineTypedCommand("runner_registry_update", (p) =>
+    updateRegistryAgent(p.id),
+  );
+  defineTypedCommand("runner_registry_remove", (p) =>
+    removeRegistryAgent(p.id),
   );
 }

@@ -5543,6 +5543,7 @@ data class RegisteredRunner(
   @SerialName("available") val available: Boolean? = null,
   @SerialName("unavailableReason") val unavailableReason: String? = null,
   @SerialName("setup") val setup: RunnerSetup? = null,
+  @SerialName("icon") val icon: RunnerIcon? = null,
 )
 
 @Serializable
@@ -6732,6 +6733,7 @@ data class RemoteRunner(
   @SerialName("available") val available: Boolean? = null,
   @SerialName("unavailable_reason") val unavailableReason: String? = null,
   @SerialName("setup") val setup: RemoteRunnerSetup? = null,
+  @SerialName("icon") val icon: RunnerIcon? = null,
 )
 
 @Serializable
@@ -7474,6 +7476,7 @@ data class RunnerAccount(
   @SerialName("detail") @EncodeDefault val detail: String? = null,
   @SerialName("canProbe") val canProbe: Boolean,
   @SerialName("setup") @EncodeDefault val setup: RunnerSetup? = null,
+  @SerialName("icon") val icon: RunnerIcon? = null,
 )
 
 @Serializable
@@ -7503,11 +7506,88 @@ data class RunnerCapabilities(
 )
 
 @Serializable
+data class RunnerIcon(
+  @SerialName("minX") val minX: Double,
+  @SerialName("minY") val minY: Double,
+  @SerialName("width") val width: Double,
+  @SerialName("height") val height: Double,
+  @SerialName("paths") val paths: List<RunnerIconPath>,
+)
+
+@Serializable
+data class RunnerIconPath(
+  @SerialName("d") val d: String,
+  @SerialName("evenOdd") val evenOdd: Boolean,
+)
+
+@Serializable
 data class RunnerModelOption(
   @SerialName("value") val value: String,
   @SerialName("displayName") val displayName: String,
   @SerialName("description") val description: String? = null,
 )
+
+@Serializable
+data class RunnerRegistryAgent(
+  @SerialName("id") val id: String,
+  @SerialName("name") val name: String,
+  @SerialName("version") val version: String,
+  @SerialName("description") val description: String,
+  @SerialName("repository") @EncodeDefault val repository: String? = null,
+  @SerialName("website") @EncodeDefault val website: String? = null,
+  @SerialName("license") @EncodeDefault val license: String? = null,
+  @SerialName("licenseUrl") @EncodeDefault val licenseUrl: String? = null,
+  @SerialName("authors") val authors: List<String>,
+  @SerialName("icon") @EncodeDefault val icon: String? = null,
+  @SerialName("mark") val mark: RunnerIcon? = null,
+  @SerialName("distribution") @EncodeDefault val distribution: RunnerRegistryDistribution? = null,
+  @SerialName("unverified") val unverified: Boolean,
+  @SerialName("builtInRunnerId") @EncodeDefault val builtInRunnerId: String? = null,
+  @SerialName("installed") @EncodeDefault val installed: RunnerRegistryInstalled? = null,
+  @SerialName("updateAvailable") val updateAvailable: Boolean,
+  @SerialName("status") val status: RunnerRegistryStatus,
+  @SerialName("error") @EncodeDefault val error: String? = null,
+)
+
+@Serializable
+@JvmInline
+value class RunnerRegistryDistribution(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val npx = RunnerRegistryDistribution("npx")
+    val uvx = RunnerRegistryDistribution("uvx")
+    val binary = RunnerRegistryDistribution("binary")
+    val entries: List<RunnerRegistryDistribution> = listOf(npx, uvx, binary)
+  }
+}
+
+@Serializable
+data class RunnerRegistryInstalled(
+  @SerialName("version") val version: String,
+  @SerialName("runnerId") val runnerId: String,
+  @SerialName("distribution") val distribution: RunnerRegistryDistribution,
+)
+
+@Serializable
+data class RunnerRegistryListing(
+  @SerialName("agents") val agents: List<RunnerRegistryAgent>,
+  @SerialName("fetchedAt") val fetchedAt: Double,
+  @SerialName("offline") val offline: Boolean,
+)
+
+@Serializable
+@JvmInline
+value class RunnerRegistryStatus(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val idle = RunnerRegistryStatus("idle")
+    val installing = RunnerRegistryStatus("installing")
+    val failed = RunnerRegistryStatus("failed")
+    val entries: List<RunnerRegistryStatus> = listOf(idle, installing, failed)
+  }
+}
 
 @Serializable
 data class RunnerSetup(

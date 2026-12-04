@@ -94,6 +94,7 @@ extension GalleryFixtures {
     [
       "id": id, "display_name": name, "is_custom": false,
       "models": models.map { ["value": $0.0, "display_name": $0.1] },
+      "icon": runnerIconRecord(id) as Any,
     ]
   }
 

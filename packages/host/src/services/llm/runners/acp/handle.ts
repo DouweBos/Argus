@@ -33,6 +33,7 @@ import EventEmitter from "node:events";
 import { info, warn } from "@argus/host/logger";
 import { TELEMETRY_RUNNERS } from "../../../../telemetryEvents";
 import { capture } from "../../../telemetry/telemetry";
+import { isRegistryRunnerId } from "../../acpRegistry/store";
 import { JsonRpcPeer, RpcError } from "../rpc";
 import { AcpApprovals } from "./approvals";
 import { stdioBridge, toAcpMcpServers } from "./mcp";
@@ -228,6 +229,7 @@ export class AcpHandle extends EventEmitter implements LlmRunnerHandle {
       clientCapabilities: {
         fs: { readTextFile: false, writeTextFile: false },
         terminal: false,
+        ...(this.preset.clientMeta ? { _meta: this.preset.clientMeta } : {}),
       },
       clientInfo: {
         name: "argus",
@@ -254,8 +256,9 @@ export class AcpHandle extends EventEmitter implements LlmRunnerHandle {
     if (mcp.skipped.length + mcp.bridged.length > 0) {
       capture("agent_mcp_bridged", {
         outcome: mcp.skipped.length > 0 ? "unavailable" : "bridged",
-        runner:
-          TELEMETRY_RUNNERS.find((id) => id === this.preset.id) ?? "custom",
+        runner: isRegistryRunnerId(this.preset.id)
+          ? "registry"
+          : (TELEMETRY_RUNNERS.find((id) => id === this.preset.id) ?? "custom"),
         servers: mcp.skipped.length + mcp.bridged.length,
       });
     }

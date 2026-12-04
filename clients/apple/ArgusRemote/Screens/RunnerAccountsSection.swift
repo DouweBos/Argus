@@ -9,6 +9,16 @@ struct RunnerAccountsSection: View {
 
   var body: some View {
     let sections = RunnerAccountSections(host.runnerAccounts ?? [])
+    Section {
+      NavigationLink(value: Route.runnerRegistry) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("ACP Registry")
+          Text("Add agents from the Agent Client Protocol registry")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+      }
+    }
     if !sections.installed.isEmpty || !sections.missing.isEmpty {
       Section {
         ForEach(sections.installed) { RunnerAccountRow(account: $0) }
@@ -34,6 +44,8 @@ private struct RunnerAccountRow: View {
 
   var body: some View {
     HStack(spacing: theme.space) {
+      RunnerIcon(account.icon, size: TextScale.shared(20))
+        .foregroundStyle(theme.text)
       VStack(alignment: .leading, spacing: 4) {
         HStack(spacing: 6) {
           Text(account.displayName)

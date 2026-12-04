@@ -9,16 +9,19 @@
     let title: String
     let caption: String?
     let systemImage: String?
+    /// A template image in place of `systemImage`, e.g. a runner's mark.
+    let image: Image?
     let selected: Bool
     let action: () -> Void
 
     public init(
-      _ title: String, caption: String? = nil, systemImage: String? = nil, selected: Bool,
+      _ title: String, caption: String? = nil, systemImage: String? = nil, image: Image? = nil, selected: Bool,
       action: @escaping () -> Void
     ) {
       self.title = title
       self.caption = caption
       self.systemImage = systemImage
+      self.image = image
       self.selected = selected
       self.action = action
     }
@@ -26,7 +29,13 @@
     public var body: some View {
       Button(action: action) {
         HStack(alignment: caption == nil ? .center : .top, spacing: 12) {
-          if let systemImage {
+          if let image {
+            image.resizable().scaledToFit()
+              .frame(width: TextScale.shared(18), height: TextScale.shared(18))
+              .foregroundStyle(selected ? theme.accent : theme.text)
+              .frame(width: TextScale.shared(24))
+              .padding(.top, caption == nil ? 0 : 1)
+          } else if let systemImage {
             Image(systemName: systemImage)
               .font(.scaled(size: 15))
               .foregroundStyle(selected ? theme.accent : theme.textSecondary)

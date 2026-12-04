@@ -38,6 +38,7 @@ import dev.houwert.argus.kit.protocol.generated.UsageLimitWindow
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.icons.Icon
+import dev.houwert.argus.ui.icons.rememberRunnerIcon
 import dev.houwert.argus.ui.theme.ArgusMetrics
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
@@ -103,7 +104,7 @@ fun LimitHandoffCard(
       }
       for (runner in runners) {
         HandoffRow(
-          Icon.terminal, runner.displayName, null, "New agent in this worktree", "Continue on ${runner.displayName}",
+          rememberRunnerIcon(runner.icon), runner.displayName, null, "New agent in this worktree", "Continue on ${runner.displayName}",
           host.hasControl, pendingId, runner.id,
         ) { act(runner.id) { onContinued?.invoke(host.continueOnRunner(agentId, runner.id)) } }
       }

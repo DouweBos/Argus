@@ -498,6 +498,12 @@ export const REMOTE_METHODS = {
   "claude_accounts.list": "monitor",
   /** Which other runners are installed and signed in; signing in stays on the computer. */
   "runners.accounts": "monitor",
+  /** The ACP Registry's agents and which are added; reading only. */
+  "runners.registry": "monitor",
+  /** Downloads and runs third-party code on the computer. */
+  "runners.registry_add": "control",
+  "runners.registry_update": "control",
+  "runners.registry_remove": "control",
   "claude_accounts.set_active": "control",
   "claude_accounts.add": "control",
   "claude_accounts.remove": "control",

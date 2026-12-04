@@ -34,6 +34,7 @@ internal fun parseRoute(raw: String): ArgusRoute? {
       else -> null
     }
     "notifications" -> if (count == 1) ArgusRoute.Notifications else null
+    "settings" -> if (count == 3 && parts[1] == "accounts" && parts[2] == "registry") ArgusRoute.RunnerRegistry else null
     "usage" -> parseUsage(parts, query)
     "compare" -> if (count == 2) ArgusRoute.CompareRun(parts[1]) else null
     "pull-requests" -> parsePullRequest(parts)
@@ -207,6 +208,7 @@ internal fun routePath(route: ArgusRoute): String {
         q("range" to route.range?.rawValue)
     ArgusRoute.UsagePrices -> "/usage/prices"
     ArgusRoute.UsageModels -> "/usage/models"
+    ArgusRoute.RunnerRegistry -> "/settings/accounts/registry"
     is ArgusRoute.CompareRun -> "/compare/${e(route.groupId)}"
     ArgusRoute.PullRequests -> "/pull-requests"
     is ArgusRoute.PullRequest -> "/pull-requests/${route.repo}/${route.number}"

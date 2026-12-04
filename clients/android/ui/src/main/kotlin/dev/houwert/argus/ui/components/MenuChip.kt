@@ -2,6 +2,7 @@ package dev.houwert.argus.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -13,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
@@ -39,7 +41,7 @@ fun <T> MenuChip(
   val value = MenuChipText.valueLabel(selection, options)
   Box(modifier) {
     Chip(
-      if (showsTitle) "$title: $value" else value, icon = icon, tone = tone, mono = mono,
+      if (showsTitle) "$title: $value" else value, icon = options.firstOrNull { it.value == selection }?.icon ?: icon, tone = tone, mono = mono,
       contentDescription = "$title: $value",
     ) { open = true }
     DropdownMenu(open, { open = false }, containerColor = ArgusTheme.colors.surface) {
@@ -63,6 +65,7 @@ fun <T> MenuOptionItem(option: PickerOption<T>, selected: Boolean, onClick: () -
         if (option.hint != null) Text(option.hint, color = ArgusTheme.colors.textMuted, style = argusFont(12))
       }
     },
+    leadingIcon = option.icon?.let { { Icon(it, null, Modifier.size(18.dp)) } },
     trailingIcon = if (selected) ({ Icon(Icon.check, "Selected", tint = ArgusTheme.colors.accent) }) else null,
     enabled = !option.disabled,
     onClick = onClick,

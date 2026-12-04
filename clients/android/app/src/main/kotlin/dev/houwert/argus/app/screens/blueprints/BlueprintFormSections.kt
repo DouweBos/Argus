@@ -39,6 +39,7 @@ import dev.houwert.argus.ui.components.SettingsToggleRow
 import dev.houwert.argus.ui.components.TextInput
 import dev.houwert.argus.ui.components.ThemedTextField
 import dev.houwert.argus.ui.icons.Icon as ArgusIcon
+import dev.houwert.argus.ui.icons.RunnerIcons
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 
@@ -155,7 +156,7 @@ private fun Agent(form: BlueprintForm, onChange: (BlueprintForm) -> Unit, runner
   SettingsGroup(title = "First agent") {
     if (runners.isNotEmpty()) {
       SettingsRow("Runner") {
-        Choice("Runner", form.runner, listOf(PickerOption<String?>(null, "Default")) + runners.map { PickerOption<String?>(it.id, it.displayName) }, enabled) {
+        Choice("Runner", form.runner, listOf(PickerOption<String?>(null, "Default", icon = RunnerIcons.of(null))) + runners.map { PickerOption<String?>(it.id, it.displayName, icon = RunnerIcons.of(it.icon)) }, enabled) {
           // Model ids don't carry across runners, so a switch drops the model.
           if (it != form.runner) onChange(form.copy(runner = it, model = null))
         }

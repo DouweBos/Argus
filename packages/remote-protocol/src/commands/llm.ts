@@ -8,6 +8,10 @@ import {
   RunnerSetupStarted,
   RunnerSetupStep,
 } from "../models/llm";
+import {
+  RunnerRegistryAgent,
+  RunnerRegistryListing,
+} from "../models/runnerRegistry";
 import { type CommandSpec, NoParams, Void } from "./spec";
 
 export const LLM_COMMANDS = {
@@ -71,5 +75,35 @@ export const LLM_COMMANDS = {
     tier: "admin",
     params: z.object({ id: z.string() }),
     result: Void,
+  },
+  /**
+   * The ACP Registry's agents and which are added here. Served from a cache
+   * that refreshes in the background; `refresh` waits for the network.
+   */
+  runner_registry_list: {
+    tier: "admin",
+    params: z.object({ refresh: z.boolean().optional() }),
+    result: RunnerRegistryListing,
+  },
+  /**
+   * Add a registry agent as a runner (`registry:<id>`). A binary downloads in
+   * the background: the agent comes back `installing`, then `idle` or `failed`.
+   */
+  runner_registry_add: {
+    tier: "admin",
+    params: z.object({ id: z.string() }),
+    result: RunnerRegistryAgent,
+  },
+  /** Install the registry's newer version, switch to it and delete the old one. */
+  runner_registry_update: {
+    tier: "admin",
+    params: z.object({ id: z.string() }),
+    result: RunnerRegistryAgent,
+  },
+  /** Remove the runner and its files; null when the registry no longer lists it. */
+  runner_registry_remove: {
+    tier: "admin",
+    params: z.object({ id: z.string() }),
+    result: RunnerRegistryAgent.nullable(),
   },
 } as const satisfies Record<string, CommandSpec>;

@@ -25,6 +25,10 @@
           .inlineNavigationTitle()
         },
         GalleryStory("composer/dictation") { DictationStory(size: 34) },
+        // The runner picker: each runner's mark, a missing CLI listed disabled.
+        GalleryStory(
+          "composer/start/runner-menu", fixtures: GalleryFixtures.composer, setup: { await $0.host.loadRunners() }
+        ) { RunnerSheetStory() },
         // A message links two other projects: the offer to give the session a worktree of each.
         GalleryStory(
           "composer/cross-project-offer", fixtures: GalleryFixtures.crossProjectOffer,
@@ -167,6 +171,14 @@
         }
       }
       .padding(16)
+    }
+  }
+
+  private struct RunnerSheetStory: View {
+    @Environment(HostStore.self) private var host
+
+    var body: some View {
+      PickerSheet.runners(host.runners, selected: "cursor") { _ in }
     }
   }
 #endif

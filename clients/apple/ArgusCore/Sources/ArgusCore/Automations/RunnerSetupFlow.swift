@@ -21,6 +21,8 @@ public struct RunnerSetupFlow: Identifiable, Equatable, Sendable {
 
   public let runnerId: String
   public let displayName: String
+  /// The runner's mark; nil draws the generic glyph.
+  public var icon: RunnerMark?
   public let setup: RemoteRunner.Setup
   /// Whether the host last found its CLI.
   public var installed: Bool
@@ -41,6 +43,7 @@ public struct RunnerSetupFlow: Identifiable, Equatable, Sendable {
   public init?(_ runner: RemoteRunner) {
     guard let setup = runner.setup, setup.canInstall || runner.isAvailable else { return nil }
     self.init(runnerId: runner.id, displayName: runner.displayName, setup: setup, installed: runner.isAvailable)
+    icon = runner.icon
   }
 
   public init?(_ runner: ArgusProtocol.RegisteredRunner) {
@@ -49,6 +52,7 @@ public struct RunnerSetupFlow: Identifiable, Equatable, Sendable {
       installCommand: setup.installCommand, installUrl: setup.installUrl, loginCommand: setup.loginCommand)
     guard mapped.canInstall || runner.isAvailable else { return nil }
     self.init(runnerId: runner.id, displayName: runner.displayName, setup: mapped, installed: runner.isAvailable)
+    icon = runner.icon.map(RunnerMark.init)
   }
 
   /// One step of a runner on the Accounts page.
@@ -57,6 +61,7 @@ public struct RunnerSetupFlow: Identifiable, Equatable, Sendable {
       installCommand: account.setup?.installCommand, installUrl: account.setup?.installUrl,
       loginCommand: account.setup?.loginCommand, logoutCommand: account.setup?.logoutCommand)
     self.init(runnerId: account.id, displayName: account.displayName, setup: setup, installed: account.isInstalled)
+    icon = account.icon.map(RunnerMark.init)
     self.step = step
     source = .accounts
   }

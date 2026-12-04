@@ -118,6 +118,8 @@ public final class HostStore {
   public internal(set) var activeClaudeAccountId: String?
   /// Every other runner's sign-in, nil until the first answer.
   public internal(set) var runnerAccounts: [ArgusProtocol.RunnerAccount]?
+  /// The ACP Registry's agents, nil until the first answer.
+  public internal(set) var runnerRegistry: ArgusProtocol.RunnerRegistryListing?
   /// Plan limits per Claude account; `nil` until the first load.
   public internal(set) var usageLimits: ArgusProtocol.ClaudeUsageLimits?
   /// Why the last usage load failed, cleared by the next success.
@@ -325,6 +327,7 @@ public final class HostStore {
     claudeAccounts = nil
     activeClaudeAccountId = nil
     runnerAccounts = nil
+    runnerRegistry = nil
     usageLimits = nil
     usageLimitsError = nil
     usageLimitsLoading = false

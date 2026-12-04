@@ -219,6 +219,12 @@ import {
   listLinearIssues,
   updateLinearIssue,
 } from "../integrations/service";
+import {
+  addRegistryAgent,
+  listRegistry,
+  removeRegistryAgent,
+  updateRegistryAgent,
+} from "../llm/acpRegistry/service";
 import { getRunnerById } from "../llm/registry";
 import { listRunnerAccounts } from "../llm/runnerAccounts";
 import { collectAllProjects } from "../mcp/projectDiscovery";
@@ -3681,6 +3687,30 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const { refresh } = parse("runners.accounts", params);
 
     return { runners: await listRunnerAccounts({ refresh }) };
+  },
+
+  "runners.registry": async (params) => {
+    const { refresh } = parse("runners.registry", params);
+
+    return control(() => listRegistry({ refresh }));
+  },
+
+  "runners.registry_add": async (params) => {
+    const { id } = parse("runners.registry_add", params);
+
+    return { agent: await control(() => addRegistryAgent(id)) };
+  },
+
+  "runners.registry_update": async (params) => {
+    const { id } = parse("runners.registry_update", params);
+
+    return { agent: await control(() => updateRegistryAgent(id)) };
+  },
+
+  "runners.registry_remove": async (params) => {
+    const { id } = parse("runners.registry_remove", params);
+
+    return { agent: await control(() => removeRegistryAgent(id)) };
   },
 
   "usage.limits": async (params) => {

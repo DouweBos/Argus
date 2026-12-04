@@ -22,13 +22,20 @@ struct RunnerSetupSheet: View {
     }
   }
 
+  private func title(_ text: String, _ flow: RunnerSetupFlow) -> some View {
+    HStack(spacing: 8) {
+      RunnerIcon(flow.icon, size: TextScale.shared(16))
+      Text(text).font(.scaled(.headline))
+    }
+  }
+
   private func header(_ flow: RunnerSetupFlow) -> some View {
     VStack(alignment: .leading, spacing: 10) {
       if flow.step == .logout {
-        Text("Sign Out of \(flow.displayName)").font(.scaled(.headline))
+        title("Sign Out of \(flow.displayName)", flow)
         stepLabel(1, "Sign out", command: flow.setup.logoutCommand, state: loginState(flow))
       } else {
-        Text("Set Up \(flow.displayName)").font(.scaled(.headline))
+        title("Set Up \(flow.displayName)", flow)
         HStack(spacing: 16) {
           stepLabel(1, "Install", command: flow.setup.installCommand ?? flow.setup.installUrl, state: installState(flow))
           if let login = flow.setup.loginCommand {

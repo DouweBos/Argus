@@ -37,6 +37,7 @@
           DeviceHostsSettingsPage()
         },
         GalleryStory("settings/accounts", fixtures: GalleryFixtures.runnerAccounts) { ClaudeAccountsView() },
+        GalleryStory("settings/runner-registry", fixtures: GalleryFixtures.runnerRegistry) { RunnerRegistryScreen() },
         GalleryStory("settings/computer", fixtures: computerFixtures, setup: connect) { ComputerStory() },
         slack("connected", GalleryFixtures.slackConnected),
         slack("two-workspaces", GalleryFixtures.slackTwoWorkspaces),

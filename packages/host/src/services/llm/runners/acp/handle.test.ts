@@ -500,4 +500,25 @@ describe("acpHandle", () => {
     // The first mode the agent offers wins: `code` on an fx without `auto`.
     expect(modes).toEqual(["ask", "code"]);
   });
+
+  it("sends the preset's client meta with its capabilities", async () => {
+    const agent = fakeAgent();
+    const h = new AcpHandle({
+      agentId: "a4",
+      child: agent.child,
+      preset: { ...PRESET, clientMeta: { vendor: { interactive: true } } },
+      cwd: "/work",
+      model: null,
+      permissionMode: "ask",
+      resumeRef: null,
+      systemPrompt: "",
+      mcpServers: {},
+      clientVersion: "1",
+    });
+    await h.waitForInit();
+    const init = agent.received.find((m) => m.method === "initialize");
+    expect(init?.params?.clientCapabilities).toMatchObject({
+      _meta: { vendor: { interactive: true } },
+    });
+  });
 });

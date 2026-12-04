@@ -120,6 +120,10 @@ import {
 import { RemoteLiveActivitySnapshot } from "./models/liveActivity";
 import { RunnerAccount } from "./models/llm";
 import { NotificationPrefs } from "./models/remote";
+import {
+  RunnerRegistryAgent,
+  RunnerRegistryListing,
+} from "./models/runnerRegistry";
 import { LandStackResult, RestackResult } from "./models/sessions";
 import {
   WorktreeCleanupPolicy,
@@ -1270,6 +1274,12 @@ export const MethodParams = {
   "claude_accounts.list": z.object({}),
   /** `refresh` re-asks every CLI instead of reading the host's cache. */
   "runners.accounts": z.object({ refresh: z.boolean().optional() }),
+  /** The ACP Registry's agents; `refresh` waits for the network instead of the cache. */
+  "runners.registry": z.object({ refresh: z.boolean().optional() }),
+  /** Add a registry agent as a runner; a binary keeps installing after this answers. */
+  "runners.registry_add": z.object({ id: z.string() }),
+  "runners.registry_update": z.object({ id: z.string() }),
+  "runners.registry_remove": z.object({ id: z.string() }),
   "usage.limits": z.object({ refresh: z.boolean().optional() }),
   "usage.summary": z.object({ range: UsageRange }),
   "usage.prices": z.object({}),
@@ -1858,6 +1868,13 @@ export const MethodResult = {
     active_id: z.string(),
   }),
   "runners.accounts": z.object({ runners: z.array(RunnerAccount) }),
+  "runners.registry": RunnerRegistryListing,
+  "runners.registry_add": z.object({ agent: RunnerRegistryAgent }),
+  "runners.registry_update": z.object({ agent: RunnerRegistryAgent }),
+  /** Null when the registry no longer lists it. */
+  "runners.registry_remove": z.object({
+    agent: RunnerRegistryAgent.nullable(),
+  }),
   "usage.limits": ClaudeUsageLimits,
   "usage.summary": ClaudeUsageSummary,
   "usage.prices": UsagePrices,

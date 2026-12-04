@@ -73,6 +73,11 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   // huddle guest has a claim on.
   "claude_accounts.list": DENIED,
   "runners.accounts": DENIED,
+  // Installing third-party code on the owner's computer.
+  "runners.registry": DENIED,
+  "runners.registry_add": DENIED,
+  "runners.registry_update": DENIED,
+  "runners.registry_remove": DENIED,
   "claude_accounts.set_active": DENIED,
   "claude_accounts.add": DENIED,
   "claude_accounts.remove": DENIED,

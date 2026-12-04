@@ -53,6 +53,7 @@ class ArgusRouteTest {
       "/usage?range=7d" to Usage(UsageTab.Limits),
       "/usage/prices" to ArgusRoute.UsagePrices,
       "/usage/models" to ArgusRoute.UsageModels,
+      "/settings/accounts/registry" to ArgusRoute.RunnerRegistry,
       "/usage/models?range=7d" to ArgusRoute.UsageModels,
       "/usage/cost/models/codex/gpt-5.5" to UsageModel(UsageTab.Cost, "codex", "gpt-5.5"),
       "/usage/tokens/models/opencode/openrouter%2Fqwen?range=7d" to
@@ -165,7 +166,7 @@ class ArgusRouteTest {
       ArgusRoute.Home, ArgusRoute.Agents, ArgusRoute.Runtimes, ArgusRoute.Devices, Device("android", "avd:P 9"),
       Inbox(), Inbox(InboxFilter("a 1", "My App")), ArgusRoute.Proposal("p 1"), ArgusRoute.Notifications,
       Usage(UsageTab.Limits), Usage(UsageTab.Cost), Usage(UsageTab.Tokens, UsageRange._90d),
-      ArgusRoute.UsagePrices, ArgusRoute.UsageModels, UsageModel(UsageTab.Cost, "claude-code", "claude-opus-5-5"),
+      ArgusRoute.UsagePrices, ArgusRoute.UsageModels, ArgusRoute.RunnerRegistry, UsageModel(UsageTab.Cost, "claude-code", "claude-opus-5-5"),
       UsageModel(UsageTab.Tokens, "opencode", "a/b c", UsageRange._24h),
       ArgusRoute.PullRequests, ArgusRoute.PullRequest("o/r", 7), ArgusRoute.PullRequestGuide("group/sub/proj", 12),
       ArgusRoute.CompareRun("g 1"), Issues(), Issues(scope = LinearIssueScope.created),
@@ -229,6 +230,7 @@ class ArgusRouteTest {
     assertEquals("/usage/tokens/models/:runner/:model", UsageModel(UsageTab.Tokens, "codex", "m").pattern)
     assertEquals("/usage/prices", ArgusRoute.UsagePrices.pattern)
     assertEquals("/usage/models", ArgusRoute.UsageModels.pattern)
+    assertEquals("/settings/accounts/registry", ArgusRoute.RunnerRegistry.pattern)
     // `models` is a tab's child only under cost or tokens, never a tab itself.
     assertNull(ArgusRoute.parse("/usage/models/codex/m"))
     assertEquals(UsageModel(UsageTab.Cost, "codex", "models"), ArgusRoute.parse("/usage/cost/models/codex/models"))

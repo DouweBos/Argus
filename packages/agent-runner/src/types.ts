@@ -350,6 +350,8 @@ export interface LlmRunner {
   readonly isCustom?: boolean;
   /** Official runner a derived runner delegates to. */
   readonly baseRunnerId?: string;
+  /** Optional: the agent's own SVG mark (e.g. a registry `icon.svg`); sanitized before any client sees it. */
+  readonly iconSvg?: string;
   capabilities: () => RunnerCapabilities;
   /** Optional: models to offer before (or instead of) the handshake list. */
   models?: () => RunnerModelOption[];

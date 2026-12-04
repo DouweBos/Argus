@@ -283,6 +283,8 @@ struct RouteScreen: View {
       AddComputerView()
     case .claudeAccounts:
       ClaudeAccountsView()
+    case .runnerRegistry:
+      RunnerRegistryScreen()
     case .usage:
       PhoneUsageRoot()
     case .usageModel(let tab, let runner, let model, let range):

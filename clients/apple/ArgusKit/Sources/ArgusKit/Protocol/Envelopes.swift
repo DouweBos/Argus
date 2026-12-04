@@ -234,6 +234,10 @@ public enum RemoteMethod: String, Codable, Sendable {
 
   case claudeAccountsList = "claude_accounts.list"
   case runnersAccounts = "runners.accounts"
+  case runnersRegistry = "runners.registry"
+  case runnersRegistryAdd = "runners.registry_add"
+  case runnersRegistryUpdate = "runners.registry_update"
+  case runnersRegistryRemove = "runners.registry_remove"
   case claudeAccountsSetActive = "claude_accounts.set_active"
   case claudeAccountsAdd = "claude_accounts.add"
   case claudeAccountsRemove = "claude_accounts.remove"

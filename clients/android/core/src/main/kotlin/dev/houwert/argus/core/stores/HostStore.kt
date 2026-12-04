@@ -44,6 +44,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteStoppedAgent
 import dev.houwert.argus.kit.protocol.generated.RemoteTask
 import dev.houwert.argus.kit.protocol.generated.RemoteTodo
 import dev.houwert.argus.kit.protocol.generated.RunnerAccount
+import dev.houwert.argus.kit.protocol.generated.RunnerRegistryListing
 import dev.houwert.argus.kit.protocol.isOutsideProjects
 import dev.houwert.argus.kit.storage.RemoteEndpoint
 import java.io.IOException
@@ -206,6 +207,11 @@ class HostStore(
   /** Runners besides Claude Code and their sign-in; null until the first load. */
   internal val _runnerAccounts = MutableStateFlow<List<RunnerAccount>?>(null)
   val runnerAccounts: StateFlow<List<RunnerAccount>?> = _runnerAccounts.asStateFlow()
+  /** The ACP Registry's agents as the computer last read them; null until the first load. */
+  internal val _runnerRegistry = MutableStateFlow<RunnerRegistryListing?>(null)
+  val runnerRegistry: StateFlow<RunnerRegistryListing?> = _runnerRegistry.asStateFlow()
+  internal val _runnerRegistryError = MutableStateFlow<String?>(null)
+  val runnerRegistryError: StateFlow<String?> = _runnerRegistryError.asStateFlow()
   /** The computer's in-flight Claude sign-in, if any. */
   internal val _claudeLogin = MutableStateFlow<RemoteClaudeLoginState?>(null)
   val claudeLogin: StateFlow<RemoteClaudeLoginState?> = _claudeLogin.asStateFlow()
@@ -414,6 +420,8 @@ class HostStore(
     _claudeLogin.value = null
     _clones.value = emptyMap()
     _runnerAccounts.value = null
+    _runnerRegistry.value = null
+    _runnerRegistryError.value = null
     _deviceStates.value = emptyMap()
     _deviceClaims.value = emptyMap()
     _connectionId.value = null

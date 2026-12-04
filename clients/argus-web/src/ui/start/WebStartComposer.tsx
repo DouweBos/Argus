@@ -12,6 +12,7 @@ import {
   Icons,
   ImageAttachmentStrip,
   PickerChip,
+  RunnerIcon,
   StartComposer,
   StartWorkspaceChip,
 } from "@argus/peacock";
@@ -49,7 +50,8 @@ export function WebStartComposer({
   const refreshProjects = useProjectsStore((s) => s.refreshProjects);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const modelName = c.models.find((m) => m.value === c.model)?.displayName;
-  const runnerName = c.runners.find((r) => r.id === c.runnerId)?.display_name;
+  const runner = c.runners.find((r) => r.id === c.runnerId);
+  const runnerName = runner?.display_name;
   const otherProjects = projects.filter(
     (p) => p.repo_root !== session.repo_root,
   );
@@ -121,10 +123,14 @@ export function WebStartComposer({
               <PickerChip
                 header="Runner"
                 label={runnerName ?? "Default runner"}
+                leading={runner && <RunnerIcon icon={runner.icon} size={11} />}
                 muted={!c.runnerId}
                 options={[
                   { value: DEFAULT, name: "Default" },
-                  ...c.runners.map(runnerOption),
+                  ...c.runners.map((r) => ({
+                    ...runnerOption(r),
+                    leading: <RunnerIcon icon={r.icon} size={12} />,
+                  })),
                 ]}
                 placement="below"
                 selected={[c.runnerId ?? DEFAULT]}
