@@ -33,6 +33,8 @@ export interface DeviceInfo {
   online: boolean;
   /** iOS only: why the simulator can't boot as it is. */
   problem?: SimulatorProblem;
+  /** Android only: a phone reached over Wi-Fi (wireless debugging). */
+  wireless?: boolean;
   /** True if the device is currently reserved by an agent. */
   reserved: boolean;
   /** Agent that owns this device, if any. */
@@ -120,6 +122,7 @@ export async function listDevices(): Promise<DeviceInfo[]> {
         platform: "android",
         name: d.name,
         online: d.online,
+        ...(d.wireless ? { wireless: true } : {}),
         reserved: false,
         agentId: null,
         sessionId: null,

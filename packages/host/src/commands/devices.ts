@@ -45,6 +45,12 @@ import {
 } from "../services/inspection/launcher";
 import { capturePickable } from "../services/inspection/pickCapture";
 import { getNodeProps } from "../services/inspection/props";
+import {
+  connectAndroidPhone,
+  disconnectAndroidPhone,
+  discoverAndroidPhones,
+  pairAndroidPhone,
+} from "../services/simulator/androidWireless";
 import { getDeviceInputEndpoint } from "../services/simulator/deviceInput";
 import {
   activeSimulator,
@@ -134,6 +140,18 @@ function registerAndroidCommands(): void {
   );
   defineTypedCommand("android_button", (p) =>
     androidButton(p.serial, p.button),
+  );
+  defineTypedCommand("android_wireless_pair", (p) =>
+    pairAndroidPhone(p.address, p.pairingCode),
+  );
+  defineTypedCommand("android_wireless_connect", (p) =>
+    connectAndroidPhone(p.address),
+  );
+  defineTypedCommand("android_wireless_disconnect", (p) =>
+    disconnectAndroidPhone(p.serial),
+  );
+  defineTypedCommand("android_wireless_discover", () =>
+    discoverAndroidPhones(),
   );
 }
 

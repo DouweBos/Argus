@@ -1294,6 +1294,40 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class DevicesAndroidConnectParams(
+    @SerialName("address") val address: String,
+  )
+
+  @Serializable
+  data class DevicesAndroidConnectResult(
+    @SerialName("serial") val serial: String,
+  )
+
+  @Serializable
+  data class DevicesAndroidDisconnectParams(
+    @SerialName("serial") val serial: String,
+  )
+
+  @Serializable
+  data class DevicesAndroidDisconnectResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  class DevicesAndroidDiscoverParams
+
+  @Serializable
+  data class DevicesAndroidPairParams(
+    @SerialName("address") val address: String,
+    @SerialName("pairing_code") val pairingCode: String,
+  )
+
+  @Serializable
+  data class DevicesAndroidPairResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class DevicesButtonParams(
     @SerialName("device_id") val deviceId: String,
     @SerialName("platform") val platform: RemotePlatform,
@@ -3542,6 +3576,14 @@ object Methods {
   object DeviceHostsStartEasSession : RemoteCommand<MethodsTypes.DeviceHostsStartEasSessionParams, MethodsTypes.DeviceHostsStartEasSessionResult>("device_hosts.start_eas_session", "control", serializer(), serializer())
 
   object DeviceHostsStopEasSession : RemoteCommand<MethodsTypes.DeviceHostsStopEasSessionParams, MethodsTypes.DeviceHostsStopEasSessionResult>("device_hosts.stop_eas_session", "control", serializer(), serializer())
+
+  object DevicesAndroidConnect : RemoteCommand<MethodsTypes.DevicesAndroidConnectParams, MethodsTypes.DevicesAndroidConnectResult>("devices.android_connect", "control", serializer(), serializer())
+
+  object DevicesAndroidDisconnect : RemoteCommand<MethodsTypes.DevicesAndroidDisconnectParams, MethodsTypes.DevicesAndroidDisconnectResult>("devices.android_disconnect", "control", serializer(), serializer())
+
+  object DevicesAndroidDiscover : RemoteCommand<MethodsTypes.DevicesAndroidDiscoverParams, AndroidWirelessDiscovery>("devices.android_discover", "control", serializer(), serializer())
+
+  object DevicesAndroidPair : RemoteCommand<MethodsTypes.DevicesAndroidPairParams, MethodsTypes.DevicesAndroidPairResult>("devices.android_pair", "control", serializer(), serializer())
 
   object DevicesButton : RemoteCommand<MethodsTypes.DevicesButtonParams, MethodsTypes.DevicesButtonResult>("devices.button", "control", serializer(), serializer())
 

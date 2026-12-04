@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   AndroidDevice,
+  AndroidWirelessDiscovery,
   ConductorLogEntry,
   DebugCommandResult,
   DebugStreamInfo,
@@ -178,6 +179,25 @@ const ANDROID_COMMANDS = {
     tool: "device-control",
     params: Serial.extend({ button: z.string() }),
     result: Void,
+  },
+  /** `adb pair host:port code`; the address is the pairing dialog's, not the connect one. */
+  android_wireless_pair: {
+    tier: "admin",
+    params: z.object({ address: z.string(), pairingCode: z.string() }),
+    result: Void,
+  },
+  /** Resolves with the serial the phone gets in `adb devices`. */
+  android_wireless_connect: {
+    tier: "admin",
+    params: z.object({ address: z.string() }),
+    result: z.string(),
+  },
+  android_wireless_disconnect: { tier: "admin", params: Serial, result: Void },
+  /** Phones advertising wireless debugging over mDNS. */
+  android_wireless_discover: {
+    tier: "admin",
+    params: NoParams,
+    result: AndroidWirelessDiscovery,
   },
 } as const satisfies Record<string, CommandSpec>;
 

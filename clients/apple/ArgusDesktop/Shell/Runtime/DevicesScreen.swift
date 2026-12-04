@@ -30,6 +30,8 @@ struct DevicesScreen: View {
   @State private var gridKeys: [String] = []
   /// A boot of a stopped EAS Simulator device waiting on its cost prompt.
   @State private var pendingEas: PendingEasStart?
+  /// The open Pair Android Phone sheet's flow.
+  @State private var pairing: AndroidPairingModel?
 
   private static let pollInterval = Duration.seconds(3)
 
@@ -62,10 +64,29 @@ struct DevicesScreen: View {
     }
     .background(theme.bg)
     .navigationTitle("Devices")
+    .toolbar {
+      ToolbarItem {
+        Button {
+          pairing = AndroidPairingModel(host: store)
+        } label: {
+          Label("Pair Android Phone", systemImage: Icon.pairPhone)
+        }
+        .help("Connect an Android phone over Wi-Fi")
+      }
+    }
+    .argusSheet(isPresented: pairingPresented) {
+      if let pairing {
+        AndroidPairingSheet(model: pairing) { _ in Task { await load() } }
+      }
+    }
     .argusSheet(item: selectedDevice) { device in
       DeviceDetailSheet(
         device: device, busy: busy.contains(device.deviceKey),
         onBoot: { boot(device) }, onShutdown: { stop(device) },
+        onDisconnect: {
+          selected = nil
+          disconnect(device)
+        },
         onPopout: { popout(device) },
         onOpen: { agent in
           selected = nil
@@ -144,6 +165,13 @@ struct DevicesScreen: View {
             .buttonStyle(.argusPlain)
             .lineLimit(1)
             .help("Show details")
+          if row.device.wireless == true {
+            Image(systemName: Icon.wirelessPhone)
+              .font(.scaled(size: 10))
+              .foregroundStyle(theme.textMuted)
+              .help("Connected over Wi-Fi")
+              .accessibilityLabel("Connected over Wi-Fi")
+          }
         }
         .contextMenu { menu(row.device) }
       }
@@ -191,7 +219,10 @@ struct DevicesScreen: View {
         iconButton("Boot simulator", "power.circle") { boot(device) }
           .disabled(busy.contains(device.deviceKey))
       }
-      if device.platform != .web, device.online {
+      if device.wireless == true {
+        iconButton("Disconnect", "wifi.slash") { disconnect(device) }
+          .disabled(busy.contains(device.deviceKey))
+      } else if device.platform != .web, device.online {
         iconButton("Shut down", "stop.circle") { stop(device) }
           .disabled(busy.contains(device.deviceKey))
       }
@@ -223,8 +254,12 @@ struct DevicesScreen: View {
       Button("Open in Floating Window") { popout(device) }
     }
     Divider()
-    Button("Stop Device", role: .destructive) { stop(device) }
-      .disabled(!device.online)
+    if device.wireless == true {
+      Button("Disconnect", role: .destructive) { disconnect(device) }
+    } else {
+      Button("Stop Device", role: .destructive) { stop(device) }
+        .disabled(!device.online)
+    }
   }
 
   // MARK: Grid
@@ -327,6 +362,23 @@ struct DevicesScreen: View {
       busy.remove(device.deviceKey)
       await load()
     }
+  }
+
+  private func disconnect(_ device: ArgusProtocol.DeviceInfo) {
+    busy.insert(device.deviceKey)
+    actionError = nil
+    Task {
+      if let failure = await AndroidPairingModel.disconnect(device.deviceKey, host: store) {
+        actionError = "\(device.name): \(failure)"
+      }
+      gridKeys.removeAll { $0 == device.deviceKey }
+      busy.remove(device.deviceKey)
+      await load()
+    }
+  }
+
+  private var pairingPresented: Binding<Bool> {
+    Binding(get: { pairing != nil }, set: { if !$0 { pairing = nil } })
   }
 
   private func popout(_ device: ArgusProtocol.DeviceInfo) {

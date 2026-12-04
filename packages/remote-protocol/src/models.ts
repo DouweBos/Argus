@@ -489,6 +489,8 @@ export const RemoteDevice = z.object({
   height: z.number().optional(),
   /** Label of the device host (another Mac over SSH) it runs on; absent here. */
   device_host_label: z.string().optional(),
+  /** Android only: a phone reached over Wi-Fi (wireless debugging). */
+  wireless: z.boolean().optional(),
 });
 export type RemoteDevice = z.infer<typeof RemoteDevice>;
 

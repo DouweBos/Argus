@@ -7,6 +7,9 @@ struct DevicesView: View {
   @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var host
   @Environment(Router.self) private var router
+  /// The open Pair Android Phone sheet's flow.
+  @State private var pairing: AndroidPairingModel?
+  @State private var disconnectError: String?
 
   var body: some View {
     List {
@@ -19,6 +22,11 @@ struct DevicesView: View {
                 isTv: device.isTv)
             ) {
               DeviceListRow(device: device)
+            }
+            .swipeActions {
+              if device.wireless == true, host.hasControl {
+                Button("Disconnect", systemImage: "wifi.slash", role: .destructive) { disconnect(device) }
+              }
             }
           }
         } header: {
@@ -47,8 +55,39 @@ struct DevicesView: View {
         body: "Boot a simulator or emulator in Argus on your computer and it'll show up here.")
     }
     .navigationTitle("Devices")
+    .toolbar {
+      if host.hasControl {
+        ToolbarItem(placement: .primaryAction) {
+          Button("Pair Android Phone", systemImage: Icon.pairPhone) {
+            pairing = AndroidPairingModel(host: host)
+          }
+        }
+      }
+    }
+    .sheet(isPresented: pairingPresented) {
+      if let pairing {
+        AndroidPairingSheet(model: pairing) { _ in Task { await host.refreshDevices() } }
+      }
+    }
+    .alert(
+      "Couldn't disconnect",
+      isPresented: Binding(get: { disconnectError != nil }, set: { if !$0 { disconnectError = nil } }),
+      actions: { Button("OK") { disconnectError = nil } },
+      message: { Text(disconnectError ?? "") }
+    )
     .refreshable { await host.refreshDevices() }
     .liveRefresh(enabled: host.connection == .ready) { await host.refreshDevices() }
+  }
+
+  private var pairingPresented: Binding<Bool> {
+    Binding(get: { pairing != nil }, set: { if !$0 { pairing = nil } })
+  }
+
+  private func disconnect(_ device: RemoteDevice) {
+    Task {
+      disconnectError = await AndroidPairingModel.disconnect(device.id, host: host)
+      await host.refreshDevices()
+    }
   }
 
   /// Streaming the simulator this app runs in would mirror the screen into itself.
@@ -109,6 +148,9 @@ private struct DeviceListRow: View {
   }
 
   private var detail: String {
+    if device.wireless == true {
+      return [device.runtime, "Wi-Fi"].compactMap { $0.flatMap { $0.isEmpty ? nil : $0 } }.joined(separator: " · ")
+    }
     let kind = device.platform == .ios ? "Simulator" : "Emulator"
     let runtime = device.runtime.flatMap { $0.isEmpty ? nil : $0 } ?? kind
     return device.booted ? runtime : "\(runtime) · Stopped"

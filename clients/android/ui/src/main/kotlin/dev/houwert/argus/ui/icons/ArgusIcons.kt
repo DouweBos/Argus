@@ -124,6 +124,9 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material.icons.outlined.Snooze
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.StickyNote2
@@ -291,6 +294,10 @@ object Icon {
   val notification = Icons.Filled.Notifications
   val androidBack = Icons.AutoMirrored.Outlined.ArrowBack
   val androidRecents = Icons.Outlined.FilterNone
+  /** A phone reached over Wi-Fi (wireless debugging). */
+  val wirelessPhone = Icons.Outlined.Wifi
+  val wirelessDisconnect = Icons.Outlined.WifiOff
+  val pairPhone = Icons.Outlined.PhoneAndroid
 
   // Destinations: one glyph per screen, read by navigation.
 

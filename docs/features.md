@@ -29,6 +29,12 @@ Argus detects iOS projects (Xcode, Expo, React Native, Flutter) on its own.
 - Tap, swipe, type, hardware keys.
 - Per-session isolation, like iOS.
 - **Select element**, as on iOS, from the emulator's accessibility tree.
+- **Wireless debugging**: pair a physical phone over Wi-Fi from the Devices
+  screen (**Pair Android Phone**), on the Mac or from the phone apps. Pick it
+  from the phones Argus finds on the network, or type the address and the
+  6-digit code from Developer options → Wireless debugging → Pair device with
+  pairing code. It then streams and takes input like a phone on a cable, and
+  **Disconnect** drops it.
 
 Argus detects Android projects (Gradle, Expo, React Native, Flutter) on its own.
 

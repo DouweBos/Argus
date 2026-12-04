@@ -2,6 +2,7 @@ package dev.houwert.argus.ui.devices
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,7 +19,10 @@ import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
 
-/** One device in a list: running or not, its name, the runtime it boots, and whether it streams. */
+/**
+ * One device in a list: running or not, its name, the runtime it boots, whether it streams and
+ * whether it's a phone on Wi-Fi; [actions] sit after the badges.
+ */
 @Composable
 fun DeviceRow(
   name: String,
@@ -27,7 +31,9 @@ fun DeviceRow(
   isTv: Boolean,
   live: Boolean,
   modifier: Modifier = Modifier,
+  wireless: Boolean = false,
   onClick: (() -> Unit)? = null,
+  actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
   val theme = ArgusTheme.colors
   ListRow(
@@ -45,6 +51,10 @@ fun DeviceRow(
         )
       }
     },
-    trailing = { if (live) Badge("Live", tone = Tone.Success) },
+    trailing = {
+      if (wireless) Icon(Icon.wirelessPhone, "Wi-Fi", Modifier.size(16.dp), tint = theme.textMuted)
+      if (live) Badge("Live", tone = Tone.Success)
+      actions?.invoke(this)
+    },
   )
 }

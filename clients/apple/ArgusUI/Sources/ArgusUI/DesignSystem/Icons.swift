@@ -133,6 +133,9 @@ public enum Icon {
   public static let notification = "bell.fill"
   public static let androidBack = "arrow.left"
   public static let androidRecents = "square.on.square"
+  /// A phone reached over Wi-Fi (wireless debugging).
+  public static let wirelessPhone = "wifi"
+  public static let pairPhone = "candybarphone"
 
   // MARK: Destinations — one glyph per screen, read by both apps' navigation.
 

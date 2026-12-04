@@ -889,9 +889,11 @@ public struct RemoteDevice: Codable, Hashable, Sendable, Identifiable {
   public var height: Int?
   /// The other Mac it runs on, reached over SSH; nil when it's on the computer.
   public var deviceHostLabel: String?
+  /// An Android phone reached over Wi-Fi (wireless debugging); absent otherwise.
+  public var wireless: Bool?
 
   enum CodingKeys: String, CodingKey {
-    case id, platform, name, runtime, booted, capturing, width, height
+    case id, platform, name, runtime, booted, capturing, width, height, wireless
     case isTv = "is_tv"
     case deviceHostLabel = "device_host_label"
   }

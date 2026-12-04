@@ -308,6 +308,12 @@ export const REMOTE_METHODS = {
   "devices.set_fold": "control",
   /** Restarting kills whatever runs on the device, so control. */
   "devices.restart": "control",
+  /** Wireless debugging: pairing trusts a phone with this computer's adb key
+   *  and connecting adds a device, so control. Discovery only feeds pairing. */
+  "devices.android_discover": "control",
+  "devices.android_pair": "control",
+  "devices.android_connect": "control",
+  "devices.android_disconnect": "control",
   /** Claim interaction on a device. Two clients may watch one screen, but both
    *  injecting HID events into it is nonsense, so it is arbitrated. */
   "devices.claim": "control",
