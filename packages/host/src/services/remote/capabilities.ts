@@ -201,6 +201,7 @@ import {
   stopEasSession,
 } from "../deviceHosts/eas/registry";
 import { listDeviceHosts } from "../deviceHosts/registry";
+import { diskUsage, reclaimDisk, setDiskPolicy } from "../diskCleanup/service";
 import { listSessionFiles, resolveMentionPath } from "../file/operations";
 import { saveSessionAttachment } from "../file/sessionAttachments";
 import { isPullRequestWatched } from "../github/prWatch/watched";
@@ -3058,6 +3059,21 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     );
 
     return cleanupPolicy();
+  },
+  "disk.usage": async (params) => {
+    parse("disk.usage", params);
+
+    return diskUsage();
+  },
+  "disk.reclaim": async (params) => {
+    const { categories } = parse("disk.reclaim", params);
+
+    return control(() => reclaimDisk("manual", categories));
+  },
+  "disk.set_policy": async (params) => {
+    const p = parse("disk.set_policy", params);
+
+    return control(() => setDiskPolicy(p));
   },
   "integrations.list": async () => ({ integrations: listIntegrations() }),
   "slack.status": async () => remoteSlackStatus(),

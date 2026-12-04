@@ -33,6 +33,54 @@ struct TeardownSection: View {
   }
 }
 
+struct WorktreePoolSection: View {
+  @Binding var draft: ArgusConfigDraft
+
+  var body: some View {
+    SectionIntro(
+      title: "Reusable folders",
+      text: "A deleted session's folder is reset and reused by the next one, so build caches keyed by its path stay warm. Every change, untracked and ignored file is removed first — only ignored paths matching a keep pattern survive."
+    )
+    Section {
+      Toggle("Reuse worktree folders", isOn: $draft.worktreePoolEnabled)
+    } footer: {
+      Text("Off gives every session a brand-new folder.")
+    }
+    StringListEditor(
+      label: "Keep", items: $draft.worktreePoolKeep, placeholder: "node_modules or .build (gitignore pattern)",
+      emptyLabel: "Nothing kept")
+      .disabled(!draft.worktreePoolEnabled)
+  }
+}
+
+struct DiskCleanupSection: View {
+  @Binding var draft: ArgusConfigDraft
+  @Environment(\.theme) private var theme
+
+  var body: some View {
+    SectionIntro(
+      title: "Disk cleanup",
+      text: "Build output Argus may delete from this project's worktree folders when it reclaims disk. Only ignored or untracked files match — never tracked files, never anything through a symlink, never the project's own checkout."
+    )
+    Section {
+      if draft.disposable.isEmpty { Text("Nothing marked disposable").foregroundStyle(theme.textMuted) }
+      ForEach($draft.disposable) { $rule in
+        HStack {
+          TextField("Pattern", text: $rule.glob, prompt: Text("*.profraw or dist/ (gitignore pattern)")).labelsHidden()
+            .font(.system(.body, design: .monospaced))
+          TextField("Older than", text: $rule.olderThanDays, prompt: Text("Any")).labelsHidden()
+            .frame(width: 80)
+          Text("days").foregroundStyle(theme.textMuted)
+          RemoveButton { draft.disposable.removeAll { $0.id == rule.id } }
+        }
+      }
+      AddButton("Add pattern") { draft.disposable.append(.init()) }
+    } footer: {
+      Text("Leave the days empty to delete matching files whatever their age.")
+    }
+  }
+}
+
 struct WorkspaceEnvSection: View {
   @Binding var draft: ArgusConfigDraft
   @Environment(\.theme) private var theme

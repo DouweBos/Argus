@@ -113,10 +113,12 @@ struct AutomationsSettingsPage: View {
   }
 }
 
-/// The computer's worktree cleanup: the policy, what it would remove now, and Clean Up Now.
+/// The computer's worktree cleanup and disk: the policies, what they would
+/// remove now, Clean Up Now and Reclaim All.
 struct WorktreesSettingsPage: View {
   @Environment(HostStore.self) private var host
   @State private var cleanup: WorktreeCleanupModel?
+  @State private var disk: DiskUsageModel?
 
   var body: some View {
     SettingsPage {
@@ -125,15 +127,28 @@ struct WorktreesSettingsPage: View {
           Telemetry.capture(.defaultChanged(setting: Self.setting(field), value: value))
         }
       }
+      if let disk {
+        DiskCleanupSettings(model: disk, canEdit: host.hasControl) { field, value in
+          Telemetry.capture(.defaultChanged(setting: Self.setting(field), value: value))
+        }
+      }
     }
     .settingsPage(.worktrees)
     .task(id: host.connection == .ready) {
       let model = cleanup ?? WorktreeCleanupModel(host: host)
       cleanup = model
+      let diskModel = disk ?? DiskUsageModel(host: host)
+      disk = diskModel
       guard host.connection == .ready else { return }
+      async let measured: Void = diskModel.load()
       await model.load()
+      await measured
     }
-    .refreshable { await cleanup?.load() }
+    .refreshable {
+      async let measured: Void? = disk?.load()
+      await cleanup?.load()
+      _ = await measured
+    }
   }
 
   private static func setting(_ field: WorktreeCleanupSettings.Field) -> TelemetryEvent.DefaultSetting {
@@ -142,6 +157,14 @@ struct WorktreesSettingsPage: View {
     case .landedDays: .worktreeCleanupLandedDays
     case .idleDays: .worktreeCleanupIdleDays
     case .maxSize: .worktreeCleanupMaxSize
+    }
+  }
+
+  private static func setting(_ field: DiskCleanupSettings.Field) -> TelemetryEvent.DefaultSetting {
+    switch field {
+    case .enabled: .diskCleanupEnabled
+    case .poolMaxFree: .worktreePoolMaxFree
+    case .poolIdleDays: .worktreePoolIdleDays
     }
   }
 }

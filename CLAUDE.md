@@ -128,7 +128,7 @@ Android mirrors steps 4–7 (1–3 are shared):
 3. UI in `:app` (`clients/android/app/…/screens/`), composed from `:ui`, gated on control when the method is control-tier
 4. Verify with `cd clients/android && ./gradlew :kit:test :core:test :app:assembleDebug` — `pnpm lint` does not see Kotlin
 
-**Worktrees:** `~/.argus/worktrees/{RepoName}-argus-worktrees/{branch}/`. Post-`git worktree add` setup (copy dirs, symlink files, run commands) configured in `.argus.json`.
+**Worktrees:** `~/.argus/worktrees/{RepoName}-argus-worktrees/slot-NN/` — reusable folders (`services/session/worktreePool.ts`); never derive a session's name from its folder. Post-`git worktree add` setup (copy dirs, symlink files, run commands) configured in `.argus.json`.
 
 **Plan files:** write to `plan/` in the repo root (gitignored, never published), never `docs/` (which is published to the website).
 

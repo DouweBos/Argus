@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DiskCategory, DiskReclaim, DiskUsage } from "../models/disk";
 import { DesignRef, LinkedIssue } from "../models/integrations";
 import {
   CliProjectImportSource,
@@ -169,5 +170,13 @@ export const SESSION_COMMANDS = {
     tier: "admin",
     params: NoParams,
     result: WorktreeCleanupSweep,
+  },
+  /** What Argus's build output takes up, and what can be reclaimed. Measures; removes nothing. */
+  disk_usage: { tier: "admin", params: NoParams, result: DiskUsage },
+  /** Reclaim what `disk_usage` lists, all categories unless narrowed. */
+  disk_reclaim: {
+    tier: "admin",
+    params: z.object({ categories: z.array(DiskCategory).optional() }),
+    result: DiskReclaim,
   },
 } as const satisfies Record<string, CommandSpec>;

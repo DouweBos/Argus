@@ -5,9 +5,8 @@
  * background — so a transcript without them hides that work.
  */
 
-import { claudeProjectSlug } from "@argus/agent-runner";
+import { claudeProjectSlug, claudeTranscriptRoots } from "@argus/agent-runner";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 
 /** A tool result longer than this is cut; page the subagent for the gist, not the bytes. */
@@ -56,27 +55,32 @@ interface Line {
   message?: { id?: string; role?: string; content?: unknown };
 }
 
-function projectsRoot(): string {
-  return path.join(os.homedir(), ".claude", "projects");
-}
-
-/** The session's subagents dir: under its cwd's slug, else wherever the session id turns up. */
+/** The session's subagents dir: under its cwd's slug, else wherever the session id turns up, archives included. */
 export function subagentsDir(
   cwd: string | null,
   sessionId: string,
-  root = projectsRoot(),
+  roots = claudeTranscriptRoots(),
 ): string | null {
-  const under = (dir: string) => path.join(root, dir, sessionId, "subagents");
-  if (cwd && fs.existsSync(under(claudeProjectSlug(cwd)))) {
-    return under(claudeProjectSlug(cwd));
+  const [live] = roots;
+  const under = (root: string, dir: string) =>
+    path.join(root, dir, sessionId, "subagents");
+  if (live && cwd && fs.existsSync(under(live, claudeProjectSlug(cwd)))) {
+    return under(live, claudeProjectSlug(cwd));
   }
-  try {
-    const found = fs.readdirSync(root).find((dir) => fs.existsSync(under(dir)));
+  for (const root of roots) {
+    try {
+      const found = fs
+        .readdirSync(root)
+        .find((dir) => fs.existsSync(under(root, dir)));
+      if (found) {
+        return under(root, found);
+      }
+    } catch {
+      // A root that doesn't exist yet.
+    }
+  }
 
-    return found ? under(found) : null;
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 function readLines(file: string): Line[] {

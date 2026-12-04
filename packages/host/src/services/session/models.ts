@@ -430,6 +430,32 @@ export interface ArgusConfig {
    * autonomy, never more. Parsed in `session/setup.ts`.
    */
   automations?: ProjectAutomationConfig | null;
+  /**
+   * Reusable worktree folders. A released folder is reset to a pristine
+   * checkout; only ignored paths matching `keep` survive into the next session.
+   */
+  worktree_pool?: WorktreePoolConfig | null;
+  /** Build output in this project's worktree folders that disk cleanup may delete. */
+  disk_cleanup?: DiskCleanupConfig | null;
+}
+
+/** The `disk_cleanup` block of `.argus.json`. */
+export interface DiskCleanupConfig {
+  disposable?: DisposableRule[];
+}
+
+/** Ignored or untracked paths matching `glob`, older than `older_than_days` when set. */
+export interface DisposableRule {
+  glob: string;
+  older_than_days?: number | null;
+}
+
+/** The `worktree_pool` block of `.argus.json`. */
+export interface WorktreePoolConfig {
+  /** False gives every session a fresh folder. Defaults to true. */
+  enabled?: boolean | null;
+  /** Gitignore-style patterns of ignored build caches kept across sessions. */
+  keep?: string[];
 }
 
 /** The `automations` block of `.argus.json`. Every field is optional. */
@@ -521,5 +547,7 @@ export function defaultArgusConfig(): ArgusConfig {
     llm: null,
     tools: null,
     automations: null,
+    worktree_pool: null,
+    disk_cleanup: null,
   };
 }

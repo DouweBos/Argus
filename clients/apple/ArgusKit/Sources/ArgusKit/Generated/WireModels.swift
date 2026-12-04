@@ -1723,6 +1723,9 @@ extension ArgusProtocol {
     public var worktreeCleanupLandedDays: Int?
     public var worktreeCleanupIdleDays: Int?
     public var worktreeCleanupMaxGb: Double?
+    public var worktreePoolMaxFree: Int?
+    public var worktreePoolIdleDays: Int?
+    public var diskCleanupEnabled: Bool?
     public var defaultLlm: AppSettingsDefaultLlm?
     public var mcpServers: [String: [String: JSONValue]]?
     public var updaterChannel: AppSettingsUpdaterChannel?
@@ -1784,6 +1787,9 @@ extension ArgusProtocol {
       case worktreeCleanupLandedDays = "worktree_cleanup_landed_days"
       case worktreeCleanupIdleDays = "worktree_cleanup_idle_days"
       case worktreeCleanupMaxGb = "worktree_cleanup_max_gb"
+      case worktreePoolMaxFree = "worktree_pool_max_free"
+      case worktreePoolIdleDays = "worktree_pool_idle_days"
+      case diskCleanupEnabled = "disk_cleanup_enabled"
       case defaultLlm = "default_llm"
       case mcpServers = "mcp_servers"
       case updaterChannel = "updater_channel"
@@ -1838,7 +1844,7 @@ extension ArgusProtocol {
       case gitIgnoreWhitespace = "git_ignore_whitespace"
     }
 
-    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
+    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
       self.worktreesBaseDir = worktreesBaseDir
       self.automationWorktreesBaseDir = automationWorktreesBaseDir
       self.cloneParentDir = cloneParentDir
@@ -1846,6 +1852,9 @@ extension ArgusProtocol {
       self.worktreeCleanupLandedDays = worktreeCleanupLandedDays
       self.worktreeCleanupIdleDays = worktreeCleanupIdleDays
       self.worktreeCleanupMaxGb = worktreeCleanupMaxGb
+      self.worktreePoolMaxFree = worktreePoolMaxFree
+      self.worktreePoolIdleDays = worktreePoolIdleDays
+      self.diskCleanupEnabled = diskCleanupEnabled
       self.defaultLlm = defaultLlm
       self.mcpServers = mcpServers
       self.updaterChannel = updaterChannel
@@ -1909,6 +1918,9 @@ extension ArgusProtocol {
       try c.encodeIfPresent(worktreeCleanupLandedDays, forKey: .worktreeCleanupLandedDays)
       try c.encodeIfPresent(worktreeCleanupIdleDays, forKey: .worktreeCleanupIdleDays)
       try c.encodeIfPresent(worktreeCleanupMaxGb, forKey: .worktreeCleanupMaxGb)
+      try c.encodeIfPresent(worktreePoolMaxFree, forKey: .worktreePoolMaxFree)
+      try c.encodeIfPresent(worktreePoolIdleDays, forKey: .worktreePoolIdleDays)
+      try c.encodeIfPresent(diskCleanupEnabled, forKey: .diskCleanupEnabled)
       try c.encodeIfPresent(defaultLlm, forKey: .defaultLlm)
       try c.encodeIfPresent(mcpServers, forKey: .mcpServers)
       try c.encodeIfPresent(updaterChannel, forKey: .updaterChannel)
@@ -2002,6 +2014,8 @@ extension ArgusProtocol {
     public var llm: ArgusLlmConfig?
     public var tools: ArgusConfigTools?
     public var automations: ProjectAutomationConfig?
+    public var worktreePool: WorktreePoolConfig?
+    public var diskCleanup: DiskCleanupConfig?
 
     enum CodingKeys: String, CodingKey {
       case setup = "setup"
@@ -2024,9 +2038,11 @@ extension ArgusProtocol {
       case llm = "llm"
       case tools = "tools"
       case automations = "automations"
+      case worktreePool = "worktree_pool"
+      case diskCleanup = "disk_cleanup"
     }
 
-    public init(setup: ArgusSetupConfig, teardown: TeardownConfig? = nil, terminals: [ArgusTerminalConfig], workspaceEnv: [WorkspaceEnvConfig], run: [ArgusRunCommand], relatedProjects: [RelatedProject]? = nil, browserUrl: String? = nil, browserPresets: [BrowserPresetConfig], protectedBranches: [String], defaultBaseBranch: String? = nil, singleRuntime: Bool? = nil, autoContinueOnLimit: Bool? = nil, autoSwitchAccountOnLimit: Bool? = nil, protectDefaultBranch: Bool? = nil, releaseNotePatterns: [ReleaseNotePatternConfig], simulatorDeeplinks: [SimulatorDeeplinkConfig], autoFetchMinutes: Double? = nil, llm: ArgusLlmConfig? = nil, tools: ArgusConfigTools? = nil, automations: ProjectAutomationConfig? = nil) {
+    public init(setup: ArgusSetupConfig, teardown: TeardownConfig? = nil, terminals: [ArgusTerminalConfig], workspaceEnv: [WorkspaceEnvConfig], run: [ArgusRunCommand], relatedProjects: [RelatedProject]? = nil, browserUrl: String? = nil, browserPresets: [BrowserPresetConfig], protectedBranches: [String], defaultBaseBranch: String? = nil, singleRuntime: Bool? = nil, autoContinueOnLimit: Bool? = nil, autoSwitchAccountOnLimit: Bool? = nil, protectDefaultBranch: Bool? = nil, releaseNotePatterns: [ReleaseNotePatternConfig], simulatorDeeplinks: [SimulatorDeeplinkConfig], autoFetchMinutes: Double? = nil, llm: ArgusLlmConfig? = nil, tools: ArgusConfigTools? = nil, automations: ProjectAutomationConfig? = nil, worktreePool: WorktreePoolConfig? = nil, diskCleanup: DiskCleanupConfig? = nil) {
       self.setup = setup
       self.teardown = teardown
       self.terminals = terminals
@@ -2047,6 +2063,8 @@ extension ArgusProtocol {
       self.llm = llm
       self.tools = tools
       self.automations = automations
+      self.worktreePool = worktreePool
+      self.diskCleanup = diskCleanup
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -2071,6 +2089,8 @@ extension ArgusProtocol {
       try c.encodeIfPresent(llm, forKey: .llm)
       try c.encodeIfPresent(tools, forKey: .tools)
       try c.encodeIfPresent(automations, forKey: .automations)
+      try c.encodeIfPresent(worktreePool, forKey: .worktreePool)
+      try c.encodeIfPresent(diskCleanup, forKey: .diskCleanup)
     }
   }
 
@@ -7920,6 +7940,230 @@ extension ArgusProtocol {
       try c.encode(isDir, forKey: .isDir)
       try c.encode(name, forKey: .name)
       try c.encode(size, forKey: .size)
+    }
+  }
+
+  public struct DiskCategory: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let freeSlots = DiskCategory(rawValue: "free_slots")
+    public static let derivedData = DiskCategory(rawValue: "derived_data")
+    public static let simulators = DiskCategory(rawValue: "simulators")
+    public static let leftovers = DiskCategory(rawValue: "leftovers")
+    public static let disposable = DiskCategory(rawValue: "disposable")
+  }
+
+  public struct DiskCategoryUsage: Codable, Sendable {
+    public var category: DiskCategory
+    public var count: Int
+    public var bytes: Double
+    public var items: [DiskItem]
+
+    enum CodingKeys: String, CodingKey {
+      case category = "category"
+      case count = "count"
+      case bytes = "bytes"
+      case items = "items"
+    }
+
+    public init(category: DiskCategory, count: Int, bytes: Double, items: [DiskItem]) {
+      self.category = category
+      self.count = count
+      self.bytes = bytes
+      self.items = items
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(category, forKey: .category)
+      try c.encode(count, forKey: .count)
+      try c.encode(bytes, forKey: .bytes)
+      try c.encode(items, forKey: .items)
+    }
+  }
+
+  public struct DiskCleanupConfigDisposableItem: Codable, Sendable {
+    public var glob: String
+    public var olderThanDays: Double?
+
+    enum CodingKeys: String, CodingKey {
+      case glob = "glob"
+      case olderThanDays = "older_than_days"
+    }
+
+    public init(glob: String, olderThanDays: Double? = nil) {
+      self.glob = glob
+      self.olderThanDays = olderThanDays
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(glob, forKey: .glob)
+      try c.encodeIfPresent(olderThanDays, forKey: .olderThanDays)
+    }
+  }
+
+  public struct DiskCleanupConfig: Codable, Sendable {
+    public var disposable: [DiskCleanupConfigDisposableItem]?
+
+    enum CodingKeys: String, CodingKey {
+      case disposable = "disposable"
+    }
+
+    public init(disposable: [DiskCleanupConfigDisposableItem]? = nil) {
+      self.disposable = disposable
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encodeIfPresent(disposable, forKey: .disposable)
+    }
+  }
+
+  public struct DiskCleanupPolicy: Codable, Sendable {
+    public var enabled: Bool
+    public var poolMaxFree: Int
+    public var poolIdleDays: Int
+
+    enum CodingKeys: String, CodingKey {
+      case enabled = "enabled"
+      case poolMaxFree = "pool_max_free"
+      case poolIdleDays = "pool_idle_days"
+    }
+
+    public init(enabled: Bool, poolMaxFree: Int, poolIdleDays: Int) {
+      self.enabled = enabled
+      self.poolMaxFree = poolMaxFree
+      self.poolIdleDays = poolIdleDays
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(enabled, forKey: .enabled)
+      try c.encode(poolMaxFree, forKey: .poolMaxFree)
+      try c.encode(poolIdleDays, forKey: .poolIdleDays)
+    }
+  }
+
+  public struct DiskItem: Codable, Sendable {
+    public var category: DiskCategory
+    public var name: String
+    public var projectName: String?
+    public var path: String
+    public var bytes: Double?
+
+    enum CodingKeys: String, CodingKey {
+      case category = "category"
+      case name = "name"
+      case projectName = "project_name"
+      case path = "path"
+      case bytes = "bytes"
+    }
+
+    public init(category: DiskCategory, name: String, projectName: String? = nil, path: String, bytes: Double? = nil) {
+      self.category = category
+      self.name = name
+      self.projectName = projectName
+      self.path = path
+      self.bytes = bytes
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(category, forKey: .category)
+      try c.encode(name, forKey: .name)
+      try c.encode(projectName, forKey: .projectName)
+      try c.encode(path, forKey: .path)
+      try c.encode(bytes, forKey: .bytes)
+    }
+  }
+
+  public struct DiskReclaimTrigger: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let manual = DiskReclaimTrigger(rawValue: "manual")
+    public static let scheduled = DiskReclaimTrigger(rawValue: "scheduled")
+  }
+
+  public struct DiskReclaim: Codable, Sendable {
+    public var at: Double
+    public var trigger: DiskReclaimTrigger
+    public var freedBytes: Double
+    public var removed: Int
+    public var failed: Int
+
+    enum CodingKeys: String, CodingKey {
+      case at = "at"
+      case trigger = "trigger"
+      case freedBytes = "freed_bytes"
+      case removed = "removed"
+      case failed = "failed"
+    }
+
+    public init(at: Double, trigger: DiskReclaimTrigger, freedBytes: Double, removed: Int, failed: Int) {
+      self.at = at
+      self.trigger = trigger
+      self.freedBytes = freedBytes
+      self.removed = removed
+      self.failed = failed
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(at, forKey: .at)
+      try c.encode(trigger, forKey: .trigger)
+      try c.encode(freedBytes, forKey: .freedBytes)
+      try c.encode(removed, forKey: .removed)
+      try c.encode(failed, forKey: .failed)
+    }
+  }
+
+  public struct DiskUsage: Codable, Sendable {
+    public var scannedAt: Double
+    public var categories: [DiskCategoryUsage]
+    public var reclaimableBytes: Double
+    public var policy: DiskCleanupPolicy
+    public var lastReclaim: DiskReclaim?
+
+    enum CodingKeys: String, CodingKey {
+      case scannedAt = "scanned_at"
+      case categories = "categories"
+      case reclaimableBytes = "reclaimable_bytes"
+      case policy = "policy"
+      case lastReclaim = "last_reclaim"
+    }
+
+    public init(scannedAt: Double, categories: [DiskCategoryUsage], reclaimableBytes: Double, policy: DiskCleanupPolicy, lastReclaim: DiskReclaim? = nil) {
+      self.scannedAt = scannedAt
+      self.categories = categories
+      self.reclaimableBytes = reclaimableBytes
+      self.policy = policy
+      self.lastReclaim = lastReclaim
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(scannedAt, forKey: .scannedAt)
+      try c.encode(categories, forKey: .categories)
+      try c.encode(reclaimableBytes, forKey: .reclaimableBytes)
+      try c.encode(policy, forKey: .policy)
+      try c.encode(lastReclaim, forKey: .lastReclaim)
     }
   }
 
@@ -23838,6 +24082,27 @@ extension ArgusProtocol {
       try c.encode(volume, forKey: .volume)
       try c.encode(volumeLabel, forKey: .volumeLabel)
       try c.encode(writable, forKey: .writable)
+    }
+  }
+
+  public struct WorktreePoolConfig: Codable, Sendable {
+    public var enabled: Bool?
+    public var keep: [String]?
+
+    enum CodingKeys: String, CodingKey {
+      case enabled = "enabled"
+      case keep = "keep"
+    }
+
+    public init(enabled: Bool? = nil, keep: [String]? = nil) {
+      self.enabled = enabled
+      self.keep = keep
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encodeIfPresent(enabled, forKey: .enabled)
+      try c.encodeIfPresent(keep, forKey: .keep)
     }
   }
 

@@ -753,6 +753,21 @@ export interface EventMap {
     protected_bucket: "0" | "1" | "2-5" | "6+";
     failed: boolean;
   };
+  worktree_slot_used: {
+    /** reused/created: a session took a folder; pooled/removed/migrated: a session gave one back. */
+    action: "created" | "migrated" | "pooled" | "removed" | "reused";
+    has_keep_globs: boolean;
+  };
+  disk_usage_scanned: {
+    reclaimable_bucket: "<1gb" | "0" | "1-10gb" | "10-100gb" | "100gb+";
+    items_bucket: "0" | "1" | "2-5" | "6+";
+  };
+  disk_reclaimed: {
+    trigger: "manual" | "scheduled";
+    items_bucket: "0" | "1" | "2-5" | "6+";
+    freed_bucket: "<1gb" | "0" | "1-10gb" | "10-100gb" | "100gb+";
+    failed: boolean;
+  };
   project_removed: {
     /** The desktop's IPC, or a gateway client (phone, Mac app, web). */
     via: "ipc" | "remote";

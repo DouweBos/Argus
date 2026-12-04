@@ -239,10 +239,11 @@ Noise/WS gateway), and about twenty more.
 3. **Work** — the agent works in the worktree; terminals, simulator, and browser attach automatically.
 4. **Review** — inspect the diff, stage hunks, commit, optionally stash.
 5. **Merge** — one-click merge back into the base branch.
-6. **Delete** — kills the agent and terminals, removes the worktree.
+6. **Delete** — kills the agent and terminals, and resets the worktree folder for the next session.
 
-Worktrees live at `~/.argus/worktrees/{RepoName}-argus-worktrees/{branch}/`, outside your project
-directory, so your primary checkout and your git client stay clean.
+Worktrees live in reusable folders at `~/.argus/worktrees/{RepoName}-argus-worktrees/slot-NN/`, outside
+your project directory, so your primary checkout and your git client stay clean, and build caches keyed
+by the folder's path stay warm from one session to the next.
 
 <details>
 <summary><b>Key technical decisions</b></summary>

@@ -109,6 +109,10 @@ enum TelemetryEvent {
     case worktreeCleanupLandedDays = "worktree_cleanup_landed_days"
     case worktreeCleanupIdleDays = "worktree_cleanup_idle_days"
     case worktreeCleanupMaxSize = "worktree_cleanup_max_size"
+    /// The computer's disk policy: `value` is `true`/`false`, a folder count, or a number of days.
+    case diskCleanupEnabled = "disk_cleanup_enabled"
+    case worktreePoolMaxFree = "worktree_pool_max_free"
+    case worktreePoolIdleDays = "worktree_pool_idle_days"
   }
 
   /// How work leaves a session.

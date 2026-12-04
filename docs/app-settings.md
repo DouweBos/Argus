@@ -441,7 +441,7 @@ Each entry has a **Name** and a **Command**. The command is either:
 | **Worktree location**            | `~/.argus/worktrees` | Base folder new session worktrees are created in.           |
 | **Automation worktree location** | _(inherits above)_   | Base folder worktrees opened by automations are created in. |
 
-Argus creates `<this folder>/<Repo>-argus-worktrees/<branch>/` underneath,
+Argus creates `<this folder>/<Repo>-argus-worktrees/slot-NN/` underneath,
 so one folder can hold several projects. Point it at an external drive to
 keep large checkouts off your boot disk; a project can override it from its
 own settings.
@@ -485,6 +485,53 @@ Stored in `app-settings.json` as `worktree_cleanup_enabled`,
 `worktree_cleanup_max_gb` (`0` turns a rule off); when each session was first
 seen merged and the last sweep live in `~/.argus/worktree-cleanup.json`. The
 same page is on the iPhone under the computer's **Worktrees** settings.
+
+### Reusable folders
+
+Sessions live in numbered folders (`slot-01`, `slot-02`, …) that are never
+renamed. Deleting a session resets its folder — every change, untracked and
+ignored file goes, except the ignored build caches the project lists under
+[`worktree_pool.keep`](./project-settings.md#worktree_pool--reusable-worktree-folders)
+— and keeps it for the next session, so caches keyed by the folder's path
+(Xcode's DerivedData, SwiftPM, Gradle) stay warm.
+
+| Setting                 | Default | Description                                                                                            |
+| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| **Folders kept**        | 4       | Released folders kept per project. Past it the oldest released folder is removed. `0` turns reuse off. |
+| **Remove unused after** | 14 days | Days a released folder waits for a session before it is removed. `0` never.                            |
+
+Stored in `app-settings.json` as `worktree_pool_max_free` and
+`worktree_pool_idle_days`; the released folders are listed in
+`~/.argus/worktree-pool.json`. A worktree made before reusable folders is
+moved into the next `slot-NN` when its session is deleted. Both are under
+**Settings → Worktrees → Reusable folders**, and on the phones under the
+computer's **Worktrees** settings.
+
+### Disk
+
+Builds leave output behind that nothing owns once its worktree is gone.
+**Settings → Worktrees → Disk** measures it when you open the page and
+reclaims it with **Reclaim**:
+
+| What                          | Removed when                                                                                                                                                |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Released worktree folders** | You reclaim them. Automatic cleanup leaves them, they're the warm caches the next session uses.                                                             |
+| **Xcode build data**          | Its DerivedData folder's workspace was in an Argus worktree folder that no longer exists. Other DerivedData is never touched.                               |
+| **Simulators**                | Argus created it for a project you've since removed, and it's shut down. Simulators you made yourself are never touched.                                    |
+| **Leftovers**                 | A folder in a worktree location that isn't a worktree (a removal that stopped halfway), untouched for an hour; or an agent temp folder whose agent is gone. |
+| **Disposable output**         | A project declared it under [`disk_cleanup`](./project-settings.md#disk_cleanup--disposable-build-output).                                                  |
+
+A folder with a `.git` in it is never a leftover: it may hold the only copy
+of someone's work. Nothing is deleted through a symlink, and a worktree an
+agent is working in, or one being set up or removed, is skipped.
+
+| Setting                   | Default | Description                                                                                               |
+| ------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| **Reclaim automatically** | Off     | Every six hours, reclaim everything above except released worktree folders. **Reclaim** works either way. |
+
+Stored in `app-settings.json` as `disk_cleanup_enabled`; the last reclaim is
+in `~/.argus/disk-cleanup.json` and the simulators Argus created in
+`~/.argus/simulators.json`.
 
 ---
 

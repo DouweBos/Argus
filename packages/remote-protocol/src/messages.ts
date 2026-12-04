@@ -99,6 +99,12 @@ import {
   StartCloneInput,
 } from "./models/clone";
 import { CodeFile, CodeFileRange, CodeSearchEvent } from "./models/code";
+import {
+  DiskCategory,
+  DiskCleanupPolicy,
+  DiskReclaim,
+  DiskUsage,
+} from "./models/disk";
 import { GitStashEntry } from "./models/git/history";
 import { GitTag } from "./models/git/remotes";
 import {
@@ -1070,6 +1076,9 @@ export const MethodParams = {
   "worktrees.cleanup_preview": z.object({}),
   "worktrees.cleanup_run": z.object({}),
   "worktrees.set_cleanup_policy": WorktreeCleanupPolicy,
+  "disk.usage": z.object({}),
+  "disk.reclaim": z.object({ categories: z.array(DiskCategory).optional() }),
+  "disk.set_policy": DiskCleanupPolicy,
   "automations.run_feedback": z.object({
     run_id: z.string(),
     note: z.string(),
@@ -1720,6 +1729,10 @@ export const MethodResult = {
   "worktrees.cleanup_preview": WorktreeCleanupPreview,
   "worktrees.cleanup_run": WorktreeCleanupSweep,
   "worktrees.set_cleanup_policy": WorktreeCleanupPolicy,
+  /** Measured on request; reclaimable build output by category. */
+  "disk.usage": DiskUsage,
+  "disk.reclaim": DiskReclaim,
+  "disk.set_policy": DiskCleanupPolicy,
   /** The run as it now stands — read. */
   "automations.mark_run_read": z.object({ run: RemoteAutomationRun }),
   "automations.run_feedback": z.object({ run: RemoteAutomationRun }),

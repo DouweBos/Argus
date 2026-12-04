@@ -124,6 +124,29 @@ export const ProjectAutomationConfig = z.object({
 });
 export type ProjectAutomationConfig = z.infer<typeof ProjectAutomationConfig>;
 
+/** The `worktree_pool` block of `.argus.json`. */
+export const WorktreePoolConfig = z.object({
+  /** False gives every session a fresh folder. Defaults to true. */
+  enabled: z.boolean().nullish(),
+  /** Gitignore-style patterns of ignored build caches kept across sessions. */
+  keep: z.array(z.string()).optional(),
+});
+export type WorktreePoolConfig = z.infer<typeof WorktreePoolConfig>;
+
+/** The `disk_cleanup` block of `.argus.json`. */
+export const DiskCleanupConfig = z.object({
+  /** Ignored or untracked output in this project's worktree folders that cleanup may delete. */
+  disposable: z
+    .array(
+      z.object({
+        glob: z.string(),
+        older_than_days: z.number().nullish(),
+      }),
+    )
+    .optional(),
+});
+export type DiskCleanupConfig = z.infer<typeof DiskCleanupConfig>;
+
 /** The `teardown` block of `.argus.json`: commands run before a worktree is removed. */
 export const TeardownConfig = z.object({
   commands: z.array(z.string()),
@@ -218,6 +241,12 @@ export const ArgusConfig = z.object({
     .describe("Tools disabled for everyone working on this project."),
   automations: ProjectAutomationConfig.nullish().describe(
     "How far Argus automations may go in this repo.",
+  ),
+  worktree_pool: WorktreePoolConfig.nullish().describe(
+    "Reusable worktree folders, and the ignored build caches kept across sessions.",
+  ),
+  disk_cleanup: DiskCleanupConfig.nullish().describe(
+    "Build output in this project's worktree folders that disk cleanup may delete.",
   ),
 });
 export type ArgusConfig = z.infer<typeof ArgusConfig>;

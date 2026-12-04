@@ -19,6 +19,13 @@ public struct ArgusConfigDraft: Equatable, Sendable {
   // Teardown
   public var teardownCommands: [ListItem] = []
 
+  // Reusable worktree folders
+  public var worktreePoolEnabled = true
+  /// Ignored build caches a released folder keeps for the next session.
+  public var worktreePoolKeep: [ListItem] = []
+  /// Build output Argus may delete from this project's worktree folders.
+  public var disposable: [DisposableRule] = []
+
   // Runtime
   public var workspaceEnv: [EnvVar] = []
   public var run: [RunCommand] = []
@@ -130,6 +137,17 @@ public struct ArgusConfigDraft: Equatable, Sendable {
       self.children = children
     }
     public var isFolder: Bool { children != nil }
+  }
+
+  /// A `disk_cleanup.disposable` rule; `olderThanDays` stays text, empty means any age.
+  public struct DisposableRule: Identifiable, Equatable, Sendable {
+    public let id = UUID()
+    public var glob = ""
+    public var olderThanDays = ""
+    public init(glob: String = "", olderThanDays: String = "") {
+      self.glob = glob
+      self.olderThanDays = olderThanDays
+    }
   }
 
   public struct RelatedProject: Identifiable, Equatable, Sendable {

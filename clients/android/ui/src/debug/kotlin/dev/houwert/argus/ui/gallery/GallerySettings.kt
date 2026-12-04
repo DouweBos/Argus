@@ -16,7 +16,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
+import dev.houwert.argus.core.settings.DiskUsageModel
 import dev.houwert.argus.core.settings.WorktreeCleanupModel
+import dev.houwert.argus.kit.protocol.generated.DiskCategory
+import dev.houwert.argus.kit.protocol.generated.DiskCategoryUsage
+import dev.houwert.argus.kit.protocol.generated.DiskCleanupPolicy
+import dev.houwert.argus.kit.protocol.generated.DiskItem
+import dev.houwert.argus.kit.protocol.generated.DiskReclaim
+import dev.houwert.argus.kit.protocol.generated.DiskReclaimTrigger
+import dev.houwert.argus.kit.protocol.generated.DiskUsage
 import dev.houwert.argus.kit.protocol.generated.WorktreeCleanupEntry
 import dev.houwert.argus.kit.protocol.generated.WorktreeCleanupGuard
 import dev.houwert.argus.kit.protocol.generated.WorktreeCleanupPolicy
@@ -27,6 +35,7 @@ import dev.houwert.argus.kit.protocol.generated.WorktreeCleanupSweepTrigger
 import dev.houwert.argus.ui.components.AlertCategoriesGroup
 import dev.houwert.argus.ui.components.AccountAvatar
 import dev.houwert.argus.ui.components.TopBarScreen
+import dev.houwert.argus.ui.settings.DiskSettings
 import dev.houwert.argus.ui.settings.WorktreeCleanupSettings
 import dev.houwert.argus.ui.components.ColorSchemeCards
 import dev.houwert.argus.ui.components.ColorThemeCards
@@ -112,6 +121,14 @@ internal fun SettingsGalleryPage() {
     val model = remember { WorktreeCleanupModel { null }.also { it.fill(GalleryWorktrees.preview()) } }
     WorktreeCleanupSettings(model)
   }
+  Story("Disk") {
+    val model = remember { DiskUsageModel { null }.also { it.fill(GalleryDisk.usage()) } }
+    DiskSettings(model)
+  }
+  Story("Disk, nothing to reclaim") {
+    val model = remember { DiskUsageModel { null }.also { it.fill(GalleryDisk.empty()) } }
+    DiskSettings(model, canEdit = false)
+  }
   Box(Modifier.height(24.dp))
 }
 
@@ -138,4 +155,69 @@ internal object GalleryWorktrees {
       lastSweep = WorktreeCleanupSweep(now - 2 * DAY, WorktreeCleanupSweepTrigger.scheduled, emptyList(), 4.2e9, 0),
     )
   }
+}
+
+/** A busy computer's leftovers: warm folders, stale build data, orphaned simulators, a last reclaim. */
+internal object GalleryDisk {
+  private const val DAY = 86_400_000.0
+  private const val GB = 1e9
+
+  private fun category(category: DiskCategory, vararg items: DiskItem) =
+    DiskCategoryUsage(category, items.size.toLong(), items.sumOf { it.bytes ?: 0.0 }, items.toList())
+
+  private fun item(category: DiskCategory, name: String, project: String?, gb: Double?) =
+    DiskItem(category, name, project, "/Users/me/.argus/$name", gb?.times(GB))
+
+  fun usage(now: Double = System.currentTimeMillis().toDouble()): DiskUsage {
+    val categories = listOf(
+      category(
+        DiskCategory.freeSlots,
+        item(DiskCategory.freeSlots, "slot-01", "Storefront", 6.4),
+        item(DiskCategory.freeSlots, "slot-02", "Storefront", 5.9),
+        item(DiskCategory.freeSlots, "slot-01", "Mobile", 4.1),
+        item(DiskCategory.freeSlots, "slot-01", "Argus", 2.8),
+      ),
+      category(
+        DiskCategory.derivedData,
+        item(DiskCategory.derivedData, "Mobile-feat-push-onboarding", "Mobile", 3.6),
+        item(DiskCategory.derivedData, "Mobile-spike-offline-cache", "Mobile", 2.2),
+        item(DiskCategory.derivedData, "Argus-fix-toolbar", "Argus", 1.1),
+      ),
+      category(
+        DiskCategory.simulators,
+        item(DiskCategory.simulators, "iPhone 17 Pro (Weather)", "Weather", 1.8),
+        item(DiskCategory.simulators, "iPad Air (Weather)", "Weather", 1.2),
+      ),
+      category(
+        DiskCategory.leftovers,
+        item(DiskCategory.leftovers, "Storefront-fix-safari-scroll.removing", "Storefront", 0.9),
+        item(DiskCategory.leftovers, "claude-tmp-41ab", null, 0.04),
+        item(DiskCategory.leftovers, "claude-tmp-9e12", null, null),
+      ),
+      category(
+        DiskCategory.disposable,
+        item(DiskCategory.disposable, "apps/web/.next", "Storefront", 1.6),
+        item(DiskCategory.disposable, "android/app/build", "Mobile", 0.7),
+        item(DiskCategory.disposable, "dist", "Docs", 0.2),
+        item(DiskCategory.disposable, "coverage", "Docs", 0.05),
+        item(DiskCategory.disposable, "storybook-static", "Peacock", 0.3),
+        item(DiskCategory.disposable, "packages/ui/dist", "Peacock", 0.1),
+      ),
+    )
+    return DiskUsage(
+      scannedAt = now - 60_000,
+      categories = categories,
+      reclaimableBytes = categories.sumOf { it.bytes },
+      policy = DiskCleanupPolicy(enabled = true, poolMaxFree = 4, poolIdleDays = 14),
+      lastReclaim = DiskReclaim(now - 0.2 * DAY, DiskReclaimTrigger.scheduled, 7.3 * GB, 9, 1),
+    )
+  }
+
+  fun empty(now: Double = System.currentTimeMillis().toDouble()) = DiskUsage(
+    scannedAt = now - 60_000,
+    categories = DiskCategory.entries.map { DiskCategoryUsage(it, 0, 0.0, emptyList()) },
+    reclaimableBytes = 0.0,
+    policy = DiskCleanupPolicy(enabled = false, poolMaxFree = 0, poolIdleDays = 0),
+    lastReclaim = DiskReclaim(now - 3 * DAY, DiskReclaimTrigger.manual, 12.4 * GB, 14, 0),
+  )
 }

@@ -72,6 +72,30 @@ struct ArgusConfigDraftTests {
     #expect(draft.applied(to: file)["teardown"] == nil)
   }
 
+  @Test func worktreePoolRoundTripsAndDropsDefaults() throws {
+    let file = try raw(#"{ "worktree_pool": { "enabled": false, "keep": ["node_modules"] } }"#)
+    var draft = ArgusConfigDraft(raw: file)
+    #expect(!draft.worktreePoolEnabled)
+    #expect(draft.worktreePoolKeep.map(\.value) == ["node_modules"])
+    #expect(draft.applied(to: file)["worktree_pool"] == file["worktree_pool"])
+    draft.worktreePoolEnabled = true
+    draft.worktreePoolKeep = []
+    #expect(draft.applied(to: file)["worktree_pool"] == nil)
+  }
+
+  @Test func diskCleanupRoundTripsAndDropsEmptyRules() throws {
+    let file = try raw(
+      #"{ "disk_cleanup": { "disposable": [ { "glob": "*.profraw", "older_than_days": 7 }, { "glob": "dist/" } ] } }"#)
+    var draft = ArgusConfigDraft(raw: file)
+    #expect(draft.disposable.map(\.glob) == ["*.profraw", "dist/"])
+    #expect(draft.disposable.map(\.olderThanDays) == ["7", ""])
+    #expect(draft.applied(to: file)["disk_cleanup"] == file["disk_cleanup"])
+    draft.disposable[1].olderThanDays = "0"
+    #expect(draft.applied(to: file)["disk_cleanup"] == file["disk_cleanup"])
+    draft.disposable = [.init(glob: "  ", olderThanDays: "3")]
+    #expect(draft.applied(to: file)["disk_cleanup"] == nil)
+  }
+
   @Test func dropsRetiredKeys() throws {
     var file = try raw(#"{ "custom": 1 }"#)
     for key in ArgusConfigDraft.retiredKeys { file[key] = .string("old") }

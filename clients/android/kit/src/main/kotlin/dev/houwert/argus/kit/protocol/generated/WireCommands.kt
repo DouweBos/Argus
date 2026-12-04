@@ -821,6 +821,11 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class DiskReclaimParams(
+    @SerialName("categories") val categories: List<DiskCategory>? = null,
+  )
+
+  @Serializable
   data class DismissAgentLimitResumeParams(
     @SerialName("agentId") val agentId: String,
   )
@@ -3625,6 +3630,10 @@ object Commands {
   object DisconnectAndroidDevice : RemoteCommand<CommandsTypes.DisconnectAndroidDeviceParams, IgnoredResult>("disconnect_android_device", "admin", serializer(), serializer())
 
   object DisconnectSimulator : RemoteCommand<CommandsTypes.DisconnectSimulatorParams, IgnoredResult>("disconnect_simulator", "admin", serializer(), serializer())
+
+  object DiskReclaim : RemoteCommand<CommandsTypes.DiskReclaimParams, dev.houwert.argus.kit.protocol.generated.DiskReclaim>("disk_reclaim", "admin", serializer(), serializer())
+
+  object DiskUsage : RemoteCommand<EmptyParams, dev.houwert.argus.kit.protocol.generated.DiskUsage>("disk_usage", "admin", serializer(), serializer())
 
   object DismissAgentLimitResume : RemoteCommand<CommandsTypes.DismissAgentLimitResumeParams, IgnoredResult>("dismiss_agent_limit_resume", "admin", serializer(), serializer())
 

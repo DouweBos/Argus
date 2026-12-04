@@ -6,6 +6,7 @@
 
 import { setLinkBrowserOpener } from "@argus/account/link";
 import { startAccount, stopAccount } from "@argus/account/service";
+import { setArchivedTranscriptRoots } from "@argus/agent-runner";
 import { setDeviceAssetResolver } from "@argus/device-stream";
 import { killManagedTunnelNow, killTunnelsNow } from "@argus/tunnel";
 import { addHostEventSink } from "@argus/host/bus";
@@ -102,6 +103,7 @@ import {
 import { stopAllBranchTracking } from "./services/session/branchTracker";
 import { stopLastMessageStamps } from "./services/session/lastMessage";
 import { restoreRepoRoots } from "./services/session/manager";
+import { archivedClaudeProjectRoots } from "./services/session/runnerArchive";
 import {
   startSessionTriage,
   stopSessionTriage,
@@ -228,6 +230,8 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
   startVolumeWatcher();
   startSessionPullRequests();
   startPrWatches();
+  // Chats of worktree folders handed to another session stay findable by id.
+  setArchivedTranscriptRoots(archivedClaudeProjectRoots);
   startWorktreeCleanup();
   startSessionTriage();
 

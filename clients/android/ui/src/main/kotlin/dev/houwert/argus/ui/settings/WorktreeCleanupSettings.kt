@@ -83,7 +83,7 @@ fun WorktreeCleanupSettings(
     }
     SettingsRow("Disk limit", description = "Past this, the least recently used worktrees go first, even if they aren't stale yet.") {
       val sizes = WorktreeCleanupModel.withCurrent(listOf(25.0, 50.0, 100.0, 200.0, 500.0), policy.maxGb, 0.0)
-      Picker("Disk limit", policy.maxGb, listOf(PickerOption(0.0, "No limit")) + sizes.map { PickerOption(it, "${it.toInt()} GB") }, canEdit) {
+      SettingsPicker("Disk limit", policy.maxGb, listOf(PickerOption(0.0, "No limit")) + sizes.map { PickerOption(it, "${it.toInt()} GB") }, canEdit) {
         save(policy.copy(maxGb = it), WorktreeCleanupField.MaxSize, "$it")
       }
     }
@@ -115,13 +115,13 @@ fun WorktreeCleanupSettings(
 private fun DaysRow(title: String, description: String, current: Long, options: List<Int>, enabled: Boolean, onPick: (Long) -> Unit) {
   SettingsRow(title, description = description) {
     val days = WorktreeCleanupModel.withCurrent(options.map { it.toLong() }, current, 0L)
-    Picker(title, current, listOf(PickerOption(0L, "Never")) + days.map { PickerOption(it, if (it == 1L) "After 1 day" else "After $it days") }, enabled, onPick)
+    SettingsPicker(title, current, listOf(PickerOption(0L, "Never")) + days.map { PickerOption(it, if (it == 1L) "After 1 day" else "After $it days") }, enabled, onPick)
   }
 }
 
 /** A menu picker that reads as plain text while the device can't edit. */
 @Composable
-private fun <T> Picker(title: String, value: T, options: List<PickerOption<T>>, enabled: Boolean, onPick: (T) -> Unit) {
+internal fun <T> SettingsPicker(title: String, value: T, options: List<PickerOption<T>>, enabled: Boolean, onPick: (T) -> Unit) {
   if (enabled) {
     MenuChip(title, value, options, onPick)
   } else {

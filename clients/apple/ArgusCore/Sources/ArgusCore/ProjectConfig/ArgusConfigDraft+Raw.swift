@@ -10,7 +10,8 @@ extension ArgusConfigDraft {
     "browser_url", "browser_presets", "simulator_deeplinks",
     "auto_continue_on_limit", "auto_switch_account_on_limit", "protected_branches", "protect_default_branch", "default_base_branch",
     "single_runtime", "auto_fetch_minutes",
-    "release_note_patterns", "llm", "tools", "automations",
+    "release_note_patterns", "llm", "tools", "automations", "worktree_pool",
+    "disk_cleanup",
   ]
 
   /// Settings Argus no longer reads; saving drops them, as the desktop dialog does.
@@ -26,6 +27,12 @@ extension ArgusConfigDraft {
     (symlink, symlinkExcludes) = Self.setupEntries(setup["symlink"])
     commands = Self.strings(setup["commands"]).map { ListItem($0) }
     teardownCommands = Self.strings(raw["teardown"]?.objectValue?["commands"]).map { ListItem($0) }
+    let pool = raw["worktree_pool"]?.objectValue ?? [:]
+    worktreePoolEnabled = pool["enabled"]?.boolValue ?? true
+    worktreePoolKeep = Self.strings(pool["keep"]).map { ListItem($0) }
+    disposable = Self.objects(raw["disk_cleanup"]?["disposable"]).map {
+      DisposableRule(glob: $0["glob"]?.stringValue ?? "", olderThanDays: Self.text($0["older_than_days"]))
+    }
 
     workspaceEnv = Self.objects(raw["workspace_env"]).map {
       EnvVar(
@@ -95,6 +102,15 @@ extension ArgusConfigDraft {
     var teardown = raw["teardown"]?.objectValue ?? [:]
     teardown["commands"] = Self.nonEmpty(Self.values(teardownCommands))
     set("teardown", teardown.isEmpty ? nil : .object(teardown))
+
+    var pool = raw["worktree_pool"]?.objectValue ?? [:]
+    pool["enabled"] = worktreePoolEnabled ? nil : .bool(false)
+    pool["keep"] = Self.nonEmpty(Self.values(worktreePoolKeep))
+    set("worktree_pool", pool.isEmpty ? nil : .object(pool))
+
+    var diskCleanup = raw["disk_cleanup"]?.objectValue ?? [:]
+    diskCleanup["disposable"] = Self.nonEmpty(disposable.compactMap(Self.disposableValue))
+    set("disk_cleanup", diskCleanup.isEmpty ? nil : .object(diskCleanup))
 
     set("terminals", Self.nonEmpty(terminals.filter { !$0.name.isEmpty || !$0.dir.isEmpty }.map {
       .object(["name": .string($0.name), "dir": .string($0.dir)])
@@ -239,6 +255,16 @@ extension ArgusConfigDraft {
     out["cwd"] = trimmed(command.cwd)
     let requires = command.requires.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     out["requires"] = nonEmpty(requires.map(JSONValue.string))
+    return .object(out)
+  }
+
+  static func disposableValue(_ rule: DisposableRule) -> JSONValue? {
+    let glob = rule.glob.trimmingCharacters(in: .whitespaces)
+    guard !glob.isEmpty else { return nil }
+    var out: [String: JSONValue] = ["glob": .string(glob)]
+    if let days = Int(rule.olderThanDays.trimmingCharacters(in: .whitespaces)), days > 0 {
+      out["older_than_days"] = .number(Double(days))
+    }
     return .object(out)
   }
 

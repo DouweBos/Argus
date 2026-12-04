@@ -11,6 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appState } from "../../state";
+import { isFreeSlot } from "./worktreePoolStore";
 
 vi.mock("@argus/host/bus", () => ({ emitHostEvent: vi.fn() }));
 const capture = vi.hoisted(() => vi.fn());
@@ -76,10 +77,12 @@ function addPrimary(): Session {
   return session;
 }
 
-async function waitGone(dir: string): Promise<void> {
-  await vi.waitFor(() => expect(fs.existsSync(dir)).toBe(false), {
-    timeout: 15000,
-  });
+/** Removed, or scrubbed and handed back to the worktree pool. */
+async function waitReleased(dir: string): Promise<void> {
+  await vi.waitFor(
+    () => expect(!fs.existsSync(dir) || isFreeSlot(dir)).toBe(true),
+    { timeout: 15000 },
+  );
 }
 
 describe("cross-project sessions (integration)", { timeout: 30000 }, () => {
@@ -242,8 +245,8 @@ describe("cross-project sessions (integration)", { timeout: 30000 }, () => {
 
     await deleteSession("primary", true, { skipTeardown: true });
 
-    await waitGone(primary.path);
-    await waitGone(linked.worktree_path);
+    await waitReleased(primary.path);
+    await waitReleased(linked.worktree_path);
     await vi.waitFor(
       () => expect(git(api, ["branch", "--list", "feat/shared"])).toBe(""),
       { timeout: 15000 },

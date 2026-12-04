@@ -24,8 +24,10 @@ run, and so on. See
 
 A **session** is the unit of work. Each session has:
 
-- Its own **isolated git worktree** under
-  `~/.argus/worktrees/{Repo}-argus-worktrees/{branch}/`.
+- Its own **isolated git worktree** in a reusable folder under
+  `~/.argus/worktrees/{Repo}-argus-worktrees/slot-NN/`. A deleted session's
+  folder is reset to a pristine checkout and handed to the next one — see
+  [`worktree_pool`](./project-settings.md#worktree_pool--reusable-worktree-folders).
 - Its own **Claude Code agent** subprocess — independent conversation,
   independent permissions, independent tool history.
 - Its own **runtime views** — simulators, embedded browser, run command

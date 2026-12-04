@@ -710,6 +710,9 @@ data class AppSettings(
   @SerialName("worktree_cleanup_landed_days") val worktreeCleanupLandedDays: Long? = null,
   @SerialName("worktree_cleanup_idle_days") val worktreeCleanupIdleDays: Long? = null,
   @SerialName("worktree_cleanup_max_gb") val worktreeCleanupMaxGb: Double? = null,
+  @SerialName("worktree_pool_max_free") val worktreePoolMaxFree: Long? = null,
+  @SerialName("worktree_pool_idle_days") val worktreePoolIdleDays: Long? = null,
+  @SerialName("disk_cleanup_enabled") val diskCleanupEnabled: Boolean? = null,
   @SerialName("default_llm") val defaultLlm: AppSettingsDefaultLlm? = null,
   @SerialName("mcp_servers") val mcpServers: Map<String, Map<String, JsonElement>>? = null,
   @SerialName("updater_channel") val updaterChannel: AppSettingsUpdaterChannel? = null,
@@ -791,6 +794,8 @@ data class ArgusConfig(
   @SerialName("llm") val llm: ArgusLlmConfig? = null,
   @SerialName("tools") val tools: ArgusConfigTools? = null,
   @SerialName("automations") val automations: ProjectAutomationConfig? = null,
+  @SerialName("worktree_pool") val worktreePool: WorktreePoolConfig? = null,
+  @SerialName("disk_cleanup") val diskCleanup: DiskCleanupConfig? = null,
 )
 
 @Serializable
@@ -2975,6 +2980,86 @@ data class DirEntry(
   @SerialName("is_dir") val isDir: Boolean,
   @SerialName("name") val name: String,
   @SerialName("size") val size: Double,
+)
+
+@Serializable
+@JvmInline
+value class DiskCategory(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val freeSlots = DiskCategory("free_slots")
+    val derivedData = DiskCategory("derived_data")
+    val simulators = DiskCategory("simulators")
+    val leftovers = DiskCategory("leftovers")
+    val disposable = DiskCategory("disposable")
+    val entries: List<DiskCategory> = listOf(freeSlots, derivedData, simulators, leftovers, disposable)
+  }
+}
+
+@Serializable
+data class DiskCategoryUsage(
+  @SerialName("category") val category: DiskCategory,
+  @SerialName("count") val count: Long,
+  @SerialName("bytes") val bytes: Double,
+  @SerialName("items") val items: List<DiskItem>,
+)
+
+@Serializable
+data class DiskCleanupConfigDisposableItem(
+  @SerialName("glob") val glob: String,
+  @SerialName("older_than_days") val olderThanDays: Double? = null,
+)
+
+@Serializable
+data class DiskCleanupConfig(
+  @SerialName("disposable") val disposable: List<DiskCleanupConfigDisposableItem>? = null,
+)
+
+@Serializable
+data class DiskCleanupPolicy(
+  @SerialName("enabled") val enabled: Boolean,
+  @SerialName("pool_max_free") val poolMaxFree: Long,
+  @SerialName("pool_idle_days") val poolIdleDays: Long,
+)
+
+@Serializable
+data class DiskItem(
+  @SerialName("category") val category: DiskCategory,
+  @SerialName("name") val name: String,
+  @SerialName("project_name") @EncodeDefault val projectName: String? = null,
+  @SerialName("path") val path: String,
+  @SerialName("bytes") @EncodeDefault val bytes: Double? = null,
+)
+
+@Serializable
+@JvmInline
+value class DiskReclaimTrigger(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val manual = DiskReclaimTrigger("manual")
+    val scheduled = DiskReclaimTrigger("scheduled")
+    val entries: List<DiskReclaimTrigger> = listOf(manual, scheduled)
+  }
+}
+
+@Serializable
+data class DiskReclaim(
+  @SerialName("at") val at: Double,
+  @SerialName("trigger") val trigger: DiskReclaimTrigger,
+  @SerialName("freed_bytes") val freedBytes: Double,
+  @SerialName("removed") val removed: Long,
+  @SerialName("failed") val failed: Long,
+)
+
+@Serializable
+data class DiskUsage(
+  @SerialName("scanned_at") val scannedAt: Double,
+  @SerialName("categories") val categories: List<DiskCategoryUsage>,
+  @SerialName("reclaimable_bytes") val reclaimableBytes: Double,
+  @SerialName("policy") val policy: DiskCleanupPolicy,
+  @SerialName("last_reclaim") @EncodeDefault val lastReclaim: DiskReclaim? = null,
 )
 
 @Serializable
@@ -8850,6 +8935,12 @@ data class WorktreeLocationProbe(
   @SerialName("volume") @EncodeDefault val volume: String? = null,
   @SerialName("volume_label") @EncodeDefault val volumeLabel: String? = null,
   @SerialName("writable") val writable: Boolean,
+)
+
+@Serializable
+data class WorktreePoolConfig(
+  @SerialName("enabled") val enabled: Boolean? = null,
+  @SerialName("keep") val keep: List<String>? = null,
 )
 
 @Serializable

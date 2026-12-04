@@ -1,5 +1,6 @@
 import { pinSessionClaudeAccount } from "../services/agent/accountSwitch";
 import { defineTypedCommand } from "../services/command/registry";
+import { diskUsage, reclaimDisk } from "../services/diskCleanup/service";
 import {
   importCliProjects,
   scanCliProjectsForClients,
@@ -112,4 +113,8 @@ export function registerSessionCommands(): void {
   defineTypedCommand("get_session", (p) => getSession(p.id));
   defineTypedCommand("worktree_cleanup_preview", () => previewCleanup());
   defineTypedCommand("worktree_cleanup_run", () => runCleanup("manual"));
+  defineTypedCommand("disk_usage", () => diskUsage());
+  defineTypedCommand("disk_reclaim", (p) =>
+    reclaimDisk("manual", p.categories),
+  );
 }

@@ -8,6 +8,7 @@ struct WorktreesSettingsTab: View {
   @Environment(DesktopModel.self) private var model
   @State private var defaultWorktreeBase = ""
   @State private var cleanup: WorktreeCleanupModel?
+  @State private var disk: DiskUsageModel?
 
   var body: some View {
     SettingsPage {
@@ -50,12 +51,22 @@ struct WorktreesSettingsTab: View {
         }
       }
 
+      if let disk {
+        DiskCleanupSettings(model: disk) { field, _ in
+          MacTelemetry.capture(.settingsChanged(setting: Self.settingsField(field)))
+        }
+      }
+
       SettingsError(text: host.error)
     }
     .task(id: host.loaded) {
       let model = cleanup ?? WorktreeCleanupModel(host: self.model.store)
       cleanup = model
+      let diskModel = disk ?? DiskUsageModel(host: self.model.store)
+      disk = diskModel
+      async let measured: Void = diskModel.load()
       await model.load()
+      await measured
       guard let backend = self.model.backend else { return }
       defaultWorktreeBase =
         (try? await backend.request(ArgusProtocol.Commands.GetWorktreesDefaultBase.self, EmptyParams()))
@@ -69,6 +80,14 @@ struct WorktreesSettingsTab: View {
     case .landedDays: .worktreeCleanupLandedDays
     case .idleDays: .worktreeCleanupIdleDays
     case .maxSize: .worktreeCleanupMaxSize
+    }
+  }
+
+  private static func settingsField(_ field: DiskCleanupSettings.Field) -> SettingsField {
+    switch field {
+    case .enabled: .diskCleanupEnabled
+    case .poolMaxFree: .worktreePoolMaxFree
+    case .poolIdleDays: .worktreePoolIdleDays
     }
   }
 }

@@ -93,15 +93,15 @@ describe("subagentTranscripts", () => {
     it("looks under the cwd's slug, then anywhere the session turns up", () => {
       const expected = path.join(root, "-work-app", SESSION, "subagents");
 
-      expect(subagentsDir("/work/app", SESSION, root)).toBe(expected);
-      expect(subagentsDir("/elsewhere", SESSION, root)).toBe(expected);
-      expect(subagentsDir("/work/app", "other", root)).toBeNull();
+      expect(subagentsDir("/work/app", SESSION, [root])).toBe(expected);
+      expect(subagentsDir("/elsewhere", SESSION, [root])).toBe(expected);
+      expect(subagentsDir("/work/app", "other", [root])).toBeNull();
     });
   });
 
   describe("listSubagents", () => {
     it("summarises each subagent's tool use and time range, oldest first", () => {
-      const list = listSubagents(subagentsDir("/work/app", SESSION, root));
+      const list = listSubagents(subagentsDir("/work/app", SESSION, [root]));
 
       expect(list.map((s) => s.id)).toEqual(["a1", "a2"]);
       expect(list[1]).toEqual({
@@ -124,7 +124,7 @@ describe("subagentTranscripts", () => {
 
   describe("readSubagent", () => {
     it("joins split assistant lines and cuts long tool results", () => {
-      const dir = subagentsDir("/work/app", SESSION, root);
+      const dir = subagentsDir("/work/app", SESSION, [root]);
       const messages = readSubagent(dir, "agent-a2");
 
       expect(messages?.[1].content.map((b) => b.type)).toEqual([

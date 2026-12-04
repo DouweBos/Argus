@@ -62,6 +62,26 @@ export const AppSettings = z.object({
     .describe(
       "Total worktree size to stay under, in GB. 0 or unset is no cap.",
     ),
+  worktree_pool_max_free: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      "Released worktree folders kept for reuse, per project. Defaults to 4; 0 removes every released worktree.",
+    ),
+  worktree_pool_idle_days: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      "Days a released worktree folder waits for reuse before it is removed. Defaults to 14; 0 never.",
+    ),
+  disk_cleanup_enabled: z
+    .boolean()
+    .optional()
+    .describe("Reclaim unowned build output on a schedule. Off by default."),
   default_llm: z
     .object({
       model: z.string().nullish(),

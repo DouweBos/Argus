@@ -16,7 +16,9 @@ import { createLogger } from "@argus/host/logger";
 import { appState } from "../../state";
 import { isAgentBusy } from "../agent/busy";
 import { loadAppSettings } from "../appSettings/store";
+import { scheduledDiskReclaim } from "../diskCleanup/service";
 import { deleteSession, listSessions } from "../session/manager";
+import { trimAllPools } from "../session/worktreePool";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import {
   chatActivityByRepo,
@@ -202,6 +204,9 @@ let ticker: ReturnType<typeof setInterval> | null = null;
 let removeSink: (() => void) | null = null;
 
 function scheduledSweep(): void {
+  trimAllPools()
+    .then(scheduledDiskReclaim)
+    .catch((e) => log.warn("trimming the worktree pool failed:", e));
   if (!cleanupPolicy().enabled) {
     return;
   }

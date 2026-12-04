@@ -37,6 +37,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { info, warn } from "@argus/host/logger";
+import { restoreArchivedRollout } from "../../../session/runnerArchive";
 import { noteCodexRateLimits } from "../../../usage/codexLiveLimits";
 import { JsonRpcPeer } from "../rpc";
 import { matchesDisallowed } from "./disallowed";
@@ -221,6 +222,9 @@ export class CodexHandle extends EventEmitter implements LlmRunnerHandle {
           ? { mcp_servers: this.opts.mcpServers }
           : null,
     };
+    if (this.opts.resumeRef) {
+      restoreArchivedRollout(this.opts.resumeRef, this.opts.cwd);
+    }
     const thread = this.opts.resumeRef
       ? await this.rpc.request<CodexThreadResponse>("thread/resume", {
           ...threadParams,

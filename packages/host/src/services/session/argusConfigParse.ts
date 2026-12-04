@@ -18,6 +18,8 @@ import {
   normalizeTeardownConfig,
   normalizeToolsConfig,
   normalizeWorkspaceEnv,
+  normalizeWorktreePool,
+  normalizeDiskCleanup,
 } from "./argusConfigNormalize";
 import {
   type BrowserPresetConfig,
@@ -96,6 +98,8 @@ export function parseArgusConfig(
     llm: normalizeLlmConfig(parsed.llm, repoRoot),
     tools: normalizeToolsConfig(parsed.tools),
     automations: normalizeProjectAutomations(parsed.automations),
+    worktree_pool: normalizeWorktreePool(parsed.worktree_pool),
+    disk_cleanup: normalizeDiskCleanup(parsed.disk_cleanup),
   };
 }
 
@@ -181,6 +185,8 @@ export function mergeConfig(
     llm: mergeLlmConfig(base.llm ?? null, local.llm ?? null),
     tools: local.tools ?? base.tools ?? null,
     automations: local.automations ?? base.automations ?? null,
+    worktree_pool: local.worktree_pool ?? base.worktree_pool ?? null,
+    disk_cleanup: local.disk_cleanup ?? base.disk_cleanup ?? null,
   };
 }
 

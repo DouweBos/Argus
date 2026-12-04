@@ -220,6 +220,9 @@ public enum RemoteMethod: String, Codable, Sendable {
   case worktreesCleanupPreview = "worktrees.cleanup_preview"
   case worktreesCleanupRun = "worktrees.cleanup_run"
   case worktreesSetCleanupPolicy = "worktrees.set_cleanup_policy"
+  case diskUsage = "disk.usage"
+  case diskReclaim = "disk.reclaim"
+  case diskSetPolicy = "disk.set_policy"
 
   case proposalsList = "proposals.list"
   case proposalsAccept = "proposals.accept"

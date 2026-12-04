@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import dev.houwert.argus.app.LocalAppStore
 import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.app.navigation.Route
+import dev.houwert.argus.core.settings.DiskUsageModel
 import dev.houwert.argus.core.settings.WorktreeCleanupModel
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.refreshDeviceHosts
@@ -51,6 +52,8 @@ import dev.houwert.argus.ui.components.StatusDot
 import dev.houwert.argus.ui.components.label
 import dev.houwert.argus.ui.components.tone
 import dev.houwert.argus.ui.icons.Icon
+import dev.houwert.argus.ui.settings.DiskPolicyField
+import dev.houwert.argus.ui.settings.DiskSettings
 import dev.houwert.argus.ui.settings.WorktreeCleanupField
 import dev.houwert.argus.ui.settings.WorktreeCleanupSettings
 import dev.houwert.argus.app.telemetry.Telemetry
@@ -166,8 +169,17 @@ fun WorktreesSettingsPage() {
   val host = LocalAppStore.current.host
   val connection by host.connection.collectAsState()
   val model = remember(host) { WorktreeCleanupModel(host) }
-  LaunchedEffect(connection) { if (connection == Transport.State.Ready) model.load() }
-  OnResume(connection == Transport.State.Ready) { model.load() }
+  val disk = remember(host) { DiskUsageModel(host) }
+  LaunchedEffect(connection) {
+    if (connection == Transport.State.Ready) {
+      model.load()
+      disk.load()
+    }
+  }
+  OnResume(connection == Transport.State.Ready) {
+    model.load()
+    disk.load()
+  }
   SettingsPage {
     WorktreeCleanupSettings(model, canEdit = host.hasControl) { field, value ->
       val setting = when (field) {
@@ -175,6 +187,14 @@ fun WorktreesSettingsPage() {
         WorktreeCleanupField.LandedDays -> TelemetryEvent.DefaultSetting.WorktreeCleanupLandedDays
         WorktreeCleanupField.IdleDays -> TelemetryEvent.DefaultSetting.WorktreeCleanupIdleDays
         WorktreeCleanupField.MaxSize -> TelemetryEvent.DefaultSetting.WorktreeCleanupMaxSize
+      }
+      Telemetry.capture(TelemetryEvent.DefaultChanged(setting, value))
+    }
+    DiskSettings(disk, canEdit = host.hasControl) { field, value ->
+      val setting = when (field) {
+        DiskPolicyField.Enabled -> TelemetryEvent.DefaultSetting.DiskCleanupEnabled
+        DiskPolicyField.PoolMaxFree -> TelemetryEvent.DefaultSetting.DiskPoolMaxFree
+        DiskPolicyField.PoolIdleDays -> TelemetryEvent.DefaultSetting.DiskPoolIdleDays
       }
       Telemetry.capture(TelemetryEvent.DefaultChanged(setting, value))
     }

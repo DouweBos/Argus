@@ -79,6 +79,8 @@ tool also save to this Mac, never to the repo.
 | Field                                       | Editable in dialog?     |
 | ------------------------------------------- | ----------------------- |
 | `setup.copy` / `symlink` / `commands`       | yes (Setup)             |
+| `worktree_pool`                             | yes (Reusable folders)  |
+| `disk_cleanup`                              | yes (Disk cleanup)      |
 | `terminals`                                 | yes (Terminals)         |
 | `run`                                       | yes (Run commands)      |
 | `workspace_env`                             | yes (Workspace env)     |
@@ -178,6 +180,88 @@ command fails, the session shows its output with **Retry** and **Delete
 anyway**, which removes the worktree without running teardown again. A
 command silent for ten minutes is stopped and counts as failed. Edit it
 under **Project Settings → Teardown**.
+
+---
+
+## `worktree_pool` — reusable worktree folders
+
+Sessions live in numbered folders (`slot-01`, `slot-02`, …) under the
+project's worktree location. When a session is deleted, its folder is reset
+and kept for the next session instead of removed, so caches keyed by the
+folder's absolute path — Xcode's DerivedData, SwiftPM, Gradle — stay warm.
+
+Nothing from one session reaches the next. Before a folder is reused (and
+again right after it is released):
+
+1. tracked changes are discarded (`git reset --hard`);
+2. every untracked file is removed, ignored or not (`git clean -ffdx`), except
+   **ignored** paths matching a `keep` pattern — an untracked file that isn't
+   ignored never survives, whatever `keep` says;
+3. the folder's own git history (its `HEAD` reflog, `ORIG_HEAD`, per-worktree
+   config) is cleared, then the new branch is checked out and the
+   [`setup`](#setup--what-happens-when-a-worktree-is-created) pipeline runs
+   again, so copied and symlinked files are fresh.
+
+```jsonc
+"worktree_pool": {
+  "keep": ["node_modules", ".build", "ios/Pods"]
+}
+```
+
+| Field     | Type       | Default | Description                                                                                                                         |
+| --------- | ---------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled` | `boolean`  | `true`  | `false` gives every session a brand-new folder and removes it on delete.                                                            |
+| `keep`    | `string[]` | `[]`    | Gitignore-style patterns of ignored caches kept across sessions. Negations (`!…`) and `..` are ignored. Nothing is kept by default. |
+
+Coding agents also keep state keyed by a folder's path: Claude Code's
+transcripts, prompt history and per-folder settings (allowed tools, trust,
+MCP approvals) in `~/.claude.json`, Codex's sessions and Gemini CLI's chats.
+When a session is deleted, all of it moves to
+`~/.argus/runner-archive/<session id>/`, so `claude --continue` or the
+up-arrow history in the reused folder start empty. Argus still finds the
+old chats by id: resuming or forking one from history works, and a resumed
+Codex chat moves back for the session resuming it.
+
+Keep only rebuildable caches. A `.env` copy, logs, test output or anything
+holding user data shouldn't be listed: it would carry into an unrelated
+session. A folder with a rebase or merge in progress is removed rather than
+reused. How many released folders each project keeps, and for how long, is an
+app setting ([Reusable folders](./app-settings.md#reusable-folders)). Edit
+this under **Project Settings → Reusable folders**.
+
+The project's simulators aren't tied to a folder: they are shared per
+project. When an agent lets one go, every app installed on it is removed, its
+keychain is reset (keychain items survive an uninstall) and its privacy
+grants are reset; the device itself is kept, booted.
+
+---
+
+## `disk_cleanup` — disposable build output
+
+Output in this project's worktree folders that
+[disk cleanup](./app-settings.md#disk) may delete: coverage data, test
+results, archives — whatever piles up between builds. It applies to every
+worktree folder of the project (in use or released), never the project's own
+checkout.
+
+```jsonc
+"disk_cleanup": {
+  "disposable": [
+    "**/*.profraw",
+    { "glob": "build/test-results", "older_than_days": 7 }
+  ]
+}
+```
+
+| Field                          | Type     | Default | Description                                                                           |
+| ------------------------------ | -------- | ------- | ------------------------------------------------------------------------------------- |
+| `disposable[]` / `.glob`       | `string` | —       | A glob relative to the worktree folder. A bare string is the same as `{ "glob": … }`. |
+| `disposable[].older_than_days` | `number` | none    | Only matches last modified this many days ago or more.                                |
+
+A match is deleted only when it holds no tracked file — only ignored or
+untracked output goes. Globs starting with `/` or `!`, or containing `..` or
+`.git`, are dropped; matching never follows a symlink; and a folder an agent
+is working in is skipped. Edit it under **Project Settings → Disk cleanup**.
 
 ---
 

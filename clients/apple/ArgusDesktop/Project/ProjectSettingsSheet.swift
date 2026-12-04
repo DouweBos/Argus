@@ -159,7 +159,7 @@ extension ProjectSettingsSheet {
 }
 
 enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
-  case setup, teardown, workspaceEnv
+  case setup, teardown, worktreePool, diskCleanup, workspaceEnv
   case run, terminals, browser, deeplinks
   case branchProtection, releaseNotes, agent, llm, relatedProjects, automations, tools
   case branchPrefix, worktreeLocation
@@ -171,6 +171,8 @@ enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
     switch self {
     case .setup: "Setup"
     case .teardown: "Teardown"
+    case .worktreePool: "Reusable folders"
+    case .diskCleanup: "Disk cleanup"
     case .workspaceEnv: "Workspace env"
     case .run: "Run commands"
     case .terminals: "Terminals"
@@ -193,6 +195,8 @@ enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
     switch self {
     case .setup: "folder"
     case .teardown: "trash"
+    case .worktreePool: "arrow.triangle.2.circlepath"
+    case .diskCleanup: "externaldrive.badge.minus"
     case .workspaceEnv: "number"
     case .run: "play"
     case .terminals: "terminal"
@@ -216,6 +220,8 @@ enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
     switch self {
     case .setup: ["setup"]
     case .teardown: ["teardown"]
+    case .worktreePool: ["worktree_pool"]
+    case .diskCleanup: ["disk_cleanup"]
     case .workspaceEnv: ["workspace_env"]
     case .run: ["run", "single_runtime"]
     case .terminals: ["terminals"]
@@ -233,7 +239,7 @@ enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
   }
 
   static let groups: [(title: String, sections: [ProjectSettingsSection])] = [
-    ("Workspace", [.setup, .teardown, .workspaceEnv]),
+    ("Workspace", [.setup, .teardown, .worktreePool, .diskCleanup, .workspaceEnv]),
     ("Runtime", [.run, .terminals, .browser, .deeplinks]),
     ("Workflow", [.branchProtection, .releaseNotes, .agent, .llm, .relatedProjects, .automations, .tools]),
     ("Personal", [.branchPrefix, .worktreeLocation]),
@@ -256,6 +262,8 @@ struct ProjectSettingsDetail: View {
       switch section {
       case .setup: SetupSection(draft: $settings.draft)
       case .teardown: TeardownSection(draft: $settings.draft)
+      case .worktreePool: WorktreePoolSection(draft: $settings.draft)
+      case .diskCleanup: DiskCleanupSection(draft: $settings.draft)
       case .workspaceEnv: WorkspaceEnvSection(draft: $settings.draft)
       case .run: RunCommandsSection(draft: $settings.draft)
       case .terminals: TerminalsSection(draft: $settings.draft)

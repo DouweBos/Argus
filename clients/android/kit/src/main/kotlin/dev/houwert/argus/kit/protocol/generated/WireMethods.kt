@@ -1442,6 +1442,14 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class DiskReclaimParams(
+    @SerialName("categories") val categories: List<DiskCategory>? = null,
+  )
+
+  @Serializable
+  class DiskUsageParams
+
+  @Serializable
   data class FigmaFrameDetailsParams(
     @SerialName("url") val url: String,
   )
@@ -3560,6 +3568,12 @@ object Methods {
   object DevicesUnwatch : RemoteCommand<MethodsTypes.DevicesUnwatchParams, MethodsTypes.DevicesUnwatchResult>("devices.unwatch", "control", serializer(), serializer())
 
   object DevicesWatch : RemoteCommand<MethodsTypes.DevicesWatchParams, MethodsTypes.DevicesWatchResult>("devices.watch", "control", serializer(), serializer())
+
+  object DiskReclaim : RemoteCommand<MethodsTypes.DiskReclaimParams, dev.houwert.argus.kit.protocol.generated.DiskReclaim>("disk.reclaim", "control", serializer(), serializer())
+
+  object DiskSetPolicy : RemoteCommand<DiskCleanupPolicy, DiskCleanupPolicy>("disk.set_policy", "control", serializer(), serializer())
+
+  object DiskUsage : RemoteCommand<MethodsTypes.DiskUsageParams, dev.houwert.argus.kit.protocol.generated.DiskUsage>("disk.usage", "control", serializer(), serializer())
 
   object FigmaFrameDetails : RemoteCommand<MethodsTypes.FigmaFrameDetailsParams, MethodsTypes.FigmaFrameDetailsResult>("figma.frame_details", "control", serializer(), serializer())
 

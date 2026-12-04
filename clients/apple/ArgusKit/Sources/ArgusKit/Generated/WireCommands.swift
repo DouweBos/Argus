@@ -2593,6 +2593,23 @@ extension ArgusProtocol {
       }
     }
 
+    public struct DiskReclaimParams: Codable, Sendable {
+      public var categories: [DiskCategory]?
+
+      enum CodingKeys: String, CodingKey {
+        case categories = "categories"
+      }
+
+      public init(categories: [DiskCategory]? = nil) {
+        self.categories = categories
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(categories, forKey: .categories)
+      }
+    }
+
     public struct DismissAgentLimitResumeParams: Codable, Sendable {
       public var agentId: String
 
@@ -12097,6 +12114,20 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.DisconnectSimulatorParams
       public typealias Result = IgnoredResult
       public static let name = "disconnect_simulator"
+      public static let tier = "admin"
+    }
+
+    public enum DiskReclaim: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.DiskReclaimParams
+      public typealias Result = ArgusProtocol.DiskReclaim
+      public static let name = "disk_reclaim"
+      public static let tier = "admin"
+    }
+
+    public enum DiskUsage: RemoteCommand {
+      public typealias Params = EmptyParams
+      public typealias Result = ArgusProtocol.DiskUsage
+      public static let name = "disk_usage"
       public static let tier = "admin"
     }
 

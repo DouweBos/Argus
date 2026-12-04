@@ -20,6 +20,9 @@ import type {
   SimulatorDeeplinkConfig,
   TeardownConfig,
   WorkspaceEnvConfig,
+  WorktreePoolConfig,
+  DiskCleanupConfig,
+  DisposableRule,
 } from "./models";
 import { warn } from "@argus/host/logger";
 import { isAutonomyLevel } from "../automation/guardrails";
@@ -68,6 +71,90 @@ export function normalizeProjectAutomations(
     ...(disabled.length > 0 ? { disabled } : {}),
     ...(denylist.length > 0 ? { path_denylist: denylist } : {}),
   };
+}
+
+/** Gitignore-style patterns; negations and `..` could widen what survives, so they're dropped. */
+export function normalizeKeepGlobs(raw: unknown): string[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const out: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "string") {
+      continue;
+    }
+    const glob = entry.trim();
+    if (
+      !glob ||
+      glob.startsWith("!") ||
+      glob.startsWith("#") ||
+      glob.split(/[\\/]/).includes("..") ||
+      glob === ".git" ||
+      out.includes(glob)
+    ) {
+      continue;
+    }
+    out.push(glob);
+  }
+
+  return out;
+}
+
+export function normalizeWorktreePool(
+  input: unknown,
+): WorktreePoolConfig | null {
+  if (!input || typeof input !== "object") {
+    return null;
+  }
+  const raw = input as Record<string, unknown>;
+  const keep = normalizeKeepGlobs(raw.keep);
+  const enabled = typeof raw.enabled === "boolean" ? raw.enabled : null;
+  if (enabled === null && keep.length === 0) {
+    return null;
+  }
+
+  return {
+    ...(enabled !== null ? { enabled } : {}),
+    ...(keep.length > 0 ? { keep } : {}),
+  };
+}
+
+/** Rules whose glob could reach outside a worktree are dropped here and again where they're applied. */
+export function normalizeDiskCleanup(input: unknown): DiskCleanupConfig | null {
+  if (!input || typeof input !== "object") {
+    return null;
+  }
+  const raw = (input as Record<string, unknown>).disposable;
+  if (!Array.isArray(raw)) {
+    return null;
+  }
+  const rules: DisposableRule[] = [];
+  for (const entry of raw) {
+    const obj =
+      typeof entry === "string"
+        ? { glob: entry }
+        : (entry as Record<string, unknown> | null);
+    const glob = typeof obj?.glob === "string" ? obj.glob.trim() : "";
+    const parts = glob.split(/[\\/]/);
+    if (
+      !glob ||
+      glob.startsWith("/") ||
+      glob.startsWith("!") ||
+      parts.includes("..") ||
+      parts.includes(".git")
+    ) {
+      continue;
+    }
+    const days = Number(obj?.older_than_days);
+    rules.push({
+      glob,
+      ...(Number.isFinite(days) && days > 0
+        ? { older_than_days: Math.floor(days) }
+        : {}),
+    });
+  }
+
+  return rules.length > 0 ? { disposable: rules } : null;
 }
 
 export function stringList(value: unknown): string[] {

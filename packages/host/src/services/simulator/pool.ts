@@ -4,8 +4,8 @@
  *
  * Simulators are named `{ProjectName}-{N}` (e.g. `MyApp-1`, `MyApp-2`).
  * When an agent needs a simulator the pool either reuses a free one or creates
- * a new one automatically. On release the installed app is uninstalled via
- * conductor so the device is clean for the next agent.
+ * a new one automatically. On release every installed app, the keychain and
+ * privacy grants are cleared so the device is clean for the next agent.
  */
 
 import { execFile } from "node:child_process";
@@ -15,6 +15,7 @@ import { info } from "@argus/host/logger";
 import { appState, type SimulatorReservation } from "../../state";
 import { attachedUdids } from "../agent/agentDevices";
 import { execConductor } from "../conductor/logger";
+import { recordCreatedSimulator } from "./createdSimulators";
 import { bootSimulator, listSimulators } from "./ios";
 
 const execFileAsync = promisify(execFile);
@@ -147,15 +148,59 @@ async function createSimulator(name: string): Promise<string> {
   return udid;
 }
 
+/** Bundle ids of apps installed on the device (not the system's). */
+export function userAppIds(listing: Record<string, unknown>): string[] {
+  return Object.entries(listing)
+    .filter(
+      ([, app]) =>
+        (app as { ApplicationType?: unknown } | null)?.ApplicationType ===
+        "User",
+    )
+    .map(([id]) => id);
+}
+
+async function installedUserApps(udid: string): Promise<string[]> {
+  const { stdout } = await execFileAsync("xcrun", ["simctl", "listapps", udid]);
+  const json = await new Promise<string>((resolve, reject) => {
+    const child = execFile(
+      "plutil",
+      ["-convert", "json", "-o", "-", "-"],
+      (e, out) => (e ? reject(e) : resolve(out)),
+    );
+    child.stdin?.end(stdout);
+  });
+
+  return userAppIds(JSON.parse(json) as Record<string, unknown>);
+}
+
 /**
- * Best-effort cleanup: uninstall the app and clear the conductor session for
- * the given device. Errors are logged but never thrown.
+ * Best-effort: leave nothing of the last agent's work on the device. Every
+ * user app goes (its data with it), then the keychain, which survives an
+ * uninstall, and privacy grants. The device itself stays, booted, so the next
+ * agent doesn't pay for a new one. Errors are logged but never thrown.
  */
 async function cleanupDevice(udid: string): Promise<void> {
   try {
     await execConductor(udid, ["uninstall-app", "--device", udid]);
   } catch {
     // No app installed, or conductor not available — that's fine.
+  }
+  try {
+    for (const bundleId of await installedUserApps(udid)) {
+      await execFileAsync("xcrun", ["simctl", "uninstall", udid, bundleId]);
+    }
+  } catch (e) {
+    info(`[simulator-pool] couldn't uninstall apps on ${udid}: ${String(e)}`);
+  }
+  for (const args of [
+    ["keychain", udid, "reset"],
+    ["privacy", udid, "reset", "all"],
+  ]) {
+    await execFileAsync("xcrun", ["simctl", ...args]).catch((e: unknown) =>
+      info(
+        `[simulator-pool] simctl ${args[0]} failed on ${udid}: ${String(e)}`,
+      ),
+    );
   }
 
   try {
@@ -264,6 +309,12 @@ class SimulatorPool {
         projectDevices.map((d) => d.name),
       );
       udid = await createSimulator(deviceName);
+      recordCreatedSimulator({
+        udid,
+        name: deviceName,
+        repo_root: repoRoot,
+        created_at: Date.now(),
+      });
       await bootSimulator(udid);
     }
 

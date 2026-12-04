@@ -4589,6 +4589,33 @@ extension ArgusProtocol {
       }
     }
 
+    public struct DiskReclaimParams: Codable, Sendable {
+      public var categories: [DiskCategory]?
+
+      enum CodingKeys: String, CodingKey {
+        case categories = "categories"
+      }
+
+      public init(categories: [DiskCategory]? = nil) {
+        self.categories = categories
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(categories, forKey: .categories)
+      }
+    }
+
+    public struct DiskUsageParams: Codable, Sendable {
+
+      public init() {
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        _ = encoder.container(keyedBy: AnyCodingKey.self)
+      }
+    }
+
     public struct FigmaFrameDetailsParams: Codable, Sendable {
       public var url: String
 
@@ -11339,6 +11366,24 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.DevicesWatchParams
       public typealias Result = ArgusProtocol.MethodsTypes.DevicesWatchResult
       public static let name = "devices.watch"
+    }
+
+    public enum DiskReclaim: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DiskReclaimParams
+      public typealias Result = ArgusProtocol.DiskReclaim
+      public static let name = "disk.reclaim"
+    }
+
+    public enum DiskSetPolicy: RemoteCommand {
+      public typealias Params = ArgusProtocol.DiskCleanupPolicy
+      public typealias Result = ArgusProtocol.DiskCleanupPolicy
+      public static let name = "disk.set_policy"
+    }
+
+    public enum DiskUsage: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DiskUsageParams
+      public typealias Result = ArgusProtocol.DiskUsage
+      public static let name = "disk.usage"
     }
 
     public enum FigmaFrameDetails: RemoteCommand {

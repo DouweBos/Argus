@@ -4,6 +4,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { appState } from "../../state";
 import { listSimulators, bootSimulator } from "./ios";
 import {
+  userAppIds,
   simulatorPool,
   projectPrefix,
   nextDeviceName,
@@ -24,6 +25,8 @@ vi.mock("./ios", () => ({
   listSimulators: vi.fn(),
   bootSimulator: vi.fn(),
 }));
+
+vi.mock("./createdSimulators", () => ({ recordCreatedSimulator: vi.fn() }));
 
 // Mock main.ts to avoid Electron window references.
 vi.mock("../../main", () => ({ getMainWindow: () => null }));
@@ -404,8 +407,16 @@ describe("simulatorPool", () => {
       await simulatorPool.releaseSimulator("agent-1");
 
       expect(appState.simulatorReservations.has("agent-1")).toBe(false);
-      // Should have called conductor uninstall-app and session --clear.
-      expect(mockExecFile).toHaveBeenCalledTimes(2);
+      const calls = mockExecFile.mock.calls.map((c) =>
+        [c[0], ...((c[1] as string[] | undefined) ?? [])].join(" "),
+      );
+      expect(calls).toEqual(
+        expect.arrayContaining([
+          "xcrun simctl listapps uuid-1",
+          "xcrun simctl keychain uuid-1 reset",
+          "xcrun simctl privacy uuid-1 reset all",
+        ]),
+      );
     });
 
     it("is idempotent — second release is a no-op", async () => {
@@ -468,5 +479,17 @@ describe("simulatorPool", () => {
     it("returns null for an unreserved agent", () => {
       expect(simulatorPool.getReservedUdid("nonexistent")).toBeNull();
     });
+  });
+});
+
+describe("userAppIds", () => {
+  it("lists only apps the user installed", () => {
+    expect(
+      userAppIds({
+        "com.apple.mobilesafari": { ApplicationType: "System" },
+        "dev.example.app": { ApplicationType: "User" },
+        "dev.example.appUITests.xctrunner": { ApplicationType: "User" },
+      }),
+    ).toEqual(["dev.example.app", "dev.example.appUITests.xctrunner"]);
   });
 });

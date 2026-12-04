@@ -15,6 +15,9 @@ enum SettingsField: String {
   case worktreeCleanupLandedDays = "worktree_cleanup_landed_days"
   case worktreeCleanupIdleDays = "worktree_cleanup_idle_days"
   case worktreeCleanupMaxSize = "worktree_cleanup_max_size"
+  case diskCleanupEnabled = "disk_cleanup_enabled"
+  case worktreePoolMaxFree = "worktree_pool_max_free"
+  case worktreePoolIdleDays = "worktree_pool_idle_days"
   case customEditors = "custom_editors"
   case telemetryMode = "telemetry_mode"
   case accountSelected = "account_selected"
@@ -79,7 +82,8 @@ enum SettingsField: String {
     case .launchRoute, .notifyNeedsYou, .notifyFinished, .notifyTeammateMessages, .usageWarningPercent, .customEditors, .telemetryMode, .cloneLocation:
       .general
     case .worktreeLocation, .automationWorktreeLocation, .worktreeCleanupEnabled, .worktreeCleanupLandedDays,
-      .worktreeCleanupIdleDays, .worktreeCleanupMaxSize:
+      .worktreeCleanupIdleDays, .worktreeCleanupMaxSize, .diskCleanupEnabled, .worktreePoolMaxFree,
+      .worktreePoolIdleDays:
       .worktrees
     case .accountSelected, .accountAdded, .accountRemoved, .accountRenamed, .accountReauth:
       .accounts

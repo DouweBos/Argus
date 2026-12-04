@@ -31,6 +31,8 @@ import {
   volumeLabel,
 } from "./volumeAvailability";
 import { isInsideRoot, worktreeDirName } from "./worktreeLocation";
+import { discardFreeSlots } from "./worktreePool";
+import { freeSlotsFor } from "./worktreePoolStore";
 import { invalidateWorktreeLocationCache } from "./worktreeRootCache";
 
 export type MoveBlockerKind =
@@ -413,6 +415,13 @@ export async function executeWorktreeMove(
     return { failed: [], moved: [], to_root: plan.to_root };
   }
   fs.mkdirSync(plan.to_root, { recursive: true });
+  // Free pool folders are only caches: dropped, not moved.
+  await discardFreeSlots(
+    repoRoot,
+    freeSlotsFor(repoRoot)
+      .map((slot) => slot.path)
+      .filter((p) => path.dirname(p) === plan.from_root),
+  );
 
   quiesce(plan.sessions.map((s) => s.id));
 

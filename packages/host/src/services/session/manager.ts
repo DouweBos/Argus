@@ -59,10 +59,7 @@ import {
 } from "./crossProjectState";
 import { readDefaultBranch } from "./defaultBranch";
 import {
-  addWorktree,
-  branchToDir,
   git,
-  removeWorktree,
   repairOrphanedWorktrees,
   titleToBranchSlug,
   worktreesRoot,
@@ -85,6 +82,7 @@ import {
 } from "./models";
 import { clearSessionProgress, trackDeleteProgress } from "./progress";
 import { loadPersistedRepoRoots, persistRepoRoots } from "./repoRootsStore";
+import { archiveRunnerStores } from "./runnerArchive";
 import { runSetupPipeline } from "./setup";
 import { evacuateWorktreeRoots } from "./sidecars";
 import {
@@ -101,6 +99,14 @@ import {
 } from "./volumeAvailability";
 import { startWatcher } from "./watcher";
 import { adoptedWorktreeOrigin, isKnownWorktreePath } from "./worktreeLocation";
+import {
+  acquireSlot,
+  isPoolBusy,
+  reclaimStraySlot,
+  releaseWorktree,
+  type SlotCheckout,
+} from "./worktreePool";
+import { isFreeSlot } from "./worktreePoolStore";
 
 // ---------------------------------------------------------------------------
 // add_repo_root / remove_repo_root
@@ -277,7 +283,10 @@ export async function listSessions(
   trigger: SessionListTrigger = "listing",
 ): Promise<Session[]> {
   const diskSessions = (await listWorktrees(repoRoot)).filter(
-    (w) => !creatingWorktreePaths.has(w.path),
+    (w) =>
+      !creatingWorktreePaths.has(w.path) &&
+      !isPoolBusy(w.path) &&
+      !isFreeSlot(w.path),
   );
 
   // Load persisted metadata and migrate away orphaned entries.
@@ -814,7 +823,7 @@ async function finalizeSession(
     // the worktree back down instead of leaking the directory.
     if (!appState.sessions.has(id)) {
       try {
-        await removeWorktree(repoRoot, worktreeInfo.path);
+        await releaseWorktree(repoRoot, worktreeInfo.path);
       } catch (e) {
         info(
           `finalizeSession: cleanup of orphaned worktree failed: ${String(e)}`,
@@ -1863,13 +1872,19 @@ export async function deleteSession(
     // only way to tell a slow removal from a stuck one.
     const stopTracking = await trackDeleteProgress(taskId, taskSessionPath);
     try {
-      await removeWorktree(taskRepoRoot, taskSessionPath);
+      await releaseWorktree(taskRepoRoot, taskSessionPath);
     } catch (e) {
       stopTracking();
       fail("remove", e);
 
       return;
     }
+    // The folder may serve another session next; its chats leave with this one.
+    archiveRunnerStores(taskSessionPath, {
+      sessionId: taskId,
+      branch: taskBranch,
+      repoRoot: taskRepoRoot,
+    });
     stopTracking();
     clearSessionProgress(taskId);
 
@@ -1909,21 +1924,6 @@ interface WorktreeInfo {
   path: string;
 }
 
-/** `addWorktree` that keeps the path out of the session list until it is owned. */
-async function addPendingWorktree(
-  repoRoot: string,
-  worktreePath: string,
-  args: string[],
-): Promise<void> {
-  creatingWorktreePaths.add(worktreePath);
-  try {
-    await addWorktree(repoRoot, worktreePath, args);
-  } catch (e) {
-    creatingWorktreePaths.delete(worktreePath);
-    throw e;
-  }
-}
-
 /**
  * Create a new worktree for `branch` branching from `baseBranch` (or the
  * current HEAD of the main repo). Returns the final branch slug and on-disk
@@ -1937,45 +1937,26 @@ async function createWorktree(
   exactBranch = false,
 ): Promise<WorktreeInfo> {
   const branchSlug = exactBranch ? branch : titleToBranchSlug(branch);
-  // Spelled the way git will list it, or the session and git disagree on its path.
-  const worktreesDir = canonicalPath(worktreesRoot(repoRoot, purpose));
-  const dirName = branchToDir(branchSlug);
-  const worktreePath = path.join(worktreesDir, dirName);
-
-  if (fs.existsSync(worktreePath)) {
-    // Check if git actually knows about this worktree.
-    let knownRaw = "";
-    try {
-      knownRaw = await git(repoRoot, ["worktree", "list", "--porcelain"]);
-    } catch {
-      // Ignore
-    }
-    const isRegistered = knownRaw
-      .split("\n")
-      .filter((l) => l.startsWith("worktree "))
-      .some((l) => l.slice("worktree ".length).trim() === worktreePath);
-
-    if (isRegistered) {
-      throw `Worktree directory already exists: ${worktreePath}`;
-    }
-
-    info(`Removing orphaned worktree directory: ${worktreePath}`);
-    fs.rmSync(worktreePath, { recursive: true, force: true });
-  }
-
-  assertWorktreeBaseAvailable(path.dirname(worktreesDir));
-  fs.mkdirSync(worktreesDir, { recursive: true });
-
-  await addPendingWorktree(repoRoot, worktreePath, [
-    "-b",
-    branchSlug,
-    worktreePath,
-    baseBranch ?? "HEAD",
-  ]);
-
+  const worktreePath = await takeSlot(repoRoot, purpose, {
+    create: branchSlug,
+    start: baseBranch ?? "HEAD",
+  });
   info(`Created worktree for branch '${branchSlug}' at ${worktreePath}`);
 
   return { branch: branchSlug, path: worktreePath };
+}
+
+/** A pool slot under the purpose's root, spelled the way git lists it. */
+async function takeSlot(
+  repoRoot: string,
+  purpose: WorktreePurpose,
+  checkout: SlotCheckout,
+): Promise<string> {
+  const worktreesDir = canonicalPath(worktreesRoot(repoRoot, purpose));
+  assertWorktreeBaseAvailable(path.dirname(worktreesDir));
+  fs.mkdirSync(worktreesDir, { recursive: true });
+
+  return acquireSlot(repoRoot, worktreesDir, checkout, creatingWorktreePaths);
 }
 
 /**
@@ -1990,19 +1971,6 @@ async function checkoutBranchIntoWorktree(
   _baseBranch: string | undefined,
   purpose: WorktreePurpose = "user",
 ): Promise<WorktreeInfo> {
-  // Spelled the way git will list it, or the session and git disagree on its path.
-  const worktreesDir = canonicalPath(worktreesRoot(repoRoot, purpose));
-  const baseDir = branchToDir(branch);
-  let worktreePath = `${worktreesDir}/${baseDir}`;
-  let suffix = 2;
-  while (fs.existsSync(worktreePath)) {
-    worktreePath = `${worktreesDir}/${baseDir}_${suffix}`;
-    suffix += 1;
-  }
-
-  assertWorktreeBaseAvailable(path.dirname(worktreesDir));
-  fs.mkdirSync(worktreesDir, { recursive: true });
-
   // The branch may exist only as a remote-tracking ref (e.g. a PR branch
   // authored by someone else that hasn't been checked out locally yet). In
   // that case `git worktree add <path> <branch>` fails with "invalid
@@ -2020,8 +1988,9 @@ async function checkoutBranchIntoWorktree(
     hasLocal = false;
   }
 
+  let worktreePath: string;
   if (hasLocal) {
-    await addPendingWorktree(repoRoot, worktreePath, [worktreePath, branch]);
+    worktreePath = await takeSlot(repoRoot, purpose, { start: branch });
   } else {
     let remotes: string[] = [];
     try {
@@ -2065,12 +2034,10 @@ async function checkoutBranchIntoWorktree(
       throw `Branch "${branch}" does not exist locally or on any remote. Fetch it first (e.g. \`git fetch\`) and try again.`;
     }
 
-    await addPendingWorktree(repoRoot, worktreePath, [
-      "-b",
-      branch,
-      worktreePath,
-      remoteRef,
-    ]);
+    worktreePath = await takeSlot(repoRoot, purpose, {
+      create: branch,
+      start: remoteRef,
+    });
   }
 
   info(`Created worktree for existing branch '${branch}' at ${worktreePath}`);
@@ -2103,6 +2070,7 @@ async function listWorktrees(repoRoot: string): Promise<Session[]> {
   const meta = loadMetadata(repoRoot);
 
   const sessions: Session[] = [];
+  const strays: string[] = [];
   let currentPath: string | null = null;
   let currentBranch: string | null = null;
 
@@ -2125,8 +2093,15 @@ async function listWorktrees(repoRoot: string): Promise<Session[]> {
     if (!isValidWorktree(currentPath) && !isOnMissingVolume(currentPath)) {
       return;
     }
+    if (isFreeSlot(currentPath)) {
+      return;
+    }
     const branch = currentBranch ?? resolveDetachedBranch(currentPath, meta);
     if (!branch) {
+      if (!creatingWorktreePaths.has(currentPath)) {
+        strays.push(currentPath);
+      }
+
       return;
     }
     sessions.push({
@@ -2157,6 +2132,9 @@ async function listWorktrees(repoRoot: string): Promise<Session[]> {
       currentPath = null;
       currentBranch = null;
     }
+  }
+  for (const stray of strays) {
+    await reclaimStraySlot(repoRoot, stray, Boolean(getMeta(meta, stray)));
   }
 
   return sessions;

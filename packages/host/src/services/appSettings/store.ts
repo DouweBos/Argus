@@ -43,6 +43,12 @@ export interface AppSettings {
   worktree_cleanup_idle_days?: number;
   /** Total worktree size to stay under, in GB. 0 or unset is no cap. */
   worktree_cleanup_max_gb?: number;
+  /** Released worktree folders kept for reuse, per project. Defaults to 4; 0 removes every released worktree. */
+  worktree_pool_max_free?: number;
+  /** Days a released worktree folder waits for reuse before it is removed. Defaults to 14; 0 never. */
+  worktree_pool_idle_days?: number;
+  /** Reclaim unowned build output on a schedule. Off by default. */
+  disk_cleanup_enabled?: boolean;
   /**
    * App-level default LLM picked in Settings. Mirrored here from the renderer
    * so sessions created outside the UI (MCP, remote) resolve the same runner.

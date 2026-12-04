@@ -16,8 +16,17 @@
         GalleryStory("settings/appearance", size: page) { AppearanceSettingsTab() },
         GalleryStory("settings/general", size: CGSize(width: 760, height: 900)) { GeneralStage() },
         GalleryStory("settings/keyboard", size: CGSize(width: 760, height: 1500)) { KeyboardSettingsTab(prefs: keyboardPrefs) },
-        GalleryStory("settings/worktrees", size: CGSize(width: 760, height: 1100), fixtures: GalleryFixtures.worktreeCleanup) {
+        GalleryStory(
+          "settings/worktrees", size: CGSize(width: 760, height: 1760),
+          fixtures: GalleryFixtures.worktreeCleanup.merging(GalleryFixtures.diskUsage) { $1 }
+        ) {
           WorktreesSettingsTab().environment(HostSettingsModel())
+        },
+        GalleryStory("settings/worktrees/disk", size: CGSize(width: 760, height: 1040), fixtures: GalleryFixtures.diskUsage) {
+          DiskStage(expanded: [.freeSlots, .derivedData])
+        },
+        GalleryStory("settings/worktrees/disk-empty", size: CGSize(width: 760, height: 520), fixtures: GalleryFixtures.diskUsageEmpty) {
+          DiskStage(expanded: [])
         },
         GalleryStory("settings/accounts", size: CGSize(width: 760, height: 1000), fixtures: GalleryFixtures.runnerAccounts) {
           AccountsSettingsTab().environment(HostSettingsModel())
@@ -63,6 +72,8 @@
         projectSheet("layered", repoFile: true, section: .setup),
         projectSheet("overridden", repoFile: true, section: .run),
         projectSheet("teardown", repoFile: true, section: .teardown),
+        projectSheet("worktree-pool", repoFile: true, section: .worktreePool),
+        projectSheet("disk-cleanup", repoFile: true, section: .diskCleanup),
         projectSheet("branch-protection", repoFile: true, section: .branchProtection),
         projectSheet("agent", repoFile: true, section: .agent),
       ]
@@ -101,6 +112,14 @@
         .object(["title": .string("Storybook"), "command": .string("pnpm storybook")]),
       ]),
       "browser_url": .string("http://localhost:3000"),
+      "worktree_pool": .object(["keep": .array([.string("node_modules"), .string("ios/Pods"), .string(".build")])]),
+      "disk_cleanup": .object([
+        "disposable": .array([
+          .object(["glob": .string("*.profraw"), "older_than_days": .number(7)]),
+          .object(["glob": .string("coverage/")]),
+          .object(["glob": .string("ios/build/"), "older_than_days": .number(14)]),
+        ])
+      ]),
       "protected_branches": .array([.string("main"), .string("release")]),
       "protect_default_branch": .bool(true),
     ]
@@ -275,6 +294,24 @@
           draft: $draft, baseRunners: baseRunners, saving: false, error: nil, onSave: {}, onDelete: {})
       }
       .formStyle(.grouped)
+    }
+  }
+
+  /// The Disk groups alone, loaded from fixtures, with some categories opened.
+  private struct DiskStage: View {
+    @Environment(DesktopModel.self) private var model
+    let expanded: Set<ArgusProtocol.DiskCategory>
+    @State private var disk: DiskUsageModel?
+
+    var body: some View {
+      SettingsPage {
+        if let disk { DiskCleanupSettings(model: disk, expanded: expanded) }
+      }
+      .task {
+        let next = DiskUsageModel(host: model.store)
+        await next.load()
+        disk = next
+      }
     }
   }
 #endif

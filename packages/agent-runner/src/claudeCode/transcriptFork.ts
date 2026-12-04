@@ -11,6 +11,21 @@ import os from "node:os";
 import path from "node:path";
 import { truncateClaudeJsonl } from "./truncateClaudeJsonl";
 
+let archivedRoots: () => string[] = () => [];
+
+/**
+ * Extra `projects/`-shaped dirs holding transcripts moved out of the CLI's
+ * reach (an Argus worktree folder handed to another session). Searched by id only.
+ */
+export function setArchivedTranscriptRoots(roots: () => string[]): void {
+  archivedRoots = roots;
+}
+
+/** The CLI's own transcript dir first, then the archived ones. */
+export function claudeTranscriptRoots(): string[] {
+  return [path.join(os.homedir(), ".claude", "projects"), ...archivedRoots()];
+}
+
 /** Past this the CLI cuts a project dir's name short and adds a hash of the cwd. */
 const MAX_SLUG = 200;
 
@@ -56,14 +71,8 @@ export async function forkClaudeSessionFile(args: {
     sourceSessionId,
   } = args;
 
-  const srcFile = path.join(
-    os.homedir(),
-    ".claude",
-    "projects",
-    claudeProjectSlug(sourceCwd),
-    `${sourceSessionId}.jsonl`,
-  );
-  if (!fs.existsSync(srcFile)) {
+  const srcFile = findClaudeTranscript(sourceCwd, sourceSessionId);
+  if (!srcFile) {
     return null;
   }
 
@@ -161,8 +170,9 @@ function transcriptPath(cwd: string, sessionId: string): string {
 }
 
 /**
- * A conversation's transcript: the one under its cwd, else the newest. An
- * older Argus left stale copies of a long cwd's in a dir the CLI never reads.
+ * A conversation's transcript: the one under its cwd, else the newest anywhere,
+ * archived ones included. An older Argus left stale copies of a long cwd's in a
+ * dir the CLI never reads.
  */
 export function findClaudeTranscript(
   cwd: string,
@@ -172,22 +182,23 @@ export function findClaudeTranscript(
   if (fs.existsSync(here)) {
     return here;
   }
-  const root = path.join(os.homedir(), ".claude", "projects");
-  let dirs: string[];
-  try {
-    dirs = fs.readdirSync(root);
-  } catch {
-    return null;
-  }
   let newest: { file: string; mtimeMs: number } | null = null;
-  for (const dir of dirs) {
-    const file = path.join(root, dir, `${sessionId}.jsonl`);
-    if (!fs.existsSync(file)) {
+  for (const root of claudeTranscriptRoots()) {
+    let dirs: string[];
+    try {
+      dirs = fs.readdirSync(root);
+    } catch {
       continue;
     }
-    const { mtimeMs } = fs.statSync(file);
-    if (!newest || mtimeMs > newest.mtimeMs) {
-      newest = { file, mtimeMs };
+    for (const dir of dirs) {
+      const file = path.join(root, dir, `${sessionId}.jsonl`);
+      if (!fs.existsSync(file)) {
+        continue;
+      }
+      const { mtimeMs } = fs.statSync(file);
+      if (!newest || mtimeMs > newest.mtimeMs) {
+        newest = { file, mtimeMs };
+      }
     }
   }
 

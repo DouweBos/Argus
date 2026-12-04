@@ -21,8 +21,17 @@
         GalleryStory("settings/privacy") { PrivacySettingsPage() },
         GalleryStory("settings/connection", fixtures: GalleryFixtures.deviceHosts, setup: connect) { ConnectionSettingsPage() },
         GalleryStory("settings/agents") { AgentsSettingsPage() },
-        GalleryStory("settings/worktrees", fixtures: GalleryFixtures.worktreeCleanup, setup: connect) {
+        GalleryStory(
+          "settings/worktrees", fixtures: GalleryFixtures.worktreeCleanup.merging(GalleryFixtures.diskUsage) { $1 },
+          setup: connect
+        ) {
           WorktreesSettingsPage()
+        },
+        GalleryStory("settings/worktrees/disk", fixtures: GalleryFixtures.diskUsage, setup: connect) {
+          DiskStory(expanded: [.freeSlots, .derivedData])
+        },
+        GalleryStory("settings/worktrees/disk-empty", fixtures: GalleryFixtures.diskUsageEmpty, setup: connect) {
+          DiskStory(expanded: [])
         },
         GalleryStory("settings/device-hosts", fixtures: GalleryFixtures.deviceHosts, setup: connect) {
           DeviceHostsSettingsPage()
@@ -91,6 +100,24 @@
 
     var body: some View {
       ComputerView(deviceId: app.activeHostId ?? "")
+    }
+  }
+
+  /// The Disk groups alone, loaded from fixtures, with some categories opened; the Mac's ids.
+  private struct DiskStory: View {
+    @Environment(HostStore.self) private var host
+    let expanded: Set<ArgusProtocol.DiskCategory>
+    @State private var disk: DiskUsageModel?
+
+    var body: some View {
+      SettingsPage {
+        if let disk { DiskCleanupSettings(model: disk, expanded: expanded) }
+      }
+      .task {
+        let next = DiskUsageModel(host: host)
+        await next.load()
+        disk = next
+      }
     }
   }
 #endif

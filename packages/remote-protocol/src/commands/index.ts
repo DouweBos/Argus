@@ -33,6 +33,7 @@ import { USAGE_COMMANDS } from "./usage";
 export * from "./spec";
 export * from "../models/files";
 export * from "../models/git";
+export * from "../models/disk";
 export * from "../models/sessions";
 export * from "../models/agents";
 export * from "../models/conversation";

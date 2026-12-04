@@ -319,6 +319,9 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "worktrees.cleanup_preview": DENIED,
   "worktrees.cleanup_run": DENIED,
   "worktrees.set_cleanup_policy": DENIED,
+  "disk.usage": DENIED,
+  "disk.reclaim": DENIED,
+  "disk.set_policy": DENIED,
   "automations.mark_run_read": DENIED,
   "automations.run_feedback": DENIED,
   // Blueprints create repos on the host owner's GitHub account.
