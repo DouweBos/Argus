@@ -233,7 +233,12 @@ export function updateTeammate(
 
   // The teammate's switch is its duties' switch; each keeps its own clock.
   if (patch.enabled !== undefined && patch.enabled !== wasEnabled) {
-    for (const duty of dutiesOf(id)) {
+    const duties = dutiesOf(id);
+    telemetryCapture("teammate_enabled_changed", {
+      enabled: patch.enabled,
+      duty_count_bucket: countBucket(duties.length),
+    });
+    for (const duty of duties) {
       try {
         updateAutomation(duty.id, { enabled: patch.enabled });
       } catch (e) {

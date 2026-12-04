@@ -41,6 +41,10 @@
           "teammates/profile", size: settings, chrome: true, fixtures: fixtures, setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .profile) },
         GalleryStory(
+          "teammates/paused", size: settings, chrome: true,
+          fixtures: fixtures.merging(GalleryFixtures.pausedTeammate) { _, new in new }, setup: attach
+        ) { TeammateScreen(teammateId: GalleryFixtures.pausedTeammateId, page: .profile) },
+        GalleryStory(
           "teammates/soul", size: settings, chrome: true, fixtures: fixtures, setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .soul) },
         GalleryStory(

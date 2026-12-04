@@ -32,6 +32,12 @@
         GalleryStory("teammates/settings", fixtures: fixtures, setup: loadProjects) {
           TeammateSettingsView(teammateId: GalleryFixtures.reviewerId)
         },
+        GalleryStory(
+          "teammates/paused", fixtures: fixtures.merging(GalleryFixtures.pausedTeammate) { _, new in new },
+          setup: loadProjects
+        ) {
+          TeammateSettingsView(teammateId: GalleryFixtures.pausedTeammateId)
+        },
         GalleryStory("teammates/settings/monitor", fixtures: fixtures, setup: monitorProjects) {
           TeammateSettingsView(teammateId: id)
         },

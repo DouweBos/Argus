@@ -479,6 +479,11 @@ export interface EventMap {
     duty_count_bucket: "0" | "1" | "2-5" | "6+";
   };
   teammate_soul_changed: { via: "edit" | "revise" };
+  /** Turned on or paused; its duties follow. */
+  teammate_enabled_changed: {
+    enabled: boolean;
+    duty_count_bucket: "0" | "1" | "2-5" | "6+";
+  };
   /** An automation or teammate used `review_pull_request` / `merge_pull_request`. */
   automation_pull_request_acted: {
     tool: "merge" | "review";
