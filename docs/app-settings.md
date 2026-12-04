@@ -355,6 +355,8 @@ reports it. ACP agents ask before acting, and Argus answers by mode:
 Plan mode switches the agent into its own plan mode when it has one. Picking
 **Always allow** on a prompt keeps the approval for the rest of the session
 (Kiro, OpenCode, Grok Build, GitHub Copilot, Qwen Code and MiMo Code save those project-wide, so there it only allows once).
+Goose asks only for its own tools: on a provider that is itself an agent CLI
+(Claude Code, Codex, Cursor, Gemini CLI), that CLI runs its tools without asking.
 
 Editing or forking from an earlier message, and side questions, work too. ACP
 can't fork a conversation at an earlier turn, so the new chat starts a fresh

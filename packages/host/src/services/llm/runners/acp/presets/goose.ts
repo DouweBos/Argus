@@ -13,7 +13,9 @@ export const GOOSE_PRESET: AcpPreset = {
     "Run `goose configure` in a terminal to pick a provider and model.",
   installCommand: GOOSE_INSTALL,
   loginCommand: "goose configure",
-  // Goose starts in `auto`, which approves everything; `approve` asks so Argus's mode decides.
+  // Goose defaults to `auto`, which approves everything, and some providers can't
+  // switch after start; begin in `approve` so it asks and Argus's mode decides.
+  env: { GOOSE_MODE: "approve" },
   modeIds: {
     ask: "approve",
     review: "approve",
