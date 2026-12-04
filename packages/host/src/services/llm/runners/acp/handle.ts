@@ -228,6 +228,7 @@ export class AcpHandle extends EventEmitter implements LlmRunnerHandle {
       clientCapabilities: {
         fs: { readTextFile: false, writeTextFile: false },
         terminal: false,
+        ...(this.preset.clientMeta ? { _meta: this.preset.clientMeta } : {}),
       },
       clientInfo: {
         name: "argus",

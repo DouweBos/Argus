@@ -1,5 +1,6 @@
 import type { AcpPreset } from "../preset";
 import { ANTIGRAVITY_PRESET } from "./antigravity";
+import { COPILOT_PRESET } from "./copilot";
 import { CURSOR_PRESET } from "./cursor";
 import { FX_PRESET } from "./fx";
 import { GEMINI_PRESET } from "./gemini";
@@ -16,4 +17,5 @@ export const ACP_PRESETS: AcpPreset[] = [
   CURSOR_PRESET,
   GROK_PRESET,
   FX_PRESET,
+  COPILOT_PRESET,
 ];
