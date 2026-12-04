@@ -7536,6 +7536,7 @@ data class RunnerRegistryAgent(
   @SerialName("licenseUrl") @EncodeDefault val licenseUrl: String? = null,
   @SerialName("authors") val authors: List<String>,
   @SerialName("icon") @EncodeDefault val icon: String? = null,
+  @SerialName("mark") val mark: RunnerIcon? = null,
   @SerialName("distribution") @EncodeDefault val distribution: RunnerRegistryDistribution? = null,
   @SerialName("unverified") val unverified: Boolean,
   @SerialName("builtInRunnerId") @EncodeDefault val builtInRunnerId: String? = null,

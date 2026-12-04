@@ -27,3 +27,12 @@ Never draw or redraw a vendor's logo: add only a mark the vendor publishes.
 No official vector mark was found for **fx** (`vercel-labs/fx` ships only a
 PNG favicon) or **MiMo Code** (mimo.xiaomi.com serves a PNG logo), so both
 use the generic glyph.
+
+## Gallery-only registry marks
+
+`gallery/` holds a few ACP Registry agents' own `icon.svg`, unchanged, so the
+registry gallery stories show the marks the host would fetch for them. They're
+never sent by the host (it fetches each installed agent's icon itself). Source:
+`agentclientprotocol/registry` at commit `9cb218c125d1d3f064d17ac0c43f77e2adce494f`,
+`<id>/icon.svg`. An icon that doesn't convert to a plain filled mark
+is left out, as the host does (Cline, Junie and fast-agent).

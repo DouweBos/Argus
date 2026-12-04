@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RunnerIcon } from "./llm";
 
 /** How an ACP Registry agent runs: `npx`/`uvx` on demand, or a downloaded binary. */
 export const RunnerRegistryDistribution = z.enum(["npx", "uvx", "binary"]);
@@ -32,6 +33,8 @@ export const RunnerRegistryAgent = z.object({
   authors: z.array(z.string()),
   /** The registry's SVG icon URL. */
   icon: z.string().nullable(),
+  /** The icon as a runner mark; null draws a generic glyph, absent from older hosts. */
+  mark: RunnerIcon.nullable().optional(),
   /** How it would run here; null when the registry has nothing for this computer. */
   distribution: RunnerRegistryDistribution.nullable(),
   /** A binary with no checksum in the registry: installed (or would be) without verifying it. */

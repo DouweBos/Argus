@@ -46,4 +46,11 @@ import Testing
       }
     }
   }
+
+  @Test func everyRegistryFixtureMarkParses() throws {
+    for (id, json) in GalleryFixtures.registryIconJSON {
+      let mark = try JSONDecoder().decode(RunnerMark.self, from: Data(json.utf8))
+      #expect(RunnerMarkShapes.shapes(for: mark) != nil, "\(id)")
+    }
+  }
 }

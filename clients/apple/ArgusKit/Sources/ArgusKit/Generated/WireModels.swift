@@ -20429,6 +20429,7 @@ extension ArgusProtocol {
     public var licenseUrl: String?
     public var authors: [String]
     public var icon: String?
+    public var mark: RunnerIcon?
     public var distribution: RunnerRegistryDistribution?
     public var unverified: Bool
     public var builtInRunnerId: String?
@@ -20448,6 +20449,7 @@ extension ArgusProtocol {
       case licenseUrl = "licenseUrl"
       case authors = "authors"
       case icon = "icon"
+      case mark = "mark"
       case distribution = "distribution"
       case unverified = "unverified"
       case builtInRunnerId = "builtInRunnerId"
@@ -20457,7 +20459,7 @@ extension ArgusProtocol {
       case error = "error"
     }
 
-    public init(id: String, name: String, version: String, description: String, repository: String? = nil, website: String? = nil, license: String? = nil, licenseUrl: String? = nil, authors: [String], icon: String? = nil, distribution: RunnerRegistryDistribution? = nil, unverified: Bool, builtInRunnerId: String? = nil, installed: RunnerRegistryInstalled? = nil, updateAvailable: Bool, status: RunnerRegistryStatus, error: String? = nil) {
+    public init(id: String, name: String, version: String, description: String, repository: String? = nil, website: String? = nil, license: String? = nil, licenseUrl: String? = nil, authors: [String], icon: String? = nil, mark: RunnerIcon? = nil, distribution: RunnerRegistryDistribution? = nil, unverified: Bool, builtInRunnerId: String? = nil, installed: RunnerRegistryInstalled? = nil, updateAvailable: Bool, status: RunnerRegistryStatus, error: String? = nil) {
       self.id = id
       self.name = name
       self.version = version
@@ -20468,6 +20470,7 @@ extension ArgusProtocol {
       self.licenseUrl = licenseUrl
       self.authors = authors
       self.icon = icon
+      self.mark = mark
       self.distribution = distribution
       self.unverified = unverified
       self.builtInRunnerId = builtInRunnerId
@@ -20489,6 +20492,7 @@ extension ArgusProtocol {
       try c.encode(licenseUrl, forKey: .licenseUrl)
       try c.encode(authors, forKey: .authors)
       try c.encode(icon, forKey: .icon)
+      try c.encodeIfPresent(mark, forKey: .mark)
       try c.encode(distribution, forKey: .distribution)
       try c.encode(unverified, forKey: .unverified)
       try c.encode(builtInRunnerId, forKey: .builtInRunnerId)

@@ -1,4 +1,5 @@
 import ArgusKit
+import Foundation
 
 /// The ACP Registry page: a dozen agents, Pi added, Mistral Vibe with an
 /// update, Harn's install failed, Stakpak unverified, and two built-in ones
@@ -69,7 +70,14 @@ extension GalleryFixtures {
       record["installed"] = ["version": installed, "runnerId": "registry:\(id)", "distribution": distribution]
     }
     if let error { record["error"] = error }
-    if let builtIn { record["builtInRunnerId"] = builtIn }
+    if let builtIn {
+      record["builtInRunnerId"] = builtIn
+      if let mark = runnerIconRecord(builtIn) { record["mark"] = mark }
+    } else if let json = registryIconJSON[id],
+      let mark = try? JSONSerialization.jsonObject(with: Data(json.utf8))
+    {
+      record["mark"] = mark
+    }
     return record
   }
 }

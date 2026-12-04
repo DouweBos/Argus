@@ -26,6 +26,8 @@ export interface InstalledRegistryAgent {
   verified: boolean;
   license: string | null;
   repository: string | null;
+  /** The registry's `icon.svg`, when it converts to a runner mark. */
+  iconSvg?: string | null;
   installedAt: number;
 }
 

@@ -43,6 +43,7 @@ import dev.houwert.argus.ui.components.SettingsLayout
 import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
 import dev.houwert.argus.ui.icons.Icon
+import dev.houwert.argus.ui.icons.RunnerIcon
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
 import dev.houwert.argus.ui.theme.argusFont
@@ -114,6 +115,7 @@ fun RunnerRegistryRow(
       horizontalArrangement = Arrangement.spacedBy(12.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
+      RunnerIcon(agent.mark, size = 20.dp, tint = theme.textSecondary)
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
           Text(

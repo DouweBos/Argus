@@ -27,6 +27,8 @@ internal fun RunnerRegistryStories() {
 }
 
 /** A dozen registry agents: one added, one with an update, one failed install, one unverified, two built in. */
+private val REGISTRY_ALIASES = mapOf("amp" to "amp-acp", "pi" to "pi-acp")
+
 internal object GalleryRegistry {
   private val npx = RunnerRegistryDistribution.npx
   private val binary = RunnerRegistryDistribution.binary
@@ -47,6 +49,7 @@ internal object GalleryRegistry {
   ) = RunnerRegistryAgent(
     id = id, name = name, version = version, description = description,
     repository = "https://github.com/example/$id", license = license, authors = listOf(name),
+    mark = builtIn?.let { galleryRunnerIcons[it] } ?: galleryRegistryIcons[REGISTRY_ALIASES[id] ?: id],
     distribution = distribution, unverified = unverified, builtInRunnerId = builtIn, installed = installed,
     updateAvailable = updateAvailable, status = status, error = error,
   )

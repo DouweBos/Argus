@@ -6,16 +6,20 @@
  * its hash recorded and the agent shown as unverified.
  */
 
-import type {
-  RunnerRegistryAgent,
-  RunnerRegistryListing,
+import {
+  type RunnerIcon,
+  type RunnerRegistryAgent,
+  type RunnerRegistryListing,
+  svgToRunnerIcon,
 } from "@argus/remote-protocol";
+import { RUNNER_MARKS } from "@argus/remote-protocol/runnerMarks";
 import { emitHostEvent } from "@argus/host/bus";
 import { warn } from "@argus/host/logger";
 import { resolveBinary } from "../../dependencies/check";
 import { capture } from "../../telemetry/telemetry";
 import { forgetRunnerAvailability, syncCustomRunners } from "../registry";
 import { loadRegistry } from "./fetch";
+import { fetchRegistryIcon, loadRegistryMarks, registryMark } from "./icon";
 import { installBinary, removeInstall } from "./install";
 import {
   BUILT_IN_BY_REGISTRY_ID,
@@ -70,6 +74,12 @@ export async function listRegistry(
   const installed = new Map(
     listInstalledAgents().map((a) => [a.registryId, a]),
   );
+  await loadRegistryMarks(
+    snapshot.agents
+      .filter((a) => !BUILT_IN_BY_REGISTRY_ID[a.id])
+      .map((a) => a.icon),
+    deps.fetcher,
+  );
 
   return {
     agents: snapshot.agents.map((a) => describe(a, installed.get(a.id))),
@@ -96,6 +106,7 @@ function describe(
     licenseUrl: agent.licenseUrl,
     authors: agent.authors,
     icon: agent.icon,
+    mark: markFor(agent, installed),
     distribution: chosen?.kind ?? null,
     unverified: installed
       ? installed.distribution === "binary" && !installed.verified
@@ -112,6 +123,20 @@ function describe(
     status: job?.status ?? "idle",
     error: job?.error ?? null,
   };
+}
+
+/** A built-in's vendored mark, the installed copy's, or the registry's own. */
+function markFor(
+  agent: RegistryAgent,
+  installed: InstalledRegistryAgent | undefined,
+): RunnerIcon | null {
+  const builtIn = BUILT_IN_BY_REGISTRY_ID[agent.id];
+  if (builtIn) {
+    return RUNNER_MARKS[builtIn] ?? null;
+  }
+  const own = installed?.iconSvg ? svgToRunnerIcon(installed.iconSvg) : null;
+
+  return own ?? registryMark(agent.icon);
 }
 
 async function findAgent(id: string): Promise<RegistryAgent> {
@@ -254,6 +279,7 @@ async function install(
     version: agent.version,
     license: agent.license,
     repository: agent.repository,
+    iconSvg: await fetchRegistryIcon(agent.icon, deps.fetcher),
     installedAt: Date.now(),
   };
   if (chosen.kind === "binary") {

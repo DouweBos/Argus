@@ -18,6 +18,7 @@ const { chooseDistribution, parseRegistry, registryPlatform } =
   await import("./schema");
 const { archiveKind } = await import("./install");
 const { resetRegistryCache } = await import("./fetch");
+const { resetRegistryMarks } = await import("./icon");
 const {
   addRegistryAgent,
   listRegistry,
@@ -26,7 +27,7 @@ const {
   setRegistryDeps,
   updateRegistryAgent,
 } = await import("./service");
-const { getRunnerById } = await import("../registry");
+const { getRunnerById, runnerIcon } = await import("../registry");
 
 const PLATFORM = registryPlatform()!;
 const REGISTRY_URL =
@@ -101,6 +102,7 @@ describe("acp registry", { timeout: 30_000 }, () => {
     hasCommand = true;
     captured.length = 0;
     resetRegistryCache();
+    resetRegistryMarks();
     setRegistryDeps({ fetcher, hasCommand: async () => hasCommand });
   });
 
@@ -220,6 +222,8 @@ describe("acp registry", { timeout: 30_000 }, () => {
     const bin = path.join(home, "tools", "tester", "1.0.0", "bin", "agent");
     expect(execFileSync(bin).toString().trim()).toBe("1.0.0");
     expect(getRunnerById("registry:tester")?.displayName).toBe("TESTER");
+    // No icon in the registry: the clients' generic glyph.
+    expect(runnerIcon(getRunnerById("registry:tester")!)).toBeNull();
     await expect(
       getRunnerById("registry:tester")!.preflight(),
     ).resolves.toMatchObject({ ok: true });
@@ -352,5 +356,84 @@ describe("acp registry", { timeout: 30_000 }, () => {
     const listing = await listRegistry({ refresh: true });
     expect(listing.offline).toBe(true);
     expect(listing.agents.map((a) => a.id)).toEqual(["tester"]);
+  });
+
+  it("keeps the agent's own icon as its runner mark", async () => {
+    const archive = makeArchive(home, "1.0.0");
+    files.set("https://x.test/a-1.tar.gz", archive);
+    files.set(
+      "https://x.test/icon.svg",
+      Buffer.from(
+        '<svg viewBox="0 0 16 16"><path d="M0 0h16v16H0z" fill="currentColor"/></svg>',
+      ),
+    );
+    files.set(
+      "https://x.test/bad.svg",
+      Buffer.from('<svg viewBox="0 0 16 16"><script>x()</script></svg>'),
+    );
+    registry.agents = [
+      {
+        ...binaryAgent(
+          "iconic",
+          "1.0.0",
+          "https://x.test/a-1.tar.gz",
+          sha(archive),
+        ),
+        icon: "https://x.test/icon.svg",
+      },
+      {
+        ...binaryAgent(
+          "sneaky",
+          "1.0.0",
+          "https://x.test/a-1.tar.gz",
+          sha(archive),
+        ),
+        icon: "https://x.test/bad.svg",
+      },
+    ];
+
+    await addRegistryAgent("iconic");
+    await registryJobSettled("iconic");
+    await addRegistryAgent("sneaky");
+    await registryJobSettled("sneaky");
+
+    expect(runnerIcon(getRunnerById("registry:iconic")!)).toMatchObject({
+      width: 16,
+      paths: [{ d: "M0 0h16v16H0z" }],
+    });
+    expect(runnerIcon(getRunnerById("registry:sneaky")!)).toBeNull();
+  });
+
+  it("lists each agent with its mark, a built-in with the vendored one", async () => {
+    files.set(
+      "https://x.test/icon.svg",
+      Buffer.from(
+        '<svg viewBox="0 0 16 16"><path d="M0 0h16v16H0z" fill="currentColor"/></svg>',
+      ),
+    );
+    registry.agents = [
+      {
+        ...binaryAgent("iconic", "1", "https://x.test/a.tar.gz", null),
+        icon: "https://x.test/icon.svg",
+      },
+      {
+        ...binaryAgent("plain", "1", "https://x.test/a.tar.gz", null),
+        icon: "https://x.test/missing.svg",
+      },
+      {
+        id: "gemini",
+        name: "Gemini CLI",
+        version: "1",
+        icon: "https://x.test/icon.svg",
+        distribution: { npx: { package: "@google/gemini-cli@1" } },
+      },
+    ];
+    const { agents } = await listRegistry();
+    const mark = (id: string) => agents.find((a) => a.id === id)!.mark;
+
+    expect(mark("iconic")?.paths[0]?.d).toBe("M0 0h16v16H0z");
+    expect(mark("plain")).toBeNull();
+    expect(mark("gemini")?.paths[0]?.d).not.toBe("M0 0h16v16H0z");
+    expect(mark("gemini")).not.toBeNull();
   });
 });

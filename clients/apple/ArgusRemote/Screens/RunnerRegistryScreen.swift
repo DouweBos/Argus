@@ -92,6 +92,9 @@ private struct RunnerRegistryAgentRow: View {
 
   var body: some View {
     HStack(alignment: .top, spacing: theme.space) {
+      RunnerIcon(agent.mark, size: 20)
+        .foregroundStyle(theme.textSecondary)
+        .padding(.top, 1)
       VStack(alignment: .leading, spacing: 4) {
         HStack(spacing: 6) {
           Text(agent.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.text)
