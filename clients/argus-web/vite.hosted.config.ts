@@ -5,11 +5,13 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { webDefines } from "./vite.shared";
 
-const BASE = "/argus/app/";
+/** Where the app lives; assets stay at the root, so this is the router's base, not Vite's. */
+const APP_BASE = "/app/";
+const PAGES = ["app/index.html"];
 
 /**
- * Subresource Integrity on the entry script and stylesheet. Same-origin, so
- * it mainly pins index.html to the exact bundle it shipped with; chunks
+ * Subresource Integrity on each page's entry script and stylesheet. Same-origin,
+ * so it mainly pins the HTML to the exact bundle it shipped with; chunks
  * loaded by `import()` can't carry it.
  */
 function subresourceIntegrity(): Plugin {
@@ -19,41 +21,56 @@ function subresourceIntegrity(): Plugin {
     // After every file is on disk: vite still rewrites chunks during generateBundle.
     writeBundle(options) {
       const outDir = options.dir!;
-      const htmlPath = join(outDir, "index.html");
-      const html = readFileSync(htmlPath, "utf8").replace(
-        /(<(?:script|link)\b[^>]*?(?:src|href)=")([^"]+)(")/g,
-        (tag: string, start: string, url: string, end: string) => {
-          if (!url.startsWith(BASE)) {
-            return tag;
-          }
-          const bytes = readFileSync(join(outDir, url.slice(BASE.length)));
-          const digest = createHash("sha384").update(bytes).digest("base64");
+      for (const page of PAGES) {
+        const htmlPath = join(outDir, page);
+        const html = readFileSync(htmlPath, "utf8").replace(
+          /(<(?:script|link)\b[^>]*?(?:src|href)=")(\/assets\/[^"]+)(")/g,
+          (_tag: string, start: string, url: string, end: string) => {
+            const bytes = readFileSync(join(outDir, url.slice(1)));
+            const digest = createHash("sha384").update(bytes).digest("base64");
 
-          return `${start}${url}${end} integrity="sha384-${digest}"`;
-        },
-      );
-      writeFileSync(htmlPath, html);
+            return `${start}${url}${end} integrity="sha384-${digest}"`;
+          },
+        );
+        writeFileSync(htmlPath, html);
+      }
     },
   };
 }
 
 /**
- * The hosted build, served at https://houwert.dev/argus/app/ (copied into
- * houwert.dev by its `pnpm sync:argus-app`). Same components as the LAN
- * build; only the entry differs: it signs in with the Argus account and dials
- * computers over their managed tunnels instead of pairing with its own origin.
+ * The hosted build, served at https://argus.houwert.dev (`pnpm deploy:web`,
+ * see wrangler.jsonc). Same components as the LAN build; only the entry
+ * differs: it signs in with the Argus account and dials computers over their
+ * managed tunnels instead of pairing with its own origin.
  */
 export default defineConfig({
   root: resolve(__dirname, "hosted"),
-  base: BASE,
+  base: "/",
   plugins: [react(), subresourceIntegrity()],
-  define: webDefines(),
-  // The LAN build's service worker is for Web Push, which the hosted client doesn't use.
-  publicDir: false,
+  define: {
+    ...webDefines(),
+    "import.meta.env.BASE_URL": JSON.stringify(APP_BASE),
+    // The account service stays on houwert.dev; this origin only holds the app and its keys.
+    "import.meta.env.VITE_ARGUS_ACCOUNT_URL": JSON.stringify(
+      process.env.VITE_ARGUS_ACCOUNT_URL ??
+        "https://houwert.dev/argus/account/v1",
+    ),
+  },
+  // Not the LAN build's public/: its service worker is for Web Push, which the hosted client doesn't use.
+  publicDir: resolve(__dirname, "hosted/public"),
   build: {
     outDir: resolve(__dirname, "dist-hosted"),
     emptyOutDir: true,
     // Inlined assets would need `data:` in more CSP directives than images and fonts.
     assetsInlineLimit: 0,
+    rollupOptions: {
+      input: Object.fromEntries(
+        PAGES.map((page) => [
+          page.replace(/\/?index\.html$/, "") || "landing",
+          resolve(__dirname, "hosted", page),
+        ]),
+      ),
+    },
   },
 });

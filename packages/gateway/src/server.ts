@@ -238,7 +238,7 @@ const LAN_WEB_OFF_PAGE = `<!doctype html>
 <title>Argus</title>
 <h1>Argus</h1>
 <p>The web client isn't served on this network, because it would travel unencrypted.</p>
-<p>Open it through this computer's tunnel address or at houwert.dev/argus/app,
+<p>Open it through this computer's tunnel address or at argus.houwert.dev/app,
 or turn on <b>Web client on this network</b> in Argus under Settings, Remote Access.</p>
 `;
 

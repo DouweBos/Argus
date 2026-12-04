@@ -182,7 +182,7 @@ it can:
   Device), as on the Mac (where it can also dock along the bottom); it isn't part of the link.
 
 - **Web client** — the browser app the computer serves on its own address
-  (the network bundle) and the hosted app at `/argus/app/` use real paths on
+  (the network bundle) and the hosted app at `argus.houwert.dev/app/` use real paths on
   the History API, read with the same codec as the desktop
   (`@argus/client-core`), so `<web address>/sessions/abc/agents/def` opens
   the same chat as `argus://sessions/abc/agents/def`. Back, forward, reload

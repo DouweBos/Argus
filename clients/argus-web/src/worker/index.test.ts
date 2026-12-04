@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import worker from "./index";
+
+const files: Record<string, string> = {
+  "/app/": "<app>",
+  "/assets/index-abc.js": "js",
+};
+
+const env = {
+  CLERK_FRONTEND_API: "https://clerk.example.dev",
+  ACCOUNT_ORIGIN: "https://houwert.dev",
+  TUNNEL_DOMAIN: "houwert.dev",
+  POSTHOG_HOST: "https://eu.i.posthog.com",
+  ASSETS: {
+    fetch: async (input: Request | string) => {
+      const { pathname } = new URL(typeof input === "string" ? input : input.url);
+      const body = files[pathname];
+
+      return new Response(body ?? "not found", { status: body ? 200 : 404 });
+    },
+  },
+};
+
+const get = (path: string) =>
+  worker.fetch(new Request(`https://argus.houwert.dev${path}`), env);
+
+describe("argus.houwert.dev worker", () => {
+  it("serves the app's page for a deep link", async () => {
+    const res = await get("/app/sessions/a/agents/b?host=h");
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("<app>");
+    expect(res.headers.get("cache-control")).toBe("no-cache");
+  });
+
+  it("caches hashed assets for good", async () => {
+    const res = await get("/assets/index-abc.js");
+    expect(res.headers.get("cache-control")).toContain("immutable");
+  });
+
+  it("leaves a missing asset outside the app a 404", async () => {
+    expect((await get("/assets/gone.js")).status).toBe(404);
+  });
+
+  it("locks the page down", async () => {
+    const res = await get("/app/");
+    const csp = res.headers.get("content-security-policy")!;
+    expect(csp).toContain("script-src 'self' https://clerk.example.dev https://challenges.cloudflare.com");
+    expect(csp).toContain("connect-src 'self' https://houwert.dev https://clerk.example.dev https://eu.i.posthog.com wss://*.houwert.dev");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+});

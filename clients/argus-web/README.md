@@ -5,7 +5,7 @@ The browser client for Argus. It ships as two builds of the same React app:
 - **Network bundle** (`dist/`): served by the computer itself, on its LAN
   address or through its tunnel. You pair this browser like any other device;
   being on the network grants nothing.
-- **Hosted app** (`dist-hosted/`, at `houwert.dev/argus/app/`): signs in with
+- **Hosted app** (`dist-hosted/`, at `argus.houwert.dev/app/`): signs in with
   the Argus account, gets this browser approved by a device already on it, and
   opens any computer on the account through that computer's managed tunnel.
 
@@ -77,7 +77,8 @@ toggles the sidebar, and `Cmd+K` focuses the composer.
 
 ```sh
 pnpm --filter argus-web build          # network bundle → dist/
-pnpm build:web-client:hosted           # hosted app → dist-hosted/, base /argus/app/
+pnpm build:web-client:hosted           # hosted app → dist-hosted/, app at /app/
+pnpm deploy:web                        # build it and deploy argus.houwert.dev
 ```
 
 In dev, Argus serves `clients/argus-web/dist`; packaged builds ship it under
@@ -92,21 +93,25 @@ consent as the iOS app: asked once, changeable under Settings → Privacy,
 `src/telemetry/events.ts`, documented in `docs/telemetry-events.md` → Web
 client. Builds without `VITE_POSTHOG_KEY` (or `POSTHOG_KEY`) send nothing.
 
-## Hosted build (houwert.dev/argus/app)
+## Hosted build (argus.houwert.dev)
 
-houwert.dev ships it as a committed copy: run `pnpm sync:argus-app` there (it
-builds this and copies `dist-hosted` into `public/argus/app/` with a manifest
-of the Argus commit and file hashes), review, commit.
+Its own origin, so the browser's device keys share storage with no other
+page. A Cloudflare Worker with static assets (`wrangler.jsonc`, the Worker in
+`src/worker/`), deployed by hand from a clean checkout with `pnpm deploy:web`
+(wrangler must be logged in to the houwert.dev account). Set `POSTHOG_KEY`
+in the environment for telemetry. `houwert.dev/argus/app/*` redirects to
+`argus.houwert.dev/app/*`.
 
-Two things houwert.dev has to provide, outside this repo:
-
-- **A fallback to `index.html`** for every path under `/argus/app/`, so a
-  deep link or a reload on `/argus/app/sessions/…` loads the app.
-- **The PostHog host in its CSP**: `connect-src` must allow
-  `https://eu.i.posthog.com` (or whatever `VITE_POSTHOG_HOST` names), or the
-  browser blocks every event and nothing is sent.
-
-Also:
+- The app lives under `/app/` (its router's base); assets are at `/assets/`.
+- The Worker serves the app's page for every path under `/app/`, so a deep
+  link or a reload on `/app/sessions/…` loads the app, and puts the security
+  headers on every response: the CSP (scripts from this origin, the Clerk
+  frontend API and Turnstile; `connect-src` to the account service on
+  houwert.dev, Clerk, PostHog and `wss://*.houwert.dev` tunnels), no framing,
+  sniffing or referrers. The hosts are `vars` in `wrangler.jsonc`.
+- The account service stays at `houwert.dev/argus/account/v1`
+  (`VITE_ARGUS_ACCOUNT_URL`), which allows this origin over CORS and as the
+  Clerk token's `azp`.
 
 - Sign-in is Clerk JS, loaded from the instance's frontend API at a pinned
   version with Subresource Integrity (`src/account/clerk.ts`; bump the version
@@ -125,8 +130,8 @@ Also:
   computer is reachable through its managed tunnel.
 - `?host=<id>` opens that computer; one the account can't reach shows as
   unavailable and never falls back to another.
-- No Web Push and no fonts from Google: the CSP (set by houwert.dev) allows
-  scripts only from the site, the Clerk frontend API and Turnstile.
+- No Web Push and no fonts from Google: the CSP allows scripts only from
+  the site, the Clerk frontend API and Turnstile.
 - The account code (and the zod schemas its log verification needs) is only
   in this build; the network bundle never loads it.
 

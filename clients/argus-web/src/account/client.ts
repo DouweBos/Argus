@@ -10,7 +10,7 @@ import type {
   LogEntry,
 } from "@argus/remote-protocol/account";
 
-/** Same origin as the hosted app, so no CORS and a strict `connect-src`; an embedder on another origin sets `VITE_ARGUS_ACCOUNT_URL`. */
+/** Relative for a page served next to the service; the hosted app on argus.houwert.dev sets `VITE_ARGUS_ACCOUNT_URL` (CORS). */
 export const DEFAULT_ACCOUNT_URL =
   import.meta.env.VITE_ARGUS_ACCOUNT_URL || "/argus/account/v1";
 

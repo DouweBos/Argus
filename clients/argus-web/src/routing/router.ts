@@ -4,7 +4,7 @@
  * `appNavigate(screen)`, one per user action (CLAUDE.md routing rule 3).
  *
  * Real paths on the History API, under the build's base (`/` for the network
- * bundle, `/argus/app/` for the hosted one). `?host=<hostId>` names the
+ * bundle, `/app/` for the hosted one). `?host=<hostId>` names the
  * computer in the hosted app and sticks across navigations; the network
  * bundle is always its own host and never writes it. The fragment is left
  * alone: huddle links (`#huddle=`) and pairing codes (`#pair=`) live there, so

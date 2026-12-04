@@ -1,5 +1,5 @@
 /**
- * The hosted client at houwert.dev/argus/app: sign in with the Argus account,
+ * The hosted client at argus.houwert.dev/app: sign in with the Argus account,
  * get this browser approved by a device already on it, pick a computer, and
  * use the same monitor UI the LAN client has against that computer's tunnel.
  *

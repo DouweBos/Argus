@@ -20,6 +20,7 @@
     "start:host": "node --enable-source-maps dist-host/argus-host.js",
     "build:web-client": "pnpm --filter argus-web build",
     "build:web-client:hosted": "pnpm --filter argus-web build:hosted",
+    "deploy:web": "pnpm --filter argus-web deploy:hosted",
     "hotswap:web-client": "tsx scripts/hotswap-web-client.ts",
     "build": "pnpm ensure:bridge && pnpm typecheck && pnpm build:packages && pnpm build:host && pnpm build:web-client",
     "build:packages": "pnpm -r --filter \"./packages/*\" --filter \"!@argus/host\" build",

@@ -86,6 +86,7 @@ release-server
 # Local iOS build settings (PostHog key et al)
 clients/apple/Config/Argus.local.xcconfig
 clients/argus-web/dist-hosted
+clients/argus-web/.wrangler
 release-assets.txt
 
 # Local design notes (agents write plans here; not published)

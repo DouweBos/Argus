@@ -382,7 +382,7 @@ link codes, keys or addresses.
 | `account_push_sent`        | host   | The computer pushed a notification to an account device through the account                                                                                                   | `outcome: "delivered" \| "failed" \| "refused" \| "unregistered"` — sent, a transient failure, the service refused it (the device or this computer is off the account), or the device has no registration left                                                           |
 | `account_tunnel_switched`  | host   | The managed tunnel was switched on or off from `argus-host`'s console (`account set tunnel`) or Argus Server's menu bar                                                       | `on`, `surface: "terminal" \| "server_tray"`                                                                                                                                                                                                                             |
 | `account_log_rejected`     | host   | The computer refused entries the account service served                                                                                                                       | `reason: "fork" \| "bad_signature" \| "unknown_signer" \| "malformed" \| "sas_mismatch" \| "web_approver"`                                                                                                                                                               |
-| `remote_connection_opened` | host   | A device completed the gateway handshake (at most once per device per day)                                                                                                    | `trust: "paired" \| "account"` — a QR pairing or the account let it in; `hosted_web: boolean` — an account browser on houwert.dev/argus/app                                                                                                                              |
+| `remote_connection_opened` | host   | A device completed the gateway handshake (at most once per device per day)                                                                                                    | `trust: "paired" \| "account"` — a QR pairing or the account let it in; `hosted_web: boolean` — an account browser on argus.houwert.dev/app                                                                                                                              |
 
 ### Managed tunnels
 
@@ -581,7 +581,7 @@ only thing that leaves the phone.
 ## Web client
 
 The browser client (`clients/argus-web`: the bundle the computer serves on
-its own address, and the hosted app at `/argus/app/`) talks to PostHog
+its own address, and the hosted app at `argus.houwert.dev/app/`) talks to PostHog
 directly over its capture API, like the iOS client, with **its own install
 id**: a random UUID in the browser's `localStorage`. There is no SDK, so
 nothing is autocaptured, recorded or profiled; every request is one the

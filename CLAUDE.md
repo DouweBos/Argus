@@ -27,7 +27,7 @@ pnpm monorepo. Three-panel layout: workspace sidebar / agent control / runtime &
 - `packages/host` → `@argus/host` host core — sessions, agents, git, terminals, simulators, the command registry. **Plain Node, never imports `electron`** (enforced by `packages/host/src/noElectron.test.ts` and a `no-restricted-imports` rule)
 - `packages/{host-kit,tunnel,agent-runner,device-stream,gateway}` → pieces extracted from the host so embedders can use them alone; they never import `@argus/host` or `appState` (see [`docs/packages.md`](docs/packages.md))
 - `packages/remote-protocol` (the command catalog, wire models, capabilities), `packages/client-core` and `packages/remote-client` → shared by the host and the web client
-- `clients/argus-web` → the web client (React + Vite), served by the host to paired browsers and hosted at `houwert.dev/argus/app/`
+- `clients/argus-web` → the web client (React + Vite), served by the host to paired browsers and hosted at `argus.houwert.dev/app/` (a Cloudflare Worker, `pnpm deploy:web`)
 - `clients/apple` → the native Swift apps, one Xcode project (`ArgusRemote.xcodeproj`):
   - `ArgusKit` (protocol, Noise, generated wire types, `Transport` for the gateway, `LocalTransport` for the host's UI socket), `ArgusCore` (the shared stores behind a `HostBackend`: `GatewayBackend` for the phone, `LocalBackend` for the Mac; the transcript reducer; `HostSupervisor`; no SwiftUI), `ArgusUI` (design system + shared views, iOS 18 and macOS 15)
   - `ArgusRemote` — the iOS app shell. `ArgusDesktop` — Argus for Mac, the desktop app (see `docs/mac-app.md`): bundles and supervises the Node host and talks to it over `$ARGUS_HOME/host.sock`

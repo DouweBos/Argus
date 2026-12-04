@@ -710,7 +710,7 @@ button {
   border-left: 1px solid var(--border);
 }
 
-/* Hosted client (houwert.dev/argus/app): the account screens before a computer opens. */
+/* Hosted client (argus.houwert.dev/app): the account screens before a computer opens. */
 .aw-hosted {
   gap: 16px;
   overflow-y: auto;

@@ -17,7 +17,7 @@ way to connect without one.
 | Mac app       | Settings → Account. Sign in with Apple, GitHub or an email code; this also puts this Mac's own host on the account.        |
 | Argus Server  | **Link to Argus Account** in its menu bar item. It shows a code.                                                           |
 | Headless host | Type `login` in the `argus-host` terminal (or start it as `argus-host login`). It prints a code.                           |
-| Any browser   | Open `houwert.dev/argus/app` and sign in; a device already on the account approves it (see [In a browser](#in-a-browser)). |
+| Any browser   | Open `argus.houwert.dev/app` and sign in; a device already on the account approves it (see [In a browser](#in-a-browser)). |
 
 Once your iPhone or Mac is on the account, it stays on it by its own key, not
 by the sign-in: when the sign-in runs out, nothing changes and the device keeps
@@ -109,12 +109,12 @@ again from a device of yours and link your computers again.
 
 ## In a browser
 
-`houwert.dev/argus/app` is Argus in any current browser — Chrome, Edge,
+`argus.houwert.dev/app` is Argus in any current browser — Chrome, Edge,
 Firefox or Safari — with nothing to install. It is the same client the
 host serves on your network, signed in with your account instead of paired
 with one computer.
 
-1. Open `houwert.dev/argus/app` and sign in with the account you use in the
+1. Open `argus.houwert.dev/app` and sign in with the account you use in the
    Argus apps.
 2. On your iPhone or the Mac app, approve the browser and
    check that both screens show the same six-digit code — exactly as for a
@@ -129,7 +129,8 @@ tailnet. A computer with remote access off, or without a tunnel, shows as
 having no secure route. It gets the same access as an iPhone (_iPhone and
 browser access_ in that computer's account settings).
 
-The browser keeps its keys in its own storage, created so that page scripts
+The browser keeps its keys in storage that belongs to `argus.houwert.dev`
+alone, created so that page scripts
 can use them but not read them out. Clearing the site's data, or **Sign out**
 (Account, top right), takes the browser off the account.
 
@@ -139,13 +140,13 @@ account (see [Deleting your account](#deleting-your-account)). Adding
 anything — approving a device, linking a computer — stays with the apps.
 
 One thing is different from the apps: in a browser, the code comes from the
-site. `houwert.dev` serves the page that holds the browser's key, so whoever
+site. `argus.houwert.dev` serves the page that holds the browser's key, so whoever
 controls that site could change what the page does. That's why a browser can
 only take trust away: it can rename and remove devices and computers, but it
 can never approve a new device or computer, or start an account. Every
 computer and device checks this itself and refuses an approval signed by a
 browser, so even a tampered page can't let anyone into your account. The page loads scripts
-only from `houwert.dev` and the sign-in provider, pinned with integrity
+only from `argus.houwert.dev` and the sign-in provider, pinned with integrity
 hashes where it can, and keeps no third-party scripts. Prefer the apps on a
 device you can install them on, and remove a browser you no longer use.
 
@@ -282,7 +283,7 @@ Devices/Computers list edits the same setting, and a rename made from another
 of your devices shows up in the setting too.
 
 - **Remove** a device from your phone, the Mac app or a
-  browser at `houwert.dev/argus/app`. Every computer it is connected to drops
+  browser at `argus.houwert.dev/app`. Every computer it is connected to drops
   it straight away; it has to be approved again to come back.
 - **Sign out** on a device removes that device from the account. Computers it
   was QR-paired with are unaffected.
@@ -300,7 +301,7 @@ computers pick it up within five minutes.
 
 ### Deleting your account
 
-**Delete account** in the browser (`houwert.dev/argus/app` → Account) removes
+**Delete account** in the browser (`argus.houwert.dev/app` → Account) removes
 the account from the service in one go. You're asked to verify it's you first.
 
 - Every device and computer loses the account at once, the browser included.

@@ -1,0 +1,20 @@
+{
+  // argus.houwert.dev: the hosted web client (`pnpm deploy:web` from the repo root).
+  "name": "argus-web",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist-hosted",
+    "binding": "ASSETS",
+    // The worker adds the security headers to every response, so it runs first.
+    "run_worker_first": true,
+    "not_found_handling": "none"
+  },
+  "vars": {
+    "CLERK_FRONTEND_API": "https://clerk.houwert.dev",
+    "ACCOUNT_ORIGIN": "https://houwert.dev",
+    "TUNNEL_DOMAIN": "houwert.dev",
+    "POSTHOG_HOST": "https://eu.i.posthog.com"
+  },
+  "routes": [{ "pattern": "argus.houwert.dev", "custom_domain": true }]
+}
