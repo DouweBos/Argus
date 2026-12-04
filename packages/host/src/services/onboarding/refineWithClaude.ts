@@ -11,8 +11,7 @@ import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { warn } from "@argus/host/logger";
-import { hostPlatform } from "@argus/host/platform";
-import { checkoutRoot } from "../../lib/checkoutRoot";
+import { docsDir } from "../../lib/docsDir";
 
 const CLAUDE_BIN = "claude";
 const TIMEOUT_MS = 120_000;
@@ -23,9 +22,7 @@ function loadSchemaDoc(): string {
   if (cachedSchemaDoc !== null) {
     return cachedSchemaDoc;
   }
-  const docPath = hostPlatform().isPackaged()
-    ? path.join(hostPlatform().resourcesPath(), "docs", "project-settings.md")
-    : path.join(checkoutRoot(), "docs", "project-settings.md");
+  const docPath = path.join(docsDir(), "project-settings.md");
   try {
     cachedSchemaDoc = readFileSync(docPath, "utf-8");
   } catch (e) {

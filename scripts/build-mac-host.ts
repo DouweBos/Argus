@@ -114,7 +114,7 @@ const RESOURCES: { from: string; to: string; optional?: boolean }[] = [
     from: "native/emulator-proto/emulator_controller.proto",
     to: "emulator_controller.proto",
   },
-  { from: "docs/project-settings.md", to: "docs/project-settings.md" },
+  { from: "docs", to: "docs" },
   { from: "native/conductor", to: "conductor" },
   { from: "clients/argus-web/dist", to: "argus-web", optional: true },
 ];
