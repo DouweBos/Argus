@@ -1,0 +1,45 @@
+.band {
+  padding: 8px 24px 48px;
+  text-align: center;
+}
+
+.label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.logos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 24px 56px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The wordmark is a mask so its colour comes from a token in both themes. */
+.logo {
+  display: block;
+  background: var(--text-secondary);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.plex {
+  width: 77px;
+  height: 35px;
+  mask-image: url("./logos/plex.svg");
+}
+
+.reelgood {
+  width: 136px;
+  height: 33px;
+  mask-image: url("./logos/reelgood.svg");
+}

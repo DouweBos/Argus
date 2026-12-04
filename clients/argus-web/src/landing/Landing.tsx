@@ -9,6 +9,7 @@ import { Privacy } from "./Privacy";
 import { Runners } from "./Runners";
 import { Source } from "./Source";
 import { Steps } from "./Steps";
+import { TrustedBy } from "./TrustedBy";
 import styles from "./Landing.module.css";
 
 /** argus.houwert.dev before the app: what Argus is, how to get it, the way into the web app. */
@@ -19,6 +20,7 @@ export function Landing() {
 
       <main>
         <Hero />
+        <TrustedBy />
         <Everywhere />
         <Features />
         <Huddles />
