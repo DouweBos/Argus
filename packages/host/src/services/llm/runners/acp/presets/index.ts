@@ -2,6 +2,7 @@ import type { AcpPreset } from "../preset";
 import { ANTIGRAVITY_PRESET } from "./antigravity";
 import { COPILOT_PRESET } from "./copilot";
 import { CURSOR_PRESET } from "./cursor";
+import { DROID_PRESET } from "./droid";
 import { FX_PRESET } from "./fx";
 import { GEMINI_PRESET } from "./gemini";
 import { GOOSE_PRESET } from "./goose";
@@ -24,4 +25,5 @@ export const ACP_PRESETS: AcpPreset[] = [
   QWEN_PRESET,
   KIMI_PRESET,
   GOOSE_PRESET,
+  DROID_PRESET,
 ];

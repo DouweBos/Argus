@@ -15,6 +15,7 @@ const RUNNERS = [
   "Qwen Code",
   "Kimi Code",
   "Goose",
+  "Factory Droid",
   "Any ACP agent",
 ];
 
