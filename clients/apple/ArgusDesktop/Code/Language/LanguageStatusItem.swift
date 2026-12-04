@@ -12,9 +12,9 @@ struct LanguageStatusItem: View {
   let code: CodeSession
   let file: CodeFile
 
-  static let installHelp = URL(string: "https://houwert.dev/argus/docs/language-servers")!
-  static let swiftHelp = URL(string: "https://houwert.dev/argus/docs/language-servers#swift")!
-  static let xcodeHelp = URL(string: "https://houwert.dev/argus/docs/language-servers#swift-in-xcode-projects")!
+  static let installHelp = URL(string: "https://argus.houwert.dev/docs/language-servers")!
+  static let swiftHelp = URL(string: "https://argus.houwert.dev/docs/language-servers#swift")!
+  static let xcodeHelp = URL(string: "https://argus.houwert.dev/docs/language-servers#swift-in-xcode-projects")!
 
   var body: some View {
     HStack(spacing: 10) {

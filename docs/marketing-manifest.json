@@ -1,6 +1,6 @@
 {
   "$schema": "./marketing-manifest.schema.json",
-  "_comment": "Drives the public docs site at houwert.dev/argus/docs. Each entry pulls a markdown file from this directory, parses it, and publishes it to the marketing site at build time. To expose a new doc, add it here. Categories appear in declaration order; pages within a category appear in declaration order too.",
+  "_comment": "Drives the public docs site at argus.houwert.dev/docs. Each entry pulls a markdown file from this directory and pre-renders it when the web client's hosted build runs (clients/argus-web/scripts/build-docs.mjs). To expose a new doc, add it here. Categories appear in declaration order; pages within a category appear in declaration order too.",
   "categories": [
     {
       "id": "start",

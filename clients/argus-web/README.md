@@ -105,6 +105,15 @@ in the environment for telemetry. `houwert.dev/argus/app/*` redirects to
 - `/` is the landing page (`hosted/index.html`, `src/landing/`): what Argus
   is, the Mac download and the way into the app. Its screenshots are Argus's
   own `shots/out/`; its share image is `hosted/public/og.png`.
+- `/docs/` is Argus's `docs/`, pre-rendered to one static page per entry in
+  `docs/marketing-manifest.json` (`src/docs/`, `vite.docs.config.ts`,
+  `scripts/build-docs.mjs`), with Peacock's Markdown and the landing page's
+  header; the build also writes `sitemap.xml`.
+- `/updates/*` serves Argus's GitHub release assets and update feeds
+  (`src/worker/updates.ts`): Sparkle appcasts and archives, the
+  `Argus-latest-arm64.dmg` download and the Electron feeds, including
+  `cutover-mac.yml`. An optional `ARGUS_GITHUB_RELEASE_TOKEN` Worker secret
+  lifts GitHub's anonymous API rate limit.
 - The app lives under `/app/` (its router's base); assets are at `/assets/`.
 - The Worker serves the app's page for every path under `/app/`, so a deep
   link or a reload on `/app/sessions/…` loads the app, and puts the security

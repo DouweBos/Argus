@@ -24,7 +24,7 @@ struct RuntimeBrowserView: View {
   @State private var stopNav: (() -> Void)?
   @State private var picker = BrowserElementPicker()
 
-  private static let fallbackUrl = "https://houwert.dev/argus"
+  private static let fallbackUrl = "https://argus.houwert.dev"
 
   private var customPresets: [BrowserPreset] {
     BrowserPreset.custom(runtime.projectConfig?.browserPresets ?? [])

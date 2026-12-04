@@ -391,7 +391,7 @@ place, the same way it installs any update, without a new download. It only
 does so after it has moved your paired devices and MCP sign-ins to the format
 both apps read (step 1 below); until then it keeps updating as the Electron app
 and tries the move again each time it opens. You can also download Argus for
-Mac from [houwert.dev/argus](https://houwert.dev/argus) and follow the same
+Mac from [argus.houwert.dev](https://argus.houwert.dev) and follow the same
 steps.
 
 Everything the host keeps carries over by itself: projects, sessions and
