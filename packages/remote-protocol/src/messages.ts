@@ -99,6 +99,7 @@ import {
   StartCloneInput,
 } from "./models/clone";
 import { CodeFile, CodeFileRange, CodeSearchEvent } from "./models/code";
+import { DeviceToolRequest, DeviceToolState } from "./models/deviceTools";
 import {
   DiskCategory,
   DiskCleanupPolicy,
@@ -887,6 +888,17 @@ export const MethodParams = {
     device_id: z.string(),
     platform: RemotePlatform,
   }),
+  /** What the Device Tools panel shows; local simulators and adb devices only. */
+  "devices.tool_state": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+  }),
+  /** One Device Tools action (appearance, location, permissions, push…). */
+  "devices.tool": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+    tool: DeviceToolRequest,
+  }),
   /** Start booting a simulator (UDID) or emulator (AVD, as listed). Returns
    *  once the boot is under way; the device list shows it come up. */
   "devices.boot": z.object({
@@ -1645,6 +1657,8 @@ export const MethodResult = {
   "devices.set_fold": z.object({ state: RemoteDeviceState.nullable() }),
   /** The state after the boot; still blocked when DeviceHub is running. */
   "devices.restart": z.object({ state: RemoteDeviceState.nullable() }),
+  "devices.tool_state": z.object({ state: DeviceToolState }),
+  "devices.tool": z.object({ state: DeviceToolState }),
   "devices.boot": z.object({ accepted: z.boolean() }),
   "devices.shutdown": z.object({ accepted: z.boolean() }),
   "browser.watch": z.object({ stream_id: z.number().int().nonnegative() }),

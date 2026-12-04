@@ -308,6 +308,10 @@ export const REMOTE_METHODS = {
   "devices.set_fold": "control",
   /** Restarting kills whatever runs on the device, so control. */
   "devices.restart": "control",
+  /** What the Device Tools panel shows (appearance, foreground app, radios). */
+  "devices.tool_state": "monitor",
+  /** Appearance, location, permissions, push, killing the app: all act. */
+  "devices.tool": "control",
   /** Booting spends the host's memory; shutting down kills what runs on it. */
   "devices.boot": "control",
   "devices.shutdown": "control",

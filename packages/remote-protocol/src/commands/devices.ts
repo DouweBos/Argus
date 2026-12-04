@@ -1,5 +1,10 @@
 import { z } from "zod";
 import {
+  DeviceToolPlatform,
+  DeviceToolRequest,
+  DeviceToolState,
+} from "../models/deviceTools";
+import {
   AndroidDevice,
   ConductorLogEntry,
   DebugCommandResult,
@@ -27,6 +32,7 @@ import { type CommandSpec, NoParams, Void } from "./spec";
 const Udid = z.object({ udid: z.string() });
 const Serial = z.object({ serial: z.string() });
 const DeviceKey = z.object({ deviceKey: z.string() });
+const ToolDevice = DeviceKey.extend({ platform: DeviceToolPlatform });
 const Touch = z.object({ x: z.number(), y: z.number(), eventType: z.number() });
 const ConductorArgs = DeviceKey.extend({ args: z.array(z.string()) });
 
@@ -123,6 +129,20 @@ const SIMULATOR_COMMANDS = {
     params: DeviceKey,
     result: DeviceInputEndpoint.nullable(),
   },
+  /** What the Device Tools panel shows. Local simulators and adb devices only. */
+  device_tool_state: {
+    tier: "admin",
+    tool: "device-control",
+    params: ToolDevice,
+    result: DeviceToolState,
+  },
+  /** Run one Device Tools action; resolves with the state after it. */
+  device_tool: {
+    tier: "admin",
+    tool: "device-control",
+    params: ToolDevice.extend({ tool: DeviceToolRequest }),
+    result: DeviceToolState,
+  },
   device_open_link: {
     tier: "admin",
     tool: "device-control",
@@ -178,6 +198,12 @@ const ANDROID_COMMANDS = {
       metaState: z.number(),
       isDown: z.boolean(),
     }),
+    result: Void,
+  },
+  android_set_orientation: {
+    tier: "admin",
+    tool: "device-control",
+    params: Serial.extend({ orientation: DeviceOrientation }),
     result: Void,
   },
   /** Arbitrary Unicode: ASCII typed, the rest pasted from the clipboard. */

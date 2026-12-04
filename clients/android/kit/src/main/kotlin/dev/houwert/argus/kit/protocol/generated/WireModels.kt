@@ -2789,6 +2789,18 @@ value class DetectedSignalKind(val rawValue: String) {
 }
 
 @Serializable
+@JvmInline
+value class DeviceAppearance(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val light = DeviceAppearance("light")
+    val dark = DeviceAppearance("dark")
+    val entries: List<DeviceAppearance> = listOf(light, dark)
+  }
+}
+
+@Serializable
 data class DeviceHost(
   @SerialName("error") @EncodeDefault val error: String? = null,
   @SerialName("id") val id: String,
@@ -2915,6 +2927,36 @@ value class DeviceOrientation(val rawValue: String) {
 
 @Serializable
 @JvmInline
+value class DevicePermission(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val camera = DevicePermission("camera")
+    val microphone = DevicePermission("microphone")
+    val photos = DevicePermission("photos")
+    val contacts = DevicePermission("contacts")
+    val calendar = DevicePermission("calendar")
+    val location = DevicePermission("location")
+    val notifications = DevicePermission("notifications")
+    val entries: List<DevicePermission> = listOf(camera, microphone, photos, contacts, calendar, location, notifications)
+  }
+}
+
+@Serializable
+@JvmInline
+value class DevicePermissionChange(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val grant = DevicePermissionChange("grant")
+    val revoke = DevicePermissionChange("revoke")
+    val reset = DevicePermissionChange("reset")
+    val entries: List<DevicePermissionChange> = listOf(grant, revoke, reset)
+  }
+}
+
+@Serializable
+@JvmInline
 value class DevicePlatform(val rawValue: String) {
   override fun toString(): String = rawValue
 
@@ -2966,6 +3008,82 @@ data class DevicePushToken(
   @SerialName("push_key") val pushKey: String? = null,
   @SerialName("auth_key") val authKey: String? = null,
   @SerialName("updated_at") val updatedAt: Double,
+)
+
+@Serializable
+@JvmInline
+value class DeviceTextSize(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val small = DeviceTextSize("small")
+    val default = DeviceTextSize("default")
+    val large = DeviceTextSize("large")
+    val extraLarge = DeviceTextSize("extra_large")
+    val entries: List<DeviceTextSize> = listOf(small, default, large, extraLarge)
+  }
+}
+
+@Serializable
+@JvmInline
+value class DeviceToolAction(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val appearance = DeviceToolAction("appearance")
+    val textSize = DeviceToolAction("text_size")
+    val increaseContrast = DeviceToolAction("increase_contrast")
+    val reduceMotion = DeviceToolAction("reduce_motion")
+    val location = DeviceToolAction("location")
+    val clearLocation = DeviceToolAction("clear_location")
+    val permission = DeviceToolAction("permission")
+    val terminateApp = DeviceToolAction("terminate_app")
+    val relaunchApp = DeviceToolAction("relaunch_app")
+    val push = DeviceToolAction("push")
+    val openUrl = DeviceToolAction("open_url")
+    val wifi = DeviceToolAction("wifi")
+    val mobileData = DeviceToolAction("mobile_data")
+    val entries: List<DeviceToolAction> = listOf(appearance, textSize, increaseContrast, reduceMotion, location, clearLocation, permission, terminateApp, relaunchApp, push, openUrl, wifi, mobileData)
+  }
+}
+
+@Serializable
+@JvmInline
+value class DeviceToolPlatform(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val ios = DeviceToolPlatform("ios")
+    val android = DeviceToolPlatform("android")
+    val entries: List<DeviceToolPlatform> = listOf(ios, android)
+  }
+}
+
+@Serializable
+data class DeviceToolRequest(
+  @SerialName("action") val action: DeviceToolAction,
+  @SerialName("appearance") val appearance: DeviceAppearance? = null,
+  @SerialName("text_size") val textSize: DeviceTextSize? = null,
+  @SerialName("enabled") val enabled: Boolean? = null,
+  @SerialName("latitude") val latitude: Double? = null,
+  @SerialName("longitude") val longitude: Double? = null,
+  @SerialName("permission") val permission: DevicePermission? = null,
+  @SerialName("change") val change: DevicePermissionChange? = null,
+  @SerialName("payload") val payload: String? = null,
+  @SerialName("url") val url: String? = null,
+)
+
+@Serializable
+data class DeviceToolState(
+  @SerialName("supported") val supported: List<DeviceToolAction>,
+  @SerialName("permissions") val permissions: List<DevicePermission>,
+  @SerialName("appearance") @EncodeDefault val appearance: DeviceAppearance? = null,
+  @SerialName("text_size") @EncodeDefault val textSize: DeviceTextSize? = null,
+  @SerialName("increase_contrast") @EncodeDefault val increaseContrast: Boolean? = null,
+  @SerialName("reduce_motion") @EncodeDefault val reduceMotion: Boolean? = null,
+  @SerialName("foreground_app") @EncodeDefault val foregroundApp: String? = null,
+  @SerialName("wifi") @EncodeDefault val wifi: Boolean? = null,
+  @SerialName("mobile_data") @EncodeDefault val mobileData: Boolean? = null,
 )
 
 @Serializable

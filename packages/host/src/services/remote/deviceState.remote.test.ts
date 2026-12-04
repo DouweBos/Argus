@@ -52,7 +52,14 @@ vi.mock("../simulator/ios", () => ({
   })),
 }));
 
+vi.mock("../simulator/deviceTools", () => ({
+  androidSetOrientation: vi.fn(async () => {}),
+  deviceTool: vi.fn(),
+  deviceToolState: vi.fn(),
+}));
+
 const { dispatch } = await import("./capabilities");
+const { androidSetOrientation } = await import("../simulator/deviceTools");
 const {
   restartSimulator,
   simulatorSetFold,
@@ -151,18 +158,21 @@ describe("devices.state", () => {
     });
   });
 
-  it("refuses to rotate an Android emulator, which rotates itself", async () => {
-    await expect(
-      dispatch(
-        "devices.set_orientation",
-        {
-          device_id: "emulator-5554",
-          platform: "android",
-          orientation: "portrait",
-        },
-        makeCtx(["control"]),
-      ),
-    ).rejects.toThrow(/iOS-only/);
+  it("locks an Android device's rotation", async () => {
+    const res = await dispatch(
+      "devices.set_orientation",
+      {
+        device_id: "emulator-5554",
+        platform: "android",
+        orientation: "landscapeLeft",
+      },
+      makeCtx(["control"]),
+    );
+    expect(androidSetOrientation).toHaveBeenCalledWith(
+      "emulator-5554",
+      "landscapeLeft",
+    );
+    expect(res).toEqual({ state: null });
   });
 
   it("restarts only for a control device, reporting a hold that outlived it", async () => {

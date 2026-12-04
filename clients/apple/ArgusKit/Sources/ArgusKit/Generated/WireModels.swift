@@ -7473,6 +7473,21 @@ extension ArgusProtocol {
     public static let tooling = DetectedSignalKind(rawValue: "tooling")
   }
 
+  public struct DeviceAppearance: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let light = DeviceAppearance(rawValue: "light")
+    public static let dark = DeviceAppearance(rawValue: "dark")
+  }
+
   public struct DeviceHost: Codable, Sendable {
     public var error: String?
     public var id: String
@@ -7784,6 +7799,42 @@ extension ArgusProtocol {
     public static let portraitUpsideDown = DeviceOrientation(rawValue: "portraitUpsideDown")
   }
 
+  public struct DevicePermission: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let camera = DevicePermission(rawValue: "camera")
+    public static let microphone = DevicePermission(rawValue: "microphone")
+    public static let photos = DevicePermission(rawValue: "photos")
+    public static let contacts = DevicePermission(rawValue: "contacts")
+    public static let calendar = DevicePermission(rawValue: "calendar")
+    public static let location = DevicePermission(rawValue: "location")
+    public static let notifications = DevicePermission(rawValue: "notifications")
+  }
+
+  public struct DevicePermissionChange: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let grant = DevicePermissionChange(rawValue: "grant")
+    public static let revoke = DevicePermissionChange(rawValue: "revoke")
+    public static let reset = DevicePermissionChange(rawValue: "reset")
+  }
+
   public struct DevicePlatform: RawRepresentable, Codable, Hashable, Sendable {
     public var rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -7890,6 +7941,166 @@ extension ArgusProtocol {
       try c.encodeIfPresent(pushKey, forKey: .pushKey)
       try c.encodeIfPresent(authKey, forKey: .authKey)
       try c.encode(updatedAt, forKey: .updatedAt)
+    }
+  }
+
+  public struct DeviceTextSize: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let small = DeviceTextSize(rawValue: "small")
+    public static let `default` = DeviceTextSize(rawValue: "default")
+    public static let large = DeviceTextSize(rawValue: "large")
+    public static let extraLarge = DeviceTextSize(rawValue: "extra_large")
+  }
+
+  public struct DeviceToolAction: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let appearance = DeviceToolAction(rawValue: "appearance")
+    public static let textSize = DeviceToolAction(rawValue: "text_size")
+    public static let increaseContrast = DeviceToolAction(rawValue: "increase_contrast")
+    public static let reduceMotion = DeviceToolAction(rawValue: "reduce_motion")
+    public static let location = DeviceToolAction(rawValue: "location")
+    public static let clearLocation = DeviceToolAction(rawValue: "clear_location")
+    public static let permission = DeviceToolAction(rawValue: "permission")
+    public static let terminateApp = DeviceToolAction(rawValue: "terminate_app")
+    public static let relaunchApp = DeviceToolAction(rawValue: "relaunch_app")
+    public static let push = DeviceToolAction(rawValue: "push")
+    public static let openUrl = DeviceToolAction(rawValue: "open_url")
+    public static let wifi = DeviceToolAction(rawValue: "wifi")
+    public static let mobileData = DeviceToolAction(rawValue: "mobile_data")
+  }
+
+  public struct DeviceToolPlatform: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let ios = DeviceToolPlatform(rawValue: "ios")
+    public static let android = DeviceToolPlatform(rawValue: "android")
+  }
+
+  public struct DeviceToolRequest: Codable, Sendable {
+    public var action: DeviceToolAction
+    public var appearance: DeviceAppearance?
+    public var textSize: DeviceTextSize?
+    public var enabled: Bool?
+    public var latitude: Double?
+    public var longitude: Double?
+    public var permission: DevicePermission?
+    public var change: DevicePermissionChange?
+    public var payload: String?
+    public var url: String?
+
+    enum CodingKeys: String, CodingKey {
+      case action = "action"
+      case appearance = "appearance"
+      case textSize = "text_size"
+      case enabled = "enabled"
+      case latitude = "latitude"
+      case longitude = "longitude"
+      case permission = "permission"
+      case change = "change"
+      case payload = "payload"
+      case url = "url"
+    }
+
+    public init(action: DeviceToolAction, appearance: DeviceAppearance? = nil, textSize: DeviceTextSize? = nil, enabled: Bool? = nil, latitude: Double? = nil, longitude: Double? = nil, permission: DevicePermission? = nil, change: DevicePermissionChange? = nil, payload: String? = nil, url: String? = nil) {
+      self.action = action
+      self.appearance = appearance
+      self.textSize = textSize
+      self.enabled = enabled
+      self.latitude = latitude
+      self.longitude = longitude
+      self.permission = permission
+      self.change = change
+      self.payload = payload
+      self.url = url
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(action, forKey: .action)
+      try c.encodeIfPresent(appearance, forKey: .appearance)
+      try c.encodeIfPresent(textSize, forKey: .textSize)
+      try c.encodeIfPresent(enabled, forKey: .enabled)
+      try c.encodeIfPresent(latitude, forKey: .latitude)
+      try c.encodeIfPresent(longitude, forKey: .longitude)
+      try c.encodeIfPresent(permission, forKey: .permission)
+      try c.encodeIfPresent(change, forKey: .change)
+      try c.encodeIfPresent(payload, forKey: .payload)
+      try c.encodeIfPresent(url, forKey: .url)
+    }
+  }
+
+  public struct DeviceToolState: Codable, Sendable {
+    public var supported: [DeviceToolAction]
+    public var permissions: [DevicePermission]
+    public var appearance: DeviceAppearance?
+    public var textSize: DeviceTextSize?
+    public var increaseContrast: Bool?
+    public var reduceMotion: Bool?
+    public var foregroundApp: String?
+    public var wifi: Bool?
+    public var mobileData: Bool?
+
+    enum CodingKeys: String, CodingKey {
+      case supported = "supported"
+      case permissions = "permissions"
+      case appearance = "appearance"
+      case textSize = "text_size"
+      case increaseContrast = "increase_contrast"
+      case reduceMotion = "reduce_motion"
+      case foregroundApp = "foreground_app"
+      case wifi = "wifi"
+      case mobileData = "mobile_data"
+    }
+
+    public init(supported: [DeviceToolAction], permissions: [DevicePermission], appearance: DeviceAppearance? = nil, textSize: DeviceTextSize? = nil, increaseContrast: Bool? = nil, reduceMotion: Bool? = nil, foregroundApp: String? = nil, wifi: Bool? = nil, mobileData: Bool? = nil) {
+      self.supported = supported
+      self.permissions = permissions
+      self.appearance = appearance
+      self.textSize = textSize
+      self.increaseContrast = increaseContrast
+      self.reduceMotion = reduceMotion
+      self.foregroundApp = foregroundApp
+      self.wifi = wifi
+      self.mobileData = mobileData
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(supported, forKey: .supported)
+      try c.encode(permissions, forKey: .permissions)
+      try c.encode(appearance, forKey: .appearance)
+      try c.encode(textSize, forKey: .textSize)
+      try c.encode(increaseContrast, forKey: .increaseContrast)
+      try c.encode(reduceMotion, forKey: .reduceMotion)
+      try c.encode(foregroundApp, forKey: .foregroundApp)
+      try c.encode(wifi, forKey: .wifi)
+      try c.encode(mobileData, forKey: .mobileData)
     }
   }
 

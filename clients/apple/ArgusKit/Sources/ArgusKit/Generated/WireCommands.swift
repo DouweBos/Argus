@@ -343,6 +343,27 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AndroidSetOrientationParams: Codable, Sendable {
+      public var serial: String
+      public var orientation: DeviceOrientation
+
+      enum CodingKeys: String, CodingKey {
+        case serial = "serial"
+        case orientation = "orientation"
+      }
+
+      public init(serial: String, orientation: DeviceOrientation) {
+        self.serial = serial
+        self.orientation = orientation
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(serial, forKey: .serial)
+        try c.encode(orientation, forKey: .orientation)
+      }
+    }
+
     public struct AndroidTextParams: Codable, Sendable {
       public var serial: String
       public var text: String
@@ -2531,6 +2552,52 @@ extension ArgusProtocol {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(platform, forKey: .platform)
         try c.encode(deviceKey, forKey: .deviceKey)
+      }
+    }
+
+    public struct DeviceToolParams: Codable, Sendable {
+      public var deviceKey: String
+      public var platform: DeviceToolPlatform
+      public var tool: DeviceToolRequest
+
+      enum CodingKeys: String, CodingKey {
+        case deviceKey = "deviceKey"
+        case platform = "platform"
+        case tool = "tool"
+      }
+
+      public init(deviceKey: String, platform: DeviceToolPlatform, tool: DeviceToolRequest) {
+        self.deviceKey = deviceKey
+        self.platform = platform
+        self.tool = tool
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceKey, forKey: .deviceKey)
+        try c.encode(platform, forKey: .platform)
+        try c.encode(tool, forKey: .tool)
+      }
+    }
+
+    public struct DeviceToolStateParams: Codable, Sendable {
+      public var deviceKey: String
+      public var platform: DeviceToolPlatform
+
+      enum CodingKeys: String, CodingKey {
+        case deviceKey = "deviceKey"
+        case platform = "platform"
+      }
+
+      public init(deviceKey: String, platform: DeviceToolPlatform) {
+        self.deviceKey = deviceKey
+        self.platform = platform
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceKey, forKey: .deviceKey)
+        try c.encode(platform, forKey: .platform)
       }
     }
 
@@ -11354,6 +11421,13 @@ extension ArgusProtocol {
       public static let tier = "admin"
     }
 
+    public enum AndroidSetOrientation: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.AndroidSetOrientationParams
+      public typealias Result = IgnoredResult
+      public static let name = "android_set_orientation"
+      public static let tier = "admin"
+    }
+
     public enum AndroidText: RemoteCommand {
       public typealias Params = ArgusProtocol.CommandsTypes.AndroidTextParams
       public typealias Result = IgnoredResult
@@ -12135,6 +12209,20 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.DeviceScreenshotParams
       public typealias Result = String?
       public static let name = "device_screenshot"
+      public static let tier = "admin"
+    }
+
+    public enum DeviceTool: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.DeviceToolParams
+      public typealias Result = ArgusProtocol.DeviceToolState
+      public static let name = "device_tool"
+      public static let tier = "admin"
+    }
+
+    public enum DeviceToolState: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.DeviceToolStateParams
+      public typealias Result = ArgusProtocol.DeviceToolState
+      public static let name = "device_tool_state"
       public static let tier = "admin"
     }
 

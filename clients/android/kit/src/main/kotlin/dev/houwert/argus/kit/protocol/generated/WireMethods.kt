@@ -1457,6 +1457,29 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class DevicesToolParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+    @SerialName("tool") val tool: DeviceToolRequest,
+  )
+
+  @Serializable
+  data class DevicesToolResult(
+    @SerialName("state") val state: DeviceToolState,
+  )
+
+  @Serializable
+  data class DevicesToolStateParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+  )
+
+  @Serializable
+  data class DevicesToolStateResult(
+    @SerialName("state") val state: DeviceToolState,
+  )
+
+  @Serializable
   data class DevicesTouchParams(
     @SerialName("device_id") val deviceId: String,
     @SerialName("platform") val platform: RemotePlatform,
@@ -3618,6 +3641,10 @@ object Methods {
   object DevicesState : RemoteCommand<MethodsTypes.DevicesStateParams, MethodsTypes.DevicesStateResult>("devices.state", "control", serializer(), serializer())
 
   object DevicesText : RemoteCommand<MethodsTypes.DevicesTextParams, MethodsTypes.DevicesTextResult>("devices.text", "control", serializer(), serializer())
+
+  object DevicesTool : RemoteCommand<MethodsTypes.DevicesToolParams, MethodsTypes.DevicesToolResult>("devices.tool", "control", serializer(), serializer())
+
+  object DevicesToolState : RemoteCommand<MethodsTypes.DevicesToolStateParams, MethodsTypes.DevicesToolStateResult>("devices.tool_state", "control", serializer(), serializer())
 
   object DevicesTouch : RemoteCommand<MethodsTypes.DevicesTouchParams, MethodsTypes.DevicesTouchResult>("devices.touch", "control", serializer(), serializer())
 

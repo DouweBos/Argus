@@ -23,6 +23,12 @@ area, what's included, and which configuration controls it.
   the chat with its class, view path, identifiers, frame and a cropped
   screenshot. Esc cancels. Apps launched with inspection give the full native
   view tree; any other app gives the accessibility tree.
+- **Device tools** from the toolbar's Tools button: switch light and dark
+  mode, text size and Increase Contrast, mock a location (presets or any
+  latitude and longitude), grant, revoke or reset the foreground app's
+  permissions, terminate or relaunch it, send it a test push (plain text or a
+  JSON payload) and open any URL. The iPhone and Android apps have the same
+  panel under the device's Tools button.
 
 Argus detects iOS projects (Xcode, Expo, React Native, Flutter) on its own.
 
@@ -36,6 +42,11 @@ Argus detects iOS projects (Xcode, Expo, React Native, Flutter) on its own.
   from the device's clipboard when its keyboard can't type it.
 - Per-session isolation, like iOS.
 - **Select element**, as on iOS, from the emulator's accessibility tree.
+- Rotate from the toolbar, on emulators and USB or wireless devices.
+- **Device tools**, as on iOS: dark mode, font size, Reduce Motion (every
+  animation scale off), Wi-Fi and mobile data, the foreground app's
+  permissions, force stop and relaunch, open any URL, and mock location on
+  emulators.
 
 Argus detects Android projects (Gradle, Expo, React Native, Flutter) on its own.
 

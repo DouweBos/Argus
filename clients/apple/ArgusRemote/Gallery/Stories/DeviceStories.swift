@@ -14,7 +14,23 @@
         },
         GalleryStory("devices/preview/held") { DeviceHeldStory(restarting: false) },
         GalleryStory("devices/preview/restarting") { DeviceHeldStory(restarting: true) },
+        GalleryStory("devices/tools/ios", fixtures: GalleryFixtures.deviceToolsIos) {
+          DeviceToolsStory(platform: .ios)
+        },
+        GalleryStory("devices/tools/android", fixtures: GalleryFixtures.deviceToolsAndroid) {
+          DeviceToolsStory(platform: .android)
+        },
       ]
+    }
+  }
+
+  /// The device screen's Tools sheet, loaded from fixtures.
+  struct DeviceToolsStory: View {
+    @Environment(HostStore.self) private var host
+    let platform: RemotePlatform
+
+    var body: some View {
+      DeviceToolsSheet(model: DeviceToolsModel(host: host, deviceId: "gallery-device", platform: platform))
     }
   }
 

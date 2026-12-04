@@ -45,6 +45,7 @@ import dev.houwert.argus.core.devices.DPoint
 import dev.houwert.argus.core.devices.DSize
 import dev.houwert.argus.core.devices.DeviceGeometry
 import dev.houwert.argus.core.devices.DeviceSession
+import dev.houwert.argus.core.devices.DeviceToolsModel
 import dev.houwert.argus.core.devices.EasBilling
 import dev.houwert.argus.core.devices.RuntimeStreamHub
 import dev.houwert.argus.core.devices.asDeviceSessionHost
@@ -63,6 +64,7 @@ import dev.houwert.argus.core.devices.stopEasSession
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.refreshDevices
 import dev.houwert.argus.kit.net.Transport
+import dev.houwert.argus.kit.protocol.generated.RemoteDeviceOrientation
 import dev.houwert.argus.kit.protocol.generated.RemoteDevice
 import dev.houwert.argus.kit.protocol.generated.RemoteDevicePlatform
 import dev.houwert.argus.kit.protocol.generated.RemotePlatform
@@ -104,6 +106,9 @@ fun DeviceScreen(route: Route.Device) {
   val coded by session.codedSize.collectAsState()
   var confirmingEnd by remember { mutableStateOf(false) }
   var busy by remember { mutableStateOf(false) }
+  var showingTools by remember { mutableStateOf(false) }
+  // Android reports no orientation, so the last one asked for.
+  var androidOrientation by remember { mutableStateOf(RemoteDeviceOrientation.portrait) }
   var restarting by remember { mutableStateOf(false) }
   var confirmingShutdown by remember { mutableStateOf(false) }
   var shuttingDown by remember { mutableStateOf(false) }
@@ -197,7 +202,8 @@ fun DeviceScreen(route: Route.Device) {
           TVRemoteView(press, isAndroid = platform == RemotePlatform.android, modifier = Modifier.fillMaxWidth())
         }
         else -> DeviceButtonBar(
-          platform = platform, isEas = isEas, fold = deviceState?.fold, orientation = deviceState?.orientation, busy = busy,
+          platform = platform, isEas = isEas, fold = deviceState?.fold,
+          orientation = if (platform == RemotePlatform.ios) deviceState?.orientation else androidOrientation, busy = busy,
           onButton = press,
           onKey = { sendKey(host, session, route.id, platform, it) },
           onText = {
@@ -212,11 +218,24 @@ fun DeviceScreen(route: Route.Device) {
             }
           },
           onEndSession = { confirmingEnd = true },
-          onRotate = { next -> busy = true; scope.launch { host.setDeviceOrientation(route.id, platform, next); busy = false } },
+          onRotate = { next ->
+            busy = true
+            scope.launch {
+              host.setDeviceOrientation(route.id, platform, next)
+              if (platform == RemotePlatform.android) androidOrientation = next
+              busy = false
+            }
+          },
           onFold = { pose -> busy = true; scope.launch { host.setDeviceFold(route.id, platform, pose); busy = false } },
+          onTools = { showingTools = true },
         )
       }
     }
+  }
+
+  if (showingTools) {
+    val tools = remember(route.id) { DeviceToolsModel(host, route.id, platform) }
+    DeviceToolsSheet(tools) { showingTools = false }
   }
 
   if (confirmingShutdown) {

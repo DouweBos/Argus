@@ -180,6 +180,8 @@ public enum RemoteMethod: String, Codable, Sendable {
   case devicesSetOrientation = "devices.set_orientation"
   case devicesSetFold = "devices.set_fold"
   case devicesRestart = "devices.restart"
+  case devicesToolState = "devices.tool_state"
+  case devicesTool = "devices.tool"
   case devicesBoot = "devices.boot"
   case devicesShutdown = "devices.shutdown"
   case devicesTouch = "devices.touch"

@@ -260,6 +260,8 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "devices.set_orientation": device(),
   "devices.set_fold": device(),
   "devices.restart": device(),
+  "devices.tool_state": device(),
+  "devices.tool": device(),
   "devices.boot": device(),
   "devices.shutdown": device(),
   "devices.touch": device(),

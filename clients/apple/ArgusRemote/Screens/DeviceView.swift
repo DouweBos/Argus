@@ -23,6 +23,9 @@ struct DeviceView: View {
   @State private var busy = false
   @State private var confirmingEnd = false
   @State private var restarting = false
+  @State private var showingTools = false
+  /// Android reports no orientation, so the last one asked for.
+  @State private var androidOrientation: RemoteDeviceOrientation = .portrait
   @State private var confirmingShutdown = false
   @State private var shuttingDown = false
   @State private var shutdownError: String?
@@ -256,9 +259,10 @@ struct DeviceView: View {
         // Ending the session ends the device and its billing.
         IconBtn(systemName: Icon.stop, label: "End session") { confirmingEnd = true }
           .disabled(busy)
-      } else if platform == .ios {
+      } else {
         IconBtn(systemName: Icon.rotate, label: "Rotate") { rotate() }
           .disabled(busy)
+        IconBtn(systemName: "slider.horizontal.3", label: "Tools") { showingTools = true }
       }
       if let fold = deviceState?.fold {
         IconBtn(
@@ -272,6 +276,9 @@ struct DeviceView: View {
     .padding(.vertical, 8)
     .background(theme.bgSecondary)
     .overlay(alignment: .top) { Rectangle().fill(theme.border).frame(height: 1) }
+    .sheet(isPresented: $showingTools) {
+      DeviceToolsSheet(model: DeviceToolsModel(host: host, deviceId: deviceId, platform: platform))
+    }
   }
 
   private func endSession() {
@@ -283,11 +290,13 @@ struct DeviceView: View {
   }
 
   private func rotate() {
-    let next = (deviceState?.orientation ?? .portrait).next
+    let current = platform == .ios ? deviceState?.orientation ?? .portrait : androidOrientation
+    let next = current.next
     busy = true
     Task {
       await host.setDeviceOrientation(
         deviceId: deviceId, platform: platform, orientation: next)
+      if platform == .android { androidOrientation = next }
       busy = false
     }
   }

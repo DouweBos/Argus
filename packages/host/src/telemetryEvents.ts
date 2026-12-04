@@ -415,6 +415,26 @@ export interface EventMap {
   /** The files were put back to the end of an earlier turn from the timeline. */
   session_turn_restored: { turns_back: number };
   session_turn_restore_undone: undefined;
+  /** A Device Tools action ran on a local simulator or Android device, from any client. */
+  device_tool_used: {
+    action:
+      | "appearance"
+      | "clear_location"
+      | "increase_contrast"
+      | "location"
+      | "mobile_data"
+      | "open_url"
+      | "permission"
+      | "push"
+      | "reduce_motion"
+      | "relaunch_app"
+      | "rotate"
+      | "terminate_app"
+      | "text_size"
+      | "wifi";
+    platform: "android" | "ios";
+    success: boolean;
+  };
   device_host_added: { has_identity_file: boolean; has_port: boolean };
   device_host_removed: undefined;
   device_name_changed: {

@@ -119,6 +119,12 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class AndroidSetOrientationParams(
+    @SerialName("serial") val serial: String,
+    @SerialName("orientation") val orientation: DeviceOrientation,
+  )
+
+  @Serializable
   data class AndroidTextParams(
     @SerialName("serial") val serial: String,
     @SerialName("text") val text: String,
@@ -801,6 +807,19 @@ object CommandsTypes {
   data class DeviceScreenshotParams(
     @SerialName("platform") val platform: DeviceScreenshotParamsPlatform,
     @SerialName("deviceKey") val deviceKey: String,
+  )
+
+  @Serializable
+  data class DeviceToolParams(
+    @SerialName("deviceKey") val deviceKey: String,
+    @SerialName("platform") val platform: DeviceToolPlatform,
+    @SerialName("tool") val tool: DeviceToolRequest,
+  )
+
+  @Serializable
+  data class DeviceToolStateParams(
+    @SerialName("deviceKey") val deviceKey: String,
+    @SerialName("platform") val platform: DeviceToolPlatform,
   )
 
   @Serializable
@@ -3413,6 +3432,8 @@ object Commands {
 
   object AndroidKeyboard : RemoteCommand<CommandsTypes.AndroidKeyboardParams, IgnoredResult>("android_keyboard", "admin", serializer(), serializer())
 
+  object AndroidSetOrientation : RemoteCommand<CommandsTypes.AndroidSetOrientationParams, IgnoredResult>("android_set_orientation", "admin", serializer(), serializer())
+
   object AndroidText : RemoteCommand<CommandsTypes.AndroidTextParams, IgnoredResult>("android_text", "admin", serializer(), serializer())
 
   object AndroidTouch : RemoteCommand<CommandsTypes.AndroidTouchParams, IgnoredResult>("android_touch", "admin", serializer(), serializer())
@@ -3636,6 +3657,10 @@ object Commands {
   object DeviceOpenLink : RemoteCommand<CommandsTypes.DeviceOpenLinkParams, IgnoredResult>("device_open_link", "admin", serializer(), serializer())
 
   object DeviceScreenshot : RemoteCommand<CommandsTypes.DeviceScreenshotParams, String?>("device_screenshot", "admin", serializer(), serializer())
+
+  object DeviceTool : RemoteCommand<CommandsTypes.DeviceToolParams, dev.houwert.argus.kit.protocol.generated.DeviceToolState>("device_tool", "admin", serializer(), serializer())
+
+  object DeviceToolState : RemoteCommand<CommandsTypes.DeviceToolStateParams, dev.houwert.argus.kit.protocol.generated.DeviceToolState>("device_tool_state", "admin", serializer(), serializer())
 
   object DiscardFile : RemoteCommand<CommandsTypes.DiscardFileParams, IgnoredResult>("discard_file", "admin", serializer(), serializer())
 

@@ -296,6 +296,11 @@ import {
 import { computeSessionDiffStats } from "../session/watcher";
 import { typeDeviceText } from "../simulator/deviceText";
 import {
+  androidSetOrientation,
+  deviceTool,
+  deviceToolState,
+} from "../simulator/deviceTools";
+import {
   isSimulatorCapturing,
   listAllSimulators,
   restartSimulator,
@@ -3622,10 +3627,12 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       "devices.set_orientation",
       params,
     );
-    if (platform !== "ios") {
-      throw new GatewayError("bad_request", "rotation is iOS-only");
-    }
     requireDeviceInput(device_id, ctx);
+    if (platform === "android") {
+      await control(() => androidSetOrientation(device_id, orientation));
+
+      return { state: null };
+    }
     const state = await control(() =>
       simulatorSetOrientation(device_id, orientation),
     );
@@ -3651,6 +3658,19 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const state = await control(() => restartSimulator(device_id));
 
     return { state: toRemoteDeviceState(state) };
+  },
+  "devices.tool_state": async (params) => {
+    const { device_id, platform } = parse("devices.tool_state", params);
+
+    return { state: await deviceToolState(device_id, platform) };
+  },
+  "devices.tool": async (params, ctx) => {
+    const { device_id, platform, tool } = parse("devices.tool", params);
+    requireDeviceInput(device_id, ctx);
+
+    return {
+      state: await control(() => deviceTool(device_id, platform, tool)),
+    };
   },
   "devices.boot": async (params) => {
     const { device_id, platform } = parse("devices.boot", params);

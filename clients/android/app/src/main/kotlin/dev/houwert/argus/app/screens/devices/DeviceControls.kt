@@ -64,6 +64,7 @@ internal fun DeviceButtonBar(
   onEndSession: () -> Unit,
   onRotate: (RemoteDeviceOrientation) -> Unit,
   onFold: (RemoteFoldPose) -> Unit,
+  onTools: () -> Unit,
 ) {
   val theme = ArgusTheme.colors
   val buttons = if (platform == RemotePlatform.ios) {
@@ -93,8 +94,9 @@ internal fun DeviceButtonBar(
       if (isEas) {
         // Ending the session ends the device and its billing.
         IconBtn(Icon.stop, "End session", enabled = !busy, onClick = onEndSession)
-      } else if (platform == RemotePlatform.ios) {
+      } else {
         IconBtn(Icon.rotate, "Rotate", enabled = !busy) { onRotate((orientation ?: RemoteDeviceOrientation.portrait).next) }
+        IconBtn(Icon.tools, "Tools", onClick = onTools)
       }
       if (fold != null) {
         val open = fold.pose == RemoteFoldPose.open

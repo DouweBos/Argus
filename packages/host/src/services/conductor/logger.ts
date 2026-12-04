@@ -107,7 +107,7 @@ export async function runConductorCommand(
 export async function execConductor(
   deviceKey: string,
   args: string[],
-  options?: { env?: NodeJS.ProcessEnv; maxBuffer?: number },
+  options?: { env?: NodeJS.ProcessEnv; maxBuffer?: number; timeout?: number },
 ): Promise<{ stdout: string; stderr: string }> {
   try {
     requireCapability(deviceKey, "conductor");
