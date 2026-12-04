@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { webDefines } from "./vite.shared";
+import { repoReleases, webDefines } from "./vite.shared";
 
 /**
  * argus.houwert.dev/docs, pre-rendered: an SSR bundle of `src/docs/render.tsx`
@@ -10,7 +10,10 @@ import { webDefines } from "./vite.shared";
  */
 export default defineConfig({
   plugins: [react()],
-  define: webDefines(),
+  define: {
+    ...webDefines(),
+    __ARGUS_RELEASES__: JSON.stringify(repoReleases()),
+  },
   ssr: { noExternal: true },
   build: {
     ssr: resolve(__dirname, "src/docs/render.tsx"),

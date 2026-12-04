@@ -1,0 +1,53 @@
+.release {
+  padding: 8px 0 32px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.release + .release {
+  padding-top: 32px;
+}
+
+.releaseHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.version {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  scroll-margin-top: 84px;
+}
+
+.version a {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.version a:hover {
+  color: var(--accent);
+}
+
+.date {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scoped under .release to outrank the docs' article headings. */
+.release .notes h3 {
+  margin: 24px 0 8px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.release .notes h3:first-child {
+  margin-top: 16px;
+}

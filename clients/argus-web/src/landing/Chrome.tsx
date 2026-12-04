@@ -1,5 +1,11 @@
 import { Icons } from "@argus/peacock";
-import { APP_URL, DOCS_URL, HOUWERT_URL, REPO_URL } from "./links";
+import {
+  APP_URL,
+  CHANGELOG_URL,
+  DOCS_URL,
+  HOUWERT_URL,
+  REPO_URL,
+} from "./links";
 import styles from "./Landing.module.css";
 
 // Root-relative anchors, so the same header works on the docs pages.
@@ -9,6 +15,7 @@ const NAV = [
   { href: "/#runners", label: "Runners" },
   { href: "/#privacy", label: "Security" },
   { href: DOCS_URL, label: "Docs" },
+  { href: CHANGELOG_URL, label: "Changelog" },
   { href: REPO_URL, label: "GitHub" },
 ];
 
@@ -50,6 +57,7 @@ export function SiteFooter() {
         </span>
         <span className={styles.footerLinks}>
           <a href={DOCS_URL}>Docs</a>
+          <a href={CHANGELOG_URL}>Changelog</a>
           <a href={REPO_URL}>GitHub</a>
         </span>
       </div>

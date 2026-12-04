@@ -1,6 +1,7 @@
 import { Icons } from "@argus/peacock";
 import type { ReactNode } from "react";
 import { SiteFooter, SiteHeader } from "../landing/Chrome";
+import { CHANGELOG_URL } from "../landing/links";
 import landing from "../landing/Landing.module.css";
 import { DOCS_ROOT, type DocsManifest, docPath } from "./markdown";
 import styles from "./Docs.module.css";
@@ -10,6 +11,7 @@ function DocsNav({
   active,
 }: {
   manifest: DocsManifest;
+  /** A page's slug, `"changelog"`, or null for the overview. */
   active: string | null;
 }) {
   const link = (href: string, label: string, isActive: boolean) => (
@@ -26,6 +28,7 @@ function DocsNav({
     <nav aria-label="Docs">
       <div className={styles.navGroup}>
         {link(DOCS_ROOT, "Overview", active === null)}
+        {link(CHANGELOG_URL, "Changelog", active === "changelog")}
       </div>
       {manifest.categories.map((category) => (
         <div key={category.id} className={styles.navGroup}>

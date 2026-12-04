@@ -1,4 +1,5 @@
 import { Icons } from "@argus/peacock";
+import { Cadence } from "./Cadence";
 import { APP_URL, DOWNLOAD_URL, REPO_URL } from "./links";
 import { Shot } from "./Shot";
 import { SHOTS } from "./shots";
@@ -40,6 +41,7 @@ export function Hero() {
             macOS 15 or later on Apple silicon. The browser, iPhone and Android
             apps connect to a Mac running Argus.
           </p>
+          <Cadence />
         </div>
         <Shot
           shot={SHOTS.agent}

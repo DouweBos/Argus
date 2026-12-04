@@ -8,6 +8,8 @@ import "@argus/peacock/tokens.css";
 
 import { Markdown } from "@argus/peacock";
 import { renderToStaticMarkup } from "react-dom/server";
+import { ChangelogPage } from "../changelog/ChangelogPage";
+import { CHANGELOG_URL } from "../landing/links";
 import { DocArticle, DocsIndex } from "./DocPages";
 import {
   DOCS_ROOT,
@@ -142,6 +144,27 @@ export function renderDocs(
       });
     }
   }
+
+  out.push({
+    file: "changelog.html",
+    url: `${SITE_ORIGIN}${CHANGELOG_URL}`,
+    html: documentHtml(
+      {
+        title: "Changelog · Argus",
+        description:
+          "Every Argus release, newest first: what's new and what's fixed in the Mac app, the iPhone and Android apps and the web client.",
+        url: `${SITE_ORIGIN}${CHANGELOG_URL}`,
+      },
+      renderToStaticMarkup(
+        <ChangelogPage
+          manifest={manifest}
+          releases={__ARGUS_RELEASES__}
+          now={new Date()}
+        />,
+      ),
+      assets,
+    ),
+  });
 
   return out;
 }

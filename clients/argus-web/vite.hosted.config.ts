@@ -3,7 +3,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { webDefines } from "./vite.shared";
+import { releaseCadence } from "./src/changelog/releases";
+import { repoReleases, webDefines } from "./vite.shared";
 
 /** Where the app lives; assets stay at the root, so this is the router's base, not Vite's. */
 const APP_BASE = "/app/";
@@ -50,6 +51,7 @@ export default defineConfig({
   plugins: [react(), subresourceIntegrity()],
   define: {
     ...webDefines(),
+    __ARGUS_CADENCE__: JSON.stringify(releaseCadence(repoReleases(), new Date())),
     "import.meta.env.BASE_URL": JSON.stringify(APP_BASE),
     // The account service stays on houwert.dev; this origin only holds the app and its keys.
     "import.meta.env.VITE_ARGUS_ACCOUNT_URL": JSON.stringify(
