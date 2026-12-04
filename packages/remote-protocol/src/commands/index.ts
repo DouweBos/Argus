@@ -46,6 +46,7 @@ export * from "../models/onboarding";
 export * from "../models/settings";
 export * from "../models/llm";
 export * from "../models/devices";
+export * from "../models/deviceTools";
 export * from "../models/browser";
 export * from "../models/remote";
 export * from "../models/mcp";

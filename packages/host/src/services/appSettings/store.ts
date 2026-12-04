@@ -230,6 +230,8 @@ export interface AppSettings {
     | "rose";
   /** Pull chats run with the plain Claude Code CLI into project history. On by default. */
   import_cli_chats?: boolean;
+  /** Give iOS simulators the Mac's keyboard layout when Argus drives them. On by default. */
+  simulator_match_keyboard_layout?: boolean;
   /** Keep finished agent chats in each project's chat history. On by default. */
   save_chat_history?: boolean;
   /** What quitting does to running agents. Defaults to `ask`; a host that can't ask keeps them. */

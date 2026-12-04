@@ -21,7 +21,7 @@ import dev.houwert.argus.ui.theme.Tone
 
 /**
  * One device in a list: running or not, its name, the runtime it boots, whether it streams and
- * whether it's a phone on Wi-Fi; [actions] sit after the badges.
+ * whether it's a phone on Wi-Fi, and a trailing control (Boot on a shut-down one).
  */
 @Composable
 fun DeviceRow(
@@ -31,9 +31,10 @@ fun DeviceRow(
   isTv: Boolean,
   live: Boolean,
   modifier: Modifier = Modifier,
+  booting: Boolean = false,
   wireless: Boolean = false,
   onClick: (() -> Unit)? = null,
-  actions: (@Composable RowScope.() -> Unit)? = null,
+  action: (@Composable RowScope.() -> Unit)? = null,
 ) {
   val theme = ArgusTheme.colors
   ListRow(
@@ -45,16 +46,25 @@ fun DeviceRow(
       Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
         Icon(if (isTv) Icon.tv else Icon.devices, null, Modifier.size(22.dp), tint = if (booted) theme.text else theme.textMuted)
         StatusDot(
-          if (booted) Tone.Success else Tone.Muted,
+          when {
+            booted -> Tone.Success
+            booting -> Tone.Warning
+            else -> Tone.Muted
+          },
           Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 3.dp).background(theme.bgSecondary, CircleShape).padding(2.dp),
-          contentDescription = if (booted) "Running" else "Stopped",
+          pulse = booting,
+          contentDescription = when {
+            booted -> "Running"
+            booting -> "Booting"
+            else -> "Stopped"
+          },
         )
       }
     },
     trailing = {
       if (wireless) Icon(Icon.wirelessPhone, "Wi-Fi", Modifier.size(16.dp), tint = theme.textMuted)
       if (live) Badge("Live", tone = Tone.Success)
-      actions?.invoke(this)
+      action?.invoke(this)
     },
   )
 }

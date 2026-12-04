@@ -16,7 +16,7 @@ import {
 } from "@argus/peacock";
 import { isEasDevice } from "@argus/client-core";
 import { H264CanvasDecoder } from "@argus/remote-client";
-import { toNativeKey } from "../lib/keymap";
+import { isControlKey, toNativeKey } from "../lib/keymap";
 import type { RemoteDeviceOrientation, RemotePlatform } from "../lib/protocol";
 import { useConnectionStore } from "../stores/connection";
 import { useDevicesStore } from "../stores/devices";
@@ -24,15 +24,19 @@ import {
   DeviceInputBlocked,
   type DeviceInputBlockedCopy,
 } from "./DeviceInputBlocked";
+import { DeviceShutdown } from "./DeviceShutdown";
 import { EasEndSession } from "./EasEndSession";
 
 /** What shows over the picture before frames arrive, by stream status. */
-export type DevicePlaceholderCopy = Partial<Record<"connecting" | "error" | "novideo", string>>;
+export type DevicePlaceholderCopy = Partial<
+  Record<"connecting" | "error" | "novideo", string>
+>;
 
 const PLACEHOLDER: Record<string, string> = {
   connecting: "Connecting to device",
   error: "Couldn't start the stream. Is the device still booted?",
-  novideo: "No video from this device — it's booted but not producing a stream.",
+  novideo:
+    "No video from this device — it's booted but not producing a stream.",
 };
 
 /** Hardware buttons per platform (name → bridge button + label). `ios_home` is
@@ -59,10 +63,16 @@ export function DeviceScreen({
   showClaims = true,
   inputBlockedCopy,
   placeholderCopy,
+  name,
+  onShutDown,
 }: {
   deviceId: string;
   platform: RemotePlatform;
   isTv: boolean;
+  /** Offers Shut Down when given; an embedder without one leaves power to the host. */
+  name?: string;
+  /** After Shut Down, somewhere other than a dead picture. */
+  onShutDown?: () => void;
   /** The who's-driving bar; an embedder with one viewer per device drops it (input still claims). */
   showClaims?: boolean;
   /** The "taps aren't getting through" banner's words, for an embedder's own audience. */
@@ -78,11 +88,14 @@ export function DeviceScreen({
   const deviceTouch = useDevicesStore((s) => s.deviceTouch);
   const deviceButton = useDevicesStore((s) => s.deviceButton);
   const deviceKeyboard = useDevicesStore((s) => s.deviceKeyboard);
+  const deviceText = useDevicesStore((s) => s.deviceText);
   const holder = useDevicesStore((s) => s.claimByDevice[deviceId] ?? null);
   const loadDeviceState = useDevicesStore((s) => s.loadDeviceState);
   const setDeviceOrientation = useDevicesStore((s) => s.setDeviceOrientation);
   const setDeviceFold = useDevicesStore((s) => s.setDeviceFold);
-  const deviceState = useDevicesStore((s) => s.deviceStateById[deviceId] ?? null);
+  const deviceState = useDevicesStore(
+    (s) => s.deviceStateById[deviceId] ?? null,
+  );
   // The framebuffer is panel-native, so a device held sideways streams
   // sideways — present it the way it is actually being held.
   const rotation = deviceState?.display?.rotation ?? 0;
@@ -281,6 +294,16 @@ export function DeviceScreen({
       if (!hasControl || blocked) {
         return;
       }
+      // Printable keys reach the stage's text field and come back as text; ⌘
+      // and Ctrl chords stay the browser's, so ⌘V pastes there too.
+      if (
+        e.nativeEvent.isComposing ||
+        !isControlKey(e) ||
+        e.metaKey ||
+        e.ctrlKey
+      ) {
+        return;
+      }
       const native = toNativeKey(platform, e.code, e.shiftKey);
       if (!native) {
         return;
@@ -295,6 +318,15 @@ export function DeviceScreen({
       );
     },
     [hasControl, blocked, platform, deviceKeyboard, deviceId],
+  );
+
+  const onText = useCallback(
+    (text: string) => {
+      if (hasControl && !blocked) {
+        deviceText(deviceId, platform, text);
+      }
+    },
+    [hasControl, blocked, deviceText, deviceId, platform],
   );
 
   if (!supported) {
@@ -417,6 +449,7 @@ export function DeviceScreen({
           videoWidth={dims.width}
           onKeyDown={(e) => onKey(e, true)}
           onKeyUp={(e) => onKey(e, false)}
+          onText={onText}
           onTouch={onTouch}
         >
           {overlays}
@@ -440,6 +473,14 @@ export function DeviceScreen({
             </Button>
           ))}
           {eas && <EasEndSession deviceId={deviceId} />}
+          {!eas && name != null && (
+            <DeviceShutdown
+              deviceId={deviceId}
+              name={name}
+              platform={platform}
+              onShutDown={onShutDown}
+            />
+          )}
           {poseButtons}
         </div>
       )}

@@ -18,6 +18,8 @@ enum RuntimeInput {
   /// `keyCode` is the macOS virtual keycode; modifier keys arrive as their own
   /// down/up from `flagsChanged`.
   case key(down: Bool, keyCode: Int, modifiers: Int, characters: String?)
+  /// Committed text — typed, composed by an input method, or ⌘V from the Mac's clipboard.
+  case text(String, fromClipboard: Bool)
 }
 
 /// A transparent AppKit surface over a device or browser picture that takes
@@ -25,6 +27,9 @@ enum RuntimeInput {
 /// keys or the scroll wheel, and a picture has to own focus to type into it.
 struct RuntimeInputView: NSViewRepresentable {
   var tracksHover = false
+  /// Printable keys arrive as `.text` through the Mac's input methods, and ⌘V
+  /// pastes the clipboard; navigation and control keys stay `.key`.
+  var typesText = false
   /// Shown while the pointer rests; SwiftUI's `help` can't see through this view.
   var toolTip: String?
   let onInput: (RuntimeInput) -> Void
@@ -33,11 +38,13 @@ struct RuntimeInputView: NSViewRepresentable {
     let view = InputNSView()
     view.onInput = onInput
     view.tracksHover = tracksHover
+    view.typesText = typesText
     return view
   }
 
   func updateNSView(_ view: InputNSView, context: Context) {
     view.onInput = onInput
+    view.typesText = typesText
     view.toolTip = toolTip
     if view.tracksHover != tracksHover {
       view.tracksHover = tracksHover
@@ -117,19 +124,34 @@ struct RuntimeInputView: NSViewRepresentable {
     }
 
     override func keyDown(with event: NSEvent) {
+      if typesText, !keysDown.contains(event.keyCode), RuntimeTextKeys.mayType(event) {
+        // The input method decides: text comes back through `insertText`, anything else through `doCommand`.
+        interpretingEvent = event
+        interpretKeyEvents([event])
+        interpretingEvent = nil
+        return
+      }
       guard !event.isARepeat else { return }
+      keysDown.insert(event.keyCode)
       send(event, down: true)
     }
 
     override func keyUp(with event: NSEvent) {
+      // A key that typed text sent no down, so it sends no up.
+      guard !typesText || keysDown.remove(event.keyCode) != nil else { return }
       send(event, down: false)
     }
 
     /// ⌘-combos belong to the app's menus, except ⌘⇧H — the simulator's own
-    /// Home shortcut, as in the desktop app.
+    /// Home shortcut, as in the desktop app — and ⌘V, which pastes the Mac's
+    /// clipboard into a device that takes text.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
       guard window?.firstResponder === self else { return false }
       let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+      if typesText, flags == .command, event.charactersIgnoringModifiers?.lowercased() == "v" {
+        paste(nil)
+        return true
+      }
       if flags == [.command, .shift], event.charactersIgnoringModifiers?.lowercased() == "h" {
         send(event, down: true)
         send(event, down: false)
@@ -150,7 +172,30 @@ struct RuntimeInputView: NSViewRepresentable {
 
     override func resignFirstResponder() -> Bool {
       pressedModifiers.removeAll()
+      keysDown.removeAll()
+      inputContext?.discardMarkedText()
+      markedText = ""
       return super.resignFirstResponder()
+    }
+
+    @objc func paste(_ sender: Any?) {
+      guard typesText, let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else { return }
+      onInput?(.text(text, fromClipboard: true))
+    }
+
+    // MARK: Text
+
+    var typesText = false
+    /// Keys sent down as keycodes, so their ups follow.
+    private var keysDown: Set<UInt16> = []
+    private var interpretingEvent: NSEvent?
+    private var markedText = ""
+
+    /// A key the input method didn't turn into text goes to the device as a key press.
+    override func doCommand(by selector: Selector) {
+      guard let event = interpretingEvent, !event.isARepeat else { return }
+      keysDown.insert(event.keyCode)
+      send(event, down: true)
     }
 
     private func send(_ event: NSEvent, down: Bool) {
@@ -159,5 +204,59 @@ struct RuntimeInputView: NSViewRepresentable {
           down: down, keyCode: Int(event.keyCode), modifiers: Int(event.modifierFlags.rawValue),
           characters: event.characters))
     }
+  }
+}
+
+extension RuntimeInputView.InputNSView: @preconcurrency NSTextInputClient {
+  func insertText(_ string: Any, replacementRange: NSRange) {
+    markedText = ""
+    let text = (string as? NSAttributedString)?.string ?? (string as? String) ?? ""
+    guard !text.isEmpty else { return }
+    onInput?(.text(text, fromClipboard: false))
+  }
+
+  /// The composition stays here, unshown, until the input method commits it.
+  func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+    markedText = (string as? NSAttributedString)?.string ?? (string as? String) ?? ""
+  }
+
+  func unmarkText() {
+    let text = markedText
+    markedText = ""
+    if !text.isEmpty { onInput?(.text(text, fromClipboard: false)) }
+  }
+
+  func selectedRange() -> NSRange { NSRange(location: markedText.utf16.count, length: 0) }
+
+  func markedRange() -> NSRange {
+    markedText.isEmpty ? NSRange(location: NSNotFound, length: 0) : NSRange(location: 0, length: markedText.utf16.count)
+  }
+
+  func hasMarkedText() -> Bool { !markedText.isEmpty }
+
+  func attributedSubstring(forProposedRange range: NSRange, actualRange: NSRangePointer?) -> NSAttributedString? { nil }
+
+  func validAttributesForMarkedText() -> [NSAttributedString.Key] { [] }
+
+  /// Candidate windows open under the bottom of the picture.
+  func firstRect(forCharacterRange range: NSRange, actualRange: NSRangePointer?) -> NSRect {
+    guard let window else { return .zero }
+    let local = NSRect(x: bounds.midX, y: bounds.maxY, width: 0, height: 0)
+    return window.convertToScreen(convert(local, to: nil))
+  }
+
+  func characterIndex(for point: NSPoint) -> Int { NSNotFound }
+}
+
+/// Which key presses may type text: everything but navigation, editing and
+/// function keys, and chords with ⌃ or ⌘ (⌥ composes characters, so it stays).
+enum RuntimeTextKeys {
+  /// Return, Tab, Delete, Escape, keypad Enter.
+  private static let controlKeys: Set<UInt16> = [36, 48, 51, 53, 76]
+
+  static func mayType(_ event: NSEvent) -> Bool {
+    let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+    if !flags.isDisjoint(with: [.command, .control, .function]) { return false }
+    return !controlKeys.contains(event.keyCode)
   }
 }

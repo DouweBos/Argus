@@ -1,27 +1,46 @@
 import ArgusUI
 import SwiftUI
 
-/// Simulators and emulators booted on the computer. Polled — there is no push
-/// channel for the set.
+/// Simulators and emulators on the computer: running ones open, shut-down
+/// ones boot. Polled — there is no push channel for the set.
 struct DevicesView: View {
   @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var host
   @Environment(Router.self) private var router
+  @Environment(\.stackPush) private var stackPush
+
   /// The open Pair Android Phone sheet's flow.
   @State private var pairing: AndroidPairingModel?
-  @State private var disconnectError: String?
+  /// Boot keys of the devices this screen is booting.
+  @State private var booting: Set<String> = []
+  @State private var actionError: String?
 
   var body: some View {
     List {
+      if let actionError {
+        Banner(text: actionError, tone: .danger, onDismiss: { self.actionError = nil }, wraps: true)
+          .listRowBackground(Color.clear)
+      }
       ForEach(groups, id: \.host) { group in
         Section {
           ForEach(group.devices) { device in
-            StackLink(
-              route: .device(
-                id: device.id, platform: device.platform, name: device.name,
-                isTv: device.isTv)
-            ) {
-              DeviceListRow(device: device)
+            Group {
+              if device.booted {
+                StackLink(route: route(device)) {
+                  DeviceListRow(device: device, booting: false)
+                }
+              } else {
+                DeviceListRow(device: device, booting: isBooting(device)) {
+                  // EAS devices start and end through their device host.
+                  if host.hasControl, !device.isEas {
+                    Btn(
+                      label: isBooting(device) ? "Booting" : "Boot", tone: .secondary, small: true,
+                      hugs: true, busy: isBooting(device)
+                    ) { boot(device) }
+                    .disabled(isBooting(device))
+                  }
+                }
+              }
             }
             .swipeActions {
               if device.wireless == true, host.hasControl {
@@ -51,8 +70,8 @@ struct DevicesView: View {
     ) {
       EmptyState(
         icon: Icon.devices,
-        title: "No devices running",
-        body: "Boot a simulator or emulator in Argus on your computer and it'll show up here.")
+        title: "No devices",
+        body: "Simulators and emulators on your computer show up here.")
     }
     .navigationTitle("Devices")
     .toolbar {
@@ -69,12 +88,6 @@ struct DevicesView: View {
         AndroidPairingSheet(model: pairing) { _ in Task { await host.refreshDevices() } }
       }
     }
-    .alert(
-      "Couldn't disconnect",
-      isPresented: Binding(get: { disconnectError != nil }, set: { if !$0 { disconnectError = nil } }),
-      actions: { Button("OK") { disconnectError = nil } },
-      message: { Text(disconnectError ?? "") }
-    )
     .refreshable { await host.refreshDevices() }
     .liveRefresh(enabled: host.connection == .ready) { await host.refreshDevices() }
   }
@@ -84,8 +97,11 @@ struct DevicesView: View {
   }
 
   private func disconnect(_ device: RemoteDevice) {
+    actionError = nil
     Task {
-      disconnectError = await AndroidPairingModel.disconnect(device.id, host: host)
+      if let error = await AndroidPairingModel.disconnect(device.id, host: host) {
+        actionError = "\(device.name): \(error)"
+      }
       await host.refreshDevices()
     }
   }
@@ -100,12 +116,39 @@ struct DevicesView: View {
     #endif
   }
 
-  /// The computer's own devices first, then each device host.
+  /// The computer's own devices first, then each device host; running first.
   private var groups: [(host: String?, devices: [RemoteDevice])] {
     let byHost = Dictionary(grouping: devices, by: \.deviceHostLabel)
     return byHost.keys
       .sorted { ($0 ?? "") < ($1 ?? "") }
-      .map { (host: $0, devices: byHost[$0] ?? []) }
+      .map { key in
+        let all = byHost[key] ?? []
+        return (host: key, devices: all.filter(\.booted) + all.filter { !$0.booted })
+      }
+  }
+
+  private func route(_ device: RemoteDevice) -> Route {
+    .device(id: device.id, platform: device.platform, name: device.name, isTv: device.isTv)
+  }
+
+  private func isBooting(_ device: RemoteDevice) -> Bool {
+    booting.contains(device.bootKey) || device.booting == true
+  }
+
+  /// Opens the device once it's up, as the Mac's Boot does.
+  private func boot(_ device: RemoteDevice) {
+    booting.insert(device.bootKey)
+    actionError = nil
+    Task {
+      defer { booting.remove(device.bootKey) }
+      do {
+        let running = try await host.bootDevice(device)
+        (stackPush ?? router.push)(route(running))
+      } catch is CancellationError {
+      } catch {
+        actionError = "\(device.name): \(HostStore.describe(error))"
+      }
+    }
   }
 
   /// The Mac's header line: how many there are and how many run.
@@ -114,10 +157,19 @@ struct DevicesView: View {
   }
 }
 
-/// One device: running or not, its name, and the runtime it boots.
-private struct DeviceListRow: View {
+/// One device: running or not, its name, the runtime it boots, and a
+/// trailing control.
+private struct DeviceListRow<Trailing: View>: View {
   @Environment(\.theme) private var theme
   let device: RemoteDevice
+  let booting: Bool
+  @ViewBuilder var trailing: Trailing
+
+  init(device: RemoteDevice, booting: Bool, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+    self.device = device
+    self.booting = booting
+    self.trailing = trailing()
+  }
 
   var body: some View {
     HStack(spacing: 12) {
@@ -126,7 +178,7 @@ private struct DeviceListRow: View {
         .foregroundStyle(device.booted ? theme.text : theme.textMuted)
         .frame(width: TextScale.shared(26))
         .overlay(alignment: .bottomTrailing) {
-          StatusDot(tone: device.booted ? .success : .muted, pulse: false)
+          StatusDot(tone: device.booted ? .success : booting ? .warning : .muted, pulse: booting)
             .padding(2)
             .background(theme.bgSecondary, in: .circle)
             .offset(x: 4, y: 3)
@@ -143,8 +195,9 @@ private struct DeviceListRow: View {
       }
       Spacer(minLength: 6)
       if device.capturing { Badge(label: "Live", tone: .success) }
+      trailing
     }
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: .contain)
   }
 
   private var detail: String {
@@ -153,6 +206,7 @@ private struct DeviceListRow: View {
     }
     let kind = device.platform == .ios ? "Simulator" : "Emulator"
     let runtime = device.runtime.flatMap { $0.isEmpty ? nil : $0 } ?? kind
-    return device.booted ? runtime : "\(runtime) · Stopped"
+    if device.booted { return runtime }
+    return "\(runtime) · \(booting ? "Booting" : "Stopped")"
   }
 }

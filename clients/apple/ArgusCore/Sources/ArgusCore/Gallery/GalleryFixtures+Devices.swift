@@ -15,6 +15,9 @@ extension GalleryFixtures {
     var hostLabel: String?
     var capturing = false
     var wireless = false
+    var avd: String?
+    /// A boot a phone asked for, still under way.
+    var booting = false
   }
 
   private static let devices: [Device] = [
@@ -26,7 +29,7 @@ extension GalleryFixtures {
       runtime: "iOS 26.1", online: true, agent: "b7d2e4f6", project: "react-native-client"),
     Device(
       key: "emulator-5554", name: "Pixel 9 Pro", platform: "android", runtime: "Android 15 (API 35)", online: true,
-      agent: "c3e5a7b9", project: "react-native-client"),
+      agent: "c3e5a7b9", project: "react-native-client", avd: "Pixel_9_Pro"),
     Device(
       key: "192.168.1.23:41235", name: "Pixel 8", platform: "android", runtime: "Android 15 (API 35)",
       online: true, wireless: true),
@@ -41,10 +44,10 @@ extension GalleryFixtures {
       runtime: "tvOS 26.0", online: false),
     Device(
       key: "E2F4A6B8-5C7D-4E9F-1A3B-7C9D1E3F5A7B", name: "iPhone 16e", platform: "ios", runtime: "iOS 18.6",
-      online: false),
+      online: false, booting: true),
     Device(
-      key: "Medium_Phone_API_36", name: "Medium Phone API 36", platform: "android", runtime: "Android 16 (API 36)",
-      online: false),
+      key: "avd:Medium_Phone_API_36", name: "Medium Phone API 36", platform: "android",
+      runtime: "Android 16 (API 36)", online: false, avd: "Medium_Phone_API_36"),
   ]
 
   /// The Devices screen on the Mac and the phone.
@@ -70,6 +73,9 @@ extension GalleryFixtures {
       json["runtime"] = device.runtime
       json["device_host_label"] = device.hostLabel
       if device.wireless { json["wireless"] = true }
+      json["avd_name"] = device.avd
+      if device.booting { json["booting"] = true }
+      if device.agent != nil { json["held_by_agent"] = true }
       return json
     }
     return [

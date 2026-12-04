@@ -415,11 +415,38 @@ export interface EventMap {
   /** The files were put back to the end of an earlier turn from the timeline. */
   session_turn_restored: { turns_back: number };
   session_turn_restore_undone: undefined;
+  /** A Device Tools action ran on a local simulator or Android device, from any client. */
+  device_tool_used: {
+    action:
+      | "appearance"
+      | "clear_location"
+      | "increase_contrast"
+      | "location"
+      | "mobile_data"
+      | "open_url"
+      | "permission"
+      | "push"
+      | "reduce_motion"
+      | "relaunch_app"
+      | "rotate"
+      | "terminate_app"
+      | "text_size"
+      | "wifi";
+    platform: "android" | "ios";
+    success: boolean;
+  };
   device_host_added: { has_identity_file: boolean; has_port: boolean };
   device_host_removed: undefined;
   device_name_changed: {
     source: "account_list" | "server_tray" | "settings" | "terminal";
     linked: boolean;
+  };
+  /** Text typed into a device went in by paste, came from a clipboard, or failed. */
+  device_text_sent: {
+    platform: "android" | "ios";
+    method: "conductor" | "keys" | "paste" | "unknown";
+    via: "clipboard" | "typing";
+    success: boolean;
   };
   device_host_tested: {
     failure:
@@ -707,6 +734,11 @@ export interface EventMap {
     trust: "account" | "paired";
     hosted_web: boolean;
   };
+  remote_device_power: {
+    action: "boot" | "shutdown";
+    platform: "android" | "ios";
+    success: boolean;
+  };
   remote_device_watched: { success: boolean };
   repository_clone_finished: {
     cancelled: boolean;
@@ -866,6 +898,11 @@ export interface EventMap {
   simulator_inspection_launched: {
     platform: "ios" | "tvos";
     outcome: "failed" | "ok" | "unavailable";
+  };
+  /** Argus set a simulator's hardware keyboard layout to the Mac's as it started driving it. */
+  simulator_keyboard_layout_matched: {
+    outcome: "applied" | "failed" | "unchanged" | "unknown_layout";
+    layout: "other" | "unknown" | "us";
   };
   simulator_remote_stream_ended: {
     adaptive: boolean;

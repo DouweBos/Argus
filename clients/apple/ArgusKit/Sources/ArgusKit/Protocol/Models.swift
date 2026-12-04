@@ -891,11 +891,47 @@ public struct RemoteDevice: Codable, Hashable, Sendable, Identifiable {
   public var deviceHostLabel: String?
   /// An Android phone reached over Wi-Fi (wireless debugging); absent otherwise.
   public var wireless: Bool?
+  /// An Android emulator's AVD, which outlives the id change a boot brings.
+  public var avdName: String?
+  /// A boot asked for from a paired client is still under way.
+  public var booting: Bool?
+  /// Why the last boot asked for from a paired client failed.
+  public var bootError: String?
+  /// An agent is using it, so shutting it down needs confirming.
+  public var heldByAgent: Bool?
+
+  public init(
+    id: String, platform: RemotePlatform, name: String, runtime: String? = nil, booted: Bool,
+    isTv: Bool = false, capturing: Bool = false, deviceHostLabel: String? = nil, avdName: String? = nil,
+    booting: Bool? = nil, bootError: String? = nil, heldByAgent: Bool? = nil, wireless: Bool? = nil
+  ) {
+    self.id = id
+    self.platform = platform
+    self.name = name
+    self.runtime = runtime
+    self.booted = booted
+    self.isTv = isTv
+    self.capturing = capturing
+    self.deviceHostLabel = deviceHostLabel
+    self.avdName = avdName
+    self.booting = booting
+    self.bootError = bootError
+    self.heldByAgent = heldByAgent
+    self.wireless = wireless
+  }
+
+  /// What names it across a boot: the AVD for an emulator, else its id.
+  public var bootKey: String { avdName ?? id }
+  /// An EAS Simulator session, which starts and ends through its device host.
+  public var isEas: Bool { id.hasPrefix("eas:") }
 
   enum CodingKeys: String, CodingKey {
-    case id, platform, name, runtime, booted, capturing, width, height, wireless
+    case id, platform, name, runtime, booted, capturing, width, height, booting, wireless
     case isTv = "is_tv"
     case deviceHostLabel = "device_host_label"
+    case avdName = "avd_name"
+    case bootError = "boot_error"
+    case heldByAgent = "held_by_agent"
   }
 }
 

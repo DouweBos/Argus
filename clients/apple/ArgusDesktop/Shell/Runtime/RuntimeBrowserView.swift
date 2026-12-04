@@ -251,7 +251,7 @@ struct RuntimeBrowserView: View {
           ArgusProtocol.Commands.BrowserWheelEvent.self,
           .init(sessionId: sessionId, x: at.x, y: at.y, deltaX: deltaX, deltaY: deltaY))
       }
-    case .hover:
+    case .hover, .text:
       break
     case .key(let down, let keyCode, _, let characters):
       guard let key = KeyMap.domKey(macKeyCode: keyCode, characters: characters) else { return }
@@ -288,7 +288,7 @@ struct RuntimeBrowserView: View {
           .init(sessionId: sessionKey, x: at.x, y: at.y, deltaX: deltaX, deltaY: deltaY))
       }
       picker.hover(geometry.normalize(point), backend: backend, sessionId: sessionKey)
-    case .pointer, .key:
+    case .pointer, .key, .text:
       break
     }
   }

@@ -1328,6 +1328,17 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class DevicesBootParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+  )
+
+  @Serializable
+  data class DevicesBootResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class DevicesButtonParams(
     @SerialName("device_id") val deviceId: String,
     @SerialName("platform") val platform: RemotePlatform,
@@ -1377,7 +1388,9 @@ object MethodsTypes {
   )
 
   @Serializable
-  class DevicesListParams
+  data class DevicesListParams(
+    @SerialName("include_shutdown") val includeShutdown: Boolean? = null,
+  )
 
   @Serializable
   data class DevicesListResult(
@@ -1430,6 +1443,18 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class DevicesShutdownParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+    @SerialName("force") val force: Boolean? = null,
+  )
+
+  @Serializable
+  data class DevicesShutdownResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class DevicesStateParams(
     @SerialName("device_id") val deviceId: String,
     @SerialName("platform") val platform: RemotePlatform,
@@ -1438,6 +1463,54 @@ object MethodsTypes {
   @Serializable
   data class DevicesStateResult(
     @SerialName("state") @EncodeDefault val state: RemoteDeviceState? = null,
+  )
+
+  @Serializable
+  @JvmInline
+  value class DevicesTextParamsVia(val rawValue: String) {
+    override fun toString(): String = rawValue
+
+    companion object {
+      val typing = DevicesTextParamsVia("typing")
+      val clipboard = DevicesTextParamsVia("clipboard")
+      val entries: List<DevicesTextParamsVia> = listOf(typing, clipboard)
+    }
+  }
+
+  @Serializable
+  data class DevicesTextParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+    @SerialName("text") val text: String,
+    @SerialName("via") val via: DevicesTextParamsVia? = null,
+  )
+
+  @Serializable
+  data class DevicesTextResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class DevicesToolParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+    @SerialName("tool") val tool: DeviceToolRequest,
+  )
+
+  @Serializable
+  data class DevicesToolResult(
+    @SerialName("state") val state: DeviceToolState,
+  )
+
+  @Serializable
+  data class DevicesToolStateParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+  )
+
+  @Serializable
+  data class DevicesToolStateResult(
+    @SerialName("state") val state: DeviceToolState,
   )
 
   @Serializable
@@ -3585,6 +3658,8 @@ object Methods {
 
   object DevicesAndroidPair : RemoteCommand<MethodsTypes.DevicesAndroidPairParams, MethodsTypes.DevicesAndroidPairResult>("devices.android_pair", "control", serializer(), serializer())
 
+  object DevicesBoot : RemoteCommand<MethodsTypes.DevicesBootParams, MethodsTypes.DevicesBootResult>("devices.boot", "control", serializer(), serializer())
+
   object DevicesButton : RemoteCommand<MethodsTypes.DevicesButtonParams, MethodsTypes.DevicesButtonResult>("devices.button", "control", serializer(), serializer())
 
   object DevicesClaim : RemoteCommand<MethodsTypes.DevicesClaimParams, MethodsTypes.DevicesClaimResult>("devices.claim", "control", serializer(), serializer())
@@ -3603,7 +3678,15 @@ object Methods {
 
   object DevicesSetOrientation : RemoteCommand<MethodsTypes.DevicesSetOrientationParams, MethodsTypes.DevicesSetOrientationResult>("devices.set_orientation", "control", serializer(), serializer())
 
+  object DevicesShutdown : RemoteCommand<MethodsTypes.DevicesShutdownParams, MethodsTypes.DevicesShutdownResult>("devices.shutdown", "control", serializer(), serializer())
+
   object DevicesState : RemoteCommand<MethodsTypes.DevicesStateParams, MethodsTypes.DevicesStateResult>("devices.state", "control", serializer(), serializer())
+
+  object DevicesText : RemoteCommand<MethodsTypes.DevicesTextParams, MethodsTypes.DevicesTextResult>("devices.text", "control", serializer(), serializer())
+
+  object DevicesTool : RemoteCommand<MethodsTypes.DevicesToolParams, MethodsTypes.DevicesToolResult>("devices.tool", "control", serializer(), serializer())
+
+  object DevicesToolState : RemoteCommand<MethodsTypes.DevicesToolStateParams, MethodsTypes.DevicesToolStateResult>("devices.tool_state", "control", serializer(), serializer())
 
   object DevicesTouch : RemoteCommand<MethodsTypes.DevicesTouchParams, MethodsTypes.DevicesTouchResult>("devices.touch", "control", serializer(), serializer())
 

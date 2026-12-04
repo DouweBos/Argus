@@ -46,7 +46,28 @@
         GalleryStory("devices/preview/restarting", size: CGSize(width: 420, height: 640)) {
           DeviceHeldStory(restarting: true)
         },
+        GalleryStory("devices/tools/ios", size: CGSize(width: 380, height: 1180), fixtures: GalleryFixtures.deviceToolsIos) {
+          DeviceToolsStory(platform: .ios)
+        },
+        GalleryStory(
+          "devices/tools/android", size: CGSize(width: 380, height: 1180), fixtures: GalleryFixtures.deviceToolsAndroid
+        ) {
+          DeviceToolsStory(platform: .android)
+        },
       ]
+    }
+  }
+
+  /// The Tools popover's content, loaded from fixtures.
+  struct DeviceToolsStory: View {
+    @Environment(HostStore.self) private var store
+    @Environment(\.theme) private var theme
+    let platform: RemotePlatform
+
+    var body: some View {
+      DeviceToolsPanel(model: DeviceToolsModel(host: store, deviceId: "gallery-device", platform: platform))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(theme.bg)
     }
   }
 

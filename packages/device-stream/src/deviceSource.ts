@@ -111,6 +111,10 @@ export interface DeviceInput {
   button: (button: string) => Promise<void>;
   /** A key down or up by HID usage on the keyboard page. */
   key: (usage: number, down: boolean) => Promise<void>;
+  /** Put text on the device's clipboard; absent where the source can't. */
+  setPasteboard?: (text: string) => Promise<void>;
+  /** The `hw=` layout the device reads keys through; null when unset. */
+  hardwareLayout?: () => Promise<string | null>;
 }
 
 /**

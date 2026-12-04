@@ -1832,6 +1832,7 @@ extension ArgusProtocol {
     public var remoteMcpEnabled: Bool?
     public var theme: AppSettingsTheme?
     public var colorTheme: ColorTheme?
+    public var simulatorMatchKeyboardLayout: Bool?
     public var importCliChats: Bool?
     public var saveChatHistory: Bool?
     public var quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning?
@@ -1896,6 +1897,7 @@ extension ArgusProtocol {
       case remoteMcpEnabled = "remote_mcp_enabled"
       case theme = "theme"
       case colorTheme = "color_theme"
+      case simulatorMatchKeyboardLayout = "simulator_match_keyboard_layout"
       case importCliChats = "import_cli_chats"
       case saveChatHistory = "save_chat_history"
       case quitWithAgentsRunning = "quit_with_agents_running"
@@ -1909,7 +1911,7 @@ extension ArgusProtocol {
       case gitIgnoreWhitespace = "git_ignore_whitespace"
     }
 
-    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
+    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, simulatorMatchKeyboardLayout: Bool? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
       self.worktreesBaseDir = worktreesBaseDir
       self.automationWorktreesBaseDir = automationWorktreesBaseDir
       self.cloneParentDir = cloneParentDir
@@ -1961,6 +1963,7 @@ extension ArgusProtocol {
       self.remoteMcpEnabled = remoteMcpEnabled
       self.theme = theme
       self.colorTheme = colorTheme
+      self.simulatorMatchKeyboardLayout = simulatorMatchKeyboardLayout
       self.importCliChats = importCliChats
       self.saveChatHistory = saveChatHistory
       self.quitWithAgentsRunning = quitWithAgentsRunning
@@ -2027,6 +2030,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(remoteMcpEnabled, forKey: .remoteMcpEnabled)
       try c.encodeIfPresent(theme, forKey: .theme)
       try c.encodeIfPresent(colorTheme, forKey: .colorTheme)
+      try c.encodeIfPresent(simulatorMatchKeyboardLayout, forKey: .simulatorMatchKeyboardLayout)
       try c.encodeIfPresent(importCliChats, forKey: .importCliChats)
       try c.encodeIfPresent(saveChatHistory, forKey: .saveChatHistory)
       try c.encodeIfPresent(quitWithAgentsRunning, forKey: .quitWithAgentsRunning)
@@ -7534,6 +7538,21 @@ extension ArgusProtocol {
     public static let tooling = DetectedSignalKind(rawValue: "tooling")
   }
 
+  public struct DeviceAppearance: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let light = DeviceAppearance(rawValue: "light")
+    public static let dark = DeviceAppearance(rawValue: "dark")
+  }
+
   public struct DeviceHost: Codable, Sendable {
     public var error: String?
     public var id: String
@@ -7849,6 +7868,42 @@ extension ArgusProtocol {
     public static let portraitUpsideDown = DeviceOrientation(rawValue: "portraitUpsideDown")
   }
 
+  public struct DevicePermission: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let camera = DevicePermission(rawValue: "camera")
+    public static let microphone = DevicePermission(rawValue: "microphone")
+    public static let photos = DevicePermission(rawValue: "photos")
+    public static let contacts = DevicePermission(rawValue: "contacts")
+    public static let calendar = DevicePermission(rawValue: "calendar")
+    public static let location = DevicePermission(rawValue: "location")
+    public static let notifications = DevicePermission(rawValue: "notifications")
+  }
+
+  public struct DevicePermissionChange: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let grant = DevicePermissionChange(rawValue: "grant")
+    public static let revoke = DevicePermissionChange(rawValue: "revoke")
+    public static let reset = DevicePermissionChange(rawValue: "reset")
+  }
+
   public struct DevicePlatform: RawRepresentable, Codable, Hashable, Sendable {
     public var rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -7955,6 +8010,166 @@ extension ArgusProtocol {
       try c.encodeIfPresent(pushKey, forKey: .pushKey)
       try c.encodeIfPresent(authKey, forKey: .authKey)
       try c.encode(updatedAt, forKey: .updatedAt)
+    }
+  }
+
+  public struct DeviceTextSize: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let small = DeviceTextSize(rawValue: "small")
+    public static let `default` = DeviceTextSize(rawValue: "default")
+    public static let large = DeviceTextSize(rawValue: "large")
+    public static let extraLarge = DeviceTextSize(rawValue: "extra_large")
+  }
+
+  public struct DeviceToolAction: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let appearance = DeviceToolAction(rawValue: "appearance")
+    public static let textSize = DeviceToolAction(rawValue: "text_size")
+    public static let increaseContrast = DeviceToolAction(rawValue: "increase_contrast")
+    public static let reduceMotion = DeviceToolAction(rawValue: "reduce_motion")
+    public static let location = DeviceToolAction(rawValue: "location")
+    public static let clearLocation = DeviceToolAction(rawValue: "clear_location")
+    public static let permission = DeviceToolAction(rawValue: "permission")
+    public static let terminateApp = DeviceToolAction(rawValue: "terminate_app")
+    public static let relaunchApp = DeviceToolAction(rawValue: "relaunch_app")
+    public static let push = DeviceToolAction(rawValue: "push")
+    public static let openUrl = DeviceToolAction(rawValue: "open_url")
+    public static let wifi = DeviceToolAction(rawValue: "wifi")
+    public static let mobileData = DeviceToolAction(rawValue: "mobile_data")
+  }
+
+  public struct DeviceToolPlatform: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let ios = DeviceToolPlatform(rawValue: "ios")
+    public static let android = DeviceToolPlatform(rawValue: "android")
+  }
+
+  public struct DeviceToolRequest: Codable, Sendable {
+    public var action: DeviceToolAction
+    public var appearance: DeviceAppearance?
+    public var textSize: DeviceTextSize?
+    public var enabled: Bool?
+    public var latitude: Double?
+    public var longitude: Double?
+    public var permission: DevicePermission?
+    public var change: DevicePermissionChange?
+    public var payload: String?
+    public var url: String?
+
+    enum CodingKeys: String, CodingKey {
+      case action = "action"
+      case appearance = "appearance"
+      case textSize = "text_size"
+      case enabled = "enabled"
+      case latitude = "latitude"
+      case longitude = "longitude"
+      case permission = "permission"
+      case change = "change"
+      case payload = "payload"
+      case url = "url"
+    }
+
+    public init(action: DeviceToolAction, appearance: DeviceAppearance? = nil, textSize: DeviceTextSize? = nil, enabled: Bool? = nil, latitude: Double? = nil, longitude: Double? = nil, permission: DevicePermission? = nil, change: DevicePermissionChange? = nil, payload: String? = nil, url: String? = nil) {
+      self.action = action
+      self.appearance = appearance
+      self.textSize = textSize
+      self.enabled = enabled
+      self.latitude = latitude
+      self.longitude = longitude
+      self.permission = permission
+      self.change = change
+      self.payload = payload
+      self.url = url
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(action, forKey: .action)
+      try c.encodeIfPresent(appearance, forKey: .appearance)
+      try c.encodeIfPresent(textSize, forKey: .textSize)
+      try c.encodeIfPresent(enabled, forKey: .enabled)
+      try c.encodeIfPresent(latitude, forKey: .latitude)
+      try c.encodeIfPresent(longitude, forKey: .longitude)
+      try c.encodeIfPresent(permission, forKey: .permission)
+      try c.encodeIfPresent(change, forKey: .change)
+      try c.encodeIfPresent(payload, forKey: .payload)
+      try c.encodeIfPresent(url, forKey: .url)
+    }
+  }
+
+  public struct DeviceToolState: Codable, Sendable {
+    public var supported: [DeviceToolAction]
+    public var permissions: [DevicePermission]
+    public var appearance: DeviceAppearance?
+    public var textSize: DeviceTextSize?
+    public var increaseContrast: Bool?
+    public var reduceMotion: Bool?
+    public var foregroundApp: String?
+    public var wifi: Bool?
+    public var mobileData: Bool?
+
+    enum CodingKeys: String, CodingKey {
+      case supported = "supported"
+      case permissions = "permissions"
+      case appearance = "appearance"
+      case textSize = "text_size"
+      case increaseContrast = "increase_contrast"
+      case reduceMotion = "reduce_motion"
+      case foregroundApp = "foreground_app"
+      case wifi = "wifi"
+      case mobileData = "mobile_data"
+    }
+
+    public init(supported: [DeviceToolAction], permissions: [DevicePermission], appearance: DeviceAppearance? = nil, textSize: DeviceTextSize? = nil, increaseContrast: Bool? = nil, reduceMotion: Bool? = nil, foregroundApp: String? = nil, wifi: Bool? = nil, mobileData: Bool? = nil) {
+      self.supported = supported
+      self.permissions = permissions
+      self.appearance = appearance
+      self.textSize = textSize
+      self.increaseContrast = increaseContrast
+      self.reduceMotion = reduceMotion
+      self.foregroundApp = foregroundApp
+      self.wifi = wifi
+      self.mobileData = mobileData
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(supported, forKey: .supported)
+      try c.encode(permissions, forKey: .permissions)
+      try c.encode(appearance, forKey: .appearance)
+      try c.encode(textSize, forKey: .textSize)
+      try c.encode(increaseContrast, forKey: .increaseContrast)
+      try c.encode(reduceMotion, forKey: .reduceMotion)
+      try c.encode(foregroundApp, forKey: .foregroundApp)
+      try c.encode(wifi, forKey: .wifi)
+      try c.encode(mobileData, forKey: .mobileData)
     }
   }
 
@@ -16476,6 +16691,10 @@ extension ArgusProtocol {
     public var height: Double?
     public var deviceHostLabel: String?
     public var wireless: Bool?
+    public var avdName: String?
+    public var booting: Bool?
+    public var bootError: String?
+    public var heldByAgent: Bool?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -16489,9 +16708,13 @@ extension ArgusProtocol {
       case height = "height"
       case deviceHostLabel = "device_host_label"
       case wireless = "wireless"
+      case avdName = "avd_name"
+      case booting = "booting"
+      case bootError = "boot_error"
+      case heldByAgent = "held_by_agent"
     }
 
-    public init(id: String, platform: RemoteDevicePlatform, name: String, runtime: String? = nil, booted: Bool, isTv: Bool, capturing: Bool, width: Double? = nil, height: Double? = nil, deviceHostLabel: String? = nil, wireless: Bool? = nil) {
+    public init(id: String, platform: RemoteDevicePlatform, name: String, runtime: String? = nil, booted: Bool, isTv: Bool, capturing: Bool, width: Double? = nil, height: Double? = nil, deviceHostLabel: String? = nil, wireless: Bool? = nil, avdName: String? = nil, booting: Bool? = nil, bootError: String? = nil, heldByAgent: Bool? = nil) {
       self.id = id
       self.platform = platform
       self.name = name
@@ -16503,6 +16726,10 @@ extension ArgusProtocol {
       self.height = height
       self.deviceHostLabel = deviceHostLabel
       self.wireless = wireless
+      self.avdName = avdName
+      self.booting = booting
+      self.bootError = bootError
+      self.heldByAgent = heldByAgent
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -16518,6 +16745,10 @@ extension ArgusProtocol {
       try c.encodeIfPresent(height, forKey: .height)
       try c.encodeIfPresent(deviceHostLabel, forKey: .deviceHostLabel)
       try c.encodeIfPresent(wireless, forKey: .wireless)
+      try c.encodeIfPresent(avdName, forKey: .avdName)
+      try c.encodeIfPresent(booting, forKey: .booting)
+      try c.encodeIfPresent(bootError, forKey: .bootError)
+      try c.encodeIfPresent(heldByAgent, forKey: .heldByAgent)
     }
   }
 

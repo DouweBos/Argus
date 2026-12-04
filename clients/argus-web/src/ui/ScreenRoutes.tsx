@@ -137,6 +137,12 @@ export function DeviceRoute({
   }
 
   return (
-    <DeviceScreen deviceId={device.id} platform={platform} isTv={device.is_tv} />
+    <DeviceScreen
+      deviceId={device.id}
+      isTv={device.is_tv}
+      name={device.name}
+      platform={platform}
+      onShutDown={() => appNavigate({ name: "devices" })}
+    />
   );
 }

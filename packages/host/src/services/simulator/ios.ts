@@ -28,4 +28,9 @@ export {
   startSimulatorCapture,
   stopSimulatorCapture,
 } from "./iosCapture";
-export { simulatorButton, simulatorKeyboard, simulatorTouch } from "./iosInput";
+export {
+  simulatorButton,
+  simulatorKeyboard,
+  simulatorText,
+  simulatorTouch,
+} from "./iosInput";

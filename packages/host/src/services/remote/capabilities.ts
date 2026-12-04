@@ -300,6 +300,12 @@ import {
   discoverAndroidPhones,
   pairAndroidPhone,
 } from "../simulator/androidWireless";
+import { typeDeviceText } from "../simulator/deviceText";
+import {
+  androidSetOrientation,
+  deviceTool,
+  deviceToolState,
+} from "../simulator/deviceTools";
 import {
   isSimulatorCapturing,
   listAllSimulators,
@@ -384,6 +390,12 @@ import {
   keepCompareSlot,
   scoreCompareRun,
 } from "./compareRemote";
+import {
+  bootStatus,
+  heldByAgent,
+  shutdownDevice,
+  startDeviceBoot,
+} from "./devicePower";
 import {
   cancelSessionSearch,
   readSessionFile,
@@ -3496,16 +3508,34 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     // Spends the host's LLM; nothing is saved.
     return await control(async () => reviseBlueprintInstructions(input));
   },
-  "devices.list": async () => {
+  "devices.list": async (params) => {
+    const { include_shutdown } = parse("devices.list", params);
     // A missing toolchain (no Xcode / no Android SDK) contributes an empty
     // list rather than failing the whole call.
     const [ios, android] = await Promise.all([
       listAllSimulators().catch(() => []),
       listAndroidDevices().catch(() => []),
     ]);
+    if (!include_shutdown) {
+      return {
+        devices: [
+          ...ios.filter((d) => d.booted).map(iosToRemoteDevice),
+          ...android.filter((d) => d.online).map(androidToRemoteDevice),
+        ],
+      };
+    }
     const devices: RemoteDevice[] = [
-      ...ios.filter((d) => d.booted).map(iosToRemoteDevice),
-      ...android.filter((d) => d.online).map(androidToRemoteDevice),
+      ...ios.map((d) => ({
+        ...iosToRemoteDevice(d),
+        ...(d.booted ? {} : bootStatus("ios", d.udid)),
+        ...(heldByAgent(d.udid) ? { held_by_agent: true } : {}),
+      })),
+      ...android.map((d) => ({
+        ...androidToRemoteDevice(d),
+        ...(d.avdName ? { avd_name: d.avdName } : {}),
+        ...(!d.online && d.avdName ? bootStatus("android", d.avdName) : {}),
+        ...(heldByAgent(d.serial) ? { held_by_agent: true } : {}),
+      })),
     ];
 
     return { devices };
@@ -3624,10 +3654,12 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       "devices.set_orientation",
       params,
     );
-    if (platform !== "ios") {
-      throw new GatewayError("bad_request", "rotation is iOS-only");
-    }
     requireDeviceInput(device_id, ctx);
+    if (platform === "android") {
+      await control(() => androidSetOrientation(device_id, orientation));
+
+      return { state: null };
+    }
     const state = await control(() =>
       simulatorSetOrientation(device_id, orientation),
     );
@@ -3653,6 +3685,31 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const state = await control(() => restartSimulator(device_id));
 
     return { state: toRemoteDeviceState(state) };
+  },
+  "devices.tool_state": async (params) => {
+    const { device_id, platform } = parse("devices.tool_state", params);
+
+    return { state: await deviceToolState(device_id, platform) };
+  },
+  "devices.tool": async (params, ctx) => {
+    const { device_id, platform, tool } = parse("devices.tool", params);
+    requireDeviceInput(device_id, ctx);
+
+    return {
+      state: await control(() => deviceTool(device_id, platform, tool)),
+    };
+  },
+  "devices.boot": async (params) => {
+    const { device_id, platform } = parse("devices.boot", params);
+    await control(() => startDeviceBoot(platform, device_id));
+
+    return { accepted: true };
+  },
+  "devices.shutdown": async (params) => {
+    const { device_id, platform, force } = parse("devices.shutdown", params);
+    await control(() => shutdownDevice(platform, device_id, force ?? false));
+
+    return { accepted: true };
   },
   "devices.touch": async (params, ctx) => {
     const { device_id, platform, x, y, event_type } = parse(
@@ -3690,6 +3747,13 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
         ? simulatorKeyboard(device_id, key_code, modifiers, is_down)
         : androidKeyboard(device_id, key_code, modifiers, is_down),
     );
+
+    return { accepted: true };
+  },
+  "devices.text": async (params, ctx) => {
+    const { device_id, platform, text, via } = parse("devices.text", params);
+    requireDeviceInput(device_id, ctx);
+    await control(() => typeDeviceText(platform, device_id, text, via));
 
     return { accepted: true };
   },
@@ -3970,6 +4034,8 @@ const ADMIN_INPUT_SUBJECT: Record<string, { browser?: true; param: string }> = {
   android_touch: { param: "serial" },
   android_button: { param: "serial" },
   android_keyboard: { param: "serial" },
+  simulator_text: { param: "udid" },
+  android_text: { param: "serial" },
   // Pointer, key and wheel input into the embedded browser, plus the
   // navigation that changes what every viewer of it sees.
   browser_mouse_event: { browser: true, param: "sessionId" },

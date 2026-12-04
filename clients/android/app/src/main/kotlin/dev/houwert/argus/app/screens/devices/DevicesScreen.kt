@@ -23,11 +23,17 @@ import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.app.screens.AppScreen
 import dev.houwert.argus.core.devices.AndroidPairingModel
 import dev.houwert.argus.core.devices.disconnectAndroidPhone
+import dev.houwert.argus.core.devices.bootDevice
+import dev.houwert.argus.core.devices.bootKey
+import dev.houwert.argus.core.devices.isEas
+import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.refreshDevices
 import dev.houwert.argus.kit.net.Transport
 import dev.houwert.argus.kit.protocol.generated.RemoteDevice
 import dev.houwert.argus.kit.protocol.generated.RemoteDevicePlatform
 import dev.houwert.argus.ui.components.Banner
+import dev.houwert.argus.ui.components.Btn
+import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.EmptyState
 import dev.houwert.argus.ui.components.IconBtn
 import dev.houwert.argus.ui.components.ListSection
@@ -39,9 +45,10 @@ import dev.houwert.argus.ui.components.OverflowMenu
 import dev.houwert.argus.ui.devices.DeviceRow
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.Tone
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Simulators and emulators booted on the computer. Polled: there is no push channel for the set. */
+/** Simulators and emulators on the computer: running ones open, shut-down ones boot. Polled: there is no push channel for the set. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DevicesScreen() {
@@ -56,12 +63,35 @@ fun DevicesScreen() {
   var refreshing by remember { mutableStateOf(false) }
   // The open Pair Android Phone sheet's flow.
   var pairing by remember { mutableStateOf<AndroidPairingModel?>(null) }
-  var disconnectError by remember { mutableStateOf<String?>(null) }
+  // Boot keys of the devices this screen is booting.
+  var booting by remember { mutableStateOf(emptySet<String>()) }
+  var actionError by remember { mutableStateOf<String?>(null) }
 
   fun disconnect(device: RemoteDevice) {
+    actionError = null
     scope.launch {
-      disconnectError = host.disconnectAndroidPhone(device.id)
+      host.disconnectAndroidPhone(device.id)?.let { actionError = "${device.name}: $it" }
       host.refreshDevices()
+    }
+  }
+
+  fun isBooting(device: RemoteDevice) = device.bootKey in booting || device.booting == true
+
+  // Opens the device once it's up, as the Mac's Boot does.
+  fun boot(device: RemoteDevice) {
+    booting = booting + device.bootKey
+    actionError = null
+    scope.launch {
+      try {
+        val running = host.bootDevice(device)
+        router.push(Route.Device(running.id, running.platform.rawValue, running.name, running.isTv))
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        actionError = "${device.name}: ${HostStore.describe(e)}"
+      } finally {
+        booting = booting - device.bootKey
+      }
     }
   }
 
@@ -77,10 +107,7 @@ fun DevicesScreen() {
       loaded = loaded, error = null, isEmpty = devices.isEmpty(), modifier = Modifier.fillMaxSize(),
       loadingLabel = "Looking for devices",
       empty = {
-        EmptyState(
-          Icon.devices, "No devices running",
-          body = "Boot a simulator or emulator in Argus on your computer and it'll show up here.",
-        )
+        EmptyState(Icon.devices, "No devices", body = "Simulators and emulators on your computer show up here.")
       },
     ) {
       PullToRefreshBox(
@@ -99,32 +126,46 @@ fun DevicesScreen() {
           contentPadding = PaddingValues(16.dp),
           verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-          disconnectError?.let { error ->
-            item(key = "disconnect-error") {
-              Banner(error, title = "Couldn't disconnect", tone = Tone.Danger, onDismiss = { disconnectError = null })
-            }
-          }
           item(key = "summary") {
             MutedText("${devices.size} total · ${devices.count { it.booted }} running", Modifier.padding(horizontal = 16.dp))
+          }
+          actionError?.let { error ->
+            item(key = "error") { Banner(error, tone = Tone.Danger, onDismiss = { actionError = null }) }
           }
           items(groups, key = { it.first ?: "" }) { (label, members) ->
             // One section on the computer alone would only repeat the title.
             ListSection(header = if (groups.size > 1) label ?: "This computer" else null, dividerInset = 56.dp) {
               members.forEach { device ->
+                val bootingIt = isBooting(device)
                 val wireless = device.wireless == true
-                DeviceRow(
-                  device.name, detail(device), device.booted, device.isTv, device.capturing,
-                  wireless = wireless,
-                  onClick = { router.push(Route.Device(device.id, device.platform.rawValue, device.name, device.isTv)) },
-                  actions = if (wireless && hasControl) {
-                    {
-                      OverflowMenu(
-                        "${device.name} actions",
-                        listOf(MenuAction("Disconnect", Icon.wirelessDisconnect, destructive = true) { disconnect(device) }),
-                      )
-                    }
-                  } else null,
-                )
+                if (device.booted) {
+                  DeviceRow(
+                    device.name, detail(device, false), true, device.isTv, device.capturing,
+                    wireless = wireless,
+                    onClick = { router.push(Route.Device(device.id, device.platform.rawValue, device.name, device.isTv)) },
+                    action = if (wireless && hasControl) {
+                      {
+                        OverflowMenu(
+                          "${device.name} actions",
+                          listOf(MenuAction("Disconnect", Icon.wirelessDisconnect, destructive = true) { disconnect(device) }),
+                        )
+                      }
+                    } else null,
+                  )
+                } else {
+                  DeviceRow(
+                    device.name, detail(device, bootingIt), false, device.isTv, device.capturing, booting = bootingIt,
+                    // EAS devices start and end through their device host.
+                    action = if (!hasControl || device.isEas) null else {
+                      {
+                        Btn(
+                          if (bootingIt) "Booting" else "Boot", tone = ButtonTone.Secondary, small = true, hugs = true,
+                          busy = bootingIt, enabled = !bootingIt,
+                        ) { boot(device) }
+                      }
+                    },
+                  )
+                }
               }
             }
           }
@@ -138,13 +179,18 @@ fun DevicesScreen() {
   }
 }
 
-/** The computer's own devices first, then each device host. */
+/** The computer's own devices first, then each device host; running first. */
 private fun groups(devices: List<RemoteDevice>): List<Pair<String?, List<RemoteDevice>>> =
   devices.groupBy { it.deviceHostLabel }.toList().sortedBy { it.first ?: "" }
+    .map { (label, members) -> label to members.sortedByDescending { it.booted } }
 
-private fun detail(device: RemoteDevice): String {
+private fun detail(device: RemoteDevice, booting: Boolean): String {
   if (device.wireless == true) return listOfNotNull(device.runtime?.takeIf { it.isNotEmpty() }, "Wi-Fi").joinToString(" · ")
   val kind = if (device.platform == RemoteDevicePlatform.ios) "Simulator" else "Emulator"
   val runtime = device.runtime?.takeIf { it.isNotEmpty() } ?: kind
-  return if (device.booted) runtime else "$runtime · Stopped"
+  return when {
+    device.booted -> runtime
+    booting -> "$runtime · Booting"
+    else -> "$runtime · Stopped"
+  }
 }

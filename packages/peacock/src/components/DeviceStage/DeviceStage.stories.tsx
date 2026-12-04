@@ -32,12 +32,15 @@ function useFakeStream(canvasRef: React.RefObject<HTMLCanvasElement | null>) {
 function Demo({
   rotation,
   blocked,
+  typesText,
 }: {
   blocked?: boolean;
   rotation: StreamRotation;
+  typesText?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [last, setLast] = useState<string>("—");
+  const [typed, setTyped] = useState("");
   useFakeStream(canvasRef);
 
   return (
@@ -49,6 +52,7 @@ function Demo({
           rotation={rotation}
           videoHeight={FRAME_H}
           videoWidth={FRAME_W}
+          onText={typesText ? (text) => setTyped((t) => t + text) : undefined}
           onTouch={(x, y) => setLast(`${x.toFixed(3)}, ${y.toFixed(3)}`)}
         >
           {blocked && (
@@ -62,6 +66,11 @@ function Demo({
       <p style={{ font: "var(--type-caption)", color: "var(--text-muted)" }}>
         Last touch, in the device's own space: {last}
       </p>
+      {typesText && (
+        <p style={{ font: "var(--type-caption)", color: "var(--text-muted)" }}>
+          Typed: {typed || "—"}
+        </p>
+      )}
     </div>
   );
 }
@@ -90,3 +99,8 @@ export const UpsideDown: Story = { render: () => <Demo rotation={180} /> };
 
 /** Someone else holds the claim: the picture stays, the pointer is refused. */
 export const Blocked: Story = { render: () => <Demo blocked rotation={90} /> };
+
+/** Takes text: click the picture and type, compose with an input method or paste. */
+export const Typing: Story = {
+  render: () => <Demo typesText rotation={0} />,
+};

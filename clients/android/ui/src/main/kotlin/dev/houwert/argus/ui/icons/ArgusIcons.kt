@@ -5,6 +5,8 @@ import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
 import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PanTool
@@ -213,6 +215,7 @@ object Icon {
   val home = Icons.Outlined.Home
   val arrowBack = Icons.AutoMirrored.Outlined.ArrowBack
   val keyboard = Icons.Outlined.Keyboard
+  val paste = Icons.Outlined.ContentPaste
   val check = Icons.Outlined.Check
   val taskDone = Icons.Filled.CheckBox
   val taskOpen = Icons.Outlined.CheckBoxOutlineBlank
@@ -312,6 +315,8 @@ object Icon {
   val pullRequests = pullRequest
   val issues = issue
   val settings = gear
+  /** Device Tools: appearance, location, permissions. */
+  val tools = Icons.Outlined.Tune
   val notifications = Icons.Outlined.Notifications
   // Settings pages.
   val textCursor = Icons.Outlined.TextFields
