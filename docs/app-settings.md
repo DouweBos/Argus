@@ -82,7 +82,7 @@ files across accounts.
 ### Other runners
 
 One row per other runner — Codex, Cursor, Gemini CLI, Antigravity, Kiro,
-OpenCode, Grok Build, fx, GitHub Copilot, Qwen Code, Kimi Code, Goose, Factory Droid, DeepSeek Harness and your own ACP agents — installed ones first. Once
+OpenCode, Grok Build, fx, GitHub Copilot, Qwen Code, Kimi Code, Goose, Factory Droid, DeepSeek Harness, MiMo Code and your own ACP agents — installed ones first. Once
 four or more aren't installed, those fold under **Not installed**.
 
 Each row says whether the runner is **Not installed**, **Not signed in**,
@@ -98,6 +98,7 @@ Again** asks it afresh.
 | Kiro                                                                                                                       | `kiro-cli whoami` (Builder ID / IAM Identity Center) | `kiro-cli logout`      |
 | OpenCode                                                                                                                   | `opencode auth list` (provider count)                | `opencode auth logout` |
 | Grok Build                                                                                                                 | —                                                    | `grok logout`          |
+| MiMo Code                                                                                                                  | —                                                    | `mimo auth logout`     |
 | Gemini CLI, Antigravity, fx, GitHub Copilot, Qwen Code, Kimi Code, Goose, Factory Droid, DeepSeek Harness, your own agents | —                                                    | —                      |
 
 A runner whose CLI has no way to ask shows its status as unknown once it's
@@ -336,6 +337,7 @@ it in ACP mode and uses its login and settings as they are.
 | **Goose**            | `goose`       | `goose acp`                      | `curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh \| CONFIGURE=false bash` | `goose configure`                                 |
 | **Factory Droid**    | `droid`       | `droid exec --output-format acp` | `curl -fsSL https://app.factory.ai/cli \| sh`                                                                | run `droid` once, or set `FACTORY_API_KEY`        |
 | **DeepSeek Harness** | `deepseek`    | `dsh --profile acp`              | `npm install -g @deepseek-ai/dsh`                                                                            | set `DEEPSEEK_API_KEY`, or run `dsh web`          |
+| **MiMo Code**        | `mimo`        | `mimo acp`                       | `curl -fsSL https://mimo.xiaomi.com/install \| bash`                                                         | `mimo auth login`                                 |
 
 The chat works the same as on Claude Code: streamed replies and thinking, tool
 cards, the agent's plan as the todo list, permission prompts, interrupts, the
@@ -352,7 +354,7 @@ reports it. ACP agents ask before acting, and Argus answers by mode:
 
 Plan mode switches the agent into its own plan mode when it has one. Picking
 **Always allow** on a prompt keeps the approval for the rest of the session
-(Kiro, OpenCode, Grok Build, GitHub Copilot and Qwen Code save those project-wide, so there it only allows once).
+(Kiro, OpenCode, Grok Build, GitHub Copilot, Qwen Code and MiMo Code save those project-wide, so there it only allows once).
 
 Editing or forking from an earlier message, and side questions, work too. ACP
 can't fork a conversation at an earlier turn, so the new chat starts a fresh

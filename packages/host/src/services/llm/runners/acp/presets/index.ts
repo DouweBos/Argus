@@ -10,6 +10,7 @@ import { GOOSE_PRESET } from "./goose";
 import { GROK_PRESET } from "./grok";
 import { KIMI_PRESET } from "./kimi";
 import { KIRO_PRESET } from "./kiro";
+import { MIMO_PRESET } from "./mimo";
 import { OPENCODE_PRESET } from "./opencode";
 import { QWEN_PRESET } from "./qwen";
 
@@ -28,4 +29,5 @@ export const ACP_PRESETS: AcpPreset[] = [
   GOOSE_PRESET,
   DROID_PRESET,
   DEEPSEEK_PRESET,
+  MIMO_PRESET,
 ];
