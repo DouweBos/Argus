@@ -132,46 +132,93 @@ export type TeardownConfig = z.infer<typeof TeardownConfig>;
 
 /** A project's `.argus.json`, normalized. */
 export const ArgusConfig = z.object({
-  /** Setup instructions run once when a new session is created. */
-  setup: ArgusSetupConfig,
-  /** Commands run in the worktree before it is removed. */
-  teardown: TeardownConfig.nullish(),
-  /** Terminals to auto-open when a session is selected. */
-  terminals: z.array(ArgusTerminalConfig),
-  /** Env vars with a unique integer per session (e.g. for port allocation). */
-  workspace_env: z.array(WorkspaceEnvConfig),
-  /** Ordered list of run commands shown in the app's run menu. */
-  run: z.array(ArgusRunCommand),
-  /** Related projects that agents can create worktrees in and work on. */
-  related_projects: z.array(RelatedProject).optional(),
-  /** Default URL to load in the embedded web browser. */
-  browser_url: z.string().nullish(),
-  /** Custom browser device presets for the web browser panel. */
-  browser_presets: z.array(BrowserPresetConfig),
-  /** Branches updated through a pull request instead of a direct merge. */
-  protected_branches: z.array(z.string()),
-  /** Preferred default source branch for new sessions. */
-  default_base_branch: z.string().nullish(),
-  /** Only one runtime may be active across all of this project's sessions. */
-  single_runtime: z.boolean().nullish(),
-  /** Send "continue" to an agent stalled on a plan limit once it resets. */
-  auto_continue_on_limit: z.boolean().nullish(),
-  /** Move an agent stalled on a plan limit to the Claude account with the most usage left. */
-  auto_switch_account_on_limit: z.boolean().nullish(),
-  /** Treat the default branch as protected, and never push it. */
-  protect_default_branch: z.boolean().nullish(),
-  /** Glob-driven release-note patterns surfaced on the session home screen. */
-  release_note_patterns: z.array(ReleaseNotePatternConfig),
-  /** Deep links surfaced as a dropdown on the runtime toolbar's "Link" button. */
-  simulator_deeplinks: z.array(SimulatorDeeplinkConfig),
-  /** Minutes between background `git fetch --prune` runs. 0 or absent disables it. */
-  auto_fetch_minutes: z.number().nullish(),
-  /** Project-level default LLM runner + model. */
-  llm: ArgusLlmConfig.nullish(),
-  /** Tools disabled for everyone working on this project. */
-  tools: z.object({ disabled: z.array(z.string()).optional() }).nullish(),
-  /** How far Argus automations may go in this repo. */
-  automations: ProjectAutomationConfig.nullish(),
+  setup: ArgusSetupConfig.describe(
+    "Setup instructions run once when a new session is created.",
+  ),
+  teardown: TeardownConfig.nullish().describe(
+    "Commands run in the worktree before it is removed.",
+  ),
+  terminals: z
+    .array(ArgusTerminalConfig)
+    .describe("Terminals to auto-open when a session is selected."),
+  workspace_env: z
+    .array(WorkspaceEnvConfig)
+    .describe(
+      "Env vars with a unique integer per session (e.g. for port allocation).",
+    ),
+  run: z
+    .array(ArgusRunCommand)
+    .describe("Ordered list of run commands shown in the app's run menu."),
+  related_projects: z
+    .array(RelatedProject)
+    .optional()
+    .describe(
+      "Related projects that agents can create worktrees in and work on.",
+    ),
+  browser_url: z
+    .string()
+    .nullish()
+    .describe("Default URL to load in the embedded web browser."),
+  browser_presets: z
+    .array(BrowserPresetConfig)
+    .describe("Custom browser device presets for the web browser panel."),
+  protected_branches: z
+    .array(z.string())
+    .describe(
+      "Branches updated through a pull request instead of a direct merge.",
+    ),
+  default_base_branch: z
+    .string()
+    .nullish()
+    .describe("Preferred default source branch for new sessions."),
+  single_runtime: z
+    .boolean()
+    .nullish()
+    .describe(
+      "Only one runtime may be active across all of this project's sessions.",
+    ),
+  auto_continue_on_limit: z
+    .boolean()
+    .nullish()
+    .describe(
+      'Send "continue" to an agent stalled on a plan limit once it resets.',
+    ),
+  auto_switch_account_on_limit: z
+    .boolean()
+    .nullish()
+    .describe(
+      "Move an agent stalled on a plan limit to the Claude account with the most usage left.",
+    ),
+  protect_default_branch: z
+    .boolean()
+    .nullish()
+    .describe("Treat the default branch as protected, and never push it."),
+  release_note_patterns: z
+    .array(ReleaseNotePatternConfig)
+    .describe(
+      "Glob-driven release-note patterns surfaced on the session home screen.",
+    ),
+  simulator_deeplinks: z
+    .array(SimulatorDeeplinkConfig)
+    .describe(
+      'Deep links surfaced as a dropdown on the runtime toolbar\'s "Link" button.',
+    ),
+  auto_fetch_minutes: z
+    .number()
+    .nullish()
+    .describe(
+      "Minutes between background `git fetch --prune` runs. 0 or absent disables it.",
+    ),
+  llm: ArgusLlmConfig.nullish().describe(
+    "Project-level default LLM runner + model.",
+  ),
+  tools: z
+    .object({ disabled: z.array(z.string()).optional() })
+    .nullish()
+    .describe("Tools disabled for everyone working on this project."),
+  automations: ProjectAutomationConfig.nullish().describe(
+    "How far Argus automations may go in this repo.",
+  ),
 });
 export type ArgusConfig = z.infer<typeof ArgusConfig>;
 
@@ -193,19 +240,41 @@ export const ProjectConfig = z.object({
 export type ProjectConfig = z.infer<typeof ProjectConfig>;
 
 export const UserProjectSettings = z.object({
-  /** Required prefix applied to newly created branches. Empty disables it. */
-  branch_prefix: z.string().optional(),
-  /** Branch names hidden from the sidebar Branches list. Git is untouched. */
-  archived_branches: z.array(z.string()).optional(),
-  /** Branch names pinned for quick access. */
-  pinned_branches: z.array(z.string()).optional(),
-  /** Hide git-lfs warning banners for this project. */
-  suppress_lfs_warning: z.boolean().optional(),
-  /** Base directory this project's worktrees are created in. */
-  worktrees_base_dir: z.string().optional(),
-  /** Base directory automation worktrees are created in for this project. */
-  automation_worktrees_base_dir: z.string().optional(),
-  /** Roots worktrees used to live under, kept visible until moved or deleted. */
-  previous_worktrees_roots: z.array(z.string()).optional(),
+  branch_prefix: z
+    .string()
+    .optional()
+    .describe(
+      "Required prefix applied to newly created branches. Empty disables it.",
+    ),
+  archived_branches: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "Branch names hidden from the sidebar Branches list. Git is untouched.",
+    ),
+  pinned_branches: z
+    .array(z.string())
+    .optional()
+    .describe("Branch names pinned for quick access."),
+  suppress_lfs_warning: z
+    .boolean()
+    .optional()
+    .describe("Hide git-lfs warning banners for this project."),
+  worktrees_base_dir: z
+    .string()
+    .optional()
+    .describe("Base directory this project's worktrees are created in."),
+  automation_worktrees_base_dir: z
+    .string()
+    .optional()
+    .describe(
+      "Base directory automation worktrees are created in for this project.",
+    ),
+  previous_worktrees_roots: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "Roots worktrees used to live under, kept visible until moved or deleted.",
+    ),
 });
 export type UserProjectSettings = z.infer<typeof UserProjectSettings>;
