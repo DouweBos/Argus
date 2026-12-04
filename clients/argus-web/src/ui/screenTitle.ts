@@ -82,6 +82,8 @@ export function useScreenTitle(screen: Screen): string {
       return "Model prices";
     case "notifications":
       return "Notifications";
+    case "assistant":
+      return "Argus Assistant";
     case "archivedSessions":
       return "Archived";
     case "design":

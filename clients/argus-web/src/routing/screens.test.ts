@@ -113,7 +113,12 @@ describe("usage, notifications and settings pages", () => {
       "/settings/claude-accounts",
       { name: "settingsPage", page: "claude-accounts" },
     ],
+    [
+      "/settings/accounts",
+      { name: "settingsPage", page: "claude-accounts" },
+    ],
     ["/settings/nope", { name: "settings" }],
+    ["/assistant", { name: "assistant" }],
   ])("reads %s", (path, screen) => {
     expect(screenFromPath(path)).toEqual(screen);
   });
@@ -127,6 +132,7 @@ describe("usage, notifications and settings pages", () => {
     "/notifications",
     "/sessions/archived",
     "/settings/device-hosts",
+    "/assistant",
   ])("round-trips %s", (path) => {
     expect(pathForScreen(screenFromPath(path))).toBe(path);
   });
@@ -145,6 +151,7 @@ describe("usage, notifications and settings pages", () => {
       }),
     ).toBe("/usage/tokens/models/:runner/:model");
     expect(paneFor({ name: "notifications" })).toBe("detail");
+    expect(screenPattern({ name: "assistant" })).toBe("/assistant");
   });
 });
 

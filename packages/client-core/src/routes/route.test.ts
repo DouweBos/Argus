@@ -12,6 +12,7 @@ describe("parseRoute", () => {
   it.each([
     ["/", "home"],
     ["/agents", "agents"],
+    ["/assistant", "assistant"],
     ["/runtimes", "runtimes"],
     ["/devices", "devices"],
     ["/inbox", "inbox"],
@@ -84,6 +85,7 @@ describe("routeToPath", () => {
   it.each([
     "/",
     "/agents",
+    "/assistant",
     "/devices",
     "/inbox/proposals/p1",
     "/sessions/s1/agents",

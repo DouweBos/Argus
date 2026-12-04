@@ -83,6 +83,8 @@ export type Screen =
   | { name: "devices" }
   | { name: "device"; platform: RemotePlatform; deviceKey: string }
   | { name: "settings" }
+  /** The Argus assistant's one chat. */
+  | { name: "assistant" }
   | { name: "inbox" }
   | { name: "proposal"; proposalId: string }
   | { name: "automations" }
@@ -253,7 +255,8 @@ export function screenFromPath(path: string): Screen {
     return { name: "chat", sessionId: parts[1], historyId: parts[3] };
   }
   if (parts[0] === "settings") {
-    const page = parts[1];
+    // The phone's `accounts` is the web client's Claude-only page.
+    const page = parts[1] === "accounts" ? "claude-accounts" : parts[1];
 
     return page && parts.length === 2 && isSettingsPage(page)
       ? { name: "settingsPage", page }
@@ -273,6 +276,8 @@ export function screenFromPath(path: string): Screen {
   }
   const route = parseRoute(path);
   switch (route.view) {
+    case "assistant":
+      return { name: "assistant" };
     case "design":
       // With no frame named there is nothing to show; Home is its parent.
       return route.designUrl
@@ -418,6 +423,8 @@ export function pathForScreen(screen: Screen): string {
       return "/settings";
     case "settingsPage":
       return `/settings/${screen.page}`;
+    case "assistant":
+      return "/assistant";
     case "usage":
       return routeToPath({
         view: "usage",
@@ -543,6 +550,8 @@ export function screenPattern(screen: Screen): string {
       return "/settings";
     case "settingsPage":
       return `/settings/${screen.page}`;
+    case "assistant":
+      return "/assistant";
     case "usage":
       return screen.tab === "limits" ? "/usage" : `/usage/${screen.tab}`;
     case "usageModel":

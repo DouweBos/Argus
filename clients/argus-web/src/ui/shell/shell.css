@@ -57,6 +57,12 @@
   padding: 0 16px 16px;
 }
 
+/* The assistant's chat scrolls inside, above its composer, as an agent's does. */
+.aw-window .aw-main[data-screen="assistant"] {
+  padding: 0;
+  overflow: hidden;
+}
+
 /* A screen that is only its empty state centres it in the window, as the Mac does. */
 .aw-window .aw-main > [data-empty-state]:only-child,
 .aw-window .aw-main > :only-child > [data-empty-state]:only-child {

@@ -3,7 +3,14 @@
  * inline, the message menu, the computer-side queue, and the limit banners.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   EmptyState,
   Icons,
@@ -74,8 +81,11 @@ export function AgentTranscript({
   agentId,
   messageMenu = true,
   simple = false,
+  empty,
 }: {
   agentId: string;
+  /** What an agent with no messages yet shows in place of the generic empty state. */
+  empty?: ReactNode;
   /** Copy / edit / fork; a huddle guest goes without. */
   messageMenu?: boolean;
   /** For people who don't read code: each turn's work as one friendly line, no tool calls, tasks or timings. */
@@ -151,11 +161,13 @@ export function AgentTranscript({
   if (messages.length === 0) {
     return (
       <div className="aw-transcript-list">
-        <EmptyState
-          icon={<Icons.AgentIcon size={22} />}
-          title="No messages yet"
-          body="This agent hasn't produced any output yet. New messages stream in live."
-        />
+        {empty ?? (
+          <EmptyState
+            icon={<Icons.AgentIcon size={22} />}
+            title="No messages yet"
+            body="This agent hasn't produced any output yet. New messages stream in live."
+          />
+        )}
         <DraftReply agentId={agentId} onGrow={pinToBottom} />
         {!simple && <WorkingIndicator agentId={agentId} onGrow={pinToBottom} />}
         <div ref={endRef} />

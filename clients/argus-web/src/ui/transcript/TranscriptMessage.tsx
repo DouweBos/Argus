@@ -8,6 +8,7 @@ import {
   displayBlocks,
   editableText,
   messageMenuOptions,
+  settingsChangeOf,
 } from "@argus/client-core";
 import {
   Button,
@@ -27,6 +28,7 @@ import {
 import type { RemoteMessage, RemoteToolCall } from "../../lib/protocol";
 import { parseSecretRequest } from "../../lib/secretRequest";
 import { usePromptsStore } from "../../stores/prompts";
+import { SettingsChange } from "../assistant/SettingsChange";
 import { Mermaid } from "../Mermaid";
 import { ImageViewer } from "./ImageViewer";
 import { isCallPending } from "./pendingCalls";
@@ -214,6 +216,10 @@ export const TranscriptMessage = memo(function TranscriptMessage({
   const toolCalls =
     msg.tool_calls.length > 0
       ? msg.tool_calls.map((tc) => {
+          const change = settingsChangeOf(tc);
+          if (change) {
+            return <SettingsChange key={tc.id} change={change} />;
+          }
           const isPending = isCallPending(agentId, tc, live, {
             prompts,
             answered,

@@ -401,4 +401,20 @@ describe("live list updates", () => {
 
     expect(calls).toContainEqual(["sessions.viewing", { session_id: "s1" }]);
   });
+
+  it("goes where the assistant says, when it was asked from here", () => {
+    window.history.replaceState(null, "", "/");
+    routeEvent(
+      event("assistant.navigate", { route: "/automations", client: "ios" }),
+    );
+    expect(window.location.pathname).toBe("/");
+
+    routeEvent(
+      event("assistant.navigate", { route: "/settings/agents", client: "web" }),
+    );
+    expect(window.location.pathname).toBe("/settings/agents");
+
+    routeEvent(event("assistant.navigate", { route: "/automations", client: null }));
+    expect(window.location.pathname).toBe("/automations");
+  });
 });

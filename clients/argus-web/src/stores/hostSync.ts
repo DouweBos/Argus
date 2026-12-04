@@ -9,6 +9,8 @@ import type { EventEnvelope } from "@argus/remote-client";
 import type { RemoteEventType } from "@argus/remote-protocol";
 import { showRemoteNotification } from "../lib/notify";
 import type { PayloadOf } from "../lib/protocol";
+import { appNavigate } from "../routing/router";
+import { screenFromPath } from "../routing/screens";
 import {
   receiveAgentStatus,
   receiveCapabilities,
@@ -17,6 +19,7 @@ import {
   resyncAgentStatuses,
   resyncQueues,
 } from "./agents";
+import { resetAssistant } from "./assistant";
 import { resetAutomations } from "./automations";
 import { installConnectionHooks, watchLiveness } from "./connection";
 import { resetDeviceHosts } from "./deviceHosts";
@@ -152,6 +155,13 @@ const HANDLERS: Partial<Record<RemoteEventType, Handler>> = {
     receiveClaudeAccounts(payload<"claude_accounts.changed">(ev)),
   "claude_accounts.login": (ev) =>
     receiveClaudeLogin(payload<"claude_accounts.login">(ev)),
+  // The assistant shows a screen on the client it was asked from.
+  "assistant.navigate": (ev) => {
+    const { route, client } = payload<"assistant.navigate">(ev);
+    if (client === null || client === "web") {
+      appNavigate(screenFromPath(route));
+    }
+  },
 };
 
 export function routeEvent(event: EventEnvelope): void {
@@ -185,6 +195,7 @@ export function resetHostStores(): void {
   resetBranches();
   resetPullRequests();
   resetSideQuestions();
+  resetAssistant();
 }
 
 let installed = false;

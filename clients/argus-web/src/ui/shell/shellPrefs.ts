@@ -7,7 +7,7 @@
 
 import { create } from "zustand";
 
-export type SidePanelTab = "changes" | "device" | "terminal";
+export type SidePanelTab = "assistant" | "changes" | "device" | "terminal";
 
 const COLLAPSED_KEY = "argus.web.sidebar.collapsed";
 const PANEL_KEY = "argus.web.sidePanel";
@@ -45,7 +45,7 @@ interface ShellPrefs {
 }
 
 const isTab = (v: unknown): v is SidePanelTab =>
-  v === "changes" || v === "device" || v === "terminal";
+  v === "assistant" || v === "changes" || v === "device" || v === "terminal";
 
 function readPanel(): PanelPref {
   const raw = read<Partial<PanelPref>>(PANEL_KEY, {});

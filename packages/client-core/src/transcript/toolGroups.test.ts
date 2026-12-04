@@ -137,6 +137,24 @@ describe("groupRuns", () => {
     ).toEqual(["1", "2", "3"]);
   });
 
+  it("never folds a settings change, but folds a failed one", () => {
+    const run = [
+      message("1", [], ["Bash"]),
+      message("2", [], ["mcp__argus__update_settings"]),
+      message("3", [], ["Bash"]),
+    ];
+    expect(ids(groupRuns(run))).toEqual(["1", "2", "3"]);
+    run[1].tool_calls[0].is_error = true;
+    expect(ids(groupRuns(run))).toEqual(["group-1"]);
+    run[1].tool_calls[0].is_error = false;
+    expect(ids(groupTurns([user("u"), ...run]))).toEqual([
+      "u",
+      "group-1",
+      "2",
+      "group-3",
+    ]);
+  });
+
   it("hoists image reads only when they show open", () => {
     const image = message("2", [], ["Read"]);
     image.tool_calls[0].result_blocks = [

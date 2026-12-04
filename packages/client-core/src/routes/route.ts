@@ -26,6 +26,7 @@ export const LOCAL_HOST_ID = "local";
 export type AppView =
   | "agents"
   | "archived-sessions"
+  | "assistant"
   | "automations"
   | "design"
   | "devices"
@@ -379,6 +380,7 @@ function parsePathname(pathname: string): Omit<ParsedRoute, NonPathFields> {
 
   if (
     segments[0] === "agents" ||
+    segments[0] === "assistant" ||
     segments[0] === "design" ||
     segments[0] === "devices" ||
     segments[0] === "issues" ||
@@ -501,6 +503,7 @@ export function routePattern(pathname: string): string {
       return issueRef ? `${base}/:issue` : base;
     }
     case "agents":
+    case "assistant":
     case "devices":
     case "notifications":
     case "pull-requests":
@@ -639,6 +642,7 @@ function routePathname(route: Partial<ParsedRoute>): string {
   }
   if (
     route.view === "agents" ||
+    route.view === "assistant" ||
     route.view === "devices" ||
     route.view === "notifications" ||
     route.view === "pull-requests" ||

@@ -46,6 +46,7 @@ import {
   reportNotificationOpen,
 } from "../telemetry/links";
 import { capture, captureScreen } from "../telemetry/telemetry";
+import { NewAssistantChatButton } from "./assistant/AssistantChat";
 import { AgentActions, AgentDock, ScreenBody } from "./MonitorPanes";
 import {
   useTeammateChatSession,
@@ -254,6 +255,7 @@ export function Monitor() {
                 {agentId && (
                   <AgentActions agentId={agentId} onStopped={back} />
                 )}
+                {screen.name === "assistant" && <NewAssistantChatButton />}
                 <FlatIconButton
                   icon={<Icons.RightSidebarIcon size={15} />}
                   label={panelShown ? "Hide side panel" : "Show side panel"}
@@ -291,6 +293,7 @@ function ScreenFrame({ screen }: { screen: Screen }) {
   const mainRef = useRef<HTMLDivElement>(null);
   const transcript =
     screen.name === "agent" ||
+    screen.name === "assistant" ||
     (screen.name === "teammate" && screen.page === "chat");
   useScrollRestore(mainRef, pathForScreen(screen), !transcript);
 

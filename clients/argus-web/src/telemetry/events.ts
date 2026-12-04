@@ -197,7 +197,7 @@ export interface EventMap {
   web_sidebar_filtered: undefined;
   web_side_panel_toggled: {
     open: boolean;
-    tab: "changes" | "device" | "terminal";
+    tab: "assistant" | "changes" | "device" | "terminal";
   };
   telemetry_enabled: undefined;
   telemetry_disabled: undefined;

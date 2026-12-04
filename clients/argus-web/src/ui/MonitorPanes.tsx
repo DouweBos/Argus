@@ -12,6 +12,7 @@ import { projectScreen, type Screen } from "../routing/screens";
 import { useAgentsStore } from "../stores/agents";
 import { useConnectionStore } from "../stores/connection";
 import { AgentTranscript } from "./transcript/AgentTranscript";
+import { AssistantChat } from "./assistant/AssistantChat";
 import { AutomationScreen } from "./automations/AutomationScreen";
 import { AutomationsScreen } from "./automations/AutomationsScreen";
 import { DescribeScreen } from "./automations/DescribeScreen";
@@ -98,6 +99,8 @@ export function ScreenBody({ screen }: { screen: Screen }) {
       return (
         <DeviceRoute platform={screen.platform} deviceKey={screen.deviceKey} />
       );
+    case "assistant":
+      return <AssistantChat surface="panel" />;
     case "settings":
       return <SettingsSplit page={null} />;
     case "settingsPage":

@@ -7,6 +7,7 @@ import { useCallback, useEffect } from "react";
 import { loadPhase, shortAge, usageAccountViews } from "@argus/client-core";
 import {
   AgentRow,
+  AssistantAskBar,
   Banner,
   EmptyState,
   HomeLink,
@@ -22,6 +23,7 @@ import {
 import type { RemoteAgentStatus, RemoteProject } from "../lib/protocol";
 import type { AgentRef } from "../routing/open";
 import { appNavigate } from "../routing/router";
+import { useAssistantStore } from "../stores/assistant";
 import { useConnectionStore } from "../stores/connection";
 import { useProjectsStore } from "../stores/projects";
 import { useUsageStore } from "../stores/usage";
@@ -167,7 +169,25 @@ function HomeLimits() {
   );
 }
 
-/** Home, as on the Mac: unread teammates, plan limits, the projects, and what ran lately. */
+/** Home's line to the assistant: the question opens its chat with the answer coming in. */
+function HomeAskBar() {
+  const hasControl = useConnectionStore((s) => s.hasControl());
+  const ask = useAssistantStore((s) => s.ask);
+  if (!hasControl) {
+    return null;
+  }
+
+  return (
+    <AssistantAskBar
+      onAsk={(question) => {
+        appNavigate({ name: "assistant" });
+        ask(question, "home").catch(() => {});
+      }}
+    />
+  );
+}
+
+/** Home, as on the Mac: the assistant, unread teammates, plan limits, the projects, and what ran lately. */
 export function Projects({
   onOpen,
   onOpenAgent,
@@ -200,6 +220,7 @@ export function Projects({
 
   return (
     <HomeOverview icon={<Icons.ArgusLogo size={16} />} title="Argus">
+      <HomeAskBar />
       {load.error && <Banner tone="warning">{load.error}</Banner>}
       <HomeTeammates />
       <HomeLimits />
