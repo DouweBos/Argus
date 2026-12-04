@@ -312,6 +312,8 @@ export const REMOTE_METHODS = {
   "devices.tool_state": "monitor",
   /** Appearance, location, permissions, push, killing the app: all act. */
   "devices.tool": "control",
+  /** A still of a screen the client may already watch. */
+  "devices.screenshot": "monitor",
   /** Booting spends the host's memory; shutting down kills what runs on it. */
   "devices.boot": "control",
   "devices.shutdown": "control",

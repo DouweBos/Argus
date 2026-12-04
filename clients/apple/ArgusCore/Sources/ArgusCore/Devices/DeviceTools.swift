@@ -21,6 +21,9 @@ public final class DeviceToolsModel {
   public private(set) var error: String?
   /// One line after an action without visible state, like a sent push.
   public private(set) var notice: String?
+  /// PNG of the last Screenshot, until the panel closes.
+  public private(set) var screenshot: Data?
+  public private(set) var capturing = false
   @ObservationIgnored private let backend: @MainActor () -> (any HostBackend)?
 
   public init(host: HostStore, deviceId: String, platform: RemotePlatform) {
@@ -104,6 +107,40 @@ public final class DeviceToolsModel {
     return await run(.init(action: .openUrl, url: trimmed))
   }
 
+  /// Lock/power and volume, which have no place on the toolbar.
+  public var hardwareButtons: [(id: String, label: String)] {
+    platform == .ios
+      ? [("ios_power", "Lock"), ("ios_volume_up", "Volume Up"), ("ios_volume_down", "Volume Down")]
+      : [("power", "Power"), ("volume_up", "Volume Up"), ("volume_down", "Volume Down")]
+  }
+
+  public func press(_ button: String) async {
+    guard let backend = backend() else { return }
+    do {
+      _ = try await backend.request(
+        ArgusProtocol.Methods.DevicesButton.self,
+        .init(deviceId: deviceId, platform: .init(rawValue: platform.rawValue), button: button))
+      error = nil
+    } catch {
+      self.error = HostStore.describe(error)
+    }
+  }
+
+  public func takeScreenshot() async {
+    guard let backend = backend(), !capturing else { return }
+    capturing = true
+    defer { capturing = false }
+    do {
+      let result = try await backend.request(
+        ArgusProtocol.Methods.DevicesScreenshot.self,
+        .init(deviceId: deviceId, platform: .init(rawValue: platform.rawValue)))
+      screenshot = Data(base64Encoded: result.png)
+      error = screenshot == nil ? "The screenshot couldn't be read." : nil
+    } catch {
+      self.error = HostStore.describe(error)
+    }
+  }
+
   nonisolated static func notice(for request: Request) -> String? {
     switch request.action {
     case .location: "Location set"
@@ -124,8 +161,11 @@ public final class DeviceToolsModel {
 
   #if DEBUG
     /// Gallery stories render the panel without a host.
-    public func galleryFill(_ state: State, error: String? = nil, notice: String? = nil) {
+    public func galleryFill(
+      _ state: State, error: String? = nil, notice: String? = nil, screenshot: Data? = nil
+    ) {
       self.state = state
+      self.screenshot = screenshot
       self.error = error
       self.notice = notice
     }

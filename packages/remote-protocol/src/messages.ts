@@ -899,6 +899,11 @@ export const MethodParams = {
     platform: RemotePlatform,
     tool: DeviceToolRequest,
   }),
+  /** A PNG of what a local simulator or Android device shows right now. */
+  "devices.screenshot": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+  }),
   /** Start booting a simulator (UDID) or emulator (AVD, as listed). Returns
    *  once the boot is under way; the device list shows it come up. */
   "devices.boot": z.object({
@@ -1659,6 +1664,8 @@ export const MethodResult = {
   "devices.restart": z.object({ state: RemoteDeviceState.nullable() }),
   "devices.tool_state": z.object({ state: DeviceToolState }),
   "devices.tool": z.object({ state: DeviceToolState }),
+  /** Base64 PNG. */
+  "devices.screenshot": z.object({ png: z.string() }),
   "devices.boot": z.object({ accepted: z.boolean() }),
   "devices.shutdown": z.object({ accepted: z.boolean() }),
   "browser.watch": z.object({ stream_id: z.number().int().nonnegative() }),

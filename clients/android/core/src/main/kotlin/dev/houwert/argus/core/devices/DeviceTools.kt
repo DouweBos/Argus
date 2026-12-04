@@ -38,6 +38,45 @@ class DeviceToolsModel(
   /** One line after an action without visible state, like a sent push. */
   val notice: StateFlow<String?> = _notice.asStateFlow()
 
+  private val _screenshot = MutableStateFlow<ByteArray?>(null)
+  /** PNG of the last Screenshot, until the sheet closes. */
+  val screenshot: StateFlow<ByteArray?> = _screenshot.asStateFlow()
+  private val _capturing = MutableStateFlow(false)
+  val capturing: StateFlow<Boolean> = _capturing.asStateFlow()
+
+  /** Lock/power and volume, which have no place on the device's button bar. */
+  val hardwareButtons: List<Pair<String, String>>
+    get() = if (platform == RemotePlatform.ios) {
+      listOf("ios_power" to "Lock", "ios_volume_up" to "Volume Up", "ios_volume_down" to "Volume Down")
+    } else {
+      listOf("power" to "Power", "volume_up" to "Volume Up", "volume_down" to "Volume Down")
+    }
+
+  suspend fun press(button: String) {
+    val backend = backend() ?: return
+    try {
+      backend.request(Methods.DevicesButton, MethodsTypes.DevicesButtonParams(deviceId, platform, button))
+      _error.value = null
+    } catch (e: Exception) {
+      _error.value = HostStore.describe(e)
+    }
+  }
+
+  suspend fun takeScreenshot() {
+    val backend = backend() ?: return
+    if (_capturing.value) return
+    _capturing.value = true
+    try {
+      val png = backend.request(Methods.DevicesScreenshot, MethodsTypes.DevicesScreenshotParams(deviceId, platform)).png
+      _screenshot.value = java.util.Base64.getDecoder().decode(png)
+      _error.value = null
+    } catch (e: Exception) {
+      _error.value = HostStore.describe(e)
+    } finally {
+      _capturing.value = false
+    }
+  }
+
   fun supports(action: DeviceToolAction): Boolean = _state.value?.supported?.contains(action) == true
 
   suspend fun load() {
@@ -87,7 +126,10 @@ class DeviceToolsModel(
   }
 
   /** Gallery and previews render the sheet without a host. */
-  fun fill(state: DeviceToolState) { _state.value = state }
+  fun fill(state: DeviceToolState, screenshot: ByteArray? = null) {
+    _state.value = state
+    _screenshot.value = screenshot
+  }
 
   companion object {
     fun notice(request: DeviceToolRequest): String? = when (request.action) {

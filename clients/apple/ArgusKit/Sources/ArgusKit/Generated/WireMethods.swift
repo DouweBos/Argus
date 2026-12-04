@@ -4390,6 +4390,44 @@ extension ArgusProtocol {
       }
     }
 
+    public struct DevicesScreenshotParams: Codable, Sendable {
+      public var deviceId: String
+      public var platform: RemotePlatform
+
+      enum CodingKeys: String, CodingKey {
+        case deviceId = "device_id"
+        case platform = "platform"
+      }
+
+      public init(deviceId: String, platform: RemotePlatform) {
+        self.deviceId = deviceId
+        self.platform = platform
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceId, forKey: .deviceId)
+        try c.encode(platform, forKey: .platform)
+      }
+    }
+
+    public struct DevicesScreenshotResult: Codable, Sendable {
+      public var png: String
+
+      enum CodingKeys: String, CodingKey {
+        case png = "png"
+      }
+
+      public init(png: String) {
+        self.png = png
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(png, forKey: .png)
+      }
+    }
+
     public struct DevicesSetFoldParams: Codable, Sendable {
       public var deviceId: String
       public var platform: RemotePlatform
@@ -11564,6 +11602,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.DevicesRestartParams
       public typealias Result = ArgusProtocol.MethodsTypes.DevicesRestartResult
       public static let name = "devices.restart"
+    }
+
+    public enum DevicesScreenshot: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesScreenshotParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesScreenshotResult
+      public static let name = "devices.screenshot"
     }
 
     public enum DevicesSetFold: RemoteCommand {

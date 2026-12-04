@@ -80,6 +80,8 @@ internal fun DeviceToolsPanel(model: DeviceToolsModel) {
     val current = state ?: return@Column
     val has = { action: DeviceToolAction -> action in current.supported }
 
+    HardwareGroup(model)
+
     if (has(DeviceToolAction.appearance)) {
       SettingsGroup(title = "Appearance") {
         SettingsRow("Theme") {

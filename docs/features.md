@@ -27,8 +27,9 @@ area, what's included, and which configuration controls it.
   mode, text size and Increase Contrast, mock a location (presets or any
   latitude and longitude), grant, revoke or reset the foreground app's
   permissions, terminate or relaunch it, send it a test push (plain text or a
-  JSON payload) and open any URL. The iPhone and Android apps have the same
-  panel under the device's Tools button.
+  JSON payload) and open any URL. Its Hardware section presses Lock and the
+  volume buttons and takes a screenshot to share or copy. The iPhone and
+  Android apps have the same panel under the device's Tools button.
 
 Argus detects iOS projects (Xcode, Expo, React Native, Flutter) on its own.
 
@@ -45,8 +46,9 @@ Argus detects iOS projects (Xcode, Expo, React Native, Flutter) on its own.
 - Rotate from the toolbar, on emulators and USB or wireless devices.
 - **Device tools**, as on iOS: dark mode, font size, Reduce Motion (every
   animation scale off), Wi-Fi and mobile data, the foreground app's
-  permissions, force stop and relaunch, open any URL, and mock location on
-  emulators.
+  permissions, force stop and relaunch, open any URL, mock location on
+  emulators, the power and volume buttons, and a screenshot (the Android app
+  saves it to Photos).
 
 Argus detects Android projects (Gradle, Expo, React Native, Flutter) on its own.
 

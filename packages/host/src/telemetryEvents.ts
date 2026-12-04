@@ -429,6 +429,7 @@ export interface EventMap {
       | "reduce_motion"
       | "relaunch_app"
       | "rotate"
+      | "screenshot"
       | "terminate_app"
       | "text_size"
       | "wifi";

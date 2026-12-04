@@ -44,6 +44,7 @@ public struct DeviceToolsPanel: View {
 
   @ViewBuilder
   private func sections(_ state: DeviceToolsModel.State) -> some View {
+    DeviceToolsHardwareGroup(model: model)
     if model.supports(.appearance) {
       SettingsGroup("Appearance") {
         SettingsRow("Theme") {

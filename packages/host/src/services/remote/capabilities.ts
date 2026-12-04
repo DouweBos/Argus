@@ -298,6 +298,7 @@ import { typeDeviceText } from "../simulator/deviceText";
 import {
   androidSetOrientation,
   deviceTool,
+  deviceToolScreenshot,
   deviceToolState,
 } from "../simulator/deviceTools";
 import {
@@ -3671,6 +3672,11 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return {
       state: await control(() => deviceTool(device_id, platform, tool)),
     };
+  },
+  "devices.screenshot": async (params) => {
+    const { device_id, platform } = parse("devices.screenshot", params);
+
+    return { png: await deviceToolScreenshot(device_id, platform) };
   },
   "devices.boot": async (params) => {
     const { device_id, platform } = parse("devices.boot", params);

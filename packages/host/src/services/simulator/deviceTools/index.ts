@@ -16,6 +16,7 @@ import { openDeepLink } from "../../conductor/openLink";
 import { isRemoteDeviceId } from "../../deviceHosts/deviceId";
 import { isEasDeviceId } from "../../deviceHosts/eas/registry";
 import { capture } from "../../telemetry/telemetry";
+import { devicePng } from "../screenshot";
 import {
   type AdbCall,
   ANDROID_STATE_SCRIPT,
@@ -216,6 +217,25 @@ export async function deviceTool(
   });
 
   return deviceToolState(deviceKey, platform);
+}
+
+/** A PNG of the screen, base64, for the panel's Screenshot. */
+export async function deviceToolScreenshot(
+  deviceKey: string,
+  platform: ToolPlatform,
+): Promise<string> {
+  requireLocal(deviceKey);
+  const png = await devicePng(platform, deviceKey);
+  capture("device_tool_used", {
+    action: "screenshot",
+    platform,
+    success: png !== null,
+  });
+  if (!png) {
+    throw "Couldn't take a screenshot of the device.";
+  }
+
+  return png.toString("base64");
 }
 
 /** Lock an Android device's rotation to an orientation. */
