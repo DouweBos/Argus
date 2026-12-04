@@ -1,7 +1,7 @@
 /**
- * The Worker in front of argus.houwert.dev's static assets: the app's
- * deep links fall back to its page, and every response gets the security
- * headers.
+ * The Worker in front of argus.houwert.dev's static assets: the landing page
+ * at `/`, the app under `/app/` (its deep links fall back to its page), and
+ * the security headers on every response.
  */
 
 import { type HeadersEnv, withAppHeaders } from "./headers";
@@ -14,9 +14,6 @@ export const APP_BASE = "/app/";
 
 export async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname === "/") {
-    return Response.redirect(new URL(APP_BASE, url).toString(), 302);
-  }
   const res = await env.ASSETS.fetch(request);
   if (res.status !== 404 || !url.pathname.startsWith(APP_BASE)) {
     return res;

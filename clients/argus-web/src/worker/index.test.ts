@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import worker from "./index";
 
 const files: Record<string, string> = {
+  "/": "<landing>",
   "/app/": "<app>",
   "/assets/index-abc.js": "js",
 };
@@ -30,6 +31,10 @@ describe("argus.houwert.dev worker", () => {
     expect(res.status).toBe(200);
     expect(await res.text()).toBe("<app>");
     expect(res.headers.get("cache-control")).toBe("no-cache");
+  });
+
+  it("serves the landing page at the root", async () => {
+    expect(await (await get("/")).text()).toBe("<landing>");
   });
 
   it("caches hashed assets for good", async () => {

@@ -7,7 +7,7 @@ import { webDefines } from "./vite.shared";
 
 /** Where the app lives; assets stay at the root, so this is the router's base, not Vite's. */
 const APP_BASE = "/app/";
-const PAGES = ["app/index.html"];
+const PAGES = ["index.html", "app/index.html"];
 
 /**
  * Subresource Integrity on each page's entry script and stylesheet. Same-origin,

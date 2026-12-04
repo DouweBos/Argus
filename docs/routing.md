@@ -187,7 +187,10 @@ it can:
   (`@argus/client-core`), so `<web address>/sessions/abc/agents/def` opens
   the same chat as `argus://sessions/abc/agents/def`. Back, forward, reload
   and shared links all work; the computer and the hosted site serve
-  `index.html` for every path. What it shows today:
+  `index.html` for every path. In the hosted app the paths below sit under
+  `/app` (`argus.houwert.dev/app/sessions/abc`); `argus.houwert.dev/` itself
+  is a static landing page outside the app and its router. What it shows
+  today:
 
   | URL                                             | Screen                                                                                                                                                                                                                                                                                                                                                    |
   | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

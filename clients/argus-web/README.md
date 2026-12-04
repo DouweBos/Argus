@@ -102,6 +102,9 @@ page. A Cloudflare Worker with static assets (`wrangler.jsonc`, the Worker in
 in the environment for telemetry. `houwert.dev/argus/app/*` redirects to
 `argus.houwert.dev/app/*`.
 
+- `/` is the landing page (`hosted/index.html`, `src/landing/`): what Argus
+  is, the Mac download and the way into the app. Its screenshots are Argus's
+  own `shots/out/`; its share image is `hosted/public/og.png`.
 - The app lives under `/app/` (its router's base); assets are at `/assets/`.
 - The Worker serves the app's page for every path under `/app/`, so a deep
   link or a reload on `/app/sessions/…` loads the app, and puts the security
