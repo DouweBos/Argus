@@ -313,7 +313,8 @@ async function streamAsset(
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const upstream = await fetch(asset.url, {
+  // Without a token, the public download URL: the API's asset endpoint refuses anonymous Worker traffic.
+  const upstream = await fetch(token ? asset.url : asset.browser_download_url, {
     headers,
     redirect: "follow",
   });

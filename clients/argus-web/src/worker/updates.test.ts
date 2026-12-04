@@ -37,7 +37,7 @@ const fetchMock = vi.fn(async (input: string | Request) => {
   if (url.includes("/releases?")) {
     return Response.json(url.includes("page=1") ? RELEASES : []);
   }
-  const name = url.split("/assets/")[1];
+  const name = url.split("/dl/")[1];
 
   return name
     ? new Response(`<${name}>`, { headers: { "content-type": "text/plain" } })
