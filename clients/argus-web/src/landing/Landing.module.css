@@ -258,6 +258,10 @@
   color: var(--accent);
 }
 
+.afterShot {
+  margin-top: 24px;
+}
+
 .snippet {
   max-width: 760px;
   margin: 0 0 32px;

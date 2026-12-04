@@ -22,8 +22,9 @@ export function Hero() {
           <p className={styles.lede}>
             Argus runs Claude Code, Codex and other agent CLIs side by side,
             each in its own git worktree with its own terminals, browser, iOS
-            simulator or Android emulator. Free and MIT licensed, on your own
-            subscription.
+            simulator or Android emulator. Steer the agents and tap through
+            their devices from the iPhone, Android or web app. Free and MIT
+            licensed, on your own subscription.
           </p>
           <div className={styles.ctas}>
             <a className={styles.ctaPrimary} href={DOWNLOAD_URL}>

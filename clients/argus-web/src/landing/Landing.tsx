@@ -2,6 +2,7 @@ import { Icons } from "@argus/peacock";
 import { Everywhere } from "./Everywhere";
 import { Features } from "./Features";
 import { Hero } from "./Hero";
+import { Huddles } from "./Huddles";
 import {
   APP_URL,
   DOCS_URL,
@@ -17,7 +18,8 @@ import { Steps } from "./Steps";
 import styles from "./Landing.module.css";
 
 const NAV = [
-  { href: "#clients", label: "Clients" },
+  { href: "#clients", label: "Remote control" },
+  { href: "#huddles", label: "Huddles" },
   { href: "#runners", label: "Runners" },
   { href: "#privacy", label: "Security" },
   { href: DOCS_URL, label: "Docs" },
@@ -51,6 +53,7 @@ export function Landing() {
         <Hero />
         <Everywhere />
         <Features />
+        <Huddles />
         <Runners />
         <Steps />
         <Privacy />

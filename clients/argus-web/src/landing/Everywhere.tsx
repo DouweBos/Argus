@@ -20,12 +20,12 @@ const PLACES: Place[] = [
   {
     icon: <Icons.SimulatorIcon size={18} />,
     title: "iPhone and Android",
-    body: "Native clients. Follow a transcript, answer an agent's question, approve a tool call or start a session. Push notifications when an agent needs input.",
+    body: "Native apps. Start and steer agents, answer their questions and approve tool prompts, straight from a notification. Open a simulator or emulator to watch it live and tap through it.",
   },
   {
     icon: <Icons.WebIcon size={18} />,
     title: "Web",
-    body: "Chrome, Edge, Firefox or Safari, nothing to install. Sign in with your Argus account and connect to any of your computers through its tunnel.",
+    body: "Chrome, Edge, Firefox or Safari, nothing to install. The same agents and live devices, driven with mouse and keyboard, through your computer's tunnel.",
     link: { label: "Open Argus in your browser", href: APP_URL },
   },
 ];
@@ -34,11 +34,16 @@ export function Everywhere() {
   return (
     <section className={styles.section} id="clients">
       <div className={styles.container}>
-        <p className={styles.eyebrow}>Clients</p>
-        <h2 className={styles.sectionTitle}>One host, four clients</h2>
+        <p className={styles.eyebrow}>Remote control</p>
+        <h2 className={styles.sectionTitle}>
+          Agents and devices, from your phone or a browser
+        </h2>
         <p className={styles.sectionBody}>
-          The host runs on your Mac. The iPhone, Android and web clients connect
-          to it, so you can check on a session without sitting at your desk.
+          The host runs on your Mac; the iPhone, Android and web apps connect to
+          it. Give one the Control grant and it can start agents, message them,
+          answer their questions, approve tool prompts and interrupt them.
+          Simulators and emulators stream live, and your taps, swipes and
+          keystrokes go straight to the device.
         </p>
         <ul className={styles.places}>
           {PLACES.map((place) => (
