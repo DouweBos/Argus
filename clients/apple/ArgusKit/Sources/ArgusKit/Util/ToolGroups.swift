@@ -19,7 +19,7 @@ public enum ToolGroups {
     guard message.textBlocks.allSatisfy({ $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
     else { return false }
     return !message.toolCalls.contains {
-      substantive.contains($0.name) || isPushNotification($0) || awaitsDecision($0)
+      substantive.contains($0.name) || isPushNotification($0) || isSettingsChange($0) || awaitsDecision($0)
         || ArtifactLink.action(of: $0) != nil || (hoistImageReads && isImageRead($0))
     }
   }
@@ -27,6 +27,11 @@ public enum ToolGroups {
   /// The agent deliberately reached for your phone; never fold that away.
   public static func isPushNotification(_ call: RemoteToolCall) -> Bool {
     call.name == "mcp__argus__push_notification"
+  }
+
+  /// The assistant changed settings; its card carries the Undo, so it stays in view.
+  public static func isSettingsChange(_ call: RemoteToolCall) -> Bool {
+    call.name == "mcp__argus__update_settings" && call.isError != true
   }
 
   public static func isImageRead(_ call: RemoteToolCall) -> Bool {
@@ -104,12 +109,12 @@ public enum ToolGroups {
   }
 
   /// What a turn's work log never folds away: errors, decisions waiting on
-  /// you, a push to your phone, an Artifact, and messages from another agent or tool.
+  /// you, a push to your phone, an Artifact, a settings change, and messages from another agent or tool.
   public static func staysOpen(_ message: RemoteMessage, hoistImageReads: Bool = false) -> Bool {
     message.isError == true || message.source != nil || message.author != nil
       || message.toolCalls.contains {
-        isPushNotification($0) || awaitsDecision($0) || ArtifactLink.action(of: $0) != nil
-          || (hoistImageReads && isImageRead($0))
+        isPushNotification($0) || isSettingsChange($0) || awaitsDecision($0)
+          || ArtifactLink.action(of: $0) != nil || (hoistImageReads && isImageRead($0))
       }
   }
 

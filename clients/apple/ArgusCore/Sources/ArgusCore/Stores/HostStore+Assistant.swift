@@ -1,0 +1,63 @@
+import ArgusKit
+import Foundation
+
+extension ArgusProtocol.AssistantClient {
+  /// This app, so the host sends the assistant's navigation back here.
+  public static var current: Self {
+    #if os(macOS)
+      .mac
+    #else
+      .ios
+    #endif
+  }
+}
+
+/// The Argus assistant: one ongoing chat, opened on whichever device asks.
+extension HostStore {
+  /// The chat's agent, started or woken; nil when the host can't.
+  @discardableResult
+  public func openAssistant(surface: ArgusProtocol.AssistantSurface) async -> ArgusProtocol.OpenedAssistant? {
+    guard let backend else { return nil }
+    do {
+      let opened = try await backend.request(
+        ArgusProtocol.Methods.AssistantOpen.self, .init(client: .current, surface: surface))
+      assistant = opened
+      await loadAssistantChanges()
+      return opened
+    } catch {
+      report(error, scope: "assistant")
+      return nil
+    }
+  }
+
+  /// Leaves the chat for a fresh one.
+  public func resetAssistant() async {
+    guard let backend else { return }
+    do {
+      assistant = try await backend.request(ArgusProtocol.Methods.AssistantReset.self, .init(client: .current))
+      assistantChanges = [:]
+    } catch {
+      report(error, scope: "assistant")
+    }
+  }
+
+  public func loadAssistantChanges() async {
+    guard let backend,
+      let result = try? await backend.request(ArgusProtocol.Methods.AssistantChanges.self, .init())
+    else { return }
+    assistantChanges = Dictionary(result.changes.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+  }
+
+  /// Puts back what one change replaced.
+  public func undoAssistantChange(id: String) async {
+    guard let backend, !assistantUndoing.contains(id) else { return }
+    assistantUndoing.insert(id)
+    defer { assistantUndoing.remove(id) }
+    do {
+      let result = try await backend.request(ArgusProtocol.Methods.AssistantUndo.self, .init(changeId: id))
+      assistantChanges[id] = result.change
+    } catch {
+      report(error, scope: "assistant")
+    }
+  }
+}

@@ -68,6 +68,11 @@ public final class HostStore {
   public internal(set) var followUpsByAgent: [String: [String]] = [:]
   /// Side questions asked of each agent, oldest first; never part of its transcript.
   public internal(set) var sideQuestionsByAgent: [String: [SideQuestion]] = [:]
+  /// The assistant's chat once opened on this host.
+  public internal(set) var assistant: ArgusProtocol.OpenedAssistant?
+  /// Assistant setting changes by id, for their cards' Undo.
+  public internal(set) var assistantChanges: [String: ArgusProtocol.AssistantSettingChange] = [:]
+  public internal(set) var assistantUndoing: Set<String> = []
   /// The block each running agent is writing, until its message lands; see `HostStore+Drafts`.
   public internal(set) var draftsByAgent: [String: AgentReplyDraft] = [:]
   /// Name of the tool currently executing per agent — drives the activity row.
@@ -292,6 +297,9 @@ public final class HostStore {
     todosByAgent = [:]
     followUpsByAgent = [:]
     sideQuestionsByAgent = [:]
+    assistant = nil
+    assistantChanges = [:]
+    assistantUndoing = []
     pendingToolByAgent = [:]
     draftsByAgent = [:]
     prevBeforeByAgent = [:]
@@ -450,6 +458,12 @@ public final class HostStore {
     case .projectsClone:
       guard let job = try? ProtocolCodec.convert(envelope.payload, to: ArgusProtocol.CloneJob.self) else { return }
       clones[job.id] = job
+
+    case .assistantNavigate:
+      guard let request = try? ProtocolCodec.convert(envelope.payload, to: ArgusProtocol.AssistantNavigate.self),
+        request.client == nil || request.client == .current
+      else { return }
+      hooks.assistantNavigate(request.route)
 
     case .usageLimitsChanged:
       guard let account = try? ProtocolCodec.convert(envelope.payload, to: ArgusProtocol.ClaudeAccountLimits.self)

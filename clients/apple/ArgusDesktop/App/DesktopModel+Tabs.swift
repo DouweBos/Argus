@@ -101,6 +101,7 @@ extension DesktopModel {
     case .skills, .installSkill: screen = "Skills"
     case .inbox, .proposal: screen = "Inbox"
     case .notifications: screen = "Notifications"
+    case .assistant: screen = "Argus Assistant"
     case .archivedSessions: screen = "Archived"
     case .usage, .usageModel, .usagePrices, .usageModels: screen = "Usage"
     case .session, .sessionGit, .sessionCode:

@@ -26,6 +26,7 @@ enum SettingsField: String {
   case automationsEnabled = "automations_enabled"
   case teammatesEnabled = "teammates_enabled"
   case teammateRollover = "teammate_thread_rollover_turns"
+  case assistantModel = "assistant_model"
   case followUpSuggestions = "follow_up_suggestions"
   case claudeArtifacts = "claude_artifacts"
   case streamAgentReplies = "stream_agent_replies"
@@ -87,7 +88,7 @@ enum SettingsField: String {
       .agentIdleTimeoutMinutes, .defaultAutonomy, .concurrency, .dailyBudget, .importCliChats, .saveChatHistory, .quitWithAgentsRunning, .allowedCommands, .allowedTools, .refusalAllowed,
       .refusalDismissed, .usageModelFilter:
       .agents
-    case .runner, .llmModel, .customRunnerSaved, .customAcpAgentSaved, .customRunnerDeleted: .llm
+    case .runner, .llmModel, .assistantModel, .customRunnerSaved, .customAcpAgentSaved, .customRunnerDeleted: .llm
     case .mcpServers, .mcpTested, .mcpSignedIn, .mcpSignedOut: .mcp
     case .toolToggled, .prereqFixed, .conductorVersion: .tools
     case .updateChannel: .advanced

@@ -42,6 +42,7 @@ struct HomeScreen: View {
           Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 32, height: 32)
           Text("Argus").font(.scaled(size: 24, weight: .semibold))
         }
+        AssistantPromptBar()
         if !UsageLimitsStrip.groups(store.usageLimits).isEmpty {
           section("Plan limits") {
             Button("View usage") {

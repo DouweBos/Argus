@@ -63,6 +63,7 @@ extension ArgusRoute {
       self = .newProject(blueprintId: query["blueprint"].flatMap(\.nonEmpty))
     case ("blueprints", 2): self = .blueprint(id: parts[1])
     case ("teammates", 1): self = .teammates
+    case ("assistant", 1): self = .assistant
     case ("teammates", 2) where parts[1] == "gallery": self = .teammateGallery
     case ("teammates", 2): self = .teammate(id: parts[1])
     case ("teammates", 3) where parts[1] == "gallery" && parts[2] == "describe": self = .describeTeammate
@@ -142,6 +143,7 @@ extension ArgusRoute {
     case .skills: "/skills"
     case .installSkill(let url): "/skills/install" + Self.query([("url", url)])
     case .teammates: "/teammates"
+    case .assistant: "/assistant"
     case .teammateGallery: "/teammates/gallery"
     case .describeTeammate: "/teammates/gallery/describe"
     case .teammate(let id, let page): "/teammates/\(Self.encode(id))" + Self.teammateSuffix(page)

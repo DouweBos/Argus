@@ -89,6 +89,9 @@ final class DesktopModel {
   var pickedElements: [String: [PickedElement]] = [:]
   /// The tab the Settings window shows.
   var settingsTab: SettingsTab = .general
+  /// `openWindow(id:)` and `openSettings()`, handed over by the main window.
+  @ObservationIgnored var openSceneWindow: ((String) -> Void)?
+  @ObservationIgnored var openSettingsWindow: (() -> Void)?
   /// The project the Project Settings sheet is open for.
   var projectSettingsRepo: String?
   /// The Add Project flow (⌘O).
@@ -227,6 +230,7 @@ final class DesktopModel {
       NSApp.activate()
       self?.navigate(.session(id: sessionId, agentId: agentId))
     }
+    store.hooks.assistantNavigate = { [weak self] route in self?.showAssistantRoute(route) }
     store.hooks.teammateNotificationClicked = { [weak self] teammateId, threadId in
       NSApp.activate()
       self?.navigate(.teammate(id: teammateId, page: .chat(threadId: threadId)))

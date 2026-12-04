@@ -70,6 +70,7 @@ import {
   waitForTerminal,
 } from "../terminal/multiplexer";
 import { stopTerminalGracefully } from "../terminal/stop";
+import { registerAssistantTools } from "./assistantTools";
 import { worktreePurposeForCaller } from "./automationCaller";
 import {
   automationMergeBlock,
@@ -77,7 +78,6 @@ import {
   automationWorkBlock,
   recordAutomationSessionForCaller,
 } from "./automationGuards";
-import { registerAssistantTools } from "./assistantTools";
 import { registerAutomationTools } from "./automationTools";
 import { removeEndpointFile, writeEndpointFile } from "./endpointFile";
 import { registerIntegrationTools } from "./integrationTools";

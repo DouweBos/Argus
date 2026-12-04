@@ -44,6 +44,8 @@ extension GalleryFixtures {
     case thinking
     /// Turns nobody sent: a background agent finished, then a scheduled check-in.
     case woke
+    /// The Argus assistant: settings changed (one undone) and a screen opened.
+    case assistant
   }
 
   /// Every reply the agent screen asks for, in `state`. The agent runs as `account`;
@@ -121,7 +123,8 @@ extension GalleryFixtures {
   private static func agentStatus(_ state: TranscriptState) -> [String: Any] {
     let status: String =
       switch state {
-      case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport, .woke: "idle"
+      case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport, .woke, .assistant:
+        "idle"
       case .working, .subagents, .streaming, .thinking: "running"
       case .permission, .question, .secret, .plan: "requires_action"
       case .stopped: "stopped"
@@ -201,6 +204,7 @@ extension GalleryFixtures {
     case .woke: return conversation + [finalAnswer] + woke
     case .command: return commandChat
     case .artifact: return conversation + published
+    case .assistant: return assistantChat
     }
   }
 

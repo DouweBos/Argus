@@ -9,7 +9,7 @@ struct RouteScreen: View {
   static func handles(_ route: DesktopRoute) -> Bool {
     switch route {
     case .automations, .quickRun, .describeAutomation, .upcomingRuns, .automation, .automationSection, .teammates, .teammateGallery, .describeTeammate, .teammate, .inbox, .proposal, .notifications, .usage, .usageModel,
-      .usagePrices, .usageModels, .issues, .design, .compareRun, .blueprints, .blueprint, .generateBlueprint, .newProject, .skills, .installSkill:
+      .usagePrices, .usageModels, .issues, .design, .compareRun, .blueprints, .blueprint, .generateBlueprint, .newProject, .skills, .installSkill, .assistant:
       true
     default: false
     }
@@ -25,6 +25,7 @@ struct RouteScreen: View {
     case .automation(let id, _), .automationSection(let id, _):
       AutomationScreen(automationId: id, runId: route.automationRunId, section: route.automationSection).id(id)
     case .teammates: TeammatesScreen()
+    case .assistant: AssistantScreen()
     case .teammateGallery: TeammateGalleryScreen()
     case .describeTeammate: TeammateGalleryScreen(describing: true)
     case .teammate(let id, let page): TeammateScreen(teammateId: id, page: page).id(id)

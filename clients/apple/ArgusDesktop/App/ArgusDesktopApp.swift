@@ -38,6 +38,10 @@ struct ArgusDesktopApp: App {
       CommandGroup(after: .sidebar) {
         NavigationCommands(model: delegate.model)
       }
+      CommandGroup(before: .help) {
+        Button("Argus Assistant") { delegate.model.askAssistant(via: .shortcut) }
+          .keyboardShortcut(delegate.model.menuShortcut(.assistant))
+      }
       CommandGroup(after: .toolbar) {
         CodeViewCommands(model: delegate.model)
       }
@@ -98,6 +102,18 @@ struct ArgusDesktopApp: App {
         .environment(delegate.model.hosts)
         .environment(delegate.model.account)
     }
+
+    // The assistant floats over every window, so it can talk you through any of them.
+    Window("Argus Assistant", id: assistantWindowId) {
+      AssistantWindow()
+        .themed()
+        .environment(delegate.model)
+        .environment(delegate.model.store)
+    }
+    .windowLevel(.floating)
+    .defaultSize(width: 420, height: 640)
+    .defaultLaunchBehavior(.suppressed)
+    .restorationBehavior(.disabled)
 
     // Device popouts float above everything, as on the desktop.
     WindowGroup("Device", for: DevicePopoutTarget.self) { $target in

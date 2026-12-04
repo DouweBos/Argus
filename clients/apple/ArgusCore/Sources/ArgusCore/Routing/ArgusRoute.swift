@@ -48,6 +48,8 @@ public enum ArgusRoute: Hashable, Sendable {
   case automationSection(id: String, section: AutomationSection)
   /// `/teammates`: the named agents on this host.
   case teammates
+  /// `/assistant`: the Argus assistant's chat, full window.
+  case assistant
   /// `/teammates/gallery`: starting teammates to pick from.
   case teammateGallery
   /// `/teammates/gallery/describe`: a teammate drafted from a sentence, its first duty with it.
@@ -177,6 +179,7 @@ public enum ArgusRoute: Hashable, Sendable {
       runId == nil ? "/automations/:automationId" : "/automations/:automationId/runs/:runId"
     case .automationSection(_, let section): "/automations/:automationId/\(section.rawValue)"
     case .teammates: "/teammates"
+    case .assistant: "/assistant"
     case .teammateGallery: "/teammates/gallery"
     case .describeTeammate: "/teammates/gallery/describe"
     case .teammate(_, let page): "/teammates/:teammateId" + page.patternSuffix

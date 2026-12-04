@@ -115,6 +115,9 @@ function buildSession(chatId: string): Session {
 function ensureSession(chatId: string): Session {
   const existing = appState.sessions.get(ASSISTANT_SESSION_ID);
   if (existing && existing.path === chatDir(chatId)) {
+    // Settings → Assistant model applies the next time its agent starts.
+    existing.model = buildSession(chatId).model;
+
     return existing;
   }
   fs.mkdirSync(chatDir(chatId), { recursive: true });

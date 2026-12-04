@@ -66,6 +66,7 @@ struct ShortcutCommand: Hashable, Sendable {
   static let openSession = Self("app.open-session", "Open Session", .app, .global, key("o", [.shift, .command]))
   static let commandPalette = Self(
     "app.command-palette", "Command Palette", .app, .global, key("p", [.shift, .command]), routed: .commandPalette)
+  static let assistant = Self("app.assistant", "Argus Assistant", .app, .global, key("a", [.control, .command]))
   static let settings = Self("app.settings", "Settings", .app, .global, key(",", .command), fixed: true)
   static let quit = Self("app.quit", "Quit Argus", .app, .global, key("q", .command), fixed: true)
 
@@ -192,7 +193,7 @@ struct ShortcutCommand: Hashable, Sendable {
   static let all: [Self] =
     [
       newSession, deleteSession, addProject, cloneRepository, newProjectFromBlueprint, importCliProjects, openSession, commandPalette,
-      settings, quit, back, forward, home, inbox, teammates, blueprints, skills,
+      assistant, settings, quit, back, forward, home, inbox, teammates, blueprints, skills,
     ]
     + screens + SessionPanel.allCases.map(panel)
     + [newTab, closeTab, nextTab, previousTab, sidePanel, terminalTab, deviceTab]

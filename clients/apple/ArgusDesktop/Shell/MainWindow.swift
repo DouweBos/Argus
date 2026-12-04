@@ -5,6 +5,8 @@ import SwiftUI
 /// The three panels: workspace sidebar, agent control, and the side panel's tabs.
 struct MainWindow: View {
   @Environment(DesktopModel.self) private var model
+  @Environment(\.openWindow) private var openWindow
+  @Environment(\.openSettings) private var openSettings
   @Environment(HostStore.self) private var store
   @State private var imageViewer = ImageViewerState()
   @State private var columns: NavigationSplitViewVisibility = .all
@@ -85,6 +87,11 @@ struct MainWindow: View {
     }
     .modifier(ProjectFlows())
     .modifier(HandoffActivity())
+    // Scene actions only views get; the assistant and the menus need them from the model.
+    .onAppear {
+      model.openSceneWindow = { id in openWindow(id: id) }
+      model.openSettingsWindow = { openSettings() }
+    }
     .modifier(RunnerSetupPresenter(window: .main))
     .argusSheet(item: projectSettingsRepo) { repo in
       ProjectSettingsSheet(repoRoot: repo.path)

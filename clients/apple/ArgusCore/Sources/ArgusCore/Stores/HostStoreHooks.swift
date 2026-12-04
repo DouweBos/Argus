@@ -30,6 +30,8 @@ public struct HostStoreHooks: Sendable {
   public var sessionIsRemote: @MainActor @Sendable (_ sessionId: String) -> Bool = { _ in false }
   /// The backend's connection went up or down on its own (not an attach or detach).
   public var connectionChanged: @MainActor @Sendable (Transport.State) -> Void = { _ in }
+  /// The assistant asked this app to show a route (a `docs/routing.md` path).
+  public var assistantNavigate: @MainActor @Sendable (_ route: String) -> Void = { _ in }
   /// An agent just published or opened an Artifact; live deltas only, never a loaded page.
   public var artifactShown: @MainActor @Sendable (_ agentId: String, _ link: ArtifactLink) -> Void = { _, _ in }
 

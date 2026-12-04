@@ -6,6 +6,7 @@ import SwiftUI
 struct LLMSettingsTab: View {
   @Environment(HostSettingsModel.self) private var host
   @State private var modelDraft = ""
+  @State private var assistantDraft = ""
 
   var body: some View {
     SettingsPage {
@@ -43,13 +44,38 @@ struct LLMSettingsTab: View {
         }
       }
 
+      SettingsGroup("Argus Assistant") {
+        if host.loaded {
+          SettingsRow(
+            "Assistant model",
+            description: "The Claude model the assistant runs on. It always uses Claude Code; leave blank to "
+              + "let it pick."
+          ) {
+            TextField("Assistant model", text: $assistantDraft, prompt: Text("e.g. claude-sonnet-5-5"))
+              .textFieldStyle(.roundedBorder)
+              .font(.scaled(.body).monospaced())
+              .frame(width: 240)
+              .onSubmit(saveAssistantModel)
+          }
+        } else {
+          SettingsLoading()
+        }
+      }
+
       CustomRunnersSection()
 
       SettingsError(text: host.error)
     }
-    .onAppear { modelDraft = host.settings?.defaultLlm?.model ?? "" }
+    .onAppear {
+      modelDraft = host.settings?.defaultLlm?.model ?? ""
+      assistantDraft = host.settings?.assistantModel ?? ""
+    }
     .onChange(of: host.settings?.defaultLlm?.model) { _, next in modelDraft = next ?? "" }
-    .onDisappear(perform: saveModel)
+    .onChange(of: host.settings?.assistantModel) { _, next in assistantDraft = next ?? "" }
+    .onDisappear {
+      saveModel()
+      saveAssistantModel()
+    }
   }
 
   /// Never empty: Claude Code until the host's list arrives.
@@ -79,6 +105,18 @@ struct LLMSettingsTab: View {
     let model = trimmed.isEmpty ? nil : trimmed
     guard host.loaded, model != host.settings?.defaultLlm?.model else { return }
     save(.llmModel, runner: host.settings?.defaultLlm?.runner ?? "claude-code", model: model)
+  }
+
+  /// Takes effect the next time the assistant's agent starts.
+  private func saveAssistantModel() {
+    let trimmed = assistantDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+    let model = trimmed.isEmpty ? nil : trimmed
+    guard host.loaded, model != host.settings?.assistantModel else { return }
+    Task {
+      await host.save(.assistantModel, ["assistant_model": model.map(JSONValue.string) ?? .null]) {
+        $0.assistantModel = model
+      }
+    }
   }
 
   private func save(_ field: SettingsField, runner: String, model: String?) {
