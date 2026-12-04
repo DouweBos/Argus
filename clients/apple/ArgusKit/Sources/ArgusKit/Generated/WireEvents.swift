@@ -452,6 +452,9 @@ extension ArgusProtocol {
     /// `agent.transcript`
     public typealias AgentTranscript = ArgusProtocol.EventsTypes.AgentTranscriptPayload
 
+    /// `assistant.navigate`
+    public typealias AssistantNavigate = ArgusProtocol.AssistantNavigate
+
     /// `claude_accounts.changed`
     public typealias ClaudeAccountsChanged = ArgusProtocol.EventsTypes.ClaudeAccountsChangedPayload
 

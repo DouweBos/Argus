@@ -7,12 +7,6 @@
 import { z } from "zod";
 import { LogEntry } from "./account/schema";
 import {
-  AssistantClient,
-  AssistantSettingChange,
-  AssistantSurface,
-  OpenedAssistant,
-} from "./models/assistant";
-import {
   REMOTE_EVENTS,
   type RemoteEventType,
   type RemoteMethod,
@@ -80,6 +74,13 @@ import {
   RemoteTodo,
 } from "./models";
 import { LineAttribution } from "./models/agents";
+import {
+  AssistantClient,
+  AssistantNavigate,
+  AssistantSettingChange,
+  AssistantSurface,
+  OpenedAssistant,
+} from "./models/assistant";
 import { AutomationCalibration, UpcomingRun } from "./models/automations";
 import {
   Blueprint,
@@ -1932,6 +1933,16 @@ export const UNKNOWN_COMMAND = "unknown_command";
  * rather than a union so every client decodes it the same way; `kind` says
  * which fields are set.
  */
+/** One of the Mac app's own preferences, for the assistant to read and change. */
+export const MacPreference = z.object({
+  key: z.string(),
+  /** `boolean`, `string`, `number 8–32`, `one of "a", "b"`. */
+  type: z.string(),
+  description: z.string(),
+  value: z.unknown(),
+});
+export type MacPreference = z.infer<typeof MacPreference>;
+
 export const PlatformRequest = z.object({
   kind: z.enum([
     "notify",
@@ -1940,6 +1951,7 @@ export const PlatformRequest = z.object({
     "reveal_in_finder",
     "focus_ui",
     "close_device_popout",
+    "set_mac_preferences",
   ]),
   /** `notify`: answer with `ui.notification_action` carrying this id. */
   id: z.string().optional(),
@@ -1954,6 +1966,8 @@ export const PlatformRequest = z.object({
   path: z.string().optional(),
   /** `close_device_popout`: `platform:deviceKey`. */
   key: z.string().optional(),
+  /** `set_mac_preferences`: keys from `ui.mac_preferences` and their new values. */
+  preferences: z.record(z.string(), z.unknown()).optional(),
 });
 export type PlatformRequest = z.infer<typeof PlatformRequest>;
 
@@ -1971,6 +1985,8 @@ export const LocalUiMethods = {
     foreground: z.boolean(),
     role: z.enum(["platform", "viewer"]).optional(),
   }),
+  /** The Mac app's own preferences and their values, sent on attach and on every change. */
+  "ui.mac_preferences": z.object({ preferences: z.array(MacPreference) }),
   /** A `notify` banner was clicked (`action` null) or one of its buttons pressed. */
   "ui.notification_action": z.object({
     id: z.string(),
@@ -2064,6 +2080,8 @@ export const EventPayloads = {
   /** One account's plan limits after a probe or a running agent's rate-limit
    *  report, so a client showing them never has to poll. */
   "usage_limits.changed": ClaudeAccountLimits,
+  /** The assistant asked `client` to show `route`; other clients ignore it. */
+  "assistant.navigate": AssistantNavigate,
   /** Pushed when a sign-in starts needing a code, and again when it ends — the
    *  same shape `login_status` returns, so a client has one thing to render. */
   "claude_accounts.login": RemoteClaudeLoginState,

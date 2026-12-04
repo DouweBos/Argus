@@ -19,6 +19,8 @@ const { loadAppSettings, saveAppSettings } =
 const { loadUserProjectSettings } =
   await import("../userProjectSettings/store");
 const { getProjectConfig } = await import("../session/argusConfig");
+const { nodeHostPlatform, resetHostPlatform, setHostPlatform } =
+  await import("../../platform");
 
 const ASSISTANT = "assistant-chat";
 const OTHER = "agent-other";
@@ -176,6 +178,52 @@ describe("assistant tools", () => {
         })
       ).isError,
     ).toBe(true);
+  });
+
+  it("changes a Mac app preference through the app, and undoes it", async () => {
+    const prefs: Record<string, unknown> = { editor_font_size: 13 };
+    setHostPlatform(
+      nodeHostPlatform({
+        macPreferences: {
+          list: () => [
+            {
+              key: "editor_font_size",
+              type: "number 8–32",
+              description: "Code font size.",
+              value: prefs.editor_font_size,
+            },
+          ],
+          set: (patch) => Object.assign(prefs, patch),
+        },
+      }),
+    );
+    try {
+      expect(
+        (
+          await call("update_settings", {
+            scope: "mac",
+            patch: { editor_font_size: 99 },
+          })
+        ).isError,
+      ).toBe(true);
+      const result = await call("update_settings", {
+        scope: "mac",
+        patch: { editor_font_size: 14 },
+      });
+      expect(prefs.editor_font_size).toBe(14);
+      undoSettingsChange(
+        (JSON.parse(result.text) as { change_id: string }).change_id,
+      );
+      expect(prefs.editor_font_size).toBe(13);
+    } finally {
+      resetHostPlatform();
+    }
+  });
+
+  it("says Mac preferences need the Mac app when none is attached", async () => {
+    const result = await call("get_settings", { scope: "mac" });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("Argus for Mac");
   });
 
   it("tells the client that opened it where to go", async () => {

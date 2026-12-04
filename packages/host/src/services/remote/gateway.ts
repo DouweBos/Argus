@@ -893,6 +893,14 @@ export class DeviceConnection
       return;
     }
 
+    if (channel === "assistant:navigate") {
+      if (!this.scope) {
+        this.pushEvent("assistant.navigate", null, args[0]);
+      }
+
+      return;
+    }
+
     if (channel === "usage:limits-changed") {
       if (!this.scope) {
         this.pushEvent("usage_limits.changed", null, args[0]);

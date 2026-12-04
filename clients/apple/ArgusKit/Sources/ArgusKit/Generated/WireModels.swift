@@ -8180,6 +8180,7 @@ extension ArgusProtocol {
     public static let projectsClone = EventEnvelopeEvent(rawValue: "projects.clone")
     public static let claudeAccountsChanged = EventEnvelopeEvent(rawValue: "claude_accounts.changed")
     public static let usageLimitsChanged = EventEnvelopeEvent(rawValue: "usage_limits.changed")
+    public static let assistantNavigate = EventEnvelopeEvent(rawValue: "assistant.navigate")
     public static let claudeAccountsLogin = EventEnvelopeEvent(rawValue: "claude_accounts.login")
     public static let notification = EventEnvelopeEvent(rawValue: "notification")
     public static let hostEndpoints = EventEnvelopeEvent(rawValue: "host.endpoints")
@@ -12628,6 +12629,35 @@ extension ArgusProtocol {
     }
   }
 
+  public struct MacPreference: Codable, Sendable {
+    public var key: String
+    public var type: String
+    public var description: String
+    public var value: JSONValue
+
+    enum CodingKeys: String, CodingKey {
+      case key = "key"
+      case type = "type"
+      case description = "description"
+      case value = "value"
+    }
+
+    public init(key: String, type: String, description: String, value: JSONValue) {
+      self.key = key
+      self.type = type
+      self.description = description
+      self.value = value
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(key, forKey: .key)
+      try c.encode(type, forKey: .type)
+      try c.encode(description, forKey: .description)
+      try c.encode(value, forKey: .value)
+    }
+  }
+
   public struct ManagedTunnelOffReason: RawRepresentable, Codable, Hashable, Sendable {
     public var rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -13555,6 +13585,7 @@ extension ArgusProtocol {
     public static let revealInFinder = PlatformRequestKind(rawValue: "reveal_in_finder")
     public static let focusUi = PlatformRequestKind(rawValue: "focus_ui")
     public static let closeDevicePopout = PlatformRequestKind(rawValue: "close_device_popout")
+    public static let setMacPreferences = PlatformRequestKind(rawValue: "set_mac_preferences")
   }
 
   public struct PlatformRequestUrgency: RawRepresentable, Codable, Hashable, Sendable {
@@ -13582,6 +13613,7 @@ extension ArgusProtocol {
     public var url: String?
     public var path: String?
     public var key: String?
+    public var preferences: [String: JSONValue]?
 
     enum CodingKeys: String, CodingKey {
       case kind = "kind"
@@ -13593,9 +13625,10 @@ extension ArgusProtocol {
       case url = "url"
       case path = "path"
       case key = "key"
+      case preferences = "preferences"
     }
 
-    public init(kind: PlatformRequestKind, id: String? = nil, title: String? = nil, body: String? = nil, urgency: PlatformRequestUrgency? = nil, actions: [String]? = nil, url: String? = nil, path: String? = nil, key: String? = nil) {
+    public init(kind: PlatformRequestKind, id: String? = nil, title: String? = nil, body: String? = nil, urgency: PlatformRequestUrgency? = nil, actions: [String]? = nil, url: String? = nil, path: String? = nil, key: String? = nil, preferences: [String: JSONValue]? = nil) {
       self.kind = kind
       self.id = id
       self.title = title
@@ -13605,6 +13638,7 @@ extension ArgusProtocol {
       self.url = url
       self.path = path
       self.key = key
+      self.preferences = preferences
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -13618,6 +13652,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(url, forKey: .url)
       try c.encodeIfPresent(path, forKey: .path)
       try c.encodeIfPresent(key, forKey: .key)
+      try c.encodeIfPresent(preferences, forKey: .preferences)
     }
   }
 

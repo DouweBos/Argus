@@ -553,6 +553,7 @@ export const REMOTE_EVENTS = [
   "claude_accounts.changed",
   /** An account's plan limits changed. */
   "usage_limits.changed",
+  "assistant.navigate",
   /** An in-flight Claude sign-in needs a pasted code, or has finished. */
   "claude_accounts.login",
   /** A user-facing notification (agent finished, needs approval, MCP push). */

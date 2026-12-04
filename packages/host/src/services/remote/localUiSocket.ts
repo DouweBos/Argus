@@ -16,6 +16,7 @@ import { encodeFrame, frameReader, PASS_THROUGH } from "@argus/gateway";
 import {
   LocalUiMethods,
   type LocalUiMethod,
+  type MacPreference,
   type PlatformRequest,
 } from "@argus/remote-protocol";
 import fs from "node:fs";
@@ -71,6 +72,12 @@ export class LocalUiChannel {
   private readonly peers = new Map<string, UiPeer>();
   private readonly notifications = new Map<string, NotificationCallbacks>();
   private nextId = 1;
+  /** The supervising app's own preferences, as it last reported them. */
+  private macPrefs: MacPreference[] = [];
+
+  macPreferences(): MacPreference[] {
+    return this.hasPlatform ? this.macPrefs : [];
+  }
 
   get attached(): boolean {
     return this.peers.size > 0;
@@ -152,6 +159,10 @@ export class LocalUiChannel {
         peer.foreground = Boolean(data.foreground);
         // An app from before roles always supervised its host.
         peer.role = (data.role as LocalUiRole | undefined) ?? "platform";
+      }
+    } else if (method === "ui.mac_preferences") {
+      if (this.peers.get(conn.connectionId)?.role !== "viewer") {
+        this.macPrefs = data.preferences as MacPreference[];
       }
     } else {
       const id = String(data.id);

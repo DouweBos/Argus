@@ -21,6 +21,7 @@ import { writeJson } from "../automation/jsonFile";
 import { getRunnerById } from "../llm/registry";
 import { DEFAULT_RUNNER_ID } from "../session/models";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
+import { macPreferenceEntries } from "./macPrefs";
 import { buildAssistantPrompt } from "./prompt";
 import { clearChanges } from "./undo";
 
@@ -179,7 +180,7 @@ async function startAssistantAgent(
     session.model ?? undefined,
     "default",
     resumeRef,
-    await buildAssistantPrompt(),
+    await buildAssistantPrompt(macPreferenceEntries()),
     undefined,
     undefined,
     undefined,

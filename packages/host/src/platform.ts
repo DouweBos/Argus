@@ -9,6 +9,7 @@
  */
 
 import type { SecretStorage } from "@argus/host-kit";
+import type { MacPreference } from "@argus/remote-protocol";
 import { argusHomeDir } from "./lib/argusHome";
 
 /** OS-backed encryption for tokens at rest (`nodeSecretStorage` on every host). */
@@ -66,6 +67,15 @@ export interface HostPlatform {
   isForeground: () => boolean;
   /** Raise and focus the host's window. No-op when headless. */
   focusUi: () => void;
+
+  /**
+   * Argus for Mac's own preferences, which only it stores. Empty with no Mac
+   * app attached; `set` then throws.
+   */
+  macPreferences: {
+    list: () => MacPreference[];
+    set: (patch: Record<string, unknown>) => void;
+  };
 }
 
 /**
@@ -102,6 +112,12 @@ export function nodeHostPlatform(
     closeDevicePopout: () => undefined,
     isForeground: () => false,
     focusUi: () => undefined,
+    macPreferences: {
+      list: () => [],
+      set: () => {
+        throw "Mac app preferences can only be changed from Argus for Mac.";
+      },
+    },
   };
 
   return { ...base, ...overrides };

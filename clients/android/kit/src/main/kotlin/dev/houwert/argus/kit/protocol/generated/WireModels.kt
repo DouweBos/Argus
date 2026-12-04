@@ -3064,6 +3064,7 @@ value class EventEnvelopeEvent(val rawValue: String) {
     val projectsClone = EventEnvelopeEvent("projects.clone")
     val claudeAccountsChanged = EventEnvelopeEvent("claude_accounts.changed")
     val usageLimitsChanged = EventEnvelopeEvent("usage_limits.changed")
+    val assistantNavigate = EventEnvelopeEvent("assistant.navigate")
     val claudeAccountsLogin = EventEnvelopeEvent("claude_accounts.login")
     val notification = EventEnvelopeEvent("notification")
     val hostEndpoints = EventEnvelopeEvent("host.endpoints")
@@ -3074,7 +3075,7 @@ value class EventEnvelopeEvent(val rawValue: String) {
     val huddleChat = EventEnvelopeEvent("huddle.chat")
     val ipc = EventEnvelopeEvent("ipc")
     val platformRequest = EventEnvelopeEvent("platform.request")
-    val entries: List<EventEnvelopeEvent> = listOf(agentEvent, agentStatus, agentTranscript, agentQueue, agentCapabilities, agentDraft, permissionRequest, permissionCancel, deviceClaim, deviceState, sessionsChanged, projectsChanged, projectsClone, claudeAccountsChanged, usageLimitsChanged, claudeAccountsLogin, notification, hostEndpoints, terminalData, terminalExit, filesSearch, huddleState, huddleChat, ipc, platformRequest)
+    val entries: List<EventEnvelopeEvent> = listOf(agentEvent, agentStatus, agentTranscript, agentQueue, agentCapabilities, agentDraft, permissionRequest, permissionCancel, deviceClaim, deviceState, sessionsChanged, projectsChanged, projectsClone, claudeAccountsChanged, usageLimitsChanged, assistantNavigate, claudeAccountsLogin, notification, hostEndpoints, terminalData, terminalExit, filesSearch, huddleState, huddleChat, ipc, platformRequest)
   }
 }
 
@@ -4594,6 +4595,14 @@ data class LspWorkspaceEdit(
 )
 
 @Serializable
+data class MacPreference(
+  @SerialName("key") val key: String,
+  @SerialName("type") val type: String,
+  @SerialName("description") val description: String,
+  @SerialName("value") val value: JsonElement,
+)
+
+@Serializable
 @JvmInline
 value class ManagedTunnelOffReason(val rawValue: String) {
   override fun toString(): String = rawValue
@@ -4945,7 +4954,8 @@ value class PlatformRequestKind(val rawValue: String) {
     val revealInFinder = PlatformRequestKind("reveal_in_finder")
     val focusUi = PlatformRequestKind("focus_ui")
     val closeDevicePopout = PlatformRequestKind("close_device_popout")
-    val entries: List<PlatformRequestKind> = listOf(notify, openExternal, openPath, revealInFinder, focusUi, closeDevicePopout)
+    val setMacPreferences = PlatformRequestKind("set_mac_preferences")
+    val entries: List<PlatformRequestKind> = listOf(notify, openExternal, openPath, revealInFinder, focusUi, closeDevicePopout, setMacPreferences)
   }
 }
 
@@ -4972,6 +4982,7 @@ data class PlatformRequest(
   @SerialName("url") val url: String? = null,
   @SerialName("path") val path: String? = null,
   @SerialName("key") val key: String? = null,
+  @SerialName("preferences") val preferences: Map<String, JsonElement>? = null,
 )
 
 @Serializable

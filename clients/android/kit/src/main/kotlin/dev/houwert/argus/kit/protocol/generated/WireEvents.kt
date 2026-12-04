@@ -188,6 +188,9 @@ object Events {
   /** `agent.transcript` */
   val AgentTranscript = EventSpec<EventsTypes.AgentTranscriptPayload>("agent.transcript", serializer())
 
+  /** `assistant.navigate` */
+  val AssistantNavigate = EventSpec<AssistantNavigate>("assistant.navigate", serializer())
+
   /** `claude_accounts.changed` */
   val ClaudeAccountsChanged = EventSpec<EventsTypes.ClaudeAccountsChangedPayload>("claude_accounts.changed", serializer())
 

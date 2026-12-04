@@ -80,6 +80,16 @@ export function uiHostPlatform(
         base.revealInFinder(target);
       }
     },
+    macPreferences: {
+      list: () => channel.macPreferences(),
+      set: (patch) => {
+        if (
+          !channel.send({ kind: "set_mac_preferences", preferences: patch })
+        ) {
+          base.macPreferences.set(patch);
+        }
+      },
+    },
     closeDevicePopout: (key) => {
       channel.sendAll({ kind: "close_device_popout", key });
       base.closeDevicePopout(key);

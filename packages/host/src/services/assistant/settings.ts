@@ -23,6 +23,11 @@ import {
   saveUserProjectSettings,
 } from "../userProjectSettings/store";
 import { HIDDEN_KEYS, isWritableKey, SCOPE_SCHEMAS } from "./catalog";
+import {
+  readMacPreferences,
+  validateMacPatch,
+  writeMacPreferences,
+} from "./macPrefs";
 import { findChange, recordChange } from "./undo";
 
 type Values = Record<string, unknown>;
@@ -63,7 +68,7 @@ export function readSettings(
         loadUserProjectSettings(requireProject(scope, repoRoot)) as Values,
       );
     case "mac":
-      throw "Mac app preferences can only be changed from Argus for Mac.";
+      return readMacPreferences();
   }
 }
 
@@ -129,7 +134,8 @@ function write(
       );
       break;
     case "mac":
-      throw "Mac app preferences can only be changed from Argus for Mac.";
+      writeMacPreferences(patch);
+      break;
   }
 }
 
@@ -140,10 +146,12 @@ export function updateSettings(
   repoRoot?: string | null,
 ): AssistantSettingChange {
   if (scope === "mac") {
-    throw "Mac app preferences can only be changed from Argus for Mac.";
+    validateMacPatch(patch);
+  } else {
+    validate(scope, patch);
   }
-  validate(scope, patch);
-  const root = scope === "app" ? null : requireProject(scope, repoRoot);
+  const root =
+    scope === "app" || scope === "mac" ? null : requireProject(scope, repoRoot);
   const before = readSettings(scope, root);
   const layerBefore = scope === "project" ? hostLayer(root) : null;
   write(scope, root, patch);

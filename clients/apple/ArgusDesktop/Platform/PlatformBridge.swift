@@ -1,5 +1,6 @@
 import AppKit
 import ArgusCore
+import Observation
 import UserNotifications
 
 /// The app's half of platform delegation: the host asks (`platform.request`)
@@ -10,6 +11,7 @@ final class PlatformBridge: NSObject, UNUserNotificationCenterDelegate {
   private var backend: LocalBackend?
   private var registeredCategories: Set<UNNotificationCategory> = []
   private var observers: [NSObjectProtocol] = []
+  private var trackingPreferences = false
   /// Brings the main window forward; set by the app.
   var focusWindow: () -> Void = { NSApp.activate() }
   /// Closes the device popout keyed `platform:deviceKey`; set by the app.
@@ -63,6 +65,34 @@ final class PlatformBridge: NSObject, UNUserNotificationCenterDelegate {
   func attach(_ backend: LocalBackend) {
     self.backend = backend
     reportState()
+    reportPreferences()
+    if !trackingPreferences {
+      trackingPreferences = true
+      trackPreferences()
+    }
+  }
+
+  /// Re-reports the Mac-only preferences whenever one changes, for as long as the app runs.
+  private func trackPreferences() {
+    withObservationTracking {
+      _ = AppPreferences.shared.assistantPreferences
+    } onChange: {
+      Task { @MainActor [weak self] in
+        self?.reportPreferences()
+        self?.trackPreferences()
+      }
+    }
+  }
+
+  /// The Mac-only preferences the assistant can change.
+  private func reportPreferences() {
+    guard let backend, role == .platform else { return }
+    let preferences = AppPreferences.shared.assistantPreferences
+    struct Params: Encodable, Sendable { let preferences: [ArgusProtocol.MacPreference] }
+    Task {
+      _ = try? await backend.request(
+        method: "ui.mac_preferences", Params(preferences: preferences), as: IgnoredResult.self)
+    }
   }
 
   /// Focus and role, again: after a reconnect the host has forgotten both.
@@ -120,6 +150,8 @@ final class PlatformBridge: NSObject, UNUserNotificationCenterDelegate {
       focusWindow()
     case .closeDevicePopout:
       if let key = request.key { closeDevicePopout(key) }
+    case .setMacPreferences:
+      AppPreferences.shared.applyAssistantPatch(request.preferences ?? [:])
     default:
       break
     }
