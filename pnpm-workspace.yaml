@@ -13,6 +13,7 @@ allowBuilds:
   node-pty: true
   protobufjs: false
   unrs-resolver: false
+  workerd: true
 
 # yaml-language-server imports this without declaring it; the global virtual store does not hoist it.
 packageExtensions:
