@@ -112,6 +112,54 @@ extension HostStore {
     return true
   }
 
+  /// The devices that are up, for the screens that open one straight away.
+  public var runningDevices: [RemoteDevice] { devices.filter(\.booted) }
+
+  /// Boot a shut-down device and wait for the list to show it running. The
+  /// host answers once the boot is under way; an emulator's id changes as it
+  /// comes up, so the running device is returned.
+  public func bootDevice(_ device: RemoteDevice) async throws -> RemoteDevice {
+    guard let backend else { throw Self.offlineError }
+    struct Params: Encodable, Sendable {
+      let device_id: String
+      let platform: String
+    }
+    _ = try await backend.request(
+      .devicesBoot, Params(device_id: device.id, platform: device.platform.rawValue),
+      as: IgnoredResult.self)
+    let deadline = ContinuousClock.now + Self.bootTimeout
+    while ContinuousClock.now < deadline {
+      try await Task.sleep(for: Self.bootPollInterval)
+      await refreshDevices()
+      let match = devices.first { $0.platform == device.platform && $0.bootKey == device.bootKey }
+      if let match, match.booted { return match }
+      if let match, match.booting != true, let error = match.bootError {
+        throw GatewayErrorPayload(code: "boot_failed", message: error)
+      }
+    }
+    throw GatewayErrorPayload(code: "boot_failed", message: "\(device.name) didn't finish booting.")
+  }
+
+  /// Shut a device down. `force` is the user's word that they saw an agent
+  /// was using it; without it the host refuses one an agent holds.
+  public func shutdownDevice(_ device: RemoteDevice, force: Bool) async throws {
+    guard let backend else { throw Self.offlineError }
+    struct Params: Encodable, Sendable {
+      let device_id: String
+      let platform: String
+      let force: Bool
+    }
+    _ = try await backend.request(
+      .devicesShutdown,
+      Params(device_id: device.id, platform: device.platform.rawValue, force: force),
+      as: IgnoredResult.self)
+    await refreshDevices()
+  }
+
+  nonisolated static var bootPollInterval: Duration { .seconds(2) }
+  /// An emulator's cold boot is the slow case.
+  nonisolated static var bootTimeout: Duration { .seconds(240) }
+
   /// Returns at once: a touch that waits for a round trip feels broken.
   public func deviceTouch(
     deviceId: String, platform: RemotePlatform, x: Double, y: Double, eventType: Int

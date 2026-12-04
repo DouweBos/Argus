@@ -4074,6 +4074,44 @@ extension ArgusProtocol {
       }
     }
 
+    public struct DevicesBootParams: Codable, Sendable {
+      public var deviceId: String
+      public var platform: RemotePlatform
+
+      enum CodingKeys: String, CodingKey {
+        case deviceId = "device_id"
+        case platform = "platform"
+      }
+
+      public init(deviceId: String, platform: RemotePlatform) {
+        self.deviceId = deviceId
+        self.platform = platform
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceId, forKey: .deviceId)
+        try c.encode(platform, forKey: .platform)
+      }
+    }
+
+    public struct DevicesBootResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct DevicesButtonParams: Codable, Sendable {
       public var deviceId: String
       public var platform: RemotePlatform
@@ -4247,12 +4285,19 @@ extension ArgusProtocol {
     }
 
     public struct DevicesListParams: Codable, Sendable {
+      public var includeShutdown: Bool?
 
-      public init() {
+      enum CodingKeys: String, CodingKey {
+        case includeShutdown = "include_shutdown"
+      }
+
+      public init(includeShutdown: Bool? = nil) {
+        self.includeShutdown = includeShutdown
       }
 
       public func encode(to encoder: Encoder) throws {
-        _ = encoder.container(keyedBy: AnyCodingKey.self)
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(includeShutdown, forKey: .includeShutdown)
       }
     }
 
@@ -4426,6 +4471,48 @@ extension ArgusProtocol {
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(state, forKey: .state)
+      }
+    }
+
+    public struct DevicesShutdownParams: Codable, Sendable {
+      public var deviceId: String
+      public var platform: RemotePlatform
+      public var force: Bool?
+
+      enum CodingKeys: String, CodingKey {
+        case deviceId = "device_id"
+        case platform = "platform"
+        case force = "force"
+      }
+
+      public init(deviceId: String, platform: RemotePlatform, force: Bool? = nil) {
+        self.deviceId = deviceId
+        self.platform = platform
+        self.force = force
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceId, forKey: .deviceId)
+        try c.encode(platform, forKey: .platform)
+        try c.encodeIfPresent(force, forKey: .force)
+      }
+    }
+
+    public struct DevicesShutdownResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
       }
     }
 
@@ -11290,6 +11377,12 @@ extension ArgusProtocol {
       public static let name = "device_hosts.stop_eas_session"
     }
 
+    public enum DevicesBoot: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesBootParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesBootResult
+      public static let name = "devices.boot"
+    }
+
     public enum DevicesButton: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.DevicesButtonParams
       public typealias Result = ArgusProtocol.MethodsTypes.DevicesButtonResult
@@ -11342,6 +11435,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.DevicesSetOrientationParams
       public typealias Result = ArgusProtocol.MethodsTypes.DevicesSetOrientationResult
       public static let name = "devices.set_orientation"
+    }
+
+    public enum DevicesShutdown: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesShutdownParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesShutdownResult
+      public static let name = "devices.shutdown"
     }
 
     public enum DevicesState: RemoteCommand {

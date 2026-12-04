@@ -852,7 +852,9 @@ export const MethodParams = {
     session_id: z.string(),
     strategy: z.enum(["keep", "squash"]),
   }),
-  "devices.list": z.object({}),
+  /** `include_shutdown` adds the devices that can be booted; older clients
+   *  leave it out and see only running ones. */
+  "devices.list": z.object({ include_shutdown: z.boolean().optional() }),
   "device_hosts.list": z.object({}),
   /** Start a billed EAS Simulator session on one of the host's free slots. */
   "device_hosts.start_eas_session": z.object({ host_id: z.string() }),
@@ -884,6 +886,18 @@ export const MethodParams = {
   "devices.restart": z.object({
     device_id: z.string(),
     platform: RemotePlatform,
+  }),
+  /** Start booting a simulator (UDID) or emulator (AVD, as listed). Returns
+   *  once the boot is under way; the device list shows it come up. */
+  "devices.boot": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+  }),
+  /** Shut a device down. `force` confirms one an agent is using. */
+  "devices.shutdown": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+    force: z.boolean().optional(),
   }),
   /** Begin streaming an embedded browser's screen; returns its stream id. */
   "browser.watch": z.object({ session_id: z.string() }),
@@ -1619,6 +1633,8 @@ export const MethodResult = {
   "devices.set_fold": z.object({ state: RemoteDeviceState.nullable() }),
   /** The state after the boot; still blocked when DeviceHub is running. */
   "devices.restart": z.object({ state: RemoteDeviceState.nullable() }),
+  "devices.boot": z.object({ accepted: z.boolean() }),
+  "devices.shutdown": z.object({ accepted: z.boolean() }),
   "browser.watch": z.object({ stream_id: z.number().int().nonnegative() }),
   "browser.unwatch": z.object({ accepted: z.boolean() }),
   /** `holder` is the incumbent when `granted` is false. */

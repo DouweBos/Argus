@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.app.LocalAppStore
+import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.app.screens.AppScreen
 import dev.houwert.argus.core.devices.DPoint
@@ -54,17 +56,25 @@ import dev.houwert.argus.core.devices.restartDevice
 import dev.houwert.argus.core.devices.rotation
 import dev.houwert.argus.core.devices.setDeviceFold
 import dev.houwert.argus.core.devices.setDeviceOrientation
+import dev.houwert.argus.core.devices.shutdownDevice
 import dev.houwert.argus.core.devices.stopEasSession
 import dev.houwert.argus.core.stores.HostStore
+import dev.houwert.argus.core.stores.refreshDevices
 import dev.houwert.argus.kit.net.Transport
+import dev.houwert.argus.kit.protocol.generated.RemoteDevice
+import dev.houwert.argus.kit.protocol.generated.RemoteDevicePlatform
 import dev.houwert.argus.kit.protocol.generated.RemotePlatform
 import dev.houwert.argus.kit.util.KeyMap
 import dev.houwert.argus.ui.components.Banner
+import dev.houwert.argus.ui.components.ConfirmDialog
 import dev.houwert.argus.ui.components.ControlRequiredBanner
+import dev.houwert.argus.ui.components.MenuAction
+import dev.houwert.argus.ui.components.OverflowMenu
 import dev.houwert.argus.ui.devices.DeviceInputBlockedBanner
 import dev.houwert.argus.ui.devices.DeviceVideoHandle
 import dev.houwert.argus.ui.devices.DeviceVideoView
 import dev.houwert.argus.ui.devices.TVRemoteView
+import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusMetrics
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
@@ -92,6 +102,13 @@ fun DeviceScreen(route: Route.Device) {
   var confirmingEnd by remember { mutableStateOf(false) }
   var busy by remember { mutableStateOf(false) }
   var restarting by remember { mutableStateOf(false) }
+  var confirmingShutdown by remember { mutableStateOf(false) }
+  var shuttingDown by remember { mutableStateOf(false) }
+  var shutdownError by remember { mutableStateOf<String?>(null) }
+  val router = LocalRouter.current
+  val devices by host.devices.collectAsState()
+  // The host's last word on whether an agent holds it, for the confirmation.
+  val heldByAgent = devices.firstOrNull { it.id == route.id }?.heldByAgent == true
 
   // The host's own reading: the hinge and orientation move from the desktop or an agent too.
   val deviceState = states[route.id]
@@ -118,8 +135,30 @@ fun DeviceScreen(route: Route.Device) {
     host.deviceButton(route.id, platform, button)
   }
 
-  AppScreen(route.name) {
+  // EAS sessions end from the button bar; shutting one down is ending it.
+  val actions: (@Composable RowScope.() -> Unit)? = if (!hasControl || isEas) null else {
+    {
+      OverflowMenu(
+        "More",
+        listOf(
+          MenuAction(if (shuttingDown) "Shutting down" else "Shut Down", Icon.stop, destructive = true) {
+            if (shuttingDown) return@MenuAction
+            // Fresh word on whether an agent holds it, for the confirmation to say so.
+            scope.launch {
+              host.refreshDevices()
+              confirmingShutdown = true
+            }
+          },
+        ),
+      )
+    }
+  }
+
+  AppScreen(route.name, actions = actions) {
     Column(Modifier.fillMaxSize().background(theme.bg)) {
+      shutdownError?.let { error ->
+        Banner(error, Modifier.padding(ArgusMetrics.space), tone = Tone.Danger, onDismiss = { shutdownError = null })
+      }
       if (deviceState?.isHeldByDeviceHub == true) {
         DeviceInputBlockedBanner(
           restarting = restarting,
@@ -164,6 +203,34 @@ fun DeviceScreen(route: Route.Device) {
         )
       }
     }
+  }
+
+  if (confirmingShutdown) {
+    ConfirmDialog(
+      title = "Shut down ${route.name}?",
+      confirmLabel = "Shut Down",
+      message = if (heldByAgent) "An agent is using this device. Shutting it down stops whatever it's running."
+      else "Whatever is running on it stops.",
+      destructive = true,
+      onDismiss = { confirmingShutdown = false },
+      onConfirm = {
+        confirmingShutdown = false
+        shuttingDown = true
+        shutdownError = null
+        val device = devices.firstOrNull { it.id == route.id }
+          ?: RemoteDevice(route.id, RemoteDevicePlatform(route.platform), route.name, booted = true, isTv = route.isTv, capturing = false)
+        scope.launch {
+          // The dialog said whether an agent holds it, so the user confirmed that.
+          runCatching { host.shutdownDevice(device, force = heldByAgent) }
+            .onSuccess {
+              session.stop()
+              router.pop()
+            }
+            .onFailure { shutdownError = HostStore.describe(it) }
+          shuttingDown = false
+        }
+      },
+    )
   }
 
   if (confirmingEnd) {

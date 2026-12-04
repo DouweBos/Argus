@@ -24,15 +24,19 @@ import {
   DeviceInputBlocked,
   type DeviceInputBlockedCopy,
 } from "./DeviceInputBlocked";
+import { DeviceShutdown } from "./DeviceShutdown";
 import { EasEndSession } from "./EasEndSession";
 
 /** What shows over the picture before frames arrive, by stream status. */
-export type DevicePlaceholderCopy = Partial<Record<"connecting" | "error" | "novideo", string>>;
+export type DevicePlaceholderCopy = Partial<
+  Record<"connecting" | "error" | "novideo", string>
+>;
 
 const PLACEHOLDER: Record<string, string> = {
   connecting: "Connecting to device",
   error: "Couldn't start the stream. Is the device still booted?",
-  novideo: "No video from this device — it's booted but not producing a stream.",
+  novideo:
+    "No video from this device — it's booted but not producing a stream.",
 };
 
 /** Hardware buttons per platform (name → bridge button + label). `ios_home` is
@@ -59,10 +63,16 @@ export function DeviceScreen({
   showClaims = true,
   inputBlockedCopy,
   placeholderCopy,
+  name,
+  onShutDown,
 }: {
   deviceId: string;
   platform: RemotePlatform;
   isTv: boolean;
+  /** Offers Shut Down when given; an embedder without one leaves power to the host. */
+  name?: string;
+  /** After Shut Down, somewhere other than a dead picture. */
+  onShutDown?: () => void;
   /** The who's-driving bar; an embedder with one viewer per device drops it (input still claims). */
   showClaims?: boolean;
   /** The "taps aren't getting through" banner's words, for an embedder's own audience. */
@@ -82,7 +92,9 @@ export function DeviceScreen({
   const loadDeviceState = useDevicesStore((s) => s.loadDeviceState);
   const setDeviceOrientation = useDevicesStore((s) => s.setDeviceOrientation);
   const setDeviceFold = useDevicesStore((s) => s.setDeviceFold);
-  const deviceState = useDevicesStore((s) => s.deviceStateById[deviceId] ?? null);
+  const deviceState = useDevicesStore(
+    (s) => s.deviceStateById[deviceId] ?? null,
+  );
   // The framebuffer is panel-native, so a device held sideways streams
   // sideways — present it the way it is actually being held.
   const rotation = deviceState?.display?.rotation ?? 0;
@@ -440,6 +452,14 @@ export function DeviceScreen({
             </Button>
           ))}
           {eas && <EasEndSession deviceId={deviceId} />}
+          {!eas && name != null && (
+            <DeviceShutdown
+              deviceId={deviceId}
+              name={name}
+              platform={platform}
+              onShutDown={onShutDown}
+            />
+          )}
           {poseButtons}
         </div>
       )}

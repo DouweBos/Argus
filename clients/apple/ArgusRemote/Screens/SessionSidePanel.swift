@@ -217,7 +217,7 @@ struct SessionSidePanel: View {
       }
     case .device:
       // Straight to the device when there is only one to mean, as the details row does.
-      if host.devices.count == 1, let only = host.devices.first {
+      if host.runningDevices.count == 1, let only = host.runningDevices.first {
         DeviceView(deviceId: only.id, platform: only.platform, name: only.name, isTv: only.isTv)
           .id(only.id)
       } else {

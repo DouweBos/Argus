@@ -1294,6 +1294,17 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class DevicesBootParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+  )
+
+  @Serializable
+  data class DevicesBootResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class DevicesButtonParams(
     @SerialName("device_id") val deviceId: String,
     @SerialName("platform") val platform: RemotePlatform,
@@ -1343,7 +1354,9 @@ object MethodsTypes {
   )
 
   @Serializable
-  class DevicesListParams
+  data class DevicesListParams(
+    @SerialName("include_shutdown") val includeShutdown: Boolean? = null,
+  )
 
   @Serializable
   data class DevicesListResult(
@@ -1393,6 +1406,18 @@ object MethodsTypes {
   @Serializable
   data class DevicesSetOrientationResult(
     @SerialName("state") @EncodeDefault val state: RemoteDeviceState? = null,
+  )
+
+  @Serializable
+  data class DevicesShutdownParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+    @SerialName("force") val force: Boolean? = null,
+  )
+
+  @Serializable
+  data class DevicesShutdownResult(
+    @SerialName("accepted") val accepted: Boolean,
   )
 
   @Serializable
@@ -3543,6 +3568,8 @@ object Methods {
 
   object DeviceHostsStopEasSession : RemoteCommand<MethodsTypes.DeviceHostsStopEasSessionParams, MethodsTypes.DeviceHostsStopEasSessionResult>("device_hosts.stop_eas_session", "control", serializer(), serializer())
 
+  object DevicesBoot : RemoteCommand<MethodsTypes.DevicesBootParams, MethodsTypes.DevicesBootResult>("devices.boot", "control", serializer(), serializer())
+
   object DevicesButton : RemoteCommand<MethodsTypes.DevicesButtonParams, MethodsTypes.DevicesButtonResult>("devices.button", "control", serializer(), serializer())
 
   object DevicesClaim : RemoteCommand<MethodsTypes.DevicesClaimParams, MethodsTypes.DevicesClaimResult>("devices.claim", "control", serializer(), serializer())
@@ -3560,6 +3587,8 @@ object Methods {
   object DevicesSetFold : RemoteCommand<MethodsTypes.DevicesSetFoldParams, MethodsTypes.DevicesSetFoldResult>("devices.set_fold", "control", serializer(), serializer())
 
   object DevicesSetOrientation : RemoteCommand<MethodsTypes.DevicesSetOrientationParams, MethodsTypes.DevicesSetOrientationResult>("devices.set_orientation", "control", serializer(), serializer())
+
+  object DevicesShutdown : RemoteCommand<MethodsTypes.DevicesShutdownParams, MethodsTypes.DevicesShutdownResult>("devices.shutdown", "control", serializer(), serializer())
 
   object DevicesState : RemoteCommand<MethodsTypes.DevicesStateParams, MethodsTypes.DevicesStateResult>("devices.state", "control", serializer(), serializer())
 
