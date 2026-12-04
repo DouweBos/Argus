@@ -514,6 +514,12 @@ export const REMOTE_METHODS = {
   "claude_accounts.list": "monitor",
   /** Which other runners are installed and signed in; signing in stays on the computer. */
   "runners.accounts": "monitor",
+  /** The ACP Registry's agents and which are added; reading only. */
+  "runners.registry": "monitor",
+  /** Downloads and runs third-party code on the computer. */
+  "runners.registry_add": "control",
+  "runners.registry_update": "control",
+  "runners.registry_remove": "control",
   "claude_accounts.set_active": "control",
   "claude_accounts.add": "control",
   "claude_accounts.remove": "control",
@@ -528,6 +534,10 @@ export const REMOTE_METHODS = {
   /** Which models Usage counts, the phone's copy of the Mac's Settings list. */
   "usage.model_filter": "monitor",
   "usage.set_model_filter": "control",
+  /** Whether the "Star Argus on GitHub" card is due. */
+  "star_prompt.get": "monitor",
+  /** Answering stars the repo with the host's `gh` login, so control. */
+  "star_prompt.respond": "control",
   /** Sign an existing account back in. The browser opens on the host and the
    *  login completes there; the client just drives it and reads the result. */
   "claude_accounts.login_start": "control",
@@ -573,6 +583,8 @@ export const REMOTE_EVENTS = [
   "claude_accounts.changed",
   /** An account's plan limits changed. */
   "usage_limits.changed",
+  /** The star prompt became due, or was answered on another client. */
+  "star_prompt.changed",
   "assistant.navigate",
   /** An in-flight Claude sign-in needs a pasted code, or has finished. */
   "claude_accounts.login",

@@ -41,6 +41,8 @@ export interface AcpPreset {
   /** How it resumes a conversation, when it gets this wrong on its own. */
   resumeVia?: "load" | "resume";
   initializeMeta?: Record<string, unknown>;
+  /** `_meta` on the client capabilities sent at `initialize`. */
+  clientMeta?: Record<string, unknown>;
   cancelMeta?: Record<string, unknown>;
   /** Carries the system prompt in `session/new`'s `_meta` instead of the first prompt. */
   sessionMeta?: (systemPrompt: string) => Record<string, unknown>;

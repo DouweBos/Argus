@@ -51,6 +51,9 @@
         if !simple, composer.starter == nil, !composer.linkedProjects.isEmpty {
           CrossProjectOffer(sessionId: composer.sessionId, linked: composer.linkedProjects)
         }
+        if !simple, composer.starter == nil, !composer.hasContent, composer.status?.status == .idle {
+          StarPromptBanner()
+        }
         if let failure = composer.dictation.failure {
           Banner(text: failure, actionLabel: "Dismiss") { composer.dismissDictationError() }
         }

@@ -25,6 +25,10 @@
           .inlineNavigationTitle()
         },
         GalleryStory("composer/dictation") { DictationStory(size: 34) },
+        // The runner picker: each runner's mark, a missing CLI listed disabled.
+        GalleryStory(
+          "composer/start/runner-menu", fixtures: GalleryFixtures.composer, setup: { await $0.host.loadRunners() }
+        ) { RunnerSheetStory() },
         // A message links two other projects: the offer to give the session a worktree of each.
         GalleryStory(
           "composer/cross-project-offer", fixtures: GalleryFixtures.crossProjectOffer,
@@ -36,6 +40,23 @@
           .padding(16)
         },
         GalleryStory("composer/chat", fixtures: GalleryFixtures.composer) { ChatComposerStory() },
+        // Due after the fifth good turn: the ask above an idle agent's composer.
+        GalleryStory(
+          "composer/star-prompt", fixtures: GalleryFixtures.starPrompt,
+          setup: {
+            await $0.host.loadAgentStatus(agentId: GalleryFixtures.transcriptAgent)
+            await $0.host.loadStarPrompt()
+          }
+        ) {
+          ChatComposerStory(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+        },
+        GalleryStory("composer/star-prompt/states") {
+          VStack(spacing: 12) {
+            StarPromptCard(phase: .starring, onStar: {}, onDismiss: {})
+            StarPromptCard(phase: .thanked, onStar: {}, onDismiss: {})
+          }
+          .padding(16)
+        },
         // Two files on the computer and one still uploading.
         GalleryStory("composer/attachments") {
           PhoneAttachmentStrip(
@@ -150,6 +171,14 @@
         }
       }
       .padding(16)
+    }
+  }
+
+  private struct RunnerSheetStory: View {
+    @Environment(HostStore.self) private var host
+
+    var body: some View {
+      PickerSheet.runners(host.runners, selected: "cursor") { _ in }
     }
   }
 #endif

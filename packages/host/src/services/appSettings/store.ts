@@ -8,7 +8,10 @@
 
 import type { AutonomyLevel } from "../automation/models";
 import type { McpServers } from "../mcp/userConfig";
-import type { UsageModelFilter } from "@argus/remote-protocol";
+import type {
+  StarPromptProgress,
+  UsageModelFilter,
+} from "@argus/remote-protocol";
 import fs from "node:fs";
 import path from "node:path";
 import { warn } from "@argus/host/logger";
@@ -249,6 +252,10 @@ export interface AppSettings {
   git_file_view?: "flat" | "tree";
   git_diff_layout?: "split" | "unified";
   git_ignore_whitespace?: boolean;
+  /** Ask once, after a few finished agent turns, to star Argus on GitHub. Defaults to true. */
+  star_prompt?: boolean;
+  /** The host's count of finished turns and answers behind the star prompt. */
+  star_prompt_progress?: StarPromptProgress;
 }
 
 interface AppSettingsFile {

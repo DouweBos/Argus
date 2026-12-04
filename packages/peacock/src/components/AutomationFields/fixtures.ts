@@ -10,6 +10,7 @@ import type {
   RemoteRunner,
   RemoteSignalSource,
 } from "@argus/remote-protocol";
+import { RUNNER_MARKS } from "@argus/remote-protocol/runnerMarks";
 
 const NOW = Date.now();
 const HOUR = 3_600_000;
@@ -69,6 +70,25 @@ export const FIXTURE_RUNNERS: RemoteRunner[] = [
     is_custom: false,
     default_model: null,
     models: [],
+    icon: RUNNER_MARKS["claude-code"],
+  },
+  {
+    id: "codex",
+    display_name: "Codex",
+    is_custom: false,
+    default_model: null,
+    models: [],
+    icon: RUNNER_MARKS.codex,
+  },
+  {
+    id: "gemini",
+    display_name: "Gemini CLI",
+    is_custom: false,
+    default_model: null,
+    models: [],
+    available: false,
+    unavailable_reason: "Install it with `npm install -g @google/gemini-cli`.",
+    icon: RUNNER_MARKS.gemini,
   },
   {
     id: "local",

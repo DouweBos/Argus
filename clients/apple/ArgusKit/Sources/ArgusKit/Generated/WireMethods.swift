@@ -7003,6 +7003,125 @@ extension ArgusProtocol {
       }
     }
 
+    public struct RunnersRegistryParams: Codable, Sendable {
+      public var refresh: Bool?
+
+      enum CodingKeys: String, CodingKey {
+        case refresh = "refresh"
+      }
+
+      public init(refresh: Bool? = nil) {
+        self.refresh = refresh
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(refresh, forKey: .refresh)
+      }
+    }
+
+    public struct RunnersRegistryAddParams: Codable, Sendable {
+      public var id: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+      }
+
+      public init(id: String) {
+        self.id = id
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+      }
+    }
+
+    public struct RunnersRegistryAddResult: Codable, Sendable {
+      public var agent: RunnerRegistryAgent
+
+      enum CodingKeys: String, CodingKey {
+        case agent = "agent"
+      }
+
+      public init(agent: RunnerRegistryAgent) {
+        self.agent = agent
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agent, forKey: .agent)
+      }
+    }
+
+    public struct RunnersRegistryRemoveParams: Codable, Sendable {
+      public var id: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+      }
+
+      public init(id: String) {
+        self.id = id
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+      }
+    }
+
+    public struct RunnersRegistryRemoveResult: Codable, Sendable {
+      public var agent: RunnerRegistryAgent?
+
+      enum CodingKeys: String, CodingKey {
+        case agent = "agent"
+      }
+
+      public init(agent: RunnerRegistryAgent? = nil) {
+        self.agent = agent
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agent, forKey: .agent)
+      }
+    }
+
+    public struct RunnersRegistryUpdateParams: Codable, Sendable {
+      public var id: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+      }
+
+      public init(id: String) {
+        self.id = id
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+      }
+    }
+
+    public struct RunnersRegistryUpdateResult: Codable, Sendable {
+      public var agent: RunnerRegistryAgent
+
+      enum CodingKeys: String, CodingKey {
+        case agent = "agent"
+      }
+
+      public init(agent: RunnerRegistryAgent) {
+        self.agent = agent
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agent, forKey: .agent)
+      }
+    }
+
     public struct ScratchPadsCreateParams: Codable, Sendable {
       public var name: String?
 
@@ -10063,6 +10182,37 @@ extension ArgusProtocol {
       }
     }
 
+    public struct StarPromptGetParams: Codable, Sendable {
+
+      public init() {
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        _ = encoder.container(keyedBy: AnyCodingKey.self)
+      }
+    }
+
+    public struct StarPromptRespondParams: Codable, Sendable {
+      public var action: StarPromptAction
+      public var client: StarPromptClient
+
+      enum CodingKeys: String, CodingKey {
+        case action = "action"
+        case client = "client"
+      }
+
+      public init(action: StarPromptAction, client: StarPromptClient) {
+        self.action = action
+        self.client = client
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(action, forKey: .action)
+        try c.encode(client, forKey: .client)
+      }
+    }
+
     public struct TeammatesAddDutyParams: Codable, Sendable {
       public var teammateId: String
       public var input: AutomationInput
@@ -12122,6 +12272,30 @@ extension ArgusProtocol {
       public static let name = "runners.accounts"
     }
 
+    public enum RunnersRegistry: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.RunnersRegistryParams
+      public typealias Result = ArgusProtocol.RunnerRegistryListing
+      public static let name = "runners.registry"
+    }
+
+    public enum RunnersRegistryAdd: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.RunnersRegistryAddParams
+      public typealias Result = ArgusProtocol.MethodsTypes.RunnersRegistryAddResult
+      public static let name = "runners.registry_add"
+    }
+
+    public enum RunnersRegistryRemove: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.RunnersRegistryRemoveParams
+      public typealias Result = ArgusProtocol.MethodsTypes.RunnersRegistryRemoveResult
+      public static let name = "runners.registry_remove"
+    }
+
+    public enum RunnersRegistryUpdate: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.RunnersRegistryUpdateParams
+      public typealias Result = ArgusProtocol.MethodsTypes.RunnersRegistryUpdateResult
+      public static let name = "runners.registry_update"
+    }
+
     public enum ScratchPadsCreate: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.ScratchPadsCreateParams
       public typealias Result = ArgusProtocol.MethodsTypes.ScratchPadsCreateResult
@@ -12570,6 +12744,18 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.SlackStatusParams
       public typealias Result = ArgusProtocol.MethodsTypes.SlackStatusResult
       public static let name = "slack.status"
+    }
+
+    public enum StarPromptGet: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.StarPromptGetParams
+      public typealias Result = ArgusProtocol.StarPromptState
+      public static let name = "star_prompt.get"
+    }
+
+    public enum StarPromptRespond: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.StarPromptRespondParams
+      public typealias Result = ArgusProtocol.StarPromptResponse
+      public static let name = "star_prompt.respond"
     }
 
     public enum TeammatesAddDuty: RemoteCommand {

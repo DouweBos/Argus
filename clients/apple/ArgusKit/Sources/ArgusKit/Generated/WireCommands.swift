@@ -8811,6 +8811,27 @@ extension ArgusProtocol {
       }
     }
 
+    public struct RespondStarPromptParams: Codable, Sendable {
+      public var action: StarPromptAction
+      public var client: StarPromptClient
+
+      enum CodingKeys: String, CodingKey {
+        case action = "action"
+        case client = "client"
+      }
+
+      public init(action: StarPromptAction, client: StarPromptClient) {
+        self.action = action
+        self.client = client
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(action, forKey: .action)
+        try c.encode(client, forKey: .client)
+      }
+    }
+
     public struct RespondToPermissionParamsDecision: RawRepresentable, Codable, Hashable, Sendable {
       public var rawValue: String
       public init(rawValue: String) { self.rawValue = rawValue }
@@ -9091,6 +9112,74 @@ extension ArgusProtocol {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(deviceKey, forKey: .deviceKey)
         try c.encode(args, forKey: .args)
+      }
+    }
+
+    public struct RunnerRegistryAddParams: Codable, Sendable {
+      public var id: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+      }
+
+      public init(id: String) {
+        self.id = id
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+      }
+    }
+
+    public struct RunnerRegistryListParams: Codable, Sendable {
+      public var refresh: Bool?
+
+      enum CodingKeys: String, CodingKey {
+        case refresh = "refresh"
+      }
+
+      public init(refresh: Bool? = nil) {
+        self.refresh = refresh
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(refresh, forKey: .refresh)
+      }
+    }
+
+    public struct RunnerRegistryRemoveParams: Codable, Sendable {
+      public var id: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+      }
+
+      public init(id: String) {
+        self.id = id
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+      }
+    }
+
+    public struct RunnerRegistryUpdateParams: Codable, Sendable {
+      public var id: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+      }
+
+      public init(id: String) {
+        self.id = id
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
       }
     }
 
@@ -12652,6 +12741,13 @@ extension ArgusProtocol {
       public static let tier = "admin"
     }
 
+    public enum GetStarPrompt: RemoteCommand {
+      public typealias Params = EmptyParams
+      public typealias Result = ArgusProtocol.StarPromptState
+      public static let name = "get_star_prompt"
+      public static let tier = "admin"
+    }
+
     public enum GetStartOptions: RemoteCommand {
       public typealias Params = ArgusProtocol.CommandsTypes.GetStartOptionsParams
       public typealias Result = ArgusProtocol.StartOptions
@@ -14556,6 +14652,13 @@ extension ArgusProtocol {
       public static let tier = "admin"
     }
 
+    public enum RespondStarPrompt: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.RespondStarPromptParams
+      public typealias Result = ArgusProtocol.StarPromptResponse
+      public static let name = "respond_star_prompt"
+      public static let tier = "admin"
+    }
+
     public enum RespondToPermission: RemoteCommand {
       public typealias Params = ArgusProtocol.CommandsTypes.RespondToPermissionParams
       public typealias Result = IgnoredResult
@@ -14630,6 +14733,34 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.RunConductorCommandParams
       public typealias Result = IgnoredResult
       public static let name = "run_conductor_command"
+      public static let tier = "admin"
+    }
+
+    public enum RunnerRegistryAdd: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.RunnerRegistryAddParams
+      public typealias Result = ArgusProtocol.RunnerRegistryAgent
+      public static let name = "runner_registry_add"
+      public static let tier = "admin"
+    }
+
+    public enum RunnerRegistryList: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.RunnerRegistryListParams
+      public typealias Result = ArgusProtocol.RunnerRegistryListing
+      public static let name = "runner_registry_list"
+      public static let tier = "admin"
+    }
+
+    public enum RunnerRegistryRemove: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.RunnerRegistryRemoveParams
+      public typealias Result = ArgusProtocol.RunnerRegistryAgent?
+      public static let name = "runner_registry_remove"
+      public static let tier = "admin"
+    }
+
+    public enum RunnerRegistryUpdate: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.RunnerRegistryUpdateParams
+      public typealias Result = ArgusProtocol.RunnerRegistryAgent
+      public static let name = "runner_registry_update"
       public static let tier = "admin"
     }
 

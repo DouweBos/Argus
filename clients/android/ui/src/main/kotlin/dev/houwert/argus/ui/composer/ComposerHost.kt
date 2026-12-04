@@ -1,5 +1,6 @@
 package dev.houwert.argus.ui.composer
 
+import dev.houwert.argus.core.starprompt.respondStarPrompt
 import dev.houwert.argus.core.stores.ContinueSource
 import dev.houwert.argus.core.stores.CrossProjectFailure
 import dev.houwert.argus.core.stores.HostStore
@@ -48,6 +49,8 @@ import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.kit.protocol.generated.RemoteRunner
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
+import dev.houwert.argus.kit.protocol.generated.StarPromptAction
+import dev.houwert.argus.kit.protocol.generated.StarPromptResponse
 import java.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -124,6 +127,11 @@ interface ComposerHost {
   /** The repositories that failed, or null when nothing was added (already reported). */
   suspend fun makeCrossProject(sessionId: String, repoRoots: List<String>): List<CrossProjectFailure>? = null
 
+  /** The "Star Argus on GitHub" card is due. */
+  val starPromptDue: StateFlow<Boolean> get() = MutableStateFlow(false)
+  /** Null when the host couldn't be reached. */
+  suspend fun respondStarPrompt(action: StarPromptAction): StarPromptResponse? = null
+
   companion object {
     /** One gateway frame carries the upload: `MAX_BASE64_UPLOAD_BYTES` on the host. */
     const val MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024
@@ -136,6 +144,8 @@ fun HostStore.asComposerHost(): ComposerHost = HostComposerHost(this)
 private class HostComposerHost(private val host: HostStore) : ComposerHost {
   override fun crossProjectCandidates(sessionId: String, linked: List<String>) = host.crossProjectCandidates(sessionId, linked)
   override suspend fun makeCrossProject(sessionId: String, repoRoots: List<String>) = host.makeCrossProject(sessionId, repoRoots)
+  override val starPromptDue get() = host.starPromptDue
+  override suspend fun respondStarPrompt(action: StarPromptAction) = host.respondStarPrompt(action)
   /** Fetched by [refreshClaudeAccounts] until the account store's port owns the list. */
   private val fetchedAccounts = MutableStateFlow<List<RemoteClaudeAccount>?>(null)
   private val fetchedActive = MutableStateFlow<String?>(null)

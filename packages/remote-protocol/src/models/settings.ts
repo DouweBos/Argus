@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TOOL_IDS } from "../commands/spec";
 import { AutonomyLevel } from "./automations";
+import { StarPromptProgress } from "./starPrompt";
 import { UsageModelFilter } from "./usage";
 
 /** Colour theme presets; ids match `html[data-color-theme]` in Peacock. */
@@ -375,6 +376,15 @@ export const AppSettings = z.object({
     .boolean()
     .optional()
     .describe("Hide whitespace-only changes in diffs."),
+  star_prompt: z
+    .boolean()
+    .optional()
+    .describe(
+      "Ask once, after a few finished agent turns, to star Argus on GitHub. Defaults to true.",
+    ),
+  star_prompt_progress: StarPromptProgress.optional().describe(
+    "The host's count of finished turns and answers behind the star prompt.",
+  ),
 });
 export type AppSettings = z.infer<typeof AppSettings>;
 

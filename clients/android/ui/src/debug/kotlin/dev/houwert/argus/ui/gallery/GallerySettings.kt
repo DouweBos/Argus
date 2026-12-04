@@ -129,6 +129,7 @@ internal fun SettingsGalleryPage() {
     val model = remember { DiskUsageModel { null }.also { it.fill(GalleryDisk.empty()) } }
     DiskSettings(model, canEdit = false)
   }
+  RunnerRegistryStories()
   Box(Modifier.height(24.dp))
 }
 

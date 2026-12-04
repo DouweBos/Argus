@@ -2184,6 +2184,41 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class RunnersRegistryParams(
+    @SerialName("refresh") val refresh: Boolean? = null,
+  )
+
+  @Serializable
+  data class RunnersRegistryAddParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
+  data class RunnersRegistryAddResult(
+    @SerialName("agent") val agent: RunnerRegistryAgent,
+  )
+
+  @Serializable
+  data class RunnersRegistryRemoveParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
+  data class RunnersRegistryRemoveResult(
+    @SerialName("agent") @EncodeDefault val agent: RunnerRegistryAgent? = null,
+  )
+
+  @Serializable
+  data class RunnersRegistryUpdateParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
+  data class RunnersRegistryUpdateResult(
+    @SerialName("agent") val agent: RunnerRegistryAgent,
+  )
+
+  @Serializable
   data class ScratchPadsCreateParams(
     @SerialName("name") val name: String? = null,
   )
@@ -3151,6 +3186,15 @@ object MethodsTypes {
   )
 
   @Serializable
+  class StarPromptGetParams
+
+  @Serializable
+  data class StarPromptRespondParams(
+    @SerialName("action") val action: StarPromptAction,
+    @SerialName("client") val client: StarPromptClient,
+  )
+
+  @Serializable
   data class TeammatesAddDutyParams(
     @SerialName("teammate_id") val teammateId: String,
     @SerialName("input") val input: AutomationInput,
@@ -3811,6 +3855,14 @@ object Methods {
 
   object RunnersAccounts : RemoteCommand<MethodsTypes.RunnersAccountsParams, MethodsTypes.RunnersAccountsResult>("runners.accounts", "control", serializer(), serializer())
 
+  object RunnersRegistry : RemoteCommand<MethodsTypes.RunnersRegistryParams, RunnerRegistryListing>("runners.registry", "control", serializer(), serializer())
+
+  object RunnersRegistryAdd : RemoteCommand<MethodsTypes.RunnersRegistryAddParams, MethodsTypes.RunnersRegistryAddResult>("runners.registry_add", "control", serializer(), serializer())
+
+  object RunnersRegistryRemove : RemoteCommand<MethodsTypes.RunnersRegistryRemoveParams, MethodsTypes.RunnersRegistryRemoveResult>("runners.registry_remove", "control", serializer(), serializer())
+
+  object RunnersRegistryUpdate : RemoteCommand<MethodsTypes.RunnersRegistryUpdateParams, MethodsTypes.RunnersRegistryUpdateResult>("runners.registry_update", "control", serializer(), serializer())
+
   object ScratchPadsCreate : RemoteCommand<MethodsTypes.ScratchPadsCreateParams, MethodsTypes.ScratchPadsCreateResult>("scratch_pads.create", "control", serializer(), serializer())
 
   object ScratchPadsList : RemoteCommand<MethodsTypes.ScratchPadsListParams, MethodsTypes.ScratchPadsListResult>("scratch_pads.list", "control", serializer(), serializer())
@@ -3960,6 +4012,10 @@ object Methods {
   object SlackSetUntaggedRoute : RemoteCommand<MethodsTypes.SlackSetUntaggedRouteParams, MethodsTypes.SlackSetUntaggedRouteResult>("slack.set_untagged_route", "control", serializer(), serializer())
 
   object SlackStatus : RemoteCommand<MethodsTypes.SlackStatusParams, MethodsTypes.SlackStatusResult>("slack.status", "control", serializer(), serializer())
+
+  object StarPromptGet : RemoteCommand<MethodsTypes.StarPromptGetParams, StarPromptState>("star_prompt.get", "control", serializer(), serializer())
+
+  object StarPromptRespond : RemoteCommand<MethodsTypes.StarPromptRespondParams, StarPromptResponse>("star_prompt.respond", "control", serializer(), serializer())
 
   object TeammatesAddDuty : RemoteCommand<MethodsTypes.TeammatesAddDutyParams, MethodsTypes.TeammatesAddDutyResult>("teammates.add_duty", "control", serializer(), serializer())
 

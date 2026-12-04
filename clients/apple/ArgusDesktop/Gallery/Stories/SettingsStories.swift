@@ -31,6 +31,12 @@
         GalleryStory("settings/accounts", size: CGSize(width: 760, height: 1000), fixtures: GalleryFixtures.runnerAccounts) {
           AccountsSettingsTab().environment(HostSettingsModel())
         },
+        GalleryStory("settings/runner-registry", size: CGSize(width: 760, height: 1500), fixtures: GalleryFixtures.runnerRegistry) {
+          RunnerRegistryView()
+        },
+        GalleryStory("settings/runner-registry/added", size: CGSize(width: 760, height: 420), fixtures: GalleryFixtures.runnerRegistry) {
+          SettingsPage { RunnerRegistrySection() }
+        },
         GalleryStory("settings/agents", size: CGSize(width: 760, height: 1000), fixtures: GalleryFixtures.runnerAccounts) {
           AgentsStage()
         },
@@ -125,12 +131,12 @@
     ]
 
     private static let acpDraft = CustomRunnerDraft(
-      runnerId: "custom:goose", displayName: "Goose", baseRunnerId: CustomRunnerDraft.acpBaseId,
-      env: ["GOOSE_PROVIDER": "anthropic", "ANTHROPIC_API_KEY": "sk-ant-0000"], models: [],
+      runnerId: "custom:vibe", displayName: "Mistral Vibe", baseRunnerId: CustomRunnerDraft.acpBaseId,
+      env: ["MISTRAL_API_KEY": "0000"], models: [],
       defaultModel: nil,
       acp: .init(
-        command: "goose", args: ["acp"], installHint: "Install it with `brew install block-goose-cli`.",
-        loginHint: "Run `goose configure` in a terminal."))
+        command: "vibe-acp", args: [], installHint: "Install it with `uv tool install mistral-vibe`.",
+        loginHint: "Run `vibe` in a terminal once to sign in."))
 
     private static let gatewayDraft = CustomRunnerDraft(
       runnerId: "custom:apex", displayName: "Apex", baseRunnerId: "claude-code",
@@ -146,7 +152,7 @@
           supportsMcp: true, supportsTranscriptFork: true, supportsSetModel: true,
           supportsSetPermissionMode: true, supportsSetEffort: true, supportsInterrupt: true,
           supportsSideQuestion: true),
-        isCustom: false, models: [])
+        isCustom: false, models: [], icon: GalleryFixtures.runnerIcon(id))
     }
 
     private static func customRunner(_ state: String, _ draft: CustomRunnerDraft) -> GalleryStory {

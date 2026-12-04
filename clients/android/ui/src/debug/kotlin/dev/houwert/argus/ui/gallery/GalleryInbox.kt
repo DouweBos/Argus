@@ -116,9 +116,9 @@ internal fun InboxGalleryStories() {
     val sessions = InboxFixtures.compareSessions()
     ListSection { CompareRunHeaderRow(CompareGroup("g1", sessions), onClick = {}) }
     val slots = InboxFixtures.compareSlots()
-    CompareSlotCard(slots[0], "Claude Code", "Claude Opus 5.5", onOpen = {}, onKeep = {}, reviewComments = 2)
-    CompareSlotCard(slots[1], "Codex", "GPT-5", onOpen = {}, onKeep = {}, loadingScreenshot = true)
-    CompareSlotCard(slots[2], "Claude Code", "Claude Sonnet 4.5", onOpen = {}, onKeep = null)
+    CompareSlotCard(slots[0], "Claude Code", "Claude Opus 5.5", onOpen = {}, onKeep = {}, reviewComments = 2, runnerIcon = galleryRunnerIcons["claude-code"])
+    CompareSlotCard(slots[1], "Codex", "GPT-5", onOpen = {}, onKeep = {}, loadingScreenshot = true, runnerIcon = galleryRunnerIcons["codex"])
+    CompareSlotCard(slots[2], "Claude Code", "Claude Sonnet 4.5", onOpen = {}, onKeep = null, runnerIcon = galleryRunnerIcons["claude-code"])
     var landing by remember { mutableStateOf(CompareLanding.Merge) }
     var deleteOthers by remember { mutableStateOf(true) }
     Card { CompareKeepForm(landing, { landing = it }, deleteOthers, { deleteOthers = it }, "Codex", others = 2) }

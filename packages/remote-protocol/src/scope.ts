@@ -73,6 +73,11 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   // huddle guest has a claim on.
   "claude_accounts.list": DENIED,
   "runners.accounts": DENIED,
+  // Installing third-party code on the owner's computer.
+  "runners.registry": DENIED,
+  "runners.registry_add": DENIED,
+  "runners.registry_update": DENIED,
+  "runners.registry_remove": DENIED,
   "claude_accounts.set_active": DENIED,
   "claude_accounts.add": DENIED,
   "claude_accounts.remove": DENIED,
@@ -84,6 +89,8 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "usage.set_prices": DENIED,
   "usage.model_filter": DENIED,
   "usage.set_model_filter": DENIED,
+  "star_prompt.get": DENIED,
+  "star_prompt.respond": DENIED,
   "claude_accounts.login_start": DENIED,
   "claude_accounts.login_cancel": DENIED,
   "claude_accounts.login_submit_code": DENIED,

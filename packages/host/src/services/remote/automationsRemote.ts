@@ -64,7 +64,7 @@ import {
   rotateWebhookSecret,
   webhookUrl,
 } from "../automation/webhook";
-import { listRunners, runnerAvailability } from "../llm/registry";
+import { listRunners, runnerAvailability, runnerIcon } from "../llm/registry";
 import { describeSignalSources } from "../signals/registry";
 
 /** How many runs a client gets when it doesn't say. */
@@ -325,6 +325,7 @@ export async function remoteRunners(): Promise<{ runners: RemoteRunner[] }> {
       available: avail.get(runner.id)?.available ?? true,
       unavailable_reason: avail.get(runner.id)?.unavailableReason ?? null,
       setup: remoteSetup(runner.setup?.()),
+      icon: runnerIcon(runner),
     })),
   };
 }

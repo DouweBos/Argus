@@ -228,6 +228,8 @@ public enum ChromeIcon {
   case image(Image)
   /// A project's initials; `key` is its path, for its colour.
   case badge(String, key: String? = nil)
+  /// A runner's mark; nil draws the generic runner glyph.
+  case runner(RunnerMark?)
 }
 
 public struct ChromeIconView: View {
@@ -255,6 +257,9 @@ public struct ChromeIconView: View {
           .frame(width: TextScale.shared(16), height: TextScale.shared(16))
       case .badge(let name, let key):
         ProjectBadge(name, key: key, size: 15)
+      case .runner(let mark):
+        RunnerIcon(mark, size: TextScale.shared(12))
+          .foregroundStyle(tint ?? theme.textSecondary)
       }
     }
     .frame(width: TextScale.shared(16))

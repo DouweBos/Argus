@@ -2670,6 +2670,12 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class RespondStarPromptParams(
+    @SerialName("action") val action: StarPromptAction,
+    @SerialName("client") val client: StarPromptClient,
+  )
+
+  @Serializable
   @JvmInline
   value class RespondToPermissionParamsDecision(val rawValue: String) {
     override fun toString(): String = rawValue
@@ -2755,6 +2761,26 @@ object CommandsTypes {
   data class RunConductorCommandParams(
     @SerialName("deviceKey") val deviceKey: String,
     @SerialName("args") val args: List<String>,
+  )
+
+  @Serializable
+  data class RunnerRegistryAddParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
+  data class RunnerRegistryListParams(
+    @SerialName("refresh") val refresh: Boolean? = null,
+  )
+
+  @Serializable
+  data class RunnerRegistryRemoveParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
+  data class RunnerRegistryUpdateParams(
+    @SerialName("id") val id: String,
   )
 
   @Serializable
@@ -3784,6 +3810,8 @@ object Commands {
 
   object GetSessionUntrackedDiff : RemoteCommand<CommandsTypes.GetSessionUntrackedDiffParams, String>("get_session_untracked_diff", "admin", serializer(), serializer())
 
+  object GetStarPrompt : RemoteCommand<EmptyParams, StarPromptState>("get_star_prompt", "admin", serializer(), serializer())
+
   object GetStartOptions : RemoteCommand<CommandsTypes.GetStartOptionsParams, StartOptions>("get_start_options", "monitor", serializer(), serializer())
 
   object GetUsagePrices : RemoteCommand<CommandsTypes.GetUsagePricesParams, UsagePrices>("get_usage_prices", "admin", serializer(), serializer())
@@ -4328,6 +4356,8 @@ object Commands {
 
   object ResolveMentionPath : RemoteCommand<CommandsTypes.ResolveMentionPathParams, MentionPathResult>("resolve_mention_path", "admin", serializer(), serializer())
 
+  object RespondStarPrompt : RemoteCommand<CommandsTypes.RespondStarPromptParams, StarPromptResponse>("respond_star_prompt", "admin", serializer(), serializer())
+
   object RespondToPermission : RemoteCommand<CommandsTypes.RespondToPermissionParams, IgnoredResult>("respond_to_permission", "admin", serializer(), serializer())
 
   object RestackSession : RemoteCommand<CommandsTypes.RestackSessionParams, RestackResult>("restack_session", "admin", serializer(), serializer())
@@ -4349,6 +4379,14 @@ object Commands {
   object RewindAgent : RemoteCommand<CommandsTypes.RewindAgentParams, CommandsTypes.RewindAgentResult>("rewind_agent", "admin", serializer(), serializer())
 
   object RunConductorCommand : RemoteCommand<CommandsTypes.RunConductorCommandParams, IgnoredResult>("run_conductor_command", "admin", serializer(), serializer())
+
+  object RunnerRegistryAdd : RemoteCommand<CommandsTypes.RunnerRegistryAddParams, RunnerRegistryAgent>("runner_registry_add", "admin", serializer(), serializer())
+
+  object RunnerRegistryList : RemoteCommand<CommandsTypes.RunnerRegistryListParams, RunnerRegistryListing>("runner_registry_list", "admin", serializer(), serializer())
+
+  object RunnerRegistryRemove : RemoteCommand<CommandsTypes.RunnerRegistryRemoveParams, RunnerRegistryAgent?>("runner_registry_remove", "admin", serializer(), serializer())
+
+  object RunnerRegistryUpdate : RemoteCommand<CommandsTypes.RunnerRegistryUpdateParams, RunnerRegistryAgent>("runner_registry_update", "admin", serializer(), serializer())
 
   object SaveChatHistory : RemoteCommand<CommandsTypes.SaveChatHistoryParams, IgnoredResult>("save_chat_history", "admin", serializer(), serializer())
 

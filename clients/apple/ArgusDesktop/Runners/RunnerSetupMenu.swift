@@ -28,7 +28,11 @@ struct RunnerSetupMenu: View {
 
   private func items(_ flows: [RunnerSetupFlow]) -> some View {
     ForEach(flows) { flow in
-      Button(flow.displayName) { model.runnerSetup.begin(flow, in: window) }
+      Button {
+        model.runnerSetup.begin(flow, in: window)
+      } label: {
+        Label { Text(flow.displayName) } icon: { RunnerIcon.image(flow.icon) }
+      }
     }
   }
 }

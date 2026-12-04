@@ -118,6 +118,8 @@ public final class HostStore {
   public internal(set) var activeClaudeAccountId: String?
   /// Every other runner's sign-in, nil until the first answer.
   public internal(set) var runnerAccounts: [ArgusProtocol.RunnerAccount]?
+  /// The ACP Registry's agents, nil until the first answer.
+  public internal(set) var runnerRegistry: ArgusProtocol.RunnerRegistryListing?
   /// Plan limits per Claude account; `nil` until the first load.
   public internal(set) var usageLimits: ArgusProtocol.ClaudeUsageLimits?
   /// Why the last usage load failed, cleared by the next success.
@@ -134,6 +136,8 @@ public final class HostStore {
   /// Which models Usage counts; `nil` until the editor loads it, empty when unset.
   public internal(set) var usageModelFilter: ArgusProtocol.UsageModelFilter?
   public internal(set) var usageModelFilterError: String?
+  /// The "Star Argus on GitHub" card is due; the host decides, every client shows it.
+  public internal(set) var starPromptDue = false
   /// A model "Set price" asked the price editor to add, taken when it opens.
   public var pendingPriceModel: String?
   /// The computer's in-flight Claude sign-in, if any.
@@ -323,6 +327,7 @@ public final class HostStore {
     claudeAccounts = nil
     activeClaudeAccountId = nil
     runnerAccounts = nil
+    runnerRegistry = nil
     usageLimits = nil
     usageLimitsError = nil
     usageLimitsLoading = false
@@ -333,6 +338,7 @@ public final class HostStore {
     usagePricesError = nil
     usageModelFilter = nil
     usageModelFilterError = nil
+    starPromptDue = false
     claudeLogin = nil
     clones = [:]
     deviceStates = [:]
@@ -364,6 +370,7 @@ public final class HostStore {
         resyncTranscripts()
         resyncQueues()
         followAgents()
+        Task { await loadStarPrompt() }
         // The host forgot what a dropped connection was looking at.
         Task { await sendViewing() }
       }
@@ -469,6 +476,11 @@ public final class HostStore {
       guard let account = try? ProtocolCodec.convert(envelope.payload, to: ArgusProtocol.ClaudeAccountLimits.self)
       else { return }
       mergeUsageLimits(account)
+
+    case .starPromptChanged:
+      guard let state = try? ProtocolCodec.convert(envelope.payload, to: ArgusProtocol.StarPromptState.self)
+      else { return }
+      starPromptDue = state.due
 
     case .claudeAccountsChanged:
       struct Payload: Decodable {

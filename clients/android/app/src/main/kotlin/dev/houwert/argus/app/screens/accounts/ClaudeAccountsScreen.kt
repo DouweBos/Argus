@@ -34,6 +34,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.app.LocalAppStore
+import dev.houwert.argus.app.LocalRouter
+import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.app.screens.AppScreen
 import dev.houwert.argus.core.stores.addClaudeAccount
 import dev.houwert.argus.core.stores.cancelClaudeLogin
@@ -78,6 +80,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ClaudeAccountsScreen() {
   val host = LocalAppStore.current.host
+  val router = LocalRouter.current
   val accountsOrNull by host.claudeAccounts.collectAsState()
   val activeId by host.activeClaudeAccountId.collectAsState()
   val runners by host.runnerAccounts.collectAsState()
@@ -141,7 +144,7 @@ fun ClaudeAccountsScreen() {
         }
         // Sign-in runs here in the list, as on the Mac, rather than in a sheet.
         if (canManage) ClaudeSignInSection(useConsole, { useConsole = it }, starting, accounts.isEmpty()) { startLogin(null) }
-        RunnerAccountsSection(runners.orEmpty())
+        RunnerAccountsSection(runners.orEmpty()) { router.push(Route.RunnerRegistry) }
       }
     }
   }

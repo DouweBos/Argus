@@ -239,6 +239,9 @@ object Events {
   /** `sessions.changed` */
   val SessionsChanged = EventSpec<EventsTypes.SessionsChangedPayload>("sessions.changed", serializer())
 
+  /** `star_prompt.changed` */
+  val StarPromptChanged = EventSpec<StarPromptState>("star_prompt.changed", serializer())
+
   /** `terminal.data` */
   val TerminalData = EventSpec<EventsTypes.TerminalDataPayload>("terminal.data", serializer())
 

@@ -127,6 +127,7 @@
       GalleryStory(id, size: CGSize(width: 640, height: 480), fixtures: GalleryFixtures.home) {
         let model = RunnerSetupModel()
         var flow = RunnerSetupFlow(runnerId: "gemini", displayName: runner, setup: setup, installed: installed)
+        flow.icon = GalleryFixtures.runnerIcon("gemini").map(RunnerMark.init)
         flow.step = .install
         flow.phase = phase
         model.flow = flow

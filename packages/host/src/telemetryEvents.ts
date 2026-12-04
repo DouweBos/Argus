@@ -60,7 +60,7 @@ type LspLanguage =
  * `agent_*`, `app_*`, `feedback_*`, `onboarding_*`, `session_*`,
  * `telemetry_*`.
  */
-/** Built-in runners by id; a user's own runner is just `custom`. */
+/** Built-in runners by id; a user's own runner is just `custom`, an ACP Registry one `registry`. */
 export const TELEMETRY_RUNNERS = [
   "claude-code",
   "codex",
@@ -71,11 +71,21 @@ export const TELEMETRY_RUNNERS = [
   "cursor",
   "grok",
   "fx",
+  "copilot",
+  "qwen",
+  "kimi",
+  "goose",
+  "droid",
+  "deepseek",
+  "mimo",
 ] as const;
 /** What asked for a project's session list: an app, an agent's `refresh_sessions`, or a tool that didn't recognise a session. */
 export type SessionListTrigger = "listing" | "mcp_lookup" | "mcp_refresh";
 
-export type TelemetryRunner = (typeof TELEMETRY_RUNNERS)[number] | "custom";
+export type TelemetryRunner =
+  | (typeof TELEMETRY_RUNNERS)[number]
+  | "custom"
+  | "registry";
 
 export interface EventMap {
   account_join_resolved: {
@@ -261,6 +271,12 @@ export interface EventMap {
       | "signed_out"
       | "succeeded"
       | "unknown";
+  };
+  /** Never the agent's id: the registry is unbounded, so only how it runs. */
+  runner_registry_acted: {
+    action: "add" | "remove" | "update";
+    success: boolean;
+    distribution: "binary" | "npx" | "uvx";
   };
   runner_setup: {
     runner: TelemetryRunner;
@@ -891,6 +907,10 @@ export interface EventMap {
       | "runtime_missing"
       | "timeout"
       | "unknown";
+  };
+  star_prompt: {
+    action: "dismissed" | "opened_repo" | "shown" | "starred";
+    client: "android" | "ios" | "mac";
   };
   simulator_input_blocked: {
     action: "cleared" | "detected" | "restarted";

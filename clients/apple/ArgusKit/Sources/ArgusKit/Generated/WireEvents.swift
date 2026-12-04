@@ -503,6 +503,9 @@ extension ArgusProtocol {
     /// `sessions.changed`
     public typealias SessionsChanged = ArgusProtocol.EventsTypes.SessionsChangedPayload
 
+    /// `star_prompt.changed`
+    public typealias StarPromptChanged = ArgusProtocol.StarPromptState
+
     /// `terminal.data`
     public typealias TerminalData = ArgusProtocol.EventsTypes.TerminalDataPayload
 

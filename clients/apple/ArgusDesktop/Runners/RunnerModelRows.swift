@@ -16,7 +16,7 @@ struct RunnerModelRows: View {
       Picker("Runner", selection: runnerBinding) {
         Text("Default").tag("")
         ForEach(runners) { runner in
-          Text(runner.displayName).tag(runner.id)
+          Label { Text(runner.displayName) } icon: { RunnerIcon.image(runner.icon) }.tag(runner.id)
             .disabled(!runner.isAvailable).help(runner.unavailableReason ?? "")
         }
       }

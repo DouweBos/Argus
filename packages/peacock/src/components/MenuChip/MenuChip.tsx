@@ -11,6 +11,8 @@ export interface MenuChipOption<V extends string = string> {
   hint?: string;
   /** Listed but not pickable; `hint` says why. */
   disabled?: boolean;
+  /** An icon before the label in the menu, and on the chip while it's picked. */
+  leading?: ReactNode;
 }
 
 export interface MenuChipProps<V extends string = string> {
@@ -43,7 +45,8 @@ export function MenuChip<V extends string = string>({
 }: MenuChipProps<V>) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
-  const current = options.find((o) => o.value === value)?.label ?? value;
+  const picked = options.find((o) => o.value === value);
+  const current = picked?.label ?? value;
 
   return (
     <span className={styles.anchor} ref={anchor}>
@@ -53,7 +56,7 @@ export function MenuChip<V extends string = string>({
         aria-haspopup="listbox"
         className={disabled ? styles.disabled : undefined}
         interactive={!disabled}
-        leading={leading}
+        leading={picked?.leading ?? leading}
         mono={mono}
         role="button"
         tabIndex={disabled ? -1 : 0}
@@ -83,6 +86,7 @@ export function MenuChip<V extends string = string>({
               description={option.hint}
               disabled={option.disabled}
               key={option.value}
+              leading={option.leading}
               name={option.label}
               selected={option.value === value}
               onSelect={() => {

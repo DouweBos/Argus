@@ -20,6 +20,7 @@ export * from "./components/ColorSchemePicker/ColorSchemePicker";
 export * from "./components/ColorThemePicker/ColorThemePicker";
 export * from "./components/RefBadge/RefBadge";
 export * from "./components/RunHistoryRow/RunHistoryRow";
+export * from "./components/RunnerIcon/RunnerIcon";
 export * from "./components/RefBadgeList/RefBadgeList";
 export * from "./components/Dialog/Dialog";
 export * from "./components/Dialog/DialogBody";

@@ -36,7 +36,7 @@ public struct ContinueOnMenu: View {
     let runners = host.continueRunners(agentId: agentId)
     if host.hasControl, !runners.isEmpty {
       ContinueOnItems(
-        runners: runners.map { .init(id: $0.id, name: $0.displayName) },
+        runners: runners.map { .init(id: $0.id, name: $0.displayName, icon: $0.icon) },
         enabled: host.canContinueElsewhere(agentId: agentId), start: start
       )
       .equatable()
@@ -57,7 +57,10 @@ public struct ContinueOnMenu: View {
 /// The submenu itself, rebuilt only when what it shows changes: rebuilding an
 /// open submenu (on every streamed status) closes and reopens it.
 private struct ContinueOnItems: View, Equatable {
-  struct Runner: Equatable { let id: String, name: String }
+  struct Runner: Equatable {
+    let id: String, name: String
+    let icon: RunnerMark?
+  }
   let runners: [Runner]
   let enabled: Bool
   let start: (String) -> Void
@@ -65,7 +68,11 @@ private struct ContinueOnItems: View, Equatable {
   var body: some View {
     Menu {
       ForEach(runners, id: \.id) { runner in
-        Button(runner.name) { start(runner.id) }
+        Button {
+          start(runner.id)
+        } label: {
+          Label { Text(runner.name) } icon: { RunnerIcon.image(runner.icon) }
+        }
       }
     } label: {
       Label("Continue on", systemImage: Icon.continueOn)

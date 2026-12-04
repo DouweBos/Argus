@@ -82,7 +82,7 @@ files across accounts.
 ### Other runners
 
 One row per other runner — Codex, Cursor, Gemini CLI, Antigravity, Kiro,
-OpenCode, Grok Build, fx and your own ACP agents — installed ones first. Once
+OpenCode, Grok Build, fx, GitHub Copilot, Qwen Code, Kimi Code, Goose, Factory Droid, DeepSeek Harness, MiMo Code and your own ACP agents — installed ones first. Once
 four or more aren't installed, those fold under **Not installed**.
 
 Each row says whether the runner is **Not installed**, **Not signed in**,
@@ -91,14 +91,15 @@ and offers what fits: **Install** and **Sign In** open the same terminal the
 runner picker does, **Sign Out** runs the CLI's own sign-out, and **Check
 Again** asks it afresh.
 
-| Runner                                       | Status from                                          | Sign out               |
-| -------------------------------------------- | ---------------------------------------------------- | ---------------------- |
-| Codex                                        | `codex login status` (ChatGPT / API key)             | `codex logout`         |
-| Cursor                                       | `cursor-agent status` (email)                        | `cursor-agent logout`  |
-| Kiro                                         | `kiro-cli whoami` (Builder ID / IAM Identity Center) | `kiro-cli logout`      |
-| OpenCode                                     | `opencode auth list` (provider count)                | `opencode auth logout` |
-| Grok Build                                   | —                                                    | `grok logout`          |
-| Gemini CLI, Antigravity, fx, your own agents | —                                                    | —                      |
+| Runner                                                                                                                     | Status from                                          | Sign out               |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------- |
+| Codex                                                                                                                      | `codex login status` (ChatGPT / API key)             | `codex logout`         |
+| Cursor                                                                                                                     | `cursor-agent status` (email)                        | `cursor-agent logout`  |
+| Kiro                                                                                                                       | `kiro-cli whoami` (Builder ID / IAM Identity Center) | `kiro-cli logout`      |
+| OpenCode                                                                                                                   | `opencode auth list` (provider count)                | `opencode auth logout` |
+| Grok Build                                                                                                                 | —                                                    | `grok logout`          |
+| MiMo Code                                                                                                                  | —                                                    | `mimo auth logout`     |
+| Gemini CLI, Antigravity, fx, GitHub Copilot, Qwen Code, Kimi Code, Goose, Factory Droid, DeepSeek Harness, your own agents | —                                                    | —                      |
 
 A runner whose CLI has no way to ask shows its status as unknown once it's
 installed; Sign In stays available. The phone shows the same list, read-only.
@@ -321,15 +322,22 @@ run through one shared runner. Install the agent's CLI and sign in with it
 once (from its picker entry, or yourself with the commands below); Argus starts
 it in ACP mode and uses its login and settings as they are.
 
-| Runner          | Id            | CLI                      | Install                                           | Sign in                               |
-| --------------- | ------------- | ------------------------ | ------------------------------------------------- | ------------------------------------- |
-| **Gemini CLI**  | `gemini`      | `gemini --acp`           | `npm install -g @google/gemini-cli`               | run `gemini` once                     |
-| **Antigravity** | `antigravity` | `agy acp` (1.5 or newer) | the Antigravity CLI from antigravity.google       | `agy acp --login`                     |
-| **Kiro**        | `kiro`        | `kiro-cli acp`           | `curl -fsSL https://cli.kiro.dev/install \| bash` | `kiro-cli login`                      |
-| **OpenCode**    | `opencode`    | `opencode acp`           | `npm install -g opencode-ai`                      | `opencode auth login`                 |
-| **Cursor**      | `cursor`      | `cursor-agent acp`       | `curl https://cursor.com/install -fsS \| bash`    | `cursor-agent login`                  |
-| **Grok Build**  | `grok`        | `grok agent stdio`       | `npm install -g @xai-official/grok`               | run `grok` once, or set `XAI_API_KEY` |
-| **fx**          | `fx`          | `fx acp`                 | `curl -fsSL https://fx.sh/setup.sh \| bash`       | run `fx` once                         |
+| Runner               | Id            | CLI                              | Install                                                                                                      | Sign in                                           |
+| -------------------- | ------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| **Gemini CLI**       | `gemini`      | `gemini --acp`                   | `npm install -g @google/gemini-cli`                                                                          | run `gemini` once                                 |
+| **Antigravity**      | `antigravity` | `agy acp` (1.5 or newer)         | the Antigravity CLI from antigravity.google                                                                  | `agy acp --login`                                 |
+| **Kiro**             | `kiro`        | `kiro-cli acp`                   | `curl -fsSL https://cli.kiro.dev/install \| bash`                                                            | `kiro-cli login`                                  |
+| **OpenCode**         | `opencode`    | `opencode acp`                   | `npm install -g opencode-ai`                                                                                 | `opencode auth login`                             |
+| **Cursor**           | `cursor`      | `cursor-agent acp`               | `curl https://cursor.com/install -fsS \| bash`                                                               | `cursor-agent login`                              |
+| **Grok Build**       | `grok`        | `grok agent stdio`               | `npm install -g @xai-official/grok`                                                                          | run `grok` once, or set `XAI_API_KEY`             |
+| **fx**               | `fx`          | `fx acp`                         | `curl -fsSL https://fx.sh/setup.sh \| bash`                                                                  | run `fx` once                                     |
+| **GitHub Copilot**   | `copilot`     | `copilot --acp`                  | `npm install -g @github/copilot`                                                                             | `copilot login`                                   |
+| **Qwen Code**        | `qwen`        | `qwen --acp`                     | `npm install -g @qwen-code/qwen-code`                                                                        | run `qwen`, then `/auth`, or set `OPENAI_API_KEY` |
+| **Kimi Code**        | `kimi`        | `kimi acp`                       | `curl -fsSL https://code.kimi.com/kimi-code/install.sh \| bash`                                              | `kimi login`                                      |
+| **Goose**            | `goose`       | `goose acp`                      | `curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh \| CONFIGURE=false bash` | `goose configure`                                 |
+| **Factory Droid**    | `droid`       | `droid exec --output-format acp` | `curl -fsSL https://app.factory.ai/cli \| sh`                                                                | run `droid` once, or set `FACTORY_API_KEY`        |
+| **DeepSeek Harness** | `deepseek`    | `dsh --profile acp`              | `npm install -g @deepseek-ai/dsh`                                                                            | set `DEEPSEEK_API_KEY`, or run `dsh web`          |
+| **MiMo Code**        | `mimo`        | `mimo acp`                       | `curl -fsSL https://mimo.xiaomi.com/install \| bash`                                                         | `mimo auth login`                                 |
 
 The chat works the same as on Claude Code: streamed replies and thinking, tool
 cards, the agent's plan as the todo list, permission prompts, interrupts, the
@@ -346,7 +354,9 @@ reports it. ACP agents ask before acting, and Argus answers by mode:
 
 Plan mode switches the agent into its own plan mode when it has one. Picking
 **Always allow** on a prompt keeps the approval for the rest of the session
-(Kiro, OpenCode and Grok Build save those project-wide, so there it only allows once).
+(Kiro, OpenCode, Grok Build, GitHub Copilot, Qwen Code and MiMo Code save those project-wide, so there it only allows once).
+Goose asks only for its own tools: on a provider that is itself an agent CLI
+(Claude Code, Codex, Cursor, Gemini CLI), that CLI runs its tools without asking.
 
 Editing or forking from an earlier message, and side questions, work too. ACP
 can't fork a conversation at an earlier turn, so the new chat starts a fresh
@@ -360,6 +370,39 @@ tools reach every agent: ones that only take stdio MCP servers (Cursor, so far)
 get them through a small bridge Argus ships, along with any other HTTP MCP
 servers you've configured. Resuming a chat needs the agent to support it; one that can't
 starts fresh and says so.
+
+### ACP Registry
+
+**Settings → LLM → ACP Registry → Add from Registry** lists every agent in the
+[ACP Registry](https://agentclientprotocol.com/registry) — Amp, Cline, Devin,
+Junie, Kilo, Mistral Vibe, Pi and dozens more — with each one's description,
+license and repository. **Add** turns one into a runner (id `registry:<id>`)
+that shows up in every runner picker and chats like the built-in ACP agents.
+On the iPhone and Android apps the same list is under **Settings → Accounts →
+ACP Registry**; adding, updating and removing need a device with control.
+Agents a built-in runner already covers (Gemini CLI, GitHub Copilot, Goose and
+the rest of the table above) are left out.
+
+Registry agents are third-party code that runs on your computer with your
+permissions, so nothing is added until you ask. How each one runs depends on
+what the registry offers for your computer, in this order:
+
+| Distribution         | What Add does                                                                                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Binary with checksum | Downloads the archive into `~/.argus/tools/<id>/<version>/` and checks its SHA-256 against the registry's; a mismatch installs nothing and shows the error. |
+| `npx`                | Nothing to download: the agent starts as `npx -y <package>@<version>`. Needs Node.js (`npx` on your `PATH`).                                                |
+| `uvx`                | Starts as `uvx <package>` at the registry's version. Needs [uv](https://docs.astral.sh/uv/) (`uvx` on your `PATH`).                                         |
+| Binary, no checksum  | Downloaded and installed anyway, since many registry entries publish none; Argus records the download's own SHA-256 and marks the agent **Unverified**.     |
+
+The list is fetched from the registry and cached in `~/.argus/acp-registry.json`,
+so it opens straight away and still works offline; a cached copy older than an
+hour refreshes in the background (**Refresh** fetches it now). When the registry
+has a newer version of an agent you added, its row offers **Update**: the new
+version installs next to the old one, the runner switches to it, and the old
+files are deleted. A failed update leaves the old version running. **Remove**
+deletes the runner and its files. Added agents are kept in
+`~/.argus/registry-runners.json`. Sign in to an agent the way its repository
+describes, in a terminal.
 
 ---
 
@@ -391,7 +434,7 @@ references a runner by id.
 ### Custom ACP agents
 
 The **Custom ACP agent** template adds any agent that speaks the
-[Agent Client Protocol](#acp-agents) — Goose, Qwen Code, an in-house agent —
+[Agent Client Protocol](#acp-agents) — Cline, Mistral Vibe, an in-house agent —
 without waiting for Argus to ship a preset for it. It then shows up in every
 runner picker and chats like the built-in ACP agents: same permission modes,
 model picker, interrupts and Argus MCP tools (when the agent takes HTTP MCP
@@ -666,6 +709,24 @@ on Android, and as **Switch Account** on iPhone), which makes that account the
 active one for new agents. Agents already running keep their account until they
 hit the limit, where the limit card offers the move. Browsers get the warning
 without the button.
+
+---
+
+## Star on GitHub
+
+After the fifth agent turn that finishes without an error on this computer, a
+card above the message field asks once for a star on GitHub. **Star on GitHub**
+stars the repository with this computer's `gh` login when it has one, and opens
+the repository page otherwise. **Not now** asks once more 20 turns later; a
+second dismissal or a star ends it. Answering on one device clears the card on
+every other. Turns run by automations, teammates, subagents and the assistant
+don't count.
+
+| Setting                   | Default | Description                                                      |
+| ------------------------- | ------- | ---------------------------------------------------------------- |
+| **Ask to star on GitHub** | On      | Off never shows the card (`star_prompt` in `app-settings.json`). |
+
+On Argus for Mac it is under **Settings → General → Star on GitHub**.
 
 ---
 

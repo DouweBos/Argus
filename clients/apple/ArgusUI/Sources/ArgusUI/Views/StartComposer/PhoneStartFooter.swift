@@ -61,7 +61,9 @@
     /// Only the icon until a runner is picked, as the link pill does.
     private var runnerPill: some View {
       Button { picker = .runner } label: {
-        ComposerPillLabel(icon: Icon.terminal, title: composer.runner?.displayName, chevron: composer.runner != nil)
+        ComposerPillLabel(
+          icon: Icon.terminal, mark: composer.runner?.icon, title: composer.runner?.displayName,
+          chevron: composer.runner != nil)
       }
       .buttonStyle(.argusPlain)
       .accessibilityLabel("Runner: \(composer.runner?.displayName ?? "Default")")
@@ -177,14 +179,9 @@
           emptyMessage: "This project reported no branches."
         ) { flow.workspace.existingBranch = $0 }
       case .runner:
-        PickerSheet(
-          title: "Runner",
-          options: [.init(value: "", label: "Default", hint: "Use the computer's default")]
-            + host.runners.map {
-              .init(value: $0.id, label: $0.displayName, hint: $0.pickerHint, disabled: !$0.isAvailable)
-            },
-          selected: [composer.runner?.id ?? ""]
-        ) { id in composer.setRunner(host.runners.first { $0.id == id }) }
+        PickerSheet.runners(host.runners, selected: composer.runner?.id) { id in
+          composer.setRunner(host.runners.first { $0.id == id })
+        }
       }
     }
   }

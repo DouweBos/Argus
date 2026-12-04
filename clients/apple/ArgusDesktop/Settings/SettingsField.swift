@@ -8,6 +8,7 @@ enum SettingsField: String {
   case notifyFinished = "notify_finished"
   case notifyTeammateMessages = "notify_teammate_messages"
   case usageWarningPercent = "usage_warning_percent"
+  case starPrompt = "star_prompt"
   case worktreeLocation = "worktree_location"
   case automationWorktreeLocation = "automation_worktree_location"
   case cloneLocation = "clone_location"
@@ -80,7 +81,8 @@ enum SettingsField: String {
   var section: SettingsTab {
     switch self {
     case .theme, .colorTheme, .displaySize, .usageLimitsInDetails: .appearance
-    case .launchRoute, .notifyNeedsYou, .notifyFinished, .notifyTeammateMessages, .usageWarningPercent, .customEditors, .telemetryMode, .cloneLocation:
+    case .launchRoute, .notifyNeedsYou, .notifyFinished, .notifyTeammateMessages, .usageWarningPercent, .starPrompt, .customEditors, .telemetryMode,
+      .cloneLocation:
       .general
     case .worktreeLocation, .automationWorktreeLocation, .worktreeCleanupEnabled, .worktreeCleanupLandedDays,
       .worktreeCleanupIdleDays, .worktreeCleanupMaxSize, .diskCleanupEnabled, .worktreePoolMaxFree,

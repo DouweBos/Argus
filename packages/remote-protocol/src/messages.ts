@@ -122,6 +122,10 @@ import {
 import { RemoteLiveActivitySnapshot } from "./models/liveActivity";
 import { RunnerAccount } from "./models/llm";
 import { NotificationPrefs } from "./models/remote";
+import {
+  RunnerRegistryAgent,
+  RunnerRegistryListing,
+} from "./models/runnerRegistry";
 import { LandStackResult, RestackResult } from "./models/sessions";
 import {
   WorktreeCleanupPolicy,
@@ -142,6 +146,12 @@ import {
   SlackTriggerMatch,
   SlackUntaggedRoute,
 } from "./models/slack";
+import {
+  StarPromptAction,
+  StarPromptClient,
+  StarPromptResponse,
+  StarPromptState,
+} from "./models/starPrompt";
 import {
   CreateTeammateInput,
   OpenedTeammateThread,
@@ -1319,6 +1329,12 @@ export const MethodParams = {
   "claude_accounts.list": z.object({}),
   /** `refresh` re-asks every CLI instead of reading the host's cache. */
   "runners.accounts": z.object({ refresh: z.boolean().optional() }),
+  /** The ACP Registry's agents; `refresh` waits for the network instead of the cache. */
+  "runners.registry": z.object({ refresh: z.boolean().optional() }),
+  /** Add a registry agent as a runner; a binary keeps installing after this answers. */
+  "runners.registry_add": z.object({ id: z.string() }),
+  "runners.registry_update": z.object({ id: z.string() }),
+  "runners.registry_remove": z.object({ id: z.string() }),
   "usage.limits": z.object({ refresh: z.boolean().optional() }),
   "usage.summary": z.object({ range: UsageRange }),
   "usage.prices": z.object({}),
@@ -1326,6 +1342,12 @@ export const MethodParams = {
   "usage.model_filter": z.object({}),
   /** Null counts every model again. */
   "usage.set_model_filter": z.object({ filter: UsageModelFilter.nullable() }),
+  "star_prompt.get": z.object({}),
+  /** `client` is the app answering, for telemetry. */
+  "star_prompt.respond": z.object({
+    action: StarPromptAction,
+    client: StarPromptClient,
+  }),
   "claude_accounts.set_active": z.object({ id: z.string() }),
   "claude_accounts.add": z.object({
     use_console: z.boolean().optional(),
@@ -1913,12 +1935,21 @@ export const MethodResult = {
     active_id: z.string(),
   }),
   "runners.accounts": z.object({ runners: z.array(RunnerAccount) }),
+  "runners.registry": RunnerRegistryListing,
+  "runners.registry_add": z.object({ agent: RunnerRegistryAgent }),
+  "runners.registry_update": z.object({ agent: RunnerRegistryAgent }),
+  /** Null when the registry no longer lists it. */
+  "runners.registry_remove": z.object({
+    agent: RunnerRegistryAgent.nullable(),
+  }),
   "usage.limits": ClaudeUsageLimits,
   "usage.summary": ClaudeUsageSummary,
   "usage.prices": UsagePrices,
   "usage.set_prices": UsagePrices,
   "usage.model_filter": z.object({ filter: UsageModelFilter.nullable() }),
   "usage.set_model_filter": z.object({ filter: UsageModelFilter.nullable() }),
+  "star_prompt.get": StarPromptState,
+  "star_prompt.respond": StarPromptResponse,
   "claude_accounts.set_active": z.object({ accepted: z.boolean() }),
   /** The sign-in URL. It opens in the host owner's browser; the code still has
    *  to be pasted back here for the browser callback to be seen. */
@@ -2160,6 +2191,8 @@ export const EventPayloads = {
   /** One account's plan limits after a probe or a running agent's rate-limit
    *  report, so a client showing them never has to poll. */
   "usage_limits.changed": ClaudeAccountLimits,
+  /** The star prompt became due, or was answered on some client. */
+  "star_prompt.changed": StarPromptState,
   /** The assistant asked `client` to show `route`; other clients ignore it. */
   "assistant.navigate": AssistantNavigate,
   /** Pushed when a sign-in starts needing a code, and again when it ends — the

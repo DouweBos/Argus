@@ -243,6 +243,10 @@ public enum RemoteMethod: String, Codable, Sendable {
 
   case claudeAccountsList = "claude_accounts.list"
   case runnersAccounts = "runners.accounts"
+  case runnersRegistry = "runners.registry"
+  case runnersRegistryAdd = "runners.registry_add"
+  case runnersRegistryUpdate = "runners.registry_update"
+  case runnersRegistryRemove = "runners.registry_remove"
   case claudeAccountsSetActive = "claude_accounts.set_active"
   case claudeAccountsAdd = "claude_accounts.add"
   case claudeAccountsRemove = "claude_accounts.remove"
@@ -258,6 +262,8 @@ public enum RemoteMethod: String, Codable, Sendable {
   case usageSetPrices = "usage.set_prices"
   case usageModelFilter = "usage.model_filter"
   case usageSetModelFilter = "usage.set_model_filter"
+  case starPromptGet = "star_prompt.get"
+  case starPromptRespond = "star_prompt.respond"
 }
 
 /// Events the gateway pushes. Only those this client acts on are modelled;
@@ -284,6 +290,8 @@ public enum RemoteEventName: String, Sendable {
   case claudeAccountsChanged = "claude_accounts.changed"
   case claudeAccountsLogin = "claude_accounts.login"
   case usageLimitsChanged = "usage_limits.changed"
+  /// The star prompt became due, or was answered on another client.
+  case starPromptChanged = "star_prompt.changed"
   /// The assistant asked a client to show a route.
   case assistantNavigate = "assistant.navigate"
   case notification = "notification"

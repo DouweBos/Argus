@@ -117,3 +117,16 @@
     padding-bottom: 10px;
   }
 }
+
+.leadingRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.leading {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--text-primary);
+}

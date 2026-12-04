@@ -219,6 +219,12 @@ import {
   listLinearIssues,
   updateLinearIssue,
 } from "../integrations/service";
+import {
+  addRegistryAgent,
+  listRegistry,
+  removeRegistryAgent,
+  updateRegistryAgent,
+} from "../llm/acpRegistry/service";
 import { getRunnerById } from "../llm/registry";
 import { listRunnerAccounts } from "../llm/runnerAccounts";
 import { collectAllProjects } from "../mcp/projectDiscovery";
@@ -328,6 +334,7 @@ import {
 import { shareSkill } from "../skills/share";
 import { slackManifestJson } from "../slack/manifest";
 import { remoteSlackStatus, slackOverview } from "../slack/status";
+import { respondStarPrompt, starPromptState } from "../starPrompt/starPrompt";
 import {
   createBlankTeammate,
   createTeammateFromTemplate,
@@ -3779,6 +3786,30 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return { runners: await listRunnerAccounts({ refresh }) };
   },
 
+  "runners.registry": async (params) => {
+    const { refresh } = parse("runners.registry", params);
+
+    return control(() => listRegistry({ refresh }));
+  },
+
+  "runners.registry_add": async (params) => {
+    const { id } = parse("runners.registry_add", params);
+
+    return { agent: await control(() => addRegistryAgent(id)) };
+  },
+
+  "runners.registry_update": async (params) => {
+    const { id } = parse("runners.registry_update", params);
+
+    return { agent: await control(() => updateRegistryAgent(id)) };
+  },
+
+  "runners.registry_remove": async (params) => {
+    const { id } = parse("runners.registry_remove", params);
+
+    return { agent: await control(() => removeRegistryAgent(id)) };
+  },
+
   "usage.limits": async (params) => {
     const { refresh } = parse("usage.limits", params);
 
@@ -3813,6 +3844,16 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
         saveAppSettings({ usage_model_filter: empty ? undefined : filter })
           .usage_model_filter ?? null,
     }));
+  },
+
+  "star_prompt.get": async () => starPromptState(),
+
+  "star_prompt.respond": async (params, ctx) => {
+    const { action, client } = parse("star_prompt.respond", params);
+
+    return control(() =>
+      respondStarPrompt(action, client, ctx.console === true),
+    );
   },
 
   "claude_accounts.set_active": async (params) => {

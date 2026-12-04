@@ -1844,6 +1844,8 @@ extension ArgusProtocol {
     public var gitFileView: AppSettingsGitFileView?
     public var gitDiffLayout: AppSettingsGitDiffLayout?
     public var gitIgnoreWhitespace: Bool?
+    public var starPrompt: Bool?
+    public var starPromptProgress: StarPromptProgress?
 
     enum CodingKeys: String, CodingKey {
       case worktreesBaseDir = "worktrees_base_dir"
@@ -1909,9 +1911,11 @@ extension ArgusProtocol {
       case gitFileView = "git_file_view"
       case gitDiffLayout = "git_diff_layout"
       case gitIgnoreWhitespace = "git_ignore_whitespace"
+      case starPrompt = "star_prompt"
+      case starPromptProgress = "star_prompt_progress"
     }
 
-    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, simulatorMatchKeyboardLayout: Bool? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
+    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, simulatorMatchKeyboardLayout: Bool? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil, starPrompt: Bool? = nil, starPromptProgress: StarPromptProgress? = nil) {
       self.worktreesBaseDir = worktreesBaseDir
       self.automationWorktreesBaseDir = automationWorktreesBaseDir
       self.cloneParentDir = cloneParentDir
@@ -1975,6 +1979,8 @@ extension ArgusProtocol {
       self.gitFileView = gitFileView
       self.gitDiffLayout = gitDiffLayout
       self.gitIgnoreWhitespace = gitIgnoreWhitespace
+      self.starPrompt = starPrompt
+      self.starPromptProgress = starPromptProgress
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -2042,6 +2048,8 @@ extension ArgusProtocol {
       try c.encodeIfPresent(gitFileView, forKey: .gitFileView)
       try c.encodeIfPresent(gitDiffLayout, forKey: .gitDiffLayout)
       try c.encodeIfPresent(gitIgnoreWhitespace, forKey: .gitIgnoreWhitespace)
+      try c.encodeIfPresent(starPrompt, forKey: .starPrompt)
+      try c.encodeIfPresent(starPromptProgress, forKey: .starPromptProgress)
     }
   }
 
@@ -8708,6 +8716,7 @@ extension ArgusProtocol {
     public static let projectsClone = EventEnvelopeEvent(rawValue: "projects.clone")
     public static let claudeAccountsChanged = EventEnvelopeEvent(rawValue: "claude_accounts.changed")
     public static let usageLimitsChanged = EventEnvelopeEvent(rawValue: "usage_limits.changed")
+    public static let starPromptChanged = EventEnvelopeEvent(rawValue: "star_prompt.changed")
     public static let assistantNavigate = EventEnvelopeEvent(rawValue: "assistant.navigate")
     public static let claudeAccountsLogin = EventEnvelopeEvent(rawValue: "claude_accounts.login")
     public static let notification = EventEnvelopeEvent(rawValue: "notification")
@@ -15364,6 +15373,7 @@ extension ArgusProtocol {
     public var available: Bool?
     public var unavailableReason: String?
     public var setup: RunnerSetup?
+    public var icon: RunnerIcon?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -15376,9 +15386,10 @@ extension ArgusProtocol {
       case available = "available"
       case unavailableReason = "unavailableReason"
       case setup = "setup"
+      case icon = "icon"
     }
 
-    public init(id: String, displayName: String, capabilities: RunnerCapabilities, isCustom: Bool, baseRunnerId: String? = nil, models: [RunnerModelOption], defaultModel: String? = nil, available: Bool? = nil, unavailableReason: String? = nil, setup: RunnerSetup? = nil) {
+    public init(id: String, displayName: String, capabilities: RunnerCapabilities, isCustom: Bool, baseRunnerId: String? = nil, models: [RunnerModelOption], defaultModel: String? = nil, available: Bool? = nil, unavailableReason: String? = nil, setup: RunnerSetup? = nil, icon: RunnerIcon? = nil) {
       self.id = id
       self.displayName = displayName
       self.capabilities = capabilities
@@ -15389,6 +15400,7 @@ extension ArgusProtocol {
       self.available = available
       self.unavailableReason = unavailableReason
       self.setup = setup
+      self.icon = icon
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -15403,6 +15415,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(available, forKey: .available)
       try c.encodeIfPresent(unavailableReason, forKey: .unavailableReason)
       try c.encodeIfPresent(setup, forKey: .setup)
+      try c.encodeIfPresent(icon, forKey: .icon)
     }
   }
 
@@ -18607,6 +18620,7 @@ extension ArgusProtocol {
     public var available: Bool?
     public var unavailableReason: String?
     public var setup: RemoteRunnerSetup?
+    public var icon: RunnerIcon?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -18620,9 +18634,10 @@ extension ArgusProtocol {
       case available = "available"
       case unavailableReason = "unavailable_reason"
       case setup = "setup"
+      case icon = "icon"
     }
 
-    public init(id: String, displayName: String, isCustom: Bool, defaultModel: String? = nil, models: [RemoteRunnerModel], reportedModels: [RemoteModelInfo]? = nil, supportsTranscriptFork: Bool? = nil, supportsSideQuestion: Bool? = nil, available: Bool? = nil, unavailableReason: String? = nil, setup: RemoteRunnerSetup? = nil) {
+    public init(id: String, displayName: String, isCustom: Bool, defaultModel: String? = nil, models: [RemoteRunnerModel], reportedModels: [RemoteModelInfo]? = nil, supportsTranscriptFork: Bool? = nil, supportsSideQuestion: Bool? = nil, available: Bool? = nil, unavailableReason: String? = nil, setup: RemoteRunnerSetup? = nil, icon: RunnerIcon? = nil) {
       self.id = id
       self.displayName = displayName
       self.isCustom = isCustom
@@ -18634,6 +18649,7 @@ extension ArgusProtocol {
       self.available = available
       self.unavailableReason = unavailableReason
       self.setup = setup
+      self.icon = icon
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -18649,6 +18665,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(available, forKey: .available)
       try c.encodeIfPresent(unavailableReason, forKey: .unavailableReason)
       try c.encodeIfPresent(setup, forKey: .setup)
+      try c.encodeIfPresent(icon, forKey: .icon)
     }
   }
 
@@ -20533,6 +20550,7 @@ extension ArgusProtocol {
     public var detail: String?
     public var canProbe: Bool
     public var setup: RunnerSetup?
+    public var icon: RunnerIcon?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -20543,9 +20561,10 @@ extension ArgusProtocol {
       case detail = "detail"
       case canProbe = "canProbe"
       case setup = "setup"
+      case icon = "icon"
     }
 
-    public init(id: String, displayName: String, isCustom: Bool, status: RunnerAccountStatus, account: String? = nil, detail: String? = nil, canProbe: Bool, setup: RunnerSetup? = nil) {
+    public init(id: String, displayName: String, isCustom: Bool, status: RunnerAccountStatus, account: String? = nil, detail: String? = nil, canProbe: Bool, setup: RunnerSetup? = nil, icon: RunnerIcon? = nil) {
       self.id = id
       self.displayName = displayName
       self.isCustom = isCustom
@@ -20554,6 +20573,7 @@ extension ArgusProtocol {
       self.detail = detail
       self.canProbe = canProbe
       self.setup = setup
+      self.icon = icon
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -20566,6 +20586,7 @@ extension ArgusProtocol {
       try c.encode(detail, forKey: .detail)
       try c.encode(canProbe, forKey: .canProbe)
       try c.encode(setup, forKey: .setup)
+      try c.encodeIfPresent(icon, forKey: .icon)
     }
   }
 
@@ -20631,6 +20652,60 @@ extension ArgusProtocol {
     }
   }
 
+  public struct RunnerIcon: Codable, Sendable {
+    public var minX: Double
+    public var minY: Double
+    public var width: Double
+    public var height: Double
+    public var paths: [RunnerIconPath]
+
+    enum CodingKeys: String, CodingKey {
+      case minX = "minX"
+      case minY = "minY"
+      case width = "width"
+      case height = "height"
+      case paths = "paths"
+    }
+
+    public init(minX: Double, minY: Double, width: Double, height: Double, paths: [RunnerIconPath]) {
+      self.minX = minX
+      self.minY = minY
+      self.width = width
+      self.height = height
+      self.paths = paths
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(minX, forKey: .minX)
+      try c.encode(minY, forKey: .minY)
+      try c.encode(width, forKey: .width)
+      try c.encode(height, forKey: .height)
+      try c.encode(paths, forKey: .paths)
+    }
+  }
+
+  public struct RunnerIconPath: Codable, Sendable {
+    public var d: String
+    public var evenOdd: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case d = "d"
+      case evenOdd = "evenOdd"
+    }
+
+    public init(d: String, evenOdd: Bool) {
+      self.d = d
+      self.evenOdd = evenOdd
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(d, forKey: .d)
+      try c.encode(evenOdd, forKey: .evenOdd)
+    }
+  }
+
   public struct RunnerModelOption: Codable, Sendable {
     public var value: String
     public var displayName: String
@@ -20654,6 +20729,173 @@ extension ArgusProtocol {
       try c.encode(displayName, forKey: .displayName)
       try c.encodeIfPresent(description, forKey: .description)
     }
+  }
+
+  public struct RunnerRegistryAgent: Codable, Sendable {
+    public var id: String
+    public var name: String
+    public var version: String
+    public var description: String
+    public var repository: String?
+    public var website: String?
+    public var license: String?
+    public var licenseUrl: String?
+    public var authors: [String]
+    public var icon: String?
+    public var mark: RunnerIcon?
+    public var distribution: RunnerRegistryDistribution?
+    public var unverified: Bool
+    public var builtInRunnerId: String?
+    public var installed: RunnerRegistryInstalled?
+    public var updateAvailable: Bool
+    public var status: RunnerRegistryStatus
+    public var error: String?
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case name = "name"
+      case version = "version"
+      case description = "description"
+      case repository = "repository"
+      case website = "website"
+      case license = "license"
+      case licenseUrl = "licenseUrl"
+      case authors = "authors"
+      case icon = "icon"
+      case mark = "mark"
+      case distribution = "distribution"
+      case unverified = "unverified"
+      case builtInRunnerId = "builtInRunnerId"
+      case installed = "installed"
+      case updateAvailable = "updateAvailable"
+      case status = "status"
+      case error = "error"
+    }
+
+    public init(id: String, name: String, version: String, description: String, repository: String? = nil, website: String? = nil, license: String? = nil, licenseUrl: String? = nil, authors: [String], icon: String? = nil, mark: RunnerIcon? = nil, distribution: RunnerRegistryDistribution? = nil, unverified: Bool, builtInRunnerId: String? = nil, installed: RunnerRegistryInstalled? = nil, updateAvailable: Bool, status: RunnerRegistryStatus, error: String? = nil) {
+      self.id = id
+      self.name = name
+      self.version = version
+      self.description = description
+      self.repository = repository
+      self.website = website
+      self.license = license
+      self.licenseUrl = licenseUrl
+      self.authors = authors
+      self.icon = icon
+      self.mark = mark
+      self.distribution = distribution
+      self.unverified = unverified
+      self.builtInRunnerId = builtInRunnerId
+      self.installed = installed
+      self.updateAvailable = updateAvailable
+      self.status = status
+      self.error = error
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(name, forKey: .name)
+      try c.encode(version, forKey: .version)
+      try c.encode(description, forKey: .description)
+      try c.encode(repository, forKey: .repository)
+      try c.encode(website, forKey: .website)
+      try c.encode(license, forKey: .license)
+      try c.encode(licenseUrl, forKey: .licenseUrl)
+      try c.encode(authors, forKey: .authors)
+      try c.encode(icon, forKey: .icon)
+      try c.encodeIfPresent(mark, forKey: .mark)
+      try c.encode(distribution, forKey: .distribution)
+      try c.encode(unverified, forKey: .unverified)
+      try c.encode(builtInRunnerId, forKey: .builtInRunnerId)
+      try c.encode(installed, forKey: .installed)
+      try c.encode(updateAvailable, forKey: .updateAvailable)
+      try c.encode(status, forKey: .status)
+      try c.encode(error, forKey: .error)
+    }
+  }
+
+  public struct RunnerRegistryDistribution: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let npx = RunnerRegistryDistribution(rawValue: "npx")
+    public static let uvx = RunnerRegistryDistribution(rawValue: "uvx")
+    public static let binary = RunnerRegistryDistribution(rawValue: "binary")
+  }
+
+  public struct RunnerRegistryInstalled: Codable, Sendable {
+    public var version: String
+    public var runnerId: String
+    public var distribution: RunnerRegistryDistribution
+
+    enum CodingKeys: String, CodingKey {
+      case version = "version"
+      case runnerId = "runnerId"
+      case distribution = "distribution"
+    }
+
+    public init(version: String, runnerId: String, distribution: RunnerRegistryDistribution) {
+      self.version = version
+      self.runnerId = runnerId
+      self.distribution = distribution
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(version, forKey: .version)
+      try c.encode(runnerId, forKey: .runnerId)
+      try c.encode(distribution, forKey: .distribution)
+    }
+  }
+
+  public struct RunnerRegistryListing: Codable, Sendable {
+    public var agents: [RunnerRegistryAgent]
+    public var fetchedAt: Double
+    public var offline: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case agents = "agents"
+      case fetchedAt = "fetchedAt"
+      case offline = "offline"
+    }
+
+    public init(agents: [RunnerRegistryAgent], fetchedAt: Double, offline: Bool) {
+      self.agents = agents
+      self.fetchedAt = fetchedAt
+      self.offline = offline
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(agents, forKey: .agents)
+      try c.encode(fetchedAt, forKey: .fetchedAt)
+      try c.encode(offline, forKey: .offline)
+    }
+  }
+
+  public struct RunnerRegistryStatus: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let idle = RunnerRegistryStatus(rawValue: "idle")
+    public static let installing = RunnerRegistryStatus(rawValue: "installing")
+    public static let failed = RunnerRegistryStatus(rawValue: "failed")
   }
 
   public struct RunnerSetup: Codable, Sendable {
@@ -22300,6 +22542,134 @@ extension ArgusProtocol {
     public static let ed25519 = SshKeyType(rawValue: "ed25519")
     public static let other = SshKeyType(rawValue: "other")
     public static let rsa = SshKeyType(rawValue: "rsa")
+  }
+
+  public struct StarPromptAction: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let dismiss = StarPromptAction(rawValue: "dismiss")
+    public static let shown = StarPromptAction(rawValue: "shown")
+    public static let star = StarPromptAction(rawValue: "star")
+  }
+
+  public struct StarPromptClient: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let android = StarPromptClient(rawValue: "android")
+    public static let ios = StarPromptClient(rawValue: "ios")
+    public static let mac = StarPromptClient(rawValue: "mac")
+  }
+
+  public struct StarPromptOutcome: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let dismissed = StarPromptOutcome(rawValue: "dismissed")
+    public static let openedRepo = StarPromptOutcome(rawValue: "opened_repo")
+    public static let shown = StarPromptOutcome(rawValue: "shown")
+    public static let starred = StarPromptOutcome(rawValue: "starred")
+  }
+
+  public struct StarPromptProgress: Codable, Sendable {
+    public var turns: Int
+    public var askAt: Int
+    public var dismissals: Int
+    public var done: Bool
+    public var shown: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case turns = "turns"
+      case askAt = "ask_at"
+      case dismissals = "dismissals"
+      case done = "done"
+      case shown = "shown"
+    }
+
+    public init(turns: Int, askAt: Int, dismissals: Int, done: Bool, shown: Bool) {
+      self.turns = turns
+      self.askAt = askAt
+      self.dismissals = dismissals
+      self.done = done
+      self.shown = shown
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(turns, forKey: .turns)
+      try c.encode(askAt, forKey: .askAt)
+      try c.encode(dismissals, forKey: .dismissals)
+      try c.encode(done, forKey: .done)
+      try c.encode(shown, forKey: .shown)
+    }
+  }
+
+  public struct StarPromptResponse: Codable, Sendable {
+    public var outcome: StarPromptOutcome
+    public var url: String
+    public var opened: Bool
+    public var state: StarPromptState
+
+    enum CodingKeys: String, CodingKey {
+      case outcome = "outcome"
+      case url = "url"
+      case opened = "opened"
+      case state = "state"
+    }
+
+    public init(outcome: StarPromptOutcome, url: String, opened: Bool, state: StarPromptState) {
+      self.outcome = outcome
+      self.url = url
+      self.opened = opened
+      self.state = state
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(outcome, forKey: .outcome)
+      try c.encode(url, forKey: .url)
+      try c.encode(opened, forKey: .opened)
+      try c.encode(state, forKey: .state)
+    }
+  }
+
+  public struct StarPromptState: Codable, Sendable {
+    public var due: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case due = "due"
+    }
+
+    public init(due: Bool) {
+      self.due = due
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(due, forKey: .due)
+    }
   }
 
   public struct StartCloneInput: Codable, Sendable {

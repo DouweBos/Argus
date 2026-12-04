@@ -26,6 +26,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteAutomationTriggerKind
 import dev.houwert.argus.kit.protocol.generated.RemoteClaudeAccount
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.kit.protocol.generated.RemoteRunner
+import dev.houwert.argus.ui.icons.RunnerIcons
 import dev.houwert.argus.kit.protocol.generated.RemoteSignalSource
 import dev.houwert.argus.kit.protocol.generated.SlackChannelRef
 import dev.houwert.argus.kit.util.Labels
@@ -154,8 +155,8 @@ object AutomationFieldsText {
     listOf(PickerOption("", "Inherit", "Use the computer's default")) + Autonomy.allRungs.map { PickerOption(it.rawValue, it.label, it.caption) }
 
   fun runnerOptions(runners: List<RemoteRunner>): List<PickerOption<String>> =
-    listOf(PickerOption("", "Default", "Use the computer's default")) +
-      runners.map { PickerOption(it.id, it.displayName, it.pickerHint, disabled = !it.isAvailable) }
+    listOf(PickerOption("", "Default", "Use the computer's default", icon = RunnerIcons.of(null))) +
+      runners.map { PickerOption(it.id, it.displayName, it.pickerHint, disabled = !it.isAvailable, icon = RunnerIcons.of(it.icon)) }
 
   fun modelOptions(runner: RemoteRunner?): List<PickerOption<String>> =
     listOf(PickerOption("", "Default", "Use the runner's default")) +

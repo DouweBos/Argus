@@ -1,6 +1,8 @@
 package dev.houwert.argus.ui.composer
 
+import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.ui.sessions.CrossProjectOffer
+import dev.houwert.argus.ui.starprompt.StarPromptBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -110,6 +112,9 @@ fun PhoneChatInputView(
       if (!simple && composer.starter == null && linked.isNotEmpty()) {
         val branch = host.sessionsByRepo.value.values.flatten().firstOrNull { it.id == composer.sessionId }?.branch
         CrossProjectOffer(host, composer.sessionId, branch, linked)
+      }
+      if (!simple && composer.starter == null && text.isEmpty() && status?.status == RemoteAgentStatusStatus.idle) {
+        StarPromptBanner(host)
       }
       composer.dictation.value.failure?.let { failure ->
         Banner(failure, actionLabel = "Dismiss", onAction = { composer.dismissDictationError() })

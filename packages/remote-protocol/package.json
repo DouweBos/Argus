@@ -10,7 +10,8 @@
     ".": "./src/index.ts",
     "./account": "./src/account/index.ts",
     "./issueTime": "./src/issueTime.ts",
-    "./linearLabels": "./src/linearLabels.ts"
+    "./linearLabels": "./src/linearLabels.ts",
+    "./runnerMarks": "./src/runnerMarks/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -45,6 +46,10 @@
       "./linearLabels": {
         "types": "./dist/linearLabels.d.ts",
         "import": "./dist/linearLabels.js"
+      },
+      "./runnerMarks": {
+        "types": "./dist/runnerMarks/index.d.ts",
+        "import": "./dist/runnerMarks/index.js"
       }
     }
   },
