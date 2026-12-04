@@ -150,7 +150,9 @@ export function registerClient(
     if (!oldest) {
       throw new Error("too many registered clients");
     }
-    delete state.clients[oldest];
+    state.clients = Object.fromEntries(
+      Object.entries(state.clients).filter(([id]) => id !== oldest),
+    );
   }
   const client: OAuthClient = {
     client_id: crypto.randomUUID(),
@@ -405,7 +407,9 @@ export function revokeGrant(grantId: string): boolean {
   if (!state.grants[grantId]) {
     return false;
   }
-  delete state.grants[grantId];
+  state.grants = Object.fromEntries(
+    Object.entries(state.grants).filter(([id]) => id !== grantId),
+  );
   for (const [hash, t] of accessTokens) {
     if (t.grant_id === grantId) {
       accessTokens.delete(hash);

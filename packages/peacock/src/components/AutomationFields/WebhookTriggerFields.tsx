@@ -6,6 +6,14 @@ import { FormField } from "../FormField/FormField";
 import styles from "./AutomationFields.module.css";
 import { PacingFields, type Pacing } from "./PacingFields";
 
+function secretHelper(shown: boolean, canRotate: boolean): string | undefined {
+  if (shown) {
+    return "Copy it now — it won't be shown again.";
+  }
+
+  return canRotate ? undefined : "Save the automation to make a secret.";
+}
+
 /** The webhook's URL, its once-shown secret, and its pacing. */
 export function WebhookTriggerFields({
   disabled,
@@ -60,13 +68,7 @@ export function WebhookTriggerFields({
       <FormField
         label="Secret"
         error={error ?? undefined}
-        helper={
-          secret
-            ? "Copy it now — it won't be shown again."
-            : onRotateSecret
-              ? undefined
-              : "Save the automation to make a secret."
-        }
+        helper={secretHelper(Boolean(secret), Boolean(onRotateSecret))}
       >
         {secret ? (
           <CopyField value={secret} copyLabel="Copy secret" />

@@ -239,6 +239,17 @@ export interface OpenedThread {
   session_id: string;
 }
 
+function threadKind(options: {
+  threadId?: string | null;
+  fresh?: boolean;
+}): "fresh" | "main" | "thread" {
+  if (options.threadId) {
+    return "thread";
+  }
+
+  return options.fresh ? "fresh" : "main";
+}
+
 /**
  * The thread to talk in — the teammate's main chat, a specific one, or a
  * fresh one — with its agent running or paused and ready for a message.
@@ -298,7 +309,7 @@ export async function openThread(
   telemetryCapture("teammate_thread_opened", {
     new_thread: isNew,
     resumed,
-    kind: options.threadId ? "thread" : options.fresh ? "fresh" : "main",
+    kind: threadKind(options),
   });
 
   return {

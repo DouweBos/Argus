@@ -34,9 +34,8 @@ export function parsePatch(patch: string): PatchFile[] {
     const minus = text.match(/^--- (?:a\/)?(.+)$/m)?.[1];
     const deleted = plus === "/dev/null";
     const fromHeader = header.match(/ b\/(.+)$/)?.[1];
-    const path =
-      (deleted ? minus : plus && plus !== "/dev/null" ? plus : fromHeader) ??
-      fromHeader;
+    const named = plus && plus !== "/dev/null" ? plus : fromHeader;
+    const path = (deleted ? minus : named) ?? fromHeader;
     if (!path) {
       continue;
     }

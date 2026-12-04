@@ -172,9 +172,10 @@ function archiveClaudeJson(cwds: string[], dest: string): number {
     const entries = Object.fromEntries(
       keys.map((k) => [k, config.projects?.[k]]),
     );
-    for (const k of keys) {
-      delete config.projects[k];
-    }
+    const kept = new Set(keys);
+    config.projects = Object.fromEntries(
+      Object.entries(config.projects).filter(([k]) => !kept.has(k)),
+    );
     const label = crypto
       .createHash("sha256")
       .update(file)

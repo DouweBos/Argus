@@ -104,13 +104,7 @@ export async function getReviewGuide(
   const entry =
     (head && entries.find((e) => e.guide.head_sha === head)) || entries[0];
   const job = jobs.get(key);
-  const status = job?.running
-    ? "generating"
-    : entry
-      ? "ready"
-      : job?.error
-        ? "failed"
-        : "none";
+  const status = guideStatus(Boolean(job?.running), Boolean(entry), job?.error);
 
   return {
     status,
@@ -122,26 +116,52 @@ export async function getReviewGuide(
   };
 }
 
+function guideStatus(
+  running: boolean,
+  hasEntry: boolean,
+  error: string | null | undefined,
+): RemoteReviewGuideState["status"] {
+  if (running) {
+    return "generating";
+  }
+  if (hasEntry) {
+    return "ready";
+  }
+
+  return error ? "failed" : "none";
+}
+
 function bucket(n: number): "0" | "1-5" | "6-20" | "21-100" | "100+" {
-  return n === 0
-    ? "0"
-    : n <= 5
-      ? "1-5"
-      : n <= 20
-        ? "6-20"
-        : n <= 100
-          ? "21-100"
-          : "100+";
+  if (n === 0) {
+    return "0";
+  }
+  if (n <= 5) {
+    return "1-5";
+  }
+  if (n <= 20) {
+    return "6-20";
+  }
+
+  return n <= 100 ? "21-100" : "100+";
 }
 
 function durationBucket(ms: number): "<1m" | "<3m" | "<10m" | ">=10m" {
-  return ms < 60_000
-    ? "<1m"
-    : ms < 180_000
-      ? "<3m"
-      : ms < 600_000
-        ? "<10m"
-        : ">=10m";
+  if (ms < 60_000) {
+    return "<1m";
+  }
+  if (ms < 180_000) {
+    return "<3m";
+  }
+
+  return ms < 600_000 ? "<10m" : ">=10m";
+}
+
+function errorMessage(e: unknown): string {
+  if (typeof e === "string") {
+    return e;
+  }
+
+  return e instanceof Error ? e.message : String(e);
 }
 
 type Failure = "claude" | "empty" | "none" | "resolve" | "unreadable";
@@ -192,8 +212,7 @@ async function write(
     writeCache(key, { guide, patch: resolved.patch, cwd: resolved.cwd });
     job.error = null;
   } catch (e) {
-    job.error =
-      typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+    job.error = errorMessage(e);
     warn(`[review-guide] ${key}: ${job.error}`);
   } finally {
     job.running = false;

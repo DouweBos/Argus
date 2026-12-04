@@ -102,12 +102,12 @@ export async function pollSignalTriggers(now: number): Promise<void> {
   // on whatever piled up in between.
   const stale = Object.keys(state).filter((id) => !live.has(id));
   if (stale.length > 0) {
-    const next = { ...state };
     for (const id of stale) {
-      delete next[id];
       lastPoll.delete(id);
     }
-    saveState(next);
+    saveState(
+      Object.fromEntries(Object.entries(state).filter(([id]) => live.has(id))),
+    );
   }
 
   await Promise.all(polls);
