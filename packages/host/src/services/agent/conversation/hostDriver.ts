@@ -45,6 +45,7 @@ import {
   noteSubagentStarted,
   subagentIdFromResult,
 } from "../../session/spawnedWorktrees";
+import { cancelSecretRequest } from "../../secretRequest/requests";
 import { markSessionUnread } from "../../session/triage";
 import { teammateThreadForSession } from "../../teammate/threadSessions";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";
@@ -305,6 +306,11 @@ function streamLine(agentId: string, entry: Tracked, line: string): void {
   observeWake(before, conversationOf(agentId));
   if (event.type === "user") {
     observeSubagents(entry.sessionId, before, event);
+    for (const block of event.message.content ?? []) {
+      if (block.type === "tool_result") {
+        cancelSecretRequest(agentId, block.tool_use_id);
+      }
+    }
   }
   observeArtifactCalls(event);
   observeAttributionEvent(entry.sessionId, event);

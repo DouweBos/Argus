@@ -31,8 +31,11 @@ vi.mock("../terminal/multiplexer", () => ({
 
 const { capture } = await import("../telemetry/telemetry");
 const { registerSecretTools, DECLINED_RESULT } = await import("./secretTools");
-const { answerSecretRequest, resetSecretRequestsForTests } =
-  await import("../secretRequest/requests");
+const {
+  answerSecretRequest,
+  cancelSecretRequest,
+  resetSecretRequestsForTests,
+} = await import("../secretRequest/requests");
 const { runSecretEnv, resetVaultForTests, setSecretsRootForTests } =
   await import("../secretRequest/vault");
 
@@ -153,6 +156,30 @@ describe("request_secret", () => {
       delivery: "file",
       outcome: "declined",
     });
+  });
+
+  it("clears the card once the runner gives the call a result", async () => {
+    const client = await connect();
+    const { events, off } = recordEvents();
+    const pending = client.callTool({
+      name: "request_secret",
+      arguments: { label: "token", reason: "r" },
+      _meta: { "claudecode/toolUseId": "tu-1" },
+    });
+    await vi.waitFor(() =>
+      expect(appState.agentPendingPermissions.get(AGENT)?.has("tu-1")).toBe(
+        true,
+      ),
+    );
+    cancelSecretRequest(AGENT, "tu-1");
+    expect((await pending).isError).toBe(true);
+    off();
+    expect(appState.agentPendingPermissions.get(AGENT)?.has("tu-1")).toBe(
+      false,
+    );
+    expect(events.map((e) => e.channel)).toContain(
+      `agent:permission-cancel:${AGENT}`,
+    );
   });
 
   it("hands an env delivery to the run command, not to the agent", async () => {

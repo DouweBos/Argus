@@ -121,6 +121,11 @@ export function answerSecretRequest(
   );
 }
 
+/** The runner gave the call a result (it timed out), so nobody can take the answer any more. */
+export function cancelSecretRequest(agentId: string, toolUseId: string): void {
+  pending.get(key(agentId, toolUseId))?.settle({ kind: "cancelled" });
+}
+
 export function cancelSecretRequestsFor(agentId: string): void {
   const prefix = `${agentId}::`;
   for (const [k, entry] of [...pending]) {
