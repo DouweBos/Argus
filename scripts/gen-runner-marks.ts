@@ -77,26 +77,27 @@ const swiftEntries = (m: Record<string, RunnerIcon>) =>
       ([id, icon]) => `    ${JSON.stringify(id)}: #"${JSON.stringify(icon)}"#,`,
     )
     .join("\n");
-const swiftTable = (doc: string, name: string, m: Record<string, RunnerIcon>) =>
+const swiftTable = (doc: string, decl: string, m: Record<string, RunnerIcon>) =>
   `// ${HEADER}
 
 import Foundation
 
 extension GalleryFixtures {
   /// ${doc}
-  static let ${name}: [String: String] = [
+  ${decl}: [String: String] = [
 ${swiftEntries(m)}
   ]
 }
 `;
 const swift = swiftTable(
   "Each built-in runner's mark as the host sends it, by runner id.",
-  "runnerIconJSON",
+  "static let runnerIconJSON",
   marks,
 );
 const swiftRegistry = swiftTable(
   "Registry agents' own marks as the host sends them, by registry id.",
-  "registryIconJSON",
+  // Public: ArgusUI's tests check every one parses.
+  "public static let registryIconJSON",
   registryMarks,
 );
 
