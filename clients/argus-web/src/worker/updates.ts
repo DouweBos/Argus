@@ -14,7 +14,7 @@
  */
 
 export interface UpdatesEnv {
-  /** Optional: a contents:read token lifts GitHub's anonymous rate limit. */
+  /** A contents:read token: the API's asset endpoint refuses anonymous Worker traffic. */
   ARGUS_GITHUB_RELEASE_TOKEN?: string;
   /** Defaults to `DouweBos/Argus`. */
   ARGUS_GITHUB_REPO?: string;
@@ -313,8 +313,7 @@ async function streamAsset(
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  // Without a token, the public download URL: the API's asset endpoint refuses anonymous Worker traffic.
-  const upstream = await fetch(token ? asset.url : asset.browser_download_url, {
+  const upstream = await fetch(asset.url, {
     headers,
     redirect: "follow",
   });

@@ -37,7 +37,7 @@ const fetchMock = vi.fn(async (input: string | Request) => {
   if (url.includes("/releases?")) {
     return Response.json(url.includes("page=1") ? RELEASES : []);
   }
-  const name = url.split("/dl/")[1];
+  const name = url.split("/assets/")[1];
 
   return name
     ? new Response(`<${name}>`, { headers: { "content-type": "text/plain" } })
@@ -47,7 +47,8 @@ const fetchMock = vi.fn(async (input: string | Request) => {
 beforeEach(() => vi.stubGlobal("fetch", fetchMock));
 afterEach(() => vi.unstubAllGlobals());
 
-const get = (name: string) => serveUpdate(`/updates/${name}`, {});
+const get = (name: string) =>
+  serveUpdate(`/updates/${name}`, { ARGUS_GITHUB_RELEASE_TOKEN: "t" });
 
 describe("updates proxy", () => {
   it("serves an appcast from the newest release that has it", async () => {

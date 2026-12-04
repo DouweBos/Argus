@@ -112,8 +112,9 @@ in the environment for telemetry. `houwert.dev/argus/app/*` redirects to
 - `/updates/*` serves Argus's GitHub release assets and update feeds
   (`src/worker/updates.ts`): Sparkle appcasts and archives, the
   `Argus-latest-arm64.dmg` download and the Electron feeds, including
-  `cutover-mac.yml`. An optional `ARGUS_GITHUB_RELEASE_TOKEN` Worker secret
-  lifts GitHub's anonymous API rate limit.
+  `cutover-mac.yml`. It reads them with the `ARGUS_GITHUB_RELEASE_TOKEN`
+  Worker secret (contents:read on the repo). houwert.dev/argus/updates/*
+  redirects here.
 - The app lives under `/app/` (its router's base); assets are at `/assets/`.
 - The Worker serves the app's page for every path under `/app/`, so a deep
   link or a reload on `/app/sessions/…` loads the app, and puts the security
