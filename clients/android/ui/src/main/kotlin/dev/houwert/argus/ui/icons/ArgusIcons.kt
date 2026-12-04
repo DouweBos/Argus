@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.CallMerge
 import androidx.compose.material.icons.automirrored.outlined.CallSplit
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.outlined.ArrowCircleDown
 import androidx.compose.material.icons.outlined.ArrowCircleRight
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.Assistant
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Brush
@@ -157,6 +159,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
  */
 object Icon {
   val chevronRight = Icons.Outlined.ChevronRight
+  /** Before → after. */
+  val arrowRight = Icons.AutoMirrored.Outlined.ArrowForward
   val chevronDown = Icons.Outlined.ExpandMore
   val chevronLeft = Icons.Outlined.ChevronLeft
   val chevronUp = Icons.Outlined.ExpandLess
@@ -280,6 +284,8 @@ object Icon {
   val price = Icons.Outlined.Paid
   val model = Icons.Outlined.Memory
   val undo = Icons.AutoMirrored.Outlined.Undo
+  /** The Argus assistant. */
+  val assistant = Icons.Outlined.Assistant
   val timeline = Icons.Outlined.Timeline
   val restoreVersion = Icons.Outlined.Restore
   val notification = Icons.Filled.Notifications

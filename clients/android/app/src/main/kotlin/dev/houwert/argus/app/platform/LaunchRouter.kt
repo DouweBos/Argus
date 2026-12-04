@@ -8,6 +8,7 @@ import dev.houwert.argus.app.navigation.RouteLink
 import dev.houwert.argus.app.navigation.Router
 import dev.houwert.argus.app.navigation.open
 import dev.houwert.argus.app.notifications.Notifier
+import dev.houwert.argus.app.screens.settings.SettingsPane
 import dev.houwert.argus.app.stores.AppStore
 import dev.houwert.argus.core.routing.ArgusLocation
 import dev.houwert.argus.core.routing.ArgusRoute
@@ -38,6 +39,10 @@ class LaunchRouter(private val app: AppStore) {
   private var pending: Pending? = null
   /** Telemetry for each opened link; the app wires it to its catalog. */
   var opened: (pattern: String, via: Source, fallback: Boolean) -> Unit = { _, _, _ -> }
+
+  init {
+    app.scope.launch { app.host.assistantNavigation.collect { openAssistantRoute(it) } }
+  }
 
   fun attach(router: Router) {
     this.router = router
@@ -97,6 +102,21 @@ class LaunchRouter(private val app: AppStore) {
     open(location.route, hostId, RouteHints(), via)
   }
 
+  /** A screen the assistant asked for: a route, or `/settings[/:page]`, which only the phone has. */
+  fun openAssistantRoute(path: String) {
+    val router = router ?: return
+    val parts = path.split('/').filter { it.isNotEmpty() }
+    if (parts.firstOrNull() == "settings") {
+      val page = parts.getOrNull(1)?.let { SettingsPane.of(it.replace('-', '_')) }
+      router.showAssistant(false)
+      router.open(page?.route ?: Route.Settings, AppSection.Settings)
+      return
+    }
+    val location = ArgusLocation.parse(path) ?: return
+    router.showAssistant(false)
+    open(location, Source.Link)
+  }
+
   /** The new-agent composer on the last active project. */
   fun openNewAgent(via: Source) {
     val router = router
@@ -108,6 +128,10 @@ class LaunchRouter(private val app: AppStore) {
 
   private fun open(route: ArgusRoute, hostId: String?, hints: RouteHints, via: Source) {
     val router = router ?: return
+    if (route == ArgusRoute.Assistant) {
+      opened(route.pattern, via, false)
+      return router.showAssistant()
+    }
     app.scope.launch {
       if (hostId != null && hostId != app.activeHostId.value) app.selectHost(hostId)
       val destination = RouteLink.resolve(route, app.host, hints)

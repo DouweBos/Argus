@@ -74,6 +74,13 @@ class ToolGroupsTest {
     assertEquals(listOf("1", "2", "3"), segments.map { it.id })
   }
 
+  @Test fun neverFoldsASettingsChange() {
+    val segments = ToolGroups.group(
+      listOf(msg("1", tools = listOf("Bash")), msg("2", tools = listOf("mcp__argus__update_settings")), msg("3", tools = listOf("Bash"))),
+    )
+    assertEquals(listOf("1", "2", "3"), segments.map { it.id })
+  }
+
   @Test fun hoistsImageReadsOnlyWhenTheyShowOpen() {
     val image = message(
       "2",

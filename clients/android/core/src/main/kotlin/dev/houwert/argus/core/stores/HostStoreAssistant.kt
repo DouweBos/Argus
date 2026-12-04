@@ -1,0 +1,56 @@
+package dev.houwert.argus.core.stores
+
+import dev.houwert.argus.kit.protocol.generated.AssistantClient
+import dev.houwert.argus.kit.protocol.generated.AssistantSurface
+import dev.houwert.argus.kit.protocol.generated.Methods
+import dev.houwert.argus.kit.protocol.generated.MethodsTypes
+import dev.houwert.argus.kit.protocol.generated.OpenedAssistant
+import kotlinx.coroutines.flow.update
+
+// The Argus assistant: one ongoing chat, opened on whichever device asks.
+
+/** The chat's agent, started or woken; null when the host can't. */
+suspend fun HostStore.openAssistant(surface: AssistantSurface): OpenedAssistant? {
+  val backend = backend ?: return null
+  return try {
+    val opened = backend.request(Methods.AssistantOpen, MethodsTypes.AssistantOpenParams(AssistantClient.android, surface))
+    _assistant.value = opened
+    loadAssistantChanges()
+    opened
+  } catch (e: Exception) {
+    report(e, "assistant")
+    null
+  }
+}
+
+/** Leaves the chat for a fresh one. */
+suspend fun HostStore.resetAssistant() {
+  val backend = backend ?: return
+  try {
+    _assistant.value = backend.request(Methods.AssistantReset, MethodsTypes.AssistantResetParams(AssistantClient.android))
+    _assistantChanges.value = emptyMap()
+  } catch (e: Exception) {
+    report(e, "assistant")
+  }
+}
+
+suspend fun HostStore.loadAssistantChanges() {
+  val backend = backend ?: return
+  val result = runCatching { backend.request(Methods.AssistantChanges, MethodsTypes.AssistantChangesParams()) }.getOrNull() ?: return
+  _assistantChanges.value = result.changes.reversed().associateBy { it.id }
+}
+
+/** Puts back what one change replaced. */
+suspend fun HostStore.undoAssistantChange(id: String) {
+  val backend = backend ?: return
+  if (id in _assistantUndoing.value) return
+  _assistantUndoing.update { it + id }
+  try {
+    val result = backend.request(Methods.AssistantUndo, MethodsTypes.AssistantUndoParams(id))
+    _assistantChanges.update { it + (id to result.change) }
+  } catch (e: Exception) {
+    report(e, "assistant")
+  } finally {
+    _assistantUndoing.update { it - id }
+  }
+}

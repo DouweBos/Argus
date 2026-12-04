@@ -35,6 +35,7 @@ import dev.houwert.argus.app.navigation.Router
 import dev.houwert.argus.app.screens.session.sessionNav
 import dev.houwert.argus.app.navigation.TabHost
 import dev.houwert.argus.app.screens.account.AccountRemovedNotice
+import dev.houwert.argus.app.screens.assistant.AssistantSheet
 import dev.houwert.argus.app.screens.account.JoinRequestPrompt
 import dev.houwert.argus.app.stores.AppStore
 import dev.houwert.argus.app.telemetry.Telemetry
@@ -91,6 +92,8 @@ fun ArgusRoot(app: AppStore) {
           ErrorToast(app, Modifier.align(Alignment.BottomCenter))
           dev.houwert.argus.app.telemetry.TelemetryConsentGate()
         }
+        val assistantShown by router.assistantShown.collectAsState()
+        if (assistantShown) AssistantSheet { router.showAssistant(false) }
       }
     }
   }

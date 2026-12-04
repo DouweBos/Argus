@@ -110,6 +110,8 @@ fun AgentTranscript(
   onWorkLogOpened: (working: Boolean) -> Unit = {},
   openDutyRun: ((RemoteMessageDutyRun) -> Unit)? = null,
   simple: Boolean = LocalTranscriptSimple.current,
+  /** What an empty chat shows in place of "Nothing yet". */
+  emptyState: (@Composable () -> Unit)? = null,
 ) {
   key(agentKey) {
     var shownArtifact by remember { mutableStateOf<ArtifactLink?>(null) }
@@ -126,7 +128,7 @@ fun AgentTranscript(
       )
     }
     CompositionLocalProvider(LocalTranscript provides env, LocalOpenFileLink provides openFileLink) {
-      TranscriptList(host, agentKey, isLive, autoExpandImageReads, onWorkLogOpened, simple, modifier)
+      TranscriptList(host, agentKey, isLive, autoExpandImageReads, onWorkLogOpened, simple, modifier, emptyState)
       ImageViewerOverlay(viewer, host)
       shownArtifact?.let { ArtifactSheet(it) { shownArtifact = null } }
     }
@@ -163,6 +165,7 @@ private fun TranscriptList(
   onWorkLogOpened: (Boolean) -> Unit,
   simple: Boolean,
   modifier: Modifier,
+  emptyState: (@Composable () -> Unit)?,
 ) {
   val theme = ArgusTheme.colors
   val server by host.messagesByAgent.collectAsState()
@@ -281,6 +284,7 @@ private fun TranscriptList(
         when {
           error != null -> EmptyState(Icon.warning, "Couldn't load this chat", body = error)
           !host.hasLoadedTranscript(agentKey) -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Loading("Reading chat") }
+          emptyState != null -> emptyState()
           else -> EmptyState(
             Icon.agent, "Nothing yet",
             body = if (isLive) "Send this agent a message to get it going." else "This conversation has no saved messages.",

@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.assistant.SettingsChange
 import dev.houwert.argus.kit.json.stringValue
 import dev.houwert.argus.kit.protocol.generated.RemoteBackgroundTaskStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
@@ -60,6 +61,10 @@ private const val RESULT_PREVIEW_CHARS = 500
 fun ToolCallCard(call: RemoteToolCall, depth: Int = 0, modifier: Modifier = Modifier) {
   when {
     ToolGroups.isPushNotification(call) -> PushNotificationCard(call)
+    ToolGroups.isSettingsChange(call) -> {
+      val change = remember(call) { SettingsChange.from(call) }
+      if (change != null) SettingsChangeCard(change) else ToolCard(call, depth, modifier)
+    }
     else -> {
       val artifact = remember(call) { ArtifactLink.from(call) }
       if (artifact != null) ArtifactCard(artifact, call) else ToolCard(call, depth, modifier)

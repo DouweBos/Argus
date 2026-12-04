@@ -46,6 +46,8 @@ object RouteLink {
     is ArgusRoute.AutomationSettings ->
       PhoneDestination(AppSection.Teammates, Route.AutomationSection(route.id, "Automation", route.section.rawValue))
     ArgusRoute.Teammates -> PhoneDestination(AppSection.Teammates)
+    // A sheet over Home; `LaunchRouter` presents it before resolving.
+    ArgusRoute.Assistant -> PhoneDestination(AppSection.Home)
     ArgusRoute.TeammateGallery -> PhoneDestination(AppSection.Teammates, Route.TeammateGallery)
     is ArgusRoute.Teammate -> PhoneDestination(AppSection.Teammates, teammateScreen(route))
     ArgusRoute.Blueprints -> PhoneDestination(AppSection.Blueprints)

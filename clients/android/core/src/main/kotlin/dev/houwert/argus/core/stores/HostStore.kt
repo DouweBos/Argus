@@ -13,7 +13,10 @@ import dev.houwert.argus.core.usage.mergeUsageLimits
 import dev.houwert.argus.kit.net.Transport
 import dev.houwert.argus.kit.net.TransportException
 import dev.houwert.argus.kit.protocol.EventEnvelope
+import dev.houwert.argus.kit.protocol.generated.AssistantClient
+import dev.houwert.argus.kit.protocol.generated.AssistantSettingChange
 import dev.houwert.argus.kit.protocol.generated.CloneJob
+import dev.houwert.argus.kit.protocol.generated.OpenedAssistant
 import dev.houwert.argus.kit.protocol.generated.Events
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentCapabilities
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
@@ -243,6 +246,18 @@ class HostStore(
   /** A model the price editor should open with, added by "Set price" on its detail. */
   var pendingPriceModel: String? = null
 
+  /** The assistant's chat once opened on this host. */
+  internal val _assistant = MutableStateFlow<OpenedAssistant?>(null)
+  val assistant: StateFlow<OpenedAssistant?> = _assistant.asStateFlow()
+  /** Assistant setting changes by id, for their cards' Undo. */
+  internal val _assistantChanges = MutableStateFlow(emptyMap<String, AssistantSettingChange>())
+  val assistantChanges: StateFlow<Map<String, AssistantSettingChange>> = _assistantChanges.asStateFlow()
+  internal val _assistantUndoing = MutableStateFlow(emptySet<String>())
+  val assistantUndoing: StateFlow<Set<String>> = _assistantUndoing.asStateFlow()
+  /** Routes (`docs/routing.md` paths) the assistant asked this app to show. */
+  internal val _assistantNavigation = MutableSharedFlow<String>(extraBufferCapacity = 8)
+  val assistantNavigation: SharedFlow<String> = _assistantNavigation
+
   /** The most recent error worth showing, if any. */
   internal val _lastError = MutableStateFlow<String?>(null)
   val lastError: StateFlow<String?> = _lastError.asStateFlow()
@@ -409,6 +424,9 @@ class HostStore(
     _usagePricesError.value = null
     _usageModelFilter.value = null
     _usageModelFilterError.value = null
+    _assistant.value = null
+    _assistantChanges.value = emptyMap()
+    _assistantUndoing.value = emptySet()
     _lastError.value = null
     forgetTranscriptSync()
     heldEpochs.clear()
@@ -494,6 +512,9 @@ class HostStore(
       Events.ClaudeAccountsLogin.name -> envelope.decode(Events.ClaudeAccountsLogin)?.let { _claudeLogin.value = it }
       Events.UsageLimitsChanged.name -> envelope.decode(Events.UsageLimitsChanged)?.let { mergeUsageLimits(it) }
       Events.Notification.name -> envelope.decode(Events.Notification)?.let { hooks.notify(it) }
+      Events.AssistantNavigate.name -> envelope.decode(Events.AssistantNavigate)?.let { request ->
+        if (request.client == null || request.client == AssistantClient.android) _assistantNavigation.tryEmit(request.route)
+      }
     }
     eventObservers.values.toList().forEach { it(envelope) }
   }

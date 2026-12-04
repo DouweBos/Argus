@@ -60,6 +60,8 @@ sealed interface ArgusRoute {
   data class AutomationSettings(val id: String, val section: AutomationSection) : ArgusRoute
   /** `/teammates`: the named agents on this host. */
   data object Teammates : ArgusRoute
+  /** `/assistant`: the Argus assistant's chat; a sheet on the phone. */
+  data object Assistant : ArgusRoute
   /** `/teammates/gallery`: starting teammates to pick from. */
   data object TeammateGallery : ArgusRoute
   /** `/teammates/:teammateId[/threads/:threadId|/profile|/soul|/projects|/autonomy|/duties|/memory]`. */
@@ -155,6 +157,7 @@ sealed interface ArgusRoute {
       is Automation -> if (runId == null) "/automations/:automationId" else "/automations/:automationId/runs/:runId"
       is AutomationSettings -> "/automations/:automationId/${section.rawValue}"
       Teammates -> "/teammates"
+      Assistant -> "/assistant"
       TeammateGallery -> "/teammates/gallery"
       is Teammate -> "/teammates/:teammateId" + page.patternSuffix
       Blueprints -> "/blueprints"

@@ -57,6 +57,7 @@ internal fun parseRoute(raw: String): ArgusRoute? {
       else -> ArgusRoute.Blueprint(parts[1])
     }
     "teammates" -> parseTeammate(parts)
+    "assistant" -> if (count == 1) ArgusRoute.Assistant else null
     "automations" -> when {
       count == 1 -> ArgusRoute.Automations
       count == 2 && parts[1] == "quick" -> ArgusRoute.QuickRun(null)
@@ -221,6 +222,7 @@ internal fun routePath(route: ArgusRoute): String {
     ArgusRoute.Skills -> "/skills"
     is ArgusRoute.InstallSkill -> "/skills/install" + q("url" to route.url)
     ArgusRoute.Teammates -> "/teammates"
+    ArgusRoute.Assistant -> "/assistant"
     ArgusRoute.TeammateGallery -> "/teammates/gallery"
     is ArgusRoute.Teammate -> "/teammates/${e(route.id)}" + when (val page = route.page) {
       is TeammatePage.Chat -> page.threadId?.let { "/threads/${e(it)}" } ?: ""

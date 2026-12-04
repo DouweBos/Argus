@@ -22,13 +22,16 @@ object ToolGroups {
     if (message.role != RemoteMessageRole.assistant || message.toolCalls.isEmpty()) return false
     if (!message.textBlocks.all { it.isBlankText() }) return false
     return message.toolCalls.none {
-      it.name in substantive || isPushNotification(it) || awaitsDecision(it) ||
+      it.name in substantive || isPushNotification(it) || isSettingsChange(it) || awaitsDecision(it) ||
         ArtifactLink.action(it) != null || (hoistImageReads && isImageRead(it))
     }
   }
 
   /** The agent deliberately reached for your phone; never fold that away. */
   fun isPushNotification(call: RemoteToolCall): Boolean = call.name == "mcp__argus__push_notification"
+
+  /** The assistant changed settings; its card carries the Undo, so it stays in view. */
+  fun isSettingsChange(call: RemoteToolCall): Boolean = call.name == "mcp__argus__update_settings" && call.isError != true
 
   fun isImageRead(call: RemoteToolCall): Boolean =
     call.name == "Read" && call.resultBlocks.any { it is RemoteToolResultBlock.Image }
@@ -82,11 +85,11 @@ object ToolGroups {
   /** How a chat folds: runs of tool-only messages, or each turn's work as one log. */
   enum class Folding { RUNS, TURNS }
 
-  /** What a turn's work log never folds away: errors, pending decisions, a push, an Artifact, another agent's message. */
+  /** What a turn's work log never folds away: errors, pending decisions, a push, a settings change, an Artifact, another agent's message. */
   fun staysOpen(message: RemoteMessage, hoistImageReads: Boolean = false): Boolean =
     message.isError == true || message.source != null || message.author != null ||
       message.toolCalls.any {
-        isPushNotification(it) || awaitsDecision(it) || ArtifactLink.action(it) != null ||
+        isPushNotification(it) || isSettingsChange(it) || awaitsDecision(it) || ArtifactLink.action(it) != null ||
           (hoistImageReads && isImageRead(it))
       }
 

@@ -45,14 +45,18 @@ import dev.houwert.argus.core.stores.loadSessions
 import dev.houwert.argus.core.stores.grouping
 import dev.houwert.argus.core.stores.groupingFlow
 import dev.houwert.argus.core.stores.refreshProjects
+import dev.houwert.argus.core.stores.openAssistant
 import dev.houwert.argus.core.stores.removeProject
+import dev.houwert.argus.core.stores.sendMessage
 import dev.houwert.argus.core.stores.scratchPadAgent
 import dev.houwert.argus.core.usage.loadUsageLimits
 import dev.houwert.argus.kit.net.Transport
+import dev.houwert.argus.kit.protocol.generated.AssistantSurface
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.util.Labels
+import dev.houwert.argus.ui.assistant.AssistantAskBar
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.EmptyState
 import dev.houwert.argus.ui.components.IconBtn
@@ -168,6 +172,18 @@ fun HomeScreen() {
         if (!loaded || ((!ready || !projectsLoaded) && projects.isEmpty())) {
           item("loading") { Loading("Connecting to $hostName") }
           return@LazyColumn
+        }
+        if (hasControl) {
+          item("assistant") {
+            AssistantAskBar(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { question ->
+              router.showAssistant()
+              // Outlives Home: the question must land even if the screen goes.
+              app.scope.launch {
+                val opened = host.assistant.value ?: host.openAssistant(AssistantSurface.home)
+                if (opened != null) host.sendMessage(opened.agentId, question)
+              }
+            }
+          }
         }
         planLimitsSection(usageLimits) { router.push(Route.Usage) }
         needsYouSection(

@@ -14,6 +14,13 @@ import kotlinx.coroutines.flow.asStateFlow
 class Router {
   private val _section = MutableStateFlow(AppSection.Home)
   val section: StateFlow<AppSection> = _section.asStateFlow()
+  private val _assistantShown = MutableStateFlow(false)
+  /** The assistant's sheet, over whatever is on screen. */
+  val assistantShown: StateFlow<Boolean> = _assistantShown.asStateFlow()
+
+  fun showAssistant(shown: Boolean = true) {
+    _assistantShown.value = shown
+  }
 
   private val controllers = mutableMapOf<AppSection, NavHostController>()
   /** Pushes asked for before a tab's NavHost was composed, replayed when it registers. */
