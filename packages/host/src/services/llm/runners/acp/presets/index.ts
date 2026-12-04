@@ -7,6 +7,7 @@ import { GEMINI_PRESET } from "./gemini";
 import { GROK_PRESET } from "./grok";
 import { KIRO_PRESET } from "./kiro";
 import { OPENCODE_PRESET } from "./opencode";
+import { QWEN_PRESET } from "./qwen";
 
 /** Every built-in ACP agent, in picker order. */
 export const ACP_PRESETS: AcpPreset[] = [
@@ -18,4 +19,5 @@ export const ACP_PRESETS: AcpPreset[] = [
   GROK_PRESET,
   FX_PRESET,
   COPILOT_PRESET,
+  QWEN_PRESET,
 ];

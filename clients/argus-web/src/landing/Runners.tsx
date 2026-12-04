@@ -12,6 +12,7 @@ const RUNNERS = [
   "Antigravity",
   "Grok Build",
   "GitHub Copilot",
+  "Qwen Code",
   "Any ACP agent",
 ];
 
