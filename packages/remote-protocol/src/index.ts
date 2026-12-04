@@ -11,3 +11,4 @@ export * from "./scope";
 export * from "./startPrompt";
 export * from "./commands";
 export * from "./account";
+export * from "./runnerIcon";

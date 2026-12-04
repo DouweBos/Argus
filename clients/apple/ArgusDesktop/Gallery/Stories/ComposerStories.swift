@@ -43,6 +43,12 @@
           ChatInputView(startingIn: "s-1", starter: ComposerStarter(defaultMode: "auto") { _ in true })
             .padding(.vertical, 12)
         },
+        // The runner pill's menu open: each runner's mark, missing CLIs offering Install.
+        GalleryStory(
+          "composer/start/runner-menu", size: CGSize(width: 420, height: 0),
+          fixtures: [RemoteMethod.automationsRunners.rawValue: runners],
+          setup: { await $0.host.loadRunners() }
+        ) { RunnerMenuStory() },
         // A start fanned out over three runners: a slot pill each, "+" for a fourth, ×3 to go back to one.
         GalleryStory(
           "composer/start/compare", size: CGSize(width: 760, height: 0), fixtures: GalleryFixtures.composer,
@@ -123,7 +129,9 @@
         """.utf8))
 
     /// Every built-in runner plus a gateway of the user's, half of their CLIs missing.
-    private static let runners = """
+    private static let runners = GalleryFixtures.withRunnerIcons(runnersWithoutIcons)
+
+    private static let runnersWithoutIcons = """
       {"runners":[
       {"id":"claude-code","display_name":"Claude Code","is_custom":false,"models":[],"available":true},
       {"id":"codex","display_name":"Codex","is_custom":false,"models":[],"available":false,
@@ -142,6 +150,22 @@
       {"id":"custom:gateway","display_name":"Team gateway","is_custom":true,"models":[],"available":true}
       ]}
       """
+
+    /// The runner pill's menu, drawn open with Cursor picked.
+    private struct RunnerMenuStory: View {
+      @Environment(HostStore.self) private var host
+
+      var body: some View {
+        let composer = ComposerModel(
+          agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession, host: host,
+          starter: ComposerStarter(defaultMode: "auto", offersCompare: true) { _ in true }, style: .desktop)
+        let _ = composer.setRunner(host.runners.first { $0.id == "cursor" })
+        ChromeMenuSurface(edge: .above) {
+          ComposerRunnerMenu.entries(composer, runners: host.runners, runnerSetup: RunnerSetupAction { _ in })
+        }
+        .padding(12)
+      }
+    }
 
     /// The ⋮ pill's menu, drawn open on its Account submenu.
     private struct AccountMenuStory: View {

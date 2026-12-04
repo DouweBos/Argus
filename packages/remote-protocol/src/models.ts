@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { DesignRef, LinkedIssue } from "./models/integrations";
+import { RunnerIcon } from "./models/llm";
 import { SessionCompareGroup, SessionPullRequest } from "./models/sessions";
 import { SlackChannelRef, SlackTriggerMatch } from "./models/slack";
 
@@ -1123,6 +1124,8 @@ export const RemoteRunner = z.object({
     })
     .nullable()
     .optional(),
+  /** The runner's mark; null draws a generic glyph, absent from older hosts. */
+  icon: RunnerIcon.nullable().optional(),
 });
 export type RemoteRunner = z.infer<typeof RemoteRunner>;
 

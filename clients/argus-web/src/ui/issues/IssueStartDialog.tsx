@@ -19,6 +19,7 @@ import {
   Icons,
   IssuePicker,
   PickerChip,
+  RunnerIcon,
   StartComposer,
 } from "@argus/peacock";
 import type {
@@ -144,6 +145,7 @@ export function IssueStartDialog({
   const [pickedBase, setPickedBase] = useState<string | null>(null);
   const [mode, setMode] = useState<RemotePermissionMode | null>(null);
   const [runnerId, setRunnerId] = useState<string | null>(null);
+  const pickedRunner = runners.find((r) => r.id === runnerId);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const branches = repoRoot ? baseBranchesByRepo[repoRoot] : undefined;
@@ -241,14 +243,19 @@ export function IssueStartDialog({
               {runners.length > 1 && (
                 <PickerChip
                   header="Runner"
-                  label={
-                    runners.find((r) => r.id === runnerId)?.display_name ??
-                    "Default runner"
+                  label={pickedRunner?.display_name ?? "Default runner"}
+                  leading={
+                    pickedRunner && (
+                      <RunnerIcon icon={pickedRunner.icon} size={11} />
+                    )
                   }
                   muted={!runnerId}
                   options={[
                     { value: DEFAULT, name: "Default" },
-                    ...runners.map(runnerOption),
+                    ...runners.map((r) => ({
+                      ...runnerOption(r),
+                      leading: <RunnerIcon icon={r.icon} size={12} />,
+                    })),
                   ]}
                   placement="below"
                   selected={[runnerId ?? DEFAULT]}

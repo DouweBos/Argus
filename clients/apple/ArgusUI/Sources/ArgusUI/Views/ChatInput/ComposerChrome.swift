@@ -5,6 +5,8 @@ import SwiftUI
     @Environment(\.theme) private var theme
     @Environment(\.isEnabled) private var isEnabled
     let icon: String
+    /// A runner's mark drawn in place of `icon`.
+    var mark: RunnerMark?
     var title: String?
     var accent = false
     var chevron = true
@@ -17,10 +19,11 @@ import SwiftUI
     @State private var hovering = false
 
     public init(
-      icon: String, title: String? = nil, accent: Bool = false, chevron: Bool = true, chevronOnHover: Bool = false,
-      open: Bool = false, iconRotation: Angle = .zero
+      icon: String, mark: RunnerMark? = nil, title: String? = nil, accent: Bool = false, chevron: Bool = true,
+      chevronOnHover: Bool = false, open: Bool = false, iconRotation: Angle = .zero
     ) {
       self.icon = icon
+      self.mark = mark
       self.title = title
       self.accent = accent
       self.chevron = chevron
@@ -31,7 +34,11 @@ import SwiftUI
 
     public var body: some View {
       HStack(spacing: 5) {
-        Image(systemName: icon).font(.scaled(size: Self.iconSize)).rotationEffect(iconRotation)
+        if let mark {
+          RunnerIcon(mark, size: TextScale.shared(Self.iconSize))
+        } else {
+          Image(systemName: icon).font(.scaled(size: Self.iconSize)).rotationEffect(iconRotation)
+        }
         if let title {
           Text(title).font(.scaled(size: Self.titleSize)).lineLimit(1)
         }

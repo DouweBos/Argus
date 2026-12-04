@@ -93,7 +93,7 @@ public enum GalleryFixtures {
       RemoteMethod.agentsCapabilities.rawValue: GalleryJSON.encode([
         "capabilities": ["models": models, "commands": [], "agents": []]
       ]),
-      RemoteMethod.automationsRunners.rawValue: GalleryJSON.encode([
+      RemoteMethod.automationsRunners.rawValue: GalleryJSON.encode(GalleryFixtures.addingRunnerIcons([
         "runners": [
           [
             "id": "claude-code", "display_name": "Claude Code", "is_custom": false, "models": [],
@@ -116,7 +116,7 @@ public enum GalleryFixtures {
             "unavailable_reason": "Install the Kiro CLI.",
           ],
         ]
-      ]),
+      ])),
     ]
   }
 }

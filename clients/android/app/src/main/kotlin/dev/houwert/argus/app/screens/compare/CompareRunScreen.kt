@@ -140,6 +140,7 @@ fun CompareRunScreen(groupId: String) {
             screenshot = screenshots[score.sessionId],
             loadingScreenshot = loadingScreens[score.sessionId] == true,
             keeping = keepingId == score.sessionId,
+            runnerIcon = host.runners.value.firstOrNull { it.id == (score.runnerId ?: "claude-code") }?.icon,
           )
         }
       }

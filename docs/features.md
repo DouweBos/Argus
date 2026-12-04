@@ -750,6 +750,9 @@ telemetry choice. Everything else happens in place.
   Not installed, Not signed in or Signed in (with the account when its CLI
   says), with Install, Sign In, Sign Out and Check Again. See
   [Accounts](app-settings.md#accounts).
+- **Runner logos** — every runner picker, the Accounts page and Set Up a
+  Runner show each runner's own logo, tinted to the theme. A runner without
+  an official mark, or your own ACP agent, shows a generic terminal glyph.
 - **Tools** — device tooling is opt-in from **Settings → Tools**.
   Turning a tool off hides its UI surfaces and disables its IPC
   handlers so Argus stays focused on what you use.

@@ -64,6 +64,7 @@ import dev.houwert.argus.ui.components.PickerSheet
 import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
 import dev.houwert.argus.ui.icons.Icon
+import dev.houwert.argus.ui.icons.RunnerIcons
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 import kotlinx.coroutines.launch
@@ -192,7 +193,7 @@ fun AgentStartPane(
           // Only the icon until a runner is picked.
           if (runners.isNotEmpty()) {
             val runner = runners.firstOrNull { it.id == runnerId }
-            FooterPill(Icon.terminal, runner?.displayName, "Runner: ${runner?.displayName ?: "Default"}") { picker = Picker.Runner }
+            FooterPill(RunnerIcons.of(runner?.icon), runner?.displayName, "Runner: ${runner?.displayName ?: "Default"}") { picker = Picker.Runner }
           }
           when (kind) {
             StartWorkspace.Kind.Current -> session?.branch?.let { FooterPill(Icon.branch, it, "Branch $it", onClick = null) }
@@ -215,8 +216,8 @@ fun AgentStartPane(
     )
     Picker.Runner -> PickerSheet(
       "Runner",
-      listOf(PickerOption("", "Default", "Use the computer's default")) +
-        runners.map { PickerOption(it.id, it.displayName, it.pickerHint, disabled = !it.isAvailable) },
+      listOf(PickerOption("", "Default", "Use the computer's default", icon = RunnerIcons.of(null))) +
+        runners.map { PickerOption(it.id, it.displayName, it.pickerHint, disabled = !it.isAvailable, icon = RunnerIcons.of(it.icon)) },
       setOf(runnerId ?: ""), { flow.runnerId.value = it.ifEmpty { null } }, { picker = null },
     )
     Picker.Base -> PickerSheet(

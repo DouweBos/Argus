@@ -1,24 +1,26 @@
-import { Chip, CodeBlock } from "@argus/peacock";
+import { Chip, CodeBlock, RunnerIcon } from "@argus/peacock";
+import { RUNNER_MARKS } from "@argus/remote-protocol/runnerMarks";
 import { CLI_DOCS_URL } from "./links";
 import styles from "./Landing.module.css";
 
-const RUNNERS = [
-  "Claude Code",
-  "Codex",
-  "Cursor",
-  "Gemini CLI",
-  "OpenCode",
-  "Kiro",
-  "Antigravity",
-  "Grok Build",
-  "GitHub Copilot",
-  "Qwen Code",
-  "Kimi Code",
-  "Goose",
-  "Factory Droid",
-  "DeepSeek Harness",
-  "MiMo Code",
-  "Any ACP agent",
+/** Runner id (for its mark) and name; no id draws the generic glyph. */
+const RUNNERS: [string | null, string][] = [
+  ["claude-code", "Claude Code"],
+  ["codex", "Codex"],
+  ["cursor", "Cursor"],
+  ["gemini", "Gemini CLI"],
+  ["opencode", "OpenCode"],
+  ["kiro", "Kiro"],
+  ["antigravity", "Antigravity"],
+  ["grok", "Grok Build"],
+  ["copilot", "GitHub Copilot"],
+  ["qwen", "Qwen Code"],
+  ["kimi", "Kimi Code"],
+  ["goose", "Goose"],
+  ["droid", "Factory Droid"],
+  ["deepseek", "DeepSeek Harness"],
+  ["mimo", "MiMo Code"],
+  [null, "Any ACP agent"],
 ];
 
 const CLI = `id=$(argus session new . "Update the changelog for the last release" --worktree main)
@@ -41,9 +43,15 @@ export function Runners() {
             agents on your Mac.
           </p>
           <ul className={styles.runners}>
-            {RUNNERS.map((runner) => (
-              <li key={runner}>
-                <Chip>{runner}</Chip>
+            {RUNNERS.map(([id, name]) => (
+              <li key={name}>
+                <Chip
+                  leading={
+                    <RunnerIcon icon={id ? RUNNER_MARKS[id] : null} size={12} />
+                  }
+                >
+                  {name}
+                </Chip>
               </li>
             ))}
           </ul>

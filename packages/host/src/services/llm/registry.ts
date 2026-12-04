@@ -15,6 +15,8 @@ import {
   type RunnerSetup,
   ClaudeCodeRunner,
 } from "@argus/agent-runner";
+import { type RunnerIcon, svgToRunnerIcon } from "@argus/remote-protocol";
+import { RUNNER_MARKS } from "@argus/remote-protocol/runnerMarks";
 import { warn } from "@argus/host/logger";
 import { streamsAgentReplies } from "../agent/conversation/drafts";
 import { loadAppSettings } from "../appSettings/store";
@@ -94,6 +96,25 @@ export function syncCustomRunners(): void {
   }
 }
 
+/**
+ * A runner's mark: its own SVG when it brings one, else the vendored mark for
+ * it or the runner it derives from. Null draws the clients' generic glyph.
+ */
+export function runnerIcon(runner: LlmRunner): RunnerIcon | null {
+  if (runner.iconSvg) {
+    const own = svgToRunnerIcon(runner.iconSvg);
+    if (own) {
+      return own;
+    }
+  }
+
+  return (
+    RUNNER_MARKS[runner.id] ??
+    (runner.baseRunnerId ? RUNNER_MARKS[runner.baseRunnerId] : undefined) ??
+    null
+  );
+}
+
 /** The subset of a runner the UI needs, flattened for the wire. */
 export interface RegisteredRunner {
   id: string;
@@ -109,6 +130,8 @@ export interface RegisteredRunner {
   unavailableReason?: string | null;
   /** How Argus installs and signs in to it; absent when it can't. */
   setup?: RunnerSetup | null;
+  /** The runner's mark; null draws a generic glyph. */
+  icon?: RunnerIcon | null;
 }
 
 export interface RunnerAvailability {
@@ -175,6 +198,7 @@ export async function describeRunners(): Promise<RegisteredRunner[]> {
     available: avail.get(r.id)?.available ?? true,
     unavailableReason: avail.get(r.id)?.unavailableReason ?? null,
     setup: r.setup?.() ?? null,
+    icon: runnerIcon(r),
   }));
 }
 

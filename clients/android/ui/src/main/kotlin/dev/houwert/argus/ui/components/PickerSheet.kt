@@ -21,14 +21,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 
-/** One choice in a [PickerSheet] or [MenuChip]; `disabled` ones show, with a hint saying why. */
-data class PickerOption<T>(val value: T, val label: String, val hint: String? = null, val disabled: Boolean = false)
+/** One choice in a [PickerSheet] or [MenuChip]; `disabled` ones show, with a hint saying why. `icon` leads the row. */
+data class PickerOption<T>(
+  val value: T,
+  val label: String,
+  val hint: String? = null,
+  val disabled: Boolean = false,
+  val icon: ImageVector? = null,
+)
 
 /**
  * A bottom sheet of options. Single-select closes on tap; multi-select stays open so several
@@ -78,6 +85,7 @@ fun <T> PickerSheet(
                   verticalAlignment = Alignment.CenterVertically,
                   horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                  option.icon?.let { Icon(it, null, Modifier.size(18.dp), tint = theme.text) }
                   Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(option.label, color = theme.text, style = argusFont(15))
                     if (!option.hint.isNullOrEmpty()) {

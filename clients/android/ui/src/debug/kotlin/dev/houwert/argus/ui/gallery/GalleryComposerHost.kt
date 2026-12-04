@@ -56,7 +56,10 @@ internal class GalleryComposerHost(
     listOf("argus", "website", "design-tokens", "billing-service", "ios-sdk", "docs").map { RemoteProject("/Users/me/Work/$it", it) },
   )
   override val runners = MutableStateFlow(
-    listOf(RemoteRunner("codex", "Codex", isCustom = false, models = emptyList())),
+    listOf(
+      RemoteRunner("codex", "Codex", isCustom = false, models = emptyList(), icon = galleryRunnerIcons["codex"]),
+      RemoteRunner("gemini", "Gemini CLI", isCustom = false, models = emptyList(), icon = galleryRunnerIcons["gemini"]),
+    ),
   )
   override val sessionsByRepo = MutableStateFlow(emptyMap<String, List<RemoteSession>>())
   override val sideQuestionsByAgent = MutableStateFlow(mapOf(AGENT to sideQuestions))

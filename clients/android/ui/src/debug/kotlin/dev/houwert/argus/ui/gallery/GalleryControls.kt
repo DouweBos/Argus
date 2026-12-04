@@ -42,6 +42,7 @@ import dev.houwert.argus.ui.components.TextInput
 import dev.houwert.argus.ui.components.ThemedTextField
 import dev.houwert.argus.ui.icons.BrandIcons
 import dev.houwert.argus.ui.icons.Icon
+import dev.houwert.argus.ui.icons.RunnerIcons
 import dev.houwert.argus.ui.theme.Tone
 
 @Composable
@@ -144,8 +145,9 @@ internal fun ButtonsPage() {
       MenuChip(
         "Runner", runner,
         listOf(
-          PickerOption("", "Default", "Use the computer's default"), PickerOption("codex", "Codex"),
-          PickerOption("gemini", "Gemini CLI", "Not installed on this computer", disabled = true),
+          PickerOption("", "Default", "Use the computer's default", icon = RunnerIcons.of(null)),
+          PickerOption("codex", "Codex", icon = RunnerIcons.of(galleryRunnerIcons["codex"])),
+          PickerOption("gemini", "Gemini CLI", "Not installed on this computer", disabled = true, icon = RunnerIcons.of(galleryRunnerIcons["gemini"])),
         ),
         { runner = it }, icon = Icon.terminal,
       )

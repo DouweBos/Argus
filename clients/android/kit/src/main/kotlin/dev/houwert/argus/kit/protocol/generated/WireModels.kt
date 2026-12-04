@@ -5540,6 +5540,7 @@ data class RegisteredRunner(
   @SerialName("available") val available: Boolean? = null,
   @SerialName("unavailableReason") val unavailableReason: String? = null,
   @SerialName("setup") val setup: RunnerSetup? = null,
+  @SerialName("icon") val icon: RunnerIcon? = null,
 )
 
 @Serializable
@@ -6729,6 +6730,7 @@ data class RemoteRunner(
   @SerialName("available") val available: Boolean? = null,
   @SerialName("unavailable_reason") val unavailableReason: String? = null,
   @SerialName("setup") val setup: RemoteRunnerSetup? = null,
+  @SerialName("icon") val icon: RunnerIcon? = null,
 )
 
 @Serializable
@@ -7471,6 +7473,7 @@ data class RunnerAccount(
   @SerialName("detail") @EncodeDefault val detail: String? = null,
   @SerialName("canProbe") val canProbe: Boolean,
   @SerialName("setup") @EncodeDefault val setup: RunnerSetup? = null,
+  @SerialName("icon") val icon: RunnerIcon? = null,
 )
 
 @Serializable
@@ -7497,6 +7500,21 @@ data class RunnerCapabilities(
   @SerialName("supportsInterrupt") val supportsInterrupt: Boolean,
   @SerialName("supportsSideQuestion") val supportsSideQuestion: Boolean,
   @SerialName("supportsMidTurnMessages") val supportsMidTurnMessages: Boolean? = null,
+)
+
+@Serializable
+data class RunnerIcon(
+  @SerialName("minX") val minX: Double,
+  @SerialName("minY") val minY: Double,
+  @SerialName("width") val width: Double,
+  @SerialName("height") val height: Double,
+  @SerialName("paths") val paths: List<RunnerIconPath>,
+)
+
+@Serializable
+data class RunnerIconPath(
+  @SerialName("d") val d: String,
+  @SerialName("evenOdd") val evenOdd: Boolean,
 )
 
 @Serializable

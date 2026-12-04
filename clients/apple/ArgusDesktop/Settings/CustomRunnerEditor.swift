@@ -1,4 +1,5 @@
 import ArgusCore
+import ArgusUI
 import SwiftUI
 
 /// One custom runner: its name, what it's based on (or the ACP agent it starts),
@@ -32,7 +33,9 @@ struct CustomRunnerEditor: View {
         GridRow {
           Text("Based on")
           Picker("Based on", selection: $draft.baseRunnerId) {
-            ForEach(baseRunners, id: \.id) { Text($0.displayName).tag($0.id) }
+            ForEach(baseRunners, id: \.id) { runner in
+              Label { Text(runner.displayName) } icon: { RunnerIcon.image(runner.icon) }.tag(runner.id)
+            }
             Text("ACP agent (own command)").tag(CustomRunnerDraft.acpBaseId)
             if !draft.isAcp, !baseRunners.contains(where: { $0.id == draft.baseRunnerId }) {
               Text(draft.baseRunnerId).tag(draft.baseRunnerId)

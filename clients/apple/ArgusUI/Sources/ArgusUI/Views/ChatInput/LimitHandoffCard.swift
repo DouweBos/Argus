@@ -147,11 +147,9 @@ public struct LimitHandoffCard: View {
 
   private func runnerRow(_ runner: RemoteRunner) -> some View {
     HStack(spacing: 10) {
-      Image(systemName: Icon.terminal)
-        .font(.scaled(size: 16))
-        .foregroundStyle(theme.textSecondary)
+      RunnerIcon(runner.icon, size: TextScale.shared(16))
+        .foregroundStyle(theme.text)
         .frame(width: 22)
-        .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
         Text(runner.displayName).font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.text)
         Text("New agent in this worktree")

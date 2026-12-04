@@ -10,3 +10,4 @@ dist-host
 release
 release-server
 build/*.icon
+packages/remote-protocol/src/runnerMarks/marks.generated.ts

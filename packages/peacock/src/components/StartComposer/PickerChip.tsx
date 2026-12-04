@@ -9,6 +9,8 @@ export interface PickerChipOption {
   description?: string;
   /** Listed but not pickable; `description` says why. */
   disabled?: boolean;
+  /** An icon before the name, e.g. a runner's mark. */
+  leading?: ReactNode;
 }
 
 export interface PickerChipProps {
@@ -85,6 +87,7 @@ export function PickerChip({
                 key={o.value}
                 description={o.description}
                 disabled={o.disabled}
+                leading={o.leading}
                 name={o.name}
                 selected={selected.includes(o.value)}
                 onSelect={() => {

@@ -34,6 +34,8 @@ private struct RunnerAccountRow: View {
 
   var body: some View {
     HStack(spacing: theme.space) {
+      RunnerIcon(account.icon, size: TextScale.shared(20))
+        .foregroundStyle(theme.text)
       VStack(alignment: .leading, spacing: 4) {
         HStack(spacing: 6) {
           Text(account.displayName)

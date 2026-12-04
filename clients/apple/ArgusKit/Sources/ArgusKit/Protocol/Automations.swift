@@ -315,6 +315,8 @@ public struct RemoteRunner: Codable, Hashable, Sendable, Identifiable {
   public var unavailableReason: String?
   /// How Argus installs its CLI and signs in to it; nil when it can't.
   public var setup: Setup?
+  /// The runner's mark; nil draws a generic glyph.
+  public var icon: RunnerMark?
 
   /// The commands behind a runner's Install and Sign in.
   public struct Setup: Codable, Hashable, Sendable {
@@ -347,7 +349,7 @@ public struct RemoteRunner: Codable, Hashable, Sendable, Identifiable {
   public var isAvailable: Bool { available ?? true }
 
   enum CodingKeys: String, CodingKey {
-    case id, models, available, setup
+    case id, models, available, setup, icon
     case unavailableReason = "unavailable_reason"
     case reportedModels = "reported_models"
     case supportsTranscriptFork = "supports_transcript_fork"

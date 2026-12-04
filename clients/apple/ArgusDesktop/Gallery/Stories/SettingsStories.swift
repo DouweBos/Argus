@@ -146,7 +146,7 @@
           supportsMcp: true, supportsTranscriptFork: true, supportsSetModel: true,
           supportsSetPermissionMode: true, supportsSetEffort: true, supportsInterrupt: true,
           supportsSideQuestion: true),
-        isCustom: false, models: [])
+        isCustom: false, models: [], icon: GalleryFixtures.runnerIcon(id))
     }
 
     private static func customRunner(_ state: String, _ draft: CustomRunnerDraft) -> GalleryStory {

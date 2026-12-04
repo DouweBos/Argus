@@ -73,11 +73,16 @@ struct AutomationModelPage: View {
     SettingsPage {
       if !store.runners.isEmpty {
         SettingsGroup("Runner") {
-          PhoneChoiceRow("Default", caption: "Use the computer's default", selected: draft.runner == nil) {
+          PhoneChoiceRow(
+            "Default", caption: "Use the computer's default", image: RunnerIcon.image(RunnerMark?.none), selected: draft.runner == nil
+          ) {
             pickRunner(nil)
           }
           ForEach(store.runners, id: \.id) { runner in
-            PhoneChoiceRow(runner.displayName, caption: runner.pickerHint, selected: draft.runner == runner.id) {
+            PhoneChoiceRow(
+              runner.displayName, caption: runner.pickerHint, image: RunnerIcon.image(runner.icon),
+              selected: draft.runner == runner.id
+            ) {
               pickRunner(runner.id)
             }
             .disabled(!runner.isAvailable)
