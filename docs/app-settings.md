@@ -82,7 +82,7 @@ files across accounts.
 ### Other runners
 
 One row per other runner — Codex, Cursor, Gemini CLI, Antigravity, Kiro,
-OpenCode, Grok Build, fx, GitHub Copilot, Qwen Code and your own ACP agents — installed ones first. Once
+OpenCode, Grok Build, fx, GitHub Copilot, Qwen Code, Kimi Code and your own ACP agents — installed ones first. Once
 four or more aren't installed, those fold under **Not installed**.
 
 Each row says whether the runner is **Not installed**, **Not signed in**,
@@ -91,14 +91,14 @@ and offers what fits: **Install** and **Sign In** open the same terminal the
 runner picker does, **Sign Out** runs the CLI's own sign-out, and **Check
 Again** asks it afresh.
 
-| Runner                                                                  | Status from                                          | Sign out               |
-| ----------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------- |
-| Codex                                                                   | `codex login status` (ChatGPT / API key)             | `codex logout`         |
-| Cursor                                                                  | `cursor-agent status` (email)                        | `cursor-agent logout`  |
-| Kiro                                                                    | `kiro-cli whoami` (Builder ID / IAM Identity Center) | `kiro-cli logout`      |
-| OpenCode                                                                | `opencode auth list` (provider count)                | `opencode auth logout` |
-| Grok Build                                                              | —                                                    | `grok logout`          |
-| Gemini CLI, Antigravity, fx, GitHub Copilot, Qwen Code, your own agents | —                                                    | —                      |
+| Runner                                                                             | Status from                                          | Sign out               |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------- |
+| Codex                                                                              | `codex login status` (ChatGPT / API key)             | `codex logout`         |
+| Cursor                                                                             | `cursor-agent status` (email)                        | `cursor-agent logout`  |
+| Kiro                                                                               | `kiro-cli whoami` (Builder ID / IAM Identity Center) | `kiro-cli logout`      |
+| OpenCode                                                                           | `opencode auth list` (provider count)                | `opencode auth logout` |
+| Grok Build                                                                         | —                                                    | `grok logout`          |
+| Gemini CLI, Antigravity, fx, GitHub Copilot, Qwen Code, Kimi Code, your own agents | —                                                    | —                      |
 
 A runner whose CLI has no way to ask shows its status as unknown once it's
 installed; Sign In stays available. The phone shows the same list, read-only.
@@ -321,17 +321,18 @@ run through one shared runner. Install the agent's CLI and sign in with it
 once (from its picker entry, or yourself with the commands below); Argus starts
 it in ACP mode and uses its login and settings as they are.
 
-| Runner             | Id            | CLI                      | Install                                           | Sign in                                           |
-| ------------------ | ------------- | ------------------------ | ------------------------------------------------- | ------------------------------------------------- |
-| **Gemini CLI**     | `gemini`      | `gemini --acp`           | `npm install -g @google/gemini-cli`               | run `gemini` once                                 |
-| **Antigravity**    | `antigravity` | `agy acp` (1.5 or newer) | the Antigravity CLI from antigravity.google       | `agy acp --login`                                 |
-| **Kiro**           | `kiro`        | `kiro-cli acp`           | `curl -fsSL https://cli.kiro.dev/install \| bash` | `kiro-cli login`                                  |
-| **OpenCode**       | `opencode`    | `opencode acp`           | `npm install -g opencode-ai`                      | `opencode auth login`                             |
-| **Cursor**         | `cursor`      | `cursor-agent acp`       | `curl https://cursor.com/install -fsS \| bash`    | `cursor-agent login`                              |
-| **Grok Build**     | `grok`        | `grok agent stdio`       | `npm install -g @xai-official/grok`               | run `grok` once, or set `XAI_API_KEY`             |
-| **fx**             | `fx`          | `fx acp`                 | `curl -fsSL https://fx.sh/setup.sh \| bash`       | run `fx` once                                     |
-| **GitHub Copilot** | `copilot`     | `copilot --acp`          | `npm install -g @github/copilot`                  | `copilot login`                                   |
-| **Qwen Code**      | `qwen`        | `qwen --acp`             | `npm install -g @qwen-code/qwen-code`             | run `qwen`, then `/auth`, or set `OPENAI_API_KEY` |
+| Runner             | Id            | CLI                      | Install                                                         | Sign in                                           |
+| ------------------ | ------------- | ------------------------ | --------------------------------------------------------------- | ------------------------------------------------- |
+| **Gemini CLI**     | `gemini`      | `gemini --acp`           | `npm install -g @google/gemini-cli`                             | run `gemini` once                                 |
+| **Antigravity**    | `antigravity` | `agy acp` (1.5 or newer) | the Antigravity CLI from antigravity.google                     | `agy acp --login`                                 |
+| **Kiro**           | `kiro`        | `kiro-cli acp`           | `curl -fsSL https://cli.kiro.dev/install \| bash`               | `kiro-cli login`                                  |
+| **OpenCode**       | `opencode`    | `opencode acp`           | `npm install -g opencode-ai`                                    | `opencode auth login`                             |
+| **Cursor**         | `cursor`      | `cursor-agent acp`       | `curl https://cursor.com/install -fsS \| bash`                  | `cursor-agent login`                              |
+| **Grok Build**     | `grok`        | `grok agent stdio`       | `npm install -g @xai-official/grok`                             | run `grok` once, or set `XAI_API_KEY`             |
+| **fx**             | `fx`          | `fx acp`                 | `curl -fsSL https://fx.sh/setup.sh \| bash`                     | run `fx` once                                     |
+| **GitHub Copilot** | `copilot`     | `copilot --acp`          | `npm install -g @github/copilot`                                | `copilot login`                                   |
+| **Qwen Code**      | `qwen`        | `qwen --acp`             | `npm install -g @qwen-code/qwen-code`                           | run `qwen`, then `/auth`, or set `OPENAI_API_KEY` |
+| **Kimi Code**      | `kimi`        | `kimi acp`               | `curl -fsSL https://code.kimi.com/kimi-code/install.sh \| bash` | `kimi login`                                      |
 
 The chat works the same as on Claude Code: streamed replies and thinking, tool
 cards, the agent's plan as the todo list, permission prompts, interrupts, the

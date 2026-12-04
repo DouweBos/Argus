@@ -5,6 +5,7 @@ import { CURSOR_PRESET } from "./cursor";
 import { FX_PRESET } from "./fx";
 import { GEMINI_PRESET } from "./gemini";
 import { GROK_PRESET } from "./grok";
+import { KIMI_PRESET } from "./kimi";
 import { KIRO_PRESET } from "./kiro";
 import { OPENCODE_PRESET } from "./opencode";
 import { QWEN_PRESET } from "./qwen";
@@ -20,4 +21,5 @@ export const ACP_PRESETS: AcpPreset[] = [
   FX_PRESET,
   COPILOT_PRESET,
   QWEN_PRESET,
+  KIMI_PRESET,
 ];
