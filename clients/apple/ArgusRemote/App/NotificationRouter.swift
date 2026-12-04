@@ -30,6 +30,7 @@ final class NotificationRouter: NSObject {
   func configure(app: AppStore, router: Router) {
     self.app = app
     self.router = router
+    app.host.hooks.assistantNavigate = { [weak self] path in self?.openAssistantRoute(path) }
   }
 
   /// iOS draws a notification's buttons from a category the app registers up
@@ -110,6 +111,21 @@ final class NotificationRouter: NSObject {
     open(location.route, on: hostId, hints: RouteHints(), via: via)
   }
 
+  /// A screen the assistant asked for: a route, or `/settings[/:page]`, which only the phone has.
+  func openAssistantRoute(_ path: String) {
+    guard let router else { return }
+    let parts = path.split(separator: "/").map(String.init)
+    if parts.first == "settings" {
+      let page = parts.dropFirst().first.flatMap { SettingsPane(rawValue: $0.replacingOccurrences(of: "-", with: "_")) }
+      router.assistantShown = false
+      router.push(page.map(Route.settingsPage) ?? .settings)
+      return
+    }
+    guard let location = ArgusLocation(path: path) else { return }
+    router.assistantShown = false
+    open(location, via: .link)
+  }
+
   /// The new-agent composer on the last active project, from the Control Center control.
   func openNewAgent(via: TelemetryEvent.LinkSource) {
     guard ready, let app, let router else {
@@ -126,6 +142,11 @@ final class NotificationRouter: NSObject {
 
   private func open(_ route: ArgusRoute, on hostId: String?, hints: RouteHints, via: TelemetryEvent.LinkSource) {
     guard let app, let router else { return }
+    if route == .assistant {
+      Telemetry.capture(.linkOpened(screen: route.pattern, via: via, fallback: false))
+      router.assistantShown = true
+      return
+    }
     if let agentId = route.agentId, router.showAgentIfOpen(agentId) { return }
     Task {
       if let hostId, hostId != app.activeHostId { await app.selectHost(hostId) }

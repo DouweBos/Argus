@@ -86,6 +86,11 @@ struct RootView: View {
     .preferredColorScheme(app.themePreference.colorScheme)
     // Asked before pairing, so nothing is sent on a choice not yet made.
     .sheet(isPresented: $askingConsent) { TelemetryConsentSheet() }
+    .sheet(isPresented: $router.assistantShown) {
+      PhoneAssistantSheet { affordance in Telemetry.capture(.composerInput(affordance)) }
+        .environment(app.host)
+        .environment(\.theme, theme)
+    }
     // Sending is per-event, but the app going away is the last chance to get
     // the tail of them off the device.
     .onChange(of: scenePhase) { _, phase in

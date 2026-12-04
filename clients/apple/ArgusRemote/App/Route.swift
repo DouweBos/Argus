@@ -320,6 +320,8 @@ enum SidebarItem: Hashable {
 @Observable
 final class Router {
   var section: AppSection = .home
+  /// The assistant's sheet, over whatever is on screen.
+  var assistantShown = false
   /// One stack per section, used on a phone and in the middle column.
   var paths: [AppSection: [Route]] = [:] {
     didSet { for (section, stack) in paths { focusOpened(from: oldValue[section] ?? [], to: stack) } }

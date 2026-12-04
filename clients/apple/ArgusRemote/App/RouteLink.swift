@@ -69,6 +69,8 @@ extension PhoneDestination {
     case .automationSection(let id, let section):
       return PhoneDestination(section: .teammates, route: .automationSection(id: id, section: section))
     case .teammates: return PhoneDestination(section: .teammates)
+    // A sheet over Home; `NotificationRouter` presents it before resolving.
+    case .assistant: return PhoneDestination(section: .home)
     case .teammateGallery: return PhoneDestination(section: .teammates, route: .teammateGallery)
     case .describeTeammate: return PhoneDestination(section: .teammates, route: .describeTeammate)
     case .teammate(let id, let page): return PhoneDestination(section: .teammates, route: .teammate(id: id, page: page))

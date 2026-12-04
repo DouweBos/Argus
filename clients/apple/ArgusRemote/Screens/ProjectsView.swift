@@ -25,6 +25,17 @@ struct ProjectsView: View {
 
   private var hostName: String { app.identity?.label ?? "Argus" }
 
+  private func askAssistant(_ question: String) async {
+    let opened: ArgusProtocol.OpenedAssistant?
+    if let current = host.assistant {
+      opened = current
+    } else {
+      opened = await host.openAssistant(surface: .home)
+    }
+    guard let opened else { return }
+    await host.sendMessage(agentId: opened.agentId, message: question)
+  }
+
   private var noProjects: Bool {
     !app.hosts.isEmpty && app.loaded && host.connection == .ready && host.projectsLoaded
       && host.projects.isEmpty && host.recentAgents.isEmpty
@@ -40,6 +51,13 @@ struct ProjectsView: View {
           Loading(label: "Connecting to \(hostName)")
             .listRowBackground(Color.clear)
         } else {
+          Section {
+            AssistantAskBar { question in
+              router.assistantShown = true
+              Task { await askAssistant(question) }
+            }
+          }
+          .listRowSeparator(.hidden)
           planLimits
           HomeNeedsYouSection()
           HomeTeammateMessagesSection()
