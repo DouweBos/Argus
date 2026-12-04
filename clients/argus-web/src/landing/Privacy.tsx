@@ -3,16 +3,16 @@ import styles from "./Landing.module.css";
 
 const POINTS = [
   {
-    title: "Keys that stay in this browser",
-    body: "The browser's keys are made so the page can use them but never read them out, and they live in storage that belongs to argus.houwert.dev alone.",
+    title: "Non-extractable keys",
+    body: "The browser's device keys are non-extractable WebCrypto keys in IndexedDB, scoped to argus.houwert.dev. Page scripts can use them but never read them.",
   },
   {
-    title: "Only ciphertext in between",
-    body: "The browser talks to your computer over an end-to-end encrypted channel. The account service and the tunnel never see what you send.",
+    title: "Ciphertext in transit",
+    body: "Clients talk to the host over Noise. The account service and the tunnel relay bytes they can't decrypt.",
   },
   {
-    title: "A browser can only take trust away",
-    body: "It can rename and remove devices, but never approve a new one or start an account. Every computer checks that for itself.",
+    title: "Browsers can only revoke",
+    body: "A browser can rename and remove devices, but never approve one or create an account. Each computer verifies that itself.",
   },
 ];
 
@@ -20,7 +20,7 @@ export function Privacy() {
   return (
     <section className={styles.section} id="privacy">
       <div className={styles.container}>
-        <p className={styles.eyebrow}>Privacy</p>
+        <p className={styles.eyebrow}>Security</p>
         <h2 className={styles.sectionTitle}>Your machines, your keys</h2>
         <ul className={styles.places}>
           {POINTS.map((point) => (

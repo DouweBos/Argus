@@ -9,3 +9,4 @@ export const BROWSER_DOCS_URL =
 export const PRODUCT_URL = "https://houwert.dev/argus";
 export const REPO_URL = "https://github.com/DouweBos/Argus";
 export const HOUWERT_URL = "https://houwert.dev";
+export const CLI_DOCS_URL = "https://houwert.dev/argus/docs/cli";

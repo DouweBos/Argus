@@ -5,11 +5,11 @@ import styles from "./Landing.module.css";
 const STEPS = [
   {
     title: "Sign in",
-    body: "With the Argus account you use in the Mac or iPhone app.",
+    body: "With the Argus account from the Mac or iPhone app.",
   },
   {
-    title: "Approve this browser",
-    body: "From your iPhone or the Mac app, after checking both screens show the same six-digit code.",
+    title: "Approve the browser",
+    body: "On your iPhone or in the Mac app, after checking both screens show the same six-digit code.",
   },
   {
     title: "Pick a computer",
@@ -21,8 +21,8 @@ export function Steps() {
   return (
     <section className={styles.section} id="browser">
       <div className={styles.container}>
-        <p className={styles.eyebrow}>In the browser</p>
-        <h2 className={styles.sectionTitle}>Three steps to your computers</h2>
+        <p className={styles.eyebrow}>Web</p>
+        <h2 className={styles.sectionTitle}>Your computers in a browser tab</h2>
         <ol className={styles.steps}>
           {STEPS.map((step, i) => (
             <li key={step.title} className={styles.step}>
@@ -35,8 +35,8 @@ export function Steps() {
           ))}
         </ol>
         <p className={styles.sectionNote}>
-          A browser can&apos;t start an account: sign in on the iPhone or Mac
-          app first. <a href={BROWSER_DOCS_URL}>How the browser works</a>
+          A browser can&apos;t create an account: sign in on the Mac or iPhone
+          app first. <a href={BROWSER_DOCS_URL}>How browser access works</a>
         </p>
         <div className={styles.ctas}>
           <a className={styles.ctaPrimary} href={APP_URL}>

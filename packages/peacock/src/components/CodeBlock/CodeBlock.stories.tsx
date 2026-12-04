@@ -15,3 +15,16 @@ export const Default: Story = {
     language: "bash",
   },
 };
+
+export const Surface: Story = {
+  args: {
+    code: `{
+  "setup": {
+    "symlink": [".env.local"],
+    "commands": ["pnpm install --frozen-lockfile"]
+  }
+}`,
+    language: "json",
+    tone: "surface",
+  },
+};

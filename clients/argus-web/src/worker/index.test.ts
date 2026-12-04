@@ -5,6 +5,7 @@ const files: Record<string, string> = {
   "/": "<landing>",
   "/app/": "<app>",
   "/assets/index-abc.js": "js",
+  "/robots.txt": "User-agent: *",
 };
 
 const env = {
@@ -35,6 +36,18 @@ describe("argus.houwert.dev worker", () => {
 
   it("serves the landing page at the root", async () => {
     expect(await (await get("/")).text()).toBe("<landing>");
+  });
+
+  it("keeps the app out of search results", async () => {
+    expect((await get("/app/")).headers.get("x-robots-tag")).toBe("noindex");
+    expect((await get("/app/sessions/a")).headers.get("x-robots-tag")).toBe(
+      "noindex",
+    );
+  });
+
+  it("lets the landing page and robots.txt be indexed", async () => {
+    expect((await get("/")).headers.get("x-robots-tag")).toBeNull();
+    expect((await get("/robots.txt")).headers.get("x-robots-tag")).toBeNull();
   });
 
   it("caches hashed assets for good", async () => {

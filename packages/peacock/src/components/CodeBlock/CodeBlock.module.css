@@ -7,6 +7,11 @@
   overflow: hidden;
 }
 
+.surface {
+  background: var(--bg-secondary);
+  border-color: var(--border);
+}
+
 .pre {
   margin: 0;
   padding: 10px 12px;
@@ -15,6 +20,10 @@
   line-height: 1.6;
   overflow-x: auto;
   white-space: pre;
+}
+
+.surface .pre {
+  padding-right: 64px;
 }
 
 .copy {

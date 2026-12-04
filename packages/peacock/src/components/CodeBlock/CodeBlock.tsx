@@ -5,9 +5,16 @@ export interface CodeBlockProps {
   code: string;
   language?: string;
   copyable?: boolean;
+  /** `surface` sits on a page background, where the default scrim reads as grey in light mode. */
+  tone?: "scrim" | "surface";
 }
 
-export function CodeBlock({ code, language, copyable = true }: CodeBlockProps) {
+export function CodeBlock({
+  code,
+  language,
+  copyable = true,
+  tone = "scrim",
+}: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
 
   const onCopy = async () => {
@@ -21,7 +28,11 @@ export function CodeBlock({ code, language, copyable = true }: CodeBlockProps) {
   };
 
   return (
-    <div className={styles.block}>
+    <div
+      className={
+        tone === "surface" ? `${styles.block} ${styles.surface}` : styles.block
+      }
+    >
       <pre className={styles.pre} data-language={language}>
         <code>{code}</code>
       </pre>

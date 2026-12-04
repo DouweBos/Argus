@@ -1,3 +1,4 @@
+import { CodeBlock } from "@argus/peacock";
 import { Shot, type ShotPair } from "./Shot";
 import { SHOTS } from "./shots";
 import styles from "./Landing.module.css";
@@ -7,34 +8,50 @@ interface Feature {
   eyebrow: string;
   title: string;
   body: string;
+  code?: { source: string; language: string };
   shot: ShotPair;
   alt: string;
 }
 
+const ARGUS_JSON = `{
+  "setup": {
+    "copy": [".claude"],
+    "symlink": [".env.local"],
+    "commands": ["pnpm install --frozen-lockfile"]
+  },
+  "run": [
+    { "title": "Dev", "command": "pnpm dev --port $PORT", "restartOnRerun": true }
+  ],
+  "workspace_env": [
+    { "name": "PORT", "base_value": 3000, "range": 100, "strategy": "sequential" }
+  ]
+}`;
+
 const FEATURES: Feature[] = [
   {
-    id: "parallel",
-    eyebrow: "Parallel",
-    title: "Five ideas at once, none waiting their turn",
-    body: "Each agent gets a fresh worktree and a device of its own the moment it starts. No stashing, no branch juggling, and the slow one never holds up the rest.",
+    id: "worktrees",
+    eyebrow: "Sessions",
+    title: "One git worktree per session",
+    body: "Every session is a worktree off the branch you pick, with its own agent, terminals, dev server port and device. Check in an .argus.json to declare what a fresh worktree needs.",
+    code: { source: ARGUS_JSON, language: "json" },
     shot: SHOTS.flock,
-    alt: "Five agents in Argus, each on its own branch and session, three running and one waiting for input",
+    alt: "The Agents list in Argus: five agents on five branches, three running, one idle and one waiting for input",
   },
   {
     id: "review",
-    eyebrow: "Review",
-    title: "Review it like you wrote it",
-    body: "A full git client per session: file list, unified or split diff, hunk-level staging. Accept what works, discard the rest, commit without leaving the app.",
+    eyebrow: "Git",
+    title: "Review and stage by hunk",
+    body: "Each session has a full git client: changed files, unified or split diffs, hunk-level staging, branches, stashes and commits. Merge the worktree back or open a pull request when it's ready.",
     shot: SHOTS.review,
-    alt: "A session's changes in Argus: three changed files and a diff with hunks to stage or discard",
+    alt: "A session's Git tab in Argus: three changed Swift files and a diff with Stage Hunk and Discard Hunk",
   },
   {
     id: "remote",
     eyebrow: "Remote",
-    title: "Reach your Mac from anywhere, end to end encrypted",
-    body: "Your local network, Tailscale and a managed tunnel run side by side. Every connection is encrypted between your device and your computer, so a tunnel only ever carries ciphertext.",
+    title: "End-to-end encrypted, over any route",
+    body: "Clients reach your Mac over the local network, Tailscale or a managed Cloudflare tunnel, tried in that order. Every connection is a Noise channel between the client and the host, so the tunnel only carries ciphertext.",
     shot: SHOTS.remote,
-    alt: "Argus's remote access settings: the local network, Tailscale and managed tunnel routes",
+    alt: "Argus's Remote settings: local network, Tailscale and Cloudflare addresses, background push and paired devices with their permissions",
   },
 ];
 
@@ -47,6 +64,15 @@ export function Features() {
             <p className={styles.eyebrow}>{feature.eyebrow}</p>
             <h2 className={styles.sectionTitle}>{feature.title}</h2>
             <p className={styles.sectionBody}>{feature.body}</p>
+            {feature.code && (
+              <div className={styles.snippet}>
+                <CodeBlock
+                  code={feature.code.source}
+                  language={feature.code.language}
+                  tone="surface"
+                />
+              </div>
+            )}
             <Shot shot={feature.shot} alt={feature.alt} />
           </div>
         </section>

@@ -55,6 +55,10 @@ export function withAppHeaders(
     "permissions-policy",
     "camera=(), microphone=(), geolocation=(), payment=()",
   );
+  // The app's pages are per-user and behind sign-in; only the landing page belongs in search results.
+  if (pathname === "/app" || pathname.startsWith("/app/")) {
+    out.headers.set("x-robots-tag", "noindex");
+  }
   // Hashed asset names never change; the pages that name them always revalidate.
   out.headers.set(
     "cache-control",

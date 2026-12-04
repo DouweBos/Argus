@@ -11,14 +11,17 @@ import {
   REPO_URL,
 } from "./links";
 import { Privacy } from "./Privacy";
+import { Runners } from "./Runners";
+import { Source } from "./Source";
 import { Steps } from "./Steps";
 import styles from "./Landing.module.css";
 
 const NAV = [
-  { href: "#everywhere", label: "Everywhere" },
-  { href: "#browser", label: "In the browser" },
-  { href: "#privacy", label: "Privacy" },
+  { href: "#clients", label: "Clients" },
+  { href: "#runners", label: "Runners" },
+  { href: "#privacy", label: "Security" },
   { href: DOCS_URL, label: "Docs" },
+  { href: REPO_URL, label: "GitHub" },
 ];
 
 /** argus.houwert.dev before the app: what Argus is, how to get it, the way into the web app. */
@@ -47,20 +50,26 @@ export function Landing() {
       <main>
         <Hero />
         <Everywhere />
-        <Steps />
         <Features />
+        <Runners />
+        <Steps />
         <Privacy />
+        <Source />
         <section className={styles.closing}>
           <div className={styles.container}>
-            <h2 className={styles.closingTitle}>Put five agents on it</h2>
+            <h2 className={styles.closingTitle}>Get Argus</h2>
+            <p className={styles.closingBody}>
+              Free and MIT licensed. Runs on your own Claude Code, Codex or
+              other agent subscription.
+            </p>
             <div className={styles.ctas}>
-              <a className={styles.ctaPrimary} href={APP_URL}>
-                <Icons.WebIcon size={16} />
-                Open Argus in your browser
-              </a>
-              <a className={styles.ctaSecondary} href={DOWNLOAD_URL}>
+              <a className={styles.ctaPrimary} href={DOWNLOAD_URL}>
                 <Icons.DownloadIcon size={16} />
                 Download for Mac
+              </a>
+              <a className={styles.ctaSecondary} href={APP_URL}>
+                <Icons.WebIcon size={16} />
+                Open Argus in your browser
               </a>
             </div>
           </div>
@@ -74,7 +83,8 @@ export function Landing() {
             Argus
           </span>
           <span>
-            Built by Douwe Bos · <a href={HOUWERT_URL}>houwert.dev</a>
+            MIT licensed · Built by Douwe Bos ·{" "}
+            <a href={HOUWERT_URL}>houwert.dev</a>
           </span>
           <span className={styles.footerLinks}>
             <a href={PRODUCT_URL}>About</a>
