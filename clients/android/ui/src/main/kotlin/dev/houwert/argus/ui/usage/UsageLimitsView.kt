@@ -202,7 +202,10 @@ fun UsageMeterRow(window: UsageLimitWindow, nowMs: Long, modifier: Modifier = Mo
       "$left% left", color = if (tone == Tone.Accent) theme.text else tone.color(theme),
       style = argusFont(22, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum"),
     )
-    UsageBar(UsageLimitFormat.fraction(window.usedPercent), tone)
+    UsageBar(
+      UsageLimitFormat.fraction(window.usedPercent), tone,
+      pace = UsageLimitFormat.paceFraction(window.resetsAt, window.windowMinutes, nowMs),
+    )
     if (reset != null || pace != null) {
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(reset ?: "", Modifier.weight(1f), color = theme.textMuted, style = argusFont(12))

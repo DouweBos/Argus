@@ -51,6 +51,15 @@ struct UsageLimitFormatTests {
     #expect(UsageLimitFormat.paceCaption(nil) == nil)
   }
 
+  // The pace tick sits at the share of the window that has elapsed.
+  @Test func paceFractionIsTheElapsedShare() {
+    #expect(UsageLimitFormat.paceFraction(resetsAtMs: ms(in: 3600), windowMinutes: 240, now: now) == 0.75)
+    #expect(UsageLimitFormat.paceFraction(resetsAtMs: ms(in: 99_999), windowMinutes: 60, now: now) == 0)
+    #expect(UsageLimitFormat.paceFraction(resetsAtMs: ms(in: -1), windowMinutes: 60, now: now) == nil)
+    #expect(UsageLimitFormat.paceFraction(resetsAtMs: nil, windowMinutes: 60, now: now) == nil)
+    #expect(UsageLimitFormat.paceFraction(resetsAtMs: ms(in: 60), windowMinutes: nil, now: now) == nil)
+  }
+
   private func window(_ id: String) -> ArgusProtocol.UsageLimitWindow {
     .init(id: id, kind: .session, label: id, usedPercent: 10)
   }

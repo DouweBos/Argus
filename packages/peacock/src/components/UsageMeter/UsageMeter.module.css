@@ -147,3 +147,57 @@
   font-family: inherit;
   font-size: 11px;
 }
+
+/* The pace marker: a tick across the bar, its label beneath. */
+.paced {
+  position: relative;
+  padding-bottom: 16px;
+}
+
+/* A notch cut out of the bar keeps the tick readable on the fill and the track alike. */
+.paced .track {
+  mask-image: linear-gradient(
+    to right,
+    black calc(var(--pace) - 2.5px),
+    transparent calc(var(--pace) - 2.5px),
+    transparent calc(var(--pace) + 2.5px),
+    black calc(var(--pace) + 2.5px)
+  );
+}
+
+.pace {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.paceTick {
+  position: absolute;
+  top: -3px;
+  left: clamp(0px, calc(var(--pace) - 1px), calc(100% - 2px));
+  width: 2px;
+  height: calc(100% - 16px + 6px);
+  border-radius: 1px;
+  background: var(--text-secondary);
+}
+
+/* A fixed width lets the label clamp inside the bar's ends, centred on the tick. */
+.paceLabel {
+  --label-width: 28px;
+
+  position: absolute;
+  bottom: 0;
+  left: clamp(
+    0px,
+    calc(var(--pace) - var(--label-width) / 2),
+    calc(100% - var(--label-width))
+  );
+  width: var(--label-width);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 12px;
+  text-align: center;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  pointer-events: auto;
+}

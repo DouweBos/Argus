@@ -57,6 +57,18 @@ object UsageLimitFormat {
     return countdown(resetsAtMs, nowMs)?.let { "Resets in $it" } ?: "Resetting now"
   }
 
+  /**
+   * How far through its window the plan is, 0-1: where the used share would sit on an even spend.
+   * Null without a reset time and length, or once due.
+   */
+  fun paceFraction(resetsAtMs: Double?, windowMinutes: Double?, nowMs: Long): Double? {
+    if (resetsAtMs == null || windowMinutes == null || windowMinutes <= 0) return null
+    val length = windowMinutes * 60_000
+    val remaining = resetsAtMs - nowMs
+    if (remaining <= 0) return null
+    return ((length - remaining) / length).coerceIn(0.0, 1.0)
+  }
+
   fun paceCaption(pace: UsagePace?): String? = when (pace) {
     UsagePace.ahead -> "Ahead of pace"
     UsagePace.on -> "On pace"

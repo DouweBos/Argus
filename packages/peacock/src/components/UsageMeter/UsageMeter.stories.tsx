@@ -52,6 +52,7 @@ export const Large: Story = {
     label: "Session",
     value: "73% left",
     progress: 0.27,
+    pace: 0.1,
     hint: "Resets in 4h 29m",
     aside: "Under pace",
   },
@@ -74,6 +75,7 @@ export const LargeAheadOfPace: Story = {
     label: "Weekly · Fable",
     value: "18% left",
     progress: 0.82,
+    pace: 0.27,
     tone: "warning",
     hint: "Resets in 5d 1h",
     aside: "Ahead of pace",
@@ -87,5 +89,19 @@ export const LargeNearlySpent: Story = {
     value: "4% left",
     progress: 0.96,
     tone: "danger",
+  },
+};
+
+/** The pace marker near the window's end keeps its label inside the bar. */
+export const LargePaceNearReset: Story = {
+  args: {
+    size: "lg",
+    label: "Session",
+    value: "12% left",
+    progress: 0.88,
+    pace: 0.97,
+    tone: "warning",
+    hint: "Resets in 9m",
+    aside: "On pace",
   },
 };

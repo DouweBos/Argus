@@ -61,6 +61,15 @@ class UsageLimitFormatTest {
     assertNull(UsageLimitFormat.paceCaption(null))
   }
 
+  // The pace tick sits at the share of the window that has elapsed.
+  @Test fun paceFractionIsTheElapsedShare() {
+    assertEquals(0.75, UsageLimitFormat.paceFraction(ms(3600.0), 240.0, now))
+    assertEquals(0.0, UsageLimitFormat.paceFraction(ms(99_999.0), 60.0, now))
+    assertNull(UsageLimitFormat.paceFraction(ms(-1.0), 60.0, now))
+    assertNull(UsageLimitFormat.paceFraction(null, 60.0, now))
+    assertNull(UsageLimitFormat.paceFraction(ms(60.0), null, now))
+  }
+
   private fun window(id: String) = UsageLimitWindow(id, UsageLimitWindowKind.session, id, 10.0)
   private fun account(id: String, label: String, checkedAt: Double = 1.0) =
     ClaudeAccountLimits(id, label, ClaudeAccountLimitsStatus.ok, windows = listOf(window("s")), checkedAt = checkedAt)

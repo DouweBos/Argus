@@ -8,6 +8,7 @@ import {
   formatUsd,
   formatUsdCompact,
   limitTone,
+  paceFraction,
   paceLabel,
   percentLeft,
   resetHint,
@@ -67,6 +68,19 @@ describe("resetHint", () => {
 
   it("covers a reset that has already passed", () => {
     expect(resetHint(0, MINUTE)).toBe("Resetting now");
+  });
+});
+
+describe("paceFraction", () => {
+  it("is the elapsed share of the window", () => {
+    expect(paceFraction(HOUR, 240, 0)).toBe(0.75);
+    expect(paceFraction(DAY * 2, 60, 0)).toBe(0);
+  });
+
+  it("is null without a reset time or length, or once due", () => {
+    expect(paceFraction(-1, 60, 0)).toBeNull();
+    expect(paceFraction(null, 60, 0)).toBeNull();
+    expect(paceFraction(MINUTE, null, 0)).toBeNull();
   });
 });
 
