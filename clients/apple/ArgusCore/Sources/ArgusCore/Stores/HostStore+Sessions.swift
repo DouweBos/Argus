@@ -374,7 +374,8 @@ extension HostStore {
       try await backend.request(
         .sessionsRename, Params(id: id, display_name: name), as: IgnoredResult.self)
       hooks.track(.sessionRenamed(target: "session"))
-      await loadSessions(repoRoot: repoRoot)
+      // A scratch pad lives in its own list, not under its repo root's sessions.
+      if scratchPads.contains(where: { $0.id == id }) { await loadScratchPads() } else { await loadSessions(repoRoot: repoRoot) }
     } catch { report(error) }
   }
 

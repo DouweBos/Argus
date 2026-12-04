@@ -239,7 +239,8 @@ suspend fun HostStore.renameSession(id: String, repoRoot: String, name: String) 
   try {
     backend.request(Methods.SessionsRename, MethodsTypes.SessionsRenameParams(id, name))
     hooks.track(StoreEvent.SessionRenamed("session"))
-    loadSessions(repoRoot)
+    // A scratch pad lives in its own list, not under its repo root's sessions.
+    if (_scratchPads.value.any { it.id == id }) loadScratchPads() else loadSessions(repoRoot)
   } catch (e: Exception) {
     report(e)
   }
