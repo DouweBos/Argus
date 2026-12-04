@@ -109,6 +109,8 @@ enum Route: Hashable {
   case account
   case addComputer
   case claudeAccounts
+  /// The ACP Registry's agents, to add as runners on the computer.
+  case runnerRegistry
   case usage
   /// One model's detail under Cost or Tokens, as the desktop's `/usage/:tab/models/:runner/:model`.
   case usageModel(tab: UsageTab, runner: String, model: String, range: ArgusProtocol.UsageRange)
@@ -194,6 +196,7 @@ enum Route: Hashable {
     case .integration(let kind): "/settings/integrations/\(kind.rawValue)"
     case .account: "/settings/account"
     case .claudeAccounts: "/settings/accounts"
+    case .runnerRegistry: "/settings/accounts/registry"
     case .more: "/more"
     }
   }

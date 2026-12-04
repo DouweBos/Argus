@@ -18,7 +18,7 @@ const RUNNERS = [
   "Factory Droid",
   "DeepSeek Harness",
   "MiMo Code",
-  "Any ACP agent",
+  "Any agent in the ACP Registry",
 ];
 
 const CLI = `id=$(argus session new . "Update the changelog for the last release" --worktree main)

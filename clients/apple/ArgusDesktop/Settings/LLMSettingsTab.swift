@@ -62,6 +62,8 @@ struct LLMSettingsTab: View {
         }
       }
 
+      RunnerRegistrySection()
+
       CustomRunnersSection()
 
       SettingsError(text: host.error)

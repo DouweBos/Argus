@@ -31,6 +31,12 @@
         GalleryStory("settings/accounts", size: CGSize(width: 760, height: 1000), fixtures: GalleryFixtures.runnerAccounts) {
           AccountsSettingsTab().environment(HostSettingsModel())
         },
+        GalleryStory("settings/runner-registry", size: CGSize(width: 760, height: 1500), fixtures: GalleryFixtures.runnerRegistry) {
+          RunnerRegistryView()
+        },
+        GalleryStory("settings/runner-registry/added", size: CGSize(width: 760, height: 420), fixtures: GalleryFixtures.runnerRegistry) {
+          SettingsPage { RunnerRegistrySection() }
+        },
         GalleryStory("settings/agents", size: CGSize(width: 760, height: 1000), fixtures: GalleryFixtures.runnerAccounts) {
           AgentsStage()
         },

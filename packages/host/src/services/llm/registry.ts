@@ -18,6 +18,8 @@ import {
 import { warn } from "@argus/host/logger";
 import { streamsAgentReplies } from "../agent/conversation/drafts";
 import { loadAppSettings } from "../appSettings/store";
+import { registryAcpRunner } from "./acpRegistry/runner";
+import { listInstalledAgents } from "./acpRegistry/store";
 import {
   CUSTOM_ACP_BASE_ID,
   type CustomRunner,
@@ -64,7 +66,8 @@ export function resolveDefaultRunner(): LlmRunner {
 }
 
 /**
- * Re-register the user's custom runners from `~/.argus/custom-runners.json`.
+ * Re-register the user's custom runners from `~/.argus/custom-runners.json`
+ * and the agents they added from the ACP Registry.
  *
  * Called at boot and after every edit. Runners are re-derived wholesale so a
  * renamed or deleted entry can't linger; built-ins are never touched.
@@ -91,6 +94,9 @@ export function syncCustomRunners(): void {
       continue;
     }
     registerRunner(new DerivedRunner(config, base));
+  }
+  for (const agent of listInstalledAgents()) {
+    registerRunner(registryAcpRunner(agent));
   }
 }
 

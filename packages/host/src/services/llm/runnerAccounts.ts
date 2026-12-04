@@ -11,6 +11,7 @@ import type {
 } from "@argus/agent-runner";
 import { TELEMETRY_RUNNERS, type TelemetryRunner } from "../../telemetryEvents";
 import { capture } from "../telemetry/telemetry";
+import { isRegistryRunnerId } from "./acpRegistry/store";
 import { CUSTOM_ACP_BASE_ID } from "./customRunners/store";
 import {
   forgetRunnerAvailability,
@@ -157,5 +158,9 @@ async function probeAuth(
 }
 
 export function telemetryRunner(runnerId: string): TelemetryRunner {
+  if (isRegistryRunnerId(runnerId)) {
+    return "registry";
+  }
+
   return TELEMETRY_RUNNERS.find((id) => id === runnerId) ?? "custom";
 }

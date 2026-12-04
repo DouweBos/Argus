@@ -369,6 +369,39 @@ get them through a small bridge Argus ships, along with any other HTTP MCP
 servers you've configured. Resuming a chat needs the agent to support it; one that can't
 starts fresh and says so.
 
+### ACP Registry
+
+**Settings → LLM → ACP Registry → Add from Registry** lists every agent in the
+[ACP Registry](https://agentclientprotocol.com/registry) — Amp, Cline, Devin,
+Junie, Kilo, Mistral Vibe, Pi and dozens more — with each one's description,
+license and repository. **Add** turns one into a runner (id `registry:<id>`)
+that shows up in every runner picker and chats like the built-in ACP agents.
+On the iPhone and Android apps the same list is under **Settings → Accounts →
+ACP Registry**; adding, updating and removing need a device with control.
+Agents a built-in runner already covers (Gemini CLI, GitHub Copilot, Goose and
+the rest of the table above) are left out.
+
+Registry agents are third-party code that runs on your computer with your
+permissions, so nothing is added until you ask. How each one runs depends on
+what the registry offers for your computer, in this order:
+
+| Distribution         | What Add does                                                                                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Binary with checksum | Downloads the archive into `~/.argus/tools/<id>/<version>/` and checks its SHA-256 against the registry's; a mismatch installs nothing and shows the error. |
+| `npx`                | Nothing to download: the agent starts as `npx -y <package>@<version>`. Needs Node.js (`npx` on your `PATH`).                                                |
+| `uvx`                | Starts as `uvx <package>` at the registry's version. Needs [uv](https://docs.astral.sh/uv/) (`uvx` on your `PATH`).                                         |
+| Binary, no checksum  | Downloaded and installed anyway, since many registry entries publish none; Argus records the download's own SHA-256 and marks the agent **Unverified**.     |
+
+The list is fetched from the registry and cached in `~/.argus/acp-registry.json`,
+so it opens straight away and still works offline; a cached copy older than an
+hour refreshes in the background (**Refresh** fetches it now). When the registry
+has a newer version of an agent you added, its row offers **Update**: the new
+version installs next to the old one, the runner switches to it, and the old
+files are deleted. A failed update leaves the old version running. **Remove**
+deletes the runner and its files. Added agents are kept in
+`~/.argus/registry-runners.json`. Sign in to an agent the way its repository
+describes, in a terminal.
+
 ---
 
 ## Custom runners
