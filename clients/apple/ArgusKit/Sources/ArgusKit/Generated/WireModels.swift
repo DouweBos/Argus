@@ -1729,6 +1729,7 @@ extension ArgusProtocol {
     public var serverAutoInstallUpdates: Bool?
     public var automationsEnabled: Bool?
     public var teammatesEnabled: Bool?
+    public var assistantModel: String?
     public var teammateThreadRolloverTurns: Int?
     public var followUpSuggestions: Bool?
     public var claudeArtifacts: Bool?
@@ -1789,6 +1790,7 @@ extension ArgusProtocol {
       case serverAutoInstallUpdates = "server_auto_install_updates"
       case automationsEnabled = "automations_enabled"
       case teammatesEnabled = "teammates_enabled"
+      case assistantModel = "assistant_model"
       case teammateThreadRolloverTurns = "teammate_thread_rollover_turns"
       case followUpSuggestions = "follow_up_suggestions"
       case claudeArtifacts = "claude_artifacts"
@@ -1836,7 +1838,7 @@ extension ArgusProtocol {
       case gitIgnoreWhitespace = "git_ignore_whitespace"
     }
 
-    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
+    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
       self.worktreesBaseDir = worktreesBaseDir
       self.automationWorktreesBaseDir = automationWorktreesBaseDir
       self.cloneParentDir = cloneParentDir
@@ -1850,6 +1852,7 @@ extension ArgusProtocol {
       self.serverAutoInstallUpdates = serverAutoInstallUpdates
       self.automationsEnabled = automationsEnabled
       self.teammatesEnabled = teammatesEnabled
+      self.assistantModel = assistantModel
       self.teammateThreadRolloverTurns = teammateThreadRolloverTurns
       self.followUpSuggestions = followUpSuggestions
       self.claudeArtifacts = claudeArtifacts
@@ -1912,6 +1915,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(serverAutoInstallUpdates, forKey: .serverAutoInstallUpdates)
       try c.encodeIfPresent(automationsEnabled, forKey: .automationsEnabled)
       try c.encodeIfPresent(teammatesEnabled, forKey: .teammatesEnabled)
+      try c.encodeIfPresent(assistantModel, forKey: .assistantModel)
       try c.encodeIfPresent(teammateThreadRolloverTurns, forKey: .teammateThreadRolloverTurns)
       try c.encodeIfPresent(followUpSuggestions, forKey: .followUpSuggestions)
       try c.encodeIfPresent(claudeArtifacts, forKey: .claudeArtifacts)
@@ -2193,6 +2197,139 @@ extension ArgusProtocol {
       try c.encode(name, forKey: .name)
       try c.encode(dir, forKey: .dir)
     }
+  }
+
+  public struct AssistantClient: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let android = AssistantClient(rawValue: "android")
+    public static let ios = AssistantClient(rawValue: "ios")
+    public static let mac = AssistantClient(rawValue: "mac")
+    public static let web = AssistantClient(rawValue: "web")
+  }
+
+  public struct AssistantNavigate: Codable, Sendable {
+    public var route: String
+    public var client: AssistantClient?
+
+    enum CodingKeys: String, CodingKey {
+      case route = "route"
+      case client = "client"
+    }
+
+    public init(route: String, client: AssistantClient? = nil) {
+      self.route = route
+      self.client = client
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(route, forKey: .route)
+      try c.encode(client, forKey: .client)
+    }
+  }
+
+  public struct AssistantSettingChange: Codable, Sendable {
+    public var id: String
+    public var scope: AssistantSettingScope
+    public var repoRoot: String?
+    public var deltas: [AssistantSettingDelta]
+    public var undone: Bool
+    public var at: Double
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case scope = "scope"
+      case repoRoot = "repo_root"
+      case deltas = "deltas"
+      case undone = "undone"
+      case at = "at"
+    }
+
+    public init(id: String, scope: AssistantSettingScope, repoRoot: String? = nil, deltas: [AssistantSettingDelta], undone: Bool, at: Double) {
+      self.id = id
+      self.scope = scope
+      self.repoRoot = repoRoot
+      self.deltas = deltas
+      self.undone = undone
+      self.at = at
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(scope, forKey: .scope)
+      try c.encode(repoRoot, forKey: .repoRoot)
+      try c.encode(deltas, forKey: .deltas)
+      try c.encode(undone, forKey: .undone)
+      try c.encode(at, forKey: .at)
+    }
+  }
+
+  public struct AssistantSettingDelta: Codable, Sendable {
+    public var key: String
+    public var before: JSONValue?
+    public var after: JSONValue?
+
+    enum CodingKeys: String, CodingKey {
+      case key = "key"
+      case before = "before"
+      case after = "after"
+    }
+
+    public init(key: String, before: JSONValue? = nil, after: JSONValue? = nil) {
+      self.key = key
+      self.before = before
+      self.after = after
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(key, forKey: .key)
+      try c.encodeIfPresent(before, forKey: .before)
+      try c.encodeIfPresent(after, forKey: .after)
+    }
+  }
+
+  public struct AssistantSettingScope: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let app = AssistantSettingScope(rawValue: "app")
+    public static let mac = AssistantSettingScope(rawValue: "mac")
+    public static let project = AssistantSettingScope(rawValue: "project")
+    public static let userProject = AssistantSettingScope(rawValue: "user_project")
+  }
+
+  public struct AssistantSurface: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let home = AssistantSurface(rawValue: "home")
+    public static let panel = AssistantSurface(rawValue: "panel")
+    public static let shortcut = AssistantSurface(rawValue: "shortcut")
   }
 
   public struct AttributedRangeAuthor: RawRepresentable, Codable, Hashable, Sendable {
@@ -13144,6 +13281,27 @@ extension ArgusProtocol {
     public static let projects = OnboardingStep(rawValue: "projects")
   }
 
+  public struct OpenedAssistant: Codable, Sendable {
+    public var agentId: String
+    public var sessionId: String
+
+    enum CodingKeys: String, CodingKey {
+      case agentId = "agent_id"
+      case sessionId = "session_id"
+    }
+
+    public init(agentId: String, sessionId: String) {
+      self.agentId = agentId
+      self.sessionId = sessionId
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(agentId, forKey: .agentId)
+      try c.encode(sessionId, forKey: .sessionId)
+    }
+  }
+
   public struct OpenedTeammateThread: Codable, Sendable {
     public var thread: TeammateThread
     public var agentId: String
@@ -17963,6 +18121,7 @@ extension ArgusProtocol {
       try c.encode(rawValue)
     }
 
+    public static let assistant = RemoteSessionKind(rawValue: "assistant")
     public static let automationHost = RemoteSessionKind(rawValue: "automation_host")
     public static let projectRoot = RemoteSessionKind(rawValue: "project_root")
     public static let scratchPad = RemoteSessionKind(rawValue: "scratch_pad")
@@ -20468,6 +20627,7 @@ extension ArgusProtocol {
       try c.encode(rawValue)
     }
 
+    public static let assistant = SessionKind(rawValue: "assistant")
     public static let automationHost = SessionKind(rawValue: "automation_host")
     public static let projectRoot = SessionKind(rawValue: "project_root")
     public static let scratchPad = SessionKind(rawValue: "scratch_pad")

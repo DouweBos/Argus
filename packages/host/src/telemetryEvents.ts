@@ -18,6 +18,7 @@
 
 // Inlined rather than imported so this module stays a dependency-free leaf.
 type SessionKind =
+  | "assistant"
   | "automation_host"
   | "project_root"
   | "scratch_pad"
@@ -491,6 +492,22 @@ export interface EventMap {
     resumed: boolean;
     kind: "fresh" | "main" | "thread";
   };
+  /** The assistant's chat was opened, from Home, its panel or the shortcut. */
+  assistant_opened: {
+    surface: "home" | "panel" | "shortcut";
+    platform: "android" | "ios" | "mac" | "web";
+  };
+  /** The assistant changed settings with `update_settings`. */
+  assistant_setting_changed: {
+    scope: "app" | "mac" | "project" | "user_project";
+    key_count: number;
+  };
+  /** A change card's Undo put the settings back. */
+  assistant_setting_undone: {
+    scope: "app" | "mac" | "project" | "user_project";
+  };
+  /** The assistant took the user to a screen. */
+  assistant_navigated: { route_pattern: string };
   /** The Upcoming screen read the next runs; `waiting`: one is held up. */
   upcoming_viewed: {
     count_bucket: "0" | "1-5" | "6-20" | "21+";

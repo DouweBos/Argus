@@ -19,6 +19,7 @@ import type {
  * checkout at all.
  */
 export type SessionKind =
+  | "assistant"
   | "automation_host"
   | "project_root"
   | "scratch_pad"

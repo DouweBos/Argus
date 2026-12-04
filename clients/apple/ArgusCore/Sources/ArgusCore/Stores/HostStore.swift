@@ -595,6 +595,7 @@ public final class HostStore {
     switch session.kind {
     case .scratchPad: "Scratch pad"
     case .automationHost: "Automation"
+    case .assistant: "Assistant"
     case .projectRoot, .worktree:
       projects.first { $0.repoRoot == session.repoRoot }?.name
         ?? URL(fileURLWithPath: session.repoRoot).lastPathComponent

@@ -35,7 +35,7 @@ struct SidebarSessionMenu: View {
     case .scratchPad:
       Button("Rename Scratch Pad") { model.renamingSession = session }
       Button("Delete Scratch Pad") { model.deletingSession = session }
-    case .projectRoot, .automationHost:
+    case .projectRoot, .automationHost, .assistant:
       EmptyView()
     }
   }

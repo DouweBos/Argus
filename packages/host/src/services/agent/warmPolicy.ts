@@ -150,7 +150,8 @@ function viewedSessions(): Map<string, string | null> {
 
 /**
  * Ready, and on an account with quota left: a spare there would only fail its
- * first prompt. A teammate's chat keeps its own agent, so it never gets one.
+ * first prompt. A teammate's chat and the assistant keep their own agent, so
+ * they never get one.
  */
 function warmable(sessionId: string): boolean {
   const session = appState.sessions.get(sessionId);
@@ -158,6 +159,7 @@ function warmable(sessionId: string): boolean {
     !session ||
     session.status !== "ready" ||
     !session.path ||
+    session.kind === "assistant" ||
     teammateThreadForSession(sessionId)
   ) {
     return false;

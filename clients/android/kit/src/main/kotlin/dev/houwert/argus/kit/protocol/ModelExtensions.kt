@@ -20,7 +20,8 @@ val RemoteSession.isUnavailable: Boolean get() = availability == RemoteSessionAv
 
 /** A scratch pad or automation run: its own folder, no project, no git. */
 val RemoteSession.isOutsideProjects: Boolean
-  get() = kind == RemoteSessionKind.scratchPad || kind == RemoteSessionKind.automationHost
+  get() = kind == RemoteSessionKind.scratchPad || kind == RemoteSessionKind.automationHost ||
+    kind == RemoteSessionKind.assistant
 
 val SessionPullRequest.isOpen: Boolean get() = state == SessionPullRequestState.open || state == SessionPullRequestState.draft
 

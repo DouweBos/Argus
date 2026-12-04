@@ -136,6 +136,9 @@ import {
 import { listSessionTurns, sessionDiffRange } from "../agent/turns";
 import { setViewingSession } from "../agent/warmPolicy";
 import { loadAppSettings, saveAppSettings } from "../appSettings/store";
+import { openAssistant, resetAssistant } from "../assistant/session";
+import { undoSettingsChange } from "../assistant/settings";
+import { listChanges } from "../assistant/undo";
 import { revisePlaybook } from "../automation/authoring";
 import { appDefaultAutonomy } from "../automation/autonomy";
 import {
@@ -883,7 +886,9 @@ function requireKnownRepoRoot(repoRoot: string): void {
 function requireKnownHistoryRoot(repoRoot: string): void {
   const ownFolder = [...appState.sessions.values()].some(
     (s) =>
-      (s.kind === "scratch_pad" || s.kind === "automation_host") &&
+      (s.kind === "scratch_pad" ||
+        s.kind === "automation_host" ||
+        s.kind === "assistant") &&
       s.repo_root === repoRoot,
   );
   if (!ownFolder) {
@@ -2866,6 +2871,22 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
 
     return await control(() => resumeThread(thread_id, "app"));
   },
+  "assistant.open": async (params) => {
+    const { client, surface } = parse("assistant.open", params);
+
+    return await control(() => openAssistant(client, surface));
+  },
+  "assistant.reset": async (params) => {
+    const { client } = parse("assistant.reset", params);
+
+    return await control(() => resetAssistant(client));
+  },
+  "assistant.undo": async (params) => {
+    const { change_id } = parse("assistant.undo", params);
+
+    return await control(() => ({ change: undoSettingsChange(change_id) }));
+  },
+  "assistant.changes": async () => ({ changes: listChanges() }),
   "teammates.archive_thread": async (params) => {
     const { thread_id } = parse("teammates.archive_thread", params);
 

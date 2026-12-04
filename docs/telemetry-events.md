@@ -266,6 +266,15 @@ initial attempt from a `continue` after the user resolved conflicts.
 | `teammate_mention_answered`         | host   | A teammate mentioned in one of your Linear comments was asked                                                                                    | `surface: "linear"`; `answered` — a reply was posted back on the comment                                                                                                                                                                                       |
 | `teammate_handoff`                  | host   | A teammate asked another with `ask_teammate`                                                                                                     | `depth` — teammates already in the chain; `outcome: "delivered" \| "refused_depth" \| "refused_loop"`                                                                                                                                                          |
 
+## Assistant
+
+| Event                       | Source | When                                                                 | Extra props                                                                                                                                  |
+| --------------------------- | ------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `assistant_opened`          | host   | The Argus assistant's chat was opened and its agent started or woken | `surface: "home" \| "panel" \| "shortcut"` — Home's prompt bar, the panel, or the shortcut; `platform: "mac" \| "ios" \| "android" \| "web"` |
+| `assistant_setting_changed` | host   | The assistant changed settings                                       | `scope: "app" \| "project" \| "user_project" \| "mac"`; `key_count` — how many settings it changed at once. Never the keys or values         |
+| `assistant_setting_undone`  | host   | A change card's Undo put the settings back                           | `scope`                                                                                                                                      |
+| `assistant_navigated`       | host   | The assistant took the user to a screen                              | `route_pattern` — the route with ids replaced by `:id`                                                                                       |
+
 ## Blueprints
 
 | Event                       | Source | When                                                                             | Extra props                                                                                                                                                                                                                             |

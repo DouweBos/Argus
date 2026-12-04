@@ -1,0 +1,199 @@
+/**
+ * The Argus assistant: one ongoing chat with an agent that knows the docs,
+ * changes settings and drives the app. Each chat is its own folder, so the
+ * runner's newest transcript there is the one to resume after a restart.
+ */
+
+import type { Session } from "../session/models";
+import type {
+  AssistantClient,
+  AssistantSurface,
+  OpenedAssistant,
+} from "@argus/remote-protocol";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { emitHostEvent } from "@argus/host/bus";
+import { argusHomeDir } from "../../lib/argusHome";
+import { appState } from "../../state";
+import { loadAppSettings } from "../appSettings/store";
+import { writeJson } from "../automation/jsonFile";
+import { getRunnerById } from "../llm/registry";
+import { DEFAULT_RUNNER_ID } from "../session/models";
+import { capture as telemetryCapture } from "../telemetry/telemetry";
+import { buildAssistantPrompt } from "./prompt";
+import { clearChanges } from "./undo";
+
+export const ASSISTANT_SESSION_ID = "assistant";
+
+interface AssistantState {
+  chat_id: string;
+  /** Who opened it last; `navigate` goes there. */
+  client: AssistantClient | null;
+}
+
+function assistantDir(): string {
+  return path.join(argusHomeDir(), "assistant");
+}
+
+function statePath(): string {
+  return path.join(assistantDir(), "assistant.json");
+}
+
+export function chatDir(chatId: string): string {
+  return path.join(assistantDir(), "chats", chatId);
+}
+
+let cache: AssistantState | null = null;
+
+function readState(): Partial<AssistantState> | null {
+  try {
+    return JSON.parse(
+      fs.readFileSync(statePath(), "utf8"),
+    ) as Partial<AssistantState>;
+  } catch {
+    return null;
+  }
+}
+
+function state(): AssistantState {
+  if (!cache) {
+    const stored = readState();
+    cache = {
+      chat_id: stored?.chat_id || crypto.randomUUID(),
+      client: stored?.client ?? null,
+    };
+  }
+
+  return cache;
+}
+
+function saveState(next: AssistantState): void {
+  cache = next;
+  writeJson(statePath(), next);
+}
+
+/** Test seam. */
+export function resetAssistantCache(): void {
+  cache = null;
+}
+
+export function assistantAgentId(chatId = state().chat_id): string {
+  return `assistant-${chatId}`;
+}
+
+/** The client the user last spoke to the assistant from. */
+export function assistantClient(): AssistantClient | null {
+  return state().client;
+}
+
+/** Whether `sessionId` is the assistant's — the gate for its own MCP tools. */
+export function isAssistantSession(sessionId: string | null | undefined) {
+  return appState.sessions.get(sessionId ?? "")?.kind === "assistant";
+}
+
+function buildSession(chatId: string): Session {
+  const dir = chatDir(chatId);
+
+  return {
+    id: ASSISTANT_SESSION_ID,
+    kind: "assistant",
+    branch: "",
+    display_name: "Argus Assistant",
+    description: "",
+    path: dir,
+    repo_root: dir,
+    status: "ready",
+    env_index: null,
+    base_branch: null,
+    runner_id: DEFAULT_RUNNER_ID,
+    model: loadAppSettings().assistant_model?.trim() || null,
+  };
+}
+
+function ensureSession(chatId: string): Session {
+  const existing = appState.sessions.get(ASSISTANT_SESSION_ID);
+  if (existing && existing.path === chatDir(chatId)) {
+    return existing;
+  }
+  fs.mkdirSync(chatDir(chatId), { recursive: true });
+  const session = buildSession(chatId);
+  appState.sessions.set(session.id, session);
+  emitHostEvent("session:created", { ...session });
+
+  return session;
+}
+
+/** The assistant's chat, its agent running or paused and ready for a message. */
+export async function openAssistant(
+  client: AssistantClient,
+  surface: AssistantSurface,
+): Promise<OpenedAssistant> {
+  const current = state();
+  if (current.client !== client) {
+    saveState({ ...current, client });
+  }
+  const session = ensureSession(current.chat_id);
+  const agentId = assistantAgentId(current.chat_id);
+  if (!appState.agents.has(agentId)) {
+    await startAssistantAgent(session, agentId);
+  }
+  telemetryCapture("assistant_opened", { surface, platform: client });
+
+  return { agent_id: agentId, session_id: session.id };
+}
+
+/** Leave the chat behind and start a fresh one. */
+export async function resetAssistant(
+  client: AssistantClient,
+): Promise<OpenedAssistant> {
+  await stopAssistant();
+  saveState({ chat_id: crypto.randomUUID(), client });
+  clearChanges();
+
+  return openAssistant(client, "panel");
+}
+
+async function stopAssistant(): Promise<void> {
+  const agentId = assistantAgentId();
+  if (appState.agents.has(agentId)) {
+    const { stopAgent } = await import("../agent/agentService");
+    await stopAgent(agentId);
+  }
+  if (appState.sessions.delete(ASSISTANT_SESSION_ID)) {
+    emitHostEvent("session:deleted", ASSISTANT_SESSION_ID);
+  }
+}
+
+async function startAssistantAgent(
+  session: Session,
+  agentId: string,
+): Promise<void> {
+  const runner = getRunnerById(DEFAULT_RUNNER_ID);
+  const resumeRef =
+    (await runner?.latestTranscriptRef?.(session.path ?? "")) ?? undefined;
+  // Lazy: the agent service imports the MCP server, which imports this.
+  const { startAgent } = await import("../agent/agentService");
+  const agent = await startAgent(
+    session.id,
+    session.model ?? undefined,
+    "default",
+    resumeRef,
+    await buildAssistantPrompt(),
+    undefined,
+    undefined,
+    undefined,
+    agentId,
+    undefined,
+    false,
+  );
+  emitHostEvent("agent:started", {
+    agent_id: agent.agent_id,
+    session_id: agent.session_id,
+    status: agent.status,
+    permission_mode: "default",
+    parent_agent_id: agent.parent_agent_id,
+    created_at: agent.created_at,
+    model: agent.model,
+  });
+}

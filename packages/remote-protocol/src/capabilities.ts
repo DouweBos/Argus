@@ -365,6 +365,11 @@ export const REMOTE_METHODS = {
   "teammates.open_thread": "control",
   "teammates.archive_thread": "control",
   "teammates.resume_thread": "control",
+  "assistant.changes": "monitor",
+  /** Starts or wakes the assistant's agent, which spends. */
+  "assistant.open": "control",
+  "assistant.reset": "control",
+  "assistant.undo": "control",
   "automations.delete_memory": "control",
   "automations.set_enabled": "control",
   /** Hands out a credential that starts runs. */

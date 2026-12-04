@@ -541,6 +541,35 @@ object MethodsTypes {
   )
 
   @Serializable
+  class AssistantChangesParams
+
+  @Serializable
+  data class AssistantChangesResult(
+    @SerialName("changes") val changes: List<AssistantSettingChange>,
+  )
+
+  @Serializable
+  data class AssistantOpenParams(
+    @SerialName("client") val client: AssistantClient,
+    @SerialName("surface") val surface: AssistantSurface,
+  )
+
+  @Serializable
+  data class AssistantResetParams(
+    @SerialName("client") val client: AssistantClient,
+  )
+
+  @Serializable
+  data class AssistantUndoParams(
+    @SerialName("change_id") val changeId: String,
+  )
+
+  @Serializable
+  data class AssistantUndoResult(
+    @SerialName("change") val change: AssistantSettingChange,
+  )
+
+  @Serializable
   data class AutomationsCalibrationParams(
     @SerialName("automation_id") val automationId: String,
   )
@@ -3383,6 +3412,14 @@ object Methods {
   object AgentsTransfer : RemoteCommand<MethodsTypes.AgentsTransferParams, MethodsTypes.AgentsTransferResult>("agents.transfer", "control", serializer(), serializer())
 
   object AgentsVitals : RemoteCommand<MethodsTypes.AgentsVitalsParams, MethodsTypes.AgentsVitalsResult>("agents.vitals", "control", serializer(), serializer())
+
+  object AssistantChanges : RemoteCommand<MethodsTypes.AssistantChangesParams, MethodsTypes.AssistantChangesResult>("assistant.changes", "control", serializer(), serializer())
+
+  object AssistantOpen : RemoteCommand<MethodsTypes.AssistantOpenParams, OpenedAssistant>("assistant.open", "control", serializer(), serializer())
+
+  object AssistantReset : RemoteCommand<MethodsTypes.AssistantResetParams, OpenedAssistant>("assistant.reset", "control", serializer(), serializer())
+
+  object AssistantUndo : RemoteCommand<MethodsTypes.AssistantUndoParams, MethodsTypes.AssistantUndoResult>("assistant.undo", "control", serializer(), serializer())
 
   object AutomationsCalibration : RemoteCommand<MethodsTypes.AutomationsCalibrationParams, AutomationCalibration>("automations.calibration", "control", serializer(), serializer())
 

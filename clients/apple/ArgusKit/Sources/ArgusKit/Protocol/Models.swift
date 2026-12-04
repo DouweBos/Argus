@@ -23,6 +23,7 @@ public struct RemoteProject: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum RemoteSessionKind: String, Codable, Sendable {
+  case assistant
   case automationHost = "automation_host"
   case projectRoot = "project_root"
   case scratchPad = "scratch_pad"
@@ -131,7 +132,7 @@ public struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
     return settled.map { $0 ? .done : .inProgress }
   }
   /// A scratch pad or automation run: its own folder, no project, no git.
-  public var isOutsideProjects: Bool { kind == .scratchPad || kind == .automationHost }
+  public var isOutsideProjects: Bool { kind == .scratchPad || kind == .automationHost || kind == .assistant }
 
   enum CodingKeys: String, CodingKey {
     case id

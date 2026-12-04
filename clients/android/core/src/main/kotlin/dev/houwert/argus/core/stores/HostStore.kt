@@ -548,6 +548,7 @@ class HostStore(
   fun placeName(session: RemoteSession): String = when (session.kind) {
     RemoteSessionKind.scratchPad -> "Scratch pad"
     RemoteSessionKind.automationHost -> "Automation"
+    RemoteSessionKind.assistant -> "Assistant"
     else -> _projects.value.firstOrNull { it.repoRoot == session.repoRoot }?.name ?: session.repoRoot.trimEnd('/').substringAfterLast('/')
   }
 

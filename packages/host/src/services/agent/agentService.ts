@@ -264,6 +264,10 @@ function getSystemPromptForKind(kind: SessionKind): string {
   if (kind === "scratch_pad") {
     return SCRATCH_PAD_PROMPT;
   }
+  // Its whole brief arrives as the appended prompt.
+  if (kind === "assistant") {
+    return "";
+  }
 
   return ARGUS_PROMPT;
 }

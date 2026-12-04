@@ -82,6 +82,8 @@ export interface AppSettings {
    * of piling onto the newest one. Defaults to 200.
    */
   teammate_thread_rollover_turns?: number;
+  /** Claude model the Argus assistant runs on. Absent lets Claude Code pick. */
+  assistant_model?: string;
   /**
    * Suggest replies after an agent's turn ends, from its last message, using
    * a small model. Defaults to true.

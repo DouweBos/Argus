@@ -99,6 +99,12 @@ export const AppSettings = z.object({
     .describe(
       "Master switch for teammates' duties and mentions. Defaults to true.",
     ),
+  assistant_model: z
+    .string()
+    .optional()
+    .describe(
+      "Claude model the Argus assistant runs on, e.g. `claude-sonnet-5-5`. Absent lets Claude Code pick.",
+    ),
   teammate_thread_rollover_turns: z
     .number()
     .int()

@@ -13,6 +13,7 @@ import type {
   DesignRef,
   LinkedIssue,
   SessionCompareGroup,
+  SessionKind,
   SessionLinkedRepo,
 } from "@argus/remote-protocol";
 import crypto from "node:crypto";
@@ -71,7 +72,7 @@ export interface SessionMeta {
   /** See `Session.setup_pending`. */
   setup_pending?: boolean;
   /** Last known session kind, for the same reason. */
-  kind?: "automation_host" | "project_root" | "scratch_pad" | "worktree";
+  kind?: SessionKind;
   /** Epoch ms the worktree was last confirmed present on disk. */
   last_seen_at?: number;
 }

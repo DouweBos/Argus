@@ -716,6 +716,7 @@ data class AppSettings(
   @SerialName("server_auto_install_updates") val serverAutoInstallUpdates: Boolean? = null,
   @SerialName("automations_enabled") val automationsEnabled: Boolean? = null,
   @SerialName("teammates_enabled") val teammatesEnabled: Boolean? = null,
+  @SerialName("assistant_model") val assistantModel: String? = null,
   @SerialName("teammate_thread_rollover_turns") val teammateThreadRolloverTurns: Long? = null,
   @SerialName("follow_up_suggestions") val followUpSuggestions: Boolean? = null,
   @SerialName("claude_artifacts") val claudeArtifacts: Boolean? = null,
@@ -826,6 +827,70 @@ data class ArgusTerminalConfig(
   @SerialName("name") val name: String,
   @SerialName("dir") val dir: String,
 )
+
+@Serializable
+@JvmInline
+value class AssistantClient(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val android = AssistantClient("android")
+    val ios = AssistantClient("ios")
+    val mac = AssistantClient("mac")
+    val web = AssistantClient("web")
+    val entries: List<AssistantClient> = listOf(android, ios, mac, web)
+  }
+}
+
+@Serializable
+data class AssistantNavigate(
+  @SerialName("route") val route: String,
+  @SerialName("client") @EncodeDefault val client: AssistantClient? = null,
+)
+
+@Serializable
+data class AssistantSettingChange(
+  @SerialName("id") val id: String,
+  @SerialName("scope") val scope: AssistantSettingScope,
+  @SerialName("repo_root") @EncodeDefault val repoRoot: String? = null,
+  @SerialName("deltas") val deltas: List<AssistantSettingDelta>,
+  @SerialName("undone") val undone: Boolean,
+  @SerialName("at") val at: Double,
+)
+
+@Serializable
+data class AssistantSettingDelta(
+  @SerialName("key") val key: String,
+  @SerialName("before") val before: JsonElement? = null,
+  @SerialName("after") val after: JsonElement? = null,
+)
+
+@Serializable
+@JvmInline
+value class AssistantSettingScope(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val app = AssistantSettingScope("app")
+    val mac = AssistantSettingScope("mac")
+    val project = AssistantSettingScope("project")
+    val userProject = AssistantSettingScope("user_project")
+    val entries: List<AssistantSettingScope> = listOf(app, mac, project, userProject)
+  }
+}
+
+@Serializable
+@JvmInline
+value class AssistantSurface(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val home = AssistantSurface("home")
+    val panel = AssistantSurface("panel")
+    val shortcut = AssistantSurface("shortcut")
+    val entries: List<AssistantSurface> = listOf(home, panel, shortcut)
+  }
+}
 
 @Serializable
 @JvmInline
@@ -4765,6 +4830,12 @@ value class OnboardingStep(val rawValue: String) {
 }
 
 @Serializable
+data class OpenedAssistant(
+  @SerialName("agent_id") val agentId: String,
+  @SerialName("session_id") val sessionId: String,
+)
+
+@Serializable
 data class OpenedTeammateThread(
   @SerialName("thread") val thread: TeammateThread,
   @SerialName("agent_id") val agentId: String,
@@ -6590,11 +6661,12 @@ value class RemoteSessionKind(val rawValue: String) {
   override fun toString(): String = rawValue
 
   companion object {
+    val assistant = RemoteSessionKind("assistant")
     val automationHost = RemoteSessionKind("automation_host")
     val projectRoot = RemoteSessionKind("project_root")
     val scratchPad = RemoteSessionKind("scratch_pad")
     val worktree = RemoteSessionKind("worktree")
-    val entries: List<RemoteSessionKind> = listOf(automationHost, projectRoot, scratchPad, worktree)
+    val entries: List<RemoteSessionKind> = listOf(assistant, automationHost, projectRoot, scratchPad, worktree)
   }
 }
 
@@ -7545,11 +7617,12 @@ value class SessionKind(val rawValue: String) {
   override fun toString(): String = rawValue
 
   companion object {
+    val assistant = SessionKind("assistant")
     val automationHost = SessionKind("automation_host")
     val projectRoot = SessionKind("project_root")
     val scratchPad = SessionKind("scratch_pad")
     val worktree = SessionKind("worktree")
-    val entries: List<SessionKind> = listOf(automationHost, projectRoot, scratchPad, worktree)
+    val entries: List<SessionKind> = listOf(assistant, automationHost, projectRoot, scratchPad, worktree)
   }
 }
 

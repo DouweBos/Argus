@@ -1706,6 +1706,105 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AssistantChangesParams: Codable, Sendable {
+
+      public init() {
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        _ = encoder.container(keyedBy: AnyCodingKey.self)
+      }
+    }
+
+    public struct AssistantChangesResult: Codable, Sendable {
+      public var changes: [AssistantSettingChange]
+
+      enum CodingKeys: String, CodingKey {
+        case changes = "changes"
+      }
+
+      public init(changes: [AssistantSettingChange]) {
+        self.changes = changes
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(changes, forKey: .changes)
+      }
+    }
+
+    public struct AssistantOpenParams: Codable, Sendable {
+      public var client: AssistantClient
+      public var surface: AssistantSurface
+
+      enum CodingKeys: String, CodingKey {
+        case client = "client"
+        case surface = "surface"
+      }
+
+      public init(client: AssistantClient, surface: AssistantSurface) {
+        self.client = client
+        self.surface = surface
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(client, forKey: .client)
+        try c.encode(surface, forKey: .surface)
+      }
+    }
+
+    public struct AssistantResetParams: Codable, Sendable {
+      public var client: AssistantClient
+
+      enum CodingKeys: String, CodingKey {
+        case client = "client"
+      }
+
+      public init(client: AssistantClient) {
+        self.client = client
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(client, forKey: .client)
+      }
+    }
+
+    public struct AssistantUndoParams: Codable, Sendable {
+      public var changeId: String
+
+      enum CodingKeys: String, CodingKey {
+        case changeId = "change_id"
+      }
+
+      public init(changeId: String) {
+        self.changeId = changeId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(changeId, forKey: .changeId)
+      }
+    }
+
+    public struct AssistantUndoResult: Codable, Sendable {
+      public var change: AssistantSettingChange
+
+      enum CodingKeys: String, CodingKey {
+        case change = "change"
+      }
+
+      public init(change: AssistantSettingChange) {
+        self.change = change
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(change, forKey: .change)
+      }
+    }
+
     public struct AutomationsCalibrationParams: Codable, Sendable {
       public var automationId: String
 
@@ -10796,6 +10895,30 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.AgentsVitalsParams
       public typealias Result = ArgusProtocol.MethodsTypes.AgentsVitalsResult
       public static let name = "agents.vitals"
+    }
+
+    public enum AssistantChanges: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AssistantChangesParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AssistantChangesResult
+      public static let name = "assistant.changes"
+    }
+
+    public enum AssistantOpen: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AssistantOpenParams
+      public typealias Result = ArgusProtocol.OpenedAssistant
+      public static let name = "assistant.open"
+    }
+
+    public enum AssistantReset: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AssistantResetParams
+      public typealias Result = ArgusProtocol.OpenedAssistant
+      public static let name = "assistant.reset"
+    }
+
+    public enum AssistantUndo: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AssistantUndoParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AssistantUndoResult
+      public static let name = "assistant.undo"
     }
 
     public enum AutomationsCalibration: RemoteCommand {

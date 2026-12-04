@@ -41,7 +41,7 @@ export async function hydrateHostState(): Promise<HostSnapshot> {
   // Under no project: a run's session would otherwise never reach a client,
   // and the run's transcript couldn't be opened.
   for (const session of appState.sessions.values()) {
-    if (session.kind === "automation_host") {
+    if (session.kind === "automation_host" || session.kind === "assistant") {
       sessions.push({ ...session });
       agents.push(...listAgents(session.id));
     }

@@ -4,10 +4,11 @@ import { DesignRef, LinkedIssue } from "./integrations";
 
 /**
  * What a session is backed by: a git worktree, the repo root itself, or — for
- * an automation run or a scratch pad — a neutral directory that is not a
- * checkout at all.
+ * an automation run, a scratch pad or the Argus assistant — a neutral
+ * directory that is not a checkout at all.
  */
 export const SessionKind = z.enum([
+  "assistant",
   "automation_host",
   "project_root",
   "scratch_pad",

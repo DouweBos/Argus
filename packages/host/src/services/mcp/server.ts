@@ -77,6 +77,7 @@ import {
   automationWorkBlock,
   recordAutomationSessionForCaller,
 } from "./automationGuards";
+import { registerAssistantTools } from "./assistantTools";
 import { registerAutomationTools } from "./automationTools";
 import { removeEndpointFile, writeEndpointFile } from "./endpointFile";
 import { registerIntegrationTools } from "./integrationTools";
@@ -3104,6 +3105,7 @@ export function createMcpServer(
   // Automation-only tools, registered against caller identity rather than
   // advertised to everyone and refused later.
   registerAutomationTools(server, callerAgentId);
+  registerAssistantTools(server, callerAgentId);
   registerPastAgentTools(server);
   registerTranscriptTools(server);
   registerSecretTools(server, callerAgentId);

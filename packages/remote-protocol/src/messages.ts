@@ -7,6 +7,12 @@
 import { z } from "zod";
 import { LogEntry } from "./account/schema";
 import {
+  AssistantClient,
+  AssistantSettingChange,
+  AssistantSurface,
+  OpenedAssistant,
+} from "./models/assistant";
+import {
   REMOTE_EVENTS,
   type RemoteEventType,
   type RemoteMethod,
@@ -1012,6 +1018,17 @@ export const MethodParams = {
   "teammates.archive_thread": z.object({ thread_id: z.string() }),
   /** Sends the stopped conversation a "continue", waking its agent first. */
   "teammates.resume_thread": z.object({ thread_id: z.string() }),
+  /** The Argus assistant's one chat, its agent started or woken. */
+  "assistant.open": z.object({
+    client: AssistantClient,
+    surface: AssistantSurface,
+  }),
+  /** Leave the chat for a fresh one. */
+  "assistant.reset": z.object({ client: AssistantClient }),
+  /** Put back what one `update_settings` call changed. */
+  "assistant.undo": z.object({ change_id: z.string() }),
+  /** Every setting change in this chat, newest first, for the change cards. */
+  "assistant.changes": z.object({}),
   "automations.set_enabled": z.object({
     automation_id: z.string(),
     enabled: z.boolean(),
@@ -1669,6 +1686,10 @@ export const MethodResult = {
   "teammates.open_thread": OpenedTeammateThread,
   "teammates.archive_thread": z.object({ accepted: z.boolean() }),
   "teammates.resume_thread": OpenedTeammateThread,
+  "assistant.open": OpenedAssistant,
+  "assistant.reset": OpenedAssistant,
+  "assistant.undo": z.object({ change: AssistantSettingChange }),
+  "assistant.changes": z.object({ changes: z.array(AssistantSettingChange) }),
   "automations.set_enabled": z.object({ automation: RemoteAutomation }),
   /** The only time the secret is shown. */
   "automations.rotate_webhook": z.object({
