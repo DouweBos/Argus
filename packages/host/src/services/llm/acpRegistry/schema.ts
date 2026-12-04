@@ -141,13 +141,17 @@ function parseBinary(raw: unknown): RegistryBinary | null {
     return null;
   }
   const sha = str(b.sha256)?.toLowerCase() ?? null;
+  // A checksum that can't be checked is not the same as none: drop the binary.
+  if (sha && !SHA256_PATTERN.test(sha)) {
+    return null;
+  }
 
   return {
     archive,
     cmd,
     args: strings(b.args),
     env: envOf(b.env),
-    sha256: sha && SHA256_PATTERN.test(sha) ? sha : null,
+    sha256: sha,
   };
 }
 

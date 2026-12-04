@@ -125,6 +125,19 @@ describe("acp registry", { timeout: 30_000 }, () => {
           distribution: { npx: { package: "--eval" } },
         },
         {
+          id: "bad-sum",
+          version: "1",
+          distribution: {
+            binary: {
+              [PLATFORM]: {
+                archive: "https://x.test/a",
+                cmd: "a",
+                sha256: "md5:abc",
+              },
+            },
+          },
+        },
+        {
           id: "plain-http",
           version: "1",
           distribution: {
