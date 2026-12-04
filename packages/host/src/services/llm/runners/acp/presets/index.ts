@@ -4,6 +4,7 @@ import { COPILOT_PRESET } from "./copilot";
 import { CURSOR_PRESET } from "./cursor";
 import { FX_PRESET } from "./fx";
 import { GEMINI_PRESET } from "./gemini";
+import { GOOSE_PRESET } from "./goose";
 import { GROK_PRESET } from "./grok";
 import { KIMI_PRESET } from "./kimi";
 import { KIRO_PRESET } from "./kiro";
@@ -22,4 +23,5 @@ export const ACP_PRESETS: AcpPreset[] = [
   COPILOT_PRESET,
   QWEN_PRESET,
   KIMI_PRESET,
+  GOOSE_PRESET,
 ];

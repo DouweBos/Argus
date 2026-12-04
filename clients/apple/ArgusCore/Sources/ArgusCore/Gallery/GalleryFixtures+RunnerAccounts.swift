@@ -14,7 +14,7 @@ extension GalleryFixtures {
           "installCommand": "curl https://cursor.com/install -fsS | bash", "loginCommand": "cursor-agent login",
           "logoutCommand": "cursor-agent logout",
         ]),
-      runnerAccount("custom:goose", "Goose", status: "unknown", isCustom: true, canProbe: false, setup: nil),
+      runnerAccount("custom:vibe", "Mistral Vibe", status: "unknown", isCustom: true, canProbe: false, setup: nil),
       runnerAccount(
         "gemini", "Gemini CLI", status: "not_installed", canProbe: false,
         detail: "Gemini CLI isn't installed. Install it with `npm install -g @google/gemini-cli`.",

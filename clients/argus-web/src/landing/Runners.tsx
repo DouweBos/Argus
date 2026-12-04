@@ -14,6 +14,7 @@ const RUNNERS = [
   "GitHub Copilot",
   "Qwen Code",
   "Kimi Code",
+  "Goose",
   "Any ACP agent",
 ];
 

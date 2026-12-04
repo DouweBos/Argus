@@ -125,12 +125,12 @@
     ]
 
     private static let acpDraft = CustomRunnerDraft(
-      runnerId: "custom:goose", displayName: "Goose", baseRunnerId: CustomRunnerDraft.acpBaseId,
-      env: ["GOOSE_PROVIDER": "anthropic", "ANTHROPIC_API_KEY": "sk-ant-0000"], models: [],
+      runnerId: "custom:vibe", displayName: "Mistral Vibe", baseRunnerId: CustomRunnerDraft.acpBaseId,
+      env: ["MISTRAL_API_KEY": "0000"], models: [],
       defaultModel: nil,
       acp: .init(
-        command: "goose", args: ["acp"], installHint: "Install it with `brew install block-goose-cli`.",
-        loginHint: "Run `goose configure` in a terminal."))
+        command: "vibe-acp", args: [], installHint: "Install it with `uv tool install mistral-vibe`.",
+        loginHint: "Run `vibe` in a terminal once to sign in."))
 
     private static let gatewayDraft = CustomRunnerDraft(
       runnerId: "custom:apex", displayName: "Apex", baseRunnerId: "claude-code",

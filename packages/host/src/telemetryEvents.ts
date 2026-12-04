@@ -74,6 +74,7 @@ export const TELEMETRY_RUNNERS = [
   "copilot",
   "qwen",
   "kimi",
+  "goose",
 ] as const;
 /** What asked for a project's session list: an app, an agent's `refresh_sessions`, or a tool that didn't recognise a session. */
 export type SessionListTrigger = "listing" | "mcp_lookup" | "mcp_refresh";

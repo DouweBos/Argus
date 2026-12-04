@@ -640,7 +640,7 @@ the resolver falls back to the app default — handy if a runner is
 removed or renamed across releases.
 
 Built-in runners are `claude-code`, `codex` (see
-[Codex](./app-settings.md#codex)) and the ACP agents `gemini`, `antigravity`, `kiro`, `opencode`, `cursor`, `grok`, `fx`, `copilot`, `qwen` and `kimi` (see [ACP agents](./app-settings.md#acp-agents)); custom runners use their `custom:<slug>`
+[Codex](./app-settings.md#codex)) and the ACP agents `gemini`, `antigravity`, `kiro`, `opencode`, `cursor`, `grok`, `fx`, `copilot`, `qwen`, `kimi` and `goose` (see [ACP agents](./app-settings.md#acp-agents)); custom runners use their `custom:<slug>`
 id. With nothing set at any level, sessions run on `claude-code`.
 
 ---
