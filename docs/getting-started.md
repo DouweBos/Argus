@@ -61,7 +61,7 @@ Choose a folder instead, or skip. From there:
 
 The config is stored by Argus on your Mac, so nothing is written to your
 repo. A team that wants a shared baseline can export it and check it in as
-`.argus.json`. See [Project settings](/argus/docs/project-settings) for
+`.argus.json`. See [Project settings](./project-settings.md) for
 every field it can contain.
 
 ---
@@ -92,11 +92,11 @@ commit, and merge or open a PR — without leaving the app.
 
 ## Where to go next
 
-- [Concepts](/argus/docs/concepts) — sessions, worktrees, agents,
+- [Concepts](./concepts.md) — sessions, worktrees, agents,
   and how Argus organises work.
-- [Features](/argus/docs/features) — simulators, browser, terminals,
+- [Features](./features.md) — simulators, browser, terminals,
   run commands, git workflow, remote access, permissions.
-- [Project settings](/argus/docs/project-settings) — every option in
+- [Project settings](./project-settings.md) — every option in
   `.argus.json`.
-- [App settings](/argus/docs/app-settings) — personal preferences.
-- [Telemetry](/argus/docs/telemetry) — exactly what Argus sends home.
+- [App settings](./app-settings.md) — personal preferences.
+- [Telemetry](./telemetry-events.md) — exactly what Argus sends home.

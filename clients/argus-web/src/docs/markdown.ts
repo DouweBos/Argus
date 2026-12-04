@@ -20,7 +20,8 @@ export interface TocEntry {
 export const SITE_ORIGIN = "https://argus.houwert.dev";
 export const DOCS_ROOT = "/docs/";
 const REPO_BLOB = "https://github.com/DouweBos/Argus/blob/main/";
-const OLD_DOCS = /^https:\/\/houwert\.dev\/argus\/docs(?:\/([\w-]+))?\/?(#.*)?$/;
+const OLD_DOCS =
+  /^(?:https:\/\/houwert\.dev)?\/argus\/docs(?:\/([\w-]+))?\/?(#.*)?$/;
 
 export function docPath(slug: string): string {
   return `${DOCS_ROOT}${slug}`;

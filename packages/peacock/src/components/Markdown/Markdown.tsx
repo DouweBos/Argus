@@ -135,7 +135,7 @@ export const Markdown = memo(function Markdown({
       },
       // GFM task-list checkbox → span with data-task-check so every markdown
       // surface renders checkboxes identically.
-      input: ({ type, checked, ...rest }) => {
+      input: ({ node: _node, type, checked, ...rest }) => {
         if (type === "checkbox") {
           return (
             <span
@@ -147,7 +147,7 @@ export const Markdown = memo(function Markdown({
 
         return <input type={type} {...rest} />;
       },
-      img: ({ src, alt, ...rest }) => {
+      img: ({ node: _node, src, alt, ...rest }) => {
         const source = typeof src === "string" ? src : undefined;
         const embed =
           source && renderEmbedRef.current?.("image", source, alt ?? "");
@@ -157,7 +157,7 @@ export const Markdown = memo(function Markdown({
 
         return <img alt={alt} src={source} {...rest} />;
       },
-      a: ({ href, children, ...rest }) => {
+      a: ({ node: _node, href, children, ...rest }) => {
         const embed =
           href && renderEmbedRef.current?.("link", href, textOf(children));
         if (embed) {

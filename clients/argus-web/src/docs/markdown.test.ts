@@ -36,6 +36,7 @@ describe("docs markdown", () => {
     expect(
       rewriteHref("https://houwert.dev/argus/docs/cli#mcp", "a.md", slugByFile),
     ).toBe("/docs/cli#mcp");
+    expect(rewriteHref("/argus/docs/git", "a.md", slugByFile)).toBe("/docs/git");
     expect(rewriteHref("https://houwert.dev/argus/docs", "a.md", slugByFile)).toBe(
       "/docs/",
     );

@@ -16,7 +16,7 @@ moves files around inside it.
 Each project has a single `.argus.json` at its root. This is the team-shared
 configuration that tells Argus how to set up worktrees, what commands to
 run, and so on. See
-[Project settings](/argus/docs/project-settings).
+[Project settings](./project-settings.md).
 
 ---
 
@@ -114,7 +114,7 @@ restart, stop, and inspect each one. Run commands can declare
 prerequisites (`requires: ["backend"]`) — Argus starts any missing
 dependency automatically before launching the command.
 
-See [Project settings → Run commands](/argus/docs/project-settings) for
+See [Project settings → Run commands](./project-settings.md) for
 the full schema.
 
 ---

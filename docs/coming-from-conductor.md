@@ -46,8 +46,8 @@ Argus doesn't import:
   belong, and a project config may be exported and checked in.
 
 Prompts, models and git preferences have their own places in Argus: see
-[Project settings](/argus/docs/project-settings) and
-[App settings](/argus/docs/app-settings).
+[Project settings](./project-settings.md) and
+[App settings](./app-settings.md).
 
 ---
 

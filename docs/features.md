@@ -102,7 +102,7 @@ Off by default; turn on **macOS apps** in Settings → Tools.
 - Output is streamed live into the Runtime with ANSI colour and
   link detection.
 
-See [Project settings → Run commands](/argus/docs/project-settings) for
+See [Project settings → Run commands](./project-settings.md) for
 the full schema.
 
 ---
@@ -352,7 +352,7 @@ ciphertext.
   immediately.
 
 Off by default; turn it on under **Settings → Remote access**. See
-[App settings → Remote Access](/argus/docs/app-settings).
+[App settings → Remote Access](./app-settings.md).
 
 ---
 
@@ -410,7 +410,7 @@ the right project. Its progress, final reply and Approve / Deny prompts come
 back in the Slack thread, and replying there steers it. One thread is one
 session. Only the people you allow can use it.
 
-See [Integrations](/argus/docs/integrations#slack) for setup.
+See [Integrations](./integrations.md#slack) for setup.
 
 ---
 
@@ -430,7 +430,7 @@ your laptop comes and goes.
 - Opens at login, comes back after a crash, and updates itself when no
   agent is running.
 
-See [Argus Server](/argus/docs/server-app).
+See [Argus Server](./server-app.md).
 
 ---
 
@@ -447,7 +447,7 @@ anything an agent can reach over MCP (e.g. Linear).
 Automations can also run on a Slack message and post their reports to a
 Slack channel.
 
-See [Automations](/argus/docs/automations) for the full story.
+See [Automations](./automations.md) for the full story.
 
 ---
 
@@ -458,7 +458,7 @@ everything it does shares, automations as its duties, and conversations you
 can come back to from the Mac or the phone. Start one from the
 gallery, or move an automation you already have into one.
 
-See [Teammates](/argus/docs/teammates).
+See [Teammates](./teammates.md).
 
 ---
 
@@ -531,7 +531,7 @@ description, and Argus creates the GitHub repository, clones it, adds the
 project, links your reference apps and starts an agent that sets it up the
 same way. Blueprints can be generated from existing projects.
 
-See [Blueprints](/argus/docs/blueprints).
+See [Blueprints](./blueprints.md).
 
 ---
 
@@ -764,7 +764,7 @@ telemetry choice. Everything else happens in place.
 - **Import from Conductor** — a repository with Conductor settings gets
   its setup script and run actions turned into a project config, and the
   workspaces Conductor made show up as sessions. See
-  [Coming from Conductor](/argus/docs/coming-from-conductor).
+  [Coming from Conductor](./coming-from-conductor.md).
 
 ---
 
@@ -817,13 +817,13 @@ and beta builds can break your install).
   post-ingestion, but city-level GeoIP is still derived from it before
   discard. No session replay, no DOM autocapture, no prompts, no file
   contents, no project names — full audit in
-  [Telemetry](/argus/docs/telemetry).
+  [Telemetry](./telemetry-events.md).
 - **Not your editor's replacement.** The code view, with language
   servers, is there for quick reads and fixes; the worktree is a normal
   directory on disk, one click away in VS Code, Cursor, Zed or Xcode.
 - **No cloud in the path.** Remote access, huddles and the server app
   are your own machines talking to each other, end-to-end encrypted. An
-  [Argus account](/argus/docs/accounts) is optional: it only helps your
-  machines find each other. The [Slack integration](/argus/docs/integrations#slack)
+  [Argus account](./accounts.md) is optional: it only helps your
+  machines find each other. The [Slack integration](./integrations.md#slack)
   is your own Slack app, reached over an outbound connection from your
   machine: no relay, no open port.
