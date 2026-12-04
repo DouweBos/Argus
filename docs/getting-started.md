@@ -13,7 +13,7 @@ opening your first project.
 ## Install
 
 Download the `.dmg` (or `.zip`) for Apple Silicon from the
-[Argus product page](/argus). Drag it to **Applications** and launch it.
+[Argus website](https://argus.houwert.dev). Drag it to **Applications** and launch it.
 
 Updates install automatically.
 
