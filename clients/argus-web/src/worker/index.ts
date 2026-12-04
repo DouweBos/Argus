@@ -1,18 +1,20 @@
 /**
  * The Worker in front of argus.houwert.dev's static assets: the landing page
- * at `/`, the app under `/app/` (its deep links fall back to its page), and
- * the security headers on every response.
+ * at `/`, the docs under `/docs/`, the app under `/app/` (its deep links fall
+ * back to its page) and the security headers on every page; `/updates/*` is
+ * the release and update-feed proxy.
  */
 
 import { type HeadersEnv, withAppHeaders } from "./headers";
+import { serveUpdate, UPDATES_BASE, type UpdatesEnv } from "./updates";
 
-interface Env extends HeadersEnv {
+interface Env extends HeadersEnv, UpdatesEnv {
   ASSETS: { fetch: (request: Request | string) => Promise<Response> };
 }
 
-export const APP_BASE = "/app/";
+const APP_BASE = "/app/";
 
-export async function route(request: Request, env: Env): Promise<Response> {
+async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const res = await env.ASSETS.fetch(request);
   if (res.status !== 404 || !url.pathname.startsWith(APP_BASE)) {
@@ -25,8 +27,15 @@ export async function route(request: Request, env: Env): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    // Feeds and downloads for the apps' updaters: no page headers, their own caching.
+    if (pathname.startsWith(UPDATES_BASE)) {
+      return request.method === "GET" || request.method === "HEAD"
+        ? serveUpdate(pathname, env)
+        : new Response("Method not allowed", { status: 405 });
+    }
     const res = await route(request, env);
 
-    return withAppHeaders(res, env, new URL(request.url).pathname);
+    return withAppHeaders(res, env, pathname);
   },
 };

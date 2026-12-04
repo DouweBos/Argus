@@ -70,3 +70,21 @@ describe("argus.houwert.dev worker", () => {
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
   });
 });
+
+describe("argus.houwert.dev updates", () => {
+  it("leaves the update proxy's responses without page headers", async () => {
+    const res = await get("/updates/");
+    expect(res.status).toBe(404);
+    expect(res.headers.get("content-security-policy")).toBeNull();
+  });
+
+  it("refuses anything but GET and HEAD", async () => {
+    const res = await worker.fetch(
+      new Request("https://argus.houwert.dev/updates/latest-mac.yml", {
+        method: "POST",
+      }),
+      env,
+    );
+    expect(res.status).toBe(405);
+  });
+});
