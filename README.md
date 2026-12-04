@@ -4,128 +4,113 @@
 
 # Argus
 
-### Run a flock of agents. Watch every one.
+### The open-source IDE for parallel coding agents
 
-Argus gives every Claude Code agent its own git worktree and its own browser, iOS simulator or Android
-emulator — then lets it click, tap, type and scroll through the app it just built.
-Run five at once, watch them work on real devices, review the diffs, merge what survives.
+Argus runs Claude Code, Codex and other agent CLIs side by side, each in its own git worktree with its
+own terminals, browser, iOS simulator or Android emulator. Steer the agents and tap through their
+devices from the iPhone, Android or web app. **Free and MIT licensed**, on your own subscription.
 
 <a href="https://houwert.dev/argus/updates/Argus-latest-arm64.dmg"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS%20·%20Apple%20Silicon-d97757?style=for-the-badge&logo=apple&logoColor=white" /></a>
-<a href="https://houwert.dev/argus"><img alt="Website" src="https://img.shields.io/badge/houwert.dev%2Fargus-website-4c6ef5?style=for-the-badge" /></a>
-<a href="https://houwert.dev/argus/docs"><img alt="Docs" src="https://img.shields.io/badge/docs-read-1f2937?style=for-the-badge" /></a>
+<a href="https://argus.houwert.dev"><img alt="Website" src="https://img.shields.io/badge/argus.houwert.dev-website-4c6ef5?style=for-the-badge" /></a>
+<a href="https://argus.houwert.dev/docs/"><img alt="Docs" src="https://img.shields.io/badge/docs-read-1f2937?style=for-the-badge" /></a>
 
 ![macOS 15+ · Apple Silicon](https://img.shields.io/badge/macOS-15%2B%20Apple%20Silicon-black)
+![iPhone · Android · Web](https://img.shields.io/badge/clients-iPhone%20·%20Android%20·%20Web-5fa04e)
 ![SwiftUI · Node host](https://img.shields.io/badge/SwiftUI-Node%20host-f05138)
-![Node 24 · pnpm 12](https://img.shields.io/badge/Node-24%20%C2%B7%20pnpm%2012-5fa04e)
-![Claude Code](https://img.shields.io/badge/Claude%20Code-stream--json-d97757)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 <br />
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="shots/out/agent@dark.png" />
-  <img alt="An agent in Argus for Mac: the prompt, its edit, the passing tests and the app running on an iPhone simulator beside the chat" src="shots/out/agent@light.png" />
+  <img alt="Argus for Mac: an agent's transcript with a grep, a read, an edit and a passing test run, next to the iPhone simulator it is testing on" src="shots/out/agent@light.png" />
 </picture>
 
 </div>
 
-<br />
+---
 
-<div align="center">
+## What it does
 
-**Five agents, five worktrees, five devices — at once** · **The agent clicks through the app it just
-built** · **Hand a teammate one agent, not your whole machine** · **Runs headless on a Mac mini;
-drive it from your phone**
+|                                   |                                                                                                                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **One worktree per session**      | Every session is a git worktree off the branch you pick, with its own agent, terminals, dev server port and device. A checked-in `.argus.json` declares what a fresh worktree needs.                    |
+| **Devices the agent can drive**   | Live iOS simulator and Android emulator mirroring and an embedded browser. The agent taps, types and scrolls through the app it just built, and you watch it happen.                                    |
+| **Remote control**                | The iPhone, Android and web apps start and steer agents, answer their questions and approve tool prompts. Simulators and emulators stream live, and your taps and keystrokes go straight to the device. |
+| **Huddles**                       | Share one agent and one device with a link. Guests message the agent and drive the shared simulator from a browser; the grant covers that session only and ends with the huddle.                        |
+| **Review and stage by hunk**      | A full git client per session: unified or split diffs, hunk-level staging, branches, stashes and commits. Merge the worktree back or open a pull request.                                               |
+| **Your agent, your subscription** | Claude Code, Codex, Cursor, Gemini CLI, OpenCode and any ACP agent, signed in with your own plan or API key. Argus doesn't resell tokens, and running agents on your Mac needs no Argus account.        |
+| **End-to-end encrypted**          | Clients reach your Mac over the local network, Tailscale or a managed Cloudflare tunnel. Every connection is a Noise channel between client and host, so a tunnel only carries ciphertext.              |
+| **Scriptable**                    | The `argus` command starts, messages and waits on agents from a shell; agents get the same tools over MCP to spawn and review their own sub-agents.                                                     |
 
-</div>
+Also: automations that start work on a schedule or a signal, teammates, blueprints, a permission
+broker, organisations for multi-repo products and a headless server build. The full list is in the
+[docs](https://argus.houwert.dev/docs/features).
 
 ---
 
-## Why
-
-Coding agents are fast. What slows you down is the juggling — stashing to switch branches,
-resetting a simulator between attempts, waiting for one idea to finish before the next can start,
-poking at a device by hand to see if it worked. Death by a thousand context switches.
-
-Argus opens another eye for each of those.
-
-|                             |                                                                                                                                                                                      |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Parallel by default**     | Every session is an isolated worktree with its own agent, its own device, its own terminals. Fan out five ideas at once; none of them collide.                                       |
-| **See what the agent sees** | Live iOS simulator and Android emulator mirroring, an embedded Chromium browser over CDP, and streaming tool-call cards — the agent's every move, rendered as it happens.            |
-| **Review like a human**     | Branches, commits, stashes, hunk-level staging, and a diff viewer, all in the UI. Accept, reject, or refine without leaving the app.                                                 |
-| **Not tied to your desk**   | Pair a phone or a browser and check in from anywhere, hand a Mac mini the work with the headless server build, or drop someone a temporary link to exactly one agent and one device. |
-
-Beyond the four: automations that start the work themselves, an orchestration tree for
-agent-spawned subagents, a permission broker with per-pattern allow/deny, organisations for
-multi-repo products, and a built-in MCP server. See [`docs/features.md`](docs/features.md).
-
----
-
-## Watch it think, edit and test, live
+## Watch the agent work
 
 Every agent streams into its own tab: its reasoning, each file it reads, the diff it makes and the
-command it runs, as they happen. Answer a question, approve a tool call, or ask a side question
-without derailing the run. Nothing hides behind a spinner.
+command it runs, as they happen. Answer a question, approve a tool call or ask a side question
+without stopping the run.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="shots/out/agent-detail@dark.png" />
   <img alt="An agent's transcript: the prompt, a grep, a read, an inline diff, passing tests and the app running offline on the simulator beside it" src="shots/out/agent-detail@light.png" />
 </picture>
 
-## Five ideas at once, none waiting their turn
+## Several agents at once
 
-Each session is its own git worktree with its own agent, terminals, port and device. Describe five
-things you've been putting off and they all start now, nothing stashed, nothing colliding.
+Each session is its own worktree with its own agent, terminals, port and device, so five tasks run
+side by side without stashing or colliding.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="shots/out/flock-poster@dark.png" />
-  <img alt="Five agents running in parallel, each with its own worktree and its own reserved device" src="shots/out/flock-poster@light.png" />
+  <img alt="The Agents list in Argus: five agents on five branches, three running, one idle and one waiting for input" src="shots/out/flock-poster@light.png" />
 </picture>
 
-## Read the diff, not the promise
+## Review the diff
 
-An agent telling you it worked is not evidence. Every session carries a full git client — file
-list, unified or split diff, hunk-level staging, commits, stashes, conflicts — so you approve the
-branch that survives and throw the rest away without leaving the app.
+Changed files, unified or split diffs, hunk-level staging, commits, stashes and conflicts, all in
+the session. Keep the branch that works and delete the rest.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="shots/out/review-detail@dark.png" />
   <img alt="The git panel: file list, unified diff, hunk-level staging" src="shots/out/review-detail@light.png" />
 </picture>
 
-## The work that starts before you do
+## Agents and devices from your phone or a browser
+
+The host runs on your Mac; the [iPhone, Android and web apps](https://argus.houwert.dev/#clients)
+connect to it. Give one the Control grant and it can start agents, message them and interrupt them,
+and open a simulator or emulator to tap through it live. Or run the host headless on a Mac mini.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="shots/out/remote-poster@dark.png" />
+  <img alt="Argus's Remote settings: local network, Tailscale and Cloudflare addresses, background push and paired devices with their permissions" src="shots/out/remote-poster@light.png" />
+</picture>
+
+## Huddles
+
+Start a huddle on a session and send the link. Guests open it in a browser and, once you let them
+in, read the conversation, message the agent, answer its tool prompts and drive the shared simulator
+alongside you. Their access ends with the huddle.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="shots/out/huddle-poster@dark.png" />
+  <img alt="A huddle: a teammate asks to join one agent's run from a browser, with Allow and Deny" src="shots/out/huddle-poster@light.png" />
+</picture>
+
+## Automations
 
 Automations run on a schedule or a signal, read your issues, pull requests and crash reports, and
-leave proposals in an inbox — each with a confidence, a rationale and the source it came from. An
-autonomy ladder decides how far a run may go on its own: propose, draft, open a PR, or merge when
-CI is green.
+leave proposals in an inbox, each with a confidence, a rationale and its source. An autonomy ladder
+decides how far a run may go on its own: propose, draft, open a PR, or merge when CI is green.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="shots/out/automations-poster@dark.png" />
   <img alt="The automations inbox: proposals with confidence, rationale and source" src="shots/out/automations-poster@light.png" />
-</picture>
-
-## Your Mac keeps working while you don't
-
-Pair a phone or any browser and check in from anywhere. Local network, Tailscale and Cloudflare run
-side by side; traffic is end-to-end encrypted with Noise IK, so a tunnel only ever sees ciphertext.
-Or hand a Mac mini the job with the headless server build.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="shots/out/remote-poster@dark.png" />
-  <img alt="Remote access: paired devices, two transports side by side, a Mac mini holding the admin grant" src="shots/out/remote-poster@light.png" />
-</picture>
-
-## Bring someone into one agent
-
-Send a link to a single agent. A designer opens it in a browser, reads the run already in flight and
-asks for a change, and the agent makes it while they watch. They never see the rest of your
-machine, and their access ends with the room.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="shots/out/huddle-poster@dark.png" />
-  <img alt="A huddle: a teammate joins one agent's run from a browser and steers it" src="shots/out/huddle-poster@light.png" />
 </picture>
 
 ---
@@ -133,9 +118,10 @@ machine, and their access ends with the room.
 ## Download
 
 **[Download Argus for macOS](https://houwert.dev/argus/updates/Argus-latest-arm64.dmg)** (Apple
-Silicon, macOS 15+). It updates itself. Bring your own
-[Claude Code](https://docs.anthropic.com/en/docs/claude-code) subscription or API key; there's no
-Argus account to make. Then read [Getting started](https://houwert.dev/argus/docs/getting-started).
+Silicon, macOS 15+). It updates itself. Bring your own agent CLI, such as
+[Claude Code](https://docs.anthropic.com/en/docs/claude-code), with your own subscription or API key.
+Then read [Getting started](https://argus.houwert.dev/docs/getting-started), or open
+[argus.houwert.dev](https://argus.houwert.dev) for the web app.
 
 ## Build from source
 
