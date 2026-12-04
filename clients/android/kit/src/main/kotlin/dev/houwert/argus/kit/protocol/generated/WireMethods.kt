@@ -1407,6 +1407,31 @@ object MethodsTypes {
   )
 
   @Serializable
+  @JvmInline
+  value class DevicesTextParamsVia(val rawValue: String) {
+    override fun toString(): String = rawValue
+
+    companion object {
+      val typing = DevicesTextParamsVia("typing")
+      val clipboard = DevicesTextParamsVia("clipboard")
+      val entries: List<DevicesTextParamsVia> = listOf(typing, clipboard)
+    }
+  }
+
+  @Serializable
+  data class DevicesTextParams(
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("platform") val platform: RemotePlatform,
+    @SerialName("text") val text: String,
+    @SerialName("via") val via: DevicesTextParamsVia? = null,
+  )
+
+  @Serializable
+  data class DevicesTextResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class DevicesTouchParams(
     @SerialName("device_id") val deviceId: String,
     @SerialName("platform") val platform: RemotePlatform,
@@ -3562,6 +3587,8 @@ object Methods {
   object DevicesSetOrientation : RemoteCommand<MethodsTypes.DevicesSetOrientationParams, MethodsTypes.DevicesSetOrientationResult>("devices.set_orientation", "control", serializer(), serializer())
 
   object DevicesState : RemoteCommand<MethodsTypes.DevicesStateParams, MethodsTypes.DevicesStateResult>("devices.state", "control", serializer(), serializer())
+
+  object DevicesText : RemoteCommand<MethodsTypes.DevicesTextParams, MethodsTypes.DevicesTextResult>("devices.text", "control", serializer(), serializer())
 
   object DevicesTouch : RemoteCommand<MethodsTypes.DevicesTouchParams, MethodsTypes.DevicesTouchResult>("devices.touch", "control", serializer(), serializer())
 

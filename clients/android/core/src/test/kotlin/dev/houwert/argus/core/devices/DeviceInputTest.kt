@@ -32,4 +32,22 @@ class DeviceInputTest {
     assertEquals(listOf(0, 1, 2), types)
     assertEquals(Methods.DevicesKeyboard.name, backend.calls.last { it.name.startsWith("devices.") }.name)
   }
+
+  @Test fun textTypedWhileEarlierTextWaitsJoinsItButNeverJumpsAKey() = runTest {
+    val store = HostStore(backgroundScope)
+    val backend = FakeBackend()
+    attach(store, backend)
+
+    store.deviceText("d", RemotePlatform.android, "a")
+    store.deviceText("d", RemotePlatform.android, "ü")
+    store.deviceText("d", RemotePlatform.android, "ß")
+    store.deviceKeyboard("d", RemotePlatform.android, 67, 0, true)
+    store.deviceText("d", RemotePlatform.android, "日")
+    settle()
+
+    val calls = backend.calls.filter { it.name.startsWith("devices.") }
+    assertEquals(listOf(Methods.DevicesText.name, Methods.DevicesKeyboard.name, Methods.DevicesText.name), calls.map { it.name })
+    val texts = backend.calls(Methods.DevicesText.name).map { (it.params as JsonObject)["text"]!!.jsonPrimitive.content }
+    assertEquals(listOf("aüß", "日"), texts)
+  }
 }

@@ -1767,6 +1767,7 @@ extension ArgusProtocol {
     public var remoteMcpEnabled: Bool?
     public var theme: AppSettingsTheme?
     public var colorTheme: ColorTheme?
+    public var simulatorMatchKeyboardLayout: Bool?
     public var importCliChats: Bool?
     public var saveChatHistory: Bool?
     public var quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning?
@@ -1831,6 +1832,7 @@ extension ArgusProtocol {
       case remoteMcpEnabled = "remote_mcp_enabled"
       case theme = "theme"
       case colorTheme = "color_theme"
+      case simulatorMatchKeyboardLayout = "simulator_match_keyboard_layout"
       case importCliChats = "import_cli_chats"
       case saveChatHistory = "save_chat_history"
       case quitWithAgentsRunning = "quit_with_agents_running"
@@ -1844,7 +1846,7 @@ extension ArgusProtocol {
       case gitIgnoreWhitespace = "git_ignore_whitespace"
     }
 
-    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
+    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, simulatorMatchKeyboardLayout: Bool? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil) {
       self.worktreesBaseDir = worktreesBaseDir
       self.automationWorktreesBaseDir = automationWorktreesBaseDir
       self.cloneParentDir = cloneParentDir
@@ -1896,6 +1898,7 @@ extension ArgusProtocol {
       self.remoteMcpEnabled = remoteMcpEnabled
       self.theme = theme
       self.colorTheme = colorTheme
+      self.simulatorMatchKeyboardLayout = simulatorMatchKeyboardLayout
       self.importCliChats = importCliChats
       self.saveChatHistory = saveChatHistory
       self.quitWithAgentsRunning = quitWithAgentsRunning
@@ -1962,6 +1965,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(remoteMcpEnabled, forKey: .remoteMcpEnabled)
       try c.encodeIfPresent(theme, forKey: .theme)
       try c.encodeIfPresent(colorTheme, forKey: .colorTheme)
+      try c.encodeIfPresent(simulatorMatchKeyboardLayout, forKey: .simulatorMatchKeyboardLayout)
       try c.encodeIfPresent(importCliChats, forKey: .importCliChats)
       try c.encodeIfPresent(saveChatHistory, forKey: .saveChatHistory)
       try c.encodeIfPresent(quitWithAgentsRunning, forKey: .quitWithAgentsRunning)

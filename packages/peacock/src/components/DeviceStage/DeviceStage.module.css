@@ -61,6 +61,19 @@
   transform: rotate(270deg);
 }
 
+/* Takes typing and input-method composition without showing anything. */
+.textSink {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 /* Dragging a touch must not select text anywhere else on the page. */
 :global(body.sim-touching),
 :global(body.sim-touching *) {

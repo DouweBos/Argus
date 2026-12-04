@@ -294,6 +294,7 @@ import {
   setSessionFileViewed,
 } from "../session/viewedFiles";
 import { computeSessionDiffStats } from "../session/watcher";
+import { typeDeviceText } from "../simulator/deviceText";
 import {
   isSimulatorCapturing,
   listAllSimulators,
@@ -3666,6 +3667,13 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
 
     return { accepted: true };
   },
+  "devices.text": async (params, ctx) => {
+    const { device_id, platform, text, via } = parse("devices.text", params);
+    requireDeviceInput(device_id, ctx);
+    await control(() => typeDeviceText(platform, device_id, text, via));
+
+    return { accepted: true };
+  },
 
   // --- Claude accounts ------------------------------------------------------
   // Reused by the accounts-changed bridge in gateway.ts, so the client gets the
@@ -3943,6 +3951,8 @@ const ADMIN_INPUT_SUBJECT: Record<string, { browser?: true; param: string }> = {
   android_touch: { param: "serial" },
   android_button: { param: "serial" },
   android_keyboard: { param: "serial" },
+  simulator_text: { param: "udid" },
+  android_text: { param: "serial" },
   // Pointer, key and wheel input into the embedded browser, plus the
   // navigation that changes what every viewer of it sees.
   browser_mouse_event: { browser: true, param: "sessionId" },

@@ -67,7 +67,7 @@ struct MacAppInput {
       }
       event.postToPid(window.pid)
       return true
-    case .hover:
+    case .hover, .text:
       return false
     }
   }

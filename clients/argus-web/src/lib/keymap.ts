@@ -61,3 +61,15 @@ export function toNativeKey(
   }
   return { keyCode, modifiers: shift ? ANDROID_SHIFT : 0 };
 }
+
+/**
+ * Keys the device gets as key presses rather than text: navigation, editing
+ * and anything that types no character of its own.
+ */
+export function isControlKey(e: { key: string }): boolean {
+  if (e.key === "Dead" || e.key === "Process" || e.key === "Unidentified") {
+    return false;
+  }
+
+  return [...e.key].length > 1;
+}

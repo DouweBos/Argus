@@ -4467,6 +4467,67 @@ extension ArgusProtocol {
       }
     }
 
+    public struct DevicesTextParamsVia: RawRepresentable, Codable, Hashable, Sendable {
+      public var rawValue: String
+      public init(rawValue: String) { self.rawValue = rawValue }
+      public init(from decoder: Decoder) throws {
+        rawValue = try decoder.singleValueContainer().decode(String.self)
+      }
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+      }
+
+      public static let typing = DevicesTextParamsVia(rawValue: "typing")
+      public static let clipboard = DevicesTextParamsVia(rawValue: "clipboard")
+    }
+
+    public struct DevicesTextParams: Codable, Sendable {
+      public var deviceId: String
+      public var platform: RemotePlatform
+      public var text: String
+      public var via: DevicesTextParamsVia?
+
+      enum CodingKeys: String, CodingKey {
+        case deviceId = "device_id"
+        case platform = "platform"
+        case text = "text"
+        case via = "via"
+      }
+
+      public init(deviceId: String, platform: RemotePlatform, text: String, via: DevicesTextParamsVia? = nil) {
+        self.deviceId = deviceId
+        self.platform = platform
+        self.text = text
+        self.via = via
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deviceId, forKey: .deviceId)
+        try c.encode(platform, forKey: .platform)
+        try c.encode(text, forKey: .text)
+        try c.encodeIfPresent(via, forKey: .via)
+      }
+    }
+
+    public struct DevicesTextResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct DevicesTouchParams: Codable, Sendable {
       public var deviceId: String
       public var platform: RemotePlatform
@@ -11348,6 +11409,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.DevicesStateParams
       public typealias Result = ArgusProtocol.MethodsTypes.DevicesStateResult
       public static let name = "devices.state"
+    }
+
+    public enum DevicesText: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.DevicesTextParams
+      public typealias Result = ArgusProtocol.MethodsTypes.DevicesTextResult
+      public static let name = "devices.text"
     }
 
     public enum DevicesTouch: RemoteCommand {

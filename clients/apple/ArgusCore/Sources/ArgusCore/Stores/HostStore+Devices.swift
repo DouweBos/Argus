@@ -218,4 +218,28 @@ extension HostStore {
         _ = try? await backend.request(.devicesKeyboard, params, as: IgnoredResult.self)
       })
   }
+
+  /// Where text typed into a device came from; the host only counts it.
+  public enum DeviceTextSource: String, Sendable {
+    case typing
+    case clipboard
+  }
+
+  /// Any Unicode: the host types what a US keyboard can and pastes the rest.
+  /// Text typed while earlier text is still on its way joins it.
+  public func deviceText(
+    deviceId: String, platform: RemotePlatform, text: String, via: DeviceTextSource = .typing
+  ) {
+    guard let backend, !text.isEmpty else { return }
+    struct Params: Encodable {
+      let device_id: String
+      let platform: String
+      let text: String
+      let via: String
+    }
+    deviceInput.enqueueText(text, key: "\(deviceId)|\(via.rawValue)") { text in
+      let params = Params(device_id: deviceId, platform: platform.rawValue, text: text, via: via.rawValue)
+      _ = try? await backend.request(.devicesText, params, as: IgnoredResult.self)
+    }
+  }
 }

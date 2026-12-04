@@ -14,8 +14,31 @@ final class DeviceInputQueue {
 
   private var pending: [Item] = []
   private var draining = false
+  /// Text waiting its turn, by item; the last item's when it is text, so more typing joins it.
+  private var waitingText: [Int: String] = [:]
+  private var tailText: (id: Int, key: String)?
+  private var nextTextId = 0
+
+  /// Text joins text for `key` still waiting at the back of the line; anything
+  /// queued after it (a Backspace) starts a new item so nothing overtakes it.
+  func enqueueText(_ text: String, key: String, send: @escaping @MainActor (String) async -> Void) {
+    if let tail = tailText, tail.key == key, let waiting = waitingText[tail.id] {
+      waitingText[tail.id] = waiting + text
+      return
+    }
+    nextTextId += 1
+    let id = nextTextId
+    waitingText[id] = text
+    enqueue(
+      Item { [weak self] in
+        guard let self, let text = self.waitingText.removeValue(forKey: id) else { return }
+        await send(text)
+      })
+    tailText = (id, key)
+  }
 
   func enqueue(_ item: Item) {
+    tailText = nil
     if let key = item.coalesceKey, let last = pending.last, last.coalesceKey == key {
       pending[pending.count - 1] = item
     } else {

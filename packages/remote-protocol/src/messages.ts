@@ -917,6 +917,18 @@ export const MethodParams = {
     modifiers: z.number(),
     is_down: z.boolean(),
   }),
+  /**
+   * Arbitrary Unicode text. Plain ASCII is typed as keys; anything else (é,
+   * emoji, CJK, any text on a non-US layout) is pasted from the device's
+   * clipboard. Trailing newlines press Return. `via: "clipboard"` marks a
+   * paste of the client's own clipboard, for telemetry only.
+   */
+  "devices.text": z.object({
+    device_id: z.string(),
+    platform: RemotePlatform,
+    text: z.string().max(100_000),
+    via: z.enum(["typing", "clipboard"]).optional(),
+  }),
   "automations.list": z.object({}),
   /** Every scheduled automation and duty's next run, soonest first. */
   /** `viewed`: a screen opened on it, rather than refreshing it. */
@@ -1635,6 +1647,7 @@ export const MethodResult = {
   "devices.touch": z.object({ accepted: z.boolean() }),
   "devices.button": z.object({ accepted: z.boolean() }),
   "devices.keyboard": z.object({ accepted: z.boolean() }),
+  "devices.text": z.object({ accepted: z.boolean() }),
   "automations.list": z.object({ automations: z.array(RemoteAutomation) }),
   "automations.upcoming": z.object({ runs: z.array(UpcomingRun) }),
   "automations.runs": z.object({ runs: z.array(RemoteAutomationRun) }),

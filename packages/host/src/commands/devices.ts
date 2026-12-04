@@ -46,6 +46,7 @@ import {
 import { capturePickable } from "../services/inspection/pickCapture";
 import { getNodeProps } from "../services/inspection/props";
 import { getDeviceInputEndpoint } from "../services/simulator/deviceInput";
+import { typeDeviceText } from "../services/simulator/deviceText";
 import {
   activeSimulator,
   bootSimulator,
@@ -102,6 +103,9 @@ function registerSimulatorCommands(): void {
   defineTypedCommand("simulator_keyboard", (p) =>
     simulatorKeyboard(p.udid, p.keyCode, p.modifierFlags, p.isDown),
   );
+  defineTypedCommand("simulator_text", (p) =>
+    typeDeviceText("ios", p.udid, p.text),
+  );
   defineTypedCommand("device_input_endpoint", (p) =>
     getDeviceInputEndpoint(p.deviceKey),
   );
@@ -131,6 +135,9 @@ function registerAndroidCommands(): void {
   );
   defineTypedCommand("android_keyboard", (p) =>
     androidKeyboard(p.serial, p.keyCode, p.metaState, p.isDown),
+  );
+  defineTypedCommand("android_text", (p) =>
+    typeDeviceText("android", p.serial, p.text),
   );
   defineTypedCommand("android_button", (p) =>
     androidButton(p.serial, p.button),

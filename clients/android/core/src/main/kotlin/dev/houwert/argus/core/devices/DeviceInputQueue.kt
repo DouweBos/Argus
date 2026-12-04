@@ -14,7 +14,29 @@ class DeviceInputQueue(private val scope: CoroutineScope) {
   private val pending = ArrayDeque<Item>()
   private var draining = false
 
+  /** Text waiting its turn; while the last item is text for the same key, more typing joins it. */
+  private val waitingText = mutableMapOf<Long, String>()
+  private var tailText: Pair<Long, String>? = null
+  private var nextTextId = 0L
+
+  /** Text joins text for [key] still at the back of the line, so nothing queued after it (a Backspace) is overtaken. */
+  fun enqueueText(text: String, key: String, send: suspend (String) -> Unit) {
+    val tail = tailText
+    if (tail != null && tail.second == key) {
+      val waiting = waitingText[tail.first]
+      if (waiting != null) {
+        waitingText[tail.first] = waiting + text
+        return
+      }
+    }
+    val id = ++nextTextId
+    waitingText[id] = text
+    enqueue(Item { waitingText.remove(id)?.let { send(it) } })
+    tailText = id to key
+  }
+
   fun enqueue(item: Item) {
+    tailText = null
     val last = pending.lastOrNull()
     if (item.coalesceKey != null && last?.coalesceKey == item.coalesceKey) pending[pending.size - 1] = item
     else pending.addLast(item)

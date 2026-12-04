@@ -183,6 +183,7 @@ public enum RemoteMethod: String, Codable, Sendable {
   case devicesTouch = "devices.touch"
   case devicesButton = "devices.button"
   case devicesKeyboard = "devices.keyboard"
+  case devicesText = "devices.text"
 
   case browserWatch = "browser.watch"
   case browserUnwatch = "browser.unwatch"

@@ -54,6 +54,7 @@ public enum Icon {
   public static let home = "house"
   public static let arrowBack = "arrow.left"
   public static let keyboard = "keyboard"
+  public static let paste = "doc.on.clipboard"
   public static let check = "checkmark"
   public static let done = "checkmark.circle"
   public static let snooze = "moon.zzz"

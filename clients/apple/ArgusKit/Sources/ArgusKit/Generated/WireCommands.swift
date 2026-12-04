@@ -343,6 +343,27 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AndroidTextParams: Codable, Sendable {
+      public var serial: String
+      public var text: String
+
+      enum CodingKeys: String, CodingKey {
+        case serial = "serial"
+        case text = "text"
+      }
+
+      public init(serial: String, text: String) {
+        self.serial = serial
+        self.text = text
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(serial, forKey: .serial)
+        try c.encode(text, forKey: .text)
+      }
+    }
+
     public struct AndroidTouchParams: Codable, Sendable {
       public var serial: String
       public var x: Double
@@ -9525,6 +9546,27 @@ extension ArgusProtocol {
       }
     }
 
+    public struct SimulatorTextParams: Codable, Sendable {
+      public var udid: String
+      public var text: String
+
+      enum CodingKeys: String, CodingKey {
+        case udid = "udid"
+        case text = "text"
+      }
+
+      public init(udid: String, text: String) {
+        self.udid = udid
+        self.text = text
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(udid, forKey: .udid)
+        try c.encode(text, forKey: .text)
+      }
+    }
+
     public struct SimulatorTouchParams: Codable, Sendable {
       public var udid: String
       public var x: Double
@@ -11309,6 +11351,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.AndroidKeyboardParams
       public typealias Result = IgnoredResult
       public static let name = "android_keyboard"
+      public static let tier = "admin"
+    }
+
+    public enum AndroidText: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.AndroidTextParams
+      public typealias Result = IgnoredResult
+      public static let name = "android_text"
       public static let tier = "admin"
     }
 
@@ -14599,6 +14648,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.SimulatorSetOrientationParams
       public typealias Result = ArgusProtocol.SimulatorDeviceState
       public static let name = "simulator_set_orientation"
+      public static let tier = "admin"
+    }
+
+    public enum SimulatorText: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.SimulatorTextParams
+      public typealias Result = IgnoredResult
+      public static let name = "simulator_text"
       public static let tier = "admin"
     }
 

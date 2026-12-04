@@ -85,6 +85,13 @@ interface DevicesState {
     modifiers: number,
     isDown: boolean,
   ) => void;
+  /** Any Unicode: the host types what a US keyboard can and pastes the rest. */
+  deviceText: (
+    deviceId: string,
+    platform: RemotePlatform,
+    text: string,
+    via?: "clipboard" | "typing",
+  ) => void;
   /** Seed who holds a device before the first input, so the overlay is right. */
   loadClaim: (deviceId: string) => Promise<void>;
   /** Take the claim; `force` steals it from a live holder. */
@@ -264,6 +271,18 @@ export const useDevicesStore = create<DevicesState>()((set) => ({
         key_code: keyCode,
         modifiers,
         is_down: isDown,
+      }).catch(adoptClaimDenial);
+    }
+  },
+
+  deviceText: (deviceId, platform, text, via) => {
+    const t = currentTransport();
+    if (t && text !== "") {
+      request(t, "devices.text", {
+        device_id: deviceId,
+        platform,
+        text,
+        ...(via ? { via } : {}),
       }).catch(adoptClaimDenial);
     }
   },

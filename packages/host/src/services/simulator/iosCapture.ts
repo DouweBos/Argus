@@ -14,6 +14,7 @@ import { warn } from "@argus/host/logger";
 import { hostPlatform } from "@argus/host/platform";
 import { appState } from "../../state";
 import { capture } from "../telemetry/telemetry";
+import { closeConductorText } from "./conductorText";
 import { simulatorInputBlocked } from "./deviceHub";
 import {
   deviceCapabilities,
@@ -32,6 +33,10 @@ import {
   setSimulatorFold,
   setSimulatorOrientation,
 } from "./deviceState";
+import {
+  forgetSimulatorKeyboardLayout,
+  matchSimulatorKeyboardLayout,
+} from "./keyboardLayout";
 
 /**
  * Per-device capture sessions. Each runs independently (for the bridge, its own
@@ -184,6 +189,7 @@ async function beginCapture(udid: string, refs = 1): Promise<number> {
     mjpegPort: port,
   });
   captureRefsByUdid.set(udid, refs);
+  matchSimulatorKeyboardLayout(udid).catch(() => {});
 
   // The hinge and orientation drive how the view has to present the stream, so
   // they need watching for as long as there is one.
@@ -230,6 +236,8 @@ export function forceStopSimulatorCapture(udid: string): void {
   stopIosVideoStream(udid);
   stopDeviceStatePolling(udid);
   forgetSimulatorDeviceState(udid);
+  forgetSimulatorKeyboardLayout(udid);
+  closeConductorText(udid);
 
   const session = sessionsByUdid.get(udid);
   if (session) {

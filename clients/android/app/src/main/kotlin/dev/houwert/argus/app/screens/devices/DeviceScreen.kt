@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
@@ -48,6 +49,7 @@ import dev.houwert.argus.core.devices.asDeviceSessionHost
 import dev.houwert.argus.core.devices.claimDevice
 import dev.houwert.argus.core.devices.deviceButton
 import dev.houwert.argus.core.devices.deviceKeyboard
+import dev.houwert.argus.core.devices.deviceText
 import dev.houwert.argus.core.devices.deviceTouch
 import dev.houwert.argus.core.devices.isHeldByDeviceHub
 import dev.houwert.argus.core.devices.restartDevice
@@ -76,6 +78,7 @@ fun DeviceScreen(route: Route.Device) {
   val host = LocalAppStore.current.host
   val theme = ArgusTheme.colors
   val scope = rememberCoroutineScope()
+  val clipboard = LocalClipboardManager.current
   val platform = RemotePlatform(route.platform)
   val connection by host.connection.collectAsState()
   val capabilities by host.capabilities.collectAsState()
@@ -158,6 +161,17 @@ fun DeviceScreen(route: Route.Device) {
           platform = platform, isEas = isEas, fold = deviceState?.fold, orientation = deviceState?.orientation, busy = busy,
           onButton = press,
           onKey = { sendKey(host, session, route.id, platform, it) },
+          onText = {
+            session.markInteracted()
+            host.deviceText(route.id, platform, it)
+          },
+          onPaste = {
+            val text = clipboard.getText()?.text
+            if (!text.isNullOrEmpty()) {
+              session.markInteracted()
+              host.deviceText(route.id, platform, text, fromClipboard = true)
+            }
+          },
           onEndSession = { confirmingEnd = true },
           onRotate = { next -> busy = true; scope.launch { host.setDeviceOrientation(route.id, platform, next); busy = false } },
           onFold = { pose -> busy = true; scope.launch { host.setDeviceFold(route.id, platform, pose); busy = false } },

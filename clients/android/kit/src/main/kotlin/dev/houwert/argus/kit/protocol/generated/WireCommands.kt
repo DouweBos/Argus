@@ -119,6 +119,12 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class AndroidTextParams(
+    @SerialName("serial") val serial: String,
+    @SerialName("text") val text: String,
+  )
+
+  @Serializable
   data class AndroidTouchParams(
     @SerialName("serial") val serial: String,
     @SerialName("x") val x: Double,
@@ -2889,6 +2895,12 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class SimulatorTextParams(
+    @SerialName("udid") val udid: String,
+    @SerialName("text") val text: String,
+  )
+
+  @Serializable
   data class SimulatorTouchParams(
     @SerialName("udid") val udid: String,
     @SerialName("x") val x: Double,
@@ -3400,6 +3412,8 @@ object Commands {
   object AndroidButton : RemoteCommand<CommandsTypes.AndroidButtonParams, IgnoredResult>("android_button", "admin", serializer(), serializer())
 
   object AndroidKeyboard : RemoteCommand<CommandsTypes.AndroidKeyboardParams, IgnoredResult>("android_keyboard", "admin", serializer(), serializer())
+
+  object AndroidText : RemoteCommand<CommandsTypes.AndroidTextParams, IgnoredResult>("android_text", "admin", serializer(), serializer())
 
   object AndroidTouch : RemoteCommand<CommandsTypes.AndroidTouchParams, IgnoredResult>("android_touch", "admin", serializer(), serializer())
 
@@ -4340,6 +4354,8 @@ object Commands {
   object SimulatorSetFold : RemoteCommand<CommandsTypes.SimulatorSetFoldParams, dev.houwert.argus.kit.protocol.generated.SimulatorDeviceState>("simulator_set_fold", "admin", serializer(), serializer())
 
   object SimulatorSetOrientation : RemoteCommand<CommandsTypes.SimulatorSetOrientationParams, dev.houwert.argus.kit.protocol.generated.SimulatorDeviceState>("simulator_set_orientation", "admin", serializer(), serializer())
+
+  object SimulatorText : RemoteCommand<CommandsTypes.SimulatorTextParams, IgnoredResult>("simulator_text", "admin", serializer(), serializer())
 
   object SimulatorTouch : RemoteCommand<CommandsTypes.SimulatorTouchParams, IgnoredResult>("simulator_touch", "admin", serializer(), serializer())
 

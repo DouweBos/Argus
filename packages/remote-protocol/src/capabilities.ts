@@ -321,6 +321,7 @@ export const REMOTE_METHODS = {
   "devices.touch": "control",
   "devices.button": "control",
   "devices.keyboard": "control",
+  "devices.text": "control",
   /** Automations and their runs. The clock belongs to the host, so a phone
    *  reads the host's automations; firing one starts an agent, hence control. */
   "automations.list": "monitor",

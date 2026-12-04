@@ -16,7 +16,7 @@ import {
 } from "@argus/peacock";
 import { isEasDevice } from "@argus/client-core";
 import { H264CanvasDecoder } from "@argus/remote-client";
-import { toNativeKey } from "../lib/keymap";
+import { isControlKey, toNativeKey } from "../lib/keymap";
 import type { RemoteDeviceOrientation, RemotePlatform } from "../lib/protocol";
 import { useConnectionStore } from "../stores/connection";
 import { useDevicesStore } from "../stores/devices";
@@ -78,6 +78,7 @@ export function DeviceScreen({
   const deviceTouch = useDevicesStore((s) => s.deviceTouch);
   const deviceButton = useDevicesStore((s) => s.deviceButton);
   const deviceKeyboard = useDevicesStore((s) => s.deviceKeyboard);
+  const deviceText = useDevicesStore((s) => s.deviceText);
   const holder = useDevicesStore((s) => s.claimByDevice[deviceId] ?? null);
   const loadDeviceState = useDevicesStore((s) => s.loadDeviceState);
   const setDeviceOrientation = useDevicesStore((s) => s.setDeviceOrientation);
@@ -281,6 +282,16 @@ export function DeviceScreen({
       if (!hasControl || blocked) {
         return;
       }
+      // Printable keys reach the stage's text field and come back as text; ⌘
+      // and Ctrl chords stay the browser's, so ⌘V pastes there too.
+      if (
+        e.nativeEvent.isComposing ||
+        !isControlKey(e) ||
+        e.metaKey ||
+        e.ctrlKey
+      ) {
+        return;
+      }
       const native = toNativeKey(platform, e.code, e.shiftKey);
       if (!native) {
         return;
@@ -295,6 +306,15 @@ export function DeviceScreen({
       );
     },
     [hasControl, blocked, platform, deviceKeyboard, deviceId],
+  );
+
+  const onText = useCallback(
+    (text: string) => {
+      if (hasControl && !blocked) {
+        deviceText(deviceId, platform, text);
+      }
+    },
+    [hasControl, blocked, deviceText, deviceId, platform],
   );
 
   if (!supported) {
@@ -417,6 +437,7 @@ export function DeviceScreen({
           videoWidth={dims.width}
           onKeyDown={(e) => onKey(e, true)}
           onKeyUp={(e) => onKey(e, false)}
+          onText={onText}
           onTouch={onTouch}
         >
           {overlays}

@@ -650,6 +650,32 @@ export function androidKeyboard(
   backend.sendKey(isDown ? 0 : 1, keyCode, metaState);
 }
 
+/** Text by the capture's own path, one call at a time per device. */
+const textQueueBySerial = new Map<string, Promise<void>>();
+
+/**
+ * Type arbitrary Unicode. ASCII goes in as keys; the rest is set as the
+ * device's clipboard and pasted.
+ */
+export function androidText(serial: string, text: string): Promise<void> {
+  const backend = backends.get(serial);
+  if (!backend) {
+    throw "No active Android capture session";
+  }
+  const previous = textQueueBySerial.get(serial) ?? Promise.resolve();
+  const next = previous.catch(() => {}).then(() => backend.sendText(text));
+  textQueueBySerial.set(serial, next);
+  next
+    .finally(() => {
+      if (textQueueBySerial.get(serial) === next) {
+        textQueueBySerial.delete(serial);
+      }
+    })
+    .catch(() => {});
+
+  return next;
+}
+
 /**
  * Send a named button press (e.g. "home", "back", "recents").
  *

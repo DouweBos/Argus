@@ -122,6 +122,16 @@ fun HostStore.deviceKeyboard(deviceId: String, platform: RemotePlatform, keyCode
   deviceInput.enqueue(DeviceInputQueue.Item { runCatching { backend.request(Methods.DevicesKeyboard, params) } })
 }
 
+/** Any Unicode: the host types what a US keyboard can and pastes the rest. Text typed while earlier text waits joins it. */
+fun HostStore.deviceText(deviceId: String, platform: RemotePlatform, text: String, fromClipboard: Boolean = false) {
+  val backend = backend ?: return
+  if (text.isEmpty()) return
+  val via = if (fromClipboard) MethodsTypes.DevicesTextParamsVia.clipboard else MethodsTypes.DevicesTextParamsVia.typing
+  deviceInput.enqueueText(text, "$deviceId|$via") { joined ->
+    runCatching { backend.request(Methods.DevicesText, MethodsTypes.DevicesTextParams(deviceId, platform, joined, via)) }
+  }
+}
+
 // Device claims: two clients may watch one screen, but only one drives it, so the host arbitrates.
 
 /** Take the device; [force] steals it from whoever holds it. */

@@ -17,9 +17,7 @@ struct DeviceView: View {
   }
   @State private var streams: RuntimeStreamHub?
   @State private var stageSize = CGSize.zero
-  @State private var keyboardText = ""
   @State private var keyboardFocused = false
-  @FocusState private var keyboardField: Bool
   @State private var lastDragPoint: CGPoint?
   @State private var busy = false
   @State private var confirmingEnd = false
@@ -189,6 +187,7 @@ struct DeviceView: View {
         IconBtn(systemName: button.icon, label: button.label) { sendButton(button.id) }
       }
       IconBtn(systemName: Icon.keyboard, label: "Keyboard") { keyboardFocused = true }
+      IconBtn(systemName: Icon.paste, label: "Paste") { pasteClipboard() }
       if isEas {
         // Ending the session ends the device and its billing.
         IconBtn(systemName: Icon.stop, label: "End session") { confirmingEnd = true }
@@ -239,22 +238,23 @@ struct DeviceView: View {
     }
   }
 
-  /// An off-screen field that forwards each character as a key event and keeps
-  /// nothing locally — the device holds the real text.
   private var keyboardCapture: some View {
-    TextField("", text: $keyboardText)
-      .focused($keyboardField)
-      .textInputAutocapitalization(.never)
-      .autocorrectionDisabled()
-      .frame(height: 0)
-      .opacity(0.01)
-      .onChange(of: keyboardText) { _, text in
-        for character in text { sendKey(String(character)) }
-        keyboardText = ""
-      }
-      .onSubmit { sendKey("Enter") }
-      .onChange(of: keyboardFocused) { _, focused in keyboardField = focused }
-      .onChange(of: keyboardField) { _, focused in keyboardFocused = focused }
+    DeviceKeyboardField(
+      focused: $keyboardFocused,
+      onText: { sendText($0) },
+      onKey: { sendKey($0 == .enter ? "Enter" : "Backspace") }
+    )
+    .frame(width: 1, height: 1)
+  }
+
+  private func sendText(_ text: String, via: HostStore.DeviceTextSource = .typing) {
+    session.markInteracted()
+    host.deviceText(deviceId: deviceId, platform: platform, text: text, via: via)
+  }
+
+  private func pasteClipboard() {
+    guard let text = UIPasteboard.general.string, !text.isEmpty else { return }
+    sendText(text, via: .clipboard)
   }
 
   private func sendKey(_ character: String) {

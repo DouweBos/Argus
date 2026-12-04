@@ -421,6 +421,13 @@ export interface EventMap {
     source: "account_list" | "server_tray" | "settings" | "terminal";
     linked: boolean;
   };
+  /** Text typed into a device went in by paste, came from a clipboard, or failed. */
+  device_text_sent: {
+    platform: "android" | "ios";
+    method: "conductor" | "keys" | "paste" | "unknown";
+    via: "clipboard" | "typing";
+    success: boolean;
+  };
   device_host_tested: {
     failure:
       | "auth"
@@ -866,6 +873,11 @@ export interface EventMap {
   simulator_inspection_launched: {
     platform: "ios" | "tvos";
     outcome: "failed" | "ok" | "unavailable";
+  };
+  /** Argus set a simulator's hardware keyboard layout to the Mac's as it started driving it. */
+  simulator_keyboard_layout_matched: {
+    outcome: "applied" | "failed" | "unchanged" | "unknown_layout";
+    layout: "other" | "unknown" | "us";
   };
   simulator_remote_stream_ended: {
     adaptive: boolean;

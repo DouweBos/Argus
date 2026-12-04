@@ -263,6 +263,7 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "devices.touch": device(),
   "devices.button": device(),
   "devices.keyboard": device(),
+  "devices.text": device(),
 
   // Automations are the host's own surface, not an agent's. A huddle guest is
   // handed one agent and nothing else — least of all the clock behind it.

@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.devices.KeyboardForwarder
 import dev.houwert.argus.core.devices.next
 import dev.houwert.argus.kit.protocol.generated.RemoteDeviceOrientation
 import dev.houwert.argus.kit.protocol.generated.RemoteDeviceStateFold
@@ -57,6 +59,8 @@ internal fun DeviceButtonBar(
   busy: Boolean,
   onButton: (String) -> Unit,
   onKey: (String) -> Unit,
+  onText: (String) -> Unit,
+  onPaste: () -> Unit,
   onEndSession: () -> Unit,
   onRotate: (RemoteDeviceOrientation) -> Unit,
   onFold: (RemoteFoldPose) -> Unit,
@@ -85,6 +89,7 @@ internal fun DeviceButtonBar(
         keyboard.requestFocus()
         ime?.show()
       }
+      IconBtn(Icon.paste, "Paste", onClick = onPaste)
       if (isEas) {
         // Ending the session ends the device and its billing.
         IconBtn(Icon.stop, "End session", enabled = !busy, onClick = onEndSession)
@@ -98,7 +103,7 @@ internal fun DeviceButtonBar(
         }
       }
     }
-    KeyboardCapture(keyboard, onKey)
+    KeyboardCapture(keyboard, onKey, onText)
   }
 }
 
@@ -106,22 +111,26 @@ internal fun DeviceButtonBar(
 private const val SENTINEL = " "
 
 /**
- * An off-screen field that forwards each typed character as a key event and keeps
- * nothing: the device holds the real text.
+ * An off-screen field that forwards text and keeps nothing: the device holds the
+ * real text. Backspace and Return go as keys.
  */
 @Composable
-private fun KeyboardCapture(focus: FocusRequester, onKey: (String) -> Unit) {
+private fun KeyboardCapture(focus: FocusRequester, onKey: (String) -> Unit, onText: (String) -> Unit) {
+  val latestKey by rememberUpdatedState(onKey)
+  val latestText by rememberUpdatedState(onText)
+  val forwarder = remember { KeyboardForwarder(onText = { latestText(it) }, onKey = { latestKey(it) }) }
   var value by remember { mutableStateOf(TextFieldValue(SENTINEL, TextRange(1))) }
   BasicTextField(
     value = value,
     onValueChange = { next ->
-      val text = next.text
-      when {
-        text.isEmpty() -> onKey("Backspace")
-        text.startsWith(SENTINEL) -> text.drop(1).forEach { onKey(if (it == '\n') "Enter" else it.toString()) }
-        else -> text.forEach { onKey(it.toString()) }
+      if (!next.text.startsWith(SENTINEL)) {
+        forwarder.deletedPastStart()
+        value = TextFieldValue(SENTINEL, TextRange(1))
+        return@BasicTextField
       }
-      value = TextFieldValue(SENTINEL, TextRange(1))
+      val composing = next.composition != null
+      forwarder.edit(next.text.removePrefix(SENTINEL), composing)
+      value = if (composing) next else TextFieldValue(SENTINEL, TextRange(1))
     },
     modifier = Modifier.size(1.dp).alpha(0f).focusRequester(focus),
     keyboardOptions = KeyboardOptions(

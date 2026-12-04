@@ -754,6 +754,7 @@ data class AppSettings(
   @SerialName("remote_mcp_enabled") val remoteMcpEnabled: Boolean? = null,
   @SerialName("theme") val theme: AppSettingsTheme? = null,
   @SerialName("color_theme") val colorTheme: ColorTheme? = null,
+  @SerialName("simulator_match_keyboard_layout") val simulatorMatchKeyboardLayout: Boolean? = null,
   @SerialName("import_cli_chats") val importCliChats: Boolean? = null,
   @SerialName("save_chat_history") val saveChatHistory: Boolean? = null,
   @SerialName("quit_with_agents_running") val quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = null,

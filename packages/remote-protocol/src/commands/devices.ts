@@ -109,6 +109,13 @@ const SIMULATOR_COMMANDS = {
     }),
     result: Void,
   },
+  /** Arbitrary Unicode: typed as keys when a US layout can, pasted otherwise. */
+  simulator_text: {
+    tier: "admin",
+    tool: "device-control",
+    params: Udid.extend({ text: z.string().max(100_000) }),
+    result: Void,
+  },
   /** Null when conductor can't provide one; the caller uses native input. */
   device_input_endpoint: {
     tier: "admin",
@@ -171,6 +178,13 @@ const ANDROID_COMMANDS = {
       metaState: z.number(),
       isDown: z.boolean(),
     }),
+    result: Void,
+  },
+  /** Arbitrary Unicode: ASCII typed, the rest pasted from the clipboard. */
+  android_text: {
+    tier: "admin",
+    tool: "device-control",
+    params: Serial.extend({ text: z.string().max(100_000) }),
     result: Void,
   },
   android_button: {
