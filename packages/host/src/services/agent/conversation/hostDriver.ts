@@ -36,6 +36,7 @@ import {
 import { addHostEventSink } from "@argus/host/bus";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../../state";
+import { cancelSecretRequest } from "../../secretRequest/requests";
 import {
   flushLastMessage,
   stampAgentMessage,
@@ -45,7 +46,6 @@ import {
   noteSubagentStarted,
   subagentIdFromResult,
 } from "../../session/spawnedWorktrees";
-import { cancelSecretRequest } from "../../secretRequest/requests";
 import { markSessionUnread } from "../../session/triage";
 import { teammateThreadForSession } from "../../teammate/threadSessions";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";
