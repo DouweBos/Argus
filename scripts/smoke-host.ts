@@ -13,6 +13,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { killTree } from "@argus/host-kit/killTree";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TIMEOUT_MS = Number(process.env.SMOKE_TIMEOUT_MS ?? 90_000);
@@ -159,6 +160,8 @@ async function main(): Promise<void> {
       },
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
+      // Its own process group, so killTree can end what it started.
+      detached: process.platform !== "win32",
     },
   );
   let output = "";
@@ -214,12 +217,15 @@ async function main(): Promise<void> {
     throw err;
   } finally {
     finished = true;
-    host.kill();
+    // The whole tree: on Windows the terminal's shell outlives the host and keeps the folder locked.
+    if (host.pid !== undefined) {
+      killTree(host.pid, "SIGTERM");
+    }
     await Promise.race([
       exited,
       new Promise((resolve) => setTimeout(resolve, 5000)),
     ]);
-    fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });
+    fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 10 });
   }
 }
 

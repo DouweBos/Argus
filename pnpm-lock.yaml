@@ -28,6 +28,9 @@ importers:
       '@argus/host':
         specifier: workspace:*
         version: link:packages/host
+      '@argus/host-kit':
+        specifier: workspace:*
+        version: link:packages/host-kit
       '@argus/remote-protocol':
         specifier: workspace:*
         version: link:packages/remote-protocol
