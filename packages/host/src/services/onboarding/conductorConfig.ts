@@ -269,8 +269,10 @@ export function convertCommand(
       unsupported.push(name);
     }
   }
+  // One line (setup feeds commands to a shell line by line), in POSIX quoting: the
+  // outer shell is `sh`, which is dash on Linux and has no `$'…'`.
   const line = body.includes("\n")
-    ? `bash -c $'${body.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, "\\n")}'`
+    ? `bash -c "$(printf '%b' ${shellQuote(body.replace(/\\/g, "\\\\").replace(/\n/g, "\\n"))})"`
     : body;
 
   return {
