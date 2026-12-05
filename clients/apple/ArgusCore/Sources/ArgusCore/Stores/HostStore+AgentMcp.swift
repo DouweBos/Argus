@@ -23,6 +23,11 @@ extension HostStore {
   /// The account an agent should run as: its session's pin, else the computer's active account.
   public func expectedClaudeAccountId(agentId: String) -> String? {
     let sessionId = agentsByRepo.values.lazy.flatMap { $0 }.first { $0.agentId == agentId }?.sessionId
+    return expectedClaudeAccountId(sessionId: sessionId)
+  }
+
+  /// The account a session's agents run as: its pin, else the computer's active account.
+  public func expectedClaudeAccountId(sessionId: String?) -> String? {
     if let sessionId, let pin = claudeAccountId(forSessionId: sessionId),
       claudeAccounts?.contains(where: { $0.id == pin }) ?? true
     {

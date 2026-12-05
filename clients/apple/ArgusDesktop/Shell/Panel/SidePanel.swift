@@ -85,7 +85,7 @@ private struct SidePanelTabContent: View {
       EmptyView()
     case .artifact:
       if let link = tab.artifact {
-        ArtifactViewer(link: link).id(link.url)
+        ArtifactViewer(link: link, account: model.store.expectedClaudeAccountId(sessionId: sessionId)).id(link.url)
       }
     case .huddleChat:
       if let sessionId, let room = model.huddleRoom(session: sessionId) {

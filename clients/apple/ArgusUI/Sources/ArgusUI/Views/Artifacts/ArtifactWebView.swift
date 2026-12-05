@@ -1,10 +1,12 @@
+import CryptoKit
+import Foundation
 import Observation
 import SwiftUI
 import WebKit
 
 /// One Artifact page's web view and what the chrome around it reads: whether
-/// it is loading, and reload. The default website data store persists, so a
-/// claude.ai sign-in made here lasts.
+/// it is loading, and reload. Each Claude account keeps its own persistent
+/// cookies, so a claude.ai sign-in made here lasts and follows the agent's account.
 @MainActor
 @Observable
 public final class ArtifactPage: NSObject {
@@ -20,10 +22,11 @@ public final class ArtifactPage: NSObject {
   /// Sign-in popups stay in the page; anything else opens in the browser.
   private static let signInHosts = ["claude.ai", "anthropic.com", "accounts.google.com", "appleid.apple.com"]
 
-  public init(url: URL) {
+  /// `account` is the Claude account id of the agent that made the artifact.
+  public init(url: URL, account: String? = nil) {
     self.url = url
     let configuration = WKWebViewConfiguration()
-    configuration.websiteDataStore = .default()
+    configuration.websiteDataStore = Self.dataStore(account: account)
     // Google refuses sign-in from a user agent without Safari's tokens.
     #if os(iOS)
       configuration.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1"
@@ -46,6 +49,23 @@ public final class ArtifactPage: NSObject {
   public func reload() {
     failure = nil
     if webView.url == nil { webView.load(URLRequest(url: url)) } else { webView.reload() }
+  }
+
+  /// The CLI's own login (`default`) keeps the store sign-ins went to before accounts were split.
+  static func dataStore(account: String?) -> WKWebsiteDataStore {
+    guard let account, account != "default" else { return .default() }
+    return WKWebsiteDataStore(forIdentifier: storeIdentifier(account: account))
+  }
+
+  /// Stable per account: the store lives on disk under this id.
+  static func storeIdentifier(account: String) -> UUID {
+    var bytes = Array(SHA256.hash(data: Data("argus.claude-account.\(account)".utf8)).prefix(16))
+    bytes[6] = (bytes[6] & 0x0F) | 0x50
+    bytes[8] = (bytes[8] & 0x3F) | 0x80
+    return UUID(uuid: (
+      bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+      bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]
+    ))
   }
 
   static func isSignInHost(_ host: String?) -> Bool {

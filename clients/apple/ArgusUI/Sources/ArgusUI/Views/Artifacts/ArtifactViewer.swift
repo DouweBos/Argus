@@ -12,10 +12,11 @@ public struct ArtifactViewer: View {
   var onClose: (() -> Void)?
   @State private var page: ArtifactPage
 
-  public init(link: ArtifactLink, onClose: (() -> Void)? = nil) {
+  /// `account` is the Claude account id of the agent that made it: claude.ai sign-ins are kept per account.
+  public init(link: ArtifactLink, account: String? = nil, onClose: (() -> Void)? = nil) {
     self.link = link
     self.onClose = onClose
-    _page = State(initialValue: ArtifactPage(url: link.url))
+    _page = State(initialValue: ArtifactPage(url: link.url, account: account))
   }
 
   public var body: some View {
@@ -76,13 +77,14 @@ public struct ArtifactViewer: View {
 }
 
 extension View {
-  /// Opens a transcript's Artifacts in a sheet over it; `opened` hears each one.
-  public func artifactSheet(opened: @escaping @MainActor () -> Void = {}) -> some View {
-    modifier(ArtifactSheet(opened: opened))
+  /// Opens a transcript's Artifacts in a sheet over it, signed in as `account`; `opened` hears each one.
+  public func artifactSheet(account: String?, opened: @escaping @MainActor () -> Void = {}) -> some View {
+    modifier(ArtifactSheet(account: account, opened: opened))
   }
 }
 
 private struct ArtifactSheet: ViewModifier {
+  let account: String?
   let opened: @MainActor () -> Void
   @State private var shown: ArtifactLink?
 
@@ -95,7 +97,7 @@ private struct ArtifactSheet: ViewModifier {
           opened()
         })
       .argusSheet(item: $shown) { link in
-        ArtifactViewer(link: link) { shown = nil }
+        ArtifactViewer(link: link, account: account) { shown = nil }
           .presentationDragIndicator(.visible)
       }
   }

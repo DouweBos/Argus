@@ -128,7 +128,7 @@ struct TeammateView: View {
       AgentTranscriptView(agentKey: agentId, isLive: !host.isGone(agentId)) { working in
         Telemetry.capture(.transcriptWorkLogOpened(working: working))
       }
-      .artifactSheet { Telemetry.capture(.artifactOpened) }
+      .artifactSheet(account: host.expectedClaudeAccountId(agentId: agentId)) { Telemetry.capture(.artifactOpened) }
       .environment(\.openDutyRun) { run in
         router.push(.run(id: run.runId, label: run.automationName))
       }
