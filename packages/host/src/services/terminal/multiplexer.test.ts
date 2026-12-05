@@ -148,9 +148,10 @@ describe.skipIf(process.platform === "win32")("defaultShell", () => {
 describe.skipIf(process.platform === "win32")("commandShell", () => {
   it("sources the interactive login shell but parses the command with sh", () => {
     const original = process.env.SHELL;
-    process.env.SHELL = "/bin/zsh";
+    // bash: installed at /bin/bash on both macOS and Linux, unlike zsh.
+    process.env.SHELL = "/bin/bash";
     expect(commandShell("pnpm --filter ~mobile-native dev")).toEqual([
-      "/bin/zsh",
+      "/bin/bash",
       ["-ilc", 'exec sh -c "$0"', "pnpm --filter ~mobile-native dev"],
     ]);
     process.env.SHELL = original;

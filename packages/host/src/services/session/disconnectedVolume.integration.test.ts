@@ -5,7 +5,7 @@
  * Before these guards, one refresh of the session list was enough to destroy
  * it — `git worktree prune` drops the admin directory for anything it cannot
  * see, and after that neither remounting nor `git worktree repair` brings the
- * worktree back. A fake `/Volumes` path stands in for the drive: the code
+ * worktree back. A fake mount-point path stands in for the drive: the code
  * decides "disconnected" from the mount point being absent, which is exactly
  * what ejecting does.
  */
@@ -37,14 +37,14 @@ function git(cwd: string, args: string[]): string {
   });
 }
 
-/** A path under a `/Volumes` mount point that does not exist. */
-const MISSING_VOLUME = "/Volumes/ArgusTestDriveThatIsNotThere";
+/** A removable-drive mount point that does not exist (`/Volumes` on macOS, `/mnt` on Linux). */
+const MISSING_VOLUME = `/${process.platform === "darwin" ? "Volumes" : "mnt"}/ArgusTestDriveThatIsNotThere`;
 const missingWorktree = path.join(
   MISSING_VOLUME,
   "App-argus-worktrees/feature",
 );
 
-// The fake drive is a `/Volumes` mount point; Windows volumes are drive letters.
+// The fake drive is a mount point; Windows volumes are drive letters.
 describe.skipIf(process.platform === "win32")(
   "a worktree on a disconnected drive",
   () => {

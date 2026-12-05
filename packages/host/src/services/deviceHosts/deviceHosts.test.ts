@@ -1,3 +1,4 @@
+import type * as Assets from "../tools/assets";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
@@ -37,6 +38,26 @@ import {
   sshMultiplexes,
   sshStreamArgs,
 } from "./ssh";
+
+// Uploads read the local tool binary, which only a macOS build produces; hand them a stand-in.
+vi.mock("../tools/assets", async (importOriginal) => {
+  const { default: nodeFs } = await import("node:fs");
+  const { default: nodeOs } = await import("node:os");
+  const { default: nodePath } = await import("node:path");
+  const dir = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), "dh-assets-"));
+
+  return {
+    ...(await importOriginal<typeof Assets>()),
+    resolveAssetPath: (name: string) => {
+      const file = nodePath.join(dir, name);
+      if (!nodeFs.existsSync(file)) {
+        nodeFs.writeFileSync(file, `fake ${name}`);
+      }
+
+      return file;
+    },
+  };
+});
 
 const HOST = {
   id: "rh0a1b2c3d",

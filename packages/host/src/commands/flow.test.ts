@@ -132,8 +132,14 @@ describe("a client session, through the command surface", () => {
     await run("destroy_terminal", { sessionId: terminalId });
 
     await run("delete_session", { id: session.id, shouldDeleteBranch: true });
-    expect(
-      (await run("list_sessions", { repoRoot: repo })).map((s) => s.id),
-    ).not.toContain(session.id);
+    // The worktree is removed in the background after the command returns.
+    await vi.waitFor(
+      async () => {
+        expect(
+          (await run("list_sessions", { repoRoot: repo })).map((s) => s.id),
+        ).not.toContain(session.id);
+      },
+      { timeout: 30_000, interval: 200 },
+    );
   }, 60_000);
 });

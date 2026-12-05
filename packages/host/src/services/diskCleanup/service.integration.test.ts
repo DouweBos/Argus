@@ -93,7 +93,7 @@ describe("disk cleanup", { timeout: 30000 }, () => {
   }
 
   // DerivedData fixtures are written with macOS plutil.
-  it.skipIf(process.platform === "win32")(
+  it.skipIf(process.platform !== "darwin")(
     "finds and reclaims only unowned output",
     async () => {
       write(

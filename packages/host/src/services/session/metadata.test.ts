@@ -207,21 +207,20 @@ describe("migrateOrphaned", () => {
     vi.mocked(fs.renameSync).mockClear();
   });
 
-  // `/Volumes/…` is a macOS mount point; Windows volumes are drive letters.
+  // Windows volumes are drive letters, not mount points.
   it.skipIf(process.platform === "win32")(
     "keeps entries whose volume is merely unplugged",
     () => {
-      // Nothing under /Volumes exists: the drive is out.
+      // Nothing on the drive exists: it is out.
       vi.mocked(fs.existsSync).mockReturnValue(false);
+      const drive =
+        process.platform === "darwin" ? "/Volumes/Blackbox" : "/mnt/Blackbox";
 
-      const meta = new Map([["/Volumes/Blackbox/App/feature", entry("ws-1")]]);
-      const [migrated, removed] = migrateOrphaned(
-        "/Volumes/Blackbox/App",
-        meta,
-      );
+      const meta = new Map([[`${drive}/App/feature`, entry("ws-1")]]);
+      const [migrated, removed] = migrateOrphaned(`${drive}/App`, meta);
 
       expect(removed).toBe(false);
-      expect(migrated.get("/Volumes/Blackbox/App/feature")?.id).toBe("ws-1");
+      expect(migrated.get(`${drive}/App/feature`)?.id).toBe("ws-1");
     },
   );
 
