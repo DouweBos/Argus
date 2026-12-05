@@ -2,7 +2,7 @@ import ArgusCore
 import ArgusUI
 import SwiftUI
 
-/// Other Macs whose iOS simulators the host streams over SSH. The host owns the
+/// Other machines whose iOS simulators and Android devices the host streams over SSH. The host owns the
 /// config and the connections; this lists, adds, tests and removes them.
 struct DeviceHostsSection: View {
   @Environment(HostSettingsModel.self) private var host
@@ -10,12 +10,21 @@ struct DeviceHostsSection: View {
   @State private var results: [String: ArgusProtocol.DeviceHostTestResult] = [:]
   @State private var busy: Set<String> = []
 
+  init() {}
+
+  #if DEBUG
+    /// The gallery's: hosts already listed.
+    init(hosts: [ArgusProtocol.DeviceHost]) {
+      _hosts = State(initialValue: hosts)
+    }
+  #endif
+
   var body: some View {
     SettingsGroup(
       "Device hosts",
-      footer: "Stream and drive iOS simulators running on another Mac. Argus connects with this Mac's SSH "
-        + "config and keys, never prompts for a password, and installs its bridge on the other Mac on first "
-        + "use. Stored in ~/.argus/device-hosts.json."
+      footer: "Stream and drive iOS simulators on another Mac, and Android emulators and devices on another "
+        + "Mac or Linux machine with the Android SDK. Argus connects with this Mac's SSH config and keys, never "
+        + "prompts for a password, and installs its helpers there on first use. Stored in ~/.argus/device-hosts.json."
     ) {
       if let hosts {
         if hosts.isEmpty {

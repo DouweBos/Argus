@@ -57,14 +57,24 @@ describe("conductor shim", () => {
     mkdirSync(entryDir, { recursive: true });
     writeFileSync(
       path.join(entryDir, "index.js"),
-      "process.stdout.write(JSON.stringify(process.argv.slice(2)));",
+      "process.stdout.write(JSON.stringify(process.env.ADB_SERVER_SOCKET ? [...process.argv.slice(2), 'adb=' + process.env.ADB_SERVER_SOCKET] : process.argv.slice(2)));",
     );
     server = createServer((req, res) => {
       let body = "";
       req.on("data", (c: Buffer) => (body += c.toString()));
       req.on("end", () => {
-        resolverCalls.push(JSON.parse(body).platform);
         res.setHeader("content-type", "application/json");
+        if (req.url === "/argus/device-env") {
+          resolverCalls.push(`env:${String(JSON.parse(body).device_id)}`);
+          res.end(
+            JSON.stringify({
+              env: { ADB_SERVER_SOCKET: "tcp:127.0.0.1:15100" },
+            }),
+          );
+
+          return;
+        }
+        resolverCalls.push(JSON.parse(body).platform);
         res.end(JSON.stringify({ device_id: POOLED_ID }));
       });
     });
@@ -80,6 +90,30 @@ describe("conductor shim", () => {
   afterAll(() => {
     server.close();
     rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("points a device host's Android device at its adb server", async () => {
+    const r = await runShim([
+      "tap-on",
+      "OK",
+      "--device",
+      "rh0a1b2c3d~emulator-5554",
+    ]);
+    expect(r.code).toBe(0);
+    expect(r.argv).toEqual([
+      "tap-on",
+      "OK",
+      "--device",
+      "rh0a1b2c3d~emulator-5554",
+      "adb=tcp:127.0.0.1:15100",
+    ]);
+    expect(resolverCalls).toEqual(["env:rh0a1b2c3d~emulator-5554"]);
+  });
+
+  it("leaves a local serial alone", async () => {
+    const r = await runShim(["tap-on", "OK", "--device", "emulator-5554"]);
+    expect(r.argv).toEqual(["tap-on", "OK", "--device", "emulator-5554"]);
+    expect(resolverCalls).toEqual([]);
   });
 
   it("swaps --device web for the pooled browser", async () => {

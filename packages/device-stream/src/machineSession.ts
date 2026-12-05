@@ -94,19 +94,19 @@ export class MachineSession implements DeviceSession {
     } catch (err) {
       bridge.kill();
       if (remote) {
-        capture("remote_device_watched", { success: false });
+        capture("remote_device_watched", { platform: "ios", success: false });
       }
       throw `Bridge start_capture failed: ${String(err)}`;
     }
     if (!response.ok) {
       bridge.kill();
       if (remote) {
-        capture("remote_device_watched", { success: false });
+        capture("remote_device_watched", { platform: "ios", success: false });
       }
       throw `Bridge start_capture failed: ${String(response.error ?? "unknown error")}`;
     }
     if (remote) {
-      capture("remote_device_watched", { success: true });
+      capture("remote_device_watched", { platform: "ios", success: true });
     }
     this.port = response.port as number;
 

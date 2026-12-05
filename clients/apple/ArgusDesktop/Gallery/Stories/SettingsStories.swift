@@ -40,6 +40,9 @@
         GalleryStory("settings/agents", size: CGSize(width: 760, height: 1000), fixtures: GalleryFixtures.runnerAccounts) {
           AgentsStage()
         },
+        GalleryStory("settings/device-hosts", size: CGSize(width: 760, height: 560)) {
+          DeviceHostsStage()
+        },
         GalleryStory("settings/voice", size: CGSize(width: 760, height: 520)) {
           SettingsPage { VoiceSettingsGroup() }
         },
@@ -224,6 +227,24 @@
         GeneralSettingsTab()
           .environment(host)
           .onAppear { host.galleryFill(.init(notifyNeedsYou: true, notifyFinished: false, usageWarningPercent: 80)) }
+      }
+    }
+
+    /// Two Macs and a Linux box for Android, one of them unreachable.
+    private struct DeviceHostsStage: View {
+      var body: some View {
+        SettingsPage {
+          DeviceHostsSection(hosts: [
+            .init(id: "rh0a1b2c3d", label: "Studio Mac mini", status: .connected, target: "studio"),
+            .init(
+              id: "rh5c2e9a10", identityFile: "/Users/dev/.ssh/buildbox", label: "Linux build box", port: 2222,
+              status: .connected, target: "dev@buildbox.lan"),
+            .init(
+              error: "Couldn't reach the host over SSH.", id: "rh9f8e7d6c", label: "lab-mac-pro-simulator-farm.local",
+              status: .unreachable, target: "lab-mac-pro"),
+          ])
+        }
+        .environment(HostSettingsModel())
       }
     }
 

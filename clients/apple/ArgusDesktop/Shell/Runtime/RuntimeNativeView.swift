@@ -78,7 +78,7 @@ struct RuntimeNativeView: View {
     case .android:
       return runtime.androidDevice(id).map {
         Target(
-          id: $0.serial, name: $0.name, online: $0.online, isTv: $0.isTv, remote: .android,
+          id: $0.serial, name: $0.displayName, online: $0.online, isTv: $0.isTv, remote: .android,
           avdName: $0.avdName)
       }
     case .web, .video, .macos:

@@ -515,6 +515,8 @@ value class AndroidDeviceType(val rawValue: String) {
 @Serializable
 data class AndroidDevice(
   @SerialName("avdName") @EncodeDefault val avdName: String? = null,
+  @SerialName("deviceHostId") val deviceHostId: String? = null,
+  @SerialName("deviceHostLabel") val deviceHostLabel: String? = null,
   @SerialName("isTv") val isTv: Boolean,
   @SerialName("name") val name: String,
   @SerialName("online") val online: Boolean,
@@ -2881,8 +2883,10 @@ value class DeviceHostStatus(val rawValue: String) {
 
 @Serializable
 data class DeviceHostTestResult(
+  @SerialName("android") val android: Boolean? = null,
   @SerialName("arch") @EncodeDefault val arch: String? = null,
   @SerialName("failure") @EncodeDefault val failure: DeviceHostFailure? = null,
+  @SerialName("ios") val ios: Boolean? = null,
   @SerialName("macosVersion") @EncodeDefault val macosVersion: String? = null,
   @SerialName("message") val message: String,
   @SerialName("ok") val ok: Boolean,

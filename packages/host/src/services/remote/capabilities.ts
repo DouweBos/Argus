@@ -590,6 +590,7 @@ function androidToRemoteDevice(d: {
   online: boolean;
   isTv: boolean;
   wireless: boolean;
+  deviceHostLabel?: string;
 }): RemoteDevice {
   const dims = getVideoDims(d.serial);
 
@@ -603,6 +604,7 @@ function androidToRemoteDevice(d: {
     width: dims?.width,
     height: dims?.height,
     ...(d.wireless ? { wireless: true } : {}),
+    ...(d.deviceHostLabel ? { device_host_label: d.deviceHostLabel } : {}),
   };
 }
 

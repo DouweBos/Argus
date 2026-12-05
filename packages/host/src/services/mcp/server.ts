@@ -39,6 +39,7 @@ import {
   emitMcpSystemMessage,
 } from "../agent/claude";
 import { forgetAutomationSession } from "../automation/ownedSessions";
+import { conductorEnvFor } from "../deviceHosts/android";
 import { sendPushNotification } from "../notifications/push";
 import { createSession, deleteSession, listSessions } from "../session/manager";
 import {
@@ -3190,6 +3191,30 @@ export async function startMcpServer(): Promise<number> {
 
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify({ device_id: deviceId }));
+      } catch (e) {
+        res.writeHead(500, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({ error: e instanceof Error ? e.message : String(e) }),
+        );
+      }
+
+      return;
+    }
+
+    // The conductor shim asks this before driving a device host's Android
+    // device, for the adb server to reach it through.
+    if (url.pathname === "/argus/device-env") {
+      if (req.method !== "POST") {
+        res.writeHead(405);
+        res.end("Method Not Allowed");
+
+        return;
+      }
+      try {
+        const body = await readJsonBody(req);
+        const env = await conductorEnvFor(String(body.device_id ?? ""));
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ env }));
       } catch (e) {
         res.writeHead(500, { "content-type": "application/json" });
         res.end(

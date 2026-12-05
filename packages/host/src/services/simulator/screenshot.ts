@@ -1,9 +1,10 @@
 /**
  * One PNG of what a local simulator or emulator shows right now. Best-effort:
- * null when the device is gone, remote, or the tooling isn't installed.
+ * null when the device is gone, a remote simulator, or the tooling isn't
+ * installed. Android devices on a device host are reached through its adb.
  */
 
-import { findAdb } from "@argus/device-stream";
+import { androidScreencap } from "@argus/device-stream";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -33,14 +34,9 @@ export async function iosScreenshot(udid: string): Promise<Buffer | null> {
 
 async function androidScreenshot(serial: string): Promise<Buffer | null> {
   try {
-    const adb = await findAdb();
-    const { stdout } = await execFileAsync(
-      adb,
-      ["-s", serial, "exec-out", "screencap", "-p"],
-      { encoding: "buffer", maxBuffer: 32 * 1024 * 1024, timeout: TIMEOUT_MS },
-    );
+    const png = await androidScreencap(serial, TIMEOUT_MS);
 
-    return stdout.length > 0 ? stdout : null;
+    return png.length > 0 ? png : null;
   } catch {
     return null;
   }

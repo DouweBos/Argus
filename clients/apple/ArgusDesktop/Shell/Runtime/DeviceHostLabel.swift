@@ -9,6 +9,10 @@ extension ArgusProtocol.SimulatorDevice {
   var displayName: String { withDeviceHost(name, deviceHostLabel) }
 }
 
+extension ArgusProtocol.AndroidDevice {
+  var displayName: String { withDeviceHost(name, deviceHostLabel) }
+}
+
 extension ArgusProtocol.DeviceInfo {
   var displayName: String { withDeviceHost(name, deviceHostLabel) }
 }

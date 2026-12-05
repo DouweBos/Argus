@@ -478,6 +478,8 @@ export interface EventMap {
       | "unreachable"
       | "unsupported_arch";
     success: boolean;
+    ios: boolean;
+    android: boolean;
   };
   eas_account_checked: {
     credential_source: "eas-login" | "env" | "none" | "settings";
@@ -761,7 +763,8 @@ export interface EventMap {
     platform: "android" | "ios";
     success: boolean;
   };
-  remote_device_watched: { success: boolean };
+  remote_device_watched: { platform: "android" | "ios"; success: boolean };
+  remote_adb_proxy_started: { success: boolean };
   repository_clone_finished: {
     cancelled: boolean;
     duration_bucket: "<1m" | "<5m" | "<10s" | ">=5m";

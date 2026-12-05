@@ -74,7 +74,7 @@ function classifyDevice(value) {
   return null; // Already a concrete device ID — pass through.
 }
 
-function resolveDevice(platform) {
+function askResolver(pathname, payload) {
   const url = process.env.ARGUS_RESOLVER_URL;
   const agentId = process.env.ARGUS_AGENT_ID;
   const token = process.env.ARGUS_RESOLVER_TOKEN;
@@ -85,13 +85,13 @@ function resolveDevice(platform) {
   }
   return new Promise((resolve, reject) => {
     const parsed = new URL(url);
-    const body = JSON.stringify({ agent_id: agentId, platform });
+    const body = JSON.stringify(Object.assign({ agent_id: agentId }, payload));
     const req = http.request(
       {
         method: 'POST',
         hostname: parsed.hostname,
         port: parsed.port,
-        path: parsed.pathname,
+        path: pathname || parsed.pathname,
         headers: {
           'content-type': 'application/json',
           'content-length': Buffer.byteLength(body),
@@ -107,11 +107,7 @@ function resolveDevice(platform) {
             return reject(new Error('Resolver ' + res.statusCode + ': ' + text));
           }
           try {
-            const parsedBody = JSON.parse(text);
-            if (!parsedBody.device_id) {
-              return reject(new Error('Resolver returned no device_id'));
-            }
-            resolve(parsedBody.device_id);
+            resolve(JSON.parse(text));
           } catch (e) {
             reject(e);
           }
@@ -122,6 +118,24 @@ function resolveDevice(platform) {
     req.write(body);
     req.end();
   });
+}
+
+async function resolveDevice(platform) {
+  const body = await askResolver(null, { platform });
+  if (!body.device_id) {
+    throw new Error('Resolver returned no device_id');
+  }
+  return body.device_id;
+}
+
+// A device host's Android device (<hostId>~<serial>) is driven through its adb server.
+const REMOTE_ANDROID_RE = /^rh[0-9a-f]{8}~/;
+
+async function deviceEnv(deviceId) {
+  // Argus itself already set it.
+  if (!deviceId || !REMOTE_ANDROID_RE.test(deviceId) || process.env.ADB_SERVER_SOCKET) return {};
+  const body = await askResolver('/argus/device-env', { device_id: deviceId });
+  return body.env || {};
 }
 
 (async () => {
@@ -154,10 +168,21 @@ function resolveDevice(platform) {
     }
   }
 
+  let env = process.env;
+  const target = findDeviceFlag(finalArgs);
+  try {
+    env = Object.assign({}, process.env, await deviceEnv(target && target.value));
+  } catch (e) {
+    process.stderr.write(
+      'argus: ' + target.value + ' is on a device host, which Argus has to connect: ' + e.message + '\\n'
+    );
+    process.exit(1);
+  }
+
   const child = spawn(
     process.execPath,
     [CONDUCTOR_ENTRY].concat(finalArgs),
-    { stdio: 'inherit', env: process.env }
+    { stdio: 'inherit', env }
   );
   child.on('exit', (code, signal) => {
     if (signal) {

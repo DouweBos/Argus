@@ -166,7 +166,10 @@ describe("device source resolution", () => {
 
   it("gates a device host's pose and conductor by capability", async () => {
     const host = addDeviceHost({ target: "studio" });
-    const remoteId = remoteDeviceId(host.id, "R");
+    const remoteId = remoteDeviceId(
+      host.id,
+      "5B1E2C40-1A6F-4F0E-9D1A-0C7E3B2A9F11",
+    );
     expect(deviceCapabilities("LOCAL-UDID")).toMatchObject({
       rotation: true,
       conductor: true,

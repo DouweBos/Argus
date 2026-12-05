@@ -178,7 +178,7 @@ struct DeviceHostsSettingsPage: View {
       SettingsGroup(
         "Device hosts",
         footer:
-          "Other Macs this computer streams simulators from over SSH, and EAS Simulator hosts in Expo's cloud. Add or remove them, and set Expo tokens, in Argus on the computer."
+          "Other machines this computer streams simulators and Android devices from over SSH, and EAS Simulator hosts in Expo's cloud. Add or remove them, and set Expo tokens, in Argus on the computer."
       ) {
         if host.deviceHosts.isEmpty {
           Text("No device hosts on this computer.")

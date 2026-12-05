@@ -37,6 +37,12 @@ extension GalleryFixtures {
       key: "D4E6F8A0-3C5E-4A7B-9C1D-5E7F9A1B3C5D", name: "iPhone 17", platform: "ios", runtime: "iOS 26.1",
       online: true, hostLabel: "Studio Mac mini"),
     Device(
+      key: "rh5c2e9a10~emulator-5554", name: "Pixel 8a", platform: "android", runtime: "Android 15 (API 35)",
+      online: true, hostLabel: "Linux build box", capturing: true, avd: "rh5c2e9a10~Pixel_8a"),
+    Device(
+      key: "rh5c2e9a10~avd:Pixel_Tablet", name: "Pixel Tablet", platform: "android",
+      runtime: "Android 16 (API 36)", online: false, hostLabel: "Linux build box", avd: "rh5c2e9a10~Pixel_Tablet"),
+    Device(
       key: "browser-main", name: "Browser", platform: "web", runtime: nil, online: true, agent: "a1f3c9e2",
       project: "Argus"),
     Device(

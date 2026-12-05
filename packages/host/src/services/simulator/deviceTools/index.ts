@@ -4,7 +4,7 @@
  * host commands and the phones' `devices.tool*` gateway methods.
  */
 
-import { findAdb } from "@argus/device-stream";
+import { androidAdb } from "@argus/device-stream";
 import type {
   DeviceOrientation,
   DeviceToolRequest,
@@ -13,6 +13,7 @@ import type {
 import { execFile } from "node:child_process";
 import { execConductor } from "../../conductor/logger";
 import { openDeepLink } from "../../conductor/openLink";
+import { isRemoteAndroidId } from "../../deviceHosts/android";
 import { isRemoteDeviceId } from "../../deviceHosts/deviceId";
 import { isEasDeviceId } from "../../deviceHosts/eas/registry";
 import { capture } from "../../telemetry/telemetry";
@@ -66,15 +67,24 @@ function run(
 const simctl = (args: string[], stdin?: string) =>
   run("xcrun", ["simctl", ...args], stdin);
 
+/** adb on the device's own machine, this Mac's or a device host's. */
 async function adb(serial: string, args: string[]): Promise<string> {
-  const { stdout } = await run(await findAdb(), ["-s", serial, ...args]);
-
-  return stdout;
+  try {
+    return await androidAdb(serial, args, TIMEOUT_MS);
+  } catch (e) {
+    throw String(
+      (e as { stderr?: string }).stderr || (e as Error).message || e,
+    ).trim();
+  }
 }
 
-function requireLocal(deviceKey: string): void {
+/** Android devices on a device host go through its adb; its simulators can't. */
+function requireReachable(deviceKey: string): void {
   if (!deviceKey) {
     throw "No device selected.";
+  }
+  if (isRemoteAndroidId(deviceKey)) {
+    return;
   }
   if (isRemoteDeviceId(deviceKey) || isEasDeviceId(deviceKey)) {
     throw "Device tools aren't supported on remote hosts.";
@@ -132,7 +142,7 @@ export async function deviceToolState(
   deviceKey: string,
   platform: ToolPlatform,
 ): Promise<DeviceToolState> {
-  requireLocal(deviceKey);
+  requireReachable(deviceKey);
 
   return platform === "ios" ? iosState(deviceKey) : androidState(deviceKey);
 }
@@ -199,7 +209,7 @@ export async function deviceTool(
   platform: ToolPlatform,
   request: DeviceToolRequest,
 ): Promise<DeviceToolState> {
-  requireLocal(deviceKey);
+  requireReachable(deviceKey);
   try {
     await runTool(deviceKey, platform, request);
   } catch (e) {
@@ -224,7 +234,7 @@ export async function deviceToolScreenshot(
   deviceKey: string,
   platform: ToolPlatform,
 ): Promise<string> {
-  requireLocal(deviceKey);
+  requireReachable(deviceKey);
   const png = await devicePng(platform, deviceKey);
   capture("device_tool_used", {
     action: "screenshot",
@@ -243,7 +253,7 @@ export async function androidSetOrientation(
   serial: string,
   orientation: DeviceOrientation,
 ): Promise<void> {
-  requireLocal(serial);
+  requireReachable(serial);
   try {
     await runAll(androidRotationCalls(orientation), (c) => adb(serial, c.args));
   } catch (e) {

@@ -774,7 +774,7 @@ Argus ships with a bundled version of the `conductor` CLI (the tool agents use t
 
 ### Device hosts
 
-Stream and drive iOS simulators that run on **another Mac** — a Mac mini in the closet, a beefier desktop — as if they were local. Add the Mac under **Settings → Tools → Device hosts**. Its simulators then show up in every device picker, the Devices screen and the phone app, labelled with the host's name, and stream to every viewer with touch, keyboard and hardware buttons.
+Stream and drive iOS simulators that run on **another Mac** — a Mac mini in the closet, a beefier desktop — and Android emulators and phones on another Mac or a **Linux machine**, as if they were local. Add the machine under **Settings → Tools → Device hosts** on the Mac, or **Settings → Device Hosts** in Argus for Windows/Linux. Its devices then show up in every device picker, the Devices screen and the phone apps, labelled with the host's name, and stream to every viewer with touch, keyboard and hardware buttons.
 
 | Field             | Description                                                                                                    |
 | ----------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -784,14 +784,17 @@ Stream and drive iOS simulators that run on **another Mac** — a Mac mini in th
 | **Label**         | Optional name shown next to the host's devices. Defaults to the host name.                                     |
 
 - **No password prompts.** Argus runs `ssh` in batch mode, so the key has to work without one (load it into `ssh-agent`, or point at an unencrypted key). New host keys are accepted on first use; a host key that _changed_ is refused — fix it with `ssh` in a terminal.
-- **Test connection** checks SSH and the prerequisites — macOS, Apple silicon, a working `xcrun simctl` — without installing anything.
-- **First use installs** Argus's simulator bridge and input helper into `~/.argus/remote-bin/<version>/` on the remote Mac. Each Argus build pins its own copy, so updates never mix versions.
+- **Test connection** checks SSH and the prerequisites without installing anything, and says what the host can run: iOS simulators need macOS on Apple silicon with a working `xcrun simctl`; Android needs `adb` from the Android SDK. A host with either one is usable.
+- **First use installs** Argus's helpers — the simulator bridge and input helper, and `scrcpy-server.jar` for Android — into `~/.argus/remote-bin/<version>/` on the remote machine. Each Argus build pins its own copy, so updates never mix versions.
+- **Windows** has no SSH connection sharing, so each call there opens its own SSH connection; everything else works the same.
 - **Nothing listens on the network.** The video comes back over the SSH connection itself (`ssh -W` to the remote's loopback), and Argus keeps one multiplexed SSH connection per host. A host that stops answering is retried with back-off.
 - **Removing a host** stops its streams and SSH connection. Its simulators keep running.
 - The remote Mac needs **Remote Login** turned on (System Settings → General → Sharing) and Xcode installed. Boot simulators from Argus or on that Mac; a user should be logged in there so simulators can render.
+- **Android** uses the host's own `adb`, found in `$ANDROID_HOME`, `~/Library/Android/sdk`, `~/Android/Sdk` or on the `PATH` of a non-interactive SSH login. Its AVDs are listed for booting; Argus starts them without a window (`-no-window`), so a Linux server with no display works. Phones plugged into the host or paired over Wi-Fi there show up as well.
+- **conductor and agents** reach a host's Android devices through that host's `adb` server, carried over the SSH connection to a loopback port on this Mac. An agent's `conductor` calls, the device log, deep links and Device tools all work on them.
 - The phone app lists your device hosts (read-only) under Settings. Adding, testing and removing hosts is only possible on this Mac: it makes Argus open SSH connections with your keys, which a paired phone shouldn't be able to trigger.
 
-Not yet supported on device hosts: Android emulators, rotating and folding, the UI inspector, deep links and other `conductor`-driven tools, and agents — agents still reserve and drive simulators on this Mac only.
+Not yet supported for **iOS simulators** on device hosts: rotating and folding, the UI inspector, deep links and other `conductor`-driven tools, and agents — agents still reserve and drive simulators on this Mac only. Android devices on a device host have none of these limits, except that the emulator's faster local capture path isn't used: they stream through `scrcpy`, like a phone on a cable.
 
 Saved in `~/.argus/device-hosts.json`. Machine-local; not shared with your team.
 

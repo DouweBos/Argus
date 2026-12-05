@@ -77,7 +77,8 @@ function matchDevice(
 }
 
 /**
- * Resolve UDIDs, serials or exact device names to devices on this machine.
+ * Resolve UDIDs, serials or exact device names to devices on this machine, or
+ * Android devices on a device host (`<hostId>~<serial>`).
  * Throws a string naming the first ref that's unknown or already held.
  */
 export async function resolveDeviceRefs(

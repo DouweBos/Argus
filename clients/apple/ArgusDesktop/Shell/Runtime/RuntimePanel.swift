@@ -171,7 +171,7 @@ struct RuntimeTargetPicker: View {
         }
         ForEach(runtime.androidDevices, id: \.serial) { device in
           toggle(
-            "\(device.name)\(device.online ? " — running" : "")",
+            "\(device.displayName)\(device.online ? " — running" : "")",
             on: isSelected(.android, device.serial)
           ) { runtime.select(platform: .android, device: device.serial, session: sessionId) }
         }
@@ -241,7 +241,7 @@ struct RuntimeTargetPicker: View {
         ?? "Pick device"
     case .android:
       return runtime.androidDevice(runtime.selectedDevice(platform: .android, session: sessionId))?
-        .name ?? "Pick device"
+        .displayName ?? "Pick device"
     case .macos:
       guard runtime.macAppsAvailable else { return "Pick device" }
       return macApp?.appName ?? "Choose a window"

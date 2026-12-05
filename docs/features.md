@@ -60,6 +60,29 @@ Argus detects Android projects (Gradle, Expo, React Native, Flutter) on its own.
 
 ---
 
+## Device hosts — devices on another machine
+
+Add a machine you can reach over SSH under **Settings → Tools → Device
+hosts** on the Mac (**Settings → Device Hosts** on Windows and Linux), and its devices show up next to your own in every device picker,
+the Devices screen and the iPhone and Android apps, labelled "on <host>".
+
+- **iOS simulators** on another Apple silicon Mac with Xcode.
+- **Android emulators and phones** on another Mac or a Linux machine with
+  the Android SDK — its AVDs and whatever is plugged into it or paired over
+  Wi-Fi. Boot an AVD from Argus (it runs without a window there), shut it
+  down, stream it, tap, swipe, type and press its buttons, rotate it and use
+  Device tools, from the Mac and the phones.
+- **Agents drive them too.** Hand a child agent a device host's emulator in
+  `spawn_agent` `devices`, and `conductor` (taps, UI trees, screenshots, app
+  installs) works on it as on a local one. So do the device log and deep
+  links.
+- Everything rides the one SSH connection per host: the video, input and
+  `adb`. Nothing listens on the network.
+
+See [App settings → Device hosts](./app-settings.md#device-hosts) for setup.
+
+---
+
 ## Embedded Chromium browser
 
 - Chromium running inside Argus.
@@ -678,7 +701,7 @@ automation is refused `create_session` and `spawn_agent`.
 
 An orchestrator can hand a child agent its own devices for the run —
 `spawn_agent`, `spawn_agents_batch` and `create_session` take `devices`
-(simulator UDIDs or names, Android serials), so one child can test on an
+(simulator UDIDs or names, Android serials — a device host's too), so one child can test on an
 iPhone and an iPad at once. The child's system prompt lists every device it
 holds, and no other agent is given them until it ends.
 

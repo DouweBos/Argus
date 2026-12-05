@@ -1429,6 +1429,8 @@ extension ArgusProtocol {
 
   public struct AndroidDevice: Codable, Sendable {
     public var avdName: String?
+    public var deviceHostId: String?
+    public var deviceHostLabel: String?
     public var isTv: Bool
     public var name: String
     public var online: Bool
@@ -1438,6 +1440,8 @@ extension ArgusProtocol {
 
     enum CodingKeys: String, CodingKey {
       case avdName = "avdName"
+      case deviceHostId = "deviceHostId"
+      case deviceHostLabel = "deviceHostLabel"
       case isTv = "isTv"
       case name = "name"
       case online = "online"
@@ -1446,8 +1450,10 @@ extension ArgusProtocol {
       case wireless = "wireless"
     }
 
-    public init(avdName: String? = nil, isTv: Bool, name: String, online: Bool, serial: String, type: AndroidDeviceType, wireless: Bool) {
+    public init(avdName: String? = nil, deviceHostId: String? = nil, deviceHostLabel: String? = nil, isTv: Bool, name: String, online: Bool, serial: String, type: AndroidDeviceType, wireless: Bool) {
       self.avdName = avdName
+      self.deviceHostId = deviceHostId
+      self.deviceHostLabel = deviceHostLabel
       self.isTv = isTv
       self.name = name
       self.online = online
@@ -1459,6 +1465,8 @@ extension ArgusProtocol {
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(avdName, forKey: .avdName)
+      try c.encodeIfPresent(deviceHostId, forKey: .deviceHostId)
+      try c.encodeIfPresent(deviceHostLabel, forKey: .deviceHostLabel)
       try c.encode(isTv, forKey: .isTv)
       try c.encode(name, forKey: .name)
       try c.encode(online, forKey: .online)
@@ -7670,23 +7678,29 @@ extension ArgusProtocol {
   }
 
   public struct DeviceHostTestResult: Codable, Sendable {
+    public var android: Bool?
     public var arch: String?
     public var failure: DeviceHostFailure?
+    public var ios: Bool?
     public var macosVersion: String?
     public var message: String
     public var ok: Bool
 
     enum CodingKeys: String, CodingKey {
+      case android = "android"
       case arch = "arch"
       case failure = "failure"
+      case ios = "ios"
       case macosVersion = "macosVersion"
       case message = "message"
       case ok = "ok"
     }
 
-    public init(arch: String? = nil, failure: DeviceHostFailure? = nil, macosVersion: String? = nil, message: String, ok: Bool) {
+    public init(android: Bool? = nil, arch: String? = nil, failure: DeviceHostFailure? = nil, ios: Bool? = nil, macosVersion: String? = nil, message: String, ok: Bool) {
+      self.android = android
       self.arch = arch
       self.failure = failure
+      self.ios = ios
       self.macosVersion = macosVersion
       self.message = message
       self.ok = ok
@@ -7694,8 +7708,10 @@ extension ArgusProtocol {
 
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encodeIfPresent(android, forKey: .android)
       try c.encode(arch, forKey: .arch)
       try c.encode(failure, forKey: .failure)
+      try c.encodeIfPresent(ios, forKey: .ios)
       try c.encode(macosVersion, forKey: .macosVersion)
       try c.encode(message, forKey: .message)
       try c.encode(ok, forKey: .ok)

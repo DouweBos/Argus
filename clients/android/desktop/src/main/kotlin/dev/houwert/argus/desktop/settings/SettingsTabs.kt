@@ -13,10 +13,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import dev.houwert.argus.app.screens.accounts.ClaudeAccountsScreen
 import dev.houwert.argus.app.screens.settings.AutomationsSettingsPage
-import dev.houwert.argus.app.screens.settings.DeviceHostsSettingsPage
 import dev.houwert.argus.app.screens.settings.WorktreesSettingsPage
 import dev.houwert.argus.desktop.DesktopConfig
 import dev.houwert.argus.desktop.DesktopModel
+import dev.houwert.argus.desktop.devicehosts.DeviceHostsPage
 import dev.houwert.argus.desktop.shell.DesktopShortcut
 import dev.houwert.argus.desktop.update.Updater
 import dev.houwert.argus.kit.protocol.generated.AppSettings
@@ -48,7 +48,7 @@ fun SettingsPageContent(model: DesktopModel, page: DesktopSettingsPage) {
     DesktopSettingsPage.Worktrees -> WorktreesSettingsPage()
     DesktopSettingsPage.Notifications -> NotificationsPage(model)
     DesktopSettingsPage.Remote -> RemotePage(model)
-    DesktopSettingsPage.DeviceHosts -> DeviceHostsSettingsPage()
+    DesktopSettingsPage.DeviceHosts -> DeviceHostsPage(model.deviceHosts)
     DesktopSettingsPage.Keyboard -> KeyboardPage()
   }
 }

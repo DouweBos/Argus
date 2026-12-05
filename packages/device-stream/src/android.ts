@@ -6,14 +6,22 @@
  */
 
 import type { AndroidCaptureBackend } from "./android-backend";
-import { error, log, resolveExecutable } from "@argus/host-kit";
-import { execFile, spawn, type ChildProcess } from "node:child_process";
+import type { DeviceMachine } from "./machine";
+import { capture, error, log, resolveExecutable } from "@argus/host-kit";
+import { spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import * as net from "node:net";
 import path from "node:path";
-import { promisify } from "node:util";
 import { AndroidBridge } from "./android-bridge";
-import { isWirelessSerial } from "./android-wireless-parse";
+import { listAdbDevicesOn, listAndroidDevicesOn } from "./android-list";
+import {
+  type AndroidMachine,
+  type AndroidTarget,
+  androidHostProvider,
+  androidOn,
+  localAndroidMachine,
+  resolveAndroidTarget,
+} from "./android-machine";
 import { androidSdkRoots, androidToolFile } from "./androidSdk";
 import { EmulatorGrpcBridge } from "./emulator-grpc-bridge";
 
@@ -66,8 +74,6 @@ function cancelPendingTeardown(serial: string): void {
   }
 }
 
-const execFileAsync = promisify(execFile);
-
 // ---------------------------------------------------------------------------
 // Public types
 // ---------------------------------------------------------------------------
@@ -83,35 +89,10 @@ export interface AndroidDevice {
   isTv: boolean;
   /** Reached over Wi-Fi (wireless debugging) rather than USB. */
   wireless: boolean;
-}
-
-/** Cached `ro.build.characteristics` TV check per serial (hardware is static). */
-const tvBySerial = new Map<string, boolean>();
-
-/** A wedged device can leave `adb shell` hanging; the listing must still answer. */
-const PROBE_TIMEOUT_MS = 5_000;
-
-/** Resolve (and cache) whether a booted device is an Android TV. */
-async function resolveIsTv(serial: string, adbPath: string): Promise<boolean> {
-  const cached = tvBySerial.get(serial);
-  if (cached !== undefined) {
-    return cached;
-  }
-  let isTv = false;
-  try {
-    const { stdout } = await execFileAsync(
-      adbPath,
-      ["-s", serial, "shell", "getprop", "ro.build.characteristics"],
-      { timeout: PROBE_TIMEOUT_MS },
-    );
-    isTv = stdout.toLowerCase().includes("tv");
-  } catch {
-    // Unreachable device — assume not a TV; don't cache so we retry later.
-    return false;
-  }
-  tvBySerial.set(serial, isTv);
-
-  return isTv;
+  /** Device host it runs on; absent for this machine. */
+  deviceHostId?: string;
+  /** That host's label. */
+  deviceHostLabel?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -183,171 +164,99 @@ export async function checkAndroidTools(): Promise<void> {
   }
 }
 
+/** This machine's SDK, found the way {@link findAdb} does. */
+function localAndroid(): AndroidMachine {
+  return localAndroidMachine(async () => ({
+    adb: await findAdb(),
+    emulator: await findEmulator().catch(() => null),
+  }));
+}
+
+/** The machine an id (a serial or an AVD name) lives on. */
+export function androidTarget(id: string): AndroidTarget {
+  return resolveAndroidTarget(id, localAndroid());
+}
+
+/** Run `adb -s <serial> …` on the device's own machine; resolves with stdout. */
+export async function androidAdb(
+  id: string,
+  args: string[],
+  timeoutMs?: number,
+): Promise<string> {
+  const { android, serial } = androidTarget(id);
+
+  return android.adb(["-s", serial, ...args], timeoutMs);
+}
+
+/** A PNG of the device's screen, wherever it runs. */
+export function androidScreencap(
+  id: string,
+  timeoutMs: number,
+): Promise<Buffer> {
+  const { android, serial } = androidTarget(id);
+
+  return android.screencap(serial, timeoutMs);
+}
+
 // ---------------------------------------------------------------------------
 // Device management
 // ---------------------------------------------------------------------------
 
-/**
- * List Android devices: connected devices/emulators from `adb devices` plus
- * unbooted AVDs from `emulator -list-avds`.
- *
- * This mirrors the iOS side where both booted and unbooted simulators appear
- * in the picker.
- */
-export async function listAndroidDevices(): Promise<AndroidDevice[]> {
-  // Run adb and AVD listing in parallel
-  const [adbDevices, avdNames] = await Promise.all([
-    listAdbDevices(),
-    listAvds(),
-  ]);
+/** How long one device host gets to answer before the list goes without it. */
+const REMOTE_LIST_TIMEOUT_MS = 15_000;
 
-  // Build a set of AVD names that are already running so we don't duplicate
-  const runningAvds = new Set<string>();
-  for (const d of adbDevices) {
-    if (d.avdName) {
-      runningAvds.add(d.avdName);
-    }
+/** One host's devices, or none when it doesn't answer in time. */
+async function listHostDevices(host: {
+  hostId: string;
+  label: string;
+  machine: DeviceMachine;
+}): Promise<AndroidDevice[]> {
+  const provider = androidHostProvider();
+  if (!provider) {
+    return [];
   }
-
-  // Add unbooted AVDs
-  const devices: AndroidDevice[] = [...adbDevices];
-  for (const avd of avdNames) {
-    if (!runningAvds.has(avd)) {
-      devices.push({
-        avdName: avd,
-        name: avd.replace(/[_.]/g, " "),
-        online: false,
-        serial: `avd:${avd}`,
-        type: "emulator",
-        isTv: false,
-        wireless: false,
-      });
-    }
-  }
-
-  // Sort: online first, then alphabetically
-  devices.sort((a, b) => {
-    if (a.online !== b.online) {
-      return a.online ? -1 : 1;
-    }
-
-    return a.name.localeCompare(b.name);
+  const listing = listAndroidDevicesOn(
+    androidOn(host.machine),
+    (serial) => provider.qualify(host.hostId, serial),
+    host,
+    REMOTE_LIST_TIMEOUT_MS,
+  ).catch(() => [] as AndroidDevice[]);
+  const timeout = new Promise<AndroidDevice[]>((resolve) => {
+    setTimeout(() => resolve([]), REMOTE_LIST_TIMEOUT_MS).unref?.();
   });
 
-  return devices;
+  return Promise.race([listing, timeout]);
 }
 
 /**
- * List connected devices from `adb devices -l`.
- *
- * For running emulators, resolves the AVD name via `adb -s SERIAL emu avd name`.
+ * List Android devices: connected devices/emulators from `adb devices` plus
+ * unbooted AVDs from `emulator -list-avds`, on this machine and every device
+ * host. Mirrors the iOS side, where booted and unbooted simulators both show.
  */
-async function listAdbDevices(): Promise<AndroidDevice[]> {
-  let adbPath: string;
-  try {
-    adbPath = await findAdb();
-  } catch {
-    return [];
-  }
+export async function listAndroidDevices(): Promise<AndroidDevice[]> {
+  const hosts = androidHostProvider()?.listable() ?? [];
+  const [local, ...remote] = await Promise.all([
+    listAndroidDevicesOn(localAndroid(), (serial) => serial),
+    ...hosts.map(listHostDevices),
+  ]);
 
-  let stdout: string;
-  try {
-    ({ stdout } = await execFileAsync(adbPath, ["devices", "-l"]));
-  } catch {
-    return [];
-  }
+  return [...local, ...remote.flat()];
+}
 
-  const devices: AndroidDevice[] = [];
-  const lines = stdout.split("\n");
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("List of") || trimmed.startsWith("*")) {
-      continue;
-    }
-
-    const parts = trimmed.split(/\s+/);
-    if (parts.length < 2) {
-      continue;
-    }
-
-    const serial = parts[0];
-    const state = parts[1];
-    const online = state === "device";
-
-    let name = serial;
-    for (const part of parts.slice(2)) {
-      if (part.startsWith("model:")) {
-        name = part.slice(6).replace(/_/g, " ");
-      }
-    }
-
-    const isEmulator =
-      serial.startsWith("emulator-") || serial.startsWith("localhost:");
-
-    devices.push({
-      avdName: null,
-      name,
-      online,
-      serial,
-      type: isEmulator ? "emulator" : "physical",
-      isTv: false,
-      wireless: !isEmulator && isWirelessSerial(serial),
-    });
-  }
-
-  // Resolve AVD names for running emulators + TV form factor (in parallel)
-  await Promise.all(
-    devices
-      .filter((d) => d.online)
-      .map(async (d) => {
-        d.isTv = await resolveIsTv(d.serial, adbPath);
-        if (d.type !== "emulator") {
-          return;
-        }
-        try {
-          const { stdout: avdOut } = await execFileAsync(
-            adbPath,
-            ["-s", d.serial, "emu", "avd", "name"],
-            { timeout: PROBE_TIMEOUT_MS },
-          );
-          const avdName = avdOut.split("\n")[0].trim();
-          if (avdName && avdName !== "OK") {
-            d.avdName = avdName;
-            d.name = avdName.replace(/[_.]/g, " ");
-          }
-        } catch {
-          // Could not resolve AVD name — keep serial-based name
-        }
-      }),
-  );
-
-  return devices;
+/** This machine's connected devices (no AVDs), for spotting a new emulator. */
+function listAdbDevices(): Promise<AndroidDevice[]> {
+  return listAdbDevicesOn(localAndroid(), (serial) => serial);
 }
 
 /**
- * List available Android Virtual Devices (AVDs).
+ * List available Android Virtual Devices (AVDs) on this machine.
  *
  * Returns AVD names that can be booted with `bootAndroidEmulator()`.
  */
 export async function listAvds(): Promise<string[]> {
-  let emulatorPath: string;
-  try {
-    emulatorPath = await findEmulator();
-  } catch {
-    return [];
-  }
-
-  try {
-    const { stdout } = await execFileAsync(emulatorPath, ["-list-avds"]);
-
-    return stdout
-      .split("\n")
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
-  } catch {
-    return [];
-  }
+  return localAndroid()
+    .listAvds()
+    .catch(() => []);
 }
 
 // ---------------------------------------------------------------------------
@@ -357,16 +266,43 @@ export async function listAvds(): Promise<string[]> {
 /** Long-lived emulator process reference (we don't wait for it to exit). */
 let emulatorProc: ChildProcess | null = null;
 
+/** Cold boot is slow. */
+const BOOT_TIMEOUT_MS = 90_000;
+
 /**
- * Boot an Android emulator by AVD name.
+ * Wait until an emulator that wasn't online before shows up in `adb devices`.
+ * Returns its serial on its own machine.
+ */
+async function waitForNewEmulator(
+  android: AndroidMachine,
+  onlineBefore: Set<string>,
+): Promise<string> {
+  const startTime = Date.now();
+  while (Date.now() - startTime < BOOT_TIMEOUT_MS) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const current = await listAdbDevicesOn(android, (serial) => serial);
+    const newOnline = current.find(
+      (d) => d.type === "emulator" && d.online && !onlineBefore.has(d.serial),
+    );
+    if (newOnline) {
+      return newOnline.serial;
+    }
+  }
+
+  throw "Timed out waiting for emulator to boot (90s)";
+}
+
+/**
+ * Boot an Android emulator by AVD name — a device host's as `<hostId>~<avd>`,
+ * the way it's listed.
  *
- * Returns the emulator serial (e.g. "emulator-5554") once the device
- * appears as "online" in `adb devices`.
+ * Returns the emulator's id (e.g. "emulator-5554", qualified on a device host)
+ * once the device appears as "online" in `adb devices`.
  *
- * Note: we intentionally do NOT use `-no-window`. Newer emulators (API 34+)
- * often fail to fully initialize headless — the device stays "offline" in
- * adb because the graphics subsystem never starts. The emulator window can
- * be minimised; Argus provides the mirror.
+ * Note: on this machine we intentionally do NOT use `-no-window`. Newer
+ * emulators (API 34+) often fail to fully initialize headless — the device
+ * stays "offline" in adb because the graphics subsystem never starts. The
+ * emulator window can be minimised; Argus provides the mirror.
  *
  * We pass `-grpc <port>` so the emulator exposes a plain (insecure) gRPC
  * endpoint for the EmulatorGrpcBridge. Without it, modern emulators default to
@@ -374,6 +310,19 @@ let emulatorProc: ChildProcess | null = null;
  * scrcpy).
  */
 export async function bootAndroidEmulator(avdName: string): Promise<string> {
+  const target = androidTarget(avdName);
+  if (target.hostId !== null) {
+    const { android, hostId, serial: avd } = target;
+    const before = await listAdbDevicesOn(android, (serial) => serial);
+    const onlineBefore = new Set(
+      before.filter((d) => d.online).map((d) => d.serial),
+    );
+    await android.launchEmulator(avd.startsWith("avd:") ? avd.slice(4) : avd);
+    const serial = await waitForNewEmulator(android, onlineBefore);
+
+    return androidHostProvider()?.qualify(hostId, serial) ?? serial;
+  }
+
   const emulatorPath = await findEmulator();
 
   // Snapshot currently online emulators so we can detect the new one
@@ -402,23 +351,7 @@ export async function bootAndroidEmulator(avdName: string): Promise<string> {
     error("[Android] emulator launch error:", err);
   });
 
-  // Poll adb until a new emulator comes online (up to 90s — cold boot is slow)
-  const startTime = Date.now();
-  const timeout = 90_000;
-
-  while (Date.now() - startTime < timeout) {
-    await new Promise((r) => setTimeout(r, 2000));
-
-    const current = await listAdbDevices();
-    const newOnline = current.find(
-      (d) => d.type === "emulator" && d.online && !onlineBefore.has(d.serial),
-    );
-    if (newOnline) {
-      return newOnline.serial;
-    }
-  }
-
-  throw "Timed out waiting for emulator to boot (90s)";
+  return waitForNewEmulator(localAndroid(), onlineBefore);
 }
 
 /** Find a free TCP port for the emulator's gRPC endpoint. */
@@ -440,9 +373,10 @@ function findFreePort(): Promise<number> {
 /**
  * Start capturing an Android device screen.
  *
- * Emulators use the emulator's native gRPC API (fast startup, low-latency
- * input); physical devices use scrcpy-server. Both emit the same
- * android_video_config / android_video_frame IPC events.
+ * Emulators on this machine use the emulator's native gRPC API (fast startup,
+ * low-latency input); physical devices and everything on a device host use
+ * scrcpy-server. Both emit the same android_video_config /
+ * android_video_frame IPC events.
  */
 export async function startAndroidCapture(serial: string): Promise<void> {
   // A previous holder dropped to zero refs but the grace timer hasn't fired
@@ -479,38 +413,39 @@ export async function startAndroidCapture(serial: string): Promise<void> {
 
 /** Actually spawn the backend + start capture. Serialized per serial by the
  *  in-flight guard in {@link startAndroidCapture}; sets the ref count to 1. */
-async function spawnAndroidCapture(serial: string): Promise<void> {
-  const adbPath = await findAdb();
-
-  // Resolve device name
-  const devices = await listAndroidDevices();
-  const device = devices.find((d) => d.serial === serial);
+async function spawnAndroidCapture(id: string): Promise<void> {
+  const target = androidTarget(id);
+  const devices = await listAdbDevicesOn(target.android, (s) => s);
+  const device = devices.find((d) => d.serial === target.serial);
   if (!device) {
-    throw `No Android device found with serial ${serial}`;
+    throw `No Android device found with serial ${id}`;
   }
 
-  const backend = await startCaptureBackend(device, adbPath);
-  backends.set(serial, backend);
+  const backend = await startCaptureBackend(id, device, target);
+  backends.set(id, backend);
 
-  androidCaptureSessions.set(serial, {
-    serial,
+  androidCaptureSessions.set(id, {
+    serial: id,
     deviceName: device.name,
     type: device.type,
     captureActive: true,
   });
-  captureRefsBySerial.set(serial, 1);
+  captureRefsBySerial.set(id, 1);
 }
 
 /**
- * Pick and start a capture backend. Emulators try gRPC first and fall back to
- * scrcpy if the gRPC endpoint is unreachable; physical devices use scrcpy.
+ * Pick and start a capture backend. Emulators here try gRPC first and fall
+ * back to scrcpy if the gRPC endpoint is unreachable; physical devices and a
+ * device host's devices use scrcpy, whose H.264 crosses SSH as it is.
  */
 async function startCaptureBackend(
+  id: string,
   device: AndroidDevice,
-  adbPath: string,
+  target: AndroidTarget,
 ): Promise<AndroidCaptureBackend> {
-  if (device.type === "emulator") {
+  if (device.type === "emulator" && target.hostId === null) {
     try {
+      const adbPath = await findAdb();
       const grpc = new EmulatorGrpcBridge({ serial: device.serial, adbPath });
       await grpc.start();
       log(`[Android] using emulator gRPC backend for ${device.serial}`);
@@ -523,8 +458,23 @@ async function startCaptureBackend(
     }
   }
 
-  const scrcpy = new AndroidBridge({ serial: device.serial, adbPath });
-  await scrcpy.start();
+  const scrcpy = new AndroidBridge({
+    id,
+    serial: target.serial,
+    android: target.android,
+  });
+  try {
+    await scrcpy.start();
+  } catch (e) {
+    scrcpy.kill();
+    if (target.hostId !== null) {
+      capture("remote_device_watched", { platform: "android", success: false });
+    }
+    throw e;
+  }
+  if (target.hostId !== null) {
+    capture("remote_device_watched", { platform: "android", success: true });
+  }
 
   return scrcpy;
 }

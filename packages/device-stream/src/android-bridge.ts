@@ -11,11 +11,11 @@
  */
 
 import type { AndroidCaptureBackend } from "./android-backend";
+import type { AndroidMachine } from "./android-machine";
 import { emitHostEvent, log } from "@argus/host-kit";
-import { execFile, spawn, type ChildProcess } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import * as net from "node:net";
-import { promisify } from "node:util";
-import { deviceAssetPath } from "./assets";
+import type { Duplex } from "node:stream";
 import { BUTTON_TO_KEYCODE } from "./emulator-input";
 import { H264AccessUnitParser } from "./h264-parser";
 import {
@@ -25,19 +25,7 @@ import {
 import { isAsciiTypeable, planText } from "./textInput";
 import { clearVideo, emitVideoConfig, emitVideoFrame } from "./videoForward";
 
-const execFileAsync = promisify(execFile);
-
 const KEYCODE_ENTER = 66;
-
-// ---------------------------------------------------------------------------
-// scrcpy-server jar path resolution
-// ---------------------------------------------------------------------------
-
-const JAR_NAME = "scrcpy-server.jar";
-
-function scrcpyServerPath(): string {
-  return deviceAssetPath(JAR_NAME);
-}
 
 // ---------------------------------------------------------------------------
 // scrcpy control protocol — binary message builders
@@ -99,8 +87,12 @@ function buildBackOrScreenOnMessage(action: number): Buffer {
 // ---------------------------------------------------------------------------
 
 export interface AndroidBridgeOptions {
+  /** The id events and video go out under (qualified on a device host). */
+  id: string;
+  /** The serial on the device's own machine. */
   serial: string;
-  adbPath: string;
+  /** The machine whose adb reaches the device. */
+  android: AndroidMachine;
   /** Maximum video dimension (default 1280). */
   maxSize?: number;
   /** Video bitrate in bps (default 4000000). */
@@ -112,22 +104,25 @@ const SCRCPY_VERSION = "3.1";
 export class AndroidBridge implements AndroidCaptureBackend {
   static instance: AndroidBridge | null = null;
 
+  private id: string;
   private serial: string;
-  private adbPath: string;
+  private android: AndroidMachine;
   private maxSize: number;
   private bitRate: number;
 
   private serverProc: ChildProcess | null = null;
-  private videoSocket: net.Socket | null = null;
-  private controlSocket: net.Socket | null = null;
+  private videoSocket: Duplex | null = null;
+  private controlSocket: Duplex | null = null;
   private h264Parser: H264AccessUnitParser | null = null;
+  /** The `adb forward` port, on the device's machine. */
   private localPort: number | null = null;
   private deviceWidth = 0;
   private deviceHeight = 0;
 
   constructor(opts: AndroidBridgeOptions) {
+    this.id = opts.id;
     this.serial = opts.serial;
-    this.adbPath = opts.adbPath;
+    this.android = opts.android;
     this.maxSize = opts.maxSize ?? 1280;
     this.bitRate = opts.bitRate ?? 4_000_000;
   }
@@ -147,7 +142,6 @@ export class AndroidBridge implements AndroidCaptureBackend {
     // correct dimensions for touch coordinate mapping.
     await this.queryDeviceResolution();
 
-    this.localPort = await this.findFreePort();
     await this.setupForward();
     await this.startServer();
 
@@ -236,7 +230,7 @@ export class AndroidBridge implements AndroidCaptureBackend {
   kill(): void {
     this.h264Parser?.reset();
     this.h264Parser = null;
-    clearVideo(this.serial);
+    clearVideo(this.id);
 
     // Close sockets
     this.videoSocket?.destroy();
@@ -250,17 +244,15 @@ export class AndroidBridge implements AndroidCaptureBackend {
 
     // Remove adb port forwarding (best-effort)
     if (this.localPort) {
-      execFile(
-        this.adbPath,
-        [
+      this.android
+        .adb([
           "-s",
           this.serial,
           "forward",
           "--remove",
           `tcp:${String(this.localPort)}`,
-        ],
-        () => {},
-      );
+        ])
+        .catch(() => {});
       this.localPort = null;
     }
 
@@ -274,8 +266,8 @@ export class AndroidBridge implements AndroidCaptureBackend {
   // -------------------------------------------------------------------------
 
   private async pushServer(): Promise<void> {
-    const jarPath = scrcpyServerPath();
-    await execFileAsync(this.adbPath, [
+    const jarPath = await this.android.machine.toolPath("scrcpy-server.jar");
+    await this.android.adb([
       "-s",
       this.serial,
       "push",
@@ -284,44 +276,51 @@ export class AndroidBridge implements AndroidCaptureBackend {
     ]);
   }
 
+  /** adb picks the port, free on whichever machine it runs. */
   private async setupForward(): Promise<void> {
-    await execFileAsync(this.adbPath, [
+    const stdout = await this.android.adb([
       "-s",
       this.serial,
       "forward",
-      `tcp:${String(this.localPort)}`,
+      "tcp:0",
       "localabstract:scrcpy",
     ]);
+    const port = Number.parseInt(stdout.trim(), 10);
+    if (!Number.isInteger(port) || port <= 0) {
+      throw new Error(`adb forward gave no port: ${stdout.trim()}`);
+    }
+    this.localPort = port;
+  }
+
+  private serverArgs(): string[] {
+    return [
+      "-s",
+      this.serial,
+      "shell",
+      `CLASSPATH=/data/local/tmp/scrcpy-server.jar`,
+      "app_process",
+      "/",
+      "com.genymobile.scrcpy.Server",
+      SCRCPY_VERSION,
+      "tunnel_forward=true",
+      "video=true",
+      "audio=false",
+      "control=true",
+      `max_size=${String(this.maxSize)}`,
+      `video_bit_rate=${String(this.bitRate)}`,
+      "send_frame_meta=false",
+      "video_codec=h264",
+      // Force the encoder to re-emit frames even when the screen is static.
+      // Without this, MediaCodec produces nothing until pixels change.
+      "video_codec_options=repeat-previous-frame-after=20000",
+    ];
   }
 
   private async startServer(): Promise<void> {
+    const proc = await this.android.spawnAdb(this.serverArgs());
+    this.serverProc = proc;
+
     return new Promise<void>((resolve, reject) => {
-      const args = [
-        "-s",
-        this.serial,
-        "shell",
-        `CLASSPATH=/data/local/tmp/scrcpy-server.jar`,
-        "app_process",
-        "/",
-        "com.genymobile.scrcpy.Server",
-        SCRCPY_VERSION,
-        "tunnel_forward=true",
-        "video=true",
-        "audio=false",
-        "control=true",
-        `max_size=${String(this.maxSize)}`,
-        `video_bit_rate=${String(this.bitRate)}`,
-        "send_frame_meta=false",
-        "video_codec=h264",
-        // Force the encoder to re-emit frames even when the screen is static.
-        // Without this, MediaCodec produces nothing until pixels change.
-        "video_codec_options=repeat-previous-frame-after=20000",
-      ];
-
-      this.serverProc = spawn(this.adbPath, args, {
-        stdio: ["pipe", "pipe", "pipe"],
-      });
-
       let resolved = false;
 
       // The server prints to stderr when ready. We wait for the first
@@ -333,7 +332,7 @@ export class AndroidBridge implements AndroidCaptureBackend {
         }
       }, 2000);
 
-      this.serverProc.stderr?.on("data", (data: Buffer) => {
+      proc.stderr.on("data", (data: Buffer) => {
         const text = data.toString();
         process.stderr.write(`[scrcpy-server] ${text}`);
         if (!resolved && text.includes("INFO")) {
@@ -343,11 +342,11 @@ export class AndroidBridge implements AndroidCaptureBackend {
         }
       });
 
-      this.serverProc.stdout?.on("data", (data: Buffer) => {
+      proc.stdout.on("data", (data: Buffer) => {
         process.stderr.write(`[scrcpy-server stdout] ${data.toString()}`);
       });
 
-      this.serverProc.on("error", (err) => {
+      proc.on("error", (err) => {
         if (!resolved) {
           resolved = true;
           clearTimeout(timer);
@@ -355,7 +354,7 @@ export class AndroidBridge implements AndroidCaptureBackend {
         }
       });
 
-      this.serverProc.on("close", (code) => {
+      proc.on("close", (code) => {
         if (!resolved) {
           resolved = true;
           clearTimeout(timer);
@@ -369,13 +368,20 @@ export class AndroidBridge implements AndroidCaptureBackend {
   // Private — socket connection
   // -------------------------------------------------------------------------
 
-  private connectSocket(): Promise<net.Socket> {
+  /** A stream to the forwarded port; a local socket is retried until it connects. */
+  private connectSocket(): Promise<Duplex> {
+    const port = this.localPort!;
+
     return new Promise((resolve, reject) => {
       const tryConnect = (attempts: number) => {
-        const sock = net.connect(this.localPort!, "127.0.0.1", () => {
-          resolve(sock);
-        });
-        sock.on("error", (err) => {
+        const stream = this.android.connect(port);
+        if (!(stream instanceof net.Socket)) {
+          resolve(stream);
+
+          return;
+        }
+        stream.once("connect", () => resolve(stream));
+        stream.on("error", (err) => {
           if (attempts > 0) {
             setTimeout(() => tryConnect(attempts - 1), 100);
           } else {
@@ -388,7 +394,7 @@ export class AndroidBridge implements AndroidCaptureBackend {
   }
 
   private async queryDeviceResolution(): Promise<void> {
-    const { stdout } = await execFileAsync(this.adbPath, [
+    const stdout = await this.android.adb([
       "-s",
       this.serial,
       "shell",
@@ -441,16 +447,16 @@ export class AndroidBridge implements AndroidCaptureBackend {
         log(
           `[AndroidBridge] H.264 config: ${config.codec}, ${String(config.codedWidth)}x${String(config.codedHeight)}`,
         );
-        emitHostEvent(`android_video_config:${this.serial}`, config);
-        emitVideoConfig(this.serial, config);
+        emitHostEvent(`android_video_config:${this.id}`, config);
+        emitVideoConfig(this.id, config);
       },
       onFrame: (data, keyFrame, timestamp) => {
-        emitHostEvent(`android_video_frame:${this.serial}`, {
+        emitHostEvent(`android_video_frame:${this.id}`, {
           data,
           keyFrame,
           timestamp,
         });
-        emitVideoFrame(this.serial, data, keyFrame, timestamp);
+        emitVideoFrame(this.id, data, keyFrame, timestamp);
       },
     });
 
@@ -485,21 +491,6 @@ export class AndroidBridge implements AndroidCaptureBackend {
 
     this.videoSocket!.on("end", () => {
       log("[AndroidBridge] Video socket ended");
-    });
-  }
-
-  // -------------------------------------------------------------------------
-  // Private — helpers
-  // -------------------------------------------------------------------------
-
-  private findFreePort(): Promise<number> {
-    return new Promise((resolve, reject) => {
-      const srv = net.createServer();
-      srv.listen(0, "127.0.0.1", () => {
-        const port = (srv.address() as net.AddressInfo).port;
-        srv.close(() => resolve(port));
-      });
-      srv.on("error", reject);
     });
   }
 }

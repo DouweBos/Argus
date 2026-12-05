@@ -6,11 +6,9 @@
  */
 
 import type { DeviceHostConfig } from "./config";
+import { spawnCli } from "@argus/host-kit";
 import type { DeviceHostFailure } from "@argus/remote-protocol";
-import {
-  type ChildProcessWithoutNullStreams,
-  spawn as nodeSpawn,
-} from "node:child_process";
+import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -25,7 +23,14 @@ export type SpawnFn = (
 ) => ChildProcessWithoutNullStreams;
 
 const defaultSpawn: SpawnFn = (file, args) =>
-  nodeSpawn(file, args, { stdio: ["pipe", "pipe", "pipe"] });
+  spawnCli(file, args, { stdio: ["pipe", "pipe", "pipe"] });
+
+/** Windows' OpenSSH has no connection multiplexing: every call connects on its own there. */
+export function sshMultiplexes(
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  return platform !== "win32";
+}
 
 let spawnImpl = defaultSpawn;
 
@@ -92,11 +97,15 @@ export function sshBaseArgs(
     "ServerAliveInterval=15",
     "-o",
     "ServerAliveCountMax=3",
-    "-o",
-    `ControlMaster=${role === "master" ? "yes" : "no"}`,
-    "-o",
-    `ControlPath=${controlPath()}`,
   ];
+  if (sshMultiplexes()) {
+    args.push(
+      "-o",
+      `ControlMaster=${role === "master" ? "yes" : "no"}`,
+      "-o",
+      `ControlPath=${controlPath()}`,
+    );
+  }
   if (role === "master") {
     args.push("-o", "ControlPersist=no", "-N");
   }

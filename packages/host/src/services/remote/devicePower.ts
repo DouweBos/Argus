@@ -20,9 +20,12 @@ const QUICK_FAILURE_MS = 1_500;
 const booting = new Set<string>();
 const bootErrors = new Map<string, string>();
 
-/** Listed shut-down emulators are `avd:<name>`; a bare AVD name works too. */
+/**
+ * Listed shut-down emulators are `avd:<name>` (`<hostId>~avd:<name>` on a
+ * device host); a bare AVD name works too.
+ */
 export function avdNameOf(deviceId: string): string {
-  return deviceId.startsWith("avd:") ? deviceId.slice(4) : deviceId;
+  return deviceId.replace(/^((?:rh[0-9a-f]{8}~)?)avd:/, "$1");
 }
 
 /** Android boots are keyed by AVD, since the serial only exists once it runs. */

@@ -55,6 +55,7 @@ class DesktopModel(
   val history = NavigationHistory(ArgusRoute.Home)
   val huddles = HuddleStore(app.host)
   val appSettings = dev.houwert.argus.desktop.settings.AppSettingsModel(app.host)
+  val deviceHosts = dev.houwert.argus.desktop.devicehosts.DeviceHostsModel(app.host)
   private var backend: LocalBackend? = null
   private var socket: String? = null
 

@@ -4,6 +4,7 @@
  * so a polling client doesn't hammer a Mac that's asleep.
  */
 
+import { FIND_ANDROID_TOOLS } from "@argus/device-stream";
 import type {
   DeviceHost,
   DeviceHostFailure,
@@ -25,9 +26,11 @@ import { type DeviceMachine, SshMachine, localMachine } from "./machine";
 import {
   FAILURE_MESSAGES,
   classifySshFailure,
+  remoteCommand,
   runSsh,
   sshBaseArgs,
   sshMasterArgs,
+  sshMultiplexes,
   sshSpawn,
 } from "./ssh";
 
@@ -93,7 +96,7 @@ function markSuccess(rt: HostRuntime): void {
 }
 
 function ensureMaster(rt: HostRuntime): void {
-  if (rt.master || Date.now() < rt.nextAttemptAt) {
+  if (!sshMultiplexes() || rt.master || Date.now() < rt.nextAttemptAt) {
     return;
   }
   const child = sshSpawn(sshMasterArgs(rt.config));
@@ -227,41 +230,71 @@ export function deviceHostLabel(hostId: string): string | undefined {
 
 /** Probe script: fixed text, nothing user-supplied reaches the remote shell. */
 const PROBE = [
-  "uname -s",
-  "uname -m",
-  "sw_vers -productVersion 2>/dev/null || echo -",
-  "xcrun simctl help >/dev/null 2>&1 && echo simctl-ok || echo simctl-missing",
-].join("; ");
+  [
+    "uname -s",
+    "uname -m",
+    "sw_vers -productVersion 2>/dev/null || echo -",
+    "xcrun simctl help >/dev/null 2>&1 && echo simctl-ok || echo simctl-missing",
+  ].join("; "),
+  FIND_ANDROID_TOOLS,
+].join("\n");
 
-/** Parse the probe's four lines into a verdict. */
+/** Why a machine can't run iOS simulators; null when it can. */
+function iosProblem(
+  os: string,
+  arch: string,
+  simctl: string,
+): DeviceHostFailure | null {
+  if (os !== "Darwin") {
+    return "not_macos";
+  }
+  if (arch !== "arm64") {
+    return "unsupported_arch";
+  }
+
+  return simctl === "simctl-ok" ? null : "no_xcode";
+}
+
+/**
+ * Parse the probe's lines into a verdict. A host is usable when it can run
+ * iOS simulators, Android devices, or both.
+ */
 export function interpretProbe(stdout: string): DeviceHostTestResult {
-  const [os = "", arch = "", version = "", simctl = ""] = stdout
+  const [os = "", arch = "", version = "", simctl = "", adb = "-"] = stdout
     .trim()
     .split("\n")
     .map((l) => l.trim());
   const macosVersion = version && version !== "-" ? version : null;
-  const base = { arch: arch || null, macosVersion };
-  const fail = (failure: DeviceHostFailure): DeviceHostTestResult => ({
-    ...base,
-    ok: false,
-    failure,
-    message: FAILURE_MESSAGES[failure],
-  });
-  if (os !== "Darwin") {
-    return fail("not_macos");
+  const problem = iosProblem(os, arch, simctl);
+  const android = adb.startsWith("/");
+  const ios = problem === null;
+  const base = { arch: arch || null, macosVersion, ios, android };
+  const where =
+    os === "Darwin" ? `macOS ${macosVersion ?? "?"}` : os || "an unknown OS";
+  if (problem === null) {
+    return {
+      ...base,
+      ok: true,
+      failure: null,
+      message: android
+        ? `Connected: ${where} on ${arch}, Xcode and the Android SDK ready.`
+        : `Connected: ${where} on ${arch}, Xcode ready.`,
+    };
   }
-  if (arch !== "arm64") {
-    return fail("unsupported_arch");
-  }
-  if (simctl !== "simctl-ok") {
-    return fail("no_xcode");
+  if (android) {
+    return {
+      ...base,
+      ok: true,
+      failure: null,
+      message: `Connected: ${where} on ${arch || "?"}, Android SDK ready. ${FAILURE_MESSAGES[problem]}`,
+    };
   }
 
   return {
     ...base,
-    ok: true,
-    failure: null,
-    message: `Connected: macOS ${macosVersion ?? "?"} on ${arch}, Xcode ready.`,
+    ok: false,
+    failure: problem,
+    message: `${FAILURE_MESSAGES[problem]} No Android SDK either (adb not found).`,
   };
 }
 
@@ -273,6 +306,8 @@ export async function testDeviceHost(
   capture("device_host_tested", {
     success: result.ok,
     failure: result.failure ?? "none",
+    ios: result.ios ?? false,
+    android: result.android ?? false,
   });
   const saved = [...all().values()].find(
     (rt) =>
@@ -305,9 +340,13 @@ async function probe(input: DeviceHostInput): Promise<DeviceHostTestResult> {
     };
   }
   try {
-    const res = await runSsh([...sshBaseArgs(config), PROBE], {
-      timeoutMs: 20_000,
-    });
+    // Through sh, whatever the login shell is.
+    const res = await runSsh(
+      [...sshBaseArgs(config), remoteCommand("sh", ["-c", PROBE])],
+      {
+        timeoutMs: 20_000,
+      },
+    );
     if (res.code === 255 || res.code === null) {
       const failure =
         res.code === null ? "timeout" : classifySshFailure(res.stderr);

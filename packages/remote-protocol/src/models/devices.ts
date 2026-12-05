@@ -87,6 +87,10 @@ export type DeviceInputEndpoint = z.infer<typeof DeviceInputEndpoint>;
 export const AndroidDevice = z.object({
   /** AVD name (only for emulators — used to boot). Null for physical devices. */
   avdName: z.string().nullable(),
+  /** Device host (another machine over SSH) it runs on; absent for this machine. */
+  deviceHostId: z.string().optional(),
+  /** That host's label, for "on <label>" in pickers. */
+  deviceHostLabel: z.string().optional(),
   /** Android TV form factor (Chromecast / leanback) — dpad-driven, not touch. */
   isTv: z.boolean(),
   name: z.string(),
@@ -261,8 +265,12 @@ export const DeviceHostFailure = z.enum([
 export type DeviceHostFailure = z.infer<typeof DeviceHostFailure>;
 
 export const DeviceHostTestResult = z.object({
+  /** adb found there, so its Android emulators and devices can be used. */
+  android: z.boolean().optional(),
   arch: z.string().nullable(),
   failure: DeviceHostFailure.nullable(),
+  /** An Apple silicon Mac with Xcode, so its iOS simulators can be used. */
+  ios: z.boolean().optional(),
   macosVersion: z.string().nullable(),
   /** One sentence, ready to show. */
   message: z.string(),

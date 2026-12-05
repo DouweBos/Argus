@@ -6,17 +6,14 @@
 
 import {
   type SimulatorProblem,
+  androidAdb,
   disconnectAndroidDevice,
   listAndroidDevices,
 } from "@argus/device-stream";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { appState } from "../../state";
 import { webBrowserPool } from "../browser/pool";
 import { resolveDeviceSource } from "../simulator/deviceSources";
 import { disconnectSimulator, listAllSimulators } from "../simulator/ios";
-
-const execFileAsync = promisify(execFile);
 
 export type DevicePlatform = "android" | "ios" | "web";
 
@@ -119,6 +116,7 @@ export async function listDevices(): Promise<DeviceInfo[]> {
     for (const d of droids) {
       out.push({
         deviceKey: d.serial,
+        ...(d.deviceHostLabel ? { deviceHostLabel: d.deviceHostLabel } : {}),
         platform: "android",
         name: d.name,
         online: d.online,
@@ -159,7 +157,8 @@ export async function listDevices(): Promise<DeviceInfo[]> {
  * Stop (shutdown / kill) a running device.
  *
  * - iOS: shut it down through its device source, then clear any capture state.
- * - Android: `adb -s <serial> emu kill` (emulators only; no-op for physical).
+ * - Android: `adb -s <serial> emu kill` on its own machine (emulators only;
+ *   no-op for physical).
  * - Web: release the browser reservation by its pool key.
  */
 export async function stopDevice(
@@ -175,7 +174,7 @@ export async function stopDevice(
 
   if (platform === "android") {
     try {
-      await execFileAsync("adb", ["-s", deviceKey, "emu", "kill"]);
+      await androidAdb(deviceKey, ["emu", "kill"]);
     } catch (e) {
       throw `Failed to stop Android device: ${String(e)}`;
     }

@@ -16,7 +16,10 @@ import { deviceAssetPath } from "./assets";
 
 const execFileAsync = promisify(execFile);
 
-export type DeviceTool = "argus-sim-bridge" | "argus-sim-input";
+export type DeviceTool =
+  | "argus-sim-bridge"
+  | "argus-sim-input"
+  | "scrcpy-server.jar";
 
 export interface ExecOptions {
   timeoutMs?: number;

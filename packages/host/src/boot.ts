@@ -55,6 +55,10 @@ import { initCodeService, stopCodeService } from "./services/code/lifecycle";
 import { stopAllDebugStreams } from "./services/conductor/debug";
 import { initConductorOverride } from "./services/conductor/override";
 import {
+  registerAndroidDeviceHosts,
+  stopAndroidProxies,
+} from "./services/deviceHosts/android";
+import {
   initEasDeviceHosts,
   stopEasDeviceHosts,
 } from "./services/deviceHosts/eas/registry";
@@ -215,6 +219,7 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
 
   // Where device capture finds argus-sim-bridge, scrcpy-server and friends.
   setDeviceAssetResolver(resolveAssetPath);
+  registerAndroidDeviceHosts();
 
   // Before anything opens the device store or an MCP token.
   migrateSecretStores();
@@ -392,6 +397,7 @@ export function stopHostServices(): void {
   stopMjpegServer();
   stopAllScreencasts();
   stopAllDebugStreams();
+  stopAndroidProxies();
   stopDeviceHosts();
   stopCodeService();
   stopAllLanguageServers();
@@ -455,6 +461,7 @@ export function syncHostCleanup(): void {
     // Best-effort; we're on the way out.
   }
   try {
+    stopAndroidProxies();
     stopDeviceHosts();
   } catch {
     // Best-effort; we're on the way out.

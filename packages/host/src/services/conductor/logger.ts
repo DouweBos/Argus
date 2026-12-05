@@ -9,6 +9,7 @@
 import { execFileCli } from "@argus/host-kit";
 import { emitHostEvent } from "@argus/host/bus";
 import { getConductorBinPath } from "../cli/conductor";
+import { conductorEnvFor, isRemoteAndroidId } from "../deviceHosts/android";
 import { requireCapability } from "../simulator/deviceSources";
 
 /**
@@ -106,8 +107,14 @@ export async function execConductor(
   args: string[],
   options?: { env?: NodeJS.ProcessEnv; maxBuffer?: number; timeout?: number },
 ): Promise<{ stdout: string; stderr: string }> {
+  // A device host's Android devices are driven through its adb server.
+  let env = options?.env;
   try {
-    requireCapability(deviceKey, "conductor");
+    if (isRemoteAndroidId(deviceKey)) {
+      env = { ...(env ?? process.env), ...(await conductorEnvFor(deviceKey)) };
+    } else {
+      requireCapability(deviceKey, "conductor");
+    }
   } catch (e) {
     throw new Error(String(e));
   }
@@ -115,6 +122,7 @@ export async function execConductor(
   try {
     const result = await execFileCli(getConductorBin(), args, {
       ...options,
+      env,
       // Default 1MB chokes on large outputs like `capture-ui --json` (screenshot
       // base64 alone is often 3–10MB). Callers can override.
       maxBuffer: options?.maxBuffer ?? 64 * 1024 * 1024,

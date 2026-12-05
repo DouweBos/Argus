@@ -210,7 +210,7 @@ fun DeviceHostsSettingsPage() {
   SettingsPage {
     SettingsGroup(
       title = "Device hosts",
-      footer = "Other Macs this computer streams simulators from over SSH, and EAS Simulator hosts in Expo's cloud. " +
+      footer = "Other machines this computer streams simulators and Android devices from over SSH, and EAS Simulator hosts in Expo's cloud. " +
         "Add or remove them, and set Expo tokens, in Argus on the computer.",
     ) {
       if (hosts.isEmpty()) SettingsItem { Text("No device hosts on this computer.", color = ArgusTheme.colors.textSecondary, style = argusFont(13)) }
@@ -218,6 +218,25 @@ fun DeviceHostsSettingsPage() {
         if (entry.kind?.rawValue == "eas") EasHostRow(entry) else DeviceHostRow(entry, statusLabel(entry.status))
       }
     }
+  }
+}
+
+/**
+ * The computer's EAS Simulator hosts on their own, for a desktop that lists and edits its SSH
+ * hosts itself.
+ */
+@Composable
+fun EasDeviceHostsGroup() {
+  val host = LocalAppStore.current.host
+  val hosts by host.deviceHosts.collectAsState()
+  LaunchedEffect(Unit) { host.refreshDeviceHosts() }
+  val eas = hosts.filter { it.kind?.rawValue == "eas" }
+  if (eas.isEmpty()) return
+  SettingsGroup(
+    title = "EAS Simulator",
+    footer = "iOS simulators in Expo's cloud, billed to the Expo account on this computer while a session runs.",
+  ) {
+    eas.forEach { EasHostRow(it) }
   }
 }
 

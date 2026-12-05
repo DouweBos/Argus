@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { avdNameOf } from "../remote/devicePower";
 import {
   forceStopSimulatorCapture,
   listAllSimulators,
@@ -12,6 +13,7 @@ import {
   startSimulatorCapture,
 } from "../simulator/ios";
 import { localDeviceSource } from "../simulator/machineSource";
+import { isRemoteAndroidId } from "./android";
 import { normalizeDeviceHostInput } from "./config";
 import { isRemoteDeviceId, parseDeviceId, remoteDeviceId } from "./deviceId";
 import { localMachine } from "./machine";
@@ -32,6 +34,7 @@ import {
   shellQuote,
   sshExecArgs,
   sshMasterArgs,
+  sshMultiplexes,
   sshStreamArgs,
 } from "./ssh";
 
@@ -167,8 +170,28 @@ describe("interpretProbe", () => {
     expect(r).toMatchObject({ ok: true, macosVersion: "15.5", arch: "arm64" });
   });
 
+  it("accepts a Linux machine with the Android SDK", () => {
+    const r = interpretProbe(
+      "Linux\nx86_64\n-\nsimctl-missing\n/home/me/Android/Sdk/platform-tools/adb\n-\n",
+    );
+    expect(r).toMatchObject({
+      ok: true,
+      ios: false,
+      android: true,
+      failure: null,
+    });
+    expect(r.message).toContain("Android SDK ready");
+  });
+
+  it("says when a Mac has both", () => {
+    const r = interpretProbe(
+      "Darwin\narm64\n15.5\nsimctl-ok\n/opt/homebrew/bin/adb\n-\n",
+    );
+    expect(r).toMatchObject({ ok: true, ios: true, android: true });
+  });
+
   it.each([
-    ["Linux\nx86_64\n-\nsimctl-missing\n", "not_macos"],
+    ["Linux\nx86_64\n-\nsimctl-missing\n-\n-\n", "not_macos"],
     ["Darwin\nx86_64\n14.0\nsimctl-ok\n", "unsupported_arch"],
     ["Darwin\narm64\n15.0\nsimctl-missing\n", "no_xcode"],
   ])("rejects %j as %s", (out, failure) => {
@@ -422,5 +445,30 @@ describe("device host registry", () => {
     ]);
 
     forceStopSimulatorCapture(id);
+  });
+});
+
+describe("android ids on device hosts", () => {
+  it("tells a host's Android serial from its simulators and local ids", () => {
+    expect(isRemoteAndroidId("rh0a1b2c3d~emulator-5554")).toBe(true);
+    expect(isRemoteAndroidId("rh0a1b2c3d~192.168.1.5:5555")).toBe(true);
+    expect(
+      isRemoteAndroidId("rh0a1b2c3d~5B1E2C40-1A6F-4F0E-9D1A-0C7E3B2A9F11"),
+    ).toBe(false);
+    expect(isRemoteAndroidId("emulator-5554")).toBe(false);
+  });
+
+  it("keeps the host on a listed AVD's boot name", () => {
+    expect(avdNameOf("rh0a1b2c3d~avd:Pixel_8a")).toBe("rh0a1b2c3d~Pixel_8a");
+    expect(avdNameOf("avd:Pixel_8a")).toBe("Pixel_8a");
+    expect(avdNameOf("Pixel_8a")).toBe("Pixel_8a");
+  });
+});
+
+describe("sshMultiplexes", () => {
+  it("multiplexes everywhere but Windows", () => {
+    expect(sshMultiplexes("darwin")).toBe(true);
+    expect(sshMultiplexes("linux")).toBe(true);
+    expect(sshMultiplexes("win32")).toBe(false);
   });
 });
