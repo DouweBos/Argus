@@ -119,13 +119,15 @@ private fun ArtifactBrowser(page: ArtifactPage, openExternal: (String) -> Unit) 
         }
       },
     )
-    // A popup: sign-in stays here, anything else goes to the browser.
+    // A popup: sign-in opens in its own window, anything else goes to the browser. Sign-in popups
+    // report back to the page that opened them, so loading them in place loses the opener.
     client.addLifeSpanHandler(
       object : CefLifeSpanHandlerAdapter() {
         override fun onBeforePopup(browser: CefBrowser, frame: CefFrame, targetUrl: String?, targetFrameName: String?): Boolean {
-          val url = targetUrl ?: return true
+          val url = targetUrl?.takeIf { it.isNotBlank() && it != "about:blank" } ?: return false
           val host = runCatching { URI(url).host }.getOrNull()
-          if (isSignInHost(host)) browser.loadURL(url) else SwingUtilities.invokeLater { openExternal(url) }
+          if (isSignInHost(host)) return false
+          SwingUtilities.invokeLater { openExternal(url) }
           return true
         }
       },

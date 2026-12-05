@@ -10,6 +10,8 @@ import WebKit
 public final class ArtifactPage: NSObject {
   public private(set) var isLoading = false
   public private(set) var failure: String?
+  /// A sign-in window the page opened (Google's, say), shown over it until it closes itself.
+  public internal(set) var popup: ArtifactPopup?
   public let url: URL
   @ObservationIgnored let webView: WKWebView
   /// Where a link that leaves the page goes; the view hands in its `openURL`.
@@ -82,14 +84,28 @@ extension ArtifactPage: WKNavigationDelegate, WKUIDelegate {
     _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
     for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures
   ) -> WKWebView? {
-    guard let url = navigationAction.request.url else { return nil }
-    if Self.isSignInHost(url.host()) {
-      webView.load(navigationAction.request)
-    } else {
-      openExternal?(url)
+    // Sign-in popups report back to the page that opened them, so they need a real
+    // window built from WebKit's configuration; loading them in place loses the opener.
+    let url = navigationAction.request.url
+    if url == nil || url?.scheme == "about" || Self.isSignInHost(url?.host()) {
+      let window = WKWebView(frame: .zero, configuration: configuration)
+      window.uiDelegate = self
+      popup = ArtifactPopup(webView: window)
+      return window
     }
+    if let url { openExternal?(url) }
     return nil
   }
+
+  public func webViewDidClose(_ webView: WKWebView) {
+    if webView === popup?.webView { popup = nil }
+  }
+}
+
+/// A window the artifact page opened; identity is the web view's.
+public struct ArtifactPopup: Identifiable {
+  let webView: WKWebView
+  public var id: ObjectIdentifier { ObjectIdentifier(webView) }
 }
 
 /// The page itself, sized by its container.
@@ -100,8 +116,38 @@ public struct ArtifactWebView: View {
   public init(page: ArtifactPage) { self.page = page }
 
   public var body: some View {
+    @Bindable var page = page
     Representable(webView: page.webView)
       .onAppear { page.openExternal = { openURL($0) } }
+      .argusSheet(item: $page.popup) { popup in
+        PopupWindow(popup: popup) { page.popup = nil }
+      }
+  }
+}
+
+/// A sign-in window over the artifact; it closes itself once signed in.
+private struct PopupWindow: View {
+  @Environment(\.theme) private var theme
+  let popup: ArtifactPopup
+  let close: () -> Void
+
+  var body: some View {
+    VStack(spacing: 0) {
+      HStack {
+        Text("Sign In")
+          .font(.scaled(size: 13, weight: .semibold))
+          .foregroundStyle(theme.text)
+        Spacer()
+        IconBtn(systemName: Icon.close, label: "Cancel", size: 12, action: close)
+      }
+      .padding(.horizontal, 12)
+      .frame(height: 40)
+      Divider()
+      Representable(webView: popup.webView)
+    }
+    #if os(macOS)
+      .frame(width: 520, height: 680)
+    #endif
   }
 }
 

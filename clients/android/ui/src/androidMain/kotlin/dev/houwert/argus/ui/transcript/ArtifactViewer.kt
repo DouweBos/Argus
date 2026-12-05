@@ -58,6 +58,8 @@ class ArtifactPage(val url: String) {
   var failure by mutableStateOf<String?>(null)
     internal set
   internal var webView: WebView? = null
+  /** A sign-in window the page opened (Google's, say), shown over it until it closes itself. */
+  internal var popup by mutableStateOf<WebView?>(null)
 
   fun reload() {
     failure = null
@@ -92,6 +94,7 @@ fun ArtifactViewer(link: ArtifactLink, modifier: Modifier = Modifier, onClose: (
     Box(Modifier.fillMaxWidth().height(0.5.dp).background(theme.border))
     Box(Modifier.weight(1f).fillMaxWidth()) {
       ArtifactWebView(page) { runCatching { uri.openUri(it) } }
+      page.popup?.let { popup -> SignInPopup(popup) { page.closePopup() } }
       val failure = page.failure
       if (failure != null) {
         Box(Modifier.fillMaxSize().background(theme.bg)) {
@@ -110,12 +113,7 @@ private fun ArtifactWebView(page: ArtifactPage, openExternal: (String) -> Unit) 
   val context = LocalContext.current
   val view = remember(page) {
     WebView(context).apply {
-      settings.javaScriptEnabled = true
-      settings.domStorageEnabled = true
-      settings.setSupportMultipleWindows(true)
-      // Google refuses sign-in from a user agent marked as a web view.
-      settings.userAgentString = settings.userAgentString.replace("; wv", "")
-      CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+      configure(this)
       setBackgroundColor(android.graphics.Color.TRANSPARENT)
       webViewClient = object : WebViewClient() {
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
@@ -137,25 +135,32 @@ private fun ArtifactWebView(page: ArtifactPage, openExternal: (String) -> Unit) 
         // A popup: sign-in stays here, anything else goes to the browser.
         override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message?): Boolean {
           val target = view.hitTestResult.extra
-          if (target != null) {
-            if (isSignInHost(android.net.Uri.parse(target).host)) view.loadUrl(target) else openExternal(target)
+          if (target != null && !isSignInHost(android.net.Uri.parse(target).host)) {
+            openExternal(target)
             return false
           }
-          // No link under the tap (a scripted window.open): catch its first navigation instead.
-          val catcher = WebView(view.context)
-          catcher.webViewClient = object : WebViewClient() {
+          // Sign-in popups report back to the page that opened them, so they get a real window;
+          // loading them in place loses the opener. One that turns out not to be sign-in goes out.
+          val popup = WebView(view.context).apply { configure(this) }
+          popup.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
-              val url = request.url.toString()
-              if (isSignInHost(request.url.host)) view.loadUrl(url) else openExternal(url)
-              v.destroy()
+              if (isSignInHost(request.url.host)) return false
+              openExternal(request.url.toString())
+              page.closePopup()
               return true
             }
           }
+          popup.webChromeClient = object : WebChromeClient() {
+            override fun onCloseWindow(window: WebView) = page.closePopup()
+          }
           val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
-          transport.webView = catcher
+          transport.webView = popup
           resultMsg.sendToTarget()
+          page.popup = popup
           return true
         }
+
+        override fun onCloseWindow(window: WebView) {}
       }
       loadUrl(page.url)
     }
@@ -175,5 +180,35 @@ private fun ArtifactWebView(page: ArtifactPage, openExternal: (String) -> Unit) 
 internal actual fun ArtifactSheet(link: ArtifactLink, onDismiss: () -> Unit) {
   Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     ArtifactViewer(link, Modifier.fillMaxSize().background(ArgusTheme.colors.bg).statusBarsPadding().navigationBarsPadding(), onClose = onDismiss)
+  }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+private fun configure(view: WebView) {
+  view.settings.javaScriptEnabled = true
+  view.settings.domStorageEnabled = true
+  view.settings.setSupportMultipleWindows(true)
+  // Google refuses sign-in from a user agent marked as a web view.
+  view.settings.userAgentString = view.settings.userAgentString.replace("; wv", "")
+  CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
+}
+
+internal fun ArtifactPage.closePopup() {
+  popup?.destroy()
+  popup = null
+}
+
+/** A sign-in window over the artifact; it closes itself once signed in. */
+@Composable
+private fun SignInPopup(popup: WebView, close: () -> Unit) {
+  val theme = ArgusTheme.colors
+  Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
+    Column(Modifier.fillMaxSize().background(theme.bg).statusBarsPadding().navigationBarsPadding()) {
+      Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Sign In", Modifier.weight(1f), color = theme.text, style = argusFont(14, FontWeight.SemiBold))
+        IconBtn(Icon.close, "Cancel", size = 17.dp, onClick = close)
+      }
+      AndroidView({ popup }, Modifier.weight(1f).fillMaxWidth())
+    }
   }
 }
