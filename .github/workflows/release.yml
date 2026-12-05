@@ -5,7 +5,8 @@ name: Release
 # GitHub release) and Argus for Windows and Linux (MSI, .deb and AppImage on the
 # GitHub release, the Microsoft Store, winget) from one run: every leg builds in parallel with the same
 # version (package.json after changesets) and build number (run number + 2000).
-# Nothing is tagged or published until all of them have passed.
+# Nothing is tagged or published until the Apple and Android legs have passed;
+# a failed Windows or Linux leg ships the release without its packages.
 
 on:
   workflow_dispatch:
@@ -477,8 +478,11 @@ jobs:
           retention-days: 7
 
   publish:
-    # Every leg must pass: there is no half release.
+    # Mac, iPhone and Android must pass: there is no half release of those. The
+    # Windows and Linux legs haven't proven themselves yet, so a failed one ships
+    # without its packages instead of blocking the rest.
     needs: [build, android, desktop-windows, desktop-linux]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -520,14 +524,14 @@ jobs:
           path: release-dist
 
       - name: Fetch the Windows release assets
-        if: steps.version.outputs.has_changes == 'true' && needs.desktop-windows.outputs.build == 'true'
+        if: steps.version.outputs.has_changes == 'true' && needs.desktop-windows.result == 'success' && needs.desktop-windows.outputs.build == 'true'
         uses: actions/download-artifact@v4
         with:
           name: desktop-windows-release
           path: release-dist
 
       - name: Fetch the Linux release assets
-        if: steps.version.outputs.has_changes == 'true' && needs.desktop-linux.outputs.build == 'true'
+        if: steps.version.outputs.has_changes == 'true' && needs.desktop-linux.result == 'success' && needs.desktop-linux.outputs.build == 'true'
         uses: actions/download-artifact@v4
         with:
           name: desktop-linux-release
@@ -535,7 +539,7 @@ jobs:
 
       # The in-app updater's feed (argus.houwert.dev/updates/desktop-<channel>.json), served off this release.
       - name: Write the desktop update feed
-        if: steps.version.outputs.has_changes == 'true' && (needs.desktop-windows.outputs.build == 'true' || needs.desktop-linux.outputs.build == 'true')
+        if: steps.version.outputs.has_changes == 'true' && (needs.desktop-windows.result == 'success' && needs.desktop-windows.outputs.build == 'true' || needs.desktop-linux.result == 'success' && needs.desktop-linux.outputs.build == 'true')
         env:
           VERSION: ${{ steps.version.outputs.version }}
           SIGNED: ${{ needs.desktop-windows.outputs.signed }}
@@ -637,7 +641,7 @@ jobs:
   # first version is submitted by hand (`wingetcreate new`, docs/releases.md).
   winget:
     needs: [publish, desktop-windows]
-    if: ${{ needs.desktop-windows.outputs.build == 'true' && (github.event.inputs.channel || 'production') == 'production' }}
+    if: ${{ needs.desktop-windows.result == 'success' && needs.desktop-windows.outputs.build == 'true' && (github.event.inputs.channel || 'production') == 'production' }}
     runs-on: windows-latest
     steps:
       - name: Update the winget manifest

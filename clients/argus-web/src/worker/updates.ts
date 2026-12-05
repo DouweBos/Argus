@@ -5,7 +5,7 @@
  * (`<channel>-mac.yml`, `cutover-mac.yml`) Electron installs still poll.
  *
  *   /updates/<channel>-mac.yml(.blockmap)  newest release on that channel tier that carries one
- *   /updates/Argus-latest-arm64.dmg        `latest` replaced with the newest stable version
+ *   /updates/Argus-latest-<arch>.<ext>     the newest stable release carrying that package (dmg, msi, deb, AppImage)
  *   /updates/<filename>                    that asset from the newest release that has it
  *   /updates/desktop-<channel>.json        Argus for Windows and Linux's feed (desktopUpdates.ts)
  *
@@ -274,8 +274,20 @@ async function resolveRelease(
   );
   if (match) return match;
 
-  // Fall back to the stable latest so unversioned filename forms (e.g.
-  // `Argus-latest-arm64.dmg`) still resolve to today's stable artifact.
+  // `Argus-latest-x64.msi` and friends: the newest stable release that built that
+  // package, since a release only carries the platforms that changed.
+  if (requestedName.includes("latest")) {
+    const stable = await findRelease(
+      repo,
+      token,
+      (r) =>
+        !r.draft &&
+        releaseChannel(r) === "latest" &&
+        pickAsset(r, requestedName) !== undefined,
+    );
+    if (stable) return stable;
+  }
+
   return fetchLatestRelease(repo, token);
 }
 

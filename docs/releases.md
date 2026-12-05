@@ -66,13 +66,16 @@ reaches TestFlight and Play as its base version (`0.75.0-beta.1` uploads as
 `0.75.0`); the build number still tells them apart.
 
 The apps build in parallel: a `mac` and an `ios` leg of one matrix job on an
-Xcode runner, and an `android` job on Linux. Each leg applies the changesets
-itself (`scripts/release-version.sh`); on the same commit that always gives the
-same version. A `publish` job runs once every leg has passed: it tags (and on
-production pushes the version commit), then creates the GitHub release from the
-Mac and Android legs' assets. A failed Apple leg cancels the other one, and any
-failed leg means nothing is tagged — but a build TestFlight or Play already
-took stays there.
+Xcode runner, an `android` job on Linux, and `desktop-windows` and
+`desktop-linux` jobs. Each leg applies the changesets itself
+(`scripts/release-version.sh`); on the same commit that always gives the same
+version. A `publish` job runs once the Apple and Android legs have passed: it
+tags (and on production pushes the version commit), then creates the GitHub
+release from every leg's assets. A failed Apple leg cancels the other one, and a
+failed Apple or Android leg means nothing is tagged — but a build TestFlight or
+Play already took stays there. A failed Windows or Linux leg doesn't block the
+release: it ships without that platform's packages, and its update feed and
+`latest` download links keep pointing at the last release that built them.
 
 ## Release notes per app
 

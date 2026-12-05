@@ -25,11 +25,13 @@ development and not released yet.
 
 ## Install
 
-| Platform | Package                                       | Updates                   |
-| -------- | --------------------------------------------- | ------------------------- |
-| Windows  | Microsoft Store                               | The Store                 |
-| Windows  | `.msi` from the GitHub release                | In-app updater, or winget |
-| Linux    | `.deb` or `.AppImage` from the GitHub release | In-app updater            |
+| Platform | Package                                                                                                                                             | Updates                   |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Windows  | Microsoft Store                                                                                                                                     | The Store                 |
+| Windows  | [`.msi`](https://argus.houwert.dev/updates/Argus-latest-x64.msi)                                                                                    | In-app updater, or winget |
+| Linux    | [`.deb`](https://argus.houwert.dev/updates/Argus-latest-amd64.deb) or [`.AppImage`](https://argus.houwert.dev/updates/Argus-latest-x86_64.AppImage) | In-app updater            |
+
+The links always fetch the newest stable release that built that package.
 
 The MSI is signed through the SignPath Foundation (see
 [Code signing policy](code-signing.md)); until that is approved it is unsigned
