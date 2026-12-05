@@ -242,6 +242,13 @@ extension HostStore {
       sessionId: sessionId, action: .pull)
   }
 
+  /// Fast-forwards a project's root checkout; nil when a pull of it is already running.
+  public func pullRoot(sessionId: String) async -> Bool? {
+    guard pullingRootIds.insert(sessionId).inserted else { return nil }
+    defer { pullingRootIds.remove(sessionId) }
+    return await pullCurrent(sessionId: sessionId, strategy: .ffOnly)
+  }
+
   public func renameLocalBranch(sessionId: String, from: String, to: String) async -> Bool {
     struct Params: Encodable {
       let session_id: String
@@ -262,5 +269,19 @@ extension HostStore {
     return await branchAction(
       .sessionsPinBranch, Params(session_id: sessionId, branch: branch, pinned: pinned),
       sessionId: sessionId, action: .pin)
+  }
+}
+
+/// A project menu's Pull: the root checkout is behind its upstream with nothing of its own, so it can fast-forward.
+/// With commits of its own a pull would rebase the main checkout, which the session's Pull row handles.
+public struct RootPull: Equatable, Sendable {
+  public let behind: Int
+  public let upstream: String
+
+  public init?(root: RemoteSession, git: RemoteGitStatus?) {
+    guard root.status == .ready, !root.isUnavailable, let git, git.behind > 0, git.ahead == 0, let upstream = git.upstream
+    else { return nil }
+    behind = git.behind
+    self.upstream = upstream
   }
 }

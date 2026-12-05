@@ -86,6 +86,8 @@ public final class HostStore {
   public internal(set) var gitStatusBySession: [String: RemoteGitStatus] = [:]
   /// Sessions this client merged into their base, so their cards can offer deleting them.
   public internal(set) var mergedSessionIds: Set<String> = []
+  /// Root checkouts being pulled from a project's menu; kept here so the guard outlives the view that asked.
+  public internal(set) var pullingRootIds: Set<String> = []
   public internal(set) var prompts: [String: RemotePermissionRequest] = [:]
   /// Prompts this client just answered — clears the inline form instantly,
   /// before the round trip lands.

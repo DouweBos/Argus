@@ -16,7 +16,6 @@ struct ProjectSidebarSection: View {
   /// Which projects show their done and snoozed sessions.
   let folds: SidebarCollapse
   @State private var confirmingRemove = false
-  @State private var pulling = false
 
   private var sessions: [RemoteSession] { store.listedSessions(project.repoRoot) }
   private var root: RemoteSession? { sessions.first { $0.kind == .projectRoot } }
@@ -75,23 +74,16 @@ struct ProjectSidebarSection: View {
     Button("Remove Project", role: .destructive) { confirmingRemove = true }
   }
 
-  /// Offered while the root checkout is behind its upstream (origin/main, usually) and can fast-forward.
-  /// With commits of its own a pull would rebase the main checkout, which the session's Pull row handles.
   @ViewBuilder private func pullButton(_ root: RemoteSession) -> some View {
-    if root.status == .ready, !root.isUnavailable, let git = store.gitStatusBySession[root.id], git.behind > 0,
-      git.ahead == 0, let upstream = git.upstream
-    {
-      let behind = git.behind
-      Button("Pull \(behind) Commit\(behind == 1 ? "" : "s") from \(upstream)", action: { pull(root) })
-        .disabled(pulling)
+    if let offer = RootPull(root: root, git: store.gitStatusBySession[root.id]) {
+      Button("Pull \(offer.behind) Commit\(offer.behind == 1 ? "" : "s") from \(offer.upstream)", action: { pull(root) })
+        .disabled(store.pullingRootIds.contains(root.id))
     }
   }
 
   private func pull(_ root: RemoteSession) {
-    pulling = true
     Task {
-      defer { pulling = false }
-      let success = await store.pullCurrent(sessionId: root.id, strategy: .ffOnly)
+      guard let success = await store.pullRoot(sessionId: root.id) else { return }
       MacTelemetry.capture(.sidebarProjectPulled(success: success))
     }
   }
