@@ -1,5 +1,5 @@
 ---
-# platforms: mac, ios, android
+# platforms: mac, ios, android, windows, linux
 "argus": minor
 ---
 

@@ -20,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,14 +38,18 @@ import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.core.sessions.SessionGroupTriage
 import dev.houwert.argus.core.sessions.SessionListRow
 import dev.houwert.argus.core.sessions.SessionSearch
+import dev.houwert.argus.core.stores.RootPull
 import dev.houwert.argus.core.stores.grouping
 import dev.houwert.argus.core.stores.groupingFlow
+import dev.houwert.argus.core.stores.loadGitStatus
+import dev.houwert.argus.core.stores.pullRoot
 import dev.houwert.argus.desktop.DesktopModel
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
+import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
 import dev.houwert.argus.kit.protocol.isUnavailable
 import dev.houwert.argus.ui.components.ChromeSearchField
 import dev.houwert.argus.ui.components.FlatIconButton
@@ -52,6 +57,7 @@ import dev.houwert.argus.ui.components.ProjectBadge
 import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
 import dev.houwert.argus.ui.icons.Icon as ArgusIcon
+import dev.houwert.argus.ui.icons.SfSymbol
 import dev.houwert.argus.ui.sessions.FoldedSessionsLabel
 import dev.houwert.argus.ui.sessions.SessionRow
 import dev.houwert.argus.ui.sessions.SessionRowMenuItems
@@ -75,6 +81,9 @@ fun Sidebar(model: DesktopModel, modifier: Modifier = Modifier) {
   var prompt by remember { mutableStateOf<SidebarPrompt?>(null) }
   var triage by remember { mutableStateOf<SessionTriageSheet?>(null) }
   val all = sessionsByRepo.values.flatten()
+  // Once per set of ready roots, not per header: rows re-enter composition as the list scrolls.
+  val readyRoots = all.filter { it.kind == RemoteSessionKind.projectRoot && it.status == RemoteSessionStatus.ready && !it.isUnavailable }.map { it.id }.toSet()
+  LaunchedEffect(readyRoots) { for (id in readyRoots) host.loadGitStatus(id) }
 
   Column(modifier.background(theme.sidebar)) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -135,10 +144,29 @@ private fun ProjectHeaderRow(
   val route by model.route.collectAsState()
   val interaction = rememberInteraction()
   val selected = root != null && route.sessionId == root.id
+  val gitStatus by model.host.gitStatusBySession.collectAsState()
+  val pulling by model.host.pullingRootIds.collectAsState()
+  val scope = androidx.compose.runtime.rememberCoroutineScope()
   ContextMenuBox(
     Modifier.padding(top = 10.dp),
     menu = { dismiss ->
+      // Re-read on open: origin may have moved since the sidebar loaded it.
+      if (root != null) LaunchedEffect(root.id) { model.host.loadGitStatus(root.id) }
       DropdownMenuItem({ Text("New Session") }, { dismiss(); track("new_session"); model.showNewSession(project.repoRoot) }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.plus, null) })
+      val offer = root?.let { RootPull.of(it, gitStatus[it.id]) }
+      if (root != null && offer != null) {
+        val id = root.id
+        DropdownMenuItem(
+          { Text("Pull ${offer.behind} Commit${if (offer.behind == 1) "" else "s"} from ${offer.upstream}") },
+          {
+            dismiss()
+            scope.launch { model.host.pullRoot(id)?.let { DesktopTelemetry.capture(DesktopTelemetryEvent.SidebarProjectPulled(it)) } }
+          },
+          enabled = id !in pulling,
+          modifier = Modifier.pointingHand(),
+          leadingIcon = { Icon(SfSymbol["icloud.and.arrow.down"], null) },
+        )
+      }
       DropdownMenuItem({ Text("Project Settings") }, { dismiss(); track("project_settings"); model.navigate(ArgusRoute.ProjectSettings(project.repoRoot)) }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.gear, null) })
       DropdownMenuItem({ Text("Show in File Manager") }, { dismiss(); track("reveal"); model.reveal(project.repoRoot) }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.folder, null) })
       DropdownMenuItem({ Text(if (folded) "Expand" else "Collapse") }, { dismiss(); toggle() }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(if (folded) ArgusIcon.chevronDown else ArgusIcon.chevronRight, null) })

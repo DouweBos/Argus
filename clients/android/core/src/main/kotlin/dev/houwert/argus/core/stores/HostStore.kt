@@ -161,6 +161,9 @@ class HostStore(
   /** Sessions this client merged into their base, so their cards can offer deleting them. */
   internal val _mergedSessionIds = MutableStateFlow(emptySet<String>())
   val mergedSessionIds: StateFlow<Set<String>> = _mergedSessionIds.asStateFlow()
+  /** Root checkouts being pulled from a project's menu; kept here so the guard outlives the screen that asked. */
+  internal val _pullingRootIds = MutableStateFlow(emptySet<String>())
+  val pullingRootIds: StateFlow<Set<String>> = _pullingRootIds.asStateFlow()
   /** Live permission prompts by [promptKey]. */
   internal val _prompts = MutableStateFlow(emptyMap<String, RemotePermissionRequest>())
   val prompts: StateFlow<Map<String, RemotePermissionRequest>> = _prompts.asStateFlow()

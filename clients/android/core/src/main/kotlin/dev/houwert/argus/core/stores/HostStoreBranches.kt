@@ -5,6 +5,11 @@ import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.RemoteBranchCompare
 import dev.houwert.argus.kit.protocol.generated.RemoteCommit
+import dev.houwert.argus.kit.protocol.generated.RemoteGitStatus
+import dev.houwert.argus.kit.protocol.generated.RemoteSession
+import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
+import dev.houwert.argus.kit.protocol.isUnavailable
+import kotlinx.coroutines.flow.update
 
 // Branches on a project root: history, commits, and everything the desktop's
 // branch menu does. Reads are monitor-tier; anything that moves a ref needs `control`.
@@ -135,6 +140,31 @@ suspend fun HostStore.pullCurrent(sessionId: String, strategy: PullStrategy): Bo
     Methods.SessionsPull, MethodsTypes.SessionsPullParams(sessionId, MethodsTypes.SessionsPullParamsStrategy(strategy.wire)),
     sessionId, StoreEvent.BranchAction.Pull,
   )
+
+/** A project menu's Pull: the root checkout is behind its upstream with nothing of its own, so it can fast-forward. */
+data class RootPull(val behind: Int, val upstream: String) {
+  companion object {
+    // With commits of its own a pull would rebase the main checkout, which the session's Pull handles.
+    fun of(root: RemoteSession?, git: RemoteGitStatus?): RootPull? {
+      if (root == null || root.status != RemoteSessionStatus.ready || root.isUnavailable) return null
+      val upstream = git?.upstream ?: return null
+      if (git.behind <= 0 || git.ahead != 0.0) return null
+      return RootPull(git.behind.toInt(), upstream)
+    }
+  }
+}
+
+/** Fast-forwards a project's root checkout; null when a pull of it is already running. */
+suspend fun HostStore.pullRoot(sessionId: String): Boolean? {
+  var started = false
+  _pullingRootIds.update { if (sessionId in it) it else it + sessionId.also { started = true } }
+  if (!started) return null
+  return try {
+    pullCurrent(sessionId, PullStrategy.FfOnly)
+  } finally {
+    _pullingRootIds.update { it - sessionId }
+  }
+}
 
 suspend fun HostStore.renameLocalBranch(sessionId: String, from: String, to: String): Boolean =
   branchAction(Methods.SessionsRenameLocalBranch, MethodsTypes.SessionsRenameLocalBranchParams(sessionId, from, to), sessionId, StoreEvent.BranchAction.Rename)
