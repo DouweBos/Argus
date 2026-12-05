@@ -262,7 +262,9 @@ struct DeviceView: View {
       } else {
         IconBtn(systemName: Icon.rotate, label: "Rotate") { rotate() }
           .disabled(busy)
-        IconBtn(systemName: "slider.horizontal.3", label: "Tools") { showingTools = true }
+        if DeviceToolsModel.available(platform, host.hostFeatures) {
+          IconBtn(systemName: "slider.horizontal.3", label: "Tools") { showingTools = true }
+        }
       }
       if let fold = deviceState?.fold {
         IconBtn(

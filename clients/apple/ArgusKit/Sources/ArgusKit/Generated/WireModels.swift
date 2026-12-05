@@ -7569,6 +7569,24 @@ extension ArgusProtocol {
     public static let dark = DeviceAppearance(rawValue: "dark")
   }
 
+  public struct DeviceColorFilter: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let none = DeviceColorFilter(rawValue: "none")
+    public static let grayscale = DeviceColorFilter(rawValue: "grayscale")
+    public static let redGreen = DeviceColorFilter(rawValue: "red_green")
+    public static let greenRed = DeviceColorFilter(rawValue: "green_red")
+    public static let blueYellow = DeviceColorFilter(rawValue: "blue_yellow")
+  }
+
   public struct DeviceHost: Codable, Sendable {
     public var error: String?
     public var id: String
@@ -8078,6 +8096,13 @@ extension ArgusProtocol {
     public static let openUrl = DeviceToolAction(rawValue: "open_url")
     public static let wifi = DeviceToolAction(rawValue: "wifi")
     public static let mobileData = DeviceToolAction(rawValue: "mobile_data")
+    public static let screenReader = DeviceToolAction(rawValue: "screen_reader")
+    public static let colorFilter = DeviceToolAction(rawValue: "color_filter")
+    public static let invertColors = DeviceToolAction(rawValue: "invert_colors")
+    public static let boldText = DeviceToolAction(rawValue: "bold_text")
+    public static let reduceTransparency = DeviceToolAction(rawValue: "reduce_transparency")
+    public static let buttonShapes = DeviceToolAction(rawValue: "button_shapes")
+    public static let layoutBounds = DeviceToolAction(rawValue: "layout_bounds")
   }
 
   public struct DeviceToolPlatform: RawRepresentable, Codable, Hashable, Sendable {
@@ -8099,6 +8124,7 @@ extension ArgusProtocol {
     public var action: DeviceToolAction
     public var appearance: DeviceAppearance?
     public var textSize: DeviceTextSize?
+    public var colorFilter: DeviceColorFilter?
     public var enabled: Bool?
     public var latitude: Double?
     public var longitude: Double?
@@ -8111,6 +8137,7 @@ extension ArgusProtocol {
       case action = "action"
       case appearance = "appearance"
       case textSize = "text_size"
+      case colorFilter = "color_filter"
       case enabled = "enabled"
       case latitude = "latitude"
       case longitude = "longitude"
@@ -8120,10 +8147,11 @@ extension ArgusProtocol {
       case url = "url"
     }
 
-    public init(action: DeviceToolAction, appearance: DeviceAppearance? = nil, textSize: DeviceTextSize? = nil, enabled: Bool? = nil, latitude: Double? = nil, longitude: Double? = nil, permission: DevicePermission? = nil, change: DevicePermissionChange? = nil, payload: String? = nil, url: String? = nil) {
+    public init(action: DeviceToolAction, appearance: DeviceAppearance? = nil, textSize: DeviceTextSize? = nil, colorFilter: DeviceColorFilter? = nil, enabled: Bool? = nil, latitude: Double? = nil, longitude: Double? = nil, permission: DevicePermission? = nil, change: DevicePermissionChange? = nil, payload: String? = nil, url: String? = nil) {
       self.action = action
       self.appearance = appearance
       self.textSize = textSize
+      self.colorFilter = colorFilter
       self.enabled = enabled
       self.latitude = latitude
       self.longitude = longitude
@@ -8138,6 +8166,7 @@ extension ArgusProtocol {
       try c.encode(action, forKey: .action)
       try c.encodeIfPresent(appearance, forKey: .appearance)
       try c.encodeIfPresent(textSize, forKey: .textSize)
+      try c.encodeIfPresent(colorFilter, forKey: .colorFilter)
       try c.encodeIfPresent(enabled, forKey: .enabled)
       try c.encodeIfPresent(latitude, forKey: .latitude)
       try c.encodeIfPresent(longitude, forKey: .longitude)
@@ -8158,6 +8187,13 @@ extension ArgusProtocol {
     public var foregroundApp: String?
     public var wifi: Bool?
     public var mobileData: Bool?
+    public var screenReader: Bool?
+    public var colorFilter: DeviceColorFilter?
+    public var invertColors: Bool?
+    public var boldText: Bool?
+    public var reduceTransparency: Bool?
+    public var buttonShapes: Bool?
+    public var layoutBounds: Bool?
 
     enum CodingKeys: String, CodingKey {
       case supported = "supported"
@@ -8169,9 +8205,16 @@ extension ArgusProtocol {
       case foregroundApp = "foreground_app"
       case wifi = "wifi"
       case mobileData = "mobile_data"
+      case screenReader = "screen_reader"
+      case colorFilter = "color_filter"
+      case invertColors = "invert_colors"
+      case boldText = "bold_text"
+      case reduceTransparency = "reduce_transparency"
+      case buttonShapes = "button_shapes"
+      case layoutBounds = "layout_bounds"
     }
 
-    public init(supported: [DeviceToolAction], permissions: [DevicePermission], appearance: DeviceAppearance? = nil, textSize: DeviceTextSize? = nil, increaseContrast: Bool? = nil, reduceMotion: Bool? = nil, foregroundApp: String? = nil, wifi: Bool? = nil, mobileData: Bool? = nil) {
+    public init(supported: [DeviceToolAction], permissions: [DevicePermission], appearance: DeviceAppearance? = nil, textSize: DeviceTextSize? = nil, increaseContrast: Bool? = nil, reduceMotion: Bool? = nil, foregroundApp: String? = nil, wifi: Bool? = nil, mobileData: Bool? = nil, screenReader: Bool? = nil, colorFilter: DeviceColorFilter? = nil, invertColors: Bool? = nil, boldText: Bool? = nil, reduceTransparency: Bool? = nil, buttonShapes: Bool? = nil, layoutBounds: Bool? = nil) {
       self.supported = supported
       self.permissions = permissions
       self.appearance = appearance
@@ -8181,6 +8224,13 @@ extension ArgusProtocol {
       self.foregroundApp = foregroundApp
       self.wifi = wifi
       self.mobileData = mobileData
+      self.screenReader = screenReader
+      self.colorFilter = colorFilter
+      self.invertColors = invertColors
+      self.boldText = boldText
+      self.reduceTransparency = reduceTransparency
+      self.buttonShapes = buttonShapes
+      self.layoutBounds = layoutBounds
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -8194,6 +8244,13 @@ extension ArgusProtocol {
       try c.encode(foregroundApp, forKey: .foregroundApp)
       try c.encode(wifi, forKey: .wifi)
       try c.encode(mobileData, forKey: .mobileData)
+      try c.encodeIfPresent(screenReader, forKey: .screenReader)
+      try c.encodeIfPresent(colorFilter, forKey: .colorFilter)
+      try c.encodeIfPresent(invertColors, forKey: .invertColors)
+      try c.encodeIfPresent(boldText, forKey: .boldText)
+      try c.encodeIfPresent(reduceTransparency, forKey: .reduceTransparency)
+      try c.encodeIfPresent(buttonShapes, forKey: .buttonShapes)
+      try c.encodeIfPresent(layoutBounds, forKey: .layoutBounds)
     }
   }
 

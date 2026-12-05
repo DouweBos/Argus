@@ -2284,3 +2284,42 @@ export function HashIcon(props: IconProps) {
     </StrokeIcon>
   );
 }
+
+export function CameraIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M2.25 5.5A1.25 1.25 0 0 1 3.5 4.25h1.75l1-1.5h3.5l1 1.5h1.75a1.25 1.25 0 0 1 1.25 1.25v6.25a1.25 1.25 0 0 1-1.25 1.25h-9a1.25 1.25 0 0 1-1.25-1.25V5.5Z" />
+      <circle cx="8" cy="8.5" r="2.25" />
+    </StrokeIcon>
+  );
+}
+
+export function MicIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <rect height="7.5" rx="2" width="4" x="6" y="1.75" />
+      <path d="M3.75 7.5a4.25 4.25 0 0 0 8.5 0M8 11.75v2.5" />
+    </StrokeIcon>
+  );
+}
+
+/** A framed landscape: photos and images. */
+export function PhotoIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <rect height="10.5" rx="1.5" width="11.5" x="2.25" y="2.75" />
+      <circle cx="5.75" cy="6.25" r="1.1" />
+      <path d="m2.5 11.5 3.25-3 2.5 2.25 2-1.75 3.25 2.75" />
+    </StrokeIcon>
+  );
+}
+
+/** A map marker: a place or a simulated location. */
+export function LocationIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M8 14.25s4.5-4.1 4.5-7.75a4.5 4.5 0 0 0-9 0c0 3.65 4.5 7.75 4.5 7.75Z" />
+      <circle cx="8" cy="6.5" r="1.6" />
+    </StrokeIcon>
+  );
+}

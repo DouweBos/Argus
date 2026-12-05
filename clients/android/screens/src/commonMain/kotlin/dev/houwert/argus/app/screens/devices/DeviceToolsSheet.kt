@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,12 +19,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.houwert.argus.core.devices.DeviceToolLabels
 import dev.houwert.argus.core.devices.DeviceToolsModel
 import dev.houwert.argus.kit.protocol.generated.DeviceAppearance
-import dev.houwert.argus.kit.protocol.generated.DeviceTextSize
 import dev.houwert.argus.kit.protocol.generated.DeviceToolAction
-import dev.houwert.argus.kit.protocol.generated.DeviceToolState
 import dev.houwert.argus.ui.components.IconBtn
 import dev.houwert.argus.ui.components.SegmentedControl
 import dev.houwert.argus.ui.components.SettingsGroup
@@ -112,38 +108,6 @@ fun DeviceToolsPanel(model: DeviceToolsModel, saver: ScreenshotSaver?) {
           )
         }
       }
-    }
-  }
-}
-
-@Composable
-private fun AccessibilityGroup(
-  model: DeviceToolsModel,
-  state: DeviceToolState,
-  has: (DeviceToolAction) -> Boolean,
-  act: (suspend () -> Unit) -> Unit,
-) {
-  if (!has(DeviceToolAction.textSize) && !has(DeviceToolAction.increaseContrast) && !has(DeviceToolAction.reduceMotion)) return
-  SettingsGroup(title = "Accessibility") {
-    if (has(DeviceToolAction.textSize)) {
-      SettingsRow("Text size", stacked = true) {
-        SegmentedControl(
-          state.textSize ?: DeviceTextSize.default,
-          DeviceToolLabels.textSizes.map { it to DeviceToolLabels.textSize(it) },
-        ) { size -> act { model.setTextSize(size) } }
-      }
-    }
-    if (has(DeviceToolAction.increaseContrast)) {
-      SettingsToggleRow(
-        "Increase contrast", state.increaseContrast == true,
-        { on -> act { model.setToggle(DeviceToolAction.increaseContrast, on) } },
-      )
-    }
-    if (has(DeviceToolAction.reduceMotion)) {
-      SettingsToggleRow(
-        "Reduce motion", state.reduceMotion == true, { on -> act { model.setToggle(DeviceToolAction.reduceMotion, on) } },
-        description = "Turns every animation scale off.",
-      )
     }
   }
 }

@@ -82,6 +82,8 @@ export * from "./components/DeviceControlOverlay/DeviceControlOverlay";
 export * from "./components/DeviceDriverBadge/DeviceDriverBadge";
 export * from "./components/DeviceHostList/DeviceHostList";
 export * from "./components/DeviceStage/DeviceStage";
+export * from "./components/DeviceToolsPanel/DeviceToolsDrawer";
+export * from "./components/DeviceToolsPanel/DeviceToolsPanel";
 export * from "./components/DiffStat/DiffStat";
 export * from "./components/DirectoryBrowser/DirectoryBrowser";
 export * from "./components/EmptyHome/EmptyHome";

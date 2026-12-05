@@ -46,11 +46,11 @@
         GalleryStory("devices/preview/restarting", size: CGSize(width: 420, height: 640)) {
           DeviceHeldStory(restarting: true)
         },
-        GalleryStory("devices/tools/ios", size: CGSize(width: 380, height: 1180), fixtures: GalleryFixtures.deviceToolsIos) {
+        GalleryStory("devices/tools/ios", size: CGSize(width: 380, height: 1500), fixtures: GalleryFixtures.deviceToolsIos) {
           DeviceToolsStory(platform: .ios)
         },
         GalleryStory(
-          "devices/tools/android", size: CGSize(width: 380, height: 1180), fixtures: GalleryFixtures.deviceToolsAndroid
+          "devices/tools/android", size: CGSize(width: 380, height: 1440), fixtures: GalleryFixtures.deviceToolsAndroid
         ) {
           DeviceToolsStory(platform: .android)
         },

@@ -3,12 +3,14 @@ package dev.houwert.argus.core.devices
 import dev.houwert.argus.core.backend.HostBackend
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.kit.protocol.generated.DeviceAppearance
+import dev.houwert.argus.kit.protocol.generated.DeviceColorFilter
 import dev.houwert.argus.kit.protocol.generated.DevicePermission
 import dev.houwert.argus.kit.protocol.generated.DevicePermissionChange
 import dev.houwert.argus.kit.protocol.generated.DeviceTextSize
 import dev.houwert.argus.kit.protocol.generated.DeviceToolAction
 import dev.houwert.argus.kit.protocol.generated.DeviceToolRequest
 import dev.houwert.argus.kit.protocol.generated.DeviceToolState
+import dev.houwert.argus.kit.protocol.generated.HostFeatures
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.RemotePlatform
@@ -109,6 +111,7 @@ class DeviceToolsModel(
 
   suspend fun setAppearance(value: DeviceAppearance) = run(DeviceToolRequest(DeviceToolAction.appearance, appearance = value))
   suspend fun setTextSize(value: DeviceTextSize) = run(DeviceToolRequest(DeviceToolAction.textSize, textSize = value))
+  suspend fun setColorFilter(value: DeviceColorFilter) = run(DeviceToolRequest(DeviceToolAction.colorFilter, colorFilter = value))
   suspend fun setToggle(action: DeviceToolAction, enabled: Boolean) = run(DeviceToolRequest(action, enabled = enabled))
   suspend fun setLocation(latitude: Double, longitude: Double) =
     run(DeviceToolRequest(DeviceToolAction.location, latitude = latitude, longitude = longitude))
@@ -132,6 +135,10 @@ class DeviceToolsModel(
   }
 
   companion object {
+    /** Tools run on the host's own devices; a host without simulators can only refuse an iOS one. */
+    fun available(platform: RemotePlatform, features: HostFeatures): Boolean =
+      platform != RemotePlatform.ios || features.iosSimulators
+
     fun notice(request: DeviceToolRequest): String? = when (request.action) {
       DeviceToolAction.location -> "Location set"
       DeviceToolAction.clearLocation -> "Location cleared"
@@ -172,6 +179,23 @@ data class DeviceLocationPreset(val name: String, val latitude: Double, val long
 
 /** Labels the sheet and the gallery agree on, the iPhone's words. */
 object DeviceToolLabels {
+  val colorFilters = DeviceColorFilter.entries
+
+  /** The names iOS Settings uses; only simulators take colour filters. */
+  fun colorFilter(filter: DeviceColorFilter): String = when (filter) {
+    DeviceColorFilter.none -> "Off"
+    DeviceColorFilter.grayscale -> "Grayscale"
+    DeviceColorFilter.redGreen -> "Red/Green (Protanopia)"
+    DeviceColorFilter.greenRed -> "Green/Red (Deuteranopia)"
+    DeviceColorFilter.blueYellow -> "Blue/Yellow (Tritanopia)"
+    else -> filter.rawValue
+  }
+
+  fun screenReader(platform: RemotePlatform): String = if (platform == RemotePlatform.ios) "VoiceOver" else "TalkBack"
+
+  fun reduceMotionDetail(platform: RemotePlatform): String? =
+    if (platform == RemotePlatform.android) "Turns every animation scale off." else null
+
   val textSizes = listOf(DeviceTextSize.small, DeviceTextSize.default, DeviceTextSize.large, DeviceTextSize.extraLarge)
 
   fun textSize(size: DeviceTextSize): String = when (size) {

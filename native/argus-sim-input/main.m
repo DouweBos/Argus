@@ -9,10 +9,14 @@
 //
 //   {"cmd":"key","page":7,"usage":4,"down":true}   -> {"ok":true}
 //   {"cmd":"button","page":12,"usage":64}          -> {"ok":true}   (down+up)
+//
+// `argus-sim-input a11y …` is a one-shot accessibility mode instead (A11y.m).
 
 #import <Foundation/Foundation.h>
 #import <dlfcn.h>
 #import <mach/mach_time.h>
+
+#import "A11y.h"
 
 typedef void *IOHIDEventSystemClientRef;
 typedef void *IOHIDEventRef;
@@ -96,8 +100,11 @@ static void dispatchCommand(NSDictionary *obj) {
     }
 }
 
-int main(void) {
+int main(int argc, const char **argv) {
     @autoreleasepool {
+        if (argc > 1 && strcmp(argv[1], "a11y") == 0) {
+            return runA11y(argc, argv);
+        }
         if (!loadHID()) {
             respond(NO, @"HID event system unavailable");
             return 1;

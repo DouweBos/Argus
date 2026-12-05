@@ -56,7 +56,7 @@ public struct DeviceToolsPanel: View {
         }
       }
     }
-    accessibility(state)
+    DeviceToolsAccessibilityGroup(model: model, state: state)
     if model.supports(.location) {
       DeviceToolsLocationGroup(model: model)
     }
@@ -79,29 +79,6 @@ public struct DeviceToolsPanel: View {
         }
         if model.supports(.mobileData) {
           SettingsToggleRow("Mobile data", isOn: toggle(.mobileData, state.mobileData))
-        }
-      }
-    }
-  }
-
-  @ViewBuilder
-  private func accessibility(_ state: DeviceToolsModel.State) -> some View {
-    if model.supports(.textSize) || model.supports(.increaseContrast) || model.supports(.reduceMotion) {
-      SettingsGroup("Accessibility") {
-        if model.supports(.textSize) {
-          SettingsRow("Text size", stacked: true) {
-            SegmentedControl(
-              value: binding(state.textSize ?? .default) { await model.setTextSize($0) },
-              options: DeviceToolLabels.textSizes.map { ($0, DeviceToolLabels.textSize($0)) })
-          }
-        }
-        if model.supports(.increaseContrast) {
-          SettingsToggleRow("Increase contrast", isOn: toggle(.increaseContrast, state.increaseContrast))
-        }
-        if model.supports(.reduceMotion) {
-          SettingsToggleRow(
-            "Reduce motion", description: "Turns every animation scale off.",
-            isOn: toggle(.reduceMotion, state.reduceMotion))
         }
       }
     }

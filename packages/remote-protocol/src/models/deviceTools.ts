@@ -18,6 +18,13 @@ export const DeviceToolAction = z.enum([
   "open_url",
   "wifi",
   "mobile_data",
+  "screen_reader",
+  "color_filter",
+  "invert_colors",
+  "bold_text",
+  "reduce_transparency",
+  "button_shapes",
+  "layout_bounds",
 ]);
 export type DeviceToolAction = z.infer<typeof DeviceToolAction>;
 
@@ -31,6 +38,16 @@ export const DeviceTextSize = z.enum([
   "extra_large",
 ]);
 export type DeviceTextSize = z.infer<typeof DeviceTextSize>;
+
+/** iOS colour filters and Android colour correction; `none` turns it off. */
+export const DeviceColorFilter = z.enum([
+  "none",
+  "grayscale",
+  "red_green",
+  "green_red",
+  "blue_yellow",
+]);
+export type DeviceColorFilter = z.infer<typeof DeviceColorFilter>;
 
 export const DevicePermission = z.enum([
   "camera",
@@ -52,7 +69,8 @@ export const DeviceToolRequest = z
     action: DeviceToolAction,
     appearance: DeviceAppearance.optional(),
     text_size: DeviceTextSize.optional(),
-    /** increase_contrast, reduce_motion, wifi, mobile_data. */
+    color_filter: DeviceColorFilter.optional(),
+    /** The on/off actions: contrast, motion, radios and the accessibility toggles. */
     enabled: z.boolean().optional(),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
@@ -83,7 +101,16 @@ export const DeviceToolRequest = z
       case "reduce_motion":
       case "wifi":
       case "mobile_data":
+      case "screen_reader":
+      case "invert_colors":
+      case "bold_text":
+      case "reduce_transparency":
+      case "button_shapes":
+      case "layout_bounds":
         need("enabled");
+        break;
+      case "color_filter":
+        need("color_filter");
         break;
       case "location":
         need("latitude");
@@ -119,5 +146,14 @@ export const DeviceToolState = z.object({
   foreground_app: z.string().nullable(),
   wifi: z.boolean().nullable(),
   mobile_data: z.boolean().nullable(),
+  /** VoiceOver on iOS, TalkBack on Android. */
+  screen_reader: z.boolean().nullable().optional(),
+  color_filter: DeviceColorFilter.nullable().optional(),
+  invert_colors: z.boolean().nullable().optional(),
+  bold_text: z.boolean().nullable().optional(),
+  reduce_transparency: z.boolean().nullable().optional(),
+  button_shapes: z.boolean().nullable().optional(),
+  /** Android's "Show layout bounds" developer option. */
+  layout_bounds: z.boolean().nullable().optional(),
 });
 export type DeviceToolState = z.infer<typeof DeviceToolState>;

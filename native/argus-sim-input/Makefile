@@ -9,7 +9,7 @@
 #   make clean        # remove build artefacts
 
 BINARY  := argus-sim-input
-SOURCE  := main.m
+SOURCES := main.m A11y.m
 
 SDK     := $(shell xcrun --sdk iphonesimulator --show-sdk-path)
 CLANG   := clang
@@ -26,8 +26,8 @@ CLANG_FLAGS := \
 
 all: $(BINARY)
 
-$(BINARY): $(SOURCE)
-	$(CLANG) $(CLANG_FLAGS) -o $@ $<
+$(BINARY): $(SOURCES) A11y.h
+	$(CLANG) $(CLANG_FLAGS) -o $@ $(SOURCES)
 
 clean:
 	rm -f $(BINARY)

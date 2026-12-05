@@ -17,6 +17,7 @@ development and not released yet.
 | Code editor with diagnostics, hover and go to definition                     | Yes                                |
 | Embedded browser with DevTools                                               | Yes                                |
 | Android emulators                                                            | Yes                                |
+| Device Tools: appearance, TalkBack, layout bounds, permissions, location     | Yes, for emulators and phones      |
 | iOS simulators                                                               | Only from a paired Mac device host |
 | Automations, inbox, Quick Run, teammates, usage, huddles, skills, blueprints | Yes                                |
 | Remote access: pair the iPhone, Android and web apps                         | Yes                                |

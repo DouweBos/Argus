@@ -4,7 +4,7 @@
  * host commands and the phones' `devices.tool*` gateway methods.
  */
 
-import { androidAdb } from "@argus/device-stream";
+import { androidAdb, deviceAssetPath } from "@argus/device-stream";
 import type {
   DeviceOrientation,
   DeviceToolRequest,
@@ -18,6 +18,7 @@ import { isRemoteDeviceId } from "../../deviceHosts/deviceId";
 import { isEasDeviceId } from "../../deviceHosts/eas/registry";
 import { capture } from "../../telemetry/telemetry";
 import { devicePng } from "../screenshot";
+import { iosA11yArgs, parseIosA11y } from "./a11y";
 import {
   type AdbCall,
   ANDROID_STATE_SCRIPT,
@@ -105,29 +106,39 @@ async function iosForeground(udid: string): Promise<string | null> {
   }
 }
 
+/** The in-simulator helper's accessibility mode (simctl can't reach these). */
+function simA11y(udid: string, args: string[]) {
+  return simctl(["spawn", udid, deviceAssetPath("argus-sim-input"), ...args]);
+}
+
 async function iosState(udid: string): Promise<DeviceToolState> {
   const read = (what: string) =>
     simctl(["ui", udid, what]).then(
       (r) => r.stdout,
       () => "",
     );
-  const [appearance, size, contrast, app] = await Promise.all([
+  const [appearance, size, contrast, app, a11yOut] = await Promise.all([
     read("appearance"),
     read("content_size"),
     read("increase_contrast"),
     iosForeground(udid),
+    simA11y(udid, ["a11y", "get"]).then(
+      (r) => r.stdout,
+      () => "",
+    ),
   ]);
+  const a11y = parseIosA11y(a11yOut);
 
   return {
-    supported: IOS_ACTIONS,
+    supported: [...IOS_ACTIONS, ...a11y.supported],
     permissions: IOS_PERMISSIONS,
     appearance: parseIosAppearance(appearance),
     text_size: parseIosTextSize(size),
     increase_contrast: parseIosContrast(contrast),
-    reduce_motion: null,
     foreground_app: app,
     wifi: null,
     mobile_data: null,
+    ...a11y.state,
   };
 }
 
@@ -194,7 +205,10 @@ async function runTool(
         : (await androidState(deviceKey)).foreground_app;
   }
   const app = () => requireAppId(foreground);
-  if (platform === "ios") {
+  const a11yArgs = platform === "ios" ? iosA11yArgs(request) : null;
+  if (a11yArgs) {
+    await simA11y(deviceKey, a11yArgs);
+  } else if (platform === "ios") {
     const calls = iosCalls(deviceKey, request, app);
     await runAll(calls, (c) => simctl(c.args, c.stdin));
   } else {

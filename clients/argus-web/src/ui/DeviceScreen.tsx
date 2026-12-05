@@ -15,7 +15,6 @@ import {
   Icons,
 } from "@argus/peacock";
 import { isEasDevice } from "@argus/client-core";
-import { H264CanvasDecoder } from "@argus/remote-client";
 import { isControlKey, toNativeKey } from "../lib/keymap";
 import type { RemoteDeviceOrientation, RemotePlatform } from "../lib/protocol";
 import { useConnectionStore } from "../stores/connection";
@@ -25,7 +24,10 @@ import {
   type DeviceInputBlockedCopy,
 } from "./DeviceInputBlocked";
 import { DeviceShutdown } from "./DeviceShutdown";
+import { DeviceToolsDock } from "./DeviceToolsDock";
+import dockStyles from "./DeviceToolsDock.module.css";
 import { EasEndSession } from "./EasEndSession";
+import { useDeviceStream } from "./useDeviceStream";
 
 /** What shows over the picture before frames arrive, by stream status. */
 export type DevicePlaceholderCopy = Partial<
@@ -82,9 +84,6 @@ export function DeviceScreen({
 }) {
   const connection = useConnectionStore((s) => s.connection);
   const hasControl = useConnectionStore((s) => s.hasControl());
-  const watchDevice = useDevicesStore((s) => s.watchDevice);
-  const unwatchDevice = useDevicesStore((s) => s.unwatchDevice);
-  const registerMediaSink = useDevicesStore((s) => s.registerMediaSink);
   const deviceTouch = useDevicesStore((s) => s.deviceTouch);
   const deviceButton = useDevicesStore((s) => s.deviceButton);
   const deviceKeyboard = useDevicesStore((s) => s.deviceKeyboard);
@@ -109,85 +108,11 @@ export function DeviceScreen({
   const blocked = holder !== null && holder.connection_id !== claimConnectionId;
   const driving = holder !== null && holder.connection_id === claimConnectionId;
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const decoderRef = useRef<H264CanvasDecoder | null>(null);
-  // Rendered dimensions drive the stage's fit and its touch mapping, so they
-  // are state rather than a ref.
-  const [dims, setDims] = useState({ width: 0, height: 0 });
-  const [status, setStatus] = useState<
-    "connecting" | "streaming" | "error" | "novideo"
-  >("connecting");
-  const supported = H264CanvasDecoder.supported;
-
-  // No video within this window → the device is booted but not producing a
-  // decodable stream (e.g. a capture the desktop can't encode). Surface it
-  // instead of spinning forever.
-  const NO_VIDEO_TIMEOUT_MS = 10_000;
-
-  // Subscribe to the stream while connected; tear down on unmount / disconnect.
-  useEffect(() => {
-    if (!supported || connection !== "ready") {
-      return;
-    }
-    let cancelled = false;
-    let unregister: (() => void) | null = null;
-    setStatus("connecting");
-    const watchdog = setTimeout(() => {
-      if (!cancelled) {
-        setStatus((s) => (s === "connecting" ? "novideo" : s));
-      }
-    }, NO_VIDEO_TIMEOUT_MS);
-
-    const decoder = new H264CanvasDecoder({
-      onDimensions: (width, height) => setDims({ width, height }),
-      onFirstFrame: () => setStatus("streaming"),
-    });
-    decoder.attachCanvas(canvasRef.current);
-    decoderRef.current = decoder;
-
-    watchDevice(deviceId, platform)
-      .then((streamId) => {
-        if (cancelled) {
-          unwatchDevice(deviceId).catch(() => {});
-
-          return;
-        }
-        unregister = registerMediaSink(streamId, (msg) => {
-          if (msg.kind === "config") {
-            decoder.configure(
-              msg.codec,
-              msg.codedWidth,
-              msg.codedHeight,
-              msg.description,
-            );
-          } else if (msg.kind === "frame") {
-            decoder.decode(msg.data, msg.keyFrame, msg.timestamp);
-          }
-        });
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setStatus("error");
-        }
-      });
-
-    return () => {
-      cancelled = true;
-      clearTimeout(watchdog);
-      unregister?.();
-      decoder.close();
-      decoderRef.current = null;
-      unwatchDevice(deviceId).catch(() => {});
-    };
-  }, [
+  const { canvasRef, dims, status, supported } = useDeviceStream(
     deviceId,
     platform,
-    connection,
-    supported,
-    watchDevice,
-    unwatchDevice,
-    registerMediaSink,
-  ]);
+  );
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   // Seed the pose; the host pushes `device.state` from here on while we watch.
   useEffect(() => {
@@ -344,6 +269,8 @@ export function DeviceScreen({
 
   // An EAS Simulator device ends its session here instead of rotating.
   const eas = isEasDevice(deviceId);
+  // Device Tools reach local simulators and Android devices; EAS has none.
+  const showTools = hasControl && !isTv && !eas;
 
   // Rotating and folding are iOS-only: an Android emulator rotates its own
   // framebuffer and no simulator but the Duo has a hinge.
@@ -440,20 +367,29 @@ export function DeviceScreen({
           )}
         </div>
       ) : (
-        <DeviceStage
-          blocked={blocked}
-          canvasRef={canvasRef}
-          className="aw-device-frame"
-          rotation={rotation}
-          videoHeight={dims.height}
-          videoWidth={dims.width}
-          onKeyDown={(e) => onKey(e, true)}
-          onKeyUp={(e) => onKey(e, false)}
-          onText={onText}
-          onTouch={onTouch}
-        >
-          {overlays}
-        </DeviceStage>
+        <div className={dockStyles.body}>
+          <DeviceStage
+            blocked={blocked}
+            canvasRef={canvasRef}
+            className="aw-device-frame"
+            rotation={rotation}
+            videoHeight={dims.height}
+            videoWidth={dims.width}
+            onKeyDown={(e) => onKey(e, true)}
+            onKeyUp={(e) => onKey(e, false)}
+            onText={onText}
+            onTouch={onTouch}
+          >
+            {overlays}
+          </DeviceStage>
+          {showTools && toolsOpen && (
+            <DeviceToolsDock
+              deviceId={deviceId}
+              platform={platform}
+              onClose={() => setToolsOpen(false)}
+            />
+          )}
+        </div>
       )}
 
       {hasControl && !isTv && (
@@ -482,6 +418,17 @@ export function DeviceScreen({
             />
           )}
           {poseButtons}
+          {showTools && (
+            <Button
+              aria-label="Device tools"
+              aria-pressed={toolsOpen}
+              title="Device tools"
+              variant="ghost"
+              onClick={() => setToolsOpen((open) => !open)}
+            >
+              <Icons.SlidersIcon size={16} />
+            </Button>
+          )}
         </div>
       )}
     </div>

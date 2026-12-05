@@ -12,6 +12,11 @@ import type {
   DeviceToolRequest,
   DeviceToolState,
 } from "@argus/remote-protocol";
+import {
+  ANDROID_A11Y_SCRIPT,
+  androidA11yCalls,
+  parseAndroidA11y,
+} from "./a11y";
 
 /** adb joins `shell` args into one device-side command line, so ids are checked. */
 const APP_ID = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,254}$/;
@@ -320,7 +325,7 @@ export function androidCalls(
     case "mobile_data":
       return [shell("svc", "data", r.enabled ? "enable" : "disable")];
     default:
-      return unsupported(r.action, "Android");
+      return androidA11yCalls(r) ?? unsupported(r.action, "Android");
   }
 }
 
@@ -407,6 +412,7 @@ export const ANDROID_STATE_SCRIPT = [
   "echo @data; settings get global mobile_data",
   "echo @home; cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME",
   "echo @focus; dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'",
+  ANDROID_A11Y_SCRIPT,
 ].join("; ");
 
 function sections(out: string): Map<string, string> {
@@ -484,9 +490,10 @@ export function parseAndroidState(
       .map(packageOf)
       .find(Boolean) ??
     null;
+  const a11y = parseAndroidA11y(s);
 
   return {
-    supported: androidActions(serial),
+    supported: [...androidActions(serial), ...a11y.supported],
     permissions: ANDROID_PERMISSIONS,
     appearance: parseNightMode(night),
     text_size: Number.isFinite(font) ? bucketFontScale(font) : null,
@@ -498,5 +505,6 @@ export function parseAndroidState(
     foreground_app: focused && focused !== home ? focused : null,
     wifi: flag(s.get("wifi")),
     mobile_data: flag(s.get("data")),
+    ...a11y.state,
   };
 }

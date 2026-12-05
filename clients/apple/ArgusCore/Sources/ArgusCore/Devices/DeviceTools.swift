@@ -32,6 +32,13 @@ public final class DeviceToolsModel {
     backend = { [weak host] in host?.backend }
   }
 
+  /// Tools run on the host's own devices; a host without simulators can only refuse an iOS one.
+  public nonisolated static func available(
+    _ platform: RemotePlatform, _ features: ArgusProtocol.HostFeatures
+  ) -> Bool {
+    platform != .ios || features.iosSimulators
+  }
+
   public func supports(_ action: Action) -> Bool {
     state?.supported.contains(action) ?? false
   }
@@ -79,6 +86,10 @@ public final class DeviceToolsModel {
 
   public func setTextSize(_ value: ArgusProtocol.DeviceTextSize) async {
     await run(.init(action: .textSize, textSize: value))
+  }
+
+  public func setColorFilter(_ value: ArgusProtocol.DeviceColorFilter) async {
+    await run(.init(action: .colorFilter, colorFilter: value))
   }
 
   public func setToggle(_ action: Action, _ enabled: Bool) async {
@@ -200,6 +211,30 @@ public struct DeviceLocationPreset: Identifiable, Hashable, Sendable {
 
 /// Labels the Mac, the phone and the gallery agree on.
 public enum DeviceToolLabels {
+  public static let colorFilters: [ArgusProtocol.DeviceColorFilter] = [
+    .none, .grayscale, .redGreen, .greenRed, .blueYellow,
+  ]
+
+  /// The names iOS Settings uses.
+  public static func colorFilter(_ filter: ArgusProtocol.DeviceColorFilter) -> String {
+    switch filter {
+    case .none: "Off"
+    case .grayscale: "Grayscale"
+    case .redGreen: "Red/Green (Protanopia)"
+    case .greenRed: "Green/Red (Deuteranopia)"
+    case .blueYellow: "Blue/Yellow (Tritanopia)"
+    default: filter.rawValue
+    }
+  }
+
+  public static func screenReader(_ platform: RemotePlatform) -> String {
+    platform == .ios ? "VoiceOver" : "TalkBack"
+  }
+
+  public static func reduceMotionDetail(_ platform: RemotePlatform) -> String? {
+    platform == .android ? "Turns every animation scale off." : nil
+  }
+
   public static let textSizes: [ArgusProtocol.DeviceTextSize] = [.small, .default, .large, .extraLarge]
 
   public static func textSize(_ size: ArgusProtocol.DeviceTextSize) -> String {

@@ -19,4 +19,21 @@ struct DeviceToolsTests {
         == "Permission revoked")
     #expect(DeviceToolsModel.notice(for: .init(action: .appearance, appearance: .dark)) == nil)
   }
+
+  @Test func accessibilityLabelsFollowThePlatform() {
+    #expect(DeviceToolLabels.screenReader(.ios) == "VoiceOver")
+    #expect(DeviceToolLabels.screenReader(.android) == "TalkBack")
+    #expect(DeviceToolLabels.reduceMotionDetail(.ios) == nil)
+    #expect(DeviceToolLabels.colorFilter(.redGreen) == "Red/Green (Protanopia)")
+    #expect(DeviceToolLabels.colorFilters.first == ArgusProtocol.DeviceColorFilter.none)
+  }
+
+  @Test func iosToolsNeedAHostWithSimulators() {
+    var linux = ArgusProtocol.HostFeatures.mac
+    linux.platform = "linux"
+    linux.iosSimulators = false
+    #expect(DeviceToolsModel.available(.android, linux))
+    #expect(!DeviceToolsModel.available(.ios, linux))
+    #expect(DeviceToolsModel.available(.ios, .mac))
+  }
 }

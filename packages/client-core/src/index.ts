@@ -13,6 +13,7 @@ export * from "./baseBranch";
 export * from "./chatHistory";
 export * from "./design/designViewer";
 export * from "./devices/deviceHosts";
+export * from "./devices/deviceTools";
 export * from "./devices/easBilling";
 export * from "./devices/inputBlocked";
 export * from "./errors";

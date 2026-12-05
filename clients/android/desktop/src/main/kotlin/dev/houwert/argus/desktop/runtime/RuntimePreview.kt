@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -20,6 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import dev.houwert.argus.app.screens.devices.DeviceToolsPanel
+import dev.houwert.argus.core.devices.DeviceToolsModel
+import dev.houwert.argus.kit.protocol.generated.RemotePlatform
 import dev.houwert.argus.kit.util.ArtifactLink
 import dev.houwert.argus.ui.components.PillTab
 import dev.houwert.argus.ui.components.PillTabBar
@@ -69,6 +73,7 @@ private fun PreviewTabs(initial: String) {
     PillTab("html", "HTML", Icon.web),
     PillTab("pdf", "PDF", Icon.file),
     PillTab("artifact", "Artifact", Icon.artifact),
+    PillTab("device-tools", "Device Tools", Icon.tools),
   )
   Column(Modifier.fillMaxSize().background(ArgusTheme.colors.bg)) {
     PillTabBar(tabs, tab, { tab = it }, Modifier.padding(12.dp), compact = true)
@@ -82,6 +87,12 @@ private fun PreviewTabs(initial: String) {
         "html" -> SandboxedHtmlView(PREVIEW_HTML, previewDocument, allowNetwork = false, Modifier.fillMaxSize())
         "pdf" -> PdfDocumentView(PreviewFixtures.pdf(), Modifier.fillMaxSize())
         "artifact" -> ArtifactViewer(ArtifactLink("https://example.com/", "Example", ArtifactLink.Action.OPEN), Modifier.fillMaxSize())
+        "device-tools" -> Box(Modifier.width(420.dp)) {
+          val model = remember {
+            DeviceToolsModel({ null }, "emulator-5554", RemotePlatform.android).apply { fill(PreviewFixtures.androidDeviceTools()) }
+          }
+          DeviceToolsPanel(model, saver = null)
+        }
       }
     }
   }

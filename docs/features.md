@@ -28,8 +28,13 @@ area, what's included, and which configuration controls it.
   latitude and longitude), grant, revoke or reset the foreground app's
   permissions, terminate or relaunch it, send it a test push (plain text or a
   JSON payload) and open any URL. Its Hardware section presses Lock and the
-  volume buttons and takes a screenshot to share or copy. The iPhone and
-  Android apps have the same panel under the device's Tools button.
+  volume buttons and takes a screenshot to share or copy. Its Accessibility
+  section turns on VoiceOver, Bold Text, Reduce Motion, Reduce Transparency,
+  Button Shapes, Smart Invert and the colour filters (Grayscale, Red/Green,
+  Green/Red, Blue/Yellow) through a small helper running inside the
+  simulator. The iPhone and Android apps have the same panel under the
+  device's Tools button, and the web client docks it beside the device's
+  screen.
 
 Argus detects iOS projects (Xcode, Expo, React Native, Flutter) on its own.
 
@@ -54,7 +59,10 @@ Argus detects iOS projects (Xcode, Expo, React Native, Flutter) on its own.
   animation scale off), Wi-Fi and mobile data, the foreground app's
   permissions, force stop and relaunch, open any URL, mock location on
   emulators, the power and volume buttons, and a screenshot (the Android app
-  saves it to Photos).
+  saves it to Photos). Accessibility adds TalkBack (when it is installed) and
+  Bold Text (Android 12 and later), and Debugging adds Show Layout Bounds. Argus for Windows and Linux has the same
+  panel; it leaves Tools out for iOS simulators it can only see through a Mac
+  device host.
 
 Argus detects Android projects (Gradle, Expo, React Native, Flutter) on its own.
 

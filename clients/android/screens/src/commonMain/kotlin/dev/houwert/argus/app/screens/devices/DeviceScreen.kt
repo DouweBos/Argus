@@ -95,6 +95,7 @@ fun DeviceScreen(route: Route.Device, saver: ScreenshotSaver? = null, onLeave: (
   val platform = RemotePlatform(route.platform)
   val connection by host.connection.collectAsState()
   val capabilities by host.capabilities.collectAsState()
+  val features by host.hostFeatures.collectAsState()
   val hasControl = "control" in capabilities
   val states by host.deviceStates.collectAsState()
   val claims by host.deviceClaims.collectAsState()
@@ -232,7 +233,7 @@ fun DeviceScreen(route: Route.Device, saver: ScreenshotSaver? = null, onLeave: (
             }
           },
           onFold = { pose -> busy = true; scope.launch { host.setDeviceFold(route.id, platform, pose); busy = false } },
-          onTools = { showingTools = true },
+          onTools = if (DeviceToolsModel.available(platform, features)) ({ showingTools = true }) else null,
         )
       }
     }

@@ -18,7 +18,10 @@ const claimDevice = vi.fn().mockResolvedValue(undefined);
 const releaseDevice = vi.fn();
 const restartDevice = vi.fn().mockResolvedValue(undefined);
 
-let claimByDevice: Record<string, { connection_id: string; label: string } | null> = {};
+let claimByDevice: Record<
+  string,
+  { connection_id: string; label: string } | null
+> = {};
 let claimConnectionId: string | null = null;
 
 let deviceState: RemoteDeviceState = {
@@ -67,6 +70,27 @@ vi.mock("../stores/connection", () => ({
 vi.mock("../stores/devices", () => ({
   useDevicesStore: (select: (s: unknown) => unknown) => select(fakeStore()),
 }));
+const openTools = vi.fn().mockResolvedValue(undefined);
+vi.mock("../stores/deviceTools", () => ({
+  canCopyImage: () => false,
+  copyImage: vi.fn(),
+  useDeviceToolsStore: () => ({
+    deviceId: "sim-1",
+    platform: "ios",
+    state: null,
+    loading: true,
+    running: null,
+    error: null,
+    notice: null,
+    screenshot: null,
+    capturing: false,
+    open: openTools,
+    close: vi.fn(),
+    run: vi.fn(),
+    press: vi.fn(),
+    takeScreenshot: vi.fn(),
+  }),
+}));
 const stopEasSession = vi.fn().mockResolvedValue(undefined);
 vi.mock("../stores/deviceHosts", () => ({
   useDeviceHostsStore: (select: (s: unknown) => unknown) =>
@@ -86,9 +110,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function renderScreen() {
-  return render(
-    <DeviceScreen deviceId="sim-1" platform="ios" isTv={false} />,
-  );
+  return render(<DeviceScreen deviceId="sim-1" platform="ios" isTv={false} />);
 }
 
 describe("the device screen's pose controls", () => {
@@ -147,7 +169,9 @@ describe("a simulator DeviceHub holds", () => {
     deviceState = { ...deviceState, input_blocked: "device_hub" };
     renderScreen();
 
-    expect(screen.getByText(/DeviceHub is holding this simulator/)).toBeTruthy();
+    expect(
+      screen.getByText(/DeviceHub is holding this simulator/),
+    ).toBeTruthy();
     fireEvent.click(screen.getByText("Restart simulator"));
 
     expect(restartDevice).toHaveBeenCalledWith("sim-1", "ios");
@@ -246,7 +270,9 @@ describe("an EAS Simulator device", () => {
     expect(stopEasSession).not.toHaveBeenCalled();
 
     const dialog = screen.getByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "End session" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "End session" }),
+    );
     await vi.waitFor(() =>
       expect(stopEasSession).toHaveBeenCalledWith("eas:eh1:1"),
     );
@@ -256,5 +282,35 @@ describe("an EAS Simulator device", () => {
     renderScreen();
 
     expect(screen.queryByLabelText("End session")).toBeNull();
+  });
+});
+
+describe("device tools", () => {
+  it("opens beside the screen and loads the device's tools", () => {
+    renderScreen();
+
+    expect(
+      screen.queryByRole("complementary", { name: "Device Tools" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByLabelText("Device tools"));
+
+    expect(
+      screen.getByRole("complementary", { name: "Device Tools" }),
+    ).toBeTruthy();
+    expect(openTools).toHaveBeenCalledWith("sim-1", "ios");
+
+    fireEvent.click(screen.getByLabelText("Close Device Tools"));
+    expect(
+      screen.queryByRole("complementary", { name: "Device Tools" }),
+    ).toBeNull();
+  });
+
+  it("offers none on a TV or an EAS device", () => {
+    render(<DeviceScreen deviceId="tv-1" platform="ios" isTv />);
+    expect(screen.queryByLabelText("Device tools")).toBeNull();
+    cleanup();
+
+    render(<DeviceScreen deviceId="eas:eh1:1" platform="ios" isTv={false} />);
+    expect(screen.queryByLabelText("Device tools")).toBeNull();
   });
 });

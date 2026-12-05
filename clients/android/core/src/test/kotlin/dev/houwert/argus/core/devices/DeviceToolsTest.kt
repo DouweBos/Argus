@@ -1,12 +1,17 @@
 package dev.houwert.argus.core.devices
 
+import dev.houwert.argus.core.stores.MacHostFeatures
 import dev.houwert.argus.kit.protocol.generated.DeviceAppearance
+import dev.houwert.argus.kit.protocol.generated.DeviceColorFilter
 import dev.houwert.argus.kit.protocol.generated.DevicePermission
 import dev.houwert.argus.kit.protocol.generated.DevicePermissionChange
 import dev.houwert.argus.kit.protocol.generated.DeviceToolAction
 import dev.houwert.argus.kit.protocol.generated.DeviceToolRequest
+import dev.houwert.argus.kit.protocol.generated.RemotePlatform
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Test
 
 class DeviceToolsTest {
@@ -27,5 +32,19 @@ class DeviceToolsTest {
       ),
     )
     assertNull(DeviceToolsModel.notice(DeviceToolRequest(DeviceToolAction.appearance, appearance = DeviceAppearance.dark)))
+  }
+
+  @Test fun accessibilityLabelsFollowThePlatform() {
+    assertEquals("VoiceOver", DeviceToolLabels.screenReader(RemotePlatform.ios))
+    assertEquals("TalkBack", DeviceToolLabels.screenReader(RemotePlatform.android))
+    assertNull(DeviceToolLabels.reduceMotionDetail(RemotePlatform.ios))
+    assertEquals("Green/Red (Deuteranopia)", DeviceToolLabels.colorFilter(DeviceColorFilter.greenRed))
+  }
+
+  @Test fun iosToolsNeedAHostWithSimulators() {
+    val linux = MacHostFeatures.copy(platform = "linux", iosSimulators = false)
+    assertTrue(DeviceToolsModel.available(RemotePlatform.android, linux))
+    assertFalse(DeviceToolsModel.available(RemotePlatform.ios, linux))
+    assertTrue(DeviceToolsModel.available(RemotePlatform.ios, MacHostFeatures))
   }
 }

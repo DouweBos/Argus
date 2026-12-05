@@ -2831,6 +2831,21 @@ value class DeviceAppearance(val rawValue: String) {
 }
 
 @Serializable
+@JvmInline
+value class DeviceColorFilter(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val none = DeviceColorFilter("none")
+    val grayscale = DeviceColorFilter("grayscale")
+    val redGreen = DeviceColorFilter("red_green")
+    val greenRed = DeviceColorFilter("green_red")
+    val blueYellow = DeviceColorFilter("blue_yellow")
+    val entries: List<DeviceColorFilter> = listOf(none, grayscale, redGreen, greenRed, blueYellow)
+  }
+}
+
+@Serializable
 data class DeviceHost(
   @SerialName("error") @EncodeDefault val error: String? = null,
   @SerialName("id") val id: String,
@@ -3076,7 +3091,14 @@ value class DeviceToolAction(val rawValue: String) {
     val openUrl = DeviceToolAction("open_url")
     val wifi = DeviceToolAction("wifi")
     val mobileData = DeviceToolAction("mobile_data")
-    val entries: List<DeviceToolAction> = listOf(appearance, textSize, increaseContrast, reduceMotion, location, clearLocation, permission, terminateApp, relaunchApp, push, openUrl, wifi, mobileData)
+    val screenReader = DeviceToolAction("screen_reader")
+    val colorFilter = DeviceToolAction("color_filter")
+    val invertColors = DeviceToolAction("invert_colors")
+    val boldText = DeviceToolAction("bold_text")
+    val reduceTransparency = DeviceToolAction("reduce_transparency")
+    val buttonShapes = DeviceToolAction("button_shapes")
+    val layoutBounds = DeviceToolAction("layout_bounds")
+    val entries: List<DeviceToolAction> = listOf(appearance, textSize, increaseContrast, reduceMotion, location, clearLocation, permission, terminateApp, relaunchApp, push, openUrl, wifi, mobileData, screenReader, colorFilter, invertColors, boldText, reduceTransparency, buttonShapes, layoutBounds)
   }
 }
 
@@ -3097,6 +3119,7 @@ data class DeviceToolRequest(
   @SerialName("action") val action: DeviceToolAction,
   @SerialName("appearance") val appearance: DeviceAppearance? = null,
   @SerialName("text_size") val textSize: DeviceTextSize? = null,
+  @SerialName("color_filter") val colorFilter: DeviceColorFilter? = null,
   @SerialName("enabled") val enabled: Boolean? = null,
   @SerialName("latitude") val latitude: Double? = null,
   @SerialName("longitude") val longitude: Double? = null,
@@ -3117,6 +3140,13 @@ data class DeviceToolState(
   @SerialName("foreground_app") @EncodeDefault val foregroundApp: String? = null,
   @SerialName("wifi") @EncodeDefault val wifi: Boolean? = null,
   @SerialName("mobile_data") @EncodeDefault val mobileData: Boolean? = null,
+  @SerialName("screen_reader") val screenReader: Boolean? = null,
+  @SerialName("color_filter") val colorFilter: DeviceColorFilter? = null,
+  @SerialName("invert_colors") val invertColors: Boolean? = null,
+  @SerialName("bold_text") val boldText: Boolean? = null,
+  @SerialName("reduce_transparency") val reduceTransparency: Boolean? = null,
+  @SerialName("button_shapes") val buttonShapes: Boolean? = null,
+  @SerialName("layout_bounds") val layoutBounds: Boolean? = null,
 )
 
 @Serializable
