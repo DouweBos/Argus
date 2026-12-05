@@ -46,6 +46,7 @@ describe("usageAccountViews", () => {
       label: "Session",
       value: "20% left",
       progress: 0.8,
+      pace: 0.6,
       tone: "warning",
       hint: "Resets in 2h",
       aside: "Ahead of pace",

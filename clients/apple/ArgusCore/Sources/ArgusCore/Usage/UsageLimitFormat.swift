@@ -46,6 +46,16 @@ public enum UsageLimitFormat {
     return "Resets in \(countdown)"
   }
 
+  /// How far through its window the plan is, 0–1: where the used share would
+  /// sit on an even spend. Nil without a reset time and length, or once due.
+  public static func paceFraction(resetsAtMs: Double?, windowMinutes: Double?, now: Date) -> Double? {
+    guard let resetsAtMs, let windowMinutes, windowMinutes > 0 else { return nil }
+    let length = windowMinutes * 60_000
+    let remaining = resetsAtMs - now.timeIntervalSince1970 * 1000
+    guard remaining > 0 else { return nil }
+    return min(1, max(0, (length - remaining) / length))
+  }
+
   public static func paceCaption(_ pace: ArgusProtocol.UsagePace?) -> String? {
     switch pace {
     case .ahead?: "Ahead of pace"

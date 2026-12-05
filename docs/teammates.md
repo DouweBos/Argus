@@ -17,7 +17,8 @@ It has:
 
 Teammates live at **`/teammates`**, listed like conversations: what you last
 talked about with each, whether one is busy with a duty, and when it last did
-anything. Pause or resume one from its menu.
+anything. Pause or resume one from its menu, or with the switch in its
+toolbar (in its settings on the phone).
 
 ---
 
@@ -30,7 +31,8 @@ after, and it is created with its soul and its duties.
 
 **Every teammate starts paused**, for the same reason every built-in
 automation does: an agent that acts unprompted must be a deliberate choice.
-Read its duties, then turn it on. A duty that reuses a built-in automation's
+Read its duties, then turn it on with the **Enabled** switch: in the
+teammate's toolbar on the Mac, at the top of its settings on the phone. A duty that reuses a built-in automation's
 playbook keeps taking that playbook's improvements until you edit it.
 
 An automation you already have can become a teammate's duty: **Move to

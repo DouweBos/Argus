@@ -235,4 +235,16 @@ extension GalleryFixtures {
     ]
     return ["\(ArgusProtocol.Methods.TeammatesGet.name)?teammate_id=maya": GalleryJSON.encode(detail)]
   }
+
+  /// The Release Notes Writer, paused as every new teammate starts: merge over
+  /// `teammates()` for its switch off.
+  public static var pausedTeammate: [String: String] {
+    let notes = mates.first { $0.id == pausedTeammateId } ?? mates[0]
+    let detail: [String: Any] = [
+      "teammate": teammateJSON(notes), "soul": "", "memory_count": 0, "duties": [[String: Any]](),
+    ]
+    return ["\(ArgusProtocol.Methods.TeammatesGet.name)?teammate_id=\(pausedTeammateId)": GalleryJSON.encode(detail)]
+  }
+
+  public static let pausedTeammateId = "notes"
 }

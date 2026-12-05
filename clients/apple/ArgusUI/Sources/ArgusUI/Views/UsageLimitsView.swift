@@ -212,7 +212,10 @@ public struct UsageMeterRow: View {
         .font(.scaled(size: 22, weight: .semibold))
         .monospacedDigit()
         .foregroundStyle(tone == .accent ? theme.text : tone.color(theme))
-      UsageBar(fraction: UsageLimitFormat.fraction(usedPercent: window.usedPercent), tone: tone)
+      UsageBar(
+        fraction: UsageLimitFormat.fraction(usedPercent: window.usedPercent), tone: tone,
+        pace: UsageLimitFormat.paceFraction(resetsAtMs: window.resetsAt, windowMinutes: window.windowMinutes, now: now)
+      )
       if reset != nil || pace != nil {
         HStack(spacing: 8) {
           if let reset { Text(reset) }
@@ -227,22 +230,69 @@ public struct UsageMeterRow: View {
   }
 }
 
-/// A rounded fill bar; the track is the theme's hover tint.
+/// A rounded fill bar; the track is the theme's hover tint. With `pace`, a tick
+/// labelled "Pace" marks where an even spend would have the fill by now.
 struct UsageBar: View {
   @Environment(\.theme) private var theme
   let fraction: Double
   let tone: Tone
+  var pace: Double? = nil
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 5) {
+      GeometryReader { proxy in
+        let width = proxy.size.width
+        let tickX = pace.map { min(max(width * $0 - 2.5, 0), width - 5) }
+        ZStack(alignment: .leading) {
+          Capsule().fill(theme.bgHover)
+          Capsule()
+            .fill(tone.color(theme))
+            .frame(width: width * fraction)
+          if let tickX {
+            // A notch cut out of the bar keeps the tick readable on the fill and the track alike.
+            Rectangle()
+              .frame(width: 5)
+              .offset(x: tickX)
+              .blendMode(.destinationOut)
+          }
+        }
+        .compositingGroup()
+        .overlay(alignment: .leading) {
+          if let tickX {
+            RoundedRectangle(cornerRadius: 1)
+              .fill(theme.textSecondary)
+              .frame(width: 2, height: 12)
+              .offset(x: tickX + 1.5)
+          }
+        }
+      }
+      .frame(height: 6)
+      if let pace { PaceLabel(fraction: pace) }
+    }
+    .accessibilityHidden(true)
+  }
+}
+
+/// "Pace" centred under the bar's pace tick, kept inside the bar's ends.
+private struct PaceLabel: View {
+  @Environment(\.theme) private var theme
+  let fraction: Double
 
   var body: some View {
     GeometryReader { proxy in
-      ZStack(alignment: .leading) {
-        Capsule().fill(theme.bgHover)
-        Capsule()
-          .fill(tone.color(theme))
-          .frame(width: proxy.size.width * fraction)
-      }
+      let width = proxy.size.width
+      let fraction = fraction
+      Text("Pace")
+        .font(.scaled(size: 10, weight: .medium))
+        .foregroundStyle(theme.textSecondary)
+        .fixedSize()
+        .alignmentGuide(.leading) { d in
+          let center = min(max(width * fraction, d.width / 2), width - d.width / 2)
+          return d.width / 2 - center
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .frame(height: 6)
-    .accessibilityHidden(true)
+    .frame(height: 12)
+    .help("Where the bar would be on an even spend through the window")
   }
 }

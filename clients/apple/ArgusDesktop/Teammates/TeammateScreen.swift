@@ -46,6 +46,25 @@ struct TeammateScreen: View {
         .labelsHidden()
         .fixedSize()
       }
+      // New teammates start paused; this is where one gets turned on, on either page.
+      if let teammate {
+        ToolbarItem(placement: .primaryAction) {
+          Toggle(
+            teammate.enabled ? "Enabled" : "Paused",
+            isOn: Binding(
+              get: { teammate.enabled },
+              set: { on in
+                Task {
+                  await store.setEnabled(teammateId, on)
+                  // Its duties switch with it; reload them so the Duties page shows it.
+                  await store.loadDetail(id: teammateId)
+                }
+              })
+          )
+          .toggleStyle(.argusSwitch)
+          .help(teammate.enabled ? "Pause its duties" : "Turn it on so its duties run")
+        }
+      }
     }
     .task {
       if !store.loaded { await store.refresh() }
