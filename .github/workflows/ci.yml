@@ -42,17 +42,18 @@ jobs:
       - name: Keep line endings as committed
         run: git config --global core.autocrlf false
 
+      - uses: actions/checkout@v4
+
+      - uses: jdx/mise-action@v2
+
       # The default %TEMP% is an 8.3 short path (RUNNER~1) that git spells out in full.
+      # After mise: its installer moves itself from TEMP (D:) into AppData (C:), which can't cross drives.
       - name: Use a long temp path
         if: runner.os == 'Windows'
         shell: bash
         run: |
           echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
           echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
-
-      - uses: actions/checkout@v4
-
-      - uses: jdx/mise-action@v2
 
       # node-pty has no Linux prebuild, and pnpm's node-gyp fails to fetch Node's headers: use the runtime's own.
       - name: Point node-gyp at the installed Node
