@@ -1,6 +1,8 @@
 package dev.houwert.argus.app.navigation
 
+import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import dev.houwert.argus.app.screens.automations.AutomationEditorScreen
 import dev.houwert.argus.app.screens.automations.AutomationScreen
 import dev.houwert.argus.app.screens.automations.AutomationSectionScreen
@@ -50,6 +52,8 @@ import dev.houwert.argus.app.screens.newproject.CloneRepositoryScreen
 import dev.houwert.argus.app.screens.newproject.NewProjectScreen
 import dev.houwert.argus.app.screens.skills.SkillInstallScreen
 import dev.houwert.argus.app.screens.skills.SkillsScreen
+import dev.houwert.argus.app.platform.rememberAndroidFileActions
+import dev.houwert.argus.app.platform.rememberPhotosSaver
 import dev.houwert.argus.app.screens.pair.PairScreen
 import dev.houwert.argus.app.screens.project.ProjectScreen
 import dev.houwert.argus.app.screens.quickrun.QuickRunScreen
@@ -106,13 +110,19 @@ fun RouteScreen(route: Route) {
     Route.Agents -> AgentsScreen()
     is Route.NewSession -> NewSessionScreen(route.repoRoot)
     is Route.Project -> ProjectScreen(route.repoRoot, route.name)
-    is Route.File -> FileScreen(route.sessionId, route.path, route.line)
+    is Route.File -> FileScreen(route.sessionId, route.path, route.line, rememberAndroidFileActions())
     is Route.QuickOpen -> QuickOpenScreen(route.sessionId, route.label)
     is Route.FileSearch -> FileSearchScreen(route.sessionId, route.label)
     Route.QuickRun -> QuickRunScreen()
     is Route.NewProject -> NewProjectScreen(route.blueprintId)
     Route.CloneRepository -> CloneRepositoryScreen()
-    Route.Skills -> SkillsScreen()
+    Route.Skills -> {
+      val context = LocalContext.current
+      SkillsScreen { link ->
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
+        context.startActivity(Intent.createChooser(send, null))
+      }
+    }
     is Route.InstallSkill -> SkillInstallScreen(route.url)
     is Route.Search -> SearchScreen(route.query)
     Route.Automations -> AutomationsScreen()
@@ -149,7 +159,7 @@ fun RouteScreen(route: Route) {
     Route.ClaudeAccounts -> ClaudeAccountsScreen()
     Route.RunnerRegistry -> RunnerRegistryScreen()
     Route.Devices -> DevicesScreen()
-    is Route.Device -> DeviceScreen(route)
+    is Route.Device -> DeviceScreen(route, rememberPhotosSaver())
     Route.Usage -> UsageScreen()
     is Route.UsageModel -> UsageModelScreen(route)
     Route.UsagePrices -> UsagePricesScreen()

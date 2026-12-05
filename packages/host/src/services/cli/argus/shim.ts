@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { argusHomeDir } from "../../../lib/argusHome";
 import { checkoutRoot } from "../../../lib/checkoutRoot";
+import { cmdShimSource } from "../../../lib/cmdShim";
 
 export const CLI_SCRIPT = "argus-cli.js";
 
@@ -43,14 +44,23 @@ export function writeCliShim(): string | null {
   }
   const home = argusHomeDir();
   const file = shimPath(home);
-  const source = shimSource(process.execPath, script, home);
+  writeIfChanged(file, shimSource(process.execPath, script, home));
+  if (process.platform === "win32") {
+    writeIfChanged(
+      `${file}.cmd`,
+      cmdShimSource(process.execPath, script, { ARGUS_HOME: home }),
+    );
+  }
+
+  return file;
+}
+
+function writeIfChanged(file: string, source: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (fs.existsSync(file) && fs.readFileSync(file, "utf-8") === source) {
-    return file;
+    return;
   }
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, source, { mode: 0o755 });
   fs.renameSync(tmp, file);
-
-  return file;
 }

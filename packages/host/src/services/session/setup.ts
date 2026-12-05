@@ -6,6 +6,7 @@
  * cycle.
  */
 
+import { linkPath } from "@argus/host-kit";
 import fg from "fast-glob";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
@@ -24,6 +25,7 @@ import {
   terminalEnv,
   writeTerminalOutput,
 } from "../terminal/multiplexer";
+import { setupCommandLine, setupHandoffLine } from "../terminal/shells";
 import { type ArgusConfig, setupEntryExcludes, setupEntryPath } from "./models";
 import { lastOutputLine, setSessionProgress } from "./progress";
 
@@ -211,7 +213,7 @@ export async function runSetupPipeline(
     new Promise((resolve, reject) => {
       const token = crypto.randomUUID().replace(/-/g, "");
       const sentinel = `__ARGUS_DONE_${token}__`;
-      const re = new RegExp(`${sentinel}:(\\d+)`);
+      const re = new RegExp(`${sentinel}:(-?\\d+)`);
       let buffer = "";
       let settled = false;
       let lastOutputAt = Date.now();
@@ -271,18 +273,16 @@ export async function runSetupPipeline(
       // Chain the sentinel printf with `;` so it runs regardless of cmd's
       // exit status and reports it via `$?`. Newline terminates the input
       // line so the shell actually executes.
-      setupPty.write(`${cmd}; printf '\\n${sentinel}:%s\\n' "$?"\n`);
+      setupPty.write(setupCommandLine(cmd, sentinel));
     });
 
   // Hand control of the PTY back to the user once setup is done (or has
   // failed). Unlocks renderer input and execs into the user's real shell so
   // the tab becomes a normal interactive terminal cwd'd in the worktree.
   const handoffToUserShell = () => {
-    const userShell = process.env.SHELL ?? "/bin/sh";
-    // Clear the current input line (in case anything queued while locked) and
-    // exec the login shell so it replaces the setup shell in-place. `PS1` is
+    // Exec the login shell so it replaces the setup shell in-place. `PS1` is
     // dropped so the setup shell's blank prompt doesn't leak into it.
-    setupPty.write(`unset PS1; exec ${userShell} -l\n`);
+    setupPty.write(setupHandoffLine());
     const t = appState.terminals.get(terminalId);
     if (t) {
       t.locked = false;
@@ -421,7 +421,7 @@ export async function runSetupPipeline(
         }
 
         try {
-          fs.symlinkSync(src, dst);
+          linkPath(src, dst);
         } catch (e) {
           throw `Failed to symlink '${relPath}': ${e}`;
         }

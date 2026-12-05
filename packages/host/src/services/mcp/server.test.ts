@@ -3,6 +3,7 @@ import type { Session } from "../session/models";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import fs from "node:fs";
+import path from "node:path";
 import {
   describe,
   expect,
@@ -331,10 +332,11 @@ describe("add_related_project", () => {
     const parsed = jsonOf(result) as {
       added: { path: string; description: string };
     };
-    expect(parsed.added.path).toBe("../backend");
+    const relative = path.relative("/projects/frontend", "/projects/backend");
+    expect(parsed.added.path).toBe(relative);
     expect(parsed.added.description).toBe("Backend API");
     expect(mockAddRelatedProject).toHaveBeenCalledWith("/projects/frontend", {
-      path: "../backend",
+      path: relative,
       description: "Backend API",
     });
   });

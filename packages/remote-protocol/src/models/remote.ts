@@ -57,6 +57,41 @@ export const PairedDevice = z.object({
 });
 export type PairedDevice = z.infer<typeof PairedDevice>;
 
+// --- Host features ----------------------------------------------------------
+
+/**
+ * Which platform-bound features this host has, so clients hide what it can't
+ * do. A host from before these flags only ever ran on a Mac: assume all true.
+ */
+export const HostFeatures = z.object({
+  /** `process.platform`, as an open token (`darwin`, `linux`, `win32`, …). */
+  platform: z.string(),
+  /** Local iOS simulators through simctl and the sim bridge. */
+  ios_simulators: z.boolean(),
+  /** Xcode and `xcrun` tooling. */
+  xcode: z.boolean(),
+  /** Keeping the computer awake while paired devices are connected. */
+  keep_awake: z.boolean(),
+  /** Mirroring and driving windows of apps on this computer. */
+  mac_app_mirroring: z.boolean(),
+  /** Handoff between the phone and this computer. */
+  handoff: z.boolean(),
+  /** The Mac app's preferences, read and set through the host. */
+  mac_preferences: z.boolean(),
+});
+export type HostFeatures = z.infer<typeof HostFeatures>;
+
+/** What a host without `host` in `device.capabilities` has. */
+export const MAC_HOST_FEATURES: HostFeatures = {
+  platform: "darwin",
+  ios_simulators: true,
+  xcode: true,
+  keep_awake: true,
+  mac_app_mirroring: true,
+  handoff: true,
+  mac_preferences: true,
+};
+
 // --- Status and routes ------------------------------------------------------
 
 export const RemoteTunnelStatus = z.enum([

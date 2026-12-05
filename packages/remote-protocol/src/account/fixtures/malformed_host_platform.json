@@ -1,0 +1,23 @@
+{
+  "name": "malformed_host_platform",
+  "description": "a platform that isn't a lowercase token is malformed",
+  "entries": [
+    {
+      "body": "{\"v\":1,\"account_id\":\"abcdefghijklmnopqrstuvwxyz\",\"epoch\":0,\"seq\":0,\"prev\":\"\",\"ts\":1800000000000,\"signer\":\"00000000-0000-4000-8000-000000000001\",\"type\":\"genesis\",\"member\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"role\":\"device\",\"kind\":\"ios\",\"sign_pub\":\"iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w=\",\"noise_pub\":\"+0Gx/PdcEif6CIdgVqXtB6xE/gwRbsLegLjlI5WdeCQ=\",\"name\":\"Phone\",\"created_at\":1800000000000}}",
+      "sigs": {
+        "00000000-0000-4000-8000-000000000001": "yWQSqld3PsIDFoyuT2scZ1vjC2wg7N55aYxbodxAJ32WPyBYy2LEyKNzJ09phgqy35AvhCKKFgjGRj0uIiIiBQ=="
+      }
+    },
+    {
+      "body": "{\"v\":1,\"account_id\":\"abcdefghijklmnopqrstuvwxyz\",\"epoch\":0,\"seq\":1,\"prev\":\"f1a848257c3b8304e696575a6572338395c5033b5a79da32a96e1d5e4b262d06\",\"ts\":1800000000001,\"signer\":\"00000000-0000-4000-8000-000000000001\",\"type\":\"add_host\",\"member\":{\"id\":\"00000000-0000-4000-8000-000000000012\",\"role\":\"host\",\"platform\":\"Plan 9\",\"sign_pub\":\"C1E62bSSQBXKCQLtB5BE06xdvsIwbwaUjBDajrbjny0=\",\"noise_pub\":\"pJ60kr88Oe4SPDqnx6jaP9Uaya0FimmiXuD3LqHv0XY=\",\"name\":\"Computer\",\"created_at\":1800000000000},\"request_id\":\"\",\"sas_commit\":\"\",\"proof\":\"GkdUy/Kr/GC3F+CP8E9MXcaEeGPezSJ+DJfAgAO0fjmaHDwLKKmrAOGATA+d2iPWN4pscAcyfaDuxtzCnRreCg==\"}",
+      "sigs": {
+        "00000000-0000-4000-8000-000000000001": "J36v6CRmufDexj1DN47qytNIv0FEsgCa2Ih6PzmIh0h+lpNcAE4nBslxVOVSW6uKsqV25iaY7f7Jkn639XRLDw=="
+      }
+    }
+  ],
+  "expect": {
+    "ok": false,
+    "reason": "malformed",
+    "index": 1
+  }
+}

@@ -8,7 +8,8 @@ import { scopeAvailability, scopeAvailabilityBlock } from "./scopeAvailability";
  * that does not run: the report is confident and wrong, and "no work found"
  * is indistinguishable from "no evidence available".
  */
-describe("scopeAvailability", () => {
+// Drive detection reads `/Volumes/<name>`, which only means a drive on macOS.
+describe.skipIf(process.platform !== "darwin")("scopeAvailability", () => {
   beforeEach(() => {
     resetAvailabilityCache();
     vi.restoreAllMocks();

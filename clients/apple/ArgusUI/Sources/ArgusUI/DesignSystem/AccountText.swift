@@ -15,7 +15,15 @@ public enum AccountMemberText {
 
   public static func kind(_ member: AccountMember?) -> String {
     guard let member else { return "" }
-    if member.role == .host { return member.platform == "linux" ? "Linux computer" : "Mac computer" }
+    if member.role == .host {
+      switch member.platform {
+      case "darwin": return "Mac computer"
+      case "linux": return "Linux computer"
+      case "win32": return "Windows computer"
+      // A platform added after this build: still a trusted host, just unnamed.
+      default: return "Computer"
+      }
+    }
     switch member.kind {
     case "ios": return "iPhone"
     case "android": return "Android phone"

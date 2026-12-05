@@ -96,13 +96,14 @@ DAU truth — PostHog defines a Daily Active User as a `distinct_id` with
 at least one `$pageview` event in the day, so the heartbeat **has to be
 a `$pageview`** (not a custom event) for presence-only users to count.
 
-| Event       | Source | When                                                                 | Extra props                                                                         |
-| ----------- | ------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `$pageview` | host   | Once per process lifetime, as soon as the PostHog client initialises | `$current_url: "argus:///"`, `$pathname: "/"`, `app_version`, `source: "heartbeat"` |
+| Event       | Source | When                                                                 | Extra props                                                                                                                                     |
+| ----------- | ------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$pageview` | host   | Once per process lifetime, as soon as the PostHog client initialises | `$current_url: "argus:///"`, `$pathname: "/"`, `app_version`, `source: "heartbeat"`, and on Windows and Linux `platform` (`windows` or `linux`) |
 
-The heartbeat deliberately **bypasses `baseProps()`** — no platform,
-arch, OS release or Node version is attached. The only
-property beyond the `$pageview` magic keys is `app_version`, kept so we
+The heartbeat deliberately **bypasses `baseProps()`** — no arch, OS
+release or Node version is attached, and a Mac sends no platform. Beyond
+the `$pageview` magic keys it carries `app_version`, plus `platform` on
+Windows and Linux so Argus for Windows and Linux can be counted, kept so we
 can answer "are old builds still in the wild?" without learning
 anything else about the device. The `source: "heartbeat"` property marks
 it as the heartbeat.
@@ -985,3 +986,39 @@ All of it is gated on `full` mode: in `presence` the heartbeat is the only
 thing that leaves the phone, and no crash report is even written. Builds
 without a `POSTHOG_KEY` (environment variable or Gradle property) send
 nothing at all.
+
+## Windows and Linux app
+
+Argus for Windows and Linux (`clients/android/desktop`) sends through its
+host's `telemetry_capture`, as the Mac app does, so it shares the host's
+install id, consent and scrubbers: in `presence` only the host's heartbeat
+leaves the computer (with `platform: windows` or `linux`), and nothing below
+is sent. Events from before the host is up wait for it, a few dozen at most.
+The catalog is `DesktopTelemetryEvent`. Everything the host already counts
+(sessions, agents, merges, settings changes) is absent; these cover the app
+around it. Props are enums, booleans and buckets, never names, paths or ids.
+
+| Event                            | When                                                                      | Props                                                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `desktop_launched`               | The window is up                                                          | `os` (`windows`, `linux`, `mac` for dev builds), `install` (`msi`, `deb`, `appimage`, `dev`)                                     |
+| `desktop_quit`                   | The app quits                                                             | `via` (`menu`, `tray`, `window`, `update`)                                                                                       |
+| `desktop_host_event`             | The supervised host starts, crashes, gives up or meets another app's host | `event` (`started`, `crashed`, `gave_up`, `lock_conflict`, `attached`, `holder_exited`), `restarts` (restarts or crashes so far) |
+| `desktop_screen_viewed`          | The window's route changes                                                | `screen` (the route pattern, e.g. `/sessions/:sessionId/agents`)                                                                 |
+| `desktop_history_moved`          | Back or forward                                                           | `direction` (`back`, `forward`)                                                                                                  |
+| `desktop_panel_toggled`          | The runtime panel opens or closes                                         | `open`, `on_session` (the panel is a session's)                                                                                  |
+| `desktop_runtime_tab_opened`     | A runtime panel tab opens                                                 | `tab` (`terminal`, `browser`, `device`, `diff`, `files`, `pull_request`)                                                         |
+| `desktop_palette_used`           | The command palette runs something                                        | `kind` (`command`, `screen`, `project`, `session`), `searched` (a query was typed)                                               |
+| `desktop_sidebar_action`         | A sidebar right-click action                                              | `action` (`rename`, `merge`, `delete`, `new_session`, `project_settings`, `reveal`, `remove_project`)                            |
+| `desktop_settings_opened`        | A Settings page comes up                                                  | `page` (`general`, `agents`, `accounts`, `automations`, `worktrees`, `notifications`, `remote`, `device-hosts`, `keyboard`)      |
+| `desktop_project_settings_saved` | Project Settings saved                                                    | `changed` (top-level keys edited: `0`, `1`, `2-5`, `6+`), `personal` (a branch prefix is set)                                    |
+| `desktop_project_added`          | A folder is added as a project                                            | `success`                                                                                                                        |
+| `desktop_prereq_fixed`           | An onboarding check's one-click fix ran                                   | `prereq` (the check's id, e.g. `git_identity`), `success`                                                                        |
+| `desktop_huddle_used`            | A huddle action from the session toolbar                                  | `action` (`start`, `stop`, `approve`, `deny`, `remove`, `say`)                                                                   |
+| `desktop_git_patch_applied`      | Part of a file staged, unstaged or discarded from the git panel's diff    | `action` (`stage`, `unstage`, `discard`), `scope` (`hunk`, `lines`)                                                              |
+| `desktop_editor_file_opened`     | The code panel read a file into a tab                                     | `source` (`tree`, `quick_open`, `tab`, `definition`, `diagnostic`, `link`), `read_only`, `has_language_server`                   |
+| `desktop_editor_file_saved`      | A save from the code panel                                                | `outcome` (`saved`, `conflict` — changed on disk since it was read, `overwritten`, `failed`)                                     |
+| `desktop_quick_open_used`        | Quick open closed                                                         | `opened` (a file was picked), `searched` (a query was typed)                                                                     |
+| `desktop_tray_used`              | A tray menu item                                                          | `action` (`show`, `quit`)                                                                                                        |
+| `desktop_update`                 | The in-app updater offers, installs or fails an update                    | `stage` (`offered`, `installing`, `failed`), `channel` (`latest`, `beta`, `alpha`)                                               |
+| `desktop_web_engine_ready`       | The embedded web view finished setting up (it downloads on first use)     | `downloaded`, `success`                                                                                                          |
+| `desktop_devtools_opened`        | DevTools for the session's browser opened in a window of their own        |                                                                                                                                  |

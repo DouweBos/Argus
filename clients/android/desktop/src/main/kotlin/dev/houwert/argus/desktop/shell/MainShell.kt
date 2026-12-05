@@ -1,0 +1,80 @@
+package dev.houwert.argus.desktop.shell
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.houwert.argus.app.LocalAppStore
+import dev.houwert.argus.app.LocalRouter
+import dev.houwert.argus.desktop.DesktopModel
+import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
+import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
+import dev.houwert.argus.desktop.palette.CommandPalette
+import dev.houwert.argus.desktop.project.ProjectSettingsSheet
+import dev.houwert.argus.ui.theme.ArgusTheme
+
+/** The three panels: workspace sidebar, the route's center, and the session's runtime panel. */
+@Composable
+fun MainShell(model: DesktopModel, status: @Composable () -> Unit) {
+  val theme = ArgusTheme.colors
+  val route by model.route.collectAsState()
+  val states by model.panels.states.collectAsState()
+  val newSession by model.newSession.collectAsState()
+  var sidebarWidth by remember { mutableFloatStateOf(SIDEBAR_IDEAL) }
+  val panel = states[PanelModel.key(route.sessionId)] ?: PanelState()
+  var panelWidth by remember(route.sessionId) { mutableFloatStateOf(panel.width ?: PanelModel.IDEAL_WIDTH) }
+
+  CompositionLocalProvider(LocalAppStore provides model.app, LocalRouter provides model.router) {
+    Column(Modifier.fillMaxSize().background(theme.bg)) {
+      BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        val total = maxWidth.value
+        // The sidebar, then the panel, give way to keep the center readable.
+        val showsSidebar = total >= sidebarWidth + CENTER_MIN
+        val showsPanel = panel.open && total - (if (showsSidebar) sidebarWidth else 0f) >= CENTER_MIN + PanelModel.MIN_WIDTH
+        val panelRoom = (total - (if (showsSidebar) sidebarWidth else 0f) - CENTER_MIN).coerceAtLeast(PanelModel.MIN_WIDTH)
+        Row(Modifier.fillMaxSize()) {
+          if (showsSidebar) {
+            Sidebar(model, Modifier.width(sidebarWidth.dp).fillMaxHeight())
+            SplitHandle({ sidebarWidth = (sidebarWidth + it).coerceIn(SIDEBAR_MIN, SIDEBAR_MAX) })
+          }
+          CenterPanel(model, route, Modifier.weight(1f).fillMaxHeight())
+          if (showsPanel) {
+            SplitHandle(
+              { panelWidth = (panelWidth - it).coerceIn(PanelModel.MIN_WIDTH, PanelModel.MAX_WIDTH) },
+              onDragStopped = { model.panels.setWidth(route.sessionId, panelWidth) },
+            )
+            RuntimePanel(model, route, Modifier.width(panelWidth.coerceAtMost(panelRoom).dp).fillMaxHeight())
+          }
+        }
+      }
+      status()
+    }
+    newSession?.let { repo -> NewSessionDialog(repo.ifEmpty { null }) { model.newSession.value = null } }
+    if (model.paletteShown.collectAsState().value) {
+      CommandPalette(model, onRun = {}) { model.paletteShown.value = false }
+    }
+    model.projectSettings.collectAsState().value?.let { repo ->
+      ProjectSettingsSheet(model.host, repo, saved = { changed, personal ->
+        DesktopTelemetry.capture(DesktopTelemetryEvent.ProjectSettingsSaved(DesktopTelemetryEvent.countBucket(changed), personal))
+      }) { model.projectSettings.value = null }
+    }
+  }
+}
+
+private const val SIDEBAR_MIN = 220f
+private const val SIDEBAR_IDEAL = 272f
+private const val SIDEBAR_MAX = 380f
+private const val CENTER_MIN = 420f

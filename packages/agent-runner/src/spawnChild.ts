@@ -5,6 +5,7 @@
 
 import type { StreamProtocol } from "./agentd/protocol";
 import type { RunnerChild } from "./child";
+import { cliInvocation } from "@argus/host-kit";
 import { spawn } from "node:child_process";
 import { spawnDurable } from "./agentd/connection";
 
@@ -34,9 +35,12 @@ export async function spawnRunnerChild(
     }
   }
 
-  return spawn(command, args, {
+  const cli = cliInvocation(command, args);
+
+  return spawn(cli.command, cli.args, {
     cwd: opts.cwd,
     stdio: ["pipe", "pipe", "pipe"],
     env: opts.env,
+    ...cli.options,
   });
 }

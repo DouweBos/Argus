@@ -1,4 +1,5 @@
 import { existsSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
@@ -40,5 +41,19 @@ describe("agent temp dirs", () => {
 
   it("refuses an id that could escape the root", () => {
     expect(() => agentTmpDir("../etc")).toThrow();
+  });
+});
+
+describe("agentTmpRoot on Windows", () => {
+  it("lives in the user's temp dir, keyed by a hashed user name", () => {
+    const platform = process.platform;
+    Object.defineProperty(process, "platform", { value: "win32" });
+    try {
+      const root = agentTmpRoot();
+      expect(path.dirname(root)).toBe(os.tmpdir());
+      expect(path.basename(root)).toMatch(/^argus-[0-9a-f]{8}-[0-9a-f]{8}$/);
+    } finally {
+      Object.defineProperty(process, "platform", { value: platform });
+    }
   });
 });

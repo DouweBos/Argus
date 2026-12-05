@@ -4,6 +4,7 @@
  * the user watches and can type into, then the runner is re-probed.
  */
 
+import { appendEnvPath, envPathEntries } from "@argus/host-kit";
 import type {
   RunnerSetupSource,
   RunnerSetupStarted,
@@ -106,12 +107,8 @@ async function refreshPath(): Promise<void> {
     process.env as Record<string, string>,
     os.homedir(),
   );
-  const fresh = env?.PATH?.split(":") ?? [];
-  const current = (process.env.PATH ?? "").split(":");
-  const added = fresh.filter((dir) => dir && !current.includes(dir));
-  if (added.length > 0) {
-    process.env.PATH = [...current, ...added].join(":");
-  } else if (!env) {
+  const added = appendEnvPath(process.env, env ? envPathEntries(env) : []);
+  if (added.length === 0 && !env) {
     warn("[runnerSetup] couldn't read the login shell's PATH after an install");
   }
 }

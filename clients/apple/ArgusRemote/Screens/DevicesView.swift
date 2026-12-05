@@ -71,7 +71,9 @@ struct DevicesView: View {
       EmptyState(
         icon: Icon.devices,
         title: "No devices",
-        body: "Simulators and emulators on your computer show up here.")
+        body: host.hostFeatures.iosSimulators
+          ? "Simulators and emulators on your computer show up here."
+          : "Emulators on your computer show up here.")
     }
     .navigationTitle("Devices")
     .toolbar {

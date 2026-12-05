@@ -31,7 +31,10 @@ describe("node secret storage", () => {
     expect(blob.toString("utf8")).not.toContain("hunter2");
     expect(storage.decrypt(blob)).toBe("hunter2");
     const keyFile = path.join(home, "secret-storage.key");
-    expect(fs.statSync(keyFile).mode & 0o777).toBe(0o600);
+    // Windows has no POSIX mode bits; Node reports a writable file as 0o666.
+    expect(fs.statSync(keyFile).mode & 0o777).toBe(
+      process.platform === "win32" ? 0o666 : 0o600,
+    );
   });
 
   it("reuses the stored key across instances", () => {
@@ -80,14 +83,20 @@ describe("node secret storage in the keychain", () => {
     return bin;
   }
 
-  it("gives up on a security call that never returns", () => {
-    const command = fakeSecurity("sleep 30");
-    const started = Date.now();
-    const storage = nodeSecretStorage("keychain", { command, timeoutMs: 300 });
+  it.skipIf(process.platform === "win32")(
+    "gives up on a security call that never returns",
+    () => {
+      const command = fakeSecurity("sleep 30");
+      const started = Date.now();
+      const storage = nodeSecretStorage("keychain", {
+        command,
+        timeoutMs: 300,
+      });
 
-    expect(storage.isAvailable()).toBe(false);
-    expect(Date.now() - started).toBeLessThan(5000);
-  });
+      expect(storage.isAvailable()).toBe(false);
+      expect(Date.now() - started).toBeLessThan(5000);
+    },
+  );
 
   it.runIf(process.platform === "darwin")(
     "moves a temp home's existing keychain key into the file",
@@ -163,5 +172,83 @@ describe("keychain account", () => {
     const home = path.join(os.homedir(), ".argus");
     expect(keychainAccount(`${home}/`)).toBe(home);
     expect(keychainAccount(`${home}/../.argus`)).toBe(home);
+  });
+});
+
+describe.skipIf(process.platform === "win32")(
+  "node secret storage in an OS key store",
+  () => {
+    let dir: string;
+
+    beforeEach(() => {
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), "argus-oskey-"));
+      vi.stubEnv("ARGUS_HOME", dir);
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+
+    function fake(name: string, script: string): string {
+      const bin = path.join(dir, name);
+      fs.writeFileSync(bin, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+
+      return bin;
+    }
+
+    it("seals the key with DPAPI and adopts an older plain key", () => {
+      const plain = path.join(dir, "secret-storage.key");
+      const blob = nodeSecretStorage("file").encrypt("tokens");
+      // Stand-in for DPAPI: the sealed form is the input itself.
+      const command = fake("powershell", "cat");
+      const storage = nodeSecretStorage("dpapi", { command, timeoutMs: 2000 });
+
+      expect(storage.decrypt(blob)).toBe("tokens");
+      expect(fs.existsSync(plain)).toBe(false);
+      expect(fs.existsSync(path.join(dir, "secret-storage.key.dpapi"))).toBe(
+        true,
+      );
+      expect(
+        nodeSecretStorage("dpapi", { command, timeoutMs: 2000 }).decrypt(blob),
+      ).toBe("tokens");
+    });
+
+    it("stores the key with secret-tool, over stdin", () => {
+      const store = path.join(dir, "store");
+      const command = fake(
+        "secret-tool",
+        `if [ "$1" = store ]; then cat > "${store}"; else cat "${store}" 2>/dev/null; fi`,
+      );
+      const tool = { command, timeoutMs: 2000 };
+      const blob = nodeSecretStorage("secret-tool", tool).encrypt("x");
+
+      expect(nodeSecretStorage("secret-tool", tool).decrypt(blob)).toBe("x");
+      expect(fs.readFileSync(store, "utf8")).toHaveLength(44);
+      expect(fs.existsSync(path.join(dir, "secret-storage.key"))).toBe(false);
+    });
+
+    it("falls back to the file when there is no Secret Service", () => {
+      const command = fake("secret-tool", "exit 1");
+      const storage = nodeSecretStorage("secret-tool", {
+        command,
+        timeoutMs: 2000,
+      });
+
+      expect(storage.isAvailable()).toBe(true);
+      expect(fs.existsSync(path.join(dir, "secret-storage.key"))).toBe(true);
+    });
+  },
+);
+
+describe("default secret key backend per platform", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("picks DPAPI on Windows and the file for a temp home", () => {
+    vi.stubEnv("ARGUS_HOME", path.join(os.homedir(), ".argus-test-home"));
+    expect(defaultSecretKeyBackend("win32")).toBe("dpapi");
+    expect(defaultSecretKeyBackend("freebsd")).toBe("file");
+    vi.stubEnv("ARGUS_HOME", path.join(os.tmpdir(), "argus-test-home"));
+    expect(defaultSecretKeyBackend("win32")).toBe("file");
   });
 });

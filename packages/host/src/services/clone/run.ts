@@ -3,6 +3,7 @@
  * examples and blueprints all go through here.
  */
 
+import { killTree } from "@argus/host-kit";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import {
@@ -46,6 +47,7 @@ export function runClone(opts: RunCloneOptions): Promise<void> {
     const child = spawn(opts.program, opts.args, {
       cwd: opts.cwd,
       detached: true,
+      windowsHide: true,
       stdio: ["ignore", "ignore", "pipe"],
       env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
     });
@@ -56,7 +58,7 @@ export function runClone(opts: RunCloneOptions): Promise<void> {
     const signalGroup = (signal: NodeJS.Signals): void => {
       try {
         if (child.pid) {
-          process.kill(-child.pid, signal);
+          killTree(child.pid, signal);
         }
       } catch {
         child.kill(signal);

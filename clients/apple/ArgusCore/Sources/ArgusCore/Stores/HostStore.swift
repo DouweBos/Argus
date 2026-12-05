@@ -24,6 +24,8 @@ public final class HostStore {
   /// host and refreshes them on connect.
   public var capabilities: [String] = []
   public var hasControl: Bool { capabilities.contains("control") }
+  /// What this computer's platform lets it do; a Mac's until it says otherwise.
+  public var hostFeatures: ArgusProtocol.HostFeatures = .mac
 
   // MARK: Per-host data
 
@@ -283,6 +285,7 @@ public final class HostStore {
     projectsLoaded = false
     recentAgentsLoaded = false
     devicesLoaded = false
+    hostFeatures = .mac
     sessionsByRepo = [:]
     agentsByRepo = [:]
     recentAgents = []

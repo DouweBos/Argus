@@ -50,7 +50,8 @@ function isAlive(pid: number): boolean {
   }
 }
 
-describe("tunnel manager", () => {
+// The fake cloudflared is a /bin/sh script.
+describe.skipIf(process.platform === "win32")("tunnel manager", () => {
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "argus-tunnel-"));
     log = path.join(dir, "launches.log");

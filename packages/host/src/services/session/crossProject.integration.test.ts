@@ -30,7 +30,7 @@ vi.mock("../github/sessionPullRequests", () => ({
   sessionPullRequestMayHaveChanged: vi.fn(),
 }));
 
-const { loadMetadata, projectDataDir, saveMetadata } =
+const { loadMetadata, normalizeMetaKey, projectDataDir, saveMetadata } =
   await import("./metadata");
 const { deleteSession, listSessions } = await import("./manager");
 const { makeCrossProjectSession } = await import("./crossProject");
@@ -122,7 +122,8 @@ describe("cross-project sessions (integration)", { timeout: 30000 }, () => {
       {
         version: 2,
         sessions: {
-          [path.join(tmp, "x")]: {
+          // Keys are stored in their normalized (forward-slash) form.
+          [normalizeMetaKey(path.join(tmp, "x"))]: {
             id: "old",
             display_name: "Old",
             description: "",

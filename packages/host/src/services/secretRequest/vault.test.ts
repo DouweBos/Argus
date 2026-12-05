@@ -43,7 +43,8 @@ describe("secret vault", () => {
   it("refuses a vault that is a symlink", () => {
     const elsewhere = path.join(root, "elsewhere");
     fs.mkdirSync(elsewhere);
-    fs.symlinkSync(elsewhere, vault);
+    // A junction needs no admin rights on Windows and is ignored elsewhere.
+    fs.symlinkSync(elsewhere, vault, "junction");
     expect(() => writeSecretFile("a", "x", 60_000)).toThrow();
   });
 

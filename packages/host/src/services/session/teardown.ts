@@ -10,6 +10,7 @@ import { info } from "@argus/host/logger";
 import { capture } from "../telemetry/telemetry";
 import { loginShellEnv } from "../terminal/loginEnv";
 import { defaultShell, terminalEnv } from "../terminal/multiplexer";
+import { scriptShell } from "../terminal/shells";
 import { loadArgusConfig } from "./argusConfig";
 import {
   clearSessionProgress,
@@ -32,11 +33,6 @@ export interface TeardownStep {
   detail: string | null;
 }
 
-/** The same bash setup commands run in: no rc files, the login env applied. */
-function teardownShell(): string {
-  return fs.existsSync("/bin/bash") ? "/bin/bash" : "/bin/sh";
-}
-
 /** Keep the last `n` non-empty lines of `output`. */
 export function outputTail(output: string, n = ERROR_TAIL_LINES): string {
   return output
@@ -56,8 +52,11 @@ export function runTeardownCommand(
   idleTimeoutMs = TEARDOWN_IDLE_TIMEOUT_MS,
 ): Promise<{ code: number; output: string }> {
   return new Promise((resolve) => {
-    const child = spawn(teardownShell(), ["-c", command], {
+    // The same shell setup commands run in: no rc files, the login env applied.
+    const [shell, args] = scriptShell(command);
+    const child = spawn(shell, args, {
       cwd,
+      windowsHide: true,
       env,
       stdio: ["ignore", "pipe", "pipe"],
     });

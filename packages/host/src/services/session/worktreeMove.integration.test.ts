@@ -112,7 +112,10 @@ describe("executeWorktreeMove (integration)", () => {
     expect(fs.existsSync(from)).toBe(false);
     expect(fs.readFileSync(path.join(to, "scratch.txt"), "utf8")).toBe("wip");
     // Still a working tree git can operate in, on the same branch.
-    expect(git(to, ["rev-parse", "--show-toplevel"]).trim()).toBe(to);
+    // path.resolve: git prints forward slashes on Windows.
+    expect(path.resolve(git(to, ["rev-parse", "--show-toplevel"]).trim())).toBe(
+      to,
+    );
     expect(git(to, ["rev-parse", "--abbrev-ref", "HEAD"]).trim()).toBe(
       "feature",
     );
@@ -141,7 +144,9 @@ describe("executeWorktreeMove (integration)", () => {
     expect(result.failed).toEqual([]);
     const sub = path.join(result.to_root, "feature", "vendor/lib");
     expect(fs.existsSync(from)).toBe(false);
-    expect(git(sub, ["rev-parse", "--show-toplevel"]).trim()).toBe(sub);
+    expect(
+      path.resolve(git(sub, ["rev-parse", "--show-toplevel"]).trim()),
+    ).toBe(sub);
     expect(
       git(path.join(result.to_root, "feature"), ["status", "--short"]),
     ).toBe("");

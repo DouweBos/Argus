@@ -140,45 +140,49 @@ SECRET = "nope"
       execFileSync("git", args, { cwd, stdio: "ignore" });
     }
 
-    it("runs in a worktree with Conductor's variables set", () => {
-      const repo = path.join(tmpRoot, "repo");
-      const ws = path.join(tmpRoot, "workspaces", "lisbon");
-      fs.mkdirSync(repo);
-      git(repo, "init", "-q", "-b", "main");
-      git(
-        repo,
-        "-c",
-        "user.name=t",
-        "-c",
-        "user.email=t@t",
-        "commit",
-        "-q",
-        "--allow-empty",
-        "-m",
-        "i",
-      );
-      git(repo, "worktree", "add", "-q", ws);
+    // Conductor scripts are POSIX shell, run here through `sh -c`.
+    it.skipIf(process.platform === "win32")(
+      "runs in a worktree with Conductor's variables set",
+      () => {
+        const repo = path.join(tmpRoot, "repo");
+        const ws = path.join(tmpRoot, "workspaces", "lisbon");
+        fs.mkdirSync(repo);
+        git(repo, "init", "-q", "-b", "main");
+        git(
+          repo,
+          "-c",
+          "user.name=t",
+          "-c",
+          "user.email=t@t",
+          "commit",
+          "-q",
+          "--allow-empty",
+          "-m",
+          "i",
+        );
+        git(repo, "worktree", "add", "-q", ws);
 
-      const script = `echo "$CONDUCTOR_WORKSPACE_NAME|$CONDUCTOR_PORT|$GREETING"
+        const script = `echo "$CONDUCTOR_WORKSPACE_NAME|$CONDUCTOR_PORT|$GREETING"
 echo "$CONDUCTOR_ROOT_PATH" 'it''s'`;
-      const { command, usesPort, unsupported } = convertCommand(
-        script,
-        { GREETING: "hi there" },
-        "main",
-      );
-      expect(command).not.toContain("\n");
-      expect(usesPort).toBe(true);
-      expect(unsupported).toEqual([]);
-      const out = execFileSync("sh", ["-c", command], {
-        cwd: ws,
-        env: { ...process.env, [PORT_SLOT_ENV]: "2" },
-        encoding: "utf8",
-      });
-      expect(out.trim().split("\n")).toEqual([
-        "lisbon|55020|hi there",
-        `${fs.realpathSync(repo)} its`,
-      ]);
-    });
+        const { command, usesPort, unsupported } = convertCommand(
+          script,
+          { GREETING: "hi there" },
+          "main",
+        );
+        expect(command).not.toContain("\n");
+        expect(usesPort).toBe(true);
+        expect(unsupported).toEqual([]);
+        const out = execFileSync("sh", ["-c", command], {
+          cwd: ws,
+          env: { ...process.env, [PORT_SLOT_ENV]: "2" },
+          encoding: "utf8",
+        });
+        expect(out.trim().split("\n")).toEqual([
+          "lisbon|55020|hi there",
+          `${fs.realpathSync(repo)} its`,
+        ]);
+      },
+    );
 
     it("reports variables Argus doesn't set", () => {
       expect(

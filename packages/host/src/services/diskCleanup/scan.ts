@@ -8,6 +8,7 @@ import { canonicalPath } from "@argus/host-kit";
 import type { DiskCategory } from "@argus/remote-protocol";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { argusHomeDir } from "../../lib/argusHome";
@@ -48,6 +49,9 @@ export async function measure(paths: string[]): Promise<number | null> {
   if (paths.length === 0) {
     return 0;
   }
+  if (process.platform === "win32") {
+    return walkSize(paths);
+  }
   try {
     const { stdout } = await execFileAsync("du", ["-sk", "-c", ...paths], {
       timeout: DU_TIMEOUT_MS,
@@ -60,6 +64,34 @@ export async function measure(paths: string[]): Promise<number | null> {
   } catch {
     return null;
   }
+}
+
+/** Bytes under `paths` without following links, for where there's no `du`. */
+export async function walkSize(paths: string[]): Promise<number | null> {
+  let total = 0;
+  const visit = async (p: string): Promise<void> => {
+    const stat = await fs.promises.lstat(p).catch(() => null);
+    if (!stat) {
+      return;
+    }
+    if (stat.isDirectory()) {
+      const entries = await fs.promises.readdir(p).catch(() => []);
+      for (const entry of entries) {
+        await visit(path.join(p, entry));
+      }
+    } else {
+      total += stat.size;
+    }
+  };
+  try {
+    for (const p of paths) {
+      await visit(p);
+    }
+  } catch {
+    return null;
+  }
+
+  return total;
 }
 
 function rmPath(p: string): Promise<void> {
@@ -116,7 +148,7 @@ async function derivedDataItems(): Promise<FoundItem[]> {
 
 function simulatorDir(udid: string): string {
   return path.join(
-    process.env.HOME ?? "",
+    os.homedir(),
     "Library/Developer/CoreSimulator/Devices",
     udid,
   );

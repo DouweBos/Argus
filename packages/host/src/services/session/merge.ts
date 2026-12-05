@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { isCrossProjectPath } from "./crossProjectState";
-import { git } from "./git";
+import { fromGitPath, git } from "./git";
 import { assertWorktreePresent } from "./volumeAvailability";
 
 /**
@@ -798,7 +798,7 @@ async function findWorktreeForBranch(
 
   for (const line of raw.split("\n")) {
     if (line.startsWith("worktree ")) {
-      currentPath = line.slice("worktree ".length).trim();
+      currentPath = fromGitPath(line.slice("worktree ".length));
     } else if (line.startsWith("branch ")) {
       const ref = line.slice("branch ".length).trim();
       if (ref === fullRef && currentPath) {

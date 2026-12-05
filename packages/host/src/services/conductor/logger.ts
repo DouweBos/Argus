@@ -6,13 +6,10 @@
  * ring buffer per device key and also broadcast as `conductor:log` IPC events.
  */
 
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { execFileCli } from "@argus/host-kit";
 import { emitHostEvent } from "@argus/host/bus";
 import { getConductorBinPath } from "../cli/conductor";
 import { requireCapability } from "../simulator/deviceSources";
-
-const execFileAsync = promisify(execFile);
 
 /**
  * Absolute path to the bundled conductor shim. Lazily computed so tests can
@@ -116,9 +113,8 @@ export async function execConductor(
   }
   const t0 = Date.now();
   try {
-    const result = await execFileAsync(getConductorBin(), args, {
+    const result = await execFileCli(getConductorBin(), args, {
       ...options,
-      encoding: "utf8",
       // Default 1MB chokes on large outputs like `capture-ui --json` (screenshot
       // base64 alone is often 3–10MB). Callers can override.
       maxBuffer: options?.maxBuffer ?? 64 * 1024 * 1024,

@@ -1,0 +1,33 @@
+{
+  "name": "unknown_host_platform",
+  "description": "a Windows host and a host on a platform this client doesn't know join: still trusted",
+  "entries": [
+    {
+      "body": "{\"v\":1,\"account_id\":\"abcdefghijklmnopqrstuvwxyz\",\"epoch\":0,\"seq\":0,\"prev\":\"\",\"ts\":1800000000000,\"signer\":\"00000000-0000-4000-8000-000000000001\",\"type\":\"genesis\",\"member\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"role\":\"device\",\"kind\":\"ios\",\"sign_pub\":\"iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w=\",\"noise_pub\":\"+0Gx/PdcEif6CIdgVqXtB6xE/gwRbsLegLjlI5WdeCQ=\",\"name\":\"Phone\",\"created_at\":1800000000000}}",
+      "sigs": {
+        "00000000-0000-4000-8000-000000000001": "yWQSqld3PsIDFoyuT2scZ1vjC2wg7N55aYxbodxAJ32WPyBYy2LEyKNzJ09phgqy35AvhCKKFgjGRj0uIiIiBQ=="
+      }
+    },
+    {
+      "body": "{\"v\":1,\"account_id\":\"abcdefghijklmnopqrstuvwxyz\",\"epoch\":0,\"seq\":1,\"prev\":\"f1a848257c3b8304e696575a6572338395c5033b5a79da32a96e1d5e4b262d06\",\"ts\":1800000000001,\"signer\":\"00000000-0000-4000-8000-000000000001\",\"type\":\"add_host\",\"member\":{\"id\":\"00000000-0000-4000-8000-000000000013\",\"role\":\"host\",\"platform\":\"win32\",\"sign_pub\":\"kaKKC3Q4FZOk2UaVeSCJJq/IrYLIg5t2RDWbnrqaSzo=\",\"noise_pub\":\"q08ZeZj8xWzG7WjB2TGvm7Ui7AB0PhgfczCRXfSqMXY=\",\"name\":\"Computer\",\"created_at\":1800000000000},\"request_id\":\"\",\"sas_commit\":\"\",\"proof\":\"RRZqYB/8c9w1xNGB/+2sSC/6KSF7a2KonPxYm0xv8POlS2d+JQvDT8nGE5fzUdU+BQckBADVl9cM1Ii0OWDAAA==\"}",
+      "sigs": {
+        "00000000-0000-4000-8000-000000000001": "pzZQxWP6oxP0RTAD/kNpyKGhu3+LcuYE8/ZtVLAONPJrucl4HOxh5Kq/IvwC2W912SX3LeWK/ZXZCAUTPgsxAQ=="
+      }
+    },
+    {
+      "body": "{\"v\":1,\"account_id\":\"abcdefghijklmnopqrstuvwxyz\",\"epoch\":0,\"seq\":2,\"prev\":\"1e89950c61dc1155c15efb7fd36f892e586eaf558af1e5d1d9f03ccb5c406609\",\"ts\":1800000000002,\"signer\":\"00000000-0000-4000-8000-000000000001\",\"type\":\"add_host\",\"member\":{\"id\":\"00000000-0000-4000-8000-000000000012\",\"role\":\"host\",\"platform\":\"haiku\",\"sign_pub\":\"C1E62bSSQBXKCQLtB5BE06xdvsIwbwaUjBDajrbjny0=\",\"noise_pub\":\"pJ60kr88Oe4SPDqnx6jaP9Uaya0FimmiXuD3LqHv0XY=\",\"name\":\"Computer\",\"created_at\":1800000000000},\"request_id\":\"\",\"sas_commit\":\"\",\"proof\":\"GkdUy/Kr/GC3F+CP8E9MXcaEeGPezSJ+DJfAgAO0fjmaHDwLKKmrAOGATA+d2iPWN4pscAcyfaDuxtzCnRreCg==\"}",
+      "sigs": {
+        "00000000-0000-4000-8000-000000000001": "ohjFg0I8qt4ohRPomXNvLLCpIiNDC4VNlG4hbnnc7/rIwMBBxoOq9CvejNp8ODm2E85yLtns8eHVaoZDgbXTCA=="
+      }
+    }
+  ],
+  "expect": {
+    "ok": true,
+    "head_seq": 2,
+    "live_members": [
+      "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000012",
+      "00000000-0000-4000-8000-000000000013"
+    ]
+  }
+}

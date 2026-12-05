@@ -15,6 +15,7 @@
  *   reading `process.env` at runtime in a packaged app would always be
  *   empty, which is exactly the bug this avoids.
  */
+import { scrubPaths } from "@argus/client-core";
 import type {
   EventArgs,
   EventMap,
@@ -97,7 +98,7 @@ export function initTelemetry(): void {
   setErrorSink((scope, args) => {
     capture("app_error", {
       scope: scope ?? "",
-      message: scrubMessage(formatLogArgs(args)),
+      message: scrubPaths(formatLogArgs(args)),
     });
   });
 
@@ -208,11 +209,25 @@ export function captureWhenEnabled<N extends EventName>(
  * `$pageview` (not a custom event) to make presence-only users countable.
  *
  * Bypasses `baseProps()` so we don't leak OS / arch / Node version for
- * presence-only users — the only property attached is `app_version`,
- * which is the minimum useful signal for "are old builds still in the
- * wild?". The path is a fixed `argus:///` literal that contains no
+ * presence-only users — the only properties attached are `app_version`,
+ * the minimum useful signal for "are old builds still in the wild?", and on
+ * Windows and Linux `platform`. The path is a fixed `argus:///` literal that contains no
  * project / session / org / PR identifiers.
  */
+/**
+ * The heartbeat's `platform`: only Windows and Linux, so Argus for Windows and
+ * Linux can be counted apart. A Mac's heartbeat stays as it was.
+ */
+export function heartbeatPlatform(
+  platform: NodeJS.Platform,
+): "linux" | "windows" | undefined {
+  if (platform === "win32") {
+    return "windows";
+  }
+
+  return platform === "linux" ? "linux" : undefined;
+}
+
 function captureHeartbeat(): void {
   if (!client) {
     return;
@@ -226,23 +241,15 @@ function captureHeartbeat(): void {
         $pathname: "/",
         app_version: hostPlatform().appVersion(),
         source: "heartbeat",
+        ...(heartbeatPlatform(process.platform)
+          ? { platform: heartbeatPlatform(process.platform) }
+          : {}),
       },
     });
     log.info("capture $pageview (heartbeat)");
   } catch (e) {
     log.warn("captureHeartbeat failed", e);
   }
-}
-
-/**
- * Sanitize an error for sending. Strips message segments that look like file
- * paths so we never ship the user's home directory or repo names.
- */
-function scrubMessage(msg: string): string {
-  return msg
-    .replace(/\/Users\/[^/\s'")]+/g, "/Users/<user>")
-    .replace(/\/home\/[^/\s'")]+/g, "/home/<user>")
-    .replace(/[A-Z]:\\Users\\[^\\\s'")]+/g, "C:\\Users\\<user>");
 }
 
 /**
@@ -288,9 +295,9 @@ export function captureException(
         ...baseProps(),
         ...props,
         $exception_type: error.name,
-        $exception_message: scrubMessage(error.message),
+        $exception_message: scrubPaths(error.message),
         $exception_stack_trace_raw: error.stack
-          ? scrubMessage(error.stack)
+          ? scrubPaths(error.stack)
           : undefined,
         $exception_level: "error",
       },

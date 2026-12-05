@@ -8,6 +8,7 @@
  * across host updates, so it must not depend on anything a new host changes.
  */
 
+import { cliInvocation, killTree, removeStaleSocket } from "@argus/host-kit";
 import { type ChildProcess, spawn as nodeSpawn } from "node:child_process";
 import fs from "node:fs";
 import type net from "node:net";
@@ -116,11 +117,7 @@ export class AgentDaemon {
       conn.socket.destroy();
     }
     this.server?.close();
-    try {
-      fs.unlinkSync(this.socketPath);
-    } catch {
-      // Already gone.
-    }
+    removeStaleSocket(this.socketPath);
     // Their pipes end with us, so they can't carry on anyway.
     for (const agent of this.agents.values()) {
       agent.child?.kill("SIGTERM");
@@ -323,10 +320,12 @@ export class AgentDaemon {
       recursive: true,
       mode: 0o700,
     });
-    const child = this.spawnChild(req.command, req.args, {
+    const cli = cliInvocation(req.command, req.args);
+    const child = this.spawnChild(cli.command, cli.args, {
       cwd: req.cwd,
       env: req.env,
       stdio: ["pipe", "pipe", "pipe"],
+      ...cli.options,
     });
     if (child.pid === undefined) {
       // The error event carries the reason; it's already on its way.
@@ -444,6 +443,13 @@ export class AgentDaemon {
     const child = this.agent(agentId).child;
     if (!child) {
       return false;
+    }
+
+    // A `.cmd` shim's cmd.exe dies alone on Windows; the runner behind it must too.
+    if (process.platform === "win32" && child.pid !== undefined) {
+      killTree(child.pid, signal as NodeJS.Signals);
+
+      return true;
     }
 
     return child.kill(signal as NodeJS.Signals);

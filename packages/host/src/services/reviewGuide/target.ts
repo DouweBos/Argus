@@ -5,6 +5,7 @@
  */
 
 import type { RepoRef } from "../codeHost/remoteUrl";
+import { canonicalPath } from "@argus/host-kit";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -14,7 +15,7 @@ import { argusHomeDir } from "../../lib/argusHome";
 import { appState } from "../../state";
 import { codeHost } from "../codeHost/hosts";
 import { remoteRepoRefs } from "../codeHost/repos";
-import { git } from "../session/git";
+import { git, listedWorktrees } from "../session/git";
 
 const execFileAsync = promisify(execFile);
 
@@ -176,9 +177,9 @@ async function checkout(
     "checkouts",
     `${repo.replaceAll("/", "-")}-${number}`,
   );
-  const registered = (
-    await git(root, ["worktree", "list", "--porcelain"])
-  ).includes(`worktree ${dir}\n`);
+  const registered = listedWorktrees(
+    await git(root, ["worktree", "list", "--porcelain"]),
+  ).includes(canonicalPath(dir));
   if (registered && fs.existsSync(dir)) {
     await git(dir, ["checkout", "--detach", "--force", sha]);
   } else {

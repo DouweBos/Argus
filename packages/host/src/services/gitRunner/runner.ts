@@ -7,6 +7,7 @@
  */
 
 import { currentConnectionId, onConnectionClose } from "@argus/gateway";
+import { killTree } from "@argus/host-kit";
 import { type ChildProcess, spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -181,6 +182,7 @@ export async function gitRunnerRun(
     stdio: ["pipe", "pipe", "pipe"],
     // Its own process group, so cancel also reaches hooks, aliases and ssh.
     detached: true,
+    windowsHide: true,
   });
   if (runId !== undefined) {
     running.set(runId, child);
@@ -340,7 +342,7 @@ function terminate(child: ChildProcess): void {
 function killGroup(child: ChildProcess, signal: NodeJS.Signals): void {
   try {
     if (child.pid !== undefined) {
-      process.kill(-child.pid, signal);
+      killTree(child.pid, signal);
 
       return;
     }

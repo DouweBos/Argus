@@ -64,6 +64,9 @@ sealed interface ArgusRoute {
   data object Assistant : ArgusRoute
   /** `/teammates/gallery`: starting teammates to pick from. */
   data object TeammateGallery : ArgusRoute
+
+  /** `/teammates/gallery/describe`: draft a teammate from a sentence. */
+  data object DescribeTeammate : ArgusRoute
   /** `/teammates/:teammateId[/threads/:threadId|/profile|/soul|/projects|/autonomy|/duties|/memory]`. */
   data class Teammate(val id: String, val page: TeammatePage = TeammatePage.Chat(null)) : ArgusRoute
   /** `/blueprints`: this computer's recipes for new projects. */
@@ -99,6 +102,12 @@ sealed interface ArgusRoute {
   data object UsageModels : ArgusRoute
   /** `/settings/accounts/registry`: add agents from the ACP Registry as runners. */
   data object RunnerRegistry : ArgusRoute
+  /** `/settings[/:page]`: Settings, on one of its pages. A window of its own on the desktop. */
+  data class Settings(val page: String? = null) : ArgusRoute
+  /** `/projects/settings?repo=`: a project's settings sheet (Windows and Linux). */
+  data class ProjectSettings(val repoRoot: String) : ArgusRoute
+  /** `/onboarding`: prerequisites and the first project (Windows and Linux). */
+  data object Onboarding : ArgusRoute
 
   /** A pull request's detail screen, and whether it's on its Guide tab. */
   data class PullRequestDetail(val repo: String, val number: Int, val guide: Boolean)
@@ -161,6 +170,7 @@ sealed interface ArgusRoute {
       Teammates -> "/teammates"
       Assistant -> "/assistant"
       TeammateGallery -> "/teammates/gallery"
+      DescribeTeammate -> "/teammates/gallery/describe"
       is Teammate -> "/teammates/:teammateId" + page.patternSuffix
       Blueprints -> "/blueprints"
       is Blueprint -> if (id == null) "/blueprints/new" else "/blueprints/:blueprintId"
@@ -178,6 +188,9 @@ sealed interface ArgusRoute {
       UsagePrices -> "/usage/prices"
       UsageModels -> "/usage/models"
       RunnerRegistry -> "/settings/accounts/registry"
+      is Settings -> if (page == null) "/settings" else "/settings/:page"
+      is ProjectSettings -> "/projects/settings"
+      Onboarding -> "/onboarding"
     }
 
   companion object {

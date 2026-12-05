@@ -8,13 +8,9 @@
  * any failure (timeout, missing binary, non-zero exit, parse error).
  */
 
-import { emitHostEvent, warn } from "@argus/host-kit";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { emitHostEvent, execFileCli, warn } from "@argus/host-kit";
+import { CLAUDE_BIN } from "./bin";
 
-const execFileAsync = promisify(execFile);
-
-const CLAUDE_BIN = "claude";
 export const DEFAULT_TIMEOUT_MS = 90_000;
 const BROADCAST_COOLDOWN_MS = 10_000;
 
@@ -121,7 +117,7 @@ export async function runClaudePrint(
     // prompt past haiku's input limit and surfaced as a "Prompt is too long"
     // error. No session persistence: these helpers would otherwise leave a
     // transcript per call in ~/.claude/projects.
-    const child = execFileAsync(
+    const child = execFileCli(
       CLAUDE_BIN,
       [
         "-p",

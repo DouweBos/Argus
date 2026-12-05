@@ -33,7 +33,7 @@ public final class LocalHostAccountLink: AccountLocalHostLinking {
     let host = offer.host
     return (
       AccountMember(
-        id: host.id, role: .host, platform: host.platform.rawValue, signPub: host.signPub,
+        id: host.id, role: .host, platform: host.platform, signPub: host.signPub,
         noisePub: host.noisePub, name: host.name, createdAt: host.createdAt),
       offer.proof
     )

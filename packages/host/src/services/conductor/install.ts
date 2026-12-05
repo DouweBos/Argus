@@ -11,6 +11,7 @@
 
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { cmdShimSource } from "../../lib/cmdShim";
 
 export const CONDUCTOR_PACKAGE = "@houwert/conductor";
 
@@ -172,13 +173,22 @@ function resolveDevice(platform) {
 })();
 `;
 
-/** Write the shim into `<dir>/bin/conductor` (chmod +x). */
-export function writeShim(installDir: string): void {
+/** Write the shim into `<dir>/bin/conductor` (chmod +x), plus `conductor.cmd` on Windows. */
+export function writeShim(
+  installDir: string,
+  platform: NodeJS.Platform = process.platform,
+): void {
   const binDir = path.join(installDir, "bin");
   mkdirSync(binDir, { recursive: true });
   const binPath = path.join(binDir, "conductor");
   writeFileSync(binPath, SHIM_SCRIPT);
   chmodSync(binPath, 0o755);
+  if (platform === "win32") {
+    writeFileSync(
+      `${binPath}.cmd`,
+      cmdShimSource(process.execPath, "%~dp0conductor"),
+    );
+  }
 }
 
 /**

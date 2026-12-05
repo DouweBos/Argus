@@ -4,7 +4,7 @@ import { copyFileSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 
 const ASSETS = "../apple/ArgusUI/Sources/ArgusUI/Resources";
-const OUT = "ui/src/main/res/drawable";
+const OUT = "ui/src/androidMain/res/drawable";
 
 for (const set of readdirSync(join(ASSETS, "FileIcons.xcassets")).filter((d) => d.endsWith(".imageset"))) {
   const name = set.replace(".imageset", "").replaceAll("-", "_");
@@ -16,7 +16,7 @@ for (const set of readdirSync(join(ASSETS, "FileIcons.xcassets")).filter((d) => 
     writeFileSync(join(OUT, out), convert(join(ASSETS, "FileIcons.xcassets", set, svg)));
   }
 }
-copyFileSync(join(ASSETS, "FileIcons.json"), "ui/src/main/assets/FileIcons.json");
+copyFileSync(join(ASSETS, "FileIcons.json"), "ui/src/androidMain/assets/FileIcons.json");
 
 function convert(input) {
 const src = readFileSync(input, "utf8");

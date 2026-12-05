@@ -3827,6 +3827,17 @@ data class HostDirectoryListing(
 )
 
 @Serializable
+data class HostFeatures(
+  @SerialName("platform") val platform: String,
+  @SerialName("ios_simulators") val iosSimulators: Boolean,
+  @SerialName("xcode") val xcode: Boolean,
+  @SerialName("keep_awake") val keepAwake: Boolean,
+  @SerialName("mac_app_mirroring") val macAppMirroring: Boolean,
+  @SerialName("handoff") val handoff: Boolean,
+  @SerialName("mac_preferences") val macPreferences: Boolean,
+)
+
+@Serializable
 data class HostMember(
   @SerialName("id") val id: String,
   @SerialName("sign_pub") val signPub: String,
@@ -3834,7 +3845,7 @@ data class HostMember(
   @SerialName("name") val name: String,
   @SerialName("created_at") val createdAt: Double,
   @SerialName("role") val role: String,
-  @SerialName("platform") val platform: HostPlatformKind,
+  @SerialName("platform") val platform: String,
 )
 
 @Serializable
@@ -3855,18 +3866,6 @@ value class HostOsPlatform(val rawValue: String) {
     val sunos = HostOsPlatform("sunos")
     val win32 = HostOsPlatform("win32")
     val entries: List<HostOsPlatform> = listOf(aix, android, cygwin, darwin, freebsd, haiku, linux, netbsd, openbsd, sunos, win32)
-  }
-}
-
-@Serializable
-@JvmInline
-value class HostPlatformKind(val rawValue: String) {
-  override fun toString(): String = rawValue
-
-  companion object {
-    val darwin = HostPlatformKind("darwin")
-    val linux = HostPlatformKind("linux")
-    val entries: List<HostPlatformKind> = listOf(darwin, linux)
   }
 }
 

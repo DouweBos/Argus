@@ -14,6 +14,16 @@ describe("scrubMessage", () => {
     );
   });
 
+  it("drops Windows profiles in any spelling", () => {
+    expect(scrubMessage("d:\\users\\Ann\\repo")).toBe(
+      "C:\\Users\\<user>\\repo",
+    );
+    expect(scrubMessage("C:/Users/Ann/repo")).toBe("C:/Users/<user>/repo");
+    expect(scrubMessage(JSON.stringify({ cwd: "C:\\Users\\Ann\\x" }))).toBe(
+      '{"cwd":"C:\\\\Users\\\\<user>\\\\x"}',
+    );
+  });
+
   it("caps the length", () => {
     expect(scrubMessage("a".repeat(5000))).toHaveLength(SCRUBBED_MAX_LENGTH);
   });

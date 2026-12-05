@@ -1,8 +1,9 @@
 name: Release
 
 # Ships Argus for Mac (GitHub release + Sparkle feeds), the iPhone app
-# (TestFlight) and the Android app (Google Play internal track + an APK on the
-# GitHub release) from one run: every leg builds in parallel with the same
+# (TestFlight), the Android app (Google Play internal track + an APK on the
+# GitHub release) and Argus for Windows and Linux (MSI, .deb and AppImage on the
+# GitHub release, the Microsoft Store, winget) from one run: every leg builds in parallel with the same
 # version (package.json after changesets) and build number (run number + 2000).
 # Nothing is tagged or published until all of them have passed.
 
@@ -250,12 +251,239 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/argus-upload.jks"
 
+  # Argus for Windows: an MSI for the GitHub release and winget (signed through
+  # SignPath Foundation once approved, unsigned until then) and an MSIX the
+  # Microsoft Store signs and ships. A no-op until the `:desktop` module exists.
+  desktop-windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    if: ${{ github.event.inputs.channel == 'alpha' || github.ref == 'refs/heads/main' }}
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      build: ${{ steps.gate.outputs.enabled == 'true' && steps.version.outputs.build == 'true' }}
+      signed: ${{ steps.sign.outcome == 'success' }}
+    env:
+      APP: clients/android/desktop/build/compose/binaries/main-release
+    steps:
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for the desktop app
+        id: gate
+        run: |
+          if [ -f clients/android/desktop/build.gradle.kts ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No :desktop module yet: skipping the Windows app"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: jdx/mise-action@v2
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          install_args: node pnpm
+
+      - name: Install dependencies
+        if: steps.gate.outputs.enabled == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply changesets
+        id: version
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          PLATFORM: windows
+        run: scripts/release-version.sh "$CHANNEL"
+
+      - uses: actions/setup-java@v4
+        if: steps.version.outputs.build == 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.version.outputs.build == 'true'
+
+      - name: Build
+        if: steps.version.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
+          POSTHOG_HOST: ${{ secrets.POSTHOG_HOST }}
+        run: |
+          pnpm build:desktop-host --platform win32-x64 --out "$RUNNER_TEMP/host"
+          cd clients/android
+          ARGUS_DESKTOP_HOST_DIR="$RUNNER_TEMP/host" \
+          ARGUS_DESKTOP_VERSION="${VERSION%%-*}" \
+          ARGUS_BUILD_NUMBER="$((GITHUB_RUN_NUMBER + 2000))" \
+          ARGUS_UPDATE_CHANNEL="$([ "$CHANNEL" = production ] && echo latest || echo "$CHANNEL")" \
+            ./gradlew --no-daemon :desktop:packageReleaseMsi :desktop:createReleaseDistributable
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p release-dist
+          cp "$APP"/msi/*.msi "release-dist/Argus-${VERSION}-x64.msi"
+
+      - name: Keep the unsigned MSI
+        id: unsigned
+        if: steps.version.outputs.build == 'true' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows-unsigned
+          path: release-dist/*.msi
+          if-no-files-found: error
+          retention-days: 1
+
+      # Free for OSI-licensed projects; the policy is docs/code-signing.md.
+      - name: Sign through SignPath Foundation
+        id: sign
+        if: steps.unsigned.outcome == 'success'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'argus' }}
+          signing-policy-slug: ${{ env.CHANNEL == 'production' && 'release-signing' || 'test-signing' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: release-dist
+
+      - name: Build the Store package
+        id: msix
+        if: steps.version.outputs.build == 'true' && env.CHANNEL == 'production' && vars.MS_STORE_PRODUCT_ID != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          MS_STORE_IDENTITY_NAME: ${{ vars.MS_STORE_IDENTITY_NAME }}
+          MS_STORE_PUBLISHER: ${{ vars.MS_STORE_PUBLISHER }}
+          MS_STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MS_STORE_PUBLISHER_DISPLAY_NAME }}
+        run: pnpm exec tsx scripts/desktop/build-msix.ts --app-image "$APP/app/Argus" --version "$VERSION" --out "$RUNNER_TEMP/Argus.msix"
+
+      - uses: microsoft/setup-msstore-cli@v1
+        if: steps.msix.outcome == 'success'
+
+      # The Store signs the package and delivers its updates; the in-app updater stays off there.
+      - name: Submit to the Microsoft Store
+        if: steps.msix.outcome == 'success'
+        env:
+          MS_STORE_TENANT_ID: ${{ secrets.MS_STORE_TENANT_ID }}
+          MS_STORE_SELLER_ID: ${{ secrets.MS_STORE_SELLER_ID }}
+          MS_STORE_CLIENT_ID: ${{ secrets.MS_STORE_CLIENT_ID }}
+          MS_STORE_CLIENT_SECRET: ${{ secrets.MS_STORE_CLIENT_SECRET }}
+          PRODUCT_ID: ${{ vars.MS_STORE_PRODUCT_ID }}
+        run: |
+          msstore reconfigure --tenantId "$MS_STORE_TENANT_ID" --sellerId "$MS_STORE_SELLER_ID" \
+            --clientId "$MS_STORE_CLIENT_ID" --clientSecret "$MS_STORE_CLIENT_SECRET"
+          # Upload as a draft, set "What's new" to the desktop entries, then submit.
+          msstore publish "$RUNNER_TEMP/Argus.msix" --appId "$PRODUCT_ID" --noCommit
+          msstore submission get "$PRODUCT_ID" > "$RUNNER_TEMP/listing.json"
+          pnpm exec tsx scripts/desktop/store-notes.ts "$RUNNER_TEMP/listing.json" release-notes-desktop.md
+          msstore submission updateMetadata "$PRODUCT_ID" "$(cat "$RUNNER_TEMP/listing.json")"
+          msstore submission publish "$PRODUCT_ID"
+
+      - name: Keep the Windows release assets
+        if: steps.version.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows-release
+          path: release-dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Argus for Linux: a .deb and an AppImage, unsigned. A no-op until the `:desktop` module exists.
+  desktop-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: ${{ github.event.inputs.channel == 'alpha' || github.ref == 'refs/heads/main' }}
+    outputs:
+      build: ${{ steps.gate.outputs.enabled == 'true' && steps.version.outputs.build == 'true' }}
+    env:
+      APP: clients/android/desktop/build/compose/binaries/main-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for the desktop app
+        id: gate
+        run: |
+          if [ -f clients/android/desktop/build.gradle.kts ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No :desktop module yet: skipping the Linux app"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: jdx/mise-action@v2
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          install_args: node pnpm
+
+      # node-pty has no Linux prebuild, and pnpm's node-gyp fails to fetch Node's headers: use the runtime's own.
+      - name: Point node-gyp at the installed Node
+        if: steps.gate.outputs.enabled == 'true'
+        run: echo "npm_config_nodedir=$(dirname "$(dirname "$(node -p process.execPath)")")" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        if: steps.gate.outputs.enabled == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply changesets
+        id: version
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          PLATFORM: linux
+        run: scripts/release-version.sh "$CHANNEL"
+
+      - uses: actions/setup-java@v4
+        if: steps.version.outputs.build == 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.version.outputs.build == 'true'
+
+      - name: Build
+        if: steps.version.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
+          POSTHOG_HOST: ${{ secrets.POSTHOG_HOST }}
+        run: |
+          pnpm build:desktop-host --platform linux-x64 --out "$RUNNER_TEMP/host"
+          (
+            cd clients/android
+            ARGUS_DESKTOP_HOST_DIR="$RUNNER_TEMP/host" \
+            ARGUS_DESKTOP_VERSION="${VERSION%%-*}" \
+            ARGUS_BUILD_NUMBER="$((GITHUB_RUN_NUMBER + 2000))" \
+            ARGUS_UPDATE_CHANNEL="$([ "$CHANNEL" = production ] && echo latest || echo "$CHANNEL")" \
+              ./gradlew --no-daemon :desktop:packageReleaseDeb :desktop:createReleaseDistributable
+          )
+          mkdir -p release-dist
+          cp "$APP"/deb/*.deb "release-dist/Argus-${VERSION}-amd64.deb"
+          pnpm exec tsx scripts/desktop/build-appimage.ts --app-image "$APP/app/Argus" \
+            --out "release-dist/Argus-${VERSION}-x86_64.AppImage"
+
+      - name: Keep the Linux release assets
+        if: steps.version.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-linux-release
+          path: release-dist/
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     # Every leg must pass: there is no half release.
-    needs: [build, android]
+    needs: [build, android, desktop-windows, desktop-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -290,6 +518,34 @@ jobs:
         with:
           name: android-release
           path: release-dist
+
+      - name: Fetch the Windows release assets
+        if: steps.version.outputs.has_changes == 'true' && needs.desktop-windows.outputs.build == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: desktop-windows-release
+          path: release-dist
+
+      - name: Fetch the Linux release assets
+        if: steps.version.outputs.has_changes == 'true' && needs.desktop-linux.outputs.build == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: desktop-linux-release
+          path: release-dist
+
+      # The in-app updater's feed (argus.houwert.dev/updates/desktop-<channel>.json), served off this release.
+      - name: Write the desktop update feed
+        if: steps.version.outputs.has_changes == 'true' && (needs.desktop-windows.outputs.build == 'true' || needs.desktop-linux.outputs.build == 'true')
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SIGNED: ${{ needs.desktop-windows.outputs.signed }}
+        run: |
+          pnpm exec tsx scripts/desktop/feed.ts --version "$VERSION" --build "$((GITHUB_RUN_NUMBER + 2000))" \
+            --channel "$CHANNEL" --dir release-dist --notes release-notes-desktop.md
+          # SignPath Foundation's terms: every signed release credits them.
+          if [ "$SIGNED" = "true" ]; then
+            printf '\nFree code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).\n' >> release-notes.md
+          fi
 
       - name: Tag and push
         if: steps.version.outputs.has_changes == 'true'
@@ -376,3 +632,24 @@ jobs:
             -F "client_payload[product]=argus" \
             -F "client_payload[version]=${VERSION}"
           echo "Notified houwert.dev of argus v${VERSION}"
+
+  # winget points at the MSI on the published release, so it goes last. The
+  # first version is submitted by hand (`wingetcreate new`, docs/releases.md).
+  winget:
+    needs: [publish, desktop-windows]
+    if: ${{ needs.desktop-windows.outputs.build == 'true' && (github.event.inputs.channel || 'production') == 'production' }}
+    runs-on: windows-latest
+    steps:
+      - name: Update the winget manifest
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          VERSION: ${{ needs.publish.outputs.version }}
+        shell: pwsh
+        run: |
+          if (-not $env:WINGET_TOKEN) {
+            Write-Output "::warning::WINGET_TOKEN is not set: skipping the winget update"
+            exit 0
+          }
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          $url = "https://github.com/DouweBos/Argus/releases/download/v$env:VERSION/Argus-$env:VERSION-x64.msi"
+          .\wingetcreate.exe update Houwert.Argus --version $env:VERSION --urls $url --submit --token $env:WINGET_TOKEN

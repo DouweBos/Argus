@@ -28,7 +28,7 @@ struct AgentView: View {
   /// Nothing to hand over until the session behind the agent is known — the
   /// desktop addresses screens by session, not by agent.
   private var handoff: Handoff? {
-    guard let sessionId, let identity = app.identity else { return nil }
+    guard host.hostFeatures.handoff, let sessionId, let identity = app.identity else { return nil }
     let status = host.statusByAgent[agentId]
 
     return Handoff(

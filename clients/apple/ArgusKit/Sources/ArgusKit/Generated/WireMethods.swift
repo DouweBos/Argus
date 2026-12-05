@@ -3737,18 +3737,22 @@ extension ArgusProtocol {
 
     public struct DeviceCapabilitiesResult: Codable, Sendable {
       public var capabilities: [String]
+      public var host: HostFeatures?
 
       enum CodingKeys: String, CodingKey {
         case capabilities = "capabilities"
+        case host = "host"
       }
 
-      public init(capabilities: [String]) {
+      public init(capabilities: [String], host: HostFeatures? = nil) {
         self.capabilities = capabilities
+        self.host = host
       }
 
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(capabilities, forKey: .capabilities)
+        try c.encodeIfPresent(host, forKey: .host)
       }
     }
 

@@ -4,8 +4,9 @@
  * time, records the run as skipped with the command's last words.
  */
 
+import { killTree } from "@argus/host-kit";
 import { spawn } from "node:child_process";
-import fs from "node:fs";
+import { scriptShell } from "../terminal/shells";
 
 export const DEFAULT_PRECHECK_TIMEOUT_SECONDS = 60;
 export const MAX_PRECHECK_TIMEOUT_SECONDS = 30 * 60;
@@ -54,13 +55,14 @@ export function runPrecheck(
   cwd: string,
   timeoutSeconds: number,
 ): Promise<PrecheckResult> {
-  const shell = fs.existsSync("/bin/bash") ? "/bin/bash" : "/bin/sh";
+  const [shell, args] = scriptShell(command);
 
   return new Promise((resolve) => {
-    const child = spawn(shell, ["-c", command], {
+    const child = spawn(shell, args, {
       cwd,
       env: process.env,
       detached: true,
+      windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
     });
     let output = "";
@@ -74,7 +76,7 @@ export function runPrecheck(
       timedOut = true;
       try {
         if (child.pid) {
-          process.kill(-child.pid, "SIGKILL");
+          killTree(child.pid, "SIGKILL");
         }
       } catch {
         child.kill("SIGKILL");

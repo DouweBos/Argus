@@ -59,6 +59,7 @@ import {
 } from "./crossProjectState";
 import { readDefaultBranch } from "./defaultBranch";
 import {
+  fromGitPath,
   git,
   repairOrphanedWorktrees,
   titleToBranchSlug,
@@ -2120,7 +2121,7 @@ async function listWorktrees(repoRoot: string): Promise<Session[]> {
 
   for (const line of lines) {
     if (line.startsWith("worktree ")) {
-      currentPath = line.slice("worktree ".length).trim();
+      currentPath = fromGitPath(line.slice("worktree ".length));
       currentBranch = null;
     } else if (line.startsWith("branch ")) {
       currentBranch = line

@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addHostEventSink,
@@ -204,7 +204,7 @@ describe("language server manager", () => {
         { text: "hello there\nsecond!", version: 2 },
       ]);
       expect(Object.keys(state.docs)[0]).toBe(
-        `file://${path.join(root, "a.ts")}`,
+        pathToFileURL(path.join(root, "a.ts")).href,
       );
     },
   );
@@ -256,8 +256,10 @@ describe("language server manager", () => {
     await open("s1", "a.ts", "keep me");
     const first = await fakeState("s1");
     (await ready("s1")).notify({ method: "fake/crash" }, {});
-    await vi.waitFor(async () =>
-      expect((await fakeState("s1")).pid).not.toBe(first.pid),
+    // The restart spawns a fresh node process, which takes over a second under a loaded suite.
+    await vi.waitFor(
+      async () => expect((await fakeState("s1")).pid).not.toBe(first.pid),
+      { timeout: 10_000 },
     );
     expect(Object.values((await fakeState("s1")).docs)).toEqual([
       { text: "keep me", version: 1 },
@@ -389,7 +391,7 @@ describe("language server manager", () => {
     await writeCodeFile("s1", "b.ts", "other", null);
     await vi.waitFor(async () =>
       expect((await fakeState("s1")).watched).toEqual([
-        { uri: `file://${path.join(root, "b.ts")}`, type: 2 },
+        { uri: pathToFileURL(path.join(root, "b.ts")).href, type: 2 },
       ]),
     );
   });

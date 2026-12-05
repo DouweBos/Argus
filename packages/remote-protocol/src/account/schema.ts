@@ -54,7 +54,16 @@ export type DeviceKind = z.infer<typeof DeviceKind>;
  */
 export const MemberDeviceKind = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
 
-export const HostPlatformKind = z.enum(["darwin", "linux"]);
+/** The host platforms hosts join as today (`process.platform`). */
+export const KNOWN_HOST_PLATFORMS = ["darwin", "linux", "win32"] as const;
+export type KnownHostPlatform = (typeof KNOWN_HOST_PLATFORMS)[number];
+
+/**
+ * What a host member's `platform` may be: a token like `MemberDeviceKind`, so a
+ * host on a platform added later is a plain computer to older clients instead
+ * of a malformed log. Mirrored in Swift and Kotlin.
+ */
+export const HostPlatformKind = MemberDeviceKind;
 export type HostPlatformKind = z.infer<typeof HostPlatformKind>;
 
 export const DeviceMember = z.object({

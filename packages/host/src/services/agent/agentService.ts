@@ -50,6 +50,7 @@ import {
 import { stageConversation } from "@argus/conversation/live";
 import { fromSavedMessages } from "@argus/conversation/reducer";
 import type { ConversationMessage } from "@argus/conversation/types";
+import { prependEnvPath } from "@argus/host-kit";
 import { existsSync, mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -764,7 +765,7 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
   // `envForAccount` also clears an inherited credential dir, so a session
   // pinned to the default account isn't dragged onto the globally active one.
   const env = envForAccount(accountId);
-  env.PATH = `${getConductorBinDir()}:${env.PATH ?? ""}`;
+  prependEnvPath(env, getConductorBinDir());
   env.ARGUS_AGENT_ID = agentId;
   env.CLAUDE_CODE_TMPDIR = ensureAgentTmpDir(agentId);
   if (supportsMcp && mcpPort && mcpToken) {

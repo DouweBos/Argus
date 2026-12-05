@@ -17,9 +17,10 @@
  * `claude-auth:login-needs-code`, then {@link claudeLoginSubmitCode} writes it.
  */
 
-import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { CLAUDE_BIN } from "@argus/agent-runner";
+import { execFileCli, spawnCli } from "@argus/host-kit";
+import type { ChildProcess } from "node:child_process";
 import fs from "node:fs";
-import { promisify } from "node:util";
 import { emitHostEvent } from "@argus/host/bus";
 import { info } from "@argus/host/logger";
 import {
@@ -33,10 +34,6 @@ import {
   removeClaudeAccount,
   syncAccountIdentity,
 } from "./accounts";
-
-const execFileAsync = promisify(execFile);
-
-const CLAUDE_BIN = "claude";
 
 export interface ClaudeAuthStatus {
   loggedIn: boolean;
@@ -53,7 +50,7 @@ export async function getClaudeAuthStatus(
   accountId?: string,
 ): Promise<ClaudeAuthStatus> {
   try {
-    const { stdout } = await execFileAsync(
+    const { stdout } = await execFileCli(
       CLAUDE_BIN,
       ["auth", "status", "--json"],
       {
@@ -84,7 +81,7 @@ export async function getClaudeAuthStatus(
  */
 export async function claudeLogout(accountId?: string): Promise<void> {
   const id = accountId ?? getActiveAccountId();
-  await execFileAsync(CLAUDE_BIN, ["auth", "logout"], {
+  await execFileCli(CLAUDE_BIN, ["auth", "logout"], {
     timeout: 12_000,
     env: envForAccount(id),
   });
@@ -206,7 +203,7 @@ export async function claudeLoginStart(args: {
     "login",
     args.useConsole ? "--console" : "--claudeai",
   ];
-  const child = spawn(CLAUDE_BIN, cliArgs, {
+  const child = spawnCli(CLAUDE_BIN, cliArgs, {
     stdio: ["pipe", "pipe", "pipe"],
     env: envForAccount(accountId),
   });

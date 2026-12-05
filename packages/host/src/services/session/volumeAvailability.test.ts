@@ -6,8 +6,11 @@ import { classifyPath, mountRootFor, volumeLabel } from "./volumeAvailability";
  * unmounted volume must never be reported as a deleted directory, because the
  * caller prunes what it believes is deleted.
  */
+// mountRootFor splits on the host's separator, so POSIX layouts only parse on a POSIX host.
+const posixHost = process.platform !== "win32";
+
 describe("mountRootFor", () => {
-  it("names the volume a macOS path depends on", () => {
+  it.runIf(posixHost)("names the volume a macOS path depends on", () => {
     expect(mountRootFor("/Volumes/Blackbox/work/feat", "darwin")).toBe(
       "/Volumes/Blackbox",
     );
@@ -19,7 +22,7 @@ describe("mountRootFor", () => {
     expect(mountRootFor("/Users/me/.argus/worktrees/x", "darwin")).toBeNull();
   });
 
-  it("handles the conventional linux mount points", () => {
+  it.runIf(posixHost)("handles the conventional linux mount points", () => {
     expect(mountRootFor("/mnt/ssd/work", "linux")).toBe("/mnt/ssd");
     expect(mountRootFor("/media/me/ssd/work", "linux")).toBe("/media/me/ssd");
     expect(mountRootFor("/run/media/me/ssd/work", "linux")).toBe(
@@ -34,7 +37,7 @@ describe("mountRootFor", () => {
   });
 });
 
-describe("classifyPath", () => {
+describe.runIf(posixHost)("classifyPath", () => {
   const deps = (present: string[], mounted = present) => ({
     exists: (p: string) => present.includes(p),
     mounted: (v: string) => mounted.includes(v),

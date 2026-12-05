@@ -7,14 +7,11 @@
  * screen so users know exactly what they need to install.
  */
 
-import { execFile } from "node:child_process";
+import { androidSdkRoots, androidToolFile } from "@argus/device-stream";
+import { resolveExecutable } from "@argus/host-kit";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import { getConductorBin } from "../conductor/logger";
-
-const execFileAsync = promisify(execFile);
 
 export type DependencySeverity = "optional" | "required";
 
@@ -48,46 +45,11 @@ export interface DependencyReport {
 // Individual probes
 // ---------------------------------------------------------------------------
 
-/**
- * Resolve a binary by name using `which` (POSIX) or `where` (Windows).
- *
- * Returns the absolute path if found, `null` otherwise. We intentionally
- * swallow errors — a non-zero exit means "not on PATH", not a failure of
- * the probe.
- */
-export async function resolveBinary(binary: string): Promise<string | null> {
-  const cmd = process.platform === "win32" ? "where" : "which";
-  try {
-    const { stdout } = await execFileAsync(cmd, [binary]);
-    const resolved = stdout.split(/\r?\n/)[0]?.trim();
+/** Resolve a binary by name on PATH; null when it isn't there. */
+export const resolveBinary = (binary: string): Promise<string | null> =>
+  resolveExecutable(binary);
 
-    return resolved ? resolved : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Common default Android SDK roots per platform. Checked when
- * `$ANDROID_HOME` / `$ANDROID_SDK_ROOT` aren't set — this is the typical case
- * in a packaged Electron app where the shell env doesn't propagate.
- */
-export function defaultAndroidSdkRoots(
-  home: string = os.homedir(),
-  platform: NodeJS.Platform = process.platform,
-): string[] {
-  if (platform === "darwin") {
-    return [path.join(home, "Library", "Android", "sdk")];
-  }
-  if (platform === "win32") {
-    const localAppData =
-      process.env.LOCALAPPDATA ?? path.join(home, "AppData", "Local");
-
-    return [path.join(localAppData, "Android", "Sdk")];
-  }
-
-  return [path.join(home, "Android", "Sdk")];
-}
+export { defaultAndroidSdkRoots } from "@argus/device-stream";
 
 /**
  * Resolve an Android SDK binary from `$ANDROID_HOME` / `$ANDROID_SDK_ROOT`
@@ -98,15 +60,8 @@ export async function resolveAndroidBinary(
   subdir: string,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<string | null> {
-  const roots: string[] = [];
-  const envRoot = env.ANDROID_HOME ?? env.ANDROID_SDK_ROOT;
-  if (envRoot) {
-    roots.push(envRoot);
-  }
-  roots.push(...defaultAndroidSdkRoots());
-
-  for (const root of roots) {
-    const candidate = path.join(root, subdir, binary);
+  for (const root of androidSdkRoots(env)) {
+    const candidate = path.join(root, subdir, androidToolFile(binary));
     if (fs.existsSync(candidate)) {
       return candidate;
     }

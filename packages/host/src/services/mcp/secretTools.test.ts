@@ -122,8 +122,10 @@ describe("request_secret", () => {
     expect(text).not.toContain("482913");
     const { path: file } = JSON.parse(text) as { path: string };
     expect(fs.readFileSync(file, "utf8")).toBe("482913");
-    expect(fs.statSync(file).mode & 0o777).toBe(0o600);
-    expect(fs.statSync(path.dirname(file)).mode & 0o777).toBe(0o700);
+    // Windows has no POSIX mode bits, so mask them all away there.
+    const bits = process.platform === "win32" ? 0 : 0o777;
+    expect(fs.statSync(file).mode & bits).toBe(0o600 & bits);
+    expect(fs.statSync(path.dirname(file)).mode & bits).toBe(0o700 & bits);
     expect(JSON.stringify(events)).not.toContain("482913");
     expect(events.map((e) => e.channel)).toEqual([
       `agent:permission:${AGENT}`,

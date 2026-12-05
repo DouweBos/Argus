@@ -100,10 +100,14 @@ describe("custom runners store", () => {
     expect(listCustomRunners()).toEqual([]);
   });
 
-  it("writes the file 0600 — it holds API tokens", () => {
-    saveCustomRunner({ displayName: "Apex" });
-    const mode = fs.statSync(path.join(tmpDir, "custom-runners.json")).mode;
+  // Windows has no POSIX mode bits.
+  it.skipIf(process.platform === "win32")(
+    "writes the file 0600 — it holds API tokens",
+    () => {
+      saveCustomRunner({ displayName: "Apex" });
+      const mode = fs.statSync(path.join(tmpDir, "custom-runners.json")).mode;
 
-    expect(mode & 0o777).toBe(0o600);
-  });
+      expect(mode & 0o777).toBe(0o600);
+    },
+  );
 });

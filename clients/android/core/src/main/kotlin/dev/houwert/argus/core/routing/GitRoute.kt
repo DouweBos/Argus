@@ -6,12 +6,18 @@ package dev.houwert.argus.core.routing
  */
 sealed interface GitRoute {
   data object Working : GitRoute
+  /** `working?path=&staged=1`: the working copy with one file's diff open, its staged half when [staged]. */
+  data class WorkingFile(val path: String, val staged: Boolean = false) : GitRoute
   /** The session branch's own commits against its base. */
   data object Branch : GitRoute
   data object History : GitRoute
+  /** `history?commit=`: the history with one commit's details open. */
+  data class Commit(val hash: String) : GitRoute
   data object Stashes : GitRoute
   data object Reflog : GitRoute
   data object Conflicts : GitRoute
+  /** `conflicts?path=`: one conflicted file open in the resolver. */
+  data class ConflictFile(val path: String) : GitRoute
   /** History filtered to a branch; null is the bare `/git/branches`, all branches. */
   data class Branches(val name: String? = null) : GitRoute
   data class Tags(val name: String) : GitRoute
@@ -22,6 +28,8 @@ sealed interface GitRoute {
   data class Blame(val path: String? = null, val ref: String? = null) : GitRoute
   data object Settings : GitRoute
   data object PullRequests : GitRoute
+  /** `pull-requests?number=`: one of the repository's pull requests open. */
+  data class PullRequest(val number: Int) : GitRoute
   data object BranchesReview : GitRoute
   data class InteractiveRebase(val from: String) : GitRoute
   /** The review guide: an agent-written tour of the branch's changes. */
@@ -32,12 +40,12 @@ sealed interface GitRoute {
   /** The `:gitView` segment, never a ref name or a path: what telemetry may see. */
   val segment: String
     get() = when (this) {
-      Working -> "working"
+      Working, is WorkingFile -> "working"
       Branch -> "branch"
-      History -> "history"
+      History, is Commit -> "history"
       Stashes -> "stashes"
       Reflog -> "reflog"
-      Conflicts -> "conflicts"
+      Conflicts, is ConflictFile -> "conflicts"
       is Branches -> if (name == null) "branches" else "branches/:branchName"
       is Tags -> "tags/:tagName"
       Submodules -> "submodules"
@@ -46,7 +54,7 @@ sealed interface GitRoute {
       is Compare -> "compare"
       is Blame -> "blame"
       Settings -> "settings"
-      PullRequests -> "pull-requests"
+      PullRequests, is PullRequest -> "pull-requests"
       BranchesReview -> "branches-review"
       is InteractiveRebase -> "interactive-rebase"
       Guide -> "guide"
@@ -62,12 +70,12 @@ sealed interface GitRoute {
     }
 
   /** Ref routes render the history view. */
-  val showsHistory: Boolean get() = this == History || this is Branches || this is Tags
+  val showsHistory: Boolean get() = this == History || this is Commit || this is Branches || this is Tags
 
   /** Views that only make sense on the project-root session. */
   val isProjectScope: Boolean
     get() = when (this) {
-      History, is Branches, is Tags, Submodules, Bisect, Hooks, Settings, PullRequests, BranchesReview -> true
+      History, is Commit, is Branches, is Tags, Submodules, Bisect, Hooks, Settings, PullRequests, is PullRequest, BranchesReview -> true
       else -> false
     }
 

@@ -12,6 +12,9 @@ import {
   waitForHostLockRelease,
 } from "./hostLock";
 
+// Windows has no POSIX mode bits; Node reports a writable file as 0o666.
+const PRIVATE_MODE = process.platform === "win32" ? 0o666 : 0o600;
+
 describe("host lock", () => {
   let home: string;
   let child: ChildProcess | null = null;
@@ -36,7 +39,7 @@ describe("host lock", () => {
   it("takes a free lock with mode 0600 and releases it", () => {
     const result = acquireHostLock("cli", { home });
     expect(result.ok).toBe(true);
-    expect(fs.statSync(hostLockPath(home)).mode & 0o777).toBe(0o600);
+    expect(fs.statSync(hostLockPath(home)).mode & 0o777).toBe(PRIVATE_MODE);
     expect(readHostLock(home)?.pid).toBe(process.pid);
     if (result.ok) {
       result.release();
@@ -105,7 +108,7 @@ describe("host lock", () => {
       socket: "/x/host.sock",
       protocol: 1,
     });
-    expect(fs.statSync(hostLockPath(home)).mode & 0o777).toBe(0o600);
+    expect(fs.statSync(hostLockPath(home)).mode & 0o777).toBe(PRIVATE_MODE);
     expect(fs.readdirSync(home)).toEqual(["host.lock"]);
 
     writeLockFor(process.pid + 1_000_000);

@@ -100,7 +100,7 @@ struct AccountBody {
         id: id, role: .device, kind: kind, signPub: signPub, noisePub: noisePub, name: name,
         createdAt: createdAt)
     case "host":
-      guard let platform = JSONField.string(o["platform"]), ["darwin", "linux"].contains(platform)
+      guard let platform = JSONField.string(o["platform"]), validKind(platform)
       else { return nil }
       return AccountMember(
         id: id, role: .host, platform: platform, signPub: signPub, noisePub: noisePub, name: name,
@@ -110,8 +110,8 @@ struct AccountBody {
     }
   }
 
-  /// Any short lowercase token, as `MemberDeviceKind` in schema.ts: a kind this
-  /// build doesn't know is a plain device, not a broken log.
+  /// Any short lowercase token, as `MemberDeviceKind` in schema.ts: a device kind
+  /// or host platform this build doesn't know is plain, not a broken log.
   static func validKind(_ kind: String) -> Bool {
     let bytes = Array(kind.utf8)
     guard (1...32).contains(bytes.count), (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(bytes[0]) else {

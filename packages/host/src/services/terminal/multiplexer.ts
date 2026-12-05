@@ -42,6 +42,7 @@ import {
 import { runSecretEnv } from "../secretRequest/vault";
 import { loadArgusConfig } from "../session/argusConfig";
 import { forgetPty, recordPty } from "./ptyLedger";
+import { windowsCommandShell, windowsSetupShell, windowsShell } from "./shells";
 import { signalName, stopTerminalGracefully } from "./stop";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -208,6 +209,9 @@ export function stripAnsi(s: string): string {
  * bare `posix_spawnp failed`, which says nothing about the cause.
  */
 export function defaultShell(): string {
+  if (process.platform === "win32") {
+    return windowsShell();
+  }
   const preferred = process.env.SHELL;
   if (preferred && path.isAbsolute(preferred) && fs.existsSync(preferred)) {
     return preferred;
@@ -232,6 +236,9 @@ export function defaultShell(): string {
  */
 export function commandShell(command: string): [string, string[]] {
   const shell = defaultShell();
+  if (process.platform === "win32") {
+    return windowsCommandShell(shell, command);
+  }
   const name = path.basename(shell);
 
   if (name === "zsh" || name === "bash" || name === "ksh") {
@@ -276,6 +283,10 @@ export function setupShellCommand(): string {
  * (`mise trust` runs as `ise trust`) or hold setup on a locked tab.
  */
 export function setupShell(): [string, string[]] {
+  if (process.platform === "win32") {
+    return windowsSetupShell(windowsShell());
+  }
+
   return ["/bin/sh", ["-c", setupShellCommand()]];
 }
 

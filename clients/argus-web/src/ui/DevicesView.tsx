@@ -27,6 +27,9 @@ export function DevicesView({
   onOpen: (device: RemoteDevice) => void;
 }) {
   const connection = useConnectionStore((s) => s.connection);
+  const iosSimulators = useConnectionStore(
+    (s) => s.hostFeatures.ios_simulators,
+  );
   const devices = useDevicesStore((s) => s.devices);
   const refreshDevices = useDevicesStore((s) => s.refreshDevices);
   const bootDevice = useDevicesStore((s) => s.bootDevice);
@@ -69,7 +72,11 @@ export function DevicesView({
         <EmptyState
           icon={<Icons.SimulatorIcon size={22} />}
           title="No devices"
-          body="Simulators and emulators on your computer show up here."
+          body={
+            iosSimulators
+              ? "Simulators and emulators on your computer show up here."
+              : "Emulators on your computer show up here."
+          }
         />
         <div className="aw-sidebar">
           <DeviceHostsSection />

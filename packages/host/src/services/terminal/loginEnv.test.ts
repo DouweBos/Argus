@@ -78,24 +78,41 @@ describe("parseLoginEnv", () => {
 });
 
 describe("exportScript", () => {
-  it("round-trips values through a shell and skips the shell's own state", () => {
-    const env = {
-      QUOTED: 'it\'s "$HOME" `x`\nline',
-      PWD: "/elsewhere",
-      "BASH_FUNC_f%%": "() { :; }",
-    };
-    expect(exportScript(env)).not.toMatch(/PWD|BASH_FUNC/);
+  // Sources the script with /bin/sh and checks POSIX mode bits.
+  it.skipIf(process.platform === "win32")(
+    "round-trips values through a shell and skips the shell's own state",
+    () => {
+      const env = {
+        QUOTED: 'it\'s "$HOME" `x`\nline',
+        PWD: "/elsewhere",
+        "BASH_FUNC_f%%": "() { :; }",
+      };
+      expect(exportScript(env)).not.toMatch(/PWD|BASH_FUNC/);
 
-    const file = writeExportScript(env);
-    try {
-      expect(fs.statSync(file).mode & 0o777).toBe(0o600);
-      const out = execFileSync("/bin/sh", [
-        "-c",
-        `. '${file}'; printf %s "$QUOTED"`,
-      ]).toString();
-      expect(out).toBe(env.QUOTED);
-    } finally {
-      fs.rmSync(path.dirname(file), { recursive: true, force: true });
-    }
+      const file = writeExportScript(env);
+      try {
+        expect(fs.statSync(file).mode & 0o777).toBe(0o600);
+        const out = execFileSync("/bin/sh", [
+          "-c",
+          `. '${file}'; printf %s "$QUOTED"`,
+        ]).toString();
+        expect(out).toBe(env.QUOTED);
+      } finally {
+        fs.rmSync(path.dirname(file), { recursive: true, force: true });
+      }
+    },
+  );
+});
+
+describe("loginShellEnv on Windows", () => {
+  const platform = process.platform;
+  afterEach(() =>
+    Object.defineProperty(process, "platform", { value: platform }),
+  );
+
+  it("returns the env as is, with no login shell to ask", async () => {
+    Object.defineProperty(process, "platform", { value: "win32" });
+    const env = { Path: "C:\\Windows", USERPROFILE: "C:\\Users\\a" };
+    await expect(loginShellEnv("pwsh.exe", env, "C:\\")).resolves.toEqual(env);
   });
 });

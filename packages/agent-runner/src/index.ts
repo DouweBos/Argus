@@ -6,6 +6,7 @@ export * from "./killChild";
 export * from "./partialLines";
 
 // The Claude Code runner.
+export * from "./claudeCode/bin";
 export * from "./claudeCode/runner";
 // Its permission payloads repeat the control handler's, which are the ones exported.
 export {

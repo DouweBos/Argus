@@ -178,47 +178,51 @@ describe("performProposalCleanup", () => {
  * for it — while a worktree that is genuinely gone is exactly what this button
  * is for, so only the disconnected case is refused.
  */
-describe("performProposalCleanup on a disconnected drive", () => {
-  beforeEach(() => {
-    previousHome = process.env.ARGUS_HOME;
-    home = fs.mkdtempSync(path.join(os.tmpdir(), "argus-cleanup-vol-"));
-    process.env.ARGUS_HOME = home;
-    resetProposalCache();
-    appState.sessions.clear();
-    vi.clearAllMocks();
-    resetAvailabilityCache();
-  });
-
-  afterEach(() => {
-    appState.sessions.clear();
-    vi.restoreAllMocks();
-    if (previousHome === undefined) {
-      delete process.env.ARGUS_HOME;
-    } else {
-      process.env.ARGUS_HOME = previousHome;
-    }
-    fs.rmSync(home, { force: true, recursive: true });
-  });
-
-  it("refuses to delete a branch in a project whose drive is out", async () => {
-    // Nothing under /Volumes exists: the drive is unplugged.
-    vi.spyOn(fs, "existsSync").mockImplementation(
-      (p) => !String(p).startsWith("/Volumes/"),
-    );
-    registerProjectRoot("/Volumes/Blackbox/app");
-    const proposal = createProposal({
-      ...input({
-        kind: "delete_branch",
-        label: "Delete the branch",
-        branch: "douwe/refactor",
-        force: false,
-      }),
-      repo_root: "/Volumes/Blackbox/app",
+// Drive detection reads `/Volumes/<name>`, which only means a drive on macOS.
+describe.skipIf(process.platform !== "darwin")(
+  "performProposalCleanup on a disconnected drive",
+  () => {
+    beforeEach(() => {
+      previousHome = process.env.ARGUS_HOME;
+      home = fs.mkdtempSync(path.join(os.tmpdir(), "argus-cleanup-vol-"));
+      process.env.ARGUS_HOME = home;
+      resetProposalCache();
+      appState.sessions.clear();
+      vi.clearAllMocks();
+      resetAvailabilityCache();
     });
 
-    await expect(performProposalCleanup(proposal.id)).rejects.toContain(
-      "Blackbox isn't connected",
-    );
-    expect(gitDeleteBranch).not.toHaveBeenCalled();
-  });
-});
+    afterEach(() => {
+      appState.sessions.clear();
+      vi.restoreAllMocks();
+      if (previousHome === undefined) {
+        delete process.env.ARGUS_HOME;
+      } else {
+        process.env.ARGUS_HOME = previousHome;
+      }
+      fs.rmSync(home, { force: true, recursive: true });
+    });
+
+    it("refuses to delete a branch in a project whose drive is out", async () => {
+      // Nothing under /Volumes exists: the drive is unplugged.
+      vi.spyOn(fs, "existsSync").mockImplementation(
+        (p) => !String(p).startsWith("/Volumes/"),
+      );
+      registerProjectRoot("/Volumes/Blackbox/app");
+      const proposal = createProposal({
+        ...input({
+          kind: "delete_branch",
+          label: "Delete the branch",
+          branch: "douwe/refactor",
+          force: false,
+        }),
+        repo_root: "/Volumes/Blackbox/app",
+      });
+
+      await expect(performProposalCleanup(proposal.id)).rejects.toContain(
+        "Blackbox isn't connected",
+      );
+      expect(gitDeleteBranch).not.toHaveBeenCalled();
+    });
+  },
+);

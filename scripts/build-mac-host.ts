@@ -27,13 +27,16 @@
  * client, ripgrep or language servers.
  */
 
-import * as esbuild from "esbuild";
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import {
+  buildHost,
+  ROOT,
+  SHARED_RESOURCES,
+  stageHostFiles,
+} from "./host-staging";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ENTITLEMENTS = path.join(
   ROOT,
   "clients/apple/ArgusDesktop/Host.entitlements",
@@ -105,184 +108,36 @@ function sync(src: string, dest: string, byContent = false): boolean {
     .some((line) => line.length > 0 && !/^\.d\.\.t/.test(line));
 }
 
-/** Resources the host resolves through `ARGUS_RESOURCES`. */
-const RESOURCES: { from: string; to: string; optional?: boolean }[] = [
+/** The simulator helpers only the Mac ships. */
+const RESOURCES = [
   { from: "native/argus-sim-bridge/argus-sim-bridge", to: "argus-sim-bridge" },
   { from: "native/argus-sim-input/argus-sim-input", to: "argus-sim-input" },
-  { from: "native/scrcpy-server/scrcpy-server.jar", to: "scrcpy-server.jar" },
-  {
-    from: "native/emulator-proto/emulator_controller.proto",
-    to: "emulator_controller.proto",
-  },
-  { from: "docs", to: "docs" },
-  { from: "native/conductor", to: "conductor" },
-  { from: "clients/argus-web/dist", to: "argus-web", optional: true },
+  ...SHARED_RESOURCES,
 ];
-
-const HOST_MODULES = path.join(ROOT, "packages/host/node_modules");
-
-/**
- * Language servers that ship as many small modules, bundled to one file each
- * (`module` first: their UMD builds `require` dynamically, which esbuild can't
- * follow). Resolved by `services/lsp/servers.ts` under `language-servers/`.
- */
-const LANGUAGE_SERVER_BUNDLES: Record<string, string> = {
-  json: "vscode-langservers-extracted/lib/json-language-server/node/jsonServerMain.js",
-  css: "vscode-langservers-extracted/lib/css-language-server/node/cssServerMain.js",
-  html: "vscode-langservers-extracted/lib/html-language-server/node/htmlServerMain.js",
-  yaml: "yaml-language-server/out/server/src/server.js",
-};
-
-/** ripgrep and the bundled language servers, as `services/code/bundled.ts` finds them. */
-function stageCodeTools(out: string): boolean {
-  const resources = path.join(out, "resources");
-  const servers = path.join(resources, "language-servers");
-  const rgPackage = fs.realpathSync(path.join(HOST_MODULES, "@vscode/ripgrep"));
-  let changed = sync(
-    path.join(
-      path.dirname(rgPackage),
-      `ripgrep-${process.platform}-${process.arch}`,
-      "bin/rg",
-    ),
-    path.join(resources, "rg"),
-  );
-  const tsls = fs.realpathSync(
-    path.join(HOST_MODULES, "typescript-language-server"),
-  );
-  for (const file of ["package.json", "lib/cli.mjs"]) {
-    changed =
-      sync(
-        path.join(tsls, file),
-        path.join(servers, "typescript-language-server", file),
-      ) || changed;
-  }
-  const typescript = fs.realpathSync(
-    path.join(HOST_MODULES, "bundled-typescript"),
-  );
-  for (const entry of ["package.json", "lib"]) {
-    changed =
-      sync(
-        path.join(typescript, entry),
-        path.join(servers, "typescript", entry),
-      ) || changed;
-  }
-  changed =
-    sync(
-      path.join(HOST_MODULES, "yaml-language-server/l10n"),
-      path.join(servers, "yaml-l10n"),
-    ) || changed;
-
-  const built = path.join(ROOT, "dist-host/language-servers");
-  for (const [name, entry] of Object.entries(LANGUAGE_SERVER_BUNDLES)) {
-    esbuild.buildSync({
-      entryPoints: [path.join(HOST_MODULES, entry)],
-      outfile: path.join(built, `${name}.js`),
-      bundle: true,
-      platform: "node",
-      target: "node22",
-      format: "cjs",
-      mainFields: ["module", "main"],
-      logLevel: "warning",
-    });
-    changed =
-      sync(
-        path.join(built, `${name}.js`),
-        path.join(servers, `${name}.js`),
-        true,
-      ) || changed;
-  }
-
-  return changed;
-}
 
 function stage(options: Options): boolean {
   if (!options.skipBuild) {
-    execFileSync(process.execPath, ["build-host.mjs"], {
-      cwd: ROOT,
-      stdio: "inherit",
-    });
+    buildHost(options.lean);
     // Neither helper is checked in, and a build without the input helper has
     // no keyboard or hardware buttons on any simulator. Make is incremental.
     for (const dir of ["native/argus-sim-bridge", "native/argus-sim-input"]) {
       execFileSync("make", ["-C", dir], { cwd: ROOT, stdio: "inherit" });
     }
-    // The gateway serves the browser client; build it once rather than ship
-    // an app whose web address answers 404.
-    if (
-      !options.lean &&
-      !fs.existsSync(path.join(ROOT, "clients/argus-web/dist/index.html"))
-    ) {
-      execFileSync("pnpm", ["build:web-client"], {
-        cwd: ROOT,
-        stdio: "inherit",
-      });
-    }
   }
   const out = options.out;
   fs.mkdirSync(out, { recursive: true });
 
-  let changed = stageNode(out, options.sign);
-  changed =
-    sync(
-      path.join(ROOT, "dist-host/argus-host.js"),
-      path.join(out, "argus-host.js"),
-      true,
-    ) || changed;
-  changed =
-    sync(
-      path.join(ROOT, "dist-host/argus-agentd.js"),
-      path.join(out, "argus-agentd.js"),
-      true,
-    ) || changed;
-  changed =
-    sync(
-      path.join(ROOT, "dist-host/argus-mcp-stdio.js"),
-      path.join(out, "argus-mcp-stdio.js"),
-      true,
-    ) || changed;
-  changed =
-    sync(
-      path.join(ROOT, "dist-host/argus-cli.js"),
-      path.join(out, "argus-cli.js"),
-      true,
-    ) || changed;
-  changed =
-    sync(
-      path.join(ROOT, "dist-host/package.json"),
-      path.join(out, "package.json"),
-      true,
-    ) || changed;
+  const changed = stageNode(out, options.sign);
 
-  const pty = fs.realpathSync(path.join(ROOT, "node_modules/node-pty"));
-  const ptyOut = path.join(out, "node_modules/node-pty");
-  changed =
-    sync(path.join(pty, "package.json"), path.join(ptyOut, "package.json")) ||
-    changed;
-  changed = sync(path.join(pty, "lib"), path.join(ptyOut, "lib")) || changed;
-  const prebuild = `prebuilds/${process.platform}-${process.arch}`;
-  changed =
-    sync(path.join(pty, prebuild), path.join(ptyOut, prebuild)) || changed;
-
-  if (!options.lean) {
-    changed = stageCodeTools(out) || changed;
-  }
-
-  for (const resource of RESOURCES) {
-    if (options.lean && resource.optional) {
-      continue;
-    }
-    const src = path.join(ROOT, resource.from);
-    if (!fs.existsSync(src)) {
-      if (resource.optional) {
-        log(`skipping ${resource.from} (not built)`);
-        continue;
-      }
-      throw new Error(`missing ${resource.from}`);
-    }
-    changed = sync(src, path.join(out, "resources", resource.to)) || changed;
-  }
-
-  return changed;
+  return (
+    stageHostFiles(out, {
+      sync,
+      target: { platform: process.platform, arch: process.arch },
+      resources: RESOURCES,
+      lean: options.lean,
+      log,
+    }) || changed
+  );
 }
 
 /**

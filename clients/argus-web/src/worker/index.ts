@@ -6,6 +6,7 @@
  */
 
 import { type HeadersEnv, withAppHeaders } from "./headers";
+import { isDesktopFeed, serveDesktopFeed } from "./desktopUpdates";
 import { serveUpdate, UPDATES_BASE, type UpdatesEnv } from "./updates";
 
 interface Env extends HeadersEnv, UpdatesEnv {
@@ -30,9 +31,13 @@ export default {
     const { pathname } = new URL(request.url);
     // Feeds and downloads for the apps' updaters: no page headers, their own caching.
     if (pathname.startsWith(UPDATES_BASE)) {
-      return request.method === "GET" || request.method === "HEAD"
-        ? serveUpdate(pathname, env)
-        : new Response("Method not allowed", { status: 405 });
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405 });
+      }
+
+      return isDesktopFeed(pathname)
+        ? serveDesktopFeed(pathname, env)
+        : serveUpdate(pathname, env);
     }
     const res = await route(request, env);
 

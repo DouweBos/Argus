@@ -34,6 +34,7 @@ function files(dir: string): string[] {
     .readdirSync(dir, { recursive: true, encoding: "utf8" })
     .filter((f) => !f.split(path.sep).includes(".git") && f !== ".git")
     .filter((f) => fs.lstatSync(path.join(dir, f)).isFile())
+    .map((f) => f.split(path.sep).join("/"))
     .sort();
 }
 

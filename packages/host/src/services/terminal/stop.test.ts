@@ -65,7 +65,8 @@ function alive(pids: number[]): number[] {
   });
 }
 
-describe("stopTerminalGracefully", () => {
+// Signals, process groups, `ps` and `sh -c` wrappers are POSIX-only.
+describe.skipIf(process.platform === "win32")("stopTerminalGracefully", () => {
   let events: { channel: string; args: unknown[] }[];
   let untap: () => void;
   let originalShell: string | undefined;
@@ -221,5 +222,48 @@ describe("stopTerminalGracefully", () => {
     expect(alive([firstChild])).toEqual([]);
     await childPid(second.sessionId);
     expect(appState.terminals.get(second.sessionId)!.exitCode).toBeNull();
+  });
+});
+
+describe("stopTerminalGracefully on Windows", () => {
+  const platform = process.platform;
+  beforeEach(() =>
+    Object.defineProperty(process, "platform", { value: "win32" }),
+  );
+  afterEach(() => {
+    Object.defineProperty(process, "platform", { value: platform });
+    appState.terminals.delete("win-term");
+  });
+
+  function fakeTerminal(exitsOnCtrlC: boolean) {
+    const terminal = {
+      id: "win-term",
+      pid: 999_999_999,
+      exitCode: null as number | null,
+      exitSignal: null,
+      pty: {
+        write: vi.fn((data: string) => {
+          if (exitsOnCtrlC && data === "\x03") {
+            terminal.exitCode = 0;
+          }
+        }),
+      },
+    };
+    appState.terminals.set("win-term", terminal as never);
+
+    return terminal;
+  }
+
+  it("sends Ctrl-C through the console", async () => {
+    const terminal = fakeTerminal(true);
+    const outcome = await stopTerminalGracefully("win-term", "ui", 50);
+    expect(terminal.pty.write).toHaveBeenCalledWith("\x03");
+    expect(outcome).toMatchObject({ stopped: true, step: "SIGINT" });
+  });
+
+  it("escalates to a tree kill", async () => {
+    fakeTerminal(false);
+    const outcome = await stopTerminalGracefully("win-term", "ui", 50);
+    expect(outcome).toMatchObject({ stopped: false, step: "SIGKILL" });
   });
 });

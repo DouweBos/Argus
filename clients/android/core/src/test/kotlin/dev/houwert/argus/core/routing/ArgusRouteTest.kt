@@ -54,6 +54,10 @@ class ArgusRouteTest {
       "/usage/prices" to ArgusRoute.UsagePrices,
       "/usage/models" to ArgusRoute.UsageModels,
       "/settings/accounts/registry" to ArgusRoute.RunnerRegistry,
+      "/settings" to ArgusRoute.Settings(),
+      "/settings/agents" to ArgusRoute.Settings("agents"),
+      "/projects/settings?repo=%2Fsrc%2Fapp" to ArgusRoute.ProjectSettings("/src/app"),
+      "/onboarding" to ArgusRoute.Onboarding,
       "/usage/models?range=7d" to ArgusRoute.UsageModels,
       "/usage/cost/models/codex/gpt-5.5" to UsageModel(UsageTab.Cost, "codex", "gpt-5.5"),
       "/usage/tokens/models/opencode/openrouter%2Fqwen?range=7d" to
@@ -95,6 +99,7 @@ class ArgusRouteTest {
       "/teammates" to ArgusRoute.Teammates,
       "/assistant" to ArgusRoute.Assistant,
       "/teammates/gallery" to ArgusRoute.TeammateGallery,
+      "/teammates/gallery/describe" to ArgusRoute.DescribeTeammate,
       "/teammates/t1" to Teammate("t1"),
       "/teammates/t1/threads/th1" to Teammate("t1", TeammatePage.Chat("th1")),
       "/teammates/t1/profile" to Teammate("t1", TeammatePage.Profile),
@@ -145,6 +150,11 @@ class ArgusRouteTest {
       "/sessions/s1/git/branches-review" to GitRoute.BranchesReview,
       "/sessions/s1/git/interactive-rebase?from=abc123" to GitRoute.InteractiveRebase("abc123"),
       "/sessions/s1/git/timeline" to GitRoute.Timeline(null),
+      "/sessions/s1/git/working?path=src%2Fa%20b.ts" to GitRoute.WorkingFile("src/a b.ts"),
+      "/sessions/s1/git/working?path=a.ts&staged=1" to GitRoute.WorkingFile("a.ts", staged = true),
+      "/sessions/s1/git/history?commit=abc123" to GitRoute.Commit("abc123"),
+      "/sessions/s1/git/conflicts?path=a.ts" to GitRoute.ConflictFile("a.ts"),
+      "/sessions/s1/git/pull-requests?number=42" to GitRoute.PullRequest(42),
       "/sessions/s1/git/timeline?turn=cp-1" to GitRoute.Timeline("cp-1"),
     )
     for ((path, view) in cases) assertEquals(SessionGit("s1", view), ArgusRoute.parse(path), path)
@@ -166,7 +176,8 @@ class ArgusRouteTest {
       ArgusRoute.Home, ArgusRoute.Agents, ArgusRoute.Runtimes, ArgusRoute.Devices, Device("android", "avd:P 9"),
       Inbox(), Inbox(InboxFilter("a 1", "My App")), ArgusRoute.Proposal("p 1"), ArgusRoute.Notifications,
       Usage(UsageTab.Limits), Usage(UsageTab.Cost), Usage(UsageTab.Tokens, UsageRange._90d),
-      ArgusRoute.UsagePrices, ArgusRoute.UsageModels, ArgusRoute.RunnerRegistry, UsageModel(UsageTab.Cost, "claude-code", "claude-opus-5-5"),
+      ArgusRoute.UsagePrices, ArgusRoute.UsageModels, ArgusRoute.RunnerRegistry, ArgusRoute.Settings(), ArgusRoute.Settings("general"),
+      ArgusRoute.ProjectSettings("C:\\Users\\me\\app"), ArgusRoute.Onboarding, UsageModel(UsageTab.Cost, "claude-code", "claude-opus-5-5"),
       UsageModel(UsageTab.Tokens, "opencode", "a/b c", UsageRange._24h),
       ArgusRoute.PullRequests, ArgusRoute.PullRequest("o/r", 7), ArgusRoute.PullRequestGuide("group/sub/proj", 12),
       ArgusRoute.CompareRun("g 1"), Issues(), Issues(scope = LinearIssueScope.created),
@@ -178,7 +189,7 @@ class ArgusRouteTest {
       ArgusRoute.Skills, ArgusRoute.InstallSkill("https://github.com/o/r/tree/main/a b"),
       ArgusRoute.Automations, QuickRun(null), ArgusRoute.DescribeAutomation, ArgusRoute.UpcomingRuns,
       QuickRun("r"), Automation("a"), Automation("a", "r"),
-      ArgusRoute.Teammates, ArgusRoute.Assistant, ArgusRoute.TeammateGallery, Teammate("t 1"), Teammate("t", TeammatePage.Chat("th/1")),
+      ArgusRoute.Teammates, ArgusRoute.Assistant, ArgusRoute.TeammateGallery, ArgusRoute.DescribeTeammate, Teammate("t 1"), Teammate("t", TeammatePage.Chat("th/1")),
       Teammate("t", TeammatePage.Overview), Teammate("t", TeammatePage.Profile), Teammate("t", TeammatePage.Duties), Teammate("t", TeammatePage.Memory),
       Teammate("t", TeammatePage.Soul), Teammate("t", TeammatePage.Projects), Teammate("t", TeammatePage.Autonomy),
       AutomationSettings("a 1", AutomationSection.Playbook), AutomationSettings("a", AutomationSection.Memory),
@@ -192,6 +203,8 @@ class ArgusRouteTest {
       SessionGit("s", GitRoute.InteractiveRebase("abc")),
       SessionGit("s", GitRoute.BranchesReview), SessionGit("s", GitRoute.Guide),
       SessionGit("s", GitRoute.Timeline(null)), SessionGit("s", GitRoute.Timeline("cp 1")),
+      SessionGit("s", GitRoute.WorkingFile("a b/c&d.ts", staged = true)), SessionGit("s", GitRoute.Commit("abc")),
+      SessionGit("s", GitRoute.ConflictFile("x?.kt")), SessionGit("s", GitRoute.PullRequest(7)),
     )
     for (route in routes) assertEquals(route, ArgusRoute.parse(route.path), route.path)
   }
@@ -231,6 +244,8 @@ class ArgusRouteTest {
     assertEquals("/usage/prices", ArgusRoute.UsagePrices.pattern)
     assertEquals("/usage/models", ArgusRoute.UsageModels.pattern)
     assertEquals("/settings/accounts/registry", ArgusRoute.RunnerRegistry.pattern)
+    assertEquals("/settings/:page", ArgusRoute.Settings("agents").pattern)
+    assertEquals("/projects/settings", ArgusRoute.ProjectSettings("/src/app").pattern)
     // `models` is a tab's child only under cost or tokens, never a tab itself.
     assertNull(ArgusRoute.parse("/usage/models/codex/m"))
     assertEquals(UsageModel(UsageTab.Cost, "codex", "models"), ArgusRoute.parse("/usage/cost/models/codex/models"))

@@ -83,6 +83,12 @@
           "file": "mac-app.md",
           "title": "Argus for Mac",
           "summary": "The Argus desktop app: what it does, and moving to it from the old Electron app."
+        },
+        {
+          "slug": "desktop-app",
+          "file": "desktop-app.md",
+          "title": "Argus for Windows and Linux",
+          "summary": "The desktop app on Windows and Linux: installing, updates, and which features are Mac-only."
         }
       ]
     },
@@ -125,6 +131,12 @@
           "file": "telemetry-events.md",
           "title": "Telemetry events",
           "summary": "Every event Argus sends to PostHog, with payload shapes. Anonymous distinct id only — drop to a presence-only heartbeat anytime in App settings."
+        },
+        {
+          "slug": "code-signing",
+          "file": "code-signing.md",
+          "title": "Code signing policy",
+          "summary": "How the Windows builds are signed, who can approve a release, and what the signed app does and doesn't do."
         }
       ]
     }

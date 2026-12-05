@@ -4,8 +4,8 @@
  * build next to either) attaches as a viewer instead of being turned away.
  */
 
+import { ipcPath } from "@argus/host-kit";
 import { LOCAL_UI_PROTOCOL } from "@argus/remote-protocol";
-import path from "node:path";
 import { argusHomeDir } from "../../lib/argusHome";
 import { advertiseHostSocket } from "../../lib/hostLock";
 import { hostPlatform, setHostPlatform } from "../../platform";
@@ -13,7 +13,7 @@ import { startLocalUiSocket, type LocalUiServer } from "./localUiSocket";
 import { uiHostPlatform } from "./uiHostPlatform";
 
 export function defaultUiSocketPath(): string {
-  return path.join(argusHomeDir(), "host.sock");
+  return ipcPath(argusHomeDir(), "host");
 }
 
 /**

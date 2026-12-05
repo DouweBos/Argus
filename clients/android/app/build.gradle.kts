@@ -66,7 +66,7 @@ android {
 kotlin { jvmToolchain(17) }
 
 dependencies {
-  implementation(project(":ui"))
+  implementation(project(":screens"))
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.activity.compose)
   implementation(libs.lifecycle.runtime.compose)

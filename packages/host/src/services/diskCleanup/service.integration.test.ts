@@ -92,79 +92,83 @@ describe("disk cleanup", { timeout: 30000 }, () => {
     return dir;
   }
 
-  it("finds and reclaims only unowned output", async () => {
-    write(
-      path.join(repo, ".argus.json"),
-      JSON.stringify({ disk_cleanup: { disposable: ["**/*.profraw"] } }),
-    );
-    const held = await acquireSlot(
-      repo,
-      root,
-      { create: "feat/held", start: "HEAD" },
-      new Set(),
-    );
-    appState.sessions.set("held", {
-      id: "held",
-      kind: "worktree",
-      branch: "feat/held",
-      display_name: null,
-      description: "",
-      path: held,
-      repo_root: repo,
-      status: "ready",
-      base_branch: "main",
-    });
-    write(path.join(held, "cov/run.profraw"));
-    write(path.join(held, "keep.txt"), "untracked work");
+  // DerivedData fixtures are written with macOS plutil.
+  it.skipIf(process.platform === "win32")(
+    "finds and reclaims only unowned output",
+    async () => {
+      write(
+        path.join(repo, ".argus.json"),
+        JSON.stringify({ disk_cleanup: { disposable: ["**/*.profraw"] } }),
+      );
+      const held = await acquireSlot(
+        repo,
+        root,
+        { create: "feat/held", start: "HEAD" },
+        new Set(),
+      );
+      appState.sessions.set("held", {
+        id: "held",
+        kind: "worktree",
+        branch: "feat/held",
+        display_name: null,
+        description: "",
+        path: held,
+        repo_root: repo,
+        status: "ready",
+        base_branch: "main",
+      });
+      write(path.join(held, "cov/run.profraw"));
+      write(path.join(held, "keep.txt"), "untracked work");
 
-    const free = await acquireSlot(
-      repo,
-      root,
-      { create: "feat/free", start: "HEAD" },
-      new Set(),
-    );
-    await releaseWorktree(repo, free);
+      const free = await acquireSlot(
+        repo,
+        root,
+        { create: "feat/free", start: "HEAD" },
+        new Set(),
+      );
+      await releaseWorktree(repo, free);
 
-    const leftover = path.join(root, "slot-09");
-    write(path.join(leftover, "junk.o"));
-    age(leftover, 2);
-    const fresh = path.join(root, "slot-10");
-    write(path.join(fresh, "junk.o"));
+      const leftover = path.join(root, "slot-09");
+      write(path.join(leftover, "junk.o"));
+      age(leftover, 2);
+      const fresh = path.join(root, "slot-10");
+      write(path.join(fresh, "junk.o"));
 
-    const gone = derivedFor(
-      "App-gone",
-      path.join(root, "slot-07/App.xcodeproj"),
-    );
-    const live = derivedFor("App-live", held);
-    const foreign = derivedFor(
-      "Other-x",
-      path.join(tmp, "elsewhere/X.xcodeproj"),
-    );
+      const gone = derivedFor(
+        "App-gone",
+        path.join(root, "slot-07/App.xcodeproj"),
+      );
+      const live = derivedFor("App-live", held);
+      const foreign = derivedFor(
+        "Other-x",
+        path.join(tmp, "elsewhere/X.xcodeproj"),
+      );
 
-    const usage = await diskUsage();
-    const count = (c: string) =>
-      usage.categories.find((x) => x.category === c)?.count;
-    expect(count("free_slots")).toBe(1);
-    expect(count("derived_data")).toBe(1);
-    expect(count("leftovers")).toBe(1);
-    expect(count("disposable")).toBe(1);
-    expect(usage.reclaimable_bytes).toBeGreaterThan(0);
+      const usage = await diskUsage();
+      const count = (c: string) =>
+        usage.categories.find((x) => x.category === c)?.count;
+      expect(count("free_slots")).toBe(1);
+      expect(count("derived_data")).toBe(1);
+      expect(count("leftovers")).toBe(1);
+      expect(count("disposable")).toBe(1);
+      expect(usage.reclaimable_bytes).toBeGreaterThan(0);
 
-    const result = await reclaimDisk("scheduled");
-    expect(result.failed).toBe(0);
-    expect(fs.existsSync(gone)).toBe(false);
-    expect(fs.existsSync(live)).toBe(true);
-    expect(fs.existsSync(foreign)).toBe(true);
-    expect(fs.existsSync(leftover)).toBe(false);
-    expect(fs.existsSync(fresh)).toBe(true);
-    expect(fs.existsSync(path.join(held, "cov/run.profraw"))).toBe(false);
-    expect(fs.existsSync(path.join(held, "keep.txt"))).toBe(true);
-    // Scheduled runs keep released folders warm; only a person empties them.
-    expect(isFreeSlot(free)).toBe(true);
+      const result = await reclaimDisk("scheduled");
+      expect(result.failed).toBe(0);
+      expect(fs.existsSync(gone)).toBe(false);
+      expect(fs.existsSync(live)).toBe(true);
+      expect(fs.existsSync(foreign)).toBe(true);
+      expect(fs.existsSync(leftover)).toBe(false);
+      expect(fs.existsSync(fresh)).toBe(true);
+      expect(fs.existsSync(path.join(held, "cov/run.profraw"))).toBe(false);
+      expect(fs.existsSync(path.join(held, "keep.txt"))).toBe(true);
+      // Scheduled runs keep released folders warm; only a person empties them.
+      expect(isFreeSlot(free)).toBe(true);
 
-    await reclaimDisk("manual", ["free_slots"]);
-    expect(fs.existsSync(free)).toBe(false);
-  });
+      await reclaimDisk("manual", ["free_slots"]);
+      expect(fs.existsSync(free)).toBe(false);
+    },
+  );
 
   it("leaves a folder alone while an agent works in it", async () => {
     write(

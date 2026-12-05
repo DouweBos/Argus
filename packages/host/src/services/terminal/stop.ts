@@ -5,6 +5,7 @@
  */
 
 import type { TerminalSession } from "./multiplexer";
+import { killTree } from "@argus/host-kit";
 import { execFile } from "node:child_process";
 import os from "node:os";
 import { appState } from "../../state";
@@ -148,6 +149,44 @@ function sendSignal(target: number, signal: StopStep): void {
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms).unref?.());
 
+/**
+ * Windows has no `ps` or process groups: Ctrl-C through the console, then
+ * `taskkill` the PTY's whole tree.
+ */
+async function escalateWindows(
+  terminal: TerminalSession,
+  graceMs: number,
+): Promise<TerminalStopOutcome> {
+  let step: StopStep = "SIGINT";
+  terminal.pty.write("\x03");
+  if (!(await waitForExit(terminal, graceMs))) {
+    step = "SIGKILL";
+    killTree(terminal.pid, "SIGKILL");
+    await waitForExit(terminal, KILL_SETTLE_MS);
+  }
+
+  return {
+    stopped: terminal.exitCode !== null,
+    alreadyExited: false,
+    step,
+    exitCode: terminal.exitCode,
+    exitSignal: terminal.exitSignal,
+    survivors: [],
+  };
+}
+
+async function waitForExit(
+  terminal: TerminalSession,
+  ms: number,
+): Promise<boolean> {
+  const deadline = Date.now() + ms;
+  while (terminal.exitCode === null && Date.now() < deadline) {
+    await sleep(POLL_MS);
+  }
+
+  return terminal.exitCode !== null;
+}
+
 /** Wait until the PTY has exited and the run has no live members, or the deadline. */
 async function waitForQuiet(
   terminal: TerminalSession,
@@ -231,6 +270,9 @@ async function escalate(
   terminal: TerminalSession,
   graceMs: number,
 ): Promise<TerminalStopOutcome> {
+  if (process.platform === "win32") {
+    return escalateWindows(terminal, graceMs);
+  }
   const tree = new RunTree(terminal.pid);
   let survivors: ProcRow[] = [];
   let step: StopStep | null = null;

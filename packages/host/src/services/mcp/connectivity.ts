@@ -9,7 +9,8 @@
  *   JSON-RPC over stdin/stdout.
  */
 
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawnCli } from "@argus/host-kit";
+import type { ChildProcess } from "node:child_process";
 import { getActiveAccessToken } from "./oauth";
 
 const PROTOCOL_VERSION = "2025-06-18";
@@ -309,7 +310,7 @@ async function testStdio(
     let settled = false;
     let child: ChildProcess;
     try {
-      child = spawn(command, args, {
+      child = spawnCli(command, args, {
         stdio: ["pipe", "pipe", "pipe"],
         env: { ...process.env, ...env },
         cwd,

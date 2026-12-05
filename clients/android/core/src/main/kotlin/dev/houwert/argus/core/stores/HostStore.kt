@@ -19,6 +19,7 @@ import dev.houwert.argus.kit.protocol.generated.AssistantSettingChange
 import dev.houwert.argus.kit.protocol.generated.CloneJob
 import dev.houwert.argus.kit.protocol.generated.OpenedAssistant
 import dev.houwert.argus.kit.protocol.generated.Events
+import dev.houwert.argus.kit.protocol.generated.HostFeatures
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentCapabilities
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.ClaudeUsageLimits
@@ -87,6 +88,9 @@ class HostStore(
   val capabilities: StateFlow<List<String>> = _capabilities.asStateFlow()
   fun setCapabilities(value: List<String>) { _capabilities.value = value }
   val hasControl: Boolean get() = "control" in _capabilities.value
+  /** What this computer's platform lets it do; a Mac's until it says otherwise. */
+  internal val _hostFeatures = MutableStateFlow(MacHostFeatures)
+  val hostFeatures: StateFlow<HostFeatures> = _hostFeatures.asStateFlow()
 
   // Per-host data
 
@@ -376,6 +380,7 @@ class HostStore(
     _projectsLoaded.value = false
     _recentAgentsLoaded.value = false
     _devicesLoaded.value = false
+    _hostFeatures.value = MacHostFeatures
     _sessionsByRepo.value = emptyMap()
     _agentsByRepo.value = emptyMap()
     _recentAgents.value = emptyList()

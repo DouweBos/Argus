@@ -268,16 +268,20 @@ describe("device host registry", () => {
     fs.rmSync(home, { recursive: true, force: true });
   });
 
-  it("persists hosts privately and refuses duplicates", () => {
-    const host = addDeviceHost({ target: "studio", label: "Studio" });
-    expect(host.id).toMatch(/^rh[0-9a-f]{8}$/);
-    const file = path.join(home, "device-hosts.json");
-    expect(fs.statSync(file).mode & 0o777).toBe(0o600);
-    expect(() => addDeviceHost({ target: "studio" })).toThrow();
+  // Windows has no POSIX mode bits.
+  it.skipIf(process.platform === "win32")(
+    "persists hosts privately and refuses duplicates",
+    () => {
+      const host = addDeviceHost({ target: "studio", label: "Studio" });
+      expect(host.id).toMatch(/^rh[0-9a-f]{8}$/);
+      const file = path.join(home, "device-hosts.json");
+      expect(fs.statSync(file).mode & 0o777).toBe(0o600);
+      expect(() => addDeviceHost({ target: "studio" })).toThrow();
 
-    resetDeviceHostsForTests();
-    expect(listDeviceHosts().map((h) => h.label)).toEqual(["Studio"]);
-  });
+      resetDeviceHostsForTests();
+      expect(listDeviceHosts().map((h) => h.label)).toEqual(["Studio"]);
+    },
+  );
 
   it("routes local ids locally and remote ids to their host", () => {
     const host = addDeviceHost({ target: "studio" });

@@ -21,7 +21,8 @@ vi.mock("node:fs", async () => {
 
 const mockExecFileSync = vi.mocked(execFileSync);
 
-describe("fixProcessPath", () => {
+// Login-shell PATH recovery is a macOS/Linux concern; colon-joined PATHs throughout.
+describe.skipIf(process.platform === "win32")("fixProcessPath", () => {
   let originalPath: string | undefined;
   let originalShell: string | undefined;
   let originalAndroidHome: string | undefined;
@@ -174,5 +175,37 @@ describe("fixProcessPath", () => {
     fixProcessPath();
 
     expect(process.env.PATH).toBe("/usr/bin:/bin");
+  });
+});
+
+describe("fixProcessPath on Windows", () => {
+  const platform = process.platform;
+  let originalPath: string | undefined;
+
+  beforeEach(() => {
+    originalPath = process.env.PATH;
+    Object.defineProperty(process, "platform", { value: "win32" });
+    mockExecFileSync.mockReset();
+  });
+
+  afterEach(() => {
+    Object.defineProperty(process, "platform", { value: platform });
+    process.env.PATH = originalPath;
+  });
+
+  it("appends the registry's PATH instead of asking a login shell", () => {
+    process.env.PATH = "C:\\Windows";
+    mockExecFileSync.mockImplementation(((file: string, args: string[]) => {
+      expect(file).toBe("reg");
+      if (args[1] === "HKCU\\Environment") {
+        return "    Path    REG_SZ    C:\\Users\\a\\.local\\bin;c:\\windows\r\n";
+      }
+      throw new Error("not found");
+    }) as unknown as typeof execFileSync);
+
+    fixProcessPath();
+
+    expect(process.env.PATH).toBe("C:\\Windows;C:\\Users\\a\\.local\\bin");
+    expect(mockExecFileSync).toHaveBeenCalledTimes(2);
   });
 });

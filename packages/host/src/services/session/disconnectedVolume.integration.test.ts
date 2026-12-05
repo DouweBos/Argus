@@ -44,82 +44,86 @@ const missingWorktree = path.join(
   "App-argus-worktrees/feature",
 );
 
-describe("a worktree on a disconnected drive", () => {
-  beforeEach(() => {
-    resetAvailabilityCache();
-    repoRoot = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), "argus-volume-test-")),
-    );
-    git(repoRoot, ["init", "-q", "."]);
-    fs.writeFileSync(path.join(repoRoot, "a.txt"), "hi", "utf8");
-    git(repoRoot, ["add", "-A"]);
-    git(repoRoot, ["commit", "-qm", "init"]);
-  });
+// The fake drive is a `/Volumes` mount point; Windows volumes are drive letters.
+describe.skipIf(process.platform === "win32")(
+  "a worktree on a disconnected drive",
+  () => {
+    beforeEach(() => {
+      resetAvailabilityCache();
+      repoRoot = fs.realpathSync(
+        fs.mkdtempSync(path.join(os.tmpdir(), "argus-volume-test-")),
+      );
+      git(repoRoot, ["init", "-q", "."]);
+      fs.writeFileSync(path.join(repoRoot, "a.txt"), "hi", "utf8");
+      git(repoRoot, ["add", "-A"]);
+      git(repoRoot, ["commit", "-qm", "init"]);
+    });
 
-  afterEach(() => {
-    fs.rmSync(repoRoot, { recursive: true, force: true });
-  });
+    afterEach(() => {
+      fs.rmSync(repoRoot, { recursive: true, force: true });
+    });
 
-  it("is not pruned out of git while the drive is away", async () => {
-    // Register a worktree, then make it unreachable the way an eject does.
-    const local = path.join(repoRoot, "wt");
-    git(repoRoot, ["worktree", "add", "-q", "-b", "feature", local]);
-    const gitdir = path.join(repoRoot, ".git/worktrees/wt");
-    expect(fs.existsSync(gitdir)).toBe(true);
+    it("is not pruned out of git while the drive is away", async () => {
+      // Register a worktree, then make it unreachable the way an eject does.
+      const local = path.join(repoRoot, "wt");
+      git(repoRoot, ["worktree", "add", "-q", "-b", "feature", local]);
+      const gitdir = path.join(repoRoot, ".git/worktrees/wt");
+      expect(fs.existsSync(gitdir)).toBe(true);
 
-    // Point the registration at the absent volume, as `git worktree move`
-    // would have, and take the directory away.
-    fs.writeFileSync(
-      path.join(gitdir, "gitdir"),
-      `${path.join(missingWorktree, ".git")}\n`,
-      "utf8",
-    );
-    fs.rmSync(local, { recursive: true, force: true });
+      // Point the registration at the absent volume, as `git worktree move`
+      // would have, and take the directory away.
+      fs.writeFileSync(
+        path.join(gitdir, "gitdir"),
+        `${path.join(missingWorktree, ".git")}\n`,
+        "utf8",
+      );
+      fs.rmSync(local, { recursive: true, force: true });
 
-    await repairOrphanedWorktrees(repoRoot);
+      await repairOrphanedWorktrees(repoRoot);
 
-    // The admin dir is what makes the worktree recoverable when the drive
-    // comes back. Losing it is unrecoverable, so it must still be here.
-    expect(fs.existsSync(gitdir)).toBe(true);
-  });
+      // The admin dir is what makes the worktree recoverable when the drive
+      // comes back. Losing it is unrecoverable, so it must still be here.
+      expect(fs.existsSync(gitdir)).toBe(true);
+    });
 
-  it("keeps its name and description in the index", () => {
-    saveMetadata(
-      repoRoot,
-      new Map([
-        [
-          missingWorktree,
-          {
-            id: "ws-1",
-            display_name: "Fix login",
-            description: "on the SSD",
-            branch: "feature",
-            kind: "worktree" as const,
-          },
-        ],
-      ]),
-    );
+    it("keeps its name and description in the index", () => {
+      saveMetadata(
+        repoRoot,
+        new Map([
+          [
+            missingWorktree,
+            {
+              id: "ws-1",
+              display_name: "Fix login",
+              description: "on the SSD",
+              branch: "feature",
+              kind: "worktree" as const,
+            },
+          ],
+        ]),
+      );
 
-    const [migrated, removed] = migrateOrphaned(
-      repoRoot,
-      loadMetadata(repoRoot),
-    );
+      const [migrated, removed] = migrateOrphaned(
+        repoRoot,
+        loadMetadata(repoRoot),
+      );
 
-    expect(removed).toBe(false);
-    expect(migrated.get(missingWorktree)?.display_name).toBe("Fix login");
-    expect(migrated.get(missingWorktree)?.branch).toBe("feature");
-  });
+      expect(removed).toBe(false);
+      expect(migrated.get(missingWorktree)?.display_name).toBe("Fix login");
+      expect(migrated.get(missingWorktree)?.branch).toBe("feature");
+    });
 
-  it("stores the index off the drive, so a restart still finds it", () => {
-    saveMetadata(
-      repoRoot,
-      new Map([
-        [missingWorktree, { id: "ws-1", description: "", branch: "feature" }],
-      ]),
-    );
+    it("stores the index off the drive, so a restart still finds it", () => {
+      saveMetadata(
+        repoRoot,
+        new Map([
+          [missingWorktree, { id: "ws-1", description: "", branch: "feature" }],
+        ]),
+      );
 
-    // Nothing was written to the volume — that is what makes it survivable.
-    expect(fs.existsSync(MISSING_VOLUME)).toBe(false);
-    expect(loadMetadata(repoRoot).get(missingWorktree)?.id).toBe("ws-1");
-  });
-});
+      // Nothing was written to the volume — that is what makes it survivable.
+      expect(fs.existsSync(MISSING_VOLUME)).toBe(false);
+      expect(loadMetadata(repoRoot).get(missingWorktree)?.id).toBe("ws-1");
+    });
+  },
+);

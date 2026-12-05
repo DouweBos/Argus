@@ -47,10 +47,14 @@ export const device = (k: Keys, name: string, kind = "ios"): AccountMember =>
     created_at: TS,
   }) as AccountMember;
 
-export const host = (k: Keys, name: string): AccountMember => ({
+export const host = (
+  k: Keys,
+  name: string,
+  platform = "darwin",
+): AccountMember => ({
   id: k.id,
   role: "host",
-  platform: "darwin",
+  platform,
   sign_pub: k.sign_pub,
   noise_pub: k.noise_pub,
   name,

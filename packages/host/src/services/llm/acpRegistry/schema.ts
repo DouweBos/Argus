@@ -160,9 +160,12 @@ export function registryPlatform(
   platform: NodeJS.Platform = process.platform,
   arch: string = process.arch,
 ): string | null {
-  const os = ({ darwin: "darwin", linux: "linux" } as Record<string, string>)[
-    platform
-  ];
+  const os = (
+    { darwin: "darwin", linux: "linux", win32: "windows" } as Record<
+      string,
+      string
+    >
+  )[platform];
   const cpu = ({ arm64: "aarch64", x64: "x86_64" } as Record<string, string>)[
     arch
   ];

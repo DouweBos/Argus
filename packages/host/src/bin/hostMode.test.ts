@@ -107,7 +107,8 @@ describe("devTrustAllowed", () => {
     ).toBe(true);
   });
 
-  it("refuses an installed app", () => {
+  // /Applications bundles only exist on macOS.
+  it.skipIf(process.platform === "win32")("refuses an installed app", () => {
     for (const resources of [
       "/Applications/Argus Server.app/Contents/Resources/host",
       `${HOME}/Applications/Argus Server.app/Contents/Resources/host`,

@@ -4,8 +4,9 @@
  * `argus-host`, so any of them can read what another wrote.
  *
  * A random AES-256-GCM key lives in the macOS login keychain (via the
- * `security` CLI), or in a 0600 file under `ARGUS_HOME` elsewhere — and for a
- * home in a temp dir, whose keychain item would outlive it (one that already
+ * `security` CLI), in a DPAPI-sealed file on Windows, in the Secret Service
+ * (`secret-tool`) on Linux when it has one, or in a 0600 file under
+ * `ARGUS_HOME` elsewhere — and for a home in a temp dir, whose keychain item would outlive it (one that already
  * has a keychain key moves it into the file). Blobs are
  * tagged so one written by Electron's `safeStorage` fails to decrypt loudly
  * rather than yielding garbage.
@@ -18,6 +19,15 @@ import os from "node:os";
 import path from "node:path";
 import { argusHomeDir } from "./argusHome";
 import { canonicalPath } from "./canonicalPath";
+import {
+  DPAPI,
+  SECRET_TOOL,
+  readDpapiKey,
+  readSecretToolKey,
+  writeDpapiKey,
+  writeSecretToolKey,
+} from "./osKeyStores";
+import { resolveExecutableSync } from "./resolveExecutable";
 
 /** OS-backed encryption for tokens at rest. */
 export interface SecretStorage {
@@ -126,7 +136,7 @@ function writeKeychainKey(tool: KeychainTool, key: Buffer): boolean {
   }
 }
 
-function keyFilePath(): string {
+export function keyFilePath(): string {
   return path.join(argusHomeDir(), "secret-storage.key");
 }
 
@@ -152,21 +162,50 @@ function writeFileKey(key: Buffer): boolean {
   }
 }
 
-export type SecretKeyBackend = "file" | "keychain";
+export type SecretKeyBackend = "dpapi" | "file" | "keychain" | "secret-tool";
+
+function readKey(backend: SecretKeyBackend, tool: KeychainTool): Buffer | null {
+  switch (backend) {
+    case "keychain":
+      return readKeychainKey(tool);
+    case "dpapi":
+      return readDpapiKey(tool);
+    case "secret-tool":
+      return readSecretToolKey(tool, keychainAccount());
+    case "file":
+      return readFileKey();
+  }
+}
+
+function writeKey(
+  backend: SecretKeyBackend,
+  tool: KeychainTool,
+  key: Buffer,
+): boolean {
+  switch (backend) {
+    case "keychain":
+      return writeKeychainKey(tool, key);
+    case "dpapi":
+      return writeDpapiKey(tool, key);
+    case "secret-tool":
+      return writeSecretToolKey(tool, keychainAccount(), key);
+    case "file":
+      return writeFileKey(key);
+  }
+}
 
 /** Loads the key, minting one on first use. Null when nowhere can hold it. */
 function loadOrCreateKey(
   backend: SecretKeyBackend,
   tool: KeychainTool,
 ): Buffer | null {
-  const useKeychain = backend === "keychain";
-  const existing = useKeychain ? readKeychainKey(tool) : readFileKey();
+  const existing = readKey(backend, tool);
   if (existing?.length === 32) {
     return existing;
   }
   // A temp home made before keys moved to the file has its secrets sealed
   // with a keychain key; adopt that key, or they never decrypt again.
-  if (!useKeychain && process.platform === "darwin") {
+  if (backend === "file" && process.platform === "darwin") {
     const legacy = readKeychainKey(tool);
     if (legacy?.length === 32) {
       writeFileKey(legacy);
@@ -174,10 +213,23 @@ function loadOrCreateKey(
       return legacy;
     }
   }
-  const key = crypto.randomBytes(32);
-  const stored = useKeychain ? writeKeychainKey(tool, key) : writeFileKey(key);
+  // A plain file key from before the OS store was used seals what's there.
+  const plain =
+    backend === "dpapi" || backend === "secret-tool" ? readFileKey() : null;
+  const key = plain?.length === 32 ? plain : crypto.randomBytes(32);
+  if (writeKey(backend, tool, key)) {
+    if (key === plain) {
+      fs.rmSync(keyFilePath(), { force: true });
+    }
 
-  return stored ? key : null;
+    return key;
+  }
+  // No Secret Service running (a headless box), no PowerShell: the file is the fallback.
+  if (backend === "secret-tool" || backend === "dpapi") {
+    return writeFileKey(key) ? key : null;
+  }
+
+  return null;
 }
 
 /** A test or scratch host: its state is meant to vanish with the folder. */
@@ -191,15 +243,36 @@ export function isTempArgusHome(home = argusHomeDir()): boolean {
   });
 }
 
-export function defaultSecretKeyBackend(): SecretKeyBackend {
-  return process.platform === "darwin" && !isTempArgusHome()
-    ? "keychain"
-    : "file";
+export function defaultSecretKeyBackend(
+  platform: NodeJS.Platform = process.platform,
+): SecretKeyBackend {
+  if (isTempArgusHome()) {
+    return "file";
+  }
+  if (platform === "darwin") {
+    return "keychain";
+  }
+  if (platform === "win32") {
+    return "dpapi";
+  }
+  if (platform === "linux" && resolveExecutableSync("secret-tool", platform)) {
+    return "secret-tool";
+  }
+
+  return "file";
+}
+
+function defaultTool(backend: SecretKeyBackend): KeychainTool {
+  if (backend === "dpapi") {
+    return DPAPI;
+  }
+
+  return backend === "secret-tool" ? SECRET_TOOL : SECURITY;
 }
 
 export function nodeSecretStorage(
   backend: SecretKeyBackend = defaultSecretKeyBackend(),
-  tool: KeychainTool = SECURITY,
+  tool: KeychainTool = defaultTool(backend),
 ): SecretStorage {
   let key: Buffer | null | undefined;
   const getKey = (): Buffer | null => {

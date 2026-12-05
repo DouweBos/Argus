@@ -9,7 +9,7 @@
  * download can't happen.
  */
 
-import { argusHomeDir } from "@argus/host-kit";
+import { argusHomeDir, envPathEntries } from "@argus/host-kit";
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -22,7 +22,7 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -59,7 +59,21 @@ export const CLOUDFLARED_ASSETS: Record<string, CloudflaredAsset> = {
     sha256: "ae5e8add7884b0531d66bbca4570d1de491ff6da51e4ebe7eb160cdf241d9e42",
     archive: "binary",
   },
+  "win32-x64": {
+    url: `${RELEASES}/cloudflared-windows-amd64.exe`,
+    sha256: "411b16d40c8d872243efeb52c550053d00af0a8a97fbb32e730fb8aba429eaa8",
+    archive: "binary",
+  },
 };
+
+function platformKeyOf(opts: CloudflaredOptions): string {
+  return opts.platformKey ?? `${process.platform}-${process.arch}`;
+}
+
+/** Windows runs only `.exe`s. */
+function binaryName(platformKey: string): string {
+  return platformKey.startsWith("win32-") ? "cloudflared.exe" : "cloudflared";
+}
 
 export type CloudflaredSource = "managed" | "override" | "path";
 
@@ -98,7 +112,11 @@ function baseDirOf(opts: CloudflaredOptions): string {
 }
 
 export function managedCloudflaredPath(opts: CloudflaredOptions = {}): string {
-  return join(baseDirOf(opts), CLOUDFLARED_VERSION, "cloudflared");
+  return join(
+    baseDirOf(opts),
+    CLOUDFLARED_VERSION,
+    binaryName(platformKeyOf(opts)),
+  );
 }
 
 async function isExecutable(path: string): Promise<boolean> {
@@ -112,8 +130,8 @@ async function isExecutable(path: string): Promise<boolean> {
 }
 
 async function onPath(env: NodeJS.ProcessEnv): Promise<string | null> {
-  for (const dir of (env.PATH ?? "").split(delimiter).filter(Boolean)) {
-    const candidate = join(dir, "cloudflared");
+  for (const dir of envPathEntries(env)) {
+    const candidate = join(dir, binaryName(`${process.platform}-`));
     if (await isExecutable(candidate)) {
       return candidate;
     }
@@ -146,9 +164,7 @@ export async function findCloudflared(
 export function canInstallCloudflared(opts: CloudflaredOptions = {}): boolean {
   const assets = opts.assets ?? CLOUDFLARED_ASSETS;
 
-  return Boolean(
-    assets[opts.platformKey ?? `${process.platform}-${process.arch}`],
-  );
+  return Boolean(assets[platformKeyOf(opts)]);
 }
 
 function sha256Hex(bytes: Uint8Array): string {
@@ -182,7 +198,7 @@ async function download(
 
 async function install(opts: CloudflaredOptions): Promise<string> {
   const assets = opts.assets ?? CLOUDFLARED_ASSETS;
-  const key = opts.platformKey ?? `${process.platform}-${process.arch}`;
+  const key = platformKeyOf(opts);
   const asset = assets[key];
   if (!asset) {
     throw new CloudflaredInstallError(
@@ -209,7 +225,7 @@ async function install(opts: CloudflaredOptions): Promise<string> {
       await execFileAsync("tar", ["-xzf", archive, "-C", staging]);
       binary = join(staging, "cloudflared");
     } else {
-      binary = join(staging, "cloudflared");
+      binary = join(staging, binaryName(key));
       await writeFile(binary, bytes);
     }
     await chmod(binary, 0o755);

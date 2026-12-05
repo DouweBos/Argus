@@ -39,7 +39,8 @@ function write(rel: string, text: string): void {
 function linkPrettier(dir = ""): void {
   const modules = path.join(worktree, dir, "node_modules");
   fs.mkdirSync(modules, { recursive: true });
-  fs.symlinkSync(repoPrettier, path.join(modules, "prettier"));
+  // A junction needs no admin rights on Windows; other platforms ignore the type.
+  fs.symlinkSync(repoPrettier, path.join(modules, "prettier"), "junction");
 }
 
 describe("code_format", () => {
@@ -56,12 +57,13 @@ describe("code_format", () => {
   });
 
   it("lists the file's directory and each parent up to the root", () => {
-    expect(directoriesUp("/w", "/w/a/b/c.ts")).toEqual([
-      "/w/a/b",
-      "/w/a",
-      "/w",
+    const w = path.join("/", "w");
+    expect(directoriesUp(w, path.join(w, "a", "b", "c.ts"))).toEqual([
+      path.join(w, "a", "b"),
+      path.join(w, "a"),
+      w,
     ]);
-    expect(directoriesUp("/w", "/w/c.ts")).toEqual(["/w"]);
+    expect(directoriesUp(w, path.join(w, "c.ts"))).toEqual([w]);
   });
 
   it("says none when the project has no formatter", async () => {

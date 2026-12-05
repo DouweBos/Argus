@@ -46,6 +46,17 @@ const CONDUCTOR_VERSION = "0.35.0";
 // ---------------------------------------------------------------------------
 
 const ROOT = path.resolve(import.meta.dirname, "..");
+
+// npm is `npm.cmd` on Windows, which Node only runs through a shell, so quote args.
+function npm(args: string[], timeout: number): void {
+  const win = process.platform === "win32";
+  execFileSync(
+    win ? "npm.cmd" : "npm",
+    win ? args.map((arg) => `"${arg}"`) : args,
+    { shell: win, stdio: "inherit", cwd: ROOT, timeout },
+  );
+}
+
 const OUT = path.join(ROOT, "native", "conductor");
 const VERSION_FILE = path.join(OUT, ".version");
 
@@ -100,11 +111,7 @@ function installFromRegistry(): void {
 
   // Self-contained install with flat node_modules — same args the runtime
   // provisioner uses (see packages/host/src/services/conductor/install.ts).
-  execFileSync("npm", registryInstallArgs(CONDUCTOR_VERSION, OUT), {
-    stdio: "inherit",
-    cwd: ROOT,
-    timeout: 60_000,
-  });
+  npm(registryInstallArgs(CONDUCTOR_VERSION, OUT), 60_000);
 
   writeFileSync(VERSION_FILE, CONDUCTOR_VERSION);
   writeShim();
@@ -123,8 +130,7 @@ function installFromLocal(sourceDir: string): void {
   // and resolves its dependencies flatly, just like the registry path — but it
   // skips the tarball fetch. `file:` specifiers in npm install from a directory
   // run the package's own `prepare` script (good: ensures `dist/` is built).
-  execFileSync(
-    "npm",
+  npm(
     [
       "install",
       sourceDir,
@@ -134,11 +140,7 @@ function installFromLocal(sourceDir: string): void {
       "--no-package-lock",
       "--install-links=true", // copy instead of symlink so the app bundles real files
     ],
-    {
-      stdio: "inherit",
-      cwd: ROOT,
-      timeout: 120_000,
-    },
+    120_000,
   );
 
   // Drop the version marker — local builds aren't version-locked, so the next

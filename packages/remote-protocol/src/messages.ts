@@ -121,7 +121,7 @@ import {
 } from "./models/integrations";
 import { RemoteLiveActivitySnapshot } from "./models/liveActivity";
 import { RunnerAccount } from "./models/llm";
-import { NotificationPrefs } from "./models/remote";
+import { HostFeatures, NotificationPrefs } from "./models/remote";
 import {
   RunnerRegistryAgent,
   RunnerRegistryListing,
@@ -1466,7 +1466,11 @@ export const MethodResult = {
   }),
   "secret.respond": z.object({ accepted: z.boolean() }),
   "device.rename": z.object({ accepted: z.boolean() }),
-  "device.capabilities": z.object({ capabilities: z.array(z.string()) }),
+  "device.capabilities": z.object({
+    capabilities: z.array(z.string()),
+    /** Absent from hosts that predate it: treat as a Mac. */
+    host: HostFeatures.optional(),
+  }),
   "device.push_info": z.object({
     /** True when at least one push provider is usable. */
     configured: z.boolean(),

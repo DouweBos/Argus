@@ -35,3 +35,14 @@ enum class RemoteMergeStrategy(val wire: String, val label: String) {
     fun of(raw: String?): RemoteMergeStrategy = entries.firstOrNull { it.wire == raw } ?: Squash
   }
 }
+
+/** `owner/repo` (or a nested GitLab path) from a pull request's web URL; null for anything else. */
+fun pullRequestRepo(url: String): String? {
+  val path = url.substringAfter("://", "").substringAfter('/', "")
+  val marker = listOf("/pull/", "/-/merge_requests/").firstOrNull { it in path } ?: return null
+  return path.substringBefore(marker).trim('/').ifEmpty { null }
+}
+
+/** The pull requests of one checkout among the computer's, newest first. */
+fun List<RemotePullRequest>.inRepo(repoRoot: String): List<RemotePullRequest> =
+  filter { it.repoRoot == repoRoot }.sortedByDescending { it.updatedAt }

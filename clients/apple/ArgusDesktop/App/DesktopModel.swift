@@ -290,6 +290,7 @@ final class DesktopModel {
     backend = router
     store.beginConnecting()
     await store.attach(router)
+    await store.refreshGrants()
     platform.attach(local)
     // Before telemetry: the consent level is one of the host's preferences.
     // A second window never hands its own values to the host it joined.

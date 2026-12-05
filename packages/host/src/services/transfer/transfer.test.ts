@@ -165,11 +165,15 @@ describe("transferHub uploads", () => {
     });
     hub.onBody(encodeXfer(XFER_CHUNK, open.transfer_id, 0, new Uint8Array(8)));
     hub.abort(open.transfer_id);
-    await new Promise((r) => setTimeout(r, 10));
 
-    await expect(
-      fs.promises.readdir(path.join(home, "uploads", "s1")),
-    ).resolves.toEqual([]);
+    // The partial is unlinked asynchronously, which can take a while under a loaded suite.
+    await vi.waitFor(
+      () =>
+        expect(
+          fs.promises.readdir(path.join(home, "uploads", "s1")),
+        ).resolves.toEqual([]),
+      { timeout: 5_000 },
+    );
     await expect(hub.completeUpload(open.transfer_id)).rejects.toMatch(
       /Unknown transfer/,
     );
@@ -185,11 +189,15 @@ describe("transferHub uploads", () => {
     });
     hub.onBody(encodeXfer(XFER_CHUNK, open.transfer_id, 0, new Uint8Array(8)));
     hub.dispose();
-    await new Promise((r) => setTimeout(r, 10));
 
-    await expect(
-      fs.promises.readdir(path.join(home, "uploads", "s1")),
-    ).resolves.toEqual([]);
+    // The partial is unlinked asynchronously, which can take a while under a loaded suite.
+    await vi.waitFor(
+      () =>
+        expect(
+          fs.promises.readdir(path.join(home, "uploads", "s1")),
+        ).resolves.toEqual([]),
+      { timeout: 5_000 },
+    );
   });
 
   it("trips the size limit on the bytes that arrive, not the header", async () => {
@@ -313,7 +321,8 @@ describe("transferHub downloads", () => {
     const outside = path.join(home, "outside");
     await fs.promises.mkdir(outside, { recursive: true });
     await fs.promises.writeFile(path.join(outside, "keys"), "nope");
-    await fs.promises.symlink(outside, path.join(worktree, "link"));
+    // A junction needs no admin rights on Windows; other platforms ignore the type.
+    await fs.promises.symlink(outside, path.join(worktree, "link"), "junction");
     const hub = new TransferHub(makeSink());
     await expect(
       hub.openDownload({ session_id: "s1", path: "link/keys" }),

@@ -20,6 +20,10 @@ import { argusHomeDir } from "../../lib/argusHome";
 const execFileAsync = promisify(execFile);
 
 export async function reapOrphanedAgentProcesses(): Promise<void> {
+  // No `ps`, and nothing reparents to launchd there.
+  if (process.platform === "win32") {
+    return;
+  }
   let stdout: string;
   try {
     const result = await execFileAsync("ps", ["-eo", "pid=,ppid=,command="]);

@@ -7,6 +7,7 @@
  * CLI on PATH (`code`, `cursor`, `idea`, etc.).
  */
 
+import { execFileCli, resolveExecutable } from "@argus/host-kit";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -98,13 +99,7 @@ function appExists(appName: string): boolean {
 }
 
 async function cliExists(cli: string): Promise<boolean> {
-  try {
-    await execFileP("/usr/bin/env", ["which", cli]);
-
-    return true;
-  } catch {
-    return false;
-  }
+  return (await resolveExecutable(cli)) !== null;
 }
 
 async function isAvailable(def: EditorDef): Promise<boolean> {
@@ -154,7 +149,7 @@ export async function openInCustomEditor(
     return;
   }
 
-  await execFileP(trimmed, [path]);
+  await execFileCli(trimmed, [path]);
 }
 
 export async function openInEditor(
@@ -176,7 +171,7 @@ export async function openInEditor(
 
   for (const cli of def.clis) {
     if (await cliExists(cli)) {
-      await execFileP(cli, [path]);
+      await execFileCli(cli, [path]);
 
       return;
     }

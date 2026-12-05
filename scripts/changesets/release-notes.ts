@@ -6,6 +6,8 @@
  *   release-notes-mac.md   the Mac's entries (Sparkle, the Electron cutover feed)
  *   release-notes-ios.md   the iPhone's entries (TestFlight's "What to Test"); empty when it has none
  *   release-notes-android.md  Android's entries (Play's release notes); empty when it has none
+ *   release-notes-windows.md, release-notes-linux.md  the desktop app's entries, per platform
+ *   release-notes-desktop.md  both of those: the desktop update feed and the Microsoft Store
  *
  * An entry without a marker goes to every app.
  */
@@ -57,11 +59,12 @@ function parse(lines: string[]): Block[] {
   return blocks;
 }
 
-function render(blocks: Block[], platform?: Platform): string {
+/** Entries for any of `platforms`; every entry when none are given. */
+function render(blocks: Block[], platforms?: Platform[]): string {
   const parts: string[] = [];
   for (const block of blocks) {
     const entries = block.entries.filter(
-      (e) => !platform || e.platforms.includes(platform),
+      (e) => !platforms || e.platforms.some((p) => platforms.includes(p)),
     );
     if (entries.length === 0) {
       continue;
@@ -79,12 +82,18 @@ const blocks = parse(topSection(changelog));
 const all = render(blocks);
 writeFileSync(path.join(root, "release-notes.md"), all ? `${all}\n` : "");
 for (const platform of PLATFORMS) {
-  const notes = render(blocks, platform);
+  const notes = render(blocks, [platform]);
   writeFileSync(
     path.join(root, `release-notes-${platform}.md`),
     notes ? `${notes}\n` : "",
   );
 }
+// One app on two platforms: its update feed and Store listing take either's entries.
+const desktop = render(blocks, ["windows", "linux"]);
+writeFileSync(
+  path.join(root, "release-notes-desktop.md"),
+  desktop ? `${desktop}\n` : "",
+);
 writeFileSync(
   changelogPath,
   changelog.replace(new RegExp(MARKER.source, "g"), ""),

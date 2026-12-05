@@ -44,6 +44,10 @@ function helpersIn(nodePty: string): string[] {
 }
 
 function main(): void {
+  // Windows has no execute bit and no spawn-helper: ConPTY needs neither.
+  if (process.platform === "win32") {
+    return;
+  }
   let fixed = 0;
   for (const nodePty of nodePtyRoots()) {
     for (const helper of helpersIn(nodePty)) {

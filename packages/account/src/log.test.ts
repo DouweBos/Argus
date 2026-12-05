@@ -136,6 +136,14 @@ describe("account log fixtures", () => {
     ).toEqual([]);
   });
 
+  it("keeps a host platform it doesn't know, as written", () => {
+    const fixture = fixtures.find((f) => f.name === "unknown_host_platform")!;
+    const platforms = liveMembers(verified(fixture)).flatMap((m) =>
+      m.role === "host" ? [m.platform] : [],
+    );
+    expect(platforms.sort()).toEqual(["haiku", "win32"]);
+  });
+
   it("verifies presence only from the live host's own key", () => {
     const fixture = fixtures.find((f) => f.name === "valid_chain")!;
     const state = verified(fixture);

@@ -15,15 +15,10 @@
  */
 
 import type { AndroidCaptureBackend } from "./android-backend";
-import { emitHostEvent, log } from "@argus/host-kit";
+import { emitHostEvent, log, resolveExecutableSync } from "@argus/host-kit";
 import * as grpc from "@grpc/grpc-js";
 import * as protoLoader from "@grpc/proto-loader";
-import {
-  execFile,
-  execFileSync,
-  spawn,
-  type ChildProcess,
-} from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
 import { deviceAssetPath } from "./assets";
 import { AdbKeyInjector, guestHasKeyboard } from "./emulator-adb-keys";
@@ -95,9 +90,8 @@ function findFfmpeg(): string {
 
     return override;
   }
-  try {
-    cachedFfmpeg = execFileSync("which", ["ffmpeg"]).toString().trim();
-  } catch {
+  cachedFfmpeg = resolveExecutableSync("ffmpeg");
+  if (!cachedFfmpeg) {
     throw "ffmpeg not found. Install it (brew install ffmpeg) or set ARGUS_FFMPEG_PATH.";
   }
 

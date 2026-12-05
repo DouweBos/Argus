@@ -31,6 +31,7 @@ export function powerAssertion(
           [...flags, "-w", String(process.pid)],
           {
             detached: true,
+            windowsHide: true,
             stdio: "ignore",
           },
         );

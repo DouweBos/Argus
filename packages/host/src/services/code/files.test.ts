@@ -175,22 +175,26 @@ describe("code editor file IO", () => {
       });
     });
 
-    it("is atomic: keeps the mode and leaves no temp file behind", async () => {
-      await fs.promises.writeFile(file("run.sh"), "#!/bin/sh\n");
-      await fs.promises.chmod(file("run.sh"), 0o755);
-      const before = fs.statSync(file("run.sh")).ino;
-      await writeCodeFile(
-        "s1",
-        "run.sh",
-        "#!/bin/sh\necho hi\n",
-        sha1(Buffer.from("#!/bin/sh\n")),
-      );
-      const after = fs.statSync(file("run.sh"));
-      expect(after.mode & 0o777).toBe(0o755);
-      // Renamed over, not rewritten in place.
-      expect(after.ino).not.toBe(before);
-      expect(fs.readdirSync(worktree)).toEqual(["run.sh"]);
-    });
+    // Windows has no POSIX mode bits or stable inode numbers.
+    it.skipIf(process.platform === "win32")(
+      "is atomic: keeps the mode and leaves no temp file behind",
+      async () => {
+        await fs.promises.writeFile(file("run.sh"), "#!/bin/sh\n");
+        await fs.promises.chmod(file("run.sh"), 0o755);
+        const before = fs.statSync(file("run.sh")).ino;
+        await writeCodeFile(
+          "s1",
+          "run.sh",
+          "#!/bin/sh\necho hi\n",
+          sha1(Buffer.from("#!/bin/sh\n")),
+        );
+        const after = fs.statSync(file("run.sh"));
+        expect(after.mode & 0o777).toBe(0o755);
+        // Renamed over, not rewritten in place.
+        expect(after.ino).not.toBe(before);
+        expect(fs.readdirSync(worktree)).toEqual(["run.sh"]);
+      },
+    );
 
     it("serialises concurrent saves so only one passes the base check", async () => {
       await fs.promises.writeFile(file("a.txt"), "base");

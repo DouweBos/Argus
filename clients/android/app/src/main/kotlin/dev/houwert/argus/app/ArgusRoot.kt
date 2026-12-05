@@ -45,8 +45,6 @@ import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.kit.net.Transport
 import kotlinx.coroutines.delay
 
-val LocalAppStore = staticCompositionLocalOf<AppStore> { error("No AppStore") }
-val LocalRouter = staticCompositionLocalOf<Router> { error("No Router") }
 
 /** The app shell: one tab bar, a stack per tab, the connection pill and the error toast over it. */
 @Composable

@@ -4,6 +4,7 @@
  * that "view only" cannot hand out admin.
  */
 
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const clipboardText: string[] = [];
@@ -130,9 +131,9 @@ describe("server tray pairing", () => {
     await startServerPairing({ publishCode });
 
     expect(clipboardText).toEqual(["THECODE"]);
-    expect(written.get("/tmp/argus-server-test/pairing-code.txt")).toBe(
-      "THECODE\n",
-    );
+    expect(
+      written.get(path.join("/tmp/argus-server-test", "pairing-code.txt")),
+    ).toBe("THECODE\n");
   });
 
   it("surfaces the SAS so a human can compare it", async () => {

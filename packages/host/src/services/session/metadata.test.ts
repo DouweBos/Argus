@@ -4,6 +4,7 @@ import {
   getMeta,
   loadMetadata,
   migrateOrphaned,
+  normalizeMetaKey,
   saveMetadata,
   type SessionMeta,
 } from "./metadata";
@@ -37,7 +38,7 @@ const mockReadFileSync = vi.mocked(fs.readFileSync);
 describe("getMeta", () => {
   it("looks up by normalized path", () => {
     const meta = new Map<string, SessionMeta>();
-    meta.set("/argus-test/.argus/worktrees/App/feature", {
+    meta.set(normalizeMetaKey("/argus-test/.argus/worktrees/App/feature"), {
       id: "ws-1",
       description: "Test",
     });
@@ -126,8 +127,8 @@ describe("loadMetadata", () => {
     const result = loadMetadata("/worktrees");
     expect(result.size).toBe(2);
     // Trailing slash should be stripped in the normalized key
-    expect(result.has("/path/to/ws")).toBe(true);
-    expect(result.has("/path/to/ws2")).toBe(true);
+    expect(result.has(normalizeMetaKey("/path/to/ws"))).toBe(true);
+    expect(result.has(normalizeMetaKey("/path/to/ws2"))).toBe(true);
   });
 
   it("migrates the index that used to live beside the worktrees", () => {
@@ -146,7 +147,7 @@ describe("loadMetadata", () => {
     });
 
     const result = loadMetadata("/repo");
-    expect(result.get("/old/path")?.id).toBe("ws-old");
+    expect(result.get(normalizeMetaKey("/old/path"))?.id).toBe("ws-old");
     // Written forward, so the drive is never needed for this again.
     expect(fs.writeFileSync).toHaveBeenCalled();
   });
@@ -165,7 +166,7 @@ describe("loadMetadata", () => {
     });
 
     const result = loadMetadata("/repo");
-    expect(result.get("/legacy/path")?.id).toBe("ws-legacy");
+    expect(result.get(normalizeMetaKey("/legacy/path"))?.id).toBe("ws-legacy");
   });
 
   it("prefers the durable index over anything left on the volume", () => {
@@ -179,7 +180,7 @@ describe("loadMetadata", () => {
     );
 
     const result = loadMetadata("/repo");
-    expect(result.get("/new/path")?.id).toBe("ws-new");
+    expect(result.get(normalizeMetaKey("/new/path"))?.id).toBe("ws-new");
     // The volume is never touched once the index exists — that is the point.
     expect(mockReadFileSync).toHaveBeenCalledTimes(1);
   });
@@ -206,16 +207,23 @@ describe("migrateOrphaned", () => {
     vi.mocked(fs.renameSync).mockClear();
   });
 
-  it("keeps entries whose volume is merely unplugged", () => {
-    // Nothing under /Volumes exists: the drive is out.
-    vi.mocked(fs.existsSync).mockReturnValue(false);
+  // `/Volumes/…` is a macOS mount point; Windows volumes are drive letters.
+  it.skipIf(process.platform === "win32")(
+    "keeps entries whose volume is merely unplugged",
+    () => {
+      // Nothing under /Volumes exists: the drive is out.
+      vi.mocked(fs.existsSync).mockReturnValue(false);
 
-    const meta = new Map([["/Volumes/Blackbox/App/feature", entry("ws-1")]]);
-    const [migrated, removed] = migrateOrphaned("/Volumes/Blackbox/App", meta);
+      const meta = new Map([["/Volumes/Blackbox/App/feature", entry("ws-1")]]);
+      const [migrated, removed] = migrateOrphaned(
+        "/Volumes/Blackbox/App",
+        meta,
+      );
 
-    expect(removed).toBe(false);
-    expect(migrated.get("/Volumes/Blackbox/App/feature")?.id).toBe("ws-1");
-  });
+      expect(removed).toBe(false);
+      expect(migrated.get("/Volumes/Blackbox/App/feature")?.id).toBe("ws-1");
+    },
+  );
 
   it("still drops entries that are genuinely deleted", () => {
     // The drive is mounted; the worktree under it is not there.

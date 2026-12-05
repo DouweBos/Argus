@@ -120,7 +120,11 @@ describe("local UI socket", () => {
   beforeEach(async () => {
     // Short path: sun_path tops out around 104 bytes on macOS.
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "aui-"));
-    socketPath = path.join(dir, "host.sock");
+    // Windows has no Unix socket files; listen on a named pipe instead.
+    socketPath =
+      process.platform === "win32"
+        ? `\\\\.\\pipe\\${path.basename(dir)}`
+        : path.join(dir, "host.sock");
     server = await startLocalUiSocket(socketPath);
   });
 
@@ -129,28 +133,37 @@ describe("local UI socket", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it("is created mode 0600, so only this user can connect", () => {
-    expect(fs.statSync(socketPath).mode & 0o777).toBe(0o600);
-  });
+  it.skipIf(process.platform === "win32")(
+    "is created mode 0600, so only this user can connect",
+    () => {
+      expect(fs.statSync(socketPath).mode & 0o777).toBe(0o600);
+    },
+  );
 
-  it("restores the umask before it yields, so other files keep their modes", async () => {
-    await server.close();
-    const before = process.umask();
-    const starting = startLocalUiSocket(socketPath);
-    expect(process.umask()).toBe(before);
-    server = await starting;
-  });
+  it.skipIf(process.platform === "win32")(
+    "restores the umask before it yields, so other files keep their modes",
+    async () => {
+      await server.close();
+      const before = process.umask();
+      const starting = startLocalUiSocket(socketPath);
+      expect(process.umask()).toBe(before);
+      server = await starting;
+    },
+  );
 
-  it("replaces a stale socket file left by a crashed host", async () => {
-    await server.close();
-    fs.writeFileSync(socketPath, "");
-    server = await startLocalUiSocket(socketPath);
-    const client = await connectClient(socketPath);
-    expect((await client.request("local_ui_admin_cmd")).ok).toEqual({
-      admin: true,
-    });
-    client.socket.destroy();
-  });
+  it.skipIf(process.platform === "win32")(
+    "replaces a stale socket file left by a crashed host",
+    async () => {
+      await server.close();
+      fs.writeFileSync(socketPath, "");
+      server = await startLocalUiSocket(socketPath);
+      const client = await connectClient(socketPath);
+      expect((await client.request("local_ui_admin_cmd")).ok).toEqual({
+        admin: true,
+      });
+      client.socket.destroy();
+    },
+  );
 
   it("serves every tier, host included", async () => {
     const client = await connectClient(socketPath);

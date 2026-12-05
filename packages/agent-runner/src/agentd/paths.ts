@@ -1,7 +1,8 @@
+import { ipcPath } from "@argus/host-kit";
 import path from "node:path";
 
 export function agentdSocketPath(home: string): string {
-  return path.join(home, "agentd.sock");
+  return ipcPath(home, "agentd");
 }
 
 export function agentdLogPath(home: string): string {

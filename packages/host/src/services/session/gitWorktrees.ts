@@ -7,7 +7,7 @@
  */
 
 import { appState } from "../../state";
-import { git } from "./git";
+import { fromGitPath, git } from "./git";
 import { GitError } from "./gitError";
 
 function requireSession(id: string) {
@@ -44,7 +44,7 @@ export async function gitWorktreeList(id: string): Promise<Worktree[]> {
     for (const rawLine of block.split("\n")) {
       const line = rawLine.trim();
       if (line.startsWith("worktree ")) {
-        path = line.slice("worktree ".length);
+        path = fromGitPath(line.slice("worktree ".length));
       } else if (line.startsWith("HEAD ")) {
         head = line.slice("HEAD ".length);
       } else if (line.startsWith("branch ")) {

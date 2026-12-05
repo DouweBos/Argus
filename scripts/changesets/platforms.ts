@@ -4,7 +4,7 @@
  * as a package name.
  */
 
-export const PLATFORMS = ["mac", "ios", "android"] as const;
+export const PLATFORMS = ["mac", "ios", "android", "windows", "linux"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
 const COMMENT = /^#\s*platforms:\s*(.*)$/m;

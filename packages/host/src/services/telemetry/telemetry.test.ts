@@ -42,3 +42,12 @@ describe("telemetry consent", () => {
     expect(loadAppSettings().telemetry_mode).toBeUndefined();
   });
 });
+
+describe("heartbeat platform", () => {
+  it("names Windows and Linux and leaves a Mac out", async () => {
+    const { heartbeatPlatform } = await import("./telemetry");
+    expect(heartbeatPlatform("win32")).toBe("windows");
+    expect(heartbeatPlatform("linux")).toBe("linux");
+    expect(heartbeatPlatform("darwin")).toBeUndefined();
+  });
+});

@@ -57,7 +57,8 @@ describe("disposableMatches", () => {
 
   it("doesn't follow a symlink out of the folder", async () => {
     fs.writeFileSync(path.join(outside, "secret.profraw"), "x");
-    fs.symlinkSync(outside, path.join(dir, "link"));
+    // A junction needs no admin rights on Windows; other platforms ignore the type.
+    fs.symlinkSync(outside, path.join(dir, "link"), "junction");
     await expect(
       disposableMatches(dir, [{ glob: "**/*.profraw" }]),
     ).resolves.toEqual([]);

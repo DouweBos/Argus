@@ -20,6 +20,9 @@ work = "2.11.1"
 posthog = "3.76.2"
 google-services = "4.4.4"
 coil = "3.2.0"
+compose-multiplatform = "1.9.3"
+jb-lifecycle = "2.9.6"
+jb-navigation = "2.9.1"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -55,11 +58,26 @@ work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work"
 posthog-android = { module = "com.posthog:posthog-android", version.ref = "posthog" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
+jb-lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "jb-lifecycle" }
+jb-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "jb-lifecycle" }
+jb-navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "jb-navigation" }
+androidx-collection = { module = "androidx.collection:collection", version = "1.5.0" }
+jna = { module = "net.java.dev.jna:jna", version = "5.15.0" }
+jb-ui-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "compose-multiplatform" }
+jediterm-ui = { module = "org.jetbrains.jediterm:jediterm-ui", version = "3.72" }
+jediterm-core = { module = "org.jetbrains.jediterm:jediterm-core", version = "3.72" }
+kcef = { module = "dev.datlag:kcef", version = "2025.03.23" }
+ffmpeg = { module = "org.bytedeco:ffmpeg", version = "7.1.1-1.5.12" }
+javacpp = { module = "org.bytedeco:javacpp", version = "1.5.12" }
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version = "3.0.6" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

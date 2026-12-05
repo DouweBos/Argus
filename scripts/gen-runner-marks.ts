@@ -27,7 +27,7 @@ const SWIFT_OUT = path.join(
 );
 const KOTLIN_OUT = path.join(
   ROOT,
-  "clients/android/ui/src/debug/kotlin/dev/houwert/argus/ui/gallery/GalleryRunnerIcons.kt",
+  "clients/android/ui/src/androidDebug/kotlin/dev/houwert/argus/ui/gallery/GalleryRunnerIcons.kt",
 );
 const SWIFT_REGISTRY_OUT = path.join(
   ROOT,
@@ -35,7 +35,7 @@ const SWIFT_REGISTRY_OUT = path.join(
 );
 const KOTLIN_REGISTRY_OUT = path.join(
   ROOT,
-  "clients/android/ui/src/debug/kotlin/dev/houwert/argus/ui/gallery/GalleryRegistryIcons.kt",
+  "clients/android/ui/src/androidDebug/kotlin/dev/houwert/argus/ui/gallery/GalleryRegistryIcons.kt",
 );
 
 function readMarks(dir: string, strict: boolean): Record<string, RunnerIcon> {

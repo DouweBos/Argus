@@ -42,6 +42,10 @@ export function orphanedHelpers(ps: string, ours: Set<number>): number[] {
 
 /** Best-effort; failures are logged but never thrown. */
 export async function reapOrphanedSpawnHelpers(): Promise<void> {
+  // No `ps`, and nothing reparents to launchd there.
+  if (process.platform === "win32") {
+    return;
+  }
   const ours = new Set(takePtyLedger());
   if (ours.size === 0) {
     return;

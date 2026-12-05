@@ -1,5 +1,12 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -122,5 +129,16 @@ describe("conductor shim", () => {
     expect(r.code).toBe(0);
     expect(r.argv).toEqual(args);
     expect(resolverCalls).toEqual([]);
+  });
+});
+
+describe("writeShim on Windows", () => {
+  it("adds a .cmd that runs the shim with node", () => {
+    const tmp = mkdtempSync(path.join(tmpdir(), "conductor-win-"));
+    writeShim(tmp, "win32");
+    const cmd = readFileSync(path.join(tmp, "bin", "conductor.cmd"), "utf8");
+    expect(cmd).toContain('"%~dp0conductor" %*');
+    expect(existsSync(shimBinPath(tmp))).toBe(true);
+    rmSync(tmp, { recursive: true, force: true });
   });
 });

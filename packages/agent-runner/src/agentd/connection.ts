@@ -6,7 +6,7 @@
  */
 
 import type { AgentRecord, AttachResult, StreamProtocol } from "./protocol";
-import { argusHomeDir, createLogger } from "@argus/host-kit";
+import { argusHomeDir, createLogger, isIpcListening } from "@argus/host-kit";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -171,6 +171,7 @@ function startDaemon(entry: string, home: string): void {
   const child = spawn(process.execPath, args, {
     cwd: home,
     detached: true,
+    windowsHide: true,
     stdio: ["ignore", out, out],
     env: { ...process.env, ARGUS_HOME: home },
   });
@@ -201,7 +202,7 @@ async function waitForDaemon(socketPath: string): Promise<AgentdClient> {
 
 async function waitForSocketGone(socketPath: string): Promise<void> {
   const deadline = Date.now() + START_TIMEOUT_MS;
-  while (fs.existsSync(socketPath) && Date.now() < deadline) {
+  while ((await isIpcListening(socketPath)) && Date.now() < deadline) {
     await delay(50);
   }
 }

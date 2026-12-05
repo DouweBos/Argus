@@ -34,7 +34,13 @@ internal fun parseRoute(raw: String): ArgusRoute? {
       else -> null
     }
     "notifications" -> if (count == 1) ArgusRoute.Notifications else null
-    "settings" -> if (count == 3 && parts[1] == "accounts" && parts[2] == "registry") ArgusRoute.RunnerRegistry else null
+    "settings" -> when {
+      count == 3 && parts[1] == "accounts" && parts[2] == "registry" -> ArgusRoute.RunnerRegistry
+      count == 1 -> ArgusRoute.Settings()
+      count == 2 -> ArgusRoute.Settings(parts[1])
+      else -> null
+    }
+    "onboarding" -> if (count == 1) ArgusRoute.Onboarding else null
     "usage" -> parseUsage(parts, query)
     "compare" -> if (count == 2) ArgusRoute.CompareRun(parts[1]) else null
     "pull-requests" -> parsePullRequest(parts)
@@ -43,7 +49,11 @@ internal fun parseRoute(raw: String): ArgusRoute? {
       val url = query["url"].nonEmpty()
       if (count == 1 && url != null) ArgusRoute.Design(url, query["session"].nonEmpty()) else null
     }
-    "projects" -> if (count == 2 && parts[1] == "clone") ArgusRoute.CloneRepository else null
+    "projects" -> when {
+      count == 2 && parts[1] == "clone" -> ArgusRoute.CloneRepository
+      count == 2 && parts[1] == "settings" -> query["repo"].nonEmpty()?.let { ArgusRoute.ProjectSettings(it) }
+      else -> null
+    }
     "skills" -> when {
       count == 1 -> ArgusRoute.Skills
       count == 2 && parts[1] == "install" -> ArgusRoute.InstallSkill(query["url"].nonEmpty())
@@ -78,7 +88,7 @@ internal fun parseRoute(raw: String): ArgusRoute? {
 private fun parseTeammate(parts: List<String>): ArgusRoute? = when (parts.size) {
   1 -> ArgusRoute.Teammates
   2 -> if (parts[1] == "gallery") ArgusRoute.TeammateGallery else ArgusRoute.Teammate(parts[1])
-  3 -> (listOf(TeammatePage.Overview) + TeammatePage.settings).firstOrNull { it.segment == parts[2] }?.let { ArgusRoute.Teammate(parts[1], it) }
+  3 -> if (parts[1] == "gallery" && parts[2] == "describe") ArgusRoute.DescribeTeammate else (listOf(TeammatePage.Overview) + TeammatePage.settings).firstOrNull { it.segment == parts[2] }?.let { ArgusRoute.Teammate(parts[1], it) }
   4 -> if (parts[2] == "threads") ArgusRoute.Teammate(parts[1], TeammatePage.Chat(parts[3])) else null
   else -> null
 }
@@ -156,12 +166,12 @@ private fun parseSession(parts: List<String>, query: Map<String, String>): Argus
 internal fun parseGitRoute(segments: List<String>, query: Map<String, String>): GitRoute? {
   val ref = segments.drop(1).joinToString("/").ifEmpty { null }
   return when (segments.firstOrNull()) {
-    null, "working" -> GitRoute.Working
+    null, "working" -> query["path"].nonEmpty()?.let { GitRoute.WorkingFile(it, query["staged"] == "1") } ?: GitRoute.Working
     "branch" -> GitRoute.Branch
-    "history" -> GitRoute.History
+    "history" -> query["commit"].nonEmpty()?.let { GitRoute.Commit(it) } ?: GitRoute.History
     "stashes" -> GitRoute.Stashes
     "reflog" -> GitRoute.Reflog
-    "conflicts" -> GitRoute.Conflicts
+    "conflicts" -> query["path"].nonEmpty()?.let { GitRoute.ConflictFile(it) } ?: GitRoute.Conflicts
     "branches" -> GitRoute.Branches(ref)
     "tags" -> ref?.let { GitRoute.Tags(it) } ?: GitRoute.History
     "submodules" -> GitRoute.Submodules
@@ -170,7 +180,7 @@ internal fun parseGitRoute(segments: List<String>, query: Map<String, String>): 
     "compare" -> GitRoute.Compare(query["left"] ?: "", query["right"] ?: "")
     "blame" -> GitRoute.Blame(query["path"].nonEmpty(), query["ref"].nonEmpty())
     "settings" -> GitRoute.Settings
-    "pull-requests" -> GitRoute.PullRequests
+    "pull-requests" -> query["number"]?.toIntOrNull()?.let { GitRoute.PullRequest(it) } ?: GitRoute.PullRequests
     "branches-review" -> GitRoute.BranchesReview
     "interactive-rebase" -> GitRoute.InteractiveRebase(query["from"] ?: "")
     "guide" -> GitRoute.Guide
@@ -186,6 +196,10 @@ internal fun gitPathSuffix(route: GitRoute): String = when (route) {
   is GitRoute.Blame -> "blame" + ArgusRoute.query("path" to route.path, "ref" to route.ref)
   is GitRoute.InteractiveRebase -> "interactive-rebase" + ArgusRoute.query("from" to route.from)
   is GitRoute.Timeline -> "timeline" + ArgusRoute.query("turn" to route.turn)
+  is GitRoute.WorkingFile -> "working" + ArgusRoute.query("path" to route.path, "staged" to if (route.staged) "1" else null)
+  is GitRoute.Commit -> "history" + ArgusRoute.query("commit" to route.hash)
+  is GitRoute.ConflictFile -> "conflicts" + ArgusRoute.query("path" to route.path)
+  is GitRoute.PullRequest -> "pull-requests" + ArgusRoute.query("number" to route.number.toString())
   else -> route.segment
 }
 
@@ -221,11 +235,15 @@ internal fun routePath(route: ArgusRoute): String {
     ArgusRoute.GenerateBlueprint -> "/blueprints/generate"
     is ArgusRoute.NewProject -> "/blueprints/new-project" + q("blueprint" to route.blueprintId)
     ArgusRoute.CloneRepository -> "/projects/clone"
+    is ArgusRoute.ProjectSettings -> "/projects/settings" + q("repo" to route.repoRoot)
+    is ArgusRoute.Settings -> "/settings" + (route.page?.let { "/${e(it)}" } ?: "")
+    ArgusRoute.Onboarding -> "/onboarding"
     ArgusRoute.Skills -> "/skills"
     is ArgusRoute.InstallSkill -> "/skills/install" + q("url" to route.url)
     ArgusRoute.Teammates -> "/teammates"
     ArgusRoute.Assistant -> "/assistant"
     ArgusRoute.TeammateGallery -> "/teammates/gallery"
+    ArgusRoute.DescribeTeammate -> "/teammates/gallery/describe"
     is ArgusRoute.Teammate -> "/teammates/${e(route.id)}" + when (val page = route.page) {
       is TeammatePage.Chat -> page.threadId?.let { "/threads/${e(it)}" } ?: ""
       else -> page.patternSuffix

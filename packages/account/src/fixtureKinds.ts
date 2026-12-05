@@ -1,15 +1,26 @@
 /**
- * Fixtures for device kinds: an Android phone, and a kind no client knows yet,
- * which every verifier must accept (still checking signatures) so a newer
- * client joining never bricks the account for older ones.
+ * Fixtures for device kinds and host platforms: an Android phone, a Windows
+ * host, and a kind or platform no client knows yet, which every verifier must
+ * accept (still checking signatures) so a newer client joining never bricks
+ * the account for older ones.
  */
 
 import type { Fixture } from "./fixtureBuilder";
 import { makeProof } from "@argus/remote-protocol";
-import { Chain, device, host, keys, mini, phone } from "./fixtureChain";
+import {
+  Chain,
+  device,
+  host,
+  keys,
+  mini,
+  phone,
+  type Keys,
+} from "./fixtureChain";
 
 export const pixel = keys("00000000-0000-4000-8000-000000000010", 10);
 export const future = keys("00000000-0000-4000-8000-000000000011", 11);
+export const box = keys("00000000-0000-4000-8000-000000000012", 12);
+export const pc = keys("00000000-0000-4000-8000-000000000013", 13);
 
 function addDevice(chain: Chain, kind: string, k = future): Chain {
   const member = device(k, "Future", kind);
@@ -21,6 +32,46 @@ function addDevice(chain: Chain, kind: string, k = future): Chain {
     sas_commit: "",
     proof: makeProof(member, k.sign_priv),
   });
+}
+
+function addHost(chain: Chain, k: Keys, platform: string): Chain {
+  const member = host(k, "Computer", platform);
+
+  return chain.add(phone, {
+    type: "add_host",
+    member,
+    request_id: "",
+    sas_commit: "",
+    proof: makeProof(member, k.sign_priv),
+  });
+}
+
+function hostPlatformFixtures(): Fixture[] {
+  const genesis = () =>
+    new Chain().add(phone, { type: "genesis", member: device(phone, "Phone") });
+  const windows = addHost(genesis(), pc, "win32");
+  const unknown = addHost(windows, box, "haiku");
+  const malformed = addHost(genesis(), box, "Plan 9");
+
+  return [
+    {
+      name: "unknown_host_platform",
+      description:
+        "a Windows host and a host on a platform this client doesn't know join: still trusted",
+      entries: unknown.entries,
+      expect: {
+        ok: true,
+        head_seq: 2,
+        live_members: [phone.id, pc.id, box.id].sort(),
+      },
+    },
+    {
+      name: "malformed_host_platform",
+      description: "a platform that isn't a lowercase token is malformed",
+      entries: malformed.entries,
+      expect: { ok: false, reason: "malformed", index: 1 },
+    },
+  ];
 }
 
 /** Kinds every verifier must accept as a device, and ones it must reject. */
@@ -122,5 +173,6 @@ export function kindFixtures(): Fixture[] {
       entries: malformed.entries,
       expect: { ok: false, reason: "malformed", index: 1 },
     },
+    ...hostPlatformFixtures(),
   ];
 }

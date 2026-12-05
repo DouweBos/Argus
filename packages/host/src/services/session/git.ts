@@ -3,6 +3,7 @@
  */
 
 import type { WorktreePurpose } from "./worktreeLocationCore";
+import { canonicalPath } from "@argus/host-kit";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -210,6 +211,19 @@ async function hasDisconnectedWorktree(repoRoot: string): Promise<boolean> {
     .some(isOnMissingVolume);
 }
 
+/** A path from git's output in this OS's spelling: git writes `C:/…` on Windows. */
+export function fromGitPath(p: string): string {
+  return path.resolve(p.trim());
+}
+
+/** The worktrees git lists, spelled like `canonicalPath`: git writes `C:/…` on Windows and resolves symlinks. */
+export function listedWorktrees(porcelain: string): string[] {
+  return porcelain
+    .split("\n")
+    .filter((line) => line.startsWith("worktree "))
+    .map((line) => canonicalPath(line.slice("worktree ".length).trim()));
+}
+
 /**
  * `git worktree add` that survives a failing post-checkout hook. By the time a
  * hook runs the worktree is registered and checked out, so its exit code alone
@@ -228,9 +242,9 @@ export async function addWorktree(
       "list",
       "--porcelain",
     ]).catch(() => "");
-    const registered = listed
-      .split("\n")
-      .some((l) => l === `worktree ${worktreePath}`);
+    const registered = listedWorktrees(listed).includes(
+      canonicalPath(worktreePath),
+    );
     if (!registered || !fs.existsSync(path.join(worktreePath, ".git"))) {
       throw e;
     }
@@ -255,9 +269,9 @@ export async function removeWorktree(
   const listed = await git(repoRoot, ["worktree", "list", "--porcelain"]).catch(
     () => "",
   );
-  const registered = listed
-    .split("\n")
-    .some((l) => l === `worktree ${worktreePath}`);
+  const registered = listedWorktrees(listed).includes(
+    canonicalPath(worktreePath),
+  );
   if (registered) {
     try {
       await git(repoRoot, ["worktree", "remove", "--force", worktreePath]);
@@ -319,12 +333,7 @@ export async function repairOrphanedWorktrees(repoRoot: string): Promise<void> {
     return;
   }
 
-  const known = new Set<string>(
-    knownRaw
-      .split("\n")
-      .filter((line) => line.startsWith("worktree "))
-      .map((line) => line.slice("worktree ".length).trim()),
-  );
+  const known = new Set(listedWorktrees(knownRaw));
 
   // Scan managed directories for orphans.
   const orphanPaths: string[] = [];
@@ -341,7 +350,7 @@ export async function repairOrphanedWorktrees(repoRoot: string): Promise<void> {
       }
       const dirPath = path.join(root, entry.name);
       const gitFile = path.join(dirPath, ".git");
-      if (fs.existsSync(gitFile) && !known.has(dirPath)) {
+      if (fs.existsSync(gitFile) && !known.has(canonicalPath(dirPath))) {
         orphanPaths.push(dirPath);
       }
     }

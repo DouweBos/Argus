@@ -12,7 +12,7 @@
  * (the `input-server` command only exists on that conductor branch).
  */
 
-import { spawn } from "node:child_process";
+import { spawnCli } from "@argus/host-kit";
 import { createLogger } from "@argus/host/logger";
 import { getConductorBinPath } from "../cli/conductor";
 import { deviceCapabilities } from "./deviceSources";
@@ -31,7 +31,7 @@ function runConductor(
   args: string[],
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(getConductorBinPath(), args, {
+    const child = spawnCli(getConductorBinPath(), args, {
       stdio: ["ignore", "pipe", "pipe"],
     });
     const out: Buffer[] = [];

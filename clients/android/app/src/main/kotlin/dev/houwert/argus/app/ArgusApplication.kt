@@ -43,7 +43,7 @@ class ArgusApplication : Application() {
       defaultDeviceName = deviceName(),
       accountAuth = clerk,
     )
-    dev.houwert.argus.app.telemetry.Telemetry.start(this, app.preferences)
+    dev.houwert.argus.app.telemetry.AndroidTelemetry.start(this, app.preferences)
     dev.houwert.argus.ui.mermaid.MermaidRenderer.attach(this)
     dev.houwert.argus.ui.mermaid.MermaidRenderer.onRender = { failed ->
       dev.houwert.argus.app.telemetry.Telemetry.capture(dev.houwert.argus.app.telemetry.TelemetryEvent.MermaidRendered(failed))

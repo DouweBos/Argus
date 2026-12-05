@@ -30,40 +30,50 @@ describe("teardown", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it("runs each command in the worktree with the workspace env", async () => {
-    const steps: string[] = [];
-    await runTeardown(
-      session(),
-      ['echo "$ARGUS_SLOT" > slot', "echo done"],
-      (s) => steps.push(`${s.current}/${s.total} ${s.detail ?? s.command}`),
-    );
-    expect(fs.readFileSync(path.join(dir, "slot"), "utf8").trim()).toBe("7");
-    expect(steps).toContain("2/2 done");
-  });
+  // Teardown commands are POSIX shell scripts run through `sh -c`.
+  it.skipIf(process.platform === "win32")(
+    "runs each command in the worktree with the workspace env",
+    async () => {
+      const steps: string[] = [];
+      await runTeardown(
+        session(),
+        ['echo "$ARGUS_SLOT" > slot', "echo done"],
+        (s) => steps.push(`${s.current}/${s.total} ${s.detail ?? s.command}`),
+      );
+      expect(fs.readFileSync(path.join(dir, "slot"), "utf8").trim()).toBe("7");
+      expect(steps).toContain("2/2 done");
+    },
+  );
 
-  it("stops at the first failure with the tail of its output", async () => {
-    const run = runTeardown(
-      session(),
-      ["echo stopping; echo boom >&2; exit 3", "touch never"],
-      () => {},
-    );
-    await expect(run).rejects.toBe(
-      "Teardown command failed (exit 3): echo stopping; echo boom >&2; exit 3\nstopping\nboom",
-    );
-    expect(fs.existsSync(path.join(dir, "never"))).toBe(false);
-  });
+  it.skipIf(process.platform === "win32")(
+    "stops at the first failure with the tail of its output",
+    async () => {
+      const run = runTeardown(
+        session(),
+        ["echo stopping; echo boom >&2; exit 3", "touch never"],
+        () => {},
+      );
+      await expect(run).rejects.toBe(
+        "Teardown command failed (exit 3): echo stopping; echo boom >&2; exit 3\nstopping\nboom",
+      );
+      expect(fs.existsSync(path.join(dir, "never"))).toBe(false);
+    },
+  );
 
-  it("kills a command that goes silent", async () => {
-    const { code, output } = await runTeardownCommand(
-      "sleep 5",
-      dir,
-      process.env,
-      () => {},
-      200,
-    );
-    expect(code).not.toBe(0);
-    expect(output).toContain("stopped");
-  });
+  it.skipIf(process.platform === "win32")(
+    "kills a command that goes silent",
+    async () => {
+      const { code, output } = await runTeardownCommand(
+        "sleep 5",
+        dir,
+        process.env,
+        () => {},
+        200,
+      );
+      expect(code).not.toBe(0);
+      expect(output).toContain("stopped");
+    },
+  );
 
   it("keeps the last lines of output", () => {
     expect(outputTail("a\n\nb\r\nc\n", 2)).toBe("b\nc");

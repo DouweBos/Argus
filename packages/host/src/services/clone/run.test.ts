@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CLONE_CANCELLED, runClone } from "./run";
 
@@ -39,7 +40,7 @@ describe("runClone", () => {
       const phases = new Set<string>();
       await runClone({
         program: "git",
-        args: ["clone", "--progress", "--", `file://${origin}`, dest],
+        args: ["clone", "--progress", "--", pathToFileURL(origin).href, dest],
         dest,
         onProgress: (p) => phases.add(p.phase),
       });
@@ -47,28 +48,32 @@ describe("runClone", () => {
       expect(phases.size).toBeGreaterThan(0);
     });
 
-    it("removes the partial folder when cancelled", async () => {
-      const dest = path.join(dir, "partial");
-      const abort = new AbortController();
-      const progress: number[] = [];
-      // Stands in for a slow clone: makes the folder, reports, then hangs.
-      const running = runClone({
-        program: "sh",
-        args: [
-          "-c",
-          `mkdir -p "${dest}/.git"; echo 'Receiving objects:  10% (1/10)' >&2; sleep 30`,
-        ],
-        dest,
-        signal: abort.signal,
-        onProgress: (p) => {
-          progress.push(p.percent ?? -1);
-          abort.abort();
-        },
-      });
-      await expect(running).rejects.toBe(CLONE_CANCELLED);
-      expect(progress).toEqual([10]);
-      expect(fs.existsSync(dest)).toBe(false);
-    });
+    // The stand-in clone is a POSIX shell one-liner.
+    it.skipIf(process.platform === "win32")(
+      "removes the partial folder when cancelled",
+      async () => {
+        const dest = path.join(dir, "partial");
+        const abort = new AbortController();
+        const progress: number[] = [];
+        // Stands in for a slow clone: makes the folder, reports, then hangs.
+        const running = runClone({
+          program: "sh",
+          args: [
+            "-c",
+            `mkdir -p "${dest}/.git"; echo 'Receiving objects:  10% (1/10)' >&2; sleep 30`,
+          ],
+          dest,
+          signal: abort.signal,
+          onProgress: (p) => {
+            progress.push(p.percent ?? -1);
+            abort.abort();
+          },
+        });
+        await expect(running).rejects.toBe(CLONE_CANCELLED);
+        expect(progress).toEqual([10]);
+        expect(fs.existsSync(dest)).toBe(false);
+      },
+    );
 
     it("removes the folder and explains a failed clone", async () => {
       const dest = path.join(dir, "missing");

@@ -19,6 +19,15 @@ export function agentTmpRoot(): string {
     .update(argusHomeDir())
     .digest("hex")
     .slice(0, 8);
+  if (process.platform === "win32") {
+    // No uid there, and the temp dir is already per user.
+    const user = createHash("sha256")
+      .update(os.userInfo().username)
+      .digest("hex")
+      .slice(0, 8);
+
+    return path.join(os.tmpdir(), `argus-${user}-${home}`);
+  }
   const uid = process.getuid?.() ?? os.userInfo().uid;
 
   return path.join("/tmp", `argus-${uid}-${home}`);

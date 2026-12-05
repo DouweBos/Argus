@@ -1,0 +1,76 @@
+/**
+ * Wrap the `:desktop` app image (Compose's `createReleaseDistributable`) in an
+ * AppImage. Unsigned: Linux doesn't need it. Runs on Linux.
+ *
+ *   tsx scripts/desktop/build-appimage.ts --app-image <dir with bin/Argus> --out Argus-x86_64.AppImage
+ *
+ * APPIMAGETOOL overrides where appimagetool comes from (a path or a URL).
+ */
+
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { writeIcon } from "./icon";
+
+const APPIMAGETOOL_URL =
+  "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage";
+
+function arg(flag: string): string {
+  const i = process.argv.indexOf(flag);
+  const value = i >= 0 ? process.argv[i + 1] : undefined;
+  if (!value) {
+    throw new Error(`${flag} is required`);
+  }
+
+  return value;
+}
+
+async function appimagetool(dir: string): Promise<string> {
+  const source = process.env.APPIMAGETOOL ?? APPIMAGETOOL_URL;
+  if (!/^https?:/.test(source)) {
+    return source;
+  }
+  const res = await fetch(source);
+  if (!res.ok) {
+    throw new Error(`appimagetool download failed: ${res.status}`);
+  }
+  const tool = path.join(dir, "appimagetool");
+  fs.writeFileSync(tool, Buffer.from(await res.arrayBuffer()));
+  fs.chmodSync(tool, 0o755);
+
+  return tool;
+}
+
+const appImage = path.resolve(arg("--app-image"));
+const out = path.resolve(arg("--out"));
+const appDir = `${out}.AppDir`;
+fs.rmSync(appDir, { recursive: true, force: true });
+fs.cpSync(appImage, path.join(appDir, "usr"), { recursive: true });
+fs.writeFileSync(
+  path.join(appDir, "AppRun"),
+  '#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/usr/bin/Argus" "$@"\n',
+  { mode: 0o755 },
+);
+fs.writeFileSync(
+  path.join(appDir, "argus.desktop"),
+  [
+    "[Desktop Entry]",
+    "Type=Application",
+    "Name=Argus",
+    "Comment=Agentic IDE for front-end development",
+    "Exec=Argus",
+    "Icon=argus",
+    "Categories=Development;IDE;",
+    "",
+  ].join("\n"),
+);
+writeIcon(256, path.join(appDir, "argus.png"));
+
+const tool = await appimagetool(path.dirname(out));
+// The runner has no FUSE; the tool unpacks itself instead.
+execFileSync(tool, ["--appimage-extract-and-run", appDir, out], {
+  stdio: "inherit",
+  env: { ...process.env, ARCH: "x86_64" },
+});
+fs.rmSync(appDir, { recursive: true, force: true });
+process.stdout.write(`[build-appimage] ${out}\n`);

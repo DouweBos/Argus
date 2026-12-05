@@ -50,6 +50,13 @@ Worktree location (see
 [per-project personal settings](./app-settings.md#per-project-personal-settings))
 and a JSON preview of the effective config.
 
+On Windows and Linux, right-click a project in the sidebar → _Project
+Settings_. Its sheet covers Setup and Teardown, Run commands and Terminals,
+the browser's start page, ports per worktree, Related projects, branches and
+background fetch, usage limits and Tools, Reusable folders, Automations, and
+the personal Branch prefix. Deep links, browser presets, release notes and
+disk cleanup rules are edited from the Mac for now; saving keeps them as they are.
+
 The sheet always shows the effective config. When the repo has a checked-in
 `.argus.json`, each section notes whether its values come from that file or
 were changed on this Mac. **Saving never writes the repo**: Argus stores on

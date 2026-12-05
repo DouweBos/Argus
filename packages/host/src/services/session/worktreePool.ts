@@ -13,7 +13,7 @@ import { loadAppSettings } from "../appSettings/store";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { loadArgusConfig } from "./argusConfig";
 import { normalizeKeepGlobs } from "./argusConfigNormalize";
-import { addWorktree, git, removeWorktree } from "./git";
+import { addWorktree, fromGitPath, git, removeWorktree } from "./git";
 import { archiveRunnerStores } from "./runnerArchive";
 import { isOnMissingVolume } from "./volumeAvailability";
 import { isInsideRoot, liveWorktreeRoots } from "./worktreeLocation";
@@ -101,7 +101,7 @@ function registeredPaths(listing: string): Set<string> {
     listing
       .split("\n")
       .filter((l) => l.startsWith("worktree "))
-      .map((l) => l.slice("worktree ".length).trim()),
+      .map((l) => fromGitPath(l.slice("worktree ".length))),
   );
 }
 

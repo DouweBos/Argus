@@ -6,7 +6,7 @@
  */
 
 import type { AndroidCaptureBackend } from "./android-backend";
-import { error, log } from "@argus/host-kit";
+import { error, log, resolveExecutable } from "@argus/host-kit";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import * as net from "node:net";
@@ -14,6 +14,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { AndroidBridge } from "./android-bridge";
 import { isWirelessSerial } from "./android-wireless-parse";
+import { androidSdkRoots, androidToolFile } from "./androidSdk";
 import { EmulatorGrpcBridge } from "./emulator-grpc-bridge";
 
 /** An Android device with a live capture. */
@@ -118,32 +119,24 @@ async function resolveIsTv(serial: string, adbPath: string): Promise<boolean> {
 // ---------------------------------------------------------------------------
 
 /**
- * Resolve the path to an Android SDK binary.
- *
- * Checks `$ANDROID_HOME/{subdir}/{binary}` first, then falls back to PATH
- * lookup via `which`.
+ * Resolve the path to an Android SDK binary: `$ANDROID_HOME/{subdir}`, the
+ * platform's default SDK, then PATH.
  */
 async function findAndroidBinary(
   binary: string,
   subdir: string,
 ): Promise<string> {
-  const androidHome = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
-  if (androidHome) {
-    const candidate = path.join(androidHome, subdir, binary);
+  for (const root of androidSdkRoots()) {
+    const candidate = path.join(root, subdir, androidToolFile(binary));
     if (fs.existsSync(candidate)) {
       return candidate;
     }
   }
 
   // Fall back to PATH
-  try {
-    const { stdout } = await execFileAsync("which", [binary]);
-    const resolved = stdout.trim();
-    if (resolved) {
-      return resolved;
-    }
-  } catch {
-    // not found
+  const resolved = await resolveExecutable(binary);
+  if (resolved) {
+    return resolved;
   }
 
   throw `Could not find '${binary}'. Ensure Android SDK is installed and ANDROID_HOME is set, or add ${binary} to your PATH.`;
@@ -401,7 +394,7 @@ export async function bootAndroidEmulator(avdName: string): Promise<string> {
       "-grpc",
       String(grpcPort),
     ],
-    { stdio: "ignore", detached: true },
+    { stdio: "ignore", detached: true, windowsHide: true },
   );
   emulatorProc.unref();
 

@@ -1,0 +1,167 @@
+package dev.houwert.argus.desktop.telemetry
+
+/**
+ * Every event Argus for Windows and Linux sends, each subclass carrying its own props, so wrong
+ * props don't compile. Only what the host can't see: the app around it, its windows, navigation,
+ * the tray and updates. Sessions, agents and merges are the host's to count.
+ *
+ * Every event and prop is documented in `docs/telemetry-events.md`; `telemetryDocs.test.ts` fails otherwise.
+ * Never ids, names, paths or anything typed: enums, booleans and buckets only.
+ */
+sealed interface DesktopTelemetryEvent {
+  val name: String
+  val properties: Map<String, Any> get() = emptyMap()
+
+  // Lifecycle
+
+  /** The window is up; [install] is how this copy was installed (`msi`, `deb`, `appimage`, `dev`). */
+  data class Launched(val os: String, val install: String) : DesktopTelemetryEvent {
+    override val name = "desktop_launched"
+    override val properties get() = mapOf("os" to os, "install" to install)
+  }
+
+  /** [via] is `menu`, `tray`, `window` or `update` (quitting to install one). */
+  data class Quit(val via: String) : DesktopTelemetryEvent {
+    override val name = "desktop_quit"
+    override val properties get() = mapOf("via" to via)
+  }
+
+  /** The supervised host: [event] is `started`, `crashed`, `gave_up`, `lock_conflict`, `attached` or `holder_exited`. */
+  data class HostEvent(val event: String, val restarts: Int) : DesktopTelemetryEvent {
+    override val name = "desktop_host_event"
+    override val properties get() = mapOf("event" to event, "restarts" to restarts)
+  }
+
+  // Navigation
+
+  /** A screen came up; [screen] is its route pattern, never its ids. */
+  data class ScreenViewed(val screen: String) : DesktopTelemetryEvent {
+    override val name = "desktop_screen_viewed"
+    override val properties get() = mapOf("screen" to screen)
+  }
+
+  /** Back or forward through the window's history; [direction] is `back` or `forward`. */
+  data class HistoryMoved(val direction: String) : DesktopTelemetryEvent {
+    override val name = "desktop_history_moved"
+    override val properties get() = mapOf("direction" to direction)
+  }
+
+  /** The runtime panel opened or closed; [onSession] when it is a session's. */
+  data class PanelToggled(val open: Boolean, val onSession: Boolean) : DesktopTelemetryEvent {
+    override val name = "desktop_panel_toggled"
+    override val properties get() = mapOf("open" to open, "on_session" to onSession)
+  }
+
+  /** A runtime tab opened; [tab] is its kind (`terminal`, `browser`, `device`, `diff`, `files`, `pull_request`). */
+  data class RuntimeTabOpened(val tab: String) : DesktopTelemetryEvent {
+    override val name = "desktop_runtime_tab_opened"
+    override val properties get() = mapOf("tab" to tab)
+  }
+
+  /** The palette ran something; [kind] is `command`, `screen`, `project` or `session`. */
+  data class PaletteUsed(val kind: String, val searched: Boolean) : DesktopTelemetryEvent {
+    override val name = "desktop_palette_used"
+    override val properties get() = mapOf("kind" to kind, "searched" to searched)
+  }
+
+  /** A sidebar right-click action; [action] is `rename`, `merge`, `delete`, `new_session`, `project_settings`, `reveal` or `remove_project`. */
+  data class SidebarAction(val action: String) : DesktopTelemetryEvent {
+    override val name = "desktop_sidebar_action"
+    override val properties get() = mapOf("action" to action)
+  }
+
+  // Settings and setup
+
+  /** A Settings page came up; [page] is its id. */
+  data class SettingsOpened(val page: String) : DesktopTelemetryEvent {
+    override val name = "desktop_settings_opened"
+    override val properties get() = mapOf("page" to page)
+  }
+
+  /** Project Settings saved; [changed] is a bucket of the top-level keys edited. */
+  data class ProjectSettingsSaved(val changed: String, val personal: Boolean) : DesktopTelemetryEvent {
+    override val name = "desktop_project_settings_saved"
+    override val properties get() = mapOf("changed" to changed, "personal" to personal)
+  }
+
+  /** A project added from a folder; [success] false when the host refused it. */
+  data class ProjectAdded(val success: Boolean) : DesktopTelemetryEvent {
+    override val name = "desktop_project_added"
+    override val properties get() = mapOf("success" to success)
+  }
+
+  /** A prerequisite's one-click fix ran; [prereq] is its check id. */
+  data class PrereqFixed(val prereq: String, val success: Boolean) : DesktopTelemetryEvent {
+    override val name = "desktop_prereq_fixed"
+    override val properties get() = mapOf("prereq" to prereq, "success" to success)
+  }
+
+  /** A huddle action from the session toolbar; [action] is `start`, `stop`, `approve`, `deny`, `remove` or `say`. */
+  data class HuddleUsed(val action: String) : DesktopTelemetryEvent {
+    override val name = "desktop_huddle_used"
+    override val properties get() = mapOf("action" to action)
+  }
+
+  // Git and code
+
+  /** Staged, unstaged or discarded part of a file; [scope] is `hunk` or `lines`, the host only sees a patch. */
+  data class GitPatchApplied(val action: String, val scope: String) : DesktopTelemetryEvent {
+    override val name = "desktop_git_patch_applied"
+    override val properties get() = mapOf("action" to action, "scope" to scope)
+  }
+
+  /** The code panel read a file into a tab; [source] is `tree`, `quick_open`, `tab`, `definition`, `diagnostic` or `link`. */
+  data class EditorFileOpened(val source: String, val readOnly: Boolean, val hasLanguageServer: Boolean) : DesktopTelemetryEvent {
+    override val name = "desktop_editor_file_opened"
+    override val properties get() = mapOf("source" to source, "read_only" to readOnly, "has_language_server" to hasLanguageServer)
+  }
+
+  /** A save from the code panel; [outcome] is `saved`, `conflict`, `overwritten` or `failed`. */
+  data class EditorFileSaved(val outcome: String) : DesktopTelemetryEvent {
+    override val name = "desktop_editor_file_saved"
+    override val properties get() = mapOf("outcome" to outcome)
+  }
+
+  /** Quick open closed; [opened] when a file was picked, [searched] when a query was typed. */
+  data class QuickOpenUsed(val opened: Boolean, val searched: Boolean) : DesktopTelemetryEvent {
+    override val name = "desktop_quick_open_used"
+    override val properties get() = mapOf("opened" to opened, "searched" to searched)
+  }
+
+  // Tray and updates
+
+  /** [action] is `show` or `quit`. */
+  data class TrayUsed(val action: String) : DesktopTelemetryEvent {
+    override val name = "desktop_tray_used"
+    override val properties get() = mapOf("action" to action)
+  }
+
+  /** The updater: [stage] is `offered`, `installing` or `failed`; [channel] the feed it follows. */
+  data class Update(val stage: String, val channel: String) : DesktopTelemetryEvent {
+    override val name = "desktop_update"
+    override val properties get() = mapOf("stage" to stage, "channel" to channel)
+  }
+
+  // Runtime panel
+
+  /** The embedded web view's runtime finished setting up (it downloads on first use). */
+  data class WebEngineReady(val downloaded: Boolean, val success: Boolean) : DesktopTelemetryEvent {
+    override val name = "desktop_web_engine_ready"
+    override val properties get() = mapOf("downloaded" to downloaded, "success" to success)
+  }
+
+  /** DevTools for the session's browser opened in a window of their own. */
+  data object DevToolsOpened : DesktopTelemetryEvent {
+    override val name = "desktop_devtools_opened"
+  }
+
+  companion object {
+    /** `0`, `1`, `2-5`, `6+`: how many without how many exactly. */
+    fun countBucket(count: Int): String = when {
+      count <= 0 -> "0"
+      count == 1 -> "1"
+      count <= 5 -> "2-5"
+      else -> "6+"
+    }
+  }
+}

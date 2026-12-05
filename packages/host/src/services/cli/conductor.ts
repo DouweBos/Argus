@@ -37,6 +37,9 @@ export function getConductorBinDir(): string {
   return path.join(getConductorDir(), "bin");
 }
 
+/** The shim; its `.cmd` on Windows, so spawn it with `spawnCli`. */
 export function getConductorBinPath(): string {
-  return path.join(getConductorBinDir(), "conductor");
+  const shim = path.join(getConductorBinDir(), "conductor");
+
+  return process.platform === "win32" ? `${shim}.cmd` : shim;
 }

@@ -26,6 +26,7 @@ struct RemoteSettingsTab: View {
 
 private struct RemoteSettingsForm: View {
   @Environment(\.theme) private var theme
+  @Environment(HostStore.self) private var store
   @Bindable var model: RemoteSettingsModel
   @AppStorage(HuddleDisplayName.key) private var huddleName = ""
   /// Set once the user has confirmed what turning remote access on exposes.
@@ -69,16 +70,18 @@ private struct RemoteSettingsForm: View {
               .task(id: enabled) { if enabled { consented = true } }
           }
         }
-        SettingsToggleRow(
-          "Keep this Mac awake",
-          description: "While it's plugged in, this Mac stays awake with the lid closed so your devices can reach it and agents keep running. On battery it sleeps as usual.",
-          isOn: Binding(
-            get: { status?.keepAwake ?? true },
-            set: { next in
-              Task { _ = await model.apply(.init(keepAwake: next), setting: .keepAwake, on: next) }
-            })
-        )
-        .disabled(model.busy || !enabled)
+        if store.hostFeatures.keepAwake {
+          SettingsToggleRow(
+            "Keep this Mac awake",
+            description: "While it's plugged in, this Mac stays awake with the lid closed so your devices can reach it and agents keep running. On battery it sleeps as usual.",
+            isOn: Binding(
+              get: { status?.keepAwake ?? true },
+              set: { next in
+                Task { _ = await model.apply(.init(keepAwake: next), setting: .keepAwake, on: next) }
+              })
+          )
+          .disabled(model.busy || !enabled)
+        }
       }
 
       RemoteTunnelSections(model: model)

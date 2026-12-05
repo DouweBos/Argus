@@ -78,7 +78,7 @@ class LaunchRouter(private val app: AppStore) {
       ACTION_NEW_AGENT -> openNewAgent(Source.Shortcut)
       Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> {
         val resolver = resolver ?: return false
-        app.scope.launch { if (ShareIntake.receive(intent, resolver) != null) openNewAgent(Source.Share) }
+        app.scope.launch { if (AndroidShareIntake.receive(intent, resolver) != null) openNewAgent(Source.Share) }
       }
       Intent.ACTION_VIEW -> {
         val url = intent.dataString ?: return false

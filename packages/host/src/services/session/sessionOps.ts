@@ -29,7 +29,7 @@ import {
 } from "./argusConfig";
 import { isCrossProject } from "./crossProjectState";
 import { readDefaultBranch, defaultBranchFirst } from "./defaultBranch";
-import { git } from "./git";
+import { fromGitPath, git } from "./git";
 import { withGitLock } from "./gitLock";
 import { announcingRepoGitStatus, attachGitWatcher } from "./gitWatcher";
 import {
@@ -1084,7 +1084,7 @@ export async function getSessionMergeBlockers(id: string): Promise<string[]> {
   let currentPath: string | null = null;
   for (const line of wtRaw.split("\n")) {
     if (line.startsWith("worktree ")) {
-      currentPath = line.slice("worktree ".length).trim();
+      currentPath = fromGitPath(line.slice("worktree ".length));
     } else if (line.startsWith("branch ")) {
       const ref = line.slice("branch ".length).trim();
       if (ref === fullRef && currentPath) {

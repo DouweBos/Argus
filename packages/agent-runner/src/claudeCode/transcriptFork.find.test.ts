@@ -21,10 +21,12 @@ function transcript(dir: string, modifiedSecond: number): string {
   return file;
 }
 
+// os.homedir() reads USERPROFILE on Windows, HOME elsewhere.
 describe("findClaudeTranscript", () => {
   beforeEach(() => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "argus-find-"));
     vi.stubEnv("HOME", home);
+    vi.stubEnv("USERPROFILE", home);
     projects = path.join(home, ".claude", "projects");
   });
 
@@ -67,6 +69,7 @@ describe("a long cwd's project dir", () => {
   beforeEach(() => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "argus-slug-"));
     vi.stubEnv("HOME", home);
+    vi.stubEnv("USERPROFILE", home);
     projects = path.join(home, ".claude", "projects");
   });
 

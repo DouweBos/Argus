@@ -13,7 +13,7 @@
  * Requires the app to have been launched with `launch-app <appId> --inject`.
  */
 
-import { spawn } from "node:child_process";
+import { spawnCli } from "@argus/host-kit";
 import { promises as fs } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -40,7 +40,7 @@ export interface RunResult {
 export function runConductor(args: string[]): Promise<RunResult> {
   return new Promise((resolve, reject) => {
     const t0 = Date.now();
-    const child = spawn(getConductorBinPath(), args, {
+    const child = spawnCli(getConductorBinPath(), args, {
       stdio: ["ignore", "pipe", "pipe"],
     });
     const stdoutChunks: Buffer[] = [];

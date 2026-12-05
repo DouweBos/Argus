@@ -14,7 +14,7 @@ describe("computeWorktreesRoot", () => {
     // Every existing install resolves through here; a different string would
     // orphan every worktree already on disk.
     expect(computeWorktreesRoot({ repoRoot, argusHome })).toEqual({
-      root: "/home/me/.argus/worktrees/MyApp-argus-worktrees",
+      root: path.join("/home/me/.argus/worktrees", "MyApp-argus-worktrees"),
       source: "default",
     });
   });
@@ -35,7 +35,7 @@ describe("computeWorktreesRoot", () => {
         ...bases,
       }),
     ).toEqual({
-      root: "/Volumes/Archive/wt/MyApp-argus-worktrees",
+      root: path.join("/Volumes/Archive/wt", "MyApp-argus-worktrees"),
       source: "automation_project",
     });
 
@@ -48,7 +48,7 @@ describe("computeWorktreesRoot", () => {
         automationProjectBase: "  ",
       }),
     ).toEqual({
-      root: "/Volumes/Bulk/wt/MyApp-argus-worktrees",
+      root: path.join("/Volumes/Bulk/wt", "MyApp-argus-worktrees"),
       source: "automation_app",
     });
   });
@@ -80,7 +80,7 @@ describe("computeWorktreesRoot", () => {
         automationProjectBase: "/Volumes/Archive/wt",
       }),
     ).toEqual({
-      root: "/home/me/.argus/worktrees/MyApp-argus-worktrees",
+      root: path.join("/home/me/.argus/worktrees", "MyApp-argus-worktrees"),
       source: "default",
     });
   });
@@ -89,7 +89,7 @@ describe("computeWorktreesRoot", () => {
     expect(
       computeWorktreesRoot({ repoRoot, argusHome, appBase: "/Volumes/SSD/wt" }),
     ).toEqual({
-      root: "/Volumes/SSD/wt/MyApp-argus-worktrees",
+      root: path.join("/Volumes/SSD/wt", "MyApp-argus-worktrees"),
       source: "app",
     });
   });
@@ -103,7 +103,7 @@ describe("computeWorktreesRoot", () => {
         projectBase: "/Volumes/Fast/wt",
       }),
     ).toEqual({
-      root: "/Volumes/Fast/wt/MyApp-argus-worktrees",
+      root: path.join("/Volumes/Fast/wt", "MyApp-argus-worktrees"),
       source: "project",
     });
   });

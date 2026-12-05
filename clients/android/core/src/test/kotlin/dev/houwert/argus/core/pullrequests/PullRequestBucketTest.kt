@@ -40,3 +40,12 @@ class PullRequestBucketTest {
     assertTrue(groups.any { it.bucket.needsAttention })
   }
 }
+
+class PullRequestRepoTest {
+  @kotlin.test.Test
+  fun readsTheRepoFromAUrl() {
+    kotlin.test.assertEquals("acme/app", pullRequestRepo("https://github.com/acme/app/pull/12"))
+    kotlin.test.assertEquals("group/sub/app", pullRequestRepo("https://gitlab.com/group/sub/app/-/merge_requests/3"))
+    kotlin.test.assertEquals(null, pullRequestRepo("https://example.com/nothing"))
+  }
+}

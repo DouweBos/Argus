@@ -11,7 +11,8 @@ describe("canonicalPath", () => {
   beforeEach(() => {
     real = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "canon-")));
     link = `${real}-link`;
-    fs.symlinkSync(real, link);
+    // A junction needs no admin rights on Windows; other platforms ignore the type.
+    fs.symlinkSync(real, link, "junction");
   });
 
   afterEach(() => {

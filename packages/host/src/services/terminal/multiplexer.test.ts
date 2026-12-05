@@ -108,7 +108,8 @@ describe("workspaceEnvValue", () => {
   });
 });
 
-describe("defaultShell", () => {
+// POSIX shell resolution; Windows defaults to pwsh.
+describe.skipIf(process.platform === "win32")("defaultShell", () => {
   /** `/bin/sh` is the one shell every POSIX box is guaranteed to have. */
   const REAL_SHELL = "/bin/sh";
 
@@ -144,7 +145,7 @@ describe("defaultShell", () => {
   });
 });
 
-describe("commandShell", () => {
+describe.skipIf(process.platform === "win32")("commandShell", () => {
   it("sources the interactive login shell but parses the command with sh", () => {
     const original = process.env.SHELL;
     process.env.SHELL = "/bin/zsh";
@@ -163,7 +164,7 @@ describe("commandShell", () => {
   });
 });
 
-describe("setupShellCommand", () => {
+describe.skipIf(process.platform === "win32")("setupShellCommand", () => {
   it("execs a shell with line editing disabled", () => {
     const cmd = setupShellCommand();
     expect(cmd).toMatch(/exec \S*(bash --noediting|\/bin\/sh)/);
@@ -227,116 +228,122 @@ describe("setupShell", () => {
   );
 });
 
-describe("terminal events on the broadcast bus", () => {
-  const SESSION_ID = "session-broadcast";
-  let events: { channel: string; args: unknown[] }[];
-  let untap: () => void;
-  let originalShell: string | undefined;
+// The commands are sh syntax, and ConPTY adds escape sequences to the output.
+describe.skipIf(process.platform === "win32")(
+  "terminal events on the broadcast bus",
+  () => {
+    const SESSION_ID = "session-broadcast";
+    let events: { channel: string; args: unknown[] }[];
+    let untap: () => void;
+    let originalShell: string | undefined;
 
-  beforeEach(() => {
-    events = [];
-    untap = addHostEventSink((channel, args) => {
-      events.push({ channel, args });
+    beforeEach(() => {
+      events = [];
+      untap = addHostEventSink((channel, args) => {
+        events.push({ channel, args });
+      });
+      // Unrecognised shell → `sh -c <command>`, skipping the user's rc files.
+      originalShell = process.env.SHELL;
+      process.env.SHELL = "/bin/sh";
+      appState.sessions.set(SESSION_ID, {
+        id: SESSION_ID,
+        kind: "project_root",
+        path: process.cwd(),
+        repo_root: process.cwd(),
+      } as Session);
     });
-    // Unrecognised shell → `sh -c <command>`, skipping the user's rc files.
-    originalShell = process.env.SHELL;
-    process.env.SHELL = "/bin/sh";
-    appState.sessions.set(SESSION_ID, {
-      id: SESSION_ID,
-      kind: "project_root",
-      path: process.cwd(),
-      repo_root: process.cwd(),
-    } as Session);
-  });
 
-  afterEach(() => {
-    untap();
-    process.env.SHELL = originalShell;
-    appState.sessions.clear();
-    appState.terminals.clear();
-  });
+    afterEach(() => {
+      untap();
+      process.env.SHELL = originalShell;
+      appState.sessions.clear();
+      appState.terminals.clear();
+    });
 
-  /** Resolve with the args of the first broadcast on `channel`. */
-  function waitForChannel(channel: string): Promise<unknown[]> {
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        clearInterval(poll);
-        reject(new Error(`timed out waiting for ${channel}`));
-      }, 5000);
-      const poll = setInterval(() => {
-        const hit = events.find((e) => e.channel === channel);
-        if (hit) {
+    /** Resolve with the args of the first broadcast on `channel`. */
+    function waitForChannel(channel: string): Promise<unknown[]> {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
           clearInterval(poll);
-          clearTimeout(timer);
-          resolve(hit.args);
-        }
-      }, 10);
-    });
-  }
+          reject(new Error(`timed out waiting for ${channel}`));
+        }, 5000);
+        const poll = setInterval(() => {
+          const hit = events.find((e) => e.channel === channel);
+          if (hit) {
+            clearInterval(poll);
+            clearTimeout(timer);
+            resolve(hit.args);
+          }
+        }, 10);
+      });
+    }
 
-  it("publishes PTY output and exit to a registered tap", async () => {
-    const id = createTerminal(SESSION_ID, undefined, "printf hello; exit 3");
+    it("publishes PTY output and exit to a registered tap", async () => {
+      const id = createTerminal(SESSION_ID, undefined, "printf hello; exit 3");
 
-    await expect(waitForChannel(`terminal:exit:${id}`)).resolves.toEqual([3]);
+      await expect(waitForChannel(`terminal:exit:${id}`)).resolves.toEqual([3]);
 
-    const data = events
-      .filter((e) => e.channel === `terminal:data:${id}`)
-      .map((e) => Buffer.from(e.args[0] as string, "base64").toString())
-      .join("");
-    expect(data).toBe("hello");
-  });
-
-  it("publishes terminal:exit with -1 when a terminal is destroyed", async () => {
-    const id = createTerminal(SESSION_ID, undefined, "sleep 30");
-    destroyTerminal(id);
-
-    await expect(waitForChannel(`terminal:exit:${id}`)).resolves.toEqual([-1]);
-  });
-
-  it("replays what was broadcast, and nothing still waiting to flush", async () => {
-    const id = createTerminal(SESSION_ID, undefined, "printf hello; exit 0");
-    await waitForChannel(`terminal:exit:${id}`);
-
-    const replay = terminalScrollback(id);
-    expect(Buffer.from(replay.data, "base64").toString()).toBe("hello");
-    expect(replay).toMatchObject({
-      exited: true,
-      exitCode: 0,
-      truncated: false,
+      const data = events
+        .filter((e) => e.channel === `terminal:data:${id}`)
+        .map((e) => Buffer.from(e.args[0] as string, "base64").toString())
+        .join("");
+      expect(data).toBe("hello");
     });
 
-    const terminal = appState.terminals.get(id)!;
-    terminal.outputLog += "pending";
-    terminal.unflushedChars = "pending".length;
-    expect(Buffer.from(terminalScrollback(id).data, "base64").toString()).toBe(
-      "hello",
-    );
-  });
+    it("publishes terminal:exit with -1 when a terminal is destroyed", async () => {
+      const id = createTerminal(SESSION_ID, undefined, "sleep 30");
+      destroyTerminal(id);
 
-  it("starts a truncated replay at a line boundary", async () => {
-    const id = createTerminal(SESSION_ID, undefined, "exit 0");
-    await waitForChannel(`terminal:exit:${id}`);
-    const terminal = appState.terminals.get(id)!;
-    terminal.outputLog = "[31mtail of a line\nnext line\n";
-    terminal.outputDroppedBytes = 10;
+      await expect(waitForChannel(`terminal:exit:${id}`)).resolves.toEqual([
+        -1,
+      ]);
+    });
 
-    const replay = terminalScrollback(id);
-    expect(Buffer.from(replay.data, "base64").toString()).toBe("next line\n");
-    expect(replay.truncated).toBe(true);
-  });
+    it("replays what was broadcast, and nothing still waiting to flush", async () => {
+      const id = createTerminal(SESSION_ID, undefined, "printf hello; exit 0");
+      await waitForChannel(`terminal:exit:${id}`);
 
-  it("captures text the host writes into a terminal, so it replays too", async () => {
-    const id = createTerminal(SESSION_ID, undefined, "sleep 30");
-    writeTerminalOutput(id, "banner\r\n");
-    await waitForChannel(`terminal:data:${id}`);
+      const replay = terminalScrollback(id);
+      expect(Buffer.from(replay.data, "base64").toString()).toBe("hello");
+      expect(replay).toMatchObject({
+        exited: true,
+        exitCode: 0,
+        truncated: false,
+      });
 
-    expect(
-      Buffer.from(terminalScrollback(id).data, "base64").toString(),
-    ).toContain("banner");
-    destroyTerminal(id);
-  });
+      const terminal = appState.terminals.get(id)!;
+      terminal.outputLog += "pending";
+      terminal.unflushedChars = "pending".length;
+      expect(
+        Buffer.from(terminalScrollback(id).data, "base64").toString(),
+      ).toBe("hello");
+    });
 
-  it("rejects an unknown terminal", () => {
-    expect(() => terminalScrollback("nope")).toThrow();
-  });
-});
+    it("starts a truncated replay at a line boundary", async () => {
+      const id = createTerminal(SESSION_ID, undefined, "exit 0");
+      await waitForChannel(`terminal:exit:${id}`);
+      const terminal = appState.terminals.get(id)!;
+      terminal.outputLog = "[31mtail of a line\nnext line\n";
+      terminal.outputDroppedBytes = 10;
+
+      const replay = terminalScrollback(id);
+      expect(Buffer.from(replay.data, "base64").toString()).toBe("next line\n");
+      expect(replay.truncated).toBe(true);
+    });
+
+    it("captures text the host writes into a terminal, so it replays too", async () => {
+      const id = createTerminal(SESSION_ID, undefined, "sleep 30");
+      writeTerminalOutput(id, "banner\r\n");
+      await waitForChannel(`terminal:data:${id}`);
+
+      expect(
+        Buffer.from(terminalScrollback(id).data, "base64").toString(),
+      ).toContain("banner");
+      destroyTerminal(id);
+    });
+
+    it("rejects an unknown terminal", () => {
+      expect(() => terminalScrollback("nope")).toThrow();
+    });
+  },
+);

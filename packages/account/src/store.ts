@@ -11,6 +11,7 @@ import type {
   AccountRoot,
   DeviceMember,
   HostMember,
+  KnownHostPlatform,
   LogEntry,
 } from "@argus/remote-protocol";
 import { generateSigningKey } from "@argus/remote-protocol";
@@ -179,13 +180,20 @@ export function computerName(record: AccountRecord | null): string {
   return record?.name || machineName();
 }
 
+/** The platform this computer joins the account as. */
+export function hostPlatform(
+  platform: NodeJS.Platform = process.platform,
+): KnownHostPlatform {
+  return platform === "win32" || platform === "linux" ? platform : "darwin";
+}
+
 export async function hostMember(record: AccountRecord): Promise<HostMember> {
   const identity = await getDesktopIdentity();
 
   return {
     id: record.host_id,
     role: "host",
-    platform: process.platform === "linux" ? "linux" : "darwin",
+    platform: hostPlatform(),
     sign_pub: record.host_sign_pub,
     noise_pub: Buffer.from(identity.pub).toString("base64"),
     name: computerName(record),

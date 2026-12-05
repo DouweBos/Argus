@@ -7,13 +7,14 @@
  * asking for JSON output. The caller decides what to do with the result.
  */
 
+import { CLAUDE_BIN } from "@argus/agent-runner";
+import { cliInvocation } from "@argus/host-kit";
 import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { warn } from "@argus/host/logger";
 import { docsDir } from "../../lib/docsDir";
 
-const CLAUDE_BIN = "claude";
 const TIMEOUT_MS = 120_000;
 
 let cachedSchemaDoc: string | null = null;
@@ -89,10 +90,11 @@ function execWithTimeout(
   cwd: string,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
+    const cli = cliInvocation(bin, args);
     const child = execFile(
-      bin,
-      args,
-      { cwd, timeout: TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024 },
+      cli.command,
+      cli.args,
+      { cwd, timeout: TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024, ...cli.options },
       (err, stdout, stderr) => {
         if (err) {
           const msg = stderr.toString().trim() || err.message;

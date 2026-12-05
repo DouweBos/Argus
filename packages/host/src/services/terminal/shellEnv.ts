@@ -11,6 +11,7 @@
  * are created.
  */
 
+import { appendEnvPath, readRegistryPath } from "@argus/host-kit";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -33,6 +34,13 @@ import { warn } from "@argus/host/logger";
  */
 export function fixProcessPath(): string[] {
   const diagnostics: string[] = [];
+  if (process.platform === "win32") {
+    // No login shell; an app started before an install has a stale PATH.
+    const added = appendEnvPath(process.env, readRegistryPath());
+    diagnostics.push(`added ${added.length} PATH entries from the registry`);
+
+    return diagnostics;
+  }
   const current = process.env.PATH ?? "";
   diagnostics.push(`SHELL=${process.env.SHELL ?? "(unset)"}`);
   diagnostics.push(`current PATH has ${current.split(":").length} entries`);

@@ -18,8 +18,7 @@ import {
   type RunnerCapabilities,
   spawnRunnerChild,
 } from "@argus/agent-runner";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { resolveExecutable } from "@argus/host-kit";
 import { info } from "@argus/host/logger";
 import { hostPlatform } from "@argus/host/platform";
 import { runAuthProbe } from "../authProbe";
@@ -27,8 +26,6 @@ import { forkCodexThread } from "./fork";
 import { CODEX_RUNNER_ID, CodexHandle } from "./handle";
 import { toCodexMcpServers } from "./mcpConfig";
 import { runCodexExec } from "./oneShot";
-
-const execFileAsync = promisify(execFile);
 
 const CODEX_BIN = "codex";
 const NOT_FOUND = `Codex CLI (\`${CODEX_BIN}\`) not found on PATH. Install it with \`npm install -g @openai/codex\` and run \`codex login\`.`;
@@ -51,16 +48,11 @@ export class CodexRunner implements LlmRunner {
   }
 
   async preflight(): Promise<PreflightResult> {
-    try {
-      const { stdout } = await execFileAsync("which", [CODEX_BIN]);
-      const resolved = stdout.trim();
+    const resolved = await resolveExecutable(CODEX_BIN);
 
-      return resolved
-        ? { ok: true, binPath: resolved }
-        : { ok: false, reason: NOT_FOUND };
-    } catch {
-      return { ok: false, reason: NOT_FOUND };
-    }
+    return resolved
+      ? { ok: true, binPath: resolved }
+      : { ok: false, reason: NOT_FOUND };
   }
 
   setup(): RunnerSetup {

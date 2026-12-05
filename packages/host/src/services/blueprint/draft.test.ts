@@ -1,18 +1,23 @@
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
 
 const { clip, githubSlug, sanitizeBlueprintDraft } = await import("./draft");
 
+// Origins hold resolved paths, which carry a drive letter on Windows.
+const A = path.resolve("/w/a");
+const B = path.resolve("/w/b");
+
 const origins = [
   {
-    path: "/w/a",
+    path: A,
     slug: "me/a",
     visibility: "public" as const,
     isTemplate: false,
   },
   {
-    path: "/w/b",
+    path: B,
     slug: "me/b",
     visibility: "private" as const,
     isTemplate: true,
@@ -52,15 +57,15 @@ describe("sanitizeBlueprintDraft", () => {
     expect(draft).toEqual({
       name: "Mac app",
       summary: "SwiftUI",
-      parent_dir: "/w",
+      parent_dir: path.resolve("/w"),
       instructions: "Copy release.yml",
       scaffold: { kind: "github_template", repo: "me/b" },
       github: { enabled: true, owner: "me", visibility: "public" },
       references: [
-        { path: "/w/a", note: "workflows" },
-        { path: "/w/b", note: "" },
+        { path: A, note: "workflows" },
+        { path: B, note: "" },
       ],
-      copy_project_settings_from: "/w/b",
+      copy_project_settings_from: B,
     });
   });
 
@@ -73,7 +78,7 @@ describe("sanitizeBlueprintDraft", () => {
       { instructions: "x", copy_project_settings_from: "/nope" },
       [{ ...origins[0], isTemplate: false }],
     );
-    expect(draft?.copy_project_settings_from).toBe("/w/a");
+    expect(draft?.copy_project_settings_from).toBe(A);
     expect(draft?.scaffold).toEqual({ kind: "empty" });
   });
 });

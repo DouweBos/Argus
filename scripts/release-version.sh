@@ -41,7 +41,7 @@ else
   fi
 fi
 
-# release-notes.md, -mac.md, -ios.md and -android.md, and CHANGELOG.md without the platform markers.
+# release-notes.md, one per app (-mac, -ios, -android, -windows, -linux), and CHANGELOG.md without the platform markers.
 pnpm exec tsx scripts/changesets/release-notes.ts
 # A release with only phone changes still ships the Mac app: give it the full notes.
 [ -s release-notes-mac.md ] || cp release-notes.md release-notes-mac.md

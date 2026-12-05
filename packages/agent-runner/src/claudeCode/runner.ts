@@ -18,10 +18,9 @@ import type {
   RunnerCapabilities,
   RunnerAttachState,
 } from "../types";
-import { info } from "@argus/host-kit";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { info, resolveExecutable } from "@argus/host-kit";
 import { spawnRunnerChild } from "../spawnChild";
+import { CLAUDE_BIN } from "./bin";
 import { ClaudeCodeHandle } from "./handle";
 import { runClaudePrint } from "./oneShot";
 import { toClaudePermissionMode } from "./permissionModes";
@@ -30,10 +29,6 @@ import {
   forkClaudeSessionFile,
   latestClaudeSessionId,
 } from "./transcriptFork";
-
-const execFileAsync = promisify(execFile);
-
-const CLAUDE_BIN = "claude";
 
 /**
  * The CLI turns its Artifact tools off for `--print` runs unless asked. Argus
@@ -99,23 +94,15 @@ export class ClaudeCodeRunner implements LlmRunner {
   }
 
   async preflight(): Promise<PreflightResult> {
-    try {
-      const { stdout } = await execFileAsync("which", [CLAUDE_BIN]);
-      const resolved = stdout.trim();
-      if (!resolved) {
-        return {
-          ok: false,
-          reason: `Claude Code CLI (\`${CLAUDE_BIN}\`) not found on PATH. Install it first: https://docs.anthropic.com/en/docs/claude-code`,
-        };
-      }
-
-      return { ok: true, binPath: resolved };
-    } catch {
+    const resolved = await resolveExecutable(CLAUDE_BIN);
+    if (!resolved) {
       return {
         ok: false,
         reason: `Claude Code CLI (\`${CLAUDE_BIN}\`) not found on PATH. Install it first: https://docs.anthropic.com/en/docs/claude-code`,
       };
     }
+
+    return { ok: true, binPath: resolved };
   }
 
   setup(): RunnerSetup {

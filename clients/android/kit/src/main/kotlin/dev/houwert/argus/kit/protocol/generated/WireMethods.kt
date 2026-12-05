@@ -1182,6 +1182,7 @@ object MethodsTypes {
   @Serializable
   data class DeviceCapabilitiesResult(
     @SerialName("capabilities") val capabilities: List<String>,
+    @SerialName("host") val host: HostFeatures? = null,
   )
 
   @Serializable

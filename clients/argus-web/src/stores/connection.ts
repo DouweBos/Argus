@@ -13,7 +13,11 @@ import {
   type EventEnvelope,
   type TransportOptions,
 } from "@argus/remote-client";
-import type { GatewayMethod } from "@argus/remote-protocol";
+import {
+  MAC_HOST_FEATURES,
+  type GatewayMethod,
+  type HostFeatures,
+} from "@argus/remote-protocol";
 import {
   clearIdentity,
   credentialsFor,
@@ -71,6 +75,8 @@ interface ConnectionState_ {
   transport: Transport | null;
   /** This device's capability grants (seeded from pairing, refreshed live). */
   capabilities: string[];
+  /** What the computer's platform lets it do; a Mac's until it says otherwise. */
+  hostFeatures: HostFeatures;
 
   init: () => void;
   pairComplete: (identity: DeviceIdentity) => void;
@@ -92,6 +98,7 @@ const DISCONNECTED = {
   transport: null,
   connection: "offline",
   capabilities: [],
+  hostFeatures: MAC_HOST_FEATURES,
 } satisfies Partial<ConnectionState_>;
 
 /**
@@ -129,7 +136,12 @@ export const useConnectionStore = create<ConnectionState_>()((set, get) => {
           }
           // Refresh grants: the desktop drops the socket when they change.
           request(transport, "device.capabilities", {})
-            .then((r) => set({ capabilities: r.capabilities }))
+            .then((r) =>
+              set({
+                capabilities: r.capabilities,
+                hostFeatures: r.host ?? MAC_HOST_FEATURES,
+              }),
+            )
             .catch(() => {});
           hooks.ready(transport, identity);
         } else {
@@ -167,6 +179,7 @@ export const useConnectionStore = create<ConnectionState_>()((set, get) => {
         identity,
         deviceName: identity.name || defaultDeviceName(),
         capabilities: identity.capabilities,
+        hostFeatures: MAC_HOST_FEATURES,
         transport: connect(identity),
       });
     },

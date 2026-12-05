@@ -67,17 +67,23 @@ describe("remote git runner file primitives", () => {
       ).toEqual(bytes);
     });
 
-    it("marks a file executable on request and leaves no temp behind", async () => {
-      await writeFileBytes("s1", "run.sh", "", true);
-      expect(fs.statSync(path.join(worktree, "run.sh")).mode & 0o777).toBe(
-        0o755,
-      );
-      await writeFileBytes("s1", "run.sh", "");
-      expect(fs.statSync(path.join(worktree, "run.sh")).mode & 0o777).toBe(
-        0o644,
-      );
-      await expect(fs.promises.readdir(worktree)).resolves.toEqual(["run.sh"]);
-    });
+    // Windows has no executable bit.
+    it.skipIf(process.platform === "win32")(
+      "marks a file executable on request and leaves no temp behind",
+      async () => {
+        await writeFileBytes("s1", "run.sh", "", true);
+        expect(fs.statSync(path.join(worktree, "run.sh")).mode & 0o777).toBe(
+          0o755,
+        );
+        await writeFileBytes("s1", "run.sh", "");
+        expect(fs.statSync(path.join(worktree, "run.sh")).mode & 0o777).toBe(
+          0o644,
+        );
+        await expect(fs.promises.readdir(worktree)).resolves.toEqual([
+          "run.sh",
+        ]);
+      },
+    );
 
     it("accepts absolute paths inside a registered project", async () => {
       const target = path.join(project, ".git", "worktrees", "x", "todo");
@@ -96,7 +102,11 @@ describe("remote git runner file primitives", () => {
     });
 
     it("refuses a symlink that escapes", async () => {
-      await fs.promises.symlink(outside, path.join(worktree, "link"));
+      await fs.promises.symlink(
+        outside,
+        path.join(worktree, "link"),
+        "junction",
+      );
       await expect(readFileBytes("s1", "link/secret")).rejects.toMatch(
         /outside/,
       );
@@ -138,7 +148,11 @@ describe("remote git runner file primitives", () => {
     });
 
     it("removes a symlink without following it", async () => {
-      await fs.promises.symlink(outside, path.join(worktree, "link"));
+      await fs.promises.symlink(
+        outside,
+        path.join(worktree, "link"),
+        "junction",
+      );
       await removePath("s1", "link");
       expect(fs.existsSync(path.join(outside, "secret"))).toBe(true);
       expect(fs.existsSync(path.join(worktree, "link"))).toBe(false);

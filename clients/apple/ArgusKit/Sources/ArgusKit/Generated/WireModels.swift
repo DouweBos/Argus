@@ -10255,6 +10255,47 @@ extension ArgusProtocol {
     }
   }
 
+  public struct HostFeatures: Codable, Sendable {
+    public var platform: String
+    public var iosSimulators: Bool
+    public var xcode: Bool
+    public var keepAwake: Bool
+    public var macAppMirroring: Bool
+    public var handoff: Bool
+    public var macPreferences: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case platform = "platform"
+      case iosSimulators = "ios_simulators"
+      case xcode = "xcode"
+      case keepAwake = "keep_awake"
+      case macAppMirroring = "mac_app_mirroring"
+      case handoff = "handoff"
+      case macPreferences = "mac_preferences"
+    }
+
+    public init(platform: String, iosSimulators: Bool, xcode: Bool, keepAwake: Bool, macAppMirroring: Bool, handoff: Bool, macPreferences: Bool) {
+      self.platform = platform
+      self.iosSimulators = iosSimulators
+      self.xcode = xcode
+      self.keepAwake = keepAwake
+      self.macAppMirroring = macAppMirroring
+      self.handoff = handoff
+      self.macPreferences = macPreferences
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(platform, forKey: .platform)
+      try c.encode(iosSimulators, forKey: .iosSimulators)
+      try c.encode(xcode, forKey: .xcode)
+      try c.encode(keepAwake, forKey: .keepAwake)
+      try c.encode(macAppMirroring, forKey: .macAppMirroring)
+      try c.encode(handoff, forKey: .handoff)
+      try c.encode(macPreferences, forKey: .macPreferences)
+    }
+  }
+
   public struct HostMember: Codable, Sendable {
     public var id: String
     public var signPub: String
@@ -10262,7 +10303,7 @@ extension ArgusProtocol {
     public var name: String
     public var createdAt: Double
     public var role: String
-    public var platform: HostPlatformKind
+    public var platform: String
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -10274,7 +10315,7 @@ extension ArgusProtocol {
       case platform = "platform"
     }
 
-    public init(id: String, signPub: String, noisePub: String, name: String, createdAt: Double, role: String, platform: HostPlatformKind) {
+    public init(id: String, signPub: String, noisePub: String, name: String, createdAt: Double, role: String, platform: String) {
       self.id = id
       self.signPub = signPub
       self.noisePub = noisePub
@@ -10318,21 +10359,6 @@ extension ArgusProtocol {
     public static let openbsd = HostOsPlatform(rawValue: "openbsd")
     public static let sunos = HostOsPlatform(rawValue: "sunos")
     public static let win32 = HostOsPlatform(rawValue: "win32")
-  }
-
-  public struct HostPlatformKind: RawRepresentable, Codable, Hashable, Sendable {
-    public var rawValue: String
-    public init(rawValue: String) { self.rawValue = rawValue }
-    public init(from decoder: Decoder) throws {
-      rawValue = try decoder.singleValueContainer().decode(String.self)
-    }
-    public func encode(to encoder: Encoder) throws {
-      var c = encoder.singleValueContainer()
-      try c.encode(rawValue)
-    }
-
-    public static let darwin = HostPlatformKind(rawValue: "darwin")
-    public static let linux = HostPlatformKind(rawValue: "linux")
   }
 
   public struct HostSnapshot: Codable, Sendable {

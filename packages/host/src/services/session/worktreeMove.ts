@@ -23,7 +23,7 @@ import {
   saveUserProjectSettings,
 } from "../userProjectSettings/store";
 import { trackSessionBranch } from "./branchTracker";
-import { git, worktreesRoot } from "./git";
+import { fromGitPath, git, worktreesRoot } from "./git";
 import { loadMetadata, normalizeMetaKey, saveMetadata } from "./metadata";
 import {
   mountRootFor,
@@ -157,7 +157,7 @@ async function lockedPaths(repoRoot: string): Promise<Set<string>> {
   let current: string | null = null;
   for (const line of raw.split("\n")) {
     if (line.startsWith("worktree ")) {
-      current = line.slice("worktree ".length).trim();
+      current = fromGitPath(line.slice("worktree ".length));
     } else if (line.startsWith("locked") && current) {
       locked.add(current);
     }

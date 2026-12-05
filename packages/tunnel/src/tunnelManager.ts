@@ -12,24 +12,32 @@
  * Both only ever see ciphertext (the app layer is Noise-encrypted end to end).
  */
 
+import { envPathEntries } from "@argus/host-kit";
 import { spawn, type ChildProcess } from "node:child_process";
 import { accessSync, constants } from "node:fs";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 
 /** Whether a command resolves on Argus's PATH — the daemons are CLIs. */
 export function binaryOnPath(bin: string): boolean {
-  return (process.env.PATH ?? "")
-    .split(delimiter)
-    .filter(Boolean)
-    .some((dir) => {
+  const names =
+    process.platform === "win32"
+      ? (process.env.PATHEXT ?? ".EXE;.CMD;.BAT")
+          .split(";")
+          .filter(Boolean)
+          .map((ext) => `${bin}${ext.toLowerCase()}`)
+      : [bin];
+
+  return envPathEntries(process.env).some((dir) =>
+    names.some((name) => {
       try {
-        accessSync(join(dir, bin), constants.X_OK);
+        accessSync(join(dir, name), constants.X_OK);
 
         return true;
       } catch {
         return false;
       }
-    });
+    }),
+  );
 }
 
 export type TunnelProvider = "cloudflare" | "tailscale";

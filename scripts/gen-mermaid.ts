@@ -15,7 +15,7 @@ import { error, info } from "@argus/host/logger";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const TARGETS = [
   "clients/apple/ArgusUI/Sources/ArgusUI/Resources/Mermaid/mermaid.min.js",
-  "clients/android/ui/src/main/assets/mermaid/mermaid.min.js",
+  "clients/android/ui/src/androidMain/assets/mermaid/mermaid.min.js",
 ];
 
 const require = createRequire(

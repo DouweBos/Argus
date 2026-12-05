@@ -4,8 +4,10 @@ One workflow ships every app: a signed + notarized arm64 build of Argus for
 Mac (`fastlane mac mac_app_release`) uploaded to a GitHub release, the iPhone
 app (`fastlane ios testflight`) uploaded to TestFlight, and the Android app
 (`fastlane android release`) uploaded to Google Play's internal track, with its
-APK attached to the same GitHub release. All of them carry the same version and
-build number.
+APK attached to the same GitHub release, and Argus for Windows and Linux: an
+MSI, a `.deb` and an AppImage on the GitHub release, the Microsoft Store and
+winget (see [Windows and Linux](#windows-and-linux)). All of them carry the
+same version and build number.
 
 ## TL;DR
 
@@ -28,8 +30,8 @@ build number.
    Share a screenshot from any app straight into Argus.
    ```
 
-   `mac`, `ios`, `android`, or a list such as `mac, ios, android` for a change
-   several apps get. It's a comment
+   `mac`, `ios`, `android`, `windows`, `linux`, or a list such as
+   `mac, ios, android` for a change several apps get. It's a comment
    because changesets reads every frontmatter key as a package; `pnpm lint`
    fails a changeset without one.
 
@@ -139,6 +141,40 @@ Every channel uploads to the internal track, as every channel reaches
 TestFlight on the iPhone: internal testers get betas and alphas too. Promote a
 build to closed, open or production testing in the Play Console.
 
+## Windows and Linux
+
+The `desktop-windows` (`windows-latest`) and `desktop-linux` (`ubuntu-latest`)
+jobs are no-ops until `clients/android/desktop/build.gradle.kts` exists. Then
+each stages the host for its platform (`pnpm build:desktop-host`), packages the
+`:desktop` app (see [Argus for Windows and Linux](desktop-app.md#building)) and
+hands its assets to `publish`, which also writes the in-app updater's feed,
+`desktop-<channel>.json`, onto the release. A desktop leg ships with every
+release, like the Mac. Everything here is free:
+
+- **The MSI** is signed through the [SignPath Foundation](https://signpath.org)
+  OSS program once the repository variable `SIGNPATH_ORGANIZATION_ID` is set;
+  until then it ships unsigned. Apply at signpath.org with
+  [Code signing policy](code-signing.md) as the published policy, enable MFA
+  on GitHub and SignPath, create a project `argus` (or set
+  `SIGNPATH_PROJECT_SLUG`) with the `release-signing` and `test-signing`
+  policies and GitHub as its trusted build system, and add an API token as
+  `SIGNPATH_API_TOKEN`. Signed releases credit SignPath in their notes, as the
+  program requires.
+- **The Microsoft Store** takes an MSIX built by `scripts/desktop/build-msix.ts`
+  and signs it itself. On production cuts only, once `MS_STORE_PRODUCT_ID` is
+  set. Once: register the free individual developer account (ID verification),
+  reserve the name "Argus", submit the first version by hand in Partner Center,
+  copy **Product identity** into `MS_STORE_IDENTITY_NAME`, `MS_STORE_PUBLISHER`
+  and `MS_STORE_PUBLISHER_DISPLAY_NAME`, then create an Entra ID app with
+  Partner Center access for the API (`MS_STORE_TENANT_ID`,
+  `MS_STORE_SELLER_ID`, `MS_STORE_CLIENT_ID`, `MS_STORE_CLIENT_SECRET`).
+- **winget:** submit the first version by hand with
+  `wingetcreate new <msi url>` as `Houwert.Argus`. After that the `winget` job
+  runs `wingetcreate update` on every production cut, given `WINGET_TOKEN`, a
+  classic PAT with `public_repo` (it opens the PR on `microsoft/winget-pkgs`
+  from a fork).
+- **Linux** packages are unsigned.
+
 ## Local release (escape hatch)
 
 If CI is broken and you need to cut a build by hand:
@@ -159,22 +195,30 @@ pnpm dist:release
 See `.github/workflows/release.yml`. These all live under **Settings → Secrets
 and variables → Actions**:
 
-| Secret                                | Used for                                                                                                                                                                                                                                                          |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MATCH_GIT_URL`                       | HTTPS URL of the `apple-certificates` repo (e.g. `https://github.com/DouweBos/apple-certificates.git`)                                                                                                                                                            |
-| `MATCH_GIT_PAT`                       | Personal access token with read access to the cert repo; the workflow encodes it for match                                                                                                                                                                        |
-| `MATCH_PASSWORD`                      | The shared password the cert repo is encrypted with                                                                                                                                                                                                               |
-| `MATCH_KEYCHAIN_PASSWORD`             | Any random string — used to unlock the throwaway CI keychain                                                                                                                                                                                                      |
-| `APP_STORE_CONNECT_API_KEY_ID`        | Key ID of the App Store Connect API key (e.g. `ABCD1234`)                                                                                                                                                                                                         |
-| `APP_STORE_CONNECT_API_KEY_ISSUER_ID` | Issuer UUID for the API key                                                                                                                                                                                                                                       |
-| `APP_STORE_CONNECT_API_KEY_CONTENT`   | Raw contents of the `.p8` file (newlines preserved)                                                                                                                                                                                                               |
-| `ANDROID_KEYSTORE_BASE64`             | The Android upload keystore (`.jks`), base64-encoded; decoded into the runner's temp dir for the build                                                                                                                                                            |
-| `ANDROID_KEYSTORE_PASSWORD`           | The upload keystore's password                                                                                                                                                                                                                                    |
-| `ANDROID_KEY_ALIAS`                   | The upload key's alias in the keystore                                                                                                                                                                                                                            |
-| `ANDROID_KEY_PASSWORD`                | The upload key's password                                                                                                                                                                                                                                         |
-| `PLAY_SERVICE_ACCOUNT_JSON`           | JSON key of the Google Play service account `supply` uploads with                                                                                                                                                                                                 |
-| `RELEASE_TOKEN`                       | GitHub PAT used to push the version-bump commit/tag back to `main` and to create the release. Needs `contents: write` on the Argus repo. The default `GITHUB_TOKEN` can't push past branch protection — `RELEASE_TOKEN` (issued by a human or a bot account) can. |
-| `HOMEBREW_TAP_TOKEN`                  | Fine-grained PAT with `Contents: Read and write` on `DouweBos/homebrew-tap` only; the publish job commits the cask bump with it. Unset skips the bump with a warning.                                                                                             |
+| Secret                                                                                     | Used for                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MATCH_GIT_URL`                                                                            | HTTPS URL of the `apple-certificates` repo (e.g. `https://github.com/DouweBos/apple-certificates.git`)                                                                                                                                                            |
+| `MATCH_GIT_PAT`                                                                            | Personal access token with read access to the cert repo; the workflow encodes it for match                                                                                                                                                                        |
+| `MATCH_PASSWORD`                                                                           | The shared password the cert repo is encrypted with                                                                                                                                                                                                               |
+| `MATCH_KEYCHAIN_PASSWORD`                                                                  | Any random string — used to unlock the throwaway CI keychain                                                                                                                                                                                                      |
+| `APP_STORE_CONNECT_API_KEY_ID`                                                             | Key ID of the App Store Connect API key (e.g. `ABCD1234`)                                                                                                                                                                                                         |
+| `APP_STORE_CONNECT_API_KEY_ISSUER_ID`                                                      | Issuer UUID for the API key                                                                                                                                                                                                                                       |
+| `APP_STORE_CONNECT_API_KEY_CONTENT`                                                        | Raw contents of the `.p8` file (newlines preserved)                                                                                                                                                                                                               |
+| `ANDROID_KEYSTORE_BASE64`                                                                  | The Android upload keystore (`.jks`), base64-encoded; decoded into the runner's temp dir for the build                                                                                                                                                            |
+| `ANDROID_KEYSTORE_PASSWORD`                                                                | The upload keystore's password                                                                                                                                                                                                                                    |
+| `ANDROID_KEY_ALIAS`                                                                        | The upload key's alias in the keystore                                                                                                                                                                                                                            |
+| `ANDROID_KEY_PASSWORD`                                                                     | The upload key's password                                                                                                                                                                                                                                         |
+| `PLAY_SERVICE_ACCOUNT_JSON`                                                                | JSON key of the Google Play service account `supply` uploads with                                                                                                                                                                                                 |
+| `RELEASE_TOKEN`                                                                            | GitHub PAT used to push the version-bump commit/tag back to `main` and to create the release. Needs `contents: write` on the Argus repo. The default `GITHUB_TOKEN` can't push past branch protection — `RELEASE_TOKEN` (issued by a human or a bot account) can. |
+| `SIGNPATH_API_TOKEN`                                                                       | SignPath API token for submitting the MSI; used with the `SIGNPATH_ORGANIZATION_ID` variable                                                                                                                                                                      |
+| `MS_STORE_TENANT_ID`, `MS_STORE_SELLER_ID`, `MS_STORE_CLIENT_ID`, `MS_STORE_CLIENT_SECRET` | The Partner Center API client the Store submission signs in with                                                                                                                                                                                                  |
+| `WINGET_TOKEN`                                                                             | Classic PAT with `public_repo`; `wingetcreate` opens the manifest PR with it. Unset skips winget with a warning                                                                                                                                                   |
+| `HOMEBREW_TAP_TOKEN`                                                                       | Fine-grained PAT with `Contents: Read and write` on `DouweBos/homebrew-tap` only; the publish job commits the cask bump with it. Unset skips the bump with a warning.                                                                                             |
+
+Repository **variables** (same page, Variables tab): `SIGNPATH_ORGANIZATION_ID`
+(and optionally `SIGNPATH_PROJECT_SLUG`) turn on Windows signing;
+`MS_STORE_PRODUCT_ID`, `MS_STORE_IDENTITY_NAME`, `MS_STORE_PUBLISHER` and
+`MS_STORE_PUBLISHER_DISPLAY_NAME` turn on the Store submission.
 
 ## Branch protection
 

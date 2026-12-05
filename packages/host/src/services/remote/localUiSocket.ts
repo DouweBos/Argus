@@ -13,6 +13,7 @@
 
 import type { PairedDevice } from "@argus/account/deviceStore";
 import { encodeFrame, frameReader, PASS_THROUGH } from "@argus/gateway";
+import { isNamedPipe, removeStaleSocket } from "@argus/host-kit";
 import {
   LocalUiMethods,
   type LocalUiMethod,
@@ -250,12 +251,11 @@ export async function startLocalUiSocket(
   socketPath: string,
   channel = new LocalUiChannel(),
 ): Promise<LocalUiServer> {
-  fs.mkdirSync(path.dirname(socketPath), { recursive: true });
-  try {
-    fs.unlinkSync(socketPath);
-  } catch {
-    // Nothing stale to remove.
+  const pipe = isNamedPipe(socketPath);
+  if (!pipe) {
+    fs.mkdirSync(path.dirname(socketPath), { recursive: true });
   }
+  removeStaleSocket(socketPath);
 
   const sockets = new Set<net.Socket>();
   const server = net.createServer((socket) => {
@@ -282,7 +282,9 @@ export async function startLocalUiSocket(
     process.umask(previous);
   }
   await listening;
-  fs.chmodSync(socketPath, 0o600);
+  if (!pipe) {
+    fs.chmodSync(socketPath, 0o600);
+  }
   server.on("error", (err) => warn(`[local-ui] ${String(err)}`));
   log(`[local-ui] listening on ${socketPath}`);
 
@@ -296,11 +298,7 @@ export async function startLocalUiSocket(
         for (const socket of sockets) {
           socket.destroy();
         }
-        try {
-          fs.unlinkSync(socketPath);
-        } catch {
-          // Already gone.
-        }
+        removeStaleSocket(socketPath);
       }),
   };
 }

@@ -95,7 +95,7 @@ describe("element source", () => {
       expect(resolved).toEqual({
         framework: "react",
         component: "SaveButton",
-        source: "apps/web/src/SaveButton.tsx:9",
+        source: `${path.join("apps", "web", "src", "SaveButton.tsx")}:9`,
         method: "react",
       });
     });
@@ -108,7 +108,7 @@ describe("element source", () => {
       expect(resolved).toEqual({
         framework: "vue",
         component: "Card",
-        source: "src/Card.vue",
+        source: path.join("src", "Card.vue"),
         method: "vue",
       });
     });
@@ -218,7 +218,7 @@ describe("element source", () => {
     it("makes paths relative to the worktree", async () => {
       await expect(
         relativeToWorktree(path.join(worktree, "src/Card.vue"), worktree),
-      ).resolves.toBe("src/Card.vue");
+      ).resolves.toBe(path.join("src", "Card.vue"));
       await expect(
         relativeToWorktree("/elsewhere/a.ts", worktree),
       ).resolves.toBe("/elsewhere/a.ts");

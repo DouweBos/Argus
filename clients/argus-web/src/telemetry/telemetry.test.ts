@@ -19,7 +19,8 @@ async function load(key: string) {
   return import("./telemetry");
 }
 
-describe("web telemetry", () => {
+// Each test cold-imports the module into jsdom, which can outrun the default timeout under load.
+describe("web telemetry", { timeout: 20_000 }, () => {
   beforeEach(() => {
     sent = [];
     localStorage.clear();

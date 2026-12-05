@@ -89,7 +89,7 @@ describe("read/write containment", () => {
   });
 
   it("rejects a symlink pointing out of the session", async () => {
-    await fs.promises.symlink(outside, path.join(worktree, "link"));
+    await fs.promises.symlink(outside, path.join(worktree, "link"), "junction");
     await expect(readFile("s1", "link/secret.txt")).rejects.toMatch(
       /outside this session/,
     );

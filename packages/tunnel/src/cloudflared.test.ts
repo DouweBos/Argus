@@ -71,33 +71,39 @@ describe("cloudflared", () => {
       expect(entry.sha256).toMatch(/^[0-9a-f]{64}$/);
     }
     expect(canInstallCloudflared({ platformKey: "darwin-arm64" })).toBe(true);
-    expect(canInstallCloudflared({ platformKey: "win32-x64" })).toBe(false);
+    expect(canInstallCloudflared({ platformKey: "win32-x64" })).toBe(true);
+    expect(canInstallCloudflared({ platformKey: "win32-arm64" })).toBe(false);
   });
 
-  it("installs a verified binary into the Argus home", async () => {
-    const fetchImpl = serving(SCRIPT);
+  it.skipIf(process.platform === "win32")(
+    "installs a verified binary into the Argus home",
+    async () => {
+      const fetchImpl = serving(SCRIPT);
 
-    const resolved = await ensureCloudflared({
-      ...base(),
-      fetchImpl,
-      assets: asset(SCRIPT),
-    });
+      const resolved = await ensureCloudflared({
+        ...base(),
+        fetchImpl,
+        assets: asset(SCRIPT),
+      });
 
-    const expected = managedCloudflaredPath({ baseDir });
-    expect(resolved).toEqual({
-      path: expected,
-      source: "managed",
-      downloaded: true,
-    });
-    expect(execFileSync(expected).toString()).toContain("cloudflared version");
-    // Installed once: the next call runs it without downloading.
-    await expect(
-      ensureCloudflared({ ...base(), fetchImpl, assets: asset(SCRIPT) }),
-    ).resolves.toMatchObject({ downloaded: false, source: "managed" });
-    expect(fetchImpl).toHaveBeenCalledOnce();
-  });
+      const expected = managedCloudflaredPath({ baseDir });
+      expect(resolved).toEqual({
+        path: expected,
+        source: "managed",
+        downloaded: true,
+      });
+      expect(execFileSync(expected).toString()).toContain(
+        "cloudflared version",
+      );
+      // Installed once: the next call runs it without downloading.
+      await expect(
+        ensureCloudflared({ ...base(), fetchImpl, assets: asset(SCRIPT) }),
+      ).resolves.toMatchObject({ downloaded: false, source: "managed" });
+      expect(fetchImpl).toHaveBeenCalledOnce();
+    },
+  );
 
-  it("unpacks a tgz release", async () => {
+  it.skipIf(process.platform === "win32")("unpacks a tgz release", async () => {
     const src = path.join(dir, "src");
     fs.mkdirSync(src);
     fs.writeFileSync(path.join(src, "cloudflared"), SCRIPT, { mode: 0o755 });
@@ -128,29 +134,32 @@ describe("cloudflared", () => {
     expect(fs.existsSync(managedCloudflaredPath({ baseDir }))).toBe(false);
   });
 
-  it("falls back to a cloudflared on PATH when the download fails", async () => {
-    const userBin = path.join(dir, "usr-bin");
-    fs.mkdirSync(userBin);
-    fs.writeFileSync(path.join(userBin, "cloudflared"), SCRIPT, {
-      mode: 0o755,
-    });
-    const failing = vi.fn(async () => {
-      throw new Error("offline");
-    }) as unknown as typeof fetch;
+  it.skipIf(process.platform === "win32")(
+    "falls back to a cloudflared on PATH when the download fails",
+    async () => {
+      const userBin = path.join(dir, "usr-bin");
+      fs.mkdirSync(userBin);
+      fs.writeFileSync(path.join(userBin, "cloudflared"), SCRIPT, {
+        mode: 0o755,
+      });
+      const failing = vi.fn(async () => {
+        throw new Error("offline");
+      }) as unknown as typeof fetch;
 
-    await expect(
-      ensureCloudflared({
-        ...base(),
-        env: { PATH: userBin },
-        fetchImpl: failing,
-        assets: asset(SCRIPT),
-      }),
-    ).resolves.toEqual({
-      path: path.join(userBin, "cloudflared"),
-      source: "path",
-      downloaded: false,
-    });
-  });
+      await expect(
+        ensureCloudflared({
+          ...base(),
+          env: { PATH: userBin },
+          fetchImpl: failing,
+          assets: asset(SCRIPT),
+        }),
+      ).resolves.toEqual({
+        path: path.join(userBin, "cloudflared"),
+        source: "path",
+        downloaded: false,
+      });
+    },
+  );
 
   it("uses the user's own binary when ARGUS_CLOUDFLARED_PATH names one", async () => {
     const own = path.join(dir, "my-cloudflared");
@@ -209,5 +218,19 @@ describe("cloudflared", () => {
       path: managedCloudflaredPath({ baseDir }),
       source: "managed",
     });
+  });
+});
+
+describe("cloudflared on Windows", () => {
+  it("installs the pinned release as an .exe", () => {
+    const winDir = path.join(os.tmpdir(), "cf-win");
+    expect(
+      path.basename(
+        managedCloudflaredPath({ baseDir: winDir, platformKey: "win32-x64" }),
+      ),
+    ).toBe("cloudflared.exe");
+    expect(CLOUDFLARED_ASSETS["win32-x64"]?.url).toMatch(
+      /cloudflared-windows-amd64\.exe$/,
+    );
   });
 });

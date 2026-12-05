@@ -114,7 +114,9 @@ describe("legacy secret store migration", () => {
       enc: false,
       data: { accessToken: "p" },
     });
-    expect(fs.statSync(devicesFile()).mode & 0o777).toBe(0o600);
+    // Windows has no POSIX mode bits, so mask them all away there.
+    const bits = process.platform === "win32" ? 0 : 0o777;
+    expect(fs.statSync(devicesFile()).mode & bits).toBe(0o600 & bits);
     expect(fs.existsSync(secretStoreBackupPath("remote_devices"))).toBe(false);
     expect(findLegacySecretStores()).toEqual([]);
   });

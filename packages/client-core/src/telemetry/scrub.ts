@@ -7,7 +7,8 @@
 const PATTERNS: [RegExp, string][] = [
   [/\/Users\/[^/\s'")]+/g, "/Users/<user>"],
   [/\/home\/[^/\s'")]+/g, "/home/<user>"],
-  [/[A-Z]:\\Users\\[^\\\s'")]+/g, "C:\\Users\\<user>"],
+  // Any drive, either slash, and the doubled backslash of a JSON-encoded path.
+  [/\b[A-Za-z]:(\\{1,2}|\/)Users\1[^\\/\s'")]+/gi, "C:$1Users$1<user>"],
   [/\/var\/mobile\/Containers\/[^\s'")]+/g, "/var/mobile/Containers/<path>"],
   [/\/private\/var\/[^\s'")]+/g, "/private/var/<path>"],
 ];
@@ -15,13 +16,18 @@ const PATTERNS: [RegExp, string][] = [
 /** Longest message or stack sent, as on the phone. */
 export const SCRUBBED_MAX_LENGTH = 2000;
 
-export function scrubMessage(message: string): string {
+/** `scrubMessage` without the length cap, for the host's own error sink. */
+export function scrubPaths(message: string): string {
   let scrubbed = message;
   for (const [pattern, replacement] of PATTERNS) {
     scrubbed = scrubbed.replace(pattern, replacement);
   }
 
-  return scrubbed.slice(0, SCRUBBED_MAX_LENGTH);
+  return scrubbed;
+}
+
+export function scrubMessage(message: string): string {
+  return scrubPaths(message).slice(0, SCRUBBED_MAX_LENGTH);
 }
 
 /**

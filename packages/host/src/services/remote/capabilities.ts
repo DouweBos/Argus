@@ -436,6 +436,7 @@ import {
   remotePullRequestViewedFiles,
   setRemotePullRequestFileViewed,
 } from "./githubRemote";
+import { hostFeatures } from "./hostFeatures";
 import { hostLabelForAgent } from "./huddle";
 import {
   acceptRemoteProposal,
@@ -1359,7 +1360,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   },
 
   "device.capabilities": async (_params, ctx) => {
-    return { capabilities: ctx.device.capabilities };
+    return { capabilities: ctx.device.capabilities, host: hostFeatures() };
   },
 
   "device.push_info": async () => {

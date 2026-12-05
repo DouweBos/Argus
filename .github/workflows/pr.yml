@@ -29,6 +29,48 @@ jobs:
       - name: Test
         run: pnpm test
 
+  # The host core on the desktop app's other platforms. Windows stays advisory
+  # until the host's Windows port lands.
+  host:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
+    steps:
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+
+      # The default %TEMP% is an 8.3 short path (RUNNER~1) that git spells out in full.
+      - name: Use a long temp path
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+
+      - uses: jdx/mise-action@v2
+
+      # node-pty has no Linux prebuild, and pnpm's node-gyp fails to fetch Node's headers: use the runtime's own.
+      - name: Point node-gyp at the installed Node
+        if: runner.os == 'Linux'
+        run: echo "npm_config_nodedir=$(dirname "$(dirname "$(node -p process.execPath)")")" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build host
+        run: pnpm build:host
+
+      - name: Boot the host and run a terminal
+        run: pnpm smoke:host
+
+      - name: Test host packages
+        run: pnpm exec vitest run packages/host-kit packages/agent-runner packages/tunnel packages/gateway packages/host
+
   android:
     runs-on: ubuntu-latest
     defaults:
@@ -50,3 +92,11 @@ jobs:
 
       - name: Build and test
         run: ./gradlew --no-daemon :kit:test :core:test :ui:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Test and package the desktop app
+        run: |
+          if [ -f desktop/build.gradle.kts ]; then
+            ./gradlew --no-daemon :desktop:test :desktop:packageDistributionForCurrentOS
+          else
+            echo "No :desktop module yet"
+          fi

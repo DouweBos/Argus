@@ -7,6 +7,7 @@
  *   /updates/<channel>-mac.yml(.blockmap)  newest release on that channel tier that carries one
  *   /updates/Argus-latest-arm64.dmg        `latest` replaced with the newest stable version
  *   /updates/<filename>                    that asset from the newest release that has it
+ *   /updates/desktop-<channel>.json        Argus for Windows and Linux's feed (desktopUpdates.ts)
  *
  * Channel manifests only come from releases that carry one: Argus for Mac's
  * releases have none, and an Electron desktop that hasn't migrated must still
@@ -31,7 +32,7 @@ interface GitHubReleaseAsset {
   updated_at: string;
 }
 
-interface GitHubRelease {
+export interface GitHubRelease {
   tag_name: string;
   name: string;
   draft: boolean;
@@ -127,7 +128,7 @@ async function findRelease(
   return undefined;
 }
 
-type Channel = "latest" | "beta" | "alpha";
+export type Channel = "latest" | "beta" | "alpha";
 
 // Channel tiers: each channel sees its own releases plus everything more
 // stable. Beta testers get stable releases too (so they don't go silent
@@ -184,6 +185,38 @@ function compareVersions(aTag: string, bTag: string): number {
 }
 
 /**
+ * The highest-versioned release in `channel`'s tier that `carries` accepts.
+ * Walks newest-first and stops at the first page that holds a stable match:
+ * anything older is older by definition, so further pages can't beat it.
+ */
+export async function newestOnChannel(
+  repo: string,
+  token: string | undefined,
+  channel: Channel,
+  carries: (r: GitHubRelease) => boolean,
+): Promise<GitHubRelease | undefined> {
+  const allowed = CHANNEL_INCLUDES[channel];
+  let best: GitHubRelease | undefined;
+  for (let page = 1; page <= RELEASES_MAX_PAGES; page++) {
+    const batch = await fetchReleasesPage(repo, token, page);
+    let sawStable = false;
+    for (const r of batch) {
+      if (r.draft || !carries(r)) continue;
+      const c = releaseChannel(r);
+      if (!c || !allowed.has(c)) continue;
+      if (c === "latest") sawStable = true;
+      if (!best || compareVersions(r.tag_name, best.tag_name) > 0) {
+        best = r;
+      }
+    }
+    if (sawStable) break;
+    if (batch.length < RELEASES_PAGE_SIZE) break;
+  }
+
+  return best;
+}
+
+/**
  * Resolve the release that should serve `requestedName`.
  *
  * - `<channel>-mac.yml` (and its blockmap) → newest release across the
@@ -222,27 +255,7 @@ async function resolveRelease(
       }
       return electron;
     }
-    const allowed = CHANNEL_INCLUDES[channel];
-    // Walk releases newest-first and pick the highest-versioned member of
-    // this channel's tier on the *first* page that contains any candidate.
-    // Stop walking once we've seen a stable release: anything older than
-    // it is also older by definition, so further pagination can't beat it.
-    let best: GitHubRelease | undefined;
-    for (let page = 1; page <= RELEASES_MAX_PAGES; page++) {
-      const batch = await fetchReleasesPage(repo, token, page);
-      let sawStable = false;
-      for (const r of batch) {
-        if (r.draft || !hasElectronManifest(r)) continue;
-        const c = releaseChannel(r);
-        if (!c || !allowed.has(c)) continue;
-        if (c === "latest") sawStable = true;
-        if (!best || compareVersions(r.tag_name, best.tag_name) > 0) {
-          best = r;
-        }
-      }
-      if (sawStable) break; // tier-floor reached, no need to page further
-      if (batch.length < RELEASES_PAGE_SIZE) break;
-    }
+    const best = await newestOnChannel(repo, token, channel, hasElectronManifest);
     if (!best) {
       throw new Response(
         `No release found for ${requestedName} on the ${channel} channel`,
@@ -302,7 +315,7 @@ function pickAsset(
   return undefined;
 }
 
-async function streamAsset(
+export async function streamAsset(
   asset: GitHubReleaseAsset,
   token: string | undefined,
   requestedName: string,

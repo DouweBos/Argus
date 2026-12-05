@@ -100,7 +100,7 @@ internal data class AccountBody(
           AccountMember(id, AccountMember.Role.Device, kind = kind, signPub = signPub, noisePub = noisePub, name = name, createdAt = createdAt)
         }
         "host" -> {
-          val platform = JsonField.string(o["platform"])?.takeIf { it in listOf("darwin", "linux") } ?: return null
+          val platform = JsonField.string(o["platform"])?.takeIf { validKind(it) } ?: return null
           AccountMember(id, AccountMember.Role.Host, platform = platform, signPub = signPub, noisePub = noisePub, name = name, createdAt = createdAt)
         }
         else -> null
@@ -108,8 +108,8 @@ internal data class AccountBody(
     }
 
     /**
-     * Any short lowercase token, as `MemberDeviceKind` in schema.ts: a kind this build doesn't know is
-     * a plain device, not a broken log.
+     * Any short lowercase token, as `MemberDeviceKind` in schema.ts: a device kind or host platform
+     * this build doesn't know is plain, not a broken log.
      */
     fun validKind(kind: String): Boolean = KIND.matches(kind)
 

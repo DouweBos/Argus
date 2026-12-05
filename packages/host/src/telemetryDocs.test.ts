@@ -40,7 +40,11 @@ const SERVER_CATALOG = path.join(
 );
 const ANDROID_CATALOG = path.join(
   REPO,
-  "clients/android/app/src/main/kotlin/dev/houwert/argus/app/telemetry/TelemetryEvent.kt",
+  "clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/telemetry/TelemetryEvent.kt",
+);
+const DESKTOP_CATALOG = path.join(
+  REPO,
+  "clients/android/desktop/src/main/kotlin/dev/houwert/argus/desktop/telemetry/DesktopTelemetryEvent.kt",
 );
 /** Where a `capture(...)` call can plausibly live. */
 const HOST_SOURCES = ["packages", "clients/argus-web/src"];
@@ -48,7 +52,11 @@ const WEB_SOURCES = ["clients/argus-web/src"];
 const IOS_SOURCES = ["clients/apple/ArgusRemote"];
 const MAC_SOURCES = ["clients/apple/ArgusDesktop"];
 const SERVER_SOURCES = ["clients/apple/ArgusServer"];
-const ANDROID_SOURCES = ["clients/android/app/src/main"];
+const DESKTOP_SOURCES = ["clients/android/desktop/src/main"];
+const ANDROID_SOURCES = [
+  "clients/android/app/src/main",
+  "clients/android/screens/src/commonMain",
+];
 
 /**
  * Android events ported with the iPhone catalog whose screens are still being
@@ -169,7 +177,7 @@ function swiftEvents(source: string): Event[] {
  * The Android catalog: one `data class` / `data object` per event, its name in
  * `override val name = "…"` and its props as `"key" to …` pairs.
  */
-function kotlinEvents(source: string): Event[] {
+function kotlinEvents(source: string, catalog = "TelemetryEvent"): Event[] {
   return source
     .split(/\n {2}data (?:class|object) /)
     .slice(1)
@@ -182,9 +190,7 @@ function kotlinEvents(source: string): Event[] {
         (m) => m[1],
       );
 
-      return [
-        { name, props, usage: `TelemetryEvent.${/^\w+/.exec(chunk)?.[0]}` },
-      ];
+      return [{ name, props, usage: `${catalog}.${/^\w+/.exec(chunk)?.[0]}` }];
     });
 }
 
@@ -257,7 +263,20 @@ const ios = swiftEvents(fs.readFileSync(IOS_CATALOG, "utf-8"));
 const mac = swiftEvents(fs.readFileSync(MAC_CATALOG, "utf-8"));
 const server = swiftEvents(fs.readFileSync(SERVER_CATALOG, "utf-8"));
 const android = kotlinEvents(fs.readFileSync(ANDROID_CATALOG, "utf-8"));
-const catalog = [...host, ...web, ...ios, ...mac, ...server, ...android];
+// Argus for Windows and Linux: the same shape as Android's, its own sealed interface.
+const desktop = kotlinEvents(
+  fs.readFileSync(DESKTOP_CATALOG, "utf-8"),
+  "DesktopTelemetryEvent",
+);
+const catalog = [
+  ...host,
+  ...web,
+  ...ios,
+  ...mac,
+  ...server,
+  ...android,
+  ...desktop,
+];
 
 describe("docs/telemetry-events.md", () => {
   it("reads both catalogs", () => {
@@ -268,6 +287,7 @@ describe("docs/telemetry-events.md", () => {
     expect(mac.length).toBeGreaterThan(5);
     expect(server.length).toBeGreaterThan(5);
     expect(android.length).toBeGreaterThan(10);
+    expect(desktop.length).toBeGreaterThan(5);
     expect(rows.size).toBeGreaterThan(10);
   });
 
@@ -340,6 +360,17 @@ describe("telemetry catalogs", () => {
       .filter((event) => !sources.includes(event.usage))
       .map((event) => event.name);
     expect(dead, "in ServerTelemetryEvent but never captured").toEqual([]);
+  });
+
+  it("declares no Windows and Linux event nothing sends", () => {
+    const sources = read(DESKTOP_SOURCES, [".kt"], DESKTOP_CATALOG);
+    const dead = desktop
+      .filter(
+        (event) =>
+          !new RegExp(`\\b${event.usage.replace(".", "\\.")}\\b`).test(sources),
+      )
+      .map((event) => event.name);
+    expect(dead, "in DesktopTelemetryEvent but never captured").toEqual([]);
   });
 
   it("declares no Android event nothing sends", () => {

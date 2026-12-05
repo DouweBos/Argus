@@ -16,7 +16,8 @@
  * normally.
  */
 
-import { type ChildProcess, spawn } from "node:child_process";
+import { killTree, spawnCli } from "@argus/host-kit";
+import type { ChildProcess } from "node:child_process";
 import { emitHostEvent } from "@argus/host/bus";
 import { createLogger } from "@argus/host/logger";
 import { getConductorBinPath } from "../cli/conductor";
@@ -58,9 +59,10 @@ export function startDebugStream(input: StartDebugStreamInput): void {
   // signal the whole tree on stop. Conductor spawns `simctl ... log stream`
   // as a grandchild and SIGTERM on the parent alone leaves the grandchild
   // reparented to launchd.
-  const proc = spawn(bin, finalArgs, {
+  const proc = spawnCli(bin, finalArgs, {
     stdio: ["ignore", "pipe", "pipe"],
     detached: true,
+    windowsHide: true,
   });
   const entry: DebugStream = {
     streamId,
@@ -146,7 +148,7 @@ function killProcessGroup(proc: ChildProcess, signal: NodeJS.Signals): void {
   try {
     // Negative pid signals the whole process group — kills conductor and
     // any `simctl` grandchildren it spawned.
-    process.kill(-pid, signal);
+    killTree(pid, signal);
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code;
     if (code === "ESRCH") {

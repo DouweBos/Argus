@@ -78,6 +78,15 @@ function binaryAgent(
   };
 }
 
+describe("registryPlatform", () => {
+  it("names each desktop platform the way the registry keys binaries", () => {
+    expect(registryPlatform("darwin", "arm64")).toBe("darwin-aarch64");
+    expect(registryPlatform("linux", "x64")).toBe("linux-x86_64");
+    expect(registryPlatform("win32", "x64")).toBe("windows-x86_64");
+    expect(registryPlatform("freebsd", "x64")).toBeNull();
+  });
+});
+
 describe("acp registry", { timeout: 30_000 }, () => {
   let files: Map<string, Buffer>;
   let registry: { version: string; agents: unknown[] };
@@ -198,40 +207,49 @@ describe("acp registry", { timeout: 30_000 }, () => {
     await expect(addRegistryAgent("gemini")).rejects.toMatch(/built in/);
   });
 
-  it("installs a checksummed binary and registers it as a runner", async () => {
-    const archive = makeArchive(home, "1.0.0");
-    files.set("https://x.test/a-1.tar.gz", archive);
-    registry.agents = [
-      binaryAgent("tester", "1.0.0", "https://x.test/a-1.tar.gz", sha(archive)),
-    ];
+  // The fixture agent is a shell script, which Windows cannot exec.
+  it.skipIf(process.platform === "win32")(
+    "installs a checksummed binary and registers it as a runner",
+    async () => {
+      const archive = makeArchive(home, "1.0.0");
+      files.set("https://x.test/a-1.tar.gz", archive);
+      registry.agents = [
+        binaryAgent(
+          "tester",
+          "1.0.0",
+          "https://x.test/a-1.tar.gz",
+          sha(archive),
+        ),
+      ];
 
-    const started = await addRegistryAgent("tester");
-    expect(started.status).toBe("installing");
-    await registryJobSettled("tester");
+      const started = await addRegistryAgent("tester");
+      expect(started.status).toBe("installing");
+      await registryJobSettled("tester");
 
-    const [entry] = (await listRegistry()).agents;
-    expect(entry).toMatchObject({
-      status: "idle",
-      unverified: false,
-      installed: {
-        version: "1.0.0",
-        runnerId: "registry:tester",
-        distribution: "binary",
-      },
-    });
-    const bin = path.join(home, "tools", "tester", "1.0.0", "bin", "agent");
-    expect(execFileSync(bin).toString().trim()).toBe("1.0.0");
-    expect(getRunnerById("registry:tester")?.displayName).toBe("TESTER");
-    // No icon in the registry: the clients' generic glyph.
-    expect(runnerIcon(getRunnerById("registry:tester")!)).toBeNull();
-    await expect(
-      getRunnerById("registry:tester")!.preflight(),
-    ).resolves.toMatchObject({ ok: true });
-    expect(captured).toContainEqual({
-      name: "runner_registry_acted",
-      props: { action: "add", success: true, distribution: "binary" },
-    });
-  });
+      const [entry] = (await listRegistry()).agents;
+      expect(entry).toMatchObject({
+        status: "idle",
+        unverified: false,
+        installed: {
+          version: "1.0.0",
+          runnerId: "registry:tester",
+          distribution: "binary",
+        },
+      });
+      const bin = path.join(home, "tools", "tester", "1.0.0", "bin", "agent");
+      expect(execFileSync(bin).toString().trim()).toBe("1.0.0");
+      expect(getRunnerById("registry:tester")?.displayName).toBe("TESTER");
+      // No icon in the registry: the clients' generic glyph.
+      expect(runnerIcon(getRunnerById("registry:tester")!)).toBeNull();
+      await expect(
+        getRunnerById("registry:tester")!.preflight(),
+      ).resolves.toMatchObject({ ok: true });
+      expect(captured).toContainEqual({
+        name: "runner_registry_acted",
+        props: { action: "add", success: true, distribution: "binary" },
+      });
+    },
+  );
 
   it("refuses a download whose checksum doesn't match", async () => {
     files.set("https://x.test/a-1.tar.gz", makeArchive(home, "1.0.0"));

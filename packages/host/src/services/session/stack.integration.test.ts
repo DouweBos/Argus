@@ -106,7 +106,7 @@ describe("stacked sessions (integration)", () => {
       `#!/bin/sh\necho "$@" >> "${ghLog}"\n`,
       { mode: 0o755 },
     );
-    vi.stubEnv("PATH", `${bin}:${process.env.PATH ?? ""}`);
+    vi.stubEnv("PATH", [bin, process.env.PATH ?? ""].join(path.delimiter));
 
     repoRoot = path.join(tmp, "repo");
     fs.mkdirSync(repoRoot);
@@ -167,22 +167,26 @@ describe("stacked sessions (integration)", () => {
       expect(git(c.path, ["merge-base", "--is-ancestor", "b", "c"])).toBe("");
     });
 
-    it("force-pushes stacked PRs and points each at its parent", async () => {
-      openPrs.set("b", 12).set("c", 13);
-      const a = appState.sessions.get("a")!;
-      commit(a.path, "a.txt", "a2\n", "a: second");
+    // The fake `gh` is a shell script, which Windows can't run off PATH.
+    it.skipIf(process.platform === "win32")(
+      "force-pushes stacked PRs and points each at its parent",
+      async () => {
+        openPrs.set("b", 12).set("c", 13);
+        const a = appState.sessions.get("a")!;
+        commit(a.path, "a.txt", "a2\n", "a: second");
 
-      const result = await restackSession("a");
+        const result = await restackSession("a");
 
-      expect(result.pushed).toEqual(["b", "c"]);
-      expect(git(repoRoot, ["rev-parse", "origin/c"])).toBe(
-        git(repoRoot, ["rev-parse", "c"]),
-      );
-      expect(fs.readFileSync(ghLog, "utf8").trim().split("\n")).toEqual([
-        "pr edit 12 --base a",
-        "pr edit 13 --base b",
-      ]);
-    });
+        expect(result.pushed).toEqual(["b", "c"]);
+        expect(git(repoRoot, ["rev-parse", "origin/c"])).toBe(
+          git(repoRoot, ["rev-parse", "c"]),
+        );
+        expect(fs.readFileSync(ghLog, "utf8").trim().split("\n")).toEqual([
+          "pr edit 12 --base a",
+          "pr edit 13 --base b",
+        ]);
+      },
+    );
 
     it("stops on a conflict and leaves it paused for the resolver", async () => {
       const a = appState.sessions.get("a")!;
@@ -216,24 +220,27 @@ describe("stacked sessions (integration)", () => {
       }
     });
 
-    it("merges PRs and retargets the next one at the base", async () => {
-      openPrs.set("a", 1).set("b", 2);
-      // The fake `gh` can't merge on GitHub; play its part on the bare remote.
-      fs.writeFileSync(
-        path.join(tmp, "bin", "gh"),
-        `#!/bin/sh\necho "$@" >> "${ghLog}"\nif [ "$1 $2" = "pr merge" ]; then git -C "${repoRoot}" push -q origin "$(git -C "${repoRoot}" rev-parse origin/$([ "$3" = 1 ] && echo a || echo b))":main; fi\n`,
-        { mode: 0o755 },
-      );
+    it.skipIf(process.platform === "win32")(
+      "merges PRs and retargets the next one at the base",
+      async () => {
+        openPrs.set("a", 1).set("b", 2);
+        // The fake `gh` can't merge on GitHub; play its part on the bare remote.
+        fs.writeFileSync(
+          path.join(tmp, "bin", "gh"),
+          `#!/bin/sh\necho "$@" >> "${ghLog}"\nif [ "$1 $2" = "pr merge" ]; then git -C "${repoRoot}" push -q origin "$(git -C "${repoRoot}" rev-parse origin/$([ "$3" = 1 ] && echo a || echo b))":main; fi\n`,
+          { mode: 0o755 },
+        );
 
-      const result = await landStack("a", "keep");
+        const result = await landStack("a", "keep");
 
-      expect(result.stopped).toBeNull();
-      expect(fs.readFileSync(ghLog, "utf8").trim().split("\n")).toEqual([
-        "pr edit 1 --base main",
-        "pr merge 1 --merge",
-        "pr edit 2 --base main",
-        "pr merge 2 --merge",
-      ]);
-    });
+        expect(result.stopped).toBeNull();
+        expect(fs.readFileSync(ghLog, "utf8").trim().split("\n")).toEqual([
+          "pr edit 1 --base main",
+          "pr merge 1 --merge",
+          "pr edit 2 --base main",
+          "pr merge 2 --merge",
+        ]);
+      },
+    );
   });
 });

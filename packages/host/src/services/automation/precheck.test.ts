@@ -61,45 +61,58 @@ describe("precheck", () => {
   });
 
   describe("runPrecheck", () => {
-    it("passes on exit 0", async () => {
+    // POSIX shell syntax; Windows runs prechecks in a different shell.
+    it.skipIf(process.platform === "win32")("passes on exit 0", async () => {
       await expect(runPrecheck("true", repoRoot, 5)).resolves.toEqual({
         outcome: "passed",
         reason: null,
       });
     });
 
-    it("fails with the exit code and the last lines of output", async () => {
-      const script = "for i in 1 2 3 4 5 6 7; do echo line $i; done; exit 3";
-      const result = await runPrecheck(script, repoRoot, 5);
+    // POSIX shell syntax; Windows runs prechecks in a different shell.
+    it.skipIf(process.platform === "win32")(
+      "fails with the exit code and the last lines of output",
+      async () => {
+        const script = "for i in 1 2 3 4 5 6 7; do echo line $i; done; exit 3";
+        const result = await runPrecheck(script, repoRoot, 5);
 
-      expect(result.outcome).toBe("failed");
-      expect(result.reason).toContain("exited with code 3");
-      expect(result.reason).toContain("line 7");
-      expect(result.reason).toContain("line 3");
-      expect(result.reason).not.toContain("line 2");
-    });
+        expect(result.outcome).toBe("failed");
+        expect(result.reason).toContain("exited with code 3");
+        expect(result.reason).toContain("line 7");
+        expect(result.reason).toContain("line 3");
+        expect(result.reason).not.toContain("line 2");
+      },
+    );
 
-    it("runs in the directory it is given", async () => {
-      fs.writeFileSync(path.join(repoRoot, "marker"), "");
+    // POSIX shell syntax; Windows runs prechecks in a different shell.
+    it.skipIf(process.platform === "win32")(
+      "runs in the directory it is given",
+      async () => {
+        fs.writeFileSync(path.join(repoRoot, "marker"), "");
 
-      await expect(
-        runPrecheck("test -f marker", repoRoot, 5),
-      ).resolves.toMatchObject({ outcome: "passed" });
-    });
+        await expect(
+          runPrecheck("test -f marker", repoRoot, 5),
+        ).resolves.toMatchObject({ outcome: "passed" });
+      },
+    );
 
-    it("times out, and takes what the command started down with it", async () => {
-      const started = Date.now();
-      const result = await runPrecheck(
-        "echo waiting; sleep 30 & wait",
-        repoRoot,
-        1,
-      );
+    // POSIX shell syntax; Windows runs prechecks in a different shell.
+    it.skipIf(process.platform === "win32")(
+      "times out, and takes what the command started down with it",
+      async () => {
+        const started = Date.now();
+        const result = await runPrecheck(
+          "echo waiting; sleep 30 & wait",
+          repoRoot,
+          1,
+        );
 
-      expect(result.outcome).toBe("timed_out");
-      expect(result.reason).toContain("within 1s");
-      expect(result.reason).toContain("waiting");
-      expect(Date.now() - started).toBeLessThan(5000);
-    });
+        expect(result.outcome).toBe("timed_out");
+        expect(result.reason).toContain("within 1s");
+        expect(result.reason).toContain("waiting");
+        expect(Date.now() - started).toBeLessThan(5000);
+      },
+    );
 
     it("clamps the timeout", () => {
       expect(normalizePrecheckTimeout(undefined)).toBe(60);
@@ -121,21 +134,25 @@ describe("precheck", () => {
       });
     }
 
-    it("skips the run with the reason when it fails", async () => {
-      const run = startAutomationRun(
-        automation("echo nothing new; exit 1").id,
-        "manual",
-      );
+    // POSIX shell syntax; Windows runs prechecks in a different shell.
+    it.skipIf(process.platform === "win32")(
+      "skips the run with the reason when it fails",
+      async () => {
+        const run = startAutomationRun(
+          automation("echo nothing new; exit 1").id,
+          "manual",
+        );
 
-      await vi.waitFor(() =>
-        expect(getAutomationRun(run.id)?.status).toBe("skipped"),
-      );
-      expect(getAutomationRun(run.id)?.error).toContain("nothing new");
-      expect(startAgent).not.toHaveBeenCalled();
-      expect(telemetry).toHaveBeenCalledWith("automation_precheck_ran", {
-        outcome: "failed",
-      });
-    });
+        await vi.waitFor(() =>
+          expect(getAutomationRun(run.id)?.status).toBe("skipped"),
+        );
+        expect(getAutomationRun(run.id)?.error).toContain("nothing new");
+        expect(startAgent).not.toHaveBeenCalled();
+        expect(telemetry).toHaveBeenCalledWith("automation_precheck_ran", {
+          outcome: "failed",
+        });
+      },
+    );
 
     it("lets the run go on when it passes", async () => {
       startAutomationRun(automation("exit 0").id, "manual");

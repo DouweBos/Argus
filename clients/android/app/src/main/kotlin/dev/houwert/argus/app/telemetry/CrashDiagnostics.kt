@@ -19,7 +19,7 @@ import kotlinx.serialization.json.Json
  * handler, so they come from [ApplicationExitInfo] on API 30+. Either way the report is sent by the
  * build after the one that crashed, which ships as `crashed_app_version`.
  */
-internal class CrashDiagnostics(private val context: Context, private val preferences: Preferences) {
+internal class CrashDiagnostics(private val context: Context, private val preferences: Preferences) : CrashReporter {
   private val pending = File(context.filesDir, "telemetry-crash.json")
 
   @Serializable
@@ -40,7 +40,7 @@ internal class CrashDiagnostics(private val context: Context, private val prefer
   }
 
   /** The last launch's crash, and any exits the system recorded since the last look. */
-  fun sendPending() {
+  override fun sendPending() {
     if (Telemetry.currentMode != TelemetryMode.Full) return
     runCatching { pending.takeIf { it.exists() }?.readText() }.getOrNull()?.let { text ->
       pending.delete()

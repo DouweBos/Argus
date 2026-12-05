@@ -3,6 +3,7 @@
  * terminal so its rc files can't prompt or read what is typed into one.
  */
 
+import { appendEnvPath, killTree, readRegistryPath } from "@argus/host-kit";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -42,6 +43,13 @@ export function loginShellEnv(
   cwd: string,
   timeoutMs = 15_000,
 ): Promise<Record<string, string> | null> {
+  // Windows shells have no login profile to source; the registry has the PATH.
+  if (process.platform === "win32") {
+    const fresh = { ...env };
+    appendEnvPath(fresh, readRegistryPath(env));
+
+    return Promise.resolve(fresh);
+  }
   if (!LOGIN_SHELLS.has(path.basename(shell))) {
     return Promise.resolve(null);
   }
@@ -50,12 +58,18 @@ export function loginShellEnv(
     const child = spawn(
       shell,
       ["-ilc", `printf '%s\\n' ${MARKER}; exec env -0`],
-      { cwd, env, detached: true, stdio: ["ignore", "pipe", "ignore"] },
+      {
+        cwd,
+        env,
+        detached: true,
+        windowsHide: true,
+        stdio: ["ignore", "pipe", "ignore"],
+      },
     );
     const chunks: Buffer[] = [];
     const timer = setTimeout(() => {
       try {
-        process.kill(-(child.pid ?? 0), "SIGKILL");
+        killTree(child.pid ?? 0, "SIGKILL");
       } catch {
         // Already gone.
       }

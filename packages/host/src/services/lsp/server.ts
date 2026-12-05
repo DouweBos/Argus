@@ -5,6 +5,7 @@
  */
 
 import type { ResolvedServer } from "./servers";
+import { killTree } from "@argus/host-kit";
 import { type ChildProcess, spawn } from "node:child_process";
 import {
   ApplyWorkspaceEditRequest,
@@ -90,6 +91,7 @@ export class ServerProcess {
       stdio: ["pipe", "pipe", "pipe"],
       // Its own process group, so stopping it reaches tsserver and friends.
       detached: true,
+      windowsHide: true,
     });
     this.child.stderr?.on("data", (chunk: Buffer) => {
       this.stderrTail = (this.stderrTail + chunk.toString("utf8")).slice(-2000);
@@ -245,7 +247,7 @@ export class ServerProcess {
       return;
     }
     try {
-      process.kill(-pid, sig);
+      killTree(pid, sig);
     } catch {
       try {
         this.child.kill(sig);

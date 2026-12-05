@@ -24,19 +24,16 @@
  * `claude` was already logged into before Argus grew this feature.
  */
 
-import { execFile } from "node:child_process";
+import { CLAUDE_BIN } from "@argus/agent-runner";
+import { execFileCli, linkPath } from "@argus/host-kit";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import { warn } from "@argus/host/logger";
 import { argusHomeDir } from "../../lib/argusHome";
 
-const execFileAsync = promisify(execFile);
-
 const SCHEMA_VERSION = 1;
-const CLAUDE_BIN = "claude";
 const CREDENTIAL_ENV = "CLAUDE_SECURESTORAGE_CONFIG_DIR";
 const CONFIG_ENV = "CLAUDE_CONFIG_DIR";
 const PLUGIN_ENV = "CLAUDE_CODE_PLUGIN_CACHE_DIR";
@@ -203,7 +200,7 @@ export function ensureAccountConfigDir(id: string): string {
       continue;
     }
     try {
-      fs.symlinkSync(path.join(sharedClaudeDir(), entry), target);
+      linkPath(path.join(sharedClaudeDir(), entry), target);
     } catch (e) {
       warn(`[claudeAccounts] linking ${entry} into ${dir} failed:`, e);
     }
@@ -545,7 +542,7 @@ export async function syncAccountIdentity(
 
   let parsed: Record<string, unknown> | null = null;
   try {
-    const { stdout } = await execFileAsync(
+    const { stdout } = await execFileCli(
       CLAUDE_BIN,
       ["auth", "status", "--json"],
       { timeout: 12_000, env: envForAccount(id) },
@@ -593,7 +590,7 @@ export async function removeClaudeAccount(
   // would fall back to the shared store and kill a live login instead.
   if (opts.logout ?? true) {
     try {
-      await execFileAsync(CLAUDE_BIN, ["auth", "logout"], {
+      await execFileCli(CLAUDE_BIN, ["auth", "logout"], {
         timeout: 12_000,
         env: envForAccount(id),
       });

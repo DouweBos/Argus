@@ -322,18 +322,14 @@ final class AppStore {
     async
   {
     struct RenameParams: Encodable { let name: String }
-    struct CapabilitiesResult: Decodable { let capabilities: [String] }
     struct EndpointsResult: Decodable { let endpoints: [RemoteEndpoint] }
 
     _ = try? await backend.request(
       .deviceRename, RenameParams(name: deviceName), as: IgnoredResult.self)
 
     // Grants may have changed while this phone was away.
-    if let result = try? await backend.request(
-      .deviceCapabilities, EmptyParams(), as: CapabilitiesResult.self)
-    {
-      host.capabilities = result.capabilities
-      await updateHost(identity.deviceId) { $0.capabilities = result.capabilities }
+    if let capabilities = await host.refreshGrants() {
+      await updateHost(identity.deviceId) { $0.capabilities = capabilities }
     }
 
     await registerPush(backend)
