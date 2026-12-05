@@ -26,6 +26,7 @@ import dev.houwert.argus.core.sessions.SessionGroup
 import dev.houwert.argus.core.sessions.SessionGroupTriage
 import dev.houwert.argus.core.sessions.SessionListRow
 import dev.houwert.argus.core.stores.HostStore
+import dev.houwert.argus.core.stores.RootPull
 import dev.houwert.argus.kit.protocol.generated.RemoteGitStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
@@ -34,6 +35,7 @@ import dev.houwert.argus.kit.protocol.isUnavailable
 import dev.houwert.argus.ui.components.IconBtn
 import dev.houwert.argus.ui.components.ProjectBadge
 import dev.houwert.argus.ui.icons.Icon
+import dev.houwert.argus.ui.icons.SfSymbol
 import dev.houwert.argus.ui.sessions.FoldedSessionsLabel
 import dev.houwert.argus.ui.sessions.ProjectRootState
 import dev.houwert.argus.ui.sessions.SidebarSectionHeader
@@ -47,6 +49,10 @@ class HomeProjectActions(
   val newSession: (RemoteProject) -> Unit,
   val present: (SessionTriageSheet) -> Unit,
   val remove: (RemoteProject) -> Unit,
+  /** Root checkouts being pulled, by session id: their Pull is off until it lands. */
+  val pulling: Set<String>,
+  /** Fast-forwards the project's root checkout to its upstream. */
+  val pull: (RemoteSession) -> Unit,
 )
 
 /**
@@ -144,6 +150,15 @@ private fun ProjectHeader(
             if (hasControl) DropdownMenuItem({ Text("New session") }, { dismiss(); actions.newSession(project) }, leadingIcon = { Icon(Icon.plus, null) })
             val anyRoot = sessions.firstOrNull { it.kind == RemoteSessionKind.projectRoot }
             if (anyRoot != null && !anyRoot.isUnavailable) DropdownMenuItem({ Text("Open ${anyRoot.branch}") }, { dismiss(); open(anyRoot) }, leadingIcon = { Icon(Icon.branch, null) })
+            val offer = anyRoot?.let { RootPull.of(it, gitStatus[it.id]) }
+            if (hasControl && anyRoot != null && offer != null) {
+              DropdownMenuItem(
+                { Text("Pull ${offer.behind} commit${if (offer.behind == 1) "" else "s"} from ${offer.upstream}") },
+                { dismiss(); actions.pull(anyRoot) },
+                enabled = anyRoot.id !in actions.pulling,
+                leadingIcon = { Icon(SfSymbol["icloud.and.arrow.down"], null) },
+              )
+            }
             DropdownMenuItem({ Text("Sessions and Chats") }, { dismiss(); actions.push(Route.Project(project.repoRoot, project.name)) }, leadingIcon = { Icon(Icon.history, null) })
             if (hasWorktrees) DropdownMenuItem({ Text(if (collapsed) "Expand" else "Collapse") }, { dismiss(); toggle() }, leadingIcon = { Icon(if (collapsed) Icon.chevronDown else Icon.chevronRight, null) })
             if (hasControl) {

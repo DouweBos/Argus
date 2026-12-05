@@ -133,6 +133,7 @@ struct HomeProjectSection<Header: View>: View {
     }
     if let root, !root.isUnavailable {
       Button("Open \(root.branch)", systemImage: Icon.branch) { open(root) }
+      pullButton(root)
     }
     Button("Sessions and Chats", systemImage: Icon.history) {
       followHomeLink(.project) {
@@ -148,6 +149,22 @@ struct HomeProjectSection<Header: View>: View {
       Divider()
       Button("Remove Project", systemImage: Icon.trash, role: .destructive, action: remove)
     }
+  }
+
+  @ViewBuilder
+  private func pullButton(_ root: RemoteSession) -> some View {
+    if host.hasControl, let offer = RootPull(root: root, git: host.gitStatusBySession[root.id]) {
+      Button("Pull \(offer.behind) commit\(offer.behind == 1 ? "" : "s") from \(offer.upstream)", systemImage: "icloud.and.arrow.down") {
+        pull(root)
+      }
+      .disabled(host.pullingRootIds.contains(root.id))
+    }
+  }
+
+  /// The pull itself is counted by the store's `ios_branch_acted`; this counts the menu.
+  private func pull(_ root: RemoteSession) {
+    Telemetry.capture(.homeUsed(action: .pull))
+    Task { _ = await host.pullRoot(sessionId: root.id) }
   }
 
   /// What a folded card still owes you: what needs you, else what's running, else how many.

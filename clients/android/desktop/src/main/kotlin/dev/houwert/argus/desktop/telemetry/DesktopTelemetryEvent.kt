@@ -70,6 +70,12 @@ sealed interface DesktopTelemetryEvent {
     override val properties get() = mapOf("action" to action)
   }
 
+  /** A sidebar project's root checkout, behind its upstream, was pulled from its right-click menu. */
+  data class SidebarProjectPulled(val success: Boolean) : DesktopTelemetryEvent {
+    override val name = "desktop_sidebar_project_pulled"
+    override val properties get() = mapOf("success" to success)
+  }
+
   // Settings and setup
 
   /** A Settings page came up; [page] is its id. */

@@ -92,7 +92,7 @@ struct SessionGitRows: View {
   private func pull() {
     pulling = true
     Task {
-      _ = await host.pullCurrent(sessionId: session.id, strategy: (git?.ahead ?? 0) > 0 ? .rebase : .ffOnly)
+      _ = await host.pullCurrent(sessionId: session.id, strategy: .catchingUp(git))
       pulling = false
     }
   }
