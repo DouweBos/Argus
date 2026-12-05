@@ -261,7 +261,7 @@ struct SessionGitRows: View {
     capture(.pull)
     let id = session.id
     state.pulling.insert(id)
-    let strategy: HostStore.PullStrategy = (git?.ahead ?? 0) > 0 ? .rebase : .ffOnly
+    let strategy = HostStore.PullStrategy.catchingUp(git)
     Task {
       defer { state.pulling.remove(id) }
       guard let workspace = await model.git.ready(session) else {

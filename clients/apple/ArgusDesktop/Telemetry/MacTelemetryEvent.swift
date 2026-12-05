@@ -300,6 +300,8 @@ enum MacTelemetryEvent {
   case branchRenamed(success: Bool)
   /// A project in the sidebar was folded shut or opened.
   case sidebarProjectToggled(collapsed: Bool)
+  /// A sidebar project's root checkout, behind its upstream, was pulled from its menu.
+  case sidebarProjectPulled(success: Bool)
   /// A project's (or the scratch pads') folded Done and Snoozed sessions were shown or hidden.
   case sidebarFoldToggled(expanded: Bool, done: Int, snoozed: Int)
   /// A session or scratch pad was renamed from the sidebar.
@@ -496,6 +498,7 @@ enum MacTelemetryEvent {
     case .chatHistoryUsed: "mac_chat_history_used"
     case .branchRenamed: "mac_branch_renamed"
     case .sidebarProjectToggled: "mac_sidebar_project_toggled"
+    case .sidebarProjectPulled: "mac_sidebar_project_pulled"
     case .sidebarFoldToggled: "mac_sidebar_fold_toggled"
     case .sessionRenamed: "mac_session_renamed"
     case .sidebarFiltered: "mac_sidebar_filtered"
@@ -648,6 +651,8 @@ enum MacTelemetryEvent {
       ["success": success]
     case .sidebarProjectToggled(let collapsed):
       ["collapsed": collapsed]
+    case .sidebarProjectPulled(let success):
+      ["success": success]
     case .sidebarFoldToggled(let expanded, let done, let snoozed):
       ["expanded": expanded, "done": done, "snoozed": snoozed]
     case .sessionRenamed(let kind):

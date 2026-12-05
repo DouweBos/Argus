@@ -160,6 +160,14 @@ struct ProjectsView: View {
         await host.loadSessions(repoRoot: project.repoRoot)
       }
     }
+    // For each card menu's Pull. Once per set of ready roots, not per card: List cells re-appear as it scrolls.
+    .task(id: readyRootIds) {
+      for id in readyRootIds { await host.loadGitStatus(sessionId: id) }
+    }
+  }
+
+  private var readyRootIds: Set<String> {
+    Set(host.sessionsByRepo.values.joined().filter { $0.kind == .projectRoot && $0.status == .ready && !$0.isUnavailable }.map(\.id))
   }
 
   @ViewBuilder

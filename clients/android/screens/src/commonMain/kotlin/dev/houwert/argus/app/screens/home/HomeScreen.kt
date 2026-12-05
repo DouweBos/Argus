@@ -32,6 +32,8 @@ import dev.houwert.argus.app.LocalAppStore
 import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.app.navigation.AppSection
 import dev.houwert.argus.app.navigation.Route
+import dev.houwert.argus.app.telemetry.Telemetry
+import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.app.telemetry.TelemetryEvent.HomeAction
 import dev.houwert.argus.core.sessions.isArchived
 import dev.houwert.argus.core.sessions.archivedSessions
@@ -42,6 +44,8 @@ import dev.houwert.argus.core.stores.deleteScratchPad
 import dev.houwert.argus.core.stores.loadRecentAgents
 import dev.houwert.argus.core.stores.loadScratchPads
 import dev.houwert.argus.core.stores.loadSessions
+import dev.houwert.argus.core.stores.loadGitStatus
+import dev.houwert.argus.core.stores.pullRoot
 import dev.houwert.argus.core.stores.grouping
 import dev.houwert.argus.core.stores.groupingFlow
 import dev.houwert.argus.core.stores.refreshProjects
@@ -55,6 +59,9 @@ import dev.houwert.argus.kit.protocol.generated.AssistantSurface
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
+import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
+import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
+import dev.houwert.argus.kit.protocol.isUnavailable
 import dev.houwert.argus.kit.util.Labels
 import dev.houwert.argus.ui.assistant.AssistantAskBar
 import dev.houwert.argus.ui.components.Btn
@@ -108,6 +115,7 @@ fun HomeScreen() {
   var refreshing by remember { mutableStateOf(false) }
   var padToDelete by remember { mutableStateOf<RemoteSession?>(null) }
   var projectToRemove by remember { mutableStateOf<RemoteProject?>(null) }
+  val pulling by host.pullingRootIds.collectAsState()
   var triageSheet by remember { mutableStateOf<SessionTriageSheet?>(null) }
   var openingPad by remember { mutableStateOf(false) }
   val hostName = identity?.label ?: "Argus"
@@ -130,6 +138,12 @@ fun HomeScreen() {
   LaunchedEffect(projects.map { it.repoRoot }, ready) {
     if (!ready) return@LaunchedEffect
     for (project in projects) if (sessionsByRepo[project.repoRoot] == null) host.loadSessions(project.repoRoot)
+  }
+  // For each card menu's Pull. Once per visit and set of ready roots, not per card: cards re-compose as the list scrolls.
+  val readyRoots = sessionsByRepo.values.flatten()
+    .filter { it.kind == RemoteSessionKind.projectRoot && it.status == RemoteSessionStatus.ready && !it.isUnavailable }.map { it.id }.toSet()
+  LaunchedEffect(readyRoots, ready) {
+    if (ready) for (id in readyRoots) host.loadGitStatus(id)
   }
 
   fun newSession(project: RemoteProject?) = router.push(Route.NewSession(project?.repoRoot))
@@ -211,7 +225,12 @@ fun HomeScreen() {
               else -> router.push(route)
             }
           }
-          val actions = HomeProjectActions(push, ::newSession, { triageSheet = it }, { projectToRemove = it })
+          val actions = HomeProjectActions(push, ::newSession, { triageSheet = it }, { projectToRemove = it }, pulling) { root ->
+            // The pull itself is counted by the store's android_branch_acted; this counts the menu.
+            Telemetry.capture(TelemetryEvent.HomeUsed(HomeAction.Pull))
+            // The app's scope: leaving Home mustn't drop the result or the status refresh after it.
+            app.scope.launch { host.pullRoot(root.id) }
+          }
           for (project in projects) {
             homeProjectSection(
               host, project, sessionsByRepo[project.repoRoot].orEmpty().filterNot { it.isLinkedRepo }, grouping.sessionGroups(project.repoRoot), all, gitStatus,

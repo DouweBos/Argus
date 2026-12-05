@@ -65,12 +65,27 @@ struct ProjectSidebarSection: View {
     if let root {
       Button("Open in New Tab") { openInTab(root) }
       PullRequestWatchButton(session: root)
+      pullButton(root)
     }
     if !worktrees.isEmpty {
       Button(collapsed ? "Expand" : "Collapse") { collapsed.toggle() }
     }
     Divider()
     Button("Remove Project", role: .destructive) { confirmingRemove = true }
+  }
+
+  @ViewBuilder private func pullButton(_ root: RemoteSession) -> some View {
+    if let offer = RootPull(root: root, git: store.gitStatusBySession[root.id]) {
+      Button("Pull \(offer.behind) Commit\(offer.behind == 1 ? "" : "s") from \(offer.upstream)", action: { pull(root) })
+        .disabled(store.pullingRootIds.contains(root.id))
+    }
+  }
+
+  private func pull(_ root: RemoteSession) {
+    Task {
+      guard let success = await store.pullRoot(sessionId: root.id) else { return }
+      MacTelemetry.capture(.sidebarProjectPulled(success: success))
+    }
   }
 
   private func remove() {
