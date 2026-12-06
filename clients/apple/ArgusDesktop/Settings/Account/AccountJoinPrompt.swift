@@ -1,5 +1,6 @@
 import AppKit
 import ArgusCore
+import ArgusUI
 import SwiftUI
 
 /// While the window is open and signed in: a device waiting to join the
@@ -31,7 +32,7 @@ struct AccountJoinPrompt: ViewModifier {
         asking = next
       }
       .alert(
-        "\(asking?.subject?.member?.name ?? "A device") wants to join your account",
+        "\(AccountMemberText.title(asking?.subject?.member)) wants to join your account",
         isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
         presenting: asking
       ) { request in

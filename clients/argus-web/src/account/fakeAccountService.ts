@@ -1,7 +1,8 @@
 /**
  * An in-memory account service for the hosted client's tests: the log with
  * its CAS, device join requests, and a phone (from the shared golden-fixture
- * keys) that approves and writes entries the way the real apps do.
+ * keys) that approves and writes entries the way the real apps do, copying
+ * the requested member (its signed app included) into `add_device` verbatim.
  */
 
 import type {
@@ -18,6 +19,7 @@ import {
   makeProof,
   presenceSigningBytes,
   signB64,
+  signMemberApp,
   verifyLog,
 } from "@argus/remote-protocol/account";
 import keys from "../../../../packages/remote-protocol/src/account/fixtures/keys.json";
@@ -32,6 +34,7 @@ const ACCOUNT = "abcdefghijklmnopqrstuvwxyz";
 
 export const phoneKeys = keys.phone;
 export const miniKeys = keys.mini;
+export const runnerKeys = keys.runner;
 
 interface JoinRequest {
   member: DeviceMember;
@@ -73,6 +76,35 @@ export class FakeAccountService implements AccountClient {
         request_id: "",
         sas_commit: "",
         proof: makeProof(mini, miniKeys.sign_priv),
+      }),
+    );
+
+    return this;
+  }
+
+  /** A Proteus runner linked as a computer, its app signed by its own key. */
+  addRunner(): this {
+    const member: HostMember = {
+      id: runnerKeys.id,
+      role: "host",
+      platform: "darwin",
+      sign_pub: runnerKeys.sign_pub,
+      noise_pub: runnerKeys.noise_pub,
+      name: "Douwe's MacBook",
+      created_at: 3,
+    };
+    member.app = signMemberApp(
+      member,
+      { id: "proteus", label: "Proteus runner" },
+      runnerKeys.sign_priv,
+    );
+    this.write(
+      makeEntry(this.header(), this.phone, {
+        type: "add_host",
+        member,
+        request_id: "",
+        sas_commit: "",
+        proof: makeProof(member, runnerKeys.sign_priv),
       }),
     );
 
@@ -137,13 +169,16 @@ export class FakeAccountService implements AccountClient {
     });
   }
 
-  /** The phone confirmed its side and writes `add_device` with `commit`. */
-  complete(requestId: string, commit: string, proof: string): void {
+  /**
+   * The phone confirmed its side and writes `add_device` with `commit`.
+   * `dropApp` plays an approver that loses the member's app on the way.
+   */
+  complete(requestId: string, commit: string, proof: string, dropApp = false): void {
     const request = this.requests.get(requestId)!;
     this.write(
       makeEntry(this.header(), this.phone, {
         type: "add_device",
-        member: request.member,
+        member: dropApp ? { ...request.member, app: undefined } : request.member,
         request_id: requestId,
         sas_commit: commit,
         proof,

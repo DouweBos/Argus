@@ -59,6 +59,8 @@ export interface RequestStatus {
   approver?: { id: string; sign_pub: string };
   head?: { seq: number; hash: string } | null;
   through_seq?: number;
+  /** A link's computer confirmed the code; absent from older services. */
+  subject_confirmed?: boolean;
 }
 
 export interface LinkStart {
@@ -187,8 +189,28 @@ export class AccountClient {
     return this.request("GET", `/link/${encodeURIComponent(requestId)}`);
   }
 
+  /** Tell the approver this computer confirmed the code. */
+  linkConfirm(requestId: string): Promise<void> {
+    return this.request(
+      "POST",
+      `/link/${encodeURIComponent(requestId)}/confirm`,
+      {},
+    );
+  }
+
   linkCancel(requestId: string): Promise<void> {
     return this.request("DELETE", `/link/${encodeURIComponent(requestId)}`);
+  }
+
+  /** The account's current epoch and its whole log, for a member that lost track. */
+  async currentLog(): Promise<{ epoch: number; entries: LogEntry[] }> {
+    const first: LogPage = await this.request("GET", "/log?after=-1");
+    const entries = [...first.entries];
+    if (first.next_after !== null && first.next_after !== undefined) {
+      entries.push(...(await this.log(first.epoch, first.next_after)));
+    }
+
+    return { epoch: first.epoch, entries };
   }
 
   /** Every entry after `after` (−1 = from genesis), following pagination. */
@@ -243,6 +265,10 @@ export class AccountClient {
       `/join/${encodeURIComponent(requestId)}/approver`,
       { approver_id: approverId },
     );
+  }
+
+  joinStatus(requestId: string): Promise<RequestStatus> {
+    return this.request("GET", `/join/${encodeURIComponent(requestId)}`);
   }
 
   pushKeys(): Promise<{ devices: SealedPushKey[] }> {

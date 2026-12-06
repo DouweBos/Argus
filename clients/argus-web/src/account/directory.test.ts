@@ -1,13 +1,16 @@
 import { verifyLog } from "@argus/remote-protocol/account";
 import { describe, expect, it } from "vitest";
 import {
+  type AccountComputer,
   accountComputers,
+  presenceLabel,
+  presenceTone,
   browserRoutes,
   isOnline,
   mergePresence,
   ONLINE_WINDOW_MS,
 } from "./directory";
-import { FakeAccountService, miniKeys } from "./fakeAccountService";
+import { FakeAccountService, miniKeys, runnerKeys } from "./fakeAccountService";
 
 const LAN = { kind: "lan" as const, url: "ws://10.0.0.2:47615", priority: 0 };
 const TAILNET = { kind: "tailscale" as const, url: "ws://100.64.1.2:47615", priority: 1 };
@@ -49,6 +52,12 @@ describe("account directory", () => {
     expect(accountComputers(state, presence, 1_001 + ONLINE_WINDOW_MS)[0].online).toBe(false);
   });
 
+  it("names each computer's app, Argus for hosts from before apps", () => {
+    const state = verified(new FakeAccountService().seed().addRunner());
+    const byId = Object.fromEntries(accountComputers(state, {}, 0).map((c) => [c.id, c.app]));
+    expect(byId).toEqual({ [miniKeys.id]: "Argus", [runnerKeys.id]: "Proteus runner" });
+  });
+
   it("drops a record whose signature doesn't verify", () => {
     const fake = new FakeAccountService().seed();
     fake.publish([TUNNEL], 100, 1_000);
@@ -66,6 +75,25 @@ describe("account directory", () => {
     const held = mergePresence(state, {}, fake.records);
     fake.publish([LAN], 100, 3_000);
     expect(mergePresence(state, held, fake.records)[miniKeys.id].endpoints).toEqual([TUNNEL]);
+  });
+
+  it("calls a host with no directory row unfinished, only after a fetch succeeded", () => {
+    const fake = new FakeAccountService().seed().addRunner();
+    fake.publish([TUNNEL], 100, 1_000);
+    const state = verified(fake);
+    const presence = mergePresence(state, {}, fake.records);
+    const listed = new Set(fake.records.map((r) => r.host_id));
+    const byId = (cs: AccountComputer[]) => Object.fromEntries(cs.map((c) => [c.id, c]));
+
+    const after = byId(accountComputers(state, presence, 1_000, listed));
+    expect(after[miniKeys.id].unfinished).toBe(false);
+    expect(after[runnerKeys.id].unfinished).toBe(true);
+    expect(presenceLabel(after[runnerKeys.id], 1_000)).toMatch(/Didn't finish linking/);
+    expect(presenceTone(after[runnerKeys.id])).toBe("warning");
+
+    const before = byId(accountComputers(state, presence, 1_000));
+    expect(before[runnerKeys.id].unfinished).toBe(false);
+    expect(presenceLabel(before[runnerKeys.id], 1_000)).toBe("Not seen yet");
   });
 
   it("counts a host never seen as offline", () => {

@@ -180,7 +180,8 @@ data class AccountRequestSubject(val host: AccountMember? = null, val device: Ac
   val proven: Boolean
     get() {
       val members = listOfNotNull(host, device)
-      return members.isNotEmpty() && members.all { m -> proofs[m.id]?.let { AccountCodec.verify(m.proofBytes, it, m.signPub) } ?: false }
+      return members.isNotEmpty() &&
+        members.all { m -> m.appVerified && proofs[m.id]?.let { AccountCodec.verify(m.proofBytes, it, m.signPub) } ?: false }
     }
 
   companion object {
@@ -205,6 +206,8 @@ data class AccountRequestStatus(
   val approver: Approver? = null,
   val head: AccountHead? = null,
   @SerialName("through_seq") val throughSeq: Int? = null,
+  /** A link's computer confirmed the code on its side; absent from services that predate it. */
+  @SerialName("subject_confirmed") val subjectConfirmed: Boolean? = null,
 ) {
   @Serializable
   data class Approver(val id: String, @SerialName("sign_pub") val signPub: String)

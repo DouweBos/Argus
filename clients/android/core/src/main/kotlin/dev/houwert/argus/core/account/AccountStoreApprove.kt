@@ -4,15 +4,18 @@ import dev.houwert.argus.kit.account.AccountDeviceKeys
 import dev.houwert.argus.kit.account.AccountEntryBuilder
 import dev.houwert.argus.kit.account.AccountJoinRequestInfo
 import dev.houwert.argus.kit.account.AccountMember
+import dev.houwert.argus.kit.account.appLabel
 import kotlinx.coroutines.CancellationException
 
 /** Approving a waiting computer or device from this one: the same code comparison as a typed link. */
 sealed interface ApprovalFlow {
   data object Idle : ApprovalFlow
   data class Working(val message: String) : ApprovalFlow
-  /** Compare [sas] with the code on [name] before confirming. */
-  data class Confirm(val sas: String, val name: String, val role: AccountMember.Role) : ApprovalFlow
-  data class Done(val name: String, val role: AccountMember.Role) : ApprovalFlow
+  /** Compare [sas] with the code on [name] ([appLabel] there) before confirming. */
+  data class Confirm(val sas: String, val name: String, val role: AccountMember.Role, val appLabel: String = DEFAULT_APP_LABEL) : ApprovalFlow
+  /** On the account; the computer still has to confirm the code on its side. */
+  data class AwaitingSubject(val name: String, val role: AccountMember.Role, val appLabel: String = DEFAULT_APP_LABEL) : ApprovalFlow
+  data class Done(val name: String, val role: AccountMember.Role, val appLabel: String = DEFAULT_APP_LABEL) : ApprovalFlow
   data class Failed(val message: String) : ApprovalFlow
 }
 
@@ -45,9 +48,9 @@ suspend fun AccountStore.approve(request: AccountJoinRequestInfo) {
   }
   _approval.value = ApprovalFlow.Working("Checking ${member.name}")
   try {
-    val pending = beginApproval(request.requestId, subject, viaPairing = false)
+    val pending = beginApproval(request.requestId, subject, viaPairing = false, expiresAt = request.expiresAt)
     pendingApproval = pending
-    _approval.value = ApprovalFlow.Confirm(pending.sas.sas, member.name, member.role)
+    _approval.value = ApprovalFlow.Confirm(pending.sas.sas, member.name, member.role, member.appLabel)
   } catch (e: CancellationException) {
     throw e
   } catch (e: Exception) {
@@ -64,11 +67,13 @@ suspend fun AccountStore.confirmApproval() {
     val again = writeApproval(pending)
     if (again != null) {
       pendingApproval = again
-      _approval.value = ApprovalFlow.Confirm(again.sas.sas, member.name, member.role)
+      _approval.value = ApprovalFlow.Confirm(again.sas.sas, member.name, member.role, member.appLabel)
       return
     }
     pendingApproval = null
-    _approval.value = ApprovalFlow.Done(member.name, member.role)
+    awaitSubject(pending, { _approval.value = ApprovalFlow.AwaitingSubject(member.name, member.role, member.appLabel) }) {
+      _approval.value = ApprovalFlow.Done(member.name, member.role, member.appLabel)
+    }
     _requests.value = requests.value.filter { it.requestId != pending.requestId }
     onEvent(
       if (member.role == AccountMember.Role.Host) AccountStore.Event.ComputerAdded(viaPairing = false)
@@ -110,6 +115,7 @@ suspend fun AccountStore.denyApproval() {
 
 fun AccountStore.resetApproval() {
   pendingApproval = null
+  subjectWait?.cancel()
   _approval.value = ApprovalFlow.Idle
 }
 

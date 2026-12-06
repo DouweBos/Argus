@@ -23,6 +23,7 @@ import {
   getDesktopIdentity,
   saveAccountRecord,
 } from "./deviceStore";
+import { signedMemberApp } from "./memberApp";
 
 /** The Electron window as an account device: it dials other account hosts. */
 export interface StoredDevice {
@@ -58,6 +59,14 @@ export interface AccountRecord {
   name_pending?: boolean;
   /** The account was reset without this computer; cleared on the next link. */
   reset_notice?: AccountResetNotice | null;
+  /** The code shown for a link not finished yet, so a restart can still adopt it. */
+  pending_link?: PendingLink | null;
+}
+
+export interface PendingLink {
+  request_id: string;
+  sas_commit: string;
+  approver_id: string;
 }
 
 export interface StoredTunnel {
@@ -190,14 +199,19 @@ export function hostPlatform(
 export async function hostMember(record: AccountRecord): Promise<HostMember> {
   const identity = await getDesktopIdentity();
 
-  return {
+  const member = {
     id: record.host_id,
+    sign_pub: record.host_sign_pub,
+  };
+
+  return {
+    ...member,
     role: "host",
     platform: hostPlatform(),
-    sign_pub: record.host_sign_pub,
     noise_pub: Buffer.from(identity.pub).toString("base64"),
     name: computerName(record),
     created_at: record.host_created_at,
+    app: signedMemberApp(member, record.host_sign_priv),
   };
 }
 
@@ -211,6 +225,7 @@ export function deviceMember(device: StoredDevice, name: string): DeviceMember {
     noise_pub: device.noise_pub,
     name,
     created_at: device.created_at,
+    app: signedMemberApp(device, device.sign_priv),
   };
 }
 

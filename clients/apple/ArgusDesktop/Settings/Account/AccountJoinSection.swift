@@ -18,9 +18,9 @@ struct AccountJoinSection: View {
         progress("Asking your account")
       case .waiting:
         progress("Waiting for one of your devices to pick this up")
-      case .compare(let sas, let approverName):
+      case .compare(let sas, let approverName, let app):
         VStack(alignment: .leading, spacing: 8) {
-          Text("\(approverName) shows a code too. Only confirm if they're the same:")
+          Text("\(AccountMemberText.title(name: approverName, app: app)) shows a code too. Only confirm if they're the same:")
             .foregroundStyle(.secondary)
           AccountCodeText(sas: sas)
           HStack {
@@ -31,12 +31,12 @@ struct AccountJoinSection: View {
               .buttonStyle(.secondary)
           }
         }
-      case .confirmed(let approverName):
-        progress("Confirmed here. Finish on \(approverName)")
-      case .alreadyApproved(let sas, let approverName):
+      case .confirmed(let approverName, let app):
+        progress("Confirmed here. Finish on \(AccountMemberText.title(name: approverName, app: app))")
+      case .alreadyApproved(let sas, let approverName, let app):
         VStack(alignment: .leading, spacing: 8) {
           Text(
-            "\(approverName) approved this Mac. Check that Settings → Account → Devices on \(approverName) shows this code next to this Mac:"
+            "\(AccountMemberText.title(name: approverName, app: app)) approved this Mac. Check that Settings → Account → Devices on \(approverName) shows this code next to this Mac:"
           )
           .foregroundStyle(.secondary)
           AccountCodeText(sas: sas)

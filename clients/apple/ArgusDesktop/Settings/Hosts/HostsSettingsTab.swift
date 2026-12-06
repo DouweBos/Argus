@@ -113,8 +113,11 @@ private struct PairedHostRow: View {
   let identity: DeviceIdentity
   @State private var label = ""
   @State private var confirmingForget = false
+  @State private var removing: AccountMember?
+  @State private var renaming: AccountMember?
 
   private var id: HostId { identity.deviceId }
+  private var accountHost: AccountStore.Host? { identity.accountHostId.flatMap(account.host) }
   private var attached: Bool { hosts.attached.contains(id) }
 
   var body: some View {
@@ -122,6 +125,7 @@ private struct PairedHostRow: View {
       HStack {
         if identity.isAccountHost {
           Text(identity.label).font(.scaled(.headline))
+          AccountAppBadge(member: accountHost?.member)
         } else {
           TextField("Host name", text: $label)
             .textFieldStyle(.plain)
@@ -130,7 +134,7 @@ private struct PairedHostRow: View {
             .accessibilityLabel("Host name")
         }
         if let accountHost = identity.accountHostId.flatMap(account.host) {
-          Text("Account · \(AccountPresenceText.text(online: accountHost.online, lastSeen: accountHost.lastSeen))")
+          Text("Account · \(AccountPresenceText.text(online: accountHost.online, lastSeen: accountHost.lastSeen, unfinished: accountHost.unfinished))")
             .font(.scaled(.caption))
             .foregroundStyle(.secondary)
         }
@@ -156,6 +160,9 @@ private struct PairedHostRow: View {
         Spacer()
         if !identity.isAccountHost {
           Button("Forget", role: .destructive) { confirmingForget = true }
+        } else if let member = accountHost?.member {
+          Button("Rename") { renaming = member }
+          Button("Remove", role: .destructive) { removing = member }
         }
       }
     }
@@ -169,6 +176,18 @@ private struct PairedHostRow: View {
       Button("Cancel", role: .cancel) {}
     } message: {
       Text("This Mac deletes its key for that host. Pairing again needs a new code from it.")
+    }
+    .confirmationDialog(
+      "Remove \(AccountMemberText.title(removing, fallback: "")) from your account?",
+      isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+      presenting: removing
+    ) { member in
+      Button("Remove", role: .destructive) { Task { await account.remove(memberId: member.id) } }
+    } message: { _ in
+      Text("Your devices stop connecting to it through the account. Link it again with a new code.")
+    }
+    .argusSheet(item: $renaming) { member in
+      AccountRenameSheet(member: member)
     }
   }
 }

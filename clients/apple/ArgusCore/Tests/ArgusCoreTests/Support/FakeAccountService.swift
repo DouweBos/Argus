@@ -8,6 +8,8 @@ final class FakeAccountService: @unchecked Sendable {
     var userCode: String
     var subject: AccountLinkSubject
     var status = "pending"
+    /// `subject_confirmed` on `GET /join/:id`; nil answers 404, as a service from before it.
+    var subjectConfirmed: Bool?
   }
 
   struct JoinRequest {
@@ -80,6 +82,11 @@ final class FakeAccountService: @unchecked Sendable {
   }
 
   func linkStatus(_ requestId: String) -> String? { lock.withLock { links[requestId]?.status } }
+
+  /// The computer confirmed the code (`POST /link/:id/confirm`), or hasn't yet.
+  func setSubjectConfirmed(_ requestId: String, _ confirmed: Bool?) {
+    lock.withLock { links[requestId]?.subjectConfirmed = confirmed }
+  }
 
   func join(_ requestId: String) -> JoinRequest? { lock.withLock { joins[requestId] } }
   var joinIds: [String] { lock.withLock { joins.keys.sorted() } }
@@ -207,6 +214,9 @@ final class FakeAccountService: @unchecked Sendable {
       return respond(200, ["requests": listed], url)
     case ("GET", _) where path.hasPrefix("join/"):
       let id = String(path.dropFirst("join/".count))
+      if let link = lock.withLock({ links[id] }), let confirmed = link.subjectConfirmed {
+        return respond(200, ["status": link.status, "subject_confirmed": confirmed], url)
+      }
       guard let join = lock.withLock({ joins[id] }) else { return respond(404, ["error": "not_found"], url) }
       var out: [String: Any] = ["status": join.status, "account_id": accountId, "epoch": currentEpoch]
       if let approver = join.approver, join.status != "claimed" {

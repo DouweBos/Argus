@@ -5,6 +5,8 @@ import styles from "./AccountMemberActions.module.css";
 
 export interface AccountMemberActionsProps {
   name: string;
+  /** How the remove prompt names it ("Proteus runner on Studio"); defaults to `name`. */
+  title?: string;
   canRename: boolean;
   canRemove: boolean;
   /** Settles once the rename is on the account; a rejection goes to `onError`. */
@@ -20,6 +22,7 @@ export interface AccountMemberActionsProps {
  */
 export function AccountMemberActions({
   name,
+  title,
   canRename,
   canRemove,
   onRename,
@@ -78,7 +81,7 @@ export function AccountMemberActions({
   if (confirming) {
     return (
       <div className={styles.actions}>
-        <span className={styles.prompt}>Remove {name}?</span>
+        <span className={styles.prompt}>Remove {title ?? name}?</span>
         <Button
           variant="ghost"
           disabled={busy}

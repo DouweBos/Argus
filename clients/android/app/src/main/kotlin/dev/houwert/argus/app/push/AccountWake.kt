@@ -5,6 +5,7 @@ import dev.houwert.argus.app.telemetry.TelemetryEvent.WakeOutcome
 import dev.houwert.argus.app.telemetry.TelemetryEvent.WakeReason
 import dev.houwert.argus.core.account.AccountWakeResult
 import dev.houwert.argus.kit.account.AccountJoinRequestInfo
+import dev.houwert.argus.kit.account.appLabel
 import dev.houwert.argus.kit.account.AccountMember
 import dev.houwert.argus.kit.push.PushData
 import dev.houwert.argus.kit.push.SealedNotification
@@ -63,7 +64,7 @@ class AccountWake(
       val member = request.subject?.member ?: return null
       return SealedNotification(
         title = if (member.role == AccountMember.Role.Host) "Approve a new computer?" else "Approve a new device?",
-        body = "“${member.name}” wants to join your Argus account. Open Argus and compare the codes before you approve.",
+        body = "${member.appLabel} on “${member.name}” wants to join your Argus account. Open Argus and compare the codes before you approve.",
         kind = "account_join",
       )
     }

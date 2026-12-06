@@ -22,6 +22,14 @@ type Story = StoryObj<typeof AccountMemberActions>;
 /** Rename opens an inline field; Remove asks first. */
 export const RenameAndRemove: Story = {};
 
+/** Remove names the member with its app: "Remove Proteus runner on Douwe's MacBook?". */
+export const WithApp: Story = {
+  args: {
+    name: "Douwe's MacBook",
+    title: "Proteus runner on Douwe's MacBook",
+  },
+};
+
 /** This device: it can rename itself, and leaves through Sign out instead. */
 export const RenameOnly: Story = { args: { canRemove: false } };
 

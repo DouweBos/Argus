@@ -10,7 +10,7 @@ import type {
   LogState,
   PresenceEndpoint,
 } from "@argus/remote-protocol/account";
-import { verifyPresence } from "@argus/remote-protocol/account";
+import { memberAppLabel, verifyPresence } from "@argus/remote-protocol/account";
 import type { CachedPresence } from "./vault";
 
 /** A host is online when it checked in within this window (wire contract). */
@@ -19,10 +19,14 @@ export const ONLINE_WINDOW_MS = 15 * 60_000;
 export interface AccountComputer {
   id: string;
   name: string;
+  /** The app it runs as: "Argus", "Proteus runner". */
+  app: string;
   platform: HostMember["platform"];
   noisePub: string;
   online: boolean;
   lastSeen: number | null;
+  /** Approved but never published presence: it didn't finish linking. */
+  unfinished: boolean;
   /** `wss://` routes, best first. Empty: nothing a browser can dial. */
   routes: PresenceEndpoint[];
 }
@@ -71,10 +75,15 @@ export function mergePresence(
   return next;
 }
 
+/**
+ * `listed` is every host_id the last successful directory fetch had a row
+ * for; null when none succeeded, so nothing is called unfinished.
+ */
 export function accountComputers(
   state: LogState,
   presence: Record<string, CachedPresence>,
   now: number,
+  listed: ReadonlySet<string> | null = null,
 ): AccountComputer[] {
   return Object.values(state.members)
     .filter((m) => m.live && m.member.role === "host")
@@ -85,18 +94,31 @@ export function accountComputers(
       return {
         id: host.id,
         name: host.name,
+        app: memberAppLabel(host),
         platform: host.platform,
         noisePub: host.noise_pub,
         online: isOnline(held?.lastSeen ?? null, now),
         lastSeen: held?.lastSeen ?? null,
+        unfinished: listed !== null && !listed.has(host.id),
         routes: browserRoutes(held?.endpoints ?? []),
       };
     })
     .sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name));
 }
 
+export function presenceTone(computer: AccountComputer): "success" | "warning" | "neutral" {
+  if (computer.unfinished) {
+    return "warning";
+  }
+
+  return computer.online ? "success" : "neutral";
+}
+
 /** "Online", "Last seen 5 min ago", "Never seen". */
 export function presenceLabel(computer: AccountComputer, now: number): string {
+  if (computer.unfinished) {
+    return "Didn't finish linking — remove it or link again";
+  }
   if (computer.online) {
     return "Online";
   }

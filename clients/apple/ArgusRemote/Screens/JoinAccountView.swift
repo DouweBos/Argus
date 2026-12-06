@@ -24,16 +24,17 @@ struct JoinAccountView: View {
           Your account already has devices. Open Argus on one of them — your other iPhone, \
           the Mac app, or Settings → Account on a computer — and approve this phone there.
           """)
-    case .compare(let sas, let approverName):
+    case .compare(let sas, let approverName, let app):
       TitleText("Compare the codes")
-      MutedText("\(approverName) shows a code too. Only confirm if they're the same.")
+      MutedText(
+        "\(AccountMemberText.title(name: approverName, app: app)) shows a code too. Only confirm if they're the same.")
       SasCode(sas: sas)
       Btn(label: "Codes match") { Task { await account.confirmJoinCode() } }
       Btn(label: "They don't match", tone: .danger) { Task { await account.rejectJoinCode() } }
-    case .confirmed(let approverName):
-      Loading(label: "Confirmed here. Finish on \(approverName)")
-    case .alreadyApproved(let sas, let approverName):
-      TitleText("\(approverName) approved this phone")
+    case .confirmed(let approverName, let app):
+      Loading(label: "Confirmed here. Finish on \(AccountMemberText.title(name: approverName, app: app))")
+    case .alreadyApproved(let sas, let approverName, let app):
+      TitleText("\(AccountMemberText.title(name: approverName, app: app)) approved this phone")
       MutedText(
         "Check that Settings → Account → Devices on \(approverName) shows this code next to this phone.")
       SasCode(sas: sas)

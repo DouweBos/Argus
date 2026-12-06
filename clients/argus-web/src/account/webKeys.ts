@@ -5,8 +5,12 @@
  * copy of the browser's storage alone doesn't clone the device.
  */
 
-import type { AsyncEntrySigner, DeviceMember } from "@argus/remote-protocol/account";
-import { fromB64, toB64 } from "@argus/remote-protocol/account";
+import type {
+  AsyncEntrySigner,
+  DeviceMember,
+  MemberAppIdentity,
+} from "@argus/remote-protocol/account";
+import { fromB64, signMemberAppWith, toB64 } from "@argus/remote-protocol/account";
 import type { AsyncStaticKey } from "@argus/remote-client";
 
 export interface WebDeviceKeys {
@@ -81,6 +85,20 @@ export function deviceMember(keys: WebDeviceKeys): DeviceMember {
     noise_pub: keys.noisePub,
     name: keys.name,
     created_at: keys.createdAt,
+  };
+}
+
+/** The member this browser asks to join as, its app signed with its own key. */
+export async function appMember(
+  keys: WebDeviceKeys,
+  app: MemberAppIdentity,
+  subtle: SubtleCrypto = crypto.subtle,
+): Promise<DeviceMember> {
+  const member = deviceMember(keys);
+
+  return {
+    ...member,
+    app: await signMemberAppWith(member, app, (m) => signWith(keys, m, subtle)),
   };
 }
 

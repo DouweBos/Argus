@@ -1,4 +1,5 @@
 import type { AccountMember } from "@argus/remote-protocol/account";
+import { memberAppLabel, memberTitle } from "@argus/remote-protocol/account";
 import { useEffect, useState } from "react";
 import {
   AccountMemberActions,
@@ -9,7 +10,7 @@ import {
   SettingsScreenField,
 } from "@argus/peacock";
 import { useAccountStore } from "../account/accountStore";
-import { presenceLabel } from "../account/directory";
+import { presenceLabel, presenceTone } from "../account/directory";
 import { DeleteAccountField } from "./DeleteAccountField";
 import { handOverToComputers } from "./handOver";
 import { addedLabel, memberKindLabel } from "./labels";
@@ -78,6 +79,7 @@ export function AccountFields() {
   const actions = (m: AccountMember) => (
     <AccountMemberActions
       name={m.name}
+      title={memberTitle(m)}
       canRename
       canRemove={m.id !== ownId}
       onRename={(name) => renameMember(m.id, name)}
@@ -94,6 +96,7 @@ export function AccountFields() {
       return {
         id: m.id,
         label: m.name,
+        app: memberAppLabel(m),
         tag: m.id === ownId ? "This browser" : undefined,
         detail: [memberKindLabel(m), addedLabel(m), code && `code ${code}`]
           .filter(Boolean)
@@ -109,7 +112,8 @@ export function AccountFields() {
       return {
         id: m.id,
         label: m.name,
-        tone: computer?.online ? ("success" as const) : ("neutral" as const),
+        app: memberAppLabel(m),
+        tone: computer ? presenceTone(computer) : ("neutral" as const),
         detail: [memberKindLabel(m), computer && presenceLabel(computer, now)]
           .filter(Boolean)
           .join(" · "),

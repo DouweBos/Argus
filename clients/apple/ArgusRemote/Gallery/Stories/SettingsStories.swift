@@ -55,6 +55,15 @@
           "removed", GalleryAccount(phase: .signedOut, selfKind: "ios", error: "This device was removed from your account.", removed: true)),
         account("sign-in-needed", GalleryAccount(selfKind: "ios", signInNeeded: .reset)),
         account("awaiting-approval", GalleryAccount(phase: .awaitingApproval, selfKind: "ios")),
+        GalleryStory(
+          "settings/account/waiting-for-computer",
+          setup: { stage in
+            stage.app.account.galleryFill(
+              GalleryAccount(selfKind: "ios", link: .awaitingSubject(hostName: "Alex's MacBook Air", app: "Proteus runner")))
+          }
+        ) { AddComputerView() },
+        approval("approve-runner", .confirm(sas: "482913", name: "Alex's MacBook Air", role: .host, app: "Proteus runner")),
+        approval("approve-runner-waiting", .awaitingSubject(name: "Alex's MacBook Air", app: "Proteus runner")),
       ]
     }
 
@@ -92,6 +101,14 @@
       GalleryStory("settings/account/\(state)", setup: { stage in stage.app.account.galleryFill(fixture) }) {
         AccountView()
       }
+    }
+
+    /// Approving a Proteus runner from the requests list: its code, then waiting on it.
+    private static func approval(_ state: String, _ flow: ApprovalFlow) -> GalleryStory {
+      GalleryStory(
+        "settings/account/\(state)",
+        setup: { stage in stage.app.account.galleryFill(GalleryAccount(selfKind: "ios", approval: flow)) }
+      ) { ApproveJoinView(request: GalleryFixtures.accountRunnerRequest) }
     }
   }
 

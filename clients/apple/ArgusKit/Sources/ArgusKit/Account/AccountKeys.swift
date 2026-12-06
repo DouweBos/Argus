@@ -62,6 +62,12 @@ public struct AccountDeviceKeys: Codable, Hashable, Sendable {
     .device(id: memberId, kind: kind, signPub: signPub, noisePub: noisePub, name: name, createdAt: createdAt)
   }
 
+  /// `member` with `app` signed by this install's key, as it joins and writes genesis.
+  public func member(app: AccountMemberAppIdentity) throws -> AccountMember {
+    guard let seed = AccountCodec.fromB64(signSeed) else { throw AccountEntryBuilder.BuildError.encoding }
+    return try member.signingApp(app, seed: seed)
+  }
+
   public var signer: AccountSigner? {
     AccountCodec.fromB64(signSeed).map { AccountSigner(id: memberId, seed: $0) }
   }

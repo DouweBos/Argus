@@ -13,6 +13,19 @@ public enum AccountMemberText {
     }
   }
 
+  /// "Proteus runner on Douwe's MacBook": which app, on which device.
+  public static func title(name: String, app: String) -> String { "\(app) on \(name)" }
+
+  public static func title(_ member: AccountMember?, fallback: String = "A device") -> String {
+    member?.title ?? fallback
+  }
+
+  /// The app beside a member's name, left off for Argus, which nearly every member is.
+  public static func appBadge(_ member: AccountMember?) -> String? {
+    guard let member, member.appId != AccountApps.defaultApp else { return nil }
+    return member.appLabel
+  }
+
   public static func kind(_ member: AccountMember?) -> String {
     guard let member else { return "" }
     if member.role == .host {
@@ -54,7 +67,10 @@ public enum AccountMemberText {
 
 /// "Online", or "Offline · last seen 2 h ago".
 public enum AccountPresenceText {
-  public static func text(online: Bool, lastSeen: Double?, now: Date = Date()) -> String {
+  public static let unfinished = "Didn't finish linking — remove it or link again"
+
+  public static func text(online: Bool, lastSeen: Double?, unfinished: Bool = false, now: Date = Date()) -> String {
+    if unfinished { return Self.unfinished }
     if online { return "Online" }
     guard let lastSeen else { return "Offline" }
     let formatter = RelativeDateTimeFormatter()

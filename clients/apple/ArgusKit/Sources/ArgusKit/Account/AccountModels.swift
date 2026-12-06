@@ -20,9 +20,11 @@ public struct AccountMember: Codable, Hashable, Sendable, Identifiable {
   public var noisePub: String
   public var name: String
   public var createdAt: Double
+  /// Which app it is, kept verbatim: an `add_*` copies it signed as received.
+  public var app: AccountMemberApp?
 
   enum CodingKeys: String, CodingKey {
-    case id, role, kind, platform, name
+    case id, role, kind, platform, name, app
     case signPub = "sign_pub"
     case noisePub = "noise_pub"
     case createdAt = "created_at"
@@ -30,9 +32,10 @@ public struct AccountMember: Codable, Hashable, Sendable, Identifiable {
 
   public init(
     id: String, role: Role, kind: String? = nil, platform: String? = nil, signPub: String,
-    noisePub: String, name: String, createdAt: Double
+    noisePub: String, name: String, createdAt: Double, app: AccountMemberApp? = nil
   ) {
     self.id = id
+    self.app = app
     self.role = role
     self.kind = kind
     self.platform = platform
@@ -65,6 +68,7 @@ public struct AccountMember: Codable, Hashable, Sendable, Identifiable {
     } else {
       try c.encode(createdAt, forKey: .createdAt)
     }
+    try c.encodeIfPresent(app, forKey: .app)
   }
 
   /// The proof-of-possession message this member's key signs.

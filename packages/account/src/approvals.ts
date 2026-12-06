@@ -18,12 +18,16 @@ import {
   accountSas,
   entryHash,
   makeEntry,
+  memberAppId,
+  memberAppLabel,
+  memberAppVerified,
   proofSigningBytes,
   verifyB64,
   verifyLog,
 } from "@argus/remote-protocol";
 import { AccountServiceError } from "./client";
 import { memberClient, syncLog } from "./lifecycle";
+import { appBucket } from "./memberApp";
 import {
   emitAccountStatus,
   getApprovalState,
@@ -85,6 +89,8 @@ export async function listRequests(): Promise<AccountJoinRequest[]> {
       subject_name: subject.name,
       subject_role: subject.role,
       subject_kind: subject.role === "device" ? subject.kind : subject.platform,
+      subject_app: memberAppId(subject),
+      subject_app_label: memberAppLabel(subject),
       status: r.status,
       created_at: r.created_at,
       expires_at: r.expires_at,
@@ -94,7 +100,7 @@ export async function listRequests(): Promise<AccountJoinRequest[]> {
   return out;
 }
 
-/** Every member's proof must check out before this host vouches for it. */
+/** Every member's proof and app must check out before this host vouches for it. */
 function subjectProven(request: JoinRequestRow): boolean {
   const { host, device, proofs } = request.subject;
   if ((!host && !device) || !proofs) {
@@ -103,7 +109,9 @@ function subjectProven(request: JoinRequestRow): boolean {
 
   return [host, device].every(
     (m) =>
-      !m || verifyB64(proofSigningBytes(m), proofs[m.id] ?? "", m.sign_pub),
+      !m ||
+      (verifyB64(proofSigningBytes(m), proofs[m.id] ?? "", m.sign_pub) &&
+        memberAppVerified(m)),
   );
 }
 
@@ -147,6 +155,8 @@ export async function approveJoin(
     sas,
     subject_name: subject.name,
     subject_role: subject.role,
+    subject_app: memberAppId(subject),
+    subject_app_label: memberAppLabel(subject),
   });
 
   return getApprovalState();
@@ -217,14 +227,74 @@ export async function confirmJoin(
     approver: "host",
     subject: subject.role,
     surface: current.surface,
+    subject_app: appBucket(memberAppId(subject)),
   });
-  setApprovalState({
-    kind: "approved",
-    request_id: requestId,
-    subject_role: subject.role,
-  });
+  if (current.request.kind === "device") {
+    setApprovalState({
+      kind: "approved",
+      request_id: requestId,
+      subject_role: subject.role,
+    });
+  } else {
+    setApprovalState({
+      kind: "awaiting_subject",
+      request_id: requestId,
+      subject_name: subject.name,
+      subject_role: subject.role,
+      subject_app_label: memberAppLabel(subject),
+    });
+    awaitSubject(current.request, subject.role).catch(() => undefined);
+  }
 
   return getApprovalState();
+}
+
+let subjectPollMs = 2_000;
+
+/** Test-only: poll quickly. */
+export function setSubjectPollMs(ms: number): void {
+  subjectPollMs = ms;
+}
+
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms).unref?.());
+}
+
+/**
+ * A computer finishes its own link only once its user confirms the code
+ * there too; wait for that so this side doesn't call it done too early.
+ */
+async function awaitSubject(
+  request: JoinRequestRow,
+  role: AccountMemberRole,
+): Promise<void> {
+  const requestId = request.request_id;
+  const done = () => {
+    const state = getApprovalState();
+    if (state.kind === "awaiting_subject" && state.request_id === requestId) {
+      setApprovalState({
+        kind: "approved",
+        request_id: requestId,
+        subject_role: role,
+      });
+    }
+  };
+  const record = currentRecord();
+  while (record && Date.now() < request.expires_at) {
+    const state = getApprovalState();
+    if (state.kind !== "awaiting_subject" || state.request_id !== requestId) {
+      return;
+    }
+    const status = await memberClient(record)
+      .joinStatus(requestId)
+      .catch(() => null);
+    // An older service doesn't say; then there's nothing to wait for.
+    if (!status || status.subject_confirmed !== false) {
+      break;
+    }
+    await pause(subjectPollMs);
+  }
+  done();
 }
 
 export async function denyJoin(

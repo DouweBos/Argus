@@ -13,6 +13,8 @@ export interface AccountMemberEntry {
   tone?: StatusBulbTone;
   /** Short tag after the name, e.g. "This browser". */
   tag?: string;
+  /** The app the member runs as ("Argus", "Proteus runner"), as an accent badge. */
+  app?: string;
   /** Not openable right now (offline, no route); shown dimmed. */
   disabled?: boolean;
   /** Trailing controls (e.g. `AccountMemberActions`); only on rows without `onSelect`. */
@@ -50,6 +52,7 @@ export function AccountMemberList({
             <span className={styles.body}>
               <span className={styles.name}>
                 <span className={styles.label}>{m.label}</span>
+                {m.app && <Badge tone="accent">{m.app}</Badge>}
                 {m.tag && <Badge tone="neutral">{m.tag}</Badge>}
               </span>
               {m.detail && <span className={styles.detail}>{m.detail}</span>}

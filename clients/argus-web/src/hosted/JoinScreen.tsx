@@ -1,5 +1,7 @@
 import { Banner, Button, Card, Spinner } from "@argus/peacock";
+import { appDisplayName } from "@argus/remote-protocol/account";
 import { useAccountStore } from "../account/accountStore";
+import { memberAppIdentity } from "../account/memberApp";
 
 function Pending({ label }: { label: string }) {
   return (
@@ -99,8 +101,8 @@ export function JoinScreen() {
         <Card size="sm" stack>
           <p className="aw-muted">
             On your iPhone, the Mac app or the desktop app, a prompt asks to
-            let “{name}” in (or open Settings → Account → Waiting to join).
-            Choose Review — both screens then show the same six-digit code.
+            let “{appDisplayName(memberAppIdentity())} on {name}” in (or open
+            Settings → Account → Waiting to join). Choose Review — both screens then show the same six-digit code.
           </p>
           <Pending
             label={

@@ -12,6 +12,7 @@ import type {
   AccountMember,
   LogEntry,
   LogState,
+  MemberAppIdentity,
 } from "@argus/remote-protocol/account";
 import {
   accountApprovals,
@@ -42,6 +43,7 @@ import {
   type ApprovedJoin,
   admitsConfirmedJoin,
 } from "./join";
+import { memberAppIdentity } from "./memberApp";
 import { type AccountVault, EMPTY_VAULT, type VaultStore } from "./vault";
 import { entrySigner, noiseStaticKey, type WebDeviceKeys } from "./webKeys";
 
@@ -73,6 +75,8 @@ export interface AccountSessionDeps {
   /** This browser's name until the user picks one. */
   defaultName: () => string;
   generateKeys: (name: string, now: number) => Promise<WebDeviceKeys>;
+  /** The app this browser joins as; defaults to what `provideMemberApp` declared. */
+  app?: MemberAppIdentity;
   now?: () => number;
   /** How often an open join request is polled; 0 = only when asked (tests). */
   joinPollMs?: number;
@@ -88,6 +92,8 @@ export class AccountSession {
   /** Why the last log fetch was refused, if it was. */
   logError: string | null = null;
   computers: AccountComputer[] = [];
+  /** Host ids the last successful directory fetch listed; null until one succeeds. */
+  listedHosts: Set<string> | null = null;
   pendingJoin: PendingJoinState | null = null;
   approvedJoin: ApprovedJoin | null = null;
   joinTimer: ReturnType<typeof setInterval> | null = null;
@@ -108,6 +114,10 @@ export class AccountSession {
 
   async save(): Promise<void> {
     await this.deps.vaults.save(this.vault);
+  }
+
+  get app(): MemberAppIdentity {
+    return this.deps.app ?? memberAppIdentity();
   }
 
   get keys(): WebDeviceKeys | null {
@@ -379,6 +389,7 @@ export class AccountSession {
     }
     try {
       const records = await this.client.directory();
+      this.listedHosts = new Set(records.map((r) => r.host_id));
       const presence = mergePresence(current, this.vault.presence, records);
       if (JSON.stringify(presence) !== JSON.stringify(this.vault.presence)) {
         this.vault = { ...this.vault, presence };
@@ -393,7 +404,7 @@ export class AccountSession {
 
   publishComputers(): void {
     this.computers = this.state
-      ? accountComputers(this.state, this.vault.presence, this.now())
+      ? accountComputers(this.state, this.vault.presence, this.now(), this.listedHosts)
       : [];
   }
 
@@ -529,6 +540,7 @@ export class AccountSession {
     this.vault = EMPTY_VAULT;
     this.state = null;
     this.computers = [];
+    this.listedHosts = null;
     this.join = { kind: "idle" };
     this.phase = "signedOut";
     await this.save();

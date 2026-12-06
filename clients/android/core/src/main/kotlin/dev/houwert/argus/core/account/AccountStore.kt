@@ -18,6 +18,8 @@ import dev.houwert.argus.kit.account.AccountSignInProvider
 import dev.houwert.argus.kit.account.AccountVault
 import dev.houwert.argus.kit.account.AccountVaultStore
 import dev.houwert.argus.kit.account.AccountVerifyResult
+import dev.houwert.argus.kit.account.MemberAppIdentity
+import dev.houwert.argus.kit.account.sameApp
 import dev.houwert.argus.kit.storage.DeviceIdentity
 import dev.houwert.argus.kit.storage.RemoteEndpoint
 import kotlinx.coroutines.CancellationException
@@ -51,6 +53,10 @@ class AccountStore(
   http: AccountHttp? = null,
   internal val now: () -> Long = System::currentTimeMillis,
   internal val joinPollIntervalMs: Long = 3_000,
+  /** How often an approved computer is asked whether it confirmed the code too. */
+  internal val subjectPollIntervalMs: Long = 2_000,
+  /** Which app this install joins as, signed into its member. Embedders (Proteus) declare their own. */
+  val app: MemberAppIdentity = MemberAppIdentity.ARGUS,
 ) {
   enum class Phase {
     Loading,
@@ -72,6 +78,8 @@ class AccountStore(
     val online: Boolean,
     /** The Mac app's own bundled host. */
     val isLocal: Boolean,
+    /** Approved but never finished linking: the last directory read had no row for it at all. */
+    val unfinished: Boolean = false,
   ) {
     val id: String get() = member.id
     val name: String get() = member.name
@@ -162,6 +170,10 @@ class AccountStore(
   internal var approvalsCache: Pair<dev.houwert.argus.kit.account.AccountHead, Map<String, dev.houwert.argus.kit.account.AccountApproval>>? = null
   internal var pendingApproval: PendingLink? = null
   internal var joinLoop: Job? = null
+  /** Host ids the last successful directory read listed; null until one succeeds. */
+  internal var directoryHostIds: Set<String>? = null
+  /** Waiting for an approved computer to confirm the code on its side. */
+  internal var subjectWait: Job? = null
   private var retryLoop: Job? = null
   /** The push token to keep registered with the account, and what was last sent. */
   internal var pushToken: AccountPushToken? = null
@@ -395,7 +407,7 @@ class AccountStore(
   private suspend fun writeGenesis(info: AccountInfo): Boolean {
     val keys = currentKeys()
     val signer = keys.signer ?: throw AccountStoreError.Keys
-    val genesis = AccountEntryBuilder.make(info.accountId, info.epoch, null, nowMs(), signer, AccountEntryBuilder.Fields.Genesis(keys.member))
+    val genesis = AccountEntryBuilder.make(info.accountId, info.epoch, null, nowMs(), signer, AccountEntryBuilder.Fields.Genesis(keys.member(app)))
     try {
       client.append(info.epoch, listOf(genesis))
     } catch (e: AccountServiceError.Conflict) {
@@ -424,7 +436,7 @@ class AccountStore(
         val verified = result.state
         if (!ownMemberLive(verified)) return ResumeOutcome.NotMember
         // Never pinned: only this device's own genesis, or an approval carrying the code compared here, counts.
-        if (vault.root == null && !admitsConfirmedJoin(verified) && !wroteGenesis(verified)) {
+        if (vault.root == null && !(admitsConfirmedJoin(verified) && ownAppRecorded(verified)) && !wroteGenesis(verified)) {
           return ResumeOutcome.ApprovedUnconfirmed(verified, entries)
         }
         vault = vault.copy(root = verified.root, joinRequestId = null, joinCommit = null, pendingJoin = null, entries = entries)
@@ -444,6 +456,12 @@ class AccountStore(
   internal fun wroteGenesis(state: AccountLogState): Boolean {
     val id = vault.keys?.memberId ?: return false
     return state.members[id]?.addedBy == id
+  }
+
+  /** The log records this device as the app it declared; an approver that relabelled it is refused like a wrong code. */
+  internal fun ownAppRecorded(state: AccountLogState): Boolean {
+    val keys = vault.keys ?: return false
+    return state.liveMember(keys.memberId)?.member?.sameApp(app) == true
   }
 
   internal fun ownMemberLive(state: AccountLogState): Boolean {
@@ -474,9 +492,12 @@ class AccountStore(
     vaultStore.save(vault)
     _state.value = null
     _hosts.value = emptyList()
+    directoryHostIds = null
     _profile.value = null
     _link.value = LinkFlow.Idle
     pendingLink = null
+    subjectWait?.cancel()
+    subjectWait = null
     stopJoin()
     approvedJoin = null
     _join.value = JoinFlow.Idle
@@ -512,6 +533,7 @@ sealed class AccountStoreError(override val message: String) : Exception(message
   data object UntrustedLog : AccountStoreError("The account service sent a log that doesn't check out, so nothing was changed.")
   data object NotReady : AccountStoreError("Sign in first.")
   data object HeadMoved : AccountStoreError("Your account changed while this was open. Try again.")
+  data object UnprovenApp : AccountStoreError("That request's app doesn't check out, so it can't be approved.")
 }
 
 /** The Mac app's bundled host, linked over its local socket with no code. The phone never has one. */

@@ -184,7 +184,7 @@ struct AccountStoreTests {
       subject: AccountLinkSubject(host: host, device: device, proofs: [host.id: mini.proof(host), device.id: window.proof(device)]))
 
     await store.link(code: "wdjb mjht")
-    guard case .confirm(let sas, let name) = store.link else {
+    guard case .confirm(let sas, let name, _) = store.link else {
       Issue.record("expected the code to compare, got \(store.link)")
       return
     }
@@ -198,7 +198,7 @@ struct AccountStoreTests {
     #expect(sas == expected.sas)
 
     await store.confirmLink()
-    #expect(store.link == .done(hostName: "Mini"))
+    #expect(store.link == .done(hostName: "Mini", app: "Argus"))
     let batch = try #require(service.batches.last)
     #expect(batch.count == 2)
     let bodies = batch.map { try! JSONSerialization.jsonObject(with: Data($0.body.utf8)) as! [String: Any] }
@@ -220,7 +220,7 @@ struct AccountStoreTests {
       requestId: "req-2", userCode: "BCDF-GHJK",
       subject: AccountLinkSubject(host: host, proofs: [host.id: mini.proof(host)]))
     await store.link(code: "BCDF-GHJK")
-    guard case .confirm(let firstSas, _) = store.link else {
+    guard case .confirm(let firstSas, _, _) = store.link else {
       Issue.record("expected confirm")
       return
     }
@@ -235,7 +235,7 @@ struct AccountStoreTests {
         .rename(memberId: signer.id, name: "Renamed")))
 
     await store.confirmLink()
-    guard case .confirm(let secondSas, _) = store.link else {
+    guard case .confirm(let secondSas, _, _) = store.link else {
       Issue.record("expected a new code, got \(store.link)")
       return
     }
@@ -243,7 +243,7 @@ struct AccountStoreTests {
     #expect(secondSas != firstSas || store.state?.head.hash != state.head.hash)
 
     await store.confirmLink()
-    #expect(store.link == .done(hostName: "Mini"))
+    #expect(store.link == .done(hostName: "Mini", app: "Argus"))
     #expect(service.log.count == 3)
   }
 

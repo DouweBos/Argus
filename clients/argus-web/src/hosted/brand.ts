@@ -7,6 +7,9 @@
 import type { ComponentType } from "react";
 import { Icons } from "@argus/peacock";
 
+/** Which app this browser joins the account as; call it next to `provideHostedBrand`. */
+export { provideMemberApp } from "../account/memberApp";
+
 export interface HostedBrand {
   name: string;
   Logo: ComponentType<{ size?: number; className?: string }>;

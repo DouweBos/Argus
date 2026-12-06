@@ -6,7 +6,11 @@ import {
   SidebarHeaderAction,
 } from "@argus/peacock";
 import { useAccountStore } from "../account/accountStore";
-import { type AccountComputer, presenceLabel } from "../account/directory";
+import {
+  type AccountComputer,
+  presenceLabel,
+  presenceTone,
+} from "../account/directory";
 import { AccountFields } from "./AccountFields";
 import { HostedFrame } from "./HostedFrame";
 import { appNavigate, currentLocation } from "../routing/router";
@@ -17,7 +21,7 @@ const DIRECTORY_REFRESH_MS = 60_000;
 
 function detailFor(computer: AccountComputer, now: number): string {
   const presence = presenceLabel(computer, now);
-  if (computer.routes.length === 0) {
+  if (computer.routes.length === 0 && !computer.unfinished) {
     return `${presence} · no secure route — turn on remote access on that computer`;
   }
 
@@ -109,8 +113,9 @@ export function ComputersScreen() {
             members={computers.map((c) => ({
               id: c.id,
               label: c.name,
+              app: c.app,
               detail: detailFor(c, now),
-              tone: c.online ? "success" : "neutral",
+              tone: presenceTone(c),
               disabled: c.routes.length === 0,
             }))}
             onSelect={pick}

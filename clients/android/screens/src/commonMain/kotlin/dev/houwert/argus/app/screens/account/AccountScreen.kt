@@ -195,10 +195,23 @@ private fun ColumnScope.SignedIn(account: AccountStore, onReset: () -> Unit) {
     }
     for (host in hosts) {
       AccountMemberRow(
-        ArgusIcon.desktop, theme.textSecondary, host.name, AccountPresenceText.text(host.online, host.lastSeen),
+        ArgusIcon.desktop, theme.textSecondary, host.name,
+        if (host.unfinished) AccountPresenceText.UNFINISHED else AccountPresenceText.text(host.online, host.lastSeen),
+        badge = AccountMemberText.appBadge(host.member),
         leading = {
           Row(Modifier.width(24.dp), horizontalArrangement = Arrangement.Center) {
-            StatusDot(if (host.online) Tone.Success else Tone.Muted, contentDescription = if (host.online) "Online" else "Offline")
+            StatusDot(
+              when {
+                host.unfinished -> Tone.Warning
+                host.online -> Tone.Success
+                else -> Tone.Muted
+              },
+              contentDescription = when {
+                host.unfinished -> "Not linked"
+                host.online -> "Online"
+                else -> "Offline"
+              },
+            )
           }
         },
       ) {
@@ -247,12 +260,12 @@ private fun ColumnScope.SignedIn(account: AccountStore, onReset: () -> Unit) {
   }
   removing?.let { host ->
     ConfirmDialog(
-      "Remove “${host.name}” from your account?", "Remove", { account.perform { remove(host.id) } }, { removing = null },
+      "Remove “${AccountMemberText.title(host.member)}” from your account?", "Remove", { account.perform { remove(host.id) } }, { removing = null },
       message = "Your devices stop connecting to it through the account. Link it again with a new code.", destructive = true,
     )
   }
   renaming?.let { host ->
-    TextPromptDialog("Rename “${host.name}”", host.name, "Rename", { account.perform { rename(host.id, it) } }, { renaming = null })
+    TextPromptDialog("Rename “${AccountMemberText.title(host.member)}”", host.name, "Rename", { account.perform { rename(host.id, it) } }, { renaming = null })
   }
 }
 

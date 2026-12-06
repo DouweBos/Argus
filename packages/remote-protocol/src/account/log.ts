@@ -4,6 +4,7 @@
  * `ArgusKit/Account/AccountLog.swift`; both are held to `fixtures/*.json`.
  */
 
+import { memberAppVerified } from "./apps";
 import {
   type AccountMember,
   type AccountRoot,
@@ -134,6 +135,9 @@ function verifyGenesis(entry: LogEntry, root: AccountRoot | null): LogState {
   if (body.signer !== body.member.id) {
     throw new Reject("unknown_signer");
   }
+  if (!memberAppVerified(body.member)) {
+    throw new Reject("bad_signature");
+  }
   if (isWeb(body.member)) {
     throw new Reject("web_approver");
   }
@@ -207,7 +211,10 @@ function applyEntry(state: LogState, entry: LogEntry): void {
       if (state.members[member.id] || signKeyInUse(state, member.sign_pub)) {
         throw new Reject("malformed");
       }
-      if (!verifyB64(proofSigningBytes(member), body.proof, member.sign_pub)) {
+      if (
+        !verifyB64(proofSigningBytes(member), body.proof, member.sign_pub) ||
+        !memberAppVerified(member)
+      ) {
         throw new Reject("bad_signature");
       }
       state.members[member.id] = {

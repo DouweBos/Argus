@@ -25,8 +25,9 @@ class AccountLogTest {
   @Serializable data class Presence(val record: AccountDirectoryRecord, val valid: Boolean)
   @Serializable data class Fixture(
     val name: String, val pin: AccountRoot? = null, val entries: List<AccountEntry>, val expect: Expect,
-    val admission: Admission? = null, val presence: List<Presence>? = null,
+    val admission: Admission? = null, val presence: List<Presence>? = null, val apps: Map<String, App>? = null,
   )
+  @Serializable data class App(val id: String, val label: String)
   @Serializable data class Key(val id: String, val sign_priv: String, val sign_pub: String, val noise_pub: String)
   @Serializable data class SasInput(
     val account_id: String, val epoch: Int, val head_hash: String, val approver_sign_pub: String,
@@ -60,6 +61,12 @@ class AccountLogTest {
           assertEquals((fixture.expect.live_members ?: emptyList()).toSet(), result.state.liveMembers.map { it.id }.toSet(), fixture.name)
           fixture.admission?.let { a ->
             assertEquals(a.admitted, result.state.admits(a.member_id, a.request_id, a.sas_commit), fixture.name)
+          }
+          for ((memberId, app) in fixture.apps ?: emptyMap()) {
+            val member = result.state.liveMember(memberId)?.member ?: fail("${fixture.name}: $memberId not live")
+            assertEquals(app.id, member.appId, fixture.name)
+            assertEquals(app.label, member.appLabel, fixture.name)
+            assertTrue(member.appVerified, fixture.name)
           }
           for (p in fixture.presence ?: emptyList()) {
             assertEquals(p.valid, AccountLog.verifyPresence(p.record, result.state) != null, "${fixture.name} presence")
@@ -135,6 +142,27 @@ class AccountLogTest {
     val rejected = AccountLog.verify(listOf(genesis, tampered)) as AccountVerifyResult.Rejected
     assertEquals(AccountLogRejectReason.BadSignature, rejected.reason)
     assertEquals(1, rejected.index)
+  }
+
+  @Test fun appsSignAndCopyLikeTs() {
+    val fixture = load("member_apps.json", Fixture.serializer())
+    val state = (AccountLog.verify(fixture.entries) as AccountVerifyResult.Ok).state
+    val runnerKey = keys().getValue("runner")
+    val runner = state.liveMember(runnerKey.id)!!.member
+    // Ed25519 is deterministic: the same key signs the same app to the fixture's signature.
+    val resigned = MemberAppIdentity("proteus", "Proteus runner").sign(runner.id, runner.signPub, AccountCodec.fromB64(runnerKey.sign_priv)!!)
+    assertEquals(runner.app, resigned)
+    assertEquals("Proteus runner on ${runner.name}", runner.title)
+    assertTrue(runner.sameApp(MemberAppIdentity("proteus", "Proteus runner")))
+    assertTrue(!runner.sameApp(MemberAppIdentity("proteus")))
+    // A requested member decoded from the service and re-encoded keeps its app verbatim.
+    val copied = AccountMember.fromJson(runner.toJson())!!
+    assertEquals(runner, copied)
+    assertTrue(copied.appVerified)
+    assertTrue(!copied.copy(app = copied.app!!.copy(id = "argus")).appVerified)
+    assertEquals("Argus", copied.copy(app = null).appLabel)
+    assertEquals("Mosaic", appDisplayName("mosaic"))
+    assertNull(AccountMember.fromJson(kotlinx.serialization.json.JsonObject(runner.toJson() + ("app" to kotlinx.serialization.json.JsonPrimitive("x")))))
   }
 
   @Test fun linkCodesNormalizeLikeTheService() {

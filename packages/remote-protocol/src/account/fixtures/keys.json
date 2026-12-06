@@ -64,5 +64,17 @@
     "sign_priv": "CwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCws=",
     "sign_pub": "Zr5+Myx6RTMyvZ0Kf32wVfXF7xoGraZtmLOftoEMRzo=",
     "noise_pub": "dCVioSCcGjaUz2MkScZY9UsIU2PFCanYNKaRT3gwFxk="
+  },
+  "runner": {
+    "id": "00000000-0000-4000-8000-000000000020",
+    "sign_priv": "FBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQ=",
+    "sign_pub": "IIKL9cW9ystoSGMzbCAvtVmdpIvlWWYVdCFwcFvsqfc=",
+    "noise_pub": "m0rVC68DRvql2CjJskgoBO6cCjUnQpp6kqHVqk2ztiY="
+  },
+  "proteus_phone": {
+    "id": "00000000-0000-4000-8000-000000000021",
+    "sign_priv": "FRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU=",
+    "sign_pub": "1UIH2hlJd9z0atv+wrwudbUtWopCGE/t/cAAJPDj6No=",
+    "noise_pub": "RwgaJV9Wm0HNzTmZoN+U6mtvZC3Urx1G7pJZ/fbRCH8="
   }
 }

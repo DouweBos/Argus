@@ -2,6 +2,7 @@ import { x25519 } from "@noble/curves/ed25519.js";
 import {
   makeEntryWith,
   makeProofWith,
+  memberAppVerified,
   proofSigningBytes,
   toB64,
   verifyB64,
@@ -10,6 +11,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { memoryVaultStore } from "./vault";
 import {
+  appMember,
   deviceMember,
   dhWith,
   entrySigner,
@@ -60,6 +62,15 @@ describe("web device keys", () => {
     );
     // The signature checks out; a browser just may not start an account.
     expect(verifyLog([genesis])).toMatchObject({ ok: false, reason: "web_approver" });
+  });
+
+  it("signs its app into the member with the non-extractable key", async () => {
+    const keys = await generateDeviceKeys("Test browser", 1);
+    const member = await appMember(keys, { id: "proteus", label: "Proteus web" });
+    expect(member.app).toMatchObject({ id: "proteus", label: "Proteus web" });
+    expect(memberAppVerified(member)).toBe(true);
+    expect(memberAppVerified({ ...member, app: { ...member.app!, id: "argus" } })).toBe(false);
+    expect((await appMember(keys, { id: "argus" })).app).not.toHaveProperty("label");
   });
 
   it("agrees on the X25519 secret with a host holding a raw key", async () => {

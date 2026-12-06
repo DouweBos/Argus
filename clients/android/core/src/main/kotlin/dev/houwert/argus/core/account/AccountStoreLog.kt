@@ -91,9 +91,12 @@ suspend fun AccountStore.refreshDirectory() {
   val current = state.value ?: return
   val records = runCatching { client.directory() }.getOrNull()
   if (records == null) {
+    // Unknown, not absent: nobody is called unfinished on a failed read.
+    directoryHostIds = null
     publishHosts()
     return
   }
+  directoryHostIds = records.map { it.hostId }.toSet()
   var changed = false
   val presence = vault.presence.toMutableMap()
   for (record in records) {
@@ -115,11 +118,14 @@ suspend fun AccountStore.refreshDirectory() {
 
 internal fun AccountStore.publishHosts() {
   val members = state.value?.liveMembers?.filter { it.role == AccountMember.Role.Host } ?: emptyList()
+  val listed = directoryHostIds
   val next = members.map { member ->
     val presence = vault.presence[member.id]
+    val isLocal = member.id == vault.localHostId
     AccountStore.Host(
       member, presence?.endpoints ?: emptyList(), presence?.lastSeen,
-      AccountPresence.isOnline(presence?.lastSeen, now().toDouble()), member.id == vault.localHostId,
+      AccountPresence.isOnline(presence?.lastSeen, now().toDouble()), isLocal,
+      unfinished = listed != null && !isLocal && member.id !in listed,
     )
   }
   val previous = hosts.value

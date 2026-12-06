@@ -7,9 +7,11 @@ import Foundation
 public enum LinkFlow: Equatable, Sendable {
   case idle
   case working(String)
-  /// Compare `sas` with the code on the computer before confirming.
-  case confirm(sas: String, hostName: String)
-  case done(hostName: String)
+  /// Compare `sas` with the code on the computer (running `app`) before confirming.
+  case confirm(sas: String, hostName: String, app: String)
+  /// Added here; the computer still has to confirm the code on its side.
+  case awaitingSubject(hostName: String, app: String)
+  case done(hostName: String, app: String)
   case failed(String)
 }
 
@@ -21,8 +23,11 @@ struct PendingLink {
   var subject: AccountRequestSubject
   var head: AccountHead
   var sas: AccountSas
+  /// When the request lapses (ms), if the listing said.
+  var expiresAt: Double?
 
   var name: String { subject.member?.name ?? "" }
+  var app: String { subject.member?.appLabel ?? AccountMemberAppIdentity.argus.displayName }
 }
 
 extension AccountStore {
@@ -54,7 +59,7 @@ extension AccountStore {
       let subject = AccountRequestSubject(
         host: claim.subject.host, device: claim.subject.device, proofs: claim.subject.proofs)
       pendingLink = try await beginApproval(requestId: claim.requestId, subject: subject, viaPairing: viaPairing)
-      link = .confirm(sas: pendingLink!.sas.sas, hostName: claim.subject.host.name)
+      link = .confirm(sas: pendingLink!.sas.sas, hostName: claim.subject.host.name, app: claim.subject.host.appLabel)
     } catch AccountServiceError.conflict {
       link = .failed("That code is already being used by another account.")
     } catch {
@@ -68,6 +73,7 @@ extension AccountStore {
     -> PendingLink
   {
     guard let keys = vault.keys, let member = subject.member else { throw AccountStoreError.notReady }
+    guard subject.proven else { throw AccountStoreError.unproven }
     let head = try await client.approve(requestId: requestId, approverId: keys.memberId)
     if let current = state, current.head.seq < head.seq { await refreshLog() }
     guard let current = state, current.head == head else { throw AccountStoreError.headMoved }
@@ -116,12 +122,15 @@ extension AccountStore {
     do {
       if let again = try await writeApproval(pending) {
         pendingLink = again
-        link = .confirm(sas: again.sas.sas, hostName: again.name)
+        link = .confirm(sas: again.sas.sas, hostName: again.name, app: again.app)
         return
       }
       pendingLink = nil
-      link = .done(hostName: pending.name)
       onEvent(.computerAdded(viaPairing: pending.viaPairing))
+      link = .awaitingSubject(hostName: pending.name, app: pending.app)
+      await waitForSubject(pending.requestId, expiresAt: pending.expiresAt)
+      guard case .awaitingSubject = link else { return }
+      link = .done(hostName: pending.name, app: pending.app)
       await refreshDirectory()
     } catch {
       link = .failed(Self.describe(error))
@@ -140,7 +149,9 @@ extension AccountStore {
   }
 
   public func resetLink() {
+    guard !galleryFrozen else { return }
     pendingLink = nil
+    if case .awaitingSubject = link { awaitingSubject = nil }
     link = .idle
   }
 }

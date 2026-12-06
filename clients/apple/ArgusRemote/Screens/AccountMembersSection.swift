@@ -19,7 +19,7 @@ struct AccountRequestsGroup: View {
           let member = request.subject?.member
           AccountMemberRow(
             icon: AccountMemberText.icon(member), tint: theme.accent, name: member?.name ?? "Unknown",
-            detail: AccountMemberText.kind(member)
+            detail: AccountMemberText.kind(member), member: member
           ) {
             Btn(label: "Deny", tone: .ghost, small: true, hugs: true) {
               Task { await account.deny(request.requestId) }
@@ -54,7 +54,7 @@ struct AccountDevicesGroup: View {
         AccountMemberRow(
           icon: AccountMemberText.icon(device), tint: theme.textSecondary,
           name: isSelf ? "\(device.name) (this phone)" : device.name,
-          detail: AccountMemberText.detail(device, code: account.approvalCode(for: device.id))
+          detail: AccountMemberText.detail(device, code: account.approvalCode(for: device.id)), member: device
         ) {
           Menu {
             Button("Rename", systemImage: "pencil") {
@@ -76,7 +76,7 @@ struct AccountDevicesGroup: View {
       }
     }
     .alert(
-      "Remove “\(removing?.name ?? "")” from your account?",
+      "Remove “\(AccountMemberText.title(removing, fallback: ""))” from your account?",
       isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
       presenting: removing
     ) { device in
@@ -86,7 +86,7 @@ struct AccountDevicesGroup: View {
       Text("It's disconnected from every computer on your account and has to be approved again to come back.")
     }
     .alert(
-      "Rename “\(renaming?.name ?? "")”",
+      "Rename “\(AccountMemberText.title(renaming, fallback: ""))”",
       isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
       presenting: renaming
     ) { member in
@@ -104,6 +104,7 @@ private struct AccountMemberRow<Actions: View>: View {
   let tint: Color
   let name: String
   let detail: String
+  let member: AccountMember?
   @ViewBuilder let actions: Actions
 
   var body: some View {
@@ -117,10 +118,14 @@ private struct AccountMemberRow<Actions: View>: View {
           .font(.scaled(size: 15))
           .foregroundStyle(theme.text)
           .lineLimit(1)
-        Text(detail)
-          .font(.scaled(size: 13))
-          .foregroundStyle(theme.textSecondary)
-          .lineLimit(1)
+        // The badge sits on the detail line so a long name keeps the row's width.
+        HStack(spacing: 6) {
+          AccountAppBadge(member: member)
+          Text(detail)
+            .font(.scaled(size: 13))
+            .foregroundStyle(theme.textSecondary)
+            .lineLimit(1)
+        }
       }
       Spacer(minLength: 6)
       actions

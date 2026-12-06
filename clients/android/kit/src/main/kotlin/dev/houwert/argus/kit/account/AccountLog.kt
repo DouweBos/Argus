@@ -37,6 +37,7 @@ object AccountLog {
     }
     if (body.seq != 0 || body.prev.isNotEmpty()) reject(AccountLogRejectReason.Fork)
     if (body.signer != member.id) reject(AccountLogRejectReason.UnknownSigner)
+    if (!member.appVerified) reject(AccountLogRejectReason.BadSignature)
     if (member.isWeb) reject(AccountLogRejectReason.WebApprover)
     val hash = AccountCodec.entryHash(entry.body)
     if (root != null && (root.accountId != body.accountId || root.epoch != body.epoch || root.genesisHash != hash)) {
@@ -68,7 +69,7 @@ object AccountLog {
       is AccountBody.Fields.Genesis -> reject(AccountLogRejectReason.Fork)
       is AccountBody.Fields.Add -> {
         if (members[f.member.id] != null || prior.signKeyInUse(f.member.signPub)) reject(AccountLogRejectReason.Malformed)
-        if (!AccountCodec.verify(f.member.proofBytes, f.proof, f.member.signPub)) reject(AccountLogRejectReason.BadSignature)
+        if (!AccountCodec.verify(f.member.proofBytes, f.proof, f.member.signPub) || !f.member.appVerified) reject(AccountLogRejectReason.BadSignature)
         members[f.member.id] = AccountMemberState(f.member, live = true, requestId = f.requestId, sasCommit = f.sasCommit, addedBy = signerId)
       }
       is AccountBody.Fields.Revoke -> {

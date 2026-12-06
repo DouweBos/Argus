@@ -84,6 +84,7 @@ extension AccountStore {
       publishHosts()
       return
     }
+    directoryHostIds = Set(records.map(\.hostId))
     var changed = false
     for record in records {
       guard let presence = AccountLog.verifyPresence(record, state: current) else { continue }
@@ -105,7 +106,9 @@ extension AccountStore {
       return Host(
         member: member, endpoints: presence?.endpoints ?? [], lastSeen: presence?.lastSeen,
         online: AccountPresence.isOnline(lastSeenMs: presence?.lastSeen, now: now()),
-        isLocal: member.id == vault.localHostId)
+        isLocal: member.id == vault.localHostId,
+        unfinished: member.id != vault.localHostId && presence == nil
+          && directoryHostIds.map { !$0.contains(member.id) } == true)
     }
     let previousMembers = hosts.map(\.member)
     let identitiesChanged = next.map(\.member) != hosts.map(\.member) || next.map(\.endpoints) != hosts.map(\.endpoints)

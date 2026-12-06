@@ -76,7 +76,9 @@ Playable's runner does (`apps/runner/src/host/` in Playable):
   connection runs over a Unix socket with `PASS_THROUGH`, `frameReader` and
   `encodeFrame`.
 - **Account**: `startAccount({ disconnect })` for presence, the member log and
-  the managed tunnel; `attachConsoleAccount(print)` for `login` in a terminal;
+  the managed tunnel; `setMemberApp({ id, label })` before linking so the
+  account shows which app this host is (Argus when unset);
+  `attachConsoleAccount(print)` for `login` in a terminal;
   `remoteAccountStatus` and `applyPushedEntries` for `account.status` and
   `account.sync`.
 - **Agents**: `new ClaudeCodeRunner().spawn(…)`, each stream line through

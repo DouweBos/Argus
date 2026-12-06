@@ -62,6 +62,11 @@
           "removed", GalleryAccount(phase: .signedOut, selfKind: "mac", error: "This device was removed from your account.", removed: true)),
         account("sign-in-needed", GalleryAccount(selfKind: "mac", signInNeeded: .reset)),
         account("awaiting-approval", GalleryAccount(phase: .awaitingApproval, selfKind: "mac")),
+        account(
+          "waiting-for-computer",
+          GalleryAccount(selfKind: "mac", link: .awaitingSubject(hostName: "Alex's MacBook Air", app: "Proteus runner"))),
+        approval("approve-runner", .confirm(sas: "482913", name: "Alex's MacBook Air", role: .host, app: "Proteus runner")),
+        approval("approve-runner-waiting", .awaitingSubject(name: "Alex's MacBook Air", app: "Proteus runner")),
         slack("connected", GalleryFixtures.slackConnected),
         slack("two-workspaces", GalleryFixtures.slackTwoWorkspaces),
         slack("disconnected", GalleryFixtures.slackDisconnected),
@@ -307,6 +312,16 @@
         setup: { stage in stage.model.account.galleryFill(fixture) }
       ) {
         AccountSettingsTab()
+      }
+    }
+
+    /// Approving a Proteus runner from the requests list: its code, then waiting on it.
+    private static func approval(_ state: String, _ flow: ApprovalFlow) -> GalleryStory {
+      GalleryStory(
+        "settings/account/\(state)", size: CGSize(width: 440, height: 220),
+        setup: { stage in stage.model.account.galleryFill(GalleryAccount(selfKind: "mac", approval: flow)) }
+      ) {
+        AccountApprovalPanel(request: GalleryFixtures.accountRunnerRequest)
       }
     }
   }

@@ -63,7 +63,7 @@ struct AccountView: View {
       Text("This phone is taken off the account and its account key is deleted. Computers you paired with a QR code keep working.")
     }
     .alert(
-      "Remove “\(removing?.name ?? "")” from your account?",
+      "Remove “\(AccountMemberText.title(removing?.member, fallback: ""))” from your account?",
       isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
     ) {
       Button("Cancel", role: .cancel) {}
@@ -74,7 +74,7 @@ struct AccountView: View {
       Text("Your devices stop connecting to it through the account. Link it again with a new code.")
     }
     .alert(
-      "Rename “\(renaming?.name ?? "")”",
+      "Rename “\(AccountMemberText.title(renaming?.member, fallback: ""))”",
       isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
       presenting: renaming
     ) { host in
@@ -254,10 +254,13 @@ struct AccountView: View {
           .font(.scaled(size: 15))
           .foregroundStyle(theme.text)
           .lineLimit(1)
-        Text(AccountPresenceText.text(online: host.online, lastSeen: host.lastSeen))
-          .font(.scaled(size: 13))
-          .foregroundStyle(theme.textSecondary)
-          .lineLimit(1)
+        HStack(spacing: 6) {
+          AccountAppBadge(member: host.member)
+          Text(AccountPresenceText.text(online: host.online, lastSeen: host.lastSeen, unfinished: host.unfinished))
+            .font(.scaled(size: 13))
+            .foregroundStyle(theme.textSecondary)
+            .lineLimit(2)
+        }
       }
       Spacer(minLength: 6)
       Menu {

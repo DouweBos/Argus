@@ -48,7 +48,9 @@ public struct LinkWindow: View {
           .keyboardShortcut(.defaultAction)
       }
     case .awaitingSas(let sas)?:
-      Text("\(sas.approverName) is adding this computer. Only confirm if it shows the same code:")
+      Text(
+        "\(AccountMemberText.title(name: sas.approverName, app: sas.approverAppLabel)) is adding this computer. Only confirm if it shows the same code:"
+      )
         .multilineTextAlignment(.center).foregroundStyle(theme.textSecondary)
       Text(AccountMenuModel.spaced(sas.sas))
         .font(.scaled(size: 34, weight: .semibold, design: .monospaced))
@@ -60,8 +62,10 @@ public struct LinkWindow: View {
       }
     case .awaitingApproval?:
       ProgressView("Confirmed here. Waiting for the other side")
-    case .linked?:
-      Label("This computer is on your account.", systemImage: "checkmark.circle.fill")
+    case .linked(let linked)?:
+      Label(
+        linked.resumed == true ? "Already linked to your account" : "This computer is on your account.",
+        systemImage: "checkmark.circle.fill")
         .foregroundStyle(theme.success)
       Button("Done") { dismissWindow(id: HostMenuWindow.link.rawValue) }.keyboardShortcut(.defaultAction)
     case .error(let error)?:

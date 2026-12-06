@@ -40,6 +40,7 @@ public enum AccountLog {
     else { throw .badSignature }
     guard body.seq == 0, body.prev.isEmpty else { throw .fork }
     guard body.signer == member.id else { throw .unknownSigner }
+    guard member.appVerified else { throw .badSignature }
     guard !member.isWeb else { throw .webApprover }
     let hash = AccountCodec.entryHash(entry.body)
     if let root, root.accountId != body.accountId || root.epoch != body.epoch || root.genesisHash != hash {
@@ -77,7 +78,9 @@ public enum AccountLog {
       throw .fork
     case .add(let member, let requestId, let sasCommit, let proof):
       guard state.members[member.id] == nil, !state.signKeyInUse(member.signPub) else { throw .malformed }
-      guard AccountCodec.verify(member.proofBytes, signature: proof, publicKey: member.signPub) else {
+      guard AccountCodec.verify(member.proofBytes, signature: proof, publicKey: member.signPub),
+        member.appVerified
+      else {
         throw .badSignature
       }
       state.members[member.id] = AccountMemberState(

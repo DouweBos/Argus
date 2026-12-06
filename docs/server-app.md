@@ -271,24 +271,34 @@ $ argus-host login
   Open https://houwert.dev/argus/link and enter  WDJB-MJHT   (expires in 10 min)
   or type the code into the Argus app on your phone or Mac.
   Waiting…
-Approval requested by "Douwe's iPhone". Code there: 482 093
-Does it match? [y/N] y
-Confirmed here. Waiting for the other side to finish…
+────────────────────────────────────────────────────────
+  Argus on "Douwe's iPhone" is approving this computer.
+  Code there:  482 093
+
+  Does it match? Type y or n, then Enter.  [y/N]
+  This computer isn't linked until you answer here.
+────────────────────────────────────────────────────────
+y
+Confirmed here. Waiting for the other side to finish.
 Linked. This computer now shows up on your devices.
 ```
 
 Compare the six-digit code with the one on your phone before you answer `y`,
-for the same reason as with pairing. On an empty account the host asks whether
+for the same reason as with pairing. Until you answer, the host repeats the
+question every 20 seconds and your phone waits for this computer to confirm.
+If the host restarted before you answered, type `login` again: it adopts the
+approval it already has and prints _Already linked to your account_. On an empty account the host asks whether
 to become the account's first computer instead.
 
 The other account words:
 
-| word                        | does                                                                                                                                                                                                                                                                                                      |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `account`                   | Shows whether the host is linked, the account safety code, every computer on the account with online/offline, its devices, and how many are waiting to join                                                                                                                                               |
-| `account set <key> <value>` | Changes this host's account settings: `enabled`, `lan`, `tailscale`, `cloudflare`, `approve`, `tunnel` (`on`/`off`), `ios` (`monitor`/`control`), `desktop` (`monitor`/`control`/`admin`), `service` (a URL or `default`), `name` (this computer's name on the account, or `default` for the system name) |
-| `approve [n]`               | Approves a computer or a device (a phone or Mac that signed in) waiting to join, from this console — with the same code comparison. Turned off by `account set approve off`                                                                                                                               |
-| `logout`                    | Unlinks this host. QR-paired devices keep working                                                                                                                                                                                                                                                         |
+| word                                               | does                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `account`                                          | Shows whether the host is linked, the account safety code, every computer on the account with online/offline, its devices, and how many are waiting to join                                                                                                                                               |
+| `account set <key> <value>`                        | Changes this host's account settings: `enabled`, `lan`, `tailscale`, `cloudflare`, `approve`, `tunnel` (`on`/`off`), `ios` (`monitor`/`control`), `desktop` (`monitor`/`control`/`admin`), `service` (a URL or `default`), `name` (this computer's name on the account, or `default` for the system name) |
+| `approve [n]`                                      | Approves a computer or a device (a phone or Mac that signed in) waiting to join, from this console — with the same code comparison. Turned off by `account set approve off`                                                                                                                               |
+| `account remove <n>` / `account rename <n> <name>` | Removes (after a `y`) or renames the computer or device numbered `n` in `account`. A host without a window of its own can only remove or rename itself — do the others from your phone or Mac                                                                                                             |
+| `logout`                                           | Unlinks this host. QR-paired devices keep working                                                                                                                                                                                                                                                         |
 
 `approve` is also the way back in when you've lost every device: sign in on the
 new phone, then type `approve` here and compare the code it shows.

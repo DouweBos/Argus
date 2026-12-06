@@ -85,6 +85,19 @@ struct AccountPresenceTests {
     #expect(store.host(mini.id)?.endpoints.map(\.url) == ["wss://mini.example"])
   }
 
+  @Test("a host the directory has never listed didn't finish linking, until it checks in")
+  func unfinished() async throws {
+    service.setDirectoryDown(true)
+    let store = try await readyStore()
+    #expect(store.host(mini.id)?.unfinished == false)
+    service.setDirectoryDown(false)
+    await store.refreshDirectory()
+    #expect(store.host(mini.id)?.unfinished == true)
+    try seen(at: clock.now, ts: 1)
+    await store.refreshDirectory()
+    #expect(store.host(mini.id)?.unfinished == false)
+  }
+
   @Test("the online window outlasts several missed heartbeats, and polling is well inside it")
   func windows() {
     let heartbeat: TimeInterval = 5 * 60

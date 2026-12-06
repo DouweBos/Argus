@@ -53,7 +53,7 @@ struct MachinesMenu: View {
     guard state != .ready, let accountHost = hosts.identity(id)?.accountHostId.flatMap(account.host) else {
       return state.title
     }
-    return "\(state.title) · \(AccountPresenceText.text(online: accountHost.online, lastSeen: accountHost.lastSeen))"
+    return "\(state.title) · \(AccountPresenceText.text(online: accountHost.online, lastSeen: accountHost.lastSeen, unfinished: accountHost.unfinished))"
   }
 }
 

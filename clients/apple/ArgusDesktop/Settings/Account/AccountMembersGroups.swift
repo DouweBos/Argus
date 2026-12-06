@@ -17,6 +17,7 @@ struct AccountRequestsGroup: View {
           HStack {
             Image(systemName: AccountMemberText.icon(request.subject?.member))
             Text(request.subject?.member?.name ?? "Unknown")
+            AccountAppBadge(member: request.subject?.member)
             Text(AccountMemberText.kind(request.subject?.member)).foregroundStyle(.secondary)
             Spacer()
             Button("Deny") { Task { await account.deny(request.requestId) } }
@@ -42,15 +43,16 @@ struct AccountApprovalPanel: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Approve \(request.subject?.member?.name ?? "this device")").font(.headline)
+      Text("Approve \(AccountMemberText.title(request.subject?.member, fallback: "this device"))").font(.headline)
       switch account.approval {
       case .idle, .working:
         HStack {
           ProgressView().controlSize(.small)
           Text("Checking").foregroundStyle(.secondary)
         }
-      case .confirm(let sas, let name, _):
-        Text("\(name) shows a code too. Only add it if they're the same:").foregroundStyle(.secondary)
+      case .confirm(let sas, let name, _, let app):
+        Text("\(AccountMemberText.title(name: name, app: app)) shows a code too. Only add it if they're the same:")
+          .foregroundStyle(.secondary)
         AccountCodeText(sas: sas)
         HStack {
           Spacer()
@@ -65,8 +67,19 @@ struct AccountApprovalPanel: View {
             .buttonStyle(.accent)
             .keyboardShortcut(.defaultAction)
         }
-      case .done(let name, _):
-        Label("\(name) is on your account.", systemImage: "checkmark.circle").foregroundStyle(theme.success)
+      case .awaitingSubject(let name, let app):
+        HStack {
+          ProgressView().controlSize(.small)
+          Text("Waiting for \(AccountMemberText.title(name: name, app: app)) to confirm the code")
+            .foregroundStyle(.secondary)
+        }
+        HStack {
+          Spacer()
+          Button("Close") { dismiss() }.buttonStyle(.secondary)
+        }
+      case .done(let name, _, let app):
+        Label("\(AccountMemberText.title(name: name, app: app)) is on your account.", systemImage: "checkmark.circle")
+          .foregroundStyle(theme.success)
         HStack {
           Spacer()
           Button("Done") { dismiss() }.buttonStyle(.accent).keyboardShortcut(.defaultAction)
@@ -102,6 +115,7 @@ struct AccountDevicesGroup: View {
         HStack {
           Image(systemName: AccountMemberText.icon(device))
           Text(isSelf ? "\(device.name) (this Mac)" : device.name)
+          AccountAppBadge(member: device)
           Text(AccountMemberText.detail(device, code: account.approvalCode(for: device.id)))
             .foregroundStyle(.secondary)
           Spacer()
@@ -113,7 +127,7 @@ struct AccountDevicesGroup: View {
       }
     }
     .confirmationDialog(
-      "Remove \(removing?.name ?? "") from your account?",
+      "Remove \(AccountMemberText.title(removing, fallback: "")) from your account?",
       isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
       presenting: removing
     ) { device in
@@ -136,7 +150,7 @@ struct AccountRenameSheet: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Rename \(member.name)").font(.headline)
+      Text("Rename \(member.title)").font(.headline)
       TextField("Name", text: $name)
         .textFieldStyle(.roundedBorder)
         .onSubmit(save)

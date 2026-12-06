@@ -31,6 +31,8 @@ interface Request {
   approver: { id: string; sign_pub: string } | null;
   head: { seq: number; hash: string } | null;
   throughSeq: number | null;
+  /** The link's computer confirmed the code (`POST /link/:id/confirm`). */
+  subjectConfirmed?: boolean;
 }
 
 const PREFIX = "/argus/account/v1";
@@ -77,6 +79,9 @@ export class FakeAccountService {
   /** Members of earlier epochs, by id → sign_pub: they get `410 account_reset`. */
   retired = new Map<string, string>();
   private nextId = 1;
+
+  /** Off: behave like a service from before `subject_confirmed`. */
+  reportsConfirmation = true;
 
   /** Tokens the next `POST /host/tunnel` calls hand out, in order. */
   tunnelTokens: string[] = [];
@@ -190,6 +195,24 @@ export class FakeAccountService {
     return 201;
   }
 
+  private statusBody(request: Request): Record<string, unknown> {
+    return {
+      status: request.status,
+      account_empty: this.entries.length === 0,
+      ...(request.accountId
+        ? { account_id: request.accountId, epoch: this.epoch }
+        : {}),
+      ...(request.approver ? { approver: request.approver } : {}),
+      ...(request.head ? { head: request.head } : {}),
+      ...(request.throughSeq !== null
+        ? { through_seq: request.throughSeq }
+        : {}),
+      ...(this.reportsConfirmation && request.kind !== "device"
+        ? { subject_confirmed: request.subjectConfirmed ?? false }
+        : {}),
+    };
+  }
+
   private authorized(
     req: { method: string; path: string; body: string },
     headers: Headers,
@@ -258,6 +281,12 @@ export class FakeAccountService {
     const payload = body ? (JSON.parse(body) as Record<string, unknown>) : {};
 
     if (method === "POST" && route === "/link/start") {
+      const live = Object.values(this.state()?.members ?? {}).some(
+        (m) => m.live && m.member.sign_pub === key,
+      );
+      if (live) {
+        return json({ error: "conflict" }, 409);
+      }
       const id = `req-${this.nextId++}`;
       const code = `CODE-${String(this.nextId).padStart(4, "0")}`;
       const subject = payload.subject as Request["subject"];
@@ -285,6 +314,25 @@ export class FakeAccountService {
         interval: 0,
       });
     }
+    const confirm = route.match(/^\/link\/([^/]+)\/confirm$/);
+    if (method === "POST" && confirm) {
+      const request = this.requests.get(confirm[1]);
+      if (!request || request.subject.host?.sign_pub !== key) {
+        return json({ error: "not_found" }, 404);
+      }
+      request.subjectConfirmed = true;
+
+      return new Response(null, { status: 204 });
+    }
+    const joinGet = route.match(/^\/join\/([^/]+)$/);
+    if (method === "GET" && joinGet) {
+      const request = this.requests.get(joinGet[1]);
+      if (!request || request.accountId !== this.accountId) {
+        return json({ error: "not_found" }, 404);
+      }
+
+      return json(this.statusBody(request));
+    }
     const link = route.match(/^\/link\/([^/]+)$/);
     if (link) {
       const request = this.requests.get(link[1]);
@@ -297,18 +345,7 @@ export class FakeAccountService {
         return new Response(null, { status: 204 });
       }
 
-      return json({
-        status: request.status,
-        account_empty: this.entries.length === 0,
-        ...(request.accountId
-          ? { account_id: request.accountId, epoch: this.epoch }
-          : {}),
-        ...(request.approver ? { approver: request.approver } : {}),
-        ...(request.head ? { head: request.head } : {}),
-        ...(request.throughSeq !== null
-          ? { through_seq: request.throughSeq }
-          : {}),
-      });
+      return json(this.statusBody(request));
     }
     if (method === "GET" && route === "/log") {
       const after = Number(url.searchParams.get("after") ?? "-1");

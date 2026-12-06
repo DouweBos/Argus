@@ -47,7 +47,9 @@ struct MacHostLinkSection: View {
         }
       case .awaitingSas(let sas):
         VStack(alignment: .leading, spacing: 8) {
-          Text("\(sas.approverName) is adding this Mac. Only confirm if it shows the same code:")
+          Text(
+            "\(AccountMemberText.title(name: sas.approverName, app: sas.approverAppLabel)) is adding this Mac. Only confirm if it shows the same code:"
+          )
             .foregroundStyle(.secondary)
           Text(AccountMemberText.groupedCode(sas.sas))
             .font(.scaled(size: 28, weight: .semibold, design: .monospaced))
@@ -63,8 +65,10 @@ struct MacHostLinkSection: View {
           ProgressView().controlSize(.small)
           Text("Waiting for your phone to finish").foregroundStyle(.secondary)
         }
-      case .linked:
-        Label("This Mac's host is on your account.", systemImage: "checkmark.circle")
+      case .linked(let linked):
+        Label(
+          linked.resumed == true ? "Already linked to your account" : "This Mac's host is on your account.",
+          systemImage: "checkmark.circle")
           .foregroundStyle(theme.success)
       case .error(let error):
         HStack {

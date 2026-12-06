@@ -27,7 +27,7 @@ enum Fixtures {
 
   static let request = ArgusProtocol.AccountJoinRequest(
     requestId: "r1", kind: "device", subjectName: "Douwe's iPhone", subjectRole: .device, subjectKind: "ios",
-    status: "pending", createdAt: 0, expiresAt: 0)
+    subjectApp: "argus", subjectAppLabel: "Argus", status: "pending", createdAt: 0, expiresAt: 0)
 
   static func agent(
     _ id: String, session: String = "s1", label: String = "fix-login", project: String = "Argus",

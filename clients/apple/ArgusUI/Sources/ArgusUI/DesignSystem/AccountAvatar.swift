@@ -47,3 +47,16 @@ public struct AccountAvatar: View {
     }
   }
 }
+
+/// The app beside a member's name when it isn't Argus, e.g. "Proteus runner".
+public struct AccountAppBadge: View {
+  let member: AccountMember?
+
+  public init(member: AccountMember?) {
+    self.member = member
+  }
+
+  public var body: some View {
+    if let label = AccountMemberText.appBadge(member) { Badge(label: label, tone: .accent) }
+  }
+}

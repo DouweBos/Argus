@@ -14,6 +14,8 @@ import dev.houwert.argus.kit.account.AccountSas
 import dev.houwert.argus.kit.account.AccountServiceError
 import dev.houwert.argus.kit.account.AccountSignInProvider
 import dev.houwert.argus.kit.account.AccountVerifyResult
+import dev.houwert.argus.kit.account.MemberAppIdentity
+import dev.houwert.argus.kit.account.appLabel
 import dev.houwert.argus.kit.account.approvals
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -29,12 +31,12 @@ sealed interface JoinFlow {
   data object Requesting : JoinFlow
   /** Asked; no device has picked it up yet. */
   data object Waiting : JoinFlow
-  /** Compare [sas] with the code on [approverName] before confirming. */
-  data class Compare(val sas: String, val approverName: String) : JoinFlow
+  /** Compare [sas] with the code on [approverName] ([approverApp] there) before confirming. */
+  data class Compare(val sas: String, val approverName: String, val approverApp: String = DEFAULT_APP_LABEL) : JoinFlow
   /** Codes match here; waiting for [approverName] to finish. */
-  data class Confirmed(val approverName: String) : JoinFlow
+  data class Confirmed(val approverName: String, val approverApp: String = DEFAULT_APP_LABEL) : JoinFlow
   /** [approverName] already added this device while it wasn't watching. Check [sas] against the code it lists. */
-  data class AlreadyApproved(val sas: String, val approverName: String) : JoinFlow
+  data class AlreadyApproved(val sas: String, val approverName: String, val approverApp: String = DEFAULT_APP_LABEL) : JoinFlow
   data object Denied : JoinFlow
   data object Expired : JoinFlow
   data class Failed(val message: String) : JoinFlow
@@ -71,8 +73,9 @@ internal suspend fun AccountStore.requestJoin(info: AccountInfo, provider: Accou
     }
     try {
       val seed = AccountCodec.fromB64(keys.signSeed) ?: throw AccountStoreError.Keys
-      val proof = AccountEntryBuilder.proof(keys.member, seed)
-      val ticket = client.join(keys.member, proof)
+      val member = keys.member(app)
+      val proof = AccountEntryBuilder.proof(member, seed)
+      val ticket = client.join(member, proof)
       pendingJoin = PendingJoin(ticket.requestId, info, provider)
       vault = vault.copy(pendingJoin = AccountPendingJoin(ticket.requestId, info.accountId, info.epoch))
       vaultStore.save(vault)
@@ -215,7 +218,8 @@ private suspend fun AccountStore.showCode(status: AccountRequestStatus) {
   // Confirmed before a relaunch: the same request and code stay confirmed.
   val confirmed = vault.joinRequestId == pending.requestId && vault.joinCommit == sas.commit
   pendingJoin = pending.copy(approver = approver, sas = sas, confirmedCommit = if (confirmed) sas.commit else null)
-  _join.value = if (confirmed) JoinFlow.Confirmed(found.member.name) else JoinFlow.Compare(sas.sas, found.member.name)
+  val approverApp = found.member.appLabel
+  _join.value = if (confirmed) JoinFlow.Confirmed(found.member.name, approverApp) else JoinFlow.Compare(sas.sas, found.member.name, approverApp)
 }
 
 /** "Codes match" on this device. The approver still has to confirm too. */
@@ -227,7 +231,7 @@ suspend fun AccountStore.confirmJoinCode() {
   // Kept so a relaunch only adopts an approval that carries this code.
   vault = vault.copy(joinRequestId = pending.requestId, joinCommit = sas.commit)
   vaultStore.save(vault)
-  _join.value = JoinFlow.Confirmed(compare.approverName)
+  _join.value = JoinFlow.Confirmed(compare.approverName, compare.approverApp)
   pollJoin()
 }
 
@@ -248,6 +252,10 @@ private suspend fun AccountStore.finishJoin() {
     is AccountVerifyResult.Ok -> {
       if (!result.state.admits(keys.memberId, pending.requestId, commit)) {
         endJoin(JoinFlow.Failed("The approval didn't carry the code you compared, so this device didn't join."), null)
+        return
+      }
+      if (!ownAppRecorded(result.state)) {
+        endJoin(JoinFlow.Failed(APP_MISMATCH), null)
         return
       }
       adoptJoin(result.state, entries, pending.provider)
@@ -302,6 +310,10 @@ internal suspend fun AccountStore.offerApprovedJoin(verified: AccountLogState, e
   val consistent = found != null && (vault.joinRequestId != found.requestId || vault.joinCommit == found.sasCommit)
   val approval = if (consistent) AccountLog.approvals(entries)[keys!!.memberId] else null
   val approver = approval?.let { verified.members[it.approverId] }
+  if (found != null && !ownAppRecorded(verified)) {
+    _join.value = JoinFlow.Failed(APP_MISMATCH)
+    return
+  }
   if (approval == null || approver == null) {
     _join.value = JoinFlow.Failed(
       "This device is on your account through an approval it can't check. Remove it from your account on another device, then sign out here and in again.",
@@ -309,7 +321,7 @@ internal suspend fun AccountStore.offerApprovedJoin(verified: AccountLogState, e
     return
   }
   approvedJoin = ApprovedJoin(entries, verified, approval, info, provider)
-  _join.value = JoinFlow.AlreadyApproved(approval.sas.sas, approver.member.name)
+  _join.value = JoinFlow.AlreadyApproved(approval.sas.sas, approver.member.name, approver.member.appLabel)
 }
 
 /** The code matches the one the approver lists for this device: adopt. */
@@ -329,6 +341,11 @@ suspend fun AccountStore.rejectApprovedJoin() {
   signOut()
   _error.value = "This device signed out because its approval didn't match. Remove it from your account on your other device, then sign in again."
 }
+
+private const val APP_MISMATCH = "The approval recorded this device as a different app, so it didn't join."
+
+/** What a member from before apps is shown as. */
+internal val DEFAULT_APP_LABEL = MemberAppIdentity.ARGUS.displayName
 
 /** The code [memberId] was approved with, recomputed from the verified log. */
 fun AccountStore.approvalCode(memberId: String): String? {

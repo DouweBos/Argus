@@ -35,14 +35,6 @@ export function normalizeMemberName(raw: string): string | null {
   return MemberName.safeParse(name).success ? name : null;
 }
 
-const MemberBase = {
-  id: z.string().min(1),
-  sign_pub: z.string().min(1),
-  noise_pub: z.string().min(1),
-  name: MemberName,
-  created_at: z.number(),
-};
-
 /** The device kinds clients join as today. */
 export const DeviceKind = z.enum(["ios", "android", "mac", "electron", "web"]);
 export type DeviceKind = z.infer<typeof DeviceKind>;
@@ -53,6 +45,27 @@ export type DeviceKind = z.infer<typeof DeviceKind>;
  * whole log. Only `web` carries rules (see `log.ts`). Mirrored in Swift and Kotlin.
  */
 export const MemberDeviceKind = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
+
+/**
+ * Which app a member is (Argus, Proteus, …), set by the embedder and signed by
+ * the member's own key (`appSigningBytes`), so the service can't relabel it.
+ * Members without one are Argus. Mirrored in Swift and Kotlin.
+ */
+export const MemberApp = z.object({
+  id: MemberDeviceKind,
+  label: MemberName.optional(),
+  sig: z.string().min(1),
+});
+export type MemberApp = z.infer<typeof MemberApp>;
+
+const MemberBase = {
+  id: z.string().min(1),
+  sign_pub: z.string().min(1),
+  noise_pub: z.string().min(1),
+  name: MemberName,
+  created_at: z.number(),
+  app: MemberApp.optional(),
+};
 
 /** The host platforms hosts join as today (`process.platform`). */
 export const KNOWN_HOST_PLATFORMS = ["darwin", "linux", "win32"] as const;

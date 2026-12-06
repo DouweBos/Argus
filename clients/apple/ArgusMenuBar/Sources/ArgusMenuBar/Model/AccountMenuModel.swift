@@ -119,7 +119,7 @@ public enum AccountMenuModel {
       ]
     case .awaitingSas(let sas):
       return [
-        .info("Approval requested by \"\(sas.approverName)\""),
+        .info("Approval requested by \(sas.approverAppLabel) on \"\(sas.approverName)\""),
         .info("Confirm this matches: \(spaced(sas.sas))"),
         .action("Codes Match — Link", .account(.linkConfirm(match: true))),
         .action("Codes Differ — Cancel", .account(.linkConfirm(match: false))),
@@ -128,6 +128,8 @@ public enum AccountMenuModel {
       return [.info("Confirmed here. Waiting for the other side"), cancel]
     case .error(let error):
       return [.info("Linking failed: \(error.message)"), start]
+    case .linked(let linked) where linked.resumed == true:
+      return [.info("Already linked to your account")]
     case .idle, .linked, .unknown:
       return [start]
     }
@@ -138,10 +140,14 @@ public enum AccountMenuModel {
     switch s.approval {
     case .awaitingSas(let approval):
       return [
-        .info("Approving \"\(approval.subjectName)\" (\(noun(approval.subjectRole)))"),
+        .info("Approving \(approval.subjectAppLabel) on \"\(approval.subjectName)\" (\(noun(approval.subjectRole)))"),
         .info("Confirm this matches: \(spaced(approval.sas))"),
         .action("Codes Match — Approve", .account(.approvalConfirm(match: true))),
         .action("Codes Differ — Deny", .account(.approvalConfirm(match: false))),
+      ]
+    case .awaitingSubject(let waiting):
+      return [
+        .info("Waiting for \(waiting.subjectAppLabel) on \"\(waiting.subjectName)\" to confirm the code"), dismiss,
       ]
     case .approved(let approved):
       return [.info("Approved. That \(noun(approved.subjectRole)) is now on your account"), dismiss]
@@ -165,7 +171,7 @@ public enum AccountMenuModel {
         "Waiting to join (\(n))",
         s.requests.map { request in
           .submenu(
-            "\(request.subjectName) (\(noun(request.subjectRole)))",
+            "\(request.subjectAppLabel) on \(request.subjectName) (\(noun(request.subjectRole)))",
             [
               .action("Approve", .account(.approve(requestId: request.requestId))),
               .action("Deny", .account(.deny(requestId: request.requestId))),

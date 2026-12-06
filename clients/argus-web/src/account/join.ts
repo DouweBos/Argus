@@ -17,6 +17,7 @@ import {
   accountSas,
   admitsMember,
   makeProofWith,
+  memberTitle,
   verifyLog,
 } from "@argus/remote-protocol/account";
 import {
@@ -26,15 +27,16 @@ import {
   type RequestStatus,
   UNTRUSTED_LOG,
 } from "./client";
+import { isDeclaredApp } from "./memberApp";
 import type { AccountSession } from "./session";
-import { deviceMember, signWith } from "./webKeys";
+import { appMember, signWith } from "./webKeys";
 
 export type JoinFlow =
   | { kind: "idle" }
   | { kind: "requesting" }
   /** Asked; no device has picked it up yet. */
   | { kind: "waiting" }
-  /** Compare `sas` with the code on `approverName` before confirming. */
+  /** Compare `sas` with the code on `approverName` ("Argus on Douwe's iPhone") before confirming. */
   | { kind: "compare"; sas: string; approverName: string }
   /** Codes match here; waiting for the approver to finish. */
   | { kind: "confirmed"; approverName: string }
@@ -63,12 +65,23 @@ function setJoin(s: AccountSession, join: JoinFlow): void {
   s.changed();
 }
 
+/** This browser's member on `state` carries the app it declared when it asked. */
+function admittedAsDeclared(s: AccountSession, state: LogState): boolean {
+  const found = s.vault.keys ? state.members[s.vault.keys.memberId] : undefined;
+
+  return !!found && isDeclaredApp(found.member, s.app);
+}
+
+const WRONG_APP =
+  "The approval recorded this browser as a different app, so it didn't join.";
+
 /** A log fetched with no pin yet: adopt it only through the request and code confirmed here. */
 export function admitsConfirmedJoin(s: AccountSession, state: LogState): boolean {
   const { keys, joinRequestId, joinCommit } = s.vault;
 
   return (
     !!keys &&
+    admittedAsDeclared(s, state) &&
     !!joinRequestId &&
     !!joinCommit &&
     admitsMember(state, keys.memberId, {
@@ -146,7 +159,7 @@ export async function requestJoin(s: AccountSession, info: AccountInfo): Promise
     }
     const keys = s.vault.keys!;
     try {
-      const member = deviceMember(keys);
+      const member = await appMember(keys, s.app);
       const proof = await makeProofWith(member, (m) => signWith(keys, m));
       const ticket = await s.client.join(member, proof);
       s.pendingJoin = {
@@ -300,11 +313,12 @@ async function showCode(s: AccountSession, status: RequestStatus): Promise<void>
     sas,
     confirmedCommit: confirmed ? sas.commit : null,
   };
+  const approverName = memberTitle(found.member);
   setJoin(
     s,
     confirmed
-      ? { kind: "confirmed", approverName: found.member.name }
-      : { kind: "compare", sas: sas.sas, approverName: found.member.name },
+      ? { kind: "confirmed", approverName }
+      : { kind: "compare", sas: sas.sas, approverName },
   );
 }
 
@@ -369,6 +383,11 @@ async function finishJoin(s: AccountSession): Promise<void> {
 
     return;
   }
+  if (!admittedAsDeclared(s, verified.state)) {
+    await endJoin(s, { kind: "failed", message: WRONG_APP });
+
+    return;
+  }
   await s.adopt(verified.state, entries);
 }
 
@@ -424,6 +443,7 @@ export async function offerApprovedJoin(
   if (
     !keys ||
     !found?.live ||
+    !admittedAsDeclared(s, state) ||
     found.member.noise_pub !== keys.noisePub ||
     otherCodeConfirmed ||
     !approval ||
@@ -441,7 +461,7 @@ export async function offerApprovedJoin(
   setJoin(s, {
     kind: "alreadyApproved",
     sas: approval.sas.sas,
-    approverName: approver.member.name,
+    approverName: memberTitle(approver.member),
   });
 }
 
@@ -453,6 +473,7 @@ export async function confirmApprovedJoin(s: AccountSession): Promise<void> {
     !held ||
     !keys ||
     s.join.kind !== "alreadyApproved" ||
+    !admittedAsDeclared(s, held.state) ||
     !admitsMember(held.state, keys.memberId, {
       request_id: held.approval.request_id,
       sas_commit: held.approval.sas.commit,

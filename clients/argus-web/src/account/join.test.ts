@@ -1,4 +1,5 @@
-import { sha256Hex } from "@argus/remote-protocol/account";
+import type { MemberAppIdentity } from "@argus/remote-protocol/account";
+import { memberAppVerified, memberTitle, sha256Hex } from "@argus/remote-protocol/account";
 import { describe, expect, it } from "vitest";
 import { FakeAccountService, miniKeys } from "./fakeAccountService";
 import {
@@ -18,7 +19,11 @@ const TUNNEL = {
 };
 const LAN = { kind: "lan" as const, url: "ws://10.0.0.2:47615", priority: 0 };
 
-function session(fake: FakeAccountService, vaults: VaultStore = memoryVaultStore()) {
+function session(
+  fake: FakeAccountService,
+  vaults: VaultStore = memoryVaultStore(),
+  app?: MemberAppIdentity,
+) {
   let signedOut = false;
 
   return new AccountSession({
@@ -36,6 +41,7 @@ function session(fake: FakeAccountService, vaults: VaultStore = memoryVaultStore
     generateKeys: (name, now) => generateDeviceKeys(name, now),
     now: () => 5_000,
     joinPollMs: 0,
+    app,
   });
 }
 
@@ -57,12 +63,14 @@ describe("joining an account from the browser", () => {
     const requestId = onlyRequest(fake);
     const member = fake.requests.get(requestId)!.member;
     expect(member.kind).toBe("web");
+    expect(member.app?.id).toBe("argus");
+    expect(memberAppVerified(member)).toBe(true);
     const { sas, commit } = fake.approve(requestId);
     await pollJoin(s);
-    expect(s.join).toEqual({ kind: "compare", sas, approverName: "Phone" });
+    expect(s.join).toEqual({ kind: "compare", sas, approverName: "Argus on Phone" });
 
     await confirmJoinCode(s);
-    expect(s.join).toEqual({ kind: "confirmed", approverName: "Phone" });
+    expect(s.join).toEqual({ kind: "confirmed", approverName: "Argus on Phone" });
     fake.complete(requestId, commit, fake.proofs.get(requestId)!);
     await pollJoin(s);
 
@@ -90,6 +98,42 @@ describe("joining an account from the browser", () => {
 
     expect(s.phase).toBe("awaitingApproval");
     expect(s.join.kind).toBe("failed");
+    expect(s.vault.root).toBeNull();
+  });
+
+  it("joins as the app an embedder declared, signed by its own key", async () => {
+    const fake = new FakeAccountService().seed();
+    const s = session(fake, memoryVaultStore(), { id: "proteus", label: "Proteus web" });
+    await s.start();
+    const requestId = onlyRequest(fake);
+    const member = fake.requests.get(requestId)!.member;
+    expect(member.app).toMatchObject({ id: "proteus", label: "Proteus web" });
+    expect(memberAppVerified(member)).toBe(true);
+    const { commit } = fake.approve(requestId);
+    await pollJoin(s);
+    await confirmJoinCode(s);
+    fake.complete(requestId, commit, fake.proofs.get(requestId)!);
+    await pollJoin(s);
+
+    expect(s.phase).toBe("ready");
+    expect(memberTitle(s.state!.members[member.id].member)).toBe(
+      "Proteus web on Test browser",
+    );
+  });
+
+  it("refuses an approval that records it as another app", async () => {
+    const fake = new FakeAccountService().seed();
+    const s = session(fake, memoryVaultStore(), { id: "proteus" });
+    await s.start();
+    const requestId = onlyRequest(fake);
+    const { commit } = fake.approve(requestId);
+    await pollJoin(s);
+    await confirmJoinCode(s);
+    fake.complete(requestId, commit, fake.proofs.get(requestId)!, true);
+    await pollJoin(s);
+
+    expect(s.phase).toBe("awaitingApproval");
+    expect(s.join).toMatchObject({ kind: "failed", message: expect.stringMatching(/different app/) });
     expect(s.vault.root).toBeNull();
   });
 
@@ -132,7 +176,7 @@ describe("joining an account from the browser", () => {
 
     const reloaded = session(fake, vaults);
     await reloaded.start();
-    expect(reloaded.join).toEqual({ kind: "alreadyApproved", sas, approverName: "Phone" });
+    expect(reloaded.join).toEqual({ kind: "alreadyApproved", sas, approverName: "Argus on Phone" });
     await confirmApprovedJoin(reloaded);
     expect(reloaded.phase).toBe("ready");
   });

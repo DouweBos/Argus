@@ -17,9 +17,9 @@ struct ApproveJoinView: View {
         switch account.approval {
         case .idle, .working:
           Loading(label: "Checking \(name)")
-        case .confirm(let sas, let name, _):
+        case .confirm(let sas, let name, _, let app):
           TitleText("Compare the codes")
-          MutedText("\(name) shows a code too. Only add it if they're the same.")
+          MutedText("\(AccountMemberText.title(name: name, app: app)) shows a code too. Only add it if they're the same.")
           SasCode(sas: sas)
           Btn(label: "Codes match — add it") { Task { await account.confirmApproval() } }
           Btn(label: "They don't match", tone: .danger) {
@@ -28,9 +28,13 @@ struct ApproveJoinView: View {
               dismiss()
             }
           }
-        case .done(let name, let role):
+        case .awaitingSubject(let name, let app):
+          Loading(label: "Waiting for \(AccountMemberText.title(name: name, app: app)) to confirm the code")
+          MutedText("Confirm the same code on the computer to finish.")
+          Btn(label: "Done", tone: .secondary) { dismiss() }
+        case .done(let name, let role, let app):
           EmptyState(
-            icon: "checkmark.circle", title: "\(name) is on your account",
+            icon: "checkmark.circle", title: "\(AccountMemberText.title(name: name, app: app)) is on your account",
             body: role == .host
               ? "It shows up under Computers and connects without a QR code."
               : "It can now reach every computer on your account.")
@@ -80,7 +84,7 @@ struct JoinRequestPrompt: ViewModifier {
         asking = next
       }
       .alert(
-        "\(asking?.subject?.member?.name ?? "A device") wants to join your account",
+        "\(AccountMemberText.title(asking?.subject?.member)) wants to join your account",
         isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
         presenting: asking
       ) { request in

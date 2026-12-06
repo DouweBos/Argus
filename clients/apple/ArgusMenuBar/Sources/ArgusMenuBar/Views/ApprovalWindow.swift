@@ -29,7 +29,9 @@ public struct ApprovalWindow: View {
   private var content: some View {
     switch model.approval {
     case .awaitingSas(let approval):
-      Text("\(approval.subjectName) (\(AccountMenuModel.noun(approval.subjectRole))) wants to join your account. Only approve if it shows the same code:")
+      Text(
+        "\(AccountMemberText.title(name: approval.subjectName, app: approval.subjectAppLabel)) (\(AccountMenuModel.noun(approval.subjectRole))) wants to join your account. Only approve if it shows the same code:"
+      )
         .multilineTextAlignment(.center).foregroundStyle(theme.textSecondary)
       Text(AccountMenuModel.spaced(approval.sas))
         .font(.scaled(size: 34, weight: .semibold, design: .monospaced))
@@ -39,6 +41,10 @@ public struct ApprovalWindow: View {
         Button("Codes Match — Approve") { model.run(.approvalConfirm(match: true)) }
           .keyboardShortcut(.defaultAction)
       }
+    case .awaitingSubject(let waiting):
+      ProgressView(
+        "Waiting for \(AccountMemberText.title(name: waiting.subjectName, app: waiting.subjectAppLabel)) to confirm the code")
+      closeButton
     case .approved(let approved):
       Label("Approved. That \(AccountMenuModel.noun(approved.subjectRole)) is now on your account.", systemImage: "checkmark.circle.fill")
         .foregroundStyle(theme.success)

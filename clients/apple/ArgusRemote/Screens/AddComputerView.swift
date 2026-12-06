@@ -19,11 +19,18 @@ struct AddComputerView: View {
         enterCode
       case .working(let message):
         Loading(label: message)
-      case .confirm(let sas, let hostName):
-        confirm(sas: sas, hostName: hostName)
-      case .done(let hostName):
+      case .confirm(let sas, let hostName, let app):
+        confirm(sas: sas, title: AccountMemberText.title(name: hostName, app: app))
+      case .awaitingSubject(let hostName, let app):
+        Loading(label: "Waiting for \(AccountMemberText.title(name: hostName, app: app)) to confirm the code")
+        MutedText("Confirm the same code on the computer to finish.")
+        Btn(label: "Done", tone: .secondary) {
+          account.resetLink()
+          router.pop()
+        }
+      case .done(let hostName, let app):
         EmptyState(
-          icon: "checkmark.circle", title: "\(hostName) is on your account",
+          icon: "checkmark.circle", title: "\(AccountMemberText.title(name: hostName, app: app)) is on your account",
           body: "It shows up under Computers and connects without a QR code.")
         Btn(label: "Done") {
           account.resetLink()
@@ -56,9 +63,9 @@ struct AddComputerView: View {
     }
   }
 
-  @ViewBuilder private func confirm(sas: String, hostName: String) -> some View {
+  @ViewBuilder private func confirm(sas: String, title: String) -> some View {
     TitleText("Compare the codes")
-    MutedText("\(hostName) shows a code too. Only confirm if they're the same.")
+    MutedText("\(title) shows a code too. Only confirm if they're the same.")
     Card {
       Text(AccountMemberText.groupedCode(sas))
         .font(.system(size: 30, weight: .semibold, design: .monospaced))

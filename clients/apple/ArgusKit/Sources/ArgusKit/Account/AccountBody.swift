@@ -93,21 +93,40 @@ struct AccountBody {
       let createdAt = JSONField.number(o["created_at"]),
       let role = JSONField.string(o["role"])
     else { return nil }
+    var app: AccountMemberApp?
+    if let raw = o["app"] {
+      guard let parsed = memberApp(raw) else { return nil }
+      app = parsed
+    }
     switch role {
     case "device":
       guard let kind = JSONField.string(o["kind"]), validKind(kind) else { return nil }
       return AccountMember(
         id: id, role: .device, kind: kind, signPub: signPub, noisePub: noisePub, name: name,
-        createdAt: createdAt)
+        createdAt: createdAt, app: app)
     case "host":
       guard let platform = JSONField.string(o["platform"]), validKind(platform)
       else { return nil }
       return AccountMember(
         id: id, role: .host, platform: platform, signPub: signPub, noisePub: noisePub, name: name,
-        createdAt: createdAt)
+        createdAt: createdAt, app: app)
     default:
       return nil
     }
+  }
+
+  /// `{ id, label?, sig }`: a token id, an optional member name, a signature.
+  static func memberApp(_ value: Any) -> AccountMemberApp? {
+    guard let o = value as? [String: Any],
+      let id = JSONField.string(o["id"]), validKind(id),
+      let sig = JSONField.string(o["sig"], min: 1)
+    else { return nil }
+    var label: String?
+    if let raw = o["label"] {
+      guard let text = JSONField.string(raw), validName(text) else { return nil }
+      label = text
+    }
+    return AccountMemberApp(id: id, label: label, sig: sig)
   }
 
   /// Any short lowercase token, as `MemberDeviceKind` in schema.ts: a device kind

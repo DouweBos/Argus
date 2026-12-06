@@ -23,10 +23,15 @@ import {
   admitsMember,
   makeEntry,
   makeProof,
+  memberAppId,
+  memberAppLabel,
+  sameMemberApp,
+  safetyCode,
   verifyLog,
 } from "@argus/remote-protocol";
 import { AccountClient, AccountServiceError } from "./client";
-import { adoptAccount } from "./lifecycle";
+import { adoptAccount, memberClient } from "./lifecycle";
+import { appBucket, memberApp } from "./memberApp";
 import { refreshBeforeLink } from "./reset";
 import { getLinkState, setLinkState } from "./status";
 import {
@@ -34,6 +39,7 @@ import {
   ensureAccountRecord,
   ensureDevice,
   hostMember,
+  resetAccountRecord,
   serviceUrl,
   writeAccountRecord,
 } from "./store";
@@ -48,6 +54,7 @@ export function setLinkBrowserOpener(fn: (url: string) => Promise<void>): void {
 
 export type LinkSurface = AccountLinkSurface | "paired" | "server_tray";
 type FailStage =
+  | "already_member"
   | "claim_timeout"
   | "denied"
   | "network"
@@ -129,6 +136,12 @@ export async function startLink(
     await cancelLink();
   }
   const record = await ensureAccountRecord();
+  if (record.pending_link) {
+    const resumed = await resumeLink(record, surface);
+    if (resumed && resumed !== "unreachable") {
+      return resumed;
+    }
+  }
   const withDevice = surface === "electron";
   if (withDevice) {
     ensureDevice(record);
@@ -156,6 +169,14 @@ export async function startLink(
     );
   } catch (err) {
     warn(`[account] link start failed: ${(err as Error).message}`);
+    if (err instanceof AccountServiceError && err.status === 409) {
+      const resumed = await resumeLink(record, surface);
+      if (resumed === "unreachable") {
+        return fail("network", "Couldn't reach the account service");
+      }
+
+      return resumed ?? staleMember(record, host);
+    }
 
     return fail(
       err instanceof AccountServiceError ? "start" : "network",
@@ -298,10 +319,19 @@ async function onApproving(s: Session, status: RequestStatus): Promise<void> {
     headHash: head.hash,
   };
   s.confirmed = null;
+  // Kept so a restart before "y" can still adopt this approval (`resumeLink`).
+  s.record.pending_link = {
+    request_id: s.requestId,
+    sas_commit: commit,
+    approver_id: approver.id,
+  };
+  await writeAccountRecord(s.record);
   setLinkState({
     kind: "awaiting_sas",
     sas,
     approver_name: member.member.name,
+    approver_app: memberAppId(member.member),
+    approver_app_label: memberAppLabel(member.member),
   });
 }
 
@@ -314,6 +344,7 @@ export async function confirmLink(match: boolean): Promise<AccountLinkState> {
   }
   if (!match) {
     await s.client.linkCancel(s.requestId).catch(() => undefined);
+    await forgetPending(s);
 
     return state.kind === "awaiting_sas"
       ? fail("sas_rejected", "The codes didn't match, so nothing was linked")
@@ -325,12 +356,21 @@ export async function confirmLink(match: boolean): Promise<AccountLinkState> {
   if (state.kind === "awaiting_sas" && s.pending) {
     s.confirmed = s.pending;
     setLinkState({ kind: "awaiting_approval" });
+    // Lets the approving device stop waiting on this side; older services lack it.
+    s.client.linkConfirm(s.requestId).catch(() => undefined);
     if (s.approved) {
       await finish(s);
     }
   }
 
   return getLinkState();
+}
+
+async function forgetPending(s: Session): Promise<void> {
+  if (s.record.pending_link?.request_id === s.requestId) {
+    s.record.pending_link = null;
+    await writeAccountRecord(s.record);
+  }
 }
 
 function linkKind(s: Session): "computer" | "host" {
@@ -384,8 +424,10 @@ async function writeGenesis(s: Session): Promise<AccountLinkState> {
   if (!result.ok) {
     return fail("verify", "Couldn't build the account log");
   }
+  s.record.pending_link = null;
   await adoptAccount(s.record, entries, result.state);
   capture("account_linked", {
+    app: appBucket(memberApp().id),
     via: s.surface === "paired" ? "paired" : "browser",
     first_member: true,
     kind: linkKind(s),
@@ -427,13 +469,15 @@ async function finish(s: Session): Promise<void> {
     }) &&
     ownEntry?.added_by === confirmed.approverId &&
     ownEntry.member.sign_pub === s.host.sign_pub &&
-    ownEntry.member.noise_pub === s.host.noise_pub;
+    ownEntry.member.noise_pub === s.host.noise_pub &&
+    sameMemberApp(ownEntry.member, s.host);
   if (!admitted) {
     capture("account_log_rejected", { reason: "sas_mismatch" });
     fail("verify", "The approval doesn't match the code you confirmed");
 
     return;
   }
+  s.record.pending_link = null;
   await adoptAccount(s.record, entries, result.state);
   let via: "app" | "host" | "paired" = "app";
   if (s.surface === "paired") {
@@ -441,16 +485,95 @@ async function finish(s: Session): Promise<void> {
   } else if (confirmed.approverRole === "host") {
     via = "host";
   }
-  capture("account_linked", { via, first_member: false, kind: linkKind(s) });
+  capture("account_linked", {
+    app: appBucket(memberApp().id),
+    via,
+    first_member: false,
+    kind: linkKind(s),
+  });
   stop();
   setLinkState({ kind: "linked" });
 }
 
-export async function cancelLink(): Promise<AccountLinkState> {
+/**
+ * This host is already a member: a link approved before it finished here (a
+ * restart before "y"). Adopt it when the log admits this host through the code
+ * it showed, exactly as `finish` would; null when that can't be shown.
+ */
+async function resumeLink(
+  record: AccountRecord,
+  surface: LinkSurface,
+): Promise<AccountLinkState | "unreachable" | null> {
+  const pending = record.pending_link;
+  let log;
+  try {
+    log = await memberClient(record).currentLog();
+  } catch (err) {
+    return err instanceof AccountServiceError ? null : "unreachable";
+  }
+  const result = verifyLog(log.entries);
+  if (!result.ok) {
+    capture("account_log_rejected", { reason: result.reason });
+
+    return null;
+  }
+  const own = result.state.members[record.host_id];
+  const host = await hostMember(record);
+  const admitted =
+    !!pending &&
+    admitsMember(result.state, record.host_id, pending) &&
+    own?.added_by === pending.approver_id &&
+    own.member.sign_pub === host.sign_pub &&
+    own.member.noise_pub === host.noise_pub &&
+    sameMemberApp(own.member, host);
+  if (!admitted) {
+    return null;
+  }
+  record.pending_link = null;
+  await adoptAccount(record, log.entries, result.state);
+  capture("account_linked", {
+    app: appBucket(memberApp().id),
+    via: "resumed",
+    first_member: false,
+    kind:
+      record.device && result.state.members[record.device.id]
+        ? "computer"
+        : "host",
+  });
+  stop();
+  setLinkState({ kind: "linked", resumed: true });
+  warn(
+    `[account] resumed a link approved earlier (${surface}), account ${safetyCode(result.state.genesis_hash)}`,
+  );
+
+  return getLinkState();
+}
+
+/**
+ * Already on an account, but nothing here proves which code approved it. Start
+ * over with a fresh key so the next login works; the stale entry is removed by hand.
+ */
+async function staleMember(
+  record: AccountRecord,
+  host: HostMember,
+): Promise<AccountLinkState> {
+  await resetAccountRecord(record, record.reset_notice ?? null);
+
+  return fail(
+    "already_member",
+    `An earlier link of this computer was approved but never finished here, so it can't be checked. In Argus on your phone or Mac, open Account and remove "${host.name}", then link again — this computer now uses a new key.`,
+  );
+}
+
+/** `forget: false` on shutdown: an approval may still land, and the next login adopts it. */
+export async function cancelLink(forget = true): Promise<AccountLinkState> {
   const s = session;
   stop();
   if (s) {
     await s.client.linkCancel(s.requestId).catch(() => undefined);
+    if (forget) {
+      await forgetPending(s);
+    }
   }
   setLinkState({ kind: "idle" });
 

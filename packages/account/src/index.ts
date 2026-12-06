@@ -5,6 +5,7 @@ export * from "./deviceStore";
 export * from "./gatewayTrust";
 export * from "./lifecycle";
 export * from "./link";
+export * from "./memberApp";
 export * from "./members";
 export * from "./name";
 export * from "./nameEntries";

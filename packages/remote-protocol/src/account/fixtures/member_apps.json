@@ -1,0 +1,53 @@
+{
+  "name": "member_apps",
+  "description": "a Proteus runner and a Proteus phone join an account whose first phone predates apps",
+  "entries": [
+    {
+      "body": "{\"v\":1,\"account_id\":\"abcdefghijklmnopqrstuvwxyz\",\"epoch\":0,\"seq\":0,\"prev\":\"\",\"ts\":1800000000000,\"signer\":\"00000000-0000-4000-8000-000000000001\",\"type\":\"genesis\",\"member\":{\"id\":\"00000000-0000-4000-8000-000000000001\",\"role\":\"device\",\"kind\":\"ios\",\"sign_pub\":\"iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w=\",\"noise_pub\":\"+0Gx/PdcEif6CIdgVqXtB6xE/gwRbsLegLjlI5WdeCQ=\",\"name\":\"Phone\",\"created_at\":1800000000000}}",
+      "sigs": {
+        "00000000-0000-4000-8000-000000000001": "yWQSqld3PsIDFoyuT2scZ1vjC2wg7N55aYxbodxAJ32WPyBYy2LEyKNzJ09phgqy35AvhCKKFgjGRj0uIiIiBQ=="
+      }
+    },
+    {
+      "body": "{\"v\":1,\"account_id\":\"abcdefghijklmnopqrstuvwxyz\",\"epoch\":0,\"seq\":1,\"prev\":\"f1a848257c3b8304e696575a6572338395c5033b5a79da32a96e1d5e4b262d06\",\"ts\":1800000000001,\"signer\":\"00000000-0000-4000-8000-000000000001\",\"type\":\"add_host\",\"member\":{\"id\":\"00000000-0000-4000-8000-000000000020\",\"role\":\"host\",\"platform\":\"darwin\",\"sign_pub\":\"IIKL9cW9ystoSGMzbCAvtVmdpIvlWWYVdCFwcFvsqfc=\",\"noise_pub\":\"m0rVC68DRvql2CjJskgoBO6cCjUnQpp6kqHVqk2ztiY=\",\"name\":\"MacBook\",\"created_at\":1800000000000,\"app\":{\"id\":\"proteus\",\"label\":\"Proteus runner\",\"sig\":\"bW8Xqw7r5TvAXDrePVn19Dz4r505iwHfEHKUQ9m/IBAyPaZuVgfXVH/yxllzNe2G7uZW4YZVr5cADWHYB/oMCw==\"}},\"request_id\":\"\",\"sas_commit\":\"\",\"proof\":\"+EGqETunmmDo2CfIQoWrrUp8JLN6EwpUPbw8GjFOBJqmPJcZGjQcGt0nHDCK8V34qRXjn1B/0QLscexU2APIBQ==\"}",
+      "sigs": {
+        "00000000-0000-4000-8000-000000000001": "DmHhEGSKkaeiU/8jiCzcPQyc3T6GVJV/Q6W20M9DoWdjyG+FR83ZsjWkst4FwEGwEQXpTynObhphVHIQAzNlCQ=="
+      }
+    },
+    {
+      "body": "{\"v\":1,\"account_id\":\"abcdefghijklmnopqrstuvwxyz\",\"epoch\":0,\"seq\":2,\"prev\":\"e085e9fe1fd6ca26ea76178e399634cff497a0e85d9fbdc168c69f3d7879bb3d\",\"ts\":1800000000002,\"signer\":\"00000000-0000-4000-8000-000000000001\",\"type\":\"add_device\",\"member\":{\"id\":\"00000000-0000-4000-8000-000000000021\",\"role\":\"device\",\"kind\":\"ios\",\"sign_pub\":\"1UIH2hlJd9z0atv+wrwudbUtWopCGE/t/cAAJPDj6No=\",\"noise_pub\":\"RwgaJV9Wm0HNzTmZoN+U6mtvZC3Urx1G7pJZ/fbRCH8=\",\"name\":\"iPhone\",\"created_at\":1800000000000,\"app\":{\"id\":\"proteus\",\"sig\":\"SGoL/Gw0iws4crD4yg6PgIOpVryqjlz5pv86qL6b6Fw/M4HFlbBXhQnu03f7/do3J8BsWotyLIedmMJGHs0RBA==\"}},\"request_id\":\"\",\"sas_commit\":\"\",\"proof\":\"RBJbfWmDXhQS86k5q146aXPgx+9SlbSu5LvIbo9fg0t6fb6nm7vdnWM12zS9lG6mNiyYmFSqlOIl8D4n7mJXDw==\"}",
+      "sigs": {
+        "00000000-0000-4000-8000-000000000001": "bXuhgmQACANsrwBSSpW5hIDmgNbqg2VZCcTRSc2Ta7NIR236mz/om9XSpXnZ4uNRKwqymRjMS9F+D3uv7FmSCQ=="
+      }
+    },
+    {
+      "body": "{\"v\":1,\"account_id\":\"abcdefghijklmnopqrstuvwxyz\",\"epoch\":0,\"seq\":3,\"prev\":\"349f3590099d2c8ecce6dc8fa5f18d59fdf88cd2b94cfd2f96b3fdab4617ff86\",\"ts\":1800000000003,\"signer\":\"00000000-0000-4000-8000-000000000020\",\"type\":\"rename\",\"member_id\":\"00000000-0000-4000-8000-000000000020\",\"name\":\"Studio\"}",
+      "sigs": {
+        "00000000-0000-4000-8000-000000000020": "6Axqti9LBCQSIQGDIFIiKXTsfz0gv9FN3nrOffkFEU1Dkac7RsseqbNlkPFj0Gtp6zy8wQQHmAOI1ewKPb0qBA=="
+      }
+    }
+  ],
+  "expect": {
+    "ok": true,
+    "head_seq": 3,
+    "live_members": [
+      "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000020",
+      "00000000-0000-4000-8000-000000000021"
+    ]
+  },
+  "apps": {
+    "00000000-0000-4000-8000-000000000001": {
+      "id": "argus",
+      "label": "Argus"
+    },
+    "00000000-0000-4000-8000-000000000020": {
+      "id": "proteus",
+      "label": "Proteus runner"
+    },
+    "00000000-0000-4000-8000-000000000021": {
+      "id": "proteus",
+      "label": "Proteus"
+    }
+  }
+}

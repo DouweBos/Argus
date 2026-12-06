@@ -33,6 +33,9 @@ struct SharedTextTests {
   func presence() {
     #expect(AccountPresenceText.text(online: true, lastSeen: nil) == "Online")
     #expect(AccountPresenceText.text(online: false, lastSeen: nil) == "Offline")
+    #expect(
+      AccountPresenceText.text(online: false, lastSeen: nil, unfinished: true)
+        == "Didn't finish linking — remove it or link again")
     let now = Date(timeIntervalSince1970: 10_000)
     #expect(
       AccountPresenceText.text(online: false, lastSeen: 3_000_000, now: now)

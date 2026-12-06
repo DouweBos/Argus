@@ -14,6 +14,8 @@ import dev.houwert.argus.kit.account.AccountSas
 import dev.houwert.argus.kit.account.AccountSignInProvider
 import dev.houwert.argus.kit.account.AccountSigner
 import dev.houwert.argus.kit.account.AccountVault
+import dev.houwert.argus.kit.account.MemberAppIdentity
+import dev.houwert.argus.kit.account.appVerified
 import dev.houwert.argus.kit.net.TransportException
 import dev.houwert.argus.kit.storage.DeviceIdentity
 import kotlin.test.Test
@@ -192,6 +194,48 @@ class AccountStoreTest {
     assertEquals(3, service.log.size)
   }
 
+  @Test fun linkCopiesTheComputersAppAndWaitsForItToConfirm() = runTest {
+    val store = readyStore()
+    val mini = TestKey(2)
+    val host = mini.withApp(mini.host("Mini"), MemberAppIdentity("proteus", "Proteus runner"))
+    service.addLink("req-5", "BCDF-GHJK", AccountLinkSubject(host, null, mapOf(host.id to mini.proof(host))))
+    service.subjectConfirmed["req-5"] = false
+    store.link("BCDF-GHJK")
+    assertEquals("Proteus runner", assertIs<LinkFlow.Confirm>(store.link.value).appLabel)
+
+    store.confirmLink()
+    assertEquals(LinkFlow.AwaitingSubject("Mini", "Proteus runner"), store.link.value)
+    assertEquals(host.app, store.state.value!!.liveMember(host.id)!!.member.app)
+    testScheduler.advanceTimeBy(2_500)
+    testScheduler.runCurrent()
+    assertEquals(LinkFlow.AwaitingSubject("Mini", "Proteus runner"), store.link.value)
+
+    service.subjectConfirmed["req-5"] = true
+    testScheduler.advanceTimeBy(2_500)
+    testScheduler.runCurrent()
+    assertEquals(LinkFlow.Done("Mini", "Proteus runner"), store.link.value)
+  }
+
+  @Test fun aComputerWhoseAppDoesNotCheckOutIsNotLinked() = runTest {
+    val store = readyStore()
+    val mini = TestKey(2)
+    val signed = mini.withApp(mini.host("Mini"), MemberAppIdentity("proteus", "Proteus runner"))
+    val relabelled = signed.copy(app = signed.app!!.copy(id = "argus", label = null))
+    service.addLink("req-6", "BCDF-GHJK", AccountLinkSubject(relabelled, null, mapOf(relabelled.id to mini.proof(relabelled))))
+    store.link("BCDF-GHJK")
+    assertEquals(LinkFlow.Failed(AccountStoreError.UnprovenApp.message), store.link.value)
+    assertEquals(1, service.log.size)
+  }
+
+  @Test fun genesisCarriesThisInstallsApp() = runTest {
+    val (store, _) = makeStore(backgroundScope, service, auth)
+    store.start()
+    store.signIn(AccountSignInProvider.Apple)
+    val self = store.members.single()
+    assertEquals("argus", self.app?.id)
+    assertTrue(self.appVerified)
+  }
+
   @Test fun aLinkBeingApprovedHereIsNotListedAsWaiting() = runTest {
     val store = readyStore()
     val mini = TestKey(2)
@@ -259,6 +303,30 @@ class AccountStoreTest {
     assertEquals(true, store.host(host.id)?.online)
     assertEquals(listOf("wss://new.example"), store.host(host.id)?.endpoints?.map { it.url })
     assertEquals("wss://new.example", published.first().url)
+  }
+
+  @Test fun aHostWithNoDirectoryRowDidNotFinishLinking() = runTest {
+    val store = readyStore()
+    service.directoryDown = true
+    val host = linkMini(store)
+    // The last read failed: plain offline, never "unfinished".
+    assertEquals(false, store.host(host.id)?.unfinished)
+    service.directoryDown = false
+    store.refreshDirectory()
+    assertEquals(true, store.host(host.id)?.unfinished)
+    val mini = TestKey(2)
+    val body = """{"v":1,"account_id":"${service.accountId}","epoch":0,"host_id":"${host.id}","ts":5,"endpoints":[]}"""
+    service.setDirectory(listOf(AccountDirectoryRecord(host.id, body, AccountCodec.sign(AccountCodec.presenceSigningBytes(body), mini.seed), 1.0)))
+    store.refreshDirectory()
+    assertEquals(false, store.host(host.id)?.unfinished)
+  }
+
+  @Test fun aDeviceRenamesAHost() = runTest {
+    val store = readyStore()
+    val host = linkMini(store)
+    store.rename(host.id, "Runner")
+    assertEquals("Runner", store.host(host.id)?.name)
+    assertEquals("rename", bodies(service.batches.last()).single()["type"]!!.jsonPrimitive.content)
   }
 
   @Test fun macFirstSignInLinksItsBundledHost() = runTest {

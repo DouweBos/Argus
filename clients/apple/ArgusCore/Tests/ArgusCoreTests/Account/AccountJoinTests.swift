@@ -61,10 +61,10 @@ struct AccountJoinTests {
     let (store, memory, requestId, sas) = try await joiningMac()
     var events: [AccountStore.Event] = []
     store.onEvent = { events.append($0) }
-    #expect(store.join == .compare(sas: sas.sas, approverName: "Phone"))
+    #expect(store.join == .compare(sas: sas.sas, approverName: "Phone", approverApp: "Argus"))
 
     await store.confirmJoinCode()
-    #expect(store.join == .confirmed(approverName: "Phone"))
+    #expect(store.join == .confirmed(approverName: "Phone", approverApp: "Argus"))
     let keys = try #require(await memory.vault.keys)
     try phoneApproves(requestId, member: keys.member, proof: proof(keys), commit: sas.commit)
     await store.pollJoin()
@@ -105,7 +105,7 @@ struct AccountJoinTests {
     let relaunched = relaunch(memory)
     await relaunched.start()
     #expect(relaunched.phase == .awaitingApproval)
-    #expect(relaunched.join == .alreadyApproved(sas: sas.sas, approverName: "Phone"))
+    #expect(relaunched.join == .alreadyApproved(sas: sas.sas, approverName: "Phone", approverApp: "Argus"))
     #expect(await memory.vault.root == nil)
   }
 
@@ -148,10 +148,10 @@ struct AccountJoinTests {
       .init(
         accountId: state.accountId, epoch: 0, headHash: state.head.hash, approverSignPub: phone.signPub,
         subjectSignPub: member.signPub, subjectNoisePub: member.noisePub, requestId: requestId))
-    #expect(store.approval == .confirm(sas: expected.sas, name: "Tablet", role: .device))
+    #expect(store.approval == .confirm(sas: expected.sas, name: "Tablet", role: .device, app: "Argus"))
 
     await store.confirmApproval()
-    #expect(store.approval == .done(name: "Tablet", role: .device))
+    #expect(store.approval == .done(name: "Tablet", role: .device, app: "Argus"))
     #expect(store.state?.admits(memberId: member.id, requestId: requestId, sasCommit: expected.commit) == true)
     #expect(store.requests.isEmpty)
     #expect(appended == 1)

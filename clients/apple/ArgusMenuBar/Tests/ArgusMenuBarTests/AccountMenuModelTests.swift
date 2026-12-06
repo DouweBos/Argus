@@ -41,8 +41,10 @@ struct AccountMenuModelTests {
   }
 
   @Test func asksForTheSixDigitComparisonBeforeLinking() {
-    let sas = ArgusProtocol.AccountLinkStateAwaitingSas(kind: "awaiting_sas", sas: "482093", approverName: "iPhone")
+    let sas = ArgusProtocol.AccountLinkStateAwaitingSas(
+      kind: "awaiting_sas", sas: "482093", approverName: "iPhone", approverApp: "proteus", approverAppLabel: "Proteus")
     let menu = AccountMenuModel.items(F.account(F.status(link: .awaitingSas(sas))))
+    #expect(F.labels(menu).contains("Approval requested by Proteus on \"iPhone\""))
     #expect(F.labels(menu).contains("Confirm this matches: 482 093"))
     #expect(F.action(F.find(menu, "Codes Match — Link")) == .account(.linkConfirm(match: true)))
     #expect(F.action(F.find(menu, "Codes Differ — Cancel")) == .account(.linkConfirm(match: false)))
@@ -71,7 +73,7 @@ struct AccountMenuModelTests {
 
   @Test func listsWhoIsWaitingWithApproveAndDeny() {
     let menu = AccountMenuModel.items(F.account(linked, requests: [F.request]))
-    let row = F.find(F.children(F.find(menu, "Waiting to join (1)")), "Douwe's iPhone (device)")
+    let row = F.find(F.children(F.find(menu, "Waiting to join (1)")), "Argus on Douwe's iPhone (device)")
     #expect(F.children(row).map(F.action) == [.account(.approve(requestId: "r1")), .account(.deny(requestId: "r1"))])
   }
 
@@ -84,7 +86,8 @@ struct AccountMenuModelTests {
 
   @Test func asksForTheComparisonWhileApproving() {
     let approval = ArgusProtocol.AccountApprovalStateAwaitingSas(
-      kind: "awaiting_sas", requestId: "r1", sas: "123456", subjectName: "Douwe's iPhone", subjectRole: .device)
+      kind: "awaiting_sas", requestId: "r1", sas: "123456", subjectName: "Douwe's iPhone", subjectRole: .device,
+      subjectApp: "argus", subjectAppLabel: "Argus")
     let menu = AccountMenuModel.items(F.account(linked, approval: .awaitingSas(approval), requests: [F.request]))
     #expect(F.labels(menu).contains("Confirm this matches: 123 456"))
     #expect(F.action(F.find(menu, "Codes Differ — Deny")) == .account(.approvalConfirm(match: false)))
@@ -93,6 +96,14 @@ struct AccountMenuModelTests {
     } else {
       Issue.record("no waiting submenu")
     }
+  }
+
+  @Test func waitsForTheComputerToConfirmAfterApproving() {
+    let waiting = ArgusProtocol.AccountApprovalStateAwaitingSubject(
+      kind: "awaiting_subject", requestId: "r1", subjectName: "Studio", subjectRole: .host,
+      subjectAppLabel: "Proteus runner")
+    let menu = AccountMenuModel.items(F.account(linked, approval: .awaitingSubject(waiting)))
+    #expect(F.labels(menu).contains("Waiting for Proteus runner on \"Studio\" to confirm the code"))
   }
 
   @Test func putsAFailedActionOnTopUntilDismissed() {

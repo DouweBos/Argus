@@ -106,7 +106,7 @@ private suspend fun AccountStore.performReset() {
     val keys = AccountDeviceKeys.generate(deviceKind, deviceName(), now().toDouble())
     val signer = keys.signer ?: throw AccountStoreError.Keys
     val epoch = info.epoch + 1
-    val genesis = AccountEntryBuilder.make(info.accountId, epoch, null, nowMs(), signer, AccountEntryBuilder.Fields.Genesis(keys.member))
+    val genesis = AccountEntryBuilder.make(info.accountId, epoch, null, nowMs(), signer, AccountEntryBuilder.Fields.Genesis(keys.member(app)))
     val verified = (AccountLog.verify(listOf(genesis)) as? AccountVerifyResult.Ok)?.state ?: throw AccountStoreError.Keys
     client.resetAccount(epoch, listOf(genesis))
     stopJoin()

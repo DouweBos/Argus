@@ -294,12 +294,13 @@ public struct AccountRequestSubject: Codable, Hashable, Sendable {
   /// The member the code is about: the computer of a link, else the device.
   public var member: AccountMember? { host ?? device }
 
-  /// Every member's own key vouches for it; nothing unproven is shown.
+  /// Every member's own key vouches for it and for its app; nothing unproven is shown.
   public var proven: Bool {
     let members = [host, device].compactMap { $0 }
     return !members.isEmpty
       && members.allSatisfy { m in
-        proofs[m.id].map { AccountCodec.verify(m.proofBytes, signature: $0, publicKey: m.signPub) } ?? false
+        m.appVerified
+          && (proofs[m.id].map { AccountCodec.verify(m.proofBytes, signature: $0, publicKey: m.signPub) } ?? false)
       }
   }
 }
@@ -332,11 +333,16 @@ public struct AccountRequestStatus: Decodable, Sendable, Equatable {
   public var approver: Approver?
   public var head: AccountHead?
   public var throughSeq: Int?
+  /// A link request's computer confirmed the code; nil from a service that predates it.
+  public var subjectConfirmed: Bool?
+  public var expiresAt: Double?
 
   enum CodingKeys: String, CodingKey {
     case status, epoch, approver, head
     case accountId = "account_id"
     case throughSeq = "through_seq"
+    case subjectConfirmed = "subject_confirmed"
+    case expiresAt = "expires_at"
   }
 }
 

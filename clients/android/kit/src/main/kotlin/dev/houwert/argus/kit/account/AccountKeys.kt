@@ -24,6 +24,12 @@ data class AccountDeviceKeys(
 ) {
   val member: AccountMember get() = AccountMember.device(memberId, kind, signPub, noisePub, name, createdAt)
 
+  /** [member] declaring [app], signed with this install's key. */
+  fun member(app: MemberAppIdentity): AccountMember {
+    val seed = AccountCodec.fromB64(signSeed) ?: return member
+    return member.withApp(app, seed)
+  }
+
   val signer: AccountSigner? get() = AccountCodec.fromB64(signSeed)?.let { AccountSigner(memberId, it) }
 
   val noiseKeypair: NoiseKeypair?

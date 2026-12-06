@@ -15,6 +15,7 @@ object AccountCodec {
   internal const val PROOF_PREFIX = "argus-account-proof-v1\n"
   internal const val PRESENCE_PREFIX = "argus-account-presence-v1\n"
   internal const val REQUEST_PREFIX = "argus-account-req-v1\n"
+  internal const val APP_PREFIX = "argus-account-app-v1\n"
 
   private val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".toSet()
 
@@ -50,6 +51,10 @@ object AccountCodec {
   /** A member's key vouching for its own identity (proof of possession). */
   fun proofSigningBytes(id: String, role: String, signPub: String, noisePub: String): ByteArray =
     "$PROOF_PREFIX$id\n$role\n$signPub\n$noisePub".encodeToByteArray()
+
+  /** A member's key vouching for which app it is (`MemberApp.sig`). */
+  fun appSigningBytes(memberId: String, signPub: String, appId: String, appLabel: String?): ByteArray =
+    "$APP_PREFIX$memberId\n$signPub\n$appId\n${appLabel ?: ""}".encodeToByteArray()
 
   fun presenceSigningBytes(body: String): ByteArray = (PRESENCE_PREFIX + body).encodeToByteArray()
 

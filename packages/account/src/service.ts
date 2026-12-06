@@ -17,6 +17,8 @@ import type {
 import {
   makeEntry,
   makeProof,
+  memberAppId,
+  memberAppLabel,
   sha256Hex,
   verifyLog,
   verifyPresence,
@@ -30,6 +32,7 @@ import {
   stopBackground,
 } from "./lifecycle";
 import { cancelLink, linkInProgress, startLink } from "./link";
+import { appBucket, memberApp } from "./memberApp";
 import { refreshBeforeLink, watchAccountReset } from "./reset";
 import { accountStatus, emitAccountStatus } from "./status";
 import {
@@ -66,7 +69,7 @@ export function stopAccount(): void {
   stopBackground();
   stopAccountTunnel();
   if (linkInProgress()) {
-    cancelLink().catch(() => undefined);
+    cancelLink(false).catch(() => undefined);
   }
 }
 
@@ -172,6 +175,7 @@ export async function linkLocalFinish(root: {
   }
   await adoptAccount(record, entries, result.state);
   capture("account_linked", {
+    app: appBucket(memberApp().id),
     via: "local",
     first_member: false,
     kind: "host",
@@ -220,6 +224,8 @@ export function listMembers(): AccountMemberInfo[] {
       name: member.name,
       created_at: member.created_at,
       is_self: member.id === record.host_id || member.id === record.device?.id,
+      app: memberAppId(member),
+      app_label: memberAppLabel(member),
     }));
 }
 
@@ -233,13 +239,13 @@ export async function listHosts(): Promise<AccountHost[]> {
   const records = await memberClient(record)
     .directory()
     .then((d) => d.hosts)
-    .catch(() => []);
+    .catch(() => null);
   const now = Date.now();
 
   return Object.values(state.members)
     .filter((m) => m.live && m.member.role === "host")
     .map(({ member }) => {
-      const row = records.find((r) => r.host_id === member.id);
+      const row = records?.find((r) => r.host_id === member.id);
       const presence = row ? verifyPresence(state, row) : null;
       const lastSeen = presence && row ? row.last_seen : null;
 
@@ -247,11 +253,15 @@ export async function listHosts(): Promise<AccountHost[]> {
         host_id: member.id,
         name: member.name,
         platform: member.role === "host" ? member.platform : "darwin",
+        app: memberAppId(member),
+        app_label: memberAppLabel(member),
         noise_pub: member.noise_pub,
         endpoints: presence?.endpoints ?? [],
         last_seen: lastSeen,
         online: lastSeen !== null && now - lastSeen < ONLINE_WINDOW_MS,
         is_self: member.id === record.host_id,
+        // A linked host publishes presence right away; never having done so means it never finished.
+        unfinished: !!records && !row && member.id !== record.host_id,
       };
     });
 }

@@ -94,14 +94,16 @@ internal data class AccountBody(
       val noisePub = JsonField.string(o["noise_pub"], 1) ?: return null
       val name = JsonField.string(o["name"])?.takeIf { validName(it) } ?: return null
       val createdAt = JsonField.number(o["created_at"]) ?: return null
+      // Optional, but never null or off-schema.
+      val app = if ("app" in o) MemberApp.fromJson(o["app"])?.takeIf { MemberApp.valid(it) } ?: return null else null
       return when (JsonField.string(o["role"])) {
         "device" -> {
           val kind = JsonField.string(o["kind"])?.takeIf { validKind(it) } ?: return null
-          AccountMember(id, AccountMember.Role.Device, kind = kind, signPub = signPub, noisePub = noisePub, name = name, createdAt = createdAt)
+          AccountMember(id, AccountMember.Role.Device, kind = kind, signPub = signPub, noisePub = noisePub, name = name, createdAt = createdAt, app = app)
         }
         "host" -> {
           val platform = JsonField.string(o["platform"])?.takeIf { validKind(it) } ?: return null
-          AccountMember(id, AccountMember.Role.Host, platform = platform, signPub = signPub, noisePub = noisePub, name = name, createdAt = createdAt)
+          AccountMember(id, AccountMember.Role.Host, platform = platform, signPub = signPub, noisePub = noisePub, name = name, createdAt = createdAt, app = app)
         }
         else -> null
       }

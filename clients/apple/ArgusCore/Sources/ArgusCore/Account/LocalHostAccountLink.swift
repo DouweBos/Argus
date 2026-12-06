@@ -34,7 +34,8 @@ public final class LocalHostAccountLink: AccountLocalHostLinking {
     return (
       AccountMember(
         id: host.id, role: .host, platform: host.platform, signPub: host.signPub,
-        noisePub: host.noisePub, name: host.name, createdAt: host.createdAt),
+        noisePub: host.noisePub, name: host.name, createdAt: host.createdAt,
+        app: host.app.map { AccountMemberApp(id: $0.id, label: $0.label, sig: $0.sig) }),
       offer.proof
     )
   }

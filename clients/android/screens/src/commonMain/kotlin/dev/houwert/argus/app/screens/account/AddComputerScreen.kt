@@ -58,14 +58,18 @@ fun AddComputerScreen() {
         is LinkFlow.Working -> Loading(flow.message)
         is LinkFlow.Confirm -> {
           TitleText("Compare the codes")
-          MutedText("${flow.hostName} shows a code too. Only confirm if they're the same.")
+          MutedText("${AccountMemberText.title(flow.hostName, flow.appLabel)} shows a code too. Only confirm if they're the same.")
           CheckCodeCard(flow.sas)
           Btn("Codes match") { account.perform { confirmLink() } }
           Btn("They don't match", tone = ButtonTone.Danger) { account.perform { denyLink() } }
         }
+        is LinkFlow.AwaitingSubject -> {
+          Loading("Waiting for ${AccountMemberText.title(flow.hostName, flow.appLabel)} to confirm the code")
+          MutedText("It's on your account. Confirm the code on the computer to finish linking it.")
+        }
         is LinkFlow.Done -> {
           EmptyState(
-            SfSymbol["checkmark.circle"], "${flow.hostName} is on your account", Modifier.heightIn(max = 300.dp),
+            SfSymbol["checkmark.circle"], "${AccountMemberText.title(flow.hostName, flow.appLabel)} is on your account", Modifier.heightIn(max = 300.dp),
             body = "It shows up under Computers and connects without a QR code.",
           )
           Btn("Done") {

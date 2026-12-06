@@ -11,10 +11,13 @@ import {
   entryHash,
   makeEntry,
   makeProof,
+  memberAppId,
+  memberAppLabel,
   presenceSigningBytes,
   signB64,
   verifyLog,
 } from "@argus/remote-protocol";
+import { appFixtures, proteusPhone, runner } from "./fixtureApps";
 import {
   ACCOUNT,
   Chain,
@@ -167,6 +170,8 @@ export interface Fixture {
     admitted: boolean;
   };
   presence?: { record: ReturnType<typeof presence>; valid: boolean }[];
+  /** Each listed member's app id and display name once verified. */
+  apps?: Record<string, { id: string; label: string }>;
 }
 
 function fixtures(): Fixture[] {
@@ -369,6 +374,7 @@ function fixtures(): Fixture[] {
     ...joinFixtures(),
     ...webFixtures(),
     ...kindFixtures(),
+    ...appFixtures(),
   ];
 
   // Self-check: the TS verifier must agree before anything is written.
@@ -387,6 +393,16 @@ function fixtures(): Fixture[] {
         admission.admitted
     ) {
       throw new Error(`${f.name}: admission disagrees`);
+    }
+    for (const [id, app] of Object.entries(f.apps ?? {})) {
+      const member = result.ok ? result.state.members[id]?.member : undefined;
+      if (
+        !member ||
+        memberAppId(member) !== app.id ||
+        memberAppLabel(member) !== app.label
+      ) {
+        throw new Error(`${f.name}: app of ${id} disagrees`);
+      }
     }
   }
 
@@ -421,6 +437,8 @@ export function buildFixtures(): Record<string, unknown> {
       browser,
       pixel,
       future,
+      runner,
+      proteus_phone: proteusPhone,
     },
     "sas.json": sasVectors(),
     "device_kinds.json": deviceKindVector(),

@@ -12,6 +12,7 @@ const ENTRY_PREFIX = "argus-account-v1\n";
 const PROOF_PREFIX = "argus-account-proof-v1\n";
 const PRESENCE_PREFIX = "argus-account-presence-v1\n";
 const REQUEST_PREFIX = "argus-account-req-v1\n";
+const APP_PREFIX = "argus-account-app-v1\n";
 
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
@@ -78,6 +79,16 @@ export function proofSigningBytes(member: {
 }): Uint8Array {
   return utf8ToBytes(
     `${PROOF_PREFIX}${member.id}\n${member.role}\n${member.sign_pub}\n${member.noise_pub}`,
+  );
+}
+
+/** A member's key vouching for which app it is (`MemberApp.sig`). */
+export function appSigningBytes(
+  member: { id: string; sign_pub: string },
+  app: { id: string; label?: string },
+): Uint8Array {
+  return utf8ToBytes(
+    `${APP_PREFIX}${member.id}\n${member.sign_pub}\n${app.id}\n${app.label ?? ""}`,
   );
 }
 

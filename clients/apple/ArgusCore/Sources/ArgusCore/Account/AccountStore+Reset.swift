@@ -107,7 +107,7 @@ extension AccountStore {
       let epoch = info.epoch + 1
       let genesis = try AccountEntryBuilder.make(
         accountId: info.accountId, epoch: epoch, head: nil, ts: nowMs(), signer: signer,
-        .genesis(member: keys.member))
+        .genesis(member: try keys.member(app: app)))
       guard case .ok(let verified) = AccountLog.verify([genesis]) else { throw AccountStoreError.keys }
       try await client.resetAccount(epoch: epoch, entries: [genesis])
       stopJoin()

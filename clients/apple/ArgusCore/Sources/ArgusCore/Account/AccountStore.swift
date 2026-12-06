@@ -31,6 +31,8 @@ public final class AccountStore {
     public var online: Bool
     /// The Mac app's own bundled host.
     public var isLocal: Bool
+    /// Approved but never finished linking: the directory has never had a row for it.
+    public var unfinished = false
 
     public var id: String { member.id }
     public var name: String { member.name }
@@ -123,6 +125,8 @@ public final class AccountStore {
   @ObservationIgnored let vaultStore: any AccountVaultStore
   @ObservationIgnored let client: AccountClient
   @ObservationIgnored let deviceKind: String
+  /// Which app this device joins as, signed into its member.
+  @ObservationIgnored public let app: AccountMemberAppIdentity
   @ObservationIgnored let deviceName: () -> String
   @ObservationIgnored let localHost: (any AccountLocalHostLinking)?
   @ObservationIgnored let now: () -> Date
@@ -135,6 +139,11 @@ public final class AccountStore {
   @ObservationIgnored var pendingApproval: PendingLink?
   @ObservationIgnored var joinLoop: Task<Void, Never>?
   @ObservationIgnored let joinPollInterval: Duration
+  @ObservationIgnored let subjectPollInterval: Duration
+  /// The link request whose computer this device waits on to confirm the code.
+  @ObservationIgnored var awaitingSubject: String?
+  /// Host ids the last successful directory fetch listed; nil until one succeeds.
+  @ObservationIgnored var directoryHostIds: Set<String>?
   @ObservationIgnored private var retryLoop: Task<Void, Never>?
   /// The push token to keep registered with the account, and what was last sent.
   @ObservationIgnored var pushToken: AccountPushToken?
@@ -146,6 +155,8 @@ public final class AccountStore {
   /// - Parameters:
   ///   - deviceKind: `ios` or `mac` here (Android joins as `android`), as the log names this device.
   ///   - deviceName: the name setting's current value; joins and links use it.
+  ///   - app: which app this device is on the account. Argus by default; an
+  ///     embedder declares its own, e.g. `.init(id: "proteus", label: nil)`.
   ///   - localHost: the Mac app's bundled host, linked without a code.
   ///   - http: the transport to the service; tests pass a fake.
   public init(
@@ -153,19 +164,23 @@ public final class AccountStore {
     vault: any AccountVaultStore = KeychainAccountVault(),
     deviceKind: String,
     deviceName: @escaping () -> String,
+    app: AccountMemberAppIdentity = .argus,
     localHost: (any AccountLocalHostLinking)? = nil,
     baseURL: URL = AccountClient.configuredBaseURL(),
     http: AccountClient.HTTP? = nil,
     now: @escaping () -> Date = Date.init,
-    joinPollInterval: Duration = .seconds(3)
+    joinPollInterval: Duration = .seconds(3),
+    subjectPollInterval: Duration = .seconds(2)
   ) {
     self.auth = auth
     vaultStore = vault
     self.deviceKind = deviceKind
     self.deviceName = deviceName
+    self.app = app
     self.localHost = localHost
     self.now = now
     self.joinPollInterval = joinPollInterval
+    self.subjectPollInterval = subjectPollInterval
     let ref = AccountStoreRef()
     client = AccountClient(
       baseURL: baseURL, token: { [auth] in try await auth.token() },
@@ -395,7 +410,7 @@ public final class AccountStore {
     guard let signer = keys.signer else { throw AccountStoreError.keys }
     let genesis = try AccountEntryBuilder.make(
       accountId: info.accountId, epoch: info.epoch, head: nil, ts: nowMs(), signer: signer,
-      .genesis(member: keys.member))
+      .genesis(member: try keys.member(app: app)))
     do {
       try await client.append(epoch: info.epoch, entries: [genesis])
     } catch AccountServiceError.conflict {
@@ -486,6 +501,7 @@ public final class AccountStore {
     requests = []
     approval = .idle
     pendingApproval = nil
+    awaitingSubject = nil
     pushFingerprint = nil
     reset = .idle
     resetNotice = nil
@@ -507,6 +523,8 @@ public enum AccountStoreError: Error, Equatable {
   case untrustedLog
   case notReady
   case headMoved
+  /// A request whose keys or app its own key doesn't vouch for.
+  case unproven
 
   var message: String {
     switch self {
@@ -514,6 +532,7 @@ public enum AccountStoreError: Error, Equatable {
     case .untrustedLog: "The account service sent a log that doesn't check out, so nothing was changed."
     case .notReady: "Sign in first."
     case .headMoved: "Your account changed while this was open. Try again."
+    case .unproven: "This request doesn't check out, so it can't be approved."
     }
   }
 }

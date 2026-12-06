@@ -31,6 +31,8 @@ data class AccountMember(
   val noisePub: String,
   val name: String,
   val createdAt: Double,
+  /** Which app it is; absent on members from before apps (Argus). Kept verbatim when copied into an `add_*`. */
+  val app: MemberApp? = null,
 ) {
   enum class Role(val raw: String) { Device("device"), Host("host") }
 
@@ -42,6 +44,7 @@ data class AccountMember(
 
   /** Sorted keys; whole milliseconds stay integers, as `Date.now()` writes them. */
   fun toJson(): JsonObject = buildJsonObject {
+    app?.let { put("app", it.toJson()) }
     put("created_at", jsonNumber(createdAt))
     put("id", id)
     kind?.let { put("kind", it) }
@@ -61,6 +64,7 @@ data class AccountMember(
       val o = element as? JsonObject ?: return null
       fun str(key: String) = (o[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
       val role = Role.entries.firstOrNull { it.raw == str("role") } ?: return null
+      val app = if (o["app"].isAbsent()) null else MemberApp.fromJson(o["app"]) ?: return null
       return AccountMember(
         id = str("id") ?: return null,
         role = role,
@@ -70,6 +74,7 @@ data class AccountMember(
         noisePub = str("noise_pub") ?: return null,
         name = str("name") ?: return null,
         createdAt = JsonField.number(o["created_at"]) ?: return null,
+        app = app,
       )
     }
   }

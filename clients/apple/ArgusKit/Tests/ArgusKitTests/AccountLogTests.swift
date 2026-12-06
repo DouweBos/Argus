@@ -35,8 +35,14 @@ struct AccountLogTests {
     let pin: AccountRoot?
     let entries: [AccountEntry]
     let expect: Expect
+    struct App: Decodable {
+      let id: String
+      let label: String
+    }
     let admission: Admission?
     let presence: [Presence]?
+    /// Member id → resolved app id and display name.
+    let apps: [String: App]?
   }
 
   struct Key: Decodable {
@@ -78,6 +84,11 @@ struct AccountLogTests {
       }
       for presence in fixture.presence ?? [] {
         #expect((AccountLog.verifyPresence(presence.record, state: state) != nil) == presence.valid)
+      }
+      for (id, app) in fixture.apps ?? [:] {
+        let member = try #require(state.members[id]?.member, "\(fixture.name): no member \(id)")
+        #expect(member.appId == app.id, "\(fixture.name): \(id)")
+        #expect(member.appLabel == app.label, "\(fixture.name): \(id)")
       }
     case .rejected(let reason, let index, _):
       #expect(!fixture.expect.ok, "\(fixture.name) failed with \(reason) at \(index)")
@@ -187,6 +198,57 @@ struct AccountLogTests {
     tampered.body = tampered.body.replacingOccurrences(of: "\"Mini\"", with: "\"Evil\"")
     guard case .rejected(.badSignature, 1, _) = AccountLog.verify([genesis, tampered]) else {
       Issue.record("tampered entry verified")
+      return
+    }
+  }
+
+  @Test("a member's signed app survives the entry, and relabelling it breaks the log")
+  func memberAppRoundTrip() throws {
+    let keys = try Self.load("keys.json", as: [String: Key].self)
+    let phone = try #require(keys["phone"])
+    let runner = try #require(keys["runner"])
+    let phoneSeed = try #require(AccountCodec.fromB64(phone.sign_priv))
+    let runnerSeed = try #require(AccountCodec.fromB64(runner.sign_priv))
+    let phoneSigner = AccountSigner(id: phone.id, seed: phoneSeed)
+    let device = try AccountMember.device(
+      id: phone.id, kind: "ios", signPub: phone.sign_pub, noisePub: phone.noise_pub, name: "Phone",
+      createdAt: 1_800_000_000_000
+    ).signingApp(.argus, seed: phoneSeed)
+    let genesis = try AccountEntryBuilder.make(
+      accountId: "abcdefghijklmnopqrstuvwxyz", epoch: 0, head: nil, signer: phoneSigner, .genesis(member: device))
+    let host = try AccountMember(
+      id: runner.id, role: .host, platform: "darwin", signPub: runner.sign_pub, noisePub: runner.noise_pub,
+      name: "MacBook", createdAt: 1_800_000_000_000
+    ).signingApp(.init(id: "proteus", label: "Proteus runner"), seed: runnerSeed)
+    // As an approver receives it: decoded from the request, then copied into the entry.
+    let received = try JSONDecoder().decode(AccountMember.self, from: JSONEncoder().encode(host))
+    #expect(received == host && received.appVerified)
+    let addHost = try AccountEntryBuilder.make(
+      accountId: "abcdefghijklmnopqrstuvwxyz", epoch: 0, head: AccountHead(seq: 0, hash: genesis.hash),
+      signer: phoneSigner,
+      .addHost(
+        member: received, requestId: "req", sasCommit: "",
+        proof: try AccountEntryBuilder.proof(for: received, seed: runnerSeed)))
+
+    let state = try #require(AccountLog.verify([genesis, addHost]).state)
+    let added = try #require(state.liveMember(runner.id)?.member)
+    #expect(added.title == "Proteus runner on MacBook")
+    #expect(added.sameApp(as: .init(id: "proteus", label: "Proteus runner")))
+    #expect(!added.sameApp(as: .argus))
+    #expect(state.liveMember(phone.id)?.member.appLabel == "Argus")
+    #expect(AccountMemberAppIdentity(id: "proteus").displayName == "Proteus")
+    #expect(AccountMemberAppIdentity(id: "studio").displayName == "Studio")
+
+    var relabelled = received
+    relabelled.app?.label = "Argus"
+    let forged = try AccountEntryBuilder.make(
+      accountId: "abcdefghijklmnopqrstuvwxyz", epoch: 0, head: AccountHead(seq: 0, hash: genesis.hash),
+      signer: phoneSigner,
+      .addHost(
+        member: relabelled, requestId: "req", sasCommit: "",
+        proof: try AccountEntryBuilder.proof(for: relabelled, seed: runnerSeed)))
+    guard case .rejected(.badSignature, 1, _) = AccountLog.verify([genesis, forged]) else {
+      Issue.record("a relabelled app verified")
       return
     }
   }

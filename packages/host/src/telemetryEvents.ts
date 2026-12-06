@@ -93,9 +93,12 @@ export interface EventMap {
     approver: "host";
     subject: "device" | "host";
     surface: "app" | "server_tray" | "terminal";
+    /** The approved member's app; absent on denials. */
+    subject_app?: "argus" | "other" | "proteus";
   };
   account_link_failed: {
     stage:
+      | "already_member"
       | "claim_timeout"
       | "denied"
       | "network"
@@ -107,9 +110,10 @@ export interface EventMap {
     surface: "cli" | "electron" | "mac" | "menubar" | "paired" | "server_tray";
   };
   account_linked: {
+    app: "argus" | "other" | "proteus";
     first_member: boolean;
     kind: "computer" | "host";
-    via: "app" | "browser" | "host" | "local" | "paired";
+    via: "app" | "browser" | "host" | "local" | "paired" | "resumed";
   };
   account_log_rejected: {
     reason:

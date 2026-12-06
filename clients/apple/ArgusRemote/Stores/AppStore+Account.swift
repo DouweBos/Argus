@@ -165,7 +165,7 @@ enum AccountWake {
     let content = UNMutableNotificationContent()
     content.title = member.role == .host ? "Approve a new computer?" : "Approve a new device?"
     content.body =
-      "\u{201C}\(member.name)\u{201D} wants to join your Argus account. Open Argus and compare the codes before you approve."
+      "\(member.appLabel) on \u{201C}\(member.name)\u{201D} wants to join your Argus account. Open Argus and compare the codes before you approve."
     content.sound = .default
     content.userInfo = [NotificationUserInfoKey.kind: "account_join"]
     UNUserNotificationCenter.current().add(

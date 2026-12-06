@@ -20,10 +20,17 @@ export const AccountLinkState = z.discriminatedUnion("kind", [
     kind: z.literal("awaiting_sas"),
     sas: z.string(),
     approver_name: z.string(),
+    /** The approver's app id (`argus`, `proteus`, …) and display name. */
+    approver_app: z.string(),
+    approver_app_label: z.string(),
   }),
   /** Codes confirmed here; waiting for the approver to write the entry. */
   z.object({ kind: z.literal("awaiting_approval") }),
-  z.object({ kind: z.literal("linked") }),
+  z.object({
+    kind: z.literal("linked"),
+    /** Approved earlier but never finished here; adopted on the next login. */
+    resumed: z.boolean().optional(),
+  }),
   z.object({ kind: z.literal("error"), message: z.string() }),
 ]);
 export type AccountLinkState = z.infer<typeof AccountLinkState>;
@@ -41,6 +48,16 @@ export const AccountApprovalState = z.discriminatedUnion("kind", [
     sas: z.string(),
     subject_name: z.string(),
     subject_role: AccountMemberRole,
+    subject_app: z.string(),
+    subject_app_label: z.string(),
+  }),
+  /** Approved here; the computer still has to confirm the code on its side. */
+  z.object({
+    kind: z.literal("awaiting_subject"),
+    request_id: z.string(),
+    subject_name: z.string(),
+    subject_role: AccountMemberRole,
+    subject_app_label: z.string(),
   }),
   z.object({
     kind: z.literal("approved"),
@@ -137,12 +154,17 @@ export const AccountHost = z.object({
   host_id: z.string(),
   name: z.string(),
   platform: z.string(),
+  /** Which app the member is; absent from hosts that predate apps (Argus). */
+  app: z.string().optional(),
+  app_label: z.string().optional(),
   /** X25519 Noise static key, base64 — what a client pins. */
   noise_pub: z.string(),
   endpoints: z.array(RemoteEndpoint),
   last_seen: z.number().nullable(),
   online: z.boolean(),
   is_self: z.boolean(),
+  /** Approved but never came online: its link didn't finish on that computer. */
+  unfinished: z.boolean().optional(),
 });
 export type AccountHost = z.infer<typeof AccountHost>;
 
@@ -154,6 +176,8 @@ export const AccountMemberInfo = z.object({
   name: z.string(),
   created_at: z.number(),
   is_self: z.boolean(),
+  app: z.string().optional(),
+  app_label: z.string().optional(),
 });
 export type AccountMemberInfo = z.infer<typeof AccountMemberInfo>;
 
@@ -166,6 +190,8 @@ export const AccountJoinRequest = z.object({
   subject_role: AccountMemberRole,
   /** Device kind (`ios`/`mac`/`electron`) or host platform. */
   subject_kind: z.string(),
+  subject_app: z.string(),
+  subject_app_label: z.string(),
   status: z.string(),
   created_at: z.number(),
   expires_at: z.number(),

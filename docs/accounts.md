@@ -44,6 +44,26 @@ your account.
 If your account is still empty, the first computer you link this way becomes
 its first member instead, after you confirm on that computer.
 
+The computer is only linked once you confirm on it too: until then, the device
+that approved it says _Waiting for the computer to confirm the code_. If the
+computer restarted before you confirmed there, link it again: it finds the
+approval it already has and says it's already linked. When it can't check that
+approval (it was started by an older version), it starts over with a new key
+and tells you to remove its old entry from the account.
+
+A computer that was approved but never finished linking shows as _Didn't
+finish linking_ in the account's computer lists. Remove it there (like any
+computer or device: Settings → Account, or Settings → Hosts on the Mac) or
+link that computer again.
+
+### Which app a member is
+
+Apps built on Argus, like Proteus, can join the same account. Every member
+carries the app it is, signed by its own key so the account service can't
+change it: approval prompts read _Proteus runner on Douwe's MacBook wants to
+join_ or _Argus on Douwe's iPhone_, and the account's device and computer lists
+show each member's app. Members from before apps show as Argus.
+
 ### Adding a phone or a Mac
 
 The first device you sign in with sets up the account. Every device after it

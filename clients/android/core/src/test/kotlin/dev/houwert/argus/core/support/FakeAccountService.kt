@@ -67,6 +67,9 @@ class FakeAccountService {
   fun setDirectory(records: List<AccountDirectoryRecord>) { directory = records }
   fun addLink(requestId: String, userCode: String, subject: AccountLinkSubject) { links[requestId] = LinkRequest(userCode, subject) }
   fun linkStatus(id: String) = links[id]?.status
+  /** `subject_confirmed` per link request; a link not listed answers like a service that predates it. */
+  val subjectConfirmed = mutableMapOf<String, Boolean>()
+  val linkStatusReads = mutableListOf<String>()
   fun join(id: String) = joins[id]
   fun setJoinStatus(id: String, status: String) { joins[id]?.status = status }
 
@@ -190,6 +193,13 @@ class FakeAccountService {
           )
         }
         return respond(200, obj("requests" to JsonArray(listed)))
+      }
+      method == "GET" && path.startsWith("join/") && links[path.removePrefix("join/")] != null -> {
+        val id = path.removePrefix("join/")
+        linkStatusReads += id
+        val out = mutableMapOf<String, JsonElement>("status" to JsonPrimitive(links.getValue(id).status))
+        subjectConfirmed[id]?.let { out["subject_confirmed"] = JsonPrimitive(it) }
+        return respond(200, JsonObject(out))
       }
       method == "GET" && path.startsWith("join/") -> {
         val join = joins[path.removePrefix("join/")] ?: return respond(404, obj("error" to "not_found"))

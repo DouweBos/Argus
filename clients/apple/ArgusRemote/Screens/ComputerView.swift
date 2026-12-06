@@ -13,6 +13,7 @@ struct ComputerView: View {
   @State private var name = ""
   @State private var saved = false
   @State private var confirmingUnpair = false
+  @State private var removing: AccountMember?
 
   private var computer: DeviceIdentity? {
     app.hosts.first { $0.deviceId == deviceId }
@@ -43,6 +44,21 @@ struct ComputerView: View {
     // Presence moves while the list is open: a host going quiet or coming back.
     .liveRefresh(enabled: computer?.isAccountHost == true, every: AccountStore.presencePollInterval) {
       await app.account.refreshDirectory()
+    }
+    .alert(
+      "Remove “\(AccountMemberText.title(removing, fallback: ""))” from your account?",
+      isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+      presenting: removing
+    ) { member in
+      Button("Cancel", role: .cancel) {}
+      Button("Remove", role: .destructive) {
+        Task {
+          await app.account.remove(memberId: member.id)
+          router.popToRoot()
+        }
+      }
+    } message: { _ in
+      Text("Your devices stop connecting to it through the account. Link it again with a new code.")
     }
     .alert("Unpair “\(computer?.label ?? "")”?", isPresented: $confirmingUnpair) {
       Button("Cancel", role: .cancel) {}
@@ -80,7 +96,7 @@ struct ComputerView: View {
         SettingsRow(
           "Argus Account",
           description: "On your Argus account, so it connects without a QR code. "
-            + AccountPresenceText.text(online: presence.online, lastSeen: presence.lastSeen)
+            + AccountPresenceText.text(online: presence.online, lastSeen: presence.lastSeen, unfinished: presence.unfinished)
         )
       }
     }
@@ -167,11 +183,7 @@ struct ComputerView: View {
         HStack {
           Spacer()
           Btn(label: "Remove from Account", tone: .danger, small: true, hugs: true) {
-            guard let id = computer.accountHostId else { return }
-            Task {
-              await app.account.remove(memberId: id)
-              router.popToRoot()
-            }
+            removing = computer.accountHostId.flatMap { app.account.host($0)?.member }
           }
         }
       }

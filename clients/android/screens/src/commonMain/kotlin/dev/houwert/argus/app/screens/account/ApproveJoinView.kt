@@ -51,7 +51,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun ApproveJoinSheet(account: AccountStore, request: AccountJoinRequestInfo, onClose: () -> Unit) {
   val approval by account.approval.collectAsState()
-  val name = request.subject?.member?.name ?: "This device"
+  val name = AccountMemberText.title(request.subject?.member, fallback = "This device")
   LaunchedEffect(request.requestId) { account.approve(request) }
   DisposableEffect(request.requestId) {
     onDispose {
@@ -69,7 +69,7 @@ fun ApproveJoinSheet(account: AccountStore, request: AccountJoinRequestInfo, onC
       when (val flow = approval) {
         ApprovalFlow.Idle, is ApprovalFlow.Working -> Loading("Checking $name")
         is ApprovalFlow.Confirm -> {
-          MutedText("${flow.name} shows a code too. Only add it if they're the same.")
+          MutedText("${AccountMemberText.title(flow.name, flow.appLabel)} shows a code too. Only add it if they're the same.")
           CheckCodeCard(flow.sas)
           Btn("Codes match, add it") { account.perform { confirmApproval() } }
           Btn("They don't match", tone = ButtonTone.Danger) {
@@ -79,9 +79,13 @@ fun ApproveJoinSheet(account: AccountStore, request: AccountJoinRequestInfo, onC
             }
           }
         }
+        is ApprovalFlow.AwaitingSubject -> {
+          Loading("Waiting for ${AccountMemberText.title(flow.name, flow.appLabel)} to confirm the code")
+          MutedText("It's on your account. Confirm the code on the computer to finish linking it.")
+        }
         is ApprovalFlow.Done -> {
           EmptyState(
-            SfSymbol["checkmark.circle"], "${flow.name} is on your account", Modifier.heightIn(max = 260.dp),
+            SfSymbol["checkmark.circle"], "${AccountMemberText.title(flow.name, flow.appLabel)} is on your account", Modifier.heightIn(max = 260.dp),
             body = if (flow.role == AccountMember.Role.Host) "It shows up under Computers and connects without a QR code."
             else "It can now reach every computer on your account.",
           )
@@ -128,7 +132,7 @@ fun JoinRequestPrompt(account: AccountStore) {
   }
   asking?.let { request ->
     ConfirmDialog(
-      "${request.subject?.member?.name ?: "A device"} wants to join your account", "Review", { reviewing = request }, { asking = null },
+      "${AccountMemberText.title(request.subject?.member)} wants to join your account", "Review", { reviewing = request }, { asking = null },
       message = "You'll compare a 6-digit code on both screens. Didn't just sign in on it? Choose Cancel and deny it in Settings, Account.",
     )
   }

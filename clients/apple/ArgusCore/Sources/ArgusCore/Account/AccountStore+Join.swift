@@ -9,13 +9,13 @@ public enum JoinFlow: Equatable, Sendable {
   case requesting
   /// Asked; no device has picked it up yet.
   case waiting
-  /// Compare `sas` with the code on `approverName` before confirming.
-  case compare(sas: String, approverName: String)
+  /// Compare `sas` with the code on `approverName` (running `approverApp`) before confirming.
+  case compare(sas: String, approverName: String, approverApp: String)
   /// Codes match here; waiting for `approverName` to finish.
-  case confirmed(approverName: String)
+  case confirmed(approverName: String, approverApp: String)
   /// `approverName` already added this device, approved while this one wasn't
   /// watching (a relaunch). Check `sas` against the code it lists for this device.
-  case alreadyApproved(sas: String, approverName: String)
+  case alreadyApproved(sas: String, approverName: String, approverApp: String)
   case denied
   case expired
   case failed(String)
@@ -55,8 +55,9 @@ extension AccountStore {
       }
       do {
         guard let seed = AccountCodec.fromB64(keys.signSeed) else { throw AccountStoreError.keys }
-        let proof = try AccountEntryBuilder.proof(for: keys.member, seed: seed)
-        let ticket = try await client.join(member: keys.member, proof: proof)
+        let member = try keys.member(app: app)
+        let proof = try AccountEntryBuilder.proof(for: member, seed: seed)
+        let ticket = try await client.join(member: member, proof: proof)
         pendingJoin = PendingJoin(requestId: ticket.requestId, info: info, provider: provider)
         vault.pendingJoin = AccountPendingJoin(
           requestId: ticket.requestId, accountId: info.accountId, epoch: info.epoch)
@@ -207,21 +208,26 @@ extension AccountStore {
     pending.sas = sas
     pending.confirmedCommit = confirmed ? sas.commit : nil
     pendingJoin = pending
+    let name = found.member.name
+    let app = found.member.appLabel
     join =
       confirmed
-      ? .confirmed(approverName: found.member.name) : .compare(sas: sas.sas, approverName: found.member.name)
+      ? .confirmed(approverName: name, approverApp: app)
+      : .compare(sas: sas.sas, approverName: name, approverApp: app)
   }
 
   /// "Codes match" on this device. The approver still has to confirm too.
   public func confirmJoinCode() async {
-    guard var pending = pendingJoin, let sas = pending.sas, case .compare(_, let name) = join else { return }
+    guard var pending = pendingJoin, let sas = pending.sas, case .compare(_, let name, let app) = join else {
+      return
+    }
     pending.confirmedCommit = sas.commit
     pendingJoin = pending
     // Kept so a relaunch only adopts an approval that carries this code.
     vault.joinRequestId = pending.requestId
     vault.joinCommit = sas.commit
     await vaultStore.save(vault)
-    join = .confirmed(approverName: name)
+    join = .confirmed(approverName: name, approverApp: app)
     await pollJoin()
   }
 
@@ -240,6 +246,10 @@ extension AccountStore {
     case .ok(let verified):
       guard verified.admits(memberId: keys.memberId, requestId: pending.requestId, sasCommit: commit) else {
         await endJoin(.failed("The approval didn't carry the code you compared, so this device didn't join."), nil)
+        return
+      }
+      guard recordsOwnApp(verified) else {
+        await endJoin(.failed(Self.wrongAppMessage), nil)
         return
       }
       await adoptJoin(verified, entries: entries, provider: pending.provider)
@@ -302,7 +312,7 @@ extension AccountStore {
       try? await client.deny(requestId: open)
     }
     guard let keys = vault.keys, let found = verified.liveMember(keys.memberId),
-      found.member.noisePub == keys.noisePub,
+      found.member.noisePub == keys.noisePub, found.member.sameApp(as: app),
       // A code was confirmed here for this request, and it isn't this one.
       vault.joinRequestId != found.requestId || vault.joinCommit == found.sasCommit,
       let approval = AccountLog.approvals(entries)[keys.memberId],
@@ -314,7 +324,8 @@ extension AccountStore {
       return
     }
     approvedJoin = ApprovedJoin(entries: entries, state: verified, approval: approval, info: info, provider: provider)
-    join = .alreadyApproved(sas: approval.sas.sas, approverName: approver.member.name)
+    join = .alreadyApproved(
+      sas: approval.sas.sas, approverName: approver.member.name, approverApp: approver.member.appLabel)
   }
 
   /// The code matches the one the approver lists for this device: adopt.
@@ -353,6 +364,16 @@ extension AccountStore {
     guard let keys = vault.keys, let requestId = vault.joinRequestId, let commit = vault.joinCommit else {
       return false
     }
-    return state.admits(memberId: keys.memberId, requestId: requestId, sasCommit: commit)
+    return state.admits(memberId: keys.memberId, requestId: requestId, sasCommit: commit) && recordsOwnApp(state)
   }
+
+  /// The log names this device as the app it declared, like a code that matches.
+  func recordsOwnApp(_ state: AccountLogState) -> Bool {
+    guard let keys = vault.keys else { return false }
+    return state.liveMember(keys.memberId)?.member.sameApp(as: app) == true
+  }
+
+  static let wrongAppMessage =
+    "The approval recorded this device as a different app, so it didn't join. Deny it on the other device and try again."
+
 }

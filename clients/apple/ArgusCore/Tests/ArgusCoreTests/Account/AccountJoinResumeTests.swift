@@ -12,7 +12,7 @@ extension AccountJoinTests {
 
     let relaunched = relaunch(memory)
     await relaunched.start()
-    #expect(relaunched.join == .compare(sas: sas.sas, approverName: "Phone"))
+    #expect(relaunched.join == .compare(sas: sas.sas, approverName: "Phone", approverApp: "Argus"))
     #expect(service.joinIds == [requestId])
   }
 
@@ -23,7 +23,7 @@ extension AccountJoinTests {
 
     let relaunched = relaunch(memory)
     await relaunched.start()
-    #expect(relaunched.join == .confirmed(approverName: "Phone"))
+    #expect(relaunched.join == .confirmed(approverName: "Phone", approverApp: "Argus"))
 
     let keys = try #require(await memory.vault.keys)
     try phoneApproves(requestId, member: keys.member, proof: proof(keys), commit: sas.commit)
@@ -57,7 +57,7 @@ extension AccountJoinTests {
     var events: [AccountStore.Event] = []
     relaunched.onEvent = { events.append($0) }
     await relaunched.start()
-    #expect(relaunched.join == .alreadyApproved(sas: sas.sas, approverName: "Phone"))
+    #expect(relaunched.join == .alreadyApproved(sas: sas.sas, approverName: "Phone", approverApp: "Argus"))
     #expect(service.joinIds == [requestId])
     #expect(await memory.vault.keys == keys)
 
@@ -128,7 +128,7 @@ extension AccountJoinTests {
     let keys = try #require(await memory.vault.keys)
     try phoneApproves(requestId, member: keys.member, proof: proof(keys), commit: sas.commit)
     await store.retryJoin()
-    #expect(store.join == .alreadyApproved(sas: sas.sas, approverName: "Phone"))
+    #expect(store.join == .alreadyApproved(sas: sas.sas, approverName: "Phone", approverApp: "Argus"))
     #expect(service.joinIds.count == 2)
     #expect(await memory.vault.keys == keys)
     #expect(service.join(second)?.status == "denied")
@@ -146,6 +146,6 @@ extension AccountJoinTests {
     try phoneApproves(requestId, member: keys.member, proof: proof(keys), commit: sas.commit)
     service.setJoinStatus(second, "expired")
     await store.pollJoin()
-    #expect(store.join == .alreadyApproved(sas: sas.sas, approverName: "Phone"))
+    #expect(store.join == .alreadyApproved(sas: sas.sas, approverName: "Phone", approverApp: "Argus"))
   }
 }

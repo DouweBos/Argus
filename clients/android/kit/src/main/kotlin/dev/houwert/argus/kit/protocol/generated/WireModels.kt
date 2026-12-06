@@ -34,6 +34,17 @@ data class AccountApprovalStateAwaitingSas(
   @SerialName("sas") val sas: String,
   @SerialName("subject_name") val subjectName: String,
   @SerialName("subject_role") val subjectRole: AccountMemberRole,
+  @SerialName("subject_app") val subjectApp: String,
+  @SerialName("subject_app_label") val subjectAppLabel: String,
+)
+
+@Serializable
+data class AccountApprovalStateAwaitingSubject(
+  @SerialName("kind") val kind: String,
+  @SerialName("request_id") val requestId: String,
+  @SerialName("subject_name") val subjectName: String,
+  @SerialName("subject_role") val subjectRole: AccountMemberRole,
+  @SerialName("subject_app_label") val subjectAppLabel: String,
 )
 
 @Serializable
@@ -53,6 +64,7 @@ data class AccountApprovalStateError(
 sealed interface AccountApprovalState {
   data class Idle(val value: AccountApprovalStateIdle) : AccountApprovalState
   data class AwaitingSas(val value: AccountApprovalStateAwaitingSas) : AccountApprovalState
+  data class AwaitingSubject(val value: AccountApprovalStateAwaitingSubject) : AccountApprovalState
   data class Approved(val value: AccountApprovalStateApproved) : AccountApprovalState
   data class Error(val value: AccountApprovalStateError) : AccountApprovalState
   data class Unknown(val value: JsonElement) : AccountApprovalState
@@ -61,6 +73,7 @@ sealed interface AccountApprovalState {
     override fun decode(json: Json, tag: String?, element: JsonElement): AccountApprovalState = when (tag) {
       "idle" -> Idle(json.decodeFromJsonElement(element))
       "awaiting_sas" -> AwaitingSas(json.decodeFromJsonElement(element))
+      "awaiting_subject" -> AwaitingSubject(json.decodeFromJsonElement(element))
       "approved" -> Approved(json.decodeFromJsonElement(element))
       "error" -> Error(json.decodeFromJsonElement(element))
       else -> Unknown(element)
@@ -69,6 +82,7 @@ sealed interface AccountApprovalState {
     override fun encode(json: Json, value: AccountApprovalState): JsonElement = when (value) {
       is Idle -> json.encodeToJsonElement(value.value)
       is AwaitingSas -> json.encodeToJsonElement(value.value)
+      is AwaitingSubject -> json.encodeToJsonElement(value.value)
       is Approved -> json.encodeToJsonElement(value.value)
       is Error -> json.encodeToJsonElement(value.value)
       is Unknown -> value.value
@@ -147,11 +161,14 @@ data class AccountHost(
   @SerialName("host_id") val hostId: String,
   @SerialName("name") val name: String,
   @SerialName("platform") val platform: String,
+  @SerialName("app") val app: String? = null,
+  @SerialName("app_label") val appLabel: String? = null,
   @SerialName("noise_pub") val noisePub: String,
   @SerialName("endpoints") val endpoints: List<RemoteEndpoint>,
   @SerialName("last_seen") @EncodeDefault val lastSeen: Double? = null,
   @SerialName("online") val online: Boolean,
   @SerialName("is_self") val isSelf: Boolean,
+  @SerialName("unfinished") val unfinished: Boolean? = null,
 )
 
 @Serializable
@@ -161,6 +178,8 @@ data class AccountJoinRequest(
   @SerialName("subject_name") val subjectName: String,
   @SerialName("subject_role") val subjectRole: AccountMemberRole,
   @SerialName("subject_kind") val subjectKind: String,
+  @SerialName("subject_app") val subjectApp: String,
+  @SerialName("subject_app_label") val subjectAppLabel: String,
   @SerialName("status") val status: String,
   @SerialName("created_at") val createdAt: Double,
   @SerialName("expires_at") val expiresAt: Double,
@@ -190,6 +209,8 @@ data class AccountLinkStateAwaitingSas(
   @SerialName("kind") val kind: String,
   @SerialName("sas") val sas: String,
   @SerialName("approver_name") val approverName: String,
+  @SerialName("approver_app") val approverApp: String,
+  @SerialName("approver_app_label") val approverAppLabel: String,
 )
 
 @Serializable
@@ -200,6 +221,7 @@ data class AccountLinkStateAwaitingApproval(
 @Serializable
 data class AccountLinkStateLinked(
   @SerialName("kind") val kind: String,
+  @SerialName("resumed") val resumed: Boolean? = null,
 )
 
 @Serializable
@@ -274,6 +296,8 @@ data class AccountMemberInfo(
   @SerialName("name") val name: String,
   @SerialName("created_at") val createdAt: Double,
   @SerialName("is_self") val isSelf: Boolean,
+  @SerialName("app") val app: String? = null,
+  @SerialName("app_label") val appLabel: String? = null,
 )
 
 @Serializable
@@ -2955,6 +2979,7 @@ data class DeviceMember(
   @SerialName("noise_pub") val noisePub: String,
   @SerialName("name") val name: String,
   @SerialName("created_at") val createdAt: Double,
+  @SerialName("app") val app: MemberApp? = null,
   @SerialName("role") val role: String,
   @SerialName("kind") val kind: String,
 )
@@ -3878,6 +3903,7 @@ data class HostMember(
   @SerialName("noise_pub") val noisePub: String,
   @SerialName("name") val name: String,
   @SerialName("created_at") val createdAt: Double,
+  @SerialName("app") val app: MemberApp? = null,
   @SerialName("role") val role: String,
   @SerialName("platform") val platform: String,
 )
@@ -4988,6 +5014,13 @@ data class McpTestResult(
 data class McpTool(
   @SerialName("name") val name: String,
   @SerialName("description") val description: String? = null,
+)
+
+@Serializable
+data class MemberApp(
+  @SerialName("id") val id: String,
+  @SerialName("label") val label: String? = null,
+  @SerialName("sig") val sig: String,
 )
 
 @Serializable

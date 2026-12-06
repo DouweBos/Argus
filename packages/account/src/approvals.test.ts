@@ -13,6 +13,7 @@ import {
   generateSigningKey,
   makeEntry,
   makeProof,
+  signMemberApp,
   verifyLog,
 } from "@argus/remote-protocol";
 import { x25519 } from "@noble/curves/ed25519.js";
@@ -209,6 +210,8 @@ describe("account approvals", () => {
       sas: expected.sas,
       subject_name: "Tablet",
       subject_role: "device",
+      subject_app: "argus",
+      subject_app_label: "Argus",
     });
 
     await expect(approvals.confirmJoin(true)).resolves.toEqual({
@@ -236,6 +239,100 @@ describe("account approvals", () => {
     await expect(
       trust.findAccountDevice(tablet.member.noise_pub),
     ).resolves.toMatchObject({ device_id: tablet.id, source: "account" });
+  });
+
+  it("names a computer's app and waits for it to confirm the code", async () => {
+    await linkedHost("cli");
+    const sign = generateSigningKey();
+    const noise = x25519.utils.randomSecretKey();
+    const bare = {
+      id: "runner-1",
+      role: "host" as const,
+      platform: "darwin",
+      sign_pub: sign.pub,
+      noise_pub: Buffer.from(x25519.getPublicKey(noise)).toString("base64"),
+      name: "MacBook",
+      created_at: 1,
+    };
+    const runner = {
+      ...bare,
+      app: signMemberApp(
+        bare,
+        { id: "proteus", label: "Proteus runner" },
+        sign.priv,
+      ),
+    };
+    fake.requests.set("req-runner", {
+      id: "req-runner",
+      code: "",
+      kind: "host",
+      subject: {
+        host: runner,
+        proofs: { [runner.id]: makeProof(runner, sign.priv) },
+      },
+      status: "claimed",
+      accountId: fake.accountId,
+      approver: null,
+      head: null,
+      throughSeq: null,
+    });
+    const approvals = await import("./approvals");
+    approvals.setSubjectPollMs(10);
+
+    await expect(approvals.listRequests()).resolves.toMatchObject([
+      { subject_app: "proteus", subject_app_label: "Proteus runner" },
+    ]);
+    await expect(approvals.approveJoin("req-runner")).resolves.toMatchObject({
+      kind: "awaiting_sas",
+      subject_app_label: "Proteus runner",
+    });
+    await expect(approvals.confirmJoin(true)).resolves.toMatchObject({
+      kind: "awaiting_subject",
+      subject_name: "MacBook",
+      subject_app_label: "Proteus runner",
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    const status = await import("./status");
+    expect(status.getApprovalState().kind).toBe("awaiting_subject");
+
+    fake.requests.get("req-runner")!.subjectConfirmed = true;
+    await waitFor(() => status.getApprovalState().kind === "approved");
+  });
+
+  it("refuses a computer whose app the service relabelled", async () => {
+    await linkedHost("cli");
+    const sign = generateSigningKey();
+    const bare = {
+      id: "runner-2",
+      role: "host" as const,
+      platform: "darwin",
+      sign_pub: sign.pub,
+      noise_pub: sign.pub,
+      name: "MacBook",
+      created_at: 1,
+    };
+    const app = signMemberApp(bare, { id: "proteus" }, sign.priv);
+    const runner = { ...bare, app: { ...app, id: "argus" } };
+    fake.requests.set("req-relabelled", {
+      id: "req-relabelled",
+      code: "",
+      kind: "host",
+      subject: {
+        host: runner,
+        proofs: { [runner.id]: makeProof(runner, sign.priv) },
+      },
+      status: "claimed",
+      accountId: fake.accountId,
+      approver: null,
+      head: null,
+      throughSeq: null,
+    });
+    const approvals = await import("./approvals");
+
+    await expect(approvals.listRequests()).resolves.toEqual([]);
+    await expect(approvals.approveJoin("req-relabelled")).rejects.toMatch(
+      /don't check out/,
+    );
   });
 
   it("hides and refuses a join whose proof doesn't check out", async () => {
@@ -351,6 +448,61 @@ describe("account approvals", () => {
     });
     await expect(members.renameMember(phone.id, "")).rejects.toMatch(/1–64/);
     expect(status.accountStatus().head_seq).toBe(fake.entries.length - 1);
+  });
+
+  it("flags a computer that never finished linking and removes it from the console", async () => {
+    const { phone, service } = await linkedHost("electron");
+    const sign = generateSigningKey();
+    const stale = {
+      id: "stale-1",
+      role: "host" as const,
+      platform: "linux",
+      sign_pub: sign.pub,
+      noise_pub: sign.pub,
+      name: "Box",
+      created_at: 1,
+    };
+    expect(
+      fake.append([
+        phoneWrites(phone, {
+          type: "add_host",
+          member: stale,
+          request_id: "",
+          sas_commit: "",
+          proof: makeProof(stale, sign.priv),
+        }),
+      ]),
+    ).toBe(201);
+    await (await import("./lifecycle")).syncLog();
+    await waitFor(() => fake.presence.size === 1, 5000);
+
+    const hosts = await service.listHosts();
+    expect(hosts.find((h) => h.host_id === stale.id)).toMatchObject({
+      unfinished: true,
+      app_label: "Argus",
+    });
+    expect(hosts.find((h) => h.is_self)?.unfinished).toBe(false);
+
+    const lines: string[] = [];
+    const consoleInput = (await import("./console")).attachConsoleAccount(
+      (line) => lines.push(line),
+    );
+    consoleInput("account");
+    await waitFor(() => lines.some((l) => l.includes("didn't finish linking")));
+    const number = lines
+      .find((l) => l.includes("Argus on Box"))!
+      .trim()
+      .split(".")[0];
+    consoleInput(`account remove ${number}`);
+    await waitFor(() => lines.some((l) => l.startsWith("Remove Argus on Box")));
+    consoleInput("y");
+    await waitFor(() =>
+      lines.includes("Removed Argus on Box from your account."),
+    );
+    expect(JSON.parse(fake.entries.at(-1)!.body)).toMatchObject({
+      type: "revoke",
+      member_id: stale.id,
+    });
   });
 
   it("won't remove others without a window device", async () => {

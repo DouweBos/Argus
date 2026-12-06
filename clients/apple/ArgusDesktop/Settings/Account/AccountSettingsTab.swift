@@ -126,7 +126,8 @@ private struct AccountOverview: View {
         HStack {
           StatusDot(tone: host.online ? .success : .muted)
           Text(host.name)
-          Text(AccountPresenceText.text(online: host.online, lastSeen: host.lastSeen))
+          AccountAppBadge(member: host.member)
+          Text(AccountPresenceText.text(online: host.online, lastSeen: host.lastSeen, unfinished: host.unfinished))
             .foregroundStyle(.secondary)
           Spacer()
           Button("Rename") { renaming = host.member }
@@ -155,7 +156,7 @@ private struct AccountOverview: View {
       Button("Sign Out", role: .destructive) { Task { await account.signOut() } }
     }
     .confirmationDialog(
-      "Remove \(removing?.name ?? "") from your account?",
+      "Remove \(AccountMemberText.title(removing?.member, fallback: "")) from your account?",
       isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
     ) {
       Button("Remove", role: .destructive) {
@@ -194,9 +195,10 @@ private struct AddHostByCode: View {
         ProgressView().controlSize(.small)
         Text(message).foregroundStyle(.secondary)
       }
-    case .confirm(let sas, let hostName):
+    case .confirm(let sas, let hostName, let app):
       VStack(alignment: .leading, spacing: 8) {
-        Text("\(hostName) shows a code too. Only confirm if they're the same:").foregroundStyle(.secondary)
+        Text("\(AccountMemberText.title(name: hostName, app: app)) shows a code too. Only confirm if they're the same:")
+          .foregroundStyle(.secondary)
         Text(AccountMemberText.groupedCode(sas))
           .font(.scaled(size: 28, weight: .semibold, design: .monospaced))
           .accessibilityLabel("Check code \(sas)")
@@ -208,9 +210,18 @@ private struct AddHostByCode: View {
             .buttonStyle(.secondary)
         }
       }
-    case .done(let hostName):
+    case .awaitingSubject(let hostName, let app):
       HStack {
-        Label("\(hostName) is on your account.", systemImage: "checkmark.circle").foregroundStyle(theme.success)
+        ProgressView().controlSize(.small)
+        Text("Waiting for \(AccountMemberText.title(name: hostName, app: app)) to confirm the code")
+          .foregroundStyle(.secondary)
+        Spacer()
+        Button("Done") { account.resetLink() }.buttonStyle(.secondary)
+      }
+    case .done(let hostName, let app):
+      HStack {
+        Label("\(AccountMemberText.title(name: hostName, app: app)) is on your account.", systemImage: "checkmark.circle")
+          .foregroundStyle(theme.success)
         Spacer()
         Button("Add Another") {
           code = ""

@@ -15,6 +15,7 @@ import type {
 import { getManagedTunnelState } from "@argus/tunnel";
 import { approveJoin, confirmJoin, listRequests } from "./approvals";
 import { cancelLink, confirmLink, startLink } from "./link";
+import { renameMember, revokeMember } from "./members";
 import { setComputerName } from "./name";
 import { dismissReset } from "./reset";
 import {
@@ -42,6 +43,32 @@ function spaced(sas: string): string {
   return `${sas.slice(0, 3)} ${sas.slice(3)}`;
 }
 
+/** A boxed block so a question can't scroll past unnoticed between log lines. */
+function boxed(lines: string[]): string {
+  const rule = "─".repeat(56);
+
+  return [rule, ...lines.map((l) => `  ${l}`), rule].join("\n");
+}
+
+/** How often an unanswered "Does it match?" is asked again. */
+let reminderMs = 20_000;
+
+/** Test-only: remind quickly. */
+export function setConsoleReminderMs(ms: number): void {
+  reminderMs = ms;
+}
+
+function linkReminder(state: AccountLinkState): string | null {
+  if (state.kind === "awaiting_sas") {
+    return `Still waiting for you: does ${spaced(state.sas)} match the code on ${state.approver_app_label} on "${state.approver_name}"? Type y or n, then Enter.`;
+  }
+  if (state.kind === "awaiting_first") {
+    return "Still waiting for you: make this computer the first on your account? Type y or n, then Enter.";
+  }
+
+  return null;
+}
+
 function describeLink(state: AccountLinkState): string | null {
   switch (state.kind) {
     case "awaiting_claim":
@@ -53,11 +80,19 @@ function describeLink(state: AccountLinkState): string | null {
     case "awaiting_first":
       return "Your account has no computers yet. Make this computer the first? [y/N]";
     case "awaiting_sas":
-      return `Approval requested by "${state.approver_name}". Code there: ${spaced(state.sas)}\nDoes it match? [y/N]`;
+      return boxed([
+        `${state.approver_app_label} on "${state.approver_name}" is approving this computer.`,
+        `Code there:  ${spaced(state.sas)}`,
+        "",
+        "Does it match? Type y or n, then Enter.  [y/N]",
+        "This computer isn't linked until you answer here.",
+      ]);
     case "awaiting_approval":
-      return "Confirmed here. Waiting for the other side to finish…";
+      return "Confirmed here. Waiting for the other side to finish.";
     case "linked":
-      return "Linked. This computer now shows up on your devices.";
+      return state.resumed
+        ? "Already linked to your account: it was approved before this computer restarted. It now shows up on your devices."
+        : "Linked. This computer now shows up on your devices.";
     case "error":
       return `Linking failed: ${state.message}`;
     case "idle":
@@ -68,7 +103,14 @@ function describeLink(state: AccountLinkState): string | null {
 function describeApproval(state: AccountApprovalState): string | null {
   switch (state.kind) {
     case "awaiting_sas":
-      return `Approving "${state.subject_name}". Code on that ${noun(state.subject_role)}: ${spaced(state.sas)}\nDoes it match? [y/N]`;
+      return boxed([
+        `${state.subject_app_label} on "${state.subject_name}" wants to join your account.`,
+        `Code on that ${noun(state.subject_role)}:  ${spaced(state.sas)}`,
+        "",
+        "Does it match? Type y or n, then Enter.  [y/N]",
+      ]);
+    case "awaiting_subject":
+      return `Approved here. Waiting for ${state.subject_app_label} on "${state.subject_name}" to confirm the code on that ${noun(state.subject_role)}.`;
     case "approved":
       return `Approved. That ${noun(state.subject_role)} is now on your account.`;
     case "error":
@@ -84,6 +126,83 @@ export function describeReset(notice: AccountResetNotice): string {
   const on = new Date(notice.at).toLocaleString();
 
   return `This account was reset${by} on ${on}. Type "login" to link this computer again (or "account dismiss").`;
+}
+
+interface NumberedMember {
+  id: string;
+  title: string;
+  line: string;
+}
+
+/** Computers then devices, in the order `account` prints and numbers them. */
+async function numberedMembers(): Promise<NumberedMember[]> {
+  const out: NumberedMember[] = [];
+  for (const host of await listHosts()) {
+    const title = `${host.app_label ?? "Argus"} on ${host.name}`;
+    let where = host.online ? "online" : "offline";
+    if (host.unfinished) {
+      where = "didn't finish linking — remove it or link it again";
+    }
+    out.push({
+      id: host.host_id,
+      title,
+      line: `${title}${host.is_self ? " (this computer)" : ""} — ${where}`,
+    });
+  }
+  for (const device of listMembers().filter((m) => m.role === "device")) {
+    const title = `${device.app_label ?? "Argus"} on ${device.name}`;
+    out.push({
+      id: device.id,
+      title,
+      line: `${title} — ${device.kind} device`,
+    });
+  }
+
+  return out;
+}
+
+let pendingRemoval: NumberedMember | null = null;
+
+async function confirmRemoval(
+  yes: boolean,
+  print: (line: string) => void,
+): Promise<void> {
+  const target = pendingRemoval;
+  pendingRemoval = null;
+  if (!target || !yes) {
+    print("Nothing was removed.");
+
+    return;
+  }
+  await revokeMember(target.id);
+  print(`Removed ${target.title} from your account.`);
+}
+
+/** `account remove <n>` / `account rename <n> <name>`, by the numbers `account` prints. */
+async function changeMember(
+  action: "remove" | "rename",
+  args: string[],
+  print: (line: string) => void,
+): Promise<void> {
+  const members = await numberedMembers();
+  const target = members[Number(args[0]) - 1];
+  const name = args.slice(1).join(" ").trim();
+  if (!target || (action === "rename" && !name)) {
+    print(
+      action === "remove"
+        ? 'Type "account remove <number>", using a number from "account".'
+        : 'Type "account rename <number> <name>", using a number from "account".',
+    );
+
+    return;
+  }
+  if (action === "remove") {
+    pendingRemoval = target;
+    print(`Remove ${target.title} from your account? [y/N]`);
+  } else {
+    await renameMember(target.id, name);
+    print(`Renamed ${target.title} to "${name}".`);
+  }
 }
 
 async function printAccount(print: (line: string) => void): Promise<void> {
@@ -107,12 +226,12 @@ async function printAccount(print: (line: string) => void): Promise<void> {
       ? `Tunnel: ${tunnel.url}`
       : `Tunnel: ${tunnel.phase === "off" ? `off (${tunnel.reason ?? "off"})` : tunnel.phase}`,
   );
-  for (const host of await listHosts()) {
-    const where = host.online ? "online" : "offline";
-    print(`  ${host.name}${host.is_self ? " (this computer)" : ""} — ${where}`);
-  }
-  for (const device of listMembers().filter((m) => m.role === "device")) {
-    print(`  ${device.name} — ${device.kind} device`);
+  const members = await numberedMembers();
+  members.forEach((m, i) => print(`  ${i + 1}. ${m.line}`));
+  if (members.length > 1) {
+    print(
+      'Type "account remove <number>" or "account rename <number> <name>" to change one.',
+    );
   }
   const waiting = await listRequests().catch(() => []);
   if (waiting.length > 0) {
@@ -193,7 +312,9 @@ async function approve(
   const index = arg ? Number(arg) - 1 : 0;
   if (requests.length > 1 && !arg) {
     requests.forEach((r, i) =>
-      print(`  ${i + 1}. ${r.subject_name} (${noun(r.subject_role)})`),
+      print(
+        `  ${i + 1}. ${r.subject_app_label} on ${r.subject_name} (${noun(r.subject_role)})`,
+      ),
     );
     print('Type "approve <number>".');
 
@@ -216,6 +337,23 @@ export function attachConsoleAccount(
   print: (line: string) => void,
 ): (input: string) => boolean {
   let shownReset: number | null = null;
+  let reminder: NodeJS.Timeout | null = null;
+  const remindWhile = (state: AccountLinkState) => {
+    if (reminder) {
+      clearInterval(reminder);
+      reminder = null;
+    }
+    const line = linkReminder(state);
+    if (line) {
+      reminder = setInterval(() => {
+        const again = linkReminder(getLinkState());
+        if (again) {
+          print(again);
+        }
+      }, reminderMs);
+      reminder.unref?.();
+    }
+  };
   addHostEventSink((channel, args) => {
     let line: string | null = null;
     if (channel === "account:status") {
@@ -226,6 +364,7 @@ export function attachConsoleAccount(
       shownReset = reset?.epoch ?? null;
     } else if (channel === "account:link-state") {
       line = describeLink(args[0] as AccountLinkState);
+      remindWhile(args[0] as AccountLinkState);
     } else if (channel === "account:approval-state") {
       line = describeApproval(args[0] as AccountApprovalState);
     }
@@ -246,6 +385,11 @@ export function attachConsoleAccount(
       (link === "awaiting_first" || link === "awaiting_sas")
     ) {
       confirmLink(answer).catch(fail);
+
+      return true;
+    }
+    if (answer !== null && pendingRemoval) {
+      confirmRemoval(answer, print).catch(fail);
 
       return true;
     }
@@ -272,6 +416,8 @@ export function attachConsoleAccount(
       case "account":
         if (arg === "set") {
           setSetting(rest, print).catch(fail);
+        } else if (arg === "remove" || arg === "rename") {
+          changeMember(arg, rest, print).catch(fail);
         } else if (arg === "dismiss") {
           dismissReset()
             .then(() => print("Dismissed."))

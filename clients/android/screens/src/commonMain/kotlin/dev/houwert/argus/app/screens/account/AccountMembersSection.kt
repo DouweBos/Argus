@@ -29,6 +29,7 @@ import dev.houwert.argus.core.account.remove
 import dev.houwert.argus.core.account.rename
 import dev.houwert.argus.kit.account.AccountJoinRequestInfo
 import dev.houwert.argus.kit.account.AccountMember
+import dev.houwert.argus.ui.components.Badge
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.ConfirmDialog
@@ -39,6 +40,7 @@ import dev.houwert.argus.ui.components.SettingsLayout
 import dev.houwert.argus.ui.components.TextPromptDialog
 import dev.houwert.argus.ui.icons.Icon as ArgusIcon
 import dev.houwert.argus.ui.theme.ArgusTheme
+import dev.houwert.argus.ui.theme.Tone
 import dev.houwert.argus.ui.theme.argusFont
 
 /** Account, signed in: who is waiting to join, each reviewed with a code. */
@@ -53,7 +55,10 @@ fun AccountRequestsGroup(account: AccountStore) {
   ) {
     for (request in requests) {
       val member = request.subject?.member
-      AccountMemberRow(AccountMemberText.icon(member), ArgusTheme.colors.accent, member?.name ?: "Unknown", AccountMemberText.kind(member)) {
+      AccountMemberRow(
+        AccountMemberText.icon(member), ArgusTheme.colors.accent, member?.name ?: "Unknown", AccountMemberText.kind(member),
+        badge = AccountMemberText.appBadge(member),
+      ) {
         Btn("Deny", tone = ButtonTone.Ghost, small = true, hugs = true) { account.perform { deny(request.requestId) } }
         Btn("Review", small = true, hugs = true) { reviewing = request }
       }
@@ -76,6 +81,7 @@ fun AccountDevicesGroup(account: AccountStore) {
         AccountMemberText.icon(device), ArgusTheme.colors.textSecondary,
         if (isSelf) "${device.name} (this $DEVICE_NOUN)" else device.name,
         AccountMemberText.detail(device, account.approvalCode(device.id)),
+        badge = AccountMemberText.appBadge(device),
       ) {
         OverflowMenu(
           "Manage ${device.name}",
@@ -89,16 +95,16 @@ fun AccountDevicesGroup(account: AccountStore) {
   }
   removing?.let { device ->
     ConfirmDialog(
-      "Remove “${device.name}” from your account?", "Remove", { account.perform { remove(device.id) } }, { removing = null },
+      "Remove “${AccountMemberText.title(device)}” from your account?", "Remove", { account.perform { remove(device.id) } }, { removing = null },
       message = "It's disconnected from every computer on your account and has to be approved again to come back.", destructive = true,
     )
   }
   renaming?.let { member ->
-    TextPromptDialog("Rename “${member.name}”", member.name, "Rename", { account.perform { rename(member.id, it) } }, { renaming = null })
+    TextPromptDialog("Rename “${AccountMemberText.title(member)}”", member.name, "Rename", { account.perform { rename(member.id, it) } }, { renaming = null })
   }
 }
 
-/** A device or computer on the account: its kind's glyph, name and detail, then its actions. */
+/** A device or computer on the account: its kind's glyph, name (with its app unless Argus) and detail, then its actions. */
 @Composable
 fun AccountMemberRow(
   icon: ImageVector,
@@ -106,6 +112,7 @@ fun AccountMemberRow(
   name: String,
   detail: String,
   leading: (@Composable () -> Unit)? = null,
+  badge: String? = null,
   actions: @Composable RowScope.() -> Unit,
 ) {
   val theme = ArgusTheme.colors
@@ -116,7 +123,10 @@ fun AccountMemberRow(
   ) {
     if (leading != null) leading() else Icon(icon, null, Modifier.size(20.dp).width(24.dp), tint = tint)
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-      Text(name, color = theme.text, style = argusFont(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, Modifier.weight(1f, fill = false), color = theme.text, style = argusFont(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        badge?.let { Badge(it, tone = Tone.Accent) }
+      }
       Text(detail, color = theme.textSecondary, style = argusFont(13), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)

@@ -6,6 +6,10 @@ import dev.houwert.argus.core.account.AccountStore
 import dev.houwert.argus.core.account.IdentityAction
 import dev.houwert.argus.kit.account.AccountMember
 import dev.houwert.argus.kit.account.AccountProfile
+import dev.houwert.argus.kit.account.MemberAppIdentity
+import dev.houwert.argus.kit.account.appId
+import dev.houwert.argus.kit.account.appLabel
+import dev.houwert.argus.kit.account.title
 import dev.houwert.argus.ui.components.CheckCode
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.icons.SfSymbol
@@ -21,6 +25,14 @@ object AccountMemberText {
     "web" -> SfSymbol["globe"]
     else -> Icon.desktop
   }
+
+  /** "Proteus runner on Douwe's MacBook": which app, on which device. */
+  fun title(name: String, app: String): String = "$app on $name"
+
+  fun title(member: AccountMember?, fallback: String = "A device"): String = member?.title ?: fallback
+
+  /** The app beside a member's name, left off for Argus, which nearly every member is. */
+  fun appBadge(member: AccountMember?): String? = member?.takeIf { it.appId != MemberAppIdentity.DEFAULT_ID }?.appLabel
 
   fun kind(member: AccountMember?): String {
     member ?: return ""
@@ -54,6 +66,8 @@ object AccountMemberText {
 
 /** "Online", or "Offline · last seen 2 hours ago". */
 object AccountPresenceText {
+  /** A live host that never published presence: approved, but its linking never finished. */
+  const val UNFINISHED = "Didn't finish linking — remove it or link again"
   fun text(online: Boolean, lastSeen: Double?, nowMs: Long = System.currentTimeMillis()): String {
     if (online) return "Online"
     lastSeen ?: return "Offline"

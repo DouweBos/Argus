@@ -11,7 +11,11 @@ import dev.houwert.argus.kit.account.AccountMember
 import dev.houwert.argus.kit.account.AccountSas
 import dev.houwert.argus.kit.account.AccountSignInProvider
 import dev.houwert.argus.kit.account.AccountVault
+import dev.houwert.argus.kit.account.MemberAppIdentity
 import dev.houwert.argus.kit.account.MemoryAccountVault
+import dev.houwert.argus.kit.account.appId
+import dev.houwert.argus.kit.account.appVerified
+import dev.houwert.argus.kit.account.title
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,6 +83,47 @@ class AccountJoinTest {
       ),
       events,
     )
+  }
+
+  @Test fun joinSignsTheEmbeddersAppAndRefusesAnApprovalThatRelabelsIt() = runTest {
+    service.seed(listOf(genesis()))
+    val (store, memory) = makeStore(backgroundScope, service, auth, kind = "android", app = MemberAppIdentity("proteus"))
+    store.start()
+    store.signIn(AccountSignInProvider.GitHub)
+    val requestId = service.joinIds.first()
+    val requested = service.join(requestId)!!.member
+    assertEquals("proteus", requested.appId)
+    assertTrue(requested.appVerified)
+    val head = service.pickUp(requestId, phone.id, phone.signPub)
+    store.pollJoin()
+    assertEquals("Argus", assertIs<JoinFlow.Compare>(store.join.value).approverApp)
+    store.confirmJoinCode()
+    val keys = memory.vault.keys!!
+    val sas = AccountSas.compute(AccountSas.Input(service.accountId, 0, head.hash, phone.signPub, keys.signPub, keys.noisePub, requestId))
+    // The approver dropped the app: recorded as Argus, which this device never said it was.
+    phoneApproves(requestId, keys.member, proof(keys), sas.commit)
+    store.pollJoin()
+    assertEquals(AccountStore.Phase.AwaitingApproval, store.phase.value)
+    assertIs<JoinFlow.Failed>(store.join.value)
+    assertNull(memory.vault.root)
+  }
+
+  @Test fun joinAdoptsWhenTheAppIsCopiedVerbatim() = runTest {
+    service.seed(listOf(genesis()))
+    val (store, memory) = makeStore(backgroundScope, service, auth, kind = "android", app = MemberAppIdentity("proteus", "Proteus"))
+    store.start()
+    store.signIn(AccountSignInProvider.GitHub)
+    val requestId = service.joinIds.first()
+    val head = service.pickUp(requestId, phone.id, phone.signPub)
+    store.pollJoin()
+    store.confirmJoinCode()
+    val keys = memory.vault.keys!!
+    val sas = AccountSas.compute(AccountSas.Input(service.accountId, 0, head.hash, phone.signPub, keys.signPub, keys.noisePub, requestId))
+    val join = service.join(requestId)!!
+    phoneApproves(requestId, join.member, join.proof, sas.commit)
+    store.pollJoin()
+    assertEquals(AccountStore.Phase.Ready, store.phase.value)
+    assertEquals("Proteus on Phone", store.state.value!!.liveMember(keys.memberId)!!.member.title)
   }
 
   @Test fun approvalWithAnotherCodeIsRefused() = runTest {

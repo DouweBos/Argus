@@ -52,15 +52,15 @@ fun ColumnScope.JoinAccountView(account: AccountStore, onReset: () -> Unit) {
     )
     is JoinFlow.Compare -> {
       TitleText("Compare the codes")
-      MutedText("${flow.approverName} shows a code too. Only confirm if they're the same.")
+      MutedText("${AccountMemberText.title(flow.approverName, flow.approverApp)} shows a code too. Only confirm if they're the same.")
       CheckCodeCard(flow.sas)
       Btn("Codes match") { account.perform { confirmJoinCode() } }
       Btn("They don't match", tone = ButtonTone.Danger) { account.perform { rejectJoinCode() } }
     }
-    is JoinFlow.Confirmed -> Loading("Confirmed here. Finish on ${flow.approverName}")
+    is JoinFlow.Confirmed -> Loading("Confirmed here. Finish on ${AccountMemberText.title(flow.approverName, flow.approverApp)}")
     is JoinFlow.AlreadyApproved -> {
       TitleText("${flow.approverName} approved this $DEVICE_NOUN")
-      MutedText("Check that Settings, Account, Devices on ${flow.approverName} shows this code next to this $DEVICE_NOUN.")
+      MutedText("Check that Settings, Account, Devices in ${AccountMemberText.title(flow.approverName, flow.approverApp)} shows this code next to this $DEVICE_NOUN.")
       CheckCodeCard(flow.sas)
       Btn("Codes match") { account.perform { confirmApprovedJoin() } }
       Btn("Not mine", tone = ButtonTone.Danger) { account.perform { rejectApprovedJoin() } }

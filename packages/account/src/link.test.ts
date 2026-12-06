@@ -12,6 +12,7 @@ import {
   generateSigningKey,
   makeEntry,
   makeProof,
+  memberAppVerified,
   verifyLog,
 } from "@argus/remote-protocol";
 import { x25519 } from "@noble/curves/ed25519.js";
@@ -80,6 +81,15 @@ describe("account link", () => {
     process.env.ARGUS_ACCOUNT_URL = prev.url;
     fs.rmSync(home, { recursive: true, force: true });
   });
+
+  /** A fresh host process on the same home. */
+  async function restart() {
+    vi.resetModules();
+    const storage = nodeSecretStorage("file");
+    (await import("./deviceStore")).configureDeviceStore({
+      storage: () => storage,
+    });
+  }
 
   async function boot() {
     const link = await import("./link");
@@ -169,13 +179,97 @@ describe("account link", () => {
       kind: "awaiting_sas",
       sas,
       approver_name: "Phone",
+      approver_app: "argus",
+      approver_app_label: "Argus",
     });
 
     await link.confirmLink(true);
+    expect(fake.requests.get(request.id)?.subjectConfirmed).toBe(true);
     expect(fake.append(entries)).toBe(201);
     await waitFor(() => status.getLinkState().kind === "linked");
 
     expect(status.accountStatus()).toMatchObject({ linked: true, head_seq: 1 });
+  });
+
+  it("joins as the embedder's app, signed by its own key", async () => {
+    const phone = phoneGenesis();
+    const { link, service, status } = await boot();
+    (await import("./memberApp")).setMemberApp({
+      id: "proteus",
+      label: "Proteus runner",
+    });
+    const started = await link.startLink("cli");
+    const request = fake.claim((started as { user_code: string }).user_code);
+    const host = request.subject.host!;
+    expect(host.app).toMatchObject({ id: "proteus", label: "Proteus runner" });
+    expect(memberAppVerified(host)).toBe(true);
+    const { entries } = phoneApproves(phone, request.id);
+    await waitFor(() => status.getLinkState().kind === "awaiting_sas");
+    await link.confirmLink(true);
+    fake.append(entries);
+    await waitFor(() => status.getLinkState().kind === "linked");
+
+    expect(service.listMembers()).toContainEqual(
+      expect.objectContaining({
+        id: host.id,
+        app: "proteus",
+        app_label: "Proteus runner",
+        is_self: true,
+      }),
+    );
+    expect(service.listMembers()).toContainEqual(
+      expect.objectContaining({
+        id: phone.id,
+        app: "argus",
+        app_label: "Argus",
+      }),
+    );
+  });
+
+  it("adopts a link approved before a restart once it logs in again", async () => {
+    const phone = phoneGenesis();
+    const first = await boot();
+    const started = await first.link.startLink("cli");
+    const request = fake.claim((started as { user_code: string }).user_code);
+    const { entries } = phoneApproves(phone, request.id);
+    await waitFor(() => first.status.getLinkState().kind === "awaiting_sas");
+    // Approved on the phone, but the console never got its "y".
+    expect(fake.append(entries)).toBe(201);
+    first.service.stopAccount();
+    await restart();
+
+    const { link, status } = await boot();
+    await expect(link.startLink("cli")).resolves.toEqual({
+      kind: "linked",
+      resumed: true,
+    });
+    expect(status.accountStatus()).toMatchObject({ linked: true, head_seq: 1 });
+  });
+
+  it("starts over with a new key when an earlier approval can't be checked", async () => {
+    const phone = phoneGenesis();
+    const first = await boot();
+    const started = await first.link.startLink("cli");
+    const request = fake.claim((started as { user_code: string }).user_code);
+    const { entries } = phoneApproves(phone, request.id);
+    await waitFor(() => first.status.getLinkState().kind === "awaiting_sas");
+    expect(fake.append(entries)).toBe(201);
+    first.service.stopAccount();
+    await restart();
+    // As if the code was never kept (an older version): nothing proves this approval.
+    const store = await import("./store");
+    const record = (await store.readAccountRecord())!;
+    const staleId = record.host_id;
+    await store.writeAccountRecord({ ...record, pending_link: null });
+
+    const { link } = await boot();
+    const failed = await link.startLink("cli");
+    expect(failed).toMatchObject({ kind: "error" });
+    expect((failed as { message: string }).message).toMatch(/remove "/);
+    expect((await store.readAccountRecord())!.host_id).not.toBe(staleId);
+    await expect(link.startLink("cli")).resolves.toMatchObject({
+      kind: "awaiting_claim",
+    });
   });
 
   it("refuses a log whose entry carries a different code", async () => {

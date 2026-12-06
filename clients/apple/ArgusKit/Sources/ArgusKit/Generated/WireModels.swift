@@ -52,6 +52,8 @@ extension ArgusProtocol {
     public var sas: String
     public var subjectName: String
     public var subjectRole: AccountMemberRole
+    public var subjectApp: String
+    public var subjectAppLabel: String
 
     enum CodingKeys: String, CodingKey {
       case kind = "kind"
@@ -59,14 +61,18 @@ extension ArgusProtocol {
       case sas = "sas"
       case subjectName = "subject_name"
       case subjectRole = "subject_role"
+      case subjectApp = "subject_app"
+      case subjectAppLabel = "subject_app_label"
     }
 
-    public init(kind: String, requestId: String, sas: String, subjectName: String, subjectRole: AccountMemberRole) {
+    public init(kind: String, requestId: String, sas: String, subjectName: String, subjectRole: AccountMemberRole, subjectApp: String, subjectAppLabel: String) {
       self.kind = kind
       self.requestId = requestId
       self.sas = sas
       self.subjectName = subjectName
       self.subjectRole = subjectRole
+      self.subjectApp = subjectApp
+      self.subjectAppLabel = subjectAppLabel
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -76,6 +82,41 @@ extension ArgusProtocol {
       try c.encode(sas, forKey: .sas)
       try c.encode(subjectName, forKey: .subjectName)
       try c.encode(subjectRole, forKey: .subjectRole)
+      try c.encode(subjectApp, forKey: .subjectApp)
+      try c.encode(subjectAppLabel, forKey: .subjectAppLabel)
+    }
+  }
+
+  public struct AccountApprovalStateAwaitingSubject: Codable, Sendable {
+    public var kind: String
+    public var requestId: String
+    public var subjectName: String
+    public var subjectRole: AccountMemberRole
+    public var subjectAppLabel: String
+
+    enum CodingKeys: String, CodingKey {
+      case kind = "kind"
+      case requestId = "request_id"
+      case subjectName = "subject_name"
+      case subjectRole = "subject_role"
+      case subjectAppLabel = "subject_app_label"
+    }
+
+    public init(kind: String, requestId: String, subjectName: String, subjectRole: AccountMemberRole, subjectAppLabel: String) {
+      self.kind = kind
+      self.requestId = requestId
+      self.subjectName = subjectName
+      self.subjectRole = subjectRole
+      self.subjectAppLabel = subjectAppLabel
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(kind, forKey: .kind)
+      try c.encode(requestId, forKey: .requestId)
+      try c.encode(subjectName, forKey: .subjectName)
+      try c.encode(subjectRole, forKey: .subjectRole)
+      try c.encode(subjectAppLabel, forKey: .subjectAppLabel)
     }
   }
 
@@ -128,6 +169,7 @@ extension ArgusProtocol {
   public enum AccountApprovalState: Codable, Sendable {
     case idle(AccountApprovalStateIdle)
     case awaitingSas(AccountApprovalStateAwaitingSas)
+    case awaitingSubject(AccountApprovalStateAwaitingSubject)
     case approved(AccountApprovalStateApproved)
     case error(AccountApprovalStateError)
     case unknown(JSONValue)
@@ -139,6 +181,7 @@ extension ArgusProtocol {
       switch tag {
       case "idle": self = .idle(try AccountApprovalStateIdle(from: decoder))
       case "awaiting_sas": self = .awaitingSas(try AccountApprovalStateAwaitingSas(from: decoder))
+      case "awaiting_subject": self = .awaitingSubject(try AccountApprovalStateAwaitingSubject(from: decoder))
       case "approved": self = .approved(try AccountApprovalStateApproved(from: decoder))
       case "error": self = .error(try AccountApprovalStateError(from: decoder))
       default: self = .unknown(try JSONValue(from: decoder))
@@ -149,6 +192,7 @@ extension ArgusProtocol {
       switch self {
       case .idle(let value): try value.encode(to: encoder)
       case .awaitingSas(let value): try value.encode(to: encoder)
+      case .awaitingSubject(let value): try value.encode(to: encoder)
       case .approved(let value): try value.encode(to: encoder)
       case .error(let value): try value.encode(to: encoder)
       case .unknown(let value): try value.encode(to: encoder)
@@ -367,32 +411,41 @@ extension ArgusProtocol {
     public var hostId: String
     public var name: String
     public var platform: String
+    public var app: String?
+    public var appLabel: String?
     public var noisePub: String
     public var endpoints: [RemoteEndpoint]
     public var lastSeen: Double?
     public var online: Bool
     public var isSelf: Bool
+    public var unfinished: Bool?
 
     enum CodingKeys: String, CodingKey {
       case hostId = "host_id"
       case name = "name"
       case platform = "platform"
+      case app = "app"
+      case appLabel = "app_label"
       case noisePub = "noise_pub"
       case endpoints = "endpoints"
       case lastSeen = "last_seen"
       case online = "online"
       case isSelf = "is_self"
+      case unfinished = "unfinished"
     }
 
-    public init(hostId: String, name: String, platform: String, noisePub: String, endpoints: [RemoteEndpoint], lastSeen: Double? = nil, online: Bool, isSelf: Bool) {
+    public init(hostId: String, name: String, platform: String, app: String? = nil, appLabel: String? = nil, noisePub: String, endpoints: [RemoteEndpoint], lastSeen: Double? = nil, online: Bool, isSelf: Bool, unfinished: Bool? = nil) {
       self.hostId = hostId
       self.name = name
       self.platform = platform
+      self.app = app
+      self.appLabel = appLabel
       self.noisePub = noisePub
       self.endpoints = endpoints
       self.lastSeen = lastSeen
       self.online = online
       self.isSelf = isSelf
+      self.unfinished = unfinished
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -400,11 +453,14 @@ extension ArgusProtocol {
       try c.encode(hostId, forKey: .hostId)
       try c.encode(name, forKey: .name)
       try c.encode(platform, forKey: .platform)
+      try c.encodeIfPresent(app, forKey: .app)
+      try c.encodeIfPresent(appLabel, forKey: .appLabel)
       try c.encode(noisePub, forKey: .noisePub)
       try c.encode(endpoints, forKey: .endpoints)
       try c.encode(lastSeen, forKey: .lastSeen)
       try c.encode(online, forKey: .online)
       try c.encode(isSelf, forKey: .isSelf)
+      try c.encodeIfPresent(unfinished, forKey: .unfinished)
     }
   }
 
@@ -414,6 +470,8 @@ extension ArgusProtocol {
     public var subjectName: String
     public var subjectRole: AccountMemberRole
     public var subjectKind: String
+    public var subjectApp: String
+    public var subjectAppLabel: String
     public var status: String
     public var createdAt: Double
     public var expiresAt: Double
@@ -424,17 +482,21 @@ extension ArgusProtocol {
       case subjectName = "subject_name"
       case subjectRole = "subject_role"
       case subjectKind = "subject_kind"
+      case subjectApp = "subject_app"
+      case subjectAppLabel = "subject_app_label"
       case status = "status"
       case createdAt = "created_at"
       case expiresAt = "expires_at"
     }
 
-    public init(requestId: String, kind: String, subjectName: String, subjectRole: AccountMemberRole, subjectKind: String, status: String, createdAt: Double, expiresAt: Double) {
+    public init(requestId: String, kind: String, subjectName: String, subjectRole: AccountMemberRole, subjectKind: String, subjectApp: String, subjectAppLabel: String, status: String, createdAt: Double, expiresAt: Double) {
       self.requestId = requestId
       self.kind = kind
       self.subjectName = subjectName
       self.subjectRole = subjectRole
       self.subjectKind = subjectKind
+      self.subjectApp = subjectApp
+      self.subjectAppLabel = subjectAppLabel
       self.status = status
       self.createdAt = createdAt
       self.expiresAt = expiresAt
@@ -447,6 +509,8 @@ extension ArgusProtocol {
       try c.encode(subjectName, forKey: .subjectName)
       try c.encode(subjectRole, forKey: .subjectRole)
       try c.encode(subjectKind, forKey: .subjectKind)
+      try c.encode(subjectApp, forKey: .subjectApp)
+      try c.encode(subjectAppLabel, forKey: .subjectAppLabel)
       try c.encode(status, forKey: .status)
       try c.encode(createdAt, forKey: .createdAt)
       try c.encode(expiresAt, forKey: .expiresAt)
@@ -524,17 +588,23 @@ extension ArgusProtocol {
     public var kind: String
     public var sas: String
     public var approverName: String
+    public var approverApp: String
+    public var approverAppLabel: String
 
     enum CodingKeys: String, CodingKey {
       case kind = "kind"
       case sas = "sas"
       case approverName = "approver_name"
+      case approverApp = "approver_app"
+      case approverAppLabel = "approver_app_label"
     }
 
-    public init(kind: String, sas: String, approverName: String) {
+    public init(kind: String, sas: String, approverName: String, approverApp: String, approverAppLabel: String) {
       self.kind = kind
       self.sas = sas
       self.approverName = approverName
+      self.approverApp = approverApp
+      self.approverAppLabel = approverAppLabel
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -542,6 +612,8 @@ extension ArgusProtocol {
       try c.encode(kind, forKey: .kind)
       try c.encode(sas, forKey: .sas)
       try c.encode(approverName, forKey: .approverName)
+      try c.encode(approverApp, forKey: .approverApp)
+      try c.encode(approverAppLabel, forKey: .approverAppLabel)
     }
   }
 
@@ -564,18 +636,22 @@ extension ArgusProtocol {
 
   public struct AccountLinkStateLinked: Codable, Sendable {
     public var kind: String
+    public var resumed: Bool?
 
     enum CodingKeys: String, CodingKey {
       case kind = "kind"
+      case resumed = "resumed"
     }
 
-    public init(kind: String) {
+    public init(kind: String, resumed: Bool? = nil) {
       self.kind = kind
+      self.resumed = resumed
     }
 
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(kind, forKey: .kind)
+      try c.encodeIfPresent(resumed, forKey: .resumed)
     }
   }
 
@@ -687,6 +763,8 @@ extension ArgusProtocol {
     public var name: String
     public var createdAt: Double
     public var isSelf: Bool
+    public var app: String?
+    public var appLabel: String?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -695,15 +773,19 @@ extension ArgusProtocol {
       case name = "name"
       case createdAt = "created_at"
       case isSelf = "is_self"
+      case app = "app"
+      case appLabel = "app_label"
     }
 
-    public init(id: String, role: AccountMemberRole, kind: String, name: String, createdAt: Double, isSelf: Bool) {
+    public init(id: String, role: AccountMemberRole, kind: String, name: String, createdAt: Double, isSelf: Bool, app: String? = nil, appLabel: String? = nil) {
       self.id = id
       self.role = role
       self.kind = kind
       self.name = name
       self.createdAt = createdAt
       self.isSelf = isSelf
+      self.app = app
+      self.appLabel = appLabel
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -714,6 +796,8 @@ extension ArgusProtocol {
       try c.encode(name, forKey: .name)
       try c.encode(createdAt, forKey: .createdAt)
       try c.encode(isSelf, forKey: .isSelf)
+      try c.encodeIfPresent(app, forKey: .app)
+      try c.encodeIfPresent(appLabel, forKey: .appLabel)
     }
   }
 
@@ -7858,6 +7942,7 @@ extension ArgusProtocol {
     public var noisePub: String
     public var name: String
     public var createdAt: Double
+    public var app: MemberApp?
     public var role: String
     public var kind: String
 
@@ -7867,16 +7952,18 @@ extension ArgusProtocol {
       case noisePub = "noise_pub"
       case name = "name"
       case createdAt = "created_at"
+      case app = "app"
       case role = "role"
       case kind = "kind"
     }
 
-    public init(id: String, signPub: String, noisePub: String, name: String, createdAt: Double, role: String, kind: String) {
+    public init(id: String, signPub: String, noisePub: String, name: String, createdAt: Double, app: MemberApp? = nil, role: String, kind: String) {
       self.id = id
       self.signPub = signPub
       self.noisePub = noisePub
       self.name = name
       self.createdAt = createdAt
+      self.app = app
       self.role = role
       self.kind = kind
     }
@@ -7888,6 +7975,7 @@ extension ArgusProtocol {
       try c.encode(noisePub, forKey: .noisePub)
       try c.encode(name, forKey: .name)
       try c.encode(createdAt, forKey: .createdAt)
+      try c.encodeIfPresent(app, forKey: .app)
       try c.encode(role, forKey: .role)
       try c.encode(kind, forKey: .kind)
     }
@@ -10375,6 +10463,7 @@ extension ArgusProtocol {
     public var noisePub: String
     public var name: String
     public var createdAt: Double
+    public var app: MemberApp?
     public var role: String
     public var platform: String
 
@@ -10384,16 +10473,18 @@ extension ArgusProtocol {
       case noisePub = "noise_pub"
       case name = "name"
       case createdAt = "created_at"
+      case app = "app"
       case role = "role"
       case platform = "platform"
     }
 
-    public init(id: String, signPub: String, noisePub: String, name: String, createdAt: Double, role: String, platform: String) {
+    public init(id: String, signPub: String, noisePub: String, name: String, createdAt: Double, app: MemberApp? = nil, role: String, platform: String) {
       self.id = id
       self.signPub = signPub
       self.noisePub = noisePub
       self.name = name
       self.createdAt = createdAt
+      self.app = app
       self.role = role
       self.platform = platform
     }
@@ -10405,6 +10496,7 @@ extension ArgusProtocol {
       try c.encode(noisePub, forKey: .noisePub)
       try c.encode(name, forKey: .name)
       try c.encode(createdAt, forKey: .createdAt)
+      try c.encodeIfPresent(app, forKey: .app)
       try c.encode(role, forKey: .role)
       try c.encode(platform, forKey: .platform)
     }
@@ -13595,6 +13687,31 @@ extension ArgusProtocol {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(name, forKey: .name)
       try c.encodeIfPresent(description, forKey: .description)
+    }
+  }
+
+  public struct MemberApp: Codable, Sendable {
+    public var id: String
+    public var label: String?
+    public var sig: String
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case label = "label"
+      case sig = "sig"
+    }
+
+    public init(id: String, label: String? = nil, sig: String) {
+      self.id = id
+      self.label = label
+      self.sig = sig
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encodeIfPresent(label, forKey: .label)
+      try c.encode(sig, forKey: .sig)
     }
   }
 
