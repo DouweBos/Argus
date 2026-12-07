@@ -1,5 +1,13 @@
 # argus
 
+## 0.85.1
+
+### Patch Changes
+
+- 375ad5e: Opening the Argus assistant for the first time no longer shows a "Couldn't start claude" error.
+- c72060a: The Argus assistant keeps running through an app restart, finishing a reply it was in the middle of instead of being stopped.
+- fbb8ace: A push the remote rejects because it has newer changes now offers Pull Then Push again, instead of only Copy Details.
+
 ## 0.85.0
 
 ### Minor Changes
