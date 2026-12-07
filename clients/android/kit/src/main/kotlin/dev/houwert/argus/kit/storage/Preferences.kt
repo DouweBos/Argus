@@ -26,6 +26,8 @@ object PreferenceKey {
   const val TELEMETRY_ID = "telemetry.id"
   const val TELEMETRY_MODE = "telemetry.mode"
   const val TELEMETRY_CONSENT_SEEN = "telemetry.consent.seen"
+  /** Sidebar project folders this device keeps collapsed, by id. */
+  const val COLLAPSED_PROJECT_FOLDERS = "projects.collapsedFolders"
 
   fun draft(agentId: String) = "argus.draft.$agentId"
   fun linkedProjects(agentId: String) = "argus.linked.$agentId"

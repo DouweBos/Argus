@@ -51,6 +51,8 @@ class HomeProjectActions(
   val remove: (RemoteProject) -> Unit,
   /** Root checkouts being pulled, by session id: their Pull is off until it lands. */
   val pulling: Set<String>,
+  /** Asks where the project goes among the computer's folders; null on hosts without folders' support. */
+  val moveToFolder: ((RemoteProject) -> Unit)?,
   /** Fast-forwards the project's root checkout to its upstream. */
   val pull: (RemoteSession) -> Unit,
 )
@@ -160,6 +162,9 @@ private fun ProjectHeader(
               )
             }
             DropdownMenuItem({ Text("Sessions and Chats") }, { dismiss(); actions.push(Route.Project(project.repoRoot, project.name)) }, leadingIcon = { Icon(Icon.history, null) })
+            if (hasControl && actions.moveToFolder != null) {
+              DropdownMenuItem({ Text("Move to folder") }, { dismiss(); actions.moveToFolder.invoke(project) }, leadingIcon = { Icon(Icon.moveToFolder, null) })
+            }
             if (hasWorktrees) DropdownMenuItem({ Text(if (collapsed) "Expand" else "Collapse") }, { dismiss(); toggle() }, leadingIcon = { Icon(if (collapsed) Icon.chevronDown else Icon.chevronRight, null) })
             if (hasControl) {
               HorizontalDivider()

@@ -70,6 +70,12 @@ sealed interface DesktopTelemetryEvent {
     override val properties get() = mapOf("action" to action)
   }
 
+  /** A sidebar project folder was collapsed or expanded; the host counts the folder edits themselves. */
+  data class SidebarFolderToggled(val collapsed: Boolean) : DesktopTelemetryEvent {
+    override val name = "desktop_sidebar_folder_toggled"
+    override val properties get() = mapOf("collapsed" to collapsed)
+  }
+
   /** A sidebar project's root checkout, behind its upstream, was pulled from its right-click menu. */
   data class SidebarProjectPulled(val success: Boolean) : DesktopTelemetryEvent {
     override val name = "desktop_sidebar_project_pulled"

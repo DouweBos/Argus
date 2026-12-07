@@ -1,0 +1,64 @@
+package dev.houwert.argus.core.stores
+
+import dev.houwert.argus.core.backend.HostBackend
+import dev.houwert.argus.kit.protocol.generated.Methods
+import dev.houwert.argus.kit.protocol.generated.MethodsTypes
+import dev.houwert.argus.kit.protocol.generated.ProjectFolder
+import kotlinx.coroutines.flow.update
+
+// Sidebar project folders live on the host, which also captures their telemetry; `projects.changed` brings other clients' edits.
+
+/** Makes a folder at the end of the sidebar, moving [moving] (a repo root) into it when given. */
+suspend fun HostStore.createProjectFolder(name: String, moving: String? = null): ProjectFolder? {
+  if (name.isBlank()) return null
+  val backend = backend ?: return null
+  val folder = try {
+    backend.request(Methods.ProjectsCreateFolder, MethodsTypes.ProjectsCreateFolderParams(name.trim())).folder
+  } catch (e: Exception) {
+    report(e)
+    return null
+  }
+  _projectFolders.update { it + folder }
+  if (moving != null) moveProjectToFolder(moving, folder.id) else refreshProjects()
+  return folder
+}
+
+suspend fun HostStore.renameProjectFolder(folderId: String, name: String) {
+  val trimmed = name.trim()
+  if (trimmed.isEmpty()) return
+  folderRequest { backend ->
+    backend.request(Methods.ProjectsRenameFolder, MethodsTypes.ProjectsRenameFolderParams(folderId, trimmed))
+    _projectFolders.update { list -> list.map { if (it.id == folderId) it.copy(name = trimmed) else it } }
+  }
+}
+
+/** Drops the folder; its projects go back to the top level, none is removed. */
+suspend fun HostStore.deleteProjectFolder(folderId: String) {
+  folderRequest { backend ->
+    backend.request(Methods.ProjectsDeleteFolder, MethodsTypes.ProjectsDeleteFolderParams(folderId))
+    _projectFolders.update { list -> list.filterNot { it.id == folderId } }
+    _projects.update { list -> list.map { if (it.folderId == folderId) it.copy(folderId = null) else it } }
+  }
+}
+
+/** Puts the project at the end of [folderId], or back at the top level when null. */
+suspend fun HostStore.moveProjectToFolder(repoRoot: String, folderId: String?) {
+  folderRequest { backend ->
+    backend.request(Methods.ProjectsMoveToFolder, MethodsTypes.ProjectsMoveToFolderParams(repoRoot, folderId))
+    _projects.update { list ->
+      val moved = list.firstOrNull { it.repoRoot == repoRoot }?.copy(folderId = folderId) ?: return@update list
+      list.filterNot { it.repoRoot == repoRoot } + moved
+    }
+  }
+}
+
+private suspend fun HostStore.folderRequest(body: suspend (HostBackend) -> Unit) {
+  val backend = backend ?: return
+  try {
+    body(backend)
+  } catch (e: Exception) {
+    report(e)
+    return
+  }
+  refreshProjects()
+}

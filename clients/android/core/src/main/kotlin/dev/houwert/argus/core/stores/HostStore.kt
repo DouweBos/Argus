@@ -36,6 +36,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteDeviceState
 import dev.houwert.argus.kit.protocol.generated.RemoteGitStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
 import dev.houwert.argus.kit.protocol.generated.RemotePermissionRequest
+import dev.houwert.argus.kit.protocol.generated.ProjectFolder
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.kit.protocol.generated.RemoteQueuedMessage
 import dev.houwert.argus.kit.protocol.generated.RemoteRunner
@@ -96,6 +97,12 @@ class HostStore(
 
   internal val _projects = MutableStateFlow(emptyList<RemoteProject>())
   val projects: StateFlow<List<RemoteProject>> = _projects.asStateFlow()
+  /** The sidebar's project folders, in order; empty on hosts that predate them. */
+  internal val _projectFolders = MutableStateFlow(emptyList<ProjectFolder>())
+  val projectFolders: StateFlow<List<ProjectFolder>> = _projectFolders.asStateFlow()
+  /** Whether the computer keeps folders at all; older hosts leave them out of `projects.list`. */
+  internal val _supportsProjectFolders = MutableStateFlow(false)
+  val supportsProjectFolders: StateFlow<Boolean> = _supportsProjectFolders.asStateFlow()
   /** Until loaded, an empty list means "not known", not "none". */
   internal val _projectsLoaded = MutableStateFlow(false)
   val projectsLoaded: StateFlow<Boolean> = _projectsLoaded.asStateFlow()
@@ -380,6 +387,8 @@ class HostStore(
     _outboxByAgent.value = emptyMap()
     creatingSessions.clear()
     _projects.value = emptyList()
+    _projectFolders.value = emptyList()
+    _supportsProjectFolders.value = false
     _projectsLoaded.value = false
     _recentAgentsLoaded.value = false
     _devicesLoaded.value = false

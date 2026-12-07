@@ -54,6 +54,8 @@ suspend fun HostStore.refreshProjects() {
   val backend = backend ?: return
   val result = runCatching { backend.request(Methods.ProjectsList, MethodsTypes.ProjectsListParams()) }.getOrNull() ?: return
   _projects.value = result.projects
+  _projectFolders.value = result.folders.orEmpty()
+  _supportsProjectFolders.value = result.folders != null
   _projectsLoaded.value = true
 }
 

@@ -35,6 +35,7 @@ import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.app.telemetry.Telemetry
 import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.app.telemetry.TelemetryEvent.HomeAction
+import dev.houwert.argus.core.projects.ProjectFolderLayout
 import dev.houwert.argus.core.sessions.isArchived
 import dev.houwert.argus.core.sessions.archivedSessions
 import dev.houwert.argus.core.stores.HostStore
@@ -99,6 +100,10 @@ fun HomeScreen() {
   val capabilities by host.capabilities.collectAsState()
   val projects by host.projects.collectAsState()
   val projectsLoaded by host.projectsLoaded.collectAsState()
+  val folders by host.projectFolders.collectAsState()
+  val foldersSupported by host.supportsProjectFolders.collectAsState()
+  val collapsedFolders by app.collapsedFolders.ids.collectAsState()
+  var folderPrompt by remember { mutableStateOf<FolderPrompt?>(null) }
   val sessionsByRepo by host.sessionsByRepo.collectAsState()
   val grouping by host.groupingFlow.collectAsState(host.grouping)
   val recent by host.recentAgents.collectAsState()
@@ -166,7 +171,7 @@ fun HomeScreen() {
           listOf(
             MenuAction("New from blueprint", Icon.blueprint) { router.push(Route.NewProject()) },
             MenuAction("Clone repository", Icon.cloneRepository) { router.push(Route.CloneRepository) },
-          ),
+          ) + if (foldersSupported) listOf(MenuAction("New folder", Icon.newFolder) { folderPrompt = FolderPrompt.New() }) else emptyList(),
           icon = Icon.plus,
         )
       }
@@ -225,13 +230,14 @@ fun HomeScreen() {
               else -> router.push(route)
             }
           }
-          val actions = HomeProjectActions(push, ::newSession, { triageSheet = it }, { projectToRemove = it }, pulling) { root ->
+          val moveToFolder = if (foldersSupported) { project: RemoteProject -> folderPrompt = FolderPrompt.Move(project) } else null
+          val actions = HomeProjectActions(push, ::newSession, { triageSheet = it }, { projectToRemove = it }, pulling, moveToFolder) { root ->
             // The pull itself is counted by the store's android_branch_acted; this counts the menu.
             Telemetry.capture(TelemetryEvent.HomeUsed(HomeAction.Pull))
             // The app's scope: leaving Home mustn't drop the result or the status refresh after it.
             app.scope.launch { host.pullRoot(root.id) }
           }
-          for (project in projects) {
+          homeProjectFolders(ProjectFolderLayout.of(projects, folders), collapsedFolders, app.collapsedFolders, hasControl, { folderPrompt = it }) { project ->
             homeProjectSection(
               host, project, sessionsByRepo[project.repoRoot].orEmpty().filterNot { it.isLinkedRepo }, grouping.sessionGroups(project.repoRoot), all, gitStatus,
               collapsed, unfolded, hasControl, actions,
@@ -291,6 +297,7 @@ fun HomeScreen() {
     )
   }
   triageSheet?.let { SessionTriageSheetDialog(host, it) { triageSheet = null } }
+  folderPrompt?.let { FolderPromptDialog(host, app.scope, folders, it) { next -> folderPrompt = next } }
 }
 
 @Composable

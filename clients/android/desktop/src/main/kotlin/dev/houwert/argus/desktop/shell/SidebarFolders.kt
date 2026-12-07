@@ -1,0 +1,137 @@
+package dev.houwert.argus.desktop.shell
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.projects.ProjectFolderSection
+import dev.houwert.argus.kit.protocol.generated.ProjectFolder
+import dev.houwert.argus.kit.protocol.generated.RemoteProject
+import dev.houwert.argus.ui.components.FlatIconButton
+import dev.houwert.argus.ui.components.argusClickable
+import dev.houwert.argus.ui.components.rememberInteraction
+import dev.houwert.argus.ui.icons.Icon as ArgusIcon
+import dev.houwert.argus.ui.platform.pointingHand
+import dev.houwert.argus.ui.theme.ArgusTheme
+import dev.houwert.argus.ui.theme.argusFont
+
+/** How a row looks while a dragged project would land on it. */
+@Composable
+fun Modifier.dropHighlight(on: Boolean): Modifier {
+  if (!on) return this
+  val theme = ArgusTheme.colors
+  val shape = RoundedCornerShape(6.dp)
+  return background(theme.accent.copy(alpha = 0.12f), shape).border(1.dp, theme.accent, shape)
+}
+
+/** A folder in the sidebar: its name and how many projects it holds; a click folds it. */
+@Composable
+fun FolderHeaderRow(
+  section: ProjectFolderSection,
+  collapsed: Boolean,
+  drag: SidebarDrag,
+  toggle: () -> Unit,
+  prompt: (SidebarPrompt) -> Unit,
+) {
+  val theme = ArgusTheme.colors
+  val folder = section.folder
+  val interaction = rememberInteraction()
+  val shape = RoundedCornerShape(6.dp)
+  val target = SidebarDropTarget(folder.id)
+  ContextMenuBox(
+    Modifier.padding(top = 10.dp),
+    menu = { dismiss ->
+      DropdownMenuItem({ Text("Rename") }, { dismiss(); track("rename_folder"); prompt(SidebarPrompt.RenameFolder(folder)) }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.pencil, null) })
+      DropdownMenuItem({ Text(if (collapsed) "Expand" else "Collapse") }, { dismiss(); toggle() }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(if (collapsed) ArgusIcon.chevronDown else ArgusIcon.chevronRight, null) })
+      HorizontalDivider()
+      DropdownMenuItem(
+        { Text("Delete Folder", color = theme.error) },
+        { dismiss(); track("delete_folder"); prompt(SidebarPrompt.DeleteFolder(folder, section.projects.size)) },
+        modifier = Modifier.pointingHand(),
+        leadingIcon = { Icon(ArgusIcon.trash, null, tint = theme.error) },
+      )
+    },
+  ) {
+    Row(
+      Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+        .sidebarDropTarget(drag, "folder:${folder.id}", target)
+        .argusClickable(interaction, shape = shape, label = folder.name, onClick = toggle)
+        .background(if (interaction.hovered) theme.bgHover else Color.Transparent, shape)
+        .dropHighlight(drag.hovered == target)
+        .padding(horizontal = 6.dp, vertical = 5.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Icon(ArgusIcon.folder, null, Modifier.size(16.dp), tint = theme.textSecondary)
+      Text(folder.name, Modifier.weight(1f), color = theme.text, style = argusFont(13, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Text("${section.projects.size}", color = theme.textMuted, style = argusFont(12))
+      FlatIconButton(if (collapsed) ArgusIcon.chevronRight else ArgusIcon.chevronDown, if (collapsed) "Expand" else "Collapse", size = 22.dp, onClick = toggle)
+    }
+  }
+}
+
+/** Shown while a project in a folder is dragged: drop it here to take it out. */
+@Composable
+fun TopLevelDropZone(drag: SidebarDrag) {
+  val theme = ArgusTheme.colors
+  val target = SidebarDropTarget(null)
+  val on = drag.hovered == target
+  Row(
+    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)
+      .sidebarDropTarget(drag, "top-level", target)
+      .border(1.dp, if (on) theme.accent else theme.borderSubtle, RoundedCornerShape(6.dp))
+      .dropHighlight(on)
+      .padding(horizontal = 8.dp, vertical = 8.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Icon(ArgusIcon.removeFromFolder, null, Modifier.size(15.dp), tint = theme.textSecondary)
+    Text("Remove from Folder", color = theme.textSecondary, style = argusFont(12))
+  }
+}
+
+/** The project menu's Move to Folder: each other folder, a new one, or back out to the top level. */
+@Composable
+fun MoveToFolderMenuItem(project: RemoteProject, folders: List<ProjectFolder>, dismiss: () -> Unit, move: (String?) -> Unit, newFolder: () -> Unit) {
+  var open by remember { mutableStateOf(false) }
+  Box {
+    DropdownMenuItem(
+      { Text("Move to Folder") }, { open = true },
+      modifier = Modifier.pointingHand(),
+      leadingIcon = { Icon(ArgusIcon.moveToFolder, null) },
+      trailingIcon = { Icon(ArgusIcon.chevronRight, null, Modifier.size(14.dp)) },
+    )
+    DropdownMenu(open, { open = false }, offset = DpOffset(180.dp, (-40).dp)) {
+      for (folder in folders.filter { it.id != project.folderId }) {
+        DropdownMenuItem({ Text(folder.name) }, { open = false; dismiss(); track("move_to_folder"); move(folder.id) }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.folder, null) })
+      }
+      DropdownMenuItem({ Text("New Folder") }, { open = false; dismiss(); track("new_folder"); newFolder() }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.newFolder, null) })
+      if (project.folderId != null) {
+        HorizontalDivider()
+        DropdownMenuItem({ Text("Remove from Folder") }, { open = false; dismiss(); track("move_to_folder"); move(null) }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.removeFromFolder, null) })
+      }
+    }
+  }
+}

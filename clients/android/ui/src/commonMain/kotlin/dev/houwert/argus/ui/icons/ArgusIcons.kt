@@ -82,6 +82,7 @@ import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.FilterNone
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Handyman
 import androidx.compose.material.icons.outlined.History
@@ -173,6 +174,10 @@ object Icon {
   val chevronUpDown = Icons.Outlined.UnfoldMore
   val proposal = Icons.Outlined.Lightbulb
   val folder = Icons.Outlined.Folder
+  /** Sidebar project folders: make one, move a project in, take it out. */
+  val newFolder = Icons.Outlined.CreateNewFolder
+  val moveToFolder = Icons.Outlined.DriveFileMove
+  val removeFromFolder = Icons.Outlined.FolderOff
   val file = Icons.Outlined.InsertDriveFile
   val branch = Icons.AutoMirrored.Outlined.CallSplit
   val merge = Icons.AutoMirrored.Outlined.CallMerge

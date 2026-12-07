@@ -200,6 +200,12 @@ sealed interface TelemetryEvent {
     override val properties get() = mapOf("collapsed" to collapsed, "source" to source.wire)
   }
 
+  /** A project folder on Home was collapsed or expanded; the host counts the folder edits themselves. */
+  data class ProjectFolderToggled(val collapsed: Boolean) : TelemetryEvent {
+    override val name = "android_project_folder_toggled"
+    override val properties get() = mapOf("collapsed" to collapsed)
+  }
+
   /** The inbox's shortcut into the run a proposal came out of. */
   data object ProposalOpenedAsRun : TelemetryEvent {
     override val name = "android_proposal_opened"

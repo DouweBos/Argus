@@ -4,6 +4,7 @@ import dev.houwert.argus.app.telemetry.Telemetry
 import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.core.account.AccountStore
 import dev.houwert.argus.core.backend.GatewayBackend
+import dev.houwert.argus.core.projects.CollapsedProjectFolders
 import dev.houwert.argus.core.backend.toStored
 import dev.houwert.argus.core.hosts.RouteSupervisor
 import dev.houwert.argus.core.offline.Outbox
@@ -110,6 +111,8 @@ class AppStore(
   val deviceName: String get() = _deviceName.value
   /** Theme, transcript and agent defaults; see [AppPreferences]. */
   val prefs = AppPreferences(preferences)
+  /** Sidebar folders this device keeps shut. */
+  val collapsedFolders = CollapsedProjectFolders(preferences)
 
   private var started: Job? = null
   private var connectGeneration = 0

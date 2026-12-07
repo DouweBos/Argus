@@ -1,0 +1,50 @@
+package dev.houwert.argus.desktop.shell
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import dev.houwert.argus.kit.protocol.generated.RemoteProject
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class SidebarDragTest {
+  private val work = SidebarDropTarget("work")
+  private val top = SidebarDropTarget(null)
+
+  private fun drag() = SidebarDrag().apply {
+    register("folder:work", work, Rect(0f, 0f, 200f, 30f))
+    register("top-level", top, Rect(0f, 100f, 200f, 130f))
+  }
+
+  @Test fun droppingOnAFolderMovesTheProjectIn() {
+    val drag = drag()
+    val project = RemoteProject("/a", "a")
+    drag.start(project, Offset(10f, 200f))
+    drag.move(Offset(0f, -190f))
+
+    assertEquals(work, drag.hovered)
+    assertEquals(project to work, drag.drop())
+    assertNull(drag.project)
+  }
+
+  @Test fun droppingWhereTheProjectAlreadyIsDoesNothing() {
+    val drag = drag()
+    drag.start(RemoteProject("/a", "a", folderId = "work"), Offset(10f, 10f))
+    assertNull(drag.hovered)
+    assertNull(drag.drop())
+  }
+
+  @Test fun theTopLevelTakesAProjectOutOfItsFolder() {
+    val drag = drag()
+    drag.start(RemoteProject("/a", "a", folderId = "work"), Offset(10f, 10f))
+    drag.move(Offset(0f, 105f))
+    assertEquals(top, drag.drop()?.second)
+  }
+
+  @Test fun aRowScrolledAwayIsNoLongerATarget() {
+    val drag = drag()
+    drag.unregister("folder:work")
+    drag.start(RemoteProject("/a", "a"), Offset(10f, 10f))
+    assertNull(drag.drop())
+  }
+}
