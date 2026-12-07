@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../claudeAuth/accounts", async (importOriginal) => ({
+vi.mock("@argus/claude-accounts/accounts", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   resolveAccountForSession: (s?: { claude_account_id?: string | null }) =>
     s?.claude_account_id ?? "personal",
@@ -16,7 +16,8 @@ vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
 vi.mock("./spawnStamp", () => ({ spawnConfigStamp: async () => "stamp" }));
 
 // First: agentService reaches accountSwitch through a cycle.
-const { switchSessionClaudeAccount } = await import("./accountSwitch");
+const { switchSessionClaudeAccount } =
+  await import("@argus/claude-accounts/accountSwitch");
 const { appState } = await import("../../state");
 const { startAgent } = await import("./agentService");
 const { setAgentRunner } = await import("../llm/agentRunner");

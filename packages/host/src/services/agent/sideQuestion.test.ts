@@ -4,7 +4,8 @@ const execFile = vi.fn();
 vi.mock("node:child_process", () => ({ execFile }));
 vi.mock("@argus/host/logger", () => ({ warn: vi.fn() }));
 vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
-vi.mock("../claudeAuth/accounts", () => ({
+vi.mock("@argus/claude-accounts/accounts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   envForAccount: vi.fn(() => ({ PATH: "/bin" })),
   resolveAccountForSession: vi.fn(() => "default"),
 }));

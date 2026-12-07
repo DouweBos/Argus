@@ -6,6 +6,11 @@
 
 import type { AgentInfo } from "../models";
 import type { LlmRunner } from "@argus/agent-runner";
+import {
+  dismissLimitResume,
+  endLimitStall,
+  isLimitStalled,
+} from "@argus/claude-accounts";
 import { appState } from "../../../state";
 import { getRunnerById, runnerAvailability } from "../../llm/registry";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";
@@ -13,11 +18,6 @@ import { launchAgent, telemetryRunner } from "../agentService";
 import { isAgentBusy } from "../busy";
 import { submitAgentMessage } from "../conversation/actions";
 import { conversationOf, reseedConversation } from "../conversation/folded";
-import {
-  dismissLimitResume,
-  endLimitStall,
-  isLimitStalled,
-} from "../limitResume";
 import { buildHandoffSeed } from "./seed";
 
 export type ContinueSource = "limit_card" | "menu";

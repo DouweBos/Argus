@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const probeAccountAuth = vi.fn();
-vi.mock("../claudeAuth/probe", () => ({ probeAccountAuth }));
-vi.mock("../claudeAuth/claudeAuth", () => ({ emitAccountsChanged: vi.fn() }));
-vi.mock("../claudeAuth/accounts", () => ({
+vi.mock("@argus/claude-accounts/probe", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  probeAccountAuth,
+}));
+vi.mock("@argus/claude-accounts/login", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  emitAccountsChanged: vi.fn(),
+}));
+vi.mock("@argus/claude-accounts/accounts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getActiveAccountId: () => "a1",
   listClaudeAccounts: () => [{ id: "a1" }],
   recordAuthOutcome: () => false,

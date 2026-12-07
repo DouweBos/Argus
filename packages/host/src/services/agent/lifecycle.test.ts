@@ -10,7 +10,7 @@ const spies = vi.hoisted(() => ({
   checkpoint: vi.fn(async () => ({ id: "cp1" })),
 }));
 
-vi.mock("../claudeAuth/accounts", async (importOriginal) => ({
+vi.mock("@argus/claude-accounts/accounts", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   resolveAccountForSession: (s?: { claude_account_id?: string | null }) =>
     s?.claude_account_id ?? "personal",

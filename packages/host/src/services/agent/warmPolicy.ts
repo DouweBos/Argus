@@ -6,16 +6,16 @@
  */
 
 import type { NewSpare } from "./spares";
+import {
+  getClaudeAccount,
+  resolveAccountForSession,
+} from "@argus/claude-accounts";
 import { currentConnectionId, onConnectionClose } from "@argus/gateway";
 import { addHostEventSink } from "@argus/host/bus";
 import { warn } from "@argus/host/logger";
 import { hostPlatform } from "@argus/host/platform";
 import { appState } from "../../state";
 import { loadAppSettings } from "../appSettings/store";
-import {
-  getClaudeAccount,
-  resolveAccountForSession,
-} from "../claudeAuth/accounts";
 import { PREFS_CHANGED, type PrefsChange } from "../prefsChanged";
 import { sessionRunnerId } from "../session/models";
 import { markSessionRead } from "../session/triage";

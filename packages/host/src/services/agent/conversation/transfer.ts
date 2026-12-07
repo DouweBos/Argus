@@ -5,6 +5,7 @@
  */
 
 import type { AgentInfo } from "../models";
+import { dismissLimitResume, endLimitStall } from "@argus/claude-accounts";
 import path from "node:path";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../../state";
@@ -19,7 +20,6 @@ import {
   telemetryRunner,
 } from "../agentService";
 import { isAgentBusy } from "../busy";
-import { dismissLimitResume, endLimitStall } from "../limitResume";
 import {
   agentForkPoint,
   forkSeed,

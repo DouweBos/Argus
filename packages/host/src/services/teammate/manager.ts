@@ -18,6 +18,7 @@ import type {
   CreateAutomationInput,
   SaveMemoryInput,
 } from "../automation/models";
+import { getClaudeAccount } from "@argus/claude-accounts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -38,7 +39,6 @@ import {
 } from "../automation/memory/store";
 import { memoryDirFor } from "../automation/paths";
 import { playbookHash } from "../automation/templateSync";
-import { getClaudeAccount } from "../claudeAuth/accounts";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { TEAMMATE_COLORS, TEAMMATE_SYMBOLS } from "./models";
 import { teammateDir } from "./paths";

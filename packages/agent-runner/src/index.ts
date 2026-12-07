@@ -4,6 +4,7 @@ export * from "./child";
 export * from "./spawnChild";
 export * from "./killChild";
 export * from "./partialLines";
+export * from "./rpc";
 
 // The Claude Code runner.
 export * from "./claudeCode/bin";

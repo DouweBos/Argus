@@ -7,6 +7,14 @@
 import { setLinkBrowserOpener } from "@argus/account/link";
 import { startAccount, stopAccount } from "@argus/account/service";
 import { setArchivedTranscriptRoots } from "@argus/agent-runner";
+import {
+  startLimitAutoSwitch,
+  stopLimitAutoSwitch,
+  applyActiveAccountToProcessEnv,
+  ensureDefaultAccountSeeded,
+  startUsageWarnings,
+  stopUsageWarnings,
+} from "@argus/claude-accounts";
 import { setDeviceAssetResolver } from "@argus/device-stream";
 import { killManagedTunnelNow, killTunnelsNow } from "@argus/tunnel";
 import { addHostEventSink } from "@argus/host/bus";
@@ -22,10 +30,6 @@ import {
   stopHostConversations,
 } from "./services/agent/conversation/hostDriver";
 import { startIdlePause, stopIdlePause } from "./services/agent/idlePause";
-import {
-  startLimitAutoSwitch,
-  stopLimitAutoSwitch,
-} from "./services/agent/limitAutoSwitch";
 import { startPinnedChats } from "./services/agent/pins/resume";
 import { releaseAgentsForQuit } from "./services/agent/quit";
 import { reapOrphanedAgentProcesses } from "./services/agent/reapOrphans";
@@ -46,10 +50,6 @@ import {
   stopMjpegServer,
 } from "./services/browser/mjpegServer";
 import { webBrowserPool } from "./services/browser/pool";
-import {
-  applyActiveAccountToProcessEnv,
-  ensureDefaultAccountSeeded,
-} from "./services/claudeAuth/accounts";
 import { writeCliShim } from "./services/cli/argus/shim";
 import { initCodeService, stopCodeService } from "./services/code/lifecycle";
 import { stopAllDebugStreams } from "./services/conductor/debug";
@@ -147,10 +147,7 @@ import {
 import { reapOrphanedSpawnHelpers } from "./services/terminal/reapOrphans";
 import { fixProcessPath } from "./services/terminal/shellEnv";
 import { resolveAssetPath } from "./services/tools/assets";
-import {
-  startUsageWarnings,
-  stopUsageWarnings,
-} from "./services/usage/usageWarningService";
+import { configureHostClaudeAccounts } from "./services/usage/claudeAccounts";
 import {
   startWorktreeCleanup,
   stopWorktreeCleanup,
@@ -278,6 +275,7 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
     log.info(`[shellEnv] ${line}`);
   }
 
+  configureHostClaudeAccounts();
   // Point this process (and everything inheriting its env) at the active
   // Claude account, adopting any pre-existing `claude` login on first run.
   applyActiveAccountToProcessEnv();

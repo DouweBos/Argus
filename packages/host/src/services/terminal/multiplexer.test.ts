@@ -21,7 +21,8 @@ vi.mock("../../state", () => ({
   appState: { sessions: new Map(), terminals: new Map() },
 }));
 vi.mock("../session/argusConfig", () => ({ loadArgusConfig: () => ({}) }));
-vi.mock("../claudeAuth/accounts", () => ({
+vi.mock("@argus/claude-accounts/accounts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   envForAccount: () => process.env,
   resolveAccountForSession: () => null,
 }));

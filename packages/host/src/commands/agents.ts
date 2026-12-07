@@ -1,5 +1,10 @@
+import {
+  handoffAgentToAccount,
+  limitHandoffAccounts,
+  dismissLimitResume,
+  limitResumeAt,
+} from "@argus/claude-accounts";
 import { isLive, livePage, readConversation } from "@argus/conversation/live";
-import { handoffAgentToAccount } from "../services/agent/accountSwitch";
 import {
   checkClaudeCli,
   interruptAgent,
@@ -38,11 +43,6 @@ import {
 } from "../services/agent/conversation/actions";
 import { sendQueuedMessageNow } from "../services/agent/conversation/hostDriver";
 import { transferAgent } from "../services/agent/conversation/transfer";
-import { limitHandoffAccounts } from "../services/agent/limitHandoff";
-import {
-  dismissLimitResume,
-  limitResumeAt,
-} from "../services/agent/limitResume";
 import {
   clearQueue,
   dequeueMessage,

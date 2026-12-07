@@ -9,20 +9,20 @@
  */
 
 import type { ClaudeAuthReason, PrereqId, PrereqResult } from "./types";
-import { execFile } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { promisify } from "node:util";
 import {
   getActiveAccountId,
   listClaudeAccounts,
   recordAuthOutcome,
   type AuthOutcome,
   type ClaudeAccount,
-} from "../claudeAuth/accounts";
-import { emitAccountsChanged } from "../claudeAuth/claudeAuth";
-import { probeAccountAuth } from "../claudeAuth/probe";
+  emitAccountsChanged,
+  probeAccountAuth,
+} from "@argus/claude-accounts";
+import { execFile } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
 import { resolveBinary } from "../dependencies/check";
 
 const execFileAsync = promisify(execFile);

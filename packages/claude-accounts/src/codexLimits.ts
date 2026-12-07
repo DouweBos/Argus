@@ -5,9 +5,9 @@
  */
 
 import type { PlanReading } from "./planApis";
+import { JsonRpcPeer } from "@argus/agent-runner";
 import { spawn } from "node:child_process";
 import os from "node:os";
-import { JsonRpcPeer } from "../llm/runners/rpc";
 import { latestCodexRateLimits } from "./codexLiveLimits";
 import { codexWindows } from "./runnerWindows";
 

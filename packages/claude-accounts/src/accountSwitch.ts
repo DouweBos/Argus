@@ -4,27 +4,21 @@
  * with `--resume` once it has a conversation, and only once it's idle.
  */
 
-import type { AgentSession } from "./models";
-import { emitHostEvent } from "@argus/host/bus";
-import { warn } from "@argus/host/logger";
-import { appState } from "../../state";
+import { capture as telemetryCapture, warn } from "@argus/host-kit";
+import { getClaudeAccount } from "./accounts";
+import { type AccountAgent, isGone } from "./agentHost";
+import { agentHost, emit } from "./config";
 import {
-  getClaudeAccount,
-  resolveAccountForSession,
-} from "../claudeAuth/accounts";
-import { setSessionClaudeAccount } from "../session/sessionOps";
-import { capture as telemetryCapture } from "../telemetry/telemetry";
-import { respawnAgent, sendAgentMessage } from "./agentService";
-import { isAgentBusy } from "./busy";
-import { handoffCandidates, stalledChildren } from "./limitHandoff";
+  handoffCandidates,
+  sessionAccountId,
+  stalledChildren,
+} from "./limitHandoff";
 import {
   CONTINUE_MESSAGE,
   forgetLimitResume,
   isLimitStalled,
   limitResumeAt,
 } from "./limitResume";
-import { hasHistory, resumeRefOf } from "./resumeRef";
-import { pinSessionAccount } from "./sessionAccountPin";
 
 /** Which control asked for the move. */
 export type AccountSwitchSource =
@@ -42,21 +36,26 @@ interface QueuedSwitch {
 /** Busy agents waiting to move. The session pin holds the target, so the latest pick wins. */
 const queued = new Map<string, QueuedSwitch>();
 
-function isGone(agent: AgentSession | undefined): boolean {
-  return !agent || agent.status === "stopped" || agent.status === "error";
+/** Pin the session to `accountId`; returns the pin it replaced. */
+export function pinSessionAccount(
+  sessionId: string,
+  accountId: string | null,
+): string | null {
+  const host = agentHost();
+  const previous = host.sessionAccount(sessionId) ?? null;
+  host.setSessionAccount(sessionId, accountId, "pin");
+
+  return previous;
 }
 
-function onAccount(agent: AgentSession): boolean {
-  return (
-    agent.accountId ===
-    resolveAccountForSession(appState.sessions.get(agent.sessionId))
-  );
+function onAccount(agent: AccountAgent): boolean {
+  return agent.accountId === sessionAccountId(agent.sessionId);
 }
 
-/** The waiter survives respawns and wakes: they carry the agent's waiters over. */
-function waitForIdle(agent: AgentSession): void {
-  // Deferred: waiters are resolved inside a loop that clears the list after.
-  agent.turnWaiters.push((status) =>
+/** The callback survives respawns and wakes: the host carries it over. */
+function waitForIdle(agent: AccountAgent): void {
+  // Deferred: turn-end callbacks may run inside a loop that clears the list after.
+  agentHost().onTurnEnd(agent.agentId, (status) =>
     queueMicrotask(() => {
       if (status === "idle") {
         applyQueued(agent.agentId);
@@ -69,7 +68,7 @@ function waitForIdle(agent: AgentSession): void {
 
 function applyQueued(agentId: string): void {
   const entry = queued.get(agentId);
-  const agent = appState.agents.get(agentId);
+  const agent = agentHost().agent(agentId);
   if (!entry) {
     return;
   }
@@ -78,7 +77,7 @@ function applyQueued(agentId: string): void {
 
     return;
   }
-  if (isAgentBusy(agent)) {
+  if (agent.busy) {
     // A queued message went out on the same idle.
     waitForIdle(agent);
 
@@ -97,14 +96,18 @@ function applyQueued(agentId: string): void {
  * Claude session, which every account can read through the shared `projects/`.
  */
 async function moveAgent(
-  agent: AgentSession,
+  agent: AccountAgent,
   previousPin: string | null,
   wasQueued: boolean,
   source: AccountSwitchSource,
 ): Promise<void> {
+  const host = agentHost();
   const { agentId, sessionId } = agent;
-  const hadHistory = hasHistory(agent);
-  const resumeRef = hadHistory ? (resumeRefOf(agent) ?? undefined) : undefined;
+  const conversation = host.conversation(agentId);
+  const hadHistory = conversation.hasHistory;
+  const resumeRef = hadHistory
+    ? (conversation.resumeRef ?? undefined)
+    : undefined;
   if (hadHistory && !resumeRef) {
     // Respawning would drop the conversation; it moves on its next resume.
     warn(`[agent:${agentId}] no Claude session to resume on the new account`);
@@ -127,21 +130,18 @@ async function moveAgent(
     });
 
   try {
-    await respawnAgent(agentId, { keepModel: true, resumeRef });
+    await host.respawn(agentId, { resumeRef });
   } catch (e) {
     // Don't leave the picker claiming an account the agent never got onto.
     // The transcript is untouched, so the chat resumes from history.
-    setSessionClaudeAccount(sessionId, previousPin);
+    host.setSessionAccount(sessionId, previousPin, "rollback");
     capture(false);
     throw e;
   }
   // The new account isn't the one that ran out.
   forgetLimitResume(agentId);
   // The respawn's own status changes are suppressed; the status carries the account.
-  emitHostEvent(
-    `agent:account:${agentId}`,
-    appState.agents.get(agentId)?.accountId,
-  );
+  emit(`agent:account:${agentId}`, host.agent(agentId)?.accountId ?? undefined);
   capture(true);
 }
 
@@ -157,7 +157,7 @@ export async function switchSessionClaudeAccount(
 ): Promise<void> {
   const previous = pinSessionAccount(sessionId, accountId);
 
-  const agent = agentId ? appState.agents.get(agentId) : undefined;
+  const agent = agentId ? agentHost().agent(agentId) : undefined;
   if (!agent || agent.sessionId !== sessionId || isGone(agent)) {
     return;
   }
@@ -168,7 +168,7 @@ export async function switchSessionClaudeAccount(
 
     return;
   }
-  if (isAgentBusy(agent)) {
+  if (agent.busy) {
     if (!pending) {
       queued.set(agent.agentId, { previousPin: previous, source });
       waitForIdle(agent);
@@ -202,7 +202,8 @@ export async function handoffAgentToAccount(
   source: AccountSwitchSource = "limit_card",
   includeChildren = false,
 ): Promise<void> {
-  const agent = appState.agents.get(agentId);
+  const host = agentHost();
+  const agent = host.agent(agentId);
   if (!agent) {
     throw `No agent found: ${agentId}`;
   }
@@ -212,17 +213,17 @@ export async function handoffAgentToAccount(
   if (!handoffCandidates(agentId).some((a) => a.id === accountId)) {
     throw "That account can't take over right now.";
   }
-  if (isAgentBusy(agent)) {
+  if (agent.busy) {
     throw "The agent is still working. Try again when its turn ends.";
   }
   const children = includeChildren ? stalledChildren(agentId, accountId) : [];
   await switchSessionClaudeAccount(agent.sessionId, accountId, agentId, source);
-  if (appState.agents.get(agentId)?.accountId !== accountId) {
+  if (host.agent(agentId)?.accountId !== accountId) {
     throw "The agent couldn't move to that account.";
   }
-  sendAgentMessage(agentId, CONTINUE_MESSAGE);
+  host.sendMessage(agentId, CONTINUE_MESSAGE);
   // The renderer only draws user bubbles for sends it made itself.
-  emitHostEvent(`agent:remote-message:${agentId}`, {
+  emit(`agent:remote-message:${agentId}`, {
     message: CONTINUE_MESSAGE,
     author: "Argus",
   });

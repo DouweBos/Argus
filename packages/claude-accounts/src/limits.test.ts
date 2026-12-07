@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { configureClaudeAccounts } from "./config";
 
 const events = vi.hoisted(() => [] as [string, unknown][]);
 const usage = vi.hoisted(() => ({
@@ -8,12 +9,7 @@ const usage = vi.hoisted(() => ({
     rate_limits: { five_hour: { utilization: 10, resets_at: null } },
   } as unknown,
 }));
-vi.mock("@argus/host/bus", () => ({
-  emitHostEvent: (channel: string, payload: unknown) =>
-    events.push([channel, payload]),
-}));
-vi.mock("../telemetry/telemetry", () => ({ capture: () => {} }));
-vi.mock("../claudeAuth/accounts", () => ({
+vi.mock("./accounts", () => ({
   DEFAULT_ACCOUNT_ID: "default",
   envForAccount: () => ({}),
   listClaudeAccounts: () => [],
@@ -64,6 +60,12 @@ const sessionUsed = (payload: unknown) =>
   )?.used_percent;
 
 describe("usage limit change events", () => {
+  beforeAll(() => {
+    configureClaudeAccounts({
+      emit: (channel, payload) => events.push([channel, payload]),
+    });
+  });
+
   it("announces a probe and a running agent's rate-limit report", async () => {
     await getClaudeUsageLimits(true);
     expect(events.at(-1)?.[0]).toBe("usage:limits-changed");

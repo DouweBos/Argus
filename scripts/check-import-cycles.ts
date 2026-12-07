@@ -31,6 +31,7 @@ const SEARCH_ROOTS = [
   "packages/gateway/src",
   "packages/conversation/src",
   "packages/account/src",
+  "packages/claude-accounts/src",
   "packages/peacock/src",
 ];
 

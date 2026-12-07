@@ -54,7 +54,7 @@ vi.mock("../conversation/folded", () => ({
   conversationOf: (id: string) => h.conversations.get(id) ?? { messages: [] },
   reseedConversation: h.reseed,
 }));
-vi.mock("../limitResume", () => ({
+vi.mock("@argus/claude-accounts/limitResume", () => ({
   dismissLimitResume: h.dismiss,
   endLimitStall: h.endStall,
   isLimitStalled: () => h.stalled,

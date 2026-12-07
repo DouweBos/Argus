@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ rateLimited: false, capture: vi.fn() }));
 vi.mock("../telemetry/telemetry", () => ({ capture: h.capture }));
-vi.mock("../claudeAuth/accounts", () => ({
+vi.mock("@argus/claude-accounts/accounts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   resolveAccountForSession: () => "personal",
   getClaudeAccount: () => ({ id: "personal", rate_limited: h.rateLimited }),
 }));

@@ -1,5 +1,5 @@
+import { getUsageLimits } from "@argus/claude-accounts";
 import { defineTypedCommand } from "../services/command/registry";
-import { getUsageLimits } from "../services/usage/runnerLimits";
 import { getClaudeUsageSummary } from "../services/usage/summary";
 import { getUsagePrices, setUsagePrices } from "../services/usage/usagePrices";
 

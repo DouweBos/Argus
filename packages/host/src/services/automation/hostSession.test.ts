@@ -5,13 +5,13 @@
  */
 
 import type { LlmRunner } from "@argus/agent-runner/types";
+import { upsertClaudeAccount } from "@argus/claude-accounts";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { appState } from "../../state";
 import { saveAppSettings } from "../appSettings/store";
-import { upsertClaudeAccount } from "../claudeAuth/accounts";
 import { registerRunner } from "../llm/registry";
 import { hydrateHostState } from "../session/hostState";
 import {

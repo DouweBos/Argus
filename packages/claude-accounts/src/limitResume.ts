@@ -1,17 +1,14 @@
 /**
  * Auto-continue for agents stalled on a spent plan limit.
  *
- * When a project sets `auto_continue_on_limit`, a turn that ends on a usage
+ * When the agent's limit policy says `autoContinue`, a turn that ends on a usage
  * limit schedules a "continue" for the moment the CLI says the limit resets.
  * Another send, a stop or an exit cancels it; dismissing it holds off until a
  * turn gets through, since a send while limited would only re-arm it.
  */
 
-import { emitHostEvent } from "@argus/host/bus";
-import { info, warn } from "@argus/host/logger";
-import { appState } from "../../state";
-import { loadArgusConfig } from "../session/argusConfig";
-import { capture as telemetryCapture } from "../telemetry/telemetry";
+import { info, capture as telemetryCapture, warn } from "@argus/host-kit";
+import { agentHost, emit } from "./config";
 
 export const CONTINUE_MESSAGE = "continue";
 
@@ -43,6 +40,25 @@ interface LimitState {
 }
 
 const states = new Map<string, LimitState>();
+const stallListeners = new Set<(agentId: string, stalled: boolean) => void>();
+
+/** Hear an agent start or stop being stalled on a limit. Returns the unsubscribe. */
+export function onLimitStall(
+  listener: (agentId: string, stalled: boolean) => void,
+): () => void {
+  stallListeners.add(listener);
+
+  return () => {
+    stallListeners.delete(listener);
+  };
+}
+
+function announceStall(agentId: string, stalled: boolean): void {
+  emit(`agent:limit-stall:${agentId}`, stalled);
+  for (const listener of stallListeners) {
+    listener(agentId, stalled);
+  }
+}
 
 function stateFor(agentId: string): LimitState {
   let state = states.get(agentId);
@@ -90,16 +106,11 @@ export function noteLimitHit(agentId: string): void {
 }
 
 function autoContinueEnabled(agentId: string): boolean {
-  const agent = appState.agents.get(agentId);
-  const repoRoot = agent && appState.sessions.get(agent.sessionId)?.repo_root;
-  if (!repoRoot) {
-    return false;
-  }
-  try {
-    return loadArgusConfig(repoRoot).auto_continue_on_limit === true;
-  } catch {
-    return false;
-  }
+  const host = agentHost();
+
+  return (
+    host.agent(agentId) !== undefined && host.limitPolicy(agentId).autoContinue
+  );
 }
 
 /** Unix ms the CLI said the spent limit resets, when this agent hit one. */
@@ -113,7 +124,7 @@ export function limitResumeAt(agentId: string): number | null {
 }
 
 function announce(agentId: string): void {
-  emitHostEvent(`agent:limit-resume:${agentId}`, limitResumeAt(agentId));
+  emit(`agent:limit-resume:${agentId}`, limitResumeAt(agentId));
 }
 
 /** The agent's last turn ended on a spent limit and none has got through since. */
@@ -128,7 +139,7 @@ function setStalled(agentId: string, state: LimitState, stalled: boolean) {
   }
   if (state.stalled !== stalled) {
     state.stalled = stalled;
-    emitHostEvent(`agent:limit-stall:${agentId}`, stalled);
+    announceStall(agentId, stalled);
   }
 }
 
@@ -251,7 +262,7 @@ function arm(agentId: string, state: LimitState): void {
 }
 
 function fire(agentId: string, state: LimitState): void {
-  const agent = appState.agents.get(agentId);
+  const agent = agentHost().agent(agentId);
   // Someone already got it going, or it went away.
   if (
     !state.send ||
@@ -272,7 +283,7 @@ function fire(agentId: string, state: LimitState): void {
     return;
   }
   // The renderer only draws user bubbles for sends it made itself.
-  emitHostEvent(`agent:remote-message:${agentId}`, {
+  emit(`agent:remote-message:${agentId}`, {
     message: CONTINUE_MESSAGE,
     author: "Argus",
   });
@@ -334,6 +345,6 @@ export function forgetLimitResume(agentId: string): void {
     announce(agentId);
   }
   if (state?.stalled) {
-    emitHostEvent(`agent:limit-stall:${agentId}`, false);
+    announceStall(agentId, false);
   }
 }

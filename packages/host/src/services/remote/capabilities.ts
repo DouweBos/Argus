@@ -25,6 +25,25 @@ import {
 } from "@argus/account/service";
 import type { InitializeResponse } from "@argus/agent-runner";
 import {
+  limitHandoffAccounts,
+  dismissLimitResume,
+  isLimitStalled,
+  limitResumeAt,
+  getActiveAccountId,
+  refreshAllAccountIdentities,
+  removeClaudeAccount,
+  renameClaudeAccount,
+  setActiveAccount,
+  claudeAddAccount,
+  claudeLoginCancel,
+  claudeLoginStart,
+  claudeLoginSubmitCode,
+  emitAccountsChanged,
+  getClaudeLoginState,
+  recheckFlaggedAccounts,
+  getUsageLimits,
+} from "@argus/claude-accounts";
+import {
   liveConversation,
   liveCursor,
   readConversation,
@@ -105,12 +124,6 @@ import {
 } from "../agent/chatHistory";
 import { agentContextWindow } from "../agent/contextWindow";
 import { showsPaused } from "../agent/lifecycleState";
-import { limitHandoffAccounts } from "../agent/limitHandoff";
-import {
-  dismissLimitResume,
-  isLimitStalled,
-  limitResumeAt,
-} from "../agent/limitResume";
 import { agentMcpControl } from "../agent/mcpControl";
 import { agentMcpStatus } from "../agent/mcpStatus";
 import {
@@ -164,22 +177,6 @@ import {
   updateBlueprint,
 } from "../blueprint/manager";
 import { reviseBlueprintInstructions } from "../blueprint/revise";
-import {
-  getActiveAccountId,
-  refreshAllAccountIdentities,
-  removeClaudeAccount,
-  renameClaudeAccount,
-  setActiveAccount,
-} from "../claudeAuth/accounts";
-import {
-  claudeAddAccount,
-  claudeLoginCancel,
-  claudeLoginStart,
-  claudeLoginSubmitCode,
-  emitAccountsChanged,
-  getClaudeLoginState,
-} from "../claudeAuth/claudeAuth";
-import { recheckFlaggedAccounts } from "../claudeAuth/probe";
 import {
   cancelClone,
   cloneDefaults,
@@ -363,7 +360,6 @@ import {
   readTerminalOutput,
   terminalScrollback,
 } from "../terminal/multiplexer";
-import { getUsageLimits } from "../usage/runnerLimits";
 import { getClaudeUsageSummary } from "../usage/summary";
 import { getUsagePrices, setUsagePrices } from "../usage/usagePrices";
 import { listPinnedBranches } from "../userProjectSettings/store";

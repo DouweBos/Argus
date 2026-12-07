@@ -1,6 +1,8 @@
-import type { AgentSession } from "./models";
+import { setTelemetrySink } from "@argus/host-kit";
 import type { LimitHandoffAccount } from "@argus/remote-protocol";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { configureClaudeAccounts } from "./config";
+import { fakeAgentHost } from "./fakeAgentHost";
 
 const h = vi.hoisted(() => ({
   rows: [] as LimitHandoffAccount[],
@@ -13,13 +15,8 @@ vi.mock("./limitHandoff", () => ({
   limitHandoffAccounts: () => Promise.resolve(h.rows),
 }));
 vi.mock("./accountSwitch", () => ({ handoffAgentToAccount: h.handoff }));
-vi.mock("./busy", () => ({ isAgentBusy: () => false }));
-vi.mock("../session/argusConfig", () => ({
-  loadArgusConfig: () => ({ auto_switch_account_on_limit: h.enabled }),
-}));
-vi.mock("../telemetry/telemetry", () => ({ capture: h.capture }));
 
-const { appState } = await import("../../state");
+const host = fakeAgentHost();
 const { autoSwitchOnLimit, pickAutoSwitchAccount } =
   await import("./limitAutoSwitch");
 
@@ -36,20 +33,25 @@ function row(id: string, used: number | null): LimitHandoffAccount {
 }
 
 function addAgent(runner = "claude-code"): void {
-  appState.sessions.set("s1", { id: "s1", repo_root: "/repo" } as never);
-  appState.agents.set("a1", {
-    agentId: "a1",
-    sessionId: "s1",
-    status: "idle",
-    runner: { id: runner },
-    turnWaiters: [],
-  } as unknown as AgentSession);
+  host.add({ agentId: "a1", runnerId: runner });
 }
 
 describe("limitAutoSwitch", () => {
+  beforeAll(() => {
+    configureClaudeAccounts({
+      agents: {
+        ...host,
+        limitPolicy: () => ({
+          autoContinue: false,
+          autoSwitchAccount: h.enabled,
+        }),
+      },
+    });
+    setTelemetrySink(h.capture);
+  });
+
   beforeEach(() => {
-    appState.agents.clear();
-    appState.sessions.clear();
+    host.agentMap.clear();
     h.rows = [];
     h.enabled = true;
     h.handoff.mockClear();

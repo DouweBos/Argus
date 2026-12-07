@@ -1,13 +1,13 @@
 import type { AgentSession } from "./models";
 import type { Session } from "../session/models";
 import type { LlmRunner } from "@argus/agent-runner";
-import { existsSync } from "node:fs";
-import { appState } from "../../state";
 import {
   DEFAULT_ACCOUNT_ID,
   getClaudeAccount,
   resolveAccountForSession,
-} from "../claudeAuth/accounts";
+} from "@argus/claude-accounts";
+import { existsSync } from "node:fs";
+import { appState } from "../../state";
 import { getRunnerById } from "../llm/registry";
 
 /** Exactly what was paused; anything gone is refused rather than replaced. */

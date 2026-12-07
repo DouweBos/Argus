@@ -7,13 +7,13 @@
  * paths and orchestrates through MCP.
  */
 
+import { listClaudeAccounts } from "@argus/claude-accounts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { emitHostEvent } from "@argus/host/bus";
 import { info } from "@argus/host/logger";
 import { appState } from "../../state";
 import { loadAppSettings } from "../appSettings/store";
-import { listClaudeAccounts } from "../claudeAuth/accounts";
 import { resolveRunnerForSession } from "../llm/resolve";
 import { DEFAULT_RUNNER_ID, type Session } from "../session/models";
 import { automationRunDir } from "./paths";

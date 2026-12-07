@@ -7,6 +7,7 @@
  */
 
 import type { SessionMergeStatus } from "./merge";
+import { listClaudeAccounts } from "@argus/claude-accounts";
 import type { DesignRef } from "@argus/remote-protocol";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
@@ -14,7 +15,6 @@ import nodePath from "node:path";
 import { emitHostEvent } from "@argus/host/bus";
 import { info } from "@argus/host/logger";
 import { appState } from "../../state";
-import { listClaudeAccounts } from "../claudeAuth/accounts";
 import { writeDesignFiles } from "../design/files";
 import { sessionPullRequestMayHaveChanged } from "../github/sessionPullRequests";
 import { updateScratchPadRecord } from "../scratchPad/store";

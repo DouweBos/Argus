@@ -1,16 +1,16 @@
 /**
- * Which usage windows were already warned about, in `~/.argus/usage-warnings.json`,
+ * Which usage windows were already warned about, in `<dataDir>/usage-warnings.json`,
  * so a restart inside the same window doesn't warn again.
  */
 
 import type { FiredWarnings } from "./usageWarnings";
+import { warn } from "@argus/host-kit";
 import fs from "node:fs";
 import path from "node:path";
-import { warn } from "@argus/host/logger";
-import { argusHomeDir } from "../../lib/argusHome";
+import { accountsConfig } from "./config";
 
 function logPath(): string {
-  return path.join(argusHomeDir(), "usage-warnings.json");
+  return path.join(accountsConfig().dataDir(), "usage-warnings.json");
 }
 
 export function loadFiredWarnings(): FiredWarnings {

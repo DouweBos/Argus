@@ -6,6 +6,7 @@
 import type { AgentSession } from "./models";
 import type { Session } from "../session/models";
 import { isClaudeBased, findClaudeTranscript } from "@argus/agent-runner";
+import { limitResumeAt } from "@argus/claude-accounts";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../state";
 import { loadAppSettings } from "../appSettings/store";
@@ -14,7 +15,6 @@ import { teammateThreadForSession } from "../teammate/threadSessions";
 import { isInflight } from "./conversation/folded";
 import { pauseAgent } from "./lifecycle";
 import { hasHeldSends, transitionOf } from "./lifecycleState";
-import { limitResumeAt } from "./limitResume";
 import { hasOpenMcpControl } from "./mcpControl";
 import { listQueue } from "./messageQueue";
 

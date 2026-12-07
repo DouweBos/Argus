@@ -5,21 +5,20 @@
  * handles the OAuth token.
  */
 
+import { capture, warn } from "@argus/host-kit";
 import type {
   ClaudeAccountLimits,
   ClaudeUsageLimits,
 } from "@argus/remote-protocol";
 import { spawn } from "node:child_process";
 import os from "node:os";
-import { emitHostEvent } from "@argus/host/bus";
-import { warn } from "@argus/host/logger";
 import {
   DEFAULT_ACCOUNT_ID,
   envForAccount,
   listClaudeAccounts,
   type ClaudeAccount,
-} from "../claudeAuth/accounts";
-import { capture } from "../telemetry/telemetry";
+} from "./accounts";
+import { emit } from "./config";
 import { applyRateLimitEvent, windowsFromUsageResponse } from "./limitWindows";
 
 const CACHE_MS = 60_000;
@@ -37,6 +36,18 @@ const SIGNED_OUT =
 
 const cache = new Map<string, ClaudeAccountLimits>();
 const inflight = new Map<string, Promise<ClaudeAccountLimits>>();
+const listeners = new Set<(limits: ClaudeAccountLimits) => void>();
+
+/** Hear every fresh reading in process, whoever asked for it. Returns the unsubscribe. */
+export function onClaudeAccountLimits(
+  listener: (limits: ClaudeAccountLimits) => void,
+): () => void {
+  listeners.add(listener);
+
+  return () => {
+    listeners.delete(listener);
+  };
+}
 
 function labelFor(account: ClaudeAccount | undefined): string {
   return account?.label || account?.email || "Claude";
@@ -187,7 +198,10 @@ async function probe(
 /** Clients showing a limit only fetch once; tell them when it moves. */
 function remember(id: string, limits: ClaudeAccountLimits): void {
   cache.set(id, limits);
-  emitHostEvent("usage:limits-changed", limits);
+  emit("usage:limits-changed", limits);
+  for (const listener of listeners) {
+    listener(limits);
+  }
 }
 
 function limitsFor(

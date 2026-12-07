@@ -1,7 +1,9 @@
-import type { AgentSession } from "./models";
-import type { ClaudeAccount } from "../claudeAuth/accounts";
+import type { ClaudeAccount } from "./accounts";
+import { setTelemetrySink } from "@argus/host-kit";
 import type { ClaudeAccountLimits } from "@argus/remote-protocol";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { configureClaudeAccounts } from "./config";
+import { fakeAgentHost } from "./fakeAgentHost";
 
 const h = vi.hoisted(() => ({
   accounts: [] as ClaudeAccount[],
@@ -11,23 +13,22 @@ const h = vi.hoisted(() => ({
   endStall: vi.fn(),
 }));
 
-vi.mock("../claudeAuth/accounts", () => ({
+vi.mock("./accounts", () => ({
   listClaudeAccounts: () => h.accounts,
   resolveAccountForSession: () => "personal",
 }));
-vi.mock("../usage/limits", () => ({
+vi.mock("./limits", () => ({
   getAccountLimits: (id: string) =>
     h.limits.has(id)
       ? Promise.resolve(h.limits.get(id))
       : Promise.reject(new Error("no probe")),
 }));
-vi.mock("../telemetry/telemetry", () => ({ capture: h.capture }));
 vi.mock("./limitResume", () => ({
   isLimitStalled: () => h.stalled,
   endLimitStall: h.endStall,
 }));
 
-const { appState } = await import("../../state");
+const host = fakeAgentHost();
 const { handoffCandidates, limitHandoffAccounts, noteLimitStallStarted } =
   await import("./limitHandoff");
 
@@ -61,15 +62,14 @@ function limits(id: string, usedPercent: number[]): ClaudeAccountLimits {
 }
 
 describe("limit handoff", () => {
+  beforeAll(() => {
+    configureClaudeAccounts({ agents: host });
+    setTelemetrySink(h.capture);
+  });
+
   beforeEach(() => {
-    appState.agents.clear();
-    appState.sessions.clear();
-    appState.agents.set("a1", {
-      agentId: "a1",
-      sessionId: "s1",
-      status: "idle",
-      accountId: "personal",
-    } as unknown as AgentSession);
+    host.agentMap.clear();
+    host.add({ agentId: "a1", accountId: "personal" });
     h.accounts = [account("personal")];
     h.limits.clear();
     h.stalled = true;

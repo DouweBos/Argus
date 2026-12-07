@@ -1,34 +1,26 @@
 /**
- * Auto-switch for agents stalled on a spent plan limit: when a project sets
- * `auto_switch_account_on_limit`, the agent moves to the signed-in Claude
+ * Auto-switch for agents stalled on a spent plan limit: when the agent's limit
+ * policy says `autoSwitchAccount`, the agent moves to the signed-in Claude
  * account with the most usage left and continues there.
  */
 
+import { capture as telemetryCapture, warn } from "@argus/host-kit";
 import type { LimitHandoffAccount } from "@argus/remote-protocol";
-import { addHostEventSink } from "@argus/host/bus";
-import { warn } from "@argus/host/logger";
-import { appState } from "../../state";
-import { loadArgusConfig } from "../session/argusConfig";
-import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { handoffAgentToAccount } from "./accountSwitch";
-import { isAgentBusy } from "./busy";
+import { isGone } from "./agentHost";
+import { agentHost } from "./config";
 import { limitHandoffAccounts } from "./limitHandoff";
+import { onLimitStall } from "./limitResume";
 
 function autoSwitchEnabled(agentId: string): boolean {
-  const agent = appState.agents.get(agentId);
+  const host = agentHost();
+  const agent = host.agent(agentId);
   // Only Claude Code has more than one account, so a move never changes provider.
-  if (!agent || agent.runner.id !== "claude-code") {
+  if (!agent || agent.runnerId !== "claude-code") {
     return false;
   }
-  const repoRoot = appState.sessions.get(agent.sessionId)?.repo_root;
-  if (!repoRoot) {
-    return false;
-  }
-  try {
-    return loadArgusConfig(repoRoot).auto_switch_account_on_limit === true;
-  } catch {
-    return false;
-  }
+
+  return host.limitPolicy(agentId).autoSwitchAccount;
 }
 
 /**
@@ -50,17 +42,18 @@ export function pickAutoSwitchAccount(
 }
 
 function whenIdle(agentId: string): Promise<boolean> {
-  const agent = appState.agents.get(agentId);
-  if (!agent || agent.status === "stopped" || agent.status === "error") {
+  const host = agentHost();
+  const agent = host.agent(agentId);
+  if (!agent || isGone(agent)) {
     return Promise.resolve(false);
   }
-  if (!isAgentBusy(agent)) {
+  if (!agent.busy) {
     return Promise.resolve(true);
   }
 
   return new Promise((resolve) => {
-    // Deferred: waiters are resolved inside a loop that clears the list after.
-    agent.turnWaiters.push((status) =>
+    // Deferred: turn-end callbacks may run inside a loop that clears the list after.
+    host.onTurnEnd(agentId, (status) =>
       queueMicrotask(() => resolve(status === "idle")),
     );
   });
@@ -86,13 +79,11 @@ export async function autoSwitchOnLimit(agentId: string): Promise<void> {
   }
 }
 
-const STALL_PREFIX = "agent:limit-stall:";
 let detach: (() => void) | null = null;
 
 export function startLimitAutoSwitch(): void {
-  detach ??= addHostEventSink((channel, args) => {
-    if (channel.startsWith(STALL_PREFIX) && args[0] === true) {
-      const agentId = channel.slice(STALL_PREFIX.length);
+  detach ??= onLimitStall((agentId, stalled) => {
+    if (stalled) {
       autoSwitchOnLimit(agentId).catch((e: unknown) => {
         warn(
           `[agent:${agentId}] automatic account switch failed: ${String(e)}`,

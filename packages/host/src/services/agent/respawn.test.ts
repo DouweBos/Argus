@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../claudeAuth/accounts", async (importOriginal) => ({
+vi.mock("@argus/claude-accounts/accounts", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   resolveAccountForSession: () => "personal",
   envForAccount: () => ({ ...process.env }),

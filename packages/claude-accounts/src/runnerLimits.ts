@@ -5,21 +5,20 @@
  * Each is checked at most once a minute unless asked to refresh.
  */
 
+import { capture, warn } from "@argus/host-kit";
 import type {
   ClaudeUsageLimits,
   RunnerUsageLimits,
 } from "@argus/remote-protocol";
-import { warn } from "@argus/host/logger";
-import { getRunnerById, runnerAvailability } from "../llm/registry";
-import { capture } from "../telemetry/telemetry";
 import { readAntigravityLimits } from "./antigravityLimits";
 import { applyLiveCodexLimits, readCodexLimits } from "./codexLimits";
-import { CODEX_RUNNER_ID } from "./codexRollouts";
+import { accountsConfig } from "./config";
 import { getClaudeUsageLimits } from "./limits";
 import { readOpencodeLimits } from "./opencodeLimits";
 import { readCursorLimits, readGrokLimits, type PlanReading } from "./planApis";
 
 const CACHE_MS = 60_000;
+export const CODEX_RUNNER_ID = "codex";
 
 export type PlanRunner =
   | "antigravity"
@@ -59,7 +58,7 @@ async function check(runner: PlanRunner): Promise<RunnerUsageLimits> {
   const now = Date.now();
   const base = {
     runner,
-    label: getRunnerById(runner)?.displayName ?? runner,
+    label: accountsConfig().runners.label(runner) ?? runner,
     checked_at: now,
   };
   try {
@@ -140,9 +139,9 @@ export function getRunnerLimits(
 export async function getRunnerUsageLimits(
   refresh = false,
 ): Promise<RunnerUsageLimits[]> {
-  const available = await runnerAvailability();
-  const runners = (Object.keys(READERS) as PlanRunner[]).filter(
-    (id) => available.get(id)?.available,
+  const available = new Set(await accountsConfig().runners.available());
+  const runners = (Object.keys(READERS) as PlanRunner[]).filter((id) =>
+    available.has(id),
   );
 
   return Promise.all(runners.map((id) => limitsFor(id, refresh)));

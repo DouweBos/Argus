@@ -7,7 +7,7 @@ import type { UsageLimitWindow } from "@argus/remote-protocol";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { CURSOR_API, cursorAccessToken } from "./readers/cursorAuth";
+import { CURSOR_API, cursorAccessToken } from "./cursorAuth";
 import { cursorWindows, grokWindows } from "./runnerWindows";
 
 const FETCH_TIMEOUT_MS = 10_000;

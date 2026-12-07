@@ -1,5 +1,15 @@
+import { setTelemetrySink } from "@argus/host-kit";
 import type { ClaudeAccountLimits } from "@argus/remote-protocol";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { configureClaudeAccounts } from "./config";
 
 const h = vi.hoisted(() => ({
   present: vi.fn(),
@@ -8,16 +18,10 @@ const h = vi.hoisted(() => ({
   active: "work",
   fired: {} as Record<string, unknown>,
   limits: new Map<string, ClaudeAccountLimits>(),
+  listeners: new Set<(limits: ClaudeAccountLimits) => void>(),
 }));
 
-vi.mock("../notifications/osNotification", () => ({
-  presentNotification: h.present,
-}));
-vi.mock("../telemetry/telemetry", () => ({ capture: h.capture }));
-vi.mock("../appSettings/store", () => ({
-  loadAppSettings: () => ({ usage_warning_percent: h.percent }),
-}));
-vi.mock(import("../claudeAuth/accounts"), async (importOriginal) => ({
+vi.mock(import("./accounts"), async (importOriginal) => ({
   ...(await importOriginal()),
   getActiveAccountId: () => h.active,
   resolveAccountForSession: () => h.active,
@@ -27,11 +31,19 @@ vi.mock(import("../claudeAuth/accounts"), async (importOriginal) => ({
       { id: "personal", label: "Personal", email: "p@example.com" },
     ] as never,
 }));
-vi.mock("../agent/limitHandoff", () => ({
+vi.mock("./limitHandoff", () => ({
   limitsWithin: (id: string) => Promise.resolve(h.limits.get(id) ?? null),
+  sessionAccountId: () => h.active,
   tightestWindow: (l: ClaudeAccountLimits | null) => l?.windows[0] ?? null,
 }));
-vi.mock("./limits", () => ({ getAccountLimits: vi.fn() }));
+vi.mock("./limits", () => ({
+  getAccountLimits: vi.fn(),
+  onClaudeAccountLimits: (listener: (l: ClaudeAccountLimits) => void) => {
+    h.listeners.add(listener);
+
+    return () => h.listeners.delete(listener);
+  },
+}));
 vi.mock("./usageWarningLog", () => ({
   loadFiredWarnings: () => ({ ...h.fired }),
   saveFiredWarnings: (f: Record<string, unknown>) => {
@@ -39,9 +51,14 @@ vi.mock("./usageWarningLog", () => ({
   },
 }));
 
-const { emitHostEvent } = await import("@argus/host/bus");
 const { startUsageWarnings, stopUsageWarnings } =
   await import("./usageWarningService");
+
+function publish(limits: ClaudeAccountLimits): void {
+  for (const listener of h.listeners) {
+    listener(limits);
+  }
+}
 
 function reading(id: string, used: number): ClaudeAccountLimits {
   return {
@@ -71,6 +88,14 @@ async function settle(): Promise<void> {
 }
 
 describe("usage warnings", () => {
+  beforeAll(() => {
+    configureClaudeAccounts({
+      usageWarningPercent: () => h.percent,
+      notifyUsageWarning: h.present,
+    });
+    setTelemetrySink(h.capture);
+  });
+
   beforeEach(() => {
     h.present.mockClear();
     h.capture.mockClear();
@@ -83,17 +108,15 @@ describe("usage warnings", () => {
 
   it("warns once as a needs-you notification with Switch", async () => {
     h.limits.set("personal", reading("personal", 20));
-    emitHostEvent("usage:limits-changed", reading("work", 92));
+    publish(reading("work", 92));
     await settle();
-    emitHostEvent("usage:limits-changed", reading("work", 95));
+    publish(reading("work", 95));
     await settle();
 
     expect(h.present).toHaveBeenCalledTimes(1);
-    const [payload] = h.present.mock.calls[0] as [Record<string, unknown>];
-    expect(payload).toMatchObject({
-      kind: "usage",
-      account_id: "personal",
-      actions: [{ id: "switch_account", title: "Switch to Personal" }],
+    const [notice] = h.present.mock.calls[0] as [Record<string, unknown>];
+    expect(notice).toMatchObject({
+      switchTo: { id: "personal", label: "Personal" },
     });
     expect(h.capture).toHaveBeenCalledWith("usage_warning_sent", {
       runner: "claude-code",
@@ -104,24 +127,24 @@ describe("usage warnings", () => {
 
   it("offers no switch when every other account is low too", async () => {
     h.limits.set("personal", reading("personal", 97));
-    emitHostEvent("usage:limits-changed", reading("work", 92));
+    publish(reading("work", 92));
     await settle();
 
-    const [payload] = h.present.mock.calls[0] as [Record<string, unknown>];
-    expect(payload).toMatchObject({ account_id: null, actions: [] });
+    const [notice] = h.present.mock.calls[0] as [Record<string, unknown>];
+    expect(notice).toMatchObject({ switchTo: null });
   });
 
   it("stays quiet when turned off or under the threshold", async () => {
-    emitHostEvent("usage:limits-changed", reading("work", 80));
+    publish(reading("work", 80));
     h.percent = 0;
-    emitHostEvent("usage:limits-changed", reading("work", 99));
+    publish(reading("work", 99));
     await settle();
 
     expect(h.present).not.toHaveBeenCalled();
   });
 
   it("ignores accounts nothing runs on", async () => {
-    emitHostEvent("usage:limits-changed", reading("personal", 99));
+    publish(reading("personal", 99));
     await settle();
 
     expect(h.present).not.toHaveBeenCalled();

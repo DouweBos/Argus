@@ -6,10 +6,10 @@
 import type { SlackApi } from "./api";
 import type { SlackBotDeps } from "./deps";
 import type { SlackThread, SlackThreadStore } from "./threads";
+import { limitResetAt } from "@argus/claude-accounts";
 import type { ImageAttachment } from "@argus/remote-protocol";
 import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../state";
-import { limitResetAt } from "../agent/limitResume";
 import { getPublicUrl, isRemoteActive } from "../remote/remoteService";
 import { startAgentWhenReady } from "../remote/startWhenReady";
 import { createSession } from "../session/manager";

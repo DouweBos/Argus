@@ -5,9 +5,10 @@
  */
 
 import type { AcpPermissionOption, AcpToolCall } from "./protocol";
-import type { RpcId, JsonRpcPeer } from "../rpc";
 import type { ToolUse } from "./translate";
 import type {
+  RpcId,
+  JsonRpcPeer,
   CanonicalPermissionMode,
   PermissionDecisionInput,
   PermissionPreHook,

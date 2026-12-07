@@ -11,7 +11,7 @@ import {
   renameClaudeAccount,
   setActiveAccount,
 } from "./accounts";
-import { emitAccountsChanged } from "./claudeAuth";
+import { emitAccountsChanged } from "./login";
 import { recheckFlaggedAccounts } from "./probe";
 
 export interface ClaudeAccountsState {

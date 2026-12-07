@@ -17,8 +17,10 @@ import type {
   AcpSessionUpdate,
 } from "./protocol";
 import type { McpServers } from "../../../mcp/userConfig";
-import type { RpcId, RpcNotification, RpcRequest } from "../rpc";
 import {
+  type RpcId,
+  type RpcNotification,
+  type RpcRequest,
   type RunnerChild,
   type InitializeResponse,
   type CanonicalPermissionMode,
@@ -28,13 +30,14 @@ import {
   type PermissionPreHook,
   toCanonicalPermissionMode,
   killChild,
+  JsonRpcPeer,
+  RpcError,
 } from "@argus/agent-runner";
 import EventEmitter from "node:events";
 import { info, warn } from "@argus/host/logger";
 import { TELEMETRY_RUNNERS } from "../../../../telemetryEvents";
 import { capture } from "../../../telemetry/telemetry";
 import { isRegistryRunnerId } from "../../acpRegistry/store";
-import { JsonRpcPeer, RpcError } from "../rpc";
 import { AcpApprovals } from "./approvals";
 import { stdioBridge, toAcpMcpServers } from "./mcp";
 import { PLAN_MODE_INSTRUCTIONS } from "./permissions";

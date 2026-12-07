@@ -3,7 +3,7 @@
  * needs MCPs only that account has. A pinned run stays on it or doesn't run.
  */
 
-import { accountFallbackOrder, getClaudeAccount } from "../claudeAuth/accounts";
+import { accountFallbackOrder, getClaudeAccount } from "@argus/claude-accounts";
 
 export type AccountPinState = "missing" | "none" | "ok" | "reauth";
 

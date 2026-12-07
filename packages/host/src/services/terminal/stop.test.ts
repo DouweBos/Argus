@@ -18,7 +18,8 @@ const runCommands: RunCommand[] = [];
 vi.mock("../session/argusConfig", () => ({
   loadArgusConfig: () => ({ run: runCommands, workspace_env: [] }),
 }));
-vi.mock("../claudeAuth/accounts", () => ({
+vi.mock("@argus/claude-accounts/accounts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   envForAccount: () => process.env,
   resolveAccountForSession: () => null,
 }));

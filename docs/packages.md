@@ -7,20 +7,21 @@ scripts and a README listing its API.
 
 ## The packages
 
-| Package                  | What it is                                                                                                                                                      | Depends on                                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `@argus/host-kit`        | The logger and its error sink, the host event bus, `ARGUS_HOME`                                                                                                 | nothing                                    |
-| `@argus/tunnel`          | cloudflared download and supervision, quick and managed tunnels, Tailscale funnel, endpoints, reachability probes                                               | host-kit                                   |
-| `@argus/agent-runner`    | The `LlmRunner` contract, the Claude Code runner and one-shot helper, the agent daemon                                                                          | host-kit                                   |
-| `@argus/device-stream`   | iOS simulator bridge and input clients, orientation/fold/DeviceHub state and restart, Android capture (scrcpy, emulator gRPC) and input, H.264/RTP/WebRTC video | host-kit                                   |
-| `@argus/gateway`         | Noise channel, the client channel and WebSocket server, frame and media encoding, the extension method table, port tunnels, device claims                       | host-kit, remote-protocol, tunnel          |
-| `@argus/conversation`    | The stream-json reducer, live conversations and their deltas, the transcript wire translation                                                                   | host-kit, remote-protocol                  |
-| `@argus/account`         | The host key and paired-device store, the account link, member-log trust, presence and the managed tunnel                                                       | gateway, host-kit, remote-protocol, tunnel |
-| `@argus/remote-protocol` | The command catalog, wire models and capabilities                                                                                                               | —                                          |
-| `@argus/remote-client`   | The client half of the gateway: handshake, pairing, transport, `H264CanvasDecoder`                                                                              | —                                          |
-| `@argus/client-core`     | Client logic shared by the web client and others: routes, load phases, errors                                                                                   | remote-protocol                            |
-| `@argus/peacock`         | The design system                                                                                                                                               | client-core, remote-protocol               |
-| `@argus/host`            | Everything else, composed: sessions, agents, the method handlers, commands, `startHost()`                                                                       | all of the above                           |
+| Package                  | What it is                                                                                                                                                                                                      | Depends on                                 |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `@argus/host-kit`        | The logger and its error sink, the host event bus, `ARGUS_HOME`                                                                                                                                                 | nothing                                    |
+| `@argus/tunnel`          | cloudflared download and supervision, quick and managed tunnels, Tailscale funnel, endpoints, reachability probes                                                                                               | host-kit                                   |
+| `@argus/agent-runner`    | The `LlmRunner` contract, the Claude Code runner and one-shot helper, the agent daemon                                                                                                                          | host-kit                                   |
+| `@argus/device-stream`   | iOS simulator bridge and input clients, orientation/fold/DeviceHub state and restart, Android capture (scrcpy, emulator gRPC) and input, H.264/RTP/WebRTC video                                                 | host-kit                                   |
+| `@argus/gateway`         | Noise channel, the client channel and WebSocket server, frame and media encoding, the extension method table, port tunnels, device claims                                                                       | host-kit, remote-protocol, tunnel          |
+| `@argus/conversation`    | The stream-json reducer, live conversations and their deltas, the transcript wire translation                                                                                                                   | host-kit, remote-protocol                  |
+| `@argus/account`         | The host key and paired-device store, the account link, member-log trust, presence and the managed tunnel                                                                                                       | gateway, host-kit, remote-protocol, tunnel |
+| `@argus/claude-accounts` | Claude Code accounts (a credential namespace each), sign-in, plan limits for Claude and the other runners, usage warnings, and the agent policies at a limit: pin, switch, auto-continue, hand off, auto-switch | agent-runner, host-kit, remote-protocol    |
+| `@argus/remote-protocol` | The command catalog, wire models and capabilities                                                                                                                                                               | —                                          |
+| `@argus/remote-client`   | The client half of the gateway: handshake, pairing, transport, `H264CanvasDecoder`                                                                                                                              | —                                          |
+| `@argus/client-core`     | Client logic shared by the web client and others: routes, load phases, errors                                                                                                                                   | remote-protocol                            |
+| `@argus/peacock`         | The design system                                                                                                                                                                                               | client-core, remote-protocol               |
+| `@argus/host`            | Everything else, composed: sessions, agents, the method handlers, commands, `startHost()`                                                                                                                       | all of the above                           |
 
 None of the extracted packages imports `@argus/host`, and none reads
 `appState`. Where they used to, the host now passes the value in:
@@ -33,6 +34,9 @@ None of the extracted packages imports `@argus/host`, and none reads
   `appState.androidDevices` is the same map.
 - `new PortTunnelHub(sink, { sessionExists })` asks the host whether a
   tunnel's session still exists.
+- `configureClaudeAccounts({ agents, runners, … })` hands the account policies the host's agents (an
+  adapter over `appState`), runner names, the warning setting and its
+  notification path.
 
 The desktop app's own reusable half (host supervisor, platform bridge,
 updater, window and tray helpers, browser and device panels) is the Kotlin
@@ -90,6 +94,14 @@ Playable's runner does (`apps/runner/src/host/` in Playable):
   `toRemoteTranscriptDelta` puts on the wire), `transcriptPage` for
   `agents.transcript`, and `configureChatHistory` + `saveConversation` /
   `loadConversationByRunnerSession` + `fromSavedMessages` to resume.
+- **Claude accounts**: `configureClaudeAccounts({ dataDir, agents, … })`
+  once, `applyActiveAccountToProcessEnv()` and `ensureDefaultAccountSeeded()`
+  at boot, `envForAccount(resolveAccountForSession(pin))` as the env of every
+  `claude` it spawns, and each stream line through `classifyStreamLine` /
+  `recordAuthOutcome`, `noteUsageRateLimitLine`, `noteRateLimitLine` and
+  `noteLimitHit`, with `onTurnResult` on every `result`. `startUsageWarnings`
+  and `startLimitAutoSwitch` turn on the background policies. The README of
+  `@argus/claude-accounts` lists exactly what `AccountAgentHost` must answer.
 - **Devices**: `setDeviceAssetResolver`, a `MachineSession` on `localMachine`
   per simulator handed to `startIosVideoStream`, `startAndroidCapture` for
   emulators, and `watchRemoteVideo` to forward frames with `emitMedia`.

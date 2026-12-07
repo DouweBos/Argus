@@ -4,11 +4,14 @@
  */
 
 import type { CodexThreadReadResponse, CodexTurnWithItems } from "./protocol";
-import { type ForkTranscriptArgs, killChild } from "@argus/agent-runner";
+import {
+  type ForkTranscriptArgs,
+  killChild,
+  JsonRpcPeer,
+} from "@argus/agent-runner";
 import { spawn } from "node:child_process";
 import { info } from "@argus/host/logger";
 import { hostPlatform } from "@argus/host/platform";
-import { JsonRpcPeer } from "../rpc";
 
 const TIMEOUT_MS = 30_000;
 

@@ -27,6 +27,10 @@ import type {
   SessionKind,
   WorkspaceEnvConfig,
 } from "../session/models";
+import {
+  envForAccount,
+  resolveAccountForSession,
+} from "@argus/claude-accounts";
 import type { IPty } from "node-pty";
 import type * as NodePty from "node-pty";
 import fs from "node:fs";
@@ -35,10 +39,6 @@ import path from "node:path";
 import { emitHostEvent } from "@argus/host/bus";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../state";
-import {
-  envForAccount,
-  resolveAccountForSession,
-} from "../claudeAuth/accounts";
 import { runSecretEnv } from "../secretRequest/vault";
 import { loadArgusConfig } from "../session/argusConfig";
 import { forgetPty, recordPty } from "./ptyLedger";

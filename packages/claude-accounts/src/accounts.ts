@@ -1,5 +1,6 @@
 /**
- * Multiple signed-in Claude accounts, stored at `~/.argus/claude-accounts.json`.
+ * Multiple signed-in Claude accounts, stored at `<dataDir>/claude-accounts.json`
+ * (`~/.argus` in Argus).
  *
  * The Claude CLI namespaces its stored credentials by
  * `CLAUDE_SECURESTORAGE_CONFIG_DIR`: the macOS keychain service becomes
@@ -25,13 +26,12 @@
  */
 
 import { CLAUDE_BIN } from "@argus/agent-runner";
-import { execFileCli, linkPath } from "@argus/host-kit";
+import { execFileCli, linkPath, warn } from "@argus/host-kit";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { warn } from "@argus/host/logger";
-import { argusHomeDir } from "../../lib/argusHome";
+import { accountsConfig } from "./config";
 
 const SCHEMA_VERSION = 1;
 const CREDENTIAL_ENV = "CLAUDE_SECURESTORAGE_CONFIG_DIR";
@@ -66,7 +66,7 @@ interface ClaudeAccountsFile {
 }
 
 function filePath(): string {
-  return path.join(argusHomeDir(), "claude-accounts.json");
+  return path.join(accountsConfig().dataDir(), "claude-accounts.json");
 }
 
 function emptyFile(): ClaudeAccountsFile {
@@ -113,7 +113,7 @@ function writeFile(file: ClaudeAccountsFile): void {
 }
 
 function accountsRootDir(): string {
-  return path.join(argusHomeDir(), "claude-accounts");
+  return path.join(accountsConfig().dataDir(), "claude-accounts");
 }
 
 /** Directory whose path seeds the CLI's credential namespace for an account. */

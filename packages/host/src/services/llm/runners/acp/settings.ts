@@ -11,8 +11,7 @@ import type {
   AcpModelInfo,
   AcpSessionResult,
 } from "./protocol";
-import type { JsonRpcPeer } from "../rpc";
-import type { CanonicalPermissionMode } from "@argus/agent-runner";
+import type { JsonRpcPeer, CanonicalPermissionMode } from "@argus/agent-runner";
 import { warn } from "@argus/host/logger";
 
 export class AcpSessionSettings {

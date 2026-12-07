@@ -1,6 +1,6 @@
+import { capture as telemetryCapture } from "@argus/host-kit";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { capture as telemetryCapture } from "../telemetry/telemetry";
 import {
   classifyRunFailure,
   envForAccount,
@@ -8,7 +8,7 @@ import {
   recordAuthOutcome,
   type AuthOutcome,
 } from "./accounts";
-import { emitAccountsChanged } from "./claudeAuth";
+import { emitAccountsChanged } from "./login";
 
 const execFileAsync = promisify(execFile);
 

@@ -1,4 +1,4 @@
-import { pinSessionClaudeAccount } from "../services/agent/accountSwitch";
+import { pinSessionClaudeAccount } from "@argus/claude-accounts";
 import { defineTypedCommand } from "../services/command/registry";
 import { diskUsage, reclaimDisk } from "../services/diskCleanup/service";
 import {

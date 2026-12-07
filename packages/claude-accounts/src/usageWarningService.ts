@@ -1,32 +1,22 @@
 /**
  * The usage warning: a needs-you notification, once per window, when a plan
- * limit in use reaches `usage_warning_percent`. It rides the agent
- * notification path, so this Mac, phones and browsers each get it under their
- * own Needs you choice, with Switch when another Claude account has room.
+ * limit in use reaches `usage_warning_percent`. The embedder shows it
+ * (`notifyUsageWarning`); Argus rides the agent notification path, offering
+ * Switch when another Claude account has room.
  */
 
+import { capture, warn } from "@argus/host-kit";
 import type {
   ClaudeAccountLimits,
   RunnerUsageLimits,
   UsageLimitWindow,
 } from "@argus/remote-protocol";
-import { addHostEventSink } from "@argus/host/bus";
-import { warn } from "@argus/host/logger";
-import { appState } from "../../state";
-import { isAgentBusy } from "../agent/busy";
-import { pickAutoSwitchAccount } from "../agent/limitAutoSwitch";
-import { limitsWithin, tightestWindow } from "../agent/limitHandoff";
-import { loadAppSettings } from "../appSettings/store";
-import {
-  getActiveAccountId,
-  listClaudeAccounts,
-  resolveAccountForSession,
-} from "../claudeAuth/accounts";
-import { getRunnerById } from "../llm/registry";
-import { switchAccountActions } from "../notifications/actions";
-import { presentNotification } from "../notifications/osNotification";
-import { capture } from "../telemetry/telemetry";
-import { getAccountLimits } from "./limits";
+import { getActiveAccountId, listClaudeAccounts } from "./accounts";
+import { type AccountAgent, isGone } from "./agentHost";
+import { accountsConfig } from "./config";
+import { pickAutoSwitchAccount } from "./limitAutoSwitch";
+import { limitsWithin, sessionAccountId, tightestWindow } from "./limitHandoff";
+import { getAccountLimits, onClaudeAccountLimits } from "./limits";
 import {
   getRunnerLimits,
   isPlanRunner,
@@ -59,19 +49,20 @@ function enqueue(job: () => Promise<void>): void {
 }
 
 function threshold(): number | null {
-  return usageWarningThreshold(loadAppSettings().usage_warning_percent);
+  return usageWarningThreshold(accountsConfig().usageWarningPercent());
 }
 
-function accountOf(agentId: string): string | null {
-  const agent = appState.agents.get(agentId);
-  if (!agent || agent.runner.id !== CLAUDE) {
+function accountOf(agent: AccountAgent): string | null {
+  if (agent.runnerId !== CLAUDE) {
     return null;
   }
 
-  return (
-    agent.accountId ??
-    resolveAccountForSession(appState.sessions.get(agent.sessionId))
-  );
+  return agent.accountId ?? sessionAccountId(agent.sessionId);
+}
+
+/** The embedder's agents, or none when it hasn't wired any. */
+function liveAgents(): Iterable<AccountAgent> {
+  return accountsConfig().agents?.agents() ?? [];
 }
 
 /** Only accounts work runs on: the active one, or one a live agent still uses. */
@@ -79,12 +70,8 @@ function claudeAccountInUse(accountId: string): boolean {
   if (accountId === getActiveAccountId()) {
     return true;
   }
-  for (const agent of appState.agents.values()) {
-    if (
-      agent.status !== "stopped" &&
-      agent.status !== "error" &&
-      accountOf(agent.agentId) === accountId
-    ) {
+  for (const agent of liveAgents()) {
+    if (!isGone(agent) && accountOf(agent) === accountId) {
       return true;
     }
   }
@@ -158,24 +145,14 @@ async function check(reading: Reading): Promise<void> {
       ? await switchTarget(reading.accountId, limit)
       : null;
   const text = warningText({
-    runnerLabel: getRunnerById(reading.runner)?.displayName ?? reading.runner,
+    runnerLabel:
+      accountsConfig().runners.label(reading.runner) ?? reading.runner,
     accountLabel: account ? account.label || account.email || null : null,
     window,
     switchLabel: target?.label ?? null,
     now,
   });
-  presentNotification(
-    {
-      agent_id: null,
-      session_id: null,
-      tool_use_id: null,
-      kind: "usage",
-      ...text,
-      account_id: target?.id ?? null,
-      actions: switchAccountActions(target?.label ?? null),
-    },
-    { showLocal: true },
-  );
+  accountsConfig().notifyUsageWarning({ ...text, switchTo: target });
   capture("usage_warning_sent", {
     runner: reading.runner,
     threshold_bucket: thresholdBucket(limit),
@@ -211,15 +188,15 @@ function pollBusyPlans(): void {
   }
   const accounts = new Set<string>();
   const runners = new Set<PlanRunner>();
-  for (const agent of appState.agents.values()) {
-    if (!isAgentBusy(agent)) {
+  for (const agent of liveAgents()) {
+    if (!agent.busy) {
       continue;
     }
-    const account = accountOf(agent.agentId);
+    const account = accountOf(agent);
     if (account !== null) {
       accounts.add(account);
-    } else if (isPlanRunner(agent.runner.id)) {
-      runners.add(agent.runner.id);
+    } else if (isPlanRunner(agent.runnerId)) {
+      runners.add(agent.runnerId);
     }
   }
   for (const id of accounts) {
@@ -238,11 +215,7 @@ export function startUsageWarnings(): void {
     return;
   }
   detach = [
-    addHostEventSink((channel, args) => {
-      if (channel === "usage:limits-changed" && args[0]) {
-        onClaudeLimits(args[0] as ClaudeAccountLimits);
-      }
-    }),
+    onClaudeAccountLimits(onClaudeLimits),
     onRunnerUsageLimits(onRunnerLimits),
   ];
   timer = setInterval(pollBusyPlans, POLL_MS);

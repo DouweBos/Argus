@@ -5,13 +5,16 @@
  */
 
 import type { Automation, AutomationRun } from "./models";
+import {
+  getActiveAccountId,
+  getClaudeAccount,
+  cachedAccountLimits,
+} from "@argus/claude-accounts";
 import { appState } from "../../state";
 import { loadAppSettings } from "../appSettings/store";
-import { getActiveAccountId, getClaudeAccount } from "../claudeAuth/accounts";
 import { teammateCache } from "../teammate/registry";
 import { teammatesActive } from "../teammate/settings";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
-import { cachedAccountLimits } from "../usage/limits";
 import { listAutomationRuns, listAutomations, nextRunFor } from "./manager";
 
 /** Why the next run may not start on time. */

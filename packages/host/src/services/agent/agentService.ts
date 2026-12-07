@@ -47,6 +47,26 @@ import {
   claudeProjectSlug,
   findClaudeTranscript,
 } from "@argus/agent-runner";
+import {
+  type AuthOutcome,
+  classifyRunFailure,
+  classifyStreamLine,
+  clearAuthFailure,
+  envForAccount,
+  recordAuthOutcome,
+  resolveAccountForSession,
+  emitAccountsChanged,
+  configureClaudeAccounts,
+  noteUsageRateLimitLine,
+  noteLimitStallStarted,
+  cancelLimitResume,
+  forgetLimitResume,
+  limitResetAt,
+  noteLimitHit,
+  noteRateLimitLine,
+  onTurnResult,
+  usageTokens,
+} from "@argus/claude-accounts";
 import { stageConversation } from "@argus/conversation/live";
 import { fromSavedMessages } from "@argus/conversation/reducer";
 import type { ConversationMessage } from "@argus/conversation/types";
@@ -64,16 +84,6 @@ import {
   automationPermissionPreHook,
 } from "../automation/shellGuard";
 import { webBrowserPool } from "../browser/pool";
-import {
-  type AuthOutcome,
-  classifyRunFailure,
-  classifyStreamLine,
-  clearAuthFailure,
-  envForAccount,
-  recordAuthOutcome,
-  resolveAccountForSession,
-} from "../claudeAuth/accounts";
-import { emitAccountsChanged } from "../claudeAuth/claudeAuth";
 import { getConductorBinDir } from "../cli/conductor";
 import { isRegistryRunnerId } from "../llm/acpRegistry/store";
 import { getRunnerById, resolveDefaultRunner } from "../llm/registry";
@@ -97,8 +107,8 @@ import {
   teammateThreadForSession,
 } from "../teammate/threadSessions";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
-import { noteUsageRateLimitLine } from "../usage/limits";
 import { recordTurnUsage } from "../usage/turns";
+import { hostAccountAgents } from "./accountAgents";
 import { ensureAgentTmpDir } from "./agentTmp";
 import {
   foldBackgroundLine,
@@ -146,6 +156,7 @@ import {
   holdSend,
   interruptWithoutTurn,
   needsWake,
+  respawnAgent,
   retireChild,
 } from "./lifecycle";
 import {
@@ -158,15 +169,6 @@ import {
   transitionOf,
   withTransition,
 } from "./lifecycleState";
-import { noteLimitStallStarted } from "./limitHandoff";
-import {
-  cancelLimitResume,
-  forgetLimitResume,
-  limitResetAt,
-  noteLimitHit,
-  noteRateLimitLine,
-  onTurnResult,
-} from "./limitResume";
 import { refreshMcpStatus } from "./mcpStatus";
 import { isQueueParked, takeUndelivered, unparkQueue } from "./messageQueue";
 import { resultSubtype } from "./models";
@@ -187,8 +189,14 @@ import {
 import { clearSpares, hasSpare, killSpare, takeSpare } from "./spares";
 import { spawnConfigStamp } from "./spawnStamp";
 import { rememberStartOptions } from "./startOptions";
-import { usageTokens } from "./usageTokens";
 import { hasAnswer, settleTurnWaiters } from "./waiters";
+
+configureClaudeAccounts({
+  agents: hostAccountAgents({
+    respawn: (agentId, opts) => respawnAgent(agentId, opts),
+    send: (agentId, message) => sendAgentMessage(agentId, message),
+  }),
+});
 
 // ---------------------------------------------------------------------------
 // Lazy device helpers

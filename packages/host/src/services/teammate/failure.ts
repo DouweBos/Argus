@@ -3,7 +3,7 @@
  * Pure, so the thread store and the Slack bridge word it the same way.
  */
 
-import { classifyRunFailure } from "../claudeAuth/accounts";
+import { classifyRunFailure } from "@argus/claude-accounts";
 
 export type ThreadFailureKind =
   | "auth"

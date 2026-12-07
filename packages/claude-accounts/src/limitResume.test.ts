@@ -1,20 +1,15 @@
-import type { AgentSession } from "./models";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const emitted: [string, unknown][] = [];
-vi.mock("@argus/host/bus", () => ({
-  emitHostEvent: (channel: string, payload: unknown) => {
-    emitted.push([channel, payload]);
-  },
-}));
-
-const project = { enabled: true };
-vi.mock("../session/argusConfig", () => ({
-  loadArgusConfig: () => ({ auto_continue_on_limit: project.enabled }),
-}));
-
-const { appState } = await import("../../state");
-const {
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { configureClaudeAccounts } from "./config";
+import { fakeAgentHost } from "./fakeAgentHost";
+import {
   cancelLimitResume,
   dismissLimitResume,
   endLimitStall,
@@ -24,7 +19,11 @@ const {
   noteLimitHit,
   noteRateLimitLine,
   onTurnResult,
-} = await import("./limitResume");
+} from "./limitResume";
+
+const emitted: [string, unknown][] = [];
+const project = { enabled: true };
+const host = fakeAgentHost();
 
 const rejected = (resetsAtSec: number) =>
   JSON.stringify({
@@ -32,12 +31,8 @@ const rejected = (resetsAtSec: number) =>
     rate_limit_info: { status: "rejected", resetsAt: resetsAtSec },
   });
 
-function addAgent(status = "idle"): AgentSession {
-  const session = { agentId: "a1", sessionId: "s1", status };
-  appState.agents.set("a1", session as unknown as AgentSession);
-  appState.sessions.set("s1", { repo_root: "/repo" } as never);
-
-  return session as unknown as AgentSession;
+function addAgent(status = "idle"): void {
+  host.add({ agentId: "a1", status });
 }
 
 function hitLimit(resetsInMs: number): void {
@@ -49,6 +44,21 @@ function hitLimit(resetsInMs: number): void {
 }
 
 describe("auto-continue after a plan limit", () => {
+  beforeAll(() => {
+    configureClaudeAccounts({
+      emit: (channel, payload) => {
+        emitted.push([channel, payload]);
+      },
+      agents: {
+        ...host,
+        limitPolicy: () => ({
+          autoContinue: project.enabled,
+          autoSwitchAccount: false,
+        }),
+      },
+    });
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-03T12:00:00Z"));
@@ -59,8 +69,7 @@ describe("auto-continue after a plan limit", () => {
 
   afterEach(() => {
     forgetLimitResume("a1");
-    appState.agents.clear();
-    appState.sessions.clear();
+    host.agentMap.clear();
     vi.useRealTimers();
   });
 

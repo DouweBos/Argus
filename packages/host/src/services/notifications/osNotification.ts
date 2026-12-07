@@ -8,12 +8,12 @@
  */
 
 import type { RemoteNotificationPayload } from "./broadcast";
+import { switchClaudeAccount } from "@argus/claude-accounts";
 import { emitHostEvent } from "@argus/host/bus";
 import { warn } from "@argus/host/logger";
 import { hostPlatform } from "@argus/host/platform";
 import { respondToPermission } from "../agent/agentService";
 import { loadAppSettings } from "../appSettings/store";
-import { switchClaudeAccount } from "../claudeAuth/accountActions";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { broadcastRemoteNotification, permissionActions } from "./broadcast";
 import { desktopNotificationPrefs, wantsNotification } from "./categories";

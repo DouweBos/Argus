@@ -5,12 +5,12 @@
  * fetched again.
  */
 
+import { CURSOR_API, cursorAccessToken } from "@argus/claude-accounts";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { argusHomeDir } from "../../../lib/argusHome";
 import { tokenCount, type UsageRecord } from "../records";
-import { CURSOR_API, cursorAccessToken } from "./cursorAuth";
 
 export const CURSOR_RUNNER_ID = "cursor";
 

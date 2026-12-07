@@ -14,7 +14,7 @@ import {
 } from "vitest";
 
 vi.mock("./spawnStamp", () => ({ spawnConfigStamp: async () => "stamp" }));
-vi.mock("../claudeAuth/accounts", async (importOriginal) => ({
+vi.mock("@argus/claude-accounts/accounts", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   resolveAccountForSession: () => "personal",
   envForAccount: () => ({ ...process.env }),

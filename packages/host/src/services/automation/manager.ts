@@ -16,11 +16,11 @@ import type {
   ScratchSpec,
   UpdateAutomationInput,
 } from "./models";
+import { getClaudeAccount } from "@argus/claude-accounts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { emitHostEvent } from "@argus/host/bus";
 import { info, warn } from "@argus/host/logger";
-import { getClaudeAccount } from "../claudeAuth/accounts";
 import { chatAutomationFor, teammateIdOfChat } from "../teammate/chatPolicy";
 import { findTeammate } from "../teammate/registry";
 import { capture as telemetryCapture } from "../telemetry/telemetry";

@@ -1,9 +1,9 @@
+import { forgetLimitResume } from "@argus/claude-accounts";
 import { takeStagedConversation } from "@argus/conversation/live";
 import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../state";
 import { removeAgentTmpDir } from "./agentTmp";
 import { abandonAgent } from "./lifecycle";
-import { forgetLimitResume } from "./limitResume";
 import { forgetMcpControl } from "./mcpControl";
 import { clearQueue } from "./messageQueue";
 

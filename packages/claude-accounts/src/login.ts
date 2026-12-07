@@ -18,11 +18,9 @@
  */
 
 import { CLAUDE_BIN } from "@argus/agent-runner";
-import { execFileCli, spawnCli } from "@argus/host-kit";
+import { execFileCli, info, spawnCli } from "@argus/host-kit";
 import type { ChildProcess } from "node:child_process";
 import fs from "node:fs";
-import { emitHostEvent } from "@argus/host/bus";
-import { info } from "@argus/host/logger";
 import {
   accountCredentialDir,
   clearAuthFailure,
@@ -34,6 +32,7 @@ import {
   removeClaudeAccount,
   syncAccountIdentity,
 } from "./accounts";
+import { emit } from "./config";
 
 export interface ClaudeAuthStatus {
   loggedIn: boolean;
@@ -90,7 +89,7 @@ export async function claudeLogout(accountId?: string): Promise<void> {
 
 /** Tell the renderer the account list or active account moved. */
 export function emitAccountsChanged(): void {
-  emitHostEvent("claude-auth:accounts-changed", {});
+  emit("claude-auth:accounts-changed", {});
 }
 
 // Only one interactive login can be in flight at a time. The `claude auth
@@ -127,7 +126,7 @@ export function getClaudeLoginState(): ClaudeLoginState {
 
 function emitLoginResult(ok: boolean, error?: string): void {
   loginNeedsCode = false;
-  emitHostEvent("claude-auth:login-result", { ok, error });
+  emit("claude-auth:login-result", { ok, error });
 }
 
 /**
@@ -223,7 +222,7 @@ export async function claudeLoginStart(args: {
     ) {
       needsCodeEmitted = true;
       loginNeedsCode = true;
-      emitHostEvent("claude-auth:login-needs-code", {});
+      emit("claude-auth:login-needs-code", {});
     }
   };
 

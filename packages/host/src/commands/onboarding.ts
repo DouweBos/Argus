@@ -1,12 +1,9 @@
 import type { PrereqResult } from "../services/onboarding/types";
-import { emitHostEvent } from "@argus/host/bus";
 import {
   forgetClaudeAccount,
   listClaudeAccountsState,
   relabelClaudeAccount,
   switchClaudeAccount,
-} from "../services/claudeAuth/accountActions";
-import {
   claudeAddAccount,
   claudeLoginCancel,
   claudeLoginStart,
@@ -14,7 +11,8 @@ import {
   claudeLogout,
   claudeRefreshAccount,
   getClaudeAuthStatus,
-} from "../services/claudeAuth/claudeAuth";
+} from "@argus/claude-accounts";
+import { emitHostEvent } from "@argus/host/bus";
 import { defineTypedCommand } from "../services/command/registry";
 import {
   addSkipped,

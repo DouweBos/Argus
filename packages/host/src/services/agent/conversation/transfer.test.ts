@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock("../../telemetry/telemetry", () => ({ capture: h.capture }));
 vi.mock("../busy", () => ({ isAgentBusy: () => h.busy }));
-vi.mock("../limitResume", () => ({
+vi.mock("@argus/claude-accounts/limitResume", () => ({
   dismissLimitResume: vi.fn(),
   endLimitStall: vi.fn(),
 }));

@@ -1,38 +1,42 @@
 /**
  * Which other signed-in Claude accounts an agent stalled on a spent plan limit
  * could move to. Offered on the limit card; moved automatically only when the
- * project opts in (`limitAutoSwitch`), since people keep personal and work plans apart.
+ * agent's limit policy opts in (`limitAutoSwitch`), since people keep personal and work plans apart.
  */
 
-import type { AgentSession } from "./models";
+import type { AccountAgent } from "./agentHost";
+import { capture as telemetryCapture } from "@argus/host-kit";
 import type {
   ClaudeAccountLimits,
   LimitHandoffAccount,
   UsageLimitWindow,
 } from "@argus/remote-protocol";
-import { appState } from "../../state";
 import {
   type ClaudeAccount,
   listClaudeAccounts,
   resolveAccountForSession,
-} from "../claudeAuth/accounts";
-import { capture as telemetryCapture } from "../telemetry/telemetry";
-import { getAccountLimits } from "../usage/limits";
+} from "./accounts";
+import { agentHost } from "./config";
 import { endLimitStall, isLimitStalled } from "./limitResume";
+import { getAccountLimits } from "./limits";
 
 /** How long the card waits on a usage probe before showing the account without numbers. */
 const USAGE_WAIT_MS = 4_000;
 
 function currentAccountId(agentId: string): string | null {
-  const agent = appState.agents.get(agentId);
+  const agent = agentHost().agent(agentId);
   if (!agent) {
     return null;
   }
 
-  return (
-    agent.accountId ??
-    resolveAccountForSession(appState.sessions.get(agent.sessionId))
-  );
+  return agent.accountId ?? sessionAccountId(agent.sessionId);
+}
+
+/** The account a session's agents run on: its pin, or the active account. */
+export function sessionAccountId(sessionId: string): string {
+  return resolveAccountForSession({
+    claude_account_id: agentHost().sessionAccount(sessionId),
+  });
 }
 
 /** Signed in, not the agent's own, and not known to be spent or logged out. */
@@ -58,13 +62,13 @@ export function handoffCandidates(agentId: string): ClaudeAccount[] {
 export function stalledChildren(
   agentId: string,
   accountId: string,
-): AgentSession[] {
-  const found: AgentSession[] = [];
+): AccountAgent[] {
+  const found: AccountAgent[] = [];
   const seen = new Set([agentId]);
   const parents = [agentId];
   while (parents.length > 0) {
     const parent = parents.pop();
-    for (const agent of appState.agents.values()) {
+    for (const agent of agentHost().agents()) {
       if (agent.parentAgentId !== parent || seen.has(agent.agentId)) {
         continue;
       }

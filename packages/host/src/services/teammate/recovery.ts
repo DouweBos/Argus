@@ -4,7 +4,7 @@
  */
 
 import type { OpenedThread } from "./threads";
-import { CONTINUE_MESSAGE } from "../agent/limitResume";
+import { CONTINUE_MESSAGE } from "@argus/claude-accounts";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import {
   crashFailure,

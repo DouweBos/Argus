@@ -16,8 +16,7 @@ vi.mock("node:child_process", () => {
   return { execFile, default: { execFile } };
 });
 
-vi.mock("./claudeAuth", () => ({ emitAccountsChanged: vi.fn() }));
-vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
+vi.mock("./login", () => ({ emitAccountsChanged: vi.fn() }));
 
 const OK = '{"type":"result","is_error":false,"result":"pong"}';
 const LIMITED =

@@ -17,6 +17,10 @@ import type {
 } from "./models";
 import type { GatheredSignals } from "../signals/registry";
 import type { WorkItem } from "../signals/types";
+import {
+  classifyRunFailure,
+  resolveAccountForSession,
+} from "@argus/claude-accounts";
 import fs from "node:fs";
 import { emitHostEvent } from "@argus/host/bus";
 import { error, info } from "@argus/host/logger";
@@ -27,10 +31,6 @@ import {
   stopAgent,
   waitForAgent,
 } from "../agent/agentService";
-import {
-  classifyRunFailure,
-  resolveAccountForSession,
-} from "../claudeAuth/accounts";
 import { ensureRepoRegistered } from "../mcp/projects";
 import { DEFAULT_RUNNER_ID, sessionRunnerId } from "../session/models";
 import { gatherSignals, screenWorkItems } from "../signals/registry";

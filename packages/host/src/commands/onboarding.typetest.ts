@@ -1,7 +1,4 @@
 import type { Equal, Expect } from "./typeEquality";
-import type { ClaudeAccountsState as HostClaudeAccountsState } from "../services/claudeAuth/accountActions";
-import type { ClaudeAccount as HostClaudeAccount } from "../services/claudeAuth/accounts";
-import type { ClaudeAuthStatus as HostClaudeAuthStatus } from "../services/claudeAuth/claudeAuth";
 import type { ConductorImport as HostConductorImport } from "../services/onboarding/conductorConfig";
 import type { ExampleProject as HostExampleProject } from "../services/onboarding/examples";
 import type {
@@ -11,6 +8,11 @@ import type {
   OnboardingStateData as HostOnboardingStateData,
   PrereqResult as HostPrereqResult,
 } from "../services/onboarding/types";
+import type {
+  ClaudeAccountsState as HostClaudeAccountsState,
+  ClaudeAccount as HostClaudeAccount,
+  ClaudeAuthStatus as HostClaudeAuthStatus,
+} from "@argus/claude-accounts";
 import type {
   ArgusConfigSuggestion,
   ClaudeAccount,
