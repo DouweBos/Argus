@@ -167,7 +167,7 @@ overrides:
 | `scripts/build-desktop-host.ts`     | `--lean --platform <os-arch> --out <dir>` stages Node, the host bundles, node-pty and resources; add your own files to `<dir>` after. |
 | `scripts/desktop/build-appimage.ts` | `--name` (the launcher in `bin/`), `--id` (.desktop file and icon), `--comment`, `--categories`, `--icon <png>`                       |
 | `scripts/desktop/build-msix.ts`     | `--name` (also `<name>.exe`), `--description`, `--icon <png>`; identity from `MS_STORE_*` as for Argus                                |
-| `scripts/desktop/feed.ts`           | `--name` (package prefix: `<name>-<version>-x64.msi`, `-arm64.msi`), `--updates <url>` (where the feed and packages are served)                     |
+| `scripts/desktop/feed.ts`           | `--name` (package prefix: `<name>-<version>-x64.msi`, `-arm64.msi`), `--updates <url>` (where the feed and packages are served)       |
 | `scripts/desktop/store-notes.ts`    | as is                                                                                                                                 |
 
 The Gradle side (`compose.desktop { application { … } }`: package name,
