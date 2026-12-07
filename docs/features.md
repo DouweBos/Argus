@@ -625,6 +625,19 @@ keeping the list in order:
   and chats stay, and deleting is still its own action. It also clears the
   session's unread mark and snooze, so nothing brings it back on its own.
 
+## Project folders
+
+Group projects in the sidebar with folders. **New Folder** sits next to adding
+a project; each project's menu has **Move to Folder** (a folder, a new one, or
+**Remove from Folder**), and on the Mac, Windows and Linux you can also drag a
+project onto a folder, or out of it to the top level. A folder's menu renames
+or deletes it; deleting one moves its projects back to the top level and never
+removes a project.
+
+Folders belong to the computer, next to its project list, so the phone, the
+browser and every Mac attached to it see the same grouping. Whether a folder is
+collapsed is each device's own choice.
+
 ## Scratch pads
 
 An agent for one-off work that belongs to no project — a quick script, a

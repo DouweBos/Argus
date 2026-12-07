@@ -38,8 +38,8 @@ Mac user, and the host lock keeps any other app off its home.
 
 `ARGUS_HOME` still overrides the default.
 
-Its open projects live in `repo-roots.json` under that same directory and are
-re-registered at launch, so the server comes back from every restart with the
+Its open projects, and the sidebar folders grouping them, live in
+`repo-roots.json` under that same directory and are re-registered at launch, so the server comes back from every restart with the
 projects clients attach to.
 
 The gateway is not a setting on the server — it is the only way in, so it is
