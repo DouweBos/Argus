@@ -11,7 +11,7 @@ public enum Hosts {
   public static let local: HostId = "local"
 }
 
-/// Which host owns a given project, session, agent, terminal or device — the
+/// Which host owns a given project, session, agent, terminal, device or project folder — the
 /// routing table behind `HostRouter`, mirroring the desktop's `hostIndex.ts`.
 ///
 /// Entries are learned from what each host says: its list responses, the ids
@@ -19,7 +19,7 @@ public enum Hosts {
 /// (`HostScopedPath`), so two hosts holding a repo at one path stay apart.
 public final class HostIndex: Sendable {
   public enum Kind: CaseIterable, Sendable {
-    case project, session, agent, terminal, device
+    case project, session, agent, terminal, device, folder
   }
 
   private let tables = Mutex<[Kind: [String: HostId]]>([:])
@@ -87,15 +87,16 @@ public final class HostIndex: Sendable {
   static let terminalKeys = ["terminalId", "terminal_id"]
   static let deviceKeys = ["device_id", "deviceId", "deviceKey", "udid", "serial"]
   static let rootKeys = ["repoRoot", "repo_root", "projectRoot", "projectPath", "root"]
+  static let folderKeys = ["folder_id", "folderId"]
 
   /// The host a call's subject belongs to, in `hostRouting.ts`'s order:
-  /// session, agent, terminal, device, repo root, then any id key naming
-  /// something of another kind. Nil when it names nothing this index knows.
+  /// session, agent, terminal, device, repo root, project folder, then any id
+  /// key naming something of another kind. Nil when it names nothing this index knows.
   public func subject(of params: JSONValue) -> HostId? {
     guard case .object(let object) = params else { return nil }
     let lookups: [([String], Kind)] = [
       (Self.sessionKeys, .session), (Self.agentKeys, .agent), (Self.terminalKeys, .terminal),
-      (Self.deviceKeys, .device), (Self.rootKeys, .project),
+      (Self.deviceKeys, .device), (Self.rootKeys, .project), (Self.folderKeys, .folder),
     ]
     for (keys, kind) in lookups {
       for key in keys {
@@ -224,6 +225,7 @@ public final class HostIndex: Sendable {
     case "devices", "simulators": .device
     case "agents": .agent
     case "projects": .project
+    case "folders", "folder": .folder
     default: nil
     }
   }
@@ -238,6 +240,7 @@ public final class HostIndex: Sendable {
     if let id = string(Self.terminalKeys) { remember(.terminal, id, host: host) }
     if let root = string(["repoRoot", "repo_root"]) { remember(.project, root, host: host) }
     if let id = string(["udid", "serial", "deviceKey"]) { remember(.device, id, host: host) }
+    if let id = string(Self.folderKeys) { remember(.folder, id, host: host) }
     if idKind == .project, let path = string(["path"]) { remember(.project, path, host: host) }
     guard let idKind, idKind != .project, let id = string(["id"]) else { return }
     remember(idKind, id, host: host)

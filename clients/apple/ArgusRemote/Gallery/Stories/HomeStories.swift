@@ -12,6 +12,14 @@
         // The project cards alone, below the fold in `home/loaded`.
         GalleryStory("home/projects", fixtures: homeFixtures, setup: load) { ProjectsStory() },
         GalleryStory("home/empty", fixtures: homeEmptyFixtures, setup: load) { ProjectsView() },
+        // Two folders, Device tools folded, then the projects in none; the Mac's `projects/folders`.
+        GalleryStory("projects/folders", fixtures: folderFixtures, setup: loadFolders) { ProjectsStory() },
+        GalleryStory("projects/folders/ipad", chrome: false, fixtures: folderFixtures, setup: loadFolders) {
+          HStack(spacing: 0) {
+            SessionSidebar(showsSections: false).frame(width: 320)
+            Spacer(minLength: 0)
+          }
+        },
         GalleryStory("search/results", fixtures: searchFixtures, setup: loadSearch) { SearchView(query: "fix") },
         GalleryStory("search/empty", fixtures: searchFixtures, setup: loadSearch) { SearchView() },
         accountRemoved,
@@ -78,10 +86,11 @@
 
       var body: some View {
         List {
-          ForEach(host.projects) { project in
-            HomeProjectSection(project: project, newSession: {}, present: { _ in }, remove: {}) {
-              if project.id == host.projects.first?.id { Text("Projects") }
-            }
+          HomeProjectList(
+            newSession: { _ in }, present: { _ in }, remove: { _ in }, folderPrompt: .constant(nil),
+            folderToDelete: .constant(nil)
+          ) {
+            Text("Projects")
           }
         }
         .listStyle(.plain)
@@ -163,6 +172,15 @@
     }
 
     @MainActor static func loadSearch(_ stage: GalleryStage) async { await load(stage) }
+
+    private static var folderFixtures: [String: String] {
+      GalleryFixtures.homeFolders.merging(GalleryFixtures.teammatesList) { $1 }
+    }
+
+    @MainActor static func loadFolders(_ stage: GalleryStage) async {
+      stage.router.collapsedFolders = [GalleryFixtures.toolsFolderId]
+      await load(stage)
+    }
 
     @MainActor static func load(_ stage: GalleryStage) async {
       let computer = DeviceIdentity(

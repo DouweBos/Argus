@@ -137,6 +137,24 @@ struct HostRouterTests {
     #expect(router.destination("agents.list", json(#"{"repo_root":"/remote"}"#), tier: nil) == .remote("mini"))
   }
 
+  @Test func folderCallsGoToTheHostThatListedTheFolder() {
+    let router = router()
+    router.focusedHost = Hosts.local
+    router.index.learn(
+      response: json(
+        #"{"projects":[{"repo_root":"argus-host://mini/r","name":"r","folder_id":"f1"}],"folders":[{"id":"f1","name":"Work"},{"id":"f2","name":"Empty"}]}"#),
+      method: "projects.list", host: "mini")
+    #expect(router.destination("projects.rename_folder", json(#"{"folder_id":"f1","name":"x"}"#), tier: nil) == .remote("mini"))
+    #expect(router.destination("projects.delete_folder", json(#"{"folder_id":"f2"}"#), tier: nil) == .remote("mini"))
+    // A just-created folder is learned from its answer.
+    router.index.learn(response: json(#"{"folder":{"id":"f3","name":"New"}}"#), method: "projects.create_folder", host: "box")
+    #expect(router.destination("projects.delete_folder", json(#"{"folder_id":"f3"}"#), tier: nil) == .remote("box"))
+    // A move routes by its project, whichever folder it names.
+    router.index.remember(.project, "/local", host: Hosts.local)
+    #expect(router.destination("projects.move_to_folder", json(#"{"repo_root":"/local","folder_id":"f1"}"#), tier: nil) == .local)
+    #expect(router.destination("projects.rename_folder", json(#"{"folder_id":"unknown","name":"x"}"#), tier: nil) == .local)
+  }
+
   @Test func aPinWinsOverEverything() async {
     let router = router()
     router.index.remember(.session, "s", host: "mini")

@@ -267,6 +267,8 @@ enum TelemetryEvent {
   case sessionsFoldToggled(expanded: Bool, done: Int, snoozed: Int)
   /// A project was folded shut or opened on Home or in the iPad sidebar.
   case projectCollapseToggled(collapsed: Bool, source: ProjectListSource)
+  /// A project folder was folded shut or opened on Home or in the iPad sidebar.
+  case projectFolderToggled(collapsed: Bool, source: ProjectListSource)
   case memoryEdited(action: MemoryAction)
   /// A diff review comment was added or deleted, the review sent or discarded, or an agent asked to review.
   case diffReviewed(action: DiffReviewAction, comments: Int)
@@ -411,6 +413,7 @@ enum TelemetryEvent {
     case .sessionRenamed: "ios_session_renamed"
     case .sessionsFoldToggled: "ios_sessions_fold_toggled"
     case .projectCollapseToggled: "ios_project_collapse_toggled"
+    case .projectFolderToggled: "ios_project_folder_toggled"
     case .memoryEdited: "ios_memory_edited"
     case .diffReviewed: "ios_diff_reviewed"
     case .diffScoped: "ios_diff_scope_changed"
@@ -545,7 +548,7 @@ enum TelemetryEvent {
       ["target": target]
     case .sessionsFoldToggled(let expanded, let done, let snoozed):
       ["expanded": expanded, "done": done, "snoozed": snoozed]
-    case .projectCollapseToggled(let collapsed, let source):
+    case .projectCollapseToggled(let collapsed, let source), .projectFolderToggled(let collapsed, let source):
       ["collapsed": collapsed, "source": source.rawValue]
     case .memoryEdited(let action):
       ["action": action.rawValue]

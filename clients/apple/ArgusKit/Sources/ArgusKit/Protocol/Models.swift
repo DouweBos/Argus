@@ -13,12 +13,26 @@ public struct RemoteProject: Codable, Hashable, Sendable, Identifiable {
   public var repoRoot: String
   public var name: String
   public var accent: String?
+  /// The sidebar folder it's grouped in; nil at the top level, and on older computers.
+  public var folderId: String?
 
   public var id: String { repoRoot }
 
   enum CodingKeys: String, CodingKey {
     case repoRoot = "repo_root"
     case name, accent
+    case folderId = "folder_id"
+  }
+}
+
+/// A sidebar folder grouping projects, owned by the computer like its project list.
+public struct RemoteProjectFolder: Codable, Hashable, Sendable, Identifiable {
+  public var id: String
+  public var name: String
+
+  public init(id: String, name: String) {
+    self.id = id
+    self.name = name
   }
 }
 

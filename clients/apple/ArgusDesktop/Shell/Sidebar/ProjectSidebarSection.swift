@@ -50,6 +50,10 @@ struct ProjectSidebarSection: View {
       row
     }
     .contextMenu { projectMenu }
+    // Onto a folder to move it in, onto the top level to take it out.
+    .draggable(project.repoRoot) {
+      Label(project.name, systemImage: Icon.folder).padding(6)
+    }
     .alert("Remove \(project.name)?", isPresented: $confirmingRemove) {
       Button("Remove", role: .destructive, action: remove)
       Button("Cancel", role: .cancel) {}
@@ -70,8 +74,19 @@ struct ProjectSidebarSection: View {
     if !worktrees.isEmpty {
       Button(collapsed ? "Expand" : "Collapse") { collapsed.toggle() }
     }
+    moveToFolderMenu
     Divider()
     Button("Remove Project", role: .destructive) { confirmingRemove = true }
+  }
+
+  /// Only folders on the project's own machine: a folder groups one host's projects.
+  private var moveToFolderMenu: some View {
+    let host = model.host(ofProject: project.repoRoot)
+    return MoveToFolderMenu(
+      project: project, folders: store.projectFolders.filter { model.host(ofFolder: $0.id) == host }
+    ) {
+      model.folderPrompt = .create(host: host, moving: project.repoRoot)
+    }
   }
 
   @ViewBuilder private func pullButton(_ root: RemoteSession) -> some View {
@@ -132,16 +147,27 @@ struct SidebarRow<Content: View>: View {
   }
 }
 
-/// Which projects are folded shut (or show their done sessions), kept per Argus home.
+/// Which projects (or folders) are folded shut, or show their done sessions, kept per Argus home.
 @MainActor @Observable
 final class SidebarCollapse {
   private let key: String
   private var collapsed: Set<String>
+  @ObservationIgnored private let toggled: (Bool) -> Void
 
-  /// `key` names the set: folded projects by default, or the projects showing their done sessions.
-  init(key: String = "sidebar.collapsedProjects") {
+  /// `key` names the set: folded projects by default, the folded folders, or the projects showing
+  /// their done sessions. `seed` replaces the saved set, for a gallery story.
+  init(
+    key: String = "sidebar.collapsedProjects", seed: Set<String>? = nil,
+    toggled: @escaping (Bool) -> Void = { MacTelemetry.capture(.sidebarProjectToggled(collapsed: $0)) }
+  ) {
     self.key = key
-    collapsed = Set(HomeDefaults.shared.stringArray(forKey: key) ?? [])
+    self.toggled = toggled
+    collapsed = seed ?? Set(HomeDefaults.shared.stringArray(forKey: key) ?? [])
+  }
+
+  /// Folders folded shut in the sidebar.
+  static func folders() -> SidebarCollapse {
+    SidebarCollapse(key: "sidebar.collapsedFolders") { MacTelemetry.capture(.sidebarFolderToggled(collapsed: $0)) }
   }
 
   func isCollapsed(_ repoRoot: String) -> Bool { collapsed.contains(repoRoot) }
@@ -152,7 +178,7 @@ final class SidebarCollapse {
       set: { isCollapsed in
         if isCollapsed { self.collapsed.insert(repoRoot) } else { self.collapsed.remove(repoRoot) }
         HomeDefaults.shared.set(self.collapsed.sorted(), forKey: self.key)
-        MacTelemetry.capture(.sidebarProjectToggled(collapsed: isCollapsed))
+        self.toggled(isCollapsed)
       })
   }
 

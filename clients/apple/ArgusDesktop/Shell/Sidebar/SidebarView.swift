@@ -11,9 +11,15 @@ struct SidebarView: View {
   @Environment(\.theme) private var theme
   @State private var collapse = SidebarCollapse()
   @State private var folds = SidebarCollapse(key: "sidebar.expandedFolds")
+  @State private var folderCollapse: SidebarCollapse
   @State private var filter = SidebarFilter()
   /// Clicking a row focuses the list, so ↑ and ↓ carry on from there.
   @FocusState private var listFocused: Bool
+
+  /// `folderCollapse` is the folded folders, a gallery story's own set or the saved one.
+  init(folderCollapse: SidebarCollapse? = nil) {
+    _folderCollapse = State(initialValue: folderCollapse ?? .folders())
+  }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -44,6 +50,10 @@ struct SidebarView: View {
       }
     }
     .renameSessionAlert()
+    .projectFolderPrompt(folderPrompt) { name, host, moving in
+      // Made on the project's own machine: a folder only holds that host's projects.
+      await HostRouter.$pinned.withValue(host) { await store.createProjectFolder(name: name, moving: moving) }
+    }
     .sessionTriageSheets()
   }
 
@@ -51,7 +61,8 @@ struct SidebarView: View {
     ScrollView {
       // Not lazy: a few uneven project sections send LazyVStack's height estimates into a layout loop.
       VStack(alignment: .leading, spacing: 10) {
-        if projects.isEmpty, store.projectsLoaded {
+        let layout = self.layout
+        if layout.isEmpty, store.projectsLoaded {
           Text(filter.isActive ? "Nothing matches" : "No projects yet")
             .font(.scaled(size: 12))
             .foregroundStyle(theme.textMuted)
@@ -60,10 +71,15 @@ struct SidebarView: View {
         if !needsYou.isEmpty {
           NeedsYouSidebarSection(sessions: needsYou)
         }
-        ForEach(projects) { project in
-          ProjectSidebarSection(
-            project: project, showsHost: showsHosts, shown: shownSessions,
-            collapsed: collapse.binding(project.repoRoot), folds: folds)
+        ForEach(layout.folders) { group in
+          ProjectFolderSection(
+            group: group, showsHost: showsHosts, collapsed: folderCollapse.binding(group.id),
+            forcedOpen: filter.isActive, project: projectSection)
+        }
+        if !layout.folders.isEmpty || !layout.loose.isEmpty {
+          TopLevelProjects {
+            ForEach(layout.loose) { projectSection($0) }
+          }
         }
         if !scratchPads.isEmpty || !filter.isActive {
           scratchPadSection
@@ -81,6 +97,12 @@ struct SidebarView: View {
     .focused($listFocused)
     .simultaneousGesture(TapGesture().onEnded { listFocused = true })
     .onMoveCommand(perform: move)
+  }
+
+  private func projectSection(_ project: RemoteProject) -> some View {
+    ProjectSidebarSection(
+      project: project, showsHost: showsHosts, shown: shownSessions,
+      collapsed: collapse.binding(project.repoRoot), folds: folds)
   }
 
   private var scratchPadSection: some View {
@@ -118,7 +140,7 @@ struct SidebarView: View {
   }
 
   /// In the order they're drawn: Needs you, then each project's root, active
-  /// sessions and any unfolded done ones, then the scratch pads.
+  /// sessions and any unfolded done ones (none in a folded folder), then the scratch pads.
   private var visibleSessionIds: [String] {
     func rows(_ sessions: [RemoteSession], fold: String) -> [RemoteSession] {
       let triage = SessionTriage(sessions) { agents(in: $0) }
@@ -126,7 +148,8 @@ struct SidebarView: View {
       return CompareGroup.displayOrder(triage.active)
         + (filter.isSearching || folds.isCollapsed(fold) ? CompareGroup.displayOrder(triage.folded) : [])
     }
-    let listed = projects.flatMap { project -> [RemoteSession] in
+    let drawn = layout.visible { !filter.isActive && folderCollapse.isCollapsed($0) }
+    let listed = drawn.flatMap { project -> [RemoteSession] in
       let sessions = store.listedSessions(project.repoRoot)
       let root = sessions.filter { $0.kind == .projectRoot }
       let worktrees = SessionSearch.visibleWorktrees(
@@ -137,10 +160,11 @@ struct SidebarView: View {
     return (CompareGroup.displayOrder(needsYou) + listed + rows(scratchPads, fold: Self.scratchPadFold)).filter { !$0.isUnavailable }.map(\.id)
   }
 
-  /// Sessions waiting on you across the projects shown, folded shut or not, then scratch pads.
+  /// Sessions waiting on you across the projects shown, folded shut (or in a folded folder) or not,
+  /// then scratch pads.
   private var needsYou: [RemoteSession] {
     let shown = shownSessions
-    let worktrees = projects.flatMap { project in
+    let worktrees = layout.ordered.flatMap { project in
       store.listedSessions(project.repoRoot).filter {
         $0.kind != .projectRoot && (shown?.contains($0.id) ?? true)
       }
@@ -154,6 +178,10 @@ struct SidebarView: View {
 
   private var newSessionParent: Binding<RemoteSession?> {
     Binding(get: { model.newSessionParent }, set: { model.newSessionParent = $0 })
+  }
+
+  private var folderPrompt: Binding<ProjectFolderPrompt?> {
+    Binding(get: { model.folderPrompt }, set: { model.folderPrompt = $0 })
   }
 
   private var newSessionProject: Binding<RemoteProject?> {
@@ -186,6 +214,18 @@ struct SidebarView: View {
         return store.listedSessions(project.repoRoot).contains { shown.contains($0.id) }
       }
     return SessionSearch.ordered(narrowed, by: hosts.machines) { model.host(ofProject: $0.repoRoot) }
+  }
+
+  /// The projects shown, grouped into the machine's folders. A search or filter hides folders
+  /// with nothing left in them; the machine filter, folders on other machines.
+  private var layout: ProjectFolderLayout {
+    let folders = store.projectFolders.filter {
+      model.machineFilter == nil || model.host(ofFolder: $0.id) == model.machineFilter
+    }
+    return ProjectFolderLayout(
+      projects: projects,
+      folders: SessionSearch.ordered(folders, by: hosts.machines) { model.host(ofFolder: $0.id) },
+      hidesEmptyFolders: filter.isActive)
   }
 
   private var scratchPads: [RemoteSession] {

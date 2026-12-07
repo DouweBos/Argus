@@ -87,6 +87,11 @@ struct SidebarTopBar: View {
       ChromeMenuItem("Import Projects from Claude Code", icon: .symbol(Icon.download)) {
         model.importingCliProjects = true
       }
+      ChromeMenuEntry.divider
+      // On the machine the sidebar is narrowed to, else this Mac.
+      ChromeMenuItem("New Folder", icon: .symbol(Icon.folder)) {
+        model.folderPrompt = .create(host: model.machineFilter ?? Hosts.local, moving: nil)
+      }
     }
     .help(ShortcutCommand.addProject.help("Add a project"))
   }

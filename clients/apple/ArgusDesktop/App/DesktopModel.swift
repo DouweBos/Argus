@@ -81,6 +81,8 @@ final class DesktopModel {
   var deletingSession: RemoteSession?
   /// The session the sidebar's Rename… alert is naming.
   var renamingSession: RemoteSession?
+  /// The sidebar folder being named: a new one, or a rename.
+  var folderPrompt: ProjectFolderPrompt?
   /// The session triage sheet open: Snooze › Custom, or its status note.
   var triageSheet: SessionTriageSheet?
   /// Bumped to put the caret in the chat input in front (⌘L).
@@ -353,6 +355,10 @@ final class DesktopModel {
 
   func host(ofProject repoRoot: String) -> HostId {
     backend?.host(of: .project, repoRoot) ?? Hosts.local
+  }
+
+  func host(ofFolder id: String) -> HostId {
+    backend?.host(of: .folder, id) ?? Hosts.local
   }
 
   /// Refetch on every (re)connect — the host may have restarted underneath

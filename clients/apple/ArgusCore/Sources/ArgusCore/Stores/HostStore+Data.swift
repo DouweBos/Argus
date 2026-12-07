@@ -12,10 +12,14 @@ extension HostStore {
 
   public func refreshProjects() async {
     guard let backend else { return }
-    struct Result: Decodable { let projects: [RemoteProject] }
+    struct Result: Decodable {
+      let projects: [RemoteProject]
+      let folders: [RemoteProjectFolder]?
+    }
     guard let result = try? await backend.request(
       .projectsList, EmptyParams(), as: Result.self) else { return }
     projects = result.projects
+    projectFolders = result.folders ?? []
     projectsLoaded = true
   }
 

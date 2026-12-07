@@ -24,6 +24,14 @@
         GalleryStory(
           "sessions/sidebar", size: CGSize(width: 280, height: 1000), fixtures: withTeammates, setup: load
         ) { SidebarView() },
+        // Two folders, Device tools folded, then the projects in none.
+        GalleryStory(
+          "projects/folders", size: CGSize(width: 280, height: 1000),
+          fixtures: GalleryFixtures.homeFolders.merging(GalleryFixtures.teammatesList) { $1 }, setup: load
+        ) {
+          SidebarView(
+            folderCollapse: SidebarCollapse(key: "gallery.sidebar.folders", seed: [GalleryFixtures.toolsFolderId]))
+        },
         GalleryStory(
           "sessions/snooze-sheet", size: CGSize(width: 340, height: 440), fixtures: GalleryFixtures.home, setup: load
         ) {

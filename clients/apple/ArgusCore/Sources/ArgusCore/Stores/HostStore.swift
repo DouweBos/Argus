@@ -30,6 +30,8 @@ public final class HostStore {
   // MARK: Per-host data
 
   public internal(set) var projects: [RemoteProject] = []
+  /// The computer's sidebar folders, in order; empty on older computers.
+  public internal(set) var projectFolders: [RemoteProjectFolder] = []
   /// Whether `projects`, `recentAgents` and `devices` have been fetched from
   /// this computer yet — until then an empty list means "not known", not "none".
   public internal(set) var projectsLoaded = false
@@ -284,6 +286,7 @@ public final class HostStore {
     outboxByAgent = [:]
     creatingSessions = [:]
     projects = []
+    projectFolders = []
     projectsLoaded = false
     recentAgentsLoaded = false
     devicesLoaded = false

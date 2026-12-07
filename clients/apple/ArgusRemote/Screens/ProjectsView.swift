@@ -15,6 +15,8 @@ struct ProjectsView: View {
   @State private var openingPad = false
   @State private var padToDelete: RemoteSession?
   @State private var projectToRemove: RemoteProject?
+  @State private var folderPrompt: ProjectFolderPrompt?
+  @State private var folderToDelete: RemoteProjectFolder?
   @State private var triageSheet: SessionTriageSheet?
   @State private var width: CGFloat = 0
 
@@ -105,6 +107,12 @@ struct ProjectsView: View {
             } label: {
               Label("Clone Repository", systemImage: Icon.cloneRepository)
             }
+            Divider()
+            Button {
+              folderPrompt = .create(host: Hosts.local, moving: nil)
+            } label: {
+              Label("New Folder", systemImage: "folder.badge.plus")
+            }
           } label: {
             Label("New project", systemImage: BlueprintSymbol.newProject)
           }
@@ -149,6 +157,8 @@ struct ProjectsView: View {
       Text("Its agents and terminals stop. The repository and its worktrees stay on \(hostName).")
     }
     .sessionTriageSheet($triageSheet)
+    .projectFolderPrompt($folderPrompt)
+    .deleteProjectFolderDialog($folderToDelete)
     .refreshable { await refresh() }
     .liveRefresh(enabled: app.identity != nil && host.connection == .ready) { await refresh() }
     .liveRefresh(enabled: app.identity != nil && host.connection == .ready, every: .seconds(60)) {
@@ -193,13 +203,11 @@ struct ProjectsView: View {
         }
       }
     } else {
-      ForEach(host.projects) { project in
-        HomeProjectSection(
-          project: project, newSession: { newSession(in: project) }, present: { triageSheet = $0 },
-          remove: { projectToRemove = project }
-        ) {
-          if project.id == host.projects.first?.id { projectsHeader }
-        }
+      HomeProjectList(
+        newSession: newSession(in:), present: { triageSheet = $0 }, remove: { projectToRemove = $0 },
+        folderPrompt: $folderPrompt, folderToDelete: $folderToDelete
+      ) {
+        projectsHeader
       }
     }
   }
@@ -321,5 +329,68 @@ struct AllAgentsView: View {
       router.push(.agent(id: agent.agentId, label: Labels.agentName(agent)))
     }
     .navigationTitle("Agents")
+  }
+}
+
+/// Home's projects: each folder (folded with a tap, renamed or deleted from its menu) with its
+/// projects inset beneath, then the projects in none.
+struct HomeProjectList<Header: View>: View {
+  @Environment(HostStore.self) private var host
+  @Environment(Router.self) private var router
+  let newSession: (RemoteProject) -> Void
+  let present: (SessionTriageSheet) -> Void
+  let remove: (RemoteProject) -> Void
+  @Binding var folderPrompt: ProjectFolderPrompt?
+  @Binding var folderToDelete: RemoteProjectFolder?
+  /// Above the first row.
+  @ViewBuilder let header: Header
+
+  var body: some View {
+    let layout = ProjectFolderLayout(projects: host.projects, folders: host.projectFolders)
+    ForEach(layout.folders) { group in
+      let open = !router.collapsedFolders.contains(group.id)
+      Section {
+        folderRow(group, open: open)
+      } header: {
+        if group.id == layout.folders.first?.id { header }
+      }
+      if open {
+        ForEach(group.projects) { projectSection($0, indent: 16, listHeader: false) }
+      }
+    }
+    ForEach(layout.loose) { project in
+      projectSection(project, listHeader: layout.folders.isEmpty && project.id == layout.loose.first?.id)
+    }
+  }
+
+  private func projectSection(_ project: RemoteProject, indent: CGFloat = 0, listHeader: Bool) -> some View {
+    HomeProjectSection(
+      project: project, newSession: { newSession(project) }, present: present, remove: { remove(project) },
+      newFolder: { folderPrompt = .create(host: Hosts.local, moving: project.repoRoot) }, indent: indent
+    ) {
+      if listHeader { header }
+    }
+  }
+
+  private func folderRow(_ group: ProjectFolderGroup, open: Bool) -> some View {
+    Button {
+      toggle(group.id, open: open)
+    } label: {
+      ProjectFolderRow(folder: group.folder, count: group.projects.count, open: open)
+        .contentShape(.rect)
+    }
+    .buttonStyle(.argusPlain)
+    .contextMenu {
+      ProjectFolderMenu(
+        open: open, canEdit: host.hasControl, toggle: { toggle(group.id, open: open) },
+        rename: { folderPrompt = .rename(group.folder) }, delete: { folderToDelete = group.folder })
+    }
+  }
+
+  private func toggle(_ id: String, open: Bool) {
+    withAnimation(.snappy) {
+      if open { router.collapsedFolders.insert(id) } else { router.collapsedFolders.remove(id) }
+    }
+    Telemetry.capture(.projectFolderToggled(collapsed: open, source: .home))
   }
 }

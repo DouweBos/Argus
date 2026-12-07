@@ -13,6 +13,10 @@ struct HomeProjectSection<Header: View>: View {
   let newSession: () -> Void
   let present: (SessionTriageSheet) -> Void
   let remove: () -> Void
+  /// Asks for a new folder to move this project into; nil hides Move to Folder.
+  var newFolder: (() -> Void)?
+  /// Inset under its folder's row.
+  var indent: CGFloat = 0
   /// The list's own header, above the first card.
   @ViewBuilder let header: Header
 
@@ -29,31 +33,39 @@ struct HomeProjectSection<Header: View>: View {
     let rootRow = hasWorktrees && (root.map { !$0.agents.isEmpty } ?? false)
     let triage = SessionGroupTriage(groups.filter { !$0.isRoot || rootRow })
     Section {
-      projectHeader(root: rootRow ? nil : root, triage: triage)
-      if !collapsed {
-        if !triage.needsYou.isEmpty {
-          SidebarSectionHeader(title: "Needs you").listRowSeparator(.hidden)
-          rows(triage.needsYou)
-          // Without a rule of their own the rest read as more of what needs you.
-          if !triage.active.isEmpty {
-            SidebarSectionHeader(title: "Sessions").listRowSeparator(.hidden)
-          }
-        }
-        rows(triage.active)
-        if !triage.folded.isEmpty {
-          Button { toggleFold(triage) } label: {
-            FoldedSessionsLabel(triage.foldedLabel, expanded: unfolded).contentShape(.rect)
-          }
-          .buttonStyle(.argusPlain)
-          .listRowSeparator(.hidden)
-          if unfolded {
-            rows(triage.done).opacity(0.7)
-            rows(triage.snoozed)
-          }
-        }
+      Group {
+        content(root: rootRow ? nil : root, triage: triage)
       }
+      .padding(.leading, indent)
     } header: {
       header
+    }
+  }
+
+  @ViewBuilder
+  private func content(root: SessionGroup?, triage: SessionGroupTriage) -> some View {
+    projectHeader(root: root, triage: triage)
+    if !collapsed {
+      if !triage.needsYou.isEmpty {
+        SidebarSectionHeader(title: "Needs you").listRowSeparator(.hidden)
+        rows(triage.needsYou)
+        // Without a rule of their own the rest read as more of what needs you.
+        if !triage.active.isEmpty {
+          SidebarSectionHeader(title: "Sessions").listRowSeparator(.hidden)
+        }
+      }
+      rows(triage.active)
+      if !triage.folded.isEmpty {
+        Button { toggleFold(triage) } label: {
+          FoldedSessionsLabel(triage.foldedLabel, expanded: unfolded).contentShape(.rect)
+        }
+        .buttonStyle(.argusPlain)
+        .listRowSeparator(.hidden)
+        if unfolded {
+          rows(triage.done).opacity(0.7)
+          rows(triage.snoozed)
+        }
+      }
     }
   }
 
@@ -144,6 +156,9 @@ struct HomeProjectSection<Header: View>: View {
       Button(collapsed ? "Expand" : "Collapse", systemImage: collapsed ? Icon.chevronDown : Icon.chevronRight) {
         toggleCollapsed()
       }
+    }
+    if host.hasControl, let newFolder {
+      MoveToFolderMenu(project: project, folders: host.projectFolders, newFolder: newFolder)
     }
     if host.hasControl {
       Divider()

@@ -336,6 +336,10 @@ final class Router {
   var collapsedProjects = Router.stored("sidebar.collapsedProjects") {
     didSet { UserDefaults.standard.set(collapsedProjects.sorted(), forKey: "sidebar.collapsedProjects") }
   }
+  /// Project folders folded shut on Home and in the iPad sidebar; each device's own choice.
+  var collapsedFolders = Router.stored("sidebar.collapsedFolders") {
+    didSet { UserDefaults.standard.set(collapsedFolders.sorted(), forKey: "sidebar.collapsedFolders") }
+  }
   /// Projects showing their done and snoozed sessions.
   var unfoldedProjects = Router.stored("sidebar.expandedFolds") {
     didSet { UserDefaults.standard.set(unfoldedProjects.sorted(), forKey: "sidebar.expandedFolds") }

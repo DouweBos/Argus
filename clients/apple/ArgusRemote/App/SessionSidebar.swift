@@ -11,18 +11,24 @@ struct SessionSidebar: View {
   @Environment(ProposalsStore.self) private var proposals
   @Environment(AutomationsStore.self) private var automations
   @Environment(TeammatesStore.self) private var teammates
+  /// Off in a gallery story, to show the projects on the first screen.
+  var showsSections = true
   @State private var triageSheet: SessionTriageSheet?
+  @State private var folderPrompt: ProjectFolderPrompt?
+  @State private var folderToDelete: RemoteProjectFolder?
 
   var body: some View {
     List(selection: selection) {
-      if !app.hosts.isEmpty {
-        Section { ComputerSwitcher() }
-      }
-      Section {
-        ForEach(AppSection.primary.filter { $0 != .issues || host.linearConnected }) { sectionRow($0) }
-      }
-      Section {
-        ForEach(AppSection.secondary) { sectionRow($0) }
+      if showsSections {
+        if !app.hosts.isEmpty {
+          Section { ComputerSwitcher() }
+        }
+        Section {
+          ForEach(AppSection.primary.filter { $0 != .issues || host.linearConnected }) { sectionRow($0) }
+        }
+        Section {
+          ForEach(AppSection.secondary) { sectionRow($0) }
+        }
       }
 
       let needsYou = host.projects.map { project in
@@ -36,24 +42,19 @@ struct SessionSidebar: View {
         }
       }
 
-      ForEach(host.projects) { project in
-        Section(isExpanded: expansion(project)) {
-          let groups = host.sessionGroups(repoRoot: project.repoRoot)
-          let triage = SessionGroupTriage(groups)
-          if groups.isEmpty {
-            Text("No sessions").font(.scaled(.footnote)).foregroundStyle(theme.textSecondary)
-          }
-          items(triage.active, in: project)
-          if !triage.folded.isEmpty {
-            foldToggle(project, triage: triage)
-            if router.unfoldedProjects.contains(project.repoRoot) {
-              items(triage.folded, in: project)
-            }
-          }
+      let layout = ProjectFolderLayout(projects: host.projects, folders: host.projectFolders)
+      ForEach(layout.folders) { group in
+        let open = !router.collapsedFolders.contains(group.id)
+        Section(isExpanded: folderExpansion(group.id)) {
+          EmptyView()
         } header: {
-          header(project)
+          folderHeader(group, open: open)
+        }
+        if open {
+          ForEach(group.projects) { projectSection($0, inFolder: true) }
         }
       }
+      ForEach(layout.loose) { projectSection($0, inFolder: false) }
       if !host.archivedSessions.isEmpty {
         Section {
           Button {
@@ -66,6 +67,8 @@ struct SessionSidebar: View {
       }
     }
     .sessionTriageSheet($triageSheet)
+    .projectFolderPrompt($folderPrompt)
+    .deleteProjectFolderDialog($folderToDelete)
     .listStyle(.sidebar)
     // The selection fill is the tint, under white labels: never the near-white muted accent.
     .tint(theme.tint)
@@ -73,6 +76,44 @@ struct SessionSidebar: View {
     .task(id: host.projects.map(\.repoRoot)) {
       for project in host.projects { await host.loadSessions(repoRoot: project.repoRoot) }
     }
+  }
+
+  private func projectSection(_ project: RemoteProject, inFolder: Bool) -> some View {
+    Section(isExpanded: expansion(project)) {
+      let groups = host.sessionGroups(repoRoot: project.repoRoot)
+      let triage = SessionGroupTriage(groups)
+      if groups.isEmpty {
+        Text("No sessions").font(.scaled(.footnote)).foregroundStyle(theme.textSecondary)
+      }
+      items(triage.active, in: project)
+      if !triage.folded.isEmpty {
+        foldToggle(project, triage: triage)
+        if router.unfoldedProjects.contains(project.repoRoot) {
+          items(triage.folded, in: project)
+        }
+      }
+    } header: {
+      header(project).padding(.leading, inFolder ? 16 : 0)
+    }
+  }
+
+  /// A folder: its own disclosure folds the projects beneath it.
+  private func folderHeader(_ group: ProjectFolderGroup, open: Bool) -> some View {
+    ProjectFolderRow(folder: group.folder, count: group.projects.count, open: open, showsChevron: false)
+      .contextMenu {
+        ProjectFolderMenu(
+          open: open, canEdit: host.hasControl, toggle: { folderExpansion(group.id).wrappedValue = !open },
+          rename: { folderPrompt = .rename(group.folder) }, delete: { folderToDelete = group.folder })
+      }
+  }
+
+  private func folderExpansion(_ id: String) -> Binding<Bool> {
+    Binding(
+      get: { !router.collapsedFolders.contains(id) },
+      set: { open in
+        if open { router.collapsedFolders.remove(id) } else { router.collapsedFolders.insert(id) }
+        Telemetry.capture(.projectFolderToggled(collapsed: !open, source: .sidebar))
+      })
   }
 
   private func sectionRow(_ section: AppSection) -> some View {
@@ -174,6 +215,13 @@ struct SessionSidebar: View {
           Label("New session in \(project.name)", systemImage: Icon.plus).labelStyle(.iconOnly)
         }
         .buttonStyle(.borderless)
+      }
+    }
+    .contextMenu {
+      if host.hasControl {
+        MoveToFolderMenu(project: project, folders: host.projectFolders) {
+          folderPrompt = .create(host: Hosts.local, moving: project.repoRoot)
+        }
       }
     }
   }
