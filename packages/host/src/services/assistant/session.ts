@@ -140,7 +140,7 @@ export async function openAssistant(
   const session = ensureSession(current.chat_id);
   const agentId = assistantAgentId(current.chat_id);
   if (!appState.agents.has(agentId)) {
-    await startAssistantAgent(session, agentId);
+    await startOnce(session, agentId);
   }
   telemetryCapture("assistant_opened", { surface, platform: client });
 
@@ -167,6 +167,21 @@ async function stopAssistant(): Promise<void> {
   if (appState.sessions.delete(ASSISTANT_SESSION_ID)) {
     emitHostEvent("session:deleted", ASSISTANT_SESSION_ID);
   }
+}
+
+/** Two clients (or the panel and its chat) opening at once must share one start. */
+const starting = new Map<string, Promise<void>>();
+
+function startOnce(session: Session, agentId: string): Promise<void> {
+  let pending = starting.get(agentId);
+  if (!pending) {
+    pending = startAssistantAgent(session, agentId).finally(() =>
+      starting.delete(agentId),
+    );
+    starting.set(agentId, pending);
+  }
+
+  return pending;
 }
 
 async function startAssistantAgent(
