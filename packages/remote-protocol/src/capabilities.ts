@@ -238,6 +238,11 @@ export const REMOTE_METHODS = {
   "projects.base_branches": "monitor",
   /** Remove a project from the host's list; stops its agents and terminals. */
   "projects.remove": "control",
+  /** Sidebar folders: create, rename, delete, and move a project in or out. */
+  "projects.create_folder": "control",
+  "projects.rename_folder": "control",
+  "projects.delete_folder": "control",
+  "projects.move_to_folder": "control",
   /** Switch the checked-out branch. Host-side these branch ops only work on a
    *  project root — session worktrees are pinned to their own branch. */
   "sessions.checkout": "control",

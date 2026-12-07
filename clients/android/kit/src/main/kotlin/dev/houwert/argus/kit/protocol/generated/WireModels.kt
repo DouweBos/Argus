@@ -5417,6 +5417,19 @@ data class ProjectEntry(
 )
 
 @Serializable
+data class ProjectFolder(
+  @SerialName("id") val id: String,
+  @SerialName("name") val name: String,
+)
+
+@Serializable
+data class ProjectFolderEntry(
+  @SerialName("id") val id: String,
+  @SerialName("name") val name: String,
+  @SerialName("repo_roots") val repoRoots: List<String>,
+)
+
+@Serializable
 data class Proposal(
   @SerialName("id") val id: String,
   @SerialName("run_id") val runId: String,
@@ -6679,6 +6692,7 @@ data class RemoteProject(
   @SerialName("repo_root") val repoRoot: String,
   @SerialName("name") val name: String,
   @SerialName("accent") val accent: String? = null,
+  @SerialName("folder_id") val folderId: String? = null,
 )
 
 @Serializable

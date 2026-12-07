@@ -15,8 +15,17 @@ export const RemoteProject = z.object({
   repo_root: z.string(),
   name: z.string(),
   accent: z.string().nullable().optional(),
+  /** The sidebar folder it's grouped in; absent at the top level and from older hosts. */
+  folder_id: z.string().nullable().optional(),
 });
 export type RemoteProject = z.infer<typeof RemoteProject>;
+
+/** A sidebar folder grouping projects; its members name it by `folder_id`. */
+export const ProjectFolder = z.object({
+  id: z.string(),
+  name: z.string(),
+});
+export type ProjectFolder = z.infer<typeof ProjectFolder>;
 
 /** Where a session's work stands. Done folds it away under Done. */
 export const SessionWorkflowStatus = z.enum([

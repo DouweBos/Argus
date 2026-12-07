@@ -661,6 +661,17 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class CreateProjectFolderParams(
+    @SerialName("name") val name: String,
+  )
+
+  @Serializable
+  data class CreateProjectFolderResult(
+    @SerialName("id") val id: String,
+    @SerialName("name") val name: String,
+  )
+
+  @Serializable
   data class CreateProjectRootSessionParams(
     @SerialName("repoRoot") val repoRoot: String,
   )
@@ -730,6 +741,11 @@ object CommandsTypes {
   data class DeleteCheckpointParams(
     @SerialName("sessionId") val sessionId: String,
     @SerialName("checkpointId") val checkpointId: String,
+  )
+
+  @Serializable
+  data class DeleteProjectFolderParams(
+    @SerialName("id") val id: String,
   )
 
   @Serializable
@@ -2344,6 +2360,12 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class MoveProjectToFolderParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("folderId") @EncodeDefault val folderId: String? = null,
+  )
+
+  @Serializable
   data class MoveWorktreesParams(
     @SerialName("repoRoot") val repoRoot: String,
     @SerialName("toBaseDir") val toBaseDir: String,
@@ -2649,6 +2671,12 @@ object CommandsTypes {
   @Serializable
   data class RemoveRepoRootParams(
     @SerialName("path") val path: String,
+  )
+
+  @Serializable
+  data class RenameProjectFolderParams(
+    @SerialName("id") val id: String,
+    @SerialName("name") val name: String,
   )
 
   @Serializable
@@ -3666,6 +3694,8 @@ object Commands {
 
   object CreateCheckpoint : RemoteCommand<CommandsTypes.CreateCheckpointParams, Checkpoint>("create_checkpoint", "admin", serializer(), serializer())
 
+  object CreateProjectFolder : RemoteCommand<CommandsTypes.CreateProjectFolderParams, CommandsTypes.CreateProjectFolderResult>("create_project_folder", "admin", serializer(), serializer())
+
   object CreateProjectRootSession : RemoteCommand<CommandsTypes.CreateProjectRootSessionParams, Session>("create_project_root_session", "admin", serializer(), serializer())
 
   object CreateRunTerminal : RemoteCommand<CommandsTypes.CreateRunTerminalParams, RunTerminalResult>("create_run_terminal", "admin", serializer(), serializer())
@@ -3687,6 +3717,8 @@ object Commands {
   object DeleteChatHistory : RemoteCommand<CommandsTypes.DeleteChatHistoryParams, IgnoredResult>("delete_chat_history", "admin", serializer(), serializer())
 
   object DeleteCheckpoint : RemoteCommand<CommandsTypes.DeleteCheckpointParams, IgnoredResult>("delete_checkpoint", "admin", serializer(), serializer())
+
+  object DeleteProjectFolder : RemoteCommand<CommandsTypes.DeleteProjectFolderParams, IgnoredResult>("delete_project_folder", "admin", serializer(), serializer())
 
   object DeleteSession : RemoteCommand<CommandsTypes.DeleteSessionParams, IgnoredResult>("delete_session", "admin", serializer(), serializer())
 
@@ -4140,6 +4172,8 @@ object Commands {
 
   object ListPath : RemoteCommand<CommandsTypes.ListPathParams, List<DirEntry>>("list_path", "admin", serializer(), serializer())
 
+  object ListProjectFolders : RemoteCommand<EmptyParams, List<ProjectFolderEntry>>("list_project_folders", "admin", serializer(), serializer())
+
   object ListProjects : RemoteCommand<EmptyParams, List<ProjectEntry>>("list_projects", "admin", serializer(), serializer())
 
   object ListQueuedMessages : RemoteCommand<CommandsTypes.ListQueuedMessagesParams, List<QueuedMessage>>("list_queued_messages", "admin", serializer(), serializer())
@@ -4221,6 +4255,8 @@ object Commands {
   object MergeSessionIntoBase : RemoteCommand<CommandsTypes.MergeSessionIntoBaseParams, IgnoredResult>("merge_session_into_base", "admin", serializer(), serializer())
 
   object MovePath : RemoteCommand<CommandsTypes.MovePathParams, IgnoredResult>("move_path", "admin", serializer(), serializer())
+
+  object MoveProjectToFolder : RemoteCommand<CommandsTypes.MoveProjectToFolderParams, IgnoredResult>("move_project_to_folder", "admin", serializer(), serializer())
 
   object MoveWorktrees : RemoteCommand<CommandsTypes.MoveWorktreesParams, MoveWorktreesResult>("move_worktrees", "admin", serializer(), serializer())
 
@@ -4349,6 +4385,8 @@ object Commands {
   object RemoveQueuedMessage : RemoteCommand<CommandsTypes.RemoveQueuedMessageParams, IgnoredResult>("remove_queued_message", "admin", serializer(), serializer())
 
   object RemoveRepoRoot : RemoteCommand<CommandsTypes.RemoveRepoRootParams, IgnoredResult>("remove_repo_root", "admin", serializer(), serializer())
+
+  object RenameProjectFolder : RemoteCommand<CommandsTypes.RenameProjectFolderParams, IgnoredResult>("rename_project_folder", "admin", serializer(), serializer())
 
   object RenameSession : RemoteCommand<CommandsTypes.RenameSessionParams, IgnoredResult>("rename_session", "admin", serializer(), serializer())
 

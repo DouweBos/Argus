@@ -14705,6 +14705,52 @@ extension ArgusProtocol {
     }
   }
 
+  public struct ProjectFolder: Codable, Sendable {
+    public var id: String
+    public var name: String
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case name = "name"
+    }
+
+    public init(id: String, name: String) {
+      self.id = id
+      self.name = name
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(name, forKey: .name)
+    }
+  }
+
+  public struct ProjectFolderEntry: Codable, Sendable {
+    public var id: String
+    public var name: String
+    public var repoRoots: [String]
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case name = "name"
+      case repoRoots = "repo_roots"
+    }
+
+    public init(id: String, name: String, repoRoots: [String]) {
+      self.id = id
+      self.name = name
+      self.repoRoots = repoRoots
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(name, forKey: .name)
+      try c.encode(repoRoots, forKey: .repoRoots)
+    }
+  }
+
   public struct Proposal: Codable, Sendable {
     public var id: String
     public var runId: String
@@ -18019,17 +18065,20 @@ extension ArgusProtocol {
     public var repoRoot: String
     public var name: String
     public var accent: String?
+    public var folderId: String?
 
     enum CodingKeys: String, CodingKey {
       case repoRoot = "repo_root"
       case name = "name"
       case accent = "accent"
+      case folderId = "folder_id"
     }
 
-    public init(repoRoot: String, name: String, accent: String? = nil) {
+    public init(repoRoot: String, name: String, accent: String? = nil, folderId: String? = nil) {
       self.repoRoot = repoRoot
       self.name = name
       self.accent = accent
+      self.folderId = folderId
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -18037,6 +18086,7 @@ extension ArgusProtocol {
       try c.encode(repoRoot, forKey: .repoRoot)
       try c.encode(name, forKey: .name)
       try c.encodeIfPresent(accent, forKey: .accent)
+      try c.encodeIfPresent(folderId, forKey: .folderId)
     }
   }
 

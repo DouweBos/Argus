@@ -2037,11 +2037,43 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class ProjectsCreateFolderParams(
+    @SerialName("name") val name: String,
+  )
+
+  @Serializable
+  data class ProjectsCreateFolderResult(
+    @SerialName("folder") val folder: ProjectFolder,
+  )
+
+  @Serializable
+  data class ProjectsDeleteFolderParams(
+    @SerialName("folder_id") val folderId: String,
+  )
+
+  @Serializable
+  data class ProjectsDeleteFolderResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   class ProjectsListParams
 
   @Serializable
   data class ProjectsListResult(
     @SerialName("projects") val projects: List<RemoteProject>,
+    @SerialName("folders") val folders: List<ProjectFolder>? = null,
+  )
+
+  @Serializable
+  data class ProjectsMoveToFolderParams(
+    @SerialName("repo_root") val repoRoot: String,
+    @SerialName("folder_id") @EncodeDefault val folderId: String? = null,
+  )
+
+  @Serializable
+  data class ProjectsMoveToFolderResult(
+    @SerialName("accepted") val accepted: Boolean,
   )
 
   @Serializable
@@ -2051,6 +2083,17 @@ object MethodsTypes {
 
   @Serializable
   data class ProjectsRemoveResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class ProjectsRenameFolderParams(
+    @SerialName("folder_id") val folderId: String,
+    @SerialName("name") val name: String,
+  )
+
+  @Serializable
+  data class ProjectsRenameFolderResult(
     @SerialName("accepted") val accepted: Boolean,
   )
 
@@ -3830,9 +3873,17 @@ object Methods {
 
   object ProjectsClones : RemoteCommand<MethodsTypes.ProjectsClonesParams, MethodsTypes.ProjectsClonesResult>("projects.clones", "control", serializer(), serializer())
 
+  object ProjectsCreateFolder : RemoteCommand<MethodsTypes.ProjectsCreateFolderParams, MethodsTypes.ProjectsCreateFolderResult>("projects.create_folder", "control", serializer(), serializer())
+
+  object ProjectsDeleteFolder : RemoteCommand<MethodsTypes.ProjectsDeleteFolderParams, MethodsTypes.ProjectsDeleteFolderResult>("projects.delete_folder", "control", serializer(), serializer())
+
   object ProjectsList : RemoteCommand<MethodsTypes.ProjectsListParams, MethodsTypes.ProjectsListResult>("projects.list", "control", serializer(), serializer())
 
+  object ProjectsMoveToFolder : RemoteCommand<MethodsTypes.ProjectsMoveToFolderParams, MethodsTypes.ProjectsMoveToFolderResult>("projects.move_to_folder", "control", serializer(), serializer())
+
   object ProjectsRemove : RemoteCommand<MethodsTypes.ProjectsRemoveParams, MethodsTypes.ProjectsRemoveResult>("projects.remove", "control", serializer(), serializer())
+
+  object ProjectsRenameFolder : RemoteCommand<MethodsTypes.ProjectsRenameFolderParams, MethodsTypes.ProjectsRenameFolderResult>("projects.rename_folder", "control", serializer(), serializer())
 
   object ProposalsAccept : RemoteCommand<MethodsTypes.ProposalsAcceptParams, MethodsTypes.ProposalsAcceptResult>("proposals.accept", "control", serializer(), serializer())
 

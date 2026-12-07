@@ -12,6 +12,7 @@ import type {
   SessionKind as HostSessionKind,
   SessionStatus as HostSessionStatus,
 } from "../services/session/models";
+import type { ProjectFolderEntry as HostProjectFolderEntry } from "../services/session/projectFolders";
 import type { RestackResult as HostRestackResult } from "../services/session/stack";
 import type { LandStackResult as HostLandStackResult } from "../services/session/stackLand";
 import type {
@@ -21,6 +22,7 @@ import type {
   HostSnapshot,
   LandStackResult,
   ProjectEntry,
+  ProjectFolderEntry,
   RestackResult,
   Session,
   SessionKind,
@@ -36,6 +38,7 @@ export type SessionModelChecks = [
   Expect<Equal<LandStackResult, HostLandStackResult>>,
   Expect<Equal<SessionPullRequest, HostSessionPullRequest>>,
   Expect<Equal<ProjectEntry, HostProjectEntry>>,
+  Expect<Equal<ProjectFolderEntry, HostProjectFolderEntry>>,
   Expect<Equal<HostSnapshot, HostHostSnapshot>>,
   Expect<Equal<ForkReplayOp, HostForkReplayOp>>,
   Expect<Equal<ForkSessionResult, HostForkSessionResult>>,

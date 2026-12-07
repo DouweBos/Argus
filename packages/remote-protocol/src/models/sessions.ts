@@ -183,6 +183,14 @@ export const ProjectEntry = z.object({
 });
 export type ProjectEntry = z.infer<typeof ProjectEntry>;
 
+/** A sidebar folder with its members, in the order they were moved in. */
+export const ProjectFolderEntry = z.object({
+  id: z.string(),
+  name: z.string(),
+  repo_roots: z.array(z.string()),
+});
+export type ProjectFolderEntry = z.infer<typeof ProjectFolderEntry>;
+
 /**
  * One snapshot of everything the host is running. A client attaching over the
  * gateway rebuilds from this on connect; local IPC never drops, so it never

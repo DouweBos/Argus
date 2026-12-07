@@ -10,6 +10,7 @@ import {
   ForkSessionResult,
   HostSnapshot,
   ProjectEntry,
+  ProjectFolderEntry,
   Session,
   WorktreeCleanupPreview,
   WorktreeCleanupSweep,
@@ -23,6 +24,34 @@ const SessionId = z.object({ id: z.string() });
 export const SESSION_COMMANDS = {
   add_repo_root: { tier: "admin", params: RepoPath, result: Void },
   remove_repo_root: { tier: "admin", params: RepoPath, result: Void },
+  /** Sidebar folders grouping projects, in order, with their members. */
+  list_project_folders: {
+    tier: "admin",
+    params: NoParams,
+    result: z.array(ProjectFolderEntry),
+  },
+  create_project_folder: {
+    tier: "admin",
+    params: z.object({ name: z.string().trim().min(1) }),
+    result: z.object({ id: z.string(), name: z.string() }),
+  },
+  rename_project_folder: {
+    tier: "admin",
+    params: z.object({ id: z.string(), name: z.string().trim().min(1) }),
+    result: Void,
+  },
+  /** Its projects go back to the top level; none is removed. */
+  delete_project_folder: {
+    tier: "admin",
+    params: z.object({ id: z.string() }),
+    result: Void,
+  },
+  /** Into a folder, or back to the top level with `folderId: null`. */
+  move_project_to_folder: {
+    tier: "admin",
+    params: z.object({ repoRoot: z.string(), folderId: z.string().nullable() }),
+    result: Void,
+  },
   /** Directories the Claude Code CLI has chats for, newest first. */
   scan_cli_projects: {
     tier: "admin",

@@ -54,6 +54,7 @@ import {
   RemoteMentionPathResult,
   RemoteMessage,
   RemotePermissionRequest,
+  ProjectFolder,
   RemoteProject,
   RemoteProposal,
   RemoteProposalStatus,
@@ -706,6 +707,19 @@ export const MethodParams = {
   "projects.base_branches": z.object({ repo_root: z.string() }),
   /** Drop a project from the host's list; its repo and worktrees stay on disk. */
   "projects.remove": z.object({ repo_root: z.string() }),
+  /** Sidebar folders, shared by every client of this host. */
+  "projects.create_folder": z.object({ name: z.string().trim().min(1) }),
+  "projects.rename_folder": z.object({
+    folder_id: z.string(),
+    name: z.string().trim().min(1),
+  }),
+  /** Its projects go back to the top level; none is removed. */
+  "projects.delete_folder": z.object({ folder_id: z.string() }),
+  /** Into a folder, or back to the top level with `folder_id: null`. */
+  "projects.move_to_folder": z.object({
+    repo_root: z.string(),
+    folder_id: z.string().nullable(),
+  }),
   "sessions.checkout": z.object({
     session_id: z.string(),
     branch: z.string().trim().min(1),
@@ -1381,7 +1395,11 @@ export const MethodResult = {
     head_seq: z.number().int().nullable(),
     applied: z.number().int(),
   }),
-  "projects.list": z.object({ projects: z.array(RemoteProject) }),
+  "projects.list": z.object({
+    projects: z.array(RemoteProject),
+    /** Sidebar folders in order; absent from older hosts. */
+    folders: z.array(ProjectFolder).optional(),
+  }),
   "sessions.list": z.object({ sessions: z.array(RemoteSession) }),
   "sessions.viewing": z.object({}),
   "sessions.start_options": z.object({
@@ -1602,6 +1620,10 @@ export const MethodResult = {
   }),
   "sessions.branches": z.object({ branches: z.array(RemoteGitBranch) }),
   "projects.remove": z.object({ accepted: z.boolean() }),
+  "projects.create_folder": z.object({ folder: ProjectFolder }),
+  "projects.rename_folder": z.object({ accepted: z.boolean() }),
+  "projects.delete_folder": z.object({ accepted: z.boolean() }),
+  "projects.move_to_folder": z.object({ accepted: z.boolean() }),
   "projects.base_branches": z.object({
     local: z.array(z.string()),
     /** Every `origin/<name>` ref, including names that also exist locally. */

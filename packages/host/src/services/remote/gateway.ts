@@ -867,7 +867,11 @@ export class DeviceConnection
 
       return;
     }
-    if (channel === "project:added" || channel === "project:removed") {
+    if (
+      channel === "project:added" ||
+      channel === "project:removed" ||
+      channel === "project:folders"
+    ) {
       if (!this.scope) {
         this.pushEvent("projects.changed", null, {});
       }

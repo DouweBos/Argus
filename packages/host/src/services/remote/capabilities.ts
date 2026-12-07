@@ -262,6 +262,14 @@ import {
   retrySessionSetup,
 } from "../session/manager";
 import { getSessionProgress } from "../session/progress";
+import {
+  createProjectFolder,
+  deleteProjectFolder,
+  listProjectFolders,
+  moveProjectToFolder,
+  projectFolderIndex,
+  renameProjectFolder,
+} from "../session/projectFolders";
 import { pullRequestDiffRange } from "../session/pullRequestDiff";
 import {
   getSessionBranchDiff,
@@ -1025,12 +1033,15 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   },
 
   "projects.list": async () => {
+    const folderOf = projectFolderIndex();
     const projects = collectAllProjects().map((p) => ({
       repo_root: p.path,
       name: p.path.split("/").pop() ?? p.path,
+      folder_id: folderOf.get(p.path) ?? null,
     }));
+    const folders = listProjectFolders().map(({ id, name }) => ({ id, name }));
 
-    return { projects };
+    return { projects, folders };
   },
 
   "sessions.list": async (params) => {
@@ -2300,6 +2311,34 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const { repo_root } = parse("projects.remove", params);
     requireKnownRepoRoot(repo_root);
     await control(() => removeRepoRoot(repo_root, "remote"));
+
+    return { accepted: true };
+  },
+
+  "projects.create_folder": async (params) => {
+    const { name } = parse("projects.create_folder", params);
+
+    return { folder: await control(() => createProjectFolder(name)) };
+  },
+
+  "projects.rename_folder": async (params) => {
+    const { folder_id, name } = parse("projects.rename_folder", params);
+    await control(() => renameProjectFolder(folder_id, name));
+
+    return { accepted: true };
+  },
+
+  "projects.delete_folder": async (params) => {
+    const { folder_id } = parse("projects.delete_folder", params);
+    await control(() => deleteProjectFolder(folder_id));
+
+    return { accepted: true };
+  },
+
+  "projects.move_to_folder": async (params) => {
+    const { repo_root, folder_id } = parse("projects.move_to_folder", params);
+    requireKnownRepoRoot(repo_root);
+    await control(() => moveProjectToFolder(repo_root, folder_id));
 
     return { accepted: true };
   },
@@ -4038,10 +4077,15 @@ function filterForScope(
   switch (method) {
     case "projects.list": {
       const roots = scopedRepoRoots(scope);
+      const projects = (
+        r.projects as { folder_id?: string | null; repo_root: string }[]
+      ).filter((p) => roots.has(p.repo_root));
+      const used = new Set(projects.map((p) => p.folder_id));
 
       return {
-        projects: (r.projects as { repo_root: string }[]).filter((p) =>
-          roots.has(p.repo_root),
+        projects,
+        folders: ((r.folders ?? []) as { id: string }[]).filter((f) =>
+          used.has(f.id),
         ),
       };
     }

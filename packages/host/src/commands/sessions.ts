@@ -26,6 +26,13 @@ import {
   renameSessionBranch,
   retrySessionSetup,
 } from "../services/session/manager";
+import {
+  createProjectFolder,
+  deleteProjectFolder,
+  listProjectFolders,
+  moveProjectToFolder,
+  renameProjectFolder,
+} from "../services/session/projectFolders";
 import { setSessionDesignRefs } from "../services/session/sessionOps";
 import { previewCleanup, runCleanup } from "../services/worktreeCleanup/sweep";
 
@@ -33,6 +40,17 @@ export function registerSessionCommands(): void {
   defineTypedCommand("add_repo_root", (p) => addRepoRoot(p.path));
   defineTypedCommand("remove_repo_root", (p) => removeRepoRoot(p.path));
   defineTypedCommand("list_projects", () => collectAllProjects());
+  defineTypedCommand("list_project_folders", () => listProjectFolders());
+  defineTypedCommand("create_project_folder", (p) =>
+    createProjectFolder(p.name),
+  );
+  defineTypedCommand("rename_project_folder", (p) =>
+    renameProjectFolder(p.id, p.name),
+  );
+  defineTypedCommand("delete_project_folder", (p) => deleteProjectFolder(p.id));
+  defineTypedCommand("move_project_to_folder", (p) =>
+    moveProjectToFolder(p.repoRoot, p.folderId),
+  );
   defineTypedCommand("scan_cli_projects", (p) =>
     scanCliProjectsForClients(p.source),
   );

@@ -6492,6 +6492,74 @@ extension ArgusProtocol {
       }
     }
 
+    public struct ProjectsCreateFolderParams: Codable, Sendable {
+      public var name: String
+
+      enum CodingKeys: String, CodingKey {
+        case name = "name"
+      }
+
+      public init(name: String) {
+        self.name = name
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+      }
+    }
+
+    public struct ProjectsCreateFolderResult: Codable, Sendable {
+      public var folder: ProjectFolder
+
+      enum CodingKeys: String, CodingKey {
+        case folder = "folder"
+      }
+
+      public init(folder: ProjectFolder) {
+        self.folder = folder
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(folder, forKey: .folder)
+      }
+    }
+
+    public struct ProjectsDeleteFolderParams: Codable, Sendable {
+      public var folderId: String
+
+      enum CodingKeys: String, CodingKey {
+        case folderId = "folder_id"
+      }
+
+      public init(folderId: String) {
+        self.folderId = folderId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(folderId, forKey: .folderId)
+      }
+    }
+
+    public struct ProjectsDeleteFolderResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct ProjectsListParams: Codable, Sendable {
 
       public init() {
@@ -6504,18 +6572,60 @@ extension ArgusProtocol {
 
     public struct ProjectsListResult: Codable, Sendable {
       public var projects: [RemoteProject]
+      public var folders: [ProjectFolder]?
 
       enum CodingKeys: String, CodingKey {
         case projects = "projects"
+        case folders = "folders"
       }
 
-      public init(projects: [RemoteProject]) {
+      public init(projects: [RemoteProject], folders: [ProjectFolder]? = nil) {
         self.projects = projects
+        self.folders = folders
       }
 
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(projects, forKey: .projects)
+        try c.encodeIfPresent(folders, forKey: .folders)
+      }
+    }
+
+    public struct ProjectsMoveToFolderParams: Codable, Sendable {
+      public var repoRoot: String
+      public var folderId: String?
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repo_root"
+        case folderId = "folder_id"
+      }
+
+      public init(repoRoot: String, folderId: String? = nil) {
+        self.repoRoot = repoRoot
+        self.folderId = folderId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(folderId, forKey: .folderId)
+      }
+    }
+
+    public struct ProjectsMoveToFolderResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
       }
     }
 
@@ -6537,6 +6647,44 @@ extension ArgusProtocol {
     }
 
     public struct ProjectsRemoveResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct ProjectsRenameFolderParams: Codable, Sendable {
+      public var folderId: String
+      public var name: String
+
+      enum CodingKeys: String, CodingKey {
+        case folderId = "folder_id"
+        case name = "name"
+      }
+
+      public init(folderId: String, name: String) {
+        self.folderId = folderId
+        self.name = name
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(folderId, forKey: .folderId)
+        try c.encode(name, forKey: .name)
+      }
+    }
+
+    public struct ProjectsRenameFolderResult: Codable, Sendable {
       public var accepted: Bool
 
       enum CodingKeys: String, CodingKey {
@@ -12198,16 +12346,40 @@ extension ArgusProtocol {
       public static let name = "projects.clones"
     }
 
+    public enum ProjectsCreateFolder: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ProjectsCreateFolderParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ProjectsCreateFolderResult
+      public static let name = "projects.create_folder"
+    }
+
+    public enum ProjectsDeleteFolder: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ProjectsDeleteFolderParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ProjectsDeleteFolderResult
+      public static let name = "projects.delete_folder"
+    }
+
     public enum ProjectsList: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.ProjectsListParams
       public typealias Result = ArgusProtocol.MethodsTypes.ProjectsListResult
       public static let name = "projects.list"
     }
 
+    public enum ProjectsMoveToFolder: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ProjectsMoveToFolderParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ProjectsMoveToFolderResult
+      public static let name = "projects.move_to_folder"
+    }
+
     public enum ProjectsRemove: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.ProjectsRemoveParams
       public typealias Result = ArgusProtocol.MethodsTypes.ProjectsRemoveResult
       public static let name = "projects.remove"
+    }
+
+    public enum ProjectsRenameFolder: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ProjectsRenameFolderParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ProjectsRenameFolderResult
+      public static let name = "projects.rename_folder"
     }
 
     public enum ProposalsAccept: RemoteCommand {

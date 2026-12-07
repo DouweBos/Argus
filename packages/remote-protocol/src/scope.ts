@@ -190,6 +190,10 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   // Only useful for creating a session, which a guest can't.
   "projects.base_branches": DENIED,
   "projects.remove": DENIED,
+  "projects.create_folder": DENIED,
+  "projects.rename_folder": DENIED,
+  "projects.delete_folder": DENIED,
+  "projects.move_to_folder": DENIED,
   "sessions.diff": session(),
   "sessions.viewed_files": session(),
   "sessions.set_file_viewed": session(),

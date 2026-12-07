@@ -2112,6 +2112,44 @@ extension ArgusProtocol {
       }
     }
 
+    public struct CreateProjectFolderParams: Codable, Sendable {
+      public var name: String
+
+      enum CodingKeys: String, CodingKey {
+        case name = "name"
+      }
+
+      public init(name: String) {
+        self.name = name
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+      }
+    }
+
+    public struct CreateProjectFolderResult: Codable, Sendable {
+      public var id: String
+      public var name: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+        case name = "name"
+      }
+
+      public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(name, forKey: .name)
+      }
+    }
+
     public struct CreateProjectRootSessionParams: Codable, Sendable {
       public var repoRoot: String
 
@@ -2364,6 +2402,23 @@ extension ArgusProtocol {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(sessionId, forKey: .sessionId)
         try c.encode(checkpointId, forKey: .checkpointId)
+      }
+    }
+
+    public struct DeleteProjectFolderParams: Codable, Sendable {
+      public var id: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+      }
+
+      public init(id: String) {
+        self.id = id
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
       }
     }
 
@@ -7708,6 +7763,27 @@ extension ArgusProtocol {
       }
     }
 
+    public struct MoveProjectToFolderParams: Codable, Sendable {
+      public var repoRoot: String
+      public var folderId: String?
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case folderId = "folderId"
+      }
+
+      public init(repoRoot: String, folderId: String? = nil) {
+        self.repoRoot = repoRoot
+        self.folderId = folderId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(folderId, forKey: .folderId)
+      }
+    }
+
     public struct MoveWorktreesParams: Codable, Sendable {
       public var repoRoot: String
       public var toBaseDir: String
@@ -8745,6 +8821,27 @@ extension ArgusProtocol {
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(path, forKey: .path)
+      }
+    }
+
+    public struct RenameProjectFolderParams: Codable, Sendable {
+      public var id: String
+      public var name: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+        case name = "name"
+      }
+
+      public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(name, forKey: .name)
       }
     }
 
@@ -12237,6 +12334,13 @@ extension ArgusProtocol {
       public static let tier = "admin"
     }
 
+    public enum CreateProjectFolder: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CreateProjectFolderParams
+      public typealias Result = ArgusProtocol.CommandsTypes.CreateProjectFolderResult
+      public static let name = "create_project_folder"
+      public static let tier = "admin"
+    }
+
     public enum CreateProjectRootSession: RemoteCommand {
       public typealias Params = ArgusProtocol.CommandsTypes.CreateProjectRootSessionParams
       public typealias Result = ArgusProtocol.Session
@@ -12311,6 +12415,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.DeleteCheckpointParams
       public typealias Result = IgnoredResult
       public static let name = "delete_checkpoint"
+      public static let tier = "admin"
+    }
+
+    public enum DeleteProjectFolder: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.DeleteProjectFolderParams
+      public typealias Result = IgnoredResult
+      public static let name = "delete_project_folder"
       public static let tier = "admin"
     }
 
@@ -13896,6 +14007,13 @@ extension ArgusProtocol {
       public static let tier = "admin"
     }
 
+    public enum ListProjectFolders: RemoteCommand {
+      public typealias Params = EmptyParams
+      public typealias Result = [ArgusProtocol.ProjectFolderEntry]
+      public static let name = "list_project_folders"
+      public static let tier = "admin"
+    }
+
     public enum ListProjects: RemoteCommand {
       public typealias Params = EmptyParams
       public typealias Result = [ArgusProtocol.ProjectEntry]
@@ -14180,6 +14298,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.MovePathParams
       public typealias Result = IgnoredResult
       public static let name = "move_path"
+      public static let tier = "admin"
+    }
+
+    public enum MoveProjectToFolder: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.MoveProjectToFolderParams
+      public typealias Result = IgnoredResult
+      public static let name = "move_project_to_folder"
       public static let tier = "admin"
     }
 
@@ -14628,6 +14753,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.RemoveRepoRootParams
       public typealias Result = IgnoredResult
       public static let name = "remove_repo_root"
+      public static let tier = "admin"
+    }
+
+    public enum RenameProjectFolder: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.RenameProjectFolderParams
+      public typealias Result = IgnoredResult
+      public static let name = "rename_project_folder"
       public static let tier = "admin"
     }
 

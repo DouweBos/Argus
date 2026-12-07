@@ -82,6 +82,7 @@ import {
   type SetupConfig,
 } from "./models";
 import { clearSessionProgress, trackDeleteProgress } from "./progress";
+import { forgetProjectInFolders } from "./projectFolders";
 import { loadPersistedRepoRoots, persistRepoRoots } from "./repoRootsStore";
 import { archiveRunnerStores } from "./runnerArchive";
 import { runSetupPipeline } from "./setup";
@@ -182,6 +183,7 @@ export function removeRepoRoot(
   appState.repoRoots.delete(dirPath);
   unreachableRepoRoots.delete(dirPath);
   saveRepoRoots();
+  forgetProjectInFolders(dirPath);
   emitHostEvent("project:removed", dirPath);
 
   // Find session IDs belonging to this repo root.

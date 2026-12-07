@@ -836,6 +836,13 @@ export interface EventMap {
     freed_bucket: "<1gb" | "0" | "1-10gb" | "10-100gb" | "100gb+";
     failed: boolean;
   };
+  project_folder_action: {
+    action: "created" | "deleted" | "project_moved" | "renamed";
+    /** Only on `deleted`: how many projects went back to the top level. */
+    project_bucket?: "0" | "1" | "2-5" | "6+";
+    /** Only on `project_moved`. */
+    to?: "folder" | "top_level";
+  };
   project_removed: {
     /** The desktop's IPC, or a gateway client (phone, Mac app, web). */
     via: "ipc" | "remote";
