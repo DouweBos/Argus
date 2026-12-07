@@ -97,6 +97,13 @@ async function reattachOne(
   }
   try {
     const from = stageSavedConversation(record.agentId, meta);
+    if (from === null) {
+      log.info(
+        `[agent:${record.agentId}] saved chat outlived this run; not replaying it`,
+      );
+
+      return letGo(record, alive);
+    }
     const { child, attached } = await attachDurable(record, from);
     await reattachAgentSession({ agentId: record.agentId, meta, child });
     // What went out while nobody could answer it gets its answer now.
@@ -141,18 +148,23 @@ async function findSession(meta: DurableAgentMeta) {
 
 /**
  * Seed the conversation from its last save and return the stdout offset that
- * save covers; without one, everything is replayed into an empty chat.
+ * save covers; with no save, everything is replayed into an empty chat. Null
+ * when the save didn't come from this log, so replaying it would replace the
+ * chat with a stale, prompt-less copy.
  */
-function stageSavedConversation(
+export function stageSavedConversation(
   agentId: string,
-  meta: DurableAgentMeta,
-): number {
+  meta: Pick<DurableAgentMeta, "repoRoot">,
+): number | null {
   const entry = loadHistoryIndex(meta.repoRoot).find(
     (e) => e.agentId === agentId,
   );
   const saved = entry ? loadStoredConversation(meta.repoRoot, entry.id) : null;
-  if (!saved?.agentdOffset || saved.messages.length === 0) {
+  if (!saved || saved.messages.length === 0) {
     return 0;
+  }
+  if (saved.agentdOffset === undefined) {
+    return null;
   }
   stageConversation(agentId, {
     ...fromSavedMessages(saved.messages as ConversationMessage[], {
