@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
+import type { DragEvent, KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from "../../icons/Icons";
 import { StatusDot, type StatusTone } from "../Badge/Badge";
 import { FlatIconButton } from "../FlatIconButton/FlatIconButton";
@@ -41,6 +41,13 @@ export interface AppSidebarProjectHeaderProps {
   onClick?: () => void;
   /** Extra marks after the name (host, drive). */
   marks?: ReactNode;
+  /** Right-click: the caller opens its menu at the pointer. */
+  onContextMenu?: (event: MouseEvent<HTMLDivElement>) => void;
+  /** Makes the header draggable, e.g. into a sidebar folder. */
+  onDragStart?: (event: DragEvent<HTMLDivElement>) => void;
+  onDragEnd?: (event: DragEvent<HTMLDivElement>) => void;
+  /** It's the project being dragged: dimmed in place. */
+  dragging?: boolean;
 }
 
 /**
@@ -62,6 +69,10 @@ export function AppSidebarProjectHeader({
   onNewSession,
   onClick,
   marks,
+  onContextMenu,
+  onDragStart,
+  onDragEnd,
+  dragging,
 }: AppSidebarProjectHeaderProps) {
   const foldable = collapsed != null && onToggleCollapsed;
 
@@ -69,12 +80,17 @@ export function AppSidebarProjectHeader({
     <div
       aria-current={selected ? "page" : undefined}
       className={[styles.row, styles.projectHeader].join(" ")}
+      data-dragging={dragging || undefined}
       data-selected={selected || undefined}
       data-unavailable={unavailable || undefined}
+      draggable={onDragStart ? true : undefined}
       role="button"
       tabIndex={0}
       title={projectKey}
       onClick={onClick}
+      onContextMenu={onContextMenu}
+      onDragEnd={onDragEnd}
+      onDragStart={onDragStart}
       onKeyDown={activateOnKey(onClick)}
     >
       <span className={styles.lead}>

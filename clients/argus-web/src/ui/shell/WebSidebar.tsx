@@ -1,6 +1,6 @@
 /**
  * The window's sidebar, as on Argus for Mac: search and new session on top,
- * the everyday screens, every project with its sessions, and the occasional
+ * the everyday screens, every project with its sessions in their folders, and the occasional
  * screens along the foot. Selection is read off the URL.
  */
 
@@ -12,37 +12,17 @@ import {
   useState,
 } from "react";
 import {
-  sessionActivity,
-  sessionTitle,
-  setWorkflowStatus,
-  shortAge,
-  sortSessionsByRecency,
-} from "@argus/client-core";
-import {
   AppSidebar,
   AppSidebarFooter,
-  AppSidebarGroup,
   AppSidebarNavItem,
-  AppSidebarProjectHeader,
-  AppSidebarSessionRow,
   FlatIconButton,
   Icons,
   SidebarSearchField,
 } from "@argus/peacock";
-import type {
-  RemoteAgentStatus,
-  RemoteProject,
-  RemoteSession,
-} from "../../lib/protocol";
+import type { RemoteProject } from "../../lib/protocol";
 import { appNavigate } from "../../routing/router";
-import {
-  projectKey,
-  projectScreen,
-  type Screen,
-  sessionOfScreen,
-} from "../../routing/screens";
+import { projectScreen, type Screen } from "../../routing/screens";
 import { useConnectionStore } from "../../stores/connection";
-import { useGitStore } from "../../stores/git";
 import { linearConnected, useIntegrationsStore } from "../../stores/integrations";
 import { useUnseenNotifications } from "../../stores/notifications";
 import { useProjectsStore } from "../../stores/projects";
@@ -51,8 +31,8 @@ import { ConnectionBadge } from "../ConnectionBadge";
 import { capture } from "../../telemetry/telemetry";
 import { PUSHED_LIST_REFRESH_MS, useLiveRefresh } from "../useLiveRefresh";
 import { useUnreadTeammatesBadge } from "../teammates/useTeammates";
-import { useSessionTriageMenu } from "./SessionTriageMenu";
-import { useShellPrefs } from "./shellPrefs";
+import { useFolderActions } from "./SidebarFolders";
+import { SidebarProjectList } from "./SidebarProjectList";
 
 interface Destination {
   label: string;
@@ -112,10 +92,6 @@ const ISSUES: Destination = {
   isOn: is("issues"),
 };
 
-function matches(text: string | null | undefined, query: string): boolean {
-  return !!text && text.toLowerCase().includes(query);
-}
-
 function useProjectLists(ready: boolean, projects: RemoteProject[]) {
   const loadSessions = useProjectsStore((s) => s.loadSessions);
   const loadAgents = useProjectsStore((s) => s.loadAgents);
@@ -129,146 +105,6 @@ function useProjectLists(ready: boolean, projects: RemoteProject[]) {
     }
   }, [loadAgents, loadSessions, refreshProjects, roots]);
   useLiveRefresh(ready, refresh, PUSHED_LIST_REFRESH_MS);
-}
-
-/** A session under its project, with its status, note and right-click menu. */
-function SidebarSessionRow({
-  agents,
-  selected,
-  session,
-  onOpen,
-}: {
-  agents: RemoteAgentStatus[];
-  selected: boolean;
-  session: RemoteSession;
-  onOpen: () => void;
-}) {
-  const activity = sessionActivity(session, agents);
-  const triage = useSessionTriageMenu(session);
-
-  return (
-    <>
-      <AppSidebarSessionRow
-        age={activity.lastActive ? shortAge(activity.lastActive) : undefined}
-        busy={activity.busy}
-        note={
-          session.status === "ready"
-            ? undefined
-            : (activity.statusText ?? undefined)
-        }
-        selected={selected}
-        status={activity.showsDot ? activity.tone : undefined}
-        subtitle={session.status_note ?? undefined}
-        title={sessionTitle(session)}
-        tooltip={[session.branch, activity.statusText, session.status_note]
-          .filter(Boolean)
-          .join(" · ")}
-        unavailable={session.availability === "unavailable"}
-        workflowStatus={setWorkflowStatus(session) ?? undefined}
-        onClick={onOpen}
-        onContextMenu={triage.onContextMenu}
-      />
-      {triage.overlay}
-    </>
-  );
-}
-
-/** A project's root checkout: the header that opens it, with its branch and sync counts. */
-function ProjectSection({
-  go,
-  project,
-  query,
-  screen,
-}: {
-  go: (to: Screen) => void;
-  project: RemoteProject;
-  query: string;
-  screen: Screen;
-}) {
-  const allSessions = useProjectsStore(
-    (s) => s.sessionsByRepo[project.repo_root],
-  );
-  // A cross-project session's linked repos sit under it, not on their own.
-  const sessions = allSessions?.filter((s) => !s.cross_project_of);
-  const agents = useProjectsStore((s) => s.agentsByRepo[project.repo_root]);
-  const collapsed = useShellPrefs((s) => s.collapsed.includes(project.repo_root));
-  const toggleCollapsed = useShellPrefs((s) => s.toggleCollapsed);
-  const hasControl = useConnectionStore((s) => s.hasControl());
-  const root = sessions?.find((s) => s.kind === "project_root");
-  const git = useGitStore((s) => (root ? s.gitStatusBySession[root.id] : undefined));
-  const loadGitStatus = useGitStore((s) => s.loadGitStatus);
-  const ready = root?.status === "ready";
-  useEffect(() => {
-    if (root && ready) {
-      loadGitStatus(root.id).catch(() => {});
-    }
-  }, [loadGitStatus, ready, root]);
-
-  const current = sessionOfScreen(screen);
-  const agentsIn = (session: RemoteSession) =>
-    (agents ?? []).filter((a) => a.session_id === session.id);
-  const worktrees = sortSessionsByRecency(
-    (sessions ?? []).filter(
-      (s) =>
-        (s.kind === "worktree" || s.kind === "automation_host") &&
-        s.archived_at == null,
-    ),
-  );
-  const searching = query.length > 0;
-  const projectHit = matches(project.name, query);
-  const shown = searching
-    ? worktrees.filter(
-        (s) =>
-          projectHit || matches(sessionTitle(s), query) || matches(s.branch, query),
-      )
-    : collapsed
-      ? worktrees.filter((s) => s.id === current)
-      : worktrees;
-  if (searching && !projectHit && shown.length === 0) {
-    return null;
-  }
-  const rootActivity = root ? sessionActivity(root, agentsIn(root)) : null;
-  const projectOn =
-    (root && current === root.id) ||
-    (screen.name === "project" &&
-      screen.projectKey === projectKey(project.repo_root));
-
-  return (
-    <AppSidebarGroup>
-      <AppSidebarProjectHeader
-        ahead={git?.upstream ? git.ahead : 0}
-        behind={git?.upstream ? git.behind : 0}
-        branch={git?.branch ?? root?.branch}
-        busy={rootActivity?.busy}
-        collapsed={worktrees.length > 0 ? collapsed : null}
-        name={project.name}
-        projectKey={project.repo_root}
-        selected={projectOn}
-        status={rootActivity?.showsDot ? rootActivity.tone : undefined}
-        unavailable={root?.availability === "unavailable"}
-        onClick={() =>
-          go(
-            root
-              ? { name: "session", sessionId: root.id }
-              : projectScreen(project.repo_root),
-          )
-        }
-        onNewSession={
-          hasControl ? () => go(projectScreen(project.repo_root)) : undefined
-        }
-        onToggleCollapsed={() => toggleCollapsed(project.repo_root)}
-      />
-      {shown.map((session) => (
-        <SidebarSessionRow
-          key={session.id}
-          agents={agentsIn(session)}
-          selected={current === session.id}
-          session={session}
-          onOpen={() => go({ name: "session", sessionId: session.id })}
-        />
-      ))}
-    </AppSidebarGroup>
-  );
 }
 
 export function WebSidebar({
@@ -294,6 +130,7 @@ export function WebSidebar({
       0,
     ),
   );
+  const folderActions = useFolderActions();
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
   useProjectLists(connection === "ready", projects);
@@ -404,6 +241,13 @@ export function WebSidebar({
                 setSearch(next);
               }}
             />
+            {folderActions.enabled && (
+              <FlatIconButton
+                icon={<Icons.FolderPlusIcon size={15} />}
+                label="New Folder"
+                onClick={folderActions.newFolder}
+              />
+            )}
             {hasControl && (
               <FlatIconButton
                 disabled={projects.length === 0}
@@ -423,15 +267,13 @@ export function WebSidebar({
         {projects.length === 0 && connection === "ready" && (
           <p className="aw-sidebar-empty">No projects yet</p>
         )}
-        {projects.map((project) => (
-          <ProjectSection
-            key={project.repo_root}
-            go={go}
-            project={project}
-            query={query}
-            screen={screen}
-          />
-        ))}
+        <SidebarProjectList
+          actions={folderActions}
+          go={go}
+          query={query}
+          screen={screen}
+        />
+        {folderActions.overlay}
         {archivedCount > 0 && !query && (
           <AppSidebarNavItem
             count={archivedCount}

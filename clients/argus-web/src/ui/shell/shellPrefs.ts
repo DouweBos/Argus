@@ -1,6 +1,6 @@
 /**
- * The window chrome's remembered state, per browser: which projects are folded
- * in the sidebar, and whether the side panel is open and on which tab. Like
+ * The window chrome's remembered state, per browser: which projects and
+ * folders are folded in the sidebar, and whether the side panel is open and on which tab. Like
  * the Mac's `SidebarCollapse` and panel model, this is layout, not a screen,
  * so it lives beside the URL rather than in it.
  */
@@ -10,6 +10,7 @@ import { create } from "zustand";
 export type SidePanelTab = "assistant" | "changes" | "device" | "terminal";
 
 const COLLAPSED_KEY = "argus.web.sidebar.collapsed";
+const COLLAPSED_FOLDERS_KEY = "argus.web.sidebar.collapsedFolders";
 const PANEL_KEY = "argus.web.sidePanel";
 const PANEL_WIDTH_KEY = "argus.web.sidePanel.width";
 
@@ -38,8 +39,11 @@ interface PanelPref {
 
 interface ShellPrefs {
   collapsed: string[];
+  /** Folder ids; a view preference of this browser, never the host's. */
+  collapsedFolders: string[];
   panel: PanelPref;
   toggleCollapsed: (repoRoot: string) => void;
+  toggleFolderCollapsed: (folderId: string) => void;
   setPanelOpen: (open: boolean) => void;
   setPanelTab: (tab: SidePanelTab) => void;
 }
@@ -53,16 +57,22 @@ function readPanel(): PanelPref {
   return { open: raw.open === true, tab: isTab(raw.tab) ? raw.tab : "device" };
 }
 
+const toggled = (list: string[], id: string) =>
+  list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+
 export const useShellPrefs = create<ShellPrefs>((set, get) => ({
   collapsed: read<string[]>(COLLAPSED_KEY, []),
+  collapsedFolders: read<string[]>(COLLAPSED_FOLDERS_KEY, []),
   panel: readPanel(),
   toggleCollapsed: (repoRoot) => {
-    const now = get().collapsed;
-    const collapsed = now.includes(repoRoot)
-      ? now.filter((r) => r !== repoRoot)
-      : [...now, repoRoot];
+    const collapsed = toggled(get().collapsed, repoRoot);
     write(COLLAPSED_KEY, collapsed);
     set({ collapsed });
+  },
+  toggleFolderCollapsed: (folderId) => {
+    const collapsedFolders = toggled(get().collapsedFolders, folderId);
+    write(COLLAPSED_FOLDERS_KEY, collapsedFolders);
+    set({ collapsedFolders });
   },
   setPanelOpen: (open) => {
     const panel = { ...get().panel, open };

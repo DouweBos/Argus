@@ -31,6 +31,7 @@ export * from "./issues/linearMedia";
 export * from "./linkedProjects";
 export * from "./loadPhase";
 export * from "./mcpServers";
+export * from "./projects/projectFolders";
 export * from "./proposals";
 export * from "./quickOpen/fuzzyFileMatcher";
 export * from "./quickOpen/query";

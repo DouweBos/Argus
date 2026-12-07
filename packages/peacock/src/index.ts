@@ -123,6 +123,7 @@ export * from "./components/SettingsGroup/SettingsGroup";
 export * from "./components/StartHeading/StartHeading";
 export * from "./components/ChromeTabs/ChromeTabs";
 export * from "./components/AppSidebar/AppSidebar";
+export * from "./components/AppSidebar/AppSidebarFolder";
 export * from "./components/AppSidebar/AppSidebarRows";
 export * from "./components/AppToolbar/AppToolbar";
 export * from "./components/AgentTabStrip/AgentTabStrip";

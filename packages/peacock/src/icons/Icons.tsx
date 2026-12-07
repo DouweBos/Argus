@@ -2133,6 +2133,15 @@ export function FolderPlusIcon(props: IconProps) {
   );
 }
 
+/** An outlined folder, at the sidebar's stroke weight: a folder of projects. */
+export function FolderOutlineIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M2 4.5A1.25 1.25 0 0 1 3.25 3.25h2.6l1.4 1.5h5.5A1.25 1.25 0 0 1 14 6v5.75A1.25 1.25 0 0 1 12.75 13H3.25A1.25 1.25 0 0 1 2 11.75V4.5Z" />
+    </StrokeIcon>
+  );
+}
+
 /** The Siri Remote's Menu button. */
 export function RemoteMenuIcon({ size = 16, className, ...rest }: IconProps) {
   return (

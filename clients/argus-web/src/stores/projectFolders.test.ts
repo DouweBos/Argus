@@ -1,0 +1,170 @@
+// @vitest-environment jsdom
+import type { Transport } from "@argus/remote-client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ProjectFolder, RemoteProject } from "../lib/protocol";
+import { useConnectionStore } from "./connection";
+import { resetHostStores } from "./hostSync";
+import { useProjectsStore } from "./projects";
+
+const project = (name: string, folder_id?: string | null): RemoteProject => ({
+  repo_root: `/src/${name}`,
+  name,
+  folder_id,
+});
+
+/** A host holding a project list and folders, changed by the folder methods. */
+function fakeHost(projects: RemoteProject[], folders?: ProjectFolder[]) {
+  const host = { projects, folders };
+  const handlers: Record<string, (p: Record<string, unknown>) => unknown> = {
+    "projects.list": () => ({ ...host }),
+    "projects.create_folder": (p) => {
+      const folder = { id: "new", name: p.name as string };
+      host.folders = [...(host.folders ?? []), folder];
+
+      return { folder };
+    },
+    "projects.rename_folder": (p) => {
+      host.folders = host.folders?.map((f) =>
+        f.id === p.folder_id ? { ...f, name: p.name as string } : f,
+      );
+
+      return { accepted: true };
+    },
+    "projects.delete_folder": (p) => {
+      host.folders = host.folders?.filter((f) => f.id !== p.folder_id);
+      host.projects = host.projects.map((x) =>
+        x.folder_id === p.folder_id ? { ...x, folder_id: null } : x,
+      );
+
+      return { accepted: true };
+    },
+    "projects.move_to_folder": (p) => {
+      host.projects = host.projects.map((x) =>
+        x.repo_root === p.repo_root
+          ? { ...x, folder_id: p.folder_id as string | null }
+          : x,
+      );
+
+      return { accepted: true };
+    },
+  };
+  const request = vi.fn(
+    async (method: string, params: Record<string, unknown>) => {
+      const handler = handlers[method];
+      if (!handler) {
+        throw new Error(`no ${method}`);
+      }
+
+      return handler(params);
+    },
+  );
+  useConnectionStore.setState({
+    transport: { request } as unknown as Transport,
+    connection: "ready",
+  });
+
+  return { host, request };
+}
+
+/** Lets the background refetch after a change land. */
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+beforeEach(() => resetHostStores());
+
+describe("project folders", () => {
+  it("keeps the folders and each project's folder from projects.list", async () => {
+    fakeHost([project("a", "f1"), project("b")], [{ id: "f1", name: "Work" }]);
+    await useProjectsStore.getState().refreshProjects();
+
+    const state = useProjectsStore.getState();
+    expect(state.folders).toEqual([{ id: "f1", name: "Work" }]);
+    expect(state.projects[0].folder_id).toBe("f1");
+  });
+
+  it("marks a host without folders as unsupported", async () => {
+    fakeHost([project("a")]);
+    await useProjectsStore.getState().refreshProjects();
+
+    expect(useProjectsStore.getState().folders).toBeNull();
+  });
+
+  it("creates a folder and adds it to the list", async () => {
+    const { request } = fakeHost([project("a")], []);
+    await useProjectsStore.getState().refreshProjects();
+
+    const folder = await useProjectsStore.getState().createFolder("Clients");
+
+    expect(folder).toEqual({ id: "new", name: "Clients" });
+    expect(request).toHaveBeenCalledWith(
+      "projects.create_folder",
+      { name: "Clients" },
+    );
+    expect(useProjectsStore.getState().folders).toEqual([folder]);
+  });
+
+  it("renames a folder at once", async () => {
+    fakeHost([], [{ id: "f1", name: "Work" }]);
+    await useProjectsStore.getState().refreshProjects();
+
+    const pending = useProjectsStore.getState().renameFolder("f1", "Clients");
+    expect(useProjectsStore.getState().folders?.[0].name).toBe("Clients");
+    await pending;
+    await settled();
+
+    expect(useProjectsStore.getState().folders?.[0].name).toBe("Clients");
+  });
+
+  it("deletes a folder and moves its projects back to the top level", async () => {
+    const { request } = fakeHost(
+      [project("a", "f1"), project("b", "f2")],
+      [
+        { id: "f1", name: "Work" },
+        { id: "f2", name: "Play" },
+      ],
+    );
+    await useProjectsStore.getState().refreshProjects();
+
+    const pending = useProjectsStore.getState().deleteFolder("f1");
+    const now = useProjectsStore.getState();
+    expect(now.folders?.map((f) => f.id)).toEqual(["f2"]);
+    expect(now.projects.map((p) => p.folder_id)).toEqual([null, "f2"]);
+    await pending;
+
+    expect(request).toHaveBeenCalledWith(
+      "projects.delete_folder",
+      { folder_id: "f1" },
+    );
+  });
+
+  it("moves a project into a folder and back out", async () => {
+    const { request } = fakeHost([project("a")], [{ id: "f1", name: "Work" }]);
+    await useProjectsStore.getState().refreshProjects();
+    const { moveToFolder } = useProjectsStore.getState();
+
+    await moveToFolder("/src/a", "f1");
+    expect(useProjectsStore.getState().projects[0].folder_id).toBe("f1");
+    await moveToFolder("/src/a", null);
+    await settled();
+
+    expect(useProjectsStore.getState().projects[0].folder_id).toBeNull();
+    expect(request).toHaveBeenCalledWith(
+      "projects.move_to_folder",
+      { repo_root: "/src/a", folder_id: null },
+    );
+  });
+
+  it("undoes an optimistic move the host refuses", async () => {
+    const { request } = fakeHost([project("a")], [{ id: "f1", name: "Work" }]);
+    await useProjectsStore.getState().refreshProjects();
+    request.mockImplementationOnce(async () => {
+      throw new Error("refused");
+    });
+
+    await expect(
+      useProjectsStore.getState().moveToFolder("/src/a", "f1"),
+    ).rejects.toThrow("refused");
+    await settled();
+
+    expect(useProjectsStore.getState().projects[0].folder_id).toBeUndefined();
+  });
+});

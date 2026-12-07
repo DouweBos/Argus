@@ -330,3 +330,100 @@
   flex-direction: column;
   gap: 1px;
 }
+
+.projectHeader[data-dragging] {
+  opacity: 0.5;
+}
+
+/* ─── Folder ─── */
+
+.folder,
+.dropArea {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--border-radius-sm);
+}
+
+.folder {
+  gap: 4px;
+}
+
+.dropArea {
+  gap: 10px;
+}
+
+.folder[data-drop-target],
+.dropArea[data-drop-target] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  outline: 1px solid var(--accent-border-strong);
+}
+
+.folderHeader {
+  min-height: 26px;
+}
+
+.folderIcon {
+  color: var(--text-secondary);
+}
+
+.folderChevron {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  opacity: 0;
+}
+
+.folderHeader:hover .folderChevron,
+.folderHeader:focus-visible .folderChevron {
+  opacity: 1;
+}
+
+.folderHeader:hover .folderIcon,
+.folderHeader:focus-visible .folderIcon {
+  visibility: hidden;
+}
+
+.folderName {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folderCount {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.folderHeader .hoverAction {
+  display: none;
+}
+
+.folderHeader:hover .hoverAction,
+.folderHeader:focus-within .hoverAction {
+  display: inline-grid;
+}
+
+.folderHeader:hover [data-hover-hide],
+.folderHeader:focus-within [data-hover-hide] {
+  display: none;
+}
+
+.folderChildren {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 12px;
+}
+
+.folderEmpty {
+  padding: 4px 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+}

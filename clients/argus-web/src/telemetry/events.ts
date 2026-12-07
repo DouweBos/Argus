@@ -195,6 +195,7 @@ export interface EventMap {
   web_pull_request_acted: { action: "comment" | "fill" | "merge" | "open" };
   web_context_card_used: { action: ContextCardAction };
   web_sidebar_filtered: undefined;
+  web_sidebar_folder_toggled: { collapsed: boolean };
   web_side_panel_toggled: {
     open: boolean;
     tab: "assistant" | "changes" | "device" | "terminal";

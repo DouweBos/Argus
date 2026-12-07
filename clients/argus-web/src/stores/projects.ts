@@ -12,6 +12,7 @@ import {
   type LoadState,
 } from "@argus/client-core";
 import type {
+  ProjectFolder,
   RemoteAgentStatus,
   RemoteProject,
   RemoteSession,
@@ -35,6 +36,8 @@ export interface CreateSessionParams {
 
 interface ProjectsState {
   projects: RemoteProject[];
+  /** Sidebar folders in order; null while the host predates folders. */
+  folders: ProjectFolder[] | null;
   /** How the last `projects.list` went, for the list's `LoadPhase`. */
   projectsLoad: LoadState;
   sessionsByRepo: Record<string, RemoteSession[]>;
@@ -43,6 +46,12 @@ interface ProjectsState {
   recentAgents: RemoteAgentStatus[];
 
   refreshProjects: (options?: RefreshOptions) => Promise<void>;
+  createFolder: (name: string) => Promise<ProjectFolder>;
+  renameFolder: (folderId: string, name: string) => Promise<void>;
+  /** Its projects go back to the top level; none are removed. */
+  deleteFolder: (folderId: string) => Promise<void>;
+  /** Null moves it back to the top level. */
+  moveToFolder: (repoRoot: string, folderId: string | null) => Promise<void>;
   loadRecentAgents: () => Promise<void>;
   loadSessions: (repoRoot: string) => Promise<void>;
   loadAgents: (repoRoot: string) => Promise<void>;
@@ -74,6 +83,7 @@ interface ProjectsState {
 
 const EMPTY = {
   projects: [],
+  folders: null,
   projectsLoad: INITIAL_LOAD,
   sessionsByRepo: {},
   agentsByRepo: {},
@@ -89,8 +99,12 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => ({
       return;
     }
     try {
-      const { projects } = await request(t, "projects.list", {});
-      set({ projects, projectsLoad: { loaded: true, error: null } });
+      const { projects, folders } = await request(t, "projects.list", {});
+      set({
+        projects,
+        folders: folders ?? null,
+        projectsLoad: { loaded: true, error: null },
+      });
     } catch (err) {
       // The connection badge already says it's down; the next `ready` retries.
       if (!isQuietError(err, options?.background ?? false)) {
@@ -98,6 +112,56 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => ({
       }
       throw err;
     }
+  },
+
+  createFolder: async (name) => {
+    const { folder } = await request(connected(), "projects.create_folder", {
+      name,
+    });
+    set((s) => ({ folders: [...(s.folders ?? []), folder] }));
+    resync();
+
+    return folder;
+  },
+
+  renameFolder: async (folderId, name) => {
+    const t = connected();
+    set((s) => ({
+      folders: (s.folders ?? []).map((f) =>
+        f.id === folderId ? { ...f, name } : f,
+      ),
+    }));
+    await settle(
+      request(t, "projects.rename_folder", { folder_id: folderId, name }),
+    );
+  },
+
+  deleteFolder: async (folderId) => {
+    const t = connected();
+    set((s) => ({
+      folders: (s.folders ?? []).filter((f) => f.id !== folderId),
+      projects: s.projects.map((p) =>
+        p.folder_id === folderId ? { ...p, folder_id: null } : p,
+      ),
+    }));
+    await settle(
+      request(t, "projects.delete_folder", { folder_id: folderId }),
+    );
+  },
+
+  moveToFolder: async (repoRoot, folderId) => {
+    const t = connected();
+    set((s) => ({
+      projects: s.projects.map((p) =>
+        p.repo_root === repoRoot ? { ...p, folder_id: folderId } : p,
+      ),
+    }));
+    await settle(
+      request(t, "projects.move_to_folder", {
+        repo_root: repoRoot,
+        folder_id: folderId,
+      }),
+    );
   },
 
   loadRecentAgents: async () => {
@@ -227,6 +291,32 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => ({
       .catch(() => {});
   },
 }));
+
+function connected() {
+  const t = currentTransport();
+  if (!t) {
+    throw new Error("not connected");
+  }
+
+  return t;
+}
+
+/** The host's list is the truth: refetch it, which also undoes an optimistic change. */
+function resync(): void {
+  useProjectsStore
+    .getState()
+    .refreshProjects({ background: true })
+    .catch(() => {});
+}
+
+/** Folder changes show at once; the host's answer, or its failure, settles them. */
+async function settle(call: Promise<unknown>): Promise<void> {
+  try {
+    await call;
+  } finally {
+    resync();
+  }
+}
 
 /** `agent.status`: update the agent wherever it is listed. */
 export function receiveListedAgentStatus(agent: RemoteAgentStatus): void {

@@ -21,6 +21,7 @@ export type {
   LimitHandoffAccount,
   PairingGrant,
   PairingPayload,
+  ProjectFolder,
   RemoteAgentCapabilities,
   RemoteAgentStatus,
   RemoteDevice,
