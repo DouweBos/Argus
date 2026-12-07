@@ -35,6 +35,14 @@
           )
           .padding(12)
         },
+        // One image marked up (its count in the corner), one waiting to be annotated.
+        GalleryStory("composer/attachments/annotated", size: CGSize(width: 520, height: 0)) {
+          AttachmentStrip(images: annotatedImages, annotate: { _ in }, remove: { _ in }).padding(12)
+        },
+        // The Annotate sheet: two noted pins and a box still waiting for its note.
+        GalleryStory("composer/image-annotation", size: CGSize(width: 960, height: 640)) {
+          ImageAnnotationSheet(image: annotatedImages[0], tool: .box) { _ in }.sheetSurface()
+        },
         GalleryStory(
           "composer/start/runner", size: CGSize(width: 760, height: 0),
           fixtures: [RemoteMethod.automationsRunners.rawValue: runners],
@@ -216,6 +224,47 @@
 
     private static var deviceNoCrop: PickedElement {
       PickedElement(source: .device, title: "RCTViewComponentView", context: "", crop: nil)
+    }
+
+    private static var annotatedImages: [PendingImage] {
+      guard let marked = screenshot(), let plain = screenshot() else { return [] }
+      return [
+        PendingImage(
+          preview: marked.preview, attachment: marked.attachment,
+          marks: [
+            ImageMark(kind: .pin, x: 0.18, y: 0.09, note: "The title wraps on small windows"),
+            ImageMark(
+              kind: .box, x: 0.06, y: 0.3, width: 0.56, height: 0.26, note: "Cards need more space between them"),
+            ImageMark(kind: .box, x: 0.68, y: 0.78, width: 0.26, height: 0.13),
+          ]),
+        plain,
+      ]
+    }
+
+    /// A made-up app screen standing in for a pasted screenshot.
+    private static func screenshot() -> PendingImage? {
+      let image = NSImage(size: NSSize(width: 1200, height: 800), flipped: true) { rect in
+        NSColor(white: 0.96, alpha: 1).setFill()
+        rect.fill()
+        NSColor.white.setFill()
+        NSRect(x: 0, y: 0, width: rect.width, height: 120).fill()
+        NSColor.systemIndigo.setFill()
+        NSBezierPath(roundedRect: NSRect(x: 60, y: 40, width: 320, height: 40), xRadius: 8, yRadius: 8).fill()
+        for index in 0..<3 {
+          NSColor.white.setFill()
+          NSBezierPath(
+            roundedRect: NSRect(x: 80 + index * 230, y: 250, width: 210, height: 190), xRadius: 14, yRadius: 14
+          ).fill()
+          NSColor.systemTeal.withAlphaComponent(0.5).setFill()
+          NSBezierPath(
+            roundedRect: NSRect(x: 100 + index * 230, y: 270, width: 170, height: 90), xRadius: 8, yRadius: 8
+          ).fill()
+        }
+        NSColor.systemIndigo.setFill()
+        NSBezierPath(roundedRect: NSRect(x: 840, y: 640, width: 280, height: 80), xRadius: 40, yRadius: 40).fill()
+        return true
+      }
+      return ImageAttachments.pending(image: image)
     }
 
     /// A flat placeholder picture standing in for a screenshot crop.

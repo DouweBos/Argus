@@ -14,6 +14,14 @@ public struct PendingImage: Identifiable {
   public let id = UUID()
   public var preview: PlatformImage
   public var attachment: RemoteImageAttachment
+  /// Pins and boxes drawn in on send; `attachment` stays the original so they can be edited.
+  public var marks: [ImageMark] = []
+
+  public init(preview: PlatformImage, attachment: RemoteImageAttachment, marks: [ImageMark] = []) {
+    self.preview = preview
+    self.attachment = attachment
+    self.marks = marks
+  }
 }
 
 /// Turns pasted, dropped and picked images into the `{data, media_type}`

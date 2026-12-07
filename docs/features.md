@@ -218,6 +218,12 @@ sheet as tab-separated rows. Up to five documents of 25 MB each per message,
 and 100,000 characters from each; the transcript still shows your message as
 you wrote it.
 
+**Annotated images.** On the Mac, click an attached or pasted image in the
+composer to annotate it: click to drop numbered pins, drag to draw boxes, and
+give each one a note. The agent gets the image with the marks drawn in and the
+notes as a numbered list. Marks stay with the draft until it's sent, and the
+original image stays in the draft so they can be changed.
+
 ---
 
 ## Git workflow

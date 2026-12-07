@@ -173,6 +173,34 @@ struct ComposerModelTests {
     #expect(affordances == [.pickedElementsNoted])
   }
 
+  @Test("an image's marks ride the draft, are drawn in on send and their notes go out numbered")
+  func annotatedImage() async throws {
+    let composer = model()
+    var affordances: [ChatInputAffordance] = []
+    composer.onAffordance = { affordances.append($0) }
+    composer.attach([try #require(ImageAttachments.pending(restoring: .pixel))])
+    let marks = [
+      ImageMark(kind: .pin, x: 0.5, y: 0.5, note: "too tight"), ImageMark(kind: .box, x: 0, y: 0, width: 1, height: 1),
+    ]
+    composer.setMarks(marks, forImage: try #require(composer.images.first?.id))
+    let reopened = model()
+    await reopened.load()
+    #expect(reopened.images.first?.marks == marks)
+    #expect(reopened.images.first?.attachment == .pixel)
+    composer.text = "fix spacing"
+    composer.submit()
+    await settle()
+    let sent = try #require(host.sent.first)
+    #expect(
+      sent.message == "fix spacing\n\n[Annotated image 1: the numbers below are drawn on it]\n1. Pin: too tight\n2. Box")
+    #expect(sent.images.count == 1)
+    #expect(sent.images.first != .pixel)
+    #expect(affordances == [.imageAnnotated])
+    let afterSend = model()
+    await afterSend.load()
+    #expect(afterSend.images.isEmpty)
+  }
+
   @Test("/plan toggles plan mode and /model sets or opens the picker, never reaching the CLI")
   func localCommands() async {
     let composer = model()

@@ -148,12 +148,15 @@
     var removeFile: (UUID) -> Void = { _ in }
     /// Nil: the chips show their notes read-only.
     var setNote: ((UUID, String) -> Void)?
+    /// Nil: images can't be marked up here.
+    var annotate: ((UUID) -> Void)?
     let remove: (UUID) -> Void
 
     public init(
       images: [PendingImage], elements: [PickedElement] = [], files: [PendingFile] = [],
       removeElement: @escaping (UUID) -> Void = { _ in }, removeFile: @escaping (UUID) -> Void = { _ in },
-      setNote: ((UUID, String) -> Void)? = nil, remove: @escaping (UUID) -> Void
+      setNote: ((UUID, String) -> Void)? = nil, annotate: ((UUID) -> Void)? = nil,
+      remove: @escaping (UUID) -> Void
     ) {
       self.images = images
       self.elements = elements
@@ -161,6 +164,7 @@
       self.removeElement = removeElement
       self.removeFile = removeFile
       self.setNote = setNote
+      self.annotate = annotate
       self.remove = remove
     }
 
@@ -174,15 +178,7 @@
           }
           ForEach(images) { image in
             removable(help: "Remove image", action: { remove(image.id) }) {
-              Image(platformImage: image.preview)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 56, height: 56)
-                .clipShape(RoundedRectangle(cornerRadius: theme.radiusSmall))
-                .overlay {
-                  RoundedRectangle(cornerRadius: theme.radiusSmall)
-                    .strokeBorder(theme.border, lineWidth: 1)
-                }
+              ImageThumbnail(image: image, annotate: annotate.map { open in { open(image.id) } })
             }
           }
           ForEach(files) { file in
@@ -214,6 +210,47 @@
         .buttonStyle(.argusPlain)
         .help(help)
         .offset(x: 1, y: 1)
+      }
+    }
+  }
+
+  /// An attached image; clicking it opens Annotate, and its mark count shows in the corner.
+  struct ImageThumbnail: View {
+    @Environment(\.theme) private var theme
+    let image: PendingImage
+    var annotate: (() -> Void)?
+
+    var body: some View {
+      let thumbnail = Image(platformImage: image.preview)
+        .resizable()
+        .scaledToFill()
+        .frame(width: 56, height: 56)
+        .clipShape(RoundedRectangle(cornerRadius: theme.radiusSmall))
+        .overlay {
+          RoundedRectangle(cornerRadius: theme.radiusSmall)
+            .strokeBorder(theme.border, lineWidth: 1)
+        }
+        .overlay(alignment: .bottomLeading) { badge.padding(3) }
+      if let annotate {
+        Button(action: annotate) { thumbnail }
+          .buttonStyle(.argusPlain)
+          .help(image.marks.isEmpty ? "Annotate" : "Edit annotations")
+          .contextMenu { Button("Annotate", systemImage: Icon.annotate, action: annotate) }
+          .accessibilityLabel(image.marks.isEmpty ? "Annotate image" : "Image with \(image.marks.count) marks")
+      } else {
+        thumbnail
+      }
+    }
+
+    @ViewBuilder private var badge: some View {
+      if !image.marks.isEmpty {
+        NumberBadge(number: image.marks.count, radius: 8)
+      } else if annotate != nil {
+        Image(systemName: Icon.annotate)
+          .font(.scaled(size: 10, weight: .semibold))
+          .foregroundStyle(theme.text)
+          .padding(3)
+          .background(theme.surface.opacity(0.9), in: Circle())
       }
     }
   }

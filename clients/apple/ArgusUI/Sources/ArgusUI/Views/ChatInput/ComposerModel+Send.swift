@@ -39,6 +39,13 @@ extension ComposerModel {
     if let mentions = PendingFile.mentions(files) {
       display = display.isEmpty ? mentions : "\(display)\n\n\(mentions)"
     }
+    let crops = elements.compactMap(\.crop)
+    let marked = images.enumerated().filter { !$0.element.marks.isEmpty }
+    if !marked.isEmpty {
+      onAffordance?(.imageAnnotated)
+      let notes = marked.map { ImageMarks.notes($0.element.marks, index: crops.count + $0.offset + 1) }
+      display = ([display.isEmpty ? "(see the annotated image)" : display] + notes).joined(separator: "\n\n")
+    }
     var message = display
     if !elements.isEmpty {
       onAffordance?(elements.contains { !$0.trimmedNote.isEmpty } ? .pickedElementsNoted : .pickedElements)
@@ -48,7 +55,8 @@ extension ComposerModel {
     let body = message.isEmpty ? "" : LinkedProjects.buildPreamble(paths: linkedProjects, message: message)
     // Shown instead of the context blocks; the preamble stays, the transcript draws it as chips.
     let shown = elements.isEmpty ? nil : LinkedProjects.buildPreamble(paths: linkedProjects, message: display)
-    let attachments = elements.compactMap(\.crop) + images.map(\.attachment)
+    // An image that can't be redrawn goes out as attached; its notes still name the spots.
+    let attachments = crops + images.map { ImageMarks.flatten($0.attachment, marks: $0.marks) ?? $0.attachment }
     if let target = sendTarget(redirect: redirect) {
       guard canSend(redirect: redirect) else { return }
       return start(with: target, body: body, display: display, images: attachments)
@@ -106,6 +114,7 @@ extension ComposerModel {
     preferences.remove(PreferenceKey.draft(agentId: agentId))
     draftImages.remove(agentId: agentId)
     draftImages.remove(agentId: agentId, kind: PickedElement.draftKind)
+    draftImages.remove(agentId: agentId, kind: ImageMarks.draftKind)
     if style == .desktop { editor?.focus() }
   }
 
@@ -122,6 +131,11 @@ extension ComposerModel {
     text = preferences.string(PreferenceKey.draft(agentId: agentId)) ?? ""
     caret = text.utf16.count
     images = draftImages.load(agentId: agentId).compactMap(ImageAttachments.pending(restoring:))
+    let marks = draftImages.load([ImageMark].self, agentId: agentId, kind: ImageMarks.draftKind)
+    // Matched by position; an image that failed to restore would shift them onto the wrong one.
+    if marks.count == images.count {
+      for index in images.indices { images[index].marks = marks[index] }
+    }
     elements = draftImages.load(PickedElement.self, agentId: agentId, kind: PickedElement.draftKind)
     linkedProjects = preferences.decode(PreferenceKey.linkedProjects(agentId: agentId), as: [String].self) ?? []
     if style == .desktop { editor?.focus() }
@@ -162,9 +176,17 @@ extension ComposerModel {
     saveImages()
   }
 
-  /// Images ride the draft as its text does, so a switch away or a relaunch keeps them.
+  public func setMarks(_ marks: [ImageMark], forImage id: UUID) {
+    guard let index = images.firstIndex(where: { $0.id == id }), images[index].marks != marks else { return }
+    images[index].marks = marks
+    saveImages()
+  }
+
+  /// Images ride the draft as its text does, so a switch away or a relaunch keeps them, marks included.
   private func saveImages() {
     draftImages.save(images.map(\.attachment), agentId: agentId)
+    let marks = images.contains { !$0.marks.isEmpty } ? images.map(\.marks) : []
+    draftImages.save(marks, agentId: agentId, kind: ImageMarks.draftKind)
   }
 
   // MARK: Files

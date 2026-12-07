@@ -28,6 +28,8 @@
     @State var showingSideQuestion = false
     @State var showingOverflow = false
     @State var boxWidth: CGFloat = 0
+    /// The attached image open in the Annotate sheet.
+    @State var annotating: UUID?
 
     init(
       host: HostStore, agentId: String, sessionId: String?, onAffordance: ((ChatInputAffordance) -> Void)?,
@@ -100,6 +102,13 @@
       .onChange(of: focusRequest) { _, _ in controller.focus() }
       .onDisappear { composer.stopDictation() }
       .voiceLoop(composer)
+      .argusSheet(
+        item: Binding(
+          get: { annotating.flatMap { id in composer.images.first { $0.id == id } } },
+          set: { annotating = $0?.id })
+      ) { image in
+        ImageAnnotationSheet(image: image) { composer.setMarks($0, forImage: image.id) }
+      }
       .onChange(of: composer.text) { _, value in
         if value.isEmpty { height = ComposerField.minHeight }
         if composer.starter == nil { composerTyping?(composer.agentId, !value.isEmpty) }
@@ -133,7 +142,8 @@
           AttachmentStrip(
             images: composer.images, elements: composer.elements, files: composer.files,
             removeElement: composer.removeElement, removeFile: composer.removeFile,
-            setNote: { composer.setNote($1, forElement: $0) }
+            setNote: { composer.setNote($1, forElement: $0) },
+            annotate: { annotating = $0 }
           ) { composer.removeImage($0) }
           .padding(.horizontal, 10)
           .padding(.top, 10)

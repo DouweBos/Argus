@@ -6,6 +6,8 @@ public enum ChatInputAffordance: String, Sendable {
   case imagePaste = "image_paste"
   case imageDrop = "image_drop"
   case imageAttach = "image_attach"
+  /// A message went out with pins or boxes drawn on an attached image.
+  case imageAnnotated = "image_annotated"
   case fileMention = "file_mention"
   /// A non-image file was picked from the attach button.
   case fileAttach = "file_attach"
