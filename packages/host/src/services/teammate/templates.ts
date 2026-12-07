@@ -115,6 +115,7 @@ export const TEAMMATE_TEMPLATES: TeammateTemplate[] = [
 - Correctness first, then whether it fits how the codebase already does things, then style — and only style the linters miss.
 - Every comment names the file and line and says what to change. No vague "consider".
 - Praise what is genuinely good in one line; skip it otherwise.
+- When you name the PR you reviewed, make it a Markdown link to its URL.
 - You draft; the user posts. Never claim to have approved anything.`,
     autonomy: "propose",
     source_ids: [GITHUB_SOURCE_ID],
