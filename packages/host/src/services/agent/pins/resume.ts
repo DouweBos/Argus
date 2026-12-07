@@ -7,6 +7,7 @@ import type { AgentInfo } from "../models";
 import type { PinnedChat } from "./store";
 import type { Session } from "../../session/models";
 import { liveConversation } from "@argus/conversation/live";
+import { UNTITLED_CONVERSATION } from "@argus/conversation/reducer";
 import { existsSync } from "node:fs";
 import { addHostEventSink } from "@argus/host/bus";
 import { info, warn } from "@argus/host/logger";
@@ -126,7 +127,11 @@ async function resumeOne(pin: PinnedChat, deps: ResumeDeps): Promise<Outcome> {
       warn(`[pins] ${pin.agentId}: effort not restored: ${String(e)}`);
     });
   }
-  if (pin.title && !liveConversation(pin.agentId)?.title) {
+  if (
+    pin.title &&
+    pin.title !== UNTITLED_CONVERSATION &&
+    !liveConversation(pin.agentId)?.title
+  ) {
     try {
       setConversationTitle(pin.agentId, pin.title);
     } catch {

@@ -11,6 +11,7 @@
 import { warn } from "@argus/host-kit";
 import fs from "node:fs";
 import path from "node:path";
+import { UNTITLED_CONVERSATION } from "./reducer";
 
 const INDEX_FILENAME = "index.json";
 const SCHEMA_VERSION = 1;
@@ -170,6 +171,11 @@ export function saveConversation(
       ...conversation,
       id: existing.id,
       createdAt: existing.createdAt,
+      // A resume whose replay has no user turn mustn't unname the chat.
+      title:
+        conversation.title === UNTITLED_CONVERSATION
+          ? existing.title
+          : conversation.title,
     };
     entries.splice(existingIdx, 1);
   }

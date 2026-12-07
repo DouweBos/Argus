@@ -430,18 +430,21 @@ export function fromSavedMessages(
     model: meta.model,
     sessionId: meta.sessionId,
     resuming: meta.resuming,
-    title: meta.title,
+    title: meta.title === UNTITLED_CONVERSATION ? undefined : meta.title,
     todos: findLatestTodosInMessages(messages),
     tasks: tasks?.tasks ?? null,
     taskOrder: tasks?.order,
   };
 }
 
+/** History's label for a chat with nothing to name it by; never a real title. */
+export const UNTITLED_CONVERSATION = "Untitled conversation";
+
 /** Derive a short title from the first user message in a conversation. */
 export function deriveTitle(messages: ConversationMessage[]): string {
   const firstUser = messages.find((m) => m.role === "user");
   if (!firstUser || firstUser.textBlocks.length === 0) {
-    return "Untitled conversation";
+    return UNTITLED_CONVERSATION;
   }
   const text = firstUser.textBlocks[0];
   if (text.length <= 80) {
