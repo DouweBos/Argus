@@ -17,6 +17,10 @@ import { fromSavedMessages } from "@argus/conversation/reducer";
 import type { ConversationMessage } from "@argus/conversation/types";
 import { createLogger } from "@argus/host/logger";
 import { appState } from "../../state";
+import {
+  ASSISTANT_SESSION_ID,
+  restoreAssistantSession,
+} from "../assistant/session";
 import { getRunnerById } from "../llm/registry";
 import { listSessions } from "../session/manager";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
@@ -121,6 +125,9 @@ function letGo(record: AgentRecord, alive: boolean): keyof ReattachSummary {
 }
 
 async function findSession(meta: DurableAgentMeta) {
+  if (meta.sessionId === ASSISTANT_SESSION_ID) {
+    return restoreAssistantSession(meta.repoRoot);
+  }
   if (!appState.sessions.has(meta.sessionId)) {
     try {
       await listSessions(meta.repoRoot);

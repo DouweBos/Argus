@@ -128,6 +128,16 @@ function ensureSession(chatId: string): Session {
   return session;
 }
 
+/**
+ * The assistant's session for an agent the daemon kept through a host
+ * restart, so it's taken back rather than stopped; null for an older chat.
+ */
+export function restoreAssistantSession(repoRoot: string): Session | null {
+  const chatId = state().chat_id;
+
+  return repoRoot === chatDir(chatId) ? ensureSession(chatId) : null;
+}
+
 /** The assistant's chat, its agent running or paused and ready for a message. */
 export async function openAssistant(
   client: AssistantClient,
@@ -139,6 +149,9 @@ export async function openAssistant(
   }
   const session = ensureSession(current.chat_id);
   const agentId = assistantAgentId(current.chat_id);
+  // Boot may still be taking back the agent a previous host left running.
+  const { agentsReattached } = await import("../agent/reattach");
+  await agentsReattached();
   if (!appState.agents.has(agentId)) {
     await startOnce(session, agentId);
   }

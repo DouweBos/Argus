@@ -16,8 +16,13 @@ const startAgent = vi.fn(async (sessionId: string, ...rest: unknown[]) => {
 });
 vi.mock("../agent/agentService", () => ({ startAgent }));
 
-const { openAssistant, resetAssistantCache, ASSISTANT_SESSION_ID } =
-  await import("./session");
+const {
+  openAssistant,
+  resetAssistantCache,
+  restoreAssistantSession,
+  chatDir,
+  ASSISTANT_SESSION_ID,
+} = await import("./session");
 
 let home: string;
 
@@ -48,5 +53,19 @@ describe("openAssistant", () => {
 
     expect(startAgent).toHaveBeenCalledTimes(1);
     expect(a.agent_id).toBe(b.agent_id);
+  });
+
+  it("restores the current chat's session for a reattach, not an older one", () => {
+    fs.mkdirSync(path.join(home, "assistant"), { recursive: true });
+    fs.writeFileSync(
+      path.join(home, "assistant", "assistant.json"),
+      JSON.stringify({ chat_id: "current", client: "mac" }),
+    );
+
+    expect(restoreAssistantSession(chatDir("older"))).toBeNull();
+    expect(restoreAssistantSession(chatDir("current"))?.path).toBe(
+      chatDir("current"),
+    );
+    expect(appState.sessions.get(ASSISTANT_SESSION_ID)?.kind).toBe("assistant");
   });
 });
