@@ -12,6 +12,7 @@ import type {
 } from "@argus/remote-protocol/account";
 import { fromB64, signMemberAppWith, toB64 } from "@argus/remote-protocol/account";
 import type { AsyncStaticKey } from "@argus/remote-client";
+import { randomId } from "../lib/randomId";
 
 export interface WebDeviceKeys {
   memberId: string;
@@ -66,7 +67,7 @@ export async function generateDeviceKeys(
   ])) as CryptoKeyPair;
 
   return {
-    memberId: crypto.randomUUID(),
+    memberId: randomId(),
     name,
     createdAt: now,
     signPub: await rawPublic(subtle, sign.publicKey),

@@ -14,6 +14,7 @@
 
 import { scrubMessage, scrubStack } from "@argus/client-core";
 import type { EventMap, EventName, WebBuild } from "./events";
+import { randomId } from "../lib/randomId";
 
 export type TelemetryMode = "full" | "presence";
 
@@ -50,7 +51,7 @@ function installId(): string {
   if (existing) {
     return existing;
   }
-  const id = crypto.randomUUID();
+  const id = randomId();
   store?.setItem(ID_KEY, id);
 
   return id;
