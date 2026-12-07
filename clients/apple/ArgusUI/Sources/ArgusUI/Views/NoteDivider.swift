@@ -4,7 +4,6 @@ import SwiftUI
 /// A muted note from the host or an embedder ("Continuing at 14:00"): drawn
 /// like the other dividers, never as the agent's reply.
 public struct NoteDivider: View {
-  @Environment(\.theme) private var theme
   let note: RemoteMessageNote
   let label: String
 
@@ -14,21 +13,7 @@ public struct NoteDivider: View {
   }
 
   public var body: some View {
-    HStack(spacing: 10) {
-      rule
-      Label {
-        Text(label)
-      } icon: {
-        Image(systemName: icon)
-      }
-      .font(.scaled(size: 12, weight: .medium))
-      .foregroundStyle(theme.textMuted)
-      .lineLimit(1)
-      .layoutPriority(1)
-      rule
-    }
-    .padding(.vertical, 4)
-    .accessibilityElement(children: .combine)
+    MutedDivider(icon: icon, label: label)
   }
 
   private var icon: String {
@@ -38,8 +23,44 @@ public struct NoteDivider: View {
     default: Icon.details
     }
   }
+}
 
+/// A rule, an icon and a muted label. A long label wraps, centred, with the
+/// rules shrinking to a stub beside its first line.
+struct MutedDivider: View {
+  @Environment(\.theme) private var theme
+  let icon: String
+  let label: String
+
+  private let font = Font.scaled(size: 12, weight: .medium)
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 10) {
+      rule
+      Label {
+        Text(label)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+      } icon: {
+        Image(systemName: icon)
+      }
+      .font(font)
+      .foregroundStyle(theme.textMuted)
+      .layoutPriority(1)
+      rule
+    }
+    .padding(.vertical, 4)
+    .accessibilityElement(children: .combine)
+  }
+
+  /// A blank line of the label's font carries the rule, so it centres on the
+  /// label's first line however the text scales.
   private var rule: some View {
-    Rectangle().fill(theme.border).frame(height: 1).frame(maxWidth: .infinity)
+    Text(verbatim: " ")
+      .font(font)
+      .foregroundStyle(.clear)
+      .frame(minWidth: 16, maxWidth: .infinity)
+      .overlay { Rectangle().fill(theme.border).frame(height: 1) }
+      .accessibilityHidden(true)
   }
 }

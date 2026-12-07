@@ -3,19 +3,23 @@ package dev.houwert.argus.ui.transcript
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageNote
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageNoteKind
@@ -48,20 +52,37 @@ fun NoteDivider(note: RemoteMessageNote, label: String, modifier: Modifier = Mod
   MutedDivider(icon, label, modifier)
 }
 
+/** A long label wraps, centred, with the rules shrinking to a stub beside its first line. */
 @Composable
 private fun MutedDivider(icon: ImageVector, label: String, modifier: Modifier) {
   val theme = ArgusTheme.colors
-  Row(
-    modifier.fillMaxWidth().padding(vertical = 4.dp),
-    horizontalArrangement = Arrangement.spacedBy(10.dp),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Box(Modifier.weight(1f).height(1.dp).background(theme.border))
-    Icon(icon, null, Modifier.size(13.dp), tint = theme.textMuted)
-    Text(
-      label, Modifier.weight(1f, fill = false), color = theme.textMuted,
-      style = argusFont(12, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
-    )
-    Box(Modifier.weight(1f).height(1.dp).background(theme.border))
+  val style = argusFont(12, FontWeight.Medium)
+  BoxWithConstraints(modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    // Both rules keep a stub, the label takes the rest; spacing is 10dp around the icon and label.
+    val labelMax = (maxWidth - RuleMin * 2 - 30.dp - 13.dp).coerceAtLeast(0.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+      FirstLine(style, Modifier.weight(1f).widthIn(min = RuleMin)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(theme.border))
+      }
+      FirstLine(style) { Icon(icon, null, Modifier.size(13.dp), tint = theme.textMuted) }
+      Text(
+        label, Modifier.widthIn(max = labelMax), color = theme.textMuted,
+        style = style, textAlign = TextAlign.Center,
+      )
+      FirstLine(style, Modifier.weight(1f).widthIn(min = RuleMin)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(theme.border))
+      }
+    }
+  }
+}
+
+private val RuleMin = 16.dp
+
+/** Centres [content] on one line of [style], so it sits beside the label's first line. */
+@Composable
+private fun FirstLine(style: TextStyle, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+  Box(modifier, contentAlignment = Alignment.Center) {
+    Text(" ", color = Color.Transparent, style = style)
+    content()
   }
 }

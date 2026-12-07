@@ -226,6 +226,7 @@ private object GalleryTranscript {
     ),
     note("n1", 340, RemoteMessageNoteKind.limit, "Continuing at 16:00"),
     note("n2", 395, RemoteMessageNoteKind.account, "Switched to the Work account"),
+    note("n3", 396, RemoteMessageNoteKind.limit, "Your Claude plan reached its limit. This chat carries on at 16:00, when the plan resets."),
     RemoteMessage(
       "m5", RemoteMessageRole.user,
       listOf(LinkedProjects.buildPreamble(listOf("/Users/me/Work/Grove", "/Users/me/Work/website"), "Nice. Run the tests and clean the build folder.")),

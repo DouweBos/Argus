@@ -23,7 +23,7 @@ export function TranscriptDivider({
       <span className={styles.line} />
       <span className={styles.label}>
         {icon}
-        {label}
+        <span className={styles.text}>{label}</span>
       </span>
       <span className={styles.line} />
     </div>

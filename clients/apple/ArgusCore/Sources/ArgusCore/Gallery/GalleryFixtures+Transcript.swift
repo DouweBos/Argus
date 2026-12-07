@@ -249,13 +249,14 @@ extension GalleryFixtures {
     ]
   }
 
-  /// The muted notes a plan limit leaves: a move to another account, then a scheduled continue.
+  /// The muted notes a plan limit leaves: a move to another account, then a scheduled continue, short and long.
   private static var limitNotes: [[String: Any]] {
     [
       note("n0", 14, "account", "Switched to the Work account"),
       user("n1", 14, "continue"),
       assistant("n2", 15, text: ["Back on it: the iPad gallery story is next."]),
       note("n3", 16, "limit", "Continuing at 16:00"),
+      note("n4", 17, "limit", "Your Claude plan reached its limit. This chat carries on at 16:00, when the plan resets."),
     ]
   }
 

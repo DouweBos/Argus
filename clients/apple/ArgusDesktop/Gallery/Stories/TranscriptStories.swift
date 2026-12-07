@@ -14,6 +14,13 @@
           AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
         }
       } + [
+        GalleryStory("transcript/notes", size: CGSize(width: 640, height: 300)) {
+          VStack(spacing: 12) {
+            notes(width: 640)
+            notes(width: 300)
+          }
+          .frame(maxHeight: .infinity, alignment: .top)
+        },
         GalleryStory(
           "transcript/question-expired-card", size: CGSize(width: 640, height: 80),
           fixtures: GalleryFixtures.transcript(.expiredQuestion)
@@ -47,6 +54,19 @@
             .frame(maxHeight: .infinity, alignment: .top)
         },
       ]
+    }
+
+    /// Short and long notes, wide and narrow: a long one wraps instead of losing its end.
+    static func notes(width: CGFloat) -> some View {
+      VStack(spacing: 8) {
+        NoteDivider(note: RemoteMessageNote(kind: .limit), label: "Continuing at 16:00")
+        NoteDivider(note: RemoteMessageNote(kind: .account), label: "Switched to the Work account")
+        NoteDivider(
+          note: RemoteMessageNote(kind: .limit),
+          label: "Your Claude plan reached its limit. This chat carries on at 16:00, when the plan resets.")
+      }
+      .padding(16)
+      .frame(width: width)
     }
 
     static func signInToLinear(_ stage: GalleryStage) async {

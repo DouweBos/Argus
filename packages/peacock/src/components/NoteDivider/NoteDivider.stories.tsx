@@ -21,3 +21,11 @@ export const AccountSwitch: Story = {
 export const Info: Story = {
   args: { kind: "info", label: "Restored from a saved chat" },
 };
+
+export const LongLabel: Story = {
+  args: {
+    kind: "limit",
+    label:
+      "Your Claude plan reached its limit. This chat carries on at 14:00, when the plan resets.",
+  },
+};

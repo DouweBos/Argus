@@ -17,6 +17,9 @@
             .inlineNavigationTitle()
         }
       } + [
+        GalleryStory("transcript/notes", screen: false, chrome: false) {
+          notes(width: 360)
+        },
         GalleryStory(
           "transcript/question-expired-card", screen: false, chrome: false,
           fixtures: GalleryFixtures.transcript(.expiredQuestion)
@@ -52,6 +55,19 @@
           .padding(16)
         },
       ]
+    }
+
+    /// Short and long notes, wide and narrow: a long one wraps instead of losing its end.
+    static func notes(width: CGFloat) -> some View {
+      VStack(spacing: 8) {
+        NoteDivider(note: RemoteMessageNote(kind: .limit), label: "Continuing at 16:00")
+        NoteDivider(note: RemoteMessageNote(kind: .account), label: "Switched to the Work account")
+        NoteDivider(
+          note: RemoteMessageNote(kind: .limit),
+          label: "Your Claude plan reached its limit. This chat carries on at 16:00, when the plan resets.")
+      }
+      .padding(16)
+      .frame(width: width)
     }
 
     static let states: [(String, GalleryFixtures.TranscriptState)] = [

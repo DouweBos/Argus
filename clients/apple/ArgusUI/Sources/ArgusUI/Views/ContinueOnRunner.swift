@@ -167,7 +167,6 @@ extension EnvironmentValues {
 /// finished, a check-in came due, another agent wrote. Says why, so the turn
 /// doesn't read as the agent carrying on unprompted.
 public struct WakeDivider: View {
-  @Environment(\.theme) private var theme
   let wake: RemoteMessageWake
   let label: String
 
@@ -177,21 +176,7 @@ public struct WakeDivider: View {
   }
 
   public var body: some View {
-    HStack(spacing: 10) {
-      rule
-      Label {
-        Text(label)
-      } icon: {
-        Image(systemName: icon)
-      }
-      .font(.scaled(size: 12, weight: .medium))
-      .foregroundStyle(theme.textMuted)
-      .lineLimit(1)
-      .layoutPriority(1)
-      rule
-    }
-    .padding(.vertical, 4)
-    .accessibilityElement(children: .combine)
+    MutedDivider(icon: icon, label: label)
   }
 
   private var icon: String {
@@ -201,9 +186,5 @@ public struct WakeDivider: View {
     case "agent", "command", "task": "checkmark.circle"
     default: "arrow.clockwise"
     }
-  }
-
-  private var rule: some View {
-    Rectangle().fill(theme.border).frame(height: 1).frame(maxWidth: .infinity)
   }
 }
