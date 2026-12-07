@@ -57,10 +57,14 @@ The direct-download builds read
       "size": 123
     },
     "deb": { "url": "…", "sha256": "…", "size": 123 },
-    "appimage": { "url": "…", "sha256": "…", "size": 123 }
+    "appimage": { "url": "…", "sha256": "…", "size": 123 },
+    "msi-arm64": { "url": "…", "sha256": "…", "size": 123 }
   }
 }
 ```
+
+ARM64 packages sit under `msi-arm64`, `deb-arm64` and `appimage-arm64`, so
+x64 installs read the feed as before and each install takes its own processor's.
 
 The app downloads its package, checks the SHA-256 and installs it: `msiexec /i
 … /passive` on Windows, an AppImage replaces itself, and a `.deb` opens in the

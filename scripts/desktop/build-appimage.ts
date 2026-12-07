@@ -8,6 +8,7 @@
  * The defaults are Argus's; an embedder passes its own name (the launcher in
  * `bin/`), id (the .desktop file and icon), comment, categories and icon.
  * APPIMAGETOOL overrides where appimagetool comes from (a path or a URL).
+ * The AppImage is for the machine it's built on: x86_64 or aarch64.
  */
 
 import { execFileSync } from "node:child_process";
@@ -15,8 +16,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { writeIcon } from "./icon";
 
-const APPIMAGETOOL_URL =
-  "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage";
+const ARCH = process.arch === "arm64" ? "aarch64" : "x86_64";
+const APPIMAGETOOL_URL = `https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${ARCH}.AppImage`;
 
 function arg(flag: string): string {
   const i = process.argv.indexOf(flag);
@@ -86,7 +87,7 @@ const tool = await appimagetool(path.dirname(out));
 // The runner has no FUSE; the tool unpacks itself instead.
 execFileSync(tool, ["--appimage-extract-and-run", appDir, out], {
   stdio: "inherit",
-  env: { ...process.env, ARCH: "x86_64" },
+  env: { ...process.env, ARCH },
 });
 fs.rmSync(appDir, { recursive: true, force: true });
 process.stdout.write(`[build-appimage] ${out}\n`);

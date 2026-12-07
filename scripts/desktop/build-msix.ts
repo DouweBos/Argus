@@ -95,7 +95,7 @@ fs.writeFileSync(
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap rescap">
-  <Identity Name="${xml(env("MS_STORE_IDENTITY_NAME"))}" Publisher="${xml(env("MS_STORE_PUBLISHER"))}" Version="${version}" ProcessorArchitecture="x64" />
+  <Identity Name="${xml(env("MS_STORE_IDENTITY_NAME"))}" Publisher="${xml(env("MS_STORE_PUBLISHER"))}" Version="${version}" ProcessorArchitecture="${process.arch === "arm64" ? "arm64" : "x64"}" />
   <Properties>
     <DisplayName>${xml(name)}</DisplayName>
     <PublisherDisplayName>${xml(env("MS_STORE_PUBLISHER_DISPLAY_NAME"))}</PublisherDisplayName>

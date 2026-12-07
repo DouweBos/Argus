@@ -15,21 +15,31 @@ class UpdateFeedTest {
     {"version":"0.86.0","build":2042,"notes":"Fixes","future":1,"packages":{
       "msi":{"url":"https://argus.houwert.dev/updates/Argus-0.86.0-x64.msi","sha256":"$hash","size":123},
       "deb":{"url":"https://argus.houwert.dev/updates/argus_0.86.0_amd64.deb","sha256":"$hash"},
-      "appimage":{"url":"http://insecure.example/Argus.AppImage","sha256":"$hash"}}}
+      "appimage":{"url":"http://insecure.example/Argus.AppImage","sha256":"$hash"},
+      "msi-arm64":{"url":"https://argus.houwert.dev/updates/Argus-0.86.0-arm64.msi","sha256":"$hash","size":456}}}
   """.trimIndent()
 
   @Test fun readsTheFeed() {
     val feed = UpdateFeed.parse(sample)!!
     assertEquals("0.86.0", feed.version)
     assertEquals(2042, feed.build)
-    assertEquals(123, feed.packageFor(PackageKind.Msi)?.size)
-    assertEquals(0, feed.packageFor(PackageKind.Deb)?.size)
+    assertEquals(123, feed.packageFor(PackageKind.Msi, CpuArch.X64)?.size)
+    assertEquals(0, feed.packageFor(PackageKind.Deb, CpuArch.X64)?.size)
     // Only https, only with a whole checksum.
-    assertNull(feed.packageFor(PackageKind.AppImage))
+    assertNull(feed.packageFor(PackageKind.AppImage, CpuArch.X64))
     assertNull(UpdateFeed.parse("""{"version":"0.86.0","packages":{"msi":{"url":"https://x","sha256":"short"}}}""")!!.packageFor(PackageKind.Msi))
     assertNull(UpdateFeed.parse("""{"version":"not a version"}"""))
     assertNull(UpdateFeed.parse("<html>"))
     assertEquals("https://argus.houwert.dev/updates/desktop-beta.json", UpdateFeed.url("https://argus.houwert.dev/updates/", "beta"))
+  }
+
+  @Test fun picksThePackageForThisProcessor() {
+    val feed = UpdateFeed.parse(sample)!!
+    assertEquals(123, feed.packageFor(PackageKind.Msi, CpuArch.X64)?.size)
+    assertEquals(456, feed.packageFor(PackageKind.Msi, CpuArch.Arm64)?.size)
+    assertNull(feed.packageFor(PackageKind.Deb, CpuArch.Arm64))
+    assertEquals(CpuArch.Arm64, CpuArch.of("aarch64"))
+    assertEquals(CpuArch.X64, CpuArch.of("amd64"))
   }
 
   @Test fun offersOnlyNewerBuilds() {

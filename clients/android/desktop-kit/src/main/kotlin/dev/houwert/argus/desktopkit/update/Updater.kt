@@ -38,6 +38,7 @@ class Updater(
   /** Null when this install doesn't update itself; usually [installKind]. */
   private val kind: PackageKind?,
   private val downloads: File = File(System.getProperty("java.io.tmpdir"), "${appName.lowercase()}-updates"),
+  private val arch: CpuArch = CpuArch.current,
   /** Quits the app so the installer can replace it. */
   var quit: () -> Unit = {},
 ) {
@@ -74,7 +75,7 @@ class Updater(
         if (response.statusCode() == 200) UpdateFeed.parse(response.body()) else null
       }.getOrNull()
     } ?: return
-    val pkg = feed.packageFor(kind)
+    val pkg = feed.packageFor(kind, arch)
     _state.value = if (pkg != null && feed.isNewerThan(currentVersion, currentBuild)) State.Available(feed, pkg) else State.UpToDate
   }
 

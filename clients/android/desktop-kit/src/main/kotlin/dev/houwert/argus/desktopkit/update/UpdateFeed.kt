@@ -11,7 +11,7 @@ data class UpdateFeed(
   val notes: String = "",
   val packages: Map<String, UpdatePackage> = emptyMap(),
 ) {
-  fun packageFor(kind: PackageKind): UpdatePackage? = packages[kind.key]?.takeIf { it.url.startsWith("https://") && it.sha256.length == 64 }
+  fun packageFor(kind: PackageKind, arch: CpuArch = CpuArch.current): UpdatePackage? = packages[kind.feedKey(arch)]?.takeIf { it.url.startsWith("https://") && it.sha256.length == 64 }
 
   /** Newer than what runs: a higher version, or the same version with a higher build. */
   fun isNewerThan(version: String, build: Int): Boolean {
@@ -33,7 +33,23 @@ data class UpdateFeed(
 data class UpdatePackage(val url: String, val sha256: String, val size: Long = 0)
 
 /** Which package replaces this install. */
-enum class PackageKind(val key: String) { Msi("msi"), Deb("deb"), AppImage("appimage") }
+enum class PackageKind(val key: String) {
+  Msi("msi"), Deb("deb"), AppImage("appimage");
+
+  /** x64 keeps the plain key so older installs read the feed unchanged; ARM64 is `<key>-arm64`. */
+  fun feedKey(arch: CpuArch) = if (arch == CpuArch.X64) key else "$key-arm64"
+}
+
+/** The processor this app (its bundled JVM) runs on. */
+enum class CpuArch {
+  X64, Arm64;
+
+  companion object {
+    val current: CpuArch = of(System.getProperty("os.arch"))
+
+    fun of(osArch: String?): CpuArch = if (osArch?.lowercase() in setOf("aarch64", "arm64")) Arm64 else X64
+  }
+}
 
 /** `MAJOR.MINOR.PATCH[-pre.N]`, compared numerically; a pre-release sorts before its release. */
 object AppVersion {

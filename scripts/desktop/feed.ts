@@ -18,23 +18,19 @@ interface DesktopFeed {
   version: string;
   build: number;
   notes: string;
-  packages: Partial<
-    Record<
-      "appimage" | "deb" | "msi",
-      { url: string; sha256: string; size: number }
-    >
-  >;
+  /** x64 under `msi`/`deb`/`appimage`, ARM64 under `<kind>-arm64` (desktop-kit's `PackageKind.feedKey`). */
+  packages: Record<string, { url: string; sha256: string; size: number }>;
 }
 
 /** The file names the release workflow gives each package. */
-function packageNames(
-  name: string,
-  version: string,
-): Record<keyof DesktopFeed["packages"], string> {
+function packageNames(name: string, version: string): Record<string, string> {
   return {
     msi: `${name}-${version}-x64.msi`,
     deb: `${name}-${version}-amd64.deb`,
     appimage: `${name}-${version}-x86_64.AppImage`,
+    "msi-arm64": `${name}-${version}-arm64.msi`,
+    "deb-arm64": `${name}-${version}-arm64.deb`,
+    "appimage-arm64": `${name}-${version}-aarch64.AppImage`,
   };
 }
 
@@ -77,7 +73,7 @@ for (const [kind, fileName] of Object.entries(packageNames(name, version))) {
     continue;
   }
   const bytes = fs.readFileSync(file);
-  feed.packages[kind as keyof DesktopFeed["packages"]] = {
+  feed.packages[kind] = {
     url: updates + encodeURIComponent(fileName),
     sha256: createHash("sha256").update(bytes).digest("hex"),
     size: bytes.length,

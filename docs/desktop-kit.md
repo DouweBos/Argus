@@ -100,7 +100,8 @@ Secrets are not part of the bridge: the host keeps its own.
 `Updater` reads a feed, downloads this install's package, checks its SHA-256
 and installs it: `msiexec /i … /passive` for an MSI, an AppImage replaces
 itself, a `.deb` opens in the system installer. Store, dev and macOS installs
-never update themselves (`installKind` returns null).
+never update themselves (`installKind` returns null). An ARM64 install takes
+the feed's `<kind>-arm64` package (`msi-arm64`, `deb-arm64`, `appimage-arm64`).
 
 ```kotlin
 val updater = Updater(
@@ -166,7 +167,7 @@ overrides:
 | `scripts/build-desktop-host.ts`     | `--lean --platform <os-arch> --out <dir>` stages Node, the host bundles, node-pty and resources; add your own files to `<dir>` after. |
 | `scripts/desktop/build-appimage.ts` | `--name` (the launcher in `bin/`), `--id` (.desktop file and icon), `--comment`, `--categories`, `--icon <png>`                       |
 | `scripts/desktop/build-msix.ts`     | `--name` (also `<name>.exe`), `--description`, `--icon <png>`; identity from `MS_STORE_*` as for Argus                                |
-| `scripts/desktop/feed.ts`           | `--name` (package prefix: `<name>-<version>-x64.msi`), `--updates <url>` (where the feed and packages are served)                     |
+| `scripts/desktop/feed.ts`           | `--name` (package prefix: `<name>-<version>-x64.msi`, `-arm64.msi`), `--updates <url>` (where the feed and packages are served)       |
 | `scripts/desktop/store-notes.ts`    | as is                                                                                                                                 |
 
 The Gradle side (`compose.desktop { application { … } }`: package name,
