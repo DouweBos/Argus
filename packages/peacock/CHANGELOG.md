@@ -1,5 +1,13 @@
 # @argus/peacock
 
+## 0.35.0
+
+### Minor Changes
+
+- 3ec1afb: Your account now shows which app each computer and device is, like "Argus on Douwe's iPhone" or "Proteus runner on Douwe's MacBook", in approval prompts and the account's device lists. <!-- platforms: mac, ios, android, windows, linux -->
+- 7d168bb: When an agent hits its plan limit, the chat now shows a quiet note saying when it continues or which account it switched to, instead of looking like a reply from the agent. <!-- platforms: mac, ios, android, windows, linux -->
+- fbc3fc4: Usage meters now show a labelled Pace marker on the bar, showing where your usage would be if you spread it evenly across the window. <!-- platforms: mac, ios, android -->
+
 ## 0.34.0
 
 ### Minor Changes

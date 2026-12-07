@@ -1,5 +1,105 @@
 # argus
 
+## 0.85.0
+
+### Minor Changes
+
+- 3ec1afb: Your account now shows which app each computer and device is, like "Argus on Douwe's iPhone" or "Proteus runner on Douwe's MacBook", in approval prompts and the account's device lists.
+- 3ec1afb: Remove or rename any computer on your account, including servers and runners, from the Mac, your phone, the web app or a host's terminal. A computer that was approved but never finished linking now says so instead of just showing offline.
+- 1f8387c: Add agents from the ACP Registry as runners: browse Amp, Cline, Devin, Junie, Pi and dozens more with their license and source, then add, update or remove them from Settings on the Mac or from Accounts on your phone. Each shows its own logo from the registry. Each agent shows its own logo.
+- d3cfa0d: Device hosts now carry Android too: emulators and phones on another Mac or a Linux machine with the Android SDK show up next to your own, boot, stream and take touch and typing, and agents drive them with conductor. Test connection says whether a host can run iOS simulators, Android or both.
+- 09266fa: Pair an Android phone over Wi-Fi from the Devices screen with Pair Android Phone: pick it from the network or type its address and pairing code, and it streams like a phone on a cable. Disconnect drops it again.
+- 9a9e582: Click an image attached to a message to annotate it: drop numbered pins or draw boxes and add a note to each. The agent gets the marked-up image and your notes as a numbered list.
+- c172c6f: Meet the Argus Assistant: ask it from Home, or with ⌃⌘A on the Mac, to change a setting, explain a feature or take you to a screen. Every change it makes shows with an Undo button.
+- 94716b2: Artifacts open signed in to claude.ai as the Claude account of the agent that made them, so switching accounts no longer means signing in again.
+- d54b87f: Sessions can run on GitHub Copilot CLI, with its chat, tool cards, permission prompts, interrupts and models in Argus.
+- d7caeed: Sessions can run on DeepSeek Harness, with its chat, tool cards, permission prompts, interrupts and models in Argus.
+- 70db15e: The runtime panel's browser shows the session's page live: click, scroll and type into it, go back, forward and reload, pick a desktop, tablet or phone viewport, and open DevTools in a window of its own.
+- 70db15e: Edit files in the code panel and save with Ctrl+S. Argus warns before overwriting a file someone else changed, and before closing a tab with unsaved edits.
+- 70db15e: The code panel shows language server errors and warnings in the editor and a problems list, explains the symbol under the pointer, and jumps to a definition with Ctrl+click or F12.
+- 70db15e: The code panel browses a session's files as a tree, opens them in tabs with syntax highlighting, and jumps to any file with Ctrl+P. The runtime panel's Files tab shows the same tree beside the agent.
+- 70db15e: The composer on Windows and Linux has the full set of controls: pick the model, effort and permission mode, link projects, ask a side question, and attach files from the open dialog, by dropping them on the composer, or by pasting an image.
+- d3cfa0d: Add, test and remove device hosts in Settings → Device Hosts, then stream and drive the Android emulators and phones on another Mac or a Linux machine from Windows and Linux.
+- 70db15e: Live device screens decode on the computer, so emulators and phones stream as smoothly as on the Mac.
+- 70db15e: Android emulators and phones stream in the runtime panel and the Devices screen with touch, typing, hardware buttons and device tools, and screenshots save to Pictures. iOS simulators appear when a Mac device host is paired. Runtimes lists every session's run commands to start, stop or open on localhost.
+- 70db15e: Resolve merge, rebase and cherry-pick conflicts in the git panel: answer each conflict with ours, theirs or both, mark the file resolved, then continue or abort.
+- 70db15e: The runtime panel's Diff tab shows a session's uncommitted changes beside its agent, with a link into the git panel.
+- 70db15e: The git panel's History shows every branch as a commit graph with branch and tag labels. Pick a commit to see its message and changes.
+- 70db15e: The git panel lists the repository's pull requests that need you; open one to see its checks, conversation and changed files, comment on it or merge it. A session's own pull request also opens in the runtime panel.
+- 70db15e: The git panel lists branches, remote branches and tags; pick one to see its history, or right-click to check it out, branch from it or delete it. Create branches and tags from the sidebar or any commit.
+- 70db15e: The git panel shows a session's staged and unstaged changes with their diffs. Stage, unstage or discard whole files, hunks or just the lines you pick, then commit or amend.
+- 70db15e: Start a huddle from a session's toolbar on Windows and Linux: share the agent's chat through a link, let teammates in, chat with them, and stop it when you're done.
+- 70db15e: The first launch on Windows and Linux checks what Argus needs (Git for Windows, Node.js, Claude Code and its sign-in) with a fix or an install link for each, then adds your first project from a folder, a repository URL or a blueprint.
+- 70db15e: Press Ctrl+K on Windows and Linux to find any command, screen, project or session, and use the File, View and Go menus' shortcuts for a new session, settings, the side panel, back and forward.
+- 70db15e: PDFs open in the file viewer page by page, and files too large to show whole open read-only a page at a time.
+- 70db15e: Edit a project's settings on Windows and Linux: setup and teardown, run commands and terminals, ports per worktree, branches, tools, reusable folders, automations and your branch prefix, from the project's right-click menu.
+- 70db15e: Settings on Windows and Linux open in a window of their own: theme, launch screen, updates and privacy, agent defaults, accounts, automations, worktrees, notifications, remote access, device hosts and a list of keyboard shortcuts.
+- 70db15e: Argus for Windows and Linux opens in three panels: your projects and sessions in the sidebar, with New Session, Rename, Merge and Delete on a right click, the session's chat in the middle, and a resizable side panel with its tabs. Inbox, Agents, Teammates, automations, Quick Run, Pull Requests, Issues, Blueprints, Skills and Usage open from the sidebar, with back and forward.
+- 70db15e: Interactive terminals in the runtime panel: open as many as you like from the + menu, run the project's run commands from above them, and copy and paste with Ctrl+Shift+C and Ctrl+Shift+V.
+- 70db15e: HTML files preview in a sandboxed web view, Mermaid diagrams in chat are drawn, and Artifacts open in a window of their own. The web view downloads once, on first use.
+- c6a4d12: When Xcode's DeviceHub takes over a simulator so taps, buttons and typing stop reaching it, Argus now says so above the device and offers a Restart simulator button that brings it back once DeviceHub is closed.
+- 9e184f6: Type in any language on iOS simulators and Android devices: accented letters, emoji, Chinese and Japanese, and text from input methods now reach the device from the Mac, the phones and the web. ⌘V in the device view pastes the Mac's clipboard into it, and the phones get a Paste button.
+- cd5aeee: Device Tools can turn on VoiceOver, Bold Text, Reduce Motion, Reduce Transparency, Button Shapes, Smart Invert and colour filters on a simulator, and TalkBack, Bold Text and Show Layout Bounds on Android.
+- fd41198: A Tools button on a device's live screen opens Device Tools: light and dark mode, text size, mock location, the foreground app's permissions, restarting it, a test push, opening a URL and, on Android devices, Wi-Fi and mobile data. Android devices can now be rotated from the phone too.
+- 561f204: Device Tools has a Hardware section: press a simulator's or Android device's Lock or Power and volume buttons, and take a screenshot of it to share, copy or save to Photos.
+- fd41198: A Tools button on a device's live screen opens Device Tools: light and dark mode, text size, mock location, the foreground app's permissions, restarting it, a test push, opening a URL and, on Android, Wi-Fi and mobile data. Android devices can now be rotated from the phone too.
+- cd5aeee: The web client has Device Tools: open it from a device's toolbar to change appearance, accessibility, location, permissions and more, press its hardware buttons and take a screenshot.
+- fd41198: Device Tools in the device toolbar: switch a simulator or Android device between light and dark mode, change its text size, mock its location, grant or revoke the foreground app's permissions, restart the app, send a test push, open a URL and toggle Wi-Fi. Android devices can now be rotated too.
+- f8f2ee9: Settings → Worktrees → Disk shows how much space old build output takes — Xcode build data of deleted worktrees, simulators of removed projects, leftovers and released worktree folders — and reclaims it with one tap, or automatically. Projects can mark their own build output as disposable.
+- 65094c3: The docs now live at argus.houwert.dev/docs, next to the landing page, and read well on a phone in light and dark.
+- 1c65d3f: Sessions can run on Factory Droid, with its chat, tool cards, permission prompts, interrupts and models in Argus.
+- de54cc2: Sessions can run on Goose, with whichever model provider you set it up with, and with its chat, tool cards, permission prompts, interrupts and models in Argus. Goose asks before using its tools, so your permission mode decides.
+- 0146115: Argus now fits in half a screen. As the window narrows, the sidebar hides first, then a right side panel moves to the bottom, then the git view's sidebar folds away, and each comes back once there's room.
+- 70db15e: Paired to a Windows or Linux computer, your phone and the browser hide the Mac-only parts, like iOS simulators and Handoff.
+- 82cbb2b: Sessions can run on Moonshot's Kimi Code, with its chat, tool cards, permission prompts, interrupts and models in Argus.
+- 955b889: Sessions can run on Xiaomi's MiMo Code, with its chat, tool cards, permission prompts, interrupts and models in Argus.
+- 7d168bb: When an agent hits its plan limit, the chat now shows a quiet note saying when it continues or which account it switched to, instead of looking like a reply from the agent.
+- fc48bb0: Boot a shut-down simulator or emulator from your phone or the web, and shut one down from its menu. Booting opens the device once it's up.
+- 186ba05: A project's menu in the sidebar and on Home offers to pull its main checkout when it's behind origin, without opening it first.
+- 664f093: Sessions can run on Qwen Code, with its chat, tool cards, permission prompts, interrupts and models in Argus.
+- f8f2ee9: Deleting a session now resets its worktree folder and keeps it for the next session, so build caches stay warm. Nothing from the old session carries over except the build caches a project lists under Project Settings → Reusable folders.
+- 8504dac: Runner pickers, Accounts and Set Up a Runner show each runner's logo next to its name.
+- bd9125b: Automation and teammate settings are now proper settings screens: a list of pages, each showing what it's set to, opening one focused page at a time. Projects list only the ones in scope, with Add Projects to pick more.
+- 0146115: The side panel can now dock along the bottom of the window. Pick Right or Bottom in Settings → Appearance, or from the View menu.
+- 9e184f6: iOS simulators now use the Mac's keyboard layout, as Simulator.app does, so keys on a German, French or other keyboard land as they're labelled. Turn it off in Settings → Tools.
+- 2a60712: After a few finished agent turns, Argus asks once whether you'd like to star it on GitHub, starring it in one tap when GitHub's command line tool is signed in. "Not now" asks once more later, and Settings can turn it off.
+- 99eb118: Give a teammate its own autonomy per project, so it can auto-merge in one repository and only propose in the others. A teammate allowed to can now approve and merge other people's pull requests in those projects.
+- fa81eb1: Pressing a button on the TV remote now gives a light haptic tap.
+- fbc3fc4: Usage meters now show a labelled Pace marker on the bar, showing where your usage would be if you spread it evenly across the window.
+- 0d53747: argus.houwert.dev now says plainly what Argus is: an open-source, MIT licensed IDE for running coding agents in parallel on your own subscription, with the supported agents, a sample project config and the command line. The page can now be found through search engines.
+- 5dbfa8b: argus.houwert.dev now opens on a page about Argus, with a download for the Mac and a button to open Argus in your browser.
+- 0064d6d: argus.houwert.dev now shows how to control agents and their simulators and emulators from the iPhone, Android and web apps, and how a huddle shares one agent and one device with a link.
+
+### Patch Changes
+
+- 3ec1afb: Linking a computer that was approved but restarted before you confirmed the code now finishes the link instead of failing, and the approving device waits until the computer confirms the code.
+- 421ebd7: The device list no longer hangs when a running Android emulator stops answering.
+- f546634: Signing in to claude.ai with Google from an Artifact now works and stays signed in, instead of ending on a blank page.
+- 88216da: Multi-line setup and run scripts imported from a Conductor config now run on Linux.
+- 5fb8e11: The DeviceHub warning now goes away once the simulator has been restarted, even while DeviceHub is still open.
+- cd5aeee: The Tools button no longer shows for iOS simulators on a computer that can't run them, where it could only fail.
+- a5ad543: Links between docs pages on argus.houwert.dev go to the right page.
+- 7d90ddd: Language server help links and the browser's start page open argus.houwert.dev.
+- 6e54acd: A simulator that was just booted or restarted now reports itself upright, so its rotation and the DeviceHub warning reach every viewer straight away.
+- 6a20b72: Install Argus for Mac with Homebrew: `brew install --cask douwebos/tap/argus`.
+- 35da307: Images attached to a chat message in the browser now open full size when you click them.
+- 70db15e: A Windows or Linux computer joining your account no longer breaks it for your other devices, and the account lists it by its platform.
+- f107be7: Pull request numbers over 999 no longer show a thousands separator (#5323, not #5,323), and GitLab merge requests show as !123 in the Project Home badge, the diff scope menu and the close confirmation.
+- a42d8c6: Renaming a scratch pad now shows its new name right away.
+- f7f9d84: Deleting a scratch pad no longer asks about a worktree or a branch it doesn't have.
+- 65a944c: A secret request that times out no longer leaves its agent stuck showing that it is waiting on you.
+- 354cb3c: Short sent messages like "yes" get a bubble that fits their text again.
+- 2d119f1: Side questions asked from the phone no longer fail with "didn't answer in time" while the answer is still being written.
+- 9ff422d: A simulator showing a still screen now uses almost no CPU: its picture is only captured when the screen actually changes.
+- 9ff422d: Simulator screens viewed from the web, iPhone or Android app no longer drop a frame at every keyframe.
+- 0146115: Dragging a divider in the Mac app, like the side panel's edge or the git view's panes, now follows the pointer smoothly instead of jittering.
+- 8d851cd: A question, permission or secret request from a sub-agent now shows at the bottom of the chat, where you can answer it, instead of inside the sub-agent's step far up the conversation.
+- 8906ab5: A teammate's screen now has an Enabled switch in the toolbar, so you can turn on a new teammate, which starts paused, without hunting for it in a menu.
+- 70efcd8: On an Apple TV simulator, the remote's Menu button now goes back a screen instead of home, and Home goes to the home screen instead of opening Control Center.
+- 5640834: Argus checks for and downloads updates from argus.houwert.dev.
+- 89060ff: Argus in the browser now lives at argus.houwert.dev/app, on its own address, so its keys are kept apart from the rest of houwert.dev. Old houwert.dev/argus/app links take you there.
+- 61085d9: Long notes in a chat, like when a plan limit pauses it, now wrap onto several lines instead of being cut off.
+
 ## 0.84.0
 
 ### Minor Changes
