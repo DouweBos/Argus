@@ -24,6 +24,18 @@ public protocol HostBackend: AnyObject, Sendable {
   @discardableResult
   func request<C: RemoteCommand>(_ command: C.Type, _ params: C.Params) async throws -> C.Result
 
+  /// A typed remote method allowed `timeout` to answer (nil: the channel's
+  /// default). A method the channel already gives longer keeps its longer limit.
+  @discardableResult
+  func request<Params: Encodable & Sendable, Result: Decodable & Sendable>(
+    _ method: RemoteMethod, _ params: Params, as: Result.Type, timeout: Duration?
+  ) async throws -> Result
+
+  /// A generated catalog command allowed `timeout` to answer (nil: the channel's default).
+  @discardableResult
+  func request<C: RemoteCommand>(_ command: C.Type, _ params: C.Params, timeout: Duration?)
+    async throws -> C.Result
+
   /// A command plus where its response falls among this backend's events: an
   /// event with a lower `seq` was sent before it. Lets a snapshot be stitched
   /// onto the live events that follow it.
@@ -42,6 +54,22 @@ public protocol HostBackend: AnyObject, Sendable {
 }
 
 extension HostBackend {
+  /// Fakes and fixtures answer at once; a real channel or a wrapper of one
+  /// implements these itself so the timeout reaches the transport.
+  @discardableResult
+  public func request<Params: Encodable & Sendable, Result: Decodable & Sendable>(
+    _ method: RemoteMethod, _ params: Params, as: Result.Type, timeout: Duration?
+  ) async throws -> Result {
+    try await request(method, params, as: Result.self)
+  }
+
+  @discardableResult
+  public func request<C: RemoteCommand>(_ command: C.Type, _ params: C.Params, timeout: Duration?)
+    async throws -> C.Result
+  {
+    try await request(command, params)
+  }
+
   /// A channel without a shared sequence can't place its response, so every
   /// event counts as arriving after it.
   public func sequencedRequest<C: RemoteCommand>(_ command: C.Type, _ params: C.Params)

@@ -14,6 +14,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
@@ -74,6 +75,8 @@ class LocalSocketsTest {
     assertEquals(30.seconds, LocalTransport.timeoutFor("list_projects"))
     assertEquals(16.minutes, LocalTransport.timeoutFor("boot_simulator"))
     assertEquals(11.minutes, LocalTransport.timeoutFor("blueprints.draft"))
+    assertEquals(10.minutes, LocalTransport.timeoutFor("list_projects", 10.minutes))
+    assertEquals(16.minutes, LocalTransport.timeoutFor("boot_simulator", 1.seconds))
   }
 }
 
@@ -144,6 +147,25 @@ class LocalTransportTest {
       }
       transport.state.first { it == Transport.State.Offline }
       transport.state.first { it == Transport.State.Ready }
+    }
+    host.join()
+  }
+
+  @Test fun aRequestGivesUpAtItsOwnTimeout() = runBlocking {
+    val host = thread {
+      server.accept().use { conn ->
+        conn.receive(LocalFrameReader())
+        Thread.sleep(1_500)
+      }
+    }
+    withTimeout(10.seconds) {
+      transport.start()
+      transport.state.first { it == Transport.State.Ready }
+      val start = System.nanoTime()
+      assertFailsWith<TransportException.TimedOut> {
+        transport.request("slow", JsonObject(emptyMap()), String.serializer(), timeout = 200.milliseconds)
+      }
+      assertTrue(System.nanoTime() - start < 1_000_000_000L)
     }
     host.join()
   }

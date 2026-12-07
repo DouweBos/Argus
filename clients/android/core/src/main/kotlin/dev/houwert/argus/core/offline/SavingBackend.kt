@@ -7,6 +7,7 @@ import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.kit.net.TransportException
 import dev.houwert.argus.kit.protocol.ProtocolJson
 import dev.houwert.argus.kit.protocol.RemoteCommand
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -25,11 +26,15 @@ class SavingBackend(
 
   override fun events(): Flow<HostEvent> = live?.events() ?: emptyFlow()
 
-  override suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P): R {
-    if (command.name !in SavedAnswers.methods) return (live ?: throw TransportException.NotReady()).request(command, params)
+  override suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P): R = request(command, params, null)
+
+  override suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P, timeout: Duration?): R {
+    if (command.name !in SavedAnswers.methods) {
+      return (live ?: throw TransportException.NotReady()).request(command, params, timeout)
+    }
     val key = SavedAnswers.key(command.name, ProtocolJson.encode(command.params, params))
     return try {
-      val result = (live ?: throw TransportException.NotReady()).request(command, params)
+      val result = (live ?: throw TransportException.NotReady()).request(command, params, timeout)
       runCatching { ProtocolJson.encode(command.result, result) }.getOrNull()?.let { saved.save(it, key) }
       result
     } catch (e: Exception) {

@@ -44,7 +44,7 @@ public final class LocalBackend: HostBackend {
   public func request<Params: Encodable & Sendable, Result: Decodable & Sendable>(
     _ method: RemoteMethod, _ params: Params, as: Result.Type
   ) async throws -> Result {
-    try await transport.request(method, params, as: Result.self)
+    try await request(method, params, as: Result.self, timeout: nil)
   }
 
   /// By wire name: handing the command's metatype across the actor boundary
@@ -53,7 +53,24 @@ public final class LocalBackend: HostBackend {
   public func request<C: RemoteCommand>(_ command: C.Type, _ params: C.Params) async throws
     -> C.Result
   {
-    try await transport.request(method: C.name, params, as: C.Result.self)
+    try await request(command, params, timeout: nil)
+  }
+
+  @discardableResult
+  public func request<Params: Encodable & Sendable, Result: Decodable & Sendable>(
+    _ method: RemoteMethod, _ params: Params, as: Result.Type, timeout: Duration?
+  ) async throws -> Result {
+    try await transport.request(
+      method: method.rawValue, params, as: Result.self,
+      timeout: timeout ?? LocalTransport.requestTimeout)
+  }
+
+  @discardableResult
+  public func request<C: RemoteCommand>(_ command: C.Type, _ params: C.Params, timeout: Duration?)
+    async throws -> C.Result
+  {
+    try await transport.request(
+      method: C.name, params, as: C.Result.self, timeout: timeout ?? LocalTransport.requestTimeout)
   }
 
   /// A command plus where its response falls among the host's events.
@@ -72,9 +89,10 @@ public final class LocalBackend: HostBackend {
   /// A local-only `ui.*` method.
   @discardableResult
   public func request<Params: Encodable & Sendable, Result: Decodable & Sendable>(
-    method: String, _ params: Params, as: Result.Type
+    method: String, _ params: Params, as: Result.Type,
+    timeout: Duration = LocalTransport.requestTimeout
   ) async throws -> Result {
-    try await transport.request(method: method, params, as: Result.self)
+    try await transport.request(method: method, params, as: Result.self, timeout: timeout)
   }
 
   public func subscribe(agentId: String, on: Bool) async {

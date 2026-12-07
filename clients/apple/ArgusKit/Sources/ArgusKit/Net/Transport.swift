@@ -264,18 +264,20 @@ public actor Transport {
   public func request<Params: Encodable, Result: Decodable>(
     _ method: RemoteMethod,
     _ params: Params,
-    as _: Result.Type = Result.self
+    as _: Result.Type = Result.self,
+    timeout: Duration = Transport.requestTimeout
   ) async throws -> Result {
-    try await send(method.rawValue, params, as: Result.self)
+    try await send(method.rawValue, params, as: Result.self, timeout: timeout)
   }
 
   /// A generated command: params and result are typed by the host's catalog.
   @discardableResult
   public func request<C: RemoteCommand>(
     _ command: C.Type,
-    _ params: C.Params
+    _ params: C.Params,
+    timeout: Duration = Transport.requestTimeout
   ) async throws -> C.Result {
-    try await send(C.name, params, as: C.Result.self)
+    try await send(C.name, params, as: C.Result.self, timeout: timeout)
   }
 
   /// A request by wire name, for callers that hold the name rather than the

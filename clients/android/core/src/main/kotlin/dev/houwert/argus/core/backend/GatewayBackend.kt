@@ -2,6 +2,7 @@ package dev.houwert.argus.core.backend
 
 import dev.houwert.argus.kit.net.Transport
 import dev.houwert.argus.kit.protocol.RemoteCommand
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -26,6 +27,9 @@ class GatewayBackend(
   }
 
   override suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P): R = transport.request(command, params)
+
+  override suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P, timeout: Duration?): R =
+    transport.request(command, params, timeout ?: Transport.REQUEST_TIMEOUT)
 
   override suspend fun <P, R> sequencedRequest(command: RemoteCommand<P, R>, params: P): Pair<R, Int> =
     transport.sequencedRequest(command, params)

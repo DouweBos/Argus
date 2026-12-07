@@ -3,6 +3,7 @@ package dev.houwert.argus.core.backend
 import dev.houwert.argus.kit.net.Transport
 import dev.houwert.argus.kit.protocol.EventEnvelope
 import dev.houwert.argus.kit.protocol.RemoteCommand
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -17,6 +18,14 @@ interface HostBackend {
 
   /** A generated method (`Methods.X`) or catalog command (`Commands.X`). */
   suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P): R
+
+  /**
+   * A request allowed [timeout] to answer (null: the channel's default); a method the channel
+   * already gives longer keeps its longer limit. Fakes answer at once; a real channel or a
+   * wrapper of one overrides this so the timeout reaches the transport.
+   */
+  suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P, timeout: Duration?): R =
+    request(command, params)
 
   /**
    * A request plus where its response falls among this backend's events: an

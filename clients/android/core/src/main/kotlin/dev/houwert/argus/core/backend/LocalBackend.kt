@@ -5,6 +5,7 @@ import dev.houwert.argus.kit.net.Transport
 import dev.houwert.argus.kit.protocol.EventEnvelope
 import dev.houwert.argus.kit.protocol.IgnoredResult
 import dev.houwert.argus.kit.protocol.RemoteCommand
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.JsonElement
@@ -40,12 +41,15 @@ class LocalBackend(
 
   override suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P): R = transport.request(command, params)
 
+  override suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P, timeout: Duration?): R =
+    transport.request(command, params, timeout ?: LocalTransport.REQUEST_TIMEOUT)
+
   override suspend fun <P, R> sequencedRequest(command: RemoteCommand<P, R>, params: P): Pair<R, Int> =
     transport.sequencedRequest(command, params)
 
   /** A local-only `ui.*` method. */
-  suspend fun requestUi(method: String, params: JsonElement) {
-    transport.request(method, params, IgnoredResult.serializer())
+  suspend fun requestUi(method: String, params: JsonElement, timeout: Duration = LocalTransport.REQUEST_TIMEOUT) {
+    transport.request(method, params, IgnoredResult.serializer(), timeout)
   }
 
   override suspend fun subscribe(agentId: String, on: Boolean) = transport.subscribe(agentId, on)

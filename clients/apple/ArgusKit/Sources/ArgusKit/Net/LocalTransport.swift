@@ -13,16 +13,21 @@ public actor LocalTransport {
   private static let tagJSON: UInt8 = 0x00
   private static let tagMedia: UInt8 = 0x01
   private static let maxFrame = 64 * 1024 * 1024
-  private static let requestTimeout: Duration = .seconds(30)
+  public static let requestTimeout: Duration = .seconds(30)
   /// Commands that legitimately wait longer: a simulator boot waits for the
   /// device to come up, and an EAS Simulator session takes minutes to start.
   /// A guide question or a blueprint draft has Claude read the code first.
-  private static let longRequests: [String: Duration] = [
+  static let longRequests: [String: Duration] = [
     "boot_simulator": .seconds(16 * 60),
     RemoteMethod.reviewGuidesAsk.rawValue: .seconds(4 * 60),
     ArgusProtocol.Methods.BlueprintsDraft.name: .seconds(11 * 60),
     ArgusProtocol.Methods.BlueprintsRevise.name: .seconds(11 * 60),
   ]
+  /// How long `method` gets to answer, at least `requested`.
+  public static func timeout(for method: String, requested: Duration = requestTimeout) -> Duration {
+    max(requested, longRequests[method] ?? requested)
+  }
+
   private static let maxBackoff: Duration = .seconds(5)
 
   public let path: String
@@ -206,22 +211,26 @@ public actor LocalTransport {
 
   @discardableResult
   public func request<Params: Encodable, Result: Decodable>(
-    _ method: RemoteMethod, _ params: Params, as _: Result.Type = Result.self
+    _ method: RemoteMethod, _ params: Params, as _: Result.Type = Result.self,
+    timeout: Duration = LocalTransport.requestTimeout
   ) async throws -> Result {
-    try await send(method.rawValue, params, as: Result.self)
+    try await send(method.rawValue, params, as: Result.self, timeout: timeout)
   }
 
   @discardableResult
-  public func request<C: RemoteCommand>(_: C.Type, _ params: C.Params) async throws -> C.Result {
-    try await send(C.name, params, as: C.Result.self)
+  public func request<C: RemoteCommand>(
+    _: C.Type, _ params: C.Params, timeout: Duration = LocalTransport.requestTimeout
+  ) async throws -> C.Result {
+    try await send(C.name, params, as: C.Result.self, timeout: timeout)
   }
 
   /// A method by name — the local-only `ui.*` methods have no generated type.
   @discardableResult
   public func request<Params: Encodable, Result: Decodable>(
-    method: String, _ params: Params, as _: Result.Type = Result.self
+    method: String, _ params: Params, as _: Result.Type = Result.self,
+    timeout: Duration = LocalTransport.requestTimeout
   ) async throws -> Result {
-    try await send(method, params, as: Result.self)
+    try await send(method, params, as: Result.self, timeout: timeout)
   }
 
   /// A command plus the response's place in the host's one sequence of
@@ -230,22 +239,23 @@ public actor LocalTransport {
   public func sequencedRequest<Params: Encodable, Result: Decodable>(
     method: String, _ params: Params, as _: Result.Type
   ) async throws -> (result: Result, seq: Int) {
-    let response = try await exchange(method, params)
+    let response = try await exchange(method, params, timeout: Self.requestTimeout)
     return (try ProtocolCodec.convert(response.ok ?? .null, to: Result.self), response.seq)
   }
 
   private func send<Params: Encodable, Result: Decodable>(
-    _ method: String, _ params: Params, as _: Result.Type
+    _ method: String, _ params: Params, as _: Result.Type, timeout: Duration
   ) async throws -> Result {
-    let response = try await exchange(method, params)
+    let response = try await exchange(method, params, timeout: timeout)
     return try ProtocolCodec.convert(response.ok ?? .null, to: Result.self)
   }
 
-  private func exchange<Params: Encodable>(_ method: String, _ params: Params) async throws
-    -> ResponseEnvelope
-  {
+  private func exchange<Params: Encodable>(
+    _ method: String, _ params: Params, timeout: Duration
+  ) async throws -> ResponseEnvelope {
     guard lastState == .ready else { throw Transport.TransportError.notReady }
     let json = try ProtocolCodec.decoder.decode(JSONValue.self, from: ProtocolCodec.encoder.encode(params))
+    let timeout = Self.timeout(for: method, requested: timeout)
 
     let response = try await withThrowingTaskGroup(of: ResponseEnvelope.self) { group in
       group.addTask { [weak self] in
@@ -253,7 +263,7 @@ public actor LocalTransport {
         return try await self.awaitResponse(method, json)
       }
       group.addTask {
-        try await Task.sleep(for: Self.longRequests[method] ?? Self.requestTimeout)
+        try await Task.sleep(for: timeout)
         throw Transport.TransportError.timedOut
       }
       guard let first = try await group.next() else { throw Transport.TransportError.timedOut }
@@ -271,7 +281,8 @@ public actor LocalTransport {
   private func knownHostVersion() async -> String? {
     if let hostVersion { return hostVersion }
     hostVersion = .some(nil)
-    let response = try? await exchange(Transport.TransportError.versionCommand, EmptyParams())
+    let response = try? await exchange(
+      Transport.TransportError.versionCommand, EmptyParams(), timeout: Self.requestTimeout)
     let version = response?.ok?.stringValue
     hostVersion = version
     return version

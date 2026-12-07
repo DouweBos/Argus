@@ -186,23 +186,23 @@ class LocalTransport(
     }
   }
 
-  suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P): R {
-    val response = exchange(command.name, ProtocolJson.encode(command.params, params))
+  suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P, timeout: Duration = REQUEST_TIMEOUT): R {
+    val response = exchange(command.name, ProtocolJson.encode(command.params, params), timeout)
     return ProtocolJson.decode(command.result, response.ok ?: JsonNull)
   }
 
   /** By wire name: the local-only `ui.*` methods have no generated type. */
-  suspend fun <R> request(name: String, params: JsonElement, result: KSerializer<R>): R {
-    val response = exchange(name, params)
+  suspend fun <R> request(name: String, params: JsonElement, result: KSerializer<R>, timeout: Duration = REQUEST_TIMEOUT): R {
+    val response = exchange(name, params, timeout)
     return ProtocolJson.decode(result, response.ok ?: JsonNull)
   }
 
   suspend fun <P, R> sequencedRequest(command: RemoteCommand<P, R>, params: P): Pair<R, Int> {
-    val response = exchange(command.name, ProtocolJson.encode(command.params, params))
+    val response = exchange(command.name, ProtocolJson.encode(command.params, params), REQUEST_TIMEOUT)
     return ProtocolJson.decode(command.result, response.ok ?: JsonNull) to response.seq
   }
 
-  private suspend fun exchange(method: String, params: JsonElement): ResponseEnvelope {
+  private suspend fun exchange(method: String, params: JsonElement, timeout: Duration): ResponseEnvelope {
     val deferred = CompletableDeferred<ResponseEnvelope>()
     val id = withContext(serial) {
       if (connection == null) throw TransportException.NotReady()
@@ -214,7 +214,7 @@ class LocalTransport(
       id
     }
     val response = try {
-      withTimeout(timeoutFor(method)) { deferred.await() }
+      withTimeout(timeoutFor(method, timeout)) { deferred.await() }
     } catch (e: TimeoutCancellationException) {
       throw TransportException.TimedOut()
     } finally {
@@ -229,7 +229,8 @@ class LocalTransport(
     if (hostVersionAsked) return hostVersion
     hostVersionAsked = true
     hostVersion = runCatching {
-      exchange(Transport.VERSION_COMMAND, ProtocolJson.encode(EmptyParams.serializer(), EmptyParams())).ok.stringValue
+      exchange(Transport.VERSION_COMMAND, ProtocolJson.encode(EmptyParams.serializer(), EmptyParams()), REQUEST_TIMEOUT)
+        .ok.stringValue
     }.getOrNull()
     return hostVersion
   }
@@ -251,8 +252,9 @@ class LocalTransport(
     /** A simulator boot waits for the device to come up. */
     private val localLongRequests = mapOf("boot_simulator" to 16.minutes)
 
-    fun timeoutFor(method: String): Duration =
-      maxOf(Transport.timeoutFor(method, REQUEST_TIMEOUT), localLongRequests[method] ?: Duration.ZERO)
+    /** How long [method] gets to answer, at least [requested]. */
+    fun timeoutFor(method: String, requested: Duration = REQUEST_TIMEOUT): Duration =
+      maxOf(Transport.timeoutFor(method, requested), localLongRequests[method] ?: Duration.ZERO)
   }
 }
 

@@ -288,8 +288,15 @@ public final class HostRouter: HostBackend {
     }
     switch destination(method, params, tier: tier, scopedHost: scopedHost) {
     case .local:
-      let (result, seq) = try await local.transport.sequencedRequest(
-        method: method, params, as: JSONValue.self)
+      let (result, seq) =
+        if let timeout {
+          (
+            try await local.transport.request(
+              method: method, params, as: JSONValue.self, timeout: timeout), Int.min
+          )
+        } else {
+          try await local.transport.sequencedRequest(method: method, params, as: JSONValue.self)
+        }
       index.learn(response: result, method: method, host: Hosts.local)
       return (result, seq, Hosts.local)
     case .remote(let hostId):
@@ -318,7 +325,7 @@ public final class HostRouter: HostBackend {
       result = renumberStream(in: result, from: hostId)
       return (result, seq, hostId)
     case .merged:
-      return (try await merged(method, params, tier: tier), Int.min, Hosts.local)
+      return (try await merged(method, params, tier: tier, timeout: timeout), Int.min, Hosts.local)
     }
   }
 
@@ -331,8 +338,11 @@ public final class HostRouter: HostBackend {
   }
 
   /// Ask every host, this Mac first; an offline one answers from its cache.
-  private func merged(_ method: String, _ params: JSONValue, tier: String?) async throws -> JSONValue {
-    let localResult = try await local.request(method: method, params, as: JSONValue.self)
+  private func merged(
+    _ method: String, _ params: JSONValue, tier: String?, timeout: Duration?
+  ) async throws -> JSONValue {
+    let localResult = try await local.request(
+      method: method, params, as: JSONValue.self, timeout: timeout ?? LocalTransport.requestTimeout)
     index.learn(response: localResult, method: method, host: Hosts.local)
     let cacheKey = cacheKey(method, params)
     let links = state.withLock { state in state.links }
@@ -346,7 +356,7 @@ public final class HostRouter: HostBackend {
         group.addTask { [self] in
           let key = hostId + cacheKey
           if let link, link.isReady, HostCommandTarget.of(method, tier: tier) == .host,
-            let raw = try? await link.request(method, params)
+            let raw = try? await link.request(method, params, timeout: timeout ?? Transport.requestTimeout)
           {
             let result = HostScopedPath.scopeRoots(in: raw, host: hostId)
             index.learn(response: result, method: method, host: hostId)
@@ -379,8 +389,15 @@ public final class HostRouter: HostBackend {
   public func request<Params: Encodable & Sendable, Result: Decodable & Sendable>(
     _ method: RemoteMethod, _ params: Params, as: Result.Type
   ) async throws -> Result {
+    try await request(method, params, as: Result.self, timeout: nil)
+  }
+
+  @discardableResult
+  public func request<Params: Encodable & Sendable, Result: Decodable & Sendable>(
+    _ method: RemoteMethod, _ params: Params, as: Result.Type, timeout: Duration?
+  ) async throws -> Result {
     let json = try ProtocolCodec.convert(params)
-    let (result, _, _) = try await dispatch(method.rawValue, json, tier: nil)
+    let (result, _, _) = try await dispatch(method.rawValue, json, tier: nil, timeout: timeout)
     return try ProtocolCodec.convert(result, to: Result.self)
   }
 
@@ -396,8 +413,15 @@ public final class HostRouter: HostBackend {
   public func request<C: RemoteCommand>(_ command: C.Type, _ params: C.Params) async throws
     -> C.Result
   {
+    try await request(command, params, timeout: nil)
+  }
+
+  @discardableResult
+  public func request<C: RemoteCommand>(_ command: C.Type, _ params: C.Params, timeout: Duration?)
+    async throws -> C.Result
+  {
     let json = try ProtocolCodec.convert(params)
-    let (result, _, _) = try await dispatch(C.name, json, tier: C.tier)
+    let (result, _, _) = try await dispatch(C.name, json, tier: C.tier, timeout: timeout)
     return try ProtocolCodec.convert(result, to: C.Result.self)
   }
 

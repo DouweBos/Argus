@@ -30,25 +30,41 @@ public final class SavingBackend: HostBackend {
   public func request<Params: Encodable & Sendable, Result: Decodable & Sendable>(
     _ method: RemoteMethod, _ params: Params, as: Result.Type
   ) async throws -> Result {
-    guard SavedAnswers.methods.contains(method.rawValue) else {
-      guard let live else { throw Transport.TransportError.notReady }
-      return try await live.request(method, params, as: Result.self)
-    }
-    let key = SavedAnswers.key(method.rawValue, params)
-    let json = try await read(key) { live in try await live.request(method, params, as: JSONValue.self) }
-    return try ProtocolCodec.convert(json, to: Result.self)
+    try await request(method, params, as: Result.self, timeout: nil)
   }
 
   @discardableResult
   public func request<C: RemoteCommand>(_ command: C.Type, _ params: C.Params) async throws -> C.Result {
+    try await request(command, params, timeout: nil)
+  }
+
+  @discardableResult
+  public func request<Params: Encodable & Sendable, Result: Decodable & Sendable>(
+    _ method: RemoteMethod, _ params: Params, as: Result.Type, timeout: Duration?
+  ) async throws -> Result {
+    guard SavedAnswers.methods.contains(method.rawValue) else {
+      guard let live else { throw Transport.TransportError.notReady }
+      return try await live.request(method, params, as: Result.self, timeout: timeout)
+    }
+    let key = SavedAnswers.key(method.rawValue, params)
+    let json = try await read(key) { live in
+      try await live.request(method, params, as: JSONValue.self, timeout: timeout)
+    }
+    return try ProtocolCodec.convert(json, to: Result.self)
+  }
+
+  @discardableResult
+  public func request<C: RemoteCommand>(_ command: C.Type, _ params: C.Params, timeout: Duration?)
+    async throws -> C.Result
+  {
     guard SavedAnswers.methods.contains(C.name) else {
       guard let live else { throw Transport.TransportError.notReady }
-      return try await live.request(command, params)
+      return try await live.request(command, params, timeout: timeout)
     }
     let key = SavedAnswers.key(C.name, params)
     do {
       guard let live else { throw Transport.TransportError.notReady }
-      let result = try await live.request(command, params)
+      let result = try await live.request(command, params, timeout: timeout)
       if let json = Self.json(result) { saved.save(json, key: key) }
       return result
     } catch {
