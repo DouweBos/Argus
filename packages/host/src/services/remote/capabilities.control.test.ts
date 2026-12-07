@@ -155,6 +155,7 @@ vi.mock("../session/sessionOps", () => ({
   getSessionBranchDiff: vi.fn(async () => "diff --git a b"),
   getSessionFullDiff: vi.fn(async () => "diff --git HEAD"),
   getSessionUntrackedDiff: vi.fn(async () => "diff --git new"),
+  pushSessionBranch: vi.fn(),
 }));
 vi.mock("../integrations/issueStart", () => ({
   prepareIssueStart: vi.fn(async (ref: string, prompt: string) => ({
@@ -1088,6 +1089,31 @@ describe("sessions.start_options", () => {
         ),
       ).rejects.toMatchObject({ code: "capability_denied" });
       expect(answerSecretRequest).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("git failures over the wire", () => {
+  it("keep their kind and recovery, so clients can offer the fix", async () => {
+    const { pushSessionBranch } = vi.mocked(
+      await import("../session/sessionOps"),
+    );
+    pushSessionBranch.mockRejectedValueOnce(
+      new GitError("non-fast-forward", "Push rejected", {
+        stderr: "! [rejected] (fetch first)",
+        recovery: "pull-then-push",
+      }),
+    );
+    appState.sessions.set("s1", { id: "s1" } as never);
+
+    await expect(
+      dispatch("sessions.push", { session_id: "s1" }, makeCtx(["control"])),
+    ).rejects.toMatchObject({
+      data: {
+        __gitError: true,
+        kind: "non-fast-forward",
+        recovery: "pull-then-push",
+      },
     });
   });
 });

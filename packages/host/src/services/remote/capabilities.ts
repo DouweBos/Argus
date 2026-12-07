@@ -985,14 +985,23 @@ async function control<T>(fn: () => Promise<T> | T): Promise<T> {
   try {
     return await fn();
   } catch (err) {
-    if (err instanceof GatewayError) {
-      throw err;
-    }
-    throw new GatewayError(
-      "bad_request",
-      err instanceof Error ? err.message : String(err),
-    );
+    throw asGatewayError(err);
   }
+}
+
+/** A GitError keeps its kind and recovery in `data`, so clients offer the fix (e.g. Pull Then Push). */
+function asGatewayError(err: unknown): GatewayError {
+  if (err instanceof GatewayError) {
+    return err;
+  }
+  if (err instanceof GitError) {
+    return new GatewayError("bad_request", err.message, serializeGitError(err));
+  }
+
+  return new GatewayError(
+    "bad_request",
+    err instanceof Error ? err.message : String(err),
+  );
 }
 
 const HANDLERS: Record<RemoteMethod, Handler> = {
@@ -4211,13 +4220,7 @@ async function dispatchExtension(
       })) ?? null
     );
   } catch (err) {
-    if (err instanceof GatewayError) {
-      throw err;
-    }
-    throw new GatewayError(
-      "bad_request",
-      err instanceof Error ? err.message : String(err),
-    );
+    throw asGatewayError(err);
   }
 }
 
