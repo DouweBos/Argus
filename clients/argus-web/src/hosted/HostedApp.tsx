@@ -11,6 +11,7 @@
 import { type ComponentType, useEffect, useState } from "react";
 import { Banner, Button, Card, Spinner } from "@argus/peacock";
 import { useAccountStore } from "../account/accountStore";
+import { isOwnAppHost } from "../account/memberApp";
 import { appNavigate } from "../routing/router";
 import { HOME } from "../routing/screens";
 import { useAppLocation } from "../routing/useAppLocation";
@@ -65,7 +66,7 @@ function HostGate({ hostId }: { hostId: string }) {
   const refresh = useAccountStore((s) => s.refresh);
   const [refreshed, setRefreshed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const computer = computers.find((c) => c.id === hostId);
+  const computer = computers.find((c) => c.id === hostId && isOwnAppHost(c));
   const reachable = !!computer && computer.routes.length > 0;
 
   useEffect(() => {

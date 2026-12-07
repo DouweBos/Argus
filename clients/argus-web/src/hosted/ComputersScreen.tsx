@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AccountMemberList,
   Banner,
@@ -6,6 +6,7 @@ import {
   SidebarHeaderAction,
 } from "@argus/peacock";
 import { useAccountStore } from "../account/accountStore";
+import { isOwnAppHost } from "../account/memberApp";
 import {
   type AccountComputer,
   presenceLabel,
@@ -50,9 +51,10 @@ function useDirectoryRefresh(refresh: () => Promise<void>): void {
 /** Reopening the last computer happens once per page load, so Back can leave it. */
 let reopened = false;
 
-/** Every computer on the account; picking one opens it (`?host=`) in the monitor. */
+/** The account's computers running this app; picking one opens it (`?host=`) in the monitor. */
 export function ComputersScreen() {
-  const computers = useAccountStore((s) => s.computers);
+  const all = useAccountStore((s) => s.computers);
+  const computers = useMemo(() => all.filter(isOwnAppHost), [all]);
   const lastHostId = useAccountStore((s) => s.lastHostId);
   const error = useAccountStore((s) => s.error);
   const refresh = useAccountStore((s) => s.refresh);

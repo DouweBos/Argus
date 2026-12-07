@@ -10,6 +10,7 @@ import dev.houwert.argus.kit.account.AccountMember
 import dev.houwert.argus.kit.account.AccountPresence
 import dev.houwert.argus.kit.account.AccountServiceError
 import dev.houwert.argus.kit.account.AccountVerifyResult
+import dev.houwert.argus.kit.account.appId
 import dev.houwert.argus.kit.storage.DeviceIdentity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -136,11 +137,15 @@ internal fun AccountStore.publishHosts() {
   if (pushToken != null && next.map { it.member } != previous.map { it.member }) scope.launch { syncPushRegistration() }
 }
 
+/** The hosts running this client's app; another app's hosts on a shared account can't serve it. */
+val AccountStore.ownAppHosts: List<AccountStore.Host>
+  get() = hosts.value.filter { it.member.appId == app.id }
+
 /** Account hosts as connectable identities: the log's Noise key pinned, this device's account-wide key to dial with. */
 val AccountStore.hostIdentities: List<DeviceIdentity>
   get() {
     val keys = vault.keys ?: return emptyList()
-    return hosts.value.filter { !it.isLocal }.map { host ->
+    return ownAppHosts.filter { !it.isLocal }.map { host ->
       val endpoints = host.endpoints.sortedBy { it.priority }
       DeviceIdentity(
         deviceId = "account:${host.id}", devPrivB64 = keys.noisePriv, devPubB64 = keys.noisePub,

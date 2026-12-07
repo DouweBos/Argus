@@ -11,6 +11,7 @@ import {
   ONLINE_WINDOW_MS,
 } from "./directory";
 import { FakeAccountService, miniKeys, runnerKeys } from "./fakeAccountService";
+import { isOwnAppHost, provideMemberApp } from "./memberApp";
 
 const LAN = { kind: "lan" as const, url: "ws://10.0.0.2:47615", priority: 0 };
 const TAILNET = { kind: "tailscale" as const, url: "ws://100.64.1.2:47615", priority: 1 };
@@ -54,8 +55,25 @@ describe("account directory", () => {
 
   it("names each computer's app, Argus for hosts from before apps", () => {
     const state = verified(new FakeAccountService().seed().addRunner());
-    const byId = Object.fromEntries(accountComputers(state, {}, 0).map((c) => [c.id, c.app]));
-    expect(byId).toEqual({ [miniKeys.id]: "Argus", [runnerKeys.id]: "Proteus runner" });
+    const byId = Object.fromEntries(
+      accountComputers(state, {}, 0).map((c) => [c.id, [c.app, c.appId]]),
+    );
+    expect(byId).toEqual({
+      [miniKeys.id]: ["Argus", "argus"],
+      [runnerKeys.id]: ["Proteus runner", "proteus"],
+    });
+  });
+
+  it("only offers the hosts of the app this client declared", () => {
+    const state = verified(new FakeAccountService().seed().addRunner());
+    const own = () => accountComputers(state, {}, 0).filter(isOwnAppHost).map((c) => c.id);
+    expect(own()).toEqual([miniKeys.id]);
+    provideMemberApp({ id: "proteus" });
+    try {
+      expect(own()).toEqual([runnerKeys.id]);
+    } finally {
+      provideMemberApp({ id: "argus" });
+    }
   });
 
   it("drops a record whose signature doesn't verify", () => {

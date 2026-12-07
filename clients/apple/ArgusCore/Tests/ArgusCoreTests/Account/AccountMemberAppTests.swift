@@ -167,6 +167,36 @@ struct AccountMemberAppTests {
   }
 }
 
+extension AccountMemberAppTests {
+  @Test("a client only offers the hosts of its own app", arguments: [false, true])
+  func ownAppHosts(asRunner: Bool) async throws {
+    let mini = TestKey(2)
+    let runner = TestKey(3)
+    let runnerHost = try runner.host("Runner").signingApp(Self.runner, seed: runner.seed)
+    let g = genesis()
+    let addMini = try AccountEntryBuilder.make(
+      accountId: service.accountId, epoch: 0, head: AccountHead(seq: 0, hash: g.hash), signer: phone.signer,
+      .addHost(member: mini.host("Mini"), requestId: "", sasCommit: "", proof: mini.proof(mini.host("Mini"))))
+    let addRunner = try AccountEntryBuilder.make(
+      accountId: service.accountId, epoch: 0, head: AccountHead(seq: 1, hash: addMini.hash), signer: phone.signer,
+      .addHost(member: runnerHost, requestId: "", sasCommit: "", proof: runner.proof(runnerHost)))
+    let entries = [g, addMini, addRunner]
+    let state = try #require(AccountLog.verify(entries).state)
+    service.seed(entries)
+    auth.signedIn = true
+    let store = makeStore(
+      app: asRunner ? Self.runner : .argus,
+      vault: AccountVault(keys: phone.deviceKeys, root: state.root, entries: entries))
+    var published: [DeviceIdentity] = []
+    store.onHostsChanged = { published = $0 }
+    await store.start()
+    let own = asRunner ? runnerHost.id : mini.id
+    #expect(Set(store.hosts.map(\.id)) == [mini.id, runnerHost.id])
+    #expect(store.ownAppHosts.map(\.id) == [own])
+    #expect(published.map(\.accountHostId) == [own])
+  }
+}
+
 extension AccountStore {
   /// The code a joining device shows, for asserting on `join`.
   fileprivate var joinSas: String? { pendingJoin?.sas?.sas }

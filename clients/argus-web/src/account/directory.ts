@@ -10,7 +10,7 @@ import type {
   LogState,
   PresenceEndpoint,
 } from "@argus/remote-protocol/account";
-import { memberAppLabel, verifyPresence } from "@argus/remote-protocol/account";
+import { memberAppId, memberAppLabel, verifyPresence } from "@argus/remote-protocol/account";
 import type { CachedPresence } from "./vault";
 
 /** A host is online when it checked in within this window (wire contract). */
@@ -21,6 +21,8 @@ export interface AccountComputer {
   name: string;
   /** The app it runs as: "Argus", "Proteus runner". */
   app: string;
+  /** Its app id ("argus", "proteus"); only hosts of this client's app can serve it. */
+  appId: string;
   platform: HostMember["platform"];
   noisePub: string;
   online: boolean;
@@ -95,6 +97,7 @@ export function accountComputers(
         id: host.id,
         name: host.name,
         app: memberAppLabel(host),
+        appId: memberAppId(host),
         platform: host.platform,
         noisePub: host.noise_pub,
         online: isOnline(held?.lastSeen ?? null, now),

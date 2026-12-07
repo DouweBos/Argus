@@ -120,11 +120,14 @@ extension AccountStore {
     }
   }
 
+  /// The hosts running this client's app; another app's hosts on a shared account can't serve it.
+  public var ownAppHosts: [Host] { hosts.filter { $0.member.appId == app.id } }
+
   /// Account hosts as connectable identities: the log's Noise key pinned, this
   /// device's account-wide key to dial with. The bundled host isn't remote.
   public var hostIdentities: [DeviceIdentity] {
     guard let keys = vault.keys else { return [] }
-    return hosts.filter { !$0.isLocal }.map { host in
+    return ownAppHosts.filter { !$0.isLocal }.map { host in
       let endpoints = host.endpoints.sorted { $0.priority < $1.priority }
       return DeviceIdentity(
         deviceId: "account:\(host.id)", devPrivB64: keys.noisePriv, devPubB64: keys.noisePub,

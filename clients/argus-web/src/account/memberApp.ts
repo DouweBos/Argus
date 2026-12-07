@@ -32,6 +32,11 @@ export function memberAppIdentity(): MemberAppIdentity {
   return declared;
 }
 
+/** Whether a host runs this client's app; another app's hosts on a shared account can't serve it. */
+export function isOwnAppHost(host: { appId: string }): boolean {
+  return host.appId === declared.id;
+}
+
 /** Whether a recorded member is the app `app` declares (no sig involved). */
 export function isDeclaredApp(
   recorded: { app?: MemberApp },

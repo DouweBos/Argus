@@ -99,6 +99,33 @@ class AccountStoreTest {
     assertEquals(DeviceIdentity.Source.Account, published.first().source)
   }
 
+  @Test fun onlyThisAppsHostsAreOffered() = runTest {
+    val phone = TestKey(1)
+    val mini = TestKey(2)
+    val runner = TestKey(3)
+    val runnerHost = runner.withApp(runner.host("Runner"), MemberAppIdentity("proteus", "Proteus runner"))
+    val g = service.genesis(phone)
+    val addMini = AccountEntryBuilder.make(
+      service.accountId, 0, AccountHead(0, g.hash), signer = phone.signer,
+      fields = AccountEntryBuilder.Fields.AddHost(mini.host("Mini"), "", "", mini.proof(mini.host("Mini"))),
+    )
+    val addRunner = AccountEntryBuilder.make(
+      service.accountId, 0, AccountHead(1, addMini.hash), signer = phone.signer,
+      fields = AccountEntryBuilder.Fields.AddHost(runnerHost, "", "", runner.proof(runnerHost)),
+    )
+    val entries = listOf(g, addMini, addRunner)
+    val state = AccountLog.verify(entries).state!!
+    service.seed(entries)
+    auth.signedIn = true
+    val (store, _) = store(AccountVault(keys = phone.deviceKeys, root = state.root, entries = entries))
+    var published = emptyList<DeviceIdentity>()
+    store.onHostsChanged = { published = it }
+    store.start()
+    assertEquals(setOf(mini.id, runnerHost.id), store.hosts.value.map { it.id }.toSet())
+    assertEquals(listOf(mini.id), store.ownAppHosts.map { it.id })
+    assertEquals(listOf<String?>(mini.id), published.map { it.accountHostId })
+  }
+
   @Test fun offlineLaunchKeepsAccountAndNextRefreshConfigures() = runTest {
     val phone = TestKey(1)
     val g = service.genesis(phone)
