@@ -271,6 +271,22 @@ export function CopyIcon({ size = 12, className, ...rest }: IconProps) {
   );
 }
 
+export function InfoIcon({ size = 14, className, ...rest }: IconProps) {
+  return (
+    <svg
+      className={className}
+      {...rest}
+      fill="currentColor"
+      height={size}
+      viewBox="0 0 16 16"
+      width={size}
+    >
+      <path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM.5 8a7.5 7.5 0 1 1 15 0 7.5 7.5 0 0 1-15 0Z" />
+      <path d="M8 7a.5.5 0 0 1 .5.5v3.75a.5.5 0 0 1-1 0V7.5A.5.5 0 0 1 8 7ZM8 5.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" />
+    </svg>
+  );
+}
+
 export function QuestionIcon({ size = 14, className, ...rest }: IconProps) {
   return (
     <svg

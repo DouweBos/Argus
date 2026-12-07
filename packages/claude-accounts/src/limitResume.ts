@@ -9,6 +9,7 @@
 
 import { info, capture as telemetryCapture, warn } from "@argus/host-kit";
 import { agentHost, emit } from "./config";
+import { continueNoteText, postAgentNote } from "./notes";
 
 export const CONTINUE_MESSAGE = "continue";
 
@@ -234,6 +235,10 @@ function scheduleContinue(
   });
   arm(agentId, state);
   announce(agentId);
+  postAgentNote(agentId, {
+    text: continueNoteText(state.dueAt),
+    kind: "limit",
+  });
 }
 
 function arm(agentId: string, state: LimitState): void {

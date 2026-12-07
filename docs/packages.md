@@ -94,6 +94,16 @@ Playable's runner does (`apps/runner/src/host/` in Playable):
   `toRemoteTranscriptDelta` puts on the wire), `transcriptPage` for
   `agents.transcript`, and `configureChatHistory` + `saveConversation` /
   `loadConversationByRunnerSession` + `fromSavedMessages` to resume.
+- **Notes in a chat**: a line the embedder posts itself ("Continuing at
+  14:00", "Switched to the Work account") goes in with
+  `withNote(conversation, text, kind)` from `@argus/conversation`: a
+  `role: "system"` message with `note: { kind }` (`limit`, `account` or
+  `info`, which picks the icon). Every Argus chat view (ArgusUI, the Mac's
+  transcript, `:ui` on Android and the desktop, the web client) draws it as a
+  muted divider, never as the agent's reply. On the wire it is a
+  `RemoteMessage` with `note`; its text is `text_blocks[0]`. The limit notes
+  `@argus/claude-accounts` raises arrive as `agent:note:<agentId>`
+  (`{ text, kind }`); pass them to `withNote` rather than writing your own.
 - **Claude accounts**: `configureClaudeAccounts({ dataDir, agents, … })`
   once, `applyActiveAccountToProcessEnv()` and `ensureDefaultAccountSeeded()`
   at boot, `envForAccount(resolveAccountForSession(pin))` as the env of every

@@ -2374,6 +2374,7 @@ data class ConversationMessage(
   @SerialName("handoff") val handoff: ConversationHandoff? = null,
   @SerialName("id") val id: String,
   @SerialName("images") val images: List<ImageAttachment>? = null,
+  @SerialName("note") val note: ConversationNote? = null,
   @SerialName("role") val role: ConversationMessageRole,
   @SerialName("source") val source: ConversationMessageSource? = null,
   @SerialName("textBlocks") val textBlocks: List<String>,
@@ -2404,6 +2405,24 @@ data class ConversationMessageSource(
   @SerialName("parentAgentId") val parentAgentId: String? = null,
   @SerialName("parentLabel") val parentLabel: String? = null,
   @SerialName("tool") val tool: ConversationMessageSourceTool,
+)
+
+@Serializable
+@JvmInline
+value class ConversationNoteKind(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val limit = ConversationNoteKind("limit")
+    val account = ConversationNoteKind("account")
+    val info = ConversationNoteKind("info")
+    val entries: List<ConversationNoteKind> = listOf(limit, account, info)
+  }
+}
+
+@Serializable
+data class ConversationNote(
+  @SerialName("kind") val kind: ConversationNoteKind,
 )
 
 @Serializable
@@ -6510,6 +6529,7 @@ data class RemoteMessage(
   @SerialName("author_url") val authorUrl: String? = null,
   @SerialName("command") val command: RemoteMessageCommand? = null,
   @SerialName("wake") val wake: RemoteMessageWake? = null,
+  @SerialName("note") val note: RemoteMessageNote? = null,
   @SerialName("is_error") val isError: Boolean? = null,
   @SerialName("timestamp") val timestamp: Double? = null,
   @SerialName("usage") val usage: RemoteTokenUsage? = null,
@@ -6546,6 +6566,24 @@ data class RemoteMessageHandoff(
   @SerialName("from_agent_id") val fromAgentId: String,
   @SerialName("from_runner") val fromRunner: String,
   @SerialName("to_runner") val toRunner: String,
+)
+
+@Serializable
+@JvmInline
+value class RemoteMessageNoteKind(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val limit = RemoteMessageNoteKind("limit")
+    val account = RemoteMessageNoteKind("account")
+    val info = RemoteMessageNoteKind("info")
+    val entries: List<RemoteMessageNoteKind> = listOf(limit, account, info)
+  }
+}
+
+@Serializable
+data class RemoteMessageNote(
+  @SerialName("kind") val kind: RemoteMessageNoteKind,
 )
 
 @Serializable

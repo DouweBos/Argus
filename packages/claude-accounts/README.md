@@ -89,6 +89,14 @@ the directory. Telemetry goes through `@argus/host-kit`'s `capture`; set
 | `agent:limit-stall:<agentId>`    | `true` / `false`                                      |
 | `agent:limit-resume:<agentId>`   | unix ms of the pending continue, or `null`            |
 | `agent:remote-message:<agentId>` | `{ message, author: "Argus" }` for a continue it sent |
+| `agent:note:<agentId>`           | `{ text, kind }`: a muted chat note, below            |
+
+A limit leaves a note in the chat: `Continuing at 14:00` (`kind: "limit"`)
+when a continue is scheduled, `Switched to the Work account`
+(`kind: "account"`) when a handoff moves the agent. Append it with
+`withNote(conversation, text, kind)` from `@argus/conversation` so every
+Argus chat view draws it muted; `continueNoteText` and `switchedNoteText`
+build the same text for a runner that posts its own.
 
 ## What stays in `@argus/host`
 

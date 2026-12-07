@@ -1,5 +1,5 @@
 import { ChatIcon, CheckIcon, ClockIcon, RefreshIcon } from "../../icons/Icons";
-import styles from "./WakeDivider.module.css";
+import { TranscriptDivider } from "../TranscriptDivider/TranscriptDivider";
 
 export type WakeReason =
   | "agent"
@@ -34,17 +34,10 @@ function WakeIcon({ reason }: { reason: string }) {
 /** Where the agent took a turn nobody sent it, and why: a quiet rule across the transcript. */
 export function WakeDivider({ reason, label, className }: WakeDividerProps) {
   return (
-    <div
-      role="separator"
-      aria-label={label}
-      className={[styles.divider, className].filter(Boolean).join(" ")}
-    >
-      <span className={styles.line} />
-      <span className={styles.label}>
-        <WakeIcon reason={reason} />
-        {label}
-      </span>
-      <span className={styles.line} />
-    </div>
+    <TranscriptDivider
+      icon={<WakeIcon reason={reason} />}
+      label={label}
+      className={className}
+    />
   );
 }

@@ -20,6 +20,7 @@ import {
   noteRateLimitLine,
   onTurnResult,
 } from "./limitResume";
+import { continueNoteText } from "./notes";
 
 const emitted: [string, unknown][] = [];
 const project = { enabled: true };
@@ -93,6 +94,11 @@ describe("auto-continue after a plan limit", () => {
     onTurnResult("a1", vi.fn());
     const due = limitResumeAt("a1");
     expect(due).toBe(Date.now() + 31 * 60_000);
+
+    expect(emitted).toContainEqual([
+      "agent:note:a1",
+      { text: continueNoteText(due!), kind: "limit" },
+    ]);
 
     cancelLimitResume("a1");
     expect(limitResumeAt("a1")).toBeNull();
@@ -217,5 +223,18 @@ describe("auto-continue after a plan limit", () => {
     forgetLimitResume("a1");
     expect(isLimitStalled("a1")).toBe(false);
     expect(emitted).toContainEqual(["agent:limit-stall:a1", false]);
+  });
+});
+
+describe("continueNoteText", () => {
+  it("names the weekday when the continue isn't today", () => {
+    const now = new Date(2026, 9, 3, 12, 0).getTime();
+    const today = new Date(2026, 9, 3, 14, 0);
+    expect(continueNoteText(today.getTime(), now)).toBe(
+      `Continuing at ${today.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
+    );
+    expect(continueNoteText(new Date(2026, 9, 4, 9, 0).getTime(), now)).toMatch(
+      /^Continuing Sunday at /,
+    );
   });
 });

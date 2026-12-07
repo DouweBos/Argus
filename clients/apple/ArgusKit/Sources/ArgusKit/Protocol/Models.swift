@@ -659,6 +659,32 @@ public struct RemoteMessageWake: Codable, Hashable, Sendable {
   }
 }
 
+/// A muted note from the host or an embedder ("Continuing at 14:00"); drawn
+/// like a divider, never as the agent's reply. Its text is `textBlocks[0]`.
+public struct RemoteMessageNote: Codable, Hashable, Sendable {
+  public struct Kind: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let limit = Kind(rawValue: "limit")
+    public static let account = Kind(rawValue: "account")
+    public static let info = Kind(rawValue: "info")
+  }
+
+  public var kind: Kind
+
+  public init(kind: Kind) {
+    self.kind = kind
+  }
+}
+
 /// A message that was one of the runner's own slash commands (`/compact keep the plan`).
 public struct RemoteMessageCommand: Codable, Hashable, Sendable {
   public var name: String
@@ -688,6 +714,7 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
   public var timestamp: Double?
   public var usage: RemoteTokenUsage?
   public var wake: RemoteMessageWake?
+  public var note: RemoteMessageNote?
 
   public init(
     id: String,
@@ -704,7 +731,8 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     isError: Bool? = nil,
     timestamp: Double? = nil,
     usage: RemoteTokenUsage? = nil,
-    wake: RemoteMessageWake? = nil
+    wake: RemoteMessageWake? = nil,
+    note: RemoteMessageNote? = nil
   ) {
     self.id = id
     self.role = role
@@ -721,10 +749,11 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     self.timestamp = timestamp
     self.usage = usage
     self.wake = wake
+    self.note = note
   }
 
   enum CodingKeys: String, CodingKey {
-    case id, role, images, source, handoff, author, command, timestamp, usage, wake
+    case id, role, images, source, handoff, author, command, timestamp, usage, wake, note
     case textBlocks = "text_blocks"
     case toolCalls = "tool_calls"
     case isError = "is_error"

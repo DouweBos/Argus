@@ -10,6 +10,7 @@ import type {
   ConversationCommand,
   ConversationDutyRun,
   ConversationHandoff,
+  ConversationNote,
   ConversationWake,
   ConversationWakeReason,
   AgentSlashCommand as SlashCommand,
@@ -21,6 +22,7 @@ export type {
   BackgroundTask,
   ConversationCommand,
   ConversationDutyRun,
+  ConversationNote,
   ConversationWake,
   ConversationWakeReason,
   ImageAttachment,
@@ -266,6 +268,8 @@ export interface ConversationMessage {
   id: string;
   /** Image attachments accompanying this message. */
   images?: ImageAttachment[];
+  /** A muted note (`role: "system"`), drawn like a divider rather than as a reply. */
+  note?: ConversationNote;
   role: "assistant" | "system" | "user";
   /** Origin metadata for system messages (e.g. MCP tool calls). */
   source?: SystemMessageSource;

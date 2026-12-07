@@ -19,6 +19,7 @@ import {
   isLimitStalled,
   limitResumeAt,
 } from "./limitResume";
+import { postAgentNote, switchedNoteText } from "./notes";
 
 /** Which control asked for the move. */
 export type AccountSwitchSource =
@@ -221,6 +222,11 @@ export async function handoffAgentToAccount(
   if (host.agent(agentId)?.accountId !== accountId) {
     throw "The agent couldn't move to that account.";
   }
+  const target = getClaudeAccount(accountId);
+  postAgentNote(agentId, {
+    text: switchedNoteText(target?.label || target?.email || "Claude"),
+    kind: "account",
+  });
   host.sendMessage(agentId, CONTINUE_MESSAGE);
   // The renderer only draws user bubbles for sends it made itself.
   emit(`agent:remote-message:${agentId}`, {

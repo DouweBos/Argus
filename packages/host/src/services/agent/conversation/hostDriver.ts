@@ -18,6 +18,7 @@ import {
   reduceEvent,
   withCapabilities,
   withInjectedPrompt,
+  withNote,
   withPermissionPending,
   withSystemMessage,
 } from "@argus/conversation/reducer";
@@ -25,6 +26,7 @@ import type {
   AgentCapabilities,
   AgentConversation,
   ConversationMessage,
+  ConversationNote,
   ImageAttachment,
   LlmStreamEvent,
   PermissionRequest,
@@ -213,6 +215,14 @@ function route(channel: string, payload: unknown): void {
     case "stderr":
       stderr(id, entry, payload as string);
       break;
+    case "note": {
+      const note = payload as {
+        text: string;
+        kind: ConversationNote["kind"];
+      };
+      update(id, entry, (c) => withNote(c, note.text, note.kind));
+      break;
+    }
   }
 }
 

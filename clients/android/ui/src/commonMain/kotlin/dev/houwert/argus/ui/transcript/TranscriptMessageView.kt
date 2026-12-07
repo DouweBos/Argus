@@ -56,6 +56,11 @@ fun TranscriptMessageView(message: RemoteMessage, modifier: Modifier = Modifier)
     WakeDivider(wake, message.textBlocks.firstOrNull() ?: "Picked back up on its own", modifier)
     return
   }
+  val note = message.note
+  if (note != null) {
+    NoteDivider(note, message.textBlocks.firstOrNull().orEmpty(), modifier)
+    return
+  }
   val isUser = message.role == RemoteMessageRole.user
   if (isUser) {
     // A sent message is inset from the leading edge; a reply fills the column, as on the Mac.

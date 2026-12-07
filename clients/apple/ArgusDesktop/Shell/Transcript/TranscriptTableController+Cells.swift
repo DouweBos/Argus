@@ -50,8 +50,9 @@ extension TranscriptTableController {
     cell.host.kind = kind(index)
     if case .segment(.single(let message)) = row(index) {
       cell.tip = TranscriptMessageRow.timestamp(message)
-      // Dividers (a teammate report, a handoff, a wake-up) have nothing to copy, edit or fork, and the bar would cover their link.
+      // Dividers (a teammate report, a handoff, a wake-up, a note) have nothing to copy, edit or fork, and the bar would cover their link.
       let divider = message.dutyRun != nil || message.handoff != nil || message.wake != nil
+        || message.note != nil
       cell.hover = message.displayBlocks.isEmpty || divider ? nil : (message, model, environment)
     } else {
       cell.tip = nil

@@ -14,7 +14,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock("./accounts", () => ({
   listClaudeAccounts: () => h.accounts,
-  getClaudeAccount: () => undefined,
+  getClaudeAccount: (id: string) => h.accounts.find((a) => a.id === id),
   resolveAccountForSession: (s?: { claude_account_id?: string | null }) =>
     s?.claude_account_id ?? "personal",
 }));
@@ -79,6 +79,7 @@ describe("handoffAgentToAccount", () => {
   });
 
   it("resumes the chat on the picked account and continues it", async () => {
+    h.accounts = [account("personal"), account("work", { label: "Work" })];
     addAgent();
 
     await handoffAgentToAccount("a1", "work");
@@ -89,6 +90,10 @@ describe("handoffAgentToAccount", () => {
     expect(h.emitted).toContainEqual([
       "agent:remote-message:a1",
       { message: "continue", author: "Argus" },
+    ]);
+    expect(h.emitted).toContainEqual([
+      "agent:note:a1",
+      { text: "Switched to the Work account", kind: "account" },
     ]);
     expect(h.forget).toHaveBeenCalledWith("a1");
     expect(h.capture).toHaveBeenCalledWith("agent_account_switched", {

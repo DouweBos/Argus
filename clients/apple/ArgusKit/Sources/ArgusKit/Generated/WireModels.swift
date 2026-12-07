@@ -6198,6 +6198,7 @@ extension ArgusProtocol {
     public var handoff: ConversationHandoff?
     public var id: String
     public var images: [ImageAttachment]?
+    public var note: ConversationNote?
     public var role: ConversationMessageRole
     public var source: ConversationMessageSource?
     public var textBlocks: [String]
@@ -6216,6 +6217,7 @@ extension ArgusProtocol {
       case handoff = "handoff"
       case id = "id"
       case images = "images"
+      case note = "note"
       case role = "role"
       case source = "source"
       case textBlocks = "textBlocks"
@@ -6226,7 +6228,7 @@ extension ArgusProtocol {
       case wake = "wake"
     }
 
-    public init(author: String? = nil, authorUrl: String? = nil, checkpointId: String? = nil, command: ConversationCommand? = nil, dutyRun: ConversationDutyRun? = nil, handoff: ConversationHandoff? = nil, id: String, images: [ImageAttachment]? = nil, role: ConversationMessageRole, source: ConversationMessageSource? = nil, textBlocks: [String], timestamp: Double, tone: ConversationMessageTone? = nil, toolCalls: [ConversationToolCall], usage: ConversationTokenUsage? = nil, wake: ConversationWake? = nil) {
+    public init(author: String? = nil, authorUrl: String? = nil, checkpointId: String? = nil, command: ConversationCommand? = nil, dutyRun: ConversationDutyRun? = nil, handoff: ConversationHandoff? = nil, id: String, images: [ImageAttachment]? = nil, note: ConversationNote? = nil, role: ConversationMessageRole, source: ConversationMessageSource? = nil, textBlocks: [String], timestamp: Double, tone: ConversationMessageTone? = nil, toolCalls: [ConversationToolCall], usage: ConversationTokenUsage? = nil, wake: ConversationWake? = nil) {
       self.author = author
       self.authorUrl = authorUrl
       self.checkpointId = checkpointId
@@ -6235,6 +6237,7 @@ extension ArgusProtocol {
       self.handoff = handoff
       self.id = id
       self.images = images
+      self.note = note
       self.role = role
       self.source = source
       self.textBlocks = textBlocks
@@ -6255,6 +6258,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(handoff, forKey: .handoff)
       try c.encode(id, forKey: .id)
       try c.encodeIfPresent(images, forKey: .images)
+      try c.encodeIfPresent(note, forKey: .note)
       try c.encode(role, forKey: .role)
       try c.encodeIfPresent(source, forKey: .source)
       try c.encode(textBlocks, forKey: .textBlocks)
@@ -6309,6 +6313,39 @@ extension ArgusProtocol {
       try c.encodeIfPresent(parentAgentId, forKey: .parentAgentId)
       try c.encodeIfPresent(parentLabel, forKey: .parentLabel)
       try c.encode(tool, forKey: .tool)
+    }
+  }
+
+  public struct ConversationNoteKind: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let limit = ConversationNoteKind(rawValue: "limit")
+    public static let account = ConversationNoteKind(rawValue: "account")
+    public static let info = ConversationNoteKind(rawValue: "info")
+  }
+
+  public struct ConversationNote: Codable, Sendable {
+    public var kind: ConversationNoteKind
+
+    enum CodingKeys: String, CodingKey {
+      case kind = "kind"
+    }
+
+    public init(kind: ConversationNoteKind) {
+      self.kind = kind
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(kind, forKey: .kind)
     }
   }
 
@@ -17574,6 +17611,7 @@ extension ArgusProtocol {
     public var authorUrl: String?
     public var command: RemoteMessageCommand?
     public var wake: RemoteMessageWake?
+    public var note: RemoteMessageNote?
     public var isError: Bool?
     public var timestamp: Double?
     public var usage: RemoteTokenUsage?
@@ -17591,12 +17629,13 @@ extension ArgusProtocol {
       case authorUrl = "author_url"
       case command = "command"
       case wake = "wake"
+      case note = "note"
       case isError = "is_error"
       case timestamp = "timestamp"
       case usage = "usage"
     }
 
-    public init(id: String, role: RemoteMessageRole, textBlocks: [String], toolCalls: [RemoteToolCall], images: [RemoteImageRef]? = nil, source: RemoteMessageSource? = nil, handoff: RemoteMessageHandoff? = nil, dutyRun: RemoteMessageDutyRun? = nil, author: String? = nil, authorUrl: String? = nil, command: RemoteMessageCommand? = nil, wake: RemoteMessageWake? = nil, isError: Bool? = nil, timestamp: Double? = nil, usage: RemoteTokenUsage? = nil) {
+    public init(id: String, role: RemoteMessageRole, textBlocks: [String], toolCalls: [RemoteToolCall], images: [RemoteImageRef]? = nil, source: RemoteMessageSource? = nil, handoff: RemoteMessageHandoff? = nil, dutyRun: RemoteMessageDutyRun? = nil, author: String? = nil, authorUrl: String? = nil, command: RemoteMessageCommand? = nil, wake: RemoteMessageWake? = nil, note: RemoteMessageNote? = nil, isError: Bool? = nil, timestamp: Double? = nil, usage: RemoteTokenUsage? = nil) {
       self.id = id
       self.role = role
       self.textBlocks = textBlocks
@@ -17609,6 +17648,7 @@ extension ArgusProtocol {
       self.authorUrl = authorUrl
       self.command = command
       self.wake = wake
+      self.note = note
       self.isError = isError
       self.timestamp = timestamp
       self.usage = usage
@@ -17628,6 +17668,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(authorUrl, forKey: .authorUrl)
       try c.encodeIfPresent(command, forKey: .command)
       try c.encodeIfPresent(wake, forKey: .wake)
+      try c.encodeIfPresent(note, forKey: .note)
       try c.encodeIfPresent(isError, forKey: .isError)
       try c.encodeIfPresent(timestamp, forKey: .timestamp)
       try c.encodeIfPresent(usage, forKey: .usage)
@@ -17721,6 +17762,39 @@ extension ArgusProtocol {
       try c.encode(fromAgentId, forKey: .fromAgentId)
       try c.encode(fromRunner, forKey: .fromRunner)
       try c.encode(toRunner, forKey: .toRunner)
+    }
+  }
+
+  public struct RemoteMessageNoteKind: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let limit = RemoteMessageNoteKind(rawValue: "limit")
+    public static let account = RemoteMessageNoteKind(rawValue: "account")
+    public static let info = RemoteMessageNoteKind(rawValue: "info")
+  }
+
+  public struct RemoteMessageNote: Codable, Sendable {
+    public var kind: RemoteMessageNoteKind
+
+    enum CodingKeys: String, CodingKey {
+      case kind = "kind"
+    }
+
+    public init(kind: RemoteMessageNoteKind) {
+      self.kind = kind
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(kind, forKey: .kind)
     }
   }
 

@@ -10,6 +10,7 @@ import type {
   ConversationCommand,
   ConversationDutyRun,
   ConversationMessage,
+  ConversationNote,
   ImageAttachment,
   LlmContentBlock,
   LlmStreamEvent,
@@ -348,6 +349,25 @@ export function withSystemMessage(
   msg: ConversationMessage,
 ): AgentConversation {
   return { ...existing, messages: [...existing.messages, msg] };
+}
+
+/**
+ * A muted note from the host or an embedder ("Continuing at 14:00"). Every
+ * client draws it like its own dividers, never as the agent's reply.
+ */
+export function withNote(
+  existing: AgentConversation,
+  text: string,
+  kind: ConversationNote["kind"] = "info",
+): AgentConversation {
+  return withSystemMessage(existing, {
+    id: crypto.randomUUID(),
+    role: "system",
+    note: { kind },
+    textBlocks: [text],
+    toolCalls: [],
+    timestamp: Date.now(),
+  });
 }
 
 /**

@@ -234,6 +234,8 @@ export * from "./components/Toggle/Toggle";
 export * from "./components/ToolCallRow/ToolCallRow";
 export * from "./components/TypingIndicator/TypingIndicator";
 export * from "./components/UnreadDivider/UnreadDivider";
+export * from "./components/NoteDivider/NoteDivider";
+export * from "./components/TranscriptDivider/TranscriptDivider";
 export * from "./components/WakeDivider/WakeDivider";
 export * from "./components/UsageMeter/UsageMeter";
 export * from "./components/ContextMeter/ContextMeter";

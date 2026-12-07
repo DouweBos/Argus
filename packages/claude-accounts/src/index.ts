@@ -38,3 +38,4 @@ export * from "./limitResume";
 export * from "./limitHandoff";
 export * from "./limitAutoSwitch";
 export * from "./accountSwitch";
+export * from "./notes";

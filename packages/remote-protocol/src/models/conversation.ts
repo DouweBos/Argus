@@ -143,6 +143,12 @@ export type ConversationWakeReason = z.infer<typeof ConversationWakeReason>;
 export const ConversationWake = z.object({ reason: ConversationWakeReason });
 export type ConversationWake = z.infer<typeof ConversationWake>;
 
+/** Marks a muted note ("Continuing at 14:00"): drawn like a divider, never as a reply. */
+export const ConversationNote = z.object({
+  kind: z.enum(["limit", "account", "info"]),
+});
+export type ConversationNote = z.infer<typeof ConversationNote>;
+
 /** A message that was one of the runner's own slash commands (`/compact keep the plan`). */
 export const ConversationCommand = z.object({
   /** Whatever followed the command's name. */
@@ -160,6 +166,7 @@ export const ConversationMessage = z.object({
   handoff: ConversationHandoff.optional(),
   id: z.string(),
   images: z.array(ImageAttachment).optional(),
+  note: ConversationNote.optional(),
   role: z.enum(["assistant", "system", "user"]),
   source: ConversationMessageSource.optional(),
   textBlocks: z.array(z.string()),

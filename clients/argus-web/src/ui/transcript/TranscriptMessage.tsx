@@ -18,6 +18,7 @@ import {
   MessageBubble,
   MessageEditForm,
   type MessageImage,
+  NoteDivider,
   parseQuestions,
   PlanApproval,
   QuestionForm,
@@ -181,6 +182,12 @@ export const TranscriptMessage = memo(function TranscriptMessage({
         reason={msg.wake.reason}
         label={msg.text_blocks[0] ?? "Picked back up on its own"}
       />
+    );
+  }
+
+  if (msg.note) {
+    return (
+      <NoteDivider kind={msg.note.kind} label={msg.text_blocks[0] ?? ""} />
     );
   }
 

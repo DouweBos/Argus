@@ -38,6 +38,8 @@ import dev.houwert.argus.kit.protocol.generated.RemoteBackgroundTask
 import dev.houwert.argus.kit.protocol.generated.RemoteBackgroundTaskStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteImageRef
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageNote
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageNoteKind
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
 import dev.houwert.argus.kit.protocol.generated.RemoteQueuedMessage
 import dev.houwert.argus.kit.protocol.generated.RemoteTodo
@@ -190,6 +192,9 @@ private object GalleryTranscript {
   private fun assistant(id: String, at: Int, text: List<String> = emptyList(), calls: List<RemoteToolCall> = emptyList()) =
     RemoteMessage(id, RemoteMessageRole.assistant, text, calls, timestamp = T0 + at * 1000)
 
+  private fun note(id: String, at: Int, kind: RemoteMessageNoteKind, label: String) =
+    RemoteMessage(id, RemoteMessageRole.system, listOf(label), emptyList(), note = RemoteMessageNote(kind), timestamp = T0 + at * 1000)
+
   val messages: List<RemoteMessage> = listOf(
     RemoteMessage(
       "m1", RemoteMessageRole.user,
@@ -219,6 +224,8 @@ private object GalleryTranscript {
           "- The README has a new *Appearance* section\n- Nothing changes for people who never open the picker",
       ),
     ),
+    note("n1", 340, RemoteMessageNoteKind.limit, "Continuing at 16:00"),
+    note("n2", 395, RemoteMessageNoteKind.account, "Switched to the Work account"),
     RemoteMessage(
       "m5", RemoteMessageRole.user,
       listOf(LinkedProjects.buildPreamble(listOf("/Users/me/Work/Grove", "/Users/me/Work/website"), "Nice. Run the tests and clean the build folder.")),

@@ -1,6 +1,7 @@
 import type { AgentTranscriptDelta } from "@argus/remote-protocol";
 import { EventPayloads } from "@argus/remote-protocol";
 import { describe, expect, it } from "vitest";
+import { emptyConversation, withNote } from "./reducer";
 import { toRemoteMessage, toRemoteTranscriptDelta } from "./transcript";
 
 const delta: AgentTranscriptDelta = {
@@ -122,6 +123,18 @@ describe("toRemoteMessage", () => {
       status: "completed",
       started_at: 5,
       duration_ms: 60_000,
+    });
+  });
+});
+
+describe("notes", () => {
+  it("carries a muted note to the wire as a system message", () => {
+    const conv = withNote(emptyConversation(), "Continuing at 14:00", "limit");
+    const out = toRemoteMessage(conv.messages[0]);
+    expect(out).toMatchObject({
+      role: "system",
+      text_blocks: ["Continuing at 14:00"],
+      note: { kind: "limit" },
     });
   });
 });

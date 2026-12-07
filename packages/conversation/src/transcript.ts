@@ -9,6 +9,7 @@ import type {
   EventPayloads,
   RemoteMessage,
   RemoteMessageCommand,
+  RemoteMessageNote,
   RemoteMessageWake,
   RemoteTask,
   RemoteTodo,
@@ -78,6 +79,7 @@ export interface RawMessage {
     status: "failed" | "succeeded";
   };
   wake?: { reason: RemoteMessageWake["reason"] };
+  note?: { kind: RemoteMessageNote["kind"] };
   isError?: boolean;
   timestamp?: number;
   usage?: RawTokenUsage;
@@ -260,6 +262,7 @@ export function toRemoteMessage(m: RawMessage): RemoteMessage {
     ...(m.authorUrl ? { author_url: m.authorUrl } : {}),
     ...(m.command?.name ? { command: toRemoteCommand(m.command) } : {}),
     ...(m.wake ? { wake: { reason: m.wake.reason } } : {}),
+    ...(m.note ? { note: { kind: m.note.kind } } : {}),
     is_error: m.isError,
     timestamp: m.timestamp,
   };

@@ -185,7 +185,8 @@ extension GalleryFixtures {
   private static func messages(_ state: TranscriptState) -> [[String: Any]] {
     switch state {
     case .empty: return []
-    case .idle, .stopped, .limit: return conversation + [finalAnswer]
+    case .idle, .stopped: return conversation + [finalAnswer]
+    case .limit: return conversation + [finalAnswer] + limitNotes
     case .working: return conversation + working
     case .streaming: return conversation + streamed
     case .thinking: return conversation + [finalAnswer, askedToStream]
@@ -245,6 +246,23 @@ extension GalleryFixtures {
         text: ["The iOS agent is done: the teammate screen builds and its gallery story renders in both themes."]),
       wake("w2", 50, "scheduled", "Scheduled check-in"),
       assistant("w3", 51, text: ["Nothing left to do: all three platforms are in and committed."]),
+    ]
+  }
+
+  /// The muted notes a plan limit leaves: a move to another account, then a scheduled continue.
+  private static var limitNotes: [[String: Any]] {
+    [
+      note("n0", 14, "account", "Switched to the Work account"),
+      user("n1", 14, "continue"),
+      assistant("n2", 15, text: ["Back on it: the iPad gallery story is next."]),
+      note("n3", 16, "limit", "Continuing at 16:00"),
+    ]
+  }
+
+  private static func note(_ id: String, _ minute: Double, _ kind: String, _ label: String) -> [String: Any] {
+    [
+      "id": id, "role": "system", "text_blocks": [label], "tool_calls": [], "timestamp": t(minute),
+      "note": ["kind": kind],
     ]
   }
 

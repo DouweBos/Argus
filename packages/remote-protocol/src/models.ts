@@ -380,6 +380,15 @@ export const RemoteMessageWake = z.object({
 });
 export type RemoteMessageWake = z.infer<typeof RemoteMessageWake>;
 
+/**
+ * A muted line from the host or an embedder ("Continuing at 14:00"), drawn
+ * like the dividers rather than as the agent's reply. `kind` picks the icon.
+ */
+export const RemoteMessageNote = z.object({
+  kind: z.enum(["limit", "account", "info"]),
+});
+export type RemoteMessageNote = z.infer<typeof RemoteMessageNote>;
+
 /** A message that was one of the runner's own slash commands. */
 export const RemoteMessageCommand = z.object({
   name: z.string(),
@@ -408,6 +417,8 @@ export const RemoteMessage = z.object({
   command: RemoteMessageCommand.optional(),
   /** Set on the divider at the start of a turn the agent took on its own. */
   wake: RemoteMessageWake.optional(),
+  /** Set on a muted note; its text is `text_blocks[0]`. */
+  note: RemoteMessageNote.optional(),
   is_error: z.boolean().optional(),
   timestamp: z.number().optional(),
   /** Token usage (assistant turns only) — drives the context-window meter. */

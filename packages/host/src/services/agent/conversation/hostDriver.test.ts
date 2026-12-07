@@ -413,6 +413,19 @@ describe("host conversation driver", () => {
     expect(snapshot()?.messages.at(-1)?.tone).toBe("error");
   });
 
+  it("folds a limit note in as a muted system note", async () => {
+    addAgent();
+    started();
+    line(INIT);
+    emitHostEvent(`agent:note:${AGENT}`, {
+      text: "Continuing at 14:00",
+      kind: "limit",
+    });
+
+    expect(texts()).toEqual(["system: Continuing at 14:00"]);
+    expect(snapshot()?.messages.at(-1)?.note).toEqual({ kind: "limit" });
+  });
+
   it("saves the mode and effort a resume should keep", async () => {
     addAgent();
     Object.assign(appState.agents.get(AGENT)!, {
