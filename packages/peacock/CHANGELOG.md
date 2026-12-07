@@ -1,5 +1,11 @@
 # @argus/peacock
 
+## 0.36.0
+
+### Minor Changes
+
+- 14e9ddf: Group projects in the sidebar with folders: create, rename and delete them, and move projects in and out by dragging or with Move to Folder. Every device attached to the computer sees the same folders. <!-- platforms: mac, ios, android, windows, linux -->
+
 ## 0.35.0
 
 ### Minor Changes

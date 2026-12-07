@@ -1,5 +1,18 @@
 # argus
 
+## 0.86.0
+
+### Minor Changes
+
+- 14e9ddf: Group projects in the sidebar with folders: create, rename and delete them, and move projects in and out by dragging or with Move to Folder. Every device attached to the computer sees the same folders.
+
+### Patch Changes
+
+- f74c77f: The computer picker only offers computers running this app, so another app's computers on a shared account no longer show up there.
+- 450b178: Pinned chats keep their title through an app restart instead of coming back as "Untitled conversation".
+- 7f4cc0b: A new PR Reviewer teammate links the pull request it reviewed.
+- c1dcd4a: Chats no longer lose your sent messages after a restart that follows a crash of the background agent process.
+
 ## 0.85.1
 
 ### Patch Changes
