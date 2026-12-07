@@ -68,7 +68,8 @@ system installer. Store installs never run the updater.
 
 ## Building
 
-The `:desktop` Gradle module in `clients/android` packages the app; the release
+The `:desktop` Gradle module in `clients/android` packages the app, on the
+reusable [`:desktop-kit`](desktop-kit.md) library; the release
 workflow drives it with these environment variables:
 
 | Variable                 | What                                                             |

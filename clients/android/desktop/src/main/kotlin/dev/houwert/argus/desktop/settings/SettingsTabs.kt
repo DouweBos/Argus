@@ -18,7 +18,7 @@ import dev.houwert.argus.desktop.DesktopConfig
 import dev.houwert.argus.desktop.DesktopModel
 import dev.houwert.argus.desktop.devicehosts.DeviceHostsPage
 import dev.houwert.argus.desktop.shell.DesktopShortcut
-import dev.houwert.argus.desktop.update.Updater
+import dev.houwert.argus.desktopkit.update.Updater
 import dev.houwert.argus.kit.protocol.generated.AppSettings
 import dev.houwert.argus.kit.protocol.generated.AppSettingsDefaultPermissionMode
 import dev.houwert.argus.kit.protocol.generated.AppSettingsLaunchRoute

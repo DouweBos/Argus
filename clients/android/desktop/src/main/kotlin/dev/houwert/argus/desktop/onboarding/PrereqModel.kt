@@ -3,7 +3,7 @@ package dev.houwert.argus.desktop.onboarding
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.liveBackend
 import dev.houwert.argus.core.stores.observeIpc
-import dev.houwert.argus.desktop.platform.DesktopShell
+import dev.houwert.argus.desktopkit.platform.DesktopShell
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
 import dev.houwert.argus.kit.protocol.ProtocolJson

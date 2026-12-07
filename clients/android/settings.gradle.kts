@@ -20,4 +20,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ArgusAndroid"
 
-include(":kit", ":core", ":ui", ":screens", ":app", ":desktop")
+include(":kit", ":core", ":ui", ":screens", ":app", ":desktop-kit", ":desktop")

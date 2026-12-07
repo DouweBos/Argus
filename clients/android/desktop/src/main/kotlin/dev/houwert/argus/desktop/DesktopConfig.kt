@@ -1,7 +1,10 @@
 package dev.houwert.argus.desktop
 
-import dev.houwert.argus.desktop.host.HostSupervisor
-import dev.houwert.argus.kit.net.LocalSockets
+import dev.houwert.argus.desktopkit.AppDirs
+import dev.houwert.argus.desktopkit.host.HostProfile
+import dev.houwert.argus.desktopkit.host.HostSupervisor
+import dev.houwert.argus.desktopkit.platform.DesktopShell
+import dev.houwert.argus.desktopkit.update.UpdateFeed
 import java.io.File
 
 /**
@@ -9,6 +12,14 @@ import java.io.File
  * `~/.argus-desktop-dev` and never to `~/.argus`; `ARGUS_ATTACH_HOME` only ever attaches.
  */
 object DesktopConfig {
+  const val APP_NAME = "Argus"
+  const val UPDATES_URL = "https://argus.houwert.dev/updates"
+  /** Where the session browser opens when its project sets no `browserUrl`. */
+  const val BROWSER_FALLBACK_URL = "https://argus.houwert.dev"
+  /** The user-preferences nodes the window and the browser's viewport persist in. */
+  const val WINDOW_PREFS_NODE = "dev/houwert/argus/desktop/window"
+  const val RUNTIME_PREFS_NODE = "dev/houwert/argus/desktop/runtime"
+
   val isDev: Boolean get() = System.getProperty("argus.dev") == "true"
   val version: String get() = System.getProperty("argus.version") ?: "0.0.0"
   val build: Int get() = System.getProperty("argus.build")?.toIntOrNull() ?: 0
@@ -17,51 +28,50 @@ object DesktopConfig {
     get() = when {
       isDev -> "dev"
       !System.getenv("APPIMAGE").isNullOrBlank() -> "appimage"
-      dev.houwert.argus.desktop.platform.DesktopShell.isWindows -> "msi"
+      DesktopShell.isWindows -> "msi"
       else -> "deb"
     }
 
   /** The update feed this build follows: `latest`, `beta` or `alpha`. */
   val channel: String get() = System.getProperty("argus.channel")?.takeIf { it in setOf("latest", "beta", "alpha") } ?: "latest"
+  val feedUrl: String get() = UpdateFeed.url(UPDATES_URL, channel)
+
+  /** Logs what would open outside the app instead of opening it. */
+  val dryOpen: Boolean get() = System.getenv("ARGUS_DEV_DRY_OPEN") != null
 
   /** The app's own files (preferences), apart from the host's home: `%APPDATA%\Argus`, `$XDG_CONFIG_HOME/argus`. */
-  val dataDir: File
-    get() {
-      val name = if (isDev) "argus-desktop-dev" else "argus-desktop"
-      val home = System.getProperty("user.home")
-      val base = when (dev.houwert.argus.desktop.platform.DesktopShell.os) {
-        dev.houwert.argus.desktop.platform.DesktopShell.Os.Windows -> System.getenv("APPDATA")?.takeIf { it.isNotBlank() } ?: home
-        dev.houwert.argus.desktop.platform.DesktopShell.Os.Mac -> File(home, "Library/Application Support").path
-        dev.houwert.argus.desktop.platform.DesktopShell.Os.Linux -> System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() } ?: File(home, ".config").path
-      }
-      return File(base, name)
-    }
+  val dataDir: File get() = AppDirs.data(if (isDev) "argus-desktop-dev" else "argus-desktop")
+
+  /** How Argus's host is started and named. */
+  val hostProfile = HostProfile(
+    displayName = "Argus host",
+    homeVariable = "ARGUS_HOME",
+    resourcesVariable = "ARGUS_RESOURCES",
+    // Node's ~4 GB default heap OOM-crashed long-running hosts.
+    nodeArguments = listOf("--max-old-space-size=8192"),
+    hostArguments = listOf("--desktop"),
+    // What `--desktop` records in `host.lock`: "mac" today, "desktop" once the host tells them apart.
+    lockOwners = setOf("mac", "desktop"),
+  )
 
   fun hostConfiguration(env: Map<String, String> = System.getenv()): HostSupervisor.Configuration {
     val attachHome = env["ARGUS_ATTACH_HOME"]?.takeIf { it.isNotBlank() }
     val home = File(attachHome ?: env["ARGUS_HOME"]?.takeIf { it.isNotBlank() } ?: defaultHome())
     // Packaged: the staged host under the app's resources (host/node, host/argus-host.js, host/resources).
-    val bundled = System.getProperty("compose.application.resources.dir")?.let { File(it, "host") }?.takeIf { File(it, "argus-host.js").exists() }
+    val bundled = AppDirs.bundledHost("argus-host.js")
     val checkout = File(System.getProperty("argus.checkout") ?: ".")
     return HostSupervisor.Configuration(
-      node = bundled?.let { File(it, if (LocalSockets.isWindows) "node.exe" else "node") }?.takeIf { it.exists() }?.path ?: "node",
-      hostScript = bundled?.let { File(it, "argus-host.js") } ?: File(checkout, "dist-host/argus-host.js"),
-      resources = bundled?.let { File(it, "resources") }?.takeIf { it.exists() },
+      node = bundled?.node?.path ?: "node",
+      hostScript = bundled?.script ?: File(checkout, "dist-host/argus-host.js"),
+      resources = bundled?.resources,
       home = home,
+      profile = hostProfile,
       attachOnly = attachHome != null,
     )
   }
 
   /** Machine-local caches outside any Argus home (an attach-only app must never write into `~/.argus`). */
-  fun cacheDir(env: Map<String, String> = System.getenv(), os: String = System.getProperty("os.name")): File {
-    val user = System.getProperty("user.home")
-    val name = if (isDev) "Argus Dev" else "Argus"
-    return when {
-      os.startsWith("Windows") -> File(env["LOCALAPPDATA"] ?: File(user, "AppData/Local").path, name)
-      os.startsWith("Mac") -> File(user, "Library/Caches/$name")
-      else -> File(env["XDG_CACHE_HOME"]?.takeIf { it.isNotBlank() } ?: File(user, ".cache").path, name.lowercase().replace(' ', '-'))
-    }
-  }
+  fun cacheDir(): File = AppDirs.cache(if (isDev) "Argus Dev" else "Argus")
 
   private fun defaultHome(): String {
     val user = System.getProperty("user.home")

@@ -34,6 +34,10 @@ None of the extracted packages imports `@argus/host`, and none reads
 - `new PortTunnelHub(sink, { sessionExists })` asks the host whether a
   tunnel's session still exists.
 
+The desktop app's own reusable half (host supervisor, platform bridge,
+updater, window and tray helpers, browser and device panels) is the Kotlin
+`:desktop-kit` module; see [Desktop kit](desktop-kit.md).
+
 ## Building
 
 In the workspace every package resolves to its TypeScript source (`exports`

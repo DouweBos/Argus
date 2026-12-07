@@ -1,6 +1,6 @@
 package dev.houwert.argus.desktop.onboarding
 
-import dev.houwert.argus.desktop.platform.DesktopShell
+import dev.houwert.argus.desktopkit.platform.DesktopShell
 import dev.houwert.argus.kit.protocol.generated.PrereqId
 import kotlin.test.Test
 import kotlin.test.assertEquals

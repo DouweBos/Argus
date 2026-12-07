@@ -1,4 +1,4 @@
-/** The app icon (`build/icon.png`) at the sizes Windows and Linux packages want. */
+/** An app icon (Argus's `build/icon.png` unless an embedder passes its own) at the sizes Windows and Linux packages want. */
 
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -21,9 +21,9 @@ const { PNG } = require("pngjs") as {
 
 export const ICON = path.join(ROOT, "build/icon.png");
 
-/** Box-filtered downscale of the square icon; plenty for a 1024px source. */
-export function writeIcon(size: number, dest: string): void {
-  const src = PNG.sync.read(fs.readFileSync(ICON));
+/** Box-filtered downscale of a square PNG (Argus's by default); plenty for a 1024px source. */
+export function writeIcon(size: number, dest: string, source = ICON): void {
+  const src = PNG.sync.read(fs.readFileSync(source));
   const out = new PNG({ width: size, height: size });
   const scale = src.width / size;
   for (let y = 0; y < size; y++) {

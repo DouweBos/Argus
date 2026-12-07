@@ -1,6 +1,7 @@
 package dev.houwert.argus.desktop.storage
 
 import dev.houwert.argus.app.stores.AppStore
+import dev.houwert.argus.desktopkit.storage.FileKeyValueStore
 import dev.houwert.argus.kit.account.AccountAuthenticating
 import dev.houwert.argus.kit.account.AccountServiceConfig
 import dev.houwert.argus.kit.net.NetworkPathWatcher

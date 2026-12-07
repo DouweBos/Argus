@@ -16,8 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.desktop.DesktopModel
 import dev.houwert.argus.desktop.shell.MainShell
-import dev.houwert.argus.desktop.host.HostSupervisor
-import dev.houwert.argus.desktop.update.Updater
+import dev.houwert.argus.desktop.host.appName
+import dev.houwert.argus.desktopkit.host.HostSupervisor
+import dev.houwert.argus.desktopkit.update.Updater
 import dev.houwert.argus.kit.net.Transport
 import dev.houwert.argus.ui.platform.pointingHand
 import dev.houwert.argus.ui.theme.ArgusTheme

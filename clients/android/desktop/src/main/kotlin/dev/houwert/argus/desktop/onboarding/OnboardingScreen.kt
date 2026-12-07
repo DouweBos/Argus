@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.desktop.DesktopConfig
 import dev.houwert.argus.desktop.DesktopModel
-import dev.houwert.argus.desktop.host.HostSupervisor
+import dev.houwert.argus.desktopkit.host.HostSupervisor
 import dev.houwert.argus.kit.protocol.generated.PrereqId
 import dev.houwert.argus.kit.protocol.generated.PrereqResult
 import dev.houwert.argus.kit.protocol.generated.PrereqStatus

@@ -15,6 +15,9 @@
  * node-pty and ripgrep are native and installed for the machine running
  * `pnpm install`, so this runs on the target platform: the release workflow
  * stages each one on its own runner. No simulator helpers and no codesign.
+ *
+ * An embedder runs it from its Argus checkout with `--lean` and adds its own
+ * files to `--out` afterwards (see docs/desktop-kit.md).
  */
 
 import fs from "node:fs";

@@ -1,6 +1,7 @@
 package dev.houwert.argus.desktop.runtime
 
 import androidx.compose.foundation.background
+import dev.houwert.argus.desktopkit.window.WindowShot
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize

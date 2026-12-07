@@ -97,7 +97,7 @@ jobs:
       - name: Test and package the desktop app
         run: |
           if [ -f desktop/build.gradle.kts ]; then
-            ./gradlew --no-daemon :desktop:test :desktop:packageDistributionForCurrentOS
+            ./gradlew --no-daemon :desktop-kit:test :desktop:test :desktop:packageDistributionForCurrentOS
           else
             echo "No :desktop module yet"
           fi

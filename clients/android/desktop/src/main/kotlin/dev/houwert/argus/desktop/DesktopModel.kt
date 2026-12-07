@@ -13,8 +13,8 @@ import dev.houwert.argus.core.stores.loadSessions
 import dev.houwert.argus.kit.protocol.generated.Commands
 import dev.houwert.argus.kit.protocol.generated.CommandsTypes
 import dev.houwert.argus.core.stores.refreshProjects
-import dev.houwert.argus.desktop.host.HostSupervisor
-import dev.houwert.argus.desktop.platform.PlatformBridge
+import dev.houwert.argus.desktopkit.host.HostSupervisor
+import dev.houwert.argus.desktopkit.platform.PlatformBridge
 import dev.houwert.argus.desktop.shell.DesktopDestination
 import dev.houwert.argus.desktop.shell.DesktopRouter
 import dev.houwert.argus.desktop.shell.DesktopRoutes
@@ -26,7 +26,7 @@ import dev.houwert.argus.desktop.shell.ShellContext
 import dev.houwert.argus.desktop.storage.DesktopAppStore
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
-import dev.houwert.argus.desktop.update.Updater
+import dev.houwert.argus.desktopkit.update.Updater
 import dev.houwert.argus.kit.net.Transport
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -129,11 +129,11 @@ class DesktopModel(
     DesktopTelemetry.capture(DesktopTelemetryEvent.RuntimeTabOpened(ref.tab))
   }
 
-  override fun openExternal(url: String) = dev.houwert.argus.desktop.platform.DesktopShell.openUrl(url)
+  override fun openExternal(url: String) = dev.houwert.argus.desktopkit.platform.DesktopShell.openUrl(url)
 
-  override fun openPath(path: String) = dev.houwert.argus.desktop.platform.DesktopShell.openPath(path)
+  override fun openPath(path: String) = dev.houwert.argus.desktopkit.platform.DesktopShell.openPath(path)
 
-  override fun reveal(path: String) = dev.houwert.argus.desktop.platform.DesktopShell.reveal(path)
+  override fun reveal(path: String) = dev.houwert.argus.desktopkit.platform.DesktopShell.reveal(path)
 
   /** Registers the git repository at [path] as a project; null on success, else why not. */
   suspend fun addProject(path: String): String? {
@@ -151,7 +151,7 @@ class DesktopModel(
 
   /** Add Project: the folder dialog, then the project's root session on screen; null on success or cancel, else why not. */
   suspend fun chooseAndAddProject(): String? {
-    val path = dev.houwert.argus.desktop.platform.FolderPicker.choose("Add Project") ?: return null
+    val path = dev.houwert.argus.desktopkit.platform.FolderPicker.choose("Add Project") ?: return null
     addProject(path)?.let {
       DesktopTelemetry.capture(DesktopTelemetryEvent.ProjectAdded(success = false))
       return it
@@ -181,9 +181,9 @@ class DesktopModel(
     scope.launch {
       updater.state.collect { state ->
         val stage = when (state) {
-          is dev.houwert.argus.desktop.update.Updater.State.Available -> "offered"
-          is dev.houwert.argus.desktop.update.Updater.State.Downloading -> "installing"
-          is dev.houwert.argus.desktop.update.Updater.State.Failed -> "failed"
+          is dev.houwert.argus.desktopkit.update.Updater.State.Available -> "offered"
+          is dev.houwert.argus.desktopkit.update.Updater.State.Downloading -> "installing"
+          is dev.houwert.argus.desktopkit.update.Updater.State.Failed -> "failed"
           else -> null
         }
         stage?.let { DesktopTelemetry.capture(DesktopTelemetryEvent.Update(it, DesktopConfig.channel)) }

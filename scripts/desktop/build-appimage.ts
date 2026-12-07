@@ -1,9 +1,12 @@
 /**
- * Wrap the `:desktop` app image (Compose's `createReleaseDistributable`) in an
+ * Wrap a Compose desktop app image (`createReleaseDistributable`) in an
  * AppImage. Unsigned: Linux doesn't need it. Runs on Linux.
  *
  *   tsx scripts/desktop/build-appimage.ts --app-image <dir with bin/Argus> --out Argus-x86_64.AppImage
+ *     [--name Argus] [--id argus] [--comment "…"] [--categories "Development;IDE;"] [--icon icon.png]
  *
+ * The defaults are Argus's; an embedder passes its own name (the launcher in
+ * `bin/`), id (the .desktop file and icon), comment, categories and icon.
  * APPIMAGETOOL overrides where appimagetool comes from (a path or a URL).
  */
 
@@ -25,6 +28,12 @@ function arg(flag: string): string {
   return value;
 }
 
+function option(flag: string, fallback: string): string {
+  const i = process.argv.indexOf(flag);
+
+  return (i >= 0 ? process.argv[i + 1] : undefined) ?? fallback;
+}
+
 async function appimagetool(dir: string): Promise<string> {
   const source = process.env.APPIMAGETOOL ?? APPIMAGETOOL_URL;
   if (!/^https?:/.test(source)) {
@@ -41,6 +50,13 @@ async function appimagetool(dir: string): Promise<string> {
   return tool;
 }
 
+const name = option("--name", "Argus");
+const id = option("--id", "argus");
+const comment = option("--comment", "Agentic IDE for front-end development");
+const categories = option("--categories", "Development;IDE;");
+const icon = process.argv.includes("--icon")
+  ? path.resolve(arg("--icon"))
+  : undefined;
 const appImage = path.resolve(arg("--app-image"));
 const out = path.resolve(arg("--out"));
 const appDir = `${out}.AppDir`;
@@ -48,23 +64,23 @@ fs.rmSync(appDir, { recursive: true, force: true });
 fs.cpSync(appImage, path.join(appDir, "usr"), { recursive: true });
 fs.writeFileSync(
   path.join(appDir, "AppRun"),
-  '#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/usr/bin/Argus" "$@"\n',
+  `#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/usr/bin/${name}" "$@"\n`,
   { mode: 0o755 },
 );
 fs.writeFileSync(
-  path.join(appDir, "argus.desktop"),
+  path.join(appDir, `${id}.desktop`),
   [
     "[Desktop Entry]",
     "Type=Application",
-    "Name=Argus",
-    "Comment=Agentic IDE for front-end development",
-    "Exec=Argus",
-    "Icon=argus",
-    "Categories=Development;IDE;",
+    `Name=${name}`,
+    `Comment=${comment}`,
+    `Exec=${name}`,
+    `Icon=${id}`,
+    `Categories=${categories}`,
     "",
   ].join("\n"),
 );
-writeIcon(256, path.join(appDir, "argus.png"));
+writeIcon(256, path.join(appDir, `${id}.png`), icon);
 
 const tool = await appimagetool(path.dirname(out));
 // The runner has no FUSE; the tool unpacks itself instead.

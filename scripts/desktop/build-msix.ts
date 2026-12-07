@@ -1,10 +1,12 @@
 /**
- * Pack the `:desktop` app image (Compose's `createReleaseDistributable`) into
- * an MSIX for the Microsoft Store, which signs and delivers it. Unsigned: it
+ * Pack a Compose desktop app image (`createReleaseDistributable`) into an
+ * MSIX for the Microsoft Store, which signs and delivers it. Unsigned: it
  * only installs through the Store. Runs on Windows, with the SDK's makeappx.
  *
  *   tsx scripts/desktop/build-msix.ts --app-image <dir with Argus.exe> --version 0.86.0 --out Argus.msix
+ *     [--name Argus] [--description "…"] [--icon icon.png]
  *
+ * The defaults are Argus's; `--name` is also the executable (`<name>.exe`).
  * The identity comes from Partner Center (Product identity):
  * MS_STORE_IDENTITY_NAME, MS_STORE_PUBLISHER (`CN=…`) and MS_STORE_PUBLISHER_DISPLAY_NAME.
  */
@@ -22,6 +24,12 @@ function arg(flag: string): string {
   }
 
   return value;
+}
+
+function option(flag: string, fallback: string): string {
+  const i = process.argv.indexOf(flag);
+
+  return (i >= 0 ? process.argv[i + 1] : undefined) ?? fallback;
 }
 
 function env(name: string): string {
@@ -57,6 +65,14 @@ function makeappx(): string {
   throw new Error(`no makeappx.exe under ${bin}`);
 }
 
+const name = option("--name", "Argus");
+const description = option(
+  "--description",
+  "Agentic IDE for front-end development",
+);
+const icon = process.argv.includes("--icon")
+  ? path.resolve(arg("--icon"))
+  : undefined;
 const appImage = path.resolve(arg("--app-image"));
 const out = path.resolve(arg("--out"));
 // The Store wants four numeric parts with the last one 0.
@@ -65,12 +81,12 @@ const version = `${arg("--version").replace(/-.*$/, "")}.0`;
 const staging = `${out}.d`;
 fs.rmSync(staging, { recursive: true, force: true });
 fs.cpSync(appImage, staging, { recursive: true });
-for (const [name, size] of [
+for (const [asset, size] of [
   ["StoreLogo", 50],
   ["Square44x44Logo", 44],
   ["Square150x150Logo", 150],
 ] as const) {
-  writeIcon(size, path.join(staging, "Assets", `${name}.png`));
+  writeIcon(size, path.join(staging, "Assets", `${asset}.png`), icon);
 }
 fs.writeFileSync(
   path.join(staging, "AppxManifest.xml"),
@@ -81,7 +97,7 @@ fs.writeFileSync(
   IgnorableNamespaces="uap rescap">
   <Identity Name="${xml(env("MS_STORE_IDENTITY_NAME"))}" Publisher="${xml(env("MS_STORE_PUBLISHER"))}" Version="${version}" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>Argus</DisplayName>
+    <DisplayName>${xml(name)}</DisplayName>
     <PublisherDisplayName>${xml(env("MS_STORE_PUBLISHER_DISPLAY_NAME"))}</PublisherDisplayName>
     <Logo>Assets\\StoreLogo.png</Logo>
   </Properties>
@@ -92,8 +108,8 @@ fs.writeFileSync(
     <Resource Language="en-us" />
   </Resources>
   <Applications>
-    <Application Id="Argus" Executable="Argus.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Argus" Description="Agentic IDE for front-end development"
+    <Application Id="${xml(name.replace(/[^A-Za-z0-9.]/g, ""))}" Executable="${xml(name)}.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="${xml(name)}" Description="${xml(description)}"
         BackgroundColor="transparent" Square150x150Logo="Assets\\Square150x150Logo.png" Square44x44Logo="Assets\\Square44x44Logo.png" />
     </Application>
   </Applications>

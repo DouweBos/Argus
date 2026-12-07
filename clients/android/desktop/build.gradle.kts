@@ -19,7 +19,7 @@ val updateChannel: String = providers.environmentVariable("ARGUS_UPDATE_CHANNEL"
 val checkoutRoot: String = rootProject.layout.projectDirectory.dir("../..").asFile.canonicalPath
 
 dependencies {
-  implementation(project(":screens"))
+  implementation(project(":desktop-kit"))
   implementation(compose.desktop.currentOs)
   implementation(libs.kotlinx.coroutines.swing)
   implementation(libs.jna)

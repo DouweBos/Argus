@@ -2,7 +2,7 @@ package dev.houwert.argus.desktop.shell
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyShortcut
-import dev.houwert.argus.desktop.platform.DesktopShell
+import dev.houwert.argus.desktopkit.platform.DesktopShell
 
 /** The app's keyboard shortcuts, one place for the menu bar, the palette's hints and Settings. Ctrl on Windows and Linux. */
 enum class DesktopShortcut(val title: String, val key: Key, val label: String, val shift: Boolean = false, val alt: Boolean = false) {
