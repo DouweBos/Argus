@@ -69,6 +69,7 @@ struct ArgusDesktopApp: App {
     Window("Argus", id: "main") {
       RootView()
         .modifier(AccountJoinPrompt())
+        .projectIcons(from: delegate.model.store)
         .environment(delegate.model)
         .environment(delegate.model.store)
         .environment(delegate.model.terminals)
@@ -95,6 +96,7 @@ struct ArgusDesktopApp: App {
       // Themed from outside: the window reads `\.theme` for its own background.
       SettingsWindow()
         .themed()
+        .projectIcons(from: delegate.model.store)
         .environment(delegate.model)
         .environment(delegate.model.store)
         .environment(delegate.model.automations)
@@ -107,6 +109,7 @@ struct ArgusDesktopApp: App {
     Window("Argus Assistant", id: assistantWindowId) {
       AssistantWindow()
         .themed()
+        .projectIcons(from: delegate.model.store)
         .environment(delegate.model)
         .environment(delegate.model.store)
     }

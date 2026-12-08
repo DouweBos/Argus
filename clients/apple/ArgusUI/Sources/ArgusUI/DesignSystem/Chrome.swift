@@ -86,9 +86,11 @@ private struct FlatIcon<Label: View>: View {
 
 // MARK: - Project badge
 
-/// A project's initials in a small rounded square, for rows and breadcrumbs.
+/// A project's app icon, or its initials, in a small rounded square, for rows
+/// and breadcrumbs. The icon comes from `\.projectIcons`, by `key`.
 public struct ProjectBadge: View {
   @Environment(\.theme) private var theme
+  @Environment(\.projectIcons) private var icons
   let name: String
   /// The project's path, which picks its colour; without one the badge stays neutral.
   var key: String?
@@ -109,8 +111,22 @@ public struct ProjectBadge: View {
   }
 
   public var body: some View {
+    if let icon = key.flatMap({ icons[$0] }) {
+      icon
+        .resizable()
+        .interpolation(.high)
+        .aspectRatio(contentMode: .fit)
+        .frame(width: side, height: side)
+        .clipShape(.rect(cornerRadius: 4))
+        .accessibilityHidden(true)
+    } else {
+      initials
+    }
+  }
+
+  private var initials: some View {
     let tint = key.map { ProjectAccent.color(for: $0, scheme: theme.scheme) }
-    Text(ChromeText.initials(name))
+    return Text(ChromeText.initials(name))
       .font(.scaled(size: size * 0.5, weight: .semibold))
       // Initials grow on a different curve than the square; shrink rather than become "…".
       .lineLimit(1)

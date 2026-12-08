@@ -71,7 +71,7 @@ export function AppToolbarTitle({
 export interface BreadcrumbStep {
   label: string;
   /** Wears the project's badge before it. */
-  project?: { name: string; key: string };
+  project?: { name: string; key: string; iconSrc?: string | null };
   onClick?: () => void;
   tooltip?: string;
 }
@@ -86,6 +86,7 @@ export function AppBreadcrumb({ steps }: { steps: BreadcrumbStep[] }) {
           <>
             {step.project && (
               <ProjectBadge
+                iconSrc={step.project.iconSrc}
                 name={step.project.name}
                 projectKey={step.project.key}
               />

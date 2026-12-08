@@ -81,6 +81,7 @@
           story.content()
         }
       }
+      .projectIcons(from: app.host)
       .environment(app)
       .environment(app.host)
       .environment(router)

@@ -16,6 +16,7 @@ import {
   AppSidebarProjectHeader,
   AppSidebarSessionRow,
 } from "@argus/peacock";
+import { projectIconSrc } from "../../lib/projectIcon";
 import type {
   RemoteAgentStatus,
   RemoteProject,
@@ -187,6 +188,7 @@ export function ProjectSection({
         busy={rootActivity?.busy}
         collapsed={worktrees.length > 0 ? collapsed : null}
         dragging={dragging}
+        iconSrc={projectIconSrc(project)}
         name={project.name}
         projectKey={project.repo_root}
         selected={projectOn}

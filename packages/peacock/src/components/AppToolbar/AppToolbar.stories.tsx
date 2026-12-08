@@ -6,6 +6,7 @@ import {
   RightSidebarIcon,
 } from "../../icons/Icons";
 import { FlatIconButton } from "../FlatIconButton/FlatIconButton";
+import { SAMPLE_PROJECT_ICON } from "../ProjectBadge/sampleIcon";
 import { AppBreadcrumb, AppToolbar, AppToolbarTitle } from "./AppToolbar";
 
 const meta: Meta<typeof AppToolbar> = {
@@ -26,7 +27,11 @@ export const Session: Story = {
           steps={[
             {
               label: "argus-web",
-              project: { name: "argus-web", key: "/src/argus-web" },
+              project: {
+                name: "argus-web",
+                key: "/src/argus-web",
+                iconSrc: SAMPLE_PROJECT_ICON,
+              },
               onClick: noop,
             },
             { label: "Restyle the web client", onClick: noop },

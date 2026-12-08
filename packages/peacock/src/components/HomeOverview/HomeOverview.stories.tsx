@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { ArgusLogo } from "../../icons/Icons";
 import { StatusDot } from "../Badge/Badge";
 import { InboxItemRow } from "../InboxItemRow/InboxItemRow";
+import { SAMPLE_PROJECT_ICON } from "../ProjectBadge/sampleIcon";
 import { TeammateAvatar } from "../TeammateAvatar/TeammateAvatar";
 import { UsageMeter } from "../UsageMeter/UsageMeter";
 import {
@@ -92,6 +93,7 @@ export const Default: Story = {
           <ProjectTileGrid>
             <ProjectTile
               age="21m ago"
+              iconSrc={SAMPLE_PROJECT_ICON}
               name="argus-web"
               projectKey="/src/argus-web"
               summary="2 sessions · 1 agent"

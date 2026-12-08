@@ -870,7 +870,8 @@ export class DeviceConnection
     if (
       channel === "project:added" ||
       channel === "project:removed" ||
-      channel === "project:folders"
+      channel === "project:folders" ||
+      channel === "project:icons"
     ) {
       if (!this.scope) {
         this.pushEvent("projects.changed", null, {});

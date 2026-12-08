@@ -26,6 +26,7 @@ import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.desktop.DesktopModel
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
+import dev.houwert.argus.ui.components.ProvideProjectIcons
 import dev.houwert.argus.ui.components.SettingsNavItem
 import dev.houwert.argus.ui.theme.ArgusTheme
 
@@ -37,7 +38,7 @@ fun SettingsWindow(model: DesktopModel, route: ArgusRoute.Settings) {
   Window(onCloseRequest = { model.settings.value = null }, state = state, title = "Settings") {
     val settings by model.appSettings.settings.collectAsState()
     ArgusTheme(AppSettingsModel.theme(settings)) {
-      CompositionLocalProvider(LocalAppStore provides model.app, LocalRouter provides model.router) {
+      CompositionLocalProvider(LocalAppStore provides model.app, LocalRouter provides model.router) { ProvideProjectIcons(model.host) {
         LaunchedEffect(Unit) { model.appSettings.load() }
         LaunchedEffect(page) { DesktopTelemetry.capture(DesktopTelemetryEvent.SettingsOpened(page.id)) }
         Row(Modifier.fillMaxSize().background(ArgusTheme.colors.bg)) {
@@ -51,7 +52,7 @@ fun SettingsWindow(model: DesktopModel, route: ArgusRoute.Settings) {
           }
           Box(Modifier.weight(1f).fillMaxHeight()) { key(page) { SettingsPageContent(model, page) } }
         }
-      }
+      } }
     }
   }
 }

@@ -44,6 +44,7 @@ struct RootView: View {
         // A device waiting to join the account is announced wherever the user is.
         .modifier(JoinRequestPrompt())
         .modifier(SpotlightIndexing())
+        .projectIcons(from: app.host)
         .environment(app)
         .environment(app.host)
         .environment(\.autoExpandImageReads, app.autoExpandImageReads)
@@ -88,6 +89,7 @@ struct RootView: View {
     .sheet(isPresented: $askingConsent) { TelemetryConsentSheet() }
     .sheet(isPresented: $router.assistantShown) {
       PhoneAssistantSheet { affordance in Telemetry.capture(.composerInput(affordance)) }
+        .projectIcons(from: app.host)
         .environment(app.host)
         .environment(\.theme, theme)
     }

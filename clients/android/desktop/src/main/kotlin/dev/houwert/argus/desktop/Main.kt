@@ -27,6 +27,7 @@ import dev.houwert.argus.desktopkit.window.BridgeWindowFocus
 import dev.houwert.argus.desktopkit.window.WindowPrefs
 import dev.houwert.argus.desktopkit.window.rememberSavedWindowState
 import dev.houwert.argus.desktopkit.window.trayNotifier
+import dev.houwert.argus.ui.components.ProvideProjectIcons
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusTheme
 import kotlinx.coroutines.MainScope
@@ -83,7 +84,7 @@ private fun ApplicationScope.ArgusDesktop(scope: kotlinx.coroutines.CoroutineSco
     BridgeWindowFocus(model.bridge)
     DesktopMenuBar(model) { quit("menu") }
     val settings by model.appSettings.settings.collectAsState()
-    ArgusTheme(AppSettingsModel.theme(settings)) { DesktopWindowContent(model) }
+    ArgusTheme(AppSettingsModel.theme(settings)) { ProvideProjectIcons(model.host) { DesktopWindowContent(model) } }
   }
   model.settings.collectAsState().value?.let { SettingsWindow(model, it) }
 }

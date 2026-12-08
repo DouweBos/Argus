@@ -6815,6 +6815,7 @@ data class RemoteProject(
   @SerialName("accent") val accent: String? = null,
   @SerialName("folder_id") val folderId: String? = null,
   @SerialName("color") val color: ProjectColor? = null,
+  @SerialName("icon_png") val iconPng: String? = null,
 )
 
 @Serializable

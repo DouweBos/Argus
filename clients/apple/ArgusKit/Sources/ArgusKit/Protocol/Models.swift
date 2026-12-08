@@ -19,6 +19,9 @@ public struct RemoteProject: Codable, Hashable, Sendable, Identifiable {
   public var color: ArgusProtocol.ProjectColor?
   /// Whether its own host takes a colour, when a merged list says per project; nil defers to the list.
   public var projectLooks: Bool?
+  /// The app icon or favicon the computer found for it, a base64 PNG at most
+  /// 64px square; nil when it found none, and on older computers.
+  public var iconPng: String?
 
   public var id: String { repoRoot }
 
@@ -27,6 +30,7 @@ public struct RemoteProject: Codable, Hashable, Sendable, Identifiable {
     case name, accent, color
     case folderId = "folder_id"
     case projectLooks = "project_looks"
+    case iconPng = "icon_png"
   }
 }
 

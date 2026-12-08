@@ -19,6 +19,8 @@ import {
   Spinner,
   StatusDot,
 } from "@argus/peacock";
+import { projectIconSrc } from "../lib/projectIcon";
+import type { RemoteProject } from "../lib/protocol";
 import { appNavigate } from "../routing/router";
 import type { DiffMode as Mode } from "../routing/screens";
 import { useConnectionStore } from "../stores/connection";
@@ -109,6 +111,7 @@ function repoState(session: RemoteSession | undefined) {
 /** Every repository of the session's cross-project session, its own first; empty for a single-repo one. */
 function crossProjectRepos(
   byRepo: Sessions,
+  projects: RemoteProject[],
   sessionId: string,
 ): CrossProjectRepoItem[] {
   const session = findSession(byRepo, sessionId);
@@ -119,12 +122,15 @@ function crossProjectRepos(
     return [];
   }
   const name = (root: string) => root.split("/").filter(Boolean).pop() ?? root;
+  const iconSrc = (root: string) =>
+    projectIconSrc(projects.find((p) => p.repo_root === root));
 
   return [
     {
       sessionId: primary.id,
       repoRoot: primary.repo_root,
       name: name(primary.repo_root),
+      iconSrc: iconSrc(primary.repo_root),
       branch: primary.branch,
       state: repoState(primary),
     },
@@ -132,6 +138,7 @@ function crossProjectRepos(
       sessionId: r.session_id,
       repoRoot: r.repo_root,
       name: name(r.repo_root),
+      iconSrc: iconSrc(r.repo_root),
       branch: r.branch,
       state: repoState(findSession(byRepo, r.session_id)),
     })),
@@ -156,7 +163,8 @@ export function ChangesView({
   const [diff, setDiff] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const sessionsByRepo = useProjectsStore((s) => s.sessionsByRepo);
-  const repos = crossProjectRepos(sessionsByRepo, sessionId);
+  const projects = useProjectsStore((s) => s.projects);
+  const repos = crossProjectRepos(sessionsByRepo, projects, sessionId);
 
   const refresh = useCallback(() => {
     loadGitStatus(sessionId).catch(() => {});

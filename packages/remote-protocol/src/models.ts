@@ -20,6 +20,12 @@ export const RemoteProject = z.object({
   folder_id: z.string().nullable().optional(),
   /** The badge colour the user picked; absent means the hash of its path picks one. */
   color: ProjectColor.nullable().optional(),
+  /**
+   * The project's app icon or favicon, found in its tracked files: a PNG of at
+   * most 64px, base64. Null when none was found with confidence (draw the
+   * initials); absent from older hosts.
+   */
+  icon_png: z.string().nullable().optional(),
 });
 export type RemoteProject = z.infer<typeof RemoteProject>;
 

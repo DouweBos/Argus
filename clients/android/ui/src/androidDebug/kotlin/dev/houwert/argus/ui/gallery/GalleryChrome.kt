@@ -42,6 +42,8 @@ import dev.houwert.argus.ui.components.PanelHeader
 import dev.houwert.argus.ui.components.PillTab
 import dev.houwert.argus.ui.components.PillTabBar
 import dev.houwert.argus.ui.components.ProjectBadge
+import dev.houwert.argus.ui.components.ProvideProjectIcons
+import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.ui.components.SectionLabel
 import dev.houwert.argus.ui.components.card
 import dev.houwert.argus.ui.components.panel
@@ -86,7 +88,10 @@ internal fun ChromePage() {
   }
   Story("Breadcrumb and badges") {
     Breadcrumb(listOf(BreadcrumbStep("Argus", badge = "Argus", badgeKey = "/r/Argus") {}, BreadcrumbStep("Unify the start composer")))
-    FlowRow(spacing = 6.dp, packed = true) { for (p in galleryProjects) ProjectBadge(p, key = "/r/$p", size = 22.dp) }
+    // "website" and "mobile-app" carry a detected app icon; the rest fall back to their initials.
+    ProvideProjectIcons(galleryProjects.map { RemoteProject("/r/$it", it, iconPng = galleryProjectIcons[it]) }) {
+      FlowRow(spacing = 6.dp, packed = true) { for (p in galleryProjects) ProjectBadge(p, key = "/r/$p", size = 22.dp) }
+    }
     var query by remember { mutableStateOf("") }
     ChromeSearchField(query, { query = it }, Modifier.fillMaxWidth().card(4.dp))
   }
@@ -153,3 +158,9 @@ internal fun IconsPage() {
     }
   }
 }
+
+/** A real 32px PNG (an orange tile on red), standing in for a detected app icon. */
+private const val GALLERY_ICON_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAHlBMVEXoUFvubFX6nEz/s0f1iVD/tUz/0Iz/8dz/////vF3VdrFmAAAAY0lEQVQ4y92SSQ6AMAhFWyhD739hF8bagfoTd/q2PAhTSr8iE3dQnuOFJ8qUzwtjDVoFGgQOiARRc1PZCtVP6kYQv5BY0CZoLFgTLBb85mUF2AOcAu7haZPwWPDc8GHwy32bAyRuBm5TNkwYAAAAAElFTkSuQmCC"
+
+private val galleryProjectIcons = mapOf("website" to GALLERY_ICON_PNG, "mobile-app" to GALLERY_ICON_PNG)
