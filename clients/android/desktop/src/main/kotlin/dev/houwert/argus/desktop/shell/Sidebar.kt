@@ -3,6 +3,7 @@ package dev.houwert.argus.desktop.shell
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -137,13 +138,29 @@ private fun AddProjectMenu(model: DesktopModel, newFolder: () -> Unit) {
 @Composable
 private fun SidebarFooter(model: DesktopModel, route: ArgusRoute) {
   val theme = ArgusTheme.colors
+  val usagePinned by model.usagePin.pinned.collectAsState()
   Column {
     HorizontalDivider(color = theme.borderSubtle)
+    if (usagePinned) SidebarPinnedUsage(model)
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
       FlatIconButton(ArgusIcon.gear, "Settings", size = 28.dp) { model.navigate(ArgusRoute.Settings()) }
       Spacer(Modifier.weight(1f))
       for (destination in SidebarDestination.footer) {
-        FlatIconButton(destination.icon, destination.title, selected = destination.isOn(route), size = 28.dp) { model.navigate(destination.route) }
+        // Usage's right-click pins its session limits above this row.
+        val pinMenu: (@Composable ColumnScope.(() -> Unit) -> Unit)? =
+          if (destination.route is ArgusRoute.Usage) {
+            { dismiss ->
+              DropdownMenuItem(
+                { Text(if (usagePinned) "Unpin from Sidebar" else "Pin to Sidebar") },
+                { dismiss(); model.usagePin.set(!usagePinned) }, modifier = Modifier.pointingHand(),
+              )
+            }
+          } else {
+            null
+          }
+        ContextMenuBox(menu = pinMenu) {
+          FlatIconButton(destination.icon, destination.title, selected = destination.isOn(route), size = 28.dp) { model.navigate(destination.route) }
+        }
       }
       FlatIconButton(ArgusIcon.notifications, "Notifications", selected = route == ArgusRoute.Notifications, size = 28.dp) {
         model.navigate(ArgusRoute.Notifications)

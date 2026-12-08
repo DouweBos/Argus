@@ -44,6 +44,10 @@ struct AppearanceSettingsTab: View {
           "Show usage limits in agent details",
           description: "List what's left of the agent's plan limits in the session details card.",
           isOn: $prefs.showUsageLimitsInDetails.tracked(.usageLimitsInDetails))
+        SettingsToggleRow(
+          "Pin usage limits to the sidebar",
+          description: "Keep each account's current session limit, with its pace, above the sidebar's bottom row.",
+          isOn: $prefs.pinUsageInSidebar.tracked(.pinUsageInSidebar))
       }
     }
   }

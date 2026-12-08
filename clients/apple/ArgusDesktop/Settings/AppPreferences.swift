@@ -35,6 +35,7 @@ final class AppPreferences {
     static let deviceName = "argus:device.name"
     static let showInMenuBar = AppPreferences.showInMenuBarKey
     static let usageLimitsInDetails = "argus:contextCard.usageLimits"
+    static let pinUsageInSidebar = "argus:sidebar.pinUsage"
     static let shortcuts = "argus:keyboard.shortcuts"
     static let panelDock = "argus:panel.dock"
   }
@@ -88,6 +89,11 @@ final class AppPreferences {
   /// The session details card lists what's left of the front agent's plan limits.
   var showUsageLimitsInDetails: Bool {
     didSet { defaults.set(showUsageLimitsInDetails, forKey: Key.usageLimitsInDetails) }
+  }
+
+  /// The sidebar keeps the Usage button's session-limits card open above its foot.
+  var pinUsageInSidebar: Bool {
+    didSet { defaults.set(pinUsageInSidebar, forKey: Key.pinUsageInSidebar) }
   }
 
   /// Where the side panel docks: beside the centre or under it.
@@ -202,6 +208,7 @@ final class AppPreferences {
     showInMenuBar = defaults.bool(forKey: Key.showInMenuBar)
     panelDock = PanelDock(rawValue: defaults.string(forKey: Key.panelDock) ?? "") ?? .right
     showUsageLimitsInDetails = defaults.object(forKey: Key.usageLimitsInDetails) as? Bool ?? true
+    pinUsageInSidebar = defaults.bool(forKey: Key.pinUsageInSidebar)
     customEditors = CustomEditor.sanitize(defaults.data(forKey: Key.customEditors))
     editorFontName = defaults.string(forKey: Key.editorFontName) ?? ""
     editorFontSize = (defaults.object(forKey: Key.editorFontSize) as? Double).map { min(max($0, 8), 32) } ?? 13

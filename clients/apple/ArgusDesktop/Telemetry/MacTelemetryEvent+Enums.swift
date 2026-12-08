@@ -93,6 +93,12 @@ extension MacTelemetryEvent {
     case legacySecrets = "legacy_secrets"
   }
 
+  enum SidebarUsageAction: String {
+    case pin
+    case unpin
+    case open
+  }
+
   enum HomeCardAction: String {
     case open
     case dismiss

@@ -84,6 +84,11 @@ private fun GeneralPage(model: DesktopModel) {
           { set(AppSettings(launchRoute = it)) },
         )
       }
+      val usagePinned by model.usagePin.pinned.collectAsState()
+      SettingsToggleRow(
+        "Pin usage limits to the sidebar", usagePinned, { model.usagePin.set(it) },
+        description = "Keep each account's current session limit, with its pace, above the sidebar's bottom row.",
+      )
     }
     SettingsGroup(title = "Quitting") {
       SettingsRow("With agents running", description = "Whether quitting stops them or leaves them running for next time.") {

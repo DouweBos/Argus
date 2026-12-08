@@ -1,7 +1,7 @@
 import ArgusKit
 import Foundation
 
-/// Plan limits for one Claude account (or three, pooled) and five other runners
+/// Plan limits for one Claude account (or two on different plans, or three, pooled) and five other runners
 /// (fine, failing, without limits), a week of usage across four runners, and
 /// model prices with a hand-set price and a mapping, and a model filter with
 /// both lists in use.
@@ -39,6 +39,13 @@ extension GalleryFixtures {
     usage.merging([
       RemoteMethod.usageLimits.rawValue: GalleryJSON.encode(
         usageLimits(accounts: [workAccount, personalAccount, spentAccount]))
+    ]) { $1 }
+  }
+
+  /// Two Claude accounts on different plans: Work on Max, a Team seat.
+  public static var usageTwoAccounts: [String: String] {
+    usage.merging([
+      RemoteMethod.usageLimits.rawValue: GalleryJSON.encode(usageLimits(accounts: [workAccount, spentAccount]))
     ]) { $1 }
   }
 

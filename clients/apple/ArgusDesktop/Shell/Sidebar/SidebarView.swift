@@ -32,6 +32,7 @@ struct SidebarView: View {
       if store.connection != .ready {
         ConnectionBadge(state: store.connection).padding(8)
       }
+      if AppPreferences.shared.pinUsageInSidebar { SidebarPinnedUsage() }
       SidebarBottomBar()
     }
     .background(theme.sidebar.ignoresSafeArea())

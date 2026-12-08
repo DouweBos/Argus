@@ -1404,13 +1404,14 @@ Settings → General → Startup in Argus for Mac. These live on this Mac only.
 
 ---
 
-## Agent details (Mac app)
+## Interface (desktop app)
 
-Settings → Appearance → Interface in Argus for Mac. This lives on this Mac only.
+Settings → Appearance → Interface in Argus for Mac. These live on this computer only.
 
-| Setting                                | Default | Description                                                                                                                                                                                                                                                                             |
-| -------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Show usage limits in agent details** | on      | The session details card lists what's left of each plan window the agent in front draws on: every Claude account for Claude Code, else its runner's own limits. Hover a meter for its reset time and pace; **Usage Limits** opens Usage. The iPhone's session details always show them. |
+| Setting                                | Default | Description                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Show usage limits in agent details** | on      | The session details card lists what's left of each plan window the agent in front draws on: every Claude account for Claude Code, else its runner's own limits. Hover a meter for its reset time and pace; **Usage Limits** opens Usage. The iPhone's session details always show them.                                                                                                         |
+| **Pin usage limits to the sidebar**    | off     | Keeps the Usage button's card — each Claude account's current session limit — open above the sidebar's bottom row, with a tick on each bar marking where an even spend would be by now. Click it to open Usage. Also on the Usage button's right-click menu (**Pin to Sidebar**), and the card's own (**Unpin from Sidebar**). On Windows and Linux it's under Settings → General → Appearance. |
 
 ---
 
