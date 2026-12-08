@@ -27,24 +27,24 @@ export interface Candidate {
   rank: number;
 }
 
-/** The `git ls-files` pathspecs that can match a candidate. */
+/** The `git ls-files` pathspecs that can match a candidate; `classify` ignores case too. */
 export const PATHSPECS = [
-  ":(glob)**/AppIcon.appiconset/Contents.json",
-  ":(glob)**/app.json",
-  ":(glob)**/app.config.json",
-  ":(glob)**/src-tauri/icons/*.png",
-  ":(glob)**/build/icon.png",
-  ":(glob)**/res/mipmap-*/ic_launcher.png",
-  ":(glob)**/apple-touch-icon*.png",
-  ":(glob)**/app/icon.png",
-  ":(glob)**/app/apple-icon.png",
-  ":(glob)**/logo512.png",
-  ":(glob)**/logo192.png",
-  ":(glob)**/android-chrome-*.png",
-  ":(glob)**/favicon*.png",
-  ":(glob)**/favicon.ico",
-  ":(glob)icon.png",
-  ":(glob)logo.png",
+  ":(glob,icase)**/AppIcon.appiconset/Contents.json",
+  ":(glob,icase)**/app.json",
+  ":(glob,icase)**/app.config.json",
+  ":(glob,icase)**/src-tauri/icons/*.png",
+  ":(glob,icase)**/build/icon.png",
+  ":(glob,icase)**/res/mipmap-*/ic_launcher.png",
+  ":(glob,icase)**/apple-touch-icon*.png",
+  ":(glob,icase)**/app/icon.png",
+  ":(glob,icase)**/app/apple-icon.png",
+  ":(glob,icase)**/logo512.png",
+  ":(glob,icase)**/logo192.png",
+  ":(glob,icase)**/android-chrome-*.png",
+  ":(glob,icase)**/favicon*.png",
+  ":(glob,icase)**/favicon.ico",
+  ":(glob,icase)icon.png",
+  ":(glob,icase)logo.png",
 ];
 
 /**
@@ -106,11 +106,17 @@ export function classify(path: string): Candidate | null {
       kind: "appiconset",
       source: "app_icon",
       tier: 1,
-      rank: depth,
+      rank: depth * 10,
     };
   }
   if ((file === "app.json" || file === "app.config.json") && depth <= 2) {
-    return { path, kind: "expo", source: "expo", tier: 1, rank: depth };
+    return {
+      path,
+      kind: "expo",
+      source: "expo",
+      tier: 1,
+      rank: depth * 10,
+    };
   }
   if (dir === "icons" && parts[depth - 2] === "src-tauri") {
     const size = TAURI_SIZES.indexOf(file);

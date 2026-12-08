@@ -4,7 +4,7 @@
  * null, and the clients draw their initials instead.
  *
  * `projects.list` must not wait on a scan, so it reads `cachedProjectIcon` and
- * the scan runs behind it; a result that changes fires `project:icons`, which
+ * the scan runs behind it; results that change fire one `project:icons`, which
  * the gateway turns into `projects.changed` so clients list again. Every scan
  * is saved (see `store.ts`), so a restart shows the last icon straight away.
  */
@@ -43,6 +43,20 @@ interface Entry {
 
 const cache = new Map<string, Entry>();
 const inFlight = new Map<string, Promise<void>>();
+/** Scans settle together at launch; clients list projects again once for all of them. */
+const ANNOUNCE_DELAY_MS = 100;
+let announceTimer: ReturnType<typeof setTimeout> | null = null;
+
+function announceIcons(): void {
+  if (announceTimer) {
+    return;
+  }
+  announceTimer = setTimeout(() => {
+    announceTimer = null;
+    emitHostEvent("project:icons");
+  }, ANNOUNCE_DELAY_MS);
+  announceTimer.unref?.();
+}
 
 /**
  * The project's icon as last found (base64 PNG), or null. Starts a scan when
@@ -78,23 +92,35 @@ function refresh(repoRoot: string): void {
     return;
   }
   const run = findProjectIcon(repoRoot)
-    .catch((err: unknown) => {
-      log.warn("icon detection failed", { error: String(err) });
-
-      return null;
-    })
-    .then((found) => {
-      const icon = found?.icon ?? null;
-      const before = cache.get(repoRoot);
-      const at = Date.now();
-      // Each scan (at most daily per project): how often projects get an icon, and from where.
-      capture("project_icon_detected", { source: found?.source ?? "none" });
-      cache.set(repoRoot, { icon, at, outdated: false });
-      saveIcon(repoRoot, { version: ICON_SCAN_VERSION, icon, checked_at: at });
-      if ((before?.icon ?? null) !== icon) {
-        emitHostEvent("project:icons");
-      }
-    })
+    .then(
+      (found) => {
+        const icon = found?.icon ?? null;
+        const before = cache.get(repoRoot);
+        const at = Date.now();
+        // Each scan (at most daily per project): how often projects get an icon, and from where.
+        capture("project_icon_detected", { source: found?.source ?? "none" });
+        cache.set(repoRoot, { icon, at, outdated: false });
+        saveIcon(repoRoot, {
+          version: ICON_SCAN_VERSION,
+          icon,
+          checked_at: at,
+        });
+        if ((before?.icon ?? null) !== icon) {
+          announceIcons();
+        }
+      },
+      (err: unknown) => {
+        // A folder that's gone for now (an unmounted drive) or a failed read
+        // isn't "no icon": keep the last answer, unsaved, and try again later.
+        log.warn("icon detection failed", { error: String(err) });
+        const before = cache.get(repoRoot);
+        cache.set(repoRoot, {
+          icon: before?.icon ?? null,
+          at: Date.now(),
+          outdated: false,
+        });
+      },
+    )
     .finally(() => inFlight.delete(repoRoot));
   inFlight.set(repoRoot, run);
 }
@@ -103,7 +129,17 @@ function refresh(repoRoot: string): void {
 export async function detectProjectIcon(
   repoRoot: string,
 ): Promise<string | null> {
-  return (await findProjectIcon(repoRoot))?.icon ?? null;
+  return (await findProjectIcon(repoRoot).catch(() => null))?.icon ?? null;
+}
+
+async function exists(dir: string): Promise<boolean> {
+  try {
+    await fs.access(dir);
+
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function findProjectIcon(
@@ -112,7 +148,12 @@ async function findProjectIcon(
   let listed: string;
   try {
     listed = await git(repoRoot, ["ls-files", "-z", "--", ...PATHSPECS]);
-  } catch {
+  } catch (err) {
+    if (!(await exists(repoRoot))) {
+      // Gone for now, not iconless: the caller keeps what it had.
+      throw err;
+    }
+
     // Not a git checkout (or git is missing): no icon rather than a guess.
     return null;
   }
@@ -191,4 +232,8 @@ async function readText(full: string): Promise<string | null> {
 export function resetProjectIconCache(): void {
   cache.clear();
   inFlight.clear();
+  if (announceTimer) {
+    clearTimeout(announceTimer);
+    announceTimer = null;
+  }
 }

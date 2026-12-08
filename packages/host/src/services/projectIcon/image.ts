@@ -17,6 +17,12 @@ export interface Bitmap {
 export const ICON_SIDE = 64;
 /** Smaller than this and it blurs at 2x. */
 const MIN_SIDE = 32;
+/**
+ * Bigger than any real icon. Decoding is synchronous on the host's event loop,
+ * so a huge image (a high-res logo, a decompression bomb) is refused from its
+ * header rather than inflated.
+ */
+const MAX_SIDE = 4096;
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 
@@ -36,7 +42,11 @@ export function decodeIcon(bytes: Buffer): Bitmap | null {
   return null;
 }
 
-function decodePng(bytes: Buffer): Bitmap {
+function decodePng(bytes: Buffer): Bitmap | null {
+  // IHDR's width and height follow the 8-byte signature and the chunk's length and type.
+  if (bytes.readUInt32BE(16) > MAX_SIDE || bytes.readUInt32BE(20) > MAX_SIDE) {
+    return null;
+  }
   const png = PNG.sync.read(bytes);
 
   return { width: png.width, height: png.height, data: png.data };
@@ -56,36 +66,53 @@ function decodeIco(bytes: Buffer): Bitmap | null {
   }).sort((a, b) => b.side - a.side);
 
   for (const entry of entries) {
-    const payload = bytes.subarray(entry.offset, entry.offset + entry.size);
-    const bitmap = payload.subarray(0, 4).equals(PNG_SIGNATURE)
-      ? decodePng(payload)
-      : decodeDib(payload);
-    if (bitmap) {
-      return bitmap;
+    try {
+      const payload = bytes.subarray(entry.offset, entry.offset + entry.size);
+      const bitmap = payload.subarray(0, 4).equals(PNG_SIGNATURE)
+        ? decodePng(payload)
+        : decodeDib(payload);
+      if (bitmap) {
+        return bitmap;
+      }
+    } catch {
+      // A truncated or odd entry; a smaller one may still be fine.
     }
   }
 
   return null;
 }
 
-/** An ICO's bitmap entry: a BITMAPINFOHEADER, bottom-up pixels, then a 1-bit mask. */
+/**
+ * An ICO's bitmap entry: a BITMAPINFOHEADER, pixels (bottom-up, or top-down
+ * when the height is negative), then a 1-bit mask.
+ */
 function decodeDib(dib: Buffer): Bitmap | null {
   const headerSize = dib.readUInt32LE(0);
   const width = dib.readInt32LE(4);
+  const rawHeight = dib.readInt32LE(8);
+  const topDown = rawHeight < 0;
   // The height counts the mask too.
-  const height = Math.abs(dib.readInt32LE(8)) / 2;
+  const height = Math.abs(rawHeight) / 2;
   const bpp = dib.readUInt16LE(14);
   const compression = dib.readUInt32LE(16);
-  if (compression !== 0 || (bpp !== 32 && bpp !== 24) || width <= 0) {
+  if (
+    compression !== 0 ||
+    (bpp !== 32 && bpp !== 24) ||
+    width <= 0 ||
+    width > MAX_SIDE ||
+    !Number.isInteger(height) ||
+    height > MAX_SIDE
+  ) {
     return null;
   }
+  const rowOf = (y: number): number => (topDown ? y : height - 1 - y);
   const stride = Math.ceil((width * bpp) / 32) * 4;
   const maskStride = Math.ceil(width / 32) * 4;
   const maskAt = headerSize + stride * height;
   const data = new Uint8Array(width * height * 4);
   let anyAlpha = false;
   for (let y = 0; y < height; y++) {
-    const row = headerSize + (height - 1 - y) * stride;
+    const row = headerSize + rowOf(y) * stride;
     for (let x = 0; x < width; x++) {
       const src = row + x * (bpp / 8);
       const dst = (y * width + x) * 4;
@@ -99,7 +126,7 @@ function decodeDib(dib: Buffer): Bitmap | null {
   // 24-bit entries, and 32-bit ones whose alpha is all zero, take it from the mask.
   if (!anyAlpha && dib.length >= maskAt + maskStride * height) {
     for (let y = 0; y < height; y++) {
-      const row = maskAt + (height - 1 - y) * maskStride;
+      const row = maskAt + rowOf(y) * maskStride;
       for (let x = 0; x < width; x++) {
         const masked = (dib[row + (x >> 3)]! >> (7 - (x & 7))) & 1;
         data[(y * width + x) * 4 + 3] = masked ? 0 : 255;
