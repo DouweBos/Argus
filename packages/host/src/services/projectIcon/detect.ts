@@ -5,7 +5,8 @@
  *
  * `projects.list` must not wait on a scan, so it reads `cachedProjectIcon` and
  * the scan runs behind it; a result that changes fires `project:icons`, which
- * the gateway turns into `projects.changed` so clients list again.
+ * the gateway turns into `projects.changed` so clients list again. Every scan
+ * is saved (see `store.ts`), so a restart shows the last icon straight away.
  */
 
 import fs from "node:fs/promises";
@@ -23,6 +24,7 @@ import {
   rankCandidates,
 } from "./candidates";
 import { decodeIcon, encodePng, looksLikeIcon, shrink } from "./image";
+import { ICON_SCAN_VERSION, loadSavedIcon, saveIcon } from "./store";
 
 const log = createLogger("projectIcon");
 
@@ -35,6 +37,8 @@ interface Entry {
   /** Base64 PNG, or null when nothing qualified. */
   icon: string | null;
   at: number;
+  /** Found by older detection rules: shown, but scanned again. */
+  outdated: boolean;
 }
 
 const cache = new Map<string, Entry>();
@@ -45,12 +49,28 @@ const inFlight = new Map<string, Promise<void>>();
  * there's no answer yet or it has gone stale.
  */
 export function cachedProjectIcon(repoRoot: string): string | null {
-  const entry = cache.get(repoRoot);
-  if (!entry || Date.now() - entry.at > TTL_MS) {
+  const entry = cache.get(repoRoot) ?? fromDisk(repoRoot);
+  if (!entry || entry.outdated || Date.now() - entry.at > TTL_MS) {
     refresh(repoRoot);
   }
 
   return entry?.icon ?? null;
+}
+
+/** The saved scan, remembered so the file is read once per run. */
+function fromDisk(repoRoot: string): Entry | undefined {
+  const saved = loadSavedIcon(repoRoot);
+  if (!saved) {
+    return undefined;
+  }
+  const entry = {
+    icon: saved.icon,
+    at: saved.checked_at,
+    outdated: saved.version !== ICON_SCAN_VERSION,
+  };
+  cache.set(repoRoot, entry);
+
+  return entry;
 }
 
 function refresh(repoRoot: string): void {
@@ -66,11 +86,11 @@ function refresh(repoRoot: string): void {
     .then((found) => {
       const icon = found?.icon ?? null;
       const before = cache.get(repoRoot);
-      if (!before) {
-        // Once per project per run: how often projects get an icon, and from where.
-        capture("project_icon_detected", { source: found?.source ?? "none" });
-      }
-      cache.set(repoRoot, { icon, at: Date.now() });
+      const at = Date.now();
+      // Each scan (at most daily per project): how often projects get an icon, and from where.
+      capture("project_icon_detected", { source: found?.source ?? "none" });
+      cache.set(repoRoot, { icon, at, outdated: false });
+      saveIcon(repoRoot, { version: ICON_SCAN_VERSION, icon, checked_at: at });
       if ((before?.icon ?? null) !== icon) {
         emitHostEvent("project:icons");
       }

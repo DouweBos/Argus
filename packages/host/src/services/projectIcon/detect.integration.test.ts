@@ -15,6 +15,8 @@ vi.mock("../telemetry/telemetry", () => ({ capture }));
 
 const { cachedProjectIcon, detectProjectIcon, resetProjectIconCache } =
   await import("./detect");
+const { ICON_SCAN_VERSION, loadSavedIcon, saveIcon } = await import("./store");
+const { projectDataDir } = await import("../session/metadata");
 
 let repo: string;
 
@@ -136,5 +138,89 @@ describe("cachedProjectIcon", () => {
     expect(capture).toHaveBeenCalledWith("project_icon_detected", {
       source: "none",
     });
+  });
+});
+
+describe("saved icons", () => {
+  beforeEach(setUp);
+  afterEach(tearDown);
+
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it("saves each scan, icon or not", async () => {
+    write("public/favicon.png", icon(64, [0, 0, 255]));
+    track(".");
+
+    cachedProjectIcon(repo);
+    await vi.waitFor(() => expect(loadSavedIcon(repo)).not.toBeNull());
+
+    const saved = loadSavedIcon(repo)!;
+    expect(saved.version).toBe(ICON_SCAN_VERSION);
+    expect(colourOf(saved.icon!)).toEqual([0, 0, 255]);
+  });
+
+  it("shows a saved icon after a restart without scanning again", async () => {
+    const savedIcon = icon(64, [255, 0, 0]).toString("base64");
+    saveIcon(repo, {
+      version: ICON_SCAN_VERSION,
+      icon: savedIcon,
+      checked_at: Date.now() - DAY / 2,
+    });
+    // On disk now, but a fresh scan would find this one instead.
+    write("public/favicon.png", icon(64, [0, 0, 255]));
+    track(".");
+
+    expect(cachedProjectIcon(repo)).toBe(savedIcon);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(cachedProjectIcon(repo)).toBe(savedIcon);
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("shows a day-old icon while it scans for a newer one", async () => {
+    const savedIcon = icon(64, [255, 0, 0]).toString("base64");
+    saveIcon(repo, {
+      version: ICON_SCAN_VERSION,
+      icon: savedIcon,
+      checked_at: Date.now() - DAY - 1,
+    });
+    write("public/favicon.png", icon(64, [0, 0, 255]));
+    track(".");
+
+    expect(cachedProjectIcon(repo)).toBe(savedIcon);
+    await vi.waitFor(() =>
+      expect(emitHostEvent).toHaveBeenCalledWith("project:icons"),
+    );
+    expect(colourOf(cachedProjectIcon(repo)!)).toEqual([0, 0, 255]);
+    expect(colourOf(loadSavedIcon(repo)!.icon!)).toEqual([0, 0, 255]);
+  });
+
+  it("scans again when the detection rules have changed", async () => {
+    saveIcon(repo, {
+      version: ICON_SCAN_VERSION - 1,
+      icon: null,
+      checked_at: Date.now(),
+    });
+    write("public/favicon.png", icon(64, [0, 0, 255]));
+    track(".");
+
+    expect(cachedProjectIcon(repo)).toBeNull();
+    await vi.waitFor(() =>
+      expect(emitHostEvent).toHaveBeenCalledWith("project:icons"),
+    );
+    expect(loadSavedIcon(repo)!.version).toBe(ICON_SCAN_VERSION);
+  });
+
+  it("scans past a saved file it can't read", async () => {
+    const file = path.join(projectDataDir(repo), "icon.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, "{ not json");
+    write("public/favicon.png", icon(64, [0, 0, 255]));
+    track(".");
+
+    expect(cachedProjectIcon(repo)).toBeNull();
+    await vi.waitFor(() =>
+      expect(emitHostEvent).toHaveBeenCalledWith("project:icons"),
+    );
+    expect(loadSavedIcon(repo)!.icon).not.toBeNull();
   });
 });

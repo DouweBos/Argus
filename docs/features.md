@@ -667,7 +667,8 @@ Icons inside dependencies, examples, fixtures, tests and templates are
 skipped. A candidate must be a PNG (or an ICO) that is square, at least 32
 pixels and not blank. Otherwise Argus tries the next one, and keeps the
 initials if none qualifies. The icon is found by the computer, so the phone and
-the browser show the same one.
+the browser show the same one. Argus remembers what it found, across restarts
+too, and looks again once a day, so a changed icon shows up within a day.
 
 ## Scratch pads
 
