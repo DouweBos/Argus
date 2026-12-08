@@ -161,7 +161,7 @@ struct SidebarView: View {
         collapsed: collapse.isCollapsed(project.repoRoot))
       return root + rows(worktrees, fold: project.repoRoot)
     }
-    return (CompareGroup.displayOrder(needsYou) + listed + rows(scratchPads, fold: Self.scratchPadFold)).filter { !$0.isUnavailable }.map(\.id)
+    return (CompareGroup.displayOrder(needsYou) + listed + rows(scratchPads, fold: Self.scratchPadFold)).filter { !$0.isDriveMissing }.map(\.id)
   }
 
   /// Sessions waiting on you across the projects shown, folded shut (or in a folded folder) or not,

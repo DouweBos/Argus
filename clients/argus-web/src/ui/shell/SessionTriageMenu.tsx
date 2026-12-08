@@ -1,10 +1,17 @@
 /**
  * A sidebar session's right-click menu: its workflow status and note, and
- * Mark as unread and Archive, as the Mac sidebar's and the phone's session menus offer.
+ * Mark as unread, Pause or Resume and Archive, as the Mac sidebar's and the
+ * phone's session menus offer.
  */
 
 import { type MouseEvent, type ReactNode, useState } from "react";
-import { effectiveWorkflowStatus, setWorkflowStatus } from "@argus/client-core";
+import {
+  canPauseSession,
+  canResumeSession,
+  effectiveWorkflowStatus,
+  pauseLabel,
+  setWorkflowStatus,
+} from "@argus/client-core";
 import {
   Button,
   ContextMenu,
@@ -21,17 +28,45 @@ import {
 import type { RemoteSession, SessionWorkflowStatus } from "../../lib/protocol";
 import { useConnectionStore } from "../../stores/connection";
 import { useProjectsStore } from "../../stores/projects";
+import { usePauseActions } from "../pause/usePauseActions";
 
 interface TriageActions {
   set: (status: SessionWorkflowStatus | null) => void;
   editNote: () => void;
   setUnread: (unread: boolean) => void;
   setArchived: (archived: boolean) => void;
+  pause: () => void;
+  resume: () => void;
+}
+
+/** Pause, Resume, or the transition under way; nothing for a session that can't pause. */
+function pauseItem(
+  session: RemoteSession,
+  { pause, resume }: Pick<TriageActions, "pause" | "resume">,
+): ContextMenuItem[] {
+  if (canResumeSession(session)) {
+    return [
+      { icon: <Icons.PlayIcon size={11} />, label: "Resume", onClick: resume },
+    ];
+  }
+  if (canPauseSession(session)) {
+    return [
+      {
+        icon: <Icons.PauseIcon size={12} />,
+        label: "Pause",
+        description: "Free its folder; everything stays on the remote",
+        onClick: pause,
+      },
+    ];
+  }
+  const transition = session.pause_transition ? pauseLabel(session) : null;
+
+  return transition ? [{ disabled: true, label: transition }] : [];
 }
 
 export function sessionTriageItems(
   session: RemoteSession,
-  { set, editNote, setUnread, setArchived }: TriageActions,
+  { set, editNote, setUnread, setArchived, pause, resume }: TriageActions,
 ): ContextMenuItem[] {
   const current = effectiveWorkflowStatus(session);
   const done = current === "done";
@@ -80,6 +115,7 @@ export function sessionTriageItems(
       ? { label: "Mark as read", onClick: () => setUnread(false) }
       : { label: "Mark as unread", onClick: () => setUnread(true) },
     { separator: true },
+    ...pauseItem(session, { pause, resume }),
     session.archived_at
       ? { label: "Restore", onClick: () => setArchived(false) }
       : {
@@ -101,6 +137,7 @@ export function useSessionTriageMenu(session: RemoteSession): {
   const setSessionArchived = useProjectsStore((s) => s.setSessionArchived);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [editingNote, setEditingNote] = useState(false);
+  const pausing = usePauseActions(session);
   const triageable =
     hasControl && (session.kind === "worktree" || session.kind === "scratch_pad");
   if (!triageable) {
@@ -128,11 +165,14 @@ export function useSessionTriageMenu(session: RemoteSession): {
               setArchived: (archived) => {
                 setSessionArchived(session, archived).catch(() => {});
               },
+              pause: pausing.pause,
+              resume: pausing.resume,
             })}
             position={menu}
             onClose={() => setMenu(null)}
           />
         )}
+        {pausing.overlay}
         {editingNote && (
           <NoteDialog
             initial={session.status_note ?? ""}

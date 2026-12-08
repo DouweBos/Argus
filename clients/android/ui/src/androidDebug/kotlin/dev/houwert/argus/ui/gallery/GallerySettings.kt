@@ -209,7 +209,7 @@ internal object GalleryDisk {
       scannedAt = now - 60_000,
       categories = categories,
       reclaimableBytes = categories.sumOf { it.bytes },
-      policy = DiskCleanupPolicy(enabled = true, poolMaxFree = 4, poolIdleDays = 14),
+      policy = DiskCleanupPolicy(enabled = true, poolMaxFree = 4, poolIdleDays = 14, autoPauseIdleDays = 7),
       lastReclaim = DiskReclaim(now - 0.2 * DAY, DiskReclaimTrigger.scheduled, 7.3 * GB, 9, 1),
     )
   }
@@ -218,7 +218,7 @@ internal object GalleryDisk {
     scannedAt = now - 60_000,
     categories = DiskCategory.entries.map { DiskCategoryUsage(it, 0, 0.0, emptyList()) },
     reclaimableBytes = 0.0,
-    policy = DiskCleanupPolicy(enabled = false, poolMaxFree = 0, poolIdleDays = 0),
+    policy = DiskCleanupPolicy(enabled = false, poolMaxFree = 0, poolIdleDays = 0, autoPauseIdleDays = 0),
     lastReclaim = DiskReclaim(now - 3 * DAY, DiskReclaimTrigger.manual, 12.4 * GB, 14, 0),
   )
 }

@@ -98,6 +98,20 @@ extension GalleryFixtures {
       session(
         "s-offline", branch: "external-disk", name: "Archive on the external disk",
         extra: ["availability": "unavailable", "unavailable_volume": "Samsung T7"]),
+      // Paused: the folder was given back, the branch and pull request stay.
+      session(
+        "s-paused", branch: "billing-export", name: "Billing CSV export", pr: (366, "open"),
+        extra: ["availability": "unavailable", "paused_at": ago(4 * 24 * 60), "last_message_at": ago(9 * 24 * 60)]),
+      session(
+        "s-resuming", branch: "theme-tokens", name: "Theme token cleanup",
+        extra: ["availability": "unavailable", "paused_at": ago(12 * 24 * 60), "pause_transition": "resuming"]),
+      session(
+        "s-pause-failed", branch: "release-notes", name: "Release notes generator",
+        extra: [
+          "pause_error":
+            "Couldn't pause: 2 files have uncommitted changes; 1 commit isn't pushed yet",
+          "last_message_at": ago(3 * 60),
+        ]),
     ]
   }
 

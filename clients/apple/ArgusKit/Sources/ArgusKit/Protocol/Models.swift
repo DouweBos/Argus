@@ -120,6 +120,13 @@ public struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
   public var availability: RemoteSessionAvailability?
   /// The drive to reconnect, by name.
   public var unavailableVolume: String?
+  /// When it was paused, in epoch milliseconds: its folder was removed and Resume checks the branch out again.
+  /// Paused sessions are also `unavailable`. Nil on older computers.
+  public var pausedAt: Double?
+  /// A pause or resume under way, as sent; unknown values read as none. Nil on older computers.
+  public var pauseTransitionValue: String?
+  /// Why the last pause or resume failed. Nil on older computers.
+  public var pauseError: String?
   /// The external drive holding the session, by name; nil on the boot volume.
   public var volume: String?
   /// The tracker issue the session was started from. Nil on older computers.
@@ -161,7 +168,14 @@ public struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
   /// On a linked repo's session: the cross-project session it belongs to.
   public var crossProjectOf: String?
 
+  /// Its files can't be reached: paused, or on a drive that isn't connected.
   public var isUnavailable: Bool { availability == .unavailable }
+  public var isPaused: Bool { pausedAt != nil }
+  /// Unavailable because its external drive is disconnected, which only reconnecting it fixes.
+  public var isDriveMissing: Bool { isUnavailable && !isPaused }
+  public var pauseTransition: RemotePauseTransition? { pauseTransitionValue.flatMap(RemotePauseTransition.init) }
+  /// Pause is offered for a worktree session of its own that isn't paused, unreachable or mid-transition.
+  public var canPause: Bool { kind == .worktree && crossProjectOf == nil && !isUnavailable && pauseTransition == nil }
   /// One repository of another session's cross-project session: listed under that one, not on its own.
   public var isLinkedRepo: Bool { crossProjectOf != nil }
   /// Spans other repositories besides its own.
@@ -188,6 +202,9 @@ public struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
     case setupError = "setup_error"
     case deleteFailed = "delete_failed"
     case unavailableVolume = "unavailable_volume"
+    case pausedAt = "paused_at"
+    case pauseTransitionValue = "pause_transition"
+    case pauseError = "pause_error"
     case volume
     case linkedIssue = "linked_issue"
     case designRefs = "design_refs"
@@ -332,6 +349,11 @@ public struct RemoteSessionProgress: Codable, Hashable, Sendable {
 
 public enum RemoteSessionAvailability: String, Codable, Sendable {
   case available, unavailable
+}
+
+/// A pause or resume the computer is running in the background.
+public enum RemotePauseTransition: String, Codable, Sendable {
+  case pausing, resuming
 }
 
 public enum RemoteAgentState: String, Codable, Sendable {

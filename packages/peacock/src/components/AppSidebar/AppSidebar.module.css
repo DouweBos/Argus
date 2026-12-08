@@ -291,6 +291,14 @@
   font-size: 13px;
 }
 
+.row[data-paused] .sessionTitle {
+  color: var(--text-secondary);
+}
+
+.pausedIcon {
+  color: var(--text-muted);
+}
+
 .sessionSubtitle {
   color: var(--text-muted);
   font-size: 11px;

@@ -93,7 +93,7 @@ struct ProjectHeader: View {
 
   /// The drive the worktrees live on; one that has gone missing wins.
   private var drive: (name: String, connected: Bool)? {
-    if let missing = worktrees.first(where: \.isUnavailable) {
+    if let missing = worktrees.first(where: \.isDriveMissing) {
       return (missing.unavailableVolume ?? "Drive", false)
     }
     return worktrees.lazy.compactMap(\.volume).first.map { ($0, true) }

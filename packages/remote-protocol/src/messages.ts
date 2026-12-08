@@ -130,7 +130,11 @@ import {
   RunnerRegistryListing,
 } from "./models/runnerRegistry";
 import { RunnerUpdatesState } from "./models/runnerUpdates";
-import { LandStackResult, RestackResult } from "./models/sessions";
+import {
+  LandStackResult,
+  PauseSessionResult,
+  RestackResult,
+} from "./models/sessions";
 import {
   WorktreeCleanupPolicy,
   WorktreeCleanupPreview,
@@ -704,7 +708,11 @@ export const MethodParams = {
     status: SessionWorkflowStatus.nullable(),
     note: z.string().max(500).nullable().optional(),
   }),
-  /** Archive it (hidden from the lists, its worktree kept) or restore it. */
+  /** Remove its folder, keeping the session, once everything in it is on the remote. */
+  "sessions.pause": z.object({ session_id: z.string() }),
+  /** Check a paused session's branch out again and run setup. */
+  "sessions.resume": z.object({ session_id: z.string() }),
+  /** Archive it (hidden from the lists; paused too when everything is pushed) or restore it. */
   "sessions.archive": z.object({
     session_id: z.string(),
     archived: z.boolean(),
@@ -1663,6 +1671,8 @@ export const MethodResult = {
   "sessions.settle": z.object({ accepted: z.boolean() }),
   "sessions.set_status": z.object({ accepted: z.boolean() }),
   "sessions.set_unread": z.object({ accepted: z.boolean() }),
+  "sessions.pause": PauseSessionResult,
+  "sessions.resume": z.object({ accepted: z.boolean() }),
   "sessions.archive": z.object({ accepted: z.boolean() }),
   "sessions.snooze": z.object({ accepted: z.boolean() }),
   "sessions.git_status": z.object({ status: RemoteGitStatus }),

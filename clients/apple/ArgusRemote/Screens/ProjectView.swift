@@ -138,7 +138,7 @@ struct ProjectView: View {
       if let session = group.session {
         PullRequestWatchButton(session: session)
         SessionTriageMenu(session: session) { triageSheet = $0 }
-        if host.hasControl, session.kind == .worktree, session.status == .ready, session.compareGroup == nil {
+        if host.hasControl, session.kind == .worktree, session.status == .ready, !session.isUnavailable, session.compareGroup == nil {
           Button("New session on top", systemImage: Icon.stacked) {
             Telemetry.capture(.newSessionOpened(source: .stack))
             stackingOn = session

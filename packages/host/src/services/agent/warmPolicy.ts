@@ -159,6 +159,8 @@ function warmable(sessionId: string): boolean {
     !session ||
     session.status !== "ready" ||
     !session.path ||
+    session.availability === "unavailable" ||
+    session.pause_transition ||
     session.kind === "assistant" ||
     teammateThreadForSession(sessionId)
   ) {

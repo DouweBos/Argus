@@ -8177,6 +8177,23 @@ extension ArgusProtocol {
       }
     }
 
+    public struct PauseSessionParams: Codable, Sendable {
+      public var id: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+      }
+
+      public init(id: String) {
+        self.id = id
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+      }
+    }
+
     public struct PlanWorktreesMoveParams: Codable, Sendable {
       public var repoRoot: String
       public var toBaseDir: String
@@ -9117,6 +9134,23 @@ extension ArgusProtocol {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(sessionId, forKey: .sessionId)
         try c.encode(checkpointId, forKey: .checkpointId)
+      }
+    }
+
+    public struct ResumeSessionParams: Codable, Sendable {
+      public var id: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+      }
+
+      public init(id: String) {
+        self.id = id
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
       }
     }
 
@@ -14640,6 +14674,13 @@ extension ArgusProtocol {
       public static let tier = "admin"
     }
 
+    public enum PauseSession: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.PauseSessionParams
+      public typealias Result = ArgusProtocol.PauseSessionResult
+      public static let name = "pause_session"
+      public static let tier = "admin"
+    }
+
     public enum PlanWorktreesMove: RemoteCommand {
       public typealias Params = ArgusProtocol.CommandsTypes.PlanWorktreesMoveParams
       public typealias Result = ArgusProtocol.MoveWorktreesPlan
@@ -14994,6 +15035,13 @@ extension ArgusProtocol {
       public typealias Params = EmptyParams
       public typealias Result = IgnoredResult
       public static let name = "resume_all_watchers"
+      public static let tier = "admin"
+    }
+
+    public enum ResumeSession: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.ResumeSessionParams
+      public typealias Result = IgnoredResult
+      public static let name = "resume_session"
       public static let tier = "admin"
     }
 

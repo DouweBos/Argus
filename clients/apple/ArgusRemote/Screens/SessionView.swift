@@ -98,6 +98,9 @@ struct SessionView: View {
     HStack(spacing: 0) {
       VStack(spacing: 0) {
         if showsTabs { tabBar }
+        if let session, PausedSessionCard.shows(session), focusedAgentId != nil {
+          PausedSessionCard(session: session).padding(theme.space)
+        }
         // A failed setup with no agent to show takes the whole screen, as on the Mac.
         if let session, !session.isUnavailable,
           session.status == .error ? focusedAgentId != nil : session.setupPending == true
@@ -262,6 +265,8 @@ struct SessionView: View {
       startPane(session)
     } else if let id = focusedAgentId {
       AgentView(agentId: id, label: title).id(id)
+    } else if let session, PausedSessionCard.shows(session), session.status != .initializing {
+      centered { PausedSessionCard(session: session).frame(maxWidth: 520) }
     } else if let session, session.status == .initializing {
       centered { SetupProgressCard(session: session) }
     } else if let session, session.status == .deleting {

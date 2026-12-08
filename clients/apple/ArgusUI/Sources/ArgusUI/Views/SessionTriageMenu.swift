@@ -48,7 +48,14 @@ public struct SessionTriageMenu: View {
         Button("Restore", systemImage: Icon.unarchive) { archive(false) }
       } else {
         Button("Archive", systemImage: Icon.archive) { archive(true) }
-          .help("Hide it from the list until you restore it from Archived. Its worktree stays")
+          .help("Hide it from the list until you restore it from Archived. Its folder goes too when everything is pushed")
+      }
+      if session.isPaused, session.pauseTransition == nil {
+        Button("Resume", systemImage: Icon.resumeSession) { Task { await host.resumeSession(session) } }
+          .help("Check its branch out again and run the project's setup")
+      } else if session.canPause {
+        Button("Pause", systemImage: Icon.pauseSession) { Task { await host.pauseSession(session) } }
+          .help("Remove its folder to free up space, keeping the session, once everything in it is pushed")
       }
     }
   }

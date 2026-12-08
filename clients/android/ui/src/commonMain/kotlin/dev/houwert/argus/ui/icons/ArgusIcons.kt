@@ -121,6 +121,7 @@ import androidx.compose.material.icons.outlined.Paid
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.PhoneIphone
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.PushPin
@@ -252,6 +253,10 @@ object Icon {
   val source = Icons.Outlined.Code
   val done = Icons.Outlined.CheckCircle
   val snooze = Icons.Outlined.Snooze
+  /** Pause a session: its folder removed, its branch on the remote. */
+  val pauseSession = Icons.Outlined.PauseCircle
+  /** Resume a paused session. */
+  val resumeSession = Icons.Outlined.PlayCircleOutline
   val unsnooze = Icons.Outlined.WbSunny
   val reopen = Icons.Outlined.Replay
   /** A session's workflow status menu. */

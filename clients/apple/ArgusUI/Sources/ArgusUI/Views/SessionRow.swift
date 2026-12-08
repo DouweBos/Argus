@@ -39,7 +39,7 @@ public struct SessionRow: View {
 
   public var body: some View {
     HStack(spacing: Self.spacing) {
-      StatusDot(tone: activity.tone, pulse: activity.isBusy && !session.isUnavailable)
+      StatusDot(tone: activity.tone, pulse: activity.isBusy && !session.isDriveMissing)
         .opacity(activity.showsDot ? 1 : 0)
         .frame(width: 8)
       VStack(alignment: .leading, spacing: detailed ? 2 : 1) {
@@ -50,7 +50,7 @@ public struct SessionRow: View {
         if let detail {
           Text(detail)
             .font(Self.detailFont)
-            .foregroundStyle(selected ? AnyShapeStyle(.secondary) : AnyShapeStyle(session.status == .error ? theme.error : theme.textMuted))
+            .foregroundStyle(selected ? AnyShapeStyle(.secondary) : AnyShapeStyle(session.status == .error && !session.isUnavailable ? theme.error : theme.textMuted))
             .lineLimit(1)
         }
       }
@@ -71,14 +71,19 @@ public struct SessionRow: View {
           .accessibilityLabel("Stacked")
       }
     }
-    .opacity(session.isUnavailable ? 0.5 : 1)
+    .opacity(session.isDriveMissing ? 0.5 : session.isPaused ? 0.75 : 1)
     .accessibilityElement(children: .combine)
   }
 
   @ViewBuilder private var trailing: some View {
     if let fraction = session.progress?.fraction, session.status != .ready {
       ProgressView(value: fraction).progressViewStyle(.circular).controlSize(.mini)
-    } else if session.isUnavailable {
+    } else if session.pauseTransition != nil {
+      ProgressView().progressViewStyle(.circular).controlSize(.mini)
+    } else if session.isPaused {
+      Image(systemName: Icon.pauseSession).font(Self.detailFont).foregroundStyle(theme.textMuted)
+        .accessibilityLabel("Paused")
+    } else if session.isDriveMissing {
       Image(systemName: Icon.drive).font(Self.detailFont).foregroundStyle(theme.textMuted)
     } else {
       HStack(spacing: 8) {
@@ -113,8 +118,11 @@ public struct SessionRow: View {
     }
   }
 
-  /// Setup, an error or a missing drive; when detailed, otherwise the branch and agent count.
+  /// Paused, setup, an error or a missing drive; when detailed, otherwise the branch and agent count.
   private var detail: String? {
+    if let paused = SessionActivity.pauseLabel(session) {
+      return [paused, session.pauseError].compactMap { $0 }.joined(separator: " · ")
+    }
     if session.isUnavailable { return "\(session.unavailableVolume ?? "Drive") unavailable" }
     if session.status != .ready { return activity.statusText }
     let note = session.statusNote

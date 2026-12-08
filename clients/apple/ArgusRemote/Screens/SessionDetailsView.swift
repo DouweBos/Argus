@@ -52,7 +52,7 @@ struct SessionDetailsView: View {
       usageLimits
       chats
       facts
-      if control, !session.isUnavailable { manage }
+      if control, !session.isDriveMissing { manage }
     }
     .navigationTitle("Session")
     .navigationBarTitleDisplayMode(.inline)
@@ -111,7 +111,9 @@ struct SessionDetailsView: View {
         }
       }
       .padding(.vertical, 2)
-      if session.isUnavailable {
+      if PausedSessionCard.shows(session) {
+        PausedSessionCard(session: session)
+      } else if session.isUnavailable {
         Label("\(session.unavailableVolume ?? "The drive") isn't connected to your computer", systemImage: Icon.drive)
           .foregroundStyle(theme.textSecondary)
       }
@@ -280,7 +282,12 @@ struct SessionDetailsView: View {
         renameValue = label
         renaming = .name
       }
-      if session.kind == .worktree {
+      if session.isPaused, session.pauseTransition == nil {
+        rowButton("Resume", icon: Icon.resumeSession) { Task { await host.resumeSession(session) } }
+      } else if session.canPause {
+        rowButton("Pause", icon: Icon.pauseSession) { Task { await host.pauseSession(session) } }
+      }
+      if session.kind == .worktree, !session.isPaused {
         rowButton("Rename branch", icon: Icon.branch) {
           renameValue = session.branch
           renaming = .branch

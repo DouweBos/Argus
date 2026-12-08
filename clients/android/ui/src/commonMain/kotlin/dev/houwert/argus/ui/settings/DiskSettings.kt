@@ -54,7 +54,7 @@ import dev.houwert.argus.ui.theme.argusFont
 import kotlinx.coroutines.launch
 
 /** A disk policy knob that changed, for telemetry. */
-enum class DiskPolicyField { Enabled, PoolMaxFree, PoolIdleDays }
+enum class DiskPolicyField { Enabled, PoolMaxFree, PoolIdleDays, AutoPauseIdleDays }
 
 /** What a pending confirm would reclaim: `null` categories is everything. */
 private data class ReclaimAsk(val categories: List<DiskCategory>?, val title: String, val message: String)
@@ -123,6 +123,23 @@ fun DiskSettings(
   }
 
   SettingsGroup(
+    title = "Paused sessions",
+    footer = "A paused session keeps its chats, branch and pull request; Resume checks it out again and runs setup.",
+  ) {
+    SettingsRow(
+      "Pause idle sessions",
+      description = "A session nobody has touched for this long is paused when everything in it is pushed: its folder is removed.",
+    ) {
+      // Older computers don't send it; theirs never pauses on its own.
+      val current = policy.autoPauseIdleDays ?: DEFAULT_AUTO_PAUSE_DAYS
+      val days = WorktreeCleanupModel.withCurrent(listOf(3L, 7L, 14L, 30L), current, 0L)
+      SettingsPicker(
+        "Pause idle sessions", current, (listOf(0L) + days).map { PickerOption(it, DiskUsageFormat.unusedAfter(it)) }, canEdit,
+      ) { save(policy.copy(autoPauseIdleDays = it), DiskPolicyField.AutoPauseIdleDays, "$it") }
+    }
+  }
+
+  SettingsGroup(
     title = "Reusable folders",
     footer = "A finished session's folder is reset and kept, so the next session in that project starts with its build caches warm.",
   ) {
@@ -147,6 +164,9 @@ fun DiskSettings(
     )
   }
 }
+
+/** The computer's default when it predates the setting. */
+private const val DEFAULT_AUTO_PAUSE_DAYS = 7L
 
 fun diskCategoryIcon(category: DiskCategory): ImageVector = when (category) {
   DiskCategory.freeSlots -> Icon.folder

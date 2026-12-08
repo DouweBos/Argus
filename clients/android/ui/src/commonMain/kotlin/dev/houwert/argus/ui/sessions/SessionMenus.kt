@@ -109,6 +109,8 @@ sealed class SessionTriageSheet {
 
   data class Snooze(override val session: RemoteSession) : SessionTriageSheet()
   data class Note(override val session: RemoteSession) : SessionTriageSheet()
+  /** Pause or resume it, and say why a pause was refused. */
+  data class Pause(override val session: RemoteSession, val resume: Boolean) : SessionTriageSheet()
 }
 
 /** The dialog for a [SessionTriageSheet]. */
@@ -117,11 +119,12 @@ fun SessionTriageSheetDialog(host: HostStore, sheet: SessionTriageSheet, onDismi
   when (sheet) {
     is SessionTriageSheet.Snooze -> SnoozeUntilDialog(host, sheet.session, onDismiss)
     is SessionTriageSheet.Note -> SessionNoteDialog(host, sheet.session, onDismiss)
+    is SessionTriageSheet.Pause -> PauseSessionRequest(host, sheet.session, sheet.resume, onDismiss)
   }
 }
 
 /**
- * Mark as Done / Move Back to Active, its status and note, Mark as Unread, Snooze, Archive with its presets, and Watch Pull
+ * Mark as Done / Move Back to Active, its status and note, Mark as Unread, Snooze, Pause or Resume, Archive with its presets, and Watch Pull
  * Request: the items of a session row's long-press menu. [present] opens a dialog the caller shows.
  */
 @Composable
@@ -192,6 +195,11 @@ fun SessionRowMenuItems(host: HostStore, session: RemoteSession, dismiss: () -> 
     leadingIcon = { Icon(Icon.clock, null, tint = theme.textSecondary) },
   )
   HorizontalDivider()
+  PauseMenuItem(
+    session,
+    onPause = { dismiss(); present(SessionTriageSheet.Pause(session, resume = false)) },
+    onResume = { dismiss(); present(SessionTriageSheet.Pause(session, resume = true)) },
+  )
   val archived = session.isArchived
   DropdownMenuItem(
     { Text(if (archived) "Restore" else "Archive") }, { run { host.setSessionArchived(session, !archived) } },

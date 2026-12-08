@@ -19,6 +19,7 @@ import type {
   RemoteAgentStatus,
   RemoteProject,
   RemoteSession,
+  ResultOf,
   SessionWorkflowStatus,
 } from "../lib/protocol";
 import { request } from "../lib/request";
@@ -92,7 +93,14 @@ interface ProjectsState {
     repoRoot: string,
     branch: string,
   ) => Promise<void>;
+  /** Remove its folder in the background; refused with every reason it can't be. */
+  pauseSession: (session: RemoteSession) => Promise<ResultOf<"sessions.pause">>;
+  /** Check its branch out again; rejects with a readable reason when it can't. */
+  resumeSession: (session: RemoteSession) => Promise<void>;
 }
+
+/** Both fetch from the remote before answering, which can outlast the default timeout. */
+const PAUSE_TIMEOUT_MS = 60_000;
 
 const EMPTY = {
   projects: [],
@@ -336,6 +344,38 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => ({
     await get()
       .loadSessions(repoRoot)
       .catch(() => {});
+  },
+
+  pauseSession: async (session) => {
+    const result = await request(
+      connected(),
+      "sessions.pause",
+      { session_id: session.id },
+      { timeoutMs: PAUSE_TIMEOUT_MS },
+    );
+    if (result.accepted) {
+      await get()
+        .loadSessions(session.repo_root)
+        .catch(() => {});
+    }
+
+    return result;
+  },
+
+  resumeSession: async (session) => {
+    try {
+      await request(
+        connected(),
+        "sessions.resume",
+        { session_id: session.id },
+        { timeoutMs: PAUSE_TIMEOUT_MS },
+      );
+    } finally {
+      // A refusal can still have recorded `pause_error` on the session.
+      await get()
+        .loadSessions(session.repo_root)
+        .catch(() => {});
+    }
   },
 }));
 

@@ -3,6 +3,7 @@
  * inline form that creates a new one.
  */
 
+import { pauseLabel } from "@argus/client-core";
 import { useEffect, useState } from "react";
 import {
   AgentRow,
@@ -61,9 +62,13 @@ export function SessionGroup({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteBranch, setDeleteBranch] = useState(false);
 
+  const unavailable = session?.availability === "unavailable";
   useEffect(() => {
-    loadGitStatus(sessionId).catch(() => {});
-  }, [sessionId, loadGitStatus]);
+    // Nothing to read in a folder that isn't there.
+    if (!unavailable) {
+      loadGitStatus(sessionId).catch(() => {});
+    }
+  }, [sessionId, loadGitStatus, unavailable]);
 
   const doDelete = () => {
     setDeleteBranch(false);
@@ -88,7 +93,9 @@ export function SessionGroup({
   };
 
   const items: ContextMenuItem[] = [
-    { label: "View changes", onClick: () => onOpenChanges(sessionId, label) },
+    ...(unavailable
+      ? []
+      : [{ label: "View changes", onClick: () => onOpenChanges(sessionId, label) }]),
     ...(hasControl
       ? [
           { separator: true } as ContextMenuItem,
@@ -99,13 +106,17 @@ export function SessionGroup({
               setRenaming("name");
             },
           },
-          {
-            label: "Rename branch",
-            onClick: () => {
-              setValue("");
-              setRenaming("branch");
-            },
-          },
+          ...(unavailable
+            ? []
+            : [
+                {
+                  label: "Rename branch",
+                  onClick: () => {
+                    setValue("");
+                    setRenaming("branch");
+                  },
+                },
+              ]),
           { label: "Delete session", danger: true, onClick: doDelete },
         ]
       : []),
@@ -119,7 +130,8 @@ export function SessionGroup({
   const branch = session?.branch;
   const showBranch = branch && branch !== label;
   const status = session?.status;
-  const showStatus = Boolean(status) && status !== "ready";
+  const paused = session ? pauseLabel(session) : null;
+  const showStatus = Boolean(paused) || (Boolean(status) && status !== "ready");
 
   return (
     <SessionCard
@@ -136,7 +148,9 @@ export function SessionGroup({
             ? { label: "worktree", tone: "neutralFilled" }
             : undefined
       }
-      status={showStatus ? { label: status!, tone: "neutral" } : undefined}
+      status={
+        showStatus ? { label: paused ?? status!, tone: "neutral" } : undefined
+      }
       diff={
         additions > 0 || deletions > 0
           ? {

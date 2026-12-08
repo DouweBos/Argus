@@ -1901,6 +1901,7 @@ extension ArgusProtocol {
     public var worktreeCleanupMaxGb: Double?
     public var worktreePoolMaxFree: Int?
     public var worktreePoolIdleDays: Int?
+    public var autoPauseIdleDays: Int?
     public var diskCleanupEnabled: Bool?
     public var defaultLlm: AppSettingsDefaultLlm?
     public var mcpServers: [String: [String: JSONValue]]?
@@ -1971,6 +1972,7 @@ extension ArgusProtocol {
       case worktreeCleanupMaxGb = "worktree_cleanup_max_gb"
       case worktreePoolMaxFree = "worktree_pool_max_free"
       case worktreePoolIdleDays = "worktree_pool_idle_days"
+      case autoPauseIdleDays = "auto_pause_idle_days"
       case diskCleanupEnabled = "disk_cleanup_enabled"
       case defaultLlm = "default_llm"
       case mcpServers = "mcp_servers"
@@ -2032,7 +2034,7 @@ extension ArgusProtocol {
       case runnerUpdatesDismissed = "runner_updates_dismissed"
     }
 
-    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, simulatorMatchKeyboardLayout: Bool? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil, starPrompt: Bool? = nil, starPromptProgress: StarPromptProgress? = nil, runnerUpdateMode: RunnerUpdateMode? = nil, runnerUpdatesDismissed: [String: String]? = nil) {
+    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, autoPauseIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, simulatorMatchKeyboardLayout: Bool? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil, starPrompt: Bool? = nil, starPromptProgress: StarPromptProgress? = nil, runnerUpdateMode: RunnerUpdateMode? = nil, runnerUpdatesDismissed: [String: String]? = nil) {
       self.worktreesBaseDir = worktreesBaseDir
       self.automationWorktreesBaseDir = automationWorktreesBaseDir
       self.cloneParentDir = cloneParentDir
@@ -2042,6 +2044,7 @@ extension ArgusProtocol {
       self.worktreeCleanupMaxGb = worktreeCleanupMaxGb
       self.worktreePoolMaxFree = worktreePoolMaxFree
       self.worktreePoolIdleDays = worktreePoolIdleDays
+      self.autoPauseIdleDays = autoPauseIdleDays
       self.diskCleanupEnabled = diskCleanupEnabled
       self.defaultLlm = defaultLlm
       self.mcpServers = mcpServers
@@ -2114,6 +2117,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(worktreeCleanupMaxGb, forKey: .worktreeCleanupMaxGb)
       try c.encodeIfPresent(worktreePoolMaxFree, forKey: .worktreePoolMaxFree)
       try c.encodeIfPresent(worktreePoolIdleDays, forKey: .worktreePoolIdleDays)
+      try c.encodeIfPresent(autoPauseIdleDays, forKey: .autoPauseIdleDays)
       try c.encodeIfPresent(diskCleanupEnabled, forKey: .diskCleanupEnabled)
       try c.encodeIfPresent(defaultLlm, forKey: .defaultLlm)
       try c.encodeIfPresent(mcpServers, forKey: .mcpServers)
@@ -8623,17 +8627,20 @@ extension ArgusProtocol {
     public var enabled: Bool
     public var poolMaxFree: Int
     public var poolIdleDays: Int
+    public var autoPauseIdleDays: Int?
 
     enum CodingKeys: String, CodingKey {
       case enabled = "enabled"
       case poolMaxFree = "pool_max_free"
       case poolIdleDays = "pool_idle_days"
+      case autoPauseIdleDays = "auto_pause_idle_days"
     }
 
-    public init(enabled: Bool, poolMaxFree: Int, poolIdleDays: Int) {
+    public init(enabled: Bool, poolMaxFree: Int, poolIdleDays: Int, autoPauseIdleDays: Int? = nil) {
       self.enabled = enabled
       self.poolMaxFree = poolMaxFree
       self.poolIdleDays = poolIdleDays
+      self.autoPauseIdleDays = autoPauseIdleDays
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -8641,6 +8648,7 @@ extension ArgusProtocol {
       try c.encode(enabled, forKey: .enabled)
       try c.encode(poolMaxFree, forKey: .poolMaxFree)
       try c.encode(poolIdleDays, forKey: .poolIdleDays)
+      try c.encodeIfPresent(autoPauseIdleDays, forKey: .autoPauseIdleDays)
     }
   }
 
@@ -14527,6 +14535,77 @@ extension ArgusProtocol {
     }
   }
 
+  public struct PauseRefusal: Codable, Sendable {
+    public var reason: PauseRefusalReason
+    public var message: String
+
+    enum CodingKeys: String, CodingKey {
+      case reason = "reason"
+      case message = "message"
+    }
+
+    public init(reason: PauseRefusalReason, message: String) {
+      self.reason = reason
+      self.message = message
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(reason, forKey: .reason)
+      try c.encode(message, forKey: .message)
+    }
+  }
+
+  public struct PauseRefusalReason: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let agentRunning = PauseRefusalReason(rawValue: "agent_running")
+    public static let alreadyPaused = PauseRefusalReason(rawValue: "already_paused")
+    public static let detached = PauseRefusalReason(rawValue: "detached")
+    public static let fetchFailed = PauseRefusalReason(rawValue: "fetch_failed")
+    public static let inTransition = PauseRefusalReason(rawValue: "in_transition")
+    public static let linkedRepo = PauseRefusalReason(rawValue: "linked_repo")
+    public static let noUpstream = PauseRefusalReason(rawValue: "no_upstream")
+    public static let notReady = PauseRefusalReason(rawValue: "not_ready")
+    public static let notWorktree = PauseRefusalReason(rawValue: "not_worktree")
+    public static let operationInProgress = PauseRefusalReason(rawValue: "operation_in_progress")
+    public static let running = PauseRefusalReason(rawValue: "running")
+    public static let uncommitted = PauseRefusalReason(rawValue: "uncommitted")
+    public static let unavailable = PauseRefusalReason(rawValue: "unavailable")
+    public static let unpushed = PauseRefusalReason(rawValue: "unpushed")
+    public static let untracked = PauseRefusalReason(rawValue: "untracked")
+    public static let upstreamGone = PauseRefusalReason(rawValue: "upstream_gone")
+  }
+
+  public struct PauseSessionResult: Codable, Sendable {
+    public var accepted: Bool
+    public var refusals: [PauseRefusal]
+
+    enum CodingKeys: String, CodingKey {
+      case accepted = "accepted"
+      case refusals = "refusals"
+    }
+
+    public init(accepted: Bool, refusals: [PauseRefusal]) {
+      self.accepted = accepted
+      self.refusals = refusals
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(accepted, forKey: .accepted)
+      try c.encode(refusals, forKey: .refusals)
+    }
+  }
+
   public struct PlatformRequestKind: RawRepresentable, Codable, Hashable, Sendable {
     public var rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -19407,6 +19486,21 @@ extension ArgusProtocol {
     public static let unavailable = RemoteSessionAvailability(rawValue: "unavailable")
   }
 
+  public struct RemoteSessionPauseTransition: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let pausing = RemoteSessionPauseTransition(rawValue: "pausing")
+    public static let resuming = RemoteSessionPauseTransition(rawValue: "resuming")
+  }
+
   public struct RemoteSession: Codable, Sendable {
     public var id: String
     public var repoRoot: String
@@ -19422,6 +19516,9 @@ extension ArgusProtocol {
     public var progress: RemoteSessionProgress?
     public var deleteFailed: RemoteSessionDeleteFailed?
     public var availability: RemoteSessionAvailability?
+    public var pausedAt: Double?
+    public var pauseTransition: RemoteSessionPauseTransition?
+    public var pauseError: String?
     public var unavailableVolume: String?
     public var volume: String?
     public var linkedIssue: LinkedIssue?
@@ -19458,6 +19555,9 @@ extension ArgusProtocol {
       case progress = "progress"
       case deleteFailed = "delete_failed"
       case availability = "availability"
+      case pausedAt = "paused_at"
+      case pauseTransition = "pause_transition"
+      case pauseError = "pause_error"
       case unavailableVolume = "unavailable_volume"
       case volume = "volume"
       case linkedIssue = "linked_issue"
@@ -19480,7 +19580,7 @@ extension ArgusProtocol {
       case crossProjectOf = "cross_project_of"
     }
 
-    public init(id: String, repoRoot: String, kind: RemoteSessionKind, branch: String, displayName: String? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, claudeAccountId: String? = nil, status: RemoteSessionStatus, setupError: String? = nil, progress: RemoteSessionProgress? = nil, deleteFailed: RemoteSessionDeleteFailed? = nil, availability: RemoteSessionAvailability? = nil, unavailableVolume: String? = nil, volume: String? = nil, linkedIssue: LinkedIssue? = nil, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, settled: Bool? = nil, workflowStatus: SessionWorkflowStatus? = nil, statusNote: String? = nil, archivedAt: Double? = nil, snoozedUntil: Double? = nil, unread: Bool? = nil, lastMessageAt: Double? = nil, compareGroup: SessionCompareGroup? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, linkedRepos: [RemoteSessionLinkedRepo]? = nil, crossProjectOf: String? = nil) {
+    public init(id: String, repoRoot: String, kind: RemoteSessionKind, branch: String, displayName: String? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, claudeAccountId: String? = nil, status: RemoteSessionStatus, setupError: String? = nil, progress: RemoteSessionProgress? = nil, deleteFailed: RemoteSessionDeleteFailed? = nil, availability: RemoteSessionAvailability? = nil, pausedAt: Double? = nil, pauseTransition: RemoteSessionPauseTransition? = nil, pauseError: String? = nil, unavailableVolume: String? = nil, volume: String? = nil, linkedIssue: LinkedIssue? = nil, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, settled: Bool? = nil, workflowStatus: SessionWorkflowStatus? = nil, statusNote: String? = nil, archivedAt: Double? = nil, snoozedUntil: Double? = nil, unread: Bool? = nil, lastMessageAt: Double? = nil, compareGroup: SessionCompareGroup? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, linkedRepos: [RemoteSessionLinkedRepo]? = nil, crossProjectOf: String? = nil) {
       self.id = id
       self.repoRoot = repoRoot
       self.kind = kind
@@ -19495,6 +19595,9 @@ extension ArgusProtocol {
       self.progress = progress
       self.deleteFailed = deleteFailed
       self.availability = availability
+      self.pausedAt = pausedAt
+      self.pauseTransition = pauseTransition
+      self.pauseError = pauseError
       self.unavailableVolume = unavailableVolume
       self.volume = volume
       self.linkedIssue = linkedIssue
@@ -19533,6 +19636,9 @@ extension ArgusProtocol {
       try c.encodeIfPresent(progress, forKey: .progress)
       try c.encodeIfPresent(deleteFailed, forKey: .deleteFailed)
       try c.encodeIfPresent(availability, forKey: .availability)
+      try c.encodeIfPresent(pausedAt, forKey: .pausedAt)
+      try c.encodeIfPresent(pauseTransition, forKey: .pauseTransition)
+      try c.encodeIfPresent(pauseError, forKey: .pauseError)
       try c.encodeIfPresent(unavailableVolume, forKey: .unavailableVolume)
       try c.encodeIfPresent(volume, forKey: .volume)
       try c.encodeIfPresent(linkedIssue, forKey: .linkedIssue)
@@ -22058,7 +22164,10 @@ extension ArgusProtocol {
     public var runnerId: String?
     public var setupTerminalId: String?
     public var status: SessionStatus
-    public var unavailableReason: String?
+    public var unavailableReason: SessionUnavailableReason?
+    public var pausedAt: Double?
+    public var pauseTransition: SessionPauseTransition?
+    public var pauseError: String?
     public var deleteFailed: SessionDeleteFailed?
     public var unavailableVolume: String?
     public var volume: String?
@@ -22093,12 +22202,15 @@ extension ArgusProtocol {
       case setupTerminalId = "setup_terminal_id"
       case status = "status"
       case unavailableReason = "unavailable_reason"
+      case pausedAt = "paused_at"
+      case pauseTransition = "pause_transition"
+      case pauseError = "pause_error"
       case deleteFailed = "delete_failed"
       case unavailableVolume = "unavailable_volume"
       case volume = "volume"
     }
 
-    public init(availability: SessionAvailability? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, branch: String, claudeAccountId: String? = nil, compareGroup: SessionCompareGroup? = nil, linkedRepos: [SessionLinkedRepo]? = nil, crossProjectOf: String? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, description: String, displayName: String? = nil, envIndex: Double? = nil, id: String, kind: SessionKind, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, linkedIssue: LinkedIssue? = nil, model: String? = nil, path: String, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, repoRoot: String, runnerId: String? = nil, setupTerminalId: String? = nil, status: SessionStatus, unavailableReason: String? = nil, deleteFailed: SessionDeleteFailed? = nil, unavailableVolume: String? = nil, volume: String? = nil) {
+    public init(availability: SessionAvailability? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, branch: String, claudeAccountId: String? = nil, compareGroup: SessionCompareGroup? = nil, linkedRepos: [SessionLinkedRepo]? = nil, crossProjectOf: String? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, description: String, displayName: String? = nil, envIndex: Double? = nil, id: String, kind: SessionKind, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, linkedIssue: LinkedIssue? = nil, model: String? = nil, path: String, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, repoRoot: String, runnerId: String? = nil, setupTerminalId: String? = nil, status: SessionStatus, unavailableReason: SessionUnavailableReason? = nil, pausedAt: Double? = nil, pauseTransition: SessionPauseTransition? = nil, pauseError: String? = nil, deleteFailed: SessionDeleteFailed? = nil, unavailableVolume: String? = nil, volume: String? = nil) {
       self.availability = availability
       self.baseBranch = baseBranch
       self.parentSessionId = parentSessionId
@@ -22128,6 +22240,9 @@ extension ArgusProtocol {
       self.setupTerminalId = setupTerminalId
       self.status = status
       self.unavailableReason = unavailableReason
+      self.pausedAt = pausedAt
+      self.pauseTransition = pauseTransition
+      self.pauseError = pauseError
       self.deleteFailed = deleteFailed
       self.unavailableVolume = unavailableVolume
       self.volume = volume
@@ -22164,6 +22279,9 @@ extension ArgusProtocol {
       try c.encodeIfPresent(setupTerminalId, forKey: .setupTerminalId)
       try c.encode(status, forKey: .status)
       try c.encodeIfPresent(unavailableReason, forKey: .unavailableReason)
+      try c.encodeIfPresent(pausedAt, forKey: .pausedAt)
+      try c.encodeIfPresent(pauseTransition, forKey: .pauseTransition)
+      try c.encodeIfPresent(pauseError, forKey: .pauseError)
       try c.encodeIfPresent(deleteFailed, forKey: .deleteFailed)
       try c.encodeIfPresent(unavailableVolume, forKey: .unavailableVolume)
       try c.encodeIfPresent(volume, forKey: .volume)
@@ -22252,6 +22370,21 @@ extension ArgusProtocol {
       try c.encode(branch, forKey: .branch)
       try c.encodeIfPresent(baseBranch, forKey: .baseBranch)
     }
+  }
+
+  public struct SessionPauseTransition: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let pausing = SessionPauseTransition(rawValue: "pausing")
+    public static let resuming = SessionPauseTransition(rawValue: "resuming")
   }
 
   public struct SessionPullRequest: Codable, Sendable {
@@ -22346,6 +22479,21 @@ extension ArgusProtocol {
       try c.encode(restores, forKey: .restores)
       try c.encode(turns, forKey: .turns)
     }
+  }
+
+  public struct SessionUnavailableReason: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let paused = SessionUnavailableReason(rawValue: "paused")
+    public static let volumeMissing = SessionUnavailableReason(rawValue: "volume_missing")
   }
 
   public struct SessionWorkflowStatus: RawRepresentable, Codable, Hashable, Sendable {

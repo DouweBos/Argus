@@ -139,6 +139,7 @@ struct RootView: View {
       }
     }
     .animation(.easeOut(duration: 0.25), value: app.host.lastError)
+    .pauseRefusalAlert(app.host)
     // A section's root is never pushed, so its screen view is sent here.
     .onChange(of: router.section, initial: true) { _, section in Telemetry.screen(section.root) }
     // The Inbox and Teammates badges and Home's "needs you" are read from any tab.

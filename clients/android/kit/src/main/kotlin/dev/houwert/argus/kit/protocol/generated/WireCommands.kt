@@ -2480,6 +2480,11 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class PauseSessionParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
   data class PlanWorktreesMoveParams(
     @SerialName("repoRoot") val repoRoot: String,
     @SerialName("toBaseDir") val toBaseDir: String,
@@ -2763,6 +2768,11 @@ object CommandsTypes {
   data class RestoreTurnEndParams(
     @SerialName("sessionId") val sessionId: String,
     @SerialName("checkpointId") val checkpointId: String,
+  )
+
+  @Serializable
+  data class ResumeSessionParams(
+    @SerialName("id") val id: String,
   )
 
   @Serializable
@@ -4353,6 +4363,8 @@ object Commands {
 
   object PauseAllWatchers : RemoteCommand<EmptyParams, IgnoredResult>("pause_all_watchers", "admin", serializer(), serializer())
 
+  object PauseSession : RemoteCommand<CommandsTypes.PauseSessionParams, PauseSessionResult>("pause_session", "admin", serializer(), serializer())
+
   object PlanWorktreesMove : RemoteCommand<CommandsTypes.PlanWorktreesMoveParams, MoveWorktreesPlan>("plan_worktrees_move", "admin", serializer(), serializer())
 
   object PrepareQuit : RemoteCommand<CommandsTypes.PrepareQuitParams, IgnoredResult>("prepare_quit", "admin", serializer(), serializer())
@@ -4454,6 +4466,8 @@ object Commands {
   object RestoreTurnEnd : RemoteCommand<CommandsTypes.RestoreTurnEndParams, TimelineRestore>("restore_turn_end", "control", serializer(), serializer())
 
   object ResumeAllWatchers : RemoteCommand<EmptyParams, IgnoredResult>("resume_all_watchers", "admin", serializer(), serializer())
+
+  object ResumeSession : RemoteCommand<CommandsTypes.ResumeSessionParams, IgnoredResult>("resume_session", "admin", serializer(), serializer())
 
   object RetrySessionSetup : RemoteCommand<CommandsTypes.RetrySessionSetupParams, IgnoredResult>("retry_session_setup", "admin", serializer(), serializer())
 

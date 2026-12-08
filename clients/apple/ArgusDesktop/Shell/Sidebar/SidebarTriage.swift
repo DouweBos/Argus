@@ -11,7 +11,7 @@ struct SidebarSessionMenu: View {
   private var stack: StackActions { StackActions(model: model, store: store) }
 
   var body: some View {
-    if !session.isUnavailable {
+    if !session.isDriveMissing {
       Button("Open in New Tab") {
         model.openTab(DesktopLocation(route: .session(id: session.id, agentId: nil), host: model.host(ofSession: session.id)))
       }
@@ -72,7 +72,7 @@ struct SidebarSessionRows: View {
     // A linked repo's git panel is still its cross-project session's.
     let routed = model.route.sessionId
     let selected = routed == session.id || (routed.flatMap { store.session(id: $0)?.crossProjectOf } == session.id)
-    return SidebarRow(selected: selected, enabled: !session.isUnavailable) {
+    return SidebarRow(selected: selected, enabled: !session.isDriveMissing) {
       model.open(session: session.id)
     } content: {
       SidebarSessionRow(

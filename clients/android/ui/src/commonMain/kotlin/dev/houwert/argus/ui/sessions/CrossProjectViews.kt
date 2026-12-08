@@ -51,6 +51,7 @@ object CrossProjectLabels {
       RemoteSessionStatus.error -> return "Setup failed" to Tone.Danger
       RemoteSessionStatus.deleting -> return "Removing" to Tone.Muted
     }
+    if (session.pausedAt != null) return "Paused" to Tone.Muted
     if (session.availability == RemoteSessionAvailability.unavailable) return "Drive missing" to Tone.Warning
     val pr = session.pullRequest ?: return null
     return when (pr.state) {

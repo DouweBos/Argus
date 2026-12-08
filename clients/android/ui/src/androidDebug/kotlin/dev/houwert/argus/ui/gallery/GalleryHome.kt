@@ -16,6 +16,8 @@ import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteGitStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
+import dev.houwert.argus.kit.protocol.generated.RemoteSessionPauseTransition
+import dev.houwert.argus.kit.protocol.generated.RemoteSessionAvailability
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
 import dev.houwert.argus.kit.protocol.generated.SessionPullRequest
@@ -121,6 +123,14 @@ internal fun HomePage() {
     SessionRow(session("s3", "stack-child", "Stacked follow-up"), emptyList(), indent = 1, stacked = true, caption = "On top of start-composer")
     SessionRow(session("s4", "setup", "Setting up a worktree", status = RemoteSessionStatus.initializing), emptyList())
     SessionRow(session("s5", "broken", status = RemoteSessionStatus.error).copy(setupError = "npm install failed"), emptyList())
+    SessionRow(session("s6", "billing-export", "Billing CSV export").copy(availability = RemoteSessionAvailability.unavailable, pausedAt = now - 4 * 86_400_000.0), emptyList(), detailed = true)
+    SessionRow(
+      session("s7", "theme-tokens", "Theme token cleanup").copy(
+        availability = RemoteSessionAvailability.unavailable, pausedAt = now - 86_400_000.0, pauseTransition = RemoteSessionPauseTransition.resuming,
+      ),
+      emptyList(),
+    )
+    SessionRow(session("s8", "external", "Archive on the external disk").copy(availability = RemoteSessionAvailability.unavailable, unavailableVolume = "Samsung T7"), emptyList())
     CompareRunHeaderRow(CompareGroup("c1", listOf(session("c1a", "cmp-a", "Rewrite the parser"), session("c1b", "cmp-b", "Rewrite the parser"))))
     FoldedSessionsLabel("2 done · 1 snoozed", expanded = false)
     ProjectRootState(SessionActivity(session("root", "main"), listOf(agent("root", RemoteAgentStatusStatus.running, 0))), "main")

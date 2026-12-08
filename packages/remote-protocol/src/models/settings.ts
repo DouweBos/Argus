@@ -81,6 +81,14 @@ export const AppSettings = z.object({
     .describe(
       "Days a released worktree folder waits for reuse before it is removed. Defaults to 14; 0 never.",
     ),
+  auto_pause_idle_days: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      "Days without activity before a session whose work is all on the remote is paused, its folder removed. Defaults to 7; 0 never.",
+    ),
   disk_cleanup_enabled: z
     .boolean()
     .optional()

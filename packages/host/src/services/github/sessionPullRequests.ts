@@ -104,8 +104,10 @@ function lookupBranch(session: Session): string | null {
   if (session.kind !== "worktree" && session.kind !== "project_root") {
     return null;
   }
+  // A paused session's branch is on the remote, so its PR is still worth showing.
   if (
-    session.availability === "unavailable" ||
+    (session.availability === "unavailable" &&
+      session.unavailable_reason !== "paused") ||
     session.status === "deleting" ||
     !session.branch ||
     session.branch === "HEAD"

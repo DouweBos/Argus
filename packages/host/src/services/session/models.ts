@@ -145,7 +145,13 @@ export interface Session {
    */
   availability?: "available" | "unavailable";
   /** Why it is unreachable. Only set when `availability` is "unavailable". */
-  unavailable_reason?: "volume_missing";
+  unavailable_reason?: "paused" | "volume_missing";
+  /** Epoch ms it was paused: its folder removed, its branch on the remote. Set only while it is. */
+  paused_at?: number | null;
+  /** A pause or resume under way. */
+  pause_transition?: "pausing" | "resuming" | null;
+  /** Why the last pause or resume failed, until the next attempt. */
+  pause_error?: string | null;
   /**
    * Which step of the last delete failed, while `status` is an error. A failed
    * teardown leaves the worktree intact and can be skipped with "delete anyway".

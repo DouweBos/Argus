@@ -52,8 +52,10 @@ export interface AppSettings {
   worktree_pool_max_free?: number;
   /** Days a released worktree folder waits for reuse before it is removed. Defaults to 14; 0 never. */
   worktree_pool_idle_days?: number;
-  /** Reclaim unowned build output on a schedule. Off by default. */
+  /** Reclaim unowned build output on a schedule. On by default. */
   disk_cleanup_enabled?: boolean;
+  /** Days idle before a fully pushed session is paused; 0 never. Default 7. */
+  auto_pause_idle_days?: number;
   /**
    * App-level default LLM picked in Settings. Mirrored here from the renderer
    * so sessions created outside the UI (MCP, remote) resolve the same runner.

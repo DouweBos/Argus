@@ -42,14 +42,18 @@ struct SessionView: View {
   var body: some View {
     Group {
       if case .sessionCode(_, let path, let line) = model.route, let session {
-        if session.status == .ready {
+        if session.isPaused {
+          pausedPane(session).sessionContextCard(session, panel: .code)
+        } else if session.status == .ready {
           CodePanel(session: session, path: path, line: line)
         } else {
           SessionSetupView(session: session, progress: session.progress)
             .sessionContextCard(session, panel: .code)
         }
       } else if let gitView = model.route.gitView, let session {
-        if session.status == .ready {
+        if session.isPaused {
+          pausedPane(session).sessionContextCard(session, panel: .git)
+        } else if session.status == .ready {
           GitScreen(session: session, view: gitView)
         } else {
           SessionSetupView(session: session, progress: session.progress)
@@ -84,6 +88,15 @@ struct SessionView: View {
     }
   }
 
+  /// Code and Git need its folder; a paused session says how to get it back.
+  private func pausedPane(_ session: RemoteSession) -> some View {
+    VStack {
+      PausedSessionCard(session: session).frame(maxWidth: 560)
+    }
+    .padding(24)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
   /// The session's name; the branch only as a subtitle, and only when it adds something.
   static func title(_ session: RemoteSession) -> String { SessionActivity.title(session) }
 
@@ -92,7 +105,7 @@ struct SessionView: View {
   private var agentsPane: some View {
     VStack(spacing: 0) {
       AgentTabBar(
-        agents: agents, focused: focusedAgentId, canStart: session?.status == .ready,
+        agents: agents, focused: focusedAgentId, canStart: session?.status == .ready && session?.isUnavailable == false,
         select: { model.navigate(.session(id: sessionId, agentId: $0)) },
         start: startAgent, close: closeAgent,
         closeMany: { model.closeAgents($0, inSession: sessionId) },
@@ -108,8 +121,17 @@ struct SessionView: View {
           }
         })
       .padding(.trailing, SessionContextCardOverlay.barReserve)
+      if let session, PausedSessionCard.shows(session) {
+        PausedSessionCard(session: session)
+          .frame(maxWidth: 640)
+          .padding(.horizontal, 16)
+          .padding(.vertical, 10)
+          .padding(.trailing, readingReserve)
+      }
       Group {
-        if let session, session.status != .ready {
+        if let session, session.isPaused, focusedAgentId == nil {
+          Spacer()
+        } else if let session, session.status != .ready {
           SessionSetupView(session: session, progress: session.progress)
         } else if let agentId = focusedAgentId {
           AgentPane(agentId: agentId, sessionId: sessionId)

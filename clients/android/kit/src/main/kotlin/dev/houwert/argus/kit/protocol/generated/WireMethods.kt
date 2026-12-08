@@ -2867,6 +2867,11 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class SessionsPauseParams(
+    @SerialName("session_id") val sessionId: String,
+  )
+
+  @Serializable
   data class SessionsPinBranchParams(
     @SerialName("session_id") val sessionId: String,
     @SerialName("branch") val branch: String,
@@ -2993,6 +2998,16 @@ object MethodsTypes {
   @Serializable
   data class SessionsRestoreTurnResult(
     @SerialName("restore") val restore: RemoteTimelineRestore,
+  )
+
+  @Serializable
+  data class SessionsResumeParams(
+    @SerialName("session_id") val sessionId: String,
+  )
+
+  @Serializable
+  data class SessionsResumeResult(
+    @SerialName("accepted") val accepted: Boolean,
   )
 
   @Serializable
@@ -4112,6 +4127,8 @@ object Methods {
 
   object SessionsMergeConflicts : RemoteCommand<MethodsTypes.SessionsMergeConflictsParams, MethodsTypes.SessionsMergeConflictsResult>("sessions.merge_conflicts", "control", serializer(), serializer())
 
+  object SessionsPause : RemoteCommand<MethodsTypes.SessionsPauseParams, PauseSessionResult>("sessions.pause", "control", serializer(), serializer())
+
   object SessionsPinBranch : RemoteCommand<MethodsTypes.SessionsPinBranchParams, MethodsTypes.SessionsPinBranchResult>("sessions.pin_branch", "control", serializer(), serializer())
 
   object SessionsPull : RemoteCommand<MethodsTypes.SessionsPullParams, MethodsTypes.SessionsPullResult>("sessions.pull", "control", serializer(), serializer())
@@ -4133,6 +4150,8 @@ object Methods {
   object SessionsRestack : RemoteCommand<MethodsTypes.SessionsRestackParams, RestackResult>("sessions.restack", "control", serializer(), serializer())
 
   object SessionsRestoreTurn : RemoteCommand<MethodsTypes.SessionsRestoreTurnParams, MethodsTypes.SessionsRestoreTurnResult>("sessions.restore_turn", "control", serializer(), serializer())
+
+  object SessionsResume : RemoteCommand<MethodsTypes.SessionsResumeParams, MethodsTypes.SessionsResumeResult>("sessions.resume", "control", serializer(), serializer())
 
   object SessionsRetrySetup : RemoteCommand<MethodsTypes.SessionsRetrySetupParams, MethodsTypes.SessionsRetrySetupResult>("sessions.retry_setup", "control", serializer(), serializer())
 

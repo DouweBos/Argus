@@ -621,9 +621,15 @@ keeping the list in order:
 - **Snooze** — hide it until a time, when it comes back with a notification.
 - **Archive** — hide it from every list, Needs you included, until you
   restore it from **Archived** (the **N archived** row under the sessions, or
-  Home on the phone). Archiving only changes the list: the worktree, branch
-  and chats stay, and deleting is still its own action. It also clears the
-  session's unread mark and snooze, so nothing brings it back on its own.
+  Home on the phone). The branch and chats stay, and deleting is still its
+  own action; when everything in it is pushed, archiving also pauses it, so
+  its folder goes too. It also clears the session's unread mark and snooze,
+  so nothing brings it back on its own.
+- **Pause** — remove its folder and keep the session, once everything in it
+  is on the remote. A paused session keeps its chats, branch and pull
+  request; **Resume** checks the branch out again and runs setup. Sessions
+  idle for a week are paused on their own. See
+  [Paused sessions](./app-settings.md#paused-sessions).
 
 ## Project folders
 

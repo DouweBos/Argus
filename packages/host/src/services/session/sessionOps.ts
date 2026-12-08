@@ -852,7 +852,7 @@ export function watchSession(id: string): void {
   // Sessions still in `initializing` have no worktree on disk yet — `git`
   // calls would just spin up failing subprocesses every poll. Callers
   // re-invoke this once the session flips to `ready`.
-  if (!ws.path) {
+  if (!ws.path || ws.availability === "unavailable") {
     return;
   }
 

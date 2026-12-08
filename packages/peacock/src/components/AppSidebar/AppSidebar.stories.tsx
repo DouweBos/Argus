@@ -175,6 +175,18 @@ function Sidebar({ withSessions = true }: { withSessions?: boolean }) {
             />
             <AppSidebarSessionRow age="3d" title="Settings cleanup" />
             <AppSidebarSessionRow
+              paused
+              note="Paused"
+              title="Old onboarding experiment"
+              tooltip="Paused · its folder was removed to free up space"
+            />
+            <AppSidebarSessionRow
+              busy
+              note="Resuming…"
+              status="idle"
+              title="Search filters"
+            />
+            <AppSidebarSessionRow
               unavailable
               age="1w"
               title="On a missing drive"

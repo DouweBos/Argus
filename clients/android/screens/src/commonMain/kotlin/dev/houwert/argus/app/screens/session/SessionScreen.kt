@@ -48,6 +48,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
+import dev.houwert.argus.kit.protocol.isPaused
 import dev.houwert.argus.kit.protocol.isUnavailable
 import dev.houwert.argus.kit.util.Labels
 import dev.houwert.argus.ui.components.ConfirmDialog
@@ -145,7 +146,11 @@ fun SessionScreen(route: Route, desktop: SessionDesktopChrome? = null) {
   }
   val focusedAgent = focusedAgentId?.let { id -> agents.firstOrNull { it.agentId == id } ?: statusByAgent[id] }
   val sessionTitle = session?.let(SessionActivity::title) ?: label
-  val canStart = session != null && hasControl && session.status == RemoteSessionStatus.ready && !session.isUnavailable
+  val canStart = session != null && hasControl && session.status == RemoteSessionStatus.ready && !session.isUnavailable &&
+    session.pauseTransition == null
+  // Once resume has checked the branch out, setup progress takes over as for a new session.
+  val showsPaused = session != null &&
+    (session.isPaused || (session.pauseTransition != null && session.status != RemoteSessionStatus.initializing))
   val drafting = canStart && resolvedSessionId != null && resolvedSessionId in drafts
   val showsStart = canStart && (drafting || focusedAgentId == null)
   val showsTabs = agents.size > 1 || (agents.isNotEmpty() && canStart)
@@ -282,6 +287,7 @@ fun SessionScreen(route: Route, desktop: SessionDesktopChrome? = null) {
           }
           Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
+              showsPaused && session != null -> Centered { PausedPane(session) }
               drafting && session != null -> StartPane(session) { agent -> setDrafting(false); open(agent, Labels.agentName(agent)) }
               focusedAgentId != null -> androidx.compose.runtime.key(focusedAgentId) {
                 AgentView(focusedAgentId, title, replace = { replace(focusedAgentId, it) }) { agent, name -> open(agent, name) }

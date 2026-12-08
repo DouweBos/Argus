@@ -75,6 +75,8 @@ export interface SessionMeta {
   kind?: SessionKind;
   /** Epoch ms the worktree was last confirmed present on disk. */
   last_seen_at?: number;
+  /** Epoch ms it was last resumed from a pause; activity, for auto-pause. */
+  resumed_at?: number;
 }
 
 interface MetadataFile {

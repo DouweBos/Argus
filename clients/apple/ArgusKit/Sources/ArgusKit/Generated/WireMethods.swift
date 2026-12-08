@@ -9133,6 +9133,23 @@ extension ArgusProtocol {
       }
     }
 
+    public struct SessionsPauseParams: Codable, Sendable {
+      public var sessionId: String
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+      }
+
+      public init(sessionId: String) {
+        self.sessionId = sessionId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+      }
+    }
+
     public struct SessionsPinBranchParams: Codable, Sendable {
       public var sessionId: String
       public var branch: String
@@ -9550,6 +9567,40 @@ extension ArgusProtocol {
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(restore, forKey: .restore)
+      }
+    }
+
+    public struct SessionsResumeParams: Codable, Sendable {
+      public var sessionId: String
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+      }
+
+      public init(sessionId: String) {
+        self.sessionId = sessionId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+      }
+    }
+
+    public struct SessionsResumeResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
       }
     }
 
@@ -13090,6 +13141,12 @@ extension ArgusProtocol {
       public static let name = "sessions.merge_conflicts"
     }
 
+    public enum SessionsPause: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.SessionsPauseParams
+      public typealias Result = ArgusProtocol.PauseSessionResult
+      public static let name = "sessions.pause"
+    }
+
     public enum SessionsPinBranch: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.SessionsPinBranchParams
       public typealias Result = ArgusProtocol.MethodsTypes.SessionsPinBranchResult
@@ -13154,6 +13211,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.SessionsRestoreTurnParams
       public typealias Result = ArgusProtocol.MethodsTypes.SessionsRestoreTurnResult
       public static let name = "sessions.restore_turn"
+    }
+
+    public enum SessionsResume: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.SessionsResumeParams
+      public typealias Result = ArgusProtocol.MethodsTypes.SessionsResumeResult
+      public static let name = "sessions.resume"
     }
 
     public enum SessionsRetrySetup: RemoteCommand {

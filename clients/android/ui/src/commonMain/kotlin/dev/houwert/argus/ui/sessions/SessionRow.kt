@@ -34,7 +34,9 @@ import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteGitStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
+import dev.houwert.argus.kit.protocol.isPaused
 import dev.houwert.argus.kit.protocol.isUnavailable
+import dev.houwert.argus.kit.protocol.isVolumeMissing
 import dev.houwert.argus.ui.components.ChangeCounts
 import dev.houwert.argus.ui.components.ChromeText
 import dev.houwert.argus.ui.components.PullRequestLabels
@@ -76,13 +78,15 @@ fun SessionRow(
   val theme = ArgusTheme.colors
   val activity = SessionActivity(session, agents)
   val detail = when {
+    session.pauseTransition != null -> SessionActivity.pauseLabel(session)
+    session.isPaused -> listOfNotNull("Paused", session.pauseError).joinToString(" · ")
     session.isUnavailable -> "${session.unavailableVolume ?: "Drive"} unavailable"
     session.status != RemoteSessionStatus.ready -> activity.statusText
     !detailed -> listOfNotNull(caption, session.statusNote).joinToString(" · ").ifEmpty { null }
     else -> listOfNotNull(caption, session.statusNote, activity.subtitle, activity.statusText).joinToString(" · ").ifEmpty { null }
   }
   Row(
-    modifier.fillMaxWidth().alpha(if (session.isUnavailable) 0.5f else 1f).padding(start = (indent * INDENT_STEP).dp)
+    modifier.fillMaxWidth().alpha(if (session.isVolumeMissing) 0.5f else if (session.isPaused) 0.7f else 1f).padding(start = (indent * INDENT_STEP).dp)
       .padding(vertical = if (detailed) 2.dp else 4.dp),
     horizontalArrangement = Arrangement.spacedBy(10.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -91,14 +95,14 @@ fun SessionRow(
       if (stacked && indent > 0) {
         Icon(Icon.stacked, "Stacked", Modifier.size(12.dp).padding(end = 0.dp), tint = theme.textMuted)
       } else if (activity.showsDot) {
-        StatusDot(activity.tone, pulse = activity.isBusy && !session.isUnavailable)
+        StatusDot(activity.tone, pulse = activity.isBusy && !session.isVolumeMissing)
       }
     }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (detailed) 2.dp else 1.dp)) {
       Text(title ?: activity.title, color = theme.text, style = ArgusTheme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
       if (detail != null) {
         Text(
-          detail, color = if (session.status == RemoteSessionStatus.error) theme.error else theme.textMuted,
+          detail, color = if (session.status == RemoteSessionStatus.error && !session.isUnavailable) theme.error else theme.textMuted,
           style = ArgusTheme.typography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
       }
@@ -114,6 +118,9 @@ private fun SessionRowTrailing(session: RemoteSession, activity: SessionActivity
   when {
     fraction != null && session.status != RemoteSessionStatus.ready ->
       CircularProgressIndicator({ fraction.toFloat() }, Modifier.size(14.dp), color = theme.accent, strokeWidth = 2.dp, trackColor = theme.border)
+    session.pauseTransition != null ->
+      CircularProgressIndicator(Modifier.size(14.dp), color = theme.accent, strokeWidth = 2.dp, trackColor = theme.border)
+    session.isPaused -> Icon(Icon.pauseSession, "Paused", Modifier.size(14.dp), tint = theme.textMuted)
     session.isUnavailable -> Icon(Icon.drive, null, Modifier.size(14.dp), tint = theme.textMuted)
     else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
       if (session.isSnoozed()) Icon(Icon.snooze, "Snoozed", Modifier.size(13.dp), tint = theme.textMuted)

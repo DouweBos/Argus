@@ -72,6 +72,47 @@ export const SessionLinkedRepo = z.object({
 });
 export type SessionLinkedRepo = z.infer<typeof SessionLinkedRepo>;
 
+export const SessionUnavailableReason = z.enum(["paused", "volume_missing"]);
+export type SessionUnavailableReason = z.infer<typeof SessionUnavailableReason>;
+
+export const SessionPauseTransition = z.enum(["pausing", "resuming"]);
+export type SessionPauseTransition = z.infer<typeof SessionPauseTransition>;
+
+/** Why a session can't be paused right now. */
+export const PauseRefusalReason = z.enum([
+  "agent_running",
+  "already_paused",
+  "detached",
+  "fetch_failed",
+  "in_transition",
+  "linked_repo",
+  "no_upstream",
+  "not_ready",
+  "not_worktree",
+  "operation_in_progress",
+  "running",
+  "uncommitted",
+  "unavailable",
+  "unpushed",
+  "untracked",
+  "upstream_gone",
+]);
+export type PauseRefusalReason = z.infer<typeof PauseRefusalReason>;
+
+export const PauseRefusal = z.object({
+  reason: PauseRefusalReason,
+  /** Readable, e.g. "2 commits aren't pushed yet". */
+  message: z.string(),
+});
+export type PauseRefusal = z.infer<typeof PauseRefusal>;
+
+/** Whether a pause started, and if not, every reason it can't. */
+export const PauseSessionResult = z.object({
+  accepted: z.boolean(),
+  refusals: z.array(PauseRefusal),
+});
+export type PauseSessionResult = z.infer<typeof PauseSessionResult>;
+
 /** A single session backed by a git worktree or the repo root. */
 export const Session = z.object({
   /**
@@ -156,8 +197,18 @@ export const Session = z.object({
    */
   setup_terminal_id: z.string().nullish(),
   status: SessionStatus,
-  /** Why it is unreachable. Only set when `availability` is "unavailable". */
-  unavailable_reason: z.literal("volume_missing").optional(),
+  /**
+   * Why it is unreachable. Only set when `availability` is "unavailable":
+   * its drive is disconnected, or it was paused (its folder removed, its
+   * branch safely on the remote).
+   */
+  unavailable_reason: SessionUnavailableReason.optional(),
+  /** Epoch ms it was paused. Set only while it is. */
+  paused_at: z.number().nullish(),
+  /** A pause or resume under way. */
+  pause_transition: SessionPauseTransition.nullish(),
+  /** Why the last pause or resume failed, until the next attempt. */
+  pause_error: z.string().nullish(),
   /** Which step of the last delete failed, while `status` is an error. */
   delete_failed: z.enum(["remove", "teardown"]).nullish(),
   /** Mount point the session lives on, for the message naming the drive. */

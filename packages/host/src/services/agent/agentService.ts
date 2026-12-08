@@ -350,10 +350,19 @@ function seedResumedConversation(
   }
 }
 
+export const PAUSED_SESSION_MESSAGE =
+  "This session is paused: its folder was removed with everything on the remote. Resume it to continue";
+
 function liveSession(sessionId: string): Session & { path: string } {
   const argusSession = appState.sessions.get(sessionId);
   if (!argusSession) {
     throw `Session not found: ${sessionId}`;
+  }
+  if (argusSession.unavailable_reason === "paused") {
+    throw PAUSED_SESSION_MESSAGE;
+  }
+  if (argusSession.pause_transition === "pausing") {
+    throw "This session is being paused";
   }
   if (!argusSession.path) {
     throw `Session ${sessionId} is still initializing`;

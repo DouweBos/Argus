@@ -5,7 +5,6 @@
 import type { WorktreePurpose } from "./worktreeLocationCore";
 import type { SessionListTrigger } from "../../telemetryEvents";
 import { forkClaudeSessionFile } from "@argus/agent-runner";
-import { canonicalPath } from "@argus/host-kit";
 import type {
   DesignRef,
   LinkedIssue,
@@ -65,7 +64,6 @@ import {
   git,
   repairOrphanedWorktrees,
   titleToBranchSlug,
-  worktreesRoot,
 } from "./git";
 import { attachGitWatcher, detachGitWatcher } from "./gitWatcher";
 import {
@@ -83,6 +81,12 @@ import {
   type SessionStatus,
   type SetupConfig,
 } from "./models";
+import {
+  deletePausedRecord,
+  isPausedSession,
+  listPausedSessions,
+  settlePauses,
+} from "./pause/listing";
 import { clearSessionProgress, trackDeleteProgress } from "./progress";
 import { forgetProjectInFolders } from "./projectFolders";
 import { loadPersistedRepoRoots, persistRepoRoots } from "./repoRootsStore";
@@ -96,20 +100,14 @@ import {
 import { reparentChildrenOf, requireStackParent, revParse } from "./stack";
 import { teardownSession } from "./teardown";
 import {
-  assertWorktreeBaseAvailable,
   isOnMissingVolume,
   mountRootFor,
   pathAvailability,
 } from "./volumeAvailability";
 import { startWatcher } from "./watcher";
+import { creatingWorktreePaths, takeSlot } from "./worktreeClaims";
 import { adoptedWorktreeOrigin, isKnownWorktreePath } from "./worktreeLocation";
-import {
-  acquireSlot,
-  isPoolBusy,
-  reclaimStraySlot,
-  releaseWorktree,
-  type SlotCheckout,
-} from "./worktreePool";
+import { isPoolBusy, reclaimStraySlot, releaseWorktree } from "./worktreePool";
 import { isFreeSlot } from "./worktreePoolStore";
 
 // ---------------------------------------------------------------------------
@@ -251,13 +249,6 @@ export function removeRepoRoot(
 // ---------------------------------------------------------------------------
 
 /**
- * Worktrees a pending session is still checking out. Git registers the path
- * long before `worktree add` returns, and listing must not adopt it as a
- * second session that then outlives the real one and keeps its branch taken.
- */
-const creatingWorktreePaths = new Set<string>();
-
-/**
  * Mark a session unreachable when its drive is disconnected, so the UI can
  * show it greyed out rather than having it silently disappear.
  */
@@ -287,6 +278,7 @@ export async function listSessions(
   repoRoot: string,
   trigger: SessionListTrigger = "listing",
 ): Promise<Session[]> {
+  await settlePauses(repoRoot);
   const diskSessions = (await listWorktrees(repoRoot)).filter(
     (w) =>
       !creatingWorktreePaths.has(w.path) &&
@@ -312,6 +304,10 @@ export async function listSessions(
       ws.kind !== "project_root" &&
       !livePaths.has(ws.path)
     ) {
+      // Paused has no folder by design; a pause under way owns its folder.
+      if (isPausedSession(ws) || ws.pause_transition) {
+        continue;
+      }
       // A session with no path hasn't been placed on disk yet — the worktree
       // is still being created by `finalizeSession`. Skip it; deleting would
       // cause `finalizeSession`'s `appState.sessions.has(id)` guards to bail
@@ -343,6 +339,8 @@ export async function listSessions(
       ws.status = existing.status;
       ws.display_name = existing.display_name;
       ws.spawned_by_session_id = existing.spawned_by_session_id ?? null;
+      ws.pause_transition = existing.pause_transition ?? null;
+      ws.pause_error = existing.pause_error ?? null;
     }
 
     // Persisted metadata overwrites (it survives restarts).
@@ -437,13 +435,15 @@ export async function listSessions(
     });
   }
 
+  merged.push(...listPausedSessions(repoRoot));
+
   // Persist metadata for all live worktrees. Entries we could not see this
   // time are carried over untouched: `migrateOrphaned` has already dropped the
   // genuinely deleted ones, so what is left is on a disconnected drive and is
   // the only record of what those sessions were.
   const metaToSave = new Map<string, SessionMeta>(meta);
   for (const w of merged) {
-    if (w.kind === "worktree") {
+    if (w.kind === "worktree" && !isPausedSession(w)) {
       metaToSave.set(normalizeMetaKey(w.path), {
         id: w.id,
         display_name: w.display_name,
@@ -452,6 +452,7 @@ export async function listSessions(
         parent_session_id: w.parent_session_id ?? null,
         spawned_by_session_id: w.spawned_by_session_id ?? null,
         stack_base: getMeta(meta, w.path)?.stack_base ?? null,
+        resumed_at: getMeta(meta, w.path)?.resumed_at,
         runner_id: w.runner_id ?? null,
         model: w.model ?? null,
         claude_account_id: w.claude_account_id ?? null,
@@ -1738,6 +1739,9 @@ export async function deleteSession(
   const repoRoot = session.repo_root;
   shouldDeleteBranch ??= failedDeleteBranch.get(id);
   failedDeleteBranch.delete(id);
+  if (session.pause_transition) {
+    throw "This session is being paused or resumed; try again when it's done";
+  }
 
   if (!options.withPrimary) {
     telemetryCapture("session_deleted", {
@@ -1810,6 +1814,17 @@ export async function deleteSession(
   // Notify the renderer that agents were killed.
   for (const agentId of killedAgentIds) {
     emitHostEvent(`agent:exit:${agentId}`, 0);
+  }
+
+  if (isPausedSession(session)) {
+    // Its folder went when it was paused.
+    await deletePausedRecord(session, Boolean(shouldDeleteBranch));
+    appState.sessions.delete(id);
+    emitHostEvent("session:deleted", id);
+    info(`Deleted paused session ${id}`);
+    deleteSessionSimulators(id, "deleted").catch(() => undefined);
+
+    return;
   }
 
   if (session.kind === "project_root" || session.kind === "scratch_pad") {
@@ -1949,19 +1964,6 @@ async function createWorktree(
   info(`Created worktree for branch '${branchSlug}' at ${worktreePath}`);
 
   return { branch: branchSlug, path: worktreePath };
-}
-
-/** A pool slot under the purpose's root, spelled the way git lists it. */
-async function takeSlot(
-  repoRoot: string,
-  purpose: WorktreePurpose,
-  checkout: SlotCheckout,
-): Promise<string> {
-  const worktreesDir = canonicalPath(worktreesRoot(repoRoot, purpose));
-  assertWorktreeBaseAvailable(path.dirname(worktreesDir));
-  fs.mkdirSync(worktreesDir, { recursive: true });
-
-  return acquireSlot(repoRoot, worktreesDir, checkout, creatingWorktreePaths);
 }
 
 /**

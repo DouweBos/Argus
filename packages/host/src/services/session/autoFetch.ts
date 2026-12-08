@@ -125,7 +125,11 @@ export function reconfigureAutoFetchForRepo(
   protectedBranches: string[] = [],
 ): void {
   for (const ws of appState.sessions.values()) {
-    if (ws.repo_root === repoRoot && ws.status === "ready") {
+    if (
+      ws.repo_root === repoRoot &&
+      ws.status === "ready" &&
+      ws.availability !== "unavailable"
+    ) {
       reconfigureAutoFetch(
         ws.id,
         repoRoot,

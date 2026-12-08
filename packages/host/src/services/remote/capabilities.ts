@@ -269,6 +269,8 @@ import {
   renameSessionBranch,
   retrySessionSetup,
 } from "../session/manager";
+import { pauseSession } from "../session/pause/pause";
+import { resumeSession } from "../session/pause/resume";
 import { getSessionProgress } from "../session/progress";
 import {
   createProjectFolder,
@@ -652,6 +654,9 @@ function toRemoteSession(s: Session): RemoteSession {
     delete_failed:
       typeof s.status === "object" ? (s.delete_failed ?? null) : null,
     availability: s.availability ?? "available",
+    paused_at: s.unavailable_reason === "paused" ? (s.paused_at ?? null) : null,
+    pause_transition: s.pause_transition ?? null,
+    pause_error: s.pause_error ?? null,
     // The drive's name, not its mount point — this schema keeps host paths
     // off the wire, and the name is what the user has to go and plug in.
     unavailable_volume: s.unavailable_volume
@@ -2118,6 +2123,21 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     await control(() =>
       deleteSession(id, delete_branch, { skipTeardown: skip_teardown }),
     );
+
+    return { accepted: true };
+  },
+
+  "sessions.pause": async (params) => {
+    const { session_id } = parse("sessions.pause", params);
+    requireSession(session_id);
+
+    return control(() => pauseSession(session_id, "manual"));
+  },
+
+  "sessions.resume": async (params) => {
+    const { session_id } = parse("sessions.resume", params);
+    requireSession(session_id);
+    await control(() => resumeSession(session_id));
 
     return { accepted: true };
   },

@@ -5,6 +5,7 @@
  * how much it has changed, and its recent chats.
  */
 
+import { canResumeSession } from "@argus/client-core";
 import { useEffect, useState } from "react";
 import {
   ContextCard,
@@ -22,6 +23,7 @@ import type { Screen } from "../../routing/screens";
 import { useAgentExtrasStore } from "../../stores/agentExtras";
 import { useAgentsStore } from "../../stores/agents";
 import { useChatsStore } from "../../stores/chats";
+import { usePauseActions } from "../pause/usePauseActions";
 import { useConnectionStore } from "../../stores/connection";
 import { useGitStore } from "../../stores/git";
 import { pushWork } from "../../stores/land";
@@ -139,6 +141,7 @@ function CardDetails({
   const [pushing, setPushing] = useState(false);
   const [pushError, setPushError] = useState<string | null>(null);
   const [showingMcp, setShowingMcp] = useState(false);
+  const pauseActions = usePauseActions(session);
   useLiveRefresh(connection === "ready" && ready && !outside, () => {
     loadGitStatus(session.id).catch(() => {});
   }, 10_000);
@@ -210,6 +213,15 @@ function CardDetails({
               appNavigate({ name: "branches", sessionId: session.id });
             }}
           />
+          {hasControl && canResumeSession(session) && (
+            <ContextCardRow
+              disabled={pauseActions.asking}
+              icon={<Icons.PlayIcon size={12} />}
+              label={pauseActions.asking ? "Resuming" : "Resume"}
+              title="Its folder was removed; check its branch out again and run setup"
+              onClick={pauseActions.resume}
+            />
+          )}
           {ready && hasControl && !session.push_locked && (
             <ContextCardRow
               disabled={pushing}
@@ -255,6 +267,7 @@ function CardDetails({
       )}
       <ContextCardDivider />
       <RecentChatsRow session={session} onOpen={() => track("recent_chats")} />
+      {pauseActions.overlay}
       {showingMcp && agentId && (
         <McpServersDialog agentId={agentId} onClose={() => setShowingMcp(false)} />
       )}

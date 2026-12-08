@@ -11,12 +11,13 @@ import type { SessionWorkflowStatus } from "@argus/remote-protocol";
 import fs from "node:fs";
 import path from "node:path";
 import { addHostEventSink, emitHostEvent } from "@argus/host/bus";
-import { warn } from "@argus/host/logger";
+import { info, warn } from "@argus/host/logger";
 import { argusHomeDir } from "../../lib/argusHome";
 import { appState } from "../../state";
 import { loadHistoryIndex } from "../agent/chatHistory";
 import { readEnvelope, writeJson } from "../automation/jsonFile";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
+import { pauseSession } from "./pause/pause";
 
 /** 2 replaced v1's `settled` with `workflow_status`. */
 const SCHEMA_VERSION = 2;
@@ -285,6 +286,17 @@ export function setSessionArchived(id: string, archived: boolean): void {
       snoozed_until: undefined,
     });
     arm(id);
+    // Archived means parked: its folder goes too when nothing would be lost.
+    const session = appState.sessions.get(id);
+    if (
+      session?.kind === "worktree" &&
+      !session.cross_project_of &&
+      session.availability !== "unavailable"
+    ) {
+      pauseSession(id, "archive").catch((e: unknown) =>
+        info(`Archived session ${id} stays unpaused: ${String(e)}`),
+      );
+    }
   } else {
     patch(id, { archived_at: undefined });
   }

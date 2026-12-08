@@ -176,8 +176,9 @@ async function simulatorItems(): Promise<FoundItem[]> {
     }
     if (sim.session_id) {
       // An agent's: it goes once its session no longer has a folder.
+      const owner = appState.sessions.get(sim.session_id);
       if (
-        appState.sessions.has(sim.session_id) ||
+        (owner && owner.unavailable_reason !== "paused") ||
         simulatorHeldOutside(sim.udid, sim.session_id)
       ) {
         continue;

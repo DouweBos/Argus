@@ -62,7 +62,7 @@ extension GalleryFixtures {
       "scanned_at": now - 120_000,
       "categories": summaries,
       "reclaimable_bytes": summaries.reduce(0.0) { $0 + ($1["bytes"] as? Double ?? 0) },
-      "policy": ["enabled": true, "pool_max_free": 4, "pool_idle_days": 14],
+      "policy": ["enabled": true, "pool_max_free": 4, "pool_idle_days": 14, "auto_pause_idle_days": 7],
       "last_reclaim": [
         "at": now - 4 * 3_600_000.0, "trigger": "scheduled", "freed_bytes": 7_340 * mb, "removed": 9, "failed": 0,
       ],
@@ -78,7 +78,7 @@ extension GalleryFixtures {
         ["category": $0, "count": 0, "bytes": 0, "items": [Any]()] as [String: Any]
       },
       "reclaimable_bytes": 0,
-      "policy": ["enabled": false, "pool_max_free": 4, "pool_idle_days": 14],
+      "policy": ["enabled": false, "pool_max_free": 4, "pool_idle_days": 14, "auto_pause_idle_days": 0],
     ]
     return [RemoteMethod.diskUsage.rawValue: GalleryJSON.encode(usage)]
   }

@@ -5,6 +5,8 @@
 
 import { type DragEvent, type MouseEvent, useEffect } from "react";
 import {
+  isSessionPaused,
+  PAUSED_EXPLANATION,
   sessionActivity,
   sessionTitle,
   setWorkflowStatus,
@@ -91,25 +93,30 @@ function SidebarSessionRow({
 }) {
   const activity = sessionActivity(session, agents);
   const triage = useSessionTriageMenu(session);
+  const paused = isSessionPaused(session);
+  // Setup, a pause or a resume says so in place of the age.
+  const quiet = session.status === "ready" && !paused && !session.pause_transition;
 
   return (
     <>
       <AppSidebarSessionRow
         age={activity.lastActive ? shortAge(activity.lastActive) : undefined}
         busy={activity.busy}
-        note={
-          session.status === "ready"
-            ? undefined
-            : (activity.statusText ?? undefined)
-        }
+        note={quiet ? undefined : (activity.statusText ?? undefined)}
+        paused={paused}
         selected={selected}
         status={activity.showsDot ? activity.tone : undefined}
         subtitle={session.status_note ?? undefined}
         title={sessionTitle(session)}
-        tooltip={[session.branch, activity.statusText, session.status_note]
+        tooltip={[
+          session.branch,
+          activity.statusText,
+          paused ? PAUSED_EXPLANATION : null,
+          session.status_note,
+        ]
           .filter(Boolean)
           .join(" · ")}
-        unavailable={session.availability === "unavailable"}
+        unavailable={session.availability === "unavailable" && !paused}
         workflowStatus={setWorkflowStatus(session) ?? undefined}
         onClick={onOpen}
         onContextMenu={triage.onContextMenu}

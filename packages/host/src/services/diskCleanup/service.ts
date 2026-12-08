@@ -16,6 +16,7 @@ import path from "node:path";
 import { createLogger } from "@argus/host/logger";
 import { argusHomeDir } from "../../lib/argusHome";
 import { loadAppSettings, saveAppSettings } from "../appSettings/store";
+import { autoPauseIdleDays } from "../session/pause/settings";
 import { poolLimits } from "../session/worktreePool";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { bucketBytes, bucketCount } from "../worktreeCleanup/summary";
@@ -41,6 +42,7 @@ export function diskPolicy(): DiskCleanupPolicy {
     enabled: loadAppSettings().disk_cleanup_enabled ?? true,
     pool_max_free: limits.max_free,
     pool_idle_days: limits.idle_days,
+    auto_pause_idle_days: autoPauseIdleDays(),
   };
 }
 
@@ -51,6 +53,9 @@ export async function setDiskPolicy(
     disk_cleanup_enabled: policy.enabled,
     worktree_pool_max_free: policy.pool_max_free,
     worktree_pool_idle_days: policy.pool_idle_days,
+    ...(policy.auto_pause_idle_days === undefined
+      ? {}
+      : { auto_pause_idle_days: policy.auto_pause_idle_days }),
   });
 
   return diskPolicy();

@@ -148,7 +148,11 @@ export function SessionHeader({
     <div className="aw-session-header">
       {showsTabs ? (
         <AgentTabStrip
-          canStart={hasControl && session?.status === "ready"}
+          canStart={
+            hasControl &&
+            session?.status === "ready" &&
+            session.availability !== "unavailable"
+          }
           selectedId={agentId}
           tabs={agents.map(tabOf)}
           onNew={

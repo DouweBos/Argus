@@ -27,6 +27,7 @@ import dev.houwert.argus.core.stores.agents
 import dev.houwert.argus.core.stores.setSessionArchived
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.isUnavailable
+import dev.houwert.argus.kit.protocol.isVolumeMissing
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.ChromeText
@@ -70,7 +71,7 @@ fun ArchivedSessionsScreen() {
               Box(Modifier.weight(1f)) {
                 PressableRow(
                   "Open ${SessionActivity.title(session)}", Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
-                  enabled = !session.isUnavailable,
+                  enabled = !session.isVolumeMissing,
                   onClick = { router.push(Route.Session(session.id, SessionActivity.title(session), session.repoRoot)) },
                   menu = { dismiss -> SessionRowMenuItems(host, session, dismiss) { triageSheet = it } },
                 ) {

@@ -10,6 +10,7 @@ import {
   sessionTitle,
   historyEntry,
   historyMatch,
+  isSessionPaused,
 } from "@argus/client-core";
 import {
   AgentRow,
@@ -30,6 +31,7 @@ import { useProjectsStore } from "../../stores/projects";
 import { capture } from "../../telemetry/telemetry";
 import { agentAwaitingLabel, agentMetaLabel, mapAgentStatus } from "../agentStatus";
 import { SessionDesignChips } from "../design/SessionDesignChips";
+import { PausedSessionPanel } from "../pause/PausedSession";
 import { agentLabel } from "../screenTitle";
 import { useLiveRefresh } from "../useLiveRefresh";
 import { useHeldSession } from "./useHeldSession";
@@ -201,6 +203,12 @@ export function SessionHome({ sessionId }: { sessionId: string }) {
   const projectName = projects.find((p) => p.repo_root === session.repo_root)?.name;
   const projectRootBranch =
     sessions?.find((s) => s.kind === "project_root")?.branch ?? null;
+  // Paused or on a missing drive: nothing can start without its folder.
+  const canStart =
+    hasControl &&
+    session.status === "ready" &&
+    session.availability !== "unavailable" &&
+    !session.pause_transition;
 
   return (
     <div className="aw-session-home">
@@ -210,14 +218,20 @@ export function SessionHome({ sessionId }: { sessionId: string }) {
       {session.status === "error" && session.setup_error && (
         <Banner tone="error">{session.setup_error}</Banner>
       )}
+      {(isSessionPaused(session) || session.pause_transition) && (
+        <PausedSessionPanel session={session} />
+      )}
+      {!isSessionPaused(session) && session.pause_error && (
+        <Banner tone="error">{session.pause_error}</Banner>
+      )}
       <SessionDesignChips session={session} />
-      {hasControl && session.status === "ready" && (
+      {canStart && (
         <StartHeading
           project={projectName}
           subtitle={sessionTitle(session)}
         />
       )}
-      {hasControl && session.status === "ready" && (
+      {canStart && (
         <WebStartComposer
           key={session.id}
           projectRootBranch={projectRootBranch}

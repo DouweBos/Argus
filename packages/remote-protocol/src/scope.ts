@@ -241,6 +241,8 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "sessions.set_status": DENIED,
   "sessions.set_unread": DENIED,
   "sessions.archive": DENIED,
+  "sessions.pause": DENIED,
+  "sessions.resume": DENIED,
   "sessions.snooze": DENIED,
   "sessions.checkout": DENIED,
   // Landing work is the engineer's call too — a guest reviews, never ships.

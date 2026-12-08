@@ -195,6 +195,7 @@ fun WorktreesSettingsPage() {
         DiskPolicyField.Enabled -> TelemetryEvent.DefaultSetting.DiskCleanupEnabled
         DiskPolicyField.PoolMaxFree -> TelemetryEvent.DefaultSetting.DiskPoolMaxFree
         DiskPolicyField.PoolIdleDays -> TelemetryEvent.DefaultSetting.DiskPoolIdleDays
+        DiskPolicyField.AutoPauseIdleDays -> TelemetryEvent.DefaultSetting.AutoPauseIdleDays
       }
       Telemetry.capture(TelemetryEvent.DefaultChanged(setting, value))
     }

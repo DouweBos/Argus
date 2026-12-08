@@ -26,6 +26,8 @@ import {
   renameSessionBranch,
   retrySessionSetup,
 } from "../services/session/manager";
+import { pauseSession } from "../services/session/pause/pause";
+import { resumeSession } from "../services/session/pause/resume";
 import {
   createProjectFolder,
   deleteProjectFolder,
@@ -94,6 +96,8 @@ export function registerSessionCommands(): void {
       skipTeardown: p.skipTeardown,
     }),
   );
+  defineTypedCommand("pause_session", (p) => pauseSession(p.id, "manual"));
+  defineTypedCommand("resume_session", (p) => resumeSession(p.id));
   defineTypedCommand("rename_session", (p) =>
     renameSession(p.id, p.displayName),
   );

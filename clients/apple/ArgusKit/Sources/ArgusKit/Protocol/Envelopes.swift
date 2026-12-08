@@ -33,6 +33,8 @@ public enum RemoteMethod: String, Codable, Sendable {
   case sessionsSetUnread = "sessions.set_unread"
   case sessionsArchive = "sessions.archive"
   case sessionsSnooze = "sessions.snooze"
+  case sessionsPause = "sessions.pause"
+  case sessionsResume = "sessions.resume"
   case sessionsFiles = "sessions.files"
   case sessionsResolveMentionPath = "sessions.resolve_mention_path"
   case sessionsUploadAttachment = "sessions.upload_attachment"

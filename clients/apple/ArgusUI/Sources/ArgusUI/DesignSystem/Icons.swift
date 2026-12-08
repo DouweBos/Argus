@@ -58,6 +58,9 @@ public enum Icon {
   public static let check = "checkmark"
   public static let done = "checkmark.circle"
   public static let snooze = "moon.zzz"
+  /// A paused session: its folder removed, its branch on the remote.
+  public static let pauseSession = "pause.circle"
+  public static let resumeSession = "play.circle"
   public static let unsnooze = "sun.max"
   public static let reopen = "arrow.uturn.backward.circle"
   /// A session's workflow status menu.

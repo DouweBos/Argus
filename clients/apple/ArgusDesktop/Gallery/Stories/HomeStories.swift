@@ -78,6 +78,9 @@
         setup("sessions/setup/failed", "s-failed"),
         setup("sessions/delete/teardown", "s-teardown"),
         setup("sessions/delete/teardown-failed", "s-teardown-failed"),
+        paused("sessions/paused", "s-paused"),
+        paused("sessions/paused/resuming", "s-resuming"),
+        paused("sessions/paused/failed", "s-pause-failed"),
         GalleryStory(
           "sessions/context-card", size: CGSize(width: 900, height: 700), fixtures: GalleryFixtures.home,
           setup: load
@@ -184,6 +187,22 @@
       GalleryStory(id, size: CGSize(width: 900, height: 480), fixtures: GalleryFixtures.home, setup: load) {
         let session = GalleryFixtures.argusSession(session)
         SessionSetupView(session: session, progress: session.progress)
+      }
+    }
+
+    /// A paused session's agents panel: the card leading it, Resume on it, the context card beside.
+    private static func paused(_ id: String, _ session: String) -> GalleryStory {
+      GalleryStory(id, size: CGSize(width: 900, height: 420), fixtures: GalleryFixtures.home, setup: load) {
+        let session = GalleryFixtures.argusSession(session)
+        VStack {
+          PausedSessionCard(session: session).frame(maxWidth: 560)
+          Spacer()
+        }
+        .padding(.top, 48)
+        .padding(.horizontal, 16)
+        .padding(.trailing, SessionContextCardOverlay.reserve)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .sessionContextCard(session, panel: .agents)
       }
     }
 

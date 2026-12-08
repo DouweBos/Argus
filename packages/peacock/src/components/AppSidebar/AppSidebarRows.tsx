@@ -1,5 +1,10 @@
 import type { DragEvent, KeyboardEvent, MouseEvent, ReactNode } from "react";
-import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from "../../icons/Icons";
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  PauseIcon,
+  PlusIcon,
+} from "../../icons/Icons";
 import { StatusDot, type StatusTone } from "../Badge/Badge";
 import { FlatIconButton } from "../FlatIconButton/FlatIconButton";
 import { ProjectBadge } from "../ProjectBadge/ProjectBadge";
@@ -167,6 +172,8 @@ export interface AppSidebarSessionRowProps {
   age?: string;
   selected?: boolean;
   unavailable?: boolean;
+  /** Its folder was removed until it's resumed: dimmed, but still opens and takes its menu. */
+  paused?: boolean;
   /** A trailing note instead of the age, e.g. "Waiting" or "Setting up". */
   note?: string;
   onClick?: () => void;
@@ -184,6 +191,7 @@ export function AppSidebarSessionRow({
   age,
   selected,
   unavailable,
+  paused,
   note,
   workflowStatus,
   onClick,
@@ -194,6 +202,7 @@ export function AppSidebarSessionRow({
     <button
       aria-current={selected ? "page" : undefined}
       className={[styles.row, styles.sessionRow].join(" ")}
+      data-paused={paused || undefined}
       data-selected={selected || undefined}
       data-unavailable={unavailable || undefined}
       disabled={unavailable}
@@ -203,11 +212,11 @@ export function AppSidebarSessionRow({
       onContextMenu={onContextMenu}
     >
       <span className={styles.lead}>
-        {status ? (
-          <StatusDot pulse={busy} tone={status} />
-        ) : (
-          <span className={styles.idleDot} />
+        {status && <StatusDot pulse={busy} tone={status} />}
+        {!status && paused && (
+          <PauseIcon className={styles.pausedIcon} size={10} />
         )}
+        {!status && !paused && <span className={styles.idleDot} />}
       </span>
       <span className={styles.sessionText}>
         <span className={styles.sessionTitle}>{title}</span>

@@ -52,6 +52,25 @@ describe("sessionActivity", () => {
       sessionActivity({ ...ready, availability: "unavailable" }, []).state,
     ).toBe("unavailable");
   });
+
+  it("reads a paused session as paused, not a missing drive", () => {
+    const paused = {
+      ...ready,
+      availability: "unavailable" as const,
+      paused_at: 1,
+    };
+    const a = sessionActivity(paused, []);
+    expect(a.state).toBe("paused");
+    expect(a.statusText).toBe("Paused");
+    expect(a.showsDot).toBe(false);
+  });
+
+  it("shows a pulsing dot while pausing or resuming", () => {
+    const a = sessionActivity({ ...ready, pause_transition: "pausing" }, []);
+    expect(a.busy).toBe(true);
+    expect(a.showsDot).toBe(true);
+    expect(a.statusText).toBe("Pausing…");
+  });
 });
 
 describe("session titles", () => {

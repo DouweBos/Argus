@@ -46,7 +46,7 @@ export async function worktreeBytes(dir: string): Promise<number | null> {
   }
 }
 
-async function lastCommitAt(dir: string): Promise<number> {
+export async function lastCommitAt(dir: string): Promise<number> {
   try {
     const out = await git(dir, ["log", "-1", "--format=%ct", "HEAD"]);
 
@@ -79,7 +79,7 @@ export function chatActivityByRepo(repoRoot: string): Map<string, number> {
   return latest;
 }
 
-function agentActivity(sessionId: string): {
+export function agentActivity(sessionId: string): {
   at: number;
   busy: boolean;
 } {

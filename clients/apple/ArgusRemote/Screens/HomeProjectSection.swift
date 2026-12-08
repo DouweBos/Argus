@@ -234,7 +234,7 @@ struct HomeProjectSection<Header: View>: View {
       .contentShape(.rect)
     }
     .buttonStyle(.argusPlain)
-    .disabled(group.session?.isUnavailable == true)
+    .disabled(group.session?.isDriveMissing == true)
     .listRowSeparator(.hidden)
     .contextMenu {
       if let session = group.session {

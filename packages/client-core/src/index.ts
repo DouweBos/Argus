@@ -40,6 +40,7 @@ export * from "./quickOpen/ranker";
 export * from "./routes/design";
 export * from "./routes/route";
 export * from "./sessions/sessionActivity";
+export * from "./sessions/sessionPause";
 export * from "./sessions/sessionRecency";
 export * from "./sessions/sessionStatus";
 export * from "./assistant/assistantChange";

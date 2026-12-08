@@ -24,6 +24,7 @@ import dev.houwert.argus.core.stores.MovedChat
 import dev.houwert.argus.core.stores.continueRunners
 import dev.houwert.argus.core.stores.deleteSession
 import dev.houwert.argus.core.stores.markSessionReady
+import dev.houwert.argus.core.stores.resumeSession
 import dev.houwert.argus.core.stores.retrySessionSetup
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
@@ -33,6 +34,7 @@ import dev.houwert.argus.ui.components.card
 import dev.houwert.argus.ui.composer.ContinueOnMenuItems
 import dev.houwert.argus.ui.composer.MoveToSheet
 import dev.houwert.argus.ui.icons.Icon
+import dev.houwert.argus.ui.session.PausedSessionCard
 import dev.houwert.argus.ui.session.SessionDeletingView
 import dev.houwert.argus.ui.session.SetupFailedActions
 import dev.houwert.argus.ui.session.SetupFailedRow
@@ -73,6 +75,13 @@ fun SetupProgress(session: RemoteSession) {
 fun SetupFailed(session: RemoteSession) {
   val host = LocalAppStore.current.host
   Column(Modifier.fillMaxWidth().card()) { SetupFailedRow(session, host.hasControl, failedActions(host, session)) }
+}
+
+/** A paused session's card with Resume, or its pause or resume under way. */
+@Composable
+fun PausedPane(session: RemoteSession) {
+  val host = LocalAppStore.current.host
+  PausedSessionCard(session, host.hasControl, resume = { host.resumeSession(session) }, modifier = Modifier.fillMaxWidth())
 }
 
 @Composable

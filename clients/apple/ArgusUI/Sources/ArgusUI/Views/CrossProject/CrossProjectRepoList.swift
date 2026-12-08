@@ -70,6 +70,7 @@ public struct CrossProjectRepoList: View {
     case .deleting: return ("Removing", .muted)
     case .ready: break
     }
+    if session.isPaused { return ("Paused", .muted) }
     if session.isUnavailable { return ("Drive missing", .warning) }
     guard let pr = session.pullRequest else { return nil }
     switch pr.state {

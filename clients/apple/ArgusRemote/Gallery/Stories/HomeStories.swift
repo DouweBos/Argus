@@ -61,6 +61,22 @@
         setup("sessions/setup/failed", "s-failed"),
         setup("sessions/delete/teardown", "s-teardown"),
         setup("sessions/delete/teardown-failed", "s-teardown-failed"),
+        setup("sessions/paused", "s-paused"),
+        setup("sessions/paused/resuming", "s-resuming"),
+        GalleryStory("sessions/paused/details", fixtures: homeFixtures, setup: load) {
+          SessionDetailsView(
+            session: GalleryFixtures.argusSession("s-paused"), agentId: nil, open: { _ in }, newAgent: {},
+            deleted: {})
+        },
+        GalleryStory("sessions/paused/refused", fixtures: homeFixtures, setup: load) {
+          Screen {
+            Text(
+              PauseRefusalText.message(
+                PauseRefusalNotice(
+                  sessionName: "Release notes generator",
+                  messages: ["2 files have uncommitted changes", "1 commit isn't pushed yet"])))
+          }
+        },
         GalleryStory("sessions/stack/context-card", fixtures: homeFixtures, setup: load) {
           Screen {
             StackCard(sessionId: "s-stack-2", onNewSessionOnTop: {}, onChanged: {})

@@ -18,6 +18,16 @@ import dev.houwert.argus.kit.protocol.generated.SessionPullRequestState
 
 val RemoteSession.isUnavailable: Boolean get() = availability == RemoteSessionAvailability.unavailable
 
+/** Its folder was removed to free up space (everything was on the remote); Resume checks it out again. */
+val RemoteSession.isPaused: Boolean get() = isUnavailable && pausedAt != null
+
+/** Unavailable because its drive is disconnected, not because it was paused. */
+val RemoteSession.isVolumeMissing: Boolean get() = isUnavailable && pausedAt == null
+
+/** Pause is offered only for a worktree session of its own, not a linked repo or one already paused or moving. */
+val RemoteSession.canPause: Boolean
+  get() = kind == RemoteSessionKind.worktree && crossProjectOf == null && !isUnavailable && pauseTransition == null
+
 /** A scratch pad or automation run: its own folder, no project, no git. */
 val RemoteSession.isOutsideProjects: Boolean
   get() = kind == RemoteSessionKind.scratchPad || kind == RemoteSessionKind.automationHost ||

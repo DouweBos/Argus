@@ -10,6 +10,7 @@ import {
   ForkReplayOp,
   ForkSessionResult,
   HostSnapshot,
+  PauseSessionResult,
   ProjectEntry,
   ProjectFolderEntry,
   Session,
@@ -138,6 +139,18 @@ export const SESSION_COMMANDS = {
       shouldDeleteBranch: z.boolean().optional(),
       skipTeardown: z.boolean().optional(),
     }),
+    result: Void,
+  },
+  /** Remove its folder, keeping the session, once everything in it is on the remote. */
+  pause_session: {
+    tier: "admin",
+    params: SessionId,
+    result: PauseSessionResult,
+  },
+  /** Check a paused session's branch out again and run the project's setup. */
+  resume_session: {
+    tier: "admin",
+    params: SessionId,
     result: Void,
   },
   rename_session: {

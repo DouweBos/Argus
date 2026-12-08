@@ -17,10 +17,11 @@ public struct SessionActivity: Sendable {
   }
 
   public var isBusy: Bool {
-    session.status == .initializing || agents.contains { $0.status == .running }
+    session.status == .initializing || session.pauseTransition != nil || agents.contains { $0.status == .running }
   }
 
   public var state: State {
+    if session.pauseTransition != nil { return .preparing }
     if session.isUnavailable { return .unavailable }
     switch session.status {
     case .error: return .failed
@@ -36,7 +37,7 @@ public struct SessionActivity: Sendable {
   public var showsDot: Bool {
     switch state {
     case .failed, .waiting, .working, .unread: true
-    case .preparing: session.status == .initializing
+    case .preparing: session.status == .initializing || session.pauseTransition != nil
     case .unavailable, .idle: false
     }
   }
@@ -51,9 +52,19 @@ public struct SessionActivity: Sendable {
     }
   }
 
-  /// "Setting up…", the error, or how many agents there are.
+  /// "Pausing…" or "Resuming…" while one runs, "Paused" once its folder is gone; nil otherwise.
+  public static func pauseLabel(_ session: RemoteSession) -> String? {
+    switch session.pauseTransition {
+    case .pausing: "Pausing…"
+    case .resuming: "Resuming…"
+    case nil: session.isPaused ? "Paused" : nil
+    }
+  }
+
+  /// "Paused", "Setting up…", the error, or how many agents there are.
   public var statusText: String? {
-    switch session.status {
+    if let paused = Self.pauseLabel(session) { return paused }
+    return switch session.status {
     case .error: session.setupError ?? Self.statusLabel(.error)
     case .ready: agents.isEmpty ? nil : "\(agents.count) agent\(agents.count == 1 ? "" : "s")"
     case .initializing, .deleting: Self.statusLabel(session.status)

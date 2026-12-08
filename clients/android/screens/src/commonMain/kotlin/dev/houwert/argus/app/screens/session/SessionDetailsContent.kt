@@ -51,8 +51,11 @@ import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
 import dev.houwert.argus.kit.protocol.generated.SessionPullRequest
 import dev.houwert.argus.kit.protocol.isOutsideProjects
+import dev.houwert.argus.kit.protocol.canPause
+import dev.houwert.argus.kit.protocol.isPaused
 import dev.houwert.argus.kit.protocol.isUnavailable
 import dev.houwert.argus.kit.util.ArtifactLink
+import dev.houwert.argus.kit.protocol.isVolumeMissing
 import dev.houwert.argus.ui.components.ChangeCounts
 import dev.houwert.argus.ui.components.ChangeCountsText
 import dev.houwert.argus.ui.components.ConfirmChoice
@@ -63,7 +66,9 @@ import dev.houwert.argus.ui.components.PromptDialog
 import dev.houwert.argus.ui.components.TextInput
 import dev.houwert.argus.ui.icons.Icon as Glyph
 import dev.houwert.argus.ui.session.RecentChatRow
+import dev.houwert.argus.ui.session.PauseText
 import dev.houwert.argus.ui.session.SessionFactRow
+import dev.houwert.argus.ui.sessions.PauseSessionRequest
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
 import dev.houwert.argus.ui.theme.argusFont
@@ -102,7 +107,8 @@ fun SessionDetailsContent(
     SessionActivity(session, host.agents(session.id, session.repoRoot).filter { it.agentId !in goneAgents })
   }
   val label = activity.title
-  val ready = session.status == RemoteSessionStatus.ready && !session.isUnavailable
+  // Mid-pause its folder is on its way out; mid-resume it isn't back yet.
+  val ready = session.status == RemoteSessionStatus.ready && !session.isUnavailable && session.pauseTransition == null
   val outside = session.isOutsideProjects
   val recentChats = if (outside) emptyList() else (stoppedByRepo[session.repoRoot] ?: emptyList()).filter { it.branch == session.branch }.take(5)
 
@@ -110,6 +116,7 @@ fun SessionDetailsContent(
   var confirmingDelete by remember { mutableStateOf(false) }
   var shownArtifact by remember { mutableStateOf<ArtifactLink?>(null) }
   val artifacts = remember(session.id, agentsByRepo, messagesByAgent) { host.artifacts(session.id, session.repoRoot) }
+  var pauseRequest by remember { mutableStateOf<Boolean?>(null) }
 
   LaunchedEffect(session.id) {
     if (session.isUnavailable) return@LaunchedEffect
@@ -227,10 +234,15 @@ fun SessionDetailsContent(
       section("facts", header = "Status") { facts.forEach { SessionFactRow(it) } }
     }
 
-    if (control && !session.isUnavailable) {
+    if (control && !session.isVolumeMissing) {
       section("manage") {
         ListRow("Rename", icon = Glyph.pencil, chevron = false, onClick = { renaming = RenameKind.Name })
-        if (session.kind == RemoteSessionKind.worktree) {
+        if (session.canPause) {
+          ListRow("Pause", icon = Glyph.pauseSession, chevron = false, onClick = { pauseRequest = false })
+        } else if (session.isPaused && session.pauseTransition == null) {
+          ListRow("Resume", icon = Glyph.resumeSession, chevron = false, onClick = { pauseRequest = true })
+        }
+        if (session.kind == RemoteSessionKind.worktree && !session.isPaused) {
           ListRow("Rename branch", icon = Glyph.branch, chevron = false, onClick = { renaming = RenameKind.Branch })
         }
         if (session.kind != RemoteSessionKind.projectRoot) {
@@ -261,6 +273,8 @@ fun SessionDetailsContent(
       },
     )
   }
+
+  pauseRequest?.let { resume -> PauseSessionRequest(host, session, resume) { pauseRequest = null } }
 
   if (confirmingDelete) {
     fun delete(branch: Boolean) {
@@ -318,9 +332,10 @@ private fun Summary(session: RemoteSession, label: String, branch: String?) {
     }
     if (session.isUnavailable) {
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(Glyph.drive, null, Modifier.size(14.dp), tint = theme.textSecondary)
+        Icon(if (session.isPaused) Glyph.pauseSession else Glyph.drive, null, Modifier.size(14.dp), tint = theme.textSecondary)
         Text(
-          "${session.unavailableVolume ?: "The drive"} isn't connected to your computer",
+          if (session.isPaused) "${PauseText.title(session)}. ${PauseText.BODY}"
+          else "${session.unavailableVolume ?: "The drive"} isn't connected to your computer",
           style = ArgusTheme.typography.footnote,
           color = theme.textSecondary,
         )

@@ -39,6 +39,7 @@ import { SettingsSplit } from "./settings/SettingsSplit";
 import { UsagePricesView } from "./UsagePricesView";
 import { UsageView } from "./UsageView";
 import { SavedChat } from "./start/SavedChat";
+import { PausedGate } from "./pause/PausedSession";
 import { SessionHome } from "./start/SessionHome";
 import { TeammateGalleryScreen } from "./teammates/TeammateGalleryScreen";
 import { TeammateScreen } from "./teammates/TeammateScreen";
@@ -75,13 +76,15 @@ export function ScreenBody({ screen }: { screen: Screen }) {
       return <AgentTranscript agentId={screen.agentId} />;
     case "changes":
       return (
-        <ChangesView
+        <PausedGate sessionId={screen.sessionId}>
+          <ChangesView
           sessionId={screen.sessionId}
           mode={screen.mode}
           onModeChange={(mode) =>
             appNavigate({ ...screen, mode }, { replace: true })
           }
-        />
+          />
+        </PausedGate>
       );
     case "devices":
       return (
@@ -130,7 +133,11 @@ export function ScreenBody({ screen }: { screen: Screen }) {
     case "search":
     case "terminals":
     case "fileDiff":
-      return <LazySessionTool screen={screen} />;
+      return (
+        <PausedGate sessionId={screen.sessionId}>
+          <LazySessionTool screen={screen} />
+        </PausedGate>
+      );
     case "inbox":
       return <InboxScreen />;
     case "proposal":

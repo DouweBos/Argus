@@ -49,7 +49,8 @@ struct SidebarSessionRow: View {
       lines.append("Snoozed until \(until.formatted(date: .abbreviated, time: .shortened))")
     }
     if let volume = session.volume { lines.append("Stored on \(volume)") }
-    if session.isUnavailable { lines.append("\(session.unavailableVolume ?? "Its drive") isn't connected") }
+    if session.isPaused { lines.append("Its folder was removed; everything is on the remote. Resume to keep working") }
+    if session.isDriveMissing { lines.append("\(session.unavailableVolume ?? "Its drive") isn't connected") }
     return lines.joined(separator: " · ")
   }
 }

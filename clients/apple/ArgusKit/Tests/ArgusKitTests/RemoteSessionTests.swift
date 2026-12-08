@@ -46,9 +46,57 @@ struct RemoteSessionTests {
       """)
 
     #expect(session.isUnavailable)
+    #expect(session.isDriveMissing)
+    #expect(!session.isPaused)
     #expect(session.unavailableVolume == "Blackbox")
     // Still "ready": the session is fine, the drive is what is missing.
     #expect(session.status == .ready)
+  }
+
+  @Test("a paused session is unavailable but not missing a drive")
+  func paused() throws {
+    let session = try decode(
+      """
+      {"id":"s1","repo_root":"/r","kind":"worktree","branch":"feat","status":"ready",
+       "availability":"unavailable","paused_at":1765000000000,"pause_transition":null,
+       "pause_error":"Its branch feat is no longer on origin"}
+      """)
+
+    #expect(session.isUnavailable)
+    #expect(session.isPaused)
+    #expect(!session.isDriveMissing)
+    #expect(session.pausedAt == 1_765_000_000_000)
+    #expect(session.pauseTransition == nil)
+    #expect(session.pauseError == "Its branch feat is no longer on origin")
+  }
+
+  @Test("a pause or resume under way decodes, and an unknown one reads as none")
+  func pauseTransition() throws {
+    let resuming = try decode(
+      """
+      {"id":"s1","repo_root":"/r","kind":"worktree","branch":"feat","status":"initializing",
+       "pause_transition":"resuming"}
+      """)
+    #expect(resuming.pauseTransition == .resuming)
+    #expect(!resuming.isPaused)
+
+    let unknown = try decode(
+      """
+      {"id":"s1","repo_root":"/r","kind":"worktree","branch":"feat","status":"ready",
+       "pause_transition":"hibernating"}
+      """)
+    #expect(unknown.pauseTransition == nil)
+  }
+
+  @Test("an older computer's session carries no pause")
+  func noPause() throws {
+    let session = try decode(
+      """
+      {"id":"s1","repo_root":"/r","kind":"worktree","branch":"feat","status":"ready"}
+      """)
+    #expect(!session.isPaused)
+    #expect(session.pauseTransition == nil)
+    #expect(session.pauseError == nil)
   }
 
   @Test("a session's pull request decodes with its state, and is nil when absent")

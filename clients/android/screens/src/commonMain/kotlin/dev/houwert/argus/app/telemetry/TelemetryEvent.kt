@@ -525,6 +525,7 @@ sealed interface TelemetryEvent {
     WorktreeCleanupLandedDays("worktree_cleanup_landed_days"), WorktreeCleanupIdleDays("worktree_cleanup_idle_days"),
     WorktreeCleanupMaxSize("worktree_cleanup_max_size"), DiskCleanupEnabled("disk_cleanup_enabled"),
     DiskPoolMaxFree("worktree_pool_max_free"), DiskPoolIdleDays("worktree_pool_idle_days"),
+    AutoPauseIdleDays("auto_pause_idle_days"),
   }
 
   enum class StartWorkspace(val wire: String) { Current("current"), Worktree("worktree"), Existing("existing") }

@@ -42,6 +42,12 @@ export const DiskCleanupPolicy = z.object({
   pool_max_free: z.number().int().nonnegative(),
   /** Days a released folder waits before it is removed; 0 never. */
   pool_idle_days: z.number().int().nonnegative(),
+  /**
+   * Days without activity before a session whose work is all pushed is
+   * paused (its folder removed); 0 never. Absent on older hosts and clients,
+   * which leave it as it is.
+   */
+  auto_pause_idle_days: z.number().int().nonnegative().optional(),
 });
 export type DiskCleanupPolicy = z.infer<typeof DiskCleanupPolicy>;
 

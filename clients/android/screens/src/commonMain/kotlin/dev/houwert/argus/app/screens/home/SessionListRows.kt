@@ -27,6 +27,7 @@ import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.kit.protocol.generated.RemoteGitStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.isUnavailable
+import dev.houwert.argus.kit.protocol.isVolumeMissing
 import dev.houwert.argus.ui.sessions.CompareRunHeaderRow
 import dev.houwert.argus.ui.sessions.SessionRow
 import dev.houwert.argus.ui.sessions.SessionRowMenuItems
@@ -95,7 +96,7 @@ fun SessionListRowView(
     is SessionListRow.Session -> {
       val session = row.group.session
       PressableRow(
-        "Open ${row.group.label}", padding, enabled = session?.isUnavailable != true, onClick = { open(row) },
+        "Open ${row.group.label}", padding, enabled = session?.isVolumeMissing != true, onClick = { open(row) },
         menu = session?.let { s ->
           { dismiss ->
             SessionRowMenuItems(host, s, dismiss, present)

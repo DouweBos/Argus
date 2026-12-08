@@ -493,6 +493,36 @@ extension HostStore {
     } catch { report(error, scope: "session:archive") }
   }
 
+  /// Remove its folder to free up space, once everything in it is on the remote. A refusal lands on
+  /// `pauseRefusal`, every reason in it; an accepted pause runs on the computer, shown by `pauseTransition`.
+  public func pauseSession(_ session: RemoteSession) async {
+    guard let backend else { return }
+    do {
+      let result = try await backend.request(
+        .sessionsPause, ArgusProtocol.MethodsTypes.SessionsPauseParams(sessionId: session.id),
+        as: ArgusProtocol.PauseSessionResult.self)
+      if result.accepted {
+        await reloadTriaged(session)
+      } else {
+        pauseRefusal = PauseRefusalNotice(
+          sessionName: session.displayName ?? session.branch, messages: result.refusals.map(\.message))
+      }
+    } catch { report(error, scope: "session:pause") }
+  }
+
+  /// Check a paused session's branch out again and run setup. A branch gone from the remote fails with why.
+  public func resumeSession(_ session: RemoteSession) async {
+    guard let backend else { return }
+    do {
+      try await backend.request(
+        .sessionsResume, ArgusProtocol.MethodsTypes.SessionsResumeParams(sessionId: session.id),
+        as: IgnoredResult.self)
+      await reloadTriaged(session)
+    } catch { report(error, scope: "session:resume") }
+  }
+
+  public func clearPauseRefusal() { pauseRefusal = nil }
+
   /// Every archived session and scratch pad, the most recently archived first.
   public var archivedSessions: [RemoteSession] {
     (sessionsByRepo.values.joined() + scratchPads)
@@ -560,5 +590,16 @@ extension HostStore {
     return try? await backend.request(
       .sessionsResolveMentionPath, Params(session_id: sessionId, query: query),
       as: RemoteMentionPathResult.self)
+  }
+}
+
+/// A refused pause, every reason on its own line ("1 commit isn't pushed yet").
+public struct PauseRefusalNotice: Equatable, Sendable {
+  public let sessionName: String
+  public let messages: [String]
+
+  public init(sessionName: String, messages: [String]) {
+    self.sessionName = sessionName
+    self.messages = messages
   }
 }

@@ -15,6 +15,8 @@ import dev.houwert.argus.core.git.TimelineTurn
 import dev.houwert.argus.core.sessions.SessionFact
 import dev.houwert.argus.core.sessions.SetupStep
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
+import dev.houwert.argus.kit.protocol.generated.RemoteSessionAvailability
+import dev.houwert.argus.kit.protocol.generated.RemoteSessionPauseTransition
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionDeleteFailed
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionProgress
@@ -27,6 +29,8 @@ import dev.houwert.argus.kit.protocol.generated.SessionPullRequestState
 import dev.houwert.argus.ui.agent.AgentMcpServersView
 import dev.houwert.argus.ui.agent.McpServerCallbacks
 import dev.houwert.argus.ui.components.ListSection
+import dev.houwert.argus.ui.session.PauseRefusedDialog
+import dev.houwert.argus.ui.session.PausedSessionCard
 import dev.houwert.argus.ui.session.RecentChatRow
 import dev.houwert.argus.ui.session.SessionDeletingView
 import dev.houwert.argus.ui.session.SessionFactRow
@@ -98,6 +102,16 @@ internal fun SessionGalleryPage() {
       hasControl = false,
       actions = failedActions,
     )
+  }
+  Story("Paused") {
+    val paused = session().copy(availability = RemoteSessionAvailability.unavailable, pausedAt = now - 4 * 1440 * MINUTE)
+    PausedSessionCard(paused, hasControl = true, resume = noop)
+    PausedSessionCard(paused.copy(pauseError = "Couldn't resume: its branch is no longer on origin"), hasControl = true, resume = noop)
+    PausedSessionCard(paused.copy(pauseTransition = RemoteSessionPauseTransition.resuming), hasControl = true, resume = noop)
+    PausedSessionCard(paused, hasControl = false, resume = noop)
+  }
+  Story("Pause refused") {
+    PauseRefusedDialog(session(), listOf("2 files have uncommitted changes", "1 commit isn't pushed yet"), onDismiss = {})
   }
   Story("Deleting") {
     SessionDeletingView(RemoteSessionProgress(1.0, 3.0, RemoteSessionProgressPhase("teardown"), "docker compose down --volumes"))

@@ -88,6 +88,7 @@ struct WorktreesSettingsTab: View {
     case .enabled: .diskCleanupEnabled
     case .poolMaxFree: .worktreePoolMaxFree
     case .poolIdleDays: .worktreePoolIdleDays
+    case .autoPauseIdleDays: .autoPauseIdleDays
     }
   }
 }

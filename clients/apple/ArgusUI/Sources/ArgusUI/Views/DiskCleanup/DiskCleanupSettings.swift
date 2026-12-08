@@ -7,6 +7,7 @@ import SwiftUI
 public struct DiskCleanupSettings: View {
   public enum Field: String, Sendable {
     case enabled, poolMaxFree = "pool_max_free", poolIdleDays = "pool_idle_days"
+    case autoPauseIdleDays = "auto_pause_idle_days"
   }
 
   let model: DiskUsageModel
@@ -30,6 +31,7 @@ public struct DiskCleanupSettings: View {
       DiskUsageGroup(
         model: model, usage: usage, canEdit: canEdit, expanded: $expanded,
         automatic: binding(usage.policy, \.enabled, .enabled))
+      pauseGroup(usage.policy)
       poolGroup(usage.policy)
     } else if let error = model.error {
       SettingsGroup("Disk") { SettingsRow("Couldn't measure disk usage", description: error) }
@@ -65,6 +67,38 @@ public struct DiskCleanupSettings: View {
       }
     }
   }
+
+  private func pauseGroup(_ policy: DiskUsageModel.Policy) -> some View {
+    let days = Binding<Int>(
+      get: { policy.autoPauseIdleDays ?? Self.defaultAutoPauseDays },
+      set: { value in
+        guard value != (policy.autoPauseIdleDays ?? Self.defaultAutoPauseDays) else { return }
+        var next = policy
+        next.autoPauseIdleDays = value
+        Task { if await model.setPolicy(next) { onChanged(.autoPauseIdleDays, "\(value)") } }
+      })
+    return SettingsGroup(
+      "Paused sessions",
+      footer: "A paused session keeps its chats, branch and pull request; Resume checks it out again and runs setup."
+    ) {
+      SettingsRow(
+        "Pause idle sessions",
+        description: "A session nobody has touched for this long is paused when everything in it is pushed: its folder is removed."
+      ) {
+        Picker("Pause idle sessions", selection: days) {
+          Text("Never").tag(0)
+          ForEach(WorktreeCleanupSettings.withCurrent([3, 7, 14, 30], days.wrappedValue), id: \.self) { n in
+            Text(n == 1 ? "After 1 day" : "After \(n) days").tag(n)
+          }
+        }
+        .pickerStyle(.menu)
+        .disabled(!canEdit)
+      }
+    }
+  }
+
+  /// The host's default when it predates the setting.
+  static let defaultAutoPauseDays = 7
 
   private func binding<V: Equatable>(
     _ policy: DiskUsageModel.Policy, _ key: WritableKeyPath<DiskUsageModel.Policy, V>, _ field: Field

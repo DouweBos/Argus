@@ -6,7 +6,7 @@ import Testing
 
 private func session(
   _ id: String, kind: String = "worktree", status: String = "ready", name: String? = nil,
-  setupError: String? = nil, unavailable: Bool = false
+  setupError: String? = nil, unavailable: Bool = false, extra: [String: Any] = [:]
 ) -> RemoteSession {
   var json: [String: Any] = [
     "id": id, "repo_root": "/r", "kind": kind, "branch": "b-\(id)", "status": status,
@@ -14,6 +14,7 @@ private func session(
   json["display_name"] = name
   json["setup_error"] = setupError
   if unavailable { json["availability"] = "unavailable" }
+  json.merge(extra) { _, new in new }
   return try! JSONDecoder().decode(RemoteSession.self, from: JSONSerialization.data(withJSONObject: json))
 }
 
@@ -259,4 +260,15 @@ struct HostStoreGroupingTests {
     store.statusByAgent["b"] = agent("b", status: "running", active: 1)
     #expect(store.recentAgentsByActivity.map(\.agentId) == ["b", "a"])
   }
+}
+
+@Test func aPausedSessionReadsAsPausedNotAsAMissingDrive() {
+  let paused = session("p", unavailable: true, extra: ["paused_at": 1])
+  #expect(paused.isPaused && !paused.isDriveMissing && !paused.canPause)
+  #expect(SessionActivity(session: paused, agents: []).statusText == "Paused")
+  let resuming = session("r", unavailable: true, extra: ["paused_at": 1, "pause_transition": "resuming"])
+  #expect(SessionActivity(session: resuming, agents: []).statusText == "Resuming…")
+  #expect(SessionActivity(session: resuming, agents: []).state == .preparing)
+  #expect(session("w").canPause)
+  #expect(!session("l", extra: ["cross_project_of": "w"]).canPause)
 }

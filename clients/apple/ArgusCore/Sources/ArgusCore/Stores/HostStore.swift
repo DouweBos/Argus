@@ -173,6 +173,8 @@ public final class HostStore {
 
   /// The most recent error worth showing, if any.
   public internal(set) var lastError: String?
+  /// Why the last Pause was refused, until dismissed.
+  public internal(set) var pauseRefusal: PauseRefusalNotice?
 
   /// Draft diff comments per session, until they're sent to an agent.
   public let reviews = DiffReviewDrafts()

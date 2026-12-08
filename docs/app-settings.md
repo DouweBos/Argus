@@ -561,6 +561,38 @@ Stored in `app-settings.json` as `worktree_cleanup_enabled`,
 seen merged and the last sweep live in `~/.argus/worktree-cleanup.json`. The
 same page is on the iPhone under the computer's **Worktrees** settings.
 
+### Paused sessions
+
+Pausing a session removes its folder while keeping the session: its chats,
+branch, base, pull request and linked issue stay, and it stays in the list as
+**Paused**. **Resume** fetches its branch, checks it out again at the remote's
+commit (in a free reusable folder when there is one) and runs the project's
+setup, as for a new session; its chats pick up where they left off.
+
+A session pauses only when nothing would be lost: no agent working in it, no
+uncommitted or untracked files, no rebase, merge or cherry-pick in progress,
+and every commit pushed to the remote branch it tracks (Argus fetches first).
+Stashes are kept by the repository, so they don't stand in the way. Otherwise
+**Pause** says every reason it can't. Pausing stops the session's agents the
+way an idle pause does, closes its terminals, run commands and browser, runs
+the project's teardown as deleting would, deletes the simulators its agents
+created, and gives the folder back to the reusable folders (or removes it).
+If its remote branch is gone when you resume, for example after its pull
+request was merged and the branch deleted, Resume says so instead of
+recreating it from the base.
+
+Archiving a session also pauses it when it qualifies.
+
+| Setting                 | Default | Description                                                                                                                                                    |
+| ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pause idle sessions** | 7 days  | Days without a commit, agent activity or a finished chat before a session that qualifies is paused. Never pauses one with a terminal still running. `0` never. |
+
+Stored in `app-settings.json` as `auto_pause_idle_days`; checked every six
+hours with the cleanup. Paused sessions are kept in
+`~/.argus/projects/<project>/paused-sessions.json`. It's under **Settings →
+Worktrees → Disk**, and on the phones under the computer's **Worktrees**
+settings.
+
 ### Reusable folders
 
 Sessions live in numbered folders (`slot-01`, `slot-02`, …) that are never

@@ -48,6 +48,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
 import dev.houwert.argus.kit.protocol.isUnavailable
+import dev.houwert.argus.kit.protocol.isVolumeMissing
 import dev.houwert.argus.ui.components.FlatIconButton
 import dev.houwert.argus.ui.components.ProjectBadge
 import dev.houwert.argus.ui.components.argusClickable
@@ -213,7 +214,7 @@ private fun SidebarSessionRow(
   ) {
     Box(
       Modifier.fillMaxWidth().padding(start = 8.dp + indent, end = 8.dp)
-        .argusClickable(interaction, enabled = !session.isUnavailable, shape = shape, label = "Open ${row.group.label}") { model.navigate(ArgusRoute.Session(session.id)) }
+        .argusClickable(interaction, enabled = !session.isVolumeMissing, shape = shape, label = "Open ${row.group.label}") { model.navigate(ArgusRoute.Session(session.id)) }
         .background(if (selected) theme.selection else if (interaction.hovered) theme.bgHover else Color.Transparent, shape)
         .padding(start = 8.dp, end = 6.dp, top = 1.dp, bottom = 1.dp),
     ) {

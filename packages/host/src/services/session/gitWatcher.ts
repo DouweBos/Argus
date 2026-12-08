@@ -188,7 +188,7 @@ export function detachGitWatcher(sessionId: string): void {
  */
 export async function ensureGitWatchersForKnownSessions(): Promise<void> {
   for (const ws of appState.sessions.values()) {
-    if (!ws.path || watchers.has(ws.id)) {
+    if (!ws.path || ws.availability === "unavailable" || watchers.has(ws.id)) {
       continue;
     }
     try {

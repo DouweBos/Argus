@@ -326,6 +326,41 @@ suspend fun HostStore.setSessionArchived(session: RemoteSession, archived: Boole
   }
 }
 
+/** What asking to pause a session came to: it runs in the background once accepted. */
+sealed interface PauseOutcome {
+  data object Accepted : PauseOutcome
+  /** Why not, one readable line each ("2 files have uncommitted changes"). */
+  data class Refused(val messages: List<String>) : PauseOutcome
+  data object Failed : PauseOutcome
+}
+
+/** Remove its folder to free up space, everything in it being on the remote; refusals say what's left to push. */
+suspend fun HostStore.pauseSession(session: RemoteSession): PauseOutcome {
+  val backend = backend ?: return PauseOutcome.Failed
+  return try {
+    val result = backend.request(Methods.SessionsPause, MethodsTypes.SessionsPauseParams(session.id))
+    if (!result.accepted) return PauseOutcome.Refused(result.refusals.map { it.message })
+    reloadTriaged(session)
+    PauseOutcome.Accepted
+  } catch (e: Exception) {
+    report(e, "session:pause")
+    PauseOutcome.Failed
+  }
+}
+
+/** Check its branch out again and run setup; a branch gone from origin fails with the reason on the banner. */
+suspend fun HostStore.resumeSession(session: RemoteSession): Boolean {
+  val backend = backend ?: return false
+  return try {
+    backend.request(Methods.SessionsResume, MethodsTypes.SessionsResumeParams(session.id))
+    reloadTriaged(session)
+    true
+  } catch (e: Exception) {
+    report(e, "session:resume")
+    false
+  }
+}
+
 /** Mark as Unread (it waits under Needs you until opened) or Mark as Read. */
 suspend fun HostStore.setSessionUnread(session: RemoteSession, unread: Boolean) {
   val backend = backend ?: return

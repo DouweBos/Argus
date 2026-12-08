@@ -5,6 +5,8 @@ import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteGitStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
+import dev.houwert.argus.kit.protocol.generated.RemoteSessionPauseTransition
+import dev.houwert.argus.kit.protocol.isPaused
 import dev.houwert.argus.kit.protocol.isUnavailable
 
 /** What a session's agents are up to, as one state and a line of text, the same on every screen. */
@@ -13,10 +15,11 @@ data class SessionActivity(val session: RemoteSession, val agents: List<RemoteAg
   enum class State { Unavailable, Failed, Preparing, Waiting, Working, Unread, Idle }
 
   val isBusy: Boolean
-    get() = session.status == RemoteSessionStatus.initializing || agents.any { it.status == RemoteAgentStatusStatus.running }
+    get() = session.status == RemoteSessionStatus.initializing || session.pauseTransition != null || agents.any { it.status == RemoteAgentStatusStatus.running }
 
   val state: State
     get() = when {
+      session.pauseTransition != null -> State.Preparing
       session.isUnavailable -> State.Unavailable
       session.status == RemoteSessionStatus.error -> State.Failed
       session.status == RemoteSessionStatus.initializing || session.status == RemoteSessionStatus.deleting -> State.Preparing
@@ -30,13 +33,13 @@ data class SessionActivity(val session: RemoteSession, val agents: List<RemoteAg
   val showsDot: Boolean
     get() = when (state) {
       State.Failed, State.Waiting, State.Working, State.Unread -> true
-      State.Preparing -> session.status == RemoteSessionStatus.initializing
+      State.Preparing -> session.status == RemoteSessionStatus.initializing || session.pauseTransition != null
       State.Unavailable, State.Idle -> false
     }
 
-  /** "Setting up", the error, or how many agents there are. */
+  /** "Pausing…", "Paused", "Setting up", the error, or how many agents there are. */
   val statusText: String?
-    get() = when (session.status) {
+    get() = pauseLabel(session) ?: when (session.status) {
       RemoteSessionStatus.error -> session.setupError ?: statusLabel(RemoteSessionStatus.error)
       RemoteSessionStatus.ready -> if (agents.isEmpty()) null else "${agents.size} agent${if (agents.size == 1) "" else "s"}"
       else -> statusLabel(session.status)
@@ -58,6 +61,13 @@ data class SessionActivity(val session: RemoteSession, val agents: List<RemoteAg
       RemoteSessionStatus.deleting -> "Deleting"
       RemoteSessionStatus.error -> "Setup failed"
       else -> null
+    }
+
+    /** "Pausing…", "Resuming…" while one runs, "Paused" once its folder is gone; null otherwise. */
+    fun pauseLabel(session: RemoteSession): String? = when (session.pauseTransition) {
+      RemoteSessionPauseTransition.pausing -> "Pausing…"
+      RemoteSessionPauseTransition.resuming -> "Resuming…"
+      else -> if (session.isPaused) "Paused" else null
     }
 
     fun title(session: RemoteSession): String = session.displayName?.ifEmpty { null } ?: session.branch

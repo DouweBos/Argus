@@ -780,6 +780,7 @@ data class AppSettings(
   @SerialName("worktree_cleanup_max_gb") val worktreeCleanupMaxGb: Double? = null,
   @SerialName("worktree_pool_max_free") val worktreePoolMaxFree: Long? = null,
   @SerialName("worktree_pool_idle_days") val worktreePoolIdleDays: Long? = null,
+  @SerialName("auto_pause_idle_days") val autoPauseIdleDays: Long? = null,
   @SerialName("disk_cleanup_enabled") val diskCleanupEnabled: Boolean? = null,
   @SerialName("default_llm") val defaultLlm: AppSettingsDefaultLlm? = null,
   @SerialName("mcp_servers") val mcpServers: Map<String, Map<String, JsonElement>>? = null,
@@ -3306,6 +3307,7 @@ data class DiskCleanupPolicy(
   @SerialName("enabled") val enabled: Boolean,
   @SerialName("pool_max_free") val poolMaxFree: Long,
   @SerialName("pool_idle_days") val poolIdleDays: Long,
+  @SerialName("auto_pause_idle_days") val autoPauseIdleDays: Long? = null,
 )
 
 @Serializable
@@ -5356,6 +5358,44 @@ data class PathKind(
 )
 
 @Serializable
+data class PauseRefusal(
+  @SerialName("reason") val reason: PauseRefusalReason,
+  @SerialName("message") val message: String,
+)
+
+@Serializable
+@JvmInline
+value class PauseRefusalReason(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val agentRunning = PauseRefusalReason("agent_running")
+    val alreadyPaused = PauseRefusalReason("already_paused")
+    val detached = PauseRefusalReason("detached")
+    val fetchFailed = PauseRefusalReason("fetch_failed")
+    val inTransition = PauseRefusalReason("in_transition")
+    val linkedRepo = PauseRefusalReason("linked_repo")
+    val noUpstream = PauseRefusalReason("no_upstream")
+    val notReady = PauseRefusalReason("not_ready")
+    val notWorktree = PauseRefusalReason("not_worktree")
+    val operationInProgress = PauseRefusalReason("operation_in_progress")
+    val running = PauseRefusalReason("running")
+    val uncommitted = PauseRefusalReason("uncommitted")
+    val unavailable = PauseRefusalReason("unavailable")
+    val unpushed = PauseRefusalReason("unpushed")
+    val untracked = PauseRefusalReason("untracked")
+    val upstreamGone = PauseRefusalReason("upstream_gone")
+    val entries: List<PauseRefusalReason> = listOf(agentRunning, alreadyPaused, detached, fetchFailed, inTransition, linkedRepo, noUpstream, notReady, notWorktree, operationInProgress, running, uncommitted, unavailable, unpushed, untracked, upstreamGone)
+  }
+}
+
+@Serializable
+data class PauseSessionResult(
+  @SerialName("accepted") val accepted: Boolean,
+  @SerialName("refusals") val refusals: List<PauseRefusal>,
+)
+
+@Serializable
 @JvmInline
 value class PlatformRequestKind(val rawValue: String) {
   override fun toString(): String = rawValue
@@ -7242,6 +7282,18 @@ value class RemoteSessionAvailability(val rawValue: String) {
 }
 
 @Serializable
+@JvmInline
+value class RemoteSessionPauseTransition(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val pausing = RemoteSessionPauseTransition("pausing")
+    val resuming = RemoteSessionPauseTransition("resuming")
+    val entries: List<RemoteSessionPauseTransition> = listOf(pausing, resuming)
+  }
+}
+
+@Serializable
 data class RemoteSession(
   @SerialName("id") val id: String,
   @SerialName("repo_root") val repoRoot: String,
@@ -7257,6 +7309,9 @@ data class RemoteSession(
   @SerialName("progress") val progress: RemoteSessionProgress? = null,
   @SerialName("delete_failed") val deleteFailed: RemoteSessionDeleteFailed? = null,
   @SerialName("availability") val availability: RemoteSessionAvailability? = null,
+  @SerialName("paused_at") val pausedAt: Double? = null,
+  @SerialName("pause_transition") val pauseTransition: RemoteSessionPauseTransition? = null,
+  @SerialName("pause_error") val pauseError: String? = null,
   @SerialName("unavailable_volume") val unavailableVolume: String? = null,
   @SerialName("volume") val volume: String? = null,
   @SerialName("linked_issue") val linkedIssue: LinkedIssue? = null,
@@ -8271,7 +8326,10 @@ data class Session(
   @SerialName("runner_id") val runnerId: String? = null,
   @SerialName("setup_terminal_id") val setupTerminalId: String? = null,
   @SerialName("status") val status: SessionStatus,
-  @SerialName("unavailable_reason") val unavailableReason: String? = null,
+  @SerialName("unavailable_reason") val unavailableReason: SessionUnavailableReason? = null,
+  @SerialName("paused_at") val pausedAt: Double? = null,
+  @SerialName("pause_transition") val pauseTransition: SessionPauseTransition? = null,
+  @SerialName("pause_error") val pauseError: String? = null,
   @SerialName("delete_failed") val deleteFailed: SessionDeleteFailed? = null,
   @SerialName("unavailable_volume") val unavailableVolume: String? = null,
   @SerialName("volume") val volume: String? = null,
@@ -8311,6 +8369,18 @@ data class SessionLinkedRepo(
 )
 
 @Serializable
+@JvmInline
+value class SessionPauseTransition(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val pausing = SessionPauseTransition("pausing")
+    val resuming = SessionPauseTransition("resuming")
+    val entries: List<SessionPauseTransition> = listOf(pausing, resuming)
+  }
+}
+
+@Serializable
 data class SessionPullRequest(
   @SerialName("number") val number: Double,
   @SerialName("state") val state: SessionPullRequestState,
@@ -8346,6 +8416,18 @@ data class SessionTimeline(
   @SerialName("restores") val restores: List<TimelineRestore>,
   @SerialName("turns") val turns: List<TimelineTurn>,
 )
+
+@Serializable
+@JvmInline
+value class SessionUnavailableReason(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val paused = SessionUnavailableReason("paused")
+    val volumeMissing = SessionUnavailableReason("volume_missing")
+    val entries: List<SessionUnavailableReason> = listOf(paused, volumeMissing)
+  }
+}
 
 @Serializable
 @JvmInline

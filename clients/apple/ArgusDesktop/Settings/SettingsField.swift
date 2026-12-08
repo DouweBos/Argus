@@ -18,6 +18,7 @@ enum SettingsField: String {
   case worktreeCleanupIdleDays = "worktree_cleanup_idle_days"
   case worktreeCleanupMaxSize = "worktree_cleanup_max_size"
   case diskCleanupEnabled = "disk_cleanup_enabled"
+  case autoPauseIdleDays = "auto_pause_idle_days"
   case worktreePoolMaxFree = "worktree_pool_max_free"
   case worktreePoolIdleDays = "worktree_pool_idle_days"
   case customEditors = "custom_editors"
@@ -88,7 +89,7 @@ enum SettingsField: String {
       .cloneLocation:
       .general
     case .worktreeLocation, .automationWorktreeLocation, .worktreeCleanupEnabled, .worktreeCleanupLandedDays,
-      .worktreeCleanupIdleDays, .worktreeCleanupMaxSize, .diskCleanupEnabled, .worktreePoolMaxFree,
+      .worktreeCleanupIdleDays, .worktreeCleanupMaxSize, .diskCleanupEnabled, .autoPauseIdleDays, .worktreePoolMaxFree,
       .worktreePoolIdleDays:
       .worktrees
     case .accountSelected, .accountAdded, .accountRemoved, .accountRenamed, .accountReauth:

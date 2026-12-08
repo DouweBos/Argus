@@ -5,10 +5,12 @@
  */
 
 import type { RemoteAgentStatus, RemoteSession } from "@argus/remote-protocol";
+import { isSessionPaused, pauseLabel } from "./sessionPause";
 
 export type SessionActivityState =
   | "failed"
   | "idle"
+  | "paused"
   | "preparing"
   | "unavailable"
   | "waiting"
@@ -23,7 +25,13 @@ type Agent = Pick<
 >;
 type Session = Pick<
   RemoteSession,
-  "availability" | "branch" | "display_name" | "setup_error" | "status"
+  | "availability"
+  | "branch"
+  | "display_name"
+  | "pause_transition"
+  | "paused_at"
+  | "setup_error"
+  | "status"
 >;
 
 export interface SessionActivity {
@@ -51,6 +59,9 @@ export function sessionSubtitle(session: Session): string | null {
 }
 
 function stateOf(session: Session, agents: Agent[], busy: boolean) {
+  if (isSessionPaused(session)) {
+    return "paused";
+  }
   if (session.availability === "unavailable") {
     return "unavailable";
   }
@@ -74,9 +85,32 @@ const TONES: Record<SessionActivityState, SessionActivityTone> = {
   waiting: "warning",
   working: "accent",
   unavailable: "idle",
+  paused: "idle",
   preparing: "idle",
   idle: "idle",
 };
+
+/** Pausing or resuming outranks setup and the agent count. */
+function statusTextOf(session: Session, agents: Agent[]): string | null {
+  const pause = pauseLabel(session);
+  if (pause) {
+    return pause;
+  }
+  if (session.status === "error") {
+    return session.setup_error ?? "Setup failed";
+  }
+  if (session.status === "initializing") {
+    return "Setting up…";
+  }
+  if (session.status === "deleting") {
+    return "Deleting…";
+  }
+  if (agents.length > 0) {
+    return `${agents.length} agent${agents.length === 1 ? "" : "s"}`;
+  }
+
+  return null;
+}
 
 export function sessionActivity(
   session: Session,
@@ -84,23 +118,16 @@ export function sessionActivity(
 ): SessionActivity {
   const busy =
     session.status === "initializing" ||
+    !!session.pause_transition ||
     agents.some((a) => a.status === "running");
   const state = stateOf(session, agents, busy);
   const showsDot =
     state === "failed" ||
     state === "waiting" ||
     state === "working" ||
-    (state === "preparing" && session.status === "initializing");
-  let statusText: string | null = null;
-  if (session.status === "error") {
-    statusText = session.setup_error ?? "Setup failed";
-  } else if (session.status === "initializing") {
-    statusText = "Setting up…";
-  } else if (session.status === "deleting") {
-    statusText = "Deleting…";
-  } else if (agents.length > 0) {
-    statusText = `${agents.length} agent${agents.length === 1 ? "" : "s"}`;
-  }
+    (state === "preparing" && session.status === "initializing") ||
+    !!session.pause_transition;
+  const statusText = statusTextOf(session, agents);
   const times = agents
     .map((a) => a.last_activity_at ?? a.created_at)
     .filter((t): t is number => typeof t === "number");

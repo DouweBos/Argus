@@ -18,6 +18,7 @@ import { isAgentBusy } from "../agent/busy";
 import { loadAppSettings } from "../appSettings/store";
 import { scheduledDiskReclaim } from "../diskCleanup/service";
 import { deleteSession, listSessions } from "../session/manager";
+import { autoPauseIdleSessions } from "../session/pause/autoPause";
 import { trimAllPools } from "../session/worktreePool";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import {
@@ -204,7 +205,10 @@ let ticker: ReturnType<typeof setInterval> | null = null;
 let removeSink: (() => void) | null = null;
 
 function scheduledSweep(): void {
-  trimAllPools()
+  // Paused sessions' folders go back to the pool before it's trimmed.
+  autoPauseIdleSessions()
+    .catch((e) => log.warn("auto-pausing idle sessions failed:", e))
+    .then(trimAllPools)
     .then(scheduledDiskReclaim)
     .catch((e) => log.warn("trimming the worktree pool failed:", e));
   if (!cleanupPolicy().enabled) {

@@ -50,6 +50,24 @@ type ProjectFolderIcon =
   | "phone"
   | "server"
   | "star";
+/** Mirrors `PauseRefusalReason` in `@argus/remote-protocol`. */
+type PauseRefusalReason =
+  | "agent_running"
+  | "already_paused"
+  | "detached"
+  | "fetch_failed"
+  | "in_transition"
+  | "linked_repo"
+  | "no_upstream"
+  | "not_ready"
+  | "not_worktree"
+  | "operation_in_progress"
+  | "running"
+  | "unavailable"
+  | "uncommitted"
+  | "unpushed"
+  | "untracked"
+  | "upstream_gone";
 /** Mirrors `EasFailure` in `services/deviceHosts/eas/credential.ts`. */
 type EasFailure =
   | "api"
@@ -941,6 +959,16 @@ export interface EventMap {
     items_bucket: "0" | "1" | "2-5" | "6+";
     freed_bucket: "<1gb" | "0" | "1-10gb" | "10-100gb" | "100gb+";
     failed: boolean;
+  };
+  /** A pause was asked for; `reason` is the first refusal, or `none`. */
+  session_paused: {
+    trigger: "archive" | "auto" | "manual";
+    outcome: "failed" | "paused" | "refused";
+    reason: PauseRefusalReason | "none";
+    cross_project: boolean;
+  };
+  session_resumed: {
+    outcome: "branch_gone" | "failed" | "fetch_failed" | "resumed";
   };
   /** Simulators a session's agents made, deleted with its folder. */
   session_simulators_deleted: {

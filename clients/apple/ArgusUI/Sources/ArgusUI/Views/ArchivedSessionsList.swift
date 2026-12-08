@@ -48,7 +48,7 @@ public struct ArchivedSessionsList: View {
           .contentShape(.rect)
       }
       .buttonStyle(.argusPlain)
-      .disabled(session.isUnavailable)
+      .disabled(session.isDriveMissing)
       if host.hasControl {
         Button("Restore") { Task { await host.setSessionArchived(session, archived: false) } }
           .buttonStyle(.bordered)

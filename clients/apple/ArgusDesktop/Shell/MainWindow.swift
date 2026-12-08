@@ -118,6 +118,7 @@ extension MainWindow {
       AccountRemovedNotice()
       HostOfflineBanner()
       StoreErrorBanner()
+        .pauseRefusalAlert(store)
       HuddleJoinRequests()
       Group {
         if let sessionId = model.route.sessionId {

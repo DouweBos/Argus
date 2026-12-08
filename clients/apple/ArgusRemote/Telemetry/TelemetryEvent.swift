@@ -111,6 +111,7 @@ enum TelemetryEvent {
     case worktreeCleanupMaxSize = "worktree_cleanup_max_size"
     /// The computer's disk policy: `value` is `true`/`false`, a folder count, or a number of days.
     case diskCleanupEnabled = "disk_cleanup_enabled"
+    case autoPauseIdleDays = "auto_pause_idle_days"
     case worktreePoolMaxFree = "worktree_pool_max_free"
     case worktreePoolIdleDays = "worktree_pool_idle_days"
   }

@@ -17,6 +17,12 @@ export function pausedSpawn(paused: AgentSession): {
   accountId: string;
 } {
   const argusSession = appState.sessions.get(paused.sessionId);
+  if (
+    argusSession?.unavailable_reason === "paused" ||
+    argusSession?.pause_transition === "pausing"
+  ) {
+    throw "Its session is paused. Resume the session to continue this chat";
+  }
   // Not `liveSession`: an unplugged drive mustn't delete the session.
   if (!argusSession?.path || !existsSync(argusSession.path)) {
     throw "Its session's folder isn't available";

@@ -111,6 +111,15 @@ export const RemoteSession = z.object({
    * Absent means available, so older hosts read correctly.
    */
   availability: z.enum(["available", "unavailable"]).optional(),
+  /**
+   * Epoch ms it was paused: its folder was removed with everything on the
+   * remote, and resuming checks it out again. Absent on older hosts.
+   */
+  paused_at: z.number().nullable().optional(),
+  /** A pause or resume under way. Absent on older hosts. */
+  pause_transition: z.enum(["pausing", "resuming"]).nullable().optional(),
+  /** Why the last pause or resume failed. Absent on older hosts. */
+  pause_error: z.string().nullable().optional(),
   /** Name of the drive to reconnect, e.g. "Blackbox". Not its mount path. */
   unavailable_volume: z.string().nullable().optional(),
   /** Name of the external drive holding the session; null on the boot volume. */
