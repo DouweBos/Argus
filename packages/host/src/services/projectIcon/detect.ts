@@ -30,6 +30,8 @@ const log = createLogger("projectIcon");
 
 /** Icons change rarely; look again after this long. */
 const TTL_MS = 24 * 60 * 60 * 1000;
+/** A failed scan (drive unmounted, read error) is tried again after this long. */
+export const RETRY_MS = 5 * 60 * 1000;
 /** Bigger than any real icon; past this it's art, not an icon. */
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -116,7 +118,7 @@ function refresh(repoRoot: string): void {
         const before = cache.get(repoRoot);
         cache.set(repoRoot, {
           icon: before?.icon ?? null,
-          at: Date.now(),
+          at: Date.now() - TTL_MS + RETRY_MS,
           outdated: false,
         });
       },

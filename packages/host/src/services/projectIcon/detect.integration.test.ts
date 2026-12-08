@@ -1,5 +1,7 @@
 /** Icon detection against a real git checkout. */
 
+import type * as Git from "../session/git";
+import type * as Logger from "@argus/host/logger";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -12,9 +14,44 @@ const emitHostEvent = vi.hoisted(() => vi.fn());
 vi.mock("@argus/host/bus", () => ({ emitHostEvent }));
 const capture = vi.hoisted(() => vi.fn());
 vi.mock("../telemetry/telemetry", () => ({ capture }));
+const gitCalls = vi.hoisted(() => vi.fn());
+vi.mock("../session/git", async (importOriginal) => {
+  const actual = await importOriginal<typeof Git>();
 
-const { cachedProjectIcon, detectProjectIcon, resetProjectIconCache } =
-  await import("./detect");
+  return {
+    ...actual,
+    git: (...args: Parameters<typeof actual.git>) => {
+      gitCalls(...args);
+
+      return actual.git(...args);
+    },
+  };
+});
+const warned = vi.hoisted(() => vi.fn());
+vi.mock("@argus/host/logger", async (importOriginal) => {
+  const actual = await importOriginal<typeof Logger>();
+
+  return {
+    ...actual,
+    createLogger: (name: string) => {
+      const logger = actual.createLogger(name);
+      const warn = logger.warn.bind(logger);
+      logger.warn = (...args: Parameters<typeof warn>) => {
+        warned(...args);
+        warn(...args);
+      };
+
+      return logger;
+    },
+  };
+});
+
+const {
+  RETRY_MS,
+  cachedProjectIcon,
+  detectProjectIcon,
+  resetProjectIconCache,
+} = await import("./detect");
 const { ICON_SCAN_VERSION, loadSavedIcon, saveIcon } = await import("./store");
 const { projectDataDir } = await import("../session/metadata");
 
@@ -54,6 +91,8 @@ function setUp(): void {
   resetProjectIconCache();
   emitHostEvent.mockClear();
   capture.mockClear();
+  gitCalls.mockClear();
+  warned.mockClear();
 }
 
 function tearDown(): void {
@@ -131,13 +170,13 @@ describe("cachedProjectIcon", () => {
 
   it("doesn't announce a scan that found nothing", async () => {
     cachedProjectIcon(repo);
-    await vi.waitFor(() => expect(cachedProjectIcon(repo)).toBeNull());
-    await new Promise((r) => setTimeout(r, 50));
+    await vi.waitFor(() =>
+      expect(capture).toHaveBeenCalledWith("project_icon_detected", {
+        source: "none",
+      }),
+    );
 
     expect(emitHostEvent).not.toHaveBeenCalled();
-    expect(capture).toHaveBeenCalledWith("project_icon_detected", {
-      source: "none",
-    });
   });
 });
 
@@ -171,8 +210,8 @@ describe("saved icons", () => {
     track(".");
 
     expect(cachedProjectIcon(repo)).toBe(savedIcon);
-    await new Promise((r) => setTimeout(r, 100));
-    expect(cachedProjectIcon(repo)).toBe(savedIcon);
+    // A scan's first step is synchronous, so none started.
+    expect(gitCalls).not.toHaveBeenCalled();
     expect(capture).not.toHaveBeenCalled();
   });
 
@@ -222,5 +261,35 @@ describe("saved icons", () => {
       expect(emitHostEvent).toHaveBeenCalledWith("project:icons"),
     );
     expect(loadSavedIcon(repo)!.icon).not.toBeNull();
+  });
+
+  describe("after a failed scan", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it("keeps the icon and tries again after RETRY_MS, not a day", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      // Saved, stale, and its folder gone: the scan fails rather than finding nothing.
+      const gone = path.join(repo, "unmounted");
+      const savedIcon = icon(64, [255, 0, 0]).toString("base64");
+      saveIcon(gone, {
+        version: ICON_SCAN_VERSION,
+        icon: savedIcon,
+        checked_at: Date.now() - DAY - 1,
+      });
+
+      expect(cachedProjectIcon(gone)).toBe(savedIcon);
+      await vi.waitFor(() => expect(warned).toHaveBeenCalledTimes(1));
+      expect(gitCalls).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(Date.now() + RETRY_MS - 1000);
+      expect(cachedProjectIcon(gone)).toBe(savedIcon);
+      expect(gitCalls).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(Date.now() + 2000);
+      expect(cachedProjectIcon(gone)).toBe(savedIcon);
+      expect(gitCalls).toHaveBeenCalledTimes(2);
+      await vi.waitFor(() => expect(warned).toHaveBeenCalledTimes(2));
+      expect(capture).not.toHaveBeenCalled();
+    });
   });
 });
