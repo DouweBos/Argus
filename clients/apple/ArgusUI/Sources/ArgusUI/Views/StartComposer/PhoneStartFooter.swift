@@ -3,7 +3,7 @@
   import SwiftUI
 
   /// The strip tucked under a phone start composer, as the Mac's: where the
-  /// agent works, the runner and Linear issues on the left; the branch it starts
+  /// agent works, the runner and issues on the left; the branch it starts
   /// on at the right. The project is picked in the title, as on the Mac.
   struct PhoneStartFooter: View {
     private enum Sheet: String, Identifiable {
@@ -43,15 +43,18 @@
       // Shares the card's bottom edge rather than doubling it.
       .padding(.top, -1)
       .argusSheet(item: $picker) { picked($0) }
-      .argusSheet(isPresented: $pickingIssues) { IssuePickerSheet(selection: $flow.issues) }
+      .argusSheet(isPresented: $pickingIssues) { IssuePickerSheet(selection: $flow.issues, repoRoot: flow.repoRoot) }
+      .task(id: flow.repoRoot) {
+        if let repoRoot = flow.repoRoot { await host.loadGithubIssueAvailability(repoRoot: repoRoot) }
+      }
     }
 
-    /// Where it works, the runner and Linear issues.
+    /// Where it works, the runner and issues.
     @ViewBuilder
     private var pills: some View {
       if flow.issues.isEmpty, flow.options.count > 1 { workspaceMenu.fixedSize() }
       if !host.runners.isEmpty { runnerPill.fixedSize() }
-      if flow.repoRoot != nil, host.linearConnected { issuePill.fixedSize() }
+      if !host.issueSources(repoRoot: flow.repoRoot).isEmpty, flow.repoRoot != nil { issuePill.fixedSize() }
     }
 
     private var shape: UnevenRoundedRectangle {
@@ -74,7 +77,7 @@
         ComposerPillLabel(icon: Icon.issue, chevron: false)
       }
       .buttonStyle(.argusPlain)
-      .accessibilityLabel(flow.issues.isEmpty ? "Linear issue" : "Add issue")
+      .accessibilityLabel(flow.issues.isEmpty ? "Issue" : "Add issue")
     }
 
     private var currentLabel: String {

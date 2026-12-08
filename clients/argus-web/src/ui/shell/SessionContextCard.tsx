@@ -166,10 +166,21 @@ function CardDetails({
           <ContextCardDivider />
           {session.linked_issue && (
             <ContextCardRow
-              icon={<Icons.LinearIcon size={12} />}
+              icon={
+                session.linked_issue.source === "github" ? (
+                  <Icons.LinkIcon size={12} />
+                ) : (
+                  <Icons.LinearIcon size={12} />
+                )
+              }
               label={`${session.linked_issue.identifier} ${session.linked_issue.title}`}
               onClick={() => {
                 track("linked_issue");
+                // GitHub issues aren't on the Linear issues board, so open them on github.com.
+                if (session.linked_issue?.source === "github") {
+                  window.open(session.linked_issue.url, "_blank", "noopener,noreferrer");
+                  return;
+                }
                 appNavigate({
                   name: "issues",
                   scope: "assigned",

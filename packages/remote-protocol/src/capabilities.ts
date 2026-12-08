@@ -468,6 +468,7 @@ export const REMOTE_METHODS = {
   "design.compare": "monitor",
   /** Pull requests, through the `gh` CLI on the computer. Reading is monitor;
    *  opening, merging or commenting speaks for you on GitHub, so it is not. */
+  "github.issues": "monitor",
   "github.pull_requests": "monitor",
   "github.pull_request": "monitor",
   "github.create_pull_request": "control",

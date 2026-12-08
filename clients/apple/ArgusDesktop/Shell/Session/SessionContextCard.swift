@@ -195,16 +195,23 @@ struct SessionContextCard: View {
   /// About two and a half repositories' rows: enough to see a third is there to scroll to.
   private static let maxReposHeight: CGFloat = 340
 
-  /// The Linear issue the session was started from; opens it on the Issues screen.
+  /// The issue the session was started from: a Linear one opens on the Issues
+  /// screen, a GitHub one on GitHub.
   private func linkedIssueRow(_ issue: RemoteLinkedIssue) -> some View {
     ContextSplitRow {
       MacTelemetry.capture(.contextCardUsed(action: .linkedIssue))
-      model.navigate(.issues(issue: issue.identifier))
+      if issue.isGithub {
+        if let url = URL(string: issue.url) { openURL(url) }
+      } else {
+        model.navigate(.issues(issue: issue.identifier))
+      }
     } row: {
       ContextCardRow(icon: Icon.issue, title: "\(issue.identifier) \(issue.title)")
     } menu: {
       if let url = URL(string: issue.url) {
-        ChromeMenuItem("Open in Linear", icon: .symbol(Icon.openExternal)) { openURL(url) }
+        ChromeMenuItem(
+          issue.isGithub ? "Open on GitHub" : "Open in Linear", icon: .symbol(Icon.openExternal)
+        ) { openURL(url) }
       }
       ChromeMenuItem("Copy Issue ID", icon: .symbol(Icon.copy)) { Clipboard.copy(issue.identifier) }
     }

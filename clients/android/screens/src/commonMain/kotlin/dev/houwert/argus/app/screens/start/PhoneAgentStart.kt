@@ -5,10 +5,13 @@ import dev.houwert.argus.core.sessions.AgentStartDefaults
 import dev.houwert.argus.core.sessions.ComposerStart
 import dev.houwert.argus.core.sessions.StartWorkspace
 import dev.houwert.argus.core.stores.HostStore
+import dev.houwert.argus.core.stores.PickedIssue
+import dev.houwert.argus.core.stores.startFromIssues
 import dev.houwert.argus.core.stores.startAgent
 import dev.houwert.argus.core.stores.startInNewWorktree
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteGitBranch
+import dev.houwert.argus.kit.protocol.generated.RemotePermissionMode
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +25,7 @@ sealed interface StartedAgent {
 
 /**
  * A phone start composer's choices beyond the text: where the agent works, on which branch, with
- * which runner, and the start they make.
+ * which runner, which issues it takes, and the start they make.
  */
 class PhoneAgentStart(
   private val host: HostStore,
@@ -48,12 +51,19 @@ class PhoneAgentStart(
   val branches = MutableStateFlow(emptyList<RemoteGitBranch>())
   /** Null is the computer's default runner. */
   val runnerId = MutableStateFlow<String?>(null)
+  /** Each gets its own worktree and agent, on the issue's branch. */
+  val issues = MutableStateFlow(emptyList<PickedIssue>())
+
+  /** Issues always start in worktrees of their own. */
+  val chosen: StartWorkspace.Kind
+    get() = if (issues.value.isEmpty()) _kind.value else StartWorkspace.Kind.Worktree
 
   fun pick(kind: StartWorkspace.Kind) { _kind.value = kind }
 
   fun pickProject(root: String) {
     if (!picksProject || root == _repoRoot.value) return
     _repoRoot.value = root
+    issues.value = emptyList()
     _bases.value = BaseBranchPicker()
     existingBranch.value = null
     branches.value = emptyList()
@@ -66,14 +76,14 @@ class PhoneAgentStart(
   /** A new worktree's base, and, with no session to list branches from, an existing branch's choices. */
   val needsBases: Boolean
     get() = _repoRoot.value != null &&
-      (_kind.value == StartWorkspace.Kind.Worktree || (_kind.value == StartWorkspace.Kind.Existing && branches.value.isEmpty()))
+      (chosen == StartWorkspace.Kind.Worktree || (chosen == StartWorkspace.Kind.Existing && branches.value.isEmpty()))
 
   /** Whether the composer may send: something to say where it goes, and somewhere to go. */
-  fun ready(text: String): Boolean = picksReady && (_kind.value != StartWorkspace.Kind.Worktree || text.isNotBlank())
+  fun ready(text: String): Boolean = picksReady && (issues.value.isNotEmpty() || _kind.value != StartWorkspace.Kind.Worktree || text.isNotBlank())
 
   /** Every choice the footer makes is in; the text is the composer's to check. */
   val picksReady: Boolean
-    get() = when (_kind.value) {
+    get() = if (issues.value.isNotEmpty()) _repoRoot.value != null else when (_kind.value) {
       StartWorkspace.Kind.Current -> sessionId != null
       StartWorkspace.Kind.Worktree -> _repoRoot.value != null
       StartWorkspace.Kind.Existing -> _repoRoot.value != null && existingBranch.value != null
@@ -81,6 +91,14 @@ class PhoneAgentStart(
 
   suspend fun start(request: ComposerStart): StartedAgent? {
     val repoRoot = _repoRoot.value
+    if (issues.value.isNotEmpty()) {
+      repoRoot ?: return null
+      val sessions = host.startFromIssues(
+        issues.value, repoRoot, _bases.value.base, prompt = request.message, model = request.model(defaults),
+        permissionMode = request.permissionMode ?: RemotePermissionMode.entries.firstOrNull { it.rawValue == defaults.mode }, runnerId = request.runnerId,
+      )
+      return sessions.firstOrNull()?.let { StartedAgent.Session(it) }
+    }
     return when (_kind.value) {
       StartWorkspace.Kind.Current -> {
         val sessionId = sessionId ?: return null

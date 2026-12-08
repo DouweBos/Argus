@@ -157,20 +157,23 @@ vi.mock("../session/sessionOps", () => ({
   getSessionUntrackedDiff: vi.fn(async () => "diff --git new"),
   pushSessionBranch: vi.fn(),
 }));
-vi.mock("../integrations/issueStart", () => ({
-  prepareIssueStart: vi.fn(async (ref: string, prompt: string) => ({
-    branch: "eng-1-fix-login",
-    description: `${ref} Fix login`,
-    linkedIssue: {
-      source: "linear",
-      identifier: ref,
-      title: "Fix login",
-      url: "https://linear.app/x/issue/ENG-1",
-    },
-    designRefs: [],
-    prompt: `## ENG-1\n\n${prompt || "Work on this issue."}`,
-    images: [{ data: "aGk=", media_type: "image/png" }],
-  })),
+vi.mock("../integrations/issueStart", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  prepareIssueStart: vi.fn(
+    async ({ ref }: { ref: string }, prompt: string) => ({
+      branch: "eng-1-fix-login",
+      description: `${ref} Fix login`,
+      linkedIssue: {
+        source: "linear",
+        identifier: ref,
+        title: "Fix login",
+        url: "https://linear.app/x/issue/ENG-1",
+      },
+      designRefs: [],
+      prompt: `## ENG-1\n\n${prompt || "Work on this issue."}`,
+      images: [{ data: "aGk=", media_type: "image/png" }],
+    }),
+  ),
 }));
 vi.mock("../agent/warmPolicy", () => ({ setViewingSession: vi.fn() }));
 vi.mock("../agent/sessionAccountPin", () => ({
@@ -960,6 +963,24 @@ describe("sessions.create with a prompt", () => {
         "## ENG-1\n\nWork on this issue.",
         [{ data: "aGk=", media_type: "image/png" }],
       ),
+    );
+  });
+
+  it("reads a GitHub issue in the session's own repository", async () => {
+    const { prepareIssueStart } = await import("../integrations/issueStart");
+    const { createSession } = vi.mocked(await import("../session/manager"));
+    createSession.mockResolvedValueOnce({ id: "s5", status: "ready" } as never);
+    appState.sessions.set("s5", { id: "s5", status: "ready" } as never);
+
+    await dispatch(
+      "sessions.create",
+      { repo_root: "/repo", branch: "", description: "", github_issue: "#42" },
+      makeCtx(["monitor", "control"]),
+    );
+
+    expect(vi.mocked(prepareIssueStart)).toHaveBeenLastCalledWith(
+      { source: "github", ref: "#42", repoRoot: "/repo" },
+      "",
     );
   });
 

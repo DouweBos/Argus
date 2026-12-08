@@ -17,7 +17,7 @@ import { error as logError } from "@argus/host/logger";
 import { appState } from "../../state";
 import { loadAppSettings } from "../appSettings/store";
 import { cdpCall, isScreencasting } from "../browser/cdpScreencast";
-import { prepareIssueStart } from "../integrations/issueStart";
+import { issueRefFor, prepareIssueStart } from "../integrations/issueStart";
 import { git, titleToBranchSlug } from "../session/git";
 import { createSession, deleteSession } from "../session/manager";
 import { loadMetadata, saveMetadata } from "../session/metadata";
@@ -48,6 +48,7 @@ export interface CompareStart {
   images?: ImageAttachment[];
   permissionMode?: string;
   linearIssue?: string;
+  githubIssue?: string;
   slots: CompareSlotSpec[];
 }
 
@@ -82,9 +83,8 @@ export async function createCompareRun(
   start: CompareStart,
 ): Promise<{ groupId: string; sessions: Session[] }> {
   const groupId = crypto.randomUUID();
-  const issue = start.linearIssue
-    ? await prepareIssueStart(start.linearIssue, start.prompt)
-    : null;
+  const ref = issueRefFor(start.repoRoot, start.linearIssue, start.githubIssue);
+  const issue = ref ? await prepareIssueStart(ref, start.prompt) : null;
   const suffixes = slotSuffixes(start.slots);
   const sessions: Session[] = [];
   for (const [slot, spec] of start.slots.entries()) {

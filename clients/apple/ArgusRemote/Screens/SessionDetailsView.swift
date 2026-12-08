@@ -8,6 +8,7 @@ struct SessionDetailsView: View {
   @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var host
   @Environment(\.stackPush) private var stackPush
+  @Environment(\.openURL) private var openURL
 
   let session: RemoteSession
   /// The agent in front, for its MCP servers.
@@ -176,7 +177,11 @@ struct SessionDetailsView: View {
     if session.linkedIssue != nil || !designs.isEmpty {
       Section("Ticket and designs") {
         if let issue = session.linkedIssue {
-          row("\(issue.identifier) \(issue.title)", icon: Icon.issue, to: .issue(ref: issue.identifier))
+          if issue.isGithub, let url = URL(string: issue.url) {
+            rowButton("\(issue.identifier) \(issue.title)", icon: Icon.issue) { openURL(url) }
+          } else {
+            row("\(issue.identifier) \(issue.title)", icon: Icon.issue, to: .issue(ref: issue.identifier))
+          }
         }
         ForEach(designs, id: \.url) { design in
           rowButton(design.name, icon: Icon.design, chevron: true) {

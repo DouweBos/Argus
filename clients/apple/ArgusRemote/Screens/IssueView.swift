@@ -47,7 +47,7 @@ private struct IssueContent: View {
     .sheet(item: $starting) { issue in
       StartComposerSheet(
         repoRoot: preselectedProject, sessionId: nil, workspace: .worktree,
-        defaultMode: app.defaultPermissionMode, issues: [issue], picksProject: true,
+        defaultMode: app.defaultPermissionMode, issues: [.linear(issue)], picksProject: true,
         onAffordance: { Telemetry.capture(.composerInput($0)) }
       ) { started, sent in
         Telemetry.capture(.agentStartSubmitted(sent, openedOn: sent.workspace))

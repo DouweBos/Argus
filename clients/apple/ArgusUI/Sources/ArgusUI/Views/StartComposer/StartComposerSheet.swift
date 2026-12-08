@@ -31,7 +31,7 @@
     let sessionId: String?
     let workspace: StartWorkspace.Kind
     let defaultMode: RemotePermissionMode?
-    let issues: [HostStore.LinearIssue]
+    let issues: [PickedIssue]
     /// Offers a project chip; only for a start that no project has opened yet.
     let picksProject: Bool
     let onAffordance: ((ChatInputAffordance) -> Void)?
@@ -42,7 +42,7 @@
       sessionId: String?,
       workspace: StartWorkspace.Kind = .current,
       defaultMode: RemotePermissionMode? = nil,
-      issues: [HostStore.LinearIssue] = [],
+      issues: [PickedIssue] = [],
       picksProject: Bool = false,
       onAffordance: ((ChatInputAffordance) -> Void)? = nil,
       onStarted: @escaping (Started, Submission) -> Void
@@ -89,7 +89,7 @@
     let sessionId: String?
     let workspace: StartWorkspace.Kind
     let defaultMode: RemotePermissionMode?
-    let issues: [HostStore.LinearIssue]
+    let issues: [PickedIssue]
     let picksProject: Bool
     /// Set by a caller that closes once started: the computer waits out a new worktree's setup.
     let hostWaits: Bool
@@ -101,7 +101,7 @@
       sessionId: String?,
       workspace: StartWorkspace.Kind = .current,
       defaultMode: RemotePermissionMode? = nil,
-      issues: [HostStore.LinearIssue] = [],
+      issues: [PickedIssue] = [],
       picksProject: Bool = false,
       hostWaits: Bool = false,
       onAffordance: ((ChatInputAffordance) -> Void)? = nil,
@@ -152,7 +152,7 @@
 
     init(
       host: HostStore, repoRoot: String?, sessionId: String?, workspace: StartWorkspace.Kind,
-      defaultMode: RemotePermissionMode?, issues: [HostStore.LinearIssue], picksProject: Bool, hostWaits: Bool,
+      defaultMode: RemotePermissionMode?, issues: [PickedIssue], picksProject: Bool, hostWaits: Bool,
       onAffordance: ((ChatInputAffordance) -> Void)?,
       onStarted: @escaping (StartComposerSheet.Started, StartComposerSheet.Submission) -> Void
     ) {
@@ -177,7 +177,7 @@
     }
 
     /// The Mac's key for a session's start composer, so a draft survives closing this.
-    fileprivate static func draftKey(repoRoot: String?, sessionId: String?, issues: [HostStore.LinearIssue]) -> String {
+    fileprivate static func draftKey(repoRoot: String?, sessionId: String?, issues: [PickedIssue]) -> String {
       if let issue = issues.first { return "start:issue:\(issue.id)" }
       if let sessionId { return ComposerStarter.draftKey(sessionId: sessionId) }
       return "start:repo:\(repoRoot ?? "")"
@@ -278,8 +278,8 @@
     private var caption: String? {
       if !flow.issues.isEmpty {
         return flow.issues.count == 1
-          ? "It starts from the issue, in a worktree on Linear's branch name. Anything you add goes after it."
-          : "Each starts from its issue, in a worktree on Linear's branch name. Anything you add goes after it."
+          ? "It starts from the issue, in a worktree on a branch named after it. Anything you add goes after it."
+          : "Each starts from its issue, in a worktree on a branch named after it. Anything you add goes after it."
       }
       return flow.chosen == .worktree ? "The computer names the branch from what you write." : nil
     }

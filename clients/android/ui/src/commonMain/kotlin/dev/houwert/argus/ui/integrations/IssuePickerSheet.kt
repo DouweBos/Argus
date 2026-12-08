@@ -30,12 +30,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.stores.HostStore
-import dev.houwert.argus.kit.protocol.generated.LinearIssue
+import dev.houwert.argus.core.stores.IssueSource
+import dev.houwert.argus.core.stores.PickedIssue
 import dev.houwert.argus.ui.components.AccentLink
 import dev.houwert.argus.ui.components.Chip
 import dev.houwert.argus.ui.components.FlowRow
 import dev.houwert.argus.ui.components.Loading
 import dev.houwert.argus.ui.components.MutedText
+import dev.houwert.argus.ui.components.SegmentedControl
 import dev.houwert.argus.ui.components.TextInput
 import dev.houwert.argus.ui.components.ThemedTextField
 import dev.houwert.argus.ui.icons.Icon
@@ -46,29 +48,34 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 /**
- * Find Linear issues to start agents on: the connected user's open ones, or a search. Several can
- * be picked; each gets its own worktree and agent. `search` is `HostStore.linearIssues`.
+ * Find issues to start agents on, in Linear or the project's GitHub repository: the user's open
+ * ones, or a search. Several can be picked; each gets its own worktree and agent. With both
+ * [sources], a switch picks where to look.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IssuePickerSheet(
-  selection: List<LinearIssue>,
-  onSelectionChange: (List<LinearIssue>) -> Unit,
-  search: suspend (String) -> List<LinearIssue>,
+  selection: List<PickedIssue>,
+  onSelectionChange: (List<PickedIssue>) -> Unit,
+  sources: List<IssueSource>,
+  search: suspend (IssueSource, String) -> List<PickedIssue>,
   onDismiss: () -> Unit,
 ) {
   val theme = ArgusTheme.colors
+  var chosen by rememberSaveable { mutableStateOf(sources.firstOrNull() ?: IssueSource.Linear) }
+  // GitHub's answer can land after the sheet opened.
+  val source = chosen.takeIf { it in sources } ?: sources.firstOrNull() ?: chosen
   var query by rememberSaveable { mutableStateOf("") }
-  var results by remember { mutableStateOf(emptyList<LinearIssue>()) }
+  var results by remember { mutableStateOf(emptyList<PickedIssue>()) }
   var searching by remember { mutableStateOf(true) }
   var error by remember { mutableStateOf<String?>(null) }
   val latestSearch by rememberUpdatedState(search)
-  LaunchedEffect(query) {
-    // Typing restarts this; only a pause asks Linear.
+  LaunchedEffect(source, query) {
+    // Typing restarts this; only a pause asks.
     if (query.isNotEmpty()) delay(250)
     searching = true
     try {
-      results = latestSearch(query)
+      results = latestSearch(source, query)
       error = null
     } catch (e: CancellationException) {
       throw e
@@ -78,16 +85,23 @@ fun IssuePickerSheet(
       searching = false
     }
   }
+  val title = if (sources.size == 1) "${source.label} Issues" else "Issues"
   ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(), containerColor = theme.bg, contentColor = theme.text) {
     Column(Modifier.navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
       Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(44.dp), contentAlignment = Alignment.Center) {
-        Text("Linear Issues", color = theme.text, style = ArgusTheme.typography.headline)
+        Text(title, color = theme.text, style = ArgusTheme.typography.headline)
         AccentLink("Done", Modifier.align(Alignment.CenterEnd), size = 17, onClick = onDismiss)
       }
-      ThemedTextField(query, { query = it }, "Search, ENG-123 or an issue link", Modifier.padding(horizontal = 16.dp), input = TextInput.Code)
+      if (sources.size > 1) {
+        SegmentedControl(source, sources.map { it to it.label }, Modifier.padding(horizontal = 16.dp)) {
+          if (it != source) { chosen = it; results = emptyList() }
+        }
+      }
+      val placeholder = if (source == IssueSource.Github) "Search, #42 or an issue link" else "Search, ENG-123 or an issue link"
+      ThemedTextField(query, { query = it }, placeholder, Modifier.padding(horizontal = 16.dp), input = TextInput.Code)
       when {
         error != null -> MutedText(error!!, Modifier.padding(horizontal = 16.dp))
-        results.isEmpty() && searching -> Loading("Asking Linear")
+        results.isEmpty() && searching -> Loading("Asking ${source.label}")
         results.isEmpty() ->
           MutedText(if (query.isEmpty()) "No open issues assigned to you." else "No issues match.", Modifier.padding(horizontal = 16.dp))
         else ->
@@ -100,7 +114,7 @@ fun IssuePickerSheet(
               ) {
                 Column(Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                   Text(issue.title, color = theme.text, style = argusFont(15), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                  Text("${issue.identifier} · ${issue.state.name}", color = theme.textMuted, style = argusFont(12, mono = true))
+                  Text(issue.subtitle, color = theme.textMuted, style = argusFont(12, mono = true))
                 }
                 if (picked) Icon(Icon.check, "Picked", Modifier.size(16.dp), tint = theme.accent)
               }
@@ -113,7 +127,7 @@ fun IssuePickerSheet(
 
 /** The issues picked for a start, each removable. */
 @Composable
-fun PickedIssueChips(issues: List<LinearIssue>, onRemove: (LinearIssue) -> Unit, modifier: Modifier = Modifier) {
+fun PickedIssueChips(issues: List<PickedIssue>, onRemove: (PickedIssue) -> Unit, modifier: Modifier = Modifier) {
   FlowRow(modifier, spacing = 6.dp, rowSpacing = 6.dp, packed = true) {
     for (issue in issues) {
       Chip(

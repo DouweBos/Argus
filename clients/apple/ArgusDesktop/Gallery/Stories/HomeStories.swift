@@ -101,7 +101,15 @@
           "sessions/start-from-issue", size: CGSize(width: 480, height: 640),
           fixtures: GalleryFixtures.homeWithLinear, setup: load
         ) {
-          NewSessionSheet(project: GalleryFixtures.argusProject, issues: [GalleryFixtures.linearIssue]) { _ in }
+          NewSessionSheet(project: GalleryFixtures.argusProject, issues: [.linear(GalleryFixtures.linearIssue), .github(GalleryFixtures.githubIssue)]) { _ in }
+        },
+        GalleryStory(
+          "sessions/issue-picker-github", size: CGSize(width: 480, height: 480),
+          fixtures: GalleryFixtures.homeWithLinear, setup: { await GalleryFixtures.loadIssueSources($0.host) }
+        ) {
+          IssuePickerSheet(
+            selection: .constant([.github(GalleryFixtures.githubIssue)]), repoRoot: GalleryFixtures.argusRoot,
+            source: .github)
         },
         GalleryStory(
           "sessions/delete-sheet", size: CGSize(width: 420, height: 0), fixtures: GalleryFixtures.home, setup: load

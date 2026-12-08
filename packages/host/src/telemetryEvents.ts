@@ -930,7 +930,7 @@ export interface EventMap {
     success: boolean;
     duration_bucket: "<1m" | "<10m" | "<10s" | ">=10m";
   };
-  session_started_from_issue: { source: "linear" };
+  session_started_from_issue: { source: "linear" | "github" };
   session_triaged: {
     action:
       | "archived"

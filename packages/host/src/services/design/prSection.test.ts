@@ -39,6 +39,27 @@ describe("prReferenceSection", () => {
     expect(section).toContain("on the ticket");
   });
 
+  it("closes a GitHub issue when the pull request merges", () => {
+    appState.sessions.set("s", {
+      id: "s",
+      kind: "worktree",
+      branch: "42-login",
+      repo_root: "/repo",
+      path: "/wt",
+      description: "",
+      status: "ready",
+      linked_issue: {
+        source: "github",
+        identifier: "#42",
+        title: "Login",
+        url: "https://github.com/o/r/issues/42",
+      },
+    });
+    const section = prReferenceSection("/repo", "42-login") ?? "";
+    expect(section).toContain("Closes #42");
+    expect(section).not.toContain("**Ticket:**");
+  });
+
   it("adds nothing for a branch with no ticket or design", () => {
     expect(prReferenceSection("/repo", "other")).toBeNull();
   });

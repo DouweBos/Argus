@@ -12,7 +12,7 @@ extension HostStore {
     useExistingBranch: Bool? = nil, baseBranch: String? = nil, parentSessionId: String? = nil,
     prompt: String? = nil,
     model: String? = nil, permissionMode: RemotePermissionMode? = nil, runnerId: String? = nil,
-    linearIssue: String? = nil, images: [RemoteImageAttachment]? = nil,
+    linearIssue: String? = nil, githubIssue: String? = nil, images: [RemoteImageAttachment]? = nil,
     claudeAccountId: String? = nil
   ) async -> RemoteSession? {
     guard let backend else { return nil }
@@ -31,6 +31,8 @@ extension HostStore {
       let runner_id: String?
       /// The computer branches on Linear's name and puts the issue in front of `prompt`.
       let linear_issue: String?
+      /// As `linear_issue`, for the project's GitHub repository: branches on `42-<title>`.
+      let github_issue: String?
       let images: [RemoteImageAttachment]?
       /// Pinned from the start; nil or `""` follows the computer's default.
       let claude_account_id: String?
@@ -44,7 +46,8 @@ extension HostStore {
           use_existing_branch: useExistingBranch, base_branch: baseBranch,
           parent_session_id: parentSessionId, prompt: prompt,
           model: model, permission_mode: permissionMode?.rawValue, runner_id: runnerId,
-          linear_issue: linearIssue, images: images, claude_account_id: claudeAccountId),
+          linear_issue: linearIssue, github_issue: githubIssue, images: images,
+          claude_account_id: claudeAccountId),
         as: Result.self
       ).session
       creatingSessions[session.id] = session

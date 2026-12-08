@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.stores.IssueFilter
 import dev.houwert.argus.core.stores.IssueFilters
 import dev.houwert.argus.core.stores.LinearIssueDetailModel
+import dev.houwert.argus.core.stores.PickedIssue
+import dev.houwert.argus.kit.protocol.generated.GithubIssue
 import dev.houwert.argus.kit.protocol.generated.LinearAttachment
 import dev.houwert.argus.kit.protocol.generated.LinearComment
 import dev.houwert.argus.kit.protocol.generated.LinearCommentReactionsItem
@@ -39,6 +41,7 @@ import dev.houwert.argus.kit.protocol.generated.LinearIssueProject
 import dev.houwert.argus.kit.protocol.generated.LinearIssueScope
 import dev.houwert.argus.kit.protocol.generated.LinearWorkflowState
 import dev.houwert.argus.kit.protocol.generated.LinkedIssue
+import dev.houwert.argus.kit.protocol.generated.LinkedIssueSource
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.util.LinearMediaLink
@@ -83,6 +86,8 @@ private fun issue(
   parent = if (parent) LinearIssueParent("ENG-100", "Android client") else null,
   pullRequestCount = prs.toDouble(), createdAt = now - ageDays * 30 * DAY, updatedAt = now - ageDays * DAY,
 )
+
+internal val galleryGithubIssue = GithubIssue(42, "Crash when the share sheet opens", "https://github.com/acme/app/issues/42", listOf("bug", "android"), "octocat", "2026-12-01T10:00:00Z")
 
 internal val galleryIssues = listOf(
   issue(201, "Crash when opening a session with no agents", "triage", 1, labels = listOf("Bug", "Android")),
@@ -187,8 +192,9 @@ internal fun IntegrationsGalleryPage() {
     }
   }
   Story("References") {
-    LinkedIssueChip(LinkedIssue("linear", "ENG-202", "Port the issues screen to Android", "https://linear.app/acme/issue/ENG-202"), onOpen = {})
-    PickedIssueChips(galleryIssues.take(3), onRemove = {})
+    LinkedIssueChip(LinkedIssue(LinkedIssueSource.linear, "ENG-202", "Port the issues screen to Android", "https://linear.app/acme/issue/ENG-202"), onOpen = {})
+    LinkedIssueChip(LinkedIssue(LinkedIssueSource.github, "#42", "Crash when the share sheet opens", "https://github.com/acme/app/issues/42"))
+    PickedIssueChips(galleryIssues.take(2).map { PickedIssue.Linear(it) } + PickedIssue.Github(galleryGithubIssue), onRemove = {})
     LinearMediaEmbed(LinearMediaLink(LinearMediaLink.Kind.VIDEO, "https://uploads.linear.app/a/b/repro.mov", "repro.mov"), onOpen = {})
   }
   DesignGalleryStories()

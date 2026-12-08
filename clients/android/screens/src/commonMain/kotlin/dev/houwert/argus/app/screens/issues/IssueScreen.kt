@@ -21,6 +21,7 @@ import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.core.stores.LinearIssueBoard
 import dev.houwert.argus.core.stores.LinearIssueDetailModel
 import dev.houwert.argus.core.stores.loadSessions
+import dev.houwert.argus.core.stores.PickedIssue
 import dev.houwert.argus.core.stores.startFromIssues
 import dev.houwert.argus.core.stores.summary
 import dev.houwert.argus.kit.net.Transport
@@ -105,7 +106,7 @@ fun IssueScreen(ref: String) {
       selected = setOfNotNull(preselected),
       onPick = { repoRoot ->
         scope.launch {
-          val started = host.startFromIssues(listOf(picked), repoRoot)
+          val started = host.startFromIssues(listOf(PickedIssue.Linear(picked)), repoRoot)
           if (started.isNotEmpty()) {
             app.preferences.set(repoRoot, PreferenceKey.ISSUE_START_PROJECT)
             host.loadSessions(repoRoot)

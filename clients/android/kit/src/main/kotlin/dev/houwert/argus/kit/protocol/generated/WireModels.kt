@@ -3754,6 +3754,16 @@ data class GitHookOutput(
 )
 
 @Serializable
+data class GithubIssue(
+  @SerialName("number") val number: Long,
+  @SerialName("title") val title: String,
+  @SerialName("url") val url: String,
+  @SerialName("labels") val labels: List<String>,
+  @SerialName("author") @EncodeDefault val author: String? = null,
+  @SerialName("updatedAt") val updatedAt: String,
+)
+
+@Serializable
 @JvmInline
 value class GitInProgressKind(val rawValue: String) {
   override fun toString(): String = rawValue
@@ -4512,8 +4522,20 @@ data class LineAttribution(
 )
 
 @Serializable
+@JvmInline
+value class LinkedIssueSource(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val linear = LinkedIssueSource("linear")
+    val github = LinkedIssueSource("github")
+    val entries: List<LinkedIssueSource> = listOf(linear, github)
+  }
+}
+
+@Serializable
 data class LinkedIssue(
-  @SerialName("source") val source: String,
+  @SerialName("source") val source: LinkedIssueSource,
   @SerialName("identifier") val identifier: String,
   @SerialName("title") val title: String,
   @SerialName("url") val url: String,

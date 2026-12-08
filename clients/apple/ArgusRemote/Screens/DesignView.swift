@@ -52,6 +52,7 @@ private struct DesignContent: View {
 /// A session's ticket and design frames as chips, opening each in the app.
 struct SessionReferenceLinks: View {
   @Environment(Router.self) private var router
+  @Environment(\.openURL) private var openURL
   let session: RemoteSession
 
   var body: some View {
@@ -60,7 +61,7 @@ struct SessionReferenceLinks: View {
       FlowRow(spacing: 6, rowSpacing: 6, packed: true) {
         if let issue = session.linkedIssue {
           Chip(label: "\(issue.identifier) \(issue.title)", icon: Icon.issue) {
-            router.push(.issue(ref: issue.identifier))
+            SessionReferences.open(issue, router: router, openURL: openURL)
           }
           .accessibilityHint("Opens the issue")
         }
@@ -76,6 +77,7 @@ struct SessionReferenceLinks: View {
 /// The agent screen's toolbar menu of its session's ticket and designs.
 struct SessionReferencesMenu: View {
   @Environment(Router.self) private var router
+  @Environment(\.openURL) private var openURL
   let session: RemoteSession
 
   var body: some View {
@@ -84,7 +86,7 @@ struct SessionReferencesMenu: View {
       Menu {
         if let issue = session.linkedIssue {
           Button("\(issue.identifier) \(issue.title)", systemImage: Icon.issue) {
-            router.push(.issue(ref: issue.identifier))
+            SessionReferences.open(issue, router: router, openURL: openURL)
           }
         }
         if !designs.isEmpty {
@@ -107,6 +109,15 @@ struct SessionReferencesMenu: View {
 enum SessionReferences {
   static func any(in session: RemoteSession) -> Bool {
     session.linkedIssue != nil || !(session.designRefs ?? []).isEmpty
+  }
+
+  /// A Linear issue opens in the app; a GitHub one has no screen here, so it opens on GitHub.
+  @MainActor static func open(_ issue: RemoteLinkedIssue, router: Router, openURL: OpenURLAction) {
+    if issue.isGithub {
+      if let url = URL(string: issue.url) { openURL(url) }
+    } else {
+      router.push(.issue(ref: issue.identifier))
+    }
   }
 
   @MainActor static func open(_ design: RemoteDesignRef, in session: RemoteSession, router: Router) {

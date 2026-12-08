@@ -15,12 +15,32 @@ extension GalleryFixtures {
     return try! ProtocolCodec.decoder.decode(HostStore.LinearIssue.self, from: Data(GalleryJSON.encode(json).utf8))
   }
 
-  /// `home` plus a connected Linear, so the issue chips show.
+  public static var githubIssue: ArgusProtocol.GithubIssue {
+    .init(
+      number: 412, title: "Crash when opening a shared watchlist link", url: "https://github.com/acme/app/issues/412",
+      labels: ["bug", "ios"], author: "mira", updatedAt: "2026-11-30T09:12:00Z")
+  }
+
+  /// `home` plus a connected Linear and a project on GitHub, so both issue sources show.
   public static var homeWithLinear: [String: String] {
     home.merging([
       RemoteMethod.integrationsList.rawValue: GalleryJSON.encode([
         "integrations": [["id": "linear", "connected": true, "needsReauth": false, "oauthAvailable": true]]
-      ])
+      ]),
+      ArgusProtocol.Methods.GithubIssues.name: GalleryJSON.encode([
+        "available": true,
+        "issues": [[
+          "number": 412, "title": "Crash when opening a shared watchlist link",
+          "url": "https://github.com/acme/app/issues/412", "labels": ["bug", "ios"], "author": "mira",
+          "updatedAt": "2026-11-30T09:12:00Z",
+        ]],
+      ]),
     ]) { _, new in new }
+  }
+
+  /// Linear connected and the Argus project on GitHub, as the issue picker asks.
+  @MainActor public static func loadIssueSources(_ host: HostStore) async {
+    await host.loadIntegrations()
+    await host.loadGithubIssueAvailability(repoRoot: argusRoot)
   }
 }

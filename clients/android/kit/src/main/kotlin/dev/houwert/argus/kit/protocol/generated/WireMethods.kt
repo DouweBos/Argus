@@ -1672,6 +1672,19 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class GithubIssuesParams(
+    @SerialName("repo_root") val repoRoot: String,
+    @SerialName("query") val query: String? = null,
+    @SerialName("limit") val limit: Long? = null,
+  )
+
+  @Serializable
+  data class GithubIssuesResult(
+    @SerialName("available") val available: Boolean,
+    @SerialName("issues") val issues: List<GithubIssue>,
+  )
+
+  @Serializable
   @JvmInline
   value class GithubMergePullRequestParamsStrategy(val rawValue: String) {
     override fun toString(): String = rawValue
@@ -2455,6 +2468,7 @@ object MethodsTypes {
     @SerialName("claude_account_id") val claudeAccountId: String? = null,
     @SerialName("images") val images: List<RemoteImageAttachment>? = null,
     @SerialName("linear_issue") val linearIssue: String? = null,
+    @SerialName("github_issue") val githubIssue: String? = null,
   )
 
   @Serializable
@@ -2491,6 +2505,7 @@ object MethodsTypes {
     @SerialName("images") val images: List<RemoteImageAttachment>? = null,
     @SerialName("permission_mode") val permissionMode: RemotePermissionMode? = null,
     @SerialName("linear_issue") val linearIssue: String? = null,
+    @SerialName("github_issue") val githubIssue: String? = null,
     @SerialName("slots") val slots: List<SessionsCreateCompareParamsSlotsItem>,
   )
 
@@ -3818,6 +3833,8 @@ object Methods {
   object GithubCreatePullRequest : RemoteCommand<MethodsTypes.GithubCreatePullRequestParams, MethodsTypes.GithubCreatePullRequestResult>("github.create_pull_request", "control", serializer(), serializer())
 
   object GithubFillPullRequest : RemoteCommand<MethodsTypes.GithubFillPullRequestParams, MethodsTypes.GithubFillPullRequestResult>("github.fill_pull_request", "control", serializer(), serializer())
+
+  object GithubIssues : RemoteCommand<MethodsTypes.GithubIssuesParams, MethodsTypes.GithubIssuesResult>("github.issues", "control", serializer(), serializer())
 
   object GithubMergePullRequest : RemoteCommand<MethodsTypes.GithubMergePullRequestParams, MethodsTypes.GithubMergePullRequestResult>("github.merge_pull_request", "control", serializer(), serializer())
 

@@ -27,6 +27,8 @@ suspend fun HostStore.createSession(
   permissionMode: RemotePermissionMode? = null,
   runnerId: String? = null,
   linearIssue: String? = null,
+  /** `#42` or an issue link: the computer branches and briefs the agent from it, ignoring `branch`/`description`. */
+  githubIssue: String? = null,
   images: List<RemoteImageAttachment>? = null,
   claudeAccountId: String? = null,
 ): RemoteSession? {
@@ -38,7 +40,7 @@ suspend fun HostStore.createSession(
         repoRoot = repoRoot, branch = branch, description = description, useExistingBranch = useExistingBranch,
         baseBranch = baseBranch, parentSessionId = parentSessionId, prompt = prompt, model = model,
         permissionMode = permissionMode, runnerId = runnerId, claudeAccountId = claudeAccountId, images = images,
-        linearIssue = linearIssue,
+        linearIssue = linearIssue, githubIssue = githubIssue,
       ),
     ).session
     creatingSessions[session.id] = session

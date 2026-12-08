@@ -50,6 +50,8 @@ public final class HostStore {
   public internal(set) var runners: [RemoteRunner] = []
   /// Linear and Figma as this computer has them connected; empty until loaded.
   public internal(set) var integrations: [ArgusProtocol.IntegrationStatus] = []
+  /// Whether each project's repository is on GitHub, as far as its issues go; absent until asked.
+  public internal(set) var githubIssueRepos: [String: Bool] = [:]
   /// The computer's Slack workspaces; nil until loaded or on a computer without Slack.
   public internal(set) var slackOverview: ArgusProtocol.SlackOverview?
   public internal(set) var stoppedByRepo: [String: [RemoteStoppedAgent]] = [:]

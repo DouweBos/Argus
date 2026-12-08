@@ -200,10 +200,11 @@ import { listDeviceHosts } from "../deviceHosts/registry";
 import { diskUsage, reclaimDisk, setDiskPolicy } from "../diskCleanup/service";
 import { listSessionFiles, resolveMentionPath } from "../file/operations";
 import { saveSessionAttachment } from "../file/sessionAttachments";
+import { searchGithubIssues } from "../github/issueContext";
 import { isPullRequestWatched } from "../github/prWatch/watched";
 import { sessionPullRequest } from "../github/sessionPullRequests";
 import { figmaFrameDetails } from "../integrations/figma/service";
-import { prepareIssueStart } from "../integrations/issueStart";
+import { issueRefFor, prepareIssueStart } from "../integrations/issueStart";
 import {
   commentOnLinearIssueById,
   connectWithKey,
@@ -1834,6 +1835,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       claude_account_id,
       images,
       linear_issue,
+      github_issue,
     } = parse("sessions.create", params);
     // Before setup finishes and its agent starts, so that agent runs on the account picked.
     const pin = async (sessionId: string): Promise<void> => {
@@ -1844,9 +1846,10 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     requireKnownRepoRoot(repo_root);
     requireRemotePermissionMode(permission_mode);
     requireKnownRunner(runner_id);
-    if (linear_issue) {
+    const issueRef = issueRefFor(repo_root, linear_issue, github_issue);
+    if (issueRef) {
       const start = await control(() =>
-        prepareIssueStart(linear_issue, prompt ?? ""),
+        prepareIssueStart(issueRef, prompt ?? ""),
       );
       const session = await control(() =>
         createSession(
@@ -1914,6 +1917,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
         images: p.images,
         permissionMode: p.permission_mode,
         linearIssue: p.linear_issue,
+        githubIssue: p.github_issue,
         slots: p.slots,
       }),
     );
@@ -3286,6 +3290,15 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return { comparison };
   },
 
+  "github.issues": async (params) => {
+    const { repo_root, query, limit } = parse("github.issues", params);
+    requireKnownRepoRoot(repo_root);
+    const issues = await control(() =>
+      searchGithubIssues(repo_root, query ?? "", limit ?? 30),
+    );
+
+    return { available: issues !== null, issues: issues ?? [] };
+  },
   "github.pull_requests": async (params) => {
     const { repo_roots } = parse("github.pull_requests", params);
     const roots = repo_roots ?? collectAllProjects().map((p) => p.path);

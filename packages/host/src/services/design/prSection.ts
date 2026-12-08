@@ -18,7 +18,10 @@ export function prReferenceSection(
     return null;
   }
   const lines = ["---", ""];
-  if (issue) {
+  if (issue?.source === "github") {
+    // GitHub closes the issue when the pull request merges.
+    lines.push(`Closes ${issue.identifier}`);
+  } else if (issue) {
     lines.push(
       `**Ticket:** [${issue.identifier} ${issue.title}](${issue.url})`,
     );
@@ -28,7 +31,7 @@ export function prReferenceSection(
       `**Design:** ${designs.map((d) => `[${d.name}](${d.url})`).join(", ")}`,
     );
   }
-  if (issue && designs.length > 0) {
+  if (issue?.source === "linear" && designs.length > 0) {
     lines.push("", "Design vs. implementation screenshots are on the ticket.");
   }
 

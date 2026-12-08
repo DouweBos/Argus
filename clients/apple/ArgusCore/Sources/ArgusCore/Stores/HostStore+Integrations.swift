@@ -84,19 +84,64 @@ extension HostStore {
     LinearIssueBoard.session(for: issue, in: sessionsByRepo.values.joined())
   }
 
-  /// One worktree session per issue, on Linear's branch name, each with an
-  /// agent the computer starts on the issue once setup finishes.
+  /// Open issues in the project's GitHub repository; no query is the ones
+  /// assigned to you. Nil when the project isn't on GitHub (or the computer
+  /// is too old to say); throws the computer's own sentence otherwise.
+  public func githubIssues(repoRoot: String, query: String, limit: Int? = nil) async throws
+    -> [ArgusProtocol.GithubIssue]?
+  {
+    guard let backend else { return nil }
+    let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    let result = try await backend.request(
+      ArgusProtocol.Methods.GithubIssues.self,
+      .init(repoRoot: repoRoot, query: term.isEmpty ? nil : term, limit: limit))
+    githubIssueRepos[repoRoot] = result.available
+    return result.available ? result.issues : nil
+  }
+
+  /// Asks once per project whether its issues can come from GitHub. A `gh`
+  /// failure still counts as GitHub, so the picker can say what went wrong.
+  public func loadGithubIssueAvailability(repoRoot: String) async {
+    guard githubIssueRepos[repoRoot] == nil else { return }
+    do {
+      _ = try await githubIssues(repoRoot: repoRoot, query: "", limit: 1)
+    } catch {
+      githubIssueRepos[repoRoot] = !Self.describe(error).contains("unknown method")
+    }
+  }
+
+  /// Where the issue picker can look for this project.
+  public func issueSources(repoRoot: String?) -> [IssueSource] {
+    var sources: [IssueSource] = []
+    if linearConnected { sources.append(.linear) }
+    if let repoRoot, githubIssueRepos[repoRoot] == true { sources.append(.github) }
+    return sources
+  }
+
+  /// One worktree session per issue (on Linear's branch name, or `42-<title>`
+  /// for GitHub), each with an agent the computer starts on the issue once
+  /// setup finishes.
   public func startFromIssues(
-    _ issues: [LinearIssue], repoRoot: String, baseBranch: String?, prompt: String,
+    _ issues: [PickedIssue], repoRoot: String, baseBranch: String?, prompt: String,
     model: String?, permissionMode: RemotePermissionMode?, runnerId: String?
   ) async -> [RemoteSession] {
     var started: [RemoteSession] = []
     for issue in issues {
+      var branch = ""
+      var linearIssue: String?
+      var githubIssue: String?
+      switch issue {
+      case .linear(let linear):
+        branch = linear.branchName
+        linearIssue = linear.identifier
+      case .github(let github):
+        githubIssue = github.url
+      }
       if let session = await createSession(
-        repoRoot: repoRoot, branch: issue.branchName, description: issue.identifier,
+        repoRoot: repoRoot, branch: branch, description: issue.identifier,
         baseBranch: baseBranch, prompt: prompt.isEmpty ? nil : prompt,
         model: model, permissionMode: permissionMode, runnerId: runnerId,
-        linearIssue: issue.identifier)
+        linearIssue: linearIssue, githubIssue: githubIssue)
       {
         started.append(session)
       }

@@ -5366,6 +5366,52 @@ extension ArgusProtocol {
       }
     }
 
+    public struct GithubIssuesParams: Codable, Sendable {
+      public var repoRoot: String
+      public var query: String?
+      public var limit: Int?
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repo_root"
+        case query = "query"
+        case limit = "limit"
+      }
+
+      public init(repoRoot: String, query: String? = nil, limit: Int? = nil) {
+        self.repoRoot = repoRoot
+        self.query = query
+        self.limit = limit
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encodeIfPresent(query, forKey: .query)
+        try c.encodeIfPresent(limit, forKey: .limit)
+      }
+    }
+
+    public struct GithubIssuesResult: Codable, Sendable {
+      public var available: Bool
+      public var issues: [GithubIssue]
+
+      enum CodingKeys: String, CodingKey {
+        case available = "available"
+        case issues = "issues"
+      }
+
+      public init(available: Bool, issues: [GithubIssue]) {
+        self.available = available
+        self.issues = issues
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(available, forKey: .available)
+        try c.encode(issues, forKey: .issues)
+      }
+    }
+
     public struct GithubMergePullRequestParamsStrategy: RawRepresentable, Codable, Hashable, Sendable {
       public var rawValue: String
       public init(rawValue: String) { self.rawValue = rawValue }
@@ -7851,6 +7897,7 @@ extension ArgusProtocol {
       public var claudeAccountId: String?
       public var images: [RemoteImageAttachment]?
       public var linearIssue: String?
+      public var githubIssue: String?
 
       enum CodingKeys: String, CodingKey {
         case repoRoot = "repo_root"
@@ -7866,9 +7913,10 @@ extension ArgusProtocol {
         case claudeAccountId = "claude_account_id"
         case images = "images"
         case linearIssue = "linear_issue"
+        case githubIssue = "github_issue"
       }
 
-      public init(repoRoot: String, branch: String, description: String, useExistingBranch: Bool? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, prompt: String? = nil, model: String? = nil, permissionMode: RemotePermissionMode? = nil, runnerId: String? = nil, claudeAccountId: String? = nil, images: [RemoteImageAttachment]? = nil, linearIssue: String? = nil) {
+      public init(repoRoot: String, branch: String, description: String, useExistingBranch: Bool? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, prompt: String? = nil, model: String? = nil, permissionMode: RemotePermissionMode? = nil, runnerId: String? = nil, claudeAccountId: String? = nil, images: [RemoteImageAttachment]? = nil, linearIssue: String? = nil, githubIssue: String? = nil) {
         self.repoRoot = repoRoot
         self.branch = branch
         self.description = description
@@ -7882,6 +7930,7 @@ extension ArgusProtocol {
         self.claudeAccountId = claudeAccountId
         self.images = images
         self.linearIssue = linearIssue
+        self.githubIssue = githubIssue
       }
 
       public func encode(to encoder: Encoder) throws {
@@ -7899,6 +7948,7 @@ extension ArgusProtocol {
         try c.encodeIfPresent(claudeAccountId, forKey: .claudeAccountId)
         try c.encodeIfPresent(images, forKey: .images)
         try c.encodeIfPresent(linearIssue, forKey: .linearIssue)
+        try c.encodeIfPresent(githubIssue, forKey: .githubIssue)
       }
     }
 
@@ -7998,6 +8048,7 @@ extension ArgusProtocol {
       public var images: [RemoteImageAttachment]?
       public var permissionMode: RemotePermissionMode?
       public var linearIssue: String?
+      public var githubIssue: String?
       public var slots: [SessionsCreateCompareParamsSlotsItem]
 
       enum CodingKeys: String, CodingKey {
@@ -8008,10 +8059,11 @@ extension ArgusProtocol {
         case images = "images"
         case permissionMode = "permission_mode"
         case linearIssue = "linear_issue"
+        case githubIssue = "github_issue"
         case slots = "slots"
       }
 
-      public init(repoRoot: String, description: String, baseBranch: String? = nil, prompt: String, images: [RemoteImageAttachment]? = nil, permissionMode: RemotePermissionMode? = nil, linearIssue: String? = nil, slots: [SessionsCreateCompareParamsSlotsItem]) {
+      public init(repoRoot: String, description: String, baseBranch: String? = nil, prompt: String, images: [RemoteImageAttachment]? = nil, permissionMode: RemotePermissionMode? = nil, linearIssue: String? = nil, githubIssue: String? = nil, slots: [SessionsCreateCompareParamsSlotsItem]) {
         self.repoRoot = repoRoot
         self.description = description
         self.baseBranch = baseBranch
@@ -8019,6 +8071,7 @@ extension ArgusProtocol {
         self.images = images
         self.permissionMode = permissionMode
         self.linearIssue = linearIssue
+        self.githubIssue = githubIssue
         self.slots = slots
       }
 
@@ -8031,6 +8084,7 @@ extension ArgusProtocol {
         try c.encodeIfPresent(images, forKey: .images)
         try c.encodeIfPresent(permissionMode, forKey: .permissionMode)
         try c.encodeIfPresent(linearIssue, forKey: .linearIssue)
+        try c.encodeIfPresent(githubIssue, forKey: .githubIssue)
         try c.encode(slots, forKey: .slots)
       }
     }
@@ -12182,6 +12236,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.GithubFillPullRequestParams
       public typealias Result = ArgusProtocol.MethodsTypes.GithubFillPullRequestResult
       public static let name = "github.fill_pull_request"
+    }
+
+    public enum GithubIssues: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.GithubIssuesParams
+      public typealias Result = ArgusProtocol.MethodsTypes.GithubIssuesResult
+      public static let name = "github.issues"
     }
 
     public enum GithubMergePullRequest: RemoteCommand {

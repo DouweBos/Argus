@@ -4,7 +4,7 @@
   import Observation
 
   /// A phone start composer's choices beyond the composer's own chips — where
-  /// the agent works and which Linear issues it takes — and the start they make.
+  /// the agent works and which issues it takes — and the start they make.
   @MainActor
   @Observable
   final class PhoneAgentStart {
@@ -16,7 +16,7 @@
     let openedOn: StartWorkspace.Kind
     let workspace: StartWorkspace
     /// Each gets its own worktree on Linear's branch name.
-    var issues: [HostStore.LinearIssue]
+    var issues: [PickedIssue]
     var branches: [RemoteGitBranch] = []
 
     @ObservationIgnored private weak var host: HostStore?
@@ -27,7 +27,7 @@
 
     init(
       host: HostStore, repoRoot: String?, sessionId: String?, workspace: StartWorkspace.Kind,
-      defaults: AgentStartDefaults, issues: [HostStore.LinearIssue], picksProject: Bool = false,
+      defaults: AgentStartDefaults, issues: [PickedIssue], picksProject: Bool = false,
       hostWaits: Bool = false, onStarted: @escaping (StartComposerSheet.Started, StartComposerSheet.Submission) -> Void
     ) {
       self.host = host

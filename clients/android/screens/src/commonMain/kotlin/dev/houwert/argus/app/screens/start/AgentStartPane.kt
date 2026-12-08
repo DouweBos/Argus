@@ -64,12 +64,13 @@ import dev.houwert.argus.ui.components.PickerSheet
 import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
 import dev.houwert.argus.ui.icons.Icon
+import dev.houwert.argus.ui.integrations.PickedIssueChips
 import dev.houwert.argus.ui.icons.RunnerIcons
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 import kotlinx.coroutines.launch
 
-private enum class Picker { Base, Existing, Runner, Project, Workspace }
+private enum class Picker { Base, Existing, Runner, Project, Workspace, Issues }
 
 /**
  * The start composer as a screen's content: an empty project or session shows it in place, a new
@@ -106,6 +107,8 @@ fun AgentStartPane(
   val runners by host.runners.collectAsState()
   val projects by host.projects.collectAsState()
   val sessions by host.sessionsByRepo.collectAsState()
+  val issues by flow.issues.collectAsState()
+  val issueSources = rememberIssueSources(host, root)
   var picker by remember { mutableStateOf<Picker?>(null) }
   val project = projects.firstOrNull { it.repoRoot == root }
   val session = sessionId?.let { id -> sessions.values.flatten().firstOrNull { it.id == id } }
@@ -121,19 +124,20 @@ fun AgentStartPane(
     // Unset, the computer starts it in Auto; the pill says so.
     defaultMode = defaults.mode ?: RemotePermissionMode.auto.rawValue,
     defaultModel = defaults.model,
-    // A new worktree's branch is named from the text.
-    needsText = kind == StartWorkspace.Kind.Worktree,
+    // A new worktree's branch is named from the text; an issue brings its own prompt and branch.
+    needsText = kind == StartWorkspace.Kind.Worktree && issues.isEmpty(),
+    needsContent = issues.isEmpty(),
     ready = flow.picksReady,
-    placeholder = "What should it do?",
+    placeholder = if (issues.isEmpty()) "What should it do?" else "Anything to add (optional)",
   ) { request ->
     val started = flow.start(request.copy(runnerId = request.runnerId ?: runnerId))
     if (started != null) {
       Telemetry.capture(
         TelemetryEvent.AgentStartSubmitted(
-          workspace = TelemetryEvent.StartWorkspace.entries.first { it.name == kind.name },
-          changedWorkspace = kind != workspace,
-          hasImages = request.images.isNotEmpty(),
-          effortSet = request.effort != null,
+          workspace = TelemetryEvent.StartWorkspace.entries.first { it.name == flow.chosen.name },
+          changedWorkspace = flow.chosen != workspace,
+          hasImages = issues.isEmpty() && request.images.isNotEmpty(),
+          effortSet = issues.isEmpty() && request.effort != null,
           changedProject = root != repoRoot,
         ),
       )
@@ -142,6 +146,8 @@ fun AgentStartPane(
     started != null
   }
   val composer = rememberComposerModel(remember(host) { host.asComposerHost() }, null, sessionId, starter, preferences)
+  // One start per issue carries neither images nor effort.
+  LaunchedEffect(composer, issues.isEmpty()) { composer.offersImagesAndEffort.value = issues.isEmpty() }
   // Taken once, including a share that arrives while this screen is up.
   val share by ShareIntake.pending.collectAsState()
   LaunchedEffect(composer, share, takesShare) {
@@ -176,7 +182,7 @@ fun AgentStartPane(
           Text(host.placeName(session), color = theme.textSecondary, style = ArgusTheme.typography.footnote)
         }
       }
-      if (kind == StartWorkspace.Kind.Worktree) {
+      if (kind == StartWorkspace.Kind.Worktree && issues.isEmpty()) {
         Text("The computer names the branch from what you write.", color = theme.textSecondary, style = ArgusTheme.typography.footnote, textAlign = TextAlign.Center)
       }
     }
@@ -184,24 +190,32 @@ fun AgentStartPane(
     // The composer, its footer strip picking where the agent works and what it starts on.
     Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
       ChatInputView(composer, footer = {
-        Row(
-          Modifier.fillMaxWidth()
-            .horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 2.dp),
-          horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-          if (flow.options.size > 1) FooterPill(kindIcon(kind), kindLabel(kind, session?.kind), "Workspace: ${kindLabel(kind, session?.kind)}") { picker = Picker.Workspace }
-          // Only the icon until a runner is picked.
-          if (runners.isNotEmpty()) {
-            val runner = runners.firstOrNull { it.id == runnerId }
-            FooterPill(RunnerIcons.of(runner?.icon), runner?.displayName, "Runner: ${runner?.displayName ?: "Default"}") { picker = Picker.Runner }
+        Column {
+          if (issues.isNotEmpty()) {
+            PickedIssueChips(issues, onRemove = { issue -> flow.issues.value -= issue }, Modifier.padding(horizontal = 8.dp).padding(top = 6.dp))
           }
-          when (kind) {
-            StartWorkspace.Kind.Current -> session?.branch?.let { FooterPill(Icon.branch, it, "Branch $it", onClick = null) }
-            StartWorkspace.Kind.Worktree -> {
-              val title = StartWorkspace.baseTitle(base ?: preselected, loadingBases)
-              FooterPill(Icon.branch, title, "Base branch: ${base ?: preselected ?: "Project default"}") { picker = Picker.Base }
+          Row(
+            Modifier.fillMaxWidth()
+              .horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
+          ) {
+            if (issues.isEmpty() && flow.options.size > 1) FooterPill(kindIcon(kind), kindLabel(kind, session?.kind), "Workspace: ${kindLabel(kind, session?.kind)}") { picker = Picker.Workspace }
+            // Only the icon until a runner is picked.
+            if (runners.isNotEmpty()) {
+              val runner = runners.firstOrNull { it.id == runnerId }
+              FooterPill(RunnerIcons.of(runner?.icon), runner?.displayName, "Runner: ${runner?.displayName ?: "Default"}") { picker = Picker.Runner }
             }
-            StartWorkspace.Kind.Existing -> FooterPill(Icon.branch, existing ?: "Pick a branch", "Existing branch", accent = existing == null) { picker = Picker.Existing }
+            if (root != null && issueSources.isNotEmpty()) {
+              FooterPill(Icon.issue, null, if (issues.isEmpty()) "Issue" else "Add issue") { picker = Picker.Issues }
+            }
+            when (flow.chosen) {
+              StartWorkspace.Kind.Current -> session?.branch?.let { FooterPill(Icon.branch, it, "Branch $it", onClick = null) }
+              StartWorkspace.Kind.Worktree -> {
+                val title = StartWorkspace.baseTitle(base ?: preselected, loadingBases)
+                FooterPill(Icon.branch, title, "Base branch: ${base ?: preselected ?: "Project default"}") { picker = Picker.Base }
+              }
+              StartWorkspace.Kind.Existing -> FooterPill(Icon.branch, existing ?: "Pick a branch", "Existing branch", accent = existing == null) { picker = Picker.Existing }
+            }
           }
         }
       })
@@ -231,6 +245,7 @@ fun AgentStartPane(
       else branches.map { PickerOption(it.name, it.name, if (it.scope == RemoteGitBranchScope.remote) "remote" else it.lastCommitSubject) },
       setOfNotNull(existing), { flow.existingBranch.value = it }, { picker = null }, emptyMessage = "This project reported no branches.",
     )
+    Picker.Issues -> root?.let { StartIssuePicker(host, it, issueSources, issues, { picked -> flow.issues.value = picked }, { picker = null }) }
     null -> Unit
   }
 }

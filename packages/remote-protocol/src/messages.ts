@@ -113,6 +113,7 @@ import { GitTag } from "./models/git/remotes";
 import {
   DesignComparison,
   FigmaFrameDetails,
+  GithubIssue,
   IntegrationId,
   IntegrationStatus,
   LinearIssue,
@@ -554,6 +555,11 @@ export const MethodParams = {
      * `description` are ignored.
      */
     linear_issue: z.string().max(500).optional(),
+    /**
+     * As `linear_issue`, for an issue in the project's GitHub repository:
+     * `#42`, `42` or an issue link. Branches on `42-<title>`.
+     */
+    github_issue: z.string().max(500).optional(),
   }),
   /**
    * The same prompt on 2–5 runners or models at once: one session per slot,
@@ -568,6 +574,7 @@ export const MethodParams = {
     permission_mode: RemotePermissionMode.optional(),
     /** As on `sessions.create`: branches and names every slot after the issue. */
     linear_issue: z.string().max(500).optional(),
+    github_issue: z.string().max(500).optional(),
     slots: z
       .array(
         z.object({
@@ -1242,6 +1249,12 @@ export const MethodParams = {
     platform: z.enum(["android", "ios"]),
     device_key: z.string().min(1).max(200),
   }),
+  /** Open issues in the project's GitHub repo; no query is the ones assigned to you. */
+  "github.issues": z.object({
+    repo_root: z.string(),
+    query: z.string().max(500).optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+  }),
   "github.pull_requests": z.object({
     /** Omit for every registered project. */
     repo_roots: z.array(z.string()).optional(),
@@ -1905,6 +1918,11 @@ export const MethodResult = {
   /** Null when the link isn't a frame Figma could render. */
   "figma.frame_details": z.object({ details: FigmaFrameDetails.nullable() }),
   "design.compare": z.object({ comparison: DesignComparison }),
+  /** `available` is false when the project isn't on GitHub. */
+  "github.issues": z.object({
+    available: z.boolean(),
+    issues: z.array(GithubIssue),
+  }),
   "github.pull_requests": z.object({
     pull_requests: z.array(RemotePullRequest),
   }),

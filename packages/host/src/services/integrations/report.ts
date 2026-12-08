@@ -112,7 +112,10 @@ async function simulatorShots(sessionId: string): Promise<Buffer[]> {
 
 async function issueFor(session: Session): Promise<LinkedIssue | null> {
   if (session.linked_issue) {
-    return session.linked_issue;
+    // A GitHub issue hears about the work from the pull request's `Closes #N`.
+    return session.linked_issue.source === "linear"
+      ? session.linked_issue
+      : null;
   }
   // Started by hand on a branch that names the issue: Linear can still match it.
   const found = await (await freshLinearApi())

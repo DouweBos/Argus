@@ -3,6 +3,7 @@ package dev.houwert.argus.core.stores
 import dev.houwert.argus.core.backend.HostBackendKind
 import dev.houwert.argus.kit.protocol.generated.Commands
 import dev.houwert.argus.kit.protocol.generated.CommandsTypes
+import dev.houwert.argus.kit.protocol.generated.GithubIssue
 import dev.houwert.argus.kit.protocol.generated.IntegrationId
 import dev.houwert.argus.kit.protocol.generated.IntegrationStatus
 import dev.houwert.argus.kit.protocol.generated.LinearIssue
@@ -17,6 +18,7 @@ import java.util.Collections
 import java.util.WeakHashMap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 // Linear and Figma as the computer has them connected. A key typed on the phone goes to the computer's
 // secret store and never comes back; browser sign-in needs the computer's own loopback, so it stays there.
@@ -56,6 +58,52 @@ suspend fun HostStore.linearIssues(query: String, scope: LinearIssueScope? = nul
   ).issues
 }
 
+// Whether each project's issues can come from GitHub, asked once per project.
+private val githubReposByStore = Collections.synchronizedMap(WeakHashMap<HostStore, MutableStateFlow<Map<String, Boolean>>>())
+
+private val HostStore.githubReposFlow: MutableStateFlow<Map<String, Boolean>>
+  get() = githubReposByStore.getOrPut(this) { MutableStateFlow(emptyMap()) }
+
+/** Per project root: true when its repository is on GitHub. */
+val HostStore.githubIssueRepos: StateFlow<Map<String, Boolean>> get() = githubReposFlow
+
+/**
+ * Open issues in the project's GitHub repository; no query is the ones assigned to you, `#42` or a
+ * link that one issue. Null when the project isn't on GitHub (or the computer is too old to say).
+ */
+suspend fun HostStore.githubIssues(repoRoot: String, query: String, limit: Int? = null): List<GithubIssue>? {
+  val backend = backend ?: return null
+  val term = query.trim()
+  return try {
+    val result = backend.request(
+      Methods.GithubIssues, MethodsTypes.GithubIssuesParams(repoRoot, query = term.ifEmpty { null }, limit = limit?.toLong()),
+    )
+    githubReposFlow.update { it + (repoRoot to result.available) }
+    if (result.available) result.issues else null
+  } catch (e: Exception) {
+    if (HostStore.unsupportedMethod(e) == null) throw e
+    githubReposFlow.update { it + (repoRoot to false) }
+    null
+  }
+}
+
+/** Asks once per project whether its issues can come from GitHub. */
+suspend fun HostStore.loadGithubIssueAvailability(repoRoot: String) {
+  if (githubReposFlow.value.containsKey(repoRoot)) return
+  try {
+    githubIssues(repoRoot, "", limit = 1)
+  } catch (e: Exception) {
+    if (HostStore.isCancellation(e)) throw e
+  }
+  if (!githubReposFlow.value.containsKey(repoRoot)) githubReposFlow.update { it + (repoRoot to false) }
+}
+
+/** Where the issue picker can look for this project. */
+fun HostStore.issueSources(repoRoot: String?): List<IssueSource> = listOfNotNull(
+  IssueSource.Linear.takeIf { linearConnected },
+  IssueSource.Github.takeIf { repoRoot != null && githubIssueRepos.value[repoRoot] == true },
+)
+
 /** The whole issue plus its team's workflow; a null issue when Linear has none. */
 suspend fun HostStore.linearIssue(ref: String): Pair<LinearIssueDetail?, List<LinearWorkflowState>> {
   val backend = backend ?: return null to emptyList()
@@ -93,11 +141,11 @@ fun HostStore.session(workingOn: LinearIssue): RemoteSession? =
   LinearIssueBoard.session(workingOn, sessionsByRepo.value.values.flatten())
 
 /**
- * One worktree session per issue, on Linear's branch name, each with an agent the computer starts
- * on the issue once setup finishes.
+ * One worktree session per issue (on Linear's branch name, or `42-<title>` for GitHub), each with an
+ * agent the computer starts on the issue once setup finishes.
  */
 suspend fun HostStore.startFromIssues(
-  issues: List<LinearIssue>,
+  issues: List<PickedIssue>,
   repoRoot: String,
   baseBranch: String? = null,
   prompt: String = "",
@@ -106,9 +154,10 @@ suspend fun HostStore.startFromIssues(
   runnerId: String? = null,
 ): List<RemoteSession> = issues.mapNotNull { issue ->
   createSession(
-    repoRoot = repoRoot, branch = issue.branchName, description = issue.identifier, baseBranch = baseBranch,
-    prompt = prompt.ifEmpty { null }, model = model, permissionMode = permissionMode, runnerId = runnerId,
-    linearIssue = issue.identifier,
+    repoRoot = repoRoot, branch = (issue as? PickedIssue.Linear)?.issue?.branchName.orEmpty(), description = issue.identifier,
+    baseBranch = baseBranch, prompt = prompt.ifEmpty { null }, model = model, permissionMode = permissionMode, runnerId = runnerId,
+    linearIssue = (issue as? PickedIssue.Linear)?.issue?.identifier,
+    githubIssue = (issue as? PickedIssue.Github)?.issue?.number?.let { "#$it" },
   )
 }
 

@@ -255,7 +255,10 @@ export function getLinearIssue(ref: string): Promise<LinearIssueDetail | null> {
 /** A session was just created from an issue. Never blocks or fails the session. */
 export function issueSessionStarted(issue: LinkedIssue): void {
   capture("session_started_from_issue", { source: issue.source });
-  if (loadAppSettings().linear_mark_started === false) {
+  if (
+    issue.source !== "linear" ||
+    loadAppSettings().linear_mark_started === false
+  ) {
     return;
   }
   withLinear((api) => api.markStarted(issue.identifier)).catch(

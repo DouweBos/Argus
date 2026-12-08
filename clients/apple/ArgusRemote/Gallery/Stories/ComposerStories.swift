@@ -19,10 +19,18 @@
         ) {
           AgentStartPane(
             repoRoot: "/Users/dev/Projects/Argus", sessionId: nil, workspace: .worktree,
-            issues: [GalleryFixtures.linearIssue], picksProject: true
+            issues: [.linear(GalleryFixtures.linearIssue), .github(GalleryFixtures.githubIssue)], picksProject: true
           ) { _, _ in }
           .navigationTitle("New Session")
           .inlineNavigationTitle()
+        },
+        GalleryStory(
+          "sessions/issue-picker-github",
+          fixtures: GalleryFixtures.homeWithLinear, setup: { await GalleryFixtures.loadIssueSources($0.host) }
+        ) {
+          IssuePickerSheet(
+            selection: .constant([.github(GalleryFixtures.githubIssue)]), repoRoot: GalleryFixtures.argusRoot,
+            source: .github)
         },
         GalleryStory("composer/dictation") { DictationStory(size: 34) },
         // The runner picker: each runner's mark, a missing CLI listed disabled.

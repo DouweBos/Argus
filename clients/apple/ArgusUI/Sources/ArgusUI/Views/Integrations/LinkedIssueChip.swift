@@ -1,7 +1,7 @@
 import ArgusKit
 import SwiftUI
 
-/// The Linear issue a session was started from; opens it.
+/// The Linear or GitHub issue a session was started from; opens it.
 public struct LinkedIssueChip: View {
   let issue: RemoteLinkedIssue
 
@@ -15,7 +15,7 @@ public struct LinkedIssueChip: View {
         Chip(label: "\(issue.identifier) \(issue.title)", icon: Icon.issue)
       }
       .clickable()
-      .help("Open \(issue.identifier) in Linear")
+      .help("Open \(issue.identifier) \(issue.isGithub ? "on GitHub" : "in Linear")")
     } else {
       Chip(label: "\(issue.identifier) \(issue.title)", icon: Icon.issue)
     }

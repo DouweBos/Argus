@@ -21,12 +21,12 @@ struct NewSessionSheet: View {
   @State private var existingBranch = ""
   @State private var prompt = ""
   @State private var creating = false
-  /// Each gets its own session on Linear's branch name.
-  @State private var issues: [HostStore.LinearIssue] = []
+  /// Each gets its own session on a branch named after it.
+  @State private var issues: [PickedIssue] = []
   @State private var pickingIssues = false
 
   init(
-    project: RemoteProject, choices: [RemoteProject] = [], issues: [HostStore.LinearIssue] = [],
+    project: RemoteProject, choices: [RemoteProject] = [], issues: [PickedIssue] = [],
     parent: RemoteSession? = nil, onCreated: @escaping (RemoteSession) -> Void
   ) {
     self.projects = choices.isEmpty ? [project] : choices
@@ -44,6 +44,8 @@ struct NewSessionSheet: View {
   private var rootSessionId: String? {
     store.sessionsByRepo[project.repoRoot]?.first { $0.kind == .projectRoot }?.id
   }
+
+  private var issueSources: [IssueSource] { store.issueSources(repoRoot: project.repoRoot) }
 
   private var localBranches: [String] {
     branches.filter { $0.scope == .local }.map(\.name)
@@ -66,13 +68,14 @@ struct NewSessionSheet: View {
           }
         }
       }
-      if store.linearConnected, parent == nil {
+      if !issueSources.isEmpty, parent == nil {
         Section {
           if !issues.isEmpty { PickedIssueChips(issues: $issues) }
-          Button("Add Linear Issue", systemImage: Icon.issue) { pickingIssues = true }
+          Button(issueSources == [.linear] ? "Add Linear Issue" : issueSources == [.github] ? "Add GitHub Issue" : "Add Issue",
+            systemImage: Icon.issue) { pickingIssues = true }
         } footer: {
           if !issues.isEmpty {
-            Text("Each issue gets its own session on Linear's branch name, and an agent that starts from it.")
+            Text("Each issue gets its own session on a branch named after it, and an agent that starts from it.")
               .foregroundStyle(.secondary)
           }
         }
@@ -141,10 +144,13 @@ struct NewSessionSheet: View {
         .disabled(!canCreate)
       }
     }
-    .argusSheet(isPresented: $pickingIssues) { IssuePickerSheet(selection: $issues) }
+    .argusSheet(isPresented: $pickingIssues) { IssuePickerSheet(selection: $issues, repoRoot: project.repoRoot) }
     .task { await store.loadIntegrations() }
     // Branches are the picked project's; a base from the last one means nothing here.
+    // A GitHub issue belongs to the project it was picked in.
+    .onChange(of: projectRoot) { issues.removeAll { if case .github = $0 { true } else { false } } }
     .task(id: projectRoot) {
+      await store.loadGithubIssueAvailability(repoRoot: projectRoot)
       baseBranch = ""
       existingBranch = ""
       branches = []

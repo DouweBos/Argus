@@ -9906,6 +9906,43 @@ extension ArgusProtocol {
     }
   }
 
+  public struct GithubIssue: Codable, Sendable {
+    public var number: Int
+    public var title: String
+    public var url: String
+    public var labels: [String]
+    public var author: String?
+    public var updatedAt: String
+
+    enum CodingKeys: String, CodingKey {
+      case number = "number"
+      case title = "title"
+      case url = "url"
+      case labels = "labels"
+      case author = "author"
+      case updatedAt = "updatedAt"
+    }
+
+    public init(number: Int, title: String, url: String, labels: [String], author: String? = nil, updatedAt: String) {
+      self.number = number
+      self.title = title
+      self.url = url
+      self.labels = labels
+      self.author = author
+      self.updatedAt = updatedAt
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(number, forKey: .number)
+      try c.encode(title, forKey: .title)
+      try c.encode(url, forKey: .url)
+      try c.encode(labels, forKey: .labels)
+      try c.encode(author, forKey: .author)
+      try c.encode(updatedAt, forKey: .updatedAt)
+    }
+  }
+
   public struct GitInProgressKind: RawRepresentable, Codable, Hashable, Sendable {
     public var rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -12296,8 +12333,23 @@ extension ArgusProtocol {
     }
   }
 
+  public struct LinkedIssueSource: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let linear = LinkedIssueSource(rawValue: "linear")
+    public static let github = LinkedIssueSource(rawValue: "github")
+  }
+
   public struct LinkedIssue: Codable, Sendable {
-    public var source: String
+    public var source: LinkedIssueSource
     public var identifier: String
     public var title: String
     public var url: String
@@ -12309,7 +12361,7 @@ extension ArgusProtocol {
       case url = "url"
     }
 
-    public init(source: String, identifier: String, title: String, url: String) {
+    public init(source: LinkedIssueSource, identifier: String, title: String, url: String) {
       self.source = source
       self.identifier = identifier
       self.title = title

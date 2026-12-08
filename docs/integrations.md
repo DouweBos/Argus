@@ -79,6 +79,22 @@ itself. The session shows the issue as a chip that opens it in Linear.
 Starting in the **current checkout** gives a single agent all the attached
 issues as context.
 
+### GitHub issues
+
+A project whose remote is on GitHub can start from its GitHub issues too,
+without connecting anything: Argus reads them with the GitHub CLI (`gh`),
+signed in as you. The issue picker gets a **Linear / GitHub** switch (just
+GitHub when Linear isn't connected). With no search it lists the open issues
+assigned to you; type to search the repository's open issues, or paste
+`#42` or an issue link.
+
+Each picked issue gets its own session and agent, on a branch named
+`42-<issue-title>`. The agent starts from the issue's body, its comments and
+the screenshots embedded in it, plus any Figma frames it links to when Figma
+is connected. A pull request opened from Argus says `Closes #42`, so merging
+it closes the issue. Nothing is posted on the issue when work starts or
+lands, and the session's issue chip opens the issue on GitHub.
+
 When work starts, the issue moves to its team's first "started" state. Turn
 that off with **Move to In Progress** in Settings → Integrations.
 
@@ -401,10 +417,11 @@ who can run agents on your computer, just like granting Control.
 
 ## On iPhone and the Mac app
 
-On a paired iPhone with control, **New agent** offers **Add Linear issue**
-when the computer has Linear connected. Search or pick from your open
-issues, select one or several, and **Start N agents**: each issue gets its
-own worktree on Linear's branch name and an agent that starts from the
+On a paired iPhone or Android phone with control, **New agent** has an
+issue button when the computer has Linear connected or the project is on
+GitHub. Search or pick from your open issues, select one or several, and
+**Start N agents**: each issue gets its own worktree on a branch named
+after it and an agent that starts from the
 issue, with anything you typed after it. A session started from an issue
 shows the issue and its Figma frames at the top of its section, and the
 agent screen has the same references under its paperclip button; tap the
@@ -443,7 +460,8 @@ loopback address, which a phone's browser can't reach, and neither service
 offers a device-code sign-in, so it stays in Argus on the computer. Filing
 bugs from the simulator is desktop-only.
 
-The Mac app has the same flow in **New Session**: **Add Linear Issue**
+The Mac app has the same flow in **New Session**: **Add Issue** (or **Add
+Linear Issue** / **Add GitHub Issue** when the project has just one source)
 picks the issues, and **Start N Agents** creates a session per issue. The
 session's context card lists its issue, which opens on the Issues screen,
 and each of its Figma frames, which open in the design viewer; each row's

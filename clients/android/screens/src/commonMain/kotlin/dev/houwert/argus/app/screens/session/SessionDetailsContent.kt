@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.app.navigation.Route
@@ -40,6 +41,7 @@ import dev.houwert.argus.core.stores.renameSession
 import dev.houwert.argus.core.stores.renameSessionBranch
 import dev.houwert.argus.core.stores.setPinned
 import dev.houwert.argus.kit.net.Transport
+import dev.houwert.argus.kit.protocol.generated.LinkedIssueSource
 import dev.houwert.argus.kit.protocol.generated.RemoteGitStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
@@ -80,6 +82,7 @@ fun SessionDetailsContent(
   modifier: Modifier = Modifier,
 ) {
   val scope = rememberCoroutineScope()
+  val uri = LocalUriHandler.current
   val connection by host.connection.collectAsState()
   val capabilities by host.capabilities.collectAsState()
   val gitBySession by host.gitStatusBySession.collectAsState()
@@ -159,7 +162,10 @@ fun SessionDetailsContent(
     if (session.linkedIssue != null || designs.isNotEmpty()) {
       section("references", header = "Ticket and designs") {
         session.linkedIssue?.let { issue ->
-          ListRow("${issue.identifier} ${issue.title}", icon = Glyph.issue, onClick = { open(Route.Issue(issue.identifier)) })
+          // Only Linear issues have a screen here; a GitHub one opens in the browser.
+          val onClick = if (issue.source == LinkedIssueSource.linear) ({ open(Route.Issue(issue.identifier)) })
+          else ({ runCatching { uri.openUri(issue.url) }; Unit })
+          ListRow("${issue.identifier} ${issue.title}", icon = Glyph.issue, onClick = onClick)
         }
         designs.forEach { design ->
           ListRow(design.name, icon = Glyph.design, onClick = { open(Route.Design(design.url, session.id)) })

@@ -244,14 +244,19 @@ public struct RemoteSessionPullRequest: Codable, Hashable, Sendable {
   }
 }
 
-/// The Linear issue a session works on.
+/// The Linear or GitHub issue a session works on.
 public struct RemoteLinkedIssue: Codable, Hashable, Sendable {
-  /// `ENG-123`.
+  /// `linear` or `github`; absent from older computers, which only had Linear.
+  public var source: String?
+  /// `ENG-123`, or `#42` on GitHub.
   public var identifier: String
   public var title: String
   public var url: String
 
-  public init(identifier: String, title: String, url: String) {
+  public var isGithub: Bool { source == "github" }
+
+  public init(source: String? = nil, identifier: String, title: String, url: String) {
+    self.source = source
     self.identifier = identifier
     self.title = title
     self.url = url

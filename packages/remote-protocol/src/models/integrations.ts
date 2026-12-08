@@ -27,13 +27,24 @@ export type IntegrationStatus = z.infer<typeof IntegrationStatus>;
 
 /** The tracker issue a session was started from. */
 export const LinkedIssue = z.object({
-  source: z.literal("linear"),
-  /** `ENG-123`. */
+  source: z.enum(["linear", "github"]),
+  /** `ENG-123`, or `#42` for a GitHub issue. */
   identifier: z.string(),
   title: z.string(),
   url: z.string(),
 });
 export type LinkedIssue = z.infer<typeof LinkedIssue>;
+
+/** An open issue in a project's GitHub repository, for the start composer's picker. */
+export const GithubIssue = z.object({
+  number: z.number().int(),
+  title: z.string(),
+  url: z.string(),
+  labels: z.array(z.string()),
+  author: z.string().nullable(),
+  updatedAt: z.string(),
+});
+export type GithubIssue = z.infer<typeof GithubIssue>;
 
 /** A Figma frame the session's work should match. */
 export const DesignRef = z.object({

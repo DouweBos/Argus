@@ -382,6 +382,7 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "figma.frame_details": DENIED,
   "design.compare": DENIED,
   // A guest reviews the agent it was handed; it does not speak on GitHub.
+  "github.issues": DENIED,
   "github.pull_requests": DENIED,
   "github.pull_request": DENIED,
   "github.create_pull_request": DENIED,

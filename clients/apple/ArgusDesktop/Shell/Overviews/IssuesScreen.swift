@@ -66,7 +66,7 @@ private struct IssuesScreenContent: View {
       .toolbar { toolbar }
       .argusSheet(item: $starting) { issue in
         if let project {
-          NewSessionSheet(project: project, choices: store.projects, issues: [issue]) { session in
+          NewSessionSheet(project: project, choices: store.projects, issues: [.linear(issue)]) { session in
             lastRoot = session.repoRoot
             desktop.openAgents(session: session.id)
           }
