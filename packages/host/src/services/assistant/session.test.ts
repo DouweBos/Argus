@@ -7,6 +7,7 @@ import { appState } from "../../state";
 vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
 vi.mock("./prompt", () => ({ buildAssistantPrompt: async () => "" }));
 vi.mock("../llm/registry", () => ({ getRunnerById: () => null }));
+vi.mock("../agent/reattach", () => ({ agentsReattached: async () => {} }));
 const startAgent = vi.fn(async (sessionId: string, ...rest: unknown[]) => {
   await new Promise((r) => setTimeout(r, 10));
   const agentId = rest[7] as string;
@@ -53,6 +54,26 @@ describe("openAssistant", () => {
 
     expect(startAgent).toHaveBeenCalledTimes(1);
     expect(a.agent_id).toBe(b.agent_id);
+  });
+
+  it("waits for a start already registering its agent", async () => {
+    let finished = false;
+    startAgent.mockImplementationOnce(async (sessionId, ...rest) => {
+      const agentId = rest[7] as string;
+      appState.agents.set(agentId, { sessionId } as never);
+      await new Promise((r) => setTimeout(r, 20));
+      finished = true;
+
+      return { agent_id: agentId, session_id: sessionId, status: "idle" };
+    });
+    const first = openAssistant("mac", "panel");
+    await vi.waitFor(() => expect(startAgent).toHaveBeenCalled());
+
+    await openAssistant("mac", "home");
+
+    expect(finished).toBe(true);
+    expect(startAgent).toHaveBeenCalledTimes(1);
+    await first;
   });
 
   it("restores the current chat's session for a reattach, not an older one", () => {

@@ -49,6 +49,12 @@ export interface Tracked {
 }
 
 const tracked = new Map<string, Tracked>();
+/** Whether the host folds conversations at all (`startHostConversations`). */
+let folding = false;
+
+export function setHostFolding(on: boolean): void {
+  folding = on;
+}
 
 export function trackedEntry(agentId: string): Tracked | undefined {
   return tracked.get(agentId);
@@ -85,6 +91,21 @@ export function track(
   tracked.set(agentId, entry);
 
   return entry;
+}
+
+/**
+ * Fold an agent from the moment it's registered: a client can send to it
+ * before `agent:started`, and that prompt must land in the transcript.
+ */
+export function trackRegistered(agent: {
+  agentId: string;
+  sessionId: string;
+  parentAgentId: string | null;
+  runner: { id: string };
+}): void {
+  if (folding) {
+    track(agent.agentId, agent.sessionId, agent.parentAgentId, agent.runner.id);
+  }
 }
 
 // --- What viewer requests (`./actions`) change ----------------------

@@ -145,7 +145,7 @@ import {
   noteStreamEvent,
   streamsAgentReplies,
 } from "./conversation/drafts";
-import { setInflight } from "./conversation/folded";
+import { setInflight, trackRegistered } from "./conversation/folded";
 import { type DurableAgentMeta, syncDurableMeta } from "./durable";
 import { forgetAgent } from "./forget";
 import {
@@ -556,6 +556,7 @@ function announceStart(
   agent.lastEventAt = agent.createdAt;
   agent.idleSince = agent.createdAt;
   appState.agents.set(agent.agentId, agent);
+  trackRegistered(agent);
   telemetryCapture("agent_started", {
     has_model: Boolean(request.model),
     has_resume_id: false,
@@ -1039,8 +1040,16 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
     resumed: Boolean(resumeSessionId),
     spawnId,
   };
+  // A resume spawn inherits a finished conversation: start it from saved
+  // history so every client shows the prior turns instead of an empty chat.
+  // Restore-at-turn is excluded: its agent already holds a deliberately
+  // truncated transcript. Staged before registering, which starts the fold.
+  if (resumeSessionId && !args.reused) {
+    seedResumedConversation(agentId, argusSession.repo_root, resumeSessionId);
+  }
   if (args.register) {
     appState.agents.set(agentId, agentSession);
+    trackRegistered(agentSession);
     args.attach?.onRegistered(agentSession);
     syncDurableMeta(agentId);
   }
@@ -1051,14 +1060,6 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
     ).catch((e: unknown) => {
       warn(`[agent:${agentId}] transcript scan failed: ${String(e)}`);
     });
-  }
-
-  // A resume spawn inherits a finished conversation: start it from saved
-  // history so every client shows the prior turns instead of an empty chat.
-  // Restore-at-turn is excluded: its agent already holds a deliberately
-  // truncated transcript.
-  if (resumeSessionId && !args.reused) {
-    seedResumedConversation(agentId, argusSession.repo_root, resumeSessionId);
   }
 
   const eventChannel = `agent:event:${agentId}`;

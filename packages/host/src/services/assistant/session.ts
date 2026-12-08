@@ -152,7 +152,8 @@ export async function openAssistant(
   // Boot may still be taking back the agent a previous host left running.
   const { agentsReattached } = await import("../agent/reattach");
   await agentsReattached();
-  if (!appState.agents.has(agentId)) {
+  // The agent is registered before its start returns; wait that start out too.
+  if (!appState.agents.has(agentId) || starting.has(agentId)) {
     await startOnce(session, agentId);
   }
   telemetryCapture("assistant_opened", { surface, platform: client });

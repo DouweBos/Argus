@@ -74,6 +74,7 @@ import {
   conversationOf,
   maybeGenerateTitle,
   save,
+  setHostFolding,
   type Tracked,
   track,
   trackedAgentIds,
@@ -99,6 +100,7 @@ export function startHostConversations(): void {
   if (unsubscribe) {
     return;
   }
+  setHostFolding(true);
   unsubscribe = addHostEventSink((channel, args) => {
     try {
       route(channel, args[0]);
@@ -115,6 +117,7 @@ export function startHostConversations(): void {
 export function stopHostConversations(): void {
   unsubscribe?.();
   unsubscribe = null;
+  setHostFolding(false);
   for (const agentId of trackedAgentIds()) {
     save(agentId);
     untrack(agentId);
