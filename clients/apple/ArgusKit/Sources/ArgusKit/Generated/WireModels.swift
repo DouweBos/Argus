@@ -14772,6 +14772,29 @@ extension ArgusProtocol {
     }
   }
 
+  public struct ProjectColor: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let blue = ProjectColor(rawValue: "blue")
+    public static let violet = ProjectColor(rawValue: "violet")
+    public static let teal = ProjectColor(rawValue: "teal")
+    public static let amber = ProjectColor(rawValue: "amber")
+    public static let red = ProjectColor(rawValue: "red")
+    public static let orange = ProjectColor(rawValue: "orange")
+    public static let green = ProjectColor(rawValue: "green")
+    public static let pink = ProjectColor(rawValue: "pink")
+    public static let cyan = ProjectColor(rawValue: "cyan")
+    public static let yellow = ProjectColor(rawValue: "yellow")
+  }
+
   public struct ProjectConfig: Codable, Sendable {
     public var config: [String: JSONValue]
     public var repoFile: Bool
@@ -14833,38 +14856,52 @@ extension ArgusProtocol {
   public struct ProjectFolder: Codable, Sendable {
     public var id: String
     public var name: String
+    public var color: ProjectColor?
+    public var icon: ProjectFolderIcon?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
       case name = "name"
+      case color = "color"
+      case icon = "icon"
     }
 
-    public init(id: String, name: String) {
+    public init(id: String, name: String, color: ProjectColor? = nil, icon: ProjectFolderIcon? = nil) {
       self.id = id
       self.name = name
+      self.color = color
+      self.icon = icon
     }
 
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(id, forKey: .id)
       try c.encode(name, forKey: .name)
+      try c.encodeIfPresent(color, forKey: .color)
+      try c.encodeIfPresent(icon, forKey: .icon)
     }
   }
 
   public struct ProjectFolderEntry: Codable, Sendable {
     public var id: String
     public var name: String
+    public var color: ProjectColor?
+    public var icon: ProjectFolderIcon?
     public var repoRoots: [String]
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
       case name = "name"
+      case color = "color"
+      case icon = "icon"
       case repoRoots = "repo_roots"
     }
 
-    public init(id: String, name: String, repoRoots: [String]) {
+    public init(id: String, name: String, color: ProjectColor? = nil, icon: ProjectFolderIcon? = nil, repoRoots: [String]) {
       self.id = id
       self.name = name
+      self.color = color
+      self.icon = icon
       self.repoRoots = repoRoots
     }
 
@@ -14872,8 +14909,35 @@ extension ArgusProtocol {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(id, forKey: .id)
       try c.encode(name, forKey: .name)
+      try c.encodeIfPresent(color, forKey: .color)
+      try c.encodeIfPresent(icon, forKey: .icon)
       try c.encode(repoRoots, forKey: .repoRoots)
     }
+  }
+
+  public struct ProjectFolderIcon: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let briefcase = ProjectFolderIcon(rawValue: "briefcase")
+    public static let house = ProjectFolderIcon(rawValue: "house")
+    public static let flask = ProjectFolderIcon(rawValue: "flask")
+    public static let star = ProjectFolderIcon(rawValue: "star")
+    public static let globe = ProjectFolderIcon(rawValue: "globe")
+    public static let phone = ProjectFolderIcon(rawValue: "phone")
+    public static let server = ProjectFolderIcon(rawValue: "server")
+    public static let book = ProjectFolderIcon(rawValue: "book")
+    public static let code = ProjectFolderIcon(rawValue: "code")
+    public static let heart = ProjectFolderIcon(rawValue: "heart")
+    public static let bolt = ProjectFolderIcon(rawValue: "bolt")
+    public static let paintbrush = ProjectFolderIcon(rawValue: "paintbrush")
   }
 
   public struct Proposal: Codable, Sendable {
@@ -18195,19 +18259,22 @@ extension ArgusProtocol {
     public var name: String
     public var accent: String?
     public var folderId: String?
+    public var color: ProjectColor?
 
     enum CodingKeys: String, CodingKey {
       case repoRoot = "repo_root"
       case name = "name"
       case accent = "accent"
       case folderId = "folder_id"
+      case color = "color"
     }
 
-    public init(repoRoot: String, name: String, accent: String? = nil, folderId: String? = nil) {
+    public init(repoRoot: String, name: String, accent: String? = nil, folderId: String? = nil, color: ProjectColor? = nil) {
       self.repoRoot = repoRoot
       self.name = name
       self.accent = accent
       self.folderId = folderId
+      self.color = color
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -18216,6 +18283,7 @@ extension ArgusProtocol {
       try c.encode(name, forKey: .name)
       try c.encodeIfPresent(accent, forKey: .accent)
       try c.encodeIfPresent(folderId, forKey: .folderId)
+      try c.encodeIfPresent(color, forKey: .color)
     }
   }
 

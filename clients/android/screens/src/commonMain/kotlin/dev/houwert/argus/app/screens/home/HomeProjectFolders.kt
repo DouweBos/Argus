@@ -30,6 +30,15 @@ import dev.houwert.argus.core.stores.createProjectFolder
 import dev.houwert.argus.core.stores.deleteProjectFolder
 import dev.houwert.argus.core.stores.moveProjectToFolder
 import dev.houwert.argus.core.stores.renameProjectFolder
+import dev.houwert.argus.core.stores.setProjectColor
+import dev.houwert.argus.core.stores.setProjectFolderAppearance
+import dev.houwert.argus.ui.platform.ChoiceSheet
+import dev.houwert.argus.ui.projects.FolderLookPanel
+import dev.houwert.argus.ui.projects.ProjectColorPanel
+import dev.houwert.argus.ui.projects.folderTint
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import dev.houwert.argus.kit.protocol.generated.ProjectFolder
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.ui.components.IconBtn
@@ -48,6 +57,10 @@ sealed interface FolderPrompt {
   data class Delete(val folder: ProjectFolder, val projectCount: Int) : FolderPrompt
   /** Pick where a project goes: another folder, a new one, or the top level. */
   data class Move(val project: RemoteProject) : FolderPrompt
+  /** A folder's colour and icon. */
+  data class Look(val folder: ProjectFolder) : FolderPrompt
+  /** A project's badge colour. */
+  data class ProjectLook(val project: RemoteProject) : FolderPrompt
 }
 
 /** Home's projects, grouped as the sidebar groups them: folders (each folding shut) first, then the rest. */
@@ -56,13 +69,15 @@ fun LazyListScope.homeProjectFolders(
   collapsed: Set<String>,
   folds: CollapsedProjectFolders,
   hasControl: Boolean,
+  /** The host takes folder colours and icons; older ones fail the call. */
+  looksSupported: Boolean,
   prompt: (FolderPrompt) -> Unit,
   project: LazyListScope.(RemoteProject) -> Unit,
 ) {
   for (section in layout.folders) {
     val shut = section.folder.id in collapsed
     item("folder:${section.folder.id}") {
-      FolderHeader(section, shut, hasControl, prompt) {
+      FolderHeader(section, shut, hasControl, looksSupported, prompt) {
         Telemetry.capture(TelemetryEvent.ProjectFolderToggled(folds.toggle(section.folder.id)))
       }
     }
@@ -72,7 +87,10 @@ fun LazyListScope.homeProjectFolders(
 }
 
 @Composable
-private fun FolderHeader(section: ProjectFolderSection, collapsed: Boolean, hasControl: Boolean, prompt: (FolderPrompt) -> Unit, toggle: () -> Unit) {
+private fun FolderHeader(
+  section: ProjectFolderSection, collapsed: Boolean, hasControl: Boolean, looksSupported: Boolean,
+  prompt: (FolderPrompt) -> Unit, toggle: () -> Unit,
+) {
   val theme = ArgusTheme.colors
   val folder = section.folder
   Column {
@@ -86,6 +104,9 @@ private fun FolderHeader(section: ProjectFolderSection, collapsed: Boolean, hasC
             DropdownMenuItem({ Text(if (collapsed) "Expand" else "Collapse") }, { dismiss(); toggle() }, leadingIcon = { Icon(if (collapsed) Icon.chevronDown else Icon.chevronRight, null) })
             if (hasControl) {
               DropdownMenuItem({ Text("Rename") }, { dismiss(); prompt(FolderPrompt.Rename(folder)) }, leadingIcon = { Icon(Icon.pencil, null) })
+              if (looksSupported) {
+                DropdownMenuItem({ Text("Color and icon") }, { dismiss(); prompt(FolderPrompt.Look(folder)) }, leadingIcon = { Icon(Icon.palette, null) })
+              }
               HorizontalDivider()
               DropdownMenuItem(
                 { Text("Delete folder", color = theme.error) }, { dismiss(); prompt(FolderPrompt.Delete(folder, section.projects.size)) },
@@ -95,7 +116,7 @@ private fun FolderHeader(section: ProjectFolderSection, collapsed: Boolean, hasC
           },
         ) {
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icon.folder, null, Modifier.size(20.dp), tint = theme.textSecondary)
+            Icon(Icon.folder(folder.icon), null, Modifier.size(20.dp), tint = folderTint(folder.color))
             Text(folder.name, Modifier.weight(1f), color = theme.text, style = argusFont(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${section.projects.size}", color = theme.textMuted, style = ArgusTheme.typography.caption)
           }
@@ -128,6 +149,19 @@ fun FolderPromptDialog(host: HostStore, scope: CoroutineScope, folders: List<Pro
       confirmButton = { TextButton({ dismiss(); scope.launch { host.deleteProjectFolder(prompt.folder.id) } }) { Text("Delete", color = theme.error) } },
       dismissButton = { TextButton(dismiss) { Text("Cancel") } },
     )
+    is FolderPrompt.Look -> {
+      val folder = folders.firstOrNull { it.id == prompt.folder.id } ?: prompt.folder
+      ChoiceSheet(dismiss) {
+        FolderLookPanel(folder.name, folder.color, folder.icon, { color, icon -> scope.launch { host.setProjectFolderAppearance(folder.id, color, icon) } }, Modifier.navigationBarsPadding())
+      }
+    }
+    is FolderPrompt.ProjectLook -> {
+      val projects by host.projects.collectAsState()
+      val project = projects.firstOrNull { it.repoRoot == prompt.project.repoRoot } ?: prompt.project
+      ChoiceSheet(dismiss) {
+        ProjectColorPanel(project.name, project.repoRoot, project.color, { color -> scope.launch { host.setProjectColor(project.repoRoot, color) } }, Modifier.navigationBarsPadding())
+      }
+    }
     is FolderPrompt.Move -> AlertDialog(
       dismiss,
       title = { Text("Move ${prompt.project.name}") },

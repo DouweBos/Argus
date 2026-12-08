@@ -8,8 +8,11 @@ import {
   forgetProjectInFolders,
   listProjectFolders,
   moveProjectToFolder,
+  projectColors,
   projectFolderIndex,
   renameProjectFolder,
+  setProjectColor,
+  setProjectFolderAppearance,
 } from "./projectFolders";
 import { loadPersistedRepoRoots, persistRepoRoots } from "./repoRootsStore";
 
@@ -118,5 +121,82 @@ describe("project folders", () => {
     forgetProjectInFolders("/a");
 
     expect(listProjectFolders()[0]?.repo_roots).toEqual([]);
+  });
+
+  it("sets and clears a folder's colour and icon", () => {
+    const work = createProjectFolder("Work");
+
+    setProjectFolderAppearance(work.id, "teal", "flask");
+    expect(listProjectFolders()[0]).toMatchObject({
+      color: "teal",
+      icon: "flask",
+    });
+    expect(capture).toHaveBeenLastCalledWith(
+      "project_folder_appearance_changed",
+      { changed: "both", color: "teal", icon: "flask" },
+    );
+
+    setProjectFolderAppearance(work.id, null, "flask");
+    const saved = JSON.parse(fs.readFileSync(file(), "utf8"));
+    expect(saved.folders[0].color).toBeUndefined();
+    expect(saved.folders[0].icon).toBe("flask");
+    expect(capture).toHaveBeenLastCalledWith(
+      "project_folder_appearance_changed",
+      { changed: "color", color: "none", icon: "flask" },
+    );
+
+    capture.mockClear();
+    setProjectFolderAppearance(work.id, null, "flask");
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("drops a colour or icon it doesn't know", () => {
+    fs.writeFileSync(
+      file(),
+      JSON.stringify({
+        version: 2,
+        roots: ["/a"],
+        folders: [
+          {
+            id: "f",
+            name: "W",
+            color: "#ff0000",
+            icon: "rocket",
+            repo_roots: [],
+          },
+        ],
+        colors: { "/a": "mauve" },
+      }),
+    );
+
+    expect(listProjectFolders()[0]?.color).toBeUndefined();
+    expect(listProjectFolders()[0]?.icon).toBeUndefined();
+    expect(projectColors()).toEqual({});
+  });
+
+  it("keeps a project's colour until it goes back to automatic", () => {
+    persistRepoRoots(["/a"]);
+    setProjectColor("/a", "violet");
+    createProjectFolder("Work");
+    persistRepoRoots(["/a", "/b"]);
+
+    expect(projectColors()).toEqual({ "/a": "violet" });
+    expect(capture).toHaveBeenCalledWith("project_color_changed", {
+      color: "violet",
+    });
+
+    setProjectColor("/a", null);
+    expect(projectColors()).toEqual({});
+    expect(capture).toHaveBeenLastCalledWith("project_color_changed", {
+      color: "automatic",
+    });
+  });
+
+  it("forgets a removed project's colour", () => {
+    setProjectColor("/a", "amber");
+
+    forgetProjectInFolders("/a");
+
+    expect(projectColors()).toEqual({});
   });
 });

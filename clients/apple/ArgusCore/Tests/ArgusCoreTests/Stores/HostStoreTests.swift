@@ -408,4 +408,34 @@ struct HostStoreTests {
     store.reset()
     #expect(!store.projectsLoaded && !store.devicesLoaded)
   }
+
+  @Test("folder and project looks show only for a computer that takes them")
+  func projectLooksGate() async {
+    let store = HostStore()
+    let backend = FakeBackend()
+    await store.attach(backend)
+
+    // An Argus with folders but from before looks.
+    backend.reply(.projectsList, #"{"projects":[{"repo_root":"/r","name":"r"}],"folders":[{"id":"f","name":"W"}]}"#)
+    await store.refreshProjects()
+    #expect(!store.canSetLook(of: store.projects[0]))
+    #expect(!store.canSetLook(of: store.projectFolders[0]))
+
+    backend.reply(
+      .projectsList, #"{"projects":[{"repo_root":"/r","name":"r"}],"folders":[{"id":"f","name":"W"}],"project_looks":true}"#)
+    await store.refreshProjects()
+    #expect(store.canSetLook(of: store.projects[0]))
+    #expect(store.canSetLook(of: store.projectFolders[0]))
+
+    // A merged list: this Mac takes looks, an older paired one doesn't.
+    backend.reply(
+      .projectsList,
+      #"{"projects":[{"repo_root":"/r","name":"r","project_looks":true},{"repo_root":"argus-host://old/o","name":"o","project_looks":false}],"project_looks":true}"#)
+    await store.refreshProjects()
+    #expect(store.canSetLook(of: store.projects[0]))
+    #expect(!store.canSetLook(of: store.projects[1]))
+
+    store.reset()
+    #expect(!store.projectLooks)
+  }
 }

@@ -38,6 +38,36 @@ extension HostStore {
     await send(.projectsDeleteFolder, ArgusProtocol.MethodsTypes.ProjectsDeleteFolderParams(folderId: id))
   }
 
+  /// Whether the project's own computer takes a colour; an older one would fail the call.
+  public func canSetLook(of project: RemoteProject) -> Bool {
+    project.projectLooks ?? projectLooks
+  }
+
+  /// Whether the folder's own computer takes a colour and icon.
+  public func canSetLook(of folder: RemoteProjectFolder) -> Bool {
+    folder.projectLooks ?? projectLooks
+  }
+
+  /// A folder's colour and icon; nil keeps the default look.
+  public func setProjectFolderAppearance(
+    id: String, color: ArgusProtocol.ProjectColor?, icon: ArgusProtocol.ProjectFolderIcon?
+  ) async {
+    guard let index = projectFolders.firstIndex(where: { $0.id == id }) else { return }
+    projectFolders[index].color = color
+    projectFolders[index].icon = icon
+    await send(
+      .projectsSetFolderAppearance,
+      ArgusProtocol.MethodsTypes.ProjectsSetFolderAppearanceParams(folderId: id, color: color, icon: icon))
+  }
+
+  /// A project's badge colour; nil goes back to the hash of its path.
+  public func setProjectColor(repoRoot: String, color: ArgusProtocol.ProjectColor?) async {
+    guard let index = projects.firstIndex(where: { $0.repoRoot == repoRoot }), projects[index].color != color
+    else { return }
+    projects[index].color = color
+    await send(.projectsSetColor, ArgusProtocol.MethodsTypes.ProjectsSetColorParams(repoRoot: repoRoot, color: color))
+  }
+
   /// Into a folder, or back to the top level with nil.
   public func moveProject(repoRoot: String, toFolder folderId: String?) async {
     guard let index = projects.firstIndex(where: { $0.repoRoot == repoRoot }),

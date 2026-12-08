@@ -9615,6 +9615,52 @@ extension ArgusProtocol {
       }
     }
 
+    public struct SetProjectColorParams: Codable, Sendable {
+      public var repoRoot: String
+      public var color: ProjectColor?
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case color = "color"
+      }
+
+      public init(repoRoot: String, color: ProjectColor? = nil) {
+        self.repoRoot = repoRoot
+        self.color = color
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(color, forKey: .color)
+      }
+    }
+
+    public struct SetProjectFolderAppearanceParams: Codable, Sendable {
+      public var id: String
+      public var color: ProjectColor?
+      public var icon: ProjectFolderIcon?
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+        case color = "color"
+        case icon = "icon"
+      }
+
+      public init(id: String, color: ProjectColor? = nil, icon: ProjectFolderIcon? = nil) {
+        self.id = id
+        self.color = color
+        self.icon = icon
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(color, forKey: .color)
+        try c.encode(icon, forKey: .icon)
+      }
+    }
+
     public struct SetSessionBaseBranchParams: Codable, Sendable {
       public var id: String
       public var baseBranch: String
@@ -14998,6 +15044,20 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.SetGlobalCredentialHelperParams
       public typealias Result = IgnoredResult
       public static let name = "set_global_credential_helper"
+      public static let tier = "admin"
+    }
+
+    public enum SetProjectColor: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.SetProjectColorParams
+      public typealias Result = IgnoredResult
+      public static let name = "set_project_color"
+      public static let tier = "admin"
+    }
+
+    public enum SetProjectFolderAppearance: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.SetProjectFolderAppearanceParams
+      public typealias Result = IgnoredResult
+      public static let name = "set_project_folder_appearance"
       public static let tier = "admin"
     }
 

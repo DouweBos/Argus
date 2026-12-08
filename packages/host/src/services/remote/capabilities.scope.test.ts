@@ -201,10 +201,12 @@ describe("an unscoped context is unaffected", () => {
     expect(agents.agents.map((a) => a.agent_id).sort()).toEqual(["a1", "a2"]);
 
     const projects = (await dispatch("projects.list", {}, ctx)) as {
+      project_looks?: boolean;
       projects: unknown[];
     };
 
     expect(projects.projects).toHaveLength(2);
+    expect(projects.project_looks).toBe(true);
 
     const devices = (await dispatch("devices.list", {}, ctx)) as {
       devices: unknown[];
@@ -405,10 +407,12 @@ describe("enumerating methods are filtered, not refused", () => {
 
   it("narrows projects.list to the scoped agent's repo", async () => {
     const res = (await dispatch("projects.list", {}, ctx)) as {
+      project_looks?: boolean;
       projects: { repo_root: string }[];
     };
 
     expect(res.projects.map((p) => p.repo_root)).toEqual(["/repo/one"]);
+    expect(res.project_looks).toBeUndefined();
   });
 
   it("narrows sessions.list to the scoped agent's session", async () => {

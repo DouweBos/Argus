@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { resolveProjectColor } from "@argus/peacock";
 import type { Transport } from "@argus/remote-client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectFolder, RemoteProject } from "../lib/protocol";
@@ -34,6 +35,28 @@ function fakeHost(projects: RemoteProject[], folders?: ProjectFolder[]) {
       host.folders = host.folders?.filter((f) => f.id !== p.folder_id);
       host.projects = host.projects.map((x) =>
         x.folder_id === p.folder_id ? { ...x, folder_id: null } : x,
+      );
+
+      return { accepted: true };
+    },
+    "projects.set_folder_appearance": (p) => {
+      host.folders = host.folders?.map((f) =>
+        f.id === p.folder_id
+          ? {
+              ...f,
+              color: p.color as ProjectFolder["color"],
+              icon: p.icon as ProjectFolder["icon"],
+            }
+          : f,
+      );
+
+      return { accepted: true };
+    },
+    "projects.set_color": (p) => {
+      host.projects = host.projects.map((x) =>
+        x.repo_root === p.repo_root
+          ? { ...x, color: p.color as RemoteProject["color"] }
+          : x,
       );
 
       return { accepted: true };
@@ -86,6 +109,16 @@ describe("project folders", () => {
     await useProjectsStore.getState().refreshProjects();
 
     expect(useProjectsStore.getState().folders).toBeNull();
+  });
+
+  it("offers looks only to a host that takes them", async () => {
+    const { host } = fakeHost([project("a")], [{ id: "f1", name: "Work" }]);
+    await useProjectsStore.getState().refreshProjects();
+    expect(useProjectsStore.getState().looksSupported).toBe(false);
+
+    Object.assign(host, { project_looks: true });
+    await useProjectsStore.getState().refreshProjects();
+    expect(useProjectsStore.getState().looksSupported).toBe(true);
   });
 
   it("creates a folder and adds it to the list", async () => {
@@ -166,5 +199,44 @@ describe("project folders", () => {
     await settled();
 
     expect(useProjectsStore.getState().projects[0].folder_id).toBeUndefined();
+  });
+
+  it("sets a folder's colour and icon at once", async () => {
+    const { request } = fakeHost([], [{ id: "f1", name: "Work" }]);
+    await useProjectsStore.getState().refreshProjects();
+
+    const pending = useProjectsStore
+      .getState()
+      .setFolderAppearance("f1", "teal", "flask");
+    expect(useProjectsStore.getState().folders?.[0]).toMatchObject({
+      color: "teal",
+      icon: "flask",
+    });
+    await pending;
+    await settled();
+
+    expect(request).toHaveBeenCalledWith("projects.set_folder_appearance", {
+      folder_id: "f1",
+      color: "teal",
+      icon: "flask",
+    });
+    expect(useProjectsStore.getState().folders?.[0].icon).toBe("flask");
+  });
+
+  it("feeds a project's picked colour to every badge, and Automatic clears it", async () => {
+    const { request } = fakeHost([project("a")], []);
+    await useProjectsStore.getState().refreshProjects();
+    const { setProjectColor } = useProjectsStore.getState();
+
+    await setProjectColor("/src/a", "pink");
+    expect(resolveProjectColor("/src/a")).toBe("pink");
+    await settled();
+    expect(useProjectsStore.getState().projects[0].color).toBe("pink");
+
+    await setProjectColor("/src/a", null);
+    await settled();
+
+    expect(request).toHaveBeenLastCalledWith("projects.list", {});
+    expect(resolveProjectColor("/src/a")).not.toBe("pink");
   });
 });

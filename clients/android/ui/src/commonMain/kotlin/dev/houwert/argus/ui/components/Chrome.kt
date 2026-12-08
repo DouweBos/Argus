@@ -115,7 +115,7 @@ fun FlatIconButton(
 @Composable
 fun ProjectBadge(name: String, modifier: Modifier = Modifier, key: String? = null, size: Dp = 16.dp) {
   val theme = ArgusTheme.colors
-  val tint = key?.let(ProjectAccent::color)
+  val tint = key?.let { ProjectAccent.tint(it) }
   Box(
     modifier
       .size(size)

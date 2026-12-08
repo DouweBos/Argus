@@ -9,6 +9,7 @@ import dev.houwert.argus.ui.components.ReadingColumn
 import dev.houwert.argus.ui.components.ToggleListMath
 import dev.houwert.argus.ui.components.formatTokens
 import dev.houwert.argus.ui.theme.ProjectAccent
+import dev.houwert.argus.kit.protocol.generated.ProjectColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,6 +67,17 @@ class DesignSystemLogicTest {
     assertEquals(1, ProjectAccent.index("/Users/me/Work/Acme/mobile-app"))
     assertEquals(3, ProjectAccent.index("/tmp/é"))
     assertEquals(0, ProjectAccent.index(""))
+  }
+
+  @Test
+  fun aPickedProjectColorWinsOverTheHash() {
+    val path = "/Users/me/Work/Acme/mobile-app"
+    assertEquals(ProjectColor.violet, ProjectAccent.key(path, emptyMap()))
+    assertEquals(ProjectColor.cyan, ProjectAccent.key(path, mapOf(path to ProjectColor.cyan)))
+    // A colour from a newer computer falls back to the hash.
+    assertEquals(ProjectColor.violet, ProjectAccent.key(path, mapOf(path to ProjectColor("mauve"))))
+    assertEquals(ProjectAccent.color(ProjectColor.cyan, isDark = true), ProjectAccent.color(path, isDark = true, picked = mapOf(path to ProjectColor.cyan)))
+    assert(ProjectAccent.color(ProjectColor.yellow, isDark = false) != ProjectAccent.color(ProjectColor.yellow, isDark = true))
   }
 
   @Test

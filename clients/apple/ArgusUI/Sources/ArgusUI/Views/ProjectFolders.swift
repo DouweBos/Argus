@@ -130,8 +130,8 @@ public struct ProjectFolderRow: View {
           .foregroundStyle(theme.textMuted)
           .frame(width: 12)
       }
-      Image(systemName: open ? Icon.folder : "folder.fill")
-        .foregroundStyle(theme.textMuted)
+      Image(systemName: ProjectFolderLook.symbol(for: folder, open: open))
+        .foregroundStyle(folder.color.map { ProjectAccent.color($0, scheme: theme.scheme) } ?? theme.textMuted)
       Text(folder.name)
         .font(.scaled(.body).weight(.semibold))
         .foregroundStyle(theme.text)
@@ -148,21 +148,24 @@ public struct ProjectFolderRow: View {
   }
 }
 
-/// A folder's menu: fold it, and with control, rename or delete it.
+/// A folder's menu: fold it, and with control, restyle, rename or delete it.
 public struct ProjectFolderMenu: View {
   let open: Bool
   let canEdit: Bool
   let toggle: () -> Void
+  /// Nil when the folder's computer is too old to take a colour and icon.
+  let appearance: (() -> Void)?
   let rename: () -> Void
   let delete: () -> Void
 
   public init(
-    open: Bool, canEdit: Bool, toggle: @escaping () -> Void, rename: @escaping () -> Void,
-    delete: @escaping () -> Void
+    open: Bool, canEdit: Bool, toggle: @escaping () -> Void, appearance: (() -> Void)?,
+    rename: @escaping () -> Void, delete: @escaping () -> Void
   ) {
     self.open = open
     self.canEdit = canEdit
     self.toggle = toggle
+    self.appearance = appearance
     self.rename = rename
     self.delete = delete
   }
@@ -171,6 +174,9 @@ public struct ProjectFolderMenu: View {
     Button(open ? "Collapse" : "Expand", systemImage: open ? Icon.chevronRight : Icon.chevronDown, action: toggle)
     if canEdit {
       Divider()
+      if let appearance {
+        Button("Color and Icon", systemImage: "paintpalette", action: appearance)
+      }
       Button("Rename Folder", systemImage: "pencil", action: rename)
       Button("Delete Folder", systemImage: Icon.trash, role: .destructive, action: delete)
     }
@@ -201,5 +207,62 @@ private struct DeleteProjectFolderDialog: ViewModifier {
     } message: {
       Text("Its projects move back to the top level. No project is removed.")
     }
+  }
+}
+
+/// What the look sheet edits: a folder's colour and icon, or a project's colour.
+public enum ProjectLookTarget: Identifiable, Equatable {
+  case folder(RemoteProjectFolder)
+  case project(RemoteProject)
+
+  public var id: String {
+    switch self {
+    case .folder(let folder): "folder:\(folder.id)"
+    case .project(let project): "project:\(project.repoRoot)"
+    }
+  }
+
+  var title: String {
+    switch self {
+    case .folder: "Folder Color and Icon"
+    case .project: "Project Color"
+    }
+  }
+}
+
+extension View {
+  /// The phone's look editor for `target`, as a sheet that applies picks as they're made.
+  public func projectLookSheet(_ target: Binding<ProjectLookTarget?>) -> some View {
+    argusSheet(item: target) { target in ProjectLookSheet(target: target) }
+  }
+}
+
+private struct ProjectLookSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.theme) private var theme
+  let target: ProjectLookTarget
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        Group {
+          switch target {
+          case .folder(let folder): ProjectFolderLookEditor(folder: folder)
+          case .project(let project): ProjectColorEditor(project: project)
+          }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
+      }
+      .background(theme.bg)
+      .navigationTitle(target.title)
+      #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+      #endif
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+      }
+    }
+    .presentationDetents([.medium])
   }
 }

@@ -56,6 +56,7 @@ suspend fun HostStore.refreshProjects() {
   _projects.value = result.projects
   _projectFolders.value = result.folders.orEmpty()
   _supportsProjectFolders.value = result.folders != null
+  _supportsProjectLooks.value = result.projectLooks == true
   _projectsLoaded.value = true
 }
 

@@ -2348,3 +2348,110 @@ export function LocationIcon(props: IconProps) {
     </StrokeIcon>
   );
 }
+
+/** A briefcase: work. A folder icon. */
+export function BriefcaseIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <rect height="8.5" rx="1.5" width="12.5" x="1.75" y="4.75" />
+      <path d="M5.75 4.75v-1.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v1.5M1.75 8.5h12.5" />
+    </StrokeIcon>
+  );
+}
+
+/** A house, outlined: personal projects. A folder icon; `HomeIcon` is the filled nav mark. */
+export function HouseIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M2.25 7.25 8 2.25l5.75 5" />
+      <path d="M3.75 6v7.25h8.5V6M6.5 13.25v-3.5h3v3.5" />
+    </StrokeIcon>
+  );
+}
+
+/** A lab flask: experiments. */
+export function FlaskIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M6.25 1.75h3.5M6.75 1.75v4.5L2.6 12.6a1 1 0 0 0 .85 1.65h9.1a1 1 0 0 0 .85-1.65L9.25 6.25v-4.5" />
+      <path d="M4.25 10h7.5" />
+    </StrokeIcon>
+  );
+}
+
+/** A five-pointed star: favourites. */
+export function StarIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="m8 1.75 1.9 3.9 4.3.6-3.1 3 .75 4.25L8 11.5l-3.85 2 .75-4.25-3.1-3 4.3-.6L8 1.75Z" />
+    </StrokeIcon>
+  );
+}
+
+/** A globe: websites. */
+export function GlobeIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M1.75 8h12.5M8 1.75c1.75 1.75 2.6 3.85 2.6 6.25S9.75 12.5 8 14.25C6.25 12.5 5.4 10.4 5.4 8S6.25 3.5 8 1.75Z" />
+    </StrokeIcon>
+  );
+}
+
+/** A phone handset: mobile apps. */
+export function SmartphoneIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <rect height="12.5" rx="1.75" width="8" x="4" y="1.75" />
+      <path d="M7 12h2" />
+    </StrokeIcon>
+  );
+}
+
+/** A server rack: backends and infrastructure. */
+export function ServerIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <rect height="5" rx="1.25" width="12" x="2" y="2.25" />
+      <rect height="5" rx="1.25" width="12" x="2" y="8.75" />
+      <path d="M4.75 4.75h.01M4.75 11.25h.01" />
+    </StrokeIcon>
+  );
+}
+
+/** An open book: docs. */
+export function BookIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M8 4c-1.5-1.25-3.5-1.5-6.25-1.25v9.75C4.5 12.25 6.5 12.5 8 13.75 9.5 12.5 11.5 12.25 14.25 12.5V2.75C11.5 2.5 9.5 2.75 8 4Zm0 0v9.75" />
+    </StrokeIcon>
+  );
+}
+
+/** Angle brackets, outlined: code. A folder icon; `CodeIcon` is the filled tab mark. */
+export function BracketsIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="m5.25 4.5-3.5 3.5 3.5 3.5M10.75 4.5l3.5 3.5-3.5 3.5M9.25 2.75l-2.5 10.5" />
+    </StrokeIcon>
+  );
+}
+
+/** A heart: side projects you love. */
+export function HeartIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M8 13.5S1.75 9.75 1.75 5.75A3.25 3.25 0 0 1 8 4.3a3.25 3.25 0 0 1 6.25 1.45C14.25 9.75 8 13.5 8 13.5Z" />
+    </StrokeIcon>
+  );
+}
+
+/** A paintbrush: design. */
+export function PaintbrushIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M13.75 2.25 7.5 8.5M7.5 8.5l-1-1 5.75-5.75a1.4 1.4 0 0 1 2 2L8.5 9.5l-1-1Z" />
+      <path d="M6 9c-1.5 0-2.5 1-2.5 2.5 0 .9-.6 1.6-1.5 1.75 1 .75 2.25 1 3.25.75C6.9 13.6 8 12.5 8 11c0-1.1-.9-2-2-2Z" />
+    </StrokeIcon>
+  );
+}

@@ -110,6 +110,8 @@ export function SidebarProjectList({
         <AppSidebarFolder
           key={folder.id}
           collapsed={!searching && collapsedFolders.includes(folder.id)}
+          color={folder.color}
+          icon={folder.icon}
           count={members.length}
           dropTarget={over === folder.id}
           emptyHint={actions.enabled ? "Drag a project here" : undefined}

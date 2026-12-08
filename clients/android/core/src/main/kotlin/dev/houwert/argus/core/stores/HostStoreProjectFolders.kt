@@ -3,7 +3,9 @@ package dev.houwert.argus.core.stores
 import dev.houwert.argus.core.backend.HostBackend
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
+import dev.houwert.argus.kit.protocol.generated.ProjectColor
 import dev.houwert.argus.kit.protocol.generated.ProjectFolder
+import dev.houwert.argus.kit.protocol.generated.ProjectFolderIcon
 import kotlinx.coroutines.flow.update
 
 // Sidebar project folders live on the host, which also captures their telemetry; `projects.changed` brings other clients' edits.
@@ -49,6 +51,22 @@ suspend fun HostStore.moveProjectToFolder(repoRoot: String, folderId: String?) {
       val moved = list.firstOrNull { it.repoRoot == repoRoot }?.copy(folderId = folderId) ?: return@update list
       list.filterNot { it.repoRoot == repoRoot } + moved
     }
+  }
+}
+
+/** A folder's colour and icon; null keeps the default look. */
+suspend fun HostStore.setProjectFolderAppearance(folderId: String, color: ProjectColor?, icon: ProjectFolderIcon?) {
+  _projectFolders.update { list -> list.map { if (it.id == folderId) it.copy(color = color, icon = icon) else it } }
+  folderRequest { backend ->
+    backend.request(Methods.ProjectsSetFolderAppearance, MethodsTypes.ProjectsSetFolderAppearanceParams(folderId, color, icon))
+  }
+}
+
+/** A project's badge colour; null goes back to the one its path picks. */
+suspend fun HostStore.setProjectColor(repoRoot: String, color: ProjectColor?) {
+  _projects.update { list -> list.map { if (it.repoRoot == repoRoot) it.copy(color = color) else it } }
+  folderRequest { backend ->
+    backend.request(Methods.ProjectsSetColor, MethodsTypes.ProjectsSetColorParams(repoRoot, color))
   }
 }
 

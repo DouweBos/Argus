@@ -164,6 +164,18 @@ struct HostRouterTests {
     #expect(pinned == .remote("box"))
   }
 
+  @Test func eachHostsProjectsCarryItsOwnLooksFlag() {
+    let local = HostRouter.stampProjectLooks(
+      json(#"{"projects":[{"repo_root":"/a"}],"folders":[{"id":"f"}],"project_looks":true}"#))
+    let old = HostRouter.stampProjectLooks(json(#"{"projects":[{"repo_root":"argus-host://mini/b"}],"folders":[{"id":"g"}]}"#))
+    let merged = HostRouter.merge(local, old)
+    #expect(
+      merged
+        == json(
+          #"{"projects":[{"repo_root":"/a","project_looks":true},{"repo_root":"argus-host://mini/b","project_looks":false}],"folders":[{"id":"f","project_looks":true},{"id":"g","project_looks":false}],"project_looks":true}"#
+        ))
+  }
+
   @Test func mergeConcatenatesListsKeyByKey() {
     let a = json(#"{"sessions":[1],"agents":[],"extra":"a"}"#)
     let b = json(#"{"sessions":[2],"agents":[3],"extra":"b","more":[4]}"#)

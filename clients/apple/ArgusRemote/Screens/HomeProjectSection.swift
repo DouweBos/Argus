@@ -15,6 +15,8 @@ struct HomeProjectSection<Header: View>: View {
   let remove: () -> Void
   /// Asks for a new folder to move this project into; nil hides Move to Folder.
   var newFolder: (() -> Void)?
+  /// Opens the project's colour picker; nil hides Color.
+  var editColor: (() -> Void)?
   /// Inset under its folder's row.
   var indent: CGFloat = 0
   /// The list's own header, above the first card.
@@ -159,6 +161,9 @@ struct HomeProjectSection<Header: View>: View {
     }
     if host.hasControl, let newFolder {
       MoveToFolderMenu(project: project, folders: host.projectFolders, newFolder: newFolder)
+    }
+    if host.hasControl, let editColor {
+      Button("Color", systemImage: "paintpalette", action: editColor)
     }
     if host.hasControl {
       Divider()

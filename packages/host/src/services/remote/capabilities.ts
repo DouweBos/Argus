@@ -267,8 +267,11 @@ import {
   deleteProjectFolder,
   listProjectFolders,
   moveProjectToFolder,
+  projectColors,
   projectFolderIndex,
   renameProjectFolder,
+  setProjectColor,
+  setProjectFolderAppearance,
 } from "../session/projectFolders";
 import { pullRequestDiffRange } from "../session/pullRequestDiff";
 import {
@@ -1037,14 +1040,21 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
 
   "projects.list": async () => {
     const folderOf = projectFolderIndex();
+    const colors = projectColors();
     const projects = collectAllProjects().map((p) => ({
       repo_root: p.path,
       name: p.path.split("/").pop() ?? p.path,
       folder_id: folderOf.get(p.path) ?? null,
+      color: colors[p.path] ?? null,
     }));
-    const folders = listProjectFolders().map(({ id, name }) => ({ id, name }));
+    const folders = listProjectFolders().map(({ id, name, color, icon }) => ({
+      id,
+      name,
+      color: color ?? null,
+      icon: icon ?? null,
+    }));
 
-    return { projects, folders };
+    return { projects, folders, project_looks: true };
   },
 
   "sessions.list": async (params) => {
@@ -2350,6 +2360,24 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   "projects.delete_folder": async (params) => {
     const { folder_id } = parse("projects.delete_folder", params);
     await control(() => deleteProjectFolder(folder_id));
+
+    return { accepted: true };
+  },
+
+  "projects.set_folder_appearance": async (params) => {
+    const { folder_id, color, icon } = parse(
+      "projects.set_folder_appearance",
+      params,
+    );
+    await control(() => setProjectFolderAppearance(folder_id, color, icon));
+
+    return { accepted: true };
+  },
+
+  "projects.set_color": async (params) => {
+    const { repo_root, color } = parse("projects.set_color", params);
+    requireKnownRepoRoot(repo_root);
+    await control(() => setProjectColor(repo_root, color));
 
     return { accepted: true };
   },
@@ -4112,6 +4140,7 @@ function filterForScope(
       ).filter((p) => roots.has(p.repo_root));
       const used = new Set(projects.map((p) => p.folder_id));
 
+      // A scoped grant can't set looks, so it never hears they exist.
       return {
         projects,
         folders: ((r.folders ?? []) as { id: string }[]).filter((f) =>

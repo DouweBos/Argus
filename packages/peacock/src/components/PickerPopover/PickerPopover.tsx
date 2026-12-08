@@ -17,7 +17,9 @@ export interface PickerPopoverProps {
   /** Opens above the trigger by default; `below` for triggers near the top. */
   placement?: "above" | "below";
   /** Element the popover anchors to, aligned to its left edge. */
-  triggerRef: RefObject<HTMLElement | null>;
+  triggerRef?: RefObject<HTMLElement | null>;
+  /** A viewport point to open at instead, e.g. where a context menu was. */
+  position?: { x: number; y: number };
   /** A fixed width, for compact menus; it scales with the window otherwise. */
   width?: number;
 }
@@ -44,6 +46,7 @@ export function PickerPopover({
   onClose,
   placement = "above",
   triggerRef,
+  position,
   width,
 }: PickerPopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -53,7 +56,18 @@ export function PickerPopover({
     let frame = 0;
 
     const update = () => {
-      const node = triggerRef.current;
+      if (position) {
+        const w = width ?? 0;
+        setAnchor({
+          left: Math.max(8, Math.min(position.x, window.innerWidth - 8 - w)),
+          top: position.y,
+          maxHeight: window.innerHeight - position.y - 8,
+          minWidth: 0,
+        });
+
+        return;
+      }
+      const node = triggerRef?.current;
       if (!node) {
         // A popover mounted already-open runs this before React attaches its
         // parent's ref. Retry next frame rather than render nothing forever.
@@ -87,7 +101,7 @@ export function PickerPopover({
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [triggerRef, gap, placement, width]);
+  }, [triggerRef, position, gap, placement, width]);
 
   // pointerdown, not mousedown: on touch a synthetic mousedown only arrives
   // after the finger lifts, which makes dismissal feel a beat late.
@@ -99,7 +113,7 @@ export function PickerPopover({
       }
       if (
         ref.current?.contains(target) ||
-        triggerRef.current?.contains(target)
+        triggerRef?.current?.contains(target)
       ) {
         return;
       }

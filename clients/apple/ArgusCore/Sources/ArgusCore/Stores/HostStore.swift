@@ -29,9 +29,13 @@ public final class HostStore {
 
   // MARK: Per-host data
 
-  public internal(set) var projects: [RemoteProject] = []
+  public internal(set) var projects: [RemoteProject] = [] {
+    didSet { ProjectColors.shared.publish(projects, from: self) }
+  }
   /// The computer's sidebar folders, in order; empty on older computers.
   public internal(set) var projectFolders: [RemoteProjectFolder] = []
+  /// The host takes folder colours, icons and project colours; false on older computers.
+  public internal(set) var projectLooks = false
   /// Whether `projects`, `recentAgents` and `devices` have been fetched from
   /// this computer yet — until then an empty list means "not known", not "none".
   public internal(set) var projectsLoaded = false
@@ -289,6 +293,7 @@ public final class HostStore {
     creatingSessions = [:]
     projects = []
     projectFolders = []
+    projectLooks = false
     projectsLoaded = false
     recentAgentsLoaded = false
     devicesLoaded = false

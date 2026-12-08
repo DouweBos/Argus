@@ -115,6 +115,19 @@ html[data-theme="dark"] {
   --teammate-teal: #00d4aa;
   --teammate-yellow: #f5a623;
 
+  /* ─── Project accents ─── a project's or folder's colour. Hash order: a
+     project's path indexes this list unless its colour was picked. */
+  --project-accent-blue: #4d9fff;
+  --project-accent-violet: #7c5cfc;
+  --project-accent-teal: #00d4aa;
+  --project-accent-amber: #f5a623;
+  --project-accent-red: #ff4466;
+  --project-accent-orange: #ff7a59;
+  --project-accent-green: #22c55e;
+  --project-accent-pink: #e879f9;
+  --project-accent-cyan: #06b6d4;
+  --project-accent-yellow: #facc15;
+
   /* ─── Pull request states ─── GitHub's own hues, so a PR reads at a glance */
   --pr-open: #3fb950;
   --pr-draft: #9198a1;
@@ -372,6 +385,18 @@ html[data-theme="light"] {
   --teammate-red: #e02e50;
   --teammate-teal: #00a888;
   --teammate-yellow: #c7861f;
+
+  /* Project accents — the same hues deepened for white backgrounds */
+  --project-accent-blue: #2f7fe0;
+  --project-accent-violet: #6346e0;
+  --project-accent-teal: #00a888;
+  --project-accent-amber: #c7861f;
+  --project-accent-red: #e02e50;
+  --project-accent-orange: #e5603d;
+  --project-accent-green: #16a34a;
+  --project-accent-pink: #c24fd6;
+  --project-accent-cyan: #0891b2;
+  --project-accent-yellow: #a68a00;
 
   /* Pull request states — GitHub's light-mode hues */
   --pr-open: #1a7f37;

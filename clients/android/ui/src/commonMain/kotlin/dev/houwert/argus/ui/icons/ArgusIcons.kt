@@ -1,6 +1,14 @@
 package dev.houwert.argus.ui.icons
 
 import androidx.compose.material.icons.Icons
+import dev.houwert.argus.kit.protocol.generated.ProjectFolderIcon
+import androidx.compose.material.icons.outlined.Work
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
@@ -178,6 +186,23 @@ object Icon {
   val newFolder = Icons.Outlined.CreateNewFolder
   val moveToFolder = Icons.Outlined.DriveFileMove
   val removeFromFolder = Icons.Outlined.FolderOff
+
+  /** A sidebar folder's picked icon; none, or one a newer computer added, is the plain folder. */
+  fun folder(key: ProjectFolderIcon?): ImageVector = when (key) {
+    ProjectFolderIcon.briefcase -> Icons.Outlined.Work
+    ProjectFolderIcon.house -> Icons.Outlined.Home
+    ProjectFolderIcon.flask -> Icons.Outlined.Science
+    ProjectFolderIcon.star -> Icons.Outlined.StarOutline
+    ProjectFolderIcon.globe -> Icons.Outlined.Public
+    ProjectFolderIcon.phone -> Icons.Outlined.Smartphone
+    ProjectFolderIcon.server -> Icons.Outlined.Dns
+    ProjectFolderIcon.book -> Icons.AutoMirrored.Outlined.MenuBook
+    ProjectFolderIcon.code -> Icons.Outlined.Code
+    ProjectFolderIcon.heart -> Icons.Outlined.FavoriteBorder
+    ProjectFolderIcon.bolt -> Icons.Outlined.Bolt
+    ProjectFolderIcon.paintbrush -> Icons.Outlined.Brush
+    else -> folder
+  }
   val file = Icons.Outlined.InsertDriveFile
   val branch = Icons.AutoMirrored.Outlined.CallSplit
   val merge = Icons.AutoMirrored.Outlined.CallMerge

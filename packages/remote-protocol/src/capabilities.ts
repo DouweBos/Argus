@@ -244,6 +244,9 @@ export const REMOTE_METHODS = {
   "projects.rename_folder": "control",
   "projects.delete_folder": "control",
   "projects.move_to_folder": "control",
+  /** A folder's colour and icon, and a project's badge colour. */
+  "projects.set_folder_appearance": "control",
+  "projects.set_color": "control",
   /** Switch the checked-out branch. Host-side these branch ops only work on a
    *  project root — session worktrees are pinned to their own branch. */
   "sessions.checkout": "control",

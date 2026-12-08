@@ -2916,6 +2916,19 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class SetProjectColorParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("color") @EncodeDefault val color: ProjectColor? = null,
+  )
+
+  @Serializable
+  data class SetProjectFolderAppearanceParams(
+    @SerialName("id") val id: String,
+    @SerialName("color") @EncodeDefault val color: ProjectColor? = null,
+    @SerialName("icon") @EncodeDefault val icon: ProjectFolderIcon? = null,
+  )
+
+  @Serializable
   data class SetSessionBaseBranchParams(
     @SerialName("id") val id: String,
     @SerialName("baseBranch") val baseBranch: String,
@@ -4455,6 +4468,10 @@ object Commands {
   object SetEnabledTools : RemoteCommand<CommandsTypes.SetEnabledToolsParams, IgnoredResult>("set_enabled_tools", "admin", serializer(), serializer())
 
   object SetGlobalCredentialHelper : RemoteCommand<CommandsTypes.SetGlobalCredentialHelperParams, IgnoredResult>("set_global_credential_helper", "admin", serializer(), serializer())
+
+  object SetProjectColor : RemoteCommand<CommandsTypes.SetProjectColorParams, IgnoredResult>("set_project_color", "admin", serializer(), serializer())
+
+  object SetProjectFolderAppearance : RemoteCommand<CommandsTypes.SetProjectFolderAppearanceParams, IgnoredResult>("set_project_folder_appearance", "admin", serializer(), serializer())
 
   object SetSessionBaseBranch : RemoteCommand<CommandsTypes.SetSessionBaseBranchParams, IgnoredResult>("set_session_base_branch", "admin", serializer(), serializer())
 

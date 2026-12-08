@@ -368,7 +368,25 @@ public final class HostRouter: HostBackend {
       }
       for await result in group { if let result { results.append(result) } }
     }
-    return results.dropFirst().reduce(localResult, Self.merge)
+    if method == "projects.list" { results = results.map(Self.stampProjectLooks) }
+    return results.dropFirst().reduce(results[0], Self.merge)
+  }
+
+  /// A merged list keeps only this Mac's `project_looks`, so each host's
+  /// projects and folders carry their own before the answers meet.
+  static func stampProjectLooks(_ answer: JSONValue) -> JSONValue {
+    guard case .object(var object) = answer else { return answer }
+    let looks: JSONValue = .bool(object["project_looks"] == .bool(true))
+    for key in ["projects", "folders"] {
+      guard case .array(let items) = object[key] else { continue }
+      object[key] = .array(
+        items.map { item in
+          guard case .object(var fields) = item else { return item }
+          fields["project_looks"] = looks
+          return .object(fields)
+        })
+    }
+    return .object(object)
   }
 
   /// Lists concatenate; objects merge key by key; anything else keeps the first.

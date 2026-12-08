@@ -1,3 +1,4 @@
+import type { ProjectColor, ProjectFolderIcon } from "@argus/remote-protocol";
 import type {
   HTMLAttributes,
   KeyboardEvent,
@@ -11,13 +12,19 @@ import {
   FolderOutlineIcon,
 } from "../../icons/Icons";
 import { FlatIconButton } from "../FlatIconButton/FlatIconButton";
+import { folderIconComponent } from "../ProjectLookPicker/folderIcons";
+import tints from "../ProjectLookPicker/projectTint.module.css";
 import styles from "./AppSidebar.module.css";
 
 export interface AppSidebarFolderProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
-  "onContextMenu"
+  "color" | "onContextMenu"
 > {
   name: string;
+  /** Tints its icon; unset keeps it neutral. */
+  color?: ProjectColor | null;
+  /** Replaces the plain folder icon. */
+  icon?: ProjectFolderIcon | null;
   /** How many projects it holds, trailing the name. */
   count: number;
   collapsed: boolean;
@@ -41,6 +48,8 @@ export interface AppSidebarFolderProps extends Omit<
  */
 export function AppSidebarFolder({
   name,
+  color,
+  icon,
   count,
   collapsed,
   onToggleCollapsed,
@@ -52,6 +61,7 @@ export function AppSidebarFolder({
   className,
   ...rest
 }: AppSidebarFolderProps) {
+  const Glyph = folderIconComponent(icon) ?? FolderOutlineIcon;
   const toggleOnKey = (e: KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -77,7 +87,11 @@ export function AppSidebarFolder({
         onKeyDown={toggleOnKey}
       >
         <span className={styles.lead}>
-          <FolderOutlineIcon className={styles.folderIcon} size={14} />
+          <Glyph
+            className={[styles.folderIcon, color ? tints[color] : ""].join(" ")}
+            data-tinted={color ? "" : undefined}
+            size={14}
+          />
           <span aria-hidden className={styles.folderChevron}>
             {collapsed ? (
               <ChevronRightIcon size={10} />

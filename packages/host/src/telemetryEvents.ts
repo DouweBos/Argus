@@ -24,6 +24,32 @@ type SessionKind =
   | "scratch_pad"
   | "worktree";
 type MergePhase = "attempt" | "continue";
+/** Mirrors `ProjectColor` in `@argus/remote-protocol`. */
+type ProjectColor =
+  | "amber"
+  | "blue"
+  | "cyan"
+  | "green"
+  | "orange"
+  | "pink"
+  | "red"
+  | "teal"
+  | "violet"
+  | "yellow";
+/** Mirrors `ProjectFolderIcon` in `@argus/remote-protocol`. */
+type ProjectFolderIcon =
+  | "bolt"
+  | "book"
+  | "briefcase"
+  | "code"
+  | "flask"
+  | "globe"
+  | "heart"
+  | "house"
+  | "paintbrush"
+  | "phone"
+  | "server"
+  | "star";
 /** Mirrors `EasFailure` in `services/deviceHosts/eas/credential.ts`. */
 type EasFailure =
   | "api"
@@ -879,6 +905,15 @@ export interface EventMap {
     project_bucket?: "0" | "1" | "2-5" | "6+";
     /** Only on `project_moved`. */
     to?: "folder" | "top_level";
+  };
+  project_folder_appearance_changed: {
+    changed: "both" | "color" | "icon";
+    color: ProjectColor | "none";
+    icon: ProjectFolderIcon | "none";
+  };
+  project_color_changed: {
+    /** `automatic` went back to the colour the project's path picks. */
+    color: ProjectColor | "automatic";
   };
   project_removed: {
     /** The desktop's IPC, or a gateway client (phone, Mac app, web). */

@@ -53,6 +53,8 @@ class HomeProjectActions(
   val pulling: Set<String>,
   /** Asks where the project goes among the computer's folders; null on hosts without folders' support. */
   val moveToFolder: ((RemoteProject) -> Unit)?,
+  /** Picks the project's badge colour; null where the computer can't keep one. */
+  val pickColor: ((RemoteProject) -> Unit)? = null,
   /** Fast-forwards the project's root checkout to its upstream. */
   val pull: (RemoteSession) -> Unit,
 )
@@ -164,6 +166,9 @@ private fun ProjectHeader(
             DropdownMenuItem({ Text("Sessions and Chats") }, { dismiss(); actions.push(Route.Project(project.repoRoot, project.name)) }, leadingIcon = { Icon(Icon.history, null) })
             if (hasControl && actions.moveToFolder != null) {
               DropdownMenuItem({ Text("Move to folder") }, { dismiss(); actions.moveToFolder.invoke(project) }, leadingIcon = { Icon(Icon.moveToFolder, null) })
+            }
+            if (hasControl && actions.pickColor != null) {
+              DropdownMenuItem({ Text("Color") }, { dismiss(); actions.pickColor.invoke(project) }, leadingIcon = { Icon(Icon.palette, null) })
             }
             if (hasWorktrees) DropdownMenuItem({ Text(if (collapsed) "Expand" else "Collapse") }, { dismiss(); toggle() }, leadingIcon = { Icon(if (collapsed) Icon.chevronDown else Icon.chevronRight, null) })
             if (hasControl) {

@@ -37,6 +37,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteGitStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
 import dev.houwert.argus.kit.protocol.generated.RemotePermissionRequest
 import dev.houwert.argus.kit.protocol.generated.ProjectFolder
+import dev.houwert.argus.core.projects.ProjectColorOverrides
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.kit.protocol.generated.RemoteQueuedMessage
 import dev.houwert.argus.kit.protocol.generated.RemoteRunner
@@ -103,9 +104,16 @@ class HostStore(
   /** Whether the computer keeps folders at all; older hosts leave them out of `projects.list`. */
   internal val _supportsProjectFolders = MutableStateFlow(false)
   val supportsProjectFolders: StateFlow<Boolean> = _supportsProjectFolders.asStateFlow()
+  /** Whether the computer takes folder colours, icons and project colours; older hosts fail those calls. */
+  internal val _supportsProjectLooks = MutableStateFlow(false)
+  val supportsProjectLooks: StateFlow<Boolean> = _supportsProjectLooks.asStateFlow()
   /** Until loaded, an empty list means "not known", not "none". */
   internal val _projectsLoaded = MutableStateFlow(false)
   val projectsLoaded: StateFlow<Boolean> = _projectsLoaded.asStateFlow()
+
+  init {
+    scope.launch { _projects.collect { ProjectColorOverrides.publish(this@HostStore, it) } }
+  }
   internal val _recentAgentsLoaded = MutableStateFlow(false)
   val recentAgentsLoaded: StateFlow<Boolean> = _recentAgentsLoaded.asStateFlow()
   internal val _devicesLoaded = MutableStateFlow(false)
@@ -389,6 +397,7 @@ class HostStore(
     _projects.value = emptyList()
     _projectFolders.value = emptyList()
     _supportsProjectFolders.value = false
+    _supportsProjectLooks.value = false
     _projectsLoaded.value = false
     _recentAgentsLoaded.value = false
     _devicesLoaded.value = false

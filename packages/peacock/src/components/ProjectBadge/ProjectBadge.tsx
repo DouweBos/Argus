@@ -1,5 +1,5 @@
 import type { CSSProperties, HTMLAttributes } from "react";
-import { projectAccent } from "../../lib/projectAccent";
+import { useProjectAccent } from "../../lib/projectAccent";
 import styles from "./ProjectBadge.module.css";
 
 /** Two letters for a project: the first of two words, else its first two. */
@@ -15,7 +15,7 @@ export function projectInitials(name: string): string {
 
 export interface ProjectBadgeProps extends HTMLAttributes<HTMLSpanElement> {
   name: string;
-  /** The project's path, which picks its colour; without one it stays neutral. */
+  /** The project's path, which picks its colour (or the one the user picked); without one it stays neutral. */
   projectKey?: string;
   size?: "lg" | "md" | "sm";
 }
@@ -29,8 +29,9 @@ export function ProjectBadge({
   ...rest
 }: ProjectBadgeProps) {
   // The project palette is data, not theme: the tint rides a custom property.
-  const tint = projectKey
-    ? ({ "--project-tint": projectAccent(projectKey) } as CSSProperties)
+  const accent = useProjectAccent(projectKey);
+  const tint = accent
+    ? ({ "--project-tint": accent } as CSSProperties)
     : undefined;
 
   return (

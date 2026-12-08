@@ -61,6 +61,7 @@ export * from "../models/account";
 export * from "../models/integrations";
 export * from "../models/slack";
 export * from "../models/teammates";
+export * from "../models/projectLook";
 export * from "../models/assistant";
 
 /** Each domain's entries, kept apart so a test can prove no name repeats. */

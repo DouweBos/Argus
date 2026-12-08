@@ -12,30 +12,53 @@
  * Leaf-level on purpose: `manager.ts` imports this, never the other way round.
  */
 
+import { ProjectColor, ProjectFolderIcon } from "@argus/remote-protocol";
 import fs from "node:fs";
 import path from "node:path";
 import { warn } from "@argus/host/logger";
 import { argusHomeDir } from "../../lib/argusHome";
 
-/** 1: roots only. 2: adds `folders`. */
+/**
+ * 1: roots only. 2: adds `folders`. Folder looks and `colors` are optional
+ * additions an older version 2 reader ignores, so they don't bump it.
+ */
 const SCHEMA_VERSION = 2;
 
 export interface ProjectFolderRecord {
   id: string;
   name: string;
+  color?: ProjectColor | null;
+  icon?: ProjectFolderIcon | null;
   /** Members in the order they were moved in. */
   repo_roots: string[];
 }
 
 interface RepoRootsFile {
+  /** A project's picked badge colour, by repo root. */
+  colors?: Record<string, string>;
   folders?: ProjectFolderRecord[];
   roots: string[];
   version: number;
 }
 
 interface RepoRootsState {
+  colors: Record<string, ProjectColor>;
   folders: ProjectFolderRecord[];
   roots: string[];
+}
+
+const EMPTY: RepoRootsState = { roots: [], folders: [], colors: {} };
+
+function colorOf(value: unknown): ProjectColor | undefined {
+  const parsed = ProjectColor.safeParse(value);
+
+  return parsed.success ? parsed.data : undefined;
+}
+
+function iconOf(value: unknown): ProjectFolderIcon | undefined {
+  const parsed = ProjectFolderIcon.safeParse(value);
+
+  return parsed.success ? parsed.data : undefined;
 }
 
 function filePath(): string {
@@ -59,7 +82,7 @@ function readState(): RepoRootsState {
   try {
     raw = fs.readFileSync(filePath(), "utf8");
   } catch {
-    return { roots: [], folders: [] };
+    return { ...EMPTY };
   }
 
   let parsed: RepoRootsFile;
@@ -68,12 +91,12 @@ function readState(): RepoRootsState {
   } catch (e) {
     warn("Failed to parse repo-roots.json:", e);
 
-    return { roots: [], folders: [] };
+    return { ...EMPTY };
   }
 
   const known = parsed.version === 1 || parsed.version === SCHEMA_VERSION;
   if (!known || !Array.isArray(parsed.roots)) {
-    return { roots: [], folders: [] };
+    return { ...EMPTY };
   }
 
   const roots = parsed.roots.filter(
@@ -84,10 +107,19 @@ function readState(): RepoRootsState {
     .map((f) => ({
       id: f.id,
       name: f.name,
+      color: colorOf(f.color),
+      icon: iconOf(f.icon),
       repo_roots: f.repo_roots.filter((r) => typeof r === "string"),
     }));
+  const colors: Record<string, ProjectColor> = {};
+  for (const [root, value] of Object.entries(parsed.colors ?? {})) {
+    const color = colorOf(value);
+    if (color) {
+      colors[root] = color;
+    }
+  }
 
-  return { roots, folders };
+  return { roots, folders, colors };
 }
 
 function writeState(state: RepoRootsState): void {
@@ -95,6 +127,7 @@ function writeState(state: RepoRootsState): void {
     version: SCHEMA_VERSION,
     roots: [...new Set(state.roots)],
     folders: state.folders,
+    colors: state.colors,
   };
 
   try {
@@ -126,4 +159,16 @@ export function loadPersistedProjectFolders(): ProjectFolderRecord[] {
 /** Overwrite the saved folders, keeping the roots. */
 export function persistProjectFolders(folders: ProjectFolderRecord[]): void {
   writeState({ ...readState(), folders });
+}
+
+/** Badge colours the user picked, by repo root; unlisted projects use the hash. */
+export function loadPersistedProjectColors(): Record<string, ProjectColor> {
+  return readState().colors;
+}
+
+/** Overwrite the saved badge colours, keeping the roots and folders. */
+export function persistProjectColors(
+  colors: Record<string, ProjectColor>,
+): void {
+  writeState({ ...readState(), colors });
 }

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import type { CSSProperties, ReactNode } from "react";
 import { TEAMMATE_COLORS } from "../components/TeammateAvatar/TeammateAvatar";
 import { COLOR_THEME_IDS } from "../lib/colorThemes";
+import { PROJECT_COLORS } from "../lib/projectAccent";
 
 const meta: Meta = {
   title: "Foundations/Tokens",
@@ -146,6 +147,22 @@ export const Colors: Story = {
               name={`--teammate-${color}`}
               value={color}
               preview={<div style={swatch(`var(--teammate-${color})`)} />}
+            />
+          ))}
+        </div>
+      </section>
+      <section>
+        <h3 className="eyebrow">Project accents</h3>
+        <p style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          A project's or folder's colour, in hash order; deepened in light.
+        </p>
+        <div style={row}>
+          {PROJECT_COLORS.map((color) => (
+            <Token
+              key={color}
+              name={`--project-accent-${color}`}
+              value={color}
+              preview={<div style={swatch(`var(--project-accent-${color})`)} />}
             />
           ))}
         </div>

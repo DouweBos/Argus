@@ -5,6 +5,7 @@
  */
 
 import { create } from "zustand";
+import { asProjectColor, setProjectColorOverrides } from "@argus/peacock";
 import {
   describeError,
   INITIAL_LOAD,
@@ -12,7 +13,9 @@ import {
   type LoadState,
 } from "@argus/client-core";
 import type {
+  ProjectColor,
   ProjectFolder,
+  ProjectFolderIcon,
   RemoteAgentStatus,
   RemoteProject,
   RemoteSession,
@@ -38,6 +41,8 @@ interface ProjectsState {
   projects: RemoteProject[];
   /** Sidebar folders in order; null while the host predates folders. */
   folders: ProjectFolder[] | null;
+  /** The host takes folder colours, icons and project colours; older ones fail those calls. */
+  looksSupported: boolean;
   /** How the last `projects.list` went, for the list's `LoadPhase`. */
   projectsLoad: LoadState;
   sessionsByRepo: Record<string, RemoteSession[]>;
@@ -52,6 +57,14 @@ interface ProjectsState {
   deleteFolder: (folderId: string) => Promise<void>;
   /** Null moves it back to the top level. */
   moveToFolder: (repoRoot: string, folderId: string | null) => Promise<void>;
+  /** Null keeps the default look. */
+  setFolderAppearance: (
+    folderId: string,
+    color: ProjectColor | null,
+    icon: ProjectFolderIcon | null,
+  ) => Promise<void>;
+  /** Null goes back to the colour its path picks. */
+  setProjectColor: (repoRoot: string, color: ProjectColor | null) => Promise<void>;
   loadRecentAgents: () => Promise<void>;
   loadSessions: (repoRoot: string) => Promise<void>;
   loadAgents: (repoRoot: string) => Promise<void>;
@@ -84,6 +97,7 @@ interface ProjectsState {
 const EMPTY = {
   projects: [],
   folders: null,
+  looksSupported: false,
   projectsLoad: INITIAL_LOAD,
   sessionsByRepo: {},
   agentsByRepo: {},
@@ -99,10 +113,15 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => ({
       return;
     }
     try {
-      const { projects, folders } = await request(t, "projects.list", {});
+      const { projects, folders, project_looks } = await request(
+        t,
+        "projects.list",
+        {},
+      );
       set({
         projects,
         folders: folders ?? null,
+        looksSupported: project_looks === true,
         projectsLoad: { loaded: true, error: null },
       });
     } catch (err) {
@@ -161,6 +180,34 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => ({
         repo_root: repoRoot,
         folder_id: folderId,
       }),
+    );
+  },
+
+  setFolderAppearance: async (folderId, color, icon) => {
+    const t = connected();
+    set((s) => ({
+      folders: (s.folders ?? []).map((f) =>
+        f.id === folderId ? { ...f, color, icon } : f,
+      ),
+    }));
+    await settle(
+      request(t, "projects.set_folder_appearance", {
+        folder_id: folderId,
+        color,
+        icon,
+      }),
+    );
+  },
+
+  setProjectColor: async (repoRoot, color) => {
+    const t = connected();
+    set((s) => ({
+      projects: s.projects.map((p) =>
+        p.repo_root === repoRoot ? { ...p, color } : p,
+      ),
+    }));
+    await settle(
+      request(t, "projects.set_color", { repo_root: repoRoot, color }),
     );
   },
 
@@ -300,6 +347,19 @@ function connected() {
 
   return t;
 }
+
+// Every project badge reads its picked colour through Peacock's one lookup.
+useProjectsStore.subscribe((state, previous) => {
+  if (state.projects !== previous.projects) {
+    setProjectColorOverrides(
+      state.projects.flatMap((p) => {
+        const color = asProjectColor(p.color);
+
+        return color ? [[p.repo_root, color] as [string, ProjectColor]] : [];
+      }),
+    );
+  }
+});
 
 /** The host's list is the truth: refetch it, which also undoes an optimistic change. */
 function resync(): void {

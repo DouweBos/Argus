@@ -634,9 +634,20 @@ project onto a folder, or out of it to the top level. A folder's menu renames
 or deletes it; deleting one moves its projects back to the top level and never
 removes a project.
 
-Folders belong to the computer, next to its project list, so the phone, the
-browser and every Mac attached to it see the same grouping. Whether a folder is
-collapsed is each device's own choice.
+A folder's menu also has **Color** and **Icon**: tint it with one of the
+project colours, and swap the plain folder for a briefcase, house, flask, star,
+globe, phone, server, book, code, heart, bolt or paintbrush. **Default** puts
+either back.
+
+Each project's menu has **Color** too, with the same colours. A project gets
+one from its path until you pick one; **Automatic** goes back to that. The
+colour you pick shows wherever the project does: its badge in the sidebar,
+tabs, chips and on the phone's home screen.
+
+Folders, their looks and project colours belong to the computer, next to its
+project list, so the phone, the browser and every Mac, Windows or Linux app
+attached to it see the same. Whether a folder is collapsed is each device's own
+choice.
 
 ## Scratch pads
 

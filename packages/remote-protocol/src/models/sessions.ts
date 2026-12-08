@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AgentInfo } from "./agents";
 import { DesignRef, LinkedIssue } from "./integrations";
+import { ProjectColor, ProjectFolderIcon } from "./projectLook";
 
 /**
  * What a session is backed by: a git worktree, the repo root itself, or — for
@@ -187,6 +188,8 @@ export type ProjectEntry = z.infer<typeof ProjectEntry>;
 export const ProjectFolderEntry = z.object({
   id: z.string(),
   name: z.string(),
+  color: ProjectColor.nullable().optional(),
+  icon: ProjectFolderIcon.nullable().optional(),
   repo_roots: z.array(z.string()),
 });
 export type ProjectFolderEntry = z.infer<typeof ProjectFolderEntry>;

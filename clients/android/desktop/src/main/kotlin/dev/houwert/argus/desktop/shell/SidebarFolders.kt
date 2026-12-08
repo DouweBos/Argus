@@ -27,7 +27,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.projects.ProjectFolderSection
+import dev.houwert.argus.kit.protocol.generated.ProjectColor
 import dev.houwert.argus.kit.protocol.generated.ProjectFolder
+import dev.houwert.argus.kit.protocol.generated.ProjectFolderIcon
+import dev.houwert.argus.ui.projects.FolderLookPanel
+import dev.houwert.argus.ui.projects.folderTint
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.ui.components.FlatIconButton
 import dev.houwert.argus.ui.components.argusClickable
@@ -54,16 +58,22 @@ fun FolderHeaderRow(
   drag: SidebarDrag,
   toggle: () -> Unit,
   prompt: (SidebarPrompt) -> Unit,
+  /** Null when the host predates folder colours and icons. */
+  setLook: ((ProjectColor?, ProjectFolderIcon?) -> Unit)?,
 ) {
   val theme = ArgusTheme.colors
   val folder = section.folder
   val interaction = rememberInteraction()
+  var picking by remember { mutableStateOf(false) }
   val shape = RoundedCornerShape(6.dp)
   val target = SidebarDropTarget(folder.id)
   ContextMenuBox(
     Modifier.padding(top = 10.dp),
     menu = { dismiss ->
       DropdownMenuItem({ Text("Rename") }, { dismiss(); track("rename_folder"); prompt(SidebarPrompt.RenameFolder(folder)) }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.pencil, null) })
+      if (setLook != null) {
+        DropdownMenuItem({ Text("Color and Icon") }, { dismiss(); picking = true }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.palette, null) })
+      }
       DropdownMenuItem({ Text(if (collapsed) "Expand" else "Collapse") }, { dismiss(); toggle() }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(if (collapsed) ArgusIcon.chevronDown else ArgusIcon.chevronRight, null) })
       HorizontalDivider()
       DropdownMenuItem(
@@ -84,11 +94,12 @@ fun FolderHeaderRow(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Icon(ArgusIcon.folder, null, Modifier.size(16.dp), tint = theme.textSecondary)
+      Icon(ArgusIcon.folder(folder.icon), null, Modifier.size(16.dp), tint = folderTint(folder.color))
       Text(folder.name, Modifier.weight(1f), color = theme.text, style = argusFont(13, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
       Text("${section.projects.size}", color = theme.textMuted, style = argusFont(12))
       FlatIconButton(if (collapsed) ArgusIcon.chevronRight else ArgusIcon.chevronDown, if (collapsed) "Expand" else "Collapse", size = 22.dp, onClick = toggle)
     }
+    if (setLook != null) LookPopover(picking, { picking = false }) { FolderLookPanel(folder.name, folder.color, folder.icon, setLook) }
   }
 }
 
@@ -134,4 +145,10 @@ fun MoveToFolderMenuItem(project: RemoteProject, folders: List<ProjectFolder>, d
       }
     }
   }
+}
+
+/** A popover under a sidebar row holding a look picker; each pick applies at once. */
+@Composable
+fun LookPopover(open: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+  DropdownMenu(open, onDismiss, offset = DpOffset(8.dp, 4.dp), containerColor = ArgusTheme.colors.bg) { content() }
 }

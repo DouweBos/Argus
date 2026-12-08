@@ -20,6 +20,8 @@
             Spacer(minLength: 0)
           }
         },
+        // The folder look and project colour pickers, as their sheet shows them.
+        GalleryStory("projects/look-picker", screen: false, chrome: false, fixtures: folderFixtures, setup: loadFolders) { LookPickerStory() },
         GalleryStory("search/results", fixtures: searchFixtures, setup: loadSearch) { SearchView(query: "fix") },
         GalleryStory("search/empty", fixtures: searchFixtures, setup: loadSearch) { SearchView() },
         accountRemoved,
@@ -88,7 +90,7 @@
         List {
           HomeProjectList(
             newSession: { _ in }, present: { _ in }, remove: { _ in }, folderPrompt: .constant(nil),
-            folderToDelete: .constant(nil)
+            folderToDelete: .constant(nil), look: .constant(nil)
           ) {
             Text("Projects")
           }
@@ -194,6 +196,23 @@
       await stage.automations.refresh()
       await stage.proposals.refresh()
       await stage.teammates.refresh()
+    }
+
+    /// The Clients folder's colour and icon, then Argus's picked colour: the pickers both menus open.
+    private struct LookPickerStory: View {
+      @Environment(HostStore.self) private var host
+      @Environment(\.theme) private var theme
+
+      var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+          if let folder = host.projectFolders.first { ProjectFolderLookEditor(folder: folder) }
+          if let project = host.projects.first(where: { $0.name == "Argus" }) { ProjectColorEditor(project: project) }
+          if let project = host.projects.first(where: { $0.name == "luma" }) { ProjectColorEditor(project: project) }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(theme.surface)
+      }
     }
   }
 #endif

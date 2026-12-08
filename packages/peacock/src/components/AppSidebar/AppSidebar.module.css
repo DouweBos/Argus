@@ -366,6 +366,10 @@
   color: var(--text-secondary);
 }
 
+.folderIcon[data-tinted] {
+  color: var(--project-tint);
+}
+
 .folderChevron {
   position: absolute;
   inset: 0;

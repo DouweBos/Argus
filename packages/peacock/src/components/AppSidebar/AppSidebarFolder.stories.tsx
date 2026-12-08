@@ -1,3 +1,4 @@
+import type { ProjectColor, ProjectFolderIcon } from "@argus/remote-protocol";
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState, type ReactNode } from "react";
 import { AppSidebar, AppSidebarGroup } from "./AppSidebar";
@@ -61,17 +62,23 @@ function Folder({
   projects,
   startCollapsed = false,
   dropTarget,
+  color,
+  icon,
 }: {
   name: string;
   projects: string[];
   startCollapsed?: boolean;
   dropTarget?: boolean;
+  color?: ProjectColor;
+  icon?: ProjectFolderIcon;
 }) {
   const [collapsed, setCollapsed] = useState(startCollapsed);
 
   return (
     <AppSidebarFolder
       collapsed={collapsed}
+      color={color}
+      icon={icon}
       count={projects.length}
       dropTarget={dropTarget}
       emptyHint="Drag a project here"
@@ -143,6 +150,30 @@ export const TopLevelDropTarget: Story = {
         active
         hint="Drop here to move it out of its folder"
       />
+    </Frame>
+  ),
+};
+
+/** Folders with a colour, an icon, both, and neither. */
+export const Customised: Story = {
+  render: () => (
+    <Frame>
+      <Folder
+        color="blue"
+        icon="briefcase"
+        name="Clients"
+        projects={["acme-web", "acme-ios"]}
+      />
+      <Folder
+        startCollapsed
+        color="pink"
+        icon="heart"
+        name="Side projects"
+        projects={["dotfiles"]}
+      />
+      <Folder startCollapsed icon="flask" name="Experiments" projects={[]} />
+      <Folder startCollapsed color="amber" name="Archive" projects={[]} />
+      <Project name="argus" />
     </Frame>
   ),
 };

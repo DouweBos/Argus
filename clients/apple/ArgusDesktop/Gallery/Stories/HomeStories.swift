@@ -32,6 +32,11 @@
           SidebarView(
             folderCollapse: SidebarCollapse(key: "gallery.sidebar.folders", seed: [GalleryFixtures.toolsFolderId]))
         },
+        // The folder look and project colour pickers, as their popovers show them.
+        GalleryStory(
+          "projects/look-picker", size: CGSize(width: 292, height: 0),
+          fixtures: GalleryFixtures.homeFolders, setup: load
+        ) { LookPickerStory() },
         GalleryStory(
           "sessions/snooze-sheet", size: CGSize(width: 340, height: 440), fixtures: GalleryFixtures.home, setup: load
         ) {
@@ -185,6 +190,23 @@
       await stage.model.automations.refresh()
       await stage.model.inbox.refresh()
       await stage.model.teammates.refresh()
+    }
+
+    /// The Clients folder's colour and icon, then Argus's picked colour: the pickers both menus open.
+    private struct LookPickerStory: View {
+      @Environment(HostStore.self) private var host
+      @Environment(\.theme) private var theme
+
+      var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+          if let folder = host.projectFolders.first { ProjectFolderLookEditor(folder: folder) }
+          if let project = host.projects.first(where: { $0.name == "Argus" }) { ProjectColorEditor(project: project) }
+          if let project = host.projects.first(where: { $0.name == "luma" }) { ProjectColorEditor(project: project) }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(theme.surface)
+      }
     }
   }
 #endif

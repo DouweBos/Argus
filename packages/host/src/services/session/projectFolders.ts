@@ -4,11 +4,14 @@
  * whether a folder is collapsed is each device's own view preference.
  */
 
+import type { ProjectColor, ProjectFolderIcon } from "@argus/remote-protocol";
 import crypto from "node:crypto";
 import { emitHostEvent } from "@argus/host/bus";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import {
+  loadPersistedProjectColors,
   loadPersistedProjectFolders,
+  persistProjectColors,
   persistProjectFolders,
   type ProjectFolderRecord,
 } from "./repoRootsStore";
@@ -16,6 +19,8 @@ import {
 export interface ProjectFolder {
   id: string;
   name: string;
+  color?: ProjectColor | null;
+  icon?: ProjectFolderIcon | null;
 }
 
 export type ProjectFolderEntry = ProjectFolderRecord;
@@ -117,8 +122,63 @@ export function moveProjectToFolder(
   });
 }
 
-/** A project left the host's list: drop it from its folder, quietly. */
+/** A folder's colour and icon; null keeps the default look. */
+export function setProjectFolderAppearance(
+  id: string,
+  color: ProjectColor | null,
+  icon: ProjectFolderIcon | null,
+): void {
+  const folders = loadPersistedProjectFolders();
+  const folder = find(folders, id);
+  const colorChanged = (folder.color ?? null) !== color;
+  const iconChanged = (folder.icon ?? null) !== icon;
+  if (!colorChanged && !iconChanged) {
+    return;
+  }
+  folder.color = color ?? undefined;
+  folder.icon = icon ?? undefined;
+  changed(folders);
+  let which: "both" | "color" | "icon" = colorChanged ? "color" : "icon";
+  if (colorChanged && iconChanged) {
+    which = "both";
+  }
+  telemetryCapture("project_folder_appearance_changed", {
+    changed: which,
+    color: color ?? "none",
+    icon: icon ?? "none",
+  });
+}
+
+/** Badge colours the user picked, by repo root. */
+export function projectColors(): Record<string, ProjectColor> {
+  return loadPersistedProjectColors();
+}
+
+/** A project's badge colour; null goes back to the hash of its path. */
+export function setProjectColor(
+  repoRoot: string,
+  color: ProjectColor | null,
+): void {
+  const colors = new Map(Object.entries(loadPersistedProjectColors()));
+  if ((colors.get(repoRoot) ?? null) === color) {
+    return;
+  }
+  if (color) {
+    colors.set(repoRoot, color);
+  } else {
+    colors.delete(repoRoot);
+  }
+  persistProjectColors(Object.fromEntries(colors));
+  emitHostEvent("project:folders");
+  telemetryCapture("project_color_changed", { color: color ?? "automatic" });
+}
+
+/** A project left the host's list: drop it from its folder and its colour, quietly. */
 export function forgetProjectInFolders(repoRoot: string): void {
+  const colors = new Map(Object.entries(loadPersistedProjectColors()));
+  if (colors.delete(repoRoot)) {
+    persistProjectColors(Object.fromEntries(colors));
+  }
   const folders = loadPersistedProjectFolders();
   const from = folders.find((f) => f.repo_roots.includes(repoRoot));
   if (!from) {

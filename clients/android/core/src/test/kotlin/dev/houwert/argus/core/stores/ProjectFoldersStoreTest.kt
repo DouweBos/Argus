@@ -3,7 +3,10 @@ package dev.houwert.argus.core.stores
 import dev.houwert.argus.core.support.FakeBackend
 import dev.houwert.argus.core.support.attach
 import dev.houwert.argus.core.support.string
+import dev.houwert.argus.core.projects.ProjectColorOverrides
 import dev.houwert.argus.kit.protocol.generated.Methods
+import dev.houwert.argus.kit.protocol.generated.ProjectColor
+import dev.houwert.argus.kit.protocol.generated.ProjectFolderIcon
 import kotlinx.serialization.json.JsonNull
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -11,6 +14,7 @@ import kotlin.test.assertTrue
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -39,6 +43,20 @@ class ProjectFoldersStoreTest {
     store.refreshProjects()
     assertEquals(emptyList(), store.projectFolders.value)
     assertFalse(store.supportsProjectFolders.value)
+  }
+
+  @Test fun looksShowOnlyForAHostThatTakesThem() = runTest {
+    // Folders, but from before looks: the colour and icon items would fail.
+    val (store, backend) = attached()
+    assertTrue(store.supportsProjectFolders.value)
+    assertFalse(store.supportsProjectLooks.value)
+
+    backend.reply(Methods.ProjectsList, list.dropLast(1) + ""","project_looks":true}""")
+    store.refreshProjects()
+    assertTrue(store.supportsProjectLooks.value)
+
+    store.reset()
+    assertFalse(store.supportsProjectLooks.value)
   }
 
   @Test fun newFolderCanTakeAProjectStraightIn() = runTest {
@@ -82,5 +100,45 @@ class ProjectFoldersStoreTest {
 
     assertNull(store.createProjectFolder("Play"))
     assertEquals(listOf("f1"), store.projectFolders.value.map { it.id })
+  }
+
+  @Test fun aFolderLooksAsTheHostKeepsIt() = runTest {
+    val (store, backend) = attached()
+    backend.reply(Methods.ProjectsList, """{"projects":[],"folders":[{"id":"f1","name":"Work","color":"teal","icon":"flask"}]}""")
+    store.refreshProjects()
+    val folder = store.projectFolders.value.single()
+    assertEquals(ProjectColor.teal, folder.color)
+    assertEquals(ProjectFolderIcon.flask, folder.icon)
+  }
+
+  @Test fun settingAFolderLookSendsBothAndClearsWithNull() = runTest {
+    val (store, backend) = attached()
+    backend.reply(Methods.ProjectsSetFolderAppearance, """{"accepted":true}""")
+
+    store.setProjectFolderAppearance("f1", ProjectColor.amber, null)
+
+    val sent = assertNotNull(backend.params(Methods.ProjectsSetFolderAppearance))
+    assertEquals("f1", sent.string("folder_id"))
+    assertEquals("amber", sent.string("color"))
+    assertEquals(JsonNull, sent["icon"])
+  }
+
+  @Test fun aPickedProjectColorReachesEveryBadge() = runTest {
+    val (store, backend) = attached()
+    backend.reply(Methods.ProjectsSetColor, """{"accepted":true}""")
+    backend.reply(Methods.ProjectsList, """{"projects":[{"repo_root":"/a","name":"a","color":"violet"}],"folders":[]}""")
+
+    store.setProjectColor("/a", ProjectColor.violet)
+    runCurrent()
+
+    assertEquals("violet", backend.params(Methods.ProjectsSetColor)?.string("color"))
+    assertEquals(ProjectColor.violet, ProjectColorOverrides.colors.value["/a"])
+
+    backend.reply(Methods.ProjectsList, """{"projects":[{"repo_root":"/a","name":"a"}],"folders":[]}""")
+    store.setProjectColor("/a", null)
+    runCurrent()
+
+    assertEquals(JsonNull, backend.params(Methods.ProjectsSetColor)?.get("color"))
+    assertNull(ProjectColorOverrides.colors.value["/a"])
   }
 }

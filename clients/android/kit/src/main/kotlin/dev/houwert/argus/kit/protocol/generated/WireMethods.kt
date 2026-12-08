@@ -2099,6 +2099,7 @@ object MethodsTypes {
   data class ProjectsListResult(
     @SerialName("projects") val projects: List<RemoteProject>,
     @SerialName("folders") val folders: List<ProjectFolder>? = null,
+    @SerialName("project_looks") val projectLooks: Boolean? = null,
   )
 
   @Serializable
@@ -2130,6 +2131,29 @@ object MethodsTypes {
 
   @Serializable
   data class ProjectsRenameFolderResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class ProjectsSetColorParams(
+    @SerialName("repo_root") val repoRoot: String,
+    @SerialName("color") @EncodeDefault val color: ProjectColor? = null,
+  )
+
+  @Serializable
+  data class ProjectsSetColorResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class ProjectsSetFolderAppearanceParams(
+    @SerialName("folder_id") val folderId: String,
+    @SerialName("color") @EncodeDefault val color: ProjectColor? = null,
+    @SerialName("icon") @EncodeDefault val icon: ProjectFolderIcon? = null,
+  )
+
+  @Serializable
+  data class ProjectsSetFolderAppearanceResult(
     @SerialName("accepted") val accepted: Boolean,
   )
 
@@ -3926,6 +3950,10 @@ object Methods {
   object ProjectsRemove : RemoteCommand<MethodsTypes.ProjectsRemoveParams, MethodsTypes.ProjectsRemoveResult>("projects.remove", "control", serializer(), serializer())
 
   object ProjectsRenameFolder : RemoteCommand<MethodsTypes.ProjectsRenameFolderParams, MethodsTypes.ProjectsRenameFolderResult>("projects.rename_folder", "control", serializer(), serializer())
+
+  object ProjectsSetColor : RemoteCommand<MethodsTypes.ProjectsSetColorParams, MethodsTypes.ProjectsSetColorResult>("projects.set_color", "control", serializer(), serializer())
+
+  object ProjectsSetFolderAppearance : RemoteCommand<MethodsTypes.ProjectsSetFolderAppearanceParams, MethodsTypes.ProjectsSetFolderAppearanceResult>("projects.set_folder_appearance", "control", serializer(), serializer())
 
   object ProposalsAccept : RemoteCommand<MethodsTypes.ProposalsAcceptParams, MethodsTypes.ProposalsAcceptResult>("proposals.accept", "control", serializer(), serializer())
 

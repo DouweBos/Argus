@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { DiskCategory, DiskReclaim, DiskUsage } from "../models/disk";
 import { DesignRef, LinkedIssue } from "../models/integrations";
+import { ProjectColor, ProjectFolderIcon } from "../models/projectLook";
 import {
   CliProjectImportSource,
   CliProjectScan,
@@ -44,6 +45,22 @@ export const SESSION_COMMANDS = {
   delete_project_folder: {
     tier: "admin",
     params: z.object({ id: z.string() }),
+    result: Void,
+  },
+  /** Its colour and icon; null keeps the default look. */
+  set_project_folder_appearance: {
+    tier: "admin",
+    params: z.object({
+      id: z.string(),
+      color: ProjectColor.nullable(),
+      icon: ProjectFolderIcon.nullable(),
+    }),
+    result: Void,
+  },
+  /** A project's badge colour; null goes back to the hash of its path. */
+  set_project_color: {
+    tier: "admin",
+    params: z.object({ repoRoot: z.string(), color: ProjectColor.nullable() }),
     result: Void,
   },
   /** Into a folder, or back to the top level with `folderId: null`. */

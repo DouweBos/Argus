@@ -15,13 +15,18 @@ public struct RemoteProject: Codable, Hashable, Sendable, Identifiable {
   public var accent: String?
   /// The sidebar folder it's grouped in; nil at the top level, and on older computers.
   public var folderId: String?
+  /// The badge colour the user picked; nil lets the hash of its path pick one.
+  public var color: ArgusProtocol.ProjectColor?
+  /// Whether its own host takes a colour, when a merged list says per project; nil defers to the list.
+  public var projectLooks: Bool?
 
   public var id: String { repoRoot }
 
   enum CodingKeys: String, CodingKey {
     case repoRoot = "repo_root"
-    case name, accent
+    case name, accent, color
     case folderId = "folder_id"
+    case projectLooks = "project_looks"
   }
 }
 
@@ -29,10 +34,25 @@ public struct RemoteProject: Codable, Hashable, Sendable, Identifiable {
 public struct RemoteProjectFolder: Codable, Hashable, Sendable, Identifiable {
   public var id: String
   public var name: String
+  /// Tints its icon; nil keeps the neutral look.
+  public var color: ArgusProtocol.ProjectColor?
+  /// Replaces the plain folder icon.
+  public var icon: ArgusProtocol.ProjectFolderIcon?
+  /// Whether its own host takes a colour and icon, when a merged list says per folder; nil defers to the list.
+  public var projectLooks: Bool?
 
-  public init(id: String, name: String) {
+  enum CodingKeys: String, CodingKey {
+    case id, name, color, icon
+    case projectLooks = "project_looks"
+  }
+
+  public init(
+    id: String, name: String, color: ArgusProtocol.ProjectColor? = nil, icon: ArgusProtocol.ProjectFolderIcon? = nil
+  ) {
     self.id = id
     self.name = name
+    self.color = color
+    self.icon = icon
   }
 }
 

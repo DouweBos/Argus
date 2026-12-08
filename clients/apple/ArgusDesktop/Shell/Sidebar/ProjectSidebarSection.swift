@@ -16,6 +16,7 @@ struct ProjectSidebarSection: View {
   /// Which projects show their done and snoozed sessions.
   let folds: SidebarCollapse
   @State private var confirmingRemove = false
+  @State private var editingColor = false
 
   private var sessions: [RemoteSession] { store.listedSessions(project.repoRoot) }
   private var root: RemoteSession? { sessions.first { $0.kind == .projectRoot } }
@@ -54,6 +55,9 @@ struct ProjectSidebarSection: View {
     .draggable(project.repoRoot) {
       Label(project.name, systemImage: Icon.folder).padding(6)
     }
+    .popover(isPresented: $editingColor, arrowEdge: .trailing) {
+      ProjectColorEditor(project: project).padding(14).environment(store)
+    }
     .alert("Remove \(project.name)?", isPresented: $confirmingRemove) {
       Button("Remove", role: .destructive, action: remove)
       Button("Cancel", role: .cancel) {}
@@ -75,6 +79,9 @@ struct ProjectSidebarSection: View {
       Button(collapsed ? "Expand" : "Collapse") { collapsed.toggle() }
     }
     moveToFolderMenu
+    if store.canSetLook(of: project) {
+      Button("Color") { editingColor = true }
+    }
     Divider()
     Button("Remove Project", role: .destructive) { confirmingRemove = true }
   }

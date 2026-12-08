@@ -17,6 +17,7 @@ struct ProjectsView: View {
   @State private var projectToRemove: RemoteProject?
   @State private var folderPrompt: ProjectFolderPrompt?
   @State private var folderToDelete: RemoteProjectFolder?
+  @State private var projectLook: ProjectLookTarget?
   @State private var triageSheet: SessionTriageSheet?
   @State private var width: CGFloat = 0
 
@@ -159,6 +160,7 @@ struct ProjectsView: View {
     .sessionTriageSheet($triageSheet)
     .projectFolderPrompt($folderPrompt)
     .deleteProjectFolderDialog($folderToDelete)
+    .projectLookSheet($projectLook)
     .refreshable { await refresh() }
     .liveRefresh(enabled: app.identity != nil && host.connection == .ready) { await refresh() }
     .liveRefresh(enabled: app.identity != nil && host.connection == .ready, every: .seconds(60)) {
@@ -205,7 +207,7 @@ struct ProjectsView: View {
     } else {
       HomeProjectList(
         newSession: newSession(in:), present: { triageSheet = $0 }, remove: { projectToRemove = $0 },
-        folderPrompt: $folderPrompt, folderToDelete: $folderToDelete
+        folderPrompt: $folderPrompt, folderToDelete: $folderToDelete, look: $projectLook
       ) {
         projectsHeader
       }
@@ -342,6 +344,7 @@ struct HomeProjectList<Header: View>: View {
   let remove: (RemoteProject) -> Void
   @Binding var folderPrompt: ProjectFolderPrompt?
   @Binding var folderToDelete: RemoteProjectFolder?
+  @Binding var look: ProjectLookTarget?
   /// Above the first row.
   @ViewBuilder let header: Header
 
@@ -366,7 +369,8 @@ struct HomeProjectList<Header: View>: View {
   private func projectSection(_ project: RemoteProject, indent: CGFloat = 0, listHeader: Bool) -> some View {
     HomeProjectSection(
       project: project, newSession: { newSession(project) }, present: present, remove: { remove(project) },
-      newFolder: { folderPrompt = .create(host: Hosts.local, moving: project.repoRoot) }, indent: indent
+      newFolder: { folderPrompt = .create(host: Hosts.local, moving: project.repoRoot) },
+      editColor: host.canSetLook(of: project) ? { look = .project(project) } : nil, indent: indent
     ) {
       if listHeader { header }
     }
@@ -383,7 +387,7 @@ struct HomeProjectList<Header: View>: View {
     .contextMenu {
       ProjectFolderMenu(
         open: open, canEdit: host.hasControl, toggle: { toggle(group.id, open: open) },
-        rename: { folderPrompt = .rename(group.folder) }, delete: { folderToDelete = group.folder })
+        appearance: host.canSetLook(of: group.folder) ? { look = .folder(group.folder) } : nil, rename: { folderPrompt = .rename(group.folder) }, delete: { folderToDelete = group.folder })
     }
   }
 

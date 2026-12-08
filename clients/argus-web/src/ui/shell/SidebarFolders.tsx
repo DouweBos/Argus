@@ -1,6 +1,7 @@
 /**
- * Sidebar folders' actions: New Folder, a folder's Rename and Delete Folder,
- * and a project's Move to Folder, with the menus and dialogs they open.
+ * Sidebar folders' actions: New Folder, a folder's Rename, Color, Icon and
+ * Delete Folder, and a project's Move to Folder and Color, with the menus,
+ * pickers and dialogs they open.
  * Folders are the host's, so every client of it sees the same ones.
  */
 
@@ -15,6 +16,7 @@ import type { ProjectFolder, RemoteProject } from "../../lib/protocol";
 import { useConnectionStore } from "../../stores/connection";
 import { useProjectsStore } from "../../stores/projects";
 import { DeleteFolderDialog, FolderNameDialog } from "./FolderDialogs";
+import { type LookPicker, ProjectLookPopover } from "./ProjectLookPopover";
 
 type FolderDialog =
   | { kind: "new"; moveRepoRoot?: string }
@@ -38,6 +40,7 @@ export interface FolderActions {
 
 export function useFolderActions(): FolderActions {
   const folders = useProjectsStore((s) => s.folders);
+  const looksSupported = useProjectsStore((s) => s.looksSupported);
   const createFolder = useProjectsStore((s) => s.createFolder);
   const renameFolder = useProjectsStore((s) => s.renameFolder);
   const deleteFolder = useProjectsStore((s) => s.deleteFolder);
@@ -48,6 +51,12 @@ export function useFolderActions(): FolderActions {
     position: ContextMenuPosition;
   } | null>(null);
   const [dialog, setDialog] = useState<FolderDialog | null>(null);
+  const [picker, setPicker] = useState<{
+    look: LookPicker;
+    position: ContextMenuPosition;
+  } | null>(null);
+  const pick = (look: LookPicker, position: ContextMenuPosition) => () =>
+    setPicker({ look, position });
 
   // Failures land in the notifications log through `request`'s sink.
   const move = (repoRoot: string, folderId: string | null) => {
@@ -63,6 +72,20 @@ export function useFolderActions(): FolderActions {
           label: "Rename",
           onClick: () => setDialog({ kind: "rename", folder }),
         },
+        ...(looksSupported
+          ? [
+              {
+                icon: <Icons.PaintbrushIcon size={12} />,
+                label: "Color",
+                onClick: pick({ kind: "folderColor", folder }, position),
+              },
+              {
+                icon: <Icons.StarIcon size={12} />,
+                label: "Icon",
+                onClick: pick({ kind: "folderIcon", folder }, position),
+              },
+            ]
+          : []),
         { separator: true },
         {
           danger: true,
@@ -105,7 +128,21 @@ export function useFolderActions(): FolderActions {
           ]
         : []),
     ];
-    setMenu({ position, items: [{ label: "Move to Folder", children }] });
+    setMenu({
+      position,
+      items: [
+        { label: "Move to Folder", children },
+        ...(looksSupported
+          ? [
+              {
+                icon: <Icons.PaintbrushIcon size={12} />,
+                label: "Color",
+                onClick: pick({ kind: "projectColor", project }, position),
+              },
+            ]
+          : []),
+      ],
+    });
   };
 
   const close = () => setDialog(null);
@@ -116,6 +153,13 @@ export function useFolderActions(): FolderActions {
           items={menu.items}
           position={menu.position}
           onClose={() => setMenu(null)}
+        />
+      )}
+      {picker && (
+        <ProjectLookPopover
+          picker={picker.look}
+          position={picker.position}
+          onClose={() => setPicker(null)}
         />
       )}
       {dialog?.kind === "new" && (

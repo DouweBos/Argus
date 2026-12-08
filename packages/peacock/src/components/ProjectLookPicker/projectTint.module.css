@@ -1,0 +1,40 @@
+/* A project or folder colour as `--project-tint`; each consumer decides where it goes. */
+.blue {
+  --project-tint: var(--project-accent-blue);
+}
+
+.violet {
+  --project-tint: var(--project-accent-violet);
+}
+
+.teal {
+  --project-tint: var(--project-accent-teal);
+}
+
+.amber {
+  --project-tint: var(--project-accent-amber);
+}
+
+.red {
+  --project-tint: var(--project-accent-red);
+}
+
+.orange {
+  --project-tint: var(--project-accent-orange);
+}
+
+.green {
+  --project-tint: var(--project-accent-green);
+}
+
+.pink {
+  --project-tint: var(--project-accent-pink);
+}
+
+.cyan {
+  --project-tint: var(--project-accent-cyan);
+}
+
+.yellow {
+  --project-tint: var(--project-accent-yellow);
+}

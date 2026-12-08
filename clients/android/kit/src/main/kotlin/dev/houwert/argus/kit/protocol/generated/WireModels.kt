@@ -5475,6 +5475,26 @@ data class ProjectAutomationConfig(
 )
 
 @Serializable
+@JvmInline
+value class ProjectColor(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val blue = ProjectColor("blue")
+    val violet = ProjectColor("violet")
+    val teal = ProjectColor("teal")
+    val amber = ProjectColor("amber")
+    val red = ProjectColor("red")
+    val orange = ProjectColor("orange")
+    val green = ProjectColor("green")
+    val pink = ProjectColor("pink")
+    val cyan = ProjectColor("cyan")
+    val yellow = ProjectColor("yellow")
+    val entries: List<ProjectColor> = listOf(blue, violet, teal, amber, red, orange, green, pink, cyan, yellow)
+  }
+}
+
+@Serializable
 data class ProjectConfig(
   @SerialName("config") val config: Map<String, JsonElement>,
   @SerialName("repo_file") val repoFile: Boolean,
@@ -5494,14 +5514,40 @@ data class ProjectEntry(
 data class ProjectFolder(
   @SerialName("id") val id: String,
   @SerialName("name") val name: String,
+  @SerialName("color") val color: ProjectColor? = null,
+  @SerialName("icon") val icon: ProjectFolderIcon? = null,
 )
 
 @Serializable
 data class ProjectFolderEntry(
   @SerialName("id") val id: String,
   @SerialName("name") val name: String,
+  @SerialName("color") val color: ProjectColor? = null,
+  @SerialName("icon") val icon: ProjectFolderIcon? = null,
   @SerialName("repo_roots") val repoRoots: List<String>,
 )
+
+@Serializable
+@JvmInline
+value class ProjectFolderIcon(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val briefcase = ProjectFolderIcon("briefcase")
+    val house = ProjectFolderIcon("house")
+    val flask = ProjectFolderIcon("flask")
+    val star = ProjectFolderIcon("star")
+    val globe = ProjectFolderIcon("globe")
+    val phone = ProjectFolderIcon("phone")
+    val server = ProjectFolderIcon("server")
+    val book = ProjectFolderIcon("book")
+    val code = ProjectFolderIcon("code")
+    val heart = ProjectFolderIcon("heart")
+    val bolt = ProjectFolderIcon("bolt")
+    val paintbrush = ProjectFolderIcon("paintbrush")
+    val entries: List<ProjectFolderIcon> = listOf(briefcase, house, flask, star, globe, phone, server, book, code, heart, bolt, paintbrush)
+  }
+}
 
 @Serializable
 data class Proposal(
@@ -6768,6 +6814,7 @@ data class RemoteProject(
   @SerialName("name") val name: String,
   @SerialName("accent") val accent: String? = null,
   @SerialName("folder_id") val folderId: String? = null,
+  @SerialName("color") val color: ProjectColor? = null,
 )
 
 @Serializable

@@ -109,7 +109,7 @@ public struct ProjectBadge: View {
   }
 
   public var body: some View {
-    let tint = key.map(ProjectAccent.color(for:))
+    let tint = key.map { ProjectAccent.color(for: $0, scheme: theme.scheme) }
     Text(ChromeText.initials(name))
       .font(.scaled(size: size * 0.5, weight: .semibold))
       // Initials grow on a different curve than the square; shrink rather than become "…".

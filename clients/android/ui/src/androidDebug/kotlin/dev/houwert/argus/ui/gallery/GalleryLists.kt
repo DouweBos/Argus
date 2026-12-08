@@ -10,6 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.kit.protocol.generated.ProjectColor
+import dev.houwert.argus.kit.protocol.generated.ProjectFolderIcon
+import dev.houwert.argus.ui.projects.FolderLookPanel
+import dev.houwert.argus.ui.projects.ProjectColorPanel
+import dev.houwert.argus.ui.projects.folderTint
 import dev.houwert.argus.ui.components.AgentRow
 import dev.houwert.argus.ui.components.Badge
 import dev.houwert.argus.ui.components.ChangeCounts
@@ -51,6 +56,27 @@ internal fun ListsPage() {
       AgentRow("Write release notes", Tone.Success, Modifier.padding(16.dp, 11.dp), meta = "Stopped")
       AgentRow("Idle helper", Tone.Muted, Modifier.padding(16.dp, 11.dp))
     }
+  }
+  Story("Project folder looks") {
+    val looks = listOf(
+      Triple("Clients", ProjectColor.blue, ProjectFolderIcon.briefcase), Triple("Personal", ProjectColor.green, ProjectFolderIcon.house),
+      Triple("Experiments", ProjectColor.violet, ProjectFolderIcon.flask), Triple("Infra", ProjectColor.yellow, ProjectFolderIcon.server),
+      Triple("Archive", null, null),
+    )
+    ListSection {
+      for ((name, color, icon) in looks) {
+        ListRow(name, icon = Icon.folder(icon), iconTint = folderTint(color), chevron = false)
+      }
+    }
+  }
+  Story("Folder look picker") {
+    var color by remember { mutableStateOf<ProjectColor?>(ProjectColor.teal) }
+    var icon by remember { mutableStateOf<ProjectFolderIcon?>(ProjectFolderIcon.flask) }
+    FolderLookPanel("Experiments", color, icon, { c, i -> color = c; icon = i })
+  }
+  Story("Project color picker") {
+    var color by remember { mutableStateOf<ProjectColor?>(null) }
+    ProjectColorPanel("argus", "/r/argus", color, { color = it })
   }
   Story("Rows") {
     ListSection(header = "Changes", dividerInset = 52.dp) {

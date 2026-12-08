@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import dev.houwert.argus.ui.platform.pointingHand
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import dev.houwert.argus.core.stores.setProjectFolderAppearance
 import dev.houwert.argus.core.projects.ProjectFolderLayout
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.core.stores.grouping
@@ -57,6 +58,7 @@ fun Sidebar(model: DesktopModel, modifier: Modifier = Modifier) {
   var search by remember { mutableStateOf("") }
   val folded = remember { mutableStateOf(emptySet<String>()) }
   val folders by host.projectFolders.collectAsState()
+  val looksSupported by host.supportsProjectLooks.collectAsState()
   val collapsedFolders by model.app.collapsedFolders.ids.collectAsState()
   val layout = ProjectFolderLayout.of(projects, folders)
   val drag = remember { SidebarDrag() }
@@ -67,7 +69,7 @@ fun Sidebar(model: DesktopModel, modifier: Modifier = Modifier) {
     DesktopTelemetry.capture(DesktopTelemetryEvent.SidebarFolderToggled(model.app.collapsedFolders.toggle(id)))
   }
   val context = SidebarProjectContext(
-    model, grouping, sessionsByRepo, search, folded.value, folders, drag,
+    model, grouping, sessionsByRepo, search, folded.value, folders, looksSupported, drag,
     toggleFold = { root -> folded.value = if (root in folded.value) folded.value - root else folded.value + root },
     prompt = { prompt = it },
     triage = { triage = it },
@@ -91,7 +93,14 @@ fun Sidebar(model: DesktopModel, modifier: Modifier = Modifier) {
         val folder = section.folder
         val isCollapsed = folder.id in collapsedFolders && search.isBlank()
         item("folder:${folder.id}") {
-          FolderHeaderRow(section, isCollapsed, drag, toggle = { toggleFolder(folder.id) }, prompt = { prompt = it })
+          FolderHeaderRow(
+            section, isCollapsed, drag, toggle = { toggleFolder(folder.id) }, prompt = { prompt = it },
+            setLook = if (looksSupported) {
+              { color, icon -> model.app.scope.launch { host.setProjectFolderAppearance(folder.id, color, icon) } }
+            } else {
+              null
+            },
+          )
         }
         if (!isCollapsed) for (project in section.projects) sidebarProject(context, project, indent = 14.dp)
       }

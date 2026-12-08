@@ -123,6 +123,7 @@ import {
 } from "./models/integrations";
 import { RemoteLiveActivitySnapshot } from "./models/liveActivity";
 import { RunnerAccount } from "./models/llm";
+import { ProjectColor, ProjectFolderIcon } from "./models/projectLook";
 import { HostFeatures, NotificationPrefs } from "./models/remote";
 import {
   RunnerRegistryAgent,
@@ -734,6 +735,17 @@ export const MethodParams = {
   "projects.move_to_folder": z.object({
     repo_root: z.string(),
     folder_id: z.string().nullable(),
+  }),
+  /** A folder's colour and icon; null keeps the default look. */
+  "projects.set_folder_appearance": z.object({
+    folder_id: z.string(),
+    color: ProjectColor.nullable(),
+    icon: ProjectFolderIcon.nullable(),
+  }),
+  /** A project's badge colour; null goes back to the hash of its path. */
+  "projects.set_color": z.object({
+    repo_root: z.string(),
+    color: ProjectColor.nullable(),
   }),
   "sessions.checkout": z.object({
     session_id: z.string(),
@@ -1420,6 +1432,8 @@ export const MethodResult = {
     projects: z.array(RemoteProject),
     /** Sidebar folders in order; absent from older hosts. */
     folders: z.array(ProjectFolder).optional(),
+    /** Takes `projects.set_folder_appearance` and `projects.set_color`; absent from older hosts. */
+    project_looks: z.boolean().optional(),
   }),
   "sessions.list": z.object({ sessions: z.array(RemoteSession) }),
   "sessions.viewing": z.object({}),
@@ -1646,6 +1660,8 @@ export const MethodResult = {
   "projects.rename_folder": z.object({ accepted: z.boolean() }),
   "projects.delete_folder": z.object({ accepted: z.boolean() }),
   "projects.move_to_folder": z.object({ accepted: z.boolean() }),
+  "projects.set_folder_appearance": z.object({ accepted: z.boolean() }),
+  "projects.set_color": z.object({ accepted: z.boolean() }),
   "projects.base_branches": z.object({
     local: z.array(z.string()),
     /** Every `origin/<name>` ref, including names that also exist locally. */

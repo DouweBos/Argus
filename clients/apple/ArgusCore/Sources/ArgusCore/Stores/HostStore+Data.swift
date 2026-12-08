@@ -15,11 +15,13 @@ extension HostStore {
     struct Result: Decodable {
       let projects: [RemoteProject]
       let folders: [RemoteProjectFolder]?
+      let project_looks: Bool?
     }
     guard let result = try? await backend.request(
       .projectsList, EmptyParams(), as: Result.self) else { return }
     projects = result.projects
     projectFolders = result.folders ?? []
+    projectLooks = result.project_looks ?? false
     projectsLoaded = true
   }
 

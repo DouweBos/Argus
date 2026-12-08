@@ -1,20 +1,36 @@
+import type { ProjectColor } from "@argus/remote-protocol";
+import { useSyncExternalStore } from "react";
+
 /**
- * Curated palette of accent colors assigned to projects. Each project gets a
- * stable color derived from a hash of its absolute path, so the same project
- * always renders with the same accent across app sessions and surfaces.
+ * The project-accent palette's keys, in the order a path's hash indexes them.
+ * Each resolves to a `--project-accent-<key>` token with a light and dark shade.
  */
-export const PROJECT_ACCENT_PALETTE = [
-  "#4d9fff",
-  "#7c5cfc",
-  "#00d4aa",
-  "#f5a623",
-  "#ff4466",
-  "#ff7a59",
-  "#22c55e",
-  "#e879f9",
-  "#06b6d4",
-  "#facc15",
-] as const;
+export const PROJECT_COLORS = [
+  "blue",
+  "violet",
+  "teal",
+  "amber",
+  "red",
+  "orange",
+  "green",
+  "pink",
+  "cyan",
+  "yellow",
+] as const satisfies readonly ProjectColor[];
+export type ProjectColorKey = ProjectColor;
+
+export const PROJECT_COLOR_LABELS: Record<ProjectColorKey, string> = {
+  blue: "Blue",
+  violet: "Violet",
+  teal: "Teal",
+  amber: "Amber",
+  red: "Red",
+  orange: "Orange",
+  green: "Green",
+  pink: "Pink",
+  cyan: "Cyan",
+  yellow: "Yellow",
+};
 
 /** FNV-1a 32-bit hash — small, fast, no deps, good enough for color buckets. */
 function fnv1a(input: string): number {
@@ -34,15 +50,65 @@ function fnv1a(input: string): number {
   return hash >>> 0;
 }
 
-/**
- * Returns a stable accent color for a project given its absolute path. Same
- * path always returns the same color across sessions.
- */
-export function projectAccent(path: string): string {
-  if (!path) {
-    return PROJECT_ACCENT_PALETTE[0];
-  }
-  const idx = fnv1a(path) % PROJECT_ACCENT_PALETTE.length;
+/** A known palette key, or undefined for one from a newer host. */
+export function asProjectColor(
+  value: string | null | undefined,
+): ProjectColorKey | undefined {
+  return PROJECT_COLORS.find((c) => c === value);
+}
 
-  return PROJECT_ACCENT_PALETTE[idx];
+/** The colour a path's hash picks, before any override. */
+export function projectColorKey(path: string): ProjectColorKey {
+  return path ? PROJECT_COLORS[fnv1a(path) % PROJECT_COLORS.length] : "blue";
+}
+
+/** A palette key's CSS colour, which follows the theme. */
+export function projectColorVar(color: ProjectColorKey): string {
+  return `var(--project-accent-${color})`;
+}
+
+// Picked colours, by path: the host's, pushed in by the app.
+let overrides: ReadonlyMap<string, ProjectColorKey> = new Map();
+const listeners = new Set<() => void>();
+
+/** Replace the picked colours; every `useProjectAccent` re-renders. */
+export function setProjectColorOverrides(
+  colors: Iterable<[string, ProjectColorKey]>,
+): void {
+  const next = new Map(colors);
+  if (
+    next.size === overrides.size &&
+    [...next].every(([k, v]) => overrides.get(k) === v)
+  ) {
+    return;
+  }
+  overrides = next;
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+/** A path's colour key: the picked one, else its hash. */
+export function resolveProjectColor(path: string): ProjectColorKey {
+  return overrides.get(path) ?? projectColorKey(path);
+}
+
+/** A project's accent as a CSS colour, honouring a picked colour. */
+export function projectAccent(path: string): string {
+  return projectColorVar(resolveProjectColor(path));
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+
+  return () => listeners.delete(listener);
+}
+
+const snapshot = () => overrides;
+
+/** `projectAccent`, re-rendering when a picked colour changes. */
+export function useProjectAccent(path: string | undefined): string | undefined {
+  useSyncExternalStore(subscribe, snapshot, snapshot);
+
+  return path ? projectAccent(path) : undefined;
 }

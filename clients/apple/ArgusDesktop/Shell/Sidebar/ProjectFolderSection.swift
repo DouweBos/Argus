@@ -16,6 +16,7 @@ struct ProjectFolderSection<Project: View>: View {
   @ViewBuilder let project: (RemoteProject) -> Project
   @State private var targeted = false
   @State private var confirmingDelete = false
+  @State private var editingLook = false
 
   private var open: Bool { !collapsed || forcedOpen }
 
@@ -44,9 +45,10 @@ struct ProjectFolderSection<Project: View>: View {
           .font(.scaled(size: 9, weight: .semibold))
           .foregroundStyle(theme.textMuted)
           .frame(width: TextScale.shared(10))
-        Image(systemName: open ? "folder" : "folder.fill")
+        Image(systemName: ProjectFolderLook.symbol(for: group.folder, open: open))
           .font(.scaled(size: 12))
-          .foregroundStyle(theme.textMuted)
+          .foregroundStyle(group.folder.color.map { ProjectAccent.color($0, scheme: theme.scheme) } ?? theme.textMuted)
+          .frame(width: TextScale.shared(15))
         Text(group.folder.name)
           .font(.scaled(size: 12, weight: .semibold))
           .foregroundStyle(theme.textSecondary)
@@ -65,8 +67,14 @@ struct ProjectFolderSection<Project: View>: View {
     .contextMenu {
       Button(collapsed ? "Expand" : "Collapse") { collapsed.toggle() }
       Divider()
+      if store.canSetLook(of: group.folder) {
+        Button("Color and Icon") { editingLook = true }
+      }
       Button("Rename Folder") { model.folderPrompt = .rename(group.folder) }
       Button("Delete Folder", role: .destructive) { confirmingDelete = true }
+    }
+    .popover(isPresented: $editingLook, arrowEdge: .trailing) {
+      ProjectFolderLookEditor(folder: group.folder).padding(14).environment(store)
     }
     .alert("Delete \(group.folder.name)?", isPresented: $confirmingDelete) {
       Button("Delete", role: .destructive) {

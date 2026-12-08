@@ -16,6 +16,7 @@ struct SessionSidebar: View {
   @State private var triageSheet: SessionTriageSheet?
   @State private var folderPrompt: ProjectFolderPrompt?
   @State private var folderToDelete: RemoteProjectFolder?
+  @State private var projectLook: ProjectLookTarget?
 
   var body: some View {
     List(selection: selection) {
@@ -69,6 +70,7 @@ struct SessionSidebar: View {
     .sessionTriageSheet($triageSheet)
     .projectFolderPrompt($folderPrompt)
     .deleteProjectFolderDialog($folderToDelete)
+    .projectLookSheet($projectLook)
     .listStyle(.sidebar)
     // The selection fill is the tint, under white labels: never the near-white muted accent.
     .tint(theme.tint)
@@ -103,7 +105,7 @@ struct SessionSidebar: View {
       .contextMenu {
         ProjectFolderMenu(
           open: open, canEdit: host.hasControl, toggle: { folderExpansion(group.id).wrappedValue = !open },
-          rename: { folderPrompt = .rename(group.folder) }, delete: { folderToDelete = group.folder })
+          appearance: host.canSetLook(of: group.folder) ? { projectLook = .folder(group.folder) } : nil, rename: { folderPrompt = .rename(group.folder) }, delete: { folderToDelete = group.folder })
       }
   }
 
@@ -221,6 +223,9 @@ struct SessionSidebar: View {
       if host.hasControl {
         MoveToFolderMenu(project: project, folders: host.projectFolders) {
           folderPrompt = .create(host: Hosts.local, moving: project.repoRoot)
+        }
+        if host.canSetLook(of: project) {
+          Button("Color", systemImage: "paintpalette") { projectLook = .project(project) }
         }
       }
     }

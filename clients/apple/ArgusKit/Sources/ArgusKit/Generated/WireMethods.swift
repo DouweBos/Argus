@@ -6672,21 +6672,25 @@ extension ArgusProtocol {
     public struct ProjectsListResult: Codable, Sendable {
       public var projects: [RemoteProject]
       public var folders: [ProjectFolder]?
+      public var projectLooks: Bool?
 
       enum CodingKeys: String, CodingKey {
         case projects = "projects"
         case folders = "folders"
+        case projectLooks = "project_looks"
       }
 
-      public init(projects: [RemoteProject], folders: [ProjectFolder]? = nil) {
+      public init(projects: [RemoteProject], folders: [ProjectFolder]? = nil, projectLooks: Bool? = nil) {
         self.projects = projects
         self.folders = folders
+        self.projectLooks = projectLooks
       }
 
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(projects, forKey: .projects)
         try c.encodeIfPresent(folders, forKey: .folders)
+        try c.encodeIfPresent(projectLooks, forKey: .projectLooks)
       }
     }
 
@@ -6784,6 +6788,86 @@ extension ArgusProtocol {
     }
 
     public struct ProjectsRenameFolderResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct ProjectsSetColorParams: Codable, Sendable {
+      public var repoRoot: String
+      public var color: ProjectColor?
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repo_root"
+        case color = "color"
+      }
+
+      public init(repoRoot: String, color: ProjectColor? = nil) {
+        self.repoRoot = repoRoot
+        self.color = color
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(color, forKey: .color)
+      }
+    }
+
+    public struct ProjectsSetColorResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct ProjectsSetFolderAppearanceParams: Codable, Sendable {
+      public var folderId: String
+      public var color: ProjectColor?
+      public var icon: ProjectFolderIcon?
+
+      enum CodingKeys: String, CodingKey {
+        case folderId = "folder_id"
+        case color = "color"
+        case icon = "icon"
+      }
+
+      public init(folderId: String, color: ProjectColor? = nil, icon: ProjectFolderIcon? = nil) {
+        self.folderId = folderId
+        self.color = color
+        self.icon = icon
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(folderId, forKey: .folderId)
+        try c.encode(color, forKey: .color)
+        try c.encode(icon, forKey: .icon)
+      }
+    }
+
+    public struct ProjectsSetFolderAppearanceResult: Codable, Sendable {
       public var accepted: Bool
 
       enum CodingKeys: String, CodingKey {
@@ -12499,6 +12583,18 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.ProjectsRenameFolderParams
       public typealias Result = ArgusProtocol.MethodsTypes.ProjectsRenameFolderResult
       public static let name = "projects.rename_folder"
+    }
+
+    public enum ProjectsSetColor: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ProjectsSetColorParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ProjectsSetColorResult
+      public static let name = "projects.set_color"
+    }
+
+    public enum ProjectsSetFolderAppearance: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ProjectsSetFolderAppearanceParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ProjectsSetFolderAppearanceResult
+      public static let name = "projects.set_folder_appearance"
     }
 
     public enum ProposalsAccept: RemoteCommand {

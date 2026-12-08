@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { DesignRef, LinkedIssue } from "./models/integrations";
 import { RunnerIcon } from "./models/llm";
+import { ProjectColor, ProjectFolderIcon } from "./models/projectLook";
 import { SessionCompareGroup, SessionPullRequest } from "./models/sessions";
 import { SlackChannelRef, SlackTriggerMatch } from "./models/slack";
 
@@ -17,6 +18,8 @@ export const RemoteProject = z.object({
   accent: z.string().nullable().optional(),
   /** The sidebar folder it's grouped in; absent at the top level and from older hosts. */
   folder_id: z.string().nullable().optional(),
+  /** The badge colour the user picked; absent means the hash of its path picks one. */
+  color: ProjectColor.nullable().optional(),
 });
 export type RemoteProject = z.infer<typeof RemoteProject>;
 
@@ -24,6 +27,10 @@ export type RemoteProject = z.infer<typeof RemoteProject>;
 export const ProjectFolder = z.object({
   id: z.string(),
   name: z.string(),
+  /** Tints the folder's icon; absent keeps the neutral look. */
+  color: ProjectColor.nullable().optional(),
+  /** Replaces the plain folder icon. */
+  icon: ProjectFolderIcon.nullable().optional(),
 });
 export type ProjectFolder = z.infer<typeof ProjectFolder>;
 

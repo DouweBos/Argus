@@ -35,6 +35,11 @@ import dev.houwert.argus.core.stores.RootPull
 import dev.houwert.argus.core.stores.loadGitStatus
 import dev.houwert.argus.core.stores.moveProjectToFolder
 import dev.houwert.argus.core.stores.pullRoot
+import dev.houwert.argus.core.stores.setProjectColor
+import dev.houwert.argus.ui.projects.ProjectColorPanel
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import dev.houwert.argus.desktop.DesktopModel
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
@@ -66,6 +71,8 @@ class SidebarProjectContext(
   val search: String,
   val folded: Set<String>,
   val folders: List<ProjectFolder>,
+  /** The host takes a project colour; an older one would fail the call. */
+  val canSetColor: Boolean,
   val drag: SidebarDrag,
   val toggleFold: (String) -> Unit,
   val prompt: (SidebarPrompt) -> Unit,
@@ -112,6 +119,7 @@ private fun ProjectHeaderRow(context: SidebarProjectContext, project: RemoteProj
   val toggle = { context.toggleFold(project.repoRoot) }
   val move = { folderId: String? -> scope.launch { model.host.moveProjectToFolder(project.repoRoot, folderId) }; Unit }
   val drag = context.drag
+  var picking by remember { mutableStateOf(false) }
   // Dropping on a project lands where that project is: its folder, or the top level.
   val target = SidebarDropTarget(project.folderId)
   ContextMenuBox(
@@ -137,6 +145,9 @@ private fun ProjectHeaderRow(context: SidebarProjectContext, project: RemoteProj
       DropdownMenuItem({ Text("Project Settings") }, { dismiss(); track("project_settings"); model.navigate(ArgusRoute.ProjectSettings(project.repoRoot)) }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.gear, null) })
       DropdownMenuItem({ Text("Show in File Manager") }, { dismiss(); track("reveal"); model.reveal(project.repoRoot) }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.folder, null) })
       MoveToFolderMenuItem(project, context.folders, dismiss, move) { context.prompt(SidebarPrompt.NewFolder(project)) }
+      if (context.canSetColor) {
+        DropdownMenuItem({ Text("Color") }, { dismiss(); picking = true }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.palette, null) })
+      }
       DropdownMenuItem({ Text(if (folded) "Expand" else "Collapse") }, { dismiss(); toggle() }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(if (folded) ArgusIcon.chevronDown else ArgusIcon.chevronRight, null) })
       HorizontalDivider()
       DropdownMenuItem(
@@ -165,6 +176,9 @@ private fun ProjectHeaderRow(context: SidebarProjectContext, project: RemoteProj
         FlatIconButton(ArgusIcon.plus, "New session in ${project.name}", size = 22.dp) { model.showNewSession(project.repoRoot) }
       }
       FlatIconButton(if (folded) ArgusIcon.chevronRight else ArgusIcon.chevronDown, if (folded) "Expand" else "Collapse", size = 22.dp, onClick = toggle)
+    }
+    LookPopover(picking, { picking = false }) {
+      ProjectColorPanel(project.name, project.repoRoot, project.color, { color -> scope.launch { model.host.setProjectColor(project.repoRoot, color) } })
     }
   }
 }

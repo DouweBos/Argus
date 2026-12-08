@@ -248,7 +248,7 @@ describe("admin passthrough dispatch", () => {
       {},
       makeCtx(["monitor", "admin"]),
     );
-    expect(res).toEqual({ projects: [], folders: [] });
+    expect(res).toEqual({ projects: [], folders: [], project_looks: true });
     expect(REMOTE_METHODS["projects.list"]).toBe("monitor");
   });
 });

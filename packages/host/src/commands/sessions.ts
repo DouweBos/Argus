@@ -32,6 +32,8 @@ import {
   listProjectFolders,
   moveProjectToFolder,
   renameProjectFolder,
+  setProjectColor,
+  setProjectFolderAppearance,
 } from "../services/session/projectFolders";
 import { setSessionDesignRefs } from "../services/session/sessionOps";
 import { previewCleanup, runCleanup } from "../services/worktreeCleanup/sweep";
@@ -48,6 +50,12 @@ export function registerSessionCommands(): void {
     renameProjectFolder(p.id, p.name),
   );
   defineTypedCommand("delete_project_folder", (p) => deleteProjectFolder(p.id));
+  defineTypedCommand("set_project_folder_appearance", (p) =>
+    setProjectFolderAppearance(p.id, p.color, p.icon),
+  );
+  defineTypedCommand("set_project_color", (p) =>
+    setProjectColor(p.repoRoot, p.color),
+  );
   defineTypedCommand("move_project_to_folder", (p) =>
     moveProjectToFolder(p.repoRoot, p.folderId),
   );
