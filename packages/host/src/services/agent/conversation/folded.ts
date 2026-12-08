@@ -29,6 +29,8 @@ import { stampUserMessage } from "../../session/lastMessage";
 import { noteTurnStarted } from "../attribution/attribution";
 import { saveConversation } from "../chatHistory";
 import { runnerCommandFor } from "../runnerCommand";
+import { hidePinnedDraft } from "./drafts";
+import { pinStreamingReply, unpinReply } from "./pinnedReply";
 
 /**
  * Mid-turn history writes, at most this often: a long chat is megabytes. Turn
@@ -68,6 +70,7 @@ export function untrack(agentId: string): void {
   const entry = tracked.get(agentId);
   clearTimeout(entry?.saveTimer);
   tracked.delete(agentId);
+  unpinReply(agentId);
   dropLive(agentId);
 }
 
@@ -190,7 +193,11 @@ export function userMessage(
 ): void {
   const { sent, ...rest } = options;
   const command = runnerCommandFor(agentId, sent ?? text);
+  const pinned = pinStreamingReply(agentId, (fn) => update(agentId, entry, fn));
   update(agentId, entry, (c) => withUserMessage(c, text, { ...rest, command }));
+  if (pinned) {
+    hidePinnedDraft(agentId);
+  }
   stampUserMessage(entry.sessionId);
   noteTurnStarted(entry.sessionId, options.checkpointId);
   maybeGenerateTitle(agentId, entry, text);

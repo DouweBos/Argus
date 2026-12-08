@@ -70,6 +70,7 @@ import { runnerCommandFor } from "../runnerCommand";
 import { isSessionViewed } from "../warmPolicy";
 import { observeArtifactCalls } from "./artifactTelemetry";
 import { parseCliDiagnostic } from "./cliDiagnostics";
+import { setPinnedDraftSink } from "./drafts";
 import {
   conversationOf,
   maybeGenerateTitle,
@@ -89,6 +90,7 @@ import {
   notifyPrompt,
   notifyTeammateMessage,
 } from "./hostNotifications";
+import { placePinnedReply, unpinReply, withPinnedText } from "./pinnedReply";
 
 const AWAITING_ANSWER_GRACE_MS = 750;
 const PERMISSION_RETRY_MS = 50;
@@ -101,6 +103,12 @@ export function startHostConversations(): void {
     return;
   }
   setHostFolding(true);
+  setPinnedDraftSink((agentId, text) => {
+    const entry = trackedEntry(agentId);
+    if (entry) {
+      update(agentId, entry, (c) => withPinnedText(agentId, c, text));
+    }
+  });
   unsubscribe = addHostEventSink((channel, args) => {
     try {
       route(channel, args[0]);
@@ -117,6 +125,7 @@ export function startHostConversations(): void {
 export function stopHostConversations(): void {
   unsubscribe?.();
   unsubscribe = null;
+  setPinnedDraftSink(null);
   setHostFolding(false);
   for (const agentId of trackedAgentIds()) {
     save(agentId);
@@ -315,7 +324,9 @@ function streamLine(agentId: string, entry: Tracked, line: string): void {
     return;
   }
   const before = conversationOf(agentId);
-  update(agentId, entry, (c) => reduceEvent(c, event));
+  update(agentId, entry, (c) =>
+    placePinnedReply(agentId, c, reduceEvent(c, event), event),
+  );
   observeWake(before, conversationOf(agentId));
   if (event.type === "user") {
     observeSubagents(entry.sessionId, before, event);
@@ -337,6 +348,7 @@ function streamLine(agentId: string, entry: Tracked, line: string): void {
   }
   // A result isn't the agent going idle; hold it until the turn ends.
   if (event.type === "result") {
+    unpinReply(agentId);
     // The turn is over, so a prompt in it the runner isn't holding never gets an answer.
     const live = appState.agentPendingPermissions.get(agentId);
     update(agentId, entry, (c) =>

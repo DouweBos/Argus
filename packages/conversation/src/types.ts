@@ -94,6 +94,8 @@ export type LlmStreamEvent =
   | {
       message: {
         content: LlmContentBlock[];
+        /** The API message; one per content block shares it. */
+        id?: string;
         model: string;
         usage: TokenUsage;
       };
