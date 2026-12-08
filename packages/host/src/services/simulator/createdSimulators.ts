@@ -1,6 +1,6 @@
 /**
- * Simulators the pool created, so disk cleanup only ever deletes Argus's own:
- * `$ARGUS_HOME/simulators.json`.
+ * Simulators Argus created: the pool's, and those a session's agents made, so
+ * cleanup only ever deletes Argus's own: `$ARGUS_HOME/simulators.json`.
  */
 
 import path from "node:path";
@@ -14,6 +14,8 @@ export interface CreatedSimulator {
   name: string;
   repo_root: string;
   created_at: number;
+  /** An agent of this session made it; it goes with the session's folder. Absent on the pool's. */
+  session_id?: string;
 }
 
 function filePath(): string {
@@ -39,4 +41,8 @@ export function recordCreatedSimulator(sim: CreatedSimulator): void {
 
 export function forgetCreatedSimulator(udid: string): void {
   save(loadCreatedSimulators().filter((s) => s.udid !== udid));
+}
+
+export function sessionSimulators(sessionId: string): CreatedSimulator[] {
+  return loadCreatedSimulators().filter((s) => s.session_id === sessionId);
 }

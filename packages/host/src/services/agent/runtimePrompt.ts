@@ -172,6 +172,9 @@ function iosLines(
       "A simulator is reserved for you the first time you run `conductor` without `--device` — you don't need `start-device` for it.",
     );
   }
+  lines.push(
+    "A simulator you create yourself (`conductor start-device --name <name>`) is deleted with this session.",
+  );
   if (attached.length > 0) {
     lines.push(
       reservation

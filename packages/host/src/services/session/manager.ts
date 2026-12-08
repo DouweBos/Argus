@@ -32,6 +32,7 @@ import { stopLanguageServers } from "../lsp/manager";
 import { collectAllProjects } from "../mcp/projectDiscovery";
 import { disposeScratchPad } from "../scratchPad/manager";
 import { updateScratchPadRecord } from "../scratchPad/store";
+import { deleteSessionSimulators } from "../simulator/agentSimulators";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import {
   createTerminal,
@@ -1819,6 +1820,7 @@ export async function deleteSession(
     appState.sessions.delete(id);
     emitHostEvent("session:deleted", id);
     info(`Deleted session ${id}`);
+    deleteSessionSimulators(id, "deleted").catch(() => undefined);
 
     return;
   }
@@ -1910,6 +1912,7 @@ export async function deleteSession(
     appState.sessions.delete(taskId);
     emitHostEvent("session:deleted", taskId);
     info(`Deleted session ${taskId} (background)`);
+    await deleteSessionSimulators(taskId, "deleted").catch(() => undefined);
   })();
 }
 

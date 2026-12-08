@@ -101,6 +101,7 @@ import { isSecretRequestTool } from "../secretRequest/toolName";
 import { loadArgusConfig } from "../session/argusConfig";
 import { incrementCommandMetric } from "../session/commandMetrics";
 import { sessionRunnerId } from "../session/models";
+import { observeSimulatorCreation } from "../simulator/agentSimulators";
 import { simulatorPool } from "../simulator/pool";
 import { noteSuccessfulTurn } from "../starPrompt/starPrompt";
 import {
@@ -1413,6 +1414,10 @@ export function onStreamLine(agentId: string, line: string): void {
       // Non-fatal.
     }
   }
+
+  observeSimulatorCreation(agentId, session.sessionId, line)?.catch(
+    () => undefined,
+  );
 
   // Tool-use heartbeat: cheap substring gate first.
   if (line.includes('"type":"tool_use"')) {

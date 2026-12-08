@@ -588,13 +588,17 @@ Builds leave output behind that nothing owns once its worktree is gone.
 **Settings → Worktrees → Disk** measures it when you open the page and
 reclaims it with **Reclaim**:
 
-| What                          | Removed when                                                                                                                                                |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Released worktree folders** | You reclaim them. Automatic cleanup leaves them, they're the warm caches the next session uses.                                                             |
-| **Xcode build data**          | Its DerivedData folder's workspace was in an Argus worktree folder that no longer exists. Other DerivedData is never touched.                               |
-| **Simulators**                | Argus created it for a project you've since removed, and it's shut down. Simulators you made yourself are never touched.                                    |
-| **Leftovers**                 | A folder in a worktree location that isn't a worktree (a removal that stopped halfway), untouched for an hour; or an agent temp folder whose agent is gone. |
-| **Disposable output**         | A project declared it under [`disk_cleanup`](./project-settings.md#disk_cleanup--disposable-build-output).                                                  |
+| What                          | Removed when                                                                                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Released worktree folders** | You reclaim them. Automatic cleanup leaves them, they're the warm caches the next session uses.                                                                           |
+| **Xcode build data**          | Its DerivedData folder's workspace was in an Argus worktree folder that no longer exists. Other DerivedData is never touched.                                             |
+| **Simulators**                | Argus created it for a project you've since removed and it's shut down, or an agent created it for a session that's gone. Simulators you made yourself are never touched. |
+| **Leftovers**                 | A folder in a worktree location that isn't a worktree (a removal that stopped halfway), untouched for an hour; or an agent temp folder whose agent is gone.               |
+| **Disposable output**         | A project declared it under [`disk_cleanup`](./project-settings.md#disk_cleanup--disposable-build-output).                                                                |
+
+A simulator an agent creates (`conductor start-device --name …`, `xcrun simctl
+create`) is recorded as its session's and is shut down and deleted when that
+session is deleted; one another session's agent is using is left alone.
 
 A folder with a `.git` in it is never a leftover: it may hold the only copy
 of someone's work. Nothing is deleted through a symlink, and a worktree an

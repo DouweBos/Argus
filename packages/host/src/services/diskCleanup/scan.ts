@@ -22,6 +22,10 @@ import { worktreeRootsForRepo } from "../session/worktreeLocation";
 import { discardFreeSlots, isPoolBusy } from "../session/worktreePool";
 import { loadFreeSlots } from "../session/worktreePoolStore";
 import {
+  deleteRecordedSimulator,
+  simulatorHeldOutside,
+} from "../simulator/agentSimulators";
+import {
   forgetCreatedSimulator,
   loadCreatedSimulators,
 } from "../simulator/createdSimulators";
@@ -170,7 +174,15 @@ async function simulatorItems(): Promise<FoundItem[]> {
       forgetCreatedSimulator(sim.udid);
       continue;
     }
-    if (
+    if (sim.session_id) {
+      // An agent's: it goes once its session no longer has a folder.
+      if (
+        appState.sessions.has(sim.session_id) ||
+        simulatorHeldOutside(sim.udid, sim.session_id)
+      ) {
+        continue;
+      }
+    } else if (
       appState.repoRoots.has(sim.repo_root) ||
       reserved.has(sim.udid) ||
       device.booted
@@ -184,10 +196,7 @@ async function simulatorItems(): Promise<FoundItem[]> {
       path: simulatorDir(sim.udid),
       paths: [simulatorDir(sim.udid)],
       bytes: null,
-      remove: async () => {
-        await execFileAsync("xcrun", ["simctl", "delete", sim.udid]);
-        forgetCreatedSimulator(sim.udid);
-      },
+      remove: () => deleteRecordedSimulator(sim),
     });
   }
 

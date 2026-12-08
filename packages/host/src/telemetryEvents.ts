@@ -942,6 +942,11 @@ export interface EventMap {
     freed_bucket: "<1gb" | "0" | "1-10gb" | "10-100gb" | "100gb+";
     failed: boolean;
   };
+  /** Simulators a session's agents made, deleted with its folder. */
+  session_simulators_deleted: {
+    trigger: "deleted" | "paused";
+    count_bucket: "0" | "1" | "2-5" | "6+";
+  };
   project_folder_action: {
     action: "created" | "deleted" | "project_moved" | "renamed";
     /** Only on `deleted`: how many projects went back to the top level. */
