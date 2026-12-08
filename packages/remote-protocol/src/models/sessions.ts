@@ -17,6 +17,10 @@ export const SessionKind = z.enum([
 ]);
 export type SessionKind = z.infer<typeof SessionKind>;
 
+/** Where a new agent started from a project's home works: its checkout, or a new worktree. */
+export const NewAgentWorkspace = z.enum(["current", "worktree"]);
+export type NewAgentWorkspace = z.infer<typeof NewAgentWorkspace>;
+
 /** Lifecycle state of a session. */
 export const SessionStatus = z.union([
   z.enum(["deleting", "initializing", "ready"]),
@@ -104,6 +108,8 @@ export const Session = z.object({
   push_locked: z.boolean().optional(),
   /** The session's base is protected, so it lands through a pull request, not a merge. */
   merge_locked: z.boolean().optional(),
+  /** On a project root: where an agent started from its home works by default. */
+  new_agent_workspace: NewAgentWorkspace.optional(),
   /** Optional human-readable description for the UI. */
   description: z.string(),
   /** Original display name as entered by the user. Shown in the UI when present. */

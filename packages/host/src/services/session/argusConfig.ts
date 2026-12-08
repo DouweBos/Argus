@@ -12,12 +12,14 @@ import path from "node:path";
 import { info, warn } from "@argus/host/logger";
 import { emitHostEvent } from "../../bus";
 import { appState } from "../../state";
+import { loadAppSettings } from "../appSettings/store";
 import { capture } from "../telemetry/telemetry";
 import {
   type HostArgusConfig,
   loadHostArgusConfig,
   saveHostArgusConfig,
 } from "../userProjectSettings/store";
+import { normalizeNewAgentWorkspace } from "./argusConfigNormalize";
 import {
   applyDefaults,
   mergeConfig,
@@ -374,10 +376,14 @@ function withoutNulls(raw: RawConfig): RawConfig {
 }
 
 /**
- * Marks a repo's sessions with what the project won't let them do with their
- * branches. The config and default branch are read once for the whole list.
+ * Marks a repo's sessions with what the project's config decides for them:
+ * what it won't let them do with their branches, and where an agent started
+ * from the project root works by default. The config and default branch are
+ * read once for the whole list.
  */
-export function landingLocks(repoRoot: string): (session: Session) => Session {
+export function projectSessionFlags(
+  repoRoot: string,
+): (session: Session) => Session {
   let config: ArgusConfig | null = null;
   try {
     config = loadArgusConfig(repoRoot);
@@ -393,8 +399,16 @@ export function landingLocks(repoRoot: string): (session: Session) => Session {
     protectedSet.add(lockedDefault);
   }
 
+  const newAgentWorkspace =
+    config?.new_agent_workspace ??
+    normalizeNewAgentWorkspace(loadAppSettings().new_agent_workspace) ??
+    "current";
+
   return (session) => ({
     ...session,
+    ...(session.kind === "project_root"
+      ? { new_agent_workspace: newAgentWorkspace }
+      : {}),
     push_locked: lockedDefault !== null && session.branch === lockedDefault,
     merge_locked:
       session.kind === "worktree" &&

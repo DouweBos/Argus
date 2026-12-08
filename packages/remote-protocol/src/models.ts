@@ -9,7 +9,11 @@ import { z } from "zod";
 import { DesignRef, LinkedIssue } from "./models/integrations";
 import { RunnerIcon } from "./models/llm";
 import { ProjectColor, ProjectFolderIcon } from "./models/projectLook";
-import { SessionCompareGroup, SessionPullRequest } from "./models/sessions";
+import {
+  NewAgentWorkspace,
+  SessionCompareGroup,
+  SessionPullRequest,
+} from "./models/sessions";
 import { SlackChannelRef, SlackTriggerMatch } from "./models/slack";
 
 export const RemoteProject = z.object({
@@ -135,6 +139,12 @@ export const RemoteSession = z.object({
   push_locked: z.boolean().optional(),
   /** The base is protected, so this lands through a pull request. Absent on older hosts. */
   merge_locked: z.boolean().optional(),
+  /**
+   * On a project root: where an agent started from its home works by default,
+   * from `.argus.json` or else the app setting. Absent elsewhere and on older
+   * hosts, which means `current`.
+   */
+  new_agent_workspace: NewAgentWorkspace.optional(),
   /** The other repositories a cross-project session spans. Absent on a single-repo session and older hosts. */
   linked_repos: z.array(RemoteSessionLinkedRepo).optional(),
   /** On a linked repo's session: the cross-project session it belongs to. Absent otherwise. */

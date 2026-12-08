@@ -9,6 +9,7 @@
 import type { AutonomyLevel } from "../automation/models";
 import type { McpServers } from "../mcp/userConfig";
 import type {
+  NewAgentWorkspace,
   StarPromptProgress,
   UsageModelFilter,
 } from "@argus/remote-protocol";
@@ -93,6 +94,11 @@ export interface AppSettings {
   teammate_thread_rollover_turns?: number;
   /** Claude model the Argus assistant runs on. Absent lets Claude Code pick. */
   assistant_model?: string;
+  /**
+   * Where an agent started from a project's home works by default, for every
+   * project whose `.argus.json` doesn't say. Defaults to `current`.
+   */
+  new_agent_workspace?: NewAgentWorkspace;
   /**
    * Suggest replies after an agent's turn ends, from its last message, using
    * a small model. Defaults to true.

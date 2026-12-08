@@ -41,6 +41,12 @@ public final class StartWorkspace {
     await bases.load(repoRoot: repoRoot, projectRootBranch: rootBranch, store: store)
   }
 
+  /// Where a start on this session begins: a project root follows its project's (or the app's)
+  /// `new_agent_workspace`; anywhere else stays in the session.
+  public static func defaultKind(for session: RemoteSession?) -> Kind {
+    session?.kind == .projectRoot && session?.newAgentWorkspace == Kind.worktree.rawValue ? .worktree : .current
+  }
+
   /// "Current checkout" on a project's root, "This worktree" on a worktree, "This session" elsewhere.
   public static func currentLabel(for kind: RemoteSessionKind?) -> String {
     if kind == .projectRoot { return "Current checkout" }

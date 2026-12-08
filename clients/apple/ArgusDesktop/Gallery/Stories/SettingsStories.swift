@@ -137,6 +137,7 @@
       ]),
       "protected_branches": .array([.string("main"), .string("release")]),
       "protect_default_branch": .bool(true),
+      "new_agent_workspace": .string("worktree"),
     ]
 
     private static let acpDraft = CustomRunnerDraft(

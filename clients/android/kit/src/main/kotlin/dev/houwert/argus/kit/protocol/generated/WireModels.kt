@@ -789,6 +789,7 @@ data class AppSettings(
   @SerialName("teammates_enabled") val teammatesEnabled: Boolean? = null,
   @SerialName("assistant_model") val assistantModel: String? = null,
   @SerialName("teammate_thread_rollover_turns") val teammateThreadRolloverTurns: Long? = null,
+  @SerialName("new_agent_workspace") val newAgentWorkspace: NewAgentWorkspace? = null,
   @SerialName("follow_up_suggestions") val followUpSuggestions: Boolean? = null,
   @SerialName("claude_artifacts") val claudeArtifacts: Boolean? = null,
   @SerialName("stream_agent_replies") val streamAgentReplies: Boolean? = null,
@@ -856,6 +857,7 @@ data class ArgusConfig(
   @SerialName("protected_branches") val protectedBranches: List<String>,
   @SerialName("default_base_branch") val defaultBaseBranch: String? = null,
   @SerialName("single_runtime") val singleRuntime: Boolean? = null,
+  @SerialName("new_agent_workspace") val newAgentWorkspace: NewAgentWorkspace? = null,
   @SerialName("auto_continue_on_limit") val autoContinueOnLimit: Boolean? = null,
   @SerialName("auto_switch_account_on_limit") val autoSwitchAccountOnLimit: Boolean? = null,
   @SerialName("protect_default_branch") val protectDefaultBranch: Boolean? = null,
@@ -5180,6 +5182,18 @@ data class MoveWorktreesResult(
 )
 
 @Serializable
+@JvmInline
+value class NewAgentWorkspace(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val current = NewAgentWorkspace("current")
+    val worktree = NewAgentWorkspace("worktree")
+    val entries: List<NewAgentWorkspace> = listOf(current, worktree)
+  }
+}
+
+@Serializable
 data class NodeProps(
   @SerialName("class") val `class`: String? = null,
   @SerialName("id") val id: String? = null,
@@ -7252,6 +7266,7 @@ data class RemoteSession(
   @SerialName("compare_group") val compareGroup: SessionCompareGroup? = null,
   @SerialName("push_locked") val pushLocked: Boolean? = null,
   @SerialName("merge_locked") val mergeLocked: Boolean? = null,
+  @SerialName("new_agent_workspace") val newAgentWorkspace: NewAgentWorkspace? = null,
   @SerialName("linked_repos") val linkedRepos: List<RemoteSessionLinkedRepo>? = null,
   @SerialName("cross_project_of") val crossProjectOf: String? = null,
 )
@@ -8150,6 +8165,7 @@ data class Session(
   @SerialName("cross_project_of") val crossProjectOf: String? = null,
   @SerialName("push_locked") val pushLocked: Boolean? = null,
   @SerialName("merge_locked") val mergeLocked: Boolean? = null,
+  @SerialName("new_agent_workspace") val newAgentWorkspace: NewAgentWorkspace? = null,
   @SerialName("description") val description: String,
   @SerialName("display_name") val displayName: String? = null,
   @SerialName("env_index") val envIndex: Double? = null,

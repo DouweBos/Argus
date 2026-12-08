@@ -41,9 +41,15 @@ export function useStartComposer(
     }),
     [session.id, session.kind, session.repo_root],
   );
-  const openedOn = initialWorkspace(
-    context,
-    session.kind === "project_root" ? "worktree" : "current",
+  // A project's home opens where the project's (or the app's) setting says.
+  // Read once, so telemetry compares against what the composer opened on.
+  const [openedOn] = useState<StartWorkspace>(() =>
+    initialWorkspace(
+      context,
+      session.kind === "project_root"
+        ? (session.new_agent_workspace ?? "current")
+        : "current",
+    ),
   );
   const [workspace, setWorkspace] = useState<StartWorkspace>(openedOn);
   const [prompt, setPrompt] = useState("");

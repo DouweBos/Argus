@@ -78,18 +78,19 @@ fun SetupFailed(session: RemoteSession) {
 @Composable
 fun SessionDeleting(session: RemoteSession) = SessionDeletingView(session.progress)
 
-/** "What should we build in <project>?" over the composer, starting in this session's checkout. */
+/** "What should we build in <project>?" over the composer, starting where the project's default says. */
 @Composable
 fun StartPane(session: RemoteSession, started: (RemoteAgentStatus) -> Unit) {
   val app = LocalAppStore.current
   val router = LocalRouter.current
   val mode by app.prefs.defaultPermissionMode.collectAsState()
-  androidx.compose.runtime.key("start:${session.id}") {
+  val openedOn = StartWorkspace.defaultKind(session)
+  androidx.compose.runtime.key("start:${session.id}:${openedOn.rawValue}") {
     AgentStartPane(
       app.host,
       repoRoot = if (session.isOutsideProjects) null else session.repoRoot,
       sessionId = session.id,
-      workspace = StartWorkspace.Kind.Current,
+      workspace = openedOn,
       defaults = AgentStartDefaults(mode = mode?.rawValue),
       preferences = app.preferences,
     ) { outcome ->

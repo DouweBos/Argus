@@ -1,6 +1,7 @@
 /** Project config (a checked-in `.argus.json` plus the layer stored on the host) and per-developer project settings. */
 
 import { z } from "zod";
+import { NewAgentWorkspace } from "../sessions";
 import { ReleaseNotePatternConfig } from "./releaseNotes";
 
 /** A `setup.copy` / `setup.symlink` entry: a bare path/glob, or one with excludes. */
@@ -200,6 +201,9 @@ export const ArgusConfig = z.object({
     .describe(
       "Only one runtime may be active across all of this project's sessions.",
     ),
+  new_agent_workspace: NewAgentWorkspace.nullish().describe(
+    "Where an agent started from the project's home works by default: `current` (the checkout) or `worktree` (a new worktree). Absent follows the app setting.",
+  ),
   auto_continue_on_limit: z
     .boolean()
     .nullish()

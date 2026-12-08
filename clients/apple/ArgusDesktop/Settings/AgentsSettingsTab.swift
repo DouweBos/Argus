@@ -30,6 +30,17 @@ struct AgentsSettingsTab: View {
             ForEach(DefaultPermissionMode.allCases, id: \.self) { Text($0.label).tag($0) }
           }
         }
+        if let settings = host.settings {
+          SettingsRow(
+            "New agents start in",
+            description: "Where an agent started from a project's home works. A project's settings can override it."
+          ) {
+            Picker("New agents start in", selection: newAgentWorkspace(settings)) {
+              Text("Current checkout").tag(ArgusProtocol.NewAgentWorkspace.current)
+              Text(StartWorkspace.worktreeLabel).tag(ArgusProtocol.NewAgentWorkspace.worktree)
+            }
+          }
+        }
       }
 
       Section("Follow-up suggestions") {
@@ -228,6 +239,18 @@ struct AgentsSettingsTab: View {
         Task {
           await host.save(.automationsEnabled, ["automations_enabled": .bool(next)]) {
             $0.automationsEnabled = next
+          }
+        }
+      })
+  }
+
+  private func newAgentWorkspace(_ settings: ArgusProtocol.AppSettings) -> Binding<ArgusProtocol.NewAgentWorkspace> {
+    Binding(
+      get: { settings.newAgentWorkspace ?? .current },
+      set: { next in
+        Task {
+          await host.save(.newAgentWorkspace, ["new_agent_workspace": .string(next.rawValue)]) {
+            $0.newAgentWorkspace = next
           }
         }
       })

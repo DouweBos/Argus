@@ -65,6 +65,7 @@ import { appState } from "../../state";
 import { currentDraft } from "../agent/conversation/drafts";
 import { onBrowserFrame } from "../browser/frameForward";
 import { wantsNotification } from "../notifications/categories";
+import { PREFS_CHANGED } from "../prefsChanged";
 import {
   forceStopSimulatorCapture,
   isSimulatorCapturing,
@@ -176,6 +177,32 @@ const SESSION_LIST_CHANNELS = new Set([
   "session:volumes-changed",
   "session:worktrees-moved",
 ]);
+
+/**
+ * The repo whose project-root default for new agents a broadcast may have
+ * changed: the project whose config was saved, or null (every project) when
+ * the app setting was. Undefined when the broadcast changes no default.
+ */
+function newAgentWorkspaceChanged(
+  channel: string,
+  args: unknown[],
+): string | null | undefined {
+  const payload = args[0] as
+    | { repoRoot?: unknown; settings?: unknown }
+    | undefined;
+  if (channel === "argus_config:changed") {
+    return typeof payload?.repoRoot === "string" ? payload.repoRoot : null;
+  }
+  if (
+    channel === PREFS_CHANGED &&
+    Array.isArray(payload?.settings) &&
+    payload.settings.includes("new_agent_workspace")
+  ) {
+    return null;
+  }
+
+  return undefined;
+}
 
 /**
  * The repo a session broadcast is about. The payloads are a mix — a whole
@@ -856,6 +883,16 @@ export class DeviceConnection
     // `session:status:<id>` is the only signal that setup finished (or failed),
     // so without it a typed client shows the session initializing forever.
     const statusOf = /^session:status:(.+)$/.exec(channel)?.[1];
+    // A project's root session carries where its home starts new agents,
+    // which its `.argus.json` or the app setting decides.
+    const defaultsOf = newAgentWorkspaceChanged(channel, args);
+    if (defaultsOf !== undefined) {
+      if (!this.scope) {
+        this.pushEvent("sessions.changed", null, { repo_root: defaultsOf });
+      }
+
+      return;
+    }
     if (SESSION_LIST_CHANNELS.has(channel) || statusOf) {
       if (!this.scope) {
         this.pushEvent("sessions.changed", null, {

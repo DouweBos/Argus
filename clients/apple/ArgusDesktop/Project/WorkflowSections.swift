@@ -54,6 +54,16 @@ struct AgentSection: View {
       text: "Agent-level options for this project."
     )
     Section {
+      Picker(selection: $draft.newAgentWorkspace) {
+        Text("App default").tag("")
+        Text("Current checkout").tag(StartWorkspace.Kind.current.rawValue)
+        Text(StartWorkspace.worktreeLabel).tag(StartWorkspace.Kind.worktree.rawValue)
+      } label: {
+        Text("New agents start in")
+        Text("Where an agent started from the project's home works. App default follows Settings → Agents.")
+      }
+    }
+    Section {
       Toggle("Continue agents automatically when a usage limit resets", isOn: $draft.autoContinueOnLimit)
       Toggle(isOn: $draft.autoSwitchAccountOnLimit) {
         Text("Switch Claude accounts when one reaches its usage limit")

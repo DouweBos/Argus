@@ -29,6 +29,10 @@ private struct StartWorkspaceModifier: ViewModifier {
             ? model.worktreeStarter(repoRoot: session.repoRoot, baseBranch: workspace.base, replacing: agentId)
             : nil
         })
+      // Opens on the project's default, and follows it when Settings change it.
+      .task(id: session.map { "\($0.id):\(StartWorkspace.defaultKind(for: $0).rawValue)" }) {
+        if let session { workspace.kind = StartWorkspace.defaultKind(for: session) }
+      }
   }
 }
 

@@ -1910,6 +1910,7 @@ extension ArgusProtocol {
     public var teammatesEnabled: Bool?
     public var assistantModel: String?
     public var teammateThreadRolloverTurns: Int?
+    public var newAgentWorkspace: NewAgentWorkspace?
     public var followUpSuggestions: Bool?
     public var claudeArtifacts: Bool?
     public var streamAgentReplies: Bool?
@@ -1977,6 +1978,7 @@ extension ArgusProtocol {
       case teammatesEnabled = "teammates_enabled"
       case assistantModel = "assistant_model"
       case teammateThreadRolloverTurns = "teammate_thread_rollover_turns"
+      case newAgentWorkspace = "new_agent_workspace"
       case followUpSuggestions = "follow_up_suggestions"
       case claudeArtifacts = "claude_artifacts"
       case streamAgentReplies = "stream_agent_replies"
@@ -2026,7 +2028,7 @@ extension ArgusProtocol {
       case starPromptProgress = "star_prompt_progress"
     }
 
-    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, simulatorMatchKeyboardLayout: Bool? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil, starPrompt: Bool? = nil, starPromptProgress: StarPromptProgress? = nil) {
+    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, simulatorMatchKeyboardLayout: Bool? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil, starPrompt: Bool? = nil, starPromptProgress: StarPromptProgress? = nil) {
       self.worktreesBaseDir = worktreesBaseDir
       self.automationWorktreesBaseDir = automationWorktreesBaseDir
       self.cloneParentDir = cloneParentDir
@@ -2045,6 +2047,7 @@ extension ArgusProtocol {
       self.teammatesEnabled = teammatesEnabled
       self.assistantModel = assistantModel
       self.teammateThreadRolloverTurns = teammateThreadRolloverTurns
+      self.newAgentWorkspace = newAgentWorkspace
       self.followUpSuggestions = followUpSuggestions
       self.claudeArtifacts = claudeArtifacts
       self.streamAgentReplies = streamAgentReplies
@@ -2114,6 +2117,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(teammatesEnabled, forKey: .teammatesEnabled)
       try c.encodeIfPresent(assistantModel, forKey: .assistantModel)
       try c.encodeIfPresent(teammateThreadRolloverTurns, forKey: .teammateThreadRolloverTurns)
+      try c.encodeIfPresent(newAgentWorkspace, forKey: .newAgentWorkspace)
       try c.encodeIfPresent(followUpSuggestions, forKey: .followUpSuggestions)
       try c.encodeIfPresent(claudeArtifacts, forKey: .claudeArtifacts)
       try c.encodeIfPresent(streamAgentReplies, forKey: .streamAgentReplies)
@@ -2193,6 +2197,7 @@ extension ArgusProtocol {
     public var protectedBranches: [String]
     public var defaultBaseBranch: String?
     public var singleRuntime: Bool?
+    public var newAgentWorkspace: NewAgentWorkspace?
     public var autoContinueOnLimit: Bool?
     public var autoSwitchAccountOnLimit: Bool?
     public var protectDefaultBranch: Bool?
@@ -2217,6 +2222,7 @@ extension ArgusProtocol {
       case protectedBranches = "protected_branches"
       case defaultBaseBranch = "default_base_branch"
       case singleRuntime = "single_runtime"
+      case newAgentWorkspace = "new_agent_workspace"
       case autoContinueOnLimit = "auto_continue_on_limit"
       case autoSwitchAccountOnLimit = "auto_switch_account_on_limit"
       case protectDefaultBranch = "protect_default_branch"
@@ -2230,7 +2236,7 @@ extension ArgusProtocol {
       case diskCleanup = "disk_cleanup"
     }
 
-    public init(setup: ArgusSetupConfig, teardown: TeardownConfig? = nil, terminals: [ArgusTerminalConfig], workspaceEnv: [WorkspaceEnvConfig], run: [ArgusRunCommand], relatedProjects: [RelatedProject]? = nil, browserUrl: String? = nil, browserPresets: [BrowserPresetConfig], protectedBranches: [String], defaultBaseBranch: String? = nil, singleRuntime: Bool? = nil, autoContinueOnLimit: Bool? = nil, autoSwitchAccountOnLimit: Bool? = nil, protectDefaultBranch: Bool? = nil, releaseNotePatterns: [ReleaseNotePatternConfig], simulatorDeeplinks: [SimulatorDeeplinkConfig], autoFetchMinutes: Double? = nil, llm: ArgusLlmConfig? = nil, tools: ArgusConfigTools? = nil, automations: ProjectAutomationConfig? = nil, worktreePool: WorktreePoolConfig? = nil, diskCleanup: DiskCleanupConfig? = nil) {
+    public init(setup: ArgusSetupConfig, teardown: TeardownConfig? = nil, terminals: [ArgusTerminalConfig], workspaceEnv: [WorkspaceEnvConfig], run: [ArgusRunCommand], relatedProjects: [RelatedProject]? = nil, browserUrl: String? = nil, browserPresets: [BrowserPresetConfig], protectedBranches: [String], defaultBaseBranch: String? = nil, singleRuntime: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, autoContinueOnLimit: Bool? = nil, autoSwitchAccountOnLimit: Bool? = nil, protectDefaultBranch: Bool? = nil, releaseNotePatterns: [ReleaseNotePatternConfig], simulatorDeeplinks: [SimulatorDeeplinkConfig], autoFetchMinutes: Double? = nil, llm: ArgusLlmConfig? = nil, tools: ArgusConfigTools? = nil, automations: ProjectAutomationConfig? = nil, worktreePool: WorktreePoolConfig? = nil, diskCleanup: DiskCleanupConfig? = nil) {
       self.setup = setup
       self.teardown = teardown
       self.terminals = terminals
@@ -2242,6 +2248,7 @@ extension ArgusProtocol {
       self.protectedBranches = protectedBranches
       self.defaultBaseBranch = defaultBaseBranch
       self.singleRuntime = singleRuntime
+      self.newAgentWorkspace = newAgentWorkspace
       self.autoContinueOnLimit = autoContinueOnLimit
       self.autoSwitchAccountOnLimit = autoSwitchAccountOnLimit
       self.protectDefaultBranch = protectDefaultBranch
@@ -2268,6 +2275,7 @@ extension ArgusProtocol {
       try c.encode(protectedBranches, forKey: .protectedBranches)
       try c.encodeIfPresent(defaultBaseBranch, forKey: .defaultBaseBranch)
       try c.encodeIfPresent(singleRuntime, forKey: .singleRuntime)
+      try c.encodeIfPresent(newAgentWorkspace, forKey: .newAgentWorkspace)
       try c.encodeIfPresent(autoContinueOnLimit, forKey: .autoContinueOnLimit)
       try c.encodeIfPresent(autoSwitchAccountOnLimit, forKey: .autoSwitchAccountOnLimit)
       try c.encodeIfPresent(protectDefaultBranch, forKey: .protectDefaultBranch)
@@ -14069,6 +14077,21 @@ extension ArgusProtocol {
     }
   }
 
+  public struct NewAgentWorkspace: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let current = NewAgentWorkspace(rawValue: "current")
+    public static let worktree = NewAgentWorkspace(rawValue: "worktree")
+  }
+
   public struct NodeProps: Codable, Sendable {
     public var `class`: String?
     public var id: String?
@@ -19387,6 +19410,7 @@ extension ArgusProtocol {
     public var compareGroup: SessionCompareGroup?
     public var pushLocked: Bool?
     public var mergeLocked: Bool?
+    public var newAgentWorkspace: NewAgentWorkspace?
     public var linkedRepos: [RemoteSessionLinkedRepo]?
     public var crossProjectOf: String?
 
@@ -19422,11 +19446,12 @@ extension ArgusProtocol {
       case compareGroup = "compare_group"
       case pushLocked = "push_locked"
       case mergeLocked = "merge_locked"
+      case newAgentWorkspace = "new_agent_workspace"
       case linkedRepos = "linked_repos"
       case crossProjectOf = "cross_project_of"
     }
 
-    public init(id: String, repoRoot: String, kind: RemoteSessionKind, branch: String, displayName: String? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, claudeAccountId: String? = nil, status: RemoteSessionStatus, setupError: String? = nil, progress: RemoteSessionProgress? = nil, deleteFailed: RemoteSessionDeleteFailed? = nil, availability: RemoteSessionAvailability? = nil, unavailableVolume: String? = nil, volume: String? = nil, linkedIssue: LinkedIssue? = nil, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, settled: Bool? = nil, workflowStatus: SessionWorkflowStatus? = nil, statusNote: String? = nil, archivedAt: Double? = nil, snoozedUntil: Double? = nil, unread: Bool? = nil, lastMessageAt: Double? = nil, compareGroup: SessionCompareGroup? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, linkedRepos: [RemoteSessionLinkedRepo]? = nil, crossProjectOf: String? = nil) {
+    public init(id: String, repoRoot: String, kind: RemoteSessionKind, branch: String, displayName: String? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, claudeAccountId: String? = nil, status: RemoteSessionStatus, setupError: String? = nil, progress: RemoteSessionProgress? = nil, deleteFailed: RemoteSessionDeleteFailed? = nil, availability: RemoteSessionAvailability? = nil, unavailableVolume: String? = nil, volume: String? = nil, linkedIssue: LinkedIssue? = nil, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, settled: Bool? = nil, workflowStatus: SessionWorkflowStatus? = nil, statusNote: String? = nil, archivedAt: Double? = nil, snoozedUntil: Double? = nil, unread: Bool? = nil, lastMessageAt: Double? = nil, compareGroup: SessionCompareGroup? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, linkedRepos: [RemoteSessionLinkedRepo]? = nil, crossProjectOf: String? = nil) {
       self.id = id
       self.repoRoot = repoRoot
       self.kind = kind
@@ -19458,6 +19483,7 @@ extension ArgusProtocol {
       self.compareGroup = compareGroup
       self.pushLocked = pushLocked
       self.mergeLocked = mergeLocked
+      self.newAgentWorkspace = newAgentWorkspace
       self.linkedRepos = linkedRepos
       self.crossProjectOf = crossProjectOf
     }
@@ -19495,6 +19521,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(compareGroup, forKey: .compareGroup)
       try c.encodeIfPresent(pushLocked, forKey: .pushLocked)
       try c.encodeIfPresent(mergeLocked, forKey: .mergeLocked)
+      try c.encodeIfPresent(newAgentWorkspace, forKey: .newAgentWorkspace)
       try c.encodeIfPresent(linkedRepos, forKey: .linkedRepos)
       try c.encodeIfPresent(crossProjectOf, forKey: .crossProjectOf)
     }
@@ -21820,6 +21847,7 @@ extension ArgusProtocol {
     public var crossProjectOf: String?
     public var pushLocked: Bool?
     public var mergeLocked: Bool?
+    public var newAgentWorkspace: NewAgentWorkspace?
     public var description: String
     public var displayName: String?
     public var envIndex: Double?
@@ -21853,6 +21881,7 @@ extension ArgusProtocol {
       case crossProjectOf = "cross_project_of"
       case pushLocked = "push_locked"
       case mergeLocked = "merge_locked"
+      case newAgentWorkspace = "new_agent_workspace"
       case description = "description"
       case displayName = "display_name"
       case envIndex = "env_index"
@@ -21875,7 +21904,7 @@ extension ArgusProtocol {
       case volume = "volume"
     }
 
-    public init(availability: SessionAvailability? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, branch: String, claudeAccountId: String? = nil, compareGroup: SessionCompareGroup? = nil, linkedRepos: [SessionLinkedRepo]? = nil, crossProjectOf: String? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, description: String, displayName: String? = nil, envIndex: Double? = nil, id: String, kind: SessionKind, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, linkedIssue: LinkedIssue? = nil, model: String? = nil, path: String, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, repoRoot: String, runnerId: String? = nil, setupTerminalId: String? = nil, status: SessionStatus, unavailableReason: String? = nil, deleteFailed: SessionDeleteFailed? = nil, unavailableVolume: String? = nil, volume: String? = nil) {
+    public init(availability: SessionAvailability? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, branch: String, claudeAccountId: String? = nil, compareGroup: SessionCompareGroup? = nil, linkedRepos: [SessionLinkedRepo]? = nil, crossProjectOf: String? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, description: String, displayName: String? = nil, envIndex: Double? = nil, id: String, kind: SessionKind, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, linkedIssue: LinkedIssue? = nil, model: String? = nil, path: String, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, repoRoot: String, runnerId: String? = nil, setupTerminalId: String? = nil, status: SessionStatus, unavailableReason: String? = nil, deleteFailed: SessionDeleteFailed? = nil, unavailableVolume: String? = nil, volume: String? = nil) {
       self.availability = availability
       self.baseBranch = baseBranch
       self.parentSessionId = parentSessionId
@@ -21887,6 +21916,7 @@ extension ArgusProtocol {
       self.crossProjectOf = crossProjectOf
       self.pushLocked = pushLocked
       self.mergeLocked = mergeLocked
+      self.newAgentWorkspace = newAgentWorkspace
       self.description = description
       self.displayName = displayName
       self.envIndex = envIndex
@@ -21922,6 +21952,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(crossProjectOf, forKey: .crossProjectOf)
       try c.encodeIfPresent(pushLocked, forKey: .pushLocked)
       try c.encodeIfPresent(mergeLocked, forKey: .mergeLocked)
+      try c.encodeIfPresent(newAgentWorkspace, forKey: .newAgentWorkspace)
       try c.encode(description, forKey: .description)
       try c.encodeIfPresent(displayName, forKey: .displayName)
       try c.encodeIfPresent(envIndex, forKey: .envIndex)
