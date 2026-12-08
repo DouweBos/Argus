@@ -49,6 +49,10 @@ import dev.houwert.argus.core.stores.loadQueue
 import dev.houwert.argus.core.stores.loadTranscript
 import dev.houwert.argus.core.stores.refreshTranscript
 import dev.houwert.argus.core.stores.watchAgent
+import dev.houwert.argus.core.teammates.SlackPostRef
+import dev.houwert.argus.core.teammates.SlackPosts
+import dev.houwert.argus.core.teammates.ThreadAnchor
+import dev.houwert.argus.core.teammates.ThreadAnchors
 import dev.houwert.argus.core.transcript.FileLinks
 import dev.houwert.argus.core.transcript.PendingPrompts
 import dev.houwert.argus.core.transcript.SimpleTranscript
@@ -112,6 +116,12 @@ fun AgentTranscript(
   simple: Boolean = LocalTranscriptSimple.current,
   /** What an empty chat shows in place of "Nothing yet". */
   emptyState: (@Composable () -> Unit)? = null,
+  /** A teammate's side threads, slotted into its chat by time as the messages that started them. */
+  threadAnchors: List<ThreadAnchor> = emptyList(),
+  openThread: ((ThreadAnchor) -> Unit)? = null,
+  /** A Slack thread's replies as Slack has them, each right after the reply it was posted from. */
+  slackPosts: List<SlackPostRef> = emptyList(),
+  slackPostActions: SlackPostActions? = null,
 ) {
   key(agentKey) {
     var shownArtifact by remember { mutableStateOf<ArtifactLink?>(null) }
@@ -122,13 +132,20 @@ fun AgentTranscript(
     }
     val viewer = remember { ImageViewerState() }
     val expansion = remember { mutableStateMapOf<String, Boolean>() }
-    val env = remember(host, messageMenu, openFileLink, openArtifact, autoExpandImageReads, openDutyRun) {
+    val latestOpenThread by rememberUpdatedState(openThread)
+    val anchorsById = remember(threadAnchors) { threadAnchors.associateBy { it.messageId } }
+    val postsById = remember(slackPosts) { slackPosts.associateBy { it.messageId } }
+    val env = remember(host, messageMenu, openFileLink, openArtifact, autoExpandImageReads, openDutyRun, anchorsById, openThread != null, postsById, slackPostActions) {
       TranscriptEnvironment(
         host, agentKey, openFileLink, artifacts, messageMenu, autoExpandImageReads, viewer, expansion, detached, openDutyRun,
+        threadAnchors = anchorsById,
+        openThread = if (openThread != null) { anchor -> latestOpenThread?.invoke(anchor) } else null,
+        slackPosts = postsById,
+        slackPostActions = slackPostActions,
       )
     }
     CompositionLocalProvider(LocalTranscript provides env, LocalOpenFileLink provides openFileLink) {
-      TranscriptList(host, agentKey, isLive, autoExpandImageReads, onWorkLogOpened, simple, modifier, emptyState)
+      TranscriptList(host, agentKey, isLive, autoExpandImageReads, onWorkLogOpened, simple, modifier, emptyState, threadAnchors, slackPosts)
       ImageViewerOverlay(viewer, host)
       shownArtifact?.let { ArtifactSheet(it) { shownArtifact = null } }
     }
@@ -166,6 +183,8 @@ private fun TranscriptList(
   simple: Boolean,
   modifier: Modifier,
   emptyState: (@Composable () -> Unit)?,
+  threadAnchors: List<ThreadAnchor>,
+  slackPosts: List<SlackPostRef>,
 ) {
   val theme = ArgusTheme.colors
   val server by host.messagesByAgent.collectAsState()
@@ -186,10 +205,15 @@ private fun TranscriptList(
   val serverMessages = server[agentKey]
   val pendingMessages = optimistic[agentKey]
   val messages = remember(serverMessages, pendingMessages) { serverMessages.orEmpty() + pendingMessages.orEmpty() }
+  val hasOlder = agentKey in olderCursors
+  // Shown with the anchors; prompts, replies and streaming read the chat's own messages.
+  val shownMessages = remember(messages, threadAnchors, slackPosts, hasOlder) {
+    SlackPosts.merge(ThreadAnchors.merge(messages, threadAnchors, complete = !hasOlder), slackPosts, complete = !hasOlder)
+  }
   // The rows, regrouped only where the messages changed; unchanged rows keep their instances, so they skip.
   val built = remember(hoistImageReads) { TranscriptItems(hoistImageReads) }
-  val rows = remember(built, messages) {
-    built.update(messages)
+  val rows = remember(built, shownMessages) {
+    built.update(shownMessages)
     built.items
   }
   val agentState = statuses[agentKey]?.status
@@ -199,14 +223,13 @@ private fun TranscriptList(
   val pendingCalls = remember(messages, pending) {
     PendingPrompts.pendingCalls(agentKey, messages, pending.promptKeys, pending.answered, agentState)
   }
-  val simpleRows = remember(simple, messages, pending) {
-    if (simple) SimpleTranscript.items(messages, agentState == RemoteAgentStatusStatus.running, pending::isPending) else emptyList()
+  val simpleRows = remember(simple, shownMessages, pending) {
+    if (simple) SimpleTranscript.items(shownMessages, agentState == RemoteAgentStatusStatus.running, pending::isPending) else emptyList()
   }
   val hasPendingPermission = remember(messages, pending) { messages.any { m -> m.toolCalls.any(pending::hasPendingCall) } }
   val expandedLogs = remember { mutableStateMapOf<String, Boolean>() }
   val list = rememberLazyListState()
   val scope = rememberCoroutineScope()
-  val hasOlder = agentKey in olderCursors
   val lastReply = remember(messages) {
     messages.lastOrNull()?.takeIf { it.role == RemoteMessageRole.assistant }?.textBlocks?.lastOrNull()?.trim()
   }
@@ -279,7 +302,7 @@ private fun TranscriptList(
         if (hasOlder) item(OLDER_KEY) { OlderMessagesSentinel(host, agentKey) }
       }
 
-      if (messages.isEmpty()) {
+      if (shownMessages.isEmpty()) {
         val error = errors[agentKey]
         when {
           error != null -> EmptyState(Icon.warning, "Couldn't load this chat", body = error)

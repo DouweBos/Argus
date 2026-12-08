@@ -10821,6 +10821,52 @@ extension ArgusProtocol {
       }
     }
 
+    public struct TeammateSlackPostDeleteParams: Codable, Sendable {
+      public var threadId: String
+      public var ts: String
+
+      enum CodingKeys: String, CodingKey {
+        case threadId = "threadId"
+        case ts = "ts"
+      }
+
+      public init(threadId: String, ts: String) {
+        self.threadId = threadId
+        self.ts = ts
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(threadId, forKey: .threadId)
+        try c.encode(ts, forKey: .ts)
+      }
+    }
+
+    public struct TeammateSlackPostEditParams: Codable, Sendable {
+      public var threadId: String
+      public var ts: String
+      public var text: String
+
+      enum CodingKeys: String, CodingKey {
+        case threadId = "threadId"
+        case ts = "ts"
+        case text = "text"
+      }
+
+      public init(threadId: String, ts: String, text: String) {
+        self.threadId = threadId
+        self.ts = ts
+        self.text = text
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(threadId, forKey: .threadId)
+        try c.encode(ts, forKey: .ts)
+        try c.encode(text, forKey: .text)
+      }
+    }
+
     public struct TeammateSoulReviseParams: Codable, Sendable {
       public var name: String
       public var soul: String
@@ -15457,6 +15503,20 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.TeammateRemoveDutyParams
       public typealias Result = ArgusProtocol.Automation
       public static let name = "teammate_remove_duty"
+      public static let tier = "admin"
+    }
+
+    public enum TeammateSlackPostDelete: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.TeammateSlackPostDeleteParams
+      public typealias Result = IgnoredResult
+      public static let name = "teammate_slack_post_delete"
+      public static let tier = "admin"
+    }
+
+    public enum TeammateSlackPostEdit: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.TeammateSlackPostEditParams
+      public typealias Result = IgnoredResult
+      public static let name = "teammate_slack_post_edit"
       public static let tier = "admin"
     }
 

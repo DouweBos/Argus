@@ -8,8 +8,13 @@ import {
   InboxItemRow,
   StatusDot,
   TeammateAvatar,
+  TeammateThreadSurfaceIcon,
 } from "@argus/peacock";
-import { teammateLastActivityAt, teammatePreview } from "./teammateRowText";
+import {
+  teammateLastActivityAt,
+  teammatePreview,
+  teammatePreviewSurface,
+} from "./teammateRowText";
 
 export function TeammateRow({
   actions,
@@ -24,6 +29,7 @@ export function TeammateRow({
 }) {
   const { teammate } = summary;
   const lastActivity = teammateLastActivityAt(summary);
+  const surface = teammatePreviewSurface(summary);
 
   return (
     <InboxItemRow
@@ -51,6 +57,7 @@ export function TeammateRow({
           teammatePreview(summary)
         )
       }
+      subtitleIcon={surface && <TeammateThreadSurfaceIcon size={10} surface={surface} />}
       title={
         <>
           {teammate.name}{" "}

@@ -34,6 +34,17 @@
           "teammates/chat/thread", size: screen, chrome: true, fixtures: fixtures, setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: "th2")) },
         GalleryStory(
+          "teammates/chat/thread/editing", size: screen, chrome: true, fixtures: fixtures,
+          setup: { stage in
+            await attach(stage)
+            await editSlackPost(stage.teammates)
+          }
+        ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: "th2")) },
+        GalleryStory(
+          "teammates/front-desk", size: screen, chrome: true,
+          fixtures: fixtures.merging(GalleryFixtures.frontDesk) { _, new in new }, setup: attach
+        ) { TeammateScreen(teammateId: GalleryFixtures.frontDeskId, page: .chat(threadId: nil)) },
+        GalleryStory(
           "teammates/chat/failed", size: screen, chrome: true, fixtures: GalleryFixtures.teammates(failed: true),
           setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: nil)) },
@@ -66,6 +77,16 @@
     }
 
     private static var fixtures: [String: String] { GalleryFixtures.teammates() }
+
+    /// Opens the edited Slack reply in its inline editor.
+    @MainActor
+    static func editSlackPost(_ teammates: TeammatesStore) async {
+      await teammates.loadThreads(teammateId: GalleryFixtures.ciFixerId)
+      guard let message = teammates.slackPostMessages(teammateId: GalleryFixtures.ciFixerId, threadId: "th2").last,
+        let post = message.slackPost
+      else { return }
+      teammates.slackPosts.begin(post, text: message.textBlocks.joined(separator: "\n"))
+    }
 
     @MainActor
     private static func attach(_ stage: GalleryStage) async {

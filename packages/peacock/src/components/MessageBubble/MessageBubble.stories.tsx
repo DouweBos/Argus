@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { TeammateThreadReplies } from "../TeammateThreadReplies/TeammateThreadReplies";
 import { MessageBubble } from "./MessageBubble";
 
 const meta: Meta<typeof MessageBubble> = {
@@ -24,6 +25,26 @@ export const UserFromGuest: Story = {
     author: "Sam Rivera",
     timestamp: Date.parse("2026-07-12T10:00:30Z"),
     textBlocks: ["Try tapping the second tab — it crashes for me."],
+  },
+};
+
+/** A Slack thread's first message in a teammate's conversation, its replies under it. */
+export const ThreadAnchor: Story = {
+  args: {
+    role: "user",
+    author: "Sam Rivera",
+    timestamp: Date.parse("2026-07-12T10:02:00Z"),
+    textBlocks: [
+      "Can you look at the deploy alert in #releases before the 3pm cut?",
+    ],
+    footer: (
+      <TeammateThreadReplies
+        label="3 replies · last reply 2m ago"
+        surface="slack"
+        unread
+        onOpen={() => undefined}
+      />
+    ),
   },
 };
 

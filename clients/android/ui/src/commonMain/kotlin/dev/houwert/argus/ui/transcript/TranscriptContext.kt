@@ -7,6 +7,8 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.houwert.argus.core.stores.HostStore
+import dev.houwert.argus.core.teammates.SlackPostRef
+import dev.houwert.argus.core.teammates.ThreadAnchor
 import dev.houwert.argus.core.transcript.FileLinks
 import dev.houwert.argus.core.transcript.PendingPrompts
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
@@ -34,6 +36,20 @@ class TranscriptEnvironment(
   val scope: CoroutineScope,
   /** Opens a teammate duty run's report; unset, its divider has no button. */
   val openDutyRun: ((RemoteMessageDutyRun) -> Unit)? = null,
+  /** A teammate's side threads by their anchor message's id; those rows draw a reply affordance. */
+  val threadAnchors: Map<String, ThreadAnchor> = emptyMap(),
+  /** Opens a thread from its anchor; unset, the affordance is plain text. */
+  val openThread: ((ThreadAnchor) -> Unit)? = null,
+  /** What the teammate posted to this thread's Slack thread, by its message's id. */
+  val slackPosts: Map<String, SlackPostRef> = emptyMap(),
+  /** Edit and delete for those posts; unset, they have no menu. */
+  val slackPostActions: SlackPostActions? = null,
+)
+
+/** Changes a teammate's Slack post; each returns the host's sentence when Slack refuses, null when done. */
+class SlackPostActions(
+  val edit: suspend (SlackPostRef, String) -> String?,
+  val delete: suspend (SlackPostRef) -> String?,
 )
 
 val LocalTranscript = staticCompositionLocalOf<TranscriptEnvironment?> { null }

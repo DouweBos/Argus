@@ -31,16 +31,26 @@ public struct AgentTranscriptView: View {
 
   private static let bottomAnchor = "transcript-bottom"
 
-  private var messages: [RemoteMessage] { host.visibleMessages(for: agentKey) }
+  /// Placed among the host's messages by time: a teammate's thread anchors.
+  var interleaved: [RemoteMessage] = []
+
+  private var messages: [RemoteMessage] {
+    TeammateTimeline.merge(
+      host.visibleMessages(for: agentKey), anchors: interleaved, hasOlder: host.hasOlderMessages(for: agentKey))
+  }
 
   /// The rows, regrouped only where the messages changed.
   private func items(_ messages: [RemoteMessage]) -> [TranscriptItem] {
     rows.items(messages, hoistImageReads: autoExpandImageReads)
   }
 
-  public init(agentKey: String, isLive: Bool = true, onWorkLogOpened: @escaping (Bool) -> Void = { _ in }) {
+  public init(
+    agentKey: String, isLive: Bool = true, interleaved: [RemoteMessage] = [],
+    onWorkLogOpened: @escaping (Bool) -> Void = { _ in }
+  ) {
     self.agentKey = agentKey
     self.isLive = isLive
+    self.interleaved = interleaved
     self.onWorkLogOpened = onWorkLogOpened
   }
 

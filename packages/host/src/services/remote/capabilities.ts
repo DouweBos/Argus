@@ -356,6 +356,7 @@ import {
 } from "../teammate/manager";
 import { resumeThread } from "../teammate/recovery";
 import { reviseSoul } from "../teammate/revise";
+import { deleteSlackPost, editSlackPost } from "../teammate/slackPosts";
 import {
   markTeammateReportsRead,
   teammateSummaries,
@@ -3012,6 +3013,24 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     }));
   },
   "assistant.changes": async () => ({ changes: listChanges() }),
+  "teammates.edit_slack_post": async (params) => {
+    const { thread_id, ts, text } = parse("teammates.edit_slack_post", params);
+
+    return await control(async () => {
+      await editSlackPost(thread_id, ts, text);
+
+      return { accepted: true };
+    });
+  },
+  "teammates.delete_slack_post": async (params) => {
+    const { thread_id, ts } = parse("teammates.delete_slack_post", params);
+
+    return await control(async () => {
+      await deleteSlackPost(thread_id, ts);
+
+      return { accepted: true };
+    });
+  },
   "teammates.archive_thread": async (params) => {
     const { thread_id } = parse("teammates.archive_thread", params);
 

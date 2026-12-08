@@ -45,6 +45,8 @@ export interface MessageBubbleProps {
   toolCalls?: ReactNode;
   /** Linked-project chips (user). */
   chips?: ReactNode;
+  /** Under a user or assistant message, e.g. a thread's replies or where it was posted. */
+  footer?: ReactNode;
   /** Image attachments (user / mcp). */
   images?: MessageImage[];
   /** Link-click delegation wrapper for text (desktop FileLinkHandler). */
@@ -125,6 +127,7 @@ export function MessageBubble({
   actions,
   toolCalls,
   chips,
+  footer,
   images,
   renderText = (t) => t,
   renderMarkdown,
@@ -212,6 +215,7 @@ export function MessageBubble({
             imgClass={styles.userAttachmentImg}
           />
         )}
+        {footer && <div className={styles.userFooter}>{footer}</div>}
       </div>
     );
   }
@@ -237,6 +241,7 @@ export function MessageBubble({
         </Container>
       )}
       {toolCalls && <div className={styles.toolCallsSection}>{toolCalls}</div>}
+      {footer && <div className={styles.assistantFooter}>{footer}</div>}
     </div>
   );
 }

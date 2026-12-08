@@ -8884,6 +8884,14 @@ data class TeammateProjectAutonomy(
 )
 
 @Serializable
+data class TeammateSlackPost(
+  @SerialName("ts") val ts: String,
+  @SerialName("text") val text: String,
+  @SerialName("at") val at: Double,
+  @SerialName("edited_at") @EncodeDefault val editedAt: Double? = null,
+)
+
+@Serializable
 data class TeammateSummary(
   @SerialName("teammate") val teammate: Teammate,
   @SerialName("duty_count") val dutyCount: Double,
@@ -8971,6 +8979,18 @@ data class TeammateThread(
   @SerialName("archived") val archived: Boolean,
   @SerialName("failure") val failure: TeammateThreadFailure? = null,
   @SerialName("main") val main: Boolean? = null,
+  @SerialName("anchor") val anchor: TeammateThreadAnchor? = null,
+  @SerialName("reply_count") val replyCount: Long? = null,
+  @SerialName("unread") val unread: Boolean? = null,
+  @SerialName("slack_posts") val slackPosts: List<TeammateSlackPost>? = null,
+)
+
+@Serializable
+data class TeammateThreadAnchor(
+  @SerialName("text") val text: String,
+  @SerialName("author") @EncodeDefault val author: String? = null,
+  @SerialName("author_url") @EncodeDefault val authorUrl: String? = null,
+  @SerialName("at") val at: Double,
 )
 
 @Serializable

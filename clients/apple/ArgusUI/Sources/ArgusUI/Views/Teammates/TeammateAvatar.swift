@@ -111,6 +111,12 @@ public struct TeammateRow: View {
           }
         }
         HStack(spacing: 6) {
+          if let icon = TeammateSummaryText.previewIcon(summary) {
+            Image(systemName: icon)
+              .font(.scaled(.caption))
+              .foregroundStyle(.secondary)
+              .accessibilityLabel(summary.latestThread?.surface.label ?? "")
+          }
           Text(TeammateSummaryText.preview(summary))
             .font(.scaled(.subheadline))
             .foregroundStyle(summary.working == true ? AnyShapeStyle(theme.accent) : AnyShapeStyle(.secondary))
@@ -133,6 +139,14 @@ public enum TeammateSummaryText {
     if let title = summary.latestThread?.title, !title.isEmpty { return title }
     if !summary.teammate.tagline.isEmpty { return summary.teammate.tagline }
     return "No conversations yet"
+  }
+
+  /// Where the preview's conversation came from, when that's Slack, Linear or another teammate.
+  public static func previewIcon(_ summary: ArgusProtocol.TeammateSummary) -> String? {
+    // Only when the preview is that thread's title.
+    guard summary.working != true, let thread = summary.latestThread, thread.main != true, !thread.title.isEmpty
+    else { return nil }
+    return thread.surface.icon
   }
 
   /// The newer of its last duty run and its last conversation.

@@ -287,6 +287,8 @@ export * from "./components/TeammateRow/TeammateRow";
 export * from "./components/TeammateTemplateCard/TeammateTemplateCard";
 export * from "./components/TeammateThreadList/TeammateThreadList";
 export * from "./components/TeammateThreadPanel/TeammateThreadPanel";
+export * from "./components/TeammateThreadReplies/TeammateThreadReplies";
+export * from "./components/TeammateSlackPost/TeammateSlackPost";
 export * from "./components/TeammateEarlierChatBar/TeammateEarlierChatBar";
 export * from "./components/TeammatePageBar/TeammatePageBar";
 export * from "./components/TeammateProfileFields/TeammateProfileFields";

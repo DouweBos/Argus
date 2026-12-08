@@ -1,6 +1,10 @@
 import type { TeammateSummary, TeammateThread } from "@argus/remote-protocol";
 import { describe, expect, it } from "vitest";
-import { teammateLastActivityAt, teammatePreview } from "./teammateRowText";
+import {
+  teammateLastActivityAt,
+  teammatePreview,
+  teammatePreviewSurface,
+} from "./teammateRowText";
 
 const summary = {
   teammate: { tagline: "Fixes CI" },
@@ -31,5 +35,25 @@ describe("teammateLastActivityAt", () => {
     expect(teammateLastActivityAt({ ...summary, last_run_at: 9, latest_thread: thread("x", 12) })).toBe(12);
     const replied = { ...thread("x", 5), last_message_at: 20 };
     expect(teammateLastActivityAt({ ...summary, last_run_at: 9, latest_thread: replied })).toBe(20);
+  });
+});
+
+describe("teammatePreviewSurface", () => {
+  const withThread = (patch: Partial<TeammateThread>) => ({
+    ...summary,
+    latest_thread: { ...thread("Deploy alert", 5), surface: "slack", ...patch } as TeammateThread,
+  });
+
+  it("is the side thread's surface the preview quotes", () => {
+    expect(teammatePreviewSurface(withThread({}))).toBe("slack");
+    expect(teammatePreviewSurface(withThread({ surface: "linear" }))).toBe("linear");
+  });
+
+  it("is null for the main chat, a direct chat, an untitled thread or while working", () => {
+    expect(teammatePreviewSurface(withThread({ main: true }))).toBeNull();
+    expect(teammatePreviewSurface(withThread({ surface: "direct" }))).toBeNull();
+    expect(teammatePreviewSurface(withThread({ title: "" }))).toBeNull();
+    expect(teammatePreviewSurface({ ...withThread({}), working: true })).toBeNull();
+    expect(teammatePreviewSurface(summary)).toBeNull();
   });
 });

@@ -21,6 +21,8 @@ extension GalleryFixtures {
     var unread = false
     var autonomy: String? = "propose"
     var lastTalk: (String, Double)? = nil
+    /// Where `lastTalk` happened; the list shows Slack's and Linear's icon.
+    var lastTalkSurface = "direct"
     var working = false
     var projects = ["Argus"]
     var projectAutonomy: [String: String] = [:]
@@ -40,7 +42,8 @@ extension GalleryFixtures {
     Mate(
       id: "triager", name: "Issue Triager", handle: "triager",
       tagline: "Sorts new issues and picks what to work on next.", color: "orange", symbol: "tray",
-      duties: 2, lastRunMinutes: 300, unread: true, lastTalk: ("Which of the new issues are worth a branch?", 200)),
+      duties: 2, lastRunMinutes: 300, unread: true, lastTalk: ("Which of the new issues are worth a branch?", 200),
+      lastTalkSurface: "slack"),
     Mate(
       id: "deps", name: "Dependency Bumper", handle: "deps",
       tagline: "Says what is behind and which upgrades are worth a branch.", color: "green",
@@ -110,7 +113,9 @@ extension GalleryFixtures {
     [
       "teammate": teammateJSON(m), "duty_count": m.duties,
       "last_run_at": m.lastRunMinutes.map(ago) as Any, "has_unread_report": m.unread,
-      "latest_thread": m.lastTalk.map { thread("\(m.id)-latest", $0.0, minutes: $0.1, teammate: m.id) } as Any,
+      "latest_thread": m.lastTalk.map {
+        thread("\(m.id)-latest", $0.0, minutes: $0.1, surface: m.lastTalkSurface, teammate: m.id)
+      } as Any,
       "working": m.working,
     ]
   }
@@ -152,22 +157,45 @@ extension GalleryFixtures {
         "resets_at": Date().addingTimeInterval(2 * 3600).timeIntervalSince1970 * 1000,
       ]
     }
+    // Anchored among the duty report's messages, which run from 22 to 18 minutes ago.
     return [
       first,
-      thread("th2", "Remember that the e2e suite needs the staging token", minutes: 60 * 26, surface: "slack"),
-      thread("th4", "Take over the flaky upload test from the release shepherd", minutes: 60 * 50, surface: "handoff"),
+      thread(
+        "th2", "Remember that the e2e suite needs the staging token", minutes: 4, surface: "slack",
+        anchor: ("Is the e2e suite red again because of the staging token? It's failing on my branch too.", "Priya Shah", 25),
+        replies: 3, slackPosts: slackPosts),
+      thread(
+        "th5", "ENG-412 Upload test flakes on the iOS 26 simulator", minutes: 20, surface: "linear",
+        anchor: ("@ci-fixer can you take a look at why this one flakes? It failed 3 of the last 10 runs.", "Jonas Berg", 20),
+        replies: 0),
+      thread(
+        "th4", "Take over the flaky upload test from the release shepherd", minutes: 60 * 50, surface: "handoff",
+        anchor: ("The upload test is yours now: the retry I added only hides it.", "Release Shepherd", 60 * 50 + 5),
+        replies: 1),
       thread("th3", "", minutes: 60 * 24 * 6),
     ]
   }
 
   private static func thread(
-    _ id: String, _ title: String, minutes: Double, surface: String = "direct", teammate: String = ciFixerId
+    _ id: String, _ title: String, minutes: Double, surface: String = "direct", teammate: String = ciFixerId,
+    anchor: (text: String, author: String?, minutes: Double)? = nil, replies: Int? = nil, unread: Bool = false,
+    slackPosts: [[String: Any]]? = nil
   ) -> [String: Any] {
-    [
+    var json: [String: Any] = [
       "id": id, "teammate_id": teammate, "surface": surface, "title": title,
       "agent_id": "teammate-\(id)", "created_at": ago(minutes + 30), "last_opened_at": ago(minutes),
-      "archived": false,
+      "last_message_at": ago(minutes), "archived": false, "unread": unread,
     ]
+    if let anchor {
+      json["anchor"] = [
+        "text": anchor.text, "author": anchor.author as Any,
+        "author_url": surface == "slack" ? "https://acme.slack.com/archives/C042/p\(id)" as Any : NSNull(),
+        "at": ago(anchor.minutes),
+      ]
+    }
+    if let replies { json["reply_count"] = replies }
+    if let slackPosts { json["slack_posts"] = slackPosts }
+    return json
   }
 
   private static var teammateMemories: [[String: Any]] {
@@ -221,7 +249,54 @@ extension GalleryFixtures {
       ArgusProtocol.Methods.TeammatesOpenThread.name: GalleryJSON.encode([
         "thread": threads[0], "agent_id": "teammate-th1", "session_id": "teammate-thread-th1",
       ]),
+      "\(ArgusProtocol.Methods.TeammatesOpenThread.name)?thread_id=th2": GalleryJSON.encode([
+        "thread": threads[1], "agent_id": "teammate-th2", "session_id": "teammate-thread-th2",
+      ]),
+      "\(RemoteMethod.agentsTranscript.rawValue)?agent_id=teammate-th2": GalleryJSON.encode([
+        "messages": slackThreadMessages, "total": slackThreadMessages.count,
+      ]),
     ]) { _, new in new }
+  }
+
+  /// The replies CI Fixer posted into th2's Slack thread, the second edited since.
+  public static let editedSlackPostTs = "1733650000.000200"
+
+  private static var slackPosts: [[String: Any]] {
+    [
+      [
+        "ts": "1733650000.000100", "at": ago(23.9),
+        "text": "It is: `STAGING_TOKEN` expired at 09:00 and the suite reads it at boot. I asked in #infra for a new one.",
+      ],
+      [
+        "ts": editedSlackPostTs, "at": ago(3.9), "edited_at": ago(2),
+        "text": "Rerun is green. I'll check the token's expiry first next time it goes red.",
+      ],
+    ]
+  }
+
+  /// The Slack thread th2's replies, as its pane reads them.
+  private static var slackThreadMessages: [[String: Any]] {
+    [
+      [
+        "id": "s0", "role": "user", "tool_calls": [], "timestamp": ago(25), "author": "Priya Shah",
+        "author_url": "https://acme.slack.com/archives/C042/pth2",
+        "text_blocks": ["Is the e2e suite red again because of the staging token? It's failing on my branch too."],
+      ],
+      [
+        "id": "s1", "role": "assistant", "tool_calls": [], "timestamp": ago(24),
+        "text_blocks": [
+          "It is: `STAGING_TOKEN` expired at 09:00 and the suite reads it at boot. I asked in #infra for a new one."
+        ],
+      ],
+      [
+        "id": "s2", "role": "user", "tool_calls": [], "timestamp": ago(6), "author": "Priya Shah",
+        "text_blocks": ["New one is in 1Password. Can you rerun my branch?"],
+      ],
+      [
+        "id": "s3", "role": "assistant", "tool_calls": [], "timestamp": ago(4),
+        "text_blocks": ["Rerun is green. I'll remember to check the token's expiry first next time."],
+      ],
+    ]
   }
 }
 
@@ -247,4 +322,49 @@ extension GalleryFixtures {
   }
 
   public static let pausedTeammateId = "notes"
+}
+
+extension GalleryFixtures {
+  public static let frontDeskId = "front-desk"
+
+  /// The front desk, which only ever talks through Slack: an empty chat with
+  /// the questions it got hanging in it, one unread. Merge over `teammates()`.
+  public static var frontDesk: [String: String] {
+    let desk = Mate(
+      id: frontDeskId, name: "Front Desk", handle: "front-desk",
+      tagline: "Answers questions about this computer's work in Slack.", color: "blue", symbol: "bell",
+      duties: 0, lastRunMinutes: nil, autonomy: nil)
+    var main = thread("fd0", "", minutes: 60 * 24 * 3, teammate: frontDeskId)
+    main["main"] = true
+    main["reply_count"] = 0
+    let asked: [(String, String, String, Double, Int, Bool)] = [
+      ("fd1", "Which branch has the new onboarding flow?", "Maya Lindqvist", 60 * 26, 2, false),
+      ("fd2", "Is anyone working on the Android crash in the settings screen?", "Tom Okafor", 60 * 5, 4, false),
+      ("fd3", "Can you summarise what merged into main today?", "Priya Shah", 95, 7, false),
+      ("fd4", "Why did the release build fail an hour ago? The log says something about signing.", "Jonas Berg", 50, 1, true),
+      ("fd5", "Who owns the gallery renderer these days?", "Sam Reyes", 6, 0, false),
+    ]
+    let threads =
+      [main]
+      + asked.map { id, text, author, minutes, replies, unread in
+        thread(
+          id, text, minutes: replies == 0 ? minutes : minutes / 2, surface: "slack", teammate: frontDeskId,
+          anchor: (text, author, minutes), replies: replies, unread: unread)
+      }
+    let detail: [String: Any] = [
+      "teammate": teammateJSON(desk), "soul": "", "memory_count": 0, "duties": [[String: Any]](),
+    ]
+    return [
+      "\(ArgusProtocol.Methods.TeammatesGet.name)?teammate_id=\(frontDeskId)": GalleryJSON.encode(detail),
+      "\(ArgusProtocol.Methods.TeammatesThreads.name)?teammate_id=\(frontDeskId)": GalleryJSON.encode([
+        "threads": threads
+      ]),
+      "\(ArgusProtocol.Methods.TeammatesOpenThread.name)?teammate_id=\(frontDeskId)": GalleryJSON.encode([
+        "thread": main, "agent_id": "teammate-fd0", "session_id": "teammate-thread-fd0",
+      ]),
+      "\(RemoteMethod.agentsTranscript.rawValue)?agent_id=teammate-fd0": GalleryJSON.encode([
+        "messages": [[String: Any]](), "total": 0,
+      ]),
+    ]
+  }
 }

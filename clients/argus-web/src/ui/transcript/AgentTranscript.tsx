@@ -27,6 +27,7 @@ import { imageKey, useTranscriptsStore } from "../../stores/transcripts";
 import { WorkingIndicator } from "../WorkingIndicator";
 import { collectImageIds } from "./toolCallData";
 import { DraftReply } from "./DraftReply";
+import { interleaveByTime } from "./interleave";
 import { LimitHandoff } from "./LimitHandoff";
 import { QueuedRow } from "./QueuedRow";
 import { SimpleTranscriptRows } from "./SimpleTranscriptRows";
@@ -77,13 +78,21 @@ function useFollowAgent(agentId: string): void {
   }, [connection, agentId, loadQueue, loadTranscript, loadAgentStatus, watchAgent]);
 }
 
+/** Client-only messages slotted into the chat by time, each drawn by `render` rather than as a message. */
+export interface TranscriptInterleave {
+  messages: RemoteMessage[];
+  render: (msg: RemoteMessage) => ReactNode;
+}
+
 export function AgentTranscript({
   agentId,
   messageMenu = true,
   simple = false,
   empty,
+  interleave,
 }: {
   agentId: string;
+  interleave?: TranscriptInterleave;
   /** What an agent with no messages yet shows in place of the generic empty state. */
   empty?: ReactNode;
   /** Copy / edit / fork; a huddle guest goes without. */
@@ -98,6 +107,7 @@ export function AgentTranscript({
   const imageCache = useTranscriptsStore((s) => s.imageCache);
   const loadOlderMessages = useTranscriptsStore((s) => s.loadOlderMessages);
   const loadImage = useTranscriptsStore((s) => s.loadImage);
+  const olderUnloaded = useTranscriptsStore((s) => s.prevBeforeByAgent[agentId] != null);
   const queued = useAgentsStore((s) => s.queuedByAgent[agentId]);
   const status = useAgentsStore((s) => s.statusByAgent[agentId]);
   const hasControl = useConnectionStore((s) => s.hasControl());
@@ -108,13 +118,16 @@ export function AgentTranscript({
   useFollowAgent(agentId);
 
   // The snapshot plus not-yet-confirmed sends, so a message shows the moment it's sent.
-  const messages = useMemo(
-    () =>
-      serverMessages === undefined
-        ? undefined
-        : [...serverMessages, ...(optimistic ?? [])],
-    [serverMessages, optimistic],
-  );
+  const extra = interleave?.messages;
+  const messages = useMemo(() => {
+    if (serverMessages === undefined) {
+      return undefined;
+    }
+    const own = [...serverMessages, ...(optimistic ?? [])];
+
+    return extra?.length ? interleaveByTime(own, extra, !olderUnloaded) : own;
+  }, [serverMessages, optimistic, extra, olderUnloaded]);
+  const extraIds = useMemo(() => new Set(extra?.map((m) => m.id)), [extra]);
   const { isAtBottom, loadingOlder, scrollToBottom, pinToBottom } =
     useTranscriptScroll({
     endRef,
@@ -139,7 +152,10 @@ export function AgentTranscript({
     (imageId: string) => imageCache[imageKey(agentId, imageId)],
     [agentId, imageCache],
   );
-  const renderMessage = (msg: RemoteMessage) => (
+  const renderMessage = (msg: RemoteMessage) =>
+    interleave && extraIds.has(msg.id) ? (
+      interleave.render(msg)
+    ) : (
     <TranscriptMessage
       agentId={agentId}
       edit={editFor(msg)}

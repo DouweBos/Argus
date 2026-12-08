@@ -10776,6 +10776,86 @@ extension ArgusProtocol {
       }
     }
 
+    public struct TeammatesDeleteSlackPostParams: Codable, Sendable {
+      public var threadId: String
+      public var ts: String
+
+      enum CodingKeys: String, CodingKey {
+        case threadId = "thread_id"
+        case ts = "ts"
+      }
+
+      public init(threadId: String, ts: String) {
+        self.threadId = threadId
+        self.ts = ts
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(threadId, forKey: .threadId)
+        try c.encode(ts, forKey: .ts)
+      }
+    }
+
+    public struct TeammatesDeleteSlackPostResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct TeammatesEditSlackPostParams: Codable, Sendable {
+      public var threadId: String
+      public var ts: String
+      public var text: String
+
+      enum CodingKeys: String, CodingKey {
+        case threadId = "thread_id"
+        case ts = "ts"
+        case text = "text"
+      }
+
+      public init(threadId: String, ts: String, text: String) {
+        self.threadId = threadId
+        self.ts = ts
+        self.text = text
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(threadId, forKey: .threadId)
+        try c.encode(ts, forKey: .ts)
+        try c.encode(text, forKey: .text)
+      }
+    }
+
+    public struct TeammatesEditSlackPostResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct TeammatesGetParams: Codable, Sendable {
       public var teammateId: String
 
@@ -13183,6 +13263,18 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.TeammatesDeleteMemoryParams
       public typealias Result = ArgusProtocol.MethodsTypes.TeammatesDeleteMemoryResult
       public static let name = "teammates.delete_memory"
+    }
+
+    public enum TeammatesDeleteSlackPost: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.TeammatesDeleteSlackPostParams
+      public typealias Result = ArgusProtocol.MethodsTypes.TeammatesDeleteSlackPostResult
+      public static let name = "teammates.delete_slack_post"
+    }
+
+    public enum TeammatesEditSlackPost: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.TeammatesEditSlackPostParams
+      public typealias Result = ArgusProtocol.MethodsTypes.TeammatesEditSlackPostResult
+      public static let name = "teammates.edit_slack_post"
     }
 
     public enum TeammatesGet: RemoteCommand {

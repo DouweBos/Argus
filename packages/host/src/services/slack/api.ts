@@ -171,6 +171,13 @@ export class SlackApi {
     }
   }
 
+  async deleteMessage(message: { channel: string; ts: string }): Promise<void> {
+    await this.call("chat.delete", {
+      channel: message.channel,
+      ts: message.ts,
+    });
+  }
+
   /** A message's web link; needs no scope beyond reading its channel. Null on failure. */
   async permalink(channel: string, ts: string): Promise<string | null> {
     try {

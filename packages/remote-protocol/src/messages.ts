@@ -1131,6 +1131,17 @@ export const MethodParams = {
   "teammates.archive_thread": z.object({ thread_id: z.string() }),
   /** Sends the stopped conversation a "continue", waking its agent first. */
   "teammates.resume_thread": z.object({ thread_id: z.string() }),
+  /** Edit a reply the teammate posted to Slack, in Slack and here. */
+  "teammates.edit_slack_post": z.object({
+    thread_id: z.string(),
+    ts: z.string(),
+    text: z.string(),
+  }),
+  /** Delete a reply the teammate posted to Slack, in Slack and here. */
+  "teammates.delete_slack_post": z.object({
+    thread_id: z.string(),
+    ts: z.string(),
+  }),
   /** The Argus assistant's one chat, its agent started or woken. */
   "assistant.open": z.object({
     client: AssistantClient,
@@ -1849,6 +1860,8 @@ export const MethodResult = {
   "teammates.open_thread": OpenedTeammateThread,
   "teammates.archive_thread": z.object({ accepted: z.boolean() }),
   "teammates.resume_thread": OpenedTeammateThread,
+  "teammates.edit_slack_post": z.object({ accepted: z.boolean() }),
+  "teammates.delete_slack_post": z.object({ accepted: z.boolean() }),
   "assistant.open": OpenedAssistant,
   "assistant.reset": OpenedAssistant,
   "assistant.undo": z.object({ change: AssistantChange }),

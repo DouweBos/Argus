@@ -497,6 +497,48 @@ describe("slackBot", () => {
       expect(slack.reactionsOn(failure.ts)).toEqual(["eyes"]);
     });
 
+    it("notes each reply a teammate posts so Argus can edit or delete it", async () => {
+      const slack = fakeSlack(vi.fn);
+      slack.deps.teammateByHandle = () => ({ id: "t1", name: "CI Fixer" });
+      slack.deps.startTeammate = async () => ({
+        sessionId: "teammate-thread-th1",
+        agentId: "teammate-th1",
+        threadId: "th1",
+      });
+      const noted: { threadId?: string; ts: string; text: string }[] = [];
+      slack.deps.notePosted = (thread, post) =>
+        noted.push({ threadId: thread.teammate?.threadId, ...post });
+      const bot = new SlackBot(slack.deps);
+      await bot.handleEnvelope(mention("@ci-fixer why is main red?"));
+      bot.bridge.handleHostEvent(
+        "agent:event:teammate-th1",
+        JSON.stringify({
+          type: "result",
+          subtype: "success",
+          result: "A flaky test.",
+        }),
+      );
+      bot.bridge.handleHostEvent("agent:status:teammate-th1", "idle");
+      await vi.runAllTimersAsync();
+
+      const reply = slack
+        .posts()
+        .find((p) => p.text.includes("A flaky test."))!;
+      expect(reply.text).toBe("*CI Fixer:* A flaky test.");
+      expect(noted).toEqual([
+        {
+          threadId: "th1",
+          channel: reply.channel,
+          ts: reply.ts,
+          text: "A flaky test.",
+          // The reply carries the links now, so an edit has to keep them.
+          blocks: expect.arrayContaining([
+            expect.objectContaining({ type: "context" }),
+          ]),
+        },
+      ]);
+    });
+
     it("names the reason for a project session's failed turn without a Resume", async () => {
       const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
       const bot = new SlackBot(slack.deps);

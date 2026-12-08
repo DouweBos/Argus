@@ -72,6 +72,16 @@ export const WithRestore: Story = {
   ),
 };
 
+export const WithDelete: Story = {
+  render: () => (
+    <MessageBubble
+      actions={<MessageActions onDelete={noop} onEdit={noop} />}
+      role="assistant"
+      textBlocks={["A reply posted to Slack can be edited or deleted there."]}
+    />
+  ),
+};
+
 export const Editing: StoryObj<typeof MessageEditForm> = {
   render: () => (
     <MessageEditForm

@@ -16,12 +16,18 @@ struct TranscriptView: View {
   var fixture: [RemoteMessage]?
   /// "Nothing yet" over an empty chat; off where the pane draws its own.
   var showsEmptyState = true
+  /// Placed among the host's messages by time: a teammate's thread anchors.
+  var interleaved: [RemoteMessage] = []
 
   @State private var owner = TranscriptSessions.Owner()
   @State private var landed = false
   @State private var loadingOlder = false
 
-  private var messages: [RemoteMessage] { fixture ?? host.visibleMessages(for: agentKey) }
+  private var messages: [RemoteMessage] {
+    fixture
+      ?? TeammateTimeline.merge(
+        host.visibleMessages(for: agentKey), anchors: interleaved, hasOlder: host.hasOlderMessages(for: agentKey))
+  }
   /// This agent's transcript, kept from the last time it was on screen.
   private var session: TranscriptSession {
     TranscriptSessions.shared.session(for: agentKey, owner: owner, store: host, sessionId: sessionId)

@@ -326,6 +326,8 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "teammates.open_thread": DENIED,
   "teammates.archive_thread": DENIED,
   "teammates.resume_thread": DENIED,
+  "teammates.edit_slack_post": DENIED,
+  "teammates.delete_slack_post": DENIED,
   "assistant.open": DENIED,
   "assistant.reset": DENIED,
   "assistant.undo": DENIED,

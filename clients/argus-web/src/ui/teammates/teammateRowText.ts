@@ -13,6 +13,18 @@ export function teammatePreview(summary: TeammateSummary): string {
   return summary.teammate.tagline.trim() || "No conversations yet";
 }
 
+/** Where the conversation the row previews came from, when it's a Slack, Linear or handoff thread. */
+export function teammatePreviewSurface(
+  summary: TeammateSummary,
+): "handoff" | "linear" | "slack" | null {
+  const thread = summary.latest_thread;
+  if (summary.working || !thread?.title.trim() || thread.main || thread.surface === "direct") {
+    return null;
+  }
+
+  return thread.surface;
+}
+
 /** When either side last said something; older hosts only know when it was opened. */
 export function threadLastActiveAt(thread: TeammateThread): number {
   return thread.last_message_at ?? thread.last_opened_at;

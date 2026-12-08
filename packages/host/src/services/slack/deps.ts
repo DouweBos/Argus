@@ -3,7 +3,7 @@
  * wiring is in `./wiring`, tests pass fakes and a mocked Slack.
  */
 
-import type { SlackApi } from "./api";
+import type { SlackApi, SlackBlock } from "./api";
 import type { SessionDeletion, SessionLinks } from "./blocks";
 import type { ProposalView } from "./proposalBlocks";
 import type { SlackConfig, SlackIdentity } from "./store";
@@ -62,6 +62,7 @@ export interface SlackBotDeps {
   api: Pick<
     SlackApi,
     | "addReaction"
+    | "deleteMessage"
     | "download"
     | "permalink"
     | "postMessage"
@@ -139,6 +140,11 @@ export interface SlackBotDeps {
   /** The runner's conversation id for resuming after the agent is gone. */
   resumeRef: (agentId: string) => string | null;
   links: (sessionId: string, agentId: string | null) => SessionLinks;
+  /** A teammate's reply went out, so Argus can show it and edit or delete it later. */
+  notePosted?: (
+    thread: SlackThread,
+    post: { channel: string; ts: string; text: string; blocks?: SlackBlock[] },
+  ) => void;
   telemetry: SlackTelemetry;
   /** Every human channel message, for Slack-triggered automations. */
   onChannelMessage?: (message: {

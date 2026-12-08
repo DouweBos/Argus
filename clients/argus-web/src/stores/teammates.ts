@@ -64,6 +64,12 @@ interface TeammatesState {
   /** Pick a stopped conversation back up with a continue. Throws the computer's reason. */
   resumeThread: (teammateId: string, threadId: string) => Promise<void>;
   archiveThread: (teammateId: string, threadId: string) => Promise<boolean>;
+  /** Change a reply the teammate posted to Slack, there and here. Throws Slack's reason. */
+  editSlackPost: (teammateId: string, threadId: string, ts: string, text: string) => Promise<void>;
+  /** Remove a reply the teammate posted to Slack, there and here; a refusal lands in `error`. */
+  deleteSlackPost: (teammateId: string, threadId: string, ts: string) => Promise<boolean>;
+  /** Drop a thread's unread mark ahead of the computer, which clears it once the thread is viewed. */
+  markThreadRead: (teammateId: string, threadId: string) => void;
   setEnabled: (id: string, enabled: boolean) => Promise<void>;
   /** `clear` sets fields back to inheriting. Throws the computer's reason. */
   update: (
@@ -235,6 +241,51 @@ export const useTeammatesStore = create<TeammatesState>()((set, get) => {
       }));
       await get().loadThreads(teammateId);
     },
+
+    editSlackPost: async (teammateId, threadId, ts, text) => {
+      await request(transport(), "teammates.edit_slack_post", {
+        thread_id: threadId,
+        ts,
+        text,
+      });
+      await get().loadThreads(teammateId);
+    },
+
+    deleteSlackPost: async (teammateId, threadId, ts) => {
+      try {
+        await request(transport(), "teammates.delete_slack_post", {
+          thread_id: threadId,
+          ts,
+        });
+      } catch (err) {
+        // The computer's reason is already a sentence to show.
+        set({ error: describeError(err) });
+
+        return false;
+      }
+      await get()
+        .loadThreads(teammateId)
+        .catch(() => {});
+
+      return true;
+    },
+
+    markThreadRead: (teammateId, threadId) =>
+      set((s) => {
+        const threads = s.threadsById[teammateId];
+        if (!threads?.some((t) => t.id === threadId && t.unread)) {
+          return s;
+        }
+
+        return {
+          threadsById: {
+            ...s.threadsById,
+            [teammateId]: threads.map((t) =>
+              t.id === threadId ? { ...t, unread: false } : t,
+            ),
+          },
+        };
+      }),
 
     archiveThread: async (teammateId, threadId) => {
       try {

@@ -85,8 +85,9 @@ struct TeammateScreen: View {
   }
 }
 
-/// The teammate's one chat, like a DM. A Slack, Linear, handoff or earlier
-/// conversation opens beside it, the way a chat app shows a thread.
+/// The teammate's one chat, like a DM. Each Slack, Linear or handoff thread
+/// sits in it as the message that started it; its replies open beside it,
+/// the way a chat app shows a thread.
 private struct TeammateConversation: View {
   @Environment(DesktopModel.self) private var model
   @Environment(TeammatesStore.self) private var store
@@ -96,7 +97,6 @@ private struct TeammateConversation: View {
   @State private var main: ArgusProtocol.OpenedTeammateThread?
   @State private var side: ArgusProtocol.OpenedTeammateThread?
   @State private var failed = false
-  @State private var showingThreads = false
 
   private var sideThreads: [TeammatesStore.Thread] { store.sideThreads(teammateId: teammate.id) }
   /// The route names a thread other than the chat itself.
@@ -111,8 +111,13 @@ private struct TeammateConversation: View {
               TeammateEarlierChatBar { show(earlier.id) }
             }
             TeammateChat(
-              teammate: teammate, threadId: main.thread.id, agentId: main.agentId, sessionId: main.sessionId
+              teammate: teammate, threadId: main.thread.id, agentId: main.agentId, sessionId: main.sessionId,
+              interleaved: store.anchorMessages(teammateId: teammate.id, openThreadId: sideId)
             )
+            .environment(\.openTeammateThread) { anchor in
+              MacTelemetry.capture(.teammateThreadOpened(surface: anchor.surface))
+              show(anchor.threadId)
+            }
           }
           .id(main.agentId)
         } else if failed {
@@ -134,11 +139,6 @@ private struct TeammateConversation: View {
     }
     .toolbar {
       ToolbarItemGroup(placement: .primaryAction) {
-        Button { showingThreads.toggle() } label: {
-          Label(sideThreads.isEmpty ? "Threads" : "Threads (\(sideThreads.count))", systemImage: "bubble.left.and.bubble.right")
-        }
-        .help("Conversations from Slack, Linear and other teammates, and earlier chats")
-        .popover(isPresented: $showingThreads, arrowEdge: .bottom) { threadList }
         Button { Task { await startFresh() } } label: { Label("Start Fresh", systemImage: "square.and.pencil") }
           .help("Start a fresh chat. It keeps its memory.")
       }
@@ -146,35 +146,7 @@ private struct TeammateConversation: View {
     // A rollover or a fresh start elsewhere moves the chat on.
     .task(id: store.mainThread(teammateId: teammate.id)?.id) { await openMain() }
     .task(id: sideId) { await openSide() }
-  }
-
-  private var threadList: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      if sideThreads.isEmpty {
-        Text("Conversations from Slack, Linear and other teammates show up here.")
-          .font(.scaled(.callout)).foregroundStyle(.secondary)
-          .padding(16)
-      } else {
-        ScrollView {
-          VStack(alignment: .leading, spacing: 2) {
-            ForEach(sideThreads) { thread in
-              TeammateThreadRow(thread: thread, selected: thread.id == sideId) {
-                showingThreads = false
-                show(thread.id)
-              }
-              .contextMenu {
-                Button("Archive") {
-                  Task { await store.archiveThread(teammateId: teammate.id, threadId: thread.id) }
-                }
-              }
-            }
-          }
-          .padding(8)
-        }
-        .frame(maxHeight: 420)
-      }
-    }
-    .frame(width: 300)
+    .task { await store.loadThreads(teammateId: teammate.id) }
   }
 
   @ViewBuilder private var sidePanel: some View {
@@ -201,8 +173,12 @@ private struct TeammateConversation: View {
       .padding(.horizontal, 12).padding(.vertical, 8)
       Divider()
       if let side {
-        TeammateChat(teammate: teammate, threadId: side.thread.id, agentId: side.agentId, sessionId: side.sessionId)
-          .id(side.agentId)
+        TeammateChat(
+          teammate: teammate, threadId: side.thread.id, agentId: side.agentId, sessionId: side.sessionId,
+          interleaved: store.slackPostMessages(teammateId: teammate.id, threadId: side.thread.id)
+        )
+        .id(side.agentId)
+        .slackPostDeleteConfirmation(store.slackPosts)
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -247,6 +223,8 @@ private struct TeammateChat: View {
   let threadId: String
   let agentId: String
   let sessionId: String
+  /// Placed among its messages: the main chat's thread anchors, a Slack thread's posted replies.
+  var interleaved: [RemoteMessage] = []
 
   @State private var resuming = false
   @State private var viewingToken: Int?
@@ -256,13 +234,13 @@ private struct TeammateChat: View {
   }
 
   private var isEmpty: Bool {
-    store.visibleMessages(for: agentId).isEmpty && (store.queuedByAgent[agentId] ?? []).isEmpty
+    interleaved.isEmpty && store.visibleMessages(for: agentId).isEmpty && (store.queuedByAgent[agentId] ?? []).isEmpty
       && store.transcriptErrorByAgent[agentId] == nil
   }
 
   var body: some View {
     VStack(spacing: 0) {
-      TranscriptView(agentKey: agentId, sessionId: sessionId, showsEmptyState: false)
+      TranscriptView(agentKey: agentId, sessionId: sessionId, showsEmptyState: false, interleaved: interleaved)
         .overlay {
           if isEmpty { TeammateGreeting(teammate: teammate).allowsHitTesting(false) }
         }

@@ -52,6 +52,12 @@ sealed interface DesktopTelemetryEvent {
     override val properties get() = mapOf("open" to open, "on_session" to onSession)
   }
 
+  /** A teammate's thread opened from its anchor in the timeline; [surface] is `slack`, `linear`, `handoff` or `direct`. */
+  data class TeammateThreadOpened(val surface: String) : DesktopTelemetryEvent {
+    override val name = "desktop_teammate_thread_opened"
+    override val properties get() = mapOf("surface" to surface)
+  }
+
   /** A runtime tab opened; [tab] is its kind (`terminal`, `browser`, `device`, `diff`, `files`, `pull_request`). */
   data class RuntimeTabOpened(val tab: String) : DesktopTelemetryEvent {
     override val name = "desktop_runtime_tab_opened"

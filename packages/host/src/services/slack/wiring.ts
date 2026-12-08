@@ -230,6 +230,16 @@ export function hostDeps(
     respondToPermission,
     resumeRef: (agentId) => appState.agents.get(agentId)?.resumeRef ?? null,
     links: sessionLinks,
+    notePosted: (thread, post) => {
+      const threadId = thread.teammate?.threadId;
+      if (threadId) {
+        import("../teammate/slackPosts")
+          .then(({ recordSlackPost }) =>
+            recordSlackPost(threadId, { team_id: teamId, ...post }),
+          )
+          .catch(() => undefined);
+      }
+    },
     telemetry: {
       messageHandled: (props) => capture("slack_message_handled", props),
       permissionAnswered: (decision) =>

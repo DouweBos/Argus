@@ -50,9 +50,9 @@ extension TranscriptTableController {
     cell.host.kind = kind(index)
     if case .segment(.single(let message)) = row(index) {
       cell.tip = TranscriptMessageRow.timestamp(message)
-      // Dividers (a teammate report, a handoff, a wake-up, a note) have nothing to copy, edit or fork, and the bar would cover their link.
+      // Dividers, thread anchors and Slack replies have nothing to edit or fork, and the bar would cover their controls.
       let divider = message.dutyRun != nil || message.handoff != nil || message.wake != nil
-        || message.note != nil
+        || message.note != nil || message.threadAnchor != nil || message.slackPost != nil
       cell.hover = message.displayBlocks.isEmpty || divider ? nil : (message, model, environment)
     } else {
       cell.tip = nil
@@ -152,6 +152,14 @@ extension TranscriptTableController {
     case .segment(.single(let message)): message.toolCalls.isEmpty ? "message" : "message+\(message.toolCalls.first?.name ?? "")"
     case .segment: "run"
     case .work: "work"
+    }
+  }
+
+  /// A Slack reply opening its editor grows past the bottom; its Save and Cancel come on screen.
+  func revealEditedPost(in changed: IndexSet) {
+    for index in changed {
+      guard case .segment(.single(let message)) = row(index), message.slackPost?.editing == true else { continue }
+      table.scrollRowToVisible(index)
     }
   }
 }

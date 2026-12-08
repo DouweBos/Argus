@@ -6,6 +6,7 @@
  * and the phone. An app without `reactions:write` gets a status message instead.
  */
 
+import type { SlackBlock } from "./api";
 import type { SessionDeletion } from "./blocks";
 import type { SlackBotDeps } from "./deps";
 import type { SlackThread } from "./threads";
@@ -376,11 +377,12 @@ export class ThreadBridge {
       await this.postReply(thread, agentId, result.text);
     } else {
       try {
-        await this.deps.api.postMessage({
+        const posted = await this.deps.api.postMessage({
           channel: thread.channel,
           threadTs: thread.threadTs,
           text: this.replyBody(thread, agentId, result.text),
         });
+        this.notePosted(thread, posted, agentId, result.text, undefined);
       } catch (e) {
         warn(`[slack] couldn't post the reply: ${String(e)}`);
       }
@@ -393,15 +395,41 @@ export class ThreadBridge {
     agentId: string,
     text: string,
   ): string {
-    const links = thread.sessionId
-      ? this.deps.links(thread.sessionId, agentId)
-      : null;
-    const body = text.trim()
-      ? truncateMrkdwn(markdownToMrkdwn(text), REPLY_LIMIT, links?.app ?? null)
-      : "Done.";
+    const body = this.replyText(thread, agentId, text);
 
     // A teammate speaks as itself; the bot posts for every one of them.
     return thread.teammate?.name ? `*${thread.teammate.name}:* ${body}` : body;
+  }
+
+  private replyText(
+    thread: SlackThread,
+    agentId: string,
+    text: string,
+  ): string {
+    const links = thread.sessionId
+      ? this.deps.links(thread.sessionId, agentId)
+      : null;
+
+    return text.trim()
+      ? truncateMrkdwn(markdownToMrkdwn(text), REPLY_LIMIT, links?.app ?? null)
+      : "Done.";
+  }
+
+  /** A teammate's reply went out: Argus shows it and can edit or delete it, blocks and all. */
+  private notePosted(
+    thread: SlackThread,
+    posted: { channel: string; ts: string },
+    agentId: string,
+    text: string,
+    blocks: SlackBlock[] | undefined,
+  ): void {
+    if (thread.teammate) {
+      this.deps.notePosted?.(thread, {
+        ...posted,
+        text: this.replyText(thread, agentId, text),
+        blocks,
+      });
+    }
   }
 
   /** The turn's one message: the answer, its links and Delete session. */
@@ -411,18 +439,20 @@ export class ThreadBridge {
     text: string,
   ): Promise<void> {
     try {
-      await this.deps.api.postMessage({
+      const message = replyMessage({
+        body: this.replyBody(thread, agentId, text),
+        project: this.projectLabel(thread),
+        links: thread.sessionId
+          ? this.deps.links(thread.sessionId, agentId)
+          : null,
+        deletion: await this.deletionFor(thread),
+      });
+      const posted = await this.deps.api.postMessage({
         channel: thread.channel,
         threadTs: thread.threadTs,
-        ...replyMessage({
-          body: this.replyBody(thread, agentId, text),
-          project: this.projectLabel(thread),
-          links: thread.sessionId
-            ? this.deps.links(thread.sessionId, agentId)
-            : null,
-          deletion: await this.deletionFor(thread),
-        }),
+        ...message,
       });
+      this.notePosted(thread, posted, agentId, text, message.blocks);
     } catch (e) {
       warn(`[slack] couldn't post the reply: ${String(e)}`);
     }

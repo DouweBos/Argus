@@ -12,7 +12,7 @@ import path from "node:path";
 import { SlackThreadStore } from "./threads";
 
 export interface Posted {
-  kind: "post" | "update";
+  kind: "delete" | "post" | "update";
   channel: string;
   threadTs?: string;
   ts: string;
@@ -111,6 +111,9 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
       removeReaction: spy(async (channel: string, ts: string, name: string) => {
         reactions.push({ kind: "remove", channel, ts, name });
       }),
+      deleteMessage: spy(async (m: { channel: string; ts: string }) => {
+        calls.push({ kind: "delete", channel: m.channel, ts: m.ts, text: "" });
+      }),
       download: spy(async () => Buffer.from("png-bytes")),
       permalink: spy(
         async (channel: string, ts: string) =>
@@ -197,6 +200,7 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
     config: () => config,
     posts: () => calls.filter((c) => c.kind === "post"),
     updates: () => calls.filter((c) => c.kind === "update"),
+    deletes: () => calls.filter((c) => c.kind === "delete"),
   };
 }
 

@@ -11,6 +11,7 @@ import {
   CopyIcon,
   HistoryIcon,
   PencilIcon,
+  TrashIcon,
 } from "../../icons/Icons";
 import { Button } from "../Button/Button";
 import { HoverActionButton } from "../HoverActionBar/HoverActionBar";
@@ -22,20 +23,22 @@ export interface MessageActionsProps {
   /** Restore files and chat to this point (the desktop's checkpoints). */
   onRestore?: () => void;
   onFork?: () => void;
+  onDelete?: () => void;
 }
 
-/** Copy / edit / restore / fork, for a {@link MessageBubble}'s `actions` slot. Null when none apply. */
+/** Copy / edit / restore / fork / delete, for a {@link MessageBubble}'s `actions` slot. Null when none apply. */
 export function MessageActions({
   onCopy,
   onEdit,
   onRestore,
   onFork,
+  onDelete,
 }: MessageActionsProps) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  if (!onCopy && !onEdit && !onFork && !onRestore) {
+  if (!onCopy && !onEdit && !onFork && !onRestore && !onDelete) {
     return null;
   }
 
@@ -72,6 +75,13 @@ export function MessageActions({
           icon={<BranchIcon size={12} />}
           label="Fork workspace and chat from here"
           onClick={onFork}
+        />
+      )}
+      {onDelete && (
+        <HoverActionButton
+          icon={<TrashIcon size={12} />}
+          label="Delete message"
+          onClick={onDelete}
         />
       )}
     </>

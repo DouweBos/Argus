@@ -3365,6 +3365,29 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class TeammatesDeleteSlackPostParams(
+    @SerialName("thread_id") val threadId: String,
+    @SerialName("ts") val ts: String,
+  )
+
+  @Serializable
+  data class TeammatesDeleteSlackPostResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class TeammatesEditSlackPostParams(
+    @SerialName("thread_id") val threadId: String,
+    @SerialName("ts") val ts: String,
+    @SerialName("text") val text: String,
+  )
+
+  @Serializable
+  data class TeammatesEditSlackPostResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class TeammatesGetParams(
     @SerialName("teammate_id") val teammateId: String,
   )
@@ -4150,6 +4173,10 @@ object Methods {
   object TeammatesDelete : RemoteCommand<MethodsTypes.TeammatesDeleteParams, MethodsTypes.TeammatesDeleteResult>("teammates.delete", "control", serializer(), serializer())
 
   object TeammatesDeleteMemory : RemoteCommand<MethodsTypes.TeammatesDeleteMemoryParams, MethodsTypes.TeammatesDeleteMemoryResult>("teammates.delete_memory", "control", serializer(), serializer())
+
+  object TeammatesDeleteSlackPost : RemoteCommand<MethodsTypes.TeammatesDeleteSlackPostParams, MethodsTypes.TeammatesDeleteSlackPostResult>("teammates.delete_slack_post", "control", serializer(), serializer())
+
+  object TeammatesEditSlackPost : RemoteCommand<MethodsTypes.TeammatesEditSlackPostParams, MethodsTypes.TeammatesEditSlackPostResult>("teammates.edit_slack_post", "control", serializer(), serializer())
 
   object TeammatesGet : RemoteCommand<MethodsTypes.TeammatesGetParams, MethodsTypes.TeammatesGetResult>("teammates.get", "control", serializer(), serializer())
 

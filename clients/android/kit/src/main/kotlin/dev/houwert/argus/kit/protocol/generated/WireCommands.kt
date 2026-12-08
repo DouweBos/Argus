@@ -3261,6 +3261,19 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class TeammateSlackPostDeleteParams(
+    @SerialName("threadId") val threadId: String,
+    @SerialName("ts") val ts: String,
+  )
+
+  @Serializable
+  data class TeammateSlackPostEditParams(
+    @SerialName("threadId") val threadId: String,
+    @SerialName("ts") val ts: String,
+    @SerialName("text") val text: String,
+  )
+
+  @Serializable
   data class TeammateSoulReviseParams(
     @SerialName("name") val name: String,
     @SerialName("soul") val soul: String,
@@ -4586,6 +4599,10 @@ object Commands {
   object TeammatePromoteAutomation : RemoteCommand<CommandsTypes.TeammatePromoteAutomationParams, Teammate>("teammate_promote_automation", "admin", serializer(), serializer())
 
   object TeammateRemoveDuty : RemoteCommand<CommandsTypes.TeammateRemoveDutyParams, Automation>("teammate_remove_duty", "admin", serializer(), serializer())
+
+  object TeammateSlackPostDelete : RemoteCommand<CommandsTypes.TeammateSlackPostDeleteParams, IgnoredResult>("teammate_slack_post_delete", "admin", serializer(), serializer())
+
+  object TeammateSlackPostEdit : RemoteCommand<CommandsTypes.TeammateSlackPostEditParams, IgnoredResult>("teammate_slack_post_edit", "admin", serializer(), serializer())
 
   object TeammateSoulRevise : RemoteCommand<CommandsTypes.TeammateSoulReviseParams, CommandsTypes.TeammateSoulReviseResult>("teammate_soul_revise", "admin", serializer(), serializer())
 

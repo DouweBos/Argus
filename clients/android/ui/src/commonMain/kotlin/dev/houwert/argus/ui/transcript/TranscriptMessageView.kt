@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.isOptimistic
+import dev.houwert.argus.core.teammates.ThreadAnchor
 import dev.houwert.argus.core.transcript.bodyBlocks
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
@@ -41,6 +42,11 @@ import java.util.Date
 /** One message: its text, its images, its tool calls, and whatever decision it is waiting on. */
 @Composable
 fun TranscriptMessageView(message: RemoteMessage, modifier: Modifier = Modifier) {
+  val slackPost = transcriptEnvironment.slackPosts[message.id]
+  if (slackPost != null) {
+    SlackPostMessage(slackPost, modifier)
+    return
+  }
   val handoff = message.handoff
   if (handoff != null) {
     HandoffDivider(handoff, modifier)
@@ -63,10 +69,11 @@ fun TranscriptMessageView(message: RemoteMessage, modifier: Modifier = Modifier)
   }
   val isUser = message.role == RemoteMessageRole.user
   if (isUser) {
+    val anchor = transcriptEnvironment.threadAnchors[message.id]
     // A sent message is inset from the leading edge; a reply fills the column, as on the Mac.
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
       Spacer(Modifier.width(40.dp))
-      MessageColumn(message, true, Modifier.weight(1f, fill = false))
+      MessageColumn(message, true, Modifier.weight(1f, fill = false), anchor)
     }
   } else {
     MessageColumn(message, false, modifier.fillMaxWidth())
@@ -74,9 +81,11 @@ fun TranscriptMessageView(message: RemoteMessage, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun MessageColumn(message: RemoteMessage, isUser: Boolean, modifier: Modifier = Modifier) {
+private fun MessageColumn(message: RemoteMessage, isUser: Boolean, modifier: Modifier = Modifier, anchor: ThreadAnchor? = null) {
   val theme = ArgusTheme.colors
   val env = transcriptEnvironment
+  // A thread's anchor isn't this chat's message: nothing to copy, edit or fork from here.
+  val menu = env.messageMenu.takeIf { anchor == null }
   val pending = LocalPending.current
   val align = if (isUser) Alignment.End else Alignment.Start
   val linked = remember(message) { if (isUser) LinkedProjects.parsePreamble(message.textBlocks.joinToString("\n")) else null }
@@ -101,10 +110,10 @@ private fun MessageColumn(message: RemoteMessage, isUser: Boolean, modifier: Mod
         horizontalAlignment = align,
         verticalArrangement = Arrangement.spacedBy(6.dp),
       ) {
-        message.command?.let { CommandChip(it, Modifier.messageMenu(env.messageMenu, message), size = 13) }
+        message.command?.let { CommandChip(it, Modifier.messageMenu(menu, message), size = 13) }
         if (textBlocks.isNotEmpty()) {
           // On the text alone: a long press on a tool card or its prompt isn't about the message.
-          Column(Modifier.messageMenu(env.messageMenu, message), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          Column(Modifier.messageMenu(menu, message), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CompositionLocalProvider(LocalCodeCopySurface provides CodeCopySurface.Chat) {
               for (block in textBlocks) MarkdownView(block, baseSize = 15, mentions = isUser)
             }
@@ -113,9 +122,12 @@ private fun MessageColumn(message: RemoteMessage, isUser: Boolean, modifier: Mod
         for (call in settledCalls) ToolCallCard(call)
       }
     }
+    // Directly under its bubble, so it never reads as the next message's.
+    anchor?.let { ThreadAnchorReplies(it, env.openThread) }
     val source = message.source
-    if (message.isError == true || source != null || message.author != null) {
-      Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    if (message.isError == true || source != null || message.author != null || anchor != null) {
+      Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        anchor?.let { ThreadSurfaceMark(it) }
         if (source != null) Badge(source.parentLabel?.let { "$it → ${source.tool}" } ?: "MCP · ${source.tool}")
         message.author?.let { MessageAuthorBadge(it, message.authorUrl) }
         if (message.isError == true) Badge("error", tone = Tone.Danger)

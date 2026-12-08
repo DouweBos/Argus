@@ -202,6 +202,41 @@ describe("teammate conversations", () => {
     expect(listThreads(teammate.id)[0].title).toBe("Why is main red again?");
   });
 
+  it("anchors a side thread on its first message and counts the replies", async () => {
+    const teammate = createTeammate({ name: "Fixer" });
+    const slack = await openThread(teammate.id, {
+      fresh: true,
+      surface: "slack",
+    });
+    noteThreadMessage(slack.session_id, "what are you working on?", {
+      author: "Ada",
+      authorUrl: "https://slack.test/p1",
+    });
+    noteThreadMessage(slack.session_id, "and tomorrow?", { author: "Ada" });
+
+    const [thread] = listThreads(teammate.id);
+    expect(thread.anchor).toMatchObject({
+      text: "what are you working on?",
+      author: "Ada",
+      author_url: "https://slack.test/p1",
+    });
+    expect(thread.reply_count).toBe(1);
+  });
+
+  it("marks a Slack thread unread when a message comes in", async () => {
+    const teammate = createTeammate({ name: "Fixer" });
+    const slack = await openThread(teammate.id, {
+      fresh: true,
+      surface: "slack",
+    });
+    expect(listThreads(teammate.id)[0].unread).toBe(false);
+
+    noteThreadMessage(slack.session_id, "ping", { author: "Ada" });
+    await vi.waitFor(() =>
+      expect(listThreads(teammate.id)[0].unread).toBe(true),
+    );
+  });
+
   it("stops an archived thread's agent and forgets its session", async () => {
     const teammate = createTeammate({ name: "Fixer" });
     const { thread, session_id } = await openThread(teammate.id);

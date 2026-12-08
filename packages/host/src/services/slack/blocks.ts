@@ -162,6 +162,20 @@ export function replyMessage(opts: {
   return { text: opts.body, blocks };
 }
 
+/** The same message with new words: its links and buttons stay. */
+export function withBody(
+  message: { blocks: SlackBlock[] },
+  body: string,
+): { text: string; blocks: SlackBlock[] } {
+  return {
+    text: body,
+    blocks: [
+      ...sections(body),
+      ...message.blocks.filter((b) => b.type !== "section"),
+    ],
+  };
+}
+
 /**
  * The message whose Delete session was pressed: its words stay, the links and
  * the button give way to who deleted it.

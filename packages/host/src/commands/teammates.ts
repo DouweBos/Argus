@@ -11,6 +11,10 @@ import {
 } from "../services/teammate/manager";
 import { resumeThread } from "../services/teammate/recovery";
 import { reviseSoul } from "../services/teammate/revise";
+import {
+  deleteSlackPost,
+  editSlackPost,
+} from "../services/teammate/slackPosts";
 import { teammateSummaries } from "../services/teammate/summaries";
 import { TEAMMATE_TEMPLATES } from "../services/teammate/templates";
 import {
@@ -52,5 +56,11 @@ export function registerTeammateCommands(): void {
   );
   defineTypedCommand("teammate_thread_archive", (p) =>
     archiveThread(p.threadId),
+  );
+  defineTypedCommand("teammate_slack_post_edit", (p) =>
+    editSlackPost(p.threadId, p.ts, p.text),
+  );
+  defineTypedCommand("teammate_slack_post_delete", (p) =>
+    deleteSlackPost(p.threadId, p.ts),
   );
 }

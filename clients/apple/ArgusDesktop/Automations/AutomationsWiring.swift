@@ -14,6 +14,7 @@ enum AutomationsWiring {
 
     let refresher = Coalescer()
     let teammatesRefresher = Coalescer()
+    let threadsRefresher = Coalescer()
     _ = model.store.observeIpc {
       [automations = model.automations, inbox = model.inbox, teammates = model.teammates] channel, args, _ in
       inbox.ipc(channel: channel, args: args)
@@ -29,6 +30,10 @@ enum AutomationsWiring {
       case "teammates:changed", "teammate_threads:changed", "automation_run:changed":
         teammatesRefresher.schedule { await teammates.refresh() }
       default: break
+      }
+      // Reply counts and unread marks live on the threads the conversations show.
+      if channel == "teammate_threads:changed" {
+        threadsRefresher.schedule { await teammates.reloadLoadedThreads() }
       }
     }
 

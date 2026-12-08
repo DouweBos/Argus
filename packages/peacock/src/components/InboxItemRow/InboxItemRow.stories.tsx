@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { AgentIcon, WarningIcon } from "../../icons/Icons";
+import { AgentIcon, HashIcon, WarningIcon } from "../../icons/Icons";
 import { Badge } from "../Badge/Badge";
 import { Button } from "../Button/Button";
 import { InboxItemRow } from "./InboxItemRow";
@@ -43,5 +43,16 @@ export const FailedRun: Story = {
     title: "Morning triage",
     subtitle: "gh: not authenticated",
     meta: <Badge tone="error">failed</Badge>,
+  },
+};
+
+/** A teammate whose latest conversation came in from Slack. */
+export const WithSubtitleIcon: Story = {
+  args: {
+    leading: <AgentIcon size={12} />,
+    title: "Front desk",
+    subtitle: "Can someone look at the deploy alert in #releases?",
+    subtitleIcon: <HashIcon size={10} />,
+    meta: "2m ago",
   },
 };

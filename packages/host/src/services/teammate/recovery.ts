@@ -11,6 +11,7 @@ import {
   resultFailure,
   type TeammateThreadFailure,
 } from "./failure";
+import { recordThreadReply } from "./threadActivity";
 import { onThreadTurn, type ThreadTurnEvent } from "./threadSessions";
 import { openThread, saveThreads, threadRecord, touchThread } from "./threads";
 
@@ -68,12 +69,12 @@ export function handleThreadTurn(
 
         return;
       }
-      if (thread.inflight_since || thread.failure || thread.auto_resumes) {
-        thread.inflight_since = null;
-        thread.failure = null;
-        thread.auto_resumes = 0;
-        saveThreads();
-      }
+      recordThreadReply(thread);
+      saveThreads();
+      thread.inflight_since = null;
+      thread.failure = null;
+      thread.auto_resumes = 0;
+      saveThreads();
 
       return;
     case "exit":

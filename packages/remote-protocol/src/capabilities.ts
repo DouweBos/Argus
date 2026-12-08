@@ -390,6 +390,8 @@ export const REMOTE_METHODS = {
   "teammates.open_thread": "control",
   "teammates.archive_thread": "control",
   "teammates.resume_thread": "control",
+  "teammates.edit_slack_post": "control",
+  "teammates.delete_slack_post": "control",
   "assistant.changes": "monitor",
   /** Starts or wakes the assistant's agent, which spends. */
   "assistant.open": "control",

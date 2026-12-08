@@ -255,6 +255,8 @@ enum TelemetryEvent {
   case imageViewerUsed(action: ImageViewerOverlay.Action)
   /// A message's author badge opened the Slack message or Linear comment it came from.
   case messageSourceOpened(source: MessageSourceKind)
+  /// A teammate thread was opened from its anchor in the teammate's conversation.
+  case teammateThreadOpened(surface: ArgusProtocol.TeammateThreadSurface)
   case claudeAccountChanged(action: AccountAction)
   case automationEdited(action: AutomationAction)
   case runActed(action: RunAction)
@@ -404,6 +406,7 @@ enum TelemetryEvent {
     case .deviceWatched: "ios_device_watched"
     case .imageViewerUsed: "ios_image_viewer_used"
     case .messageSourceOpened: "ios_message_source_opened"
+    case .teammateThreadOpened: "ios_teammate_thread_opened"
     case .claudeAccountChanged: "ios_claude_account_changed"
     case .automationEdited: "ios_automation_edited"
     case .runActed: "ios_run_acted"
@@ -532,6 +535,8 @@ enum TelemetryEvent {
       ["action": action.rawValue]
     case .messageSourceOpened(let source):
       ["source": source.rawValue]
+    case .teammateThreadOpened(let surface):
+      ["surface": surface.rawValue]
     case .claudeAccountChanged(let action):
       ["action": action.rawValue]
     case .automationEdited(let action):

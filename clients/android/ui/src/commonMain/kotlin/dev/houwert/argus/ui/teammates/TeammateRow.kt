@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -74,10 +75,17 @@ fun TeammateRow(
         Text(TeammateText.handle(teammate.handle), color = theme.textMuted, style = ArgusTheme.typography.footnote, maxLines = 1)
         if (!teammate.enabled) Text("Paused", color = theme.textMuted, style = ArgusTheme.typography.footnote, maxLines = 1)
       }
-      Text(
-        TeammateText.preview(summary), color = if (working) theme.accent else theme.textSecondary,
-        style = ArgusTheme.typography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis,
-      )
+      Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Where the latest outside conversation came from.
+        val surface = summary.latestThread?.takeIf { !working && it.main != true }?.surface
+        surface?.let(::threadSurfaceIcon)?.let {
+          Icon(it, TeammateText.surfaceLabel(surface), Modifier.size(12.dp), tint = theme.textSecondary)
+        }
+        Text(
+          TeammateText.preview(summary), color = if (working) theme.accent else theme.textSecondary,
+          style = ArgusTheme.typography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+      }
     }
     TeammateText.lastActivityAt(summary)?.let {
       Text(Labels.timeAgo(it), color = theme.textSecondary, style = ArgusTheme.typography.footnote, maxLines = 1)

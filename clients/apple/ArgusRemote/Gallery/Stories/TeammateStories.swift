@@ -23,6 +23,14 @@
         GalleryStory("teammates/chat/thread", fixtures: chat(), setup: refresh) {
           TeammateView(teammateId: id, threadId: "th2")
         },
+        GalleryStory("teammates/chat/thread/editing", fixtures: chat(), setup: editSlackPost) {
+          TeammateView(teammateId: id, threadId: "th2")
+        },
+        GalleryStory(
+          "teammates/front-desk", fixtures: chat().merging(GalleryFixtures.frontDesk) { _, new in new }, setup: refresh
+        ) {
+          TeammateView(teammateId: GalleryFixtures.frontDeskId, threadId: nil)
+        },
         GalleryStory("teammates/chat/failed", fixtures: chat(failed: true), setup: refresh) {
           TeammateView(teammateId: id, threadId: nil)
         },
@@ -81,6 +89,18 @@
     @MainActor
     private static func refresh(_ stage: GalleryStage) async {
       await stage.teammates.refresh()
+    }
+
+    /// Opens the edited Slack reply in its inline editor.
+    @MainActor
+    private static func editSlackPost(_ stage: GalleryStage) async {
+      await stage.teammates.refresh()
+      let teammates = stage.teammates
+      await teammates.loadThreads(teammateId: GalleryFixtures.ciFixerId)
+      guard let message = teammates.slackPostMessages(teammateId: GalleryFixtures.ciFixerId, threadId: "th2").last,
+        let post = message.slackPost
+      else { return }
+      teammates.slackPosts.begin(post, text: message.textBlocks.joined(separator: "\n"))
     }
 
     /// The list ends on Background automations, which counts the standalone ones.

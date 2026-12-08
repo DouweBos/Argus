@@ -29,6 +29,15 @@ import { teammateDir, teammateThreadsFilePath } from "./paths";
 import { buildTeammatePrompt } from "./prompt";
 import { threadRolloverTurns } from "./settings";
 import {
+  markIncomingUnread,
+  recordThreadMessage,
+  type StoredSlackPost,
+  type TeammateSlackPost,
+  type TeammateThreadAnchor,
+  threadUnread,
+  wirePosts,
+} from "./threadActivity";
+import {
   forgetThreadSession,
   onThreadMessage,
   registerThreadSession,
@@ -60,6 +69,14 @@ export interface TeammateThread {
   failure?: TeammateThreadFailure | null;
   /** The teammate's one chat: what the app opens and where duty reports land. */
   main?: boolean;
+  /** The message that started it, which it hangs under in the conversation. */
+  anchor?: TeammateThreadAnchor | null;
+  /** Messages after the anchor, either way. */
+  reply_count?: number;
+  /** Something came in that nobody has read; the thread session's unread. */
+  unread?: boolean;
+  /** What the teammate posted into its Slack thread, oldest first. */
+  slack_posts?: TeammateSlackPost[];
 }
 
 /** What the host keeps beside the wire shape, to notice an unfinished turn. */
@@ -70,6 +87,7 @@ export interface StoredThread extends TeammateThread {
   auto_resumes?: number;
   /** The chat this one took over from, for a runner that can't compact its own. */
   carried_over?: string | null;
+  slack_posts?: StoredSlackPost[];
 }
 
 function toWire(thread: StoredThread): TeammateThread {
@@ -80,7 +98,26 @@ function toWire(thread: StoredThread): TeammateThread {
     ...wire
   } = thread;
 
-  return { ...wire, main: thread.id === mainThread(thread.teammate_id)?.id };
+  return {
+    ...wire,
+    main: thread.id === mainThread(thread.teammate_id)?.id,
+    anchor: thread.anchor ?? legacyAnchor(thread),
+    reply_count: thread.reply_count ?? 0,
+    unread: threadUnread(threadSessionId(thread.id)),
+    slack_posts: wirePosts(thread.slack_posts),
+  };
+}
+
+/** Threads from before anchors were kept hang under their title. */
+function legacyAnchor(thread: StoredThread): TeammateThreadAnchor | null {
+  return thread.title
+    ? {
+        text: thread.title,
+        author: null,
+        author_url: null,
+        at: thread.created_at,
+      }
+    : null;
 }
 
 /**
@@ -414,9 +451,18 @@ function withCarryOver(prompt: string, carried: string | null | undefined) {
     : prompt;
 }
 
-/** Name a thread after the first thing said in it. */
-onThreadMessage((threadId, text) => titleThread(threadId, text));
+onThreadMessage((threadId, text, from, sessionId) => {
+  titleThread(threadId, text);
+  const thread = threads().find((t) => t.id === threadId);
+  if (!thread) {
+    return;
+  }
+  recordThreadMessage(thread, text, from, Date.now());
+  persist();
+  markIncomingUnread(thread, sessionId).catch(() => undefined);
+});
 
+/** Name a thread after the first thing said in it. */
 export function titleThread(threadId: string, text: string): void {
   const thread = threads().find((t) => t.id === threadId);
   if (!thread || thread.title) {

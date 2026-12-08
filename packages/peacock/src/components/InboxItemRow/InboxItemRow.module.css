@@ -60,6 +60,19 @@
   text-overflow: ellipsis;
 }
 
+.subtitleLine {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.subtitleIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
 .meta,
 .actions {
   display: flex;

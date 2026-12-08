@@ -11,17 +11,20 @@ import { useAgentsStore } from "../../stores/agents";
 import { useConnectionStore } from "../../stores/connection";
 import { useTeammatesStore } from "../../stores/teammates";
 import { AgentDock } from "../MonitorPanes";
-import { AgentTranscript } from "../transcript/AgentTranscript";
+import { AgentTranscript, type TranscriptInterleave } from "../transcript/AgentTranscript";
 import styles from "./TeammateConversation.module.css";
 
 export function TeammateChatPane({
   agentId,
+  interleave,
   teammateId,
   threadId,
 }: {
   teammateId: string;
   threadId: string;
   agentId: string;
+  /** The side threads anchored in the main chat. */
+  interleave?: TranscriptInterleave;
 }) {
   const ready = useConnectionStore((s) => s.connection === "ready");
   const hasControl = useConnectionStore((s) => s.hasControl());
@@ -57,7 +60,7 @@ export function TeammateChatPane({
   return (
     <>
       <div className={`aw-main ${styles.scroller}`}>
-        <AgentTranscript agentId={agentId} key={agentId} />
+        <AgentTranscript agentId={agentId} interleave={interleave} key={agentId} />
       </div>
       {failure && (
         <Banner

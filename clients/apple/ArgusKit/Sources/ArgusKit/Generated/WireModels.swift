@@ -23662,6 +23662,35 @@ extension ArgusProtocol {
     }
   }
 
+  public struct TeammateSlackPost: Codable, Sendable {
+    public var ts: String
+    public var text: String
+    public var at: Double
+    public var editedAt: Double?
+
+    enum CodingKeys: String, CodingKey {
+      case ts = "ts"
+      case text = "text"
+      case at = "at"
+      case editedAt = "edited_at"
+    }
+
+    public init(ts: String, text: String, at: Double, editedAt: Double? = nil) {
+      self.ts = ts
+      self.text = text
+      self.at = at
+      self.editedAt = editedAt
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(ts, forKey: .ts)
+      try c.encode(text, forKey: .text)
+      try c.encode(at, forKey: .at)
+      try c.encode(editedAt, forKey: .editedAt)
+    }
+  }
+
   public struct TeammateSummary: Codable, Sendable {
     public var teammate: Teammate
     public var dutyCount: Double
@@ -23827,6 +23856,10 @@ extension ArgusProtocol {
     public var archived: Bool
     public var failure: TeammateThreadFailure?
     public var main: Bool?
+    public var anchor: TeammateThreadAnchor?
+    public var replyCount: Int?
+    public var unread: Bool?
+    public var slackPosts: [TeammateSlackPost]?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -23840,9 +23873,13 @@ extension ArgusProtocol {
       case archived = "archived"
       case failure = "failure"
       case main = "main"
+      case anchor = "anchor"
+      case replyCount = "reply_count"
+      case unread = "unread"
+      case slackPosts = "slack_posts"
     }
 
-    public init(id: String, teammateId: String, surface: TeammateThreadSurface, title: String, agentId: String, createdAt: Double, lastOpenedAt: Double, lastMessageAt: Double? = nil, archived: Bool, failure: TeammateThreadFailure? = nil, main: Bool? = nil) {
+    public init(id: String, teammateId: String, surface: TeammateThreadSurface, title: String, agentId: String, createdAt: Double, lastOpenedAt: Double, lastMessageAt: Double? = nil, archived: Bool, failure: TeammateThreadFailure? = nil, main: Bool? = nil, anchor: TeammateThreadAnchor? = nil, replyCount: Int? = nil, unread: Bool? = nil, slackPosts: [TeammateSlackPost]? = nil) {
       self.id = id
       self.teammateId = teammateId
       self.surface = surface
@@ -23854,6 +23891,10 @@ extension ArgusProtocol {
       self.archived = archived
       self.failure = failure
       self.main = main
+      self.anchor = anchor
+      self.replyCount = replyCount
+      self.unread = unread
+      self.slackPosts = slackPosts
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -23869,6 +23910,39 @@ extension ArgusProtocol {
       try c.encode(archived, forKey: .archived)
       try c.encodeIfPresent(failure, forKey: .failure)
       try c.encodeIfPresent(main, forKey: .main)
+      try c.encodeIfPresent(anchor, forKey: .anchor)
+      try c.encodeIfPresent(replyCount, forKey: .replyCount)
+      try c.encodeIfPresent(unread, forKey: .unread)
+      try c.encodeIfPresent(slackPosts, forKey: .slackPosts)
+    }
+  }
+
+  public struct TeammateThreadAnchor: Codable, Sendable {
+    public var text: String
+    public var author: String?
+    public var authorUrl: String?
+    public var at: Double
+
+    enum CodingKeys: String, CodingKey {
+      case text = "text"
+      case author = "author"
+      case authorUrl = "author_url"
+      case at = "at"
+    }
+
+    public init(text: String, author: String? = nil, authorUrl: String? = nil, at: Double) {
+      self.text = text
+      self.author = author
+      self.authorUrl = authorUrl
+      self.at = at
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(text, forKey: .text)
+      try c.encode(author, forKey: .author)
+      try c.encode(authorUrl, forKey: .authorUrl)
+      try c.encode(at, forKey: .at)
     }
   }
 

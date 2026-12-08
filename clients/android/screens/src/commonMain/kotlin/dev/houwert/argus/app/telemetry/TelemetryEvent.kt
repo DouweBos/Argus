@@ -189,6 +189,12 @@ sealed interface TelemetryEvent {
     override val properties get() = mapOf("source" to source.wire)
   }
 
+  /** A teammate's thread opened from its anchor in the timeline; [surface] is where it came from. */
+  data class TeammateThreadOpened(val surface: String) : TelemetryEvent {
+    override val name = "android_teammate_thread_opened"
+    override val properties get() = mapOf("surface" to surface)
+  }
+
   /** A project's folded Done and Snoozed sessions were shown or hidden. */
   data class SessionsFoldToggled(val expanded: Boolean, val done: Int, val snoozed: Int) : TelemetryEvent {
     override val name = "android_sessions_fold_toggled"

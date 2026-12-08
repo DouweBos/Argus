@@ -106,6 +106,9 @@ export type BranchActedAction =
   | "stash_drop"
   | "stash_pop";
 
+/** Where a teammate thread opened from its anchor started. */
+export type TeammateThreadSurface = "direct" | "handoff" | "linear" | "slack";
+
 export interface EventMap {
   web_launched: { build: WebBuild; paired: boolean };
   web_paired: { has_control: boolean };
@@ -160,6 +163,7 @@ export interface EventMap {
   web_automation_edited: { action: AutomationAction };
   web_memory_edited: { action: "delete" | "save" };
   web_teammate_edited: { action: TeammateAction };
+  web_teammate_thread_opened: { surface: TeammateThreadSurface };
   web_app_error: { scope: string; message: string };
   web_host_feature_unsupported: { method: string };
   web_notifications_opened: { count: number };

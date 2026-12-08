@@ -146,7 +146,7 @@
 		7EA3A7E5000000000000F008 /* TeammateSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F007 /* TeammateSettingsPage.swift */; };
 		7EA3A7E5000000000000F010 /* TeammateDutiesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F009 /* TeammateDutiesView.swift */; };
 		7EA3A7E5000000000000F012 /* TeammateMemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F011 /* TeammateMemoryView.swift */; };
-		7EA3A7E5000000000000F014 /* TeammateThreadsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F013 /* TeammateThreadsSheet.swift */; };
+		7EA3A7E5000000000000F014 /* TeammateChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EA3A7E5000000000000F013 /* TeammateChatView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -334,7 +334,7 @@
 		7EA3A7E5000000000000F007 /* TeammateSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateSettingsPage.swift; sourceTree = "<group>"; };
 		7EA3A7E5000000000000F009 /* TeammateDutiesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateDutiesView.swift; sourceTree = "<group>"; };
 		7EA3A7E5000000000000F011 /* TeammateMemoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateMemoryView.swift; sourceTree = "<group>"; };
-		7EA3A7E5000000000000F013 /* TeammateThreadsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateThreadsSheet.swift; sourceTree = "<group>"; };
+		7EA3A7E5000000000000F013 /* TeammateChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateChatView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -730,7 +730,7 @@
 				7EA3A7E5000000000000F009 /* TeammateDutiesView.swift */,
 				C280030B2A83E6A13B7BCEF3 /* TeammateSettingsView.swift */,
 				7EA3A7E5000000000000F011 /* TeammateMemoryView.swift */,
-				7EA3A7E5000000000000F013 /* TeammateThreadsSheet.swift */,
+				7EA3A7E5000000000000F013 /* TeammateChatView.swift */,
 			);
 			path = Teammates;
 			sourceTree = "<group>";
@@ -1190,7 +1190,7 @@
 				7EA3A7E5000000000000F010 /* TeammateDutiesView.swift in Sources */,
 				E3185B972322C2CFD245F3B8 /* TeammateSettingsView.swift in Sources */,
 				7EA3A7E5000000000000F012 /* TeammateMemoryView.swift in Sources */,
-				7EA3A7E5000000000000F014 /* TeammateThreadsSheet.swift in Sources */,
+				7EA3A7E5000000000000F014 /* TeammateChatView.swift in Sources */,
 				8B82B5637BDFB9252A8D9AD0 /* BranchesView.swift in Sources */,
 				B77C1EA73DE9EF93E59424EF /* BranchCompareView.swift in Sources */,
 				B7241A133F6BBFBAFFDDBDE2 /* CommitView.swift in Sources */,

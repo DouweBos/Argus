@@ -640,6 +640,11 @@ export interface EventMap {
   teammate_thread_failed: {
     kind: "auth" | "crashed" | "error" | "interrupted" | "limit";
   };
+  /** A teammate's Slack reply was edited or deleted from Argus; `success`: Slack took it. */
+  teammate_slack_post_changed: {
+    action: "delete" | "edit";
+    success: boolean;
+  };
   /** `kind`: the failure it was resumed from, null when there was none. */
   teammate_thread_resumed: {
     source: "app" | "auto" | "slack";
@@ -977,7 +982,7 @@ export interface EventMap {
     success: boolean;
     duration_bucket: "<1m" | "<10m" | "<10s" | ">=10m";
   };
-  session_started_from_issue: { source: "linear" | "github" };
+  session_started_from_issue: { source: "github" | "linear" };
   session_triaged: {
     action:
       | "archived"

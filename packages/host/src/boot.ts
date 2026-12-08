@@ -131,6 +131,10 @@ import {
   stopLinearMentions,
 } from "./services/teammate/surfaces/linearMentions";
 import {
+  startThreadUnread,
+  stopThreadUnread,
+} from "./services/teammate/threadActivity";
+import {
   startHeapSampling,
   stopHeapSampling,
 } from "./services/telemetry/heapSample";
@@ -244,6 +248,7 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
   startAutomationScheduler();
   startLinearMentions();
   startDutyReports();
+  startThreadUnread();
 
   // Chats run with the plain CLI join each project's history.
   startCliChatImport();
@@ -385,6 +390,7 @@ export function stopHostServices(): void {
   stopIdlePause();
   stopLinearMentions();
   stopDutyReports();
+  stopThreadUnread();
   stopThreadRecovery();
   stopLimitAutoSwitch();
   stopUsageWarnings();

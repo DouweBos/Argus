@@ -18,11 +18,15 @@ public final class TeammatesStore {
   public internal(set) var detailById: [String: Detail] = [:]
   public internal(set) var threadsById: [String: [Thread]] = [:]
   public internal(set) var memoriesById: [String: [RemoteAutomationMemory]] = [:]
+  /// The last opened agent per thread id, so a screen rebuilt over the same thread shows it at once.
+  public internal(set) var openedByThread: [String: ArgusProtocol.OpenedTeammateThread] = [:]
   public internal(set) var templates: [Template] = []
   public internal(set) var loaded = false
   public internal(set) var error: String?
 
   unowned let host: HostStore
+  /// Edits and deletes of the replies its teammates posted to Slack.
+  @ObservationIgnored public private(set) lazy var slackPosts = SlackPostEditor(store: self)
 
   public init(host: HostStore) {
     self.host = host
@@ -33,6 +37,7 @@ public final class TeammatesStore {
     detailById = [:]
     threadsById = [:]
     memoriesById = [:]
+    openedByThread = [:]
     templates = []
     loaded = false
     error = nil
@@ -95,6 +100,11 @@ public final class TeammatesStore {
     }
   }
 
+  /// Refetches the threads of every teammate already showing them.
+  public func reloadLoadedThreads() async {
+    for teammateId in threadsById.keys { await loadThreads(teammateId: teammateId) }
+  }
+
   public func loadMemories(teammateId: String) async {
     guard let backend = host.backend else { return }
     struct Params: Encodable { let teammate_id: String }
@@ -120,6 +130,7 @@ public final class TeammatesStore {
       let opened = try await backend.request(
         ArgusProtocol.Methods.TeammatesOpenThread.self,
         .init(teammateId: teammateId, threadId: threadId, fresh: fresh ? true : nil))
+      openedByThread[opened.thread.id] = opened
       await loadThreads(teammateId: teammateId)
       return opened
     } catch {
@@ -136,6 +147,7 @@ public final class TeammatesStore {
     do {
       let opened = try await backend.request(
         ArgusProtocol.Methods.TeammatesResumeThread.self, .init(threadId: threadId))
+      openedByThread[opened.thread.id] = opened
       await loadThreads(teammateId: teammateId)
       return opened
     } catch {

@@ -215,9 +215,9 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
       note(changed)
       // A message just sent or streamed in lands below the viewport, then
       // scrolls in: measured now, it never draws at the estimate.
-      if !wasEmpty, (1...4).contains(change.inserted.count) {
-        note(measure((change.inserted.lowerBound + 1)..<(change.inserted.upperBound + 1)))
-      }
+      let inserted = IndexSet(integersIn: (change.inserted.lowerBound + 1)..<(change.inserted.upperBound + 1))
+      if !wasEmpty, (1...4).contains(change.inserted.count) { note(measure(inserted)) }
+      revealEditedPost(in: changed.union(inserted))
     }
     if !landed, !empty {
       landed = true

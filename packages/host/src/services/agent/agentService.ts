@@ -2134,7 +2134,10 @@ export function sendAgentMessage(
   if (agentEntry.status === "stopped" || agentEntry.status === "error") {
     throw `Agent is not running: ${agentId}`;
   }
-  noteThreadMessage(agentEntry.sessionId, message);
+  noteThreadMessage(agentEntry.sessionId, opts.displayText ?? message, {
+    author: opts.author,
+    authorUrl: opts.authorUrl,
+  });
   noteAssistantMessage(agentEntry.sessionId);
   cancelLimitResume(agentId);
   const transition = transitionOf(agentId);

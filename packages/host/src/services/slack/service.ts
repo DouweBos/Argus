@@ -185,6 +185,11 @@ function ensureFrontDeskFor(teamId: string): void {
   }
 }
 
+/** A connected workspace's bot, for editing what a teammate posted. */
+export function slackApiFor(teamId: string): SlackApi | null {
+  return workspaces.get(teamId)?.api ?? null;
+}
+
 /** Connects every workspace with saved tokens. */
 export function startSlack(): void {
   for (const { identity, connected } of listSlackWorkspaces()) {

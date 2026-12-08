@@ -134,6 +134,28 @@ export const TeammateThreadFailure = z.object({
 });
 export type TeammateThreadFailure = z.infer<typeof TeammateThreadFailure>;
 
+/** The message a side thread started from, which it hangs under in the conversation. */
+export const TeammateThreadAnchor = z.object({
+  text: z.string(),
+  /** Who said it; null for the engineer at this host. */
+  author: z.string().nullable(),
+  /** The Slack message or Linear comment it came from. */
+  author_url: z.string().nullable(),
+  at: z.number(),
+});
+export type TeammateThreadAnchor = z.infer<typeof TeammateThreadAnchor>;
+
+/** A reply the teammate posted into the thread's Slack thread. */
+export const TeammateSlackPost = z.object({
+  /** Slack's id for the message; edits and deletes name it. */
+  ts: z.string(),
+  /** As posted, without the teammate's name in front. */
+  text: z.string(),
+  at: z.number(),
+  edited_at: z.number().nullable(),
+});
+export type TeammateSlackPost = z.infer<typeof TeammateSlackPost>;
+
 /** One conversation with a teammate. */
 export const TeammateThread = z.object({
   id: z.string(),
@@ -153,6 +175,14 @@ export const TeammateThread = z.object({
   failure: TeammateThreadFailure.nullish(),
   /** The teammate's one chat: what the app opens and where duty reports land. Absent from older hosts. */
   main: z.boolean().optional(),
+  /** The message that started it; null until someone said something. Absent from older hosts. */
+  anchor: TeammateThreadAnchor.nullish(),
+  /** Messages after the anchor, either way. Absent from older hosts. */
+  reply_count: z.number().int().optional(),
+  /** Something came in that nobody has read. Absent from older hosts. */
+  unread: z.boolean().optional(),
+  /** What the teammate posted into its Slack thread, oldest first. Absent from older hosts. */
+  slack_posts: z.array(TeammateSlackPost).optional(),
 });
 export type TeammateThread = z.infer<typeof TeammateThread>;
 

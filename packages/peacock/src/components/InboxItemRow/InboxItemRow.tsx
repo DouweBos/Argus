@@ -9,6 +9,8 @@ export interface InboxItemRowProps {
   meta?: ReactNode;
   onOpen?: () => void;
   subtitle?: ReactNode;
+  /** A small icon before the subtitle, e.g. where the conversation it quotes came from. */
+  subtitleIcon?: ReactNode;
   title: ReactNode;
   /** Colours the left edge: `alert` for things that went wrong. */
   tone?: "alert" | "neutral";
@@ -21,6 +23,7 @@ export function InboxItemRow({
   meta,
   onOpen,
   subtitle,
+  subtitleIcon,
   title,
   tone = "neutral",
 }: InboxItemRowProps) {
@@ -34,9 +37,15 @@ export function InboxItemRow({
         {leading && <span className={styles.leading}>{leading}</span>}
         <span className={styles.text}>
           <span className={styles.title}>{title}</span>
-          {subtitle != null && (
-            <span className={styles.subtitle}>{subtitle}</span>
-          )}
+          {subtitle != null &&
+            (subtitleIcon ? (
+              <span className={styles.subtitleLine}>
+                <span className={styles.subtitleIcon}>{subtitleIcon}</span>
+                <span className={styles.subtitle}>{subtitle}</span>
+              </span>
+            ) : (
+              <span className={styles.subtitle}>{subtitle}</span>
+            ))}
         </span>
       </button>
       {meta != null && <div className={styles.meta}>{meta}</div>}

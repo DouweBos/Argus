@@ -25,6 +25,7 @@ import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
 import dev.houwert.argus.desktop.palette.CommandPalette
 import dev.houwert.argus.desktop.project.ProjectSettingsSheet
 import dev.houwert.argus.ui.theme.ArgusTheme
+import dev.houwert.argus.ui.transcript.LocalTeammateThreadOpened
 
 /** The three panels: workspace sidebar, the route's center, and the session's runtime panel. */
 @Composable
@@ -37,7 +38,11 @@ fun MainShell(model: DesktopModel, status: @Composable () -> Unit) {
   val panel = states[PanelModel.key(route.sessionId)] ?: PanelState()
   var panelWidth by remember(route.sessionId) { mutableFloatStateOf(panel.width ?: PanelModel.IDEAL_WIDTH) }
 
-  CompositionLocalProvider(LocalAppStore provides model.app, LocalRouter provides model.router) {
+  CompositionLocalProvider(
+    LocalAppStore provides model.app,
+    LocalRouter provides model.router,
+    LocalTeammateThreadOpened provides { DesktopTelemetry.capture(DesktopTelemetryEvent.TeammateThreadOpened(it.rawValue)) },
+  ) {
     Column(Modifier.fillMaxSize().background(theme.bg)) {
       BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val total = maxWidth.value

@@ -41,6 +41,7 @@ import dev.houwert.argus.app.stores.AppStore
 import dev.houwert.argus.app.telemetry.Telemetry
 import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.ui.transcript.LocalMessageSourceOpened
+import dev.houwert.argus.ui.transcript.LocalTeammateThreadOpened
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.kit.net.Transport
 import kotlinx.coroutines.delay
@@ -59,6 +60,7 @@ fun ArgusRoot(app: AppStore) {
       LocalAppStore provides app,
       LocalRouter provides router,
       LocalMessageSourceOpened provides { Telemetry.capture(TelemetryEvent.MessageSourceOpened(it)) },
+      LocalTeammateThreadOpened provides { Telemetry.capture(TelemetryEvent.TeammateThreadOpened(it.rawValue)) },
     ) {
       val section by router.section.collectAsState()
       val tabs = rememberSaveableStateHolder()

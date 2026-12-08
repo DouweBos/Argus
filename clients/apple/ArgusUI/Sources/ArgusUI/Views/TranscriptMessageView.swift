@@ -26,7 +26,11 @@ public struct TranscriptMessageView: View {
   }
 
   public var body: some View {
-    if let handoff = message.handoff {
+    if let anchor = message.threadAnchor {
+      TeammateThreadAnchorRow(message: message, anchor: anchor)
+    } else if let post = message.slackPost {
+      TeammateSlackPostRow(message: message, post: post)
+    } else if let handoff = message.handoff {
       HandoffDivider(handoff: handoff)
     } else if let dutyRun = message.dutyRun {
       DutyRunDivider(dutyRun: dutyRun)

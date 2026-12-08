@@ -751,6 +751,50 @@ public struct RemoteMessageCommand: Codable, Hashable, Sendable {
   }
 }
 
+/// A teammate thread drawn in its conversation as the message that started it.
+/// Built by the client, never on the wire.
+public struct RemoteMessageThreadAnchor: Hashable, Sendable {
+  public var threadId: String
+  public var surface: ArgusProtocol.TeammateThreadSurface
+  public var replyCount: Int
+  public var lastReplyAt: Double?
+  public var unread: Bool
+  /// Its replies are open beside the conversation.
+  public var open: Bool
+
+  public init(
+    threadId: String, surface: ArgusProtocol.TeammateThreadSurface, replyCount: Int, lastReplyAt: Double? = nil,
+    unread: Bool = false, open: Bool = false
+  ) {
+    self.threadId = threadId
+    self.surface = surface
+    self.replyCount = replyCount
+    self.lastReplyAt = lastReplyAt
+    self.unread = unread
+    self.open = open
+  }
+}
+
+/// A reply a teammate posted into a Slack thread, drawn in that thread's chat.
+/// Built by the client, never on the wire.
+public struct RemoteMessageSlackPost: Hashable, Sendable {
+  public var threadId: String
+  /// Slack's id for the message, which edits and deletes name.
+  public var ts: String
+  public var editedAt: Double?
+  /// Open in its editor, or showing a refusal: part of the row's identity so a table re-measures it.
+  public var editing: Bool
+  public var error: String?
+
+  public init(threadId: String, ts: String, editedAt: Double? = nil, editing: Bool = false, error: String? = nil) {
+    self.threadId = threadId
+    self.ts = ts
+    self.editedAt = editedAt
+    self.editing = editing
+    self.error = error
+  }
+}
+
 public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
   public var id: String
   public var role: RemoteMessageRole
@@ -769,6 +813,10 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
   public var usage: RemoteTokenUsage?
   public var wake: RemoteMessageWake?
   public var note: RemoteMessageNote?
+  /// Set only on the client's stand-in for a teammate thread; not coded.
+  public var threadAnchor: RemoteMessageThreadAnchor? = nil
+  /// Set only on the client's stand-in for a teammate's Slack reply; not coded.
+  public var slackPost: RemoteMessageSlackPost? = nil
 
   public init(
     id: String,
@@ -786,7 +834,9 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     timestamp: Double? = nil,
     usage: RemoteTokenUsage? = nil,
     wake: RemoteMessageWake? = nil,
-    note: RemoteMessageNote? = nil
+    note: RemoteMessageNote? = nil,
+    threadAnchor: RemoteMessageThreadAnchor? = nil,
+    slackPost: RemoteMessageSlackPost? = nil
   ) {
     self.id = id
     self.role = role
@@ -804,6 +854,8 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     self.usage = usage
     self.wake = wake
     self.note = note
+    self.threadAnchor = threadAnchor
+    self.slackPost = slackPost
   }
 
   enum CodingKeys: String, CodingKey {

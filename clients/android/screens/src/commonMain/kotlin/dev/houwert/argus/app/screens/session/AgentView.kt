@@ -1,5 +1,8 @@
 package dev.houwert.argus.app.screens.session
 
+import dev.houwert.argus.core.teammates.SlackPostRef
+import dev.houwert.argus.core.teammates.ThreadAnchor
+import dev.houwert.argus.ui.transcript.SlackPostActions
 import dev.houwert.argus.core.stores.MessageForkTarget
 import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.app.telemetry.Telemetry
@@ -60,6 +63,12 @@ fun AgentView(
   aboveFooter: (@Composable () -> Unit)? = null,
   /** Start New Agent's agent, in place of this one; opened like any other when null. */
   replace: ((RemoteAgentStatus) -> Unit)? = null,
+  /** A teammate's side threads, shown in its chat as the messages that started them. */
+  threadAnchors: List<ThreadAnchor> = emptyList(),
+  openThread: ((ThreadAnchor) -> Unit)? = null,
+  /** A Slack thread's replies as posted there, and how to change them. */
+  slackPosts: List<SlackPostRef> = emptyList(),
+  slackPostActions: SlackPostActions? = null,
   open: (RemoteAgentStatus, String) -> Unit,
 ) {
   val host = LocalAppStore.current.host
@@ -117,6 +126,10 @@ fun AgentView(
       onWorkLogOpened = { Telemetry.capture(TelemetryEvent.TranscriptWorkLogOpened(it)) },
       openFileLink = sessionId?.takeIf { hasControl }?.let { sid -> { ref -> router.push(Route.File(sid, ref.path, ref.line, "chat_link")) } },
       openDutyRun = { run -> router.push(Route.Run(run.runId, run.automationName)) },
+      threadAnchors = threadAnchors,
+      openThread = openThread,
+      slackPosts = slackPosts,
+      slackPostActions = slackPostActions,
     )
     aboveFooter?.invoke()
     when {

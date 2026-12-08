@@ -44,7 +44,9 @@ keeps both, the moved one with a suffix.
 
 ## Talking to it
 
-A teammate's page opens on its newest conversation. Each conversation is one
+A teammate's page opens on its conversation: your chat with it, with the
+Slack, Linear and teammate threads it was asked in shown as messages, each
+with its thread one click away. Each conversation is one
 agent in a folder of its own under the teammate, with the soul, the memory
 index, the projects it looks after, its autonomy and a line per recent duty
 run in its instructions — so "what did you find this morning?" works.
@@ -77,8 +79,20 @@ them: read, edit, delete or add your own.
 With [Slack connected](./integrations.md#slack), start a message to Argus
 with the teammate's `@handle` — `@Argus @ci-fixer why is main red?` — and the
 Slack thread becomes a conversation with it. It answers in the thread under
-its name, and the conversation is also listed on its page here. When a turn
-stops short it posts why, with a **Resume** button that picks it back up.
+its name. On its page here the question shows up in its conversation, in time
+order with everything else, with who asked it and a Slack mark; below it,
+**N replies** opens the thread beside the conversation, where you can read
+along and reply into the Slack thread. A thread with replies you haven't seen
+is marked unread until you open it. When a turn stops short it posts why,
+with a **Resume** button that picks it back up.
+
+Each reply the teammate posts shows in that thread in Argus as it went out,
+marked **Sent to Slack**. **Edit** it (right-click on the Mac and the desktop
+app, long-press on a phone, the message menu on the web) and saving changes the
+message in Slack too; **Delete** asks first, then removes it from both. If
+Slack refuses — the message is gone, the app lacks the permission, or Slack no
+longer lets the bot change it — Argus says so and leaves both copies as they
+were.
 
 ### Argus, the front desk
 
@@ -113,8 +127,8 @@ wide code blocks.
 With [Linear connected](./integrations.md#connecting-linear), mention a
 teammate in one of your own comments — `@ci-fixer why does login fail?` — and
 within a couple of minutes it answers as a reply on that comment. Replies in
-the same comment thread continue the same conversation, which is also listed
-on its page here.
+the same comment thread continue the same conversation, which shows up in its
+conversation here like a Slack thread does.
 
 Only comments you wrote count: someone else's comment never instructs your
 teammates. Argus polls rather than receiving webhooks, so nothing needs to be

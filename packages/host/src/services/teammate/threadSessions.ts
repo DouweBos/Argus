@@ -36,19 +36,34 @@ export function teammateThreadForSession(
   return (sessionId && bySession.get(sessionId)) || null;
 }
 
-let messageListener: ((threadId: string, text: string) => void) | null = null;
+/** Who said it, when not the engineer at this host. */
+export interface ThreadMessageFrom {
+  author?: string;
+  authorUrl?: string;
+}
 
-export function onThreadMessage(
-  listener: (threadId: string, text: string) => void,
-): void {
+type MessageListener = (
+  threadId: string,
+  text: string,
+  from: ThreadMessageFrom,
+  sessionId: string,
+) => void;
+
+let messageListener: MessageListener | null = null;
+
+export function onThreadMessage(listener: MessageListener): void {
   messageListener = listener;
 }
 
-/** The agent service tells the thread what the user said, for its title. */
-export function noteThreadMessage(sessionId: string, text: string): void {
+/** The agent service tells the thread what was said, for its title and anchor. */
+export function noteThreadMessage(
+  sessionId: string,
+  text: string,
+  from: ThreadMessageFrom = {},
+): void {
   const thread = teammateThreadForSession(sessionId);
   if (thread && messageListener) {
-    messageListener(thread.threadId, text);
+    messageListener(thread.threadId, text, from, sessionId);
   }
   noteThreadTurn(sessionId, { kind: "started" });
 }

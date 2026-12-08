@@ -116,4 +116,20 @@ export const TEAMMATE_COMMANDS = {
     params: z.object({ threadId: z.string() }),
     result: Void,
   },
+  /** Edit a reply the teammate posted to Slack, there and here. */
+  teammate_slack_post_edit: {
+    tier: "admin",
+    params: z.object({
+      threadId: z.string(),
+      ts: z.string(),
+      text: z.string(),
+    }),
+    result: Void,
+  },
+  /** Delete a reply the teammate posted to Slack, there and here. */
+  teammate_slack_post_delete: {
+    tier: "admin",
+    params: z.object({ threadId: z.string(), ts: z.string() }),
+    result: Void,
+  },
 } as const satisfies Record<string, CommandSpec>;

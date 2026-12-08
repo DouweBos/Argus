@@ -124,7 +124,6 @@ export function useTeammateChats(teammateId: string, routeThreadId: string | nul
     side: sideChat,
     sideThread: (sideId && threads?.find((t) => t.id === sideId)) || openedSide?.thread || null,
     sideFailed,
-    sideThreads: side,
     /** The chat it started fresh from, for the bar above the main chat. */
     earlier: side.find((t) => t.surface === "direct") ?? null,
     creating,
