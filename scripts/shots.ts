@@ -267,7 +267,7 @@ async function record(
 async function main(): Promise<void> {
   fs.mkdirSync(OUT, { recursive: true });
   const built = argv.includes("--no-build")
-    ? path.join(ROOT, ".build/mac-shots-dd/Build/Products/Debug/Argus.app")
+    ? path.join(ROOT, ".build/dd/Build/Products/Debug/Argus.app")
     : await buildApp(ROOT);
   const app = await bundleForShots(built, ROOT);
   const ids = only ? [only] : Object.keys(scenarios);

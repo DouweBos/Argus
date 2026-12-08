@@ -35,7 +35,7 @@ async function conductor(args: string[]): Promise<string> {
 }
 
 async function buildApp(root: string): Promise<string> {
-  const derived = path.join(root, ".build/ios-gallery-dd");
+  const derived = path.join(root, ".build/dd");
   try {
     await run(
       "xcodebuild",
@@ -154,7 +154,7 @@ export async function renderIos(options: IosOptions): Promise<void> {
     ? await buildApp(options.root)
     : path.join(
         options.root,
-        ".build/ios-gallery-dd/Build/Products/Debug-iphonesimulator/ArgusRemote.app",
+        ".build/dd/Build/Products/Debug-iphonesimulator/ArgusRemote.app",
       );
   if (!fs.existsSync(app)) {
     throw new Error("no iOS gallery build yet — drop --no-build");

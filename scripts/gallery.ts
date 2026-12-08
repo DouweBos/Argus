@@ -25,7 +25,7 @@ import { checkoutTag, renderIos } from "./galleryIos";
 
 const run = promisify(execFile);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DERIVED = path.join(ROOT, ".build/mac-gallery-dd");
+const DERIVED = path.join(ROOT, ".build/dd");
 const BUNDLE = path.join(ROOT, ".build/gallery/Argus.app");
 const BUNDLE_ID = "dev.houwert.argus.mac.gallery";
 

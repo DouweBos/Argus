@@ -18,7 +18,7 @@ export const BUNDLE_ID = "dev.houwert.argus.mac.shots";
 export const WINDOW = { width: 1600, height: 1000 };
 
 export async function buildApp(root: string): Promise<string> {
-  const derived = path.join(root, ".build/mac-shots-dd");
+  const derived = path.join(root, ".build/dd");
   await run(
     "xcodebuild",
     [

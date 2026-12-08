@@ -80,7 +80,7 @@ item. `ARGUS_HOME` and `ARGUS_REMOTE_PORT` override both. Never point a dev
 server at `~/.argus-server`.
 
 The repository's **Mac server** run command builds it into
-`.build/mac-server-dd` and starts it on `~/.argus-mac-server-dev-<port>` with
+`.build/dd` (the worktree's one Xcode build folder) and starts it on `~/.argus-mac-server-dev-<port>` with
 port `48116 + offset`, so each worktree gets its own; Debug builds skip the
 one-copy-per-user check for that reason, leaving the host lock to keep homes
 apart.
