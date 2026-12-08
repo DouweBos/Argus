@@ -602,7 +602,7 @@ agent is working in, or one being set up or removed, is skipped.
 
 | Setting                   | Default | Description                                                                                               |
 | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| **Reclaim automatically** | Off     | Every six hours, reclaim everything above except released worktree folders. **Reclaim** works either way. |
+| **Reclaim automatically** | On      | Every six hours, reclaim everything above except released worktree folders. **Reclaim** works either way. |
 
 Stored in `app-settings.json` as `disk_cleanup_enabled`; the last reclaim is
 in `~/.argus/disk-cleanup.json` and the simulators Argus created in

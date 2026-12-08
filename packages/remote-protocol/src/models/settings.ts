@@ -84,7 +84,7 @@ export const AppSettings = z.object({
   disk_cleanup_enabled: z
     .boolean()
     .optional()
-    .describe("Reclaim unowned build output on a schedule. Off by default."),
+    .describe("Reclaim unowned build output on a schedule. On by default."),
   default_llm: z
     .object({
       model: z.string().nullish(),

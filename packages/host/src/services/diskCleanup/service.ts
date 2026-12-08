@@ -38,7 +38,7 @@ export function diskPolicy(): DiskCleanupPolicy {
   const limits = poolLimits();
 
   return {
-    enabled: loadAppSettings().disk_cleanup_enabled ?? false,
+    enabled: loadAppSettings().disk_cleanup_enabled ?? true,
     pool_max_free: limits.max_free,
     pool_idle_days: limits.idle_days,
   };
