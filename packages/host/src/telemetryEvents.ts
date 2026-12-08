@@ -786,6 +786,17 @@ export interface EventMap {
     outcome: "invalid_config" | "invalid_json" | "success";
     repo_file: boolean;
   };
+  project_icon_detected: {
+    source:
+      | "android"
+      | "app_icon"
+      | "desktop"
+      | "expo"
+      | "favicon"
+      | "none"
+      | "root"
+      | "web";
+  };
   code_host_lookup: {
     host: "github" | "gitlab";
     success: boolean;

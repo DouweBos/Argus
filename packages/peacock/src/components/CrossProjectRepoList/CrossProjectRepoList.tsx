@@ -7,6 +7,8 @@ export interface CrossProjectRepoItem {
   sessionId: string;
   repoRoot: string;
   name: string;
+  /** The project's own icon, drawn in place of its initials. */
+  iconSrc?: string | null;
   branch: string;
   /** Setup or pull request state; none for a ready repository without a PR. */
   state?: { label: string; tone: BadgeTone } | null;
@@ -45,7 +47,11 @@ export function CrossProjectRepoList({
               }
             }}
           >
-            <ProjectBadge name={repo.name} projectKey={repo.repoRoot} />
+            <ProjectBadge
+              iconSrc={repo.iconSrc}
+              name={repo.name}
+              projectKey={repo.repoRoot}
+            />
             <span className={styles.text}>
               <span className={styles.name}>{repo.name}</span>
               <span className={styles.branch}>{repo.branch}</span>

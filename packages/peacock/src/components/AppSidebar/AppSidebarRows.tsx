@@ -23,6 +23,8 @@ export interface AppSidebarProjectHeaderProps {
   name: string;
   /** The repo root: colours the badge, and the tooltip. */
   projectKey: string;
+  /** The project's own icon, drawn in place of its initials. */
+  iconSrc?: string | null;
   /** The root checkout's branch, right-aligned. */
   branch?: string;
   ahead?: number;
@@ -57,6 +59,7 @@ export interface AppSidebarProjectHeaderProps {
 export function AppSidebarProjectHeader({
   name,
   projectKey,
+  iconSrc,
   branch,
   ahead = 0,
   behind = 0,
@@ -96,6 +99,7 @@ export function AppSidebarProjectHeader({
       <span className={styles.lead}>
         <ProjectBadge
           className={foldable ? styles.badgeFoldable : undefined}
+          iconSrc={iconSrc}
           name={name}
           projectKey={projectKey}
         />

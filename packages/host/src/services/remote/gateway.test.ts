@@ -368,6 +368,14 @@ describe("raw broadcast forwarding", () => {
     expect((fromGateway[0] as { event?: string }).event).toBe("notification");
   });
 
+  it("tells control devices to list projects again when an icon is found", () => {
+    const { conn, fromGateway } = connect(["control"]);
+    conn.handleBroadcast("project:icons", []);
+    expect(fromGateway.map((e) => (e as { event?: string }).event)).toEqual([
+      "projects.changed",
+    ]);
+  });
+
   it("sends nothing raw to control devices", () => {
     const { conn, fromGateway } = connect(["control"]);
     conn.handleBroadcast("projects:changed", [{}]);

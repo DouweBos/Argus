@@ -20,6 +20,7 @@ import {
   Spinner,
   UsageMeter,
 } from "@argus/peacock";
+import { projectIconSrc } from "../lib/projectIcon";
 import type { RemoteAgentStatus, RemoteProject } from "../lib/protocol";
 import type { AgentRef } from "../routing/open";
 import { appNavigate } from "../routing/router";
@@ -110,6 +111,7 @@ function HomeProjectTile({
     <ProjectTile
       age={times.length > 0 ? `${shortAge(Math.max(...times))} ago` : undefined}
       busy={busy}
+      iconSrc={projectIconSrc(project)}
       name={project.name}
       projectKey={project.repo_root}
       status={waiting ? "warning" : busy ? "accent" : "idle"}

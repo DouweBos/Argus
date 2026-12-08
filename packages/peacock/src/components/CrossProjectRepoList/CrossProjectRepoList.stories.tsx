@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { SAMPLE_PROJECT_ICON } from "../ProjectBadge/sampleIcon";
 import { CrossProjectRepoList } from "./CrossProjectRepoList";
 
 const meta: Meta<typeof CrossProjectRepoList> = {
@@ -30,6 +31,7 @@ export const Default: Story = {
         sessionId: "argus",
         repoRoot: "/p/Argus",
         name: "Argus",
+        iconSrc: SAMPLE_PROJECT_ICON,
         branch,
         state: { label: "Merged", tone: "success" },
       },

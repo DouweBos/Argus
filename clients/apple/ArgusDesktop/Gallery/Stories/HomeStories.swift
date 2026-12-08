@@ -24,6 +24,11 @@
         GalleryStory(
           "sessions/sidebar", size: CGSize(width: 280, height: 1000), fixtures: withTeammates, setup: load
         ) { SidebarView() },
+        // react-native-client, Maestro and luma with the icons their computer found; Argus and the rest initials.
+        GalleryStory(
+          "projects/icons", size: CGSize(width: 280, height: 1000),
+          fixtures: GalleryFixtures.homeIcons.merging(GalleryFixtures.teammatesList) { $1 }, setup: load
+        ) { SidebarView() },
         // Two folders, Device tools folded, then the projects in none.
         GalleryStory(
           "projects/folders", size: CGSize(width: 280, height: 1000),

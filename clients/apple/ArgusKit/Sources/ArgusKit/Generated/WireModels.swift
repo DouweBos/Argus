@@ -18260,6 +18260,7 @@ extension ArgusProtocol {
     public var accent: String?
     public var folderId: String?
     public var color: ProjectColor?
+    public var iconPng: String?
 
     enum CodingKeys: String, CodingKey {
       case repoRoot = "repo_root"
@@ -18267,14 +18268,16 @@ extension ArgusProtocol {
       case accent = "accent"
       case folderId = "folder_id"
       case color = "color"
+      case iconPng = "icon_png"
     }
 
-    public init(repoRoot: String, name: String, accent: String? = nil, folderId: String? = nil, color: ProjectColor? = nil) {
+    public init(repoRoot: String, name: String, accent: String? = nil, folderId: String? = nil, color: ProjectColor? = nil, iconPng: String? = nil) {
       self.repoRoot = repoRoot
       self.name = name
       self.accent = accent
       self.folderId = folderId
       self.color = color
+      self.iconPng = iconPng
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -18284,6 +18287,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(accent, forKey: .accent)
       try c.encodeIfPresent(folderId, forKey: .folderId)
       try c.encodeIfPresent(color, forKey: .color)
+      try c.encodeIfPresent(iconPng, forKey: .iconPng)
     }
   }
 

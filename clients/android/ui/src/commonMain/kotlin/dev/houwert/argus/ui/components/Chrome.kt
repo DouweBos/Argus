@@ -1,5 +1,6 @@
 package dev.houwert.argus.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -21,12 +22,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -111,9 +114,20 @@ fun FlatIconButton(
   }
 }
 
-/** A project's initials in a small rounded square, tinted by its path (`key`). */
+/**
+ * A project's app icon, when the host found one for its path (`key`, see [LocalProjectIcons]);
+ * otherwise its initials in a small rounded square, tinted by that path.
+ */
 @Composable
 fun ProjectBadge(name: String, modifier: Modifier = Modifier, key: String? = null, size: Dp = 16.dp) {
+  val icon = key?.let { LocalProjectIcons.current[it] }
+  if (icon != null) {
+    Image(
+      icon, contentDescription = null, contentScale = ContentScale.Crop,
+      modifier = modifier.size(size).clip(RoundedCornerShape(4.dp)).clearAndSetSemantics {},
+    )
+    return
+  }
   val theme = ArgusTheme.colors
   val tint = key?.let { ProjectAccent.tint(it) }
   Box(

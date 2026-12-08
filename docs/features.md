@@ -649,6 +649,27 @@ project list, so the phone, the browser and every Mac, Windows or Linux app
 attached to it see the same. Whether a folder is collapsed is each device's own
 choice.
 
+## Project icons
+
+A project shows its own icon in the sidebar and on the home screen when Argus
+can tell which one it is, and its initials otherwise. Argus looks only at files
+the repository tracks, in this order:
+
+1. An app's declared icon: an Xcode `AppIcon.appiconset`, an Expo `app.json`
+   `icon`, a Tauri `src-tauri/icons/icon.png` or an Electron `build/icon.png`
+2. Android's launcher icon, `res/mipmap-*/ic_launcher.png`
+3. A web app's large icons: `apple-touch-icon.png`, Next.js `app/icon.png`,
+   `logo512.png`, `android-chrome-*.png`, `favicon*.png`
+4. `favicon.ico`
+5. An `icon.png` or `logo.png` at the root
+
+Icons inside dependencies, examples, fixtures, tests and templates are
+skipped. A candidate must be a PNG (or an ICO) that is square, at least 32
+pixels and not blank. Otherwise Argus tries the next one, and keeps the
+initials if none qualifies. The icon is found by the computer, so the phone and
+the browser show the same one. Argus remembers what it found, across restarts
+too, and looks again once a day, so a changed icon shows up within a day.
+
 ## Scratch pads
 
 An agent for one-off work that belongs to no project — a quick script, a

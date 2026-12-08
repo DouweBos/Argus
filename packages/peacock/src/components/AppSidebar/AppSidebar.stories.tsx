@@ -17,6 +17,7 @@ import {
   SimulatorIcon,
 } from "../../icons/Icons";
 import { FlatIconButton } from "../FlatIconButton/FlatIconButton";
+import { SAMPLE_PROJECT_ICON } from "../ProjectBadge/sampleIcon";
 import {
   AppSidebar,
   AppSidebarFooter,
@@ -136,6 +137,7 @@ function Sidebar({ withSessions = true }: { withSessions?: boolean }) {
           behind={1}
           branch="main"
           collapsed={withSessions ? collapsed : null}
+          iconSrc={SAMPLE_PROJECT_ICON}
           name="argus-web"
           projectKey="/src/argus-web"
           selected={screen === "argus-web"}

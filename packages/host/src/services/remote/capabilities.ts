@@ -226,6 +226,7 @@ import { getRunnerById } from "../llm/registry";
 import { listRunnerAccounts } from "../llm/runnerAccounts";
 import { collectAllProjects } from "../mcp/projectDiscovery";
 import { captureCategoryChanges } from "../notifications/categories";
+import { cachedProjectIcon } from "../projectIcon/detect";
 import {
   askAboutStop,
   generateReviewGuide,
@@ -1047,6 +1048,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       name: p.path.split("/").pop() ?? p.path,
       folder_id: folderOf.get(p.path) ?? null,
       color: colors[p.path] ?? null,
+      icon_png: cachedProjectIcon(p.path),
     }));
     const folders = listProjectFolders().map(({ id, name, color, icon }) => ({
       id,

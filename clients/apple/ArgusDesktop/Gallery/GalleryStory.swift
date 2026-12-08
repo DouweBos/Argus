@@ -64,6 +64,7 @@
           story.content()
         }
       }
+      .projectIcons(from: host)
       .environment(model)
       .environment(host)
       .environment(automations)

@@ -89,6 +89,8 @@ export interface ProjectTileProps {
   name: string;
   /** The repo root: colours the badge. Never shown. */
   projectKey: string;
+  /** The project's own icon, drawn in place of its initials. */
+  iconSrc?: string | null;
   /** "2 sessions · 1 agent". */
   summary: string;
   status?: StatusTone;
@@ -103,6 +105,7 @@ export interface ProjectTileProps {
 export function ProjectTile({
   name,
   projectKey,
+  iconSrc,
   summary,
   status,
   busy,
@@ -127,7 +130,12 @@ export function ProjectTile({
       onKeyDown={onKey}
     >
       <div className={styles.tileHead}>
-        <ProjectBadge name={name} projectKey={projectKey} size="md" />
+        <ProjectBadge
+          iconSrc={iconSrc}
+          name={name}
+          projectKey={projectKey}
+          size="md"
+        />
         <span className={styles.tileName}>{name}</span>
         {onNewSession && (
           <FlatIconButton

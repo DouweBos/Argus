@@ -12,6 +12,8 @@
         // The project cards alone, below the fold in `home/loaded`.
         GalleryStory("home/projects", fixtures: homeFixtures, setup: load) { ProjectsStory() },
         GalleryStory("home/empty", fixtures: homeEmptyFixtures, setup: load) { ProjectsView() },
+        // react-native-client's icon above Argus's initials; the Mac's `projects/icons`.
+        GalleryStory("projects/icons", fixtures: iconFixtures, setup: load) { ProjectsStory() },
         // Two folders, Device tools folded, then the projects in none; the Mac's `projects/folders`.
         GalleryStory("projects/folders", fixtures: folderFixtures, setup: loadFolders) { ProjectsStory() },
         GalleryStory("projects/folders/ipad", chrome: false, fixtures: folderFixtures, setup: loadFolders) {
@@ -174,6 +176,10 @@
     }
 
     @MainActor static func loadSearch(_ stage: GalleryStage) async { await load(stage) }
+
+    private static var iconFixtures: [String: String] {
+      GalleryFixtures.homeIcons.merging(GalleryFixtures.teammatesList) { $1 }
+    }
 
     private static var folderFixtures: [String: String] {
       GalleryFixtures.homeFolders.merging(GalleryFixtures.teammatesList) { $1 }

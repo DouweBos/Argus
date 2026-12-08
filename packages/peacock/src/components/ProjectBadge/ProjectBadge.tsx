@@ -1,4 +1,4 @@
-import type { CSSProperties, HTMLAttributes } from "react";
+import { useState, type CSSProperties, type HTMLAttributes } from "react";
 import { useProjectAccent } from "../../lib/projectAccent";
 import styles from "./ProjectBadge.module.css";
 
@@ -18,16 +18,22 @@ export interface ProjectBadgeProps extends HTMLAttributes<HTMLSpanElement> {
   /** The project's path, which picks its colour (or the one the user picked); without one it stays neutral. */
   projectKey?: string;
   size?: "lg" | "md" | "sm";
+  /** The project's own icon (an image URL); the initials stand in without one or when it fails to load. */
+  iconSrc?: string | null;
 }
 
-/** A project's coloured initials, as Argus for Mac draws them. */
+/** A project's icon, else its coloured initials, as Argus for Mac draws them. */
 export function ProjectBadge({
   name,
   projectKey,
   size = "sm",
+  iconSrc,
   className,
   ...rest
 }: ProjectBadgeProps) {
+  // Remembers the source that failed, so a new one gets its own try.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const icon = iconSrc && iconSrc !== failedSrc ? iconSrc : null;
   // The project palette is data, not theme: the tint rides a custom property.
   const accent = useProjectAccent(projectKey);
   const tint = accent
@@ -40,15 +46,26 @@ export function ProjectBadge({
       className={[
         styles.badge,
         styles[size],
-        projectKey ? styles.tinted : "",
+        icon ? styles.withIcon : "",
+        !icon && projectKey ? styles.tinted : "",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
-      style={tint}
+      style={icon ? undefined : tint}
       {...rest}
     >
-      {projectInitials(name)}
+      {icon ? (
+        <img
+          alt=""
+          className={styles.icon}
+          draggable={false}
+          src={icon}
+          onError={() => setFailedSrc(icon)}
+        />
+      ) : (
+        projectInitials(name)
+      )}
     </span>
   );
 }

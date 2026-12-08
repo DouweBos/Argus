@@ -12,6 +12,7 @@ import {
   AppToolbarTitle,
   type BreadcrumbStep,
 } from "@argus/peacock";
+import { projectIconSrc } from "../../lib/projectIcon";
 import { appNavigate, navigateBack } from "../../routing/router";
 import {
   projectScreen,
@@ -78,7 +79,11 @@ function SessionCrumbs({
   if (session && project) {
     steps.push({
       label: project.name,
-      project: { name: project.name, key: project.repo_root },
+      project: {
+        name: project.name,
+        key: project.repo_root,
+        iconSrc: projectIconSrc(project),
+      },
       tooltip: project.name,
       onClick: () =>
         appNavigate(
