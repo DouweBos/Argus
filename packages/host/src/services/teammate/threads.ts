@@ -444,6 +444,20 @@ export async function archiveThread(threadId: string): Promise<void> {
   forgetThreadSession(sessionId);
 }
 
+/** A teammate's thread records, for putting them back after a delete. */
+export function storedThreadsOf(teammateId: string): StoredThread[] {
+  return threads()
+    .filter((t) => t.teammate_id === teammateId)
+    .map((t) => ({ ...t }));
+}
+
+/** Put back thread records a delete removed, as they were before it. */
+export function restoreThreads(list: StoredThread[]): void {
+  const ids = new Set(list.map((t) => t.id));
+  cache = [...threads().filter((t) => !ids.has(t.id)), ...list];
+  persist();
+}
+
 /** Delete a teammate, stopping its conversations first. */
 export async function deleteTeammateWithThreads(
   teammateId: string,

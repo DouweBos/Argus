@@ -2388,6 +2388,122 @@ extension ArgusProtocol {
     }
   }
 
+  public struct AssistantChange: Codable, Sendable {
+    public var id: String
+    public var kind: AssistantChangeKind
+    public var action: AssistantChangeAction
+    public var scope: AssistantSettingScope?
+    public var repoRoot: String?
+    public var subject: String?
+    public var deltas: [AssistantChangeDelta]
+    public var undoable: Bool
+    public var undone: Bool
+    public var at: Double
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case kind = "kind"
+      case action = "action"
+      case scope = "scope"
+      case repoRoot = "repo_root"
+      case subject = "subject"
+      case deltas = "deltas"
+      case undoable = "undoable"
+      case undone = "undone"
+      case at = "at"
+    }
+
+    public init(id: String, kind: AssistantChangeKind, action: AssistantChangeAction, scope: AssistantSettingScope? = nil, repoRoot: String? = nil, subject: String? = nil, deltas: [AssistantChangeDelta], undoable: Bool, undone: Bool, at: Double) {
+      self.id = id
+      self.kind = kind
+      self.action = action
+      self.scope = scope
+      self.repoRoot = repoRoot
+      self.subject = subject
+      self.deltas = deltas
+      self.undoable = undoable
+      self.undone = undone
+      self.at = at
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(kind, forKey: .kind)
+      try c.encode(action, forKey: .action)
+      try c.encode(scope, forKey: .scope)
+      try c.encode(repoRoot, forKey: .repoRoot)
+      try c.encode(subject, forKey: .subject)
+      try c.encode(deltas, forKey: .deltas)
+      try c.encode(undoable, forKey: .undoable)
+      try c.encode(undone, forKey: .undone)
+      try c.encode(at, forKey: .at)
+    }
+  }
+
+  public struct AssistantChangeAction: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let addJob = AssistantChangeAction(rawValue: "add_job")
+    public static let create = AssistantChangeAction(rawValue: "create")
+    public static let delete = AssistantChangeAction(rawValue: "delete")
+    public static let disable = AssistantChangeAction(rawValue: "disable")
+    public static let enable = AssistantChangeAction(rawValue: "enable")
+    public static let move = AssistantChangeAction(rawValue: "move")
+    public static let removeJob = AssistantChangeAction(rawValue: "remove_job")
+    public static let run = AssistantChangeAction(rawValue: "run")
+    public static let update = AssistantChangeAction(rawValue: "update")
+  }
+
+  public struct AssistantChangeDelta: Codable, Sendable {
+    public var key: String
+    public var before: JSONValue?
+    public var after: JSONValue?
+
+    enum CodingKeys: String, CodingKey {
+      case key = "key"
+      case before = "before"
+      case after = "after"
+    }
+
+    public init(key: String, before: JSONValue? = nil, after: JSONValue? = nil) {
+      self.key = key
+      self.before = before
+      self.after = after
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(key, forKey: .key)
+      try c.encodeIfPresent(before, forKey: .before)
+      try c.encodeIfPresent(after, forKey: .after)
+    }
+  }
+
+  public struct AssistantChangeKind: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let automation = AssistantChangeKind(rawValue: "automation")
+    public static let setting = AssistantChangeKind(rawValue: "setting")
+    public static let teammate = AssistantChangeKind(rawValue: "teammate")
+  }
+
   public struct AssistantClient: RawRepresentable, Codable, Hashable, Sendable {
     public var rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -2423,68 +2539,6 @@ extension ArgusProtocol {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(route, forKey: .route)
       try c.encode(client, forKey: .client)
-    }
-  }
-
-  public struct AssistantSettingChange: Codable, Sendable {
-    public var id: String
-    public var scope: AssistantSettingScope
-    public var repoRoot: String?
-    public var deltas: [AssistantSettingDelta]
-    public var undone: Bool
-    public var at: Double
-
-    enum CodingKeys: String, CodingKey {
-      case id = "id"
-      case scope = "scope"
-      case repoRoot = "repo_root"
-      case deltas = "deltas"
-      case undone = "undone"
-      case at = "at"
-    }
-
-    public init(id: String, scope: AssistantSettingScope, repoRoot: String? = nil, deltas: [AssistantSettingDelta], undone: Bool, at: Double) {
-      self.id = id
-      self.scope = scope
-      self.repoRoot = repoRoot
-      self.deltas = deltas
-      self.undone = undone
-      self.at = at
-    }
-
-    public func encode(to encoder: Encoder) throws {
-      var c = encoder.container(keyedBy: CodingKeys.self)
-      try c.encode(id, forKey: .id)
-      try c.encode(scope, forKey: .scope)
-      try c.encode(repoRoot, forKey: .repoRoot)
-      try c.encode(deltas, forKey: .deltas)
-      try c.encode(undone, forKey: .undone)
-      try c.encode(at, forKey: .at)
-    }
-  }
-
-  public struct AssistantSettingDelta: Codable, Sendable {
-    public var key: String
-    public var before: JSONValue?
-    public var after: JSONValue?
-
-    enum CodingKeys: String, CodingKey {
-      case key = "key"
-      case before = "before"
-      case after = "after"
-    }
-
-    public init(key: String, before: JSONValue? = nil, after: JSONValue? = nil) {
-      self.key = key
-      self.before = before
-      self.after = after
-    }
-
-    public func encode(to encoder: Encoder) throws {
-      var c = encoder.container(keyedBy: CodingKeys.self)
-      try c.encode(key, forKey: .key)
-      try c.encodeIfPresent(before, forKey: .before)
-      try c.encodeIfPresent(after, forKey: .after)
     }
   }
 

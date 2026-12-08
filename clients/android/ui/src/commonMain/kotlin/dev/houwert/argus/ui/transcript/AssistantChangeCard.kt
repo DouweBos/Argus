@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.houwert.argus.core.assistant.SettingsChange
+import dev.houwert.argus.core.assistant.AssistantChangeSummary
 import dev.houwert.argus.core.stores.undoAssistantChange
 import dev.houwert.argus.ui.components.Badge
 import dev.houwert.argus.ui.components.Btn
@@ -34,9 +34,9 @@ import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 import kotlinx.coroutines.launch
 
-/** The assistant's settings change, shown as what changed with an Undo that puts it all back. */
+/** The assistant's change to a setting, automation or teammate, shown as what changed with an Undo that puts it all back. */
 @Composable
-internal fun SettingsChangeCard(change: SettingsChange) {
+internal fun AssistantChangeCard(change: AssistantChangeSummary) {
   val env = transcriptEnvironment
   val theme = ArgusTheme.colors
   val shape = RoundedCornerShape(ArgusMetrics.radiusSmall)
@@ -50,13 +50,23 @@ internal fun SettingsChangeCard(change: SettingsChange) {
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-      Icon(Icon.settings, null, Modifier.size(12.dp), tint = theme.accent)
-      Text(change.scopeTitle, color = theme.accent, style = argusFont(11, FontWeight.SemiBold))
-      Spacer(Modifier.weight(1f))
+      val icon = when (change.kind) {
+        "automation" -> Icon.automations
+        "teammate" -> Icon.teammates
+        else -> Icon.settings
+      }
+      Icon(icon, null, Modifier.size(12.dp), tint = theme.accent)
+      Text(change.title, color = theme.accent, style = argusFont(11, FontWeight.SemiBold), maxLines = 1)
+      val subject = change.subject
+      if (subject != null) {
+        Text(subject, Modifier.weight(1f), color = theme.textMuted, style = argusFont(11), maxLines = 1, overflow = TextOverflow.Ellipsis)
+      } else {
+        Spacer(Modifier.weight(1f))
+      }
       when {
         undone -> Badge("undone")
         // Undo lives in the host's memory; a change from before a restart can't be.
-        known != null -> Btn(
+        known != null && change.undoable && known.undoable -> Btn(
           "Undo", tone = ButtonTone.Secondary, small = true, icon = Icon.undo, hugs = true, busy = undoing, enabled = !undoing,
         ) { env.scope.launch { env.host.undoAssistantChange(change.id) } }
       }
@@ -71,11 +81,13 @@ internal fun SettingsChangeCard(change: SettingsChange) {
           row.label, Modifier.weight(1f), color = theme.text, style = argusFont(13, FontWeight.Medium),
           maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Text(
-          row.before, color = theme.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-          style = argusFont(13).copy(textDecoration = if (undone) null else TextDecoration.LineThrough),
-        )
-        Icon(Icon.arrowRight, null, Modifier.size(11.dp), tint = theme.textMuted)
+        row.before?.let { before ->
+          Text(
+            before, color = theme.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = argusFont(13).copy(textDecoration = if (undone) null else TextDecoration.LineThrough),
+          )
+          Icon(Icon.arrowRight, null, Modifier.size(11.dp), tint = theme.textMuted)
+        }
         Text(
           row.after, color = if (undone) theme.textMuted else theme.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
           style = argusFont(13, FontWeight.SemiBold).copy(textDecoration = if (undone) TextDecoration.LineThrough else null),

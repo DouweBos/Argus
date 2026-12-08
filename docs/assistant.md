@@ -1,11 +1,14 @@
 # Argus Assistant
 
 The assistant is an agent that knows Argus. Ask it in plain words and it
-changes the setting, explains the feature or takes you to the screen:
+changes the setting, manages your automations and teammates, explains the
+feature or takes you to the screen:
 
 - "Switch to light theme"
 - "Set my branch prefix in this project to `dbos/`"
 - "Make the editor font 14"
+- "Pause all my automations in this project"
+- "Move my CI automations to a new teammate"
 - "Where do I turn off finished notifications?"
 - "Take me to keyboard shortcuts"
 
@@ -48,6 +51,28 @@ changes made since Argus last started.
 
 ---
 
+## Automations and teammates
+
+The assistant reads and changes your [automations](./automations.md) and
+teammates for you, through the same steps the app's own screens take:
+
+| Ask it to                | What it does                                                                                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| List or explain          | Shows each automation's schedule, whether it's on, its projects, its teammate and how its last run went; reads recent runs.               |
+| Create or edit           | Creates an automation or a teammate, or changes its name, schedule, playbook, projects, autonomy, model or a teammate's soul.             |
+| Turn on or off           | Switches an automation, or a teammate and its jobs with it.                                                                               |
+| Run now                  | Starts a run, like **Run Now**. A run can't be undone.                                                                                    |
+| Manage a teammate's jobs | Adds a new job, edits one, or takes one off the teammate so it runs on its own.                                                           |
+| Move to a teammate       | Makes an automation a job of an existing teammate or of a new one named after it, its memories moving with it, like **Move to Teammate**. |
+| Delete                   | Deletes an automation, or a teammate with or without its jobs.                                                                            |
+
+Every change shows as a card with what changed and an **Undo** button.
+Undoing a delete brings back the same automation or teammate, with its run
+history, memory, chats and jobs. Before it deletes or moves anything, the
+assistant asks you in the chat and waits for your yes.
+
+---
+
 ## Finding things
 
 The assistant reads Argus's docs before answering how-to questions, so its
@@ -55,7 +80,7 @@ answers match the version you're running. When you ask where something is,
 it opens the screen for you: on the device you're asking from, never on
 another one.
 
-It also has the full Argus toolset, so "start a session in Argus to fix the
+It also has the rest of the Argus toolset, so "start a session in Argus to fix the
 login bug" or "what are my agents doing?" work too.
 
 ---

@@ -17,11 +17,31 @@
   color: var(--accent);
 }
 
-.scope {
+.icon {
+  flex-shrink: 0;
+}
+
+.heading {
+  display: flex;
   flex: 1 1 auto;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
   font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+.title {
+  flex-shrink: 0;
   font-weight: 600;
+}
+
+.subject {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .rows {

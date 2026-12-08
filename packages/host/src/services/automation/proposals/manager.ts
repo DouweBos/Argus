@@ -247,6 +247,16 @@ export function deleteProposalsForRun(runId: string): void {
 }
 
 /** Drop every proposal belonging to an automation, e.g. when it is deleted. */
+/** Put back proposals a delete removed; ones still present are kept. */
+export function restoreProposals(list: Proposal[]): void {
+  const known = new Set(cache().map((p) => p.id));
+  const missing = list.filter((p) => !known.has(p.id));
+  if (missing.length > 0) {
+    proposals = [...cache(), ...missing];
+    persist();
+  }
+}
+
 export function deleteProposalsForAutomation(automationId: string): void {
   const before = cache().length;
   proposals = cache().filter((p) => p.automation_id !== automationId);

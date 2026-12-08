@@ -1,0 +1,112 @@
+import {
+  ArrowForwardIcon,
+  ClockIcon,
+  GearIcon,
+  PersonIcon,
+  UndoIcon,
+} from "../../icons/Icons";
+import { Badge } from "../Badge/Badge";
+import { Button } from "../Button/Button";
+import styles from "./AssistantChangeCard.module.css";
+
+export type AssistantChangeCardKind = "automation" | "setting" | "teammate";
+
+export interface AssistantChangeCardRow {
+  key: string;
+  label: string;
+  /** Absent when there was nothing before, e.g. a new automation's schedule. */
+  before?: string | null;
+  after: string;
+}
+
+export interface AssistantChangeCardProps {
+  kind: AssistantChangeCardKind;
+  /** "Settings", "Paused automation", "Added a job". */
+  title: string;
+  /** The automation's or teammate's name. */
+  subject?: string | null;
+  rows: AssistantChangeCardRow[];
+  undone?: boolean;
+  /** Absent when the change can't be undone (a run, or the computer restarted since). */
+  onUndo?: () => void;
+  undoing?: boolean;
+  className?: string;
+}
+
+const ICONS = {
+  automation: ClockIcon,
+  setting: GearIcon,
+  teammate: PersonIcon,
+} as const;
+
+/**
+ * What the assistant changed (settings, an automation, a teammate): each
+ * field's old and new value, with an Undo that puts them all back, or an
+ * "undone" badge once it has.
+ */
+export function AssistantChangeCard({
+  kind,
+  title,
+  subject,
+  rows,
+  undone = false,
+  onUndo,
+  undoing = false,
+  className,
+}: AssistantChangeCardProps) {
+  const Icon = ICONS[kind];
+
+  return (
+    <div
+      className={[styles.card, undone ? styles.undone : "", className ?? ""]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <div className={styles.head}>
+        <Icon className={styles.icon} size={12} />
+        <span className={styles.heading}>
+          <span className={styles.title}>{title}</span>
+          {subject && <span className={styles.subject}>{subject}</span>}
+        </span>
+        {undone ? (
+          <Badge size="tag" tone="neutral">
+            undone
+          </Badge>
+        ) : (
+          onUndo && (
+            <Button
+              disabled={undoing}
+              leading={<UndoIcon size={12} />}
+              size="sm"
+              variant="secondary"
+              onClick={onUndo}
+            >
+              Undo
+            </Button>
+          )
+        )}
+      </div>
+      {rows.length > 0 && (
+        <ul className={styles.rows}>
+          {rows.map((row) => (
+            <li key={row.key} className={styles.row}>
+              <span className={styles.label}>{row.label}</span>
+              {row.before != null && (
+                <>
+                  <span className={styles.before}>{row.before}</span>
+                  <ArrowForwardIcon
+                    aria-hidden
+                    className={styles.arrow}
+                    size={10}
+                  />
+                  <span className={styles.hidden}>to</span>
+                </>
+              )}
+              <span className={styles.after}>{row.after}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

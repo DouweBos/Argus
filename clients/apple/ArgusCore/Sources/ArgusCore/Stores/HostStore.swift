@@ -75,7 +75,7 @@ public final class HostStore {
   /// The assistant's chat once opened on this host.
   public internal(set) var assistant: ArgusProtocol.OpenedAssistant?
   /// Assistant setting changes by id, for their cards' Undo.
-  public internal(set) var assistantChanges: [String: ArgusProtocol.AssistantSettingChange] = [:]
+  public internal(set) var assistantChanges: [String: ArgusProtocol.AssistantChange] = [:]
   public internal(set) var assistantUndoing: Set<String> = []
   /// The block each running agent is writing, until its message lands; see `HostStore+Drafts`.
   public internal(set) var draftsByAgent: [String: AgentReplyDraft] = [:]

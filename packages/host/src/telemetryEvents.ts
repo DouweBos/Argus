@@ -559,14 +559,37 @@ export interface EventMap {
     surface: "home" | "panel" | "shortcut";
     platform: "android" | "ios" | "mac" | "web";
   };
-  /** The assistant changed settings with `update_settings`. */
+  /** The assistant changed a setting, an automation or a teammate. */
   assistant_setting_changed: {
-    scope: "app" | "mac" | "project" | "user_project";
+    kind: "automation" | "setting" | "teammate";
+    action:
+      | "add_job"
+      | "create"
+      | "delete"
+      | "disable"
+      | "enable"
+      | "move"
+      | "remove_job"
+      | "run"
+      | "update";
+    /** `none` for anything but a setting. */
+    scope: "app" | "mac" | "none" | "project" | "user_project";
     key_count: number;
   };
-  /** A change card's Undo put the settings back. */
+  /** A change card's Undo put it back. */
   assistant_setting_undone: {
-    scope: "app" | "mac" | "project" | "user_project";
+    kind: "automation" | "setting" | "teammate";
+    action:
+      | "add_job"
+      | "create"
+      | "delete"
+      | "disable"
+      | "enable"
+      | "move"
+      | "remove_job"
+      | "run"
+      | "update";
+    scope: "app" | "mac" | "none" | "project" | "user_project";
   };
   /** The assistant took the user to a screen. */
   assistant_navigated: { route_pattern: string };

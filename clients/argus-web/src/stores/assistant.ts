@@ -1,11 +1,11 @@
 /**
- * The Argus assistant: its one chat agent on the computer, and the settings
- * changes it made, so each change card knows whether it can still be undone.
+ * The Argus assistant: its one chat agent on the computer, and the
+ * changes it made (settings, automations, teammates), so each change card knows whether it can still be undone.
  */
 
 import { create } from "zustand";
 import type {
-  AssistantSettingChange,
+  AssistantChange,
   AssistantSurface,
   OpenedAssistant,
 } from "@argus/remote-protocol";
@@ -18,7 +18,7 @@ interface AssistantState {
   opening: boolean;
   error: string | null;
   /** By change id; only changes the host still remembers can be undone. */
-  changes: Record<string, AssistantSettingChange>;
+  changes: Record<string, AssistantChange>;
   undoing: string[];
   /** Start or wake the chat; resolves to it, or null when it can't. */
   open: (surface: AssistantSurface) => Promise<OpenedAssistant | null>;
@@ -40,7 +40,7 @@ function errorText(error: unknown): string {
   return typeof error === "string" ? error : "The assistant didn't answer.";
 }
 
-const byId = (changes: AssistantSettingChange[]) =>
+const byId = (changes: AssistantChange[]) =>
   Object.fromEntries(changes.map((c) => [c.id, c]));
 
 let pendingOpen: Promise<OpenedAssistant | null> | null = null;

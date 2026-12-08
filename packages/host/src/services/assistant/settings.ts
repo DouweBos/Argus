@@ -6,16 +6,14 @@
 import type { AppSettings } from "../appSettings/store";
 import type { UserProjectSettings } from "../userProjectSettings/store";
 import type {
-  AssistantSettingChange,
-  AssistantSettingDelta,
+  AssistantChange,
+  AssistantChangeDelta,
   AssistantSettingScope,
 } from "@argus/remote-protocol";
-import crypto from "node:crypto";
 import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../state";
 import { loadAppSettings, saveAppSettings } from "../appSettings/store";
 import { getProjectConfig, saveProjectConfig } from "../session/argusConfig";
-import { capture as telemetryCapture } from "../telemetry/telemetry";
 import {
   loadHostArgusConfig,
   loadUserProjectSettings,
@@ -28,7 +26,7 @@ import {
   validateMacPatch,
   writeMacPreferences,
 } from "./macPrefs";
-import { findChange, recordChange } from "./undo";
+import { recordChange } from "./undo";
 
 type Values = Record<string, unknown>;
 
@@ -97,7 +95,7 @@ function validate(scope: keyof typeof SCOPE_SCHEMAS, patch: Values): void {
   }
 }
 
-function deltas(before: Values, patch: Values): AssistantSettingDelta[] {
+function deltas(before: Values, patch: Values): AssistantChangeDelta[] {
   return Object.keys(patch).map((key) => ({
     key,
     before: before[key],
@@ -144,7 +142,7 @@ export function updateSettings(
   scope: AssistantSettingScope,
   patch: Values,
   repoRoot?: string | null,
-): AssistantSettingChange {
+): AssistantChange {
   if (scope === "mac") {
     validateMacPatch(patch);
   } else {
@@ -155,62 +153,43 @@ export function updateSettings(
   const before = readSettings(scope, root);
   const layerBefore = scope === "project" ? hostLayer(root) : null;
   write(scope, root, patch);
+  const changed = deltas(before, patch);
 
-  const change: AssistantSettingChange = {
-    id: crypto.randomUUID(),
-    scope,
-    repo_root: root,
-    deltas: deltas(before, patch),
-    undone: false,
-    at: Date.now(),
-  };
-  if (layerBefore) {
-    projectLayers.set(change.id, layerBefore);
-  }
-  recordChange(change);
-  telemetryCapture("assistant_setting_changed", {
-    scope,
-    key_count: change.deltas.length,
-  });
-
-  return change;
+  return recordChange(
+    {
+      kind: "setting",
+      action: "update",
+      scope,
+      repo_root: root,
+      subject: null,
+      deltas: changed,
+    },
+    () => {
+      if (layerBefore) {
+        restoreProjectKeys(root, layerBefore, changed);
+      } else {
+        write(
+          scope,
+          root,
+          Object.fromEntries(changed.map((d) => [d.key, d.before ?? null])),
+        );
+      }
+    },
+  );
 }
-
-/** The project's stored layer, for putting single keys back on undo. */
-const projectLayers = new Map<string, Values>();
 
 function hostLayer(repoRoot: string | null): Values {
   return repoRoot ? { ...(loadHostArgusConfig(repoRoot) ?? {}) } : {};
 }
 
-/** Put back what a change replaced. Undoing twice is a no-op. */
-export function undoSettingsChange(changeId: string): AssistantSettingChange {
-  const change = findChange(changeId);
-  if (!change) {
-    throw "That change is no longer in this chat, so it can't be undone here.";
-  }
-  if (change.undone) {
-    return { ...change };
-  }
-  if (change.scope === "project") {
-    restoreProjectKeys(change);
-  } else {
-    const back = Object.fromEntries(
-      change.deltas.map((d) => [d.key, d.before ?? null]),
-    );
-    write(change.scope, change.repo_root, back);
-  }
-  change.undone = true;
-  telemetryCapture("assistant_setting_undone", { scope: change.scope });
-
-  return { ...change };
-}
-
 /** Keys the repo's `.argus.json` set go back to following it. */
-function restoreProjectKeys(change: AssistantSettingChange): void {
-  const root = requireProject("project", change.repo_root);
-  const before = projectLayers.get(change.id) ?? {};
-  const changed = new Set(change.deltas.map((d) => d.key));
+function restoreProjectKeys(
+  repoRoot: string | null,
+  before: Values,
+  changes: AssistantChangeDelta[],
+): void {
+  const root = requireProject("project", repoRoot);
+  const changed = new Set(changes.map((d) => d.key));
   const kept = Object.entries(hostLayer(root)).filter(([k]) => !changed.has(k));
   const restored = Object.entries(before).filter(([k]) => changed.has(k));
   saveHostArgusConfig(root, Object.fromEntries([...kept, ...restored]));

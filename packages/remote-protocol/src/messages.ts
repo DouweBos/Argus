@@ -78,7 +78,7 @@ import { LineAttribution } from "./models/agents";
 import {
   AssistantClient,
   AssistantNavigate,
-  AssistantSettingChange,
+  AssistantChange,
   AssistantSurface,
   OpenedAssistant,
 } from "./models/assistant";
@@ -1813,8 +1813,8 @@ export const MethodResult = {
   "teammates.resume_thread": OpenedTeammateThread,
   "assistant.open": OpenedAssistant,
   "assistant.reset": OpenedAssistant,
-  "assistant.undo": z.object({ change: AssistantSettingChange }),
-  "assistant.changes": z.object({ changes: z.array(AssistantSettingChange) }),
+  "assistant.undo": z.object({ change: AssistantChange }),
+  "assistant.changes": z.object({ changes: z.array(AssistantChange) }),
   "automations.set_enabled": z.object({ automation: RemoteAutomation }),
   /** The only time the secret is shown. */
   "automations.rotate_webhook": z.object({

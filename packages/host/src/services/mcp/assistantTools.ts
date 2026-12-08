@@ -1,5 +1,6 @@
 /**
- * The Argus assistant's own tools: settings, navigation and the docs.
+ * The Argus assistant's own tools: settings, navigation, the docs, and
+ * automations and teammates (`./assistantWorkTools`).
  * Registered only for the assistant's agent, never advertised to others.
  */
 
@@ -11,7 +12,9 @@ import { appState } from "../../state";
 import { searchDocs } from "../assistant/docs";
 import { assistantClient, isAssistantSession } from "../assistant/session";
 import { readSettings, updateSettings } from "../assistant/settings";
+import { changeResult } from "../assistant/undo";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
+import { registerAssistantWorkTools } from "./assistantWorkTools";
 
 function text(body: string, isError = false) {
   return { content: [{ type: "text" as const, text: body }], isError };
@@ -91,16 +94,7 @@ export function registerAssistantTools(
     },
     ({ scope, patch, repo_root }) => {
       try {
-        const change = updateSettings(scope, patch, repo_root);
-
-        return text(
-          JSON.stringify({
-            change_id: change.id,
-            scope: change.scope,
-            repo_root: change.repo_root,
-            deltas: change.deltas,
-          }),
-        );
+        return text(changeResult(updateSettings(scope, patch, repo_root)));
       } catch (e) {
         return failure(e);
       }
@@ -148,4 +142,6 @@ export function registerAssistantTools(
       );
     },
   );
+
+  registerAssistantWorkTools(server);
 }

@@ -889,6 +889,59 @@ data class ArgusTerminalConfig(
 )
 
 @Serializable
+data class AssistantChange(
+  @SerialName("id") val id: String,
+  @SerialName("kind") val kind: AssistantChangeKind,
+  @SerialName("action") val action: AssistantChangeAction,
+  @SerialName("scope") @EncodeDefault val scope: AssistantSettingScope? = null,
+  @SerialName("repo_root") @EncodeDefault val repoRoot: String? = null,
+  @SerialName("subject") @EncodeDefault val subject: String? = null,
+  @SerialName("deltas") val deltas: List<AssistantChangeDelta>,
+  @SerialName("undoable") val undoable: Boolean,
+  @SerialName("undone") val undone: Boolean,
+  @SerialName("at") val at: Double,
+)
+
+@Serializable
+@JvmInline
+value class AssistantChangeAction(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val addJob = AssistantChangeAction("add_job")
+    val create = AssistantChangeAction("create")
+    val delete = AssistantChangeAction("delete")
+    val disable = AssistantChangeAction("disable")
+    val enable = AssistantChangeAction("enable")
+    val move = AssistantChangeAction("move")
+    val removeJob = AssistantChangeAction("remove_job")
+    val run = AssistantChangeAction("run")
+    val update = AssistantChangeAction("update")
+    val entries: List<AssistantChangeAction> = listOf(addJob, create, delete, disable, enable, move, removeJob, run, update)
+  }
+}
+
+@Serializable
+data class AssistantChangeDelta(
+  @SerialName("key") val key: String,
+  @SerialName("before") val before: JsonElement? = null,
+  @SerialName("after") val after: JsonElement? = null,
+)
+
+@Serializable
+@JvmInline
+value class AssistantChangeKind(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val automation = AssistantChangeKind("automation")
+    val setting = AssistantChangeKind("setting")
+    val teammate = AssistantChangeKind("teammate")
+    val entries: List<AssistantChangeKind> = listOf(automation, setting, teammate)
+  }
+}
+
+@Serializable
 @JvmInline
 value class AssistantClient(val rawValue: String) {
   override fun toString(): String = rawValue
@@ -906,23 +959,6 @@ value class AssistantClient(val rawValue: String) {
 data class AssistantNavigate(
   @SerialName("route") val route: String,
   @SerialName("client") @EncodeDefault val client: AssistantClient? = null,
-)
-
-@Serializable
-data class AssistantSettingChange(
-  @SerialName("id") val id: String,
-  @SerialName("scope") val scope: AssistantSettingScope,
-  @SerialName("repo_root") @EncodeDefault val repoRoot: String? = null,
-  @SerialName("deltas") val deltas: List<AssistantSettingDelta>,
-  @SerialName("undone") val undone: Boolean,
-  @SerialName("at") val at: Double,
-)
-
-@Serializable
-data class AssistantSettingDelta(
-  @SerialName("key") val key: String,
-  @SerialName("before") val before: JsonElement? = null,
-  @SerialName("after") val after: JsonElement? = null,
 )
 
 @Serializable

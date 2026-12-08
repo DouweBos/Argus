@@ -1,15 +1,19 @@
-/** An assistant settings change in the chat, with Undo while the computer still remembers it. */
+/** An assistant change in the chat (settings, an automation, a teammate), with Undo while the computer still remembers it. */
 
 import { useEffect } from "react";
 import {
-  type SettingsChange as Change,
-  settingsScopeTitle,
+  type AssistantChangeSummary,
+  assistantChangeTitle,
 } from "@argus/client-core";
-import { SettingsChangeCard } from "@argus/peacock";
+import { AssistantChangeCard } from "@argus/peacock";
 import { useAssistantStore } from "../../stores/assistant";
 import { useConnectionStore } from "../../stores/connection";
 
-export function SettingsChange({ change }: { change: Change }) {
+export function AssistantChange({
+  change,
+}: {
+  change: AssistantChangeSummary;
+}) {
   const known = useAssistantStore((s) => s.changes[change.id]);
   const undoing = useAssistantStore((s) => s.undoing.includes(change.id));
   const undo = useAssistantStore((s) => s.undo);
@@ -18,19 +22,25 @@ export function SettingsChange({ change }: { change: Change }) {
   const hasControl = useConnectionStore((s) => s.hasControl());
 
   useEffect(() => {
-    if (ready) {
+    if (ready && change.undoable) {
       ensureChange(change.id);
     }
-  }, [ready, change.id, ensureChange]);
+  }, [ready, change.id, change.undoable, ensureChange]);
+
+  // Older hosts' stored changes carry no `undoable`; they were all settings, which can be undone.
+  const undoable =
+    change.undoable && known !== undefined && known.undoable !== false;
 
   return (
-    <SettingsChangeCard
+    <AssistantChangeCard
+      kind={change.kind}
       rows={change.rows}
-      scopeTitle={settingsScopeTitle(change.scope)}
+      subject={change.subject}
+      title={assistantChangeTitle(change)}
       undoing={undoing}
       undone={known?.undone === true}
       onUndo={
-        known && hasControl
+        undoable && hasControl
           ? () => {
               undo(change.id).catch(() => {});
             }

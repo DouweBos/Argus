@@ -132,7 +132,7 @@ export * from "./components/FlatIconButton/FlatIconButton";
 export * from "./components/ProjectBadge/ProjectBadge";
 export * from "./components/SidePanel/SidePanel";
 export * from "./components/SideQuestionPanel/SideQuestionPanel";
-export * from "./components/SettingsChangeCard/SettingsChangeCard";
+export * from "./components/AssistantChangeCard/AssistantChangeCard";
 export * from "./components/GuestList/GuestList";
 export * from "./components/HostBadge/HostBadge";
 export * from "./components/HostConnectionList/HostConnectionList";

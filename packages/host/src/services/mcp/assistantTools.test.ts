@@ -12,8 +12,7 @@ vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
 
 const { registerAssistantTools, routePattern } =
   await import("./assistantTools");
-const { undoSettingsChange } = await import("../assistant/settings");
-const { clearChanges } = await import("../assistant/undo");
+const { clearChanges, undoChange } = await import("../assistant/undo");
 const { loadAppSettings, saveAppSettings } =
   await import("../appSettings/store");
 const { loadUserProjectSettings } =
@@ -104,7 +103,7 @@ describe("assistant tools", () => {
     const change = JSON.parse(result.text) as { change_id: string };
     expect(loadAppSettings().theme).toBe("light");
 
-    undoSettingsChange(change.change_id);
+    await undoChange(change.change_id);
     expect(loadAppSettings().theme).toBe("dark");
   });
 
@@ -113,7 +112,7 @@ describe("assistant tools", () => {
       scope: "app",
       patch: { notify_finished: false },
     });
-    undoSettingsChange(
+    await undoChange(
       (JSON.parse(result.text) as { change_id: string }).change_id,
     );
     expect(loadAppSettings().notify_finished).toBeUndefined();
@@ -126,7 +125,7 @@ describe("assistant tools", () => {
       patch: { branch_prefix: "dbos/" },
     });
     expect(loadUserProjectSettings(project).branch_prefix).toBe("dbos/");
-    undoSettingsChange(
+    await undoChange(
       (JSON.parse(result.text) as { change_id: string }).change_id,
     );
     expect(loadUserProjectSettings(project).branch_prefix).toBeUndefined();
@@ -142,7 +141,7 @@ describe("assistant tools", () => {
     expect(getProjectConfig(project).config.browser_url).toBe(
       "http://localhost:5173",
     );
-    undoSettingsChange(
+    await undoChange(
       (JSON.parse(result.text) as { change_id: string }).change_id,
     );
     expect(getProjectConfig(project).host_keys).not.toContain("browser_url");
@@ -211,7 +210,7 @@ describe("assistant tools", () => {
         patch: { editor_font_size: 14 },
       });
       expect(prefs.editor_font_size).toBe(14);
-      undoSettingsChange(
+      await undoChange(
         (JSON.parse(result.text) as { change_id: string }).change_id,
       );
       expect(prefs.editor_font_size).toBe(13);

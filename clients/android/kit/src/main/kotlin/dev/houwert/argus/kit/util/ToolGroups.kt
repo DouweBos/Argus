@@ -6,6 +6,10 @@ import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCallChild
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCallStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteToolResultBlock
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** Folding runs of tool-only messages into one collapsed row, ported from `toolGroups.ts`. */
 object ToolGroups {
@@ -22,7 +26,7 @@ object ToolGroups {
     if (message.role != RemoteMessageRole.assistant || message.toolCalls.isEmpty()) return false
     if (!message.textBlocks.all { it.isBlankText() }) return false
     return message.toolCalls.none {
-      it.name in substantive || isPushNotification(it) || isSettingsChange(it) || awaitsDecision(it) ||
+      it.name in substantive || isPushNotification(it) || isAssistantChange(it) || awaitsDecision(it) ||
         ArtifactLink.action(it) != null || (hoistImageReads && isImageRead(it))
     }
   }
@@ -30,8 +34,18 @@ object ToolGroups {
   /** The agent deliberately reached for your phone; never fold that away. */
   fun isPushNotification(call: RemoteToolCall): Boolean = call.name == "mcp__argus__push_notification"
 
-  /** The assistant changed settings; its card carries the Undo, so it stays in view. */
-  fun isSettingsChange(call: RemoteToolCall): Boolean = call.name == "mcp__argus__update_settings" && call.isError != true
+  /** The assistant changed a setting, automation or teammate; its card carries the Undo, so it stays in view. */
+  fun isAssistantChange(call: RemoteToolCall): Boolean = changeResult(call) != null
+
+  /** The change a finished, successful `mcp__argus__` call reports, or null; a confirmation prompt carries no `change_id`. */
+  fun changeResult(call: RemoteToolCall): JsonObject? {
+    if (!call.name.startsWith("mcp__argus__") || call.isError == true || call.status != RemoteToolCallStatus.done) return null
+    val text = call.resultBlocks.filterIsInstance<RemoteToolResultBlock.Text>().joinToString("") { it.value.text }
+    if (!text.trimStart().startsWith("{")) return null
+    val result = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull() ?: return null
+    val id = result["change_id"] as? JsonPrimitive
+    return if (id?.isString == true && result["deltas"] is JsonArray) result else null
+  }
 
   fun isImageRead(call: RemoteToolCall): Boolean =
     call.name == "Read" && call.resultBlocks.any { it is RemoteToolResultBlock.Image }
@@ -85,11 +99,11 @@ object ToolGroups {
   /** How a chat folds: runs of tool-only messages, or each turn's work as one log. */
   enum class Folding { RUNS, TURNS }
 
-  /** What a turn's work log never folds away: errors, pending decisions, a push, a settings change, an Artifact, another agent's message. */
+  /** What a turn's work log never folds away: errors, pending decisions, a push, an assistant change, an Artifact, another agent's message. */
   fun staysOpen(message: RemoteMessage, hoistImageReads: Boolean = false): Boolean =
     message.isError == true || message.source != null || message.author != null ||
       message.toolCalls.any {
-        isPushNotification(it) || isSettingsChange(it) || awaitsDecision(it) || ArtifactLink.action(it) != null ||
+        isPushNotification(it) || isAssistantChange(it) || awaitsDecision(it) || ArtifactLink.action(it) != null ||
           (hoistImageReads && isImageRead(it))
       }
 

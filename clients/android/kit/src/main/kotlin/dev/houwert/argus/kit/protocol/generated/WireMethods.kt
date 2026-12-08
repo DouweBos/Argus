@@ -545,7 +545,7 @@ object MethodsTypes {
 
   @Serializable
   data class AssistantChangesResult(
-    @SerialName("changes") val changes: List<AssistantSettingChange>,
+    @SerialName("changes") val changes: List<AssistantChange>,
   )
 
   @Serializable
@@ -566,7 +566,7 @@ object MethodsTypes {
 
   @Serializable
   data class AssistantUndoResult(
-    @SerialName("change") val change: AssistantSettingChange,
+    @SerialName("change") val change: AssistantChange,
   )
 
   @Serializable

@@ -79,6 +79,7 @@ import { info, warn } from "@argus/host/logger";
 import { argusHomeDir } from "../../lib/argusHome";
 import { appState } from "../../state";
 import { TELEMETRY_RUNNERS, type TelemetryRunner } from "../../telemetryEvents";
+import { noteAssistantMessage } from "../assistant/confirm";
 import {
   automationDisallowedTools,
   automationPermissionPreHook,
@@ -2125,6 +2126,7 @@ export function sendAgentMessage(
     throw `Agent is not running: ${agentId}`;
   }
   noteThreadMessage(agentEntry.sessionId, message);
+  noteAssistantMessage(agentEntry.sessionId);
   cancelLimitResume(agentId);
   const transition = transitionOf(agentId);
   // The old child is being killed; stdin written now would be lost.

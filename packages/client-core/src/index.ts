@@ -41,7 +41,7 @@ export * from "./routes/route";
 export * from "./sessions/sessionActivity";
 export * from "./sessions/sessionRecency";
 export * from "./sessions/sessionStatus";
-export * from "./assistant/settingsChange";
+export * from "./assistant/assistantChange";
 export * from "./startAgent";
 export * from "./terminals/terminalFeed";
 export * from "./transcript/backgroundTasks";

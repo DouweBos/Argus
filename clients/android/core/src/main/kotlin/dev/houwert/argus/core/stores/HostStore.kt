@@ -15,7 +15,7 @@ import dev.houwert.argus.kit.net.Transport
 import dev.houwert.argus.kit.net.TransportException
 import dev.houwert.argus.kit.protocol.EventEnvelope
 import dev.houwert.argus.kit.protocol.generated.AssistantClient
-import dev.houwert.argus.kit.protocol.generated.AssistantSettingChange
+import dev.houwert.argus.kit.protocol.generated.AssistantChange
 import dev.houwert.argus.kit.protocol.generated.CloneJob
 import dev.houwert.argus.kit.protocol.generated.OpenedAssistant
 import dev.houwert.argus.kit.protocol.generated.Events
@@ -274,8 +274,8 @@ class HostStore(
   internal val _assistant = MutableStateFlow<OpenedAssistant?>(null)
   val assistant: StateFlow<OpenedAssistant?> = _assistant.asStateFlow()
   /** Assistant setting changes by id, for their cards' Undo. */
-  internal val _assistantChanges = MutableStateFlow(emptyMap<String, AssistantSettingChange>())
-  val assistantChanges: StateFlow<Map<String, AssistantSettingChange>> = _assistantChanges.asStateFlow()
+  internal val _assistantChanges = MutableStateFlow(emptyMap<String, AssistantChange>())
+  val assistantChanges: StateFlow<Map<String, AssistantChange>> = _assistantChanges.asStateFlow()
   internal val _assistantUndoing = MutableStateFlow(emptySet<String>())
   val assistantUndoing: StateFlow<Set<String>> = _assistantUndoing.asStateFlow()
   /** Routes (`docs/routing.md` paths) the assistant asked this app to show. */

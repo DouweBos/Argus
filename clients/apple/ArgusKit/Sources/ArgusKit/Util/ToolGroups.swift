@@ -19,7 +19,7 @@ public enum ToolGroups {
     guard message.textBlocks.allSatisfy({ $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
     else { return false }
     return !message.toolCalls.contains {
-      substantive.contains($0.name) || isPushNotification($0) || isSettingsChange($0) || awaitsDecision($0)
+      substantive.contains($0.name) || isPushNotification($0) || isAssistantChange($0) || awaitsDecision($0)
         || ArtifactLink.action(of: $0) != nil || (hoistImageReads && isImageRead($0))
     }
   }
@@ -29,9 +29,26 @@ public enum ToolGroups {
     call.name == "mcp__argus__push_notification"
   }
 
-  /// The assistant changed settings; its card carries the Undo, so it stays in view.
-  public static func isSettingsChange(_ call: RemoteToolCall) -> Bool {
-    call.name == "mcp__argus__update_settings" && call.isError != true
+  /// The assistant changed settings, an automation or a teammate; its card carries
+  /// the Undo, so it stays in view.
+  public static func isAssistantChange(_ call: RemoteToolCall) -> Bool {
+    assistantChangeText(call) != nil
+  }
+
+  /// The result text of a finished Argus tool call that reports a change: a
+  /// string `change_id` and a `deltas` array. A confirmation prompt has neither.
+  public static func assistantChangeText(_ call: RemoteToolCall) -> String? {
+    guard call.name.hasPrefix("mcp__argus__"), call.status == .done, call.isError != true else { return nil }
+    let text = call.resultBlocks.compactMap { block -> String? in
+      if case .text(let text) = block { return text }
+      return nil
+    }.joined()
+    guard text.contains("\"change_id\""), let data = text.data(using: .utf8) else { return nil }
+    struct Shape: Decodable {
+      let change_id: String
+      let deltas: [JSONValue]
+    }
+    return (try? JSONDecoder().decode(Shape.self, from: data)) == nil ? nil : text
   }
 
   public static func isImageRead(_ call: RemoteToolCall) -> Bool {
@@ -109,11 +126,11 @@ public enum ToolGroups {
   }
 
   /// What a turn's work log never folds away: errors, decisions waiting on
-  /// you, a push to your phone, an Artifact, a settings change, and messages from another agent or tool.
+  /// you, a push to your phone, an Artifact, an assistant change, and messages from another agent or tool.
   public static func staysOpen(_ message: RemoteMessage, hoistImageReads: Bool = false) -> Bool {
     message.isError == true || message.source != nil || message.author != nil
       || message.toolCalls.contains {
-        isPushNotification($0) || isSettingsChange($0) || awaitsDecision($0)
+        isPushNotification($0) || isAssistantChange($0) || awaitsDecision($0)
           || ArtifactLink.action(of: $0) != nil || (hoistImageReads && isImageRead($0))
       }
   }

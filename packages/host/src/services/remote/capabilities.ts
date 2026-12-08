@@ -150,8 +150,7 @@ import { listSessionTurns, sessionDiffRange } from "../agent/turns";
 import { setViewingSession } from "../agent/warmPolicy";
 import { loadAppSettings, saveAppSettings } from "../appSettings/store";
 import { openAssistant, resetAssistant } from "../assistant/session";
-import { undoSettingsChange } from "../assistant/settings";
-import { listChanges } from "../assistant/undo";
+import { listChanges, undoChange } from "../assistant/undo";
 import { revisePlaybook } from "../automation/authoring";
 import { appDefaultAutonomy } from "../automation/autonomy";
 import {
@@ -2960,7 +2959,9 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   "assistant.undo": async (params) => {
     const { change_id } = parse("assistant.undo", params);
 
-    return await control(() => ({ change: undoSettingsChange(change_id) }));
+    return await control(async () => ({
+      change: await undoChange(change_id),
+    }));
   },
   "assistant.changes": async () => ({ changes: listChanges() }),
   "teammates.archive_thread": async (params) => {

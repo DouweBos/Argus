@@ -300,6 +300,18 @@ function countBucket(n: number): "0" | "1" | "2-5" | "6+" {
   return n <= 5 ? "2-5" : "6+";
 }
 
+/** Put back a teammate `deleteTeammate` removed, with the same id. */
+export function restoreTeammate(teammate: Teammate): Teammate {
+  if (findTeammate(teammate.id)) {
+    throw `Teammate already exists: ${teammate.id}`;
+  }
+  teammateCache().push({ ...teammate });
+  persistTeammates();
+  changed();
+
+  return { ...teammate };
+}
+
 /** The one write that changes ownership; `updateAutomation` refuses it. */
 function setDutyOwner(automationId: string, teammateId: string | null): void {
   const automation = getAutomation(automationId);

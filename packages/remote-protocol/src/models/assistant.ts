@@ -9,26 +9,55 @@ export const AssistantSettingScope = z.enum([
 ]);
 export type AssistantSettingScope = z.infer<typeof AssistantSettingScope>;
 
-/** One setting the assistant changed, as the change card shows it. */
-export const AssistantSettingDelta = z.object({
+/** One field the assistant changed, as the change card shows it. */
+export const AssistantChangeDelta = z.object({
   key: z.string(),
   /** Absent means it was unset. */
   before: z.unknown().optional(),
   after: z.unknown().optional(),
 });
-export type AssistantSettingDelta = z.infer<typeof AssistantSettingDelta>;
+export type AssistantChangeDelta = z.infer<typeof AssistantChangeDelta>;
 
-/** What `update_settings` did, kept so it can be undone. */
-export const AssistantSettingChange = z.object({
+/** What the assistant changed: a setting, an automation or a teammate. */
+export const AssistantChangeKind = z.enum([
+  "automation",
+  "setting",
+  "teammate",
+]);
+export type AssistantChangeKind = z.infer<typeof AssistantChangeKind>;
+
+/** What it did to it. Settings are always `update`. */
+export const AssistantChangeAction = z.enum([
+  "add_job",
+  "create",
+  "delete",
+  "disable",
+  "enable",
+  "move",
+  "remove_job",
+  "run",
+  "update",
+]);
+export type AssistantChangeAction = z.infer<typeof AssistantChangeAction>;
+
+/** One change the assistant made, kept so its card can undo it. */
+export const AssistantChange = z.object({
   id: z.string(),
-  scope: AssistantSettingScope,
-  /** The project, for `project` and `user_project`. */
+  kind: AssistantChangeKind,
+  action: AssistantChangeAction,
+  /** Settings only. */
+  scope: AssistantSettingScope.nullable(),
+  /** The project, for `project` and `user_project` settings. */
   repo_root: z.string().nullable(),
-  deltas: z.array(AssistantSettingDelta),
+  /** The automation's or teammate's name, as the card titles it. */
+  subject: z.string().nullable(),
+  deltas: z.array(AssistantChangeDelta),
+  /** False for what can't be taken back, like starting a run. */
+  undoable: z.boolean(),
   undone: z.boolean(),
   at: z.number(),
 });
-export type AssistantSettingChange = z.infer<typeof AssistantSettingChange>;
+export type AssistantChange = z.infer<typeof AssistantChange>;
 
 /** The client the assistant was opened from; navigation goes back to it. */
 export const AssistantClient = z.enum(["android", "ios", "mac", "web"]);

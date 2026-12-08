@@ -1717,13 +1717,13 @@ extension ArgusProtocol {
     }
 
     public struct AssistantChangesResult: Codable, Sendable {
-      public var changes: [AssistantSettingChange]
+      public var changes: [AssistantChange]
 
       enum CodingKeys: String, CodingKey {
         case changes = "changes"
       }
 
-      public init(changes: [AssistantSettingChange]) {
+      public init(changes: [AssistantChange]) {
         self.changes = changes
       }
 
@@ -1789,13 +1789,13 @@ extension ArgusProtocol {
     }
 
     public struct AssistantUndoResult: Codable, Sendable {
-      public var change: AssistantSettingChange
+      public var change: AssistantChange
 
       enum CodingKeys: String, CodingKey {
         case change = "change"
       }
 
-      public init(change: AssistantSettingChange) {
+      public init(change: AssistantChange) {
         self.change = change
       }
 

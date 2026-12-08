@@ -137,12 +137,16 @@ describe("groupRuns", () => {
     ).toEqual(["1", "2", "3"]);
   });
 
-  it("never folds a settings change, but folds a failed one", () => {
+  it("never folds an assistant change, but folds a failed one or a confirmation prompt", () => {
     const run = [
       message("1", [], ["Bash"]),
-      message("2", [], ["mcp__argus__update_settings"]),
+      message("2", [], ["mcp__argus__pause_automation"]),
       message("3", [], ["Bash"]),
     ];
+    const change = JSON.stringify({ change_id: "c1", deltas: [] });
+    run[1].tool_calls[0].result_blocks = [{ type: "text", text: "Confirm?" }];
+    expect(ids(groupRuns(run))).toEqual(["group-1"]);
+    run[1].tool_calls[0].result_blocks = [{ type: "text", text: change }];
     expect(ids(groupRuns(run))).toEqual(["1", "2", "3"]);
     run[1].tool_calls[0].is_error = true;
     expect(ids(groupRuns(run))).toEqual(["group-1"]);

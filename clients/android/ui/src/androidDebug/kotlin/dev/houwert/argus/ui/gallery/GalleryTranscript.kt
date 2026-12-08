@@ -86,6 +86,7 @@ internal fun TranscriptGalleryPage() {
       AgentTranscript(host, AGENT, Modifier.fillMaxWidth())
     }
   }
+  AssistantChangesStory()
   val scope = rememberCoroutineScope()
   val env = remember(host) { TranscriptEnvironment(host, AGENT, scope = scope) }
   CompositionLocalProvider(LocalTranscript provides env) {

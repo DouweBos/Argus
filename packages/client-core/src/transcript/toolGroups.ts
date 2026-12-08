@@ -5,6 +5,7 @@
  */
 
 import type { RemoteMessage, RemoteToolCall } from "@argus/remote-protocol";
+import { assistantChangeOf } from "../assistant/assistantChange";
 
 /** A lone call is left expanded — folding one row saves nothing. */
 export const MIN_RUN = 2;
@@ -35,9 +36,9 @@ export function isPushNotification(call: RemoteToolCall): boolean {
   return call.name === "mcp__argus__push_notification";
 }
 
-/** The assistant changed settings; its card carries the Undo, so it stays in view. */
-export function isSettingsChange(call: RemoteToolCall): boolean {
-  return call.name === "mcp__argus__update_settings" && call.is_error !== true;
+/** The assistant changed a setting, automation or teammate; its card carries the Undo, so it stays in view. */
+export function isAssistantChange(call: RemoteToolCall): boolean {
+  return assistantChangeOf(call) !== null;
 }
 
 export function isImageRead(call: RemoteToolCall): boolean {
@@ -82,7 +83,7 @@ export function isToolCallOnly(
     (c) =>
       SUBSTANTIVE.has(c.name) ||
       isPushNotification(c) ||
-      isSettingsChange(c) ||
+      isAssistantChange(c) ||
       awaitsDecision(c) ||
       (hoistImageReads && isImageRead(c)),
   );
@@ -119,7 +120,7 @@ export function groupRuns(
   return segments;
 }
 
-/** What a turn's work log never folds away: errors, decisions, a push, a settings change, another agent's or tool's words. */
+/** What a turn's work log never folds away: errors, decisions, a push, an assistant change, another agent's or tool's words. */
 export function staysOpen(
   message: RemoteMessage,
   hoistImageReads = false,
@@ -131,7 +132,7 @@ export function staysOpen(
     message.tool_calls.some(
       (c) =>
         isPushNotification(c) ||
-        isSettingsChange(c) ||
+        isAssistantChange(c) ||
         awaitsDecision(c) ||
         (hoistImageReads && isImageRead(c)),
     )

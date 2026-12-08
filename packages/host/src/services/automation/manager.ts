@@ -509,6 +509,33 @@ export function deleteAutomation(id: string): void {
 }
 
 /**
+ * Put back an automation `deleteAutomation` removed, with the same id and its
+ * run history. Its folders and proposals are the caller's to restore.
+ */
+export function restoreAutomation(
+  automation: Automation,
+  history: AutomationRun[],
+): Automation {
+  if (automationCache().some((a) => a.id === automation.id)) {
+    throw `Automation already exists: ${automation.id}`;
+  }
+  const restored: Automation = {
+    ...automation,
+    next_run_at: nextRunFor(automation, Date.now()),
+  };
+  automationCache().push(restored);
+  const known = new Set(runCache().map((r) => r.id));
+  runs = saveAutomationRuns([
+    ...runCache(),
+    ...history.filter((r) => !known.has(r.id)),
+  ]);
+  persistAutomations();
+  emitHostEvent("automation_run:changed", null);
+
+  return { ...restored };
+}
+
+/**
  * Record that an automation fired. The clock is not touched here — the
  * scheduler owns `next_run_at`, so a manual run never shifts a schedule.
  */

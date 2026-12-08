@@ -4,6 +4,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCallStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteToolResultBlock
 import dev.houwert.argus.kit.protocol.generated.RemoteToolResultBlockImage
+import dev.houwert.argus.kit.protocol.generated.RemoteToolResultBlockText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -74,11 +75,23 @@ class ToolGroupsTest {
     assertEquals(listOf("1", "2", "3"), segments.map { it.id })
   }
 
-  @Test fun neverFoldsASettingsChange() {
+  private fun changeCall(id: String, name: String, result: String) = message(
+    id,
+    toolCalls = listOf(toolCall("$id-0", name, resultBlocks = listOf(RemoteToolResultBlock.Text(RemoteToolResultBlockText("text", result))))),
+  )
+
+  @Test fun neverFoldsAnAssistantChange() {
+    val change = """{"change_id":"c1","kind":"automation","action":"disable","subject":"Nightly","undoable":true,"deltas":[]}"""
     val segments = ToolGroups.group(
-      listOf(msg("1", tools = listOf("Bash")), msg("2", tools = listOf("mcp__argus__update_settings")), msg("3", tools = listOf("Bash"))),
+      listOf(msg("1", tools = listOf("Bash")), changeCall("2", "mcp__argus__set_automation_enabled", change), msg("3", tools = listOf("Bash"))),
     )
     assertEquals(listOf("1", "2", "3"), segments.map { it.id })
+  }
+
+  @Test fun foldsAConfirmationPromptLikeAnyCall() {
+    val prompt = changeCall("2", "mcp__argus__delete_teammate", "Ask the user to confirm deleting Release captain.")
+    val segments = ToolGroups.group(listOf(msg("1", tools = listOf("Bash")), prompt, msg("3", tools = listOf("Bash"))))
+    assertEquals(listOf("group-1"), segments.map { it.id })
   }
 
   @Test fun hoistsImageReadsOnlyWhenTheyShowOpen() {
