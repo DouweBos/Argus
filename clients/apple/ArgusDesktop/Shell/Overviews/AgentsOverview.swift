@@ -18,7 +18,7 @@ struct AgentsOverview: View {
 
     var agentName: String { Labels.agentName(agent) }
     /// What wants you first, then running, error, idle, stopped: the default order's own ranking.
-    var statusRank: Int { Labels.activityRank(agent) }
+    var statusRank: Int { Labels.statusRank(agent) }
     var branch: String { session?.branch ?? "" }
     var sessionName: String { session.map { $0.displayName ?? $0.branch } ?? agent.sessionLabel ?? "" }
   }

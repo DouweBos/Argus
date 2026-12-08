@@ -121,6 +121,17 @@ struct AgentOrderTests {
     #expect(AgentOrder.byActivity(agents).map(\.agentId) == ["ask", "run", "idle"])
   }
 
+  @Test("a fresh failure outranks idle agents; an old one sorts by recency among them")
+  func staleErrorsSortByRecency() {
+    let now = Date().timeIntervalSince1970 * 1000
+    let agents = [
+      agent("old-error", status: "error", active: now - 2 * 60 * 60 * 1000),
+      agent("idle", active: now - 30 * 60 * 1000),
+      agent("new-error", status: "error", active: now - 60 * 1000),
+    ]
+    #expect(AgentOrder.byActivity(agents).map(\.agentId) == ["new-error", "idle", "old-error"])
+  }
+
   @Test("a kept agent that stopped keeps its tab, in creation order; others drop")
   func sessionTabsKeepStopped() {
     let listed = [agent("live", created: 2), agent("old", created: 0)]

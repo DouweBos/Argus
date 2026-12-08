@@ -6,8 +6,8 @@ public enum Labels {
 
   // MARK: Agents
 
-  /// Sort weight: anything that wants you outranks anything merely recent.
-  public static func activityRank(_ agent: RemoteAgentStatus) -> Int {
+  /// Sort weight by status alone: what wants you, running, error, idle, stopped.
+  public static func statusRank(_ agent: RemoteAgentStatus) -> Int {
     if agent.awaiting != nil || agent.status == .requiresAction { return 0 }
     switch agent.status {
     case .running: return 1
@@ -16,6 +16,17 @@ public enum Labels {
     case .stopped: return 4
     case .requiresAction: return 0
     }
+  }
+
+  /// How long a failed agent outranks idle ones before it sorts by recency like them.
+  public static let freshErrorWindowMs: Double = 60 * 60 * 1000
+
+  /// Sort weight: anything that wants you outranks anything merely recent. An old
+  /// failure no longer does, so a crash from days ago doesn't pin to the top.
+  public static func activityRank(_ agent: RemoteAgentStatus, now: Double = Date().timeIntervalSince1970 * 1000) -> Int {
+    let rank = statusRank(agent)
+    guard agent.status == .error, now - lastActivity(agent) > freshErrorWindowMs else { return rank }
+    return rank + 1
   }
 
   /// What the agent is blocked on, phrased as a badge.

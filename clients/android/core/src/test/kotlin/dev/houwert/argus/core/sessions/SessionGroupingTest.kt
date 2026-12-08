@@ -111,6 +111,17 @@ class AgentOrderTest {
   }
 
   @Test
+  fun staleErrorsSortByRecency() {
+    val now = System.currentTimeMillis().toDouble()
+    val agents = listOf(
+      agent("old-error", status = RemoteAgentStatusStatus.error, active = now - 2 * 60 * 60 * 1000),
+      agent("idle", active = now - 30 * 60 * 1000),
+      agent("new-error", status = RemoteAgentStatusStatus.error, active = now - 60 * 1000),
+    )
+    assertEquals(listOf("new-error", "idle", "old-error"), AgentOrder.byActivity(agents).map { it.agentId })
+  }
+
+  @Test
   fun sessionTabsKeepStopped() {
     val listed = listOf(agent("live", created = 2.0), agent("old", created = 0.0))
     val stopped = mapOf(

@@ -25,8 +25,8 @@ private fun nowMillis(): Double = System.currentTimeMillis().toDouble()
 object Labels {
   // Agents
 
-  /** Sort weight: anything that wants you outranks anything merely recent. */
-  fun activityRank(agent: RemoteAgentStatus): Int {
+  /** Sort weight by status alone: what wants you, running, error, idle, stopped. */
+  fun statusRank(agent: RemoteAgentStatus): Int {
     if (agent.awaiting != null || agent.status == RemoteAgentStatusStatus.requiresAction) return 0
     return when (agent.status) {
       RemoteAgentStatusStatus.running -> 1
@@ -34,6 +34,19 @@ object Labels {
       RemoteAgentStatusStatus.stopped -> 4
       else -> 3
     }
+  }
+
+  /** How long a failed agent outranks idle ones before it sorts by recency like them. */
+  const val FRESH_ERROR_WINDOW_MS: Double = 60.0 * 60 * 1000
+
+  /**
+   * Sort weight: anything that wants you outranks anything merely recent. An old
+   * failure no longer does, so a crash from days ago doesn't pin to the top.
+   */
+  fun activityRank(agent: RemoteAgentStatus, now: Double = nowMillis()): Int {
+    val rank = statusRank(agent)
+    val stale = agent.status == RemoteAgentStatusStatus.error && now - lastActivity(agent) > FRESH_ERROR_WINDOW_MS
+    return if (stale) rank + 1 else rank
   }
 
   /** What the agent is blocked on, phrased as a badge. */
