@@ -1,5 +1,6 @@
 package dev.houwert.argus.ui.composer
 
+import dev.houwert.argus.core.agents.AgentStopNotice
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentCapabilities
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
@@ -106,12 +107,23 @@ class ComposerModel(
   internal var voiceArmed = false
   internal var voiceJob: Job? = null
   internal var voiceTimer: Job? = null
+  /** What the stopped-agent card is doing, and why its last try failed. */
+  internal val _stopAction = MutableStateFlow<StopAction?>(null)
+  val stopAction: StateFlow<StopAction?> = _stopAction.asStateFlow()
+  internal val _stopError = MutableStateFlow<String?>(null)
+  val stopError: StateFlow<String?> = _stopError.asStateFlow()
+  /** Opens an agent that came back under a new id: a forgotten one resumed, or Start New Agent's. */
+  var onOpenAgent: ((RemoteAgentStatus) -> Unit)? = null
+  /** Start New Agent's agent, taking the stopped one's tab; falls back on [onOpenAgent]. */
+  var onReplaced: ((RemoteAgentStatus) -> Unit)? = null
+  /** Set when the host has forgotten the agent: it reads as stopped whatever its last status said. */
+  var isGone = false
 
   /** Everything the getters read, the host's and the model's own. */
   val observed: List<StateFlow<*>> = host.observed + listOf(
     _text, _caret, _images, _files, _elements, _linkedProjects, dismissedText, _menuIndex, mentionFiles,
     mentionDirectories, browseDirectory, browseEntries, _showingModelPicker, draftMode, draftModel, draftEffort,
-    draftAccount, _runner, offersImagesAndEffort, _starting, _dictation, _voiceMode, _speaking,
+    draftAccount, _runner, offersImagesAndEffort, _starting, _dictation, _voiceMode, _speaking, _stopAction, _stopError,
   )
 
   // Agent
@@ -119,8 +131,16 @@ class ComposerModel(
   val status: RemoteAgentStatus? get() = host.statusByAgent.value[agentId]
   val isRunning: Boolean get() = status?.status == RemoteAgentStatusStatus.running
 
-  /** The phone takes input even for a stopped agent: sending wakes it. */
-  val isEnabled: Boolean get() = !_starting.value
+  /** Why the agent stopped; null while it's alive or in a start composer. */
+  val stopNotice: AgentStopNotice?
+    get() {
+      if (starter != null) return null
+      val status = status ?: return null
+      return AgentStopNotice.of(if (isGone) status.copy(status = RemoteAgentStatusStatus.stopped) else status)
+    }
+
+  /** A stopped agent takes input only when sending can resume it. */
+  val isEnabled: Boolean get() = !_starting.value && _stopAction.value == null && stopNotice?.canResume != false
 
   /** A side question forks the conversation, so an agent with nothing said yet has none to ask about. */
   val hasConversation: Boolean get() = starter == null && host.visibleMessages(agentId).isNotEmpty()

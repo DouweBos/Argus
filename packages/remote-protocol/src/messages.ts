@@ -484,6 +484,14 @@ export const MethodParams = {
     text: z.string().min(1).max(MAX_PROMPT),
   }),
   /**
+   * Restart an agent that stopped on its own, in place: same id, tab, title
+   * and pin, on its conversation. Refused while the disk is still full.
+   */
+  "agents.resume": z.object({
+    agent_id: z.string(),
+    via: z.enum(["button", "send"]),
+  }),
+  /**
    * Continue the chat in a new agent on another runner, in the same session
    * and worktree, seeded with the chat so far.
    */
@@ -1558,6 +1566,7 @@ export const MethodResult = {
   "agents.queue_send_now": z.object({ mid_turn: z.boolean() }),
   "agents.rewind": z.object({ accepted: z.boolean() }),
   "agents.fork": z.object({ session_id: z.string(), agent: RemoteAgentStatus }),
+  "agents.resume": z.object({ agent: RemoteAgentStatus }),
   "agents.continue_on_runner": z.object({ agent: RemoteAgentStatus }),
   /** `agent` is null for a new session: it starts once setup has finished. */
   "agents.transfer": z.object({

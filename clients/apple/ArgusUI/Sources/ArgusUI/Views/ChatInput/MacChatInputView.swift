@@ -19,6 +19,7 @@
     @Environment(\.composerFooter) var footer
     @Environment(\.composerSimple) var simple
     @Environment(\.composerPlaceholder) var customPlaceholder
+    @Environment(\.openContinuedAgent) var openContinuedAgent
 
     @State var composer: ComposerModel
     @State var controller: ComposerController
@@ -55,6 +56,9 @@
         {
           LimitHandoffCard(agentId: composer.agentId, accounts: handoffAccounts ?? []) { handoffAccounts = [] }
         }
+        if let notice = composer.stopNotice {
+          StoppedAgentCard(composer: composer, notice: notice)
+        }
         if !simple, composer.starter == nil, !composer.linkedProjects.isEmpty {
           CrossProjectOffer(sessionId: composer.sessionId, linked: composer.linkedProjects)
         }
@@ -88,6 +92,7 @@
       .padding(.bottom, 14)
       .onChange(of: simple, initial: true) { _, value in composer.simple = value }
       .task(id: composer.agentId) { await composer.load() }
+      .onAppear { composer.onResumedAs = { [openContinuedAgent] in openContinuedAgent?($0) } }
       // Which affordances the agent's runner supports.
       .task { await host.loadRunners() }
       // A start's runner pick: its models, and the host's warm agent on it.
@@ -181,6 +186,7 @@
 
     private var placeholder: String {
       if let listening = composer.dictation.placeholder { return listening }
+      if composer.resumesOnSend { return "Message to resume the agent" }
       guard composer.isEnabled else { return "Agent is not running" }
       return composer.followUps.first.map { "\($0)  (Tab)" } ?? customPlaceholder
         ?? "Ask anything, @ for files, / for commands"
@@ -220,7 +226,7 @@
             .help("Interrupt (⌘.)")
         } else {
           ComposerRoundButton(kind: .send, label: "Send") { composer.submit(redirect: redirect) }
-            .disabled(!composer.canSend(redirect: redirect) || !composer.isEnabled)
+            .disabled(!composer.canSend(redirect: redirect) || !composer.isEnabled || composer.resuming)
             .help("Send (Return)")
         }
       }

@@ -83,6 +83,10 @@
           LimitHandoffCard(agentId: "a-1", accounts: handoffAccounts) {}
             .padding(12)
         },
+        // An agent that stopped on its own: Resume, Start New Agent when it never got going, and a full disk.
+        stoppedStory("composer/stopped/resumable", .resumable),
+        stoppedStory("composer/stopped/not-resumable", .notResumable),
+        stoppedStory("composer/stopped/disk-full", .diskFull),
         // A message links two other projects: the offer to give the session a worktree of each.
         GalleryStory(
           "composer/cross-project-offer", size: CGSize(width: 760, height: 0), fixtures: GalleryFixtures.crossProjectOffer,
@@ -124,6 +128,17 @@
           setup: { await $0.host.loadUsageLimits() }
         ) { UsageLimitsComposerStory() },
       ]
+    }
+
+    private static func stoppedStory(_ id: String, _ kind: GalleryFixtures.StoppedAgentCase) -> GalleryStory {
+      GalleryStory(
+        id, size: CGSize(width: 760, height: 0), fixtures: GalleryFixtures.stoppedAgent(kind),
+        setup: { await $0.host.loadAgentStatus(agentId: GalleryFixtures.transcriptAgent) }
+      ) {
+        ChatInputView(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+          .environment(\.startNewAgent, StartNewAgentAction { _ in })
+          .padding(.vertical, 12)
+      }
     }
 
     private static func loadStarPrompt(_ host: HostStore) async {

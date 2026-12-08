@@ -162,6 +162,7 @@ export const REMOTE_METHODS = {
   /** Spawn a new agent inside an existing session. */
   "agents.spawn": "control",
   /** Continue a chat in a new agent on another runner: it spawns, so control. */
+  "agents.resume": "control",
   "agents.continue_on_runner": "control",
   "agents.transfer": "control",
   /** Messages waiting for a busy agent. The queue is the desktop's, shared by

@@ -1,4 +1,5 @@
 export * from "./agentDraft";
+export * from "./agentStop";
 export * from "./automations/cron";
 export * from "./automations/cronLabel";
 export * from "./automations/draft";

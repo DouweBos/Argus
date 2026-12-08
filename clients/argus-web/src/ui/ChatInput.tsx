@@ -61,6 +61,7 @@ import { BusySendButton, type SendTiming } from "./BusySendButton";
 import { ComposerOverflowMenu } from "./ComposerOverflowMenu";
 import { CrossProjectOffer } from "./CrossProjectOffer";
 import { SideQuestionsDialog } from "./SideQuestionsDialog";
+import { useAgentStop } from "./useAgentStop";
 import { useMentionPicker } from "./useMentionPicker";
 
 /** The computer never lets a remote switch an agent into Trusted, so it isn't offered. */
@@ -194,6 +195,7 @@ export function ChatInput({
   const hasControl = useConnectionStore((s) => s.hasControl());
   const [askingSide, setAskingSide] = useState(false);
   const usageLimits = useUsageLimitsCommand(agentId);
+  const stop = useAgentStop(agentId);
 
   // A no-op outside a huddle, so the composer reports either way and never has
   // to know which kind of connection it is sitting on.
@@ -346,7 +348,7 @@ export function ChatInput({
     simple,
   ]);
 
-  const submit = useCallback((timing: SendTiming = "now") => {
+  const deliver = useCallback((timing: SendTiming = "now") => {
     const value = textareaRef.current?.value.trim() ?? "";
     if (!value && pending.length === 0) {
       return;
@@ -404,6 +406,32 @@ export function ChatInput({
     usageLimits,
     compose,
   ]);
+
+  // A stopped agent comes back in place first; a failed resume keeps the text.
+  const submit = useCallback(
+    (timing: SendTiming = "now") => {
+      if (stop.blocked || stop.busy) {
+        return;
+      }
+      const value = textareaRef.current?.value.trim() ?? "";
+      const local =
+        usageLimits.command && value === `/${USAGE_LIMITS_COMMAND.name}`;
+      if (!stop.resumable || local) {
+        deliver(timing);
+
+        return;
+      }
+      if (!value && pending.length === 0) {
+        return;
+      }
+      void stop.resume("send").then((ok) => {
+        if (ok) {
+          deliver();
+        }
+      });
+    },
+    [deliver, pending.length, stop, usageLimits.command],
+  );
 
   const applySuggestion = useCallback(
     (cmd: RemoteSlashCommand) => {
@@ -587,6 +615,7 @@ export function ChatInput({
 
   const above = (
     <>
+      {stop.card}
       {linked.length > 0 && (
         <CrossProjectOffer sessionId={sessionId} linked={linked} />
       )}
@@ -819,6 +848,7 @@ export function ChatInput({
         <Button
           variant="send"
           aria-label="Send message"
+          disabled={stop.blocked || stop.busy}
           title="Send"
           onClick={() => submit()}
         >
@@ -839,6 +869,7 @@ export function ChatInput({
           )
         }
         trailing={trailing}
+        disabled={stop.blocked}
         dragOver={dragOver}
         onDragEnter={(e) => {
           if (Array.from(e.dataTransfer?.types ?? []).includes("Files")) {
@@ -873,11 +904,16 @@ export function ChatInput({
           ref={textareaRef}
           aria-label="Message the agent"
           className="aw-chat-textarea"
+          disabled={stop.blocked}
           placeholder={
-            placeholder ??
+            stop.blocked
+              ? "Agent is not running"
+              : stop.resumable
+                ? "Message to resume the agent"
+                : (placeholder ??
             (sendsOnEnter
               ? "Ask anything, @ for files, / for commands"
-              : "Ask anything, @ for files, / for commands (⌘/Ctrl+Enter to send)")
+              : "Ask anything, @ for files, / for commands (⌘/Ctrl+Enter to send)"))
           }
           rows={1}
           onInput={handleInput}

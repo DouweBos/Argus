@@ -78,8 +78,11 @@ actual fun PhoneChatInputView(
   onOpenContinuedAgent: ((RemoteAgentStatus) -> Unit)?,
   simple: Boolean,
   placeholder: String?,
+  onReplacedAgent: ((RemoteAgentStatus) -> Unit)?,
 ) {
   composer.simple = simple
+  composer.onOpenAgent = onOpenContinuedAgent
+  composer.onReplaced = onReplacedAgent
   composer.observe()
   val host = composer.host
   val scope = rememberCoroutineScope()
@@ -112,6 +115,7 @@ actual fun PhoneChatInputView(
           onContinued = onOpenContinuedAgent, onHandedOff = dropOffer,
         )
       }
+      composer.stopNotice?.let { StoppedAgentCard(composer, it) }
       val linked by composer.linkedProjects.collectAsState()
       if (!simple && composer.starter == null && linked.isNotEmpty()) {
         val branch = host.sessionsByRepo.value.values.flatten().firstOrNull { it.id == composer.sessionId }?.branch
@@ -292,8 +296,9 @@ private fun RemoveBadge(label: String, modifier: Modifier, onClick: () -> Unit) 
 }
 
 private fun placeholder(composer: ComposerModel, redirect: ComposerStarter?, custom: String?): String =
-  if (!composer.isEnabled) "Agent is not running"
-  else (redirect ?: composer.starter)?.placeholder ?: custom ?: "Ask anything, @ for files, / for commands"
+  composer.stoppedPlaceholder
+    ?: if (!composer.isEnabled) "Agent is not running"
+    else (redirect ?: composer.starter)?.placeholder ?: custom ?: "Ask anything, @ for files, / for commands"
 
 /** The pills and the actions on one line when they fit; otherwise the pills take the width with the actions under them. */
 @Composable

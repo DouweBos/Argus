@@ -771,6 +771,9 @@ export function toRemoteAgentStatus(a: AgentSession): RemoteAgentStatus {
     pinned: isPinned(a.agentId),
     ...(showsPaused(a) ? { paused: true } : {}),
     ...(a.accountId ? { account_id: a.accountId } : {}),
+    ...(a.stopReason && (a.status === "stopped" || a.status === "error")
+      ? { stop_reason: a.stopReason }
+      : {}),
   };
 }
 
@@ -1784,6 +1787,19 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       session_id: moved.sessionId,
       agent: agent ? toRemoteAgentStatus(agent) : null,
     };
+  },
+
+  "agents.resume": async (params) => {
+    const { agent_id, via } = parse("agents.resume", params);
+    requireAgent(agent_id);
+    const { resumeStoppedAgent } = await import("../agent/resumeInPlace");
+    await control(() => resumeStoppedAgent(agent_id, via));
+    const agent = appState.agents.get(agent_id);
+    if (!agent) {
+      throw new GatewayError("internal", "resumed agent vanished");
+    }
+
+    return { agent: toRemoteAgentStatus(agent) };
   },
 
   "agents.continue_on_runner": async (params, ctx) => {

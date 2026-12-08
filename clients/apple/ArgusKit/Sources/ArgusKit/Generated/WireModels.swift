@@ -1395,6 +1395,25 @@ extension ArgusProtocol {
     public static let stopped = AgentStatusValue(rawValue: "stopped")
   }
 
+  public struct AgentStopReason: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let auth = AgentStopReason(rawValue: "auth")
+    public static let crashed = AgentStopReason(rawValue: "crashed")
+    public static let diskFull = AgentStopReason(rawValue: "disk_full")
+    public static let exited = AgentStopReason(rawValue: "exited")
+    public static let killed = AgentStopReason(rawValue: "killed")
+    public static let usageLimit = AgentStopReason(rawValue: "usage_limit")
+  }
+
   public struct AgentSubagentInfo: Codable, Sendable {
     public var description: String
     public var model: String?
@@ -16101,6 +16120,7 @@ extension ArgusProtocol {
     public var pinned: Bool?
     public var paused: Bool?
     public var accountId: String?
+    public var stopReason: AgentStopReason?
 
     enum CodingKeys: String, CodingKey {
       case agentId = "agent_id"
@@ -16124,9 +16144,10 @@ extension ArgusProtocol {
       case pinned = "pinned"
       case paused = "paused"
       case accountId = "account_id"
+      case stopReason = "stop_reason"
     }
 
-    public init(agentId: String, sessionId: String, sessionLabel: String? = nil, projectName: String? = nil, title: String? = nil, status: RemoteAgentStatusStatus, model: String? = nil, contextWindow: Double? = nil, permissionMode: String? = nil, parentAgentId: String? = nil, createdAt: Double? = nil, lastActivityAt: Double? = nil, awaiting: RemoteAgentStatusAwaiting? = nil, limitResumeAt: Double? = nil, limitStalled: Bool? = nil, effort: String? = nil, runnerSessionId: String? = nil, runnerId: String? = nil, pinned: Bool? = nil, paused: Bool? = nil, accountId: String? = nil) {
+    public init(agentId: String, sessionId: String, sessionLabel: String? = nil, projectName: String? = nil, title: String? = nil, status: RemoteAgentStatusStatus, model: String? = nil, contextWindow: Double? = nil, permissionMode: String? = nil, parentAgentId: String? = nil, createdAt: Double? = nil, lastActivityAt: Double? = nil, awaiting: RemoteAgentStatusAwaiting? = nil, limitResumeAt: Double? = nil, limitStalled: Bool? = nil, effort: String? = nil, runnerSessionId: String? = nil, runnerId: String? = nil, pinned: Bool? = nil, paused: Bool? = nil, accountId: String? = nil, stopReason: AgentStopReason? = nil) {
       self.agentId = agentId
       self.sessionId = sessionId
       self.sessionLabel = sessionLabel
@@ -16148,6 +16169,7 @@ extension ArgusProtocol {
       self.pinned = pinned
       self.paused = paused
       self.accountId = accountId
+      self.stopReason = stopReason
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -16173,6 +16195,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(pinned, forKey: .pinned)
       try c.encodeIfPresent(paused, forKey: .paused)
       try c.encodeIfPresent(accountId, forKey: .accountId)
+      try c.encodeIfPresent(stopReason, forKey: .stopReason)
     }
   }
 

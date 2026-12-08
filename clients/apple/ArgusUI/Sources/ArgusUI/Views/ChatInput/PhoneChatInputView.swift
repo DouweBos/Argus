@@ -13,6 +13,7 @@
     @Environment(\.composerFooter) private var footer
     @Environment(\.composerSimple) private var simple
     @Environment(\.composerPlaceholder) private var customPlaceholder
+    @Environment(\.openContinuedAgent) private var openContinuedAgent
 
     @State private var composer: ComposerModel
     @State private var controller: PastingTextController
@@ -47,6 +48,9 @@
           accounts: handoffAccounts, status: composer.status, runners: host.continueRunners(agentId: composer.agentId))
         {
           LimitHandoffCard(agentId: composer.agentId, accounts: handoffAccounts ?? []) { handoffAccounts = [] }
+        }
+        if let notice = composer.stopNotice {
+          StoppedAgentCard(composer: composer, notice: notice)
         }
         if !simple, composer.starter == nil, !composer.linkedProjects.isEmpty {
           CrossProjectOffer(sessionId: composer.sessionId, linked: composer.linkedProjects)
@@ -85,6 +89,7 @@
       .background(theme.bg.ignoresSafeArea(edges: .bottom))
       .onChange(of: simple, initial: true) { _, value in composer.simple = value }
       .task(id: composer.agentId) { await composer.load() }
+      .onAppear { composer.onResumedAs = { [openContinuedAgent] in openContinuedAgent?($0) } }
       .onDisappear { composer.stopDictation() }
       .voiceLoop(composer)
       // Which affordances the agent's runner supports.
@@ -199,10 +204,10 @@
               .accessibilityAction(named: "Send After This Turn") { composer.submit(afterTurn: true) }
           }
           ComposerRoundButton(kind: .stop, label: "Interrupt") { composer.interrupt() }
-        } else if composer.starting {
+        } else if composer.starting || composer.resuming {
           ProgressView()
             .frame(width: TextScale.shared(ComposerRoundButton.side), height: TextScale.shared(ComposerRoundButton.side))
-            .accessibilityLabel("Starting")
+            .accessibilityLabel(composer.resuming ? "Resuming" : "Starting")
         } else {
           ComposerRoundButton(kind: .send, label: composer.starter == nil ? "Send" : "Start agent") {
             composer.submit(redirect: redirect)
@@ -224,7 +229,9 @@
       if composer.text.isEmpty {
         if let listening = composer.dictation.placeholder { return Text(listening).foregroundStyle(theme.textMuted) }
         let ghost =
-          !composer.isEnabled
+          composer.resumesOnSend
+          ? "Message to resume the agent"
+          : !composer.isEnabled
           ? "Agent is not running"
           : (redirect ?? composer.starter)?.placeholder ?? customPlaceholder
             ?? "Ask anything, @ for files, / for commands"

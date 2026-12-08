@@ -1,6 +1,8 @@
 package dev.houwert.argus.ui.gallery
 
+import dev.houwert.argus.core.stores.ResumeVia
 import dev.houwert.argus.core.stores.SideQuestion
+import dev.houwert.argus.kit.protocol.generated.AgentStopReason
 import dev.houwert.argus.kit.protocol.generated.LimitHandoffAccount
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentCapabilities
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
@@ -35,12 +37,15 @@ internal class GalleryComposerHost(
   followUps: List<String> = emptyList(),
   private val handoffAccounts: List<LimitHandoffAccount> = emptyList(),
   sideQuestions: List<SideQuestion> = emptyList(),
+  private val stopReason: AgentStopReason? = null,
+  resumable: Boolean = true,
 ) : ComposerHost {
   override val statusByAgent = MutableStateFlow(
     mapOf(
       AGENT to RemoteAgentStatus(
         agentId = AGENT, sessionId = SESSION, status = state, model = "claude-opus-5-5", permissionMode = permissionMode,
-        limitStalled = stalled, accountId = "work",
+        limitStalled = stalled, accountId = "work", stopReason = stopReason,
+        runnerSessionId = if (resumable) "cli-gallery" else null,
       ),
     ),
   )
@@ -100,6 +105,12 @@ internal class GalleryComposerHost(
   override suspend fun limitHandoffAccounts(agentId: String) = handoffAccounts
   override suspend fun handoffAgent(agentId: String, accountId: String) = Unit
   override suspend fun continueOnRunner(agentId: String, runnerId: String) = statusByAgent.value.getValue(AGENT)
+  override suspend fun resumeAgent(agentId: String, via: ResumeVia): RemoteAgentStatus {
+    if (stopReason == AgentStopReason.diskFull) throw IllegalStateException("The disk is still full. Free up some space, then resume.")
+    update { it.copy(status = RemoteAgentStatusStatus.idle, stopReason = null) }
+    return statusByAgent.value.getValue(AGENT)
+  }
+  override suspend fun replaceStoppedAgent(agentId: String) = statusByAgent.value.getValue(AGENT)
   override suspend fun askSide(agentId: String, question: String) = Unit
   override suspend fun sendSideToAgent(agentId: String, id: String) = Unit
   override fun clearSideQuestions(agentId: String) {

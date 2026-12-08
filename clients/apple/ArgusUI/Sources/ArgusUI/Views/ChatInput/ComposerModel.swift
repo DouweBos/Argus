@@ -72,6 +72,12 @@ public final class ComposerModel {
   /// Text, images, send and stop only: no slash commands or mentions (an embedder's `composerSimple`).
   public var simple = false
   public internal(set) var starting = false
+  /// Bringing a stopped agent back, from its card or a send.
+  public internal(set) var resuming = false
+  /// Why the last resume failed (the disk still full), shown on the stopped card.
+  public internal(set) var resumeError: String?
+  /// A host that can't resume in place answers with a new agent; the view opens it.
+  @ObservationIgnored public var onResumedAs: ((RemoteAgentStatus) -> Void)?
   public internal(set) var dictation: DictationPhase = .idle
   @ObservationIgnored let makeDictationEngine: @MainActor (_ handsFree: Bool) -> any DictationEngine
   @ObservationIgnored var dictationRun: DictationRun?
@@ -111,11 +117,12 @@ public final class ComposerModel {
   public var status: RemoteAgentStatus? { host.statusByAgent[agentId] }
   public var isRunning: Bool { status?.status == .running }
 
-  /// The desktop only takes input from a live agent.
+  /// A stopped agent takes input only when a send can resume it.
   public var isEnabled: Bool {
-    if starting { return false }
-    if starter != nil || style == .phone { return true }
-    return status.map { $0.status != .stopped && $0.status != .error } ?? true
+    if starting || resuming { return false }
+    if starter != nil { return true }
+    guard let status, status.status == .stopped || status.status == .error else { return true }
+    return host.canResume(agentId: agentId)
   }
 
   /// A side question forks the conversation, so an agent with nothing said yet has none to ask about.

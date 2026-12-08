@@ -48,6 +48,10 @@
           .padding(16)
         },
         GalleryStory("composer/chat", fixtures: GalleryFixtures.composer) { ChatComposerStory() },
+        // An agent that stopped on its own: Resume, Start New Agent when it never got going, and a full disk.
+        stoppedStory("composer/stopped/resumable", .resumable),
+        stoppedStory("composer/stopped/not-resumable", .notResumable),
+        stoppedStory("composer/stopped/disk-full", .diskFull),
         // Due after the fifth good turn: the ask above an idle agent's composer.
         GalleryStory(
           "composer/star-prompt", fixtures: GalleryFixtures.starPrompt,
@@ -137,6 +141,18 @@
   }
 
   /// The chat composer at the foot of an empty screen, as under a transcript.
+  extension ComposerStories {
+    fileprivate static func stoppedStory(_ id: String, _ kind: GalleryFixtures.StoppedAgentCase) -> GalleryStory {
+      GalleryStory(
+        id, fixtures: GalleryFixtures.stoppedAgent(kind),
+        setup: { await $0.host.loadAgentStatus(agentId: GalleryFixtures.transcriptAgent) }
+      ) {
+        ChatComposerStory(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+          .environment(\.startNewAgent, StartNewAgentAction { _ in })
+      }
+    }
+  }
+
   private struct ChatComposerStory: View {
     var agentId = "a1"
     var sessionId: String?

@@ -159,6 +159,8 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "agents.continue_on_runner": agent(),
   // Likewise: the chat leaves the scope for another session.
   "agents.transfer": agent(),
+  // The same agent, restarted in place.
+  "agents.resume": agent(),
 
   // This connection's own device record and push registration.
   "device.rename": OPEN,

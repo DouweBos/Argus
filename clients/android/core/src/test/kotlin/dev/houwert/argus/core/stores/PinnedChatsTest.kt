@@ -4,6 +4,7 @@ import dev.houwert.argus.core.support.FakeBackend
 import dev.houwert.argus.core.support.attach
 import dev.houwert.argus.core.support.bool
 import dev.houwert.argus.core.support.string
+import dev.houwert.argus.kit.net.TransportException
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.isPinned
 import kotlin.test.assertEquals
@@ -75,13 +76,14 @@ class PinnedChatsTest {
     assertEquals(true, store.stoppedChat("/repo", "h1")?.isPinned)
   }
 
-  @Test fun resumingAPinnedAgentByHandMovesThePinToTheNewOne() = runTest {
+  @Test fun anOlderHostResumingAPinnedAgentByHandMovesThePinToTheNewOne() = runTest {
     val (store, backend) = attached(status = "stopped", pinned = true)
+    backend.fail(Methods.AgentsResume, TransportException.Unsupported("agents.resume", "0.86.0"))
     backend.reply(Methods.AgentsSpawn, """{"agent":{"agent_id":"a-1","session_id":"s-1","status":"idle","created_at":1,"pinned":true}}""")
 
-    val resumed = store.resumeAgent("a-0")
+    val resumed = store.resumeAgent("a-0", ResumeVia.Button)
 
-    assertEquals(true, resumed?.isPinned)
+    assertEquals(true, resumed.isPinned)
     assertFalse(store.isPinned("a-0"))
   }
 }

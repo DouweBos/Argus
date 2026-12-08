@@ -347,6 +347,8 @@ public struct RemoteAgentStatus: Codable, Hashable, Sendable, Identifiable {
   public var paused: Bool?
   /// Claude account its process runs as, which may not be the computer's current default; nil from older hosts.
   public var accountId: String?
+  /// Why it stopped on its own; nil while it runs, after a user stop, and from older hosts.
+  public var stopReason: RemoteAgentStopReason?
 
   public var id: String { agentId }
   public var isPinned: Bool { pinned == true }
@@ -371,6 +373,19 @@ public struct RemoteAgentStatus: Codable, Hashable, Sendable, Identifiable {
     case runnerId = "runner_id"
     case pinned, paused
     case accountId = "account_id"
+    case stopReason = "stop_reason"
+  }
+}
+
+/// Why an agent stopped on its own. A reason a newer host adds reads as `unknown`.
+public enum RemoteAgentStopReason: String, Codable, Hashable, Sendable {
+  case diskFull = "disk_full"
+  case usageLimit = "usage_limit"
+  case auth, killed, crashed, exited
+  case unknown
+
+  public init(from decoder: Decoder) throws {
+    self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
   }
 }
 

@@ -10,7 +10,10 @@ import type {
   LlmRunner,
   LlmRunnerHandle,
 } from "@argus/agent-runner";
-import type { RemoteMcpServerStatus } from "@argus/remote-protocol";
+import type {
+  AgentStopReason,
+  RemoteMcpServerStatus,
+} from "@argus/remote-protocol";
 
 // ---------------------------------------------------------------------------
 // AgentStatus
@@ -213,6 +216,10 @@ export interface AgentSession {
   resumeRef?: string | null;
   /** Spawned onto an existing conversation, so it has history before its first turn. */
   resumed?: boolean;
+  /** Why it stopped or errored without being asked to; cleared once it runs again. */
+  stopReason?: AgentStopReason | null;
+  /** What its stderr last said that could explain an exit (disk full, signed out). */
+  stderrHint?: "auth" | "disk_full" | null;
   /** Claude account the subprocess was spawned with. */
   accountId?: string;
   /** Spawned with the conductor guide in its prompt and its subagents'. */

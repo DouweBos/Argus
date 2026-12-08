@@ -26,6 +26,7 @@ export * from "./components/Dialog/Dialog";
 export * from "./components/Dialog/DialogBody";
 export * from "./components/Dialog/DialogFooter";
 export * from "./components/Button/Button";
+export * from "./components/AgentStoppedCard/AgentStoppedCard";
 export * from "./components/CalloutCard/CalloutCard";
 export * from "./components/Card/Card";
 export * from "./components/ChatInput/ChatInput";

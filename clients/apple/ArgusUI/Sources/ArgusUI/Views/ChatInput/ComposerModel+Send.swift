@@ -61,6 +61,9 @@ extension ComposerModel {
       guard canSend(redirect: redirect) else { return }
       return start(with: target, body: body, display: display, images: attachments)
     }
+    if resumesOnSend {
+      return resumeThenSend(message: body, images: attachments, displayText: shown)
+    }
     let queue = afterTurn && isRunning
     clearComposer()
     clearLinks()
@@ -104,7 +107,7 @@ extension ComposerModel {
     }
   }
 
-  private func clearComposer() {
+  func clearComposer() {
     editor?.reset()
     text = ""
     caret = 0
@@ -119,7 +122,7 @@ extension ComposerModel {
   }
 
   /// A link rides one message, like the desktop — not every one after it.
-  private func clearLinks() {
+  func clearLinks() {
     linkedProjects = []
     preferences.remove(PreferenceKey.linkedProjects(agentId: agentId))
   }

@@ -542,7 +542,7 @@ public final class HostStore {
     }
   }
 
-  private func apply(_ status: RemoteAgentStatus) {
+  func apply(_ status: RemoteAgentStatus) {
     statusByAgent[status.agentId] = status
     if status.status != .running { clearDraft(status.agentId) }
     for (repo, agents) in agentsByRepo {

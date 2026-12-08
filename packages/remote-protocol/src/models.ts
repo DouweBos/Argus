@@ -177,6 +177,17 @@ export const RemoteCompareSlot = z.object({
 });
 export type RemoteCompareSlot = z.infer<typeof RemoteCompareSlot>;
 
+/** Why an agent nobody stopped went away. */
+export const AgentStopReason = z.enum([
+  "auth",
+  "crashed",
+  "disk_full",
+  "exited",
+  "killed",
+  "usage_limit",
+]);
+export type AgentStopReason = z.infer<typeof AgentStopReason>;
+
 export const RemoteAgentStatus = z.object({
   agent_id: z.string(),
   session_id: z.string(),
@@ -220,6 +231,8 @@ export const RemoteAgentStatus = z.object({
   paused: z.boolean().optional(),
   /** Claude account its process runs as, which can differ from the computer's current default. Absent on older hosts. */
   account_id: z.string().optional(),
+  /** Why it stopped or errored on its own; absent while it runs and from older hosts. */
+  stop_reason: AgentStopReason.optional(),
 });
 export type RemoteAgentStatus = z.infer<typeof RemoteAgentStatus>;
 

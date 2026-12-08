@@ -291,12 +291,12 @@ export class ClaudeCodeHandle extends EventEmitter implements LlmRunnerHandle {
   }
 
   private wireExit(): void {
-    this.child.on("close", (code) => {
+    this.child.on("close", (code, signal) => {
       this.exited = true;
       const exitCode = code ?? 0;
       // Reject any in-flight control requests so awaiting callers don't hang.
       this.controlHandler.cleanup();
-      this.emit("exit", exitCode);
+      this.emit("exit", exitCode, signal ?? null);
     });
   }
 

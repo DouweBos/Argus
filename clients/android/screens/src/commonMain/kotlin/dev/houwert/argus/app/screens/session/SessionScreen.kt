@@ -118,6 +118,8 @@ fun SessionScreen(route: Route, desktop: SessionDesktopChrome? = null) {
   val shown = remember { mutableStateListOf<String>() }
   val closed = remember { mutableStateListOf<String>() }
   var stopping by remember { mutableStateOf<String?>(null) }
+  // Tab order once an agent took a stopped one's place, so it opens in that slot.
+  var slots by remember { mutableStateOf<List<String>?>(null) }
   var menuFor by remember { mutableStateOf<String?>(null) }
   var showingDetails by rememberSaveable { mutableStateOf(false) }
   var error by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -125,12 +127,15 @@ fun SessionScreen(route: Route, desktop: SessionDesktopChrome? = null) {
   val focused = focusState.front(resolvedSessionId, agentId)
   val agents: List<RemoteAgentStatus> =
     if (resolvedSessionId == null || repoRoot == null) emptyList()
-    else AgentOrder.sessionTabs(
-      listed = host.agents(resolvedSessionId, repoRoot),
-      // The tab picked too, live, so a fork or resume opened here shows before the list has it.
-      kept = (listOfNotNull(agentId) + shown + listOfNotNull(focused?.takeIf { !host.isGone(it) })).filter { it !in closed },
-      status = { statusByAgent[it] },
-      isGone = { host.isGone(it) },
+    else AgentOrder.arranged(
+      AgentOrder.sessionTabs(
+        listed = host.agents(resolvedSessionId, repoRoot),
+        // The tab picked too, live, so a fork or resume opened here shows before the list has it.
+        kept = (listOfNotNull(agentId) + shown + listOfNotNull(focused?.takeIf { !host.isGone(it) })).filter { it !in closed },
+        status = { statusByAgent[it] },
+        isGone = { host.isGone(it) },
+      ),
+      slots,
     )
   val ids = agents.map { it.agentId }
   val focusedAgentId = when {
@@ -175,6 +180,14 @@ fun SessionScreen(route: Route, desktop: SessionDesktopChrome? = null) {
   fun open(agent: RemoteAgentStatus, label: String) {
     if (resolvedSessionId != null && agent.sessionId == resolvedSessionId) focus(agent)
     else router.push(Route.Agent(agent.agentId, label))
+  }
+
+  /** Start New Agent: the new agent takes the stopped one's tab. */
+  fun replace(old: String, agent: RemoteAgentStatus) {
+    if (resolvedSessionId == null || agent.sessionId != resolvedSessionId) return open(agent, Labels.agentName(agent))
+    slots = ids.map { if (it == old) agent.agentId else it }
+    closed += old
+    focus(agent)
   }
 
   fun moved(chat: MovedChat) {
@@ -271,7 +284,7 @@ fun SessionScreen(route: Route, desktop: SessionDesktopChrome? = null) {
             when {
               drafting && session != null -> StartPane(session) { agent -> setDrafting(false); open(agent, Labels.agentName(agent)) }
               focusedAgentId != null -> androidx.compose.runtime.key(focusedAgentId) {
-                AgentView(focusedAgentId, title) { agent, name -> open(agent, name) }
+                AgentView(focusedAgentId, title, replace = { replace(focusedAgentId, it) }) { agent, name -> open(agent, name) }
               }
               session?.status == RemoteSessionStatus.initializing -> Centered { SetupProgress(session) }
               session?.status == RemoteSessionStatus.deleting -> Centered { SessionDeleting(session) }

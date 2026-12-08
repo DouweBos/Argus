@@ -115,6 +115,7 @@ public enum RemoteMethod: String, Codable, Sendable {
   case agentsSetEffort = "agents.set_effort"
   case agentsSetPinned = "agents.set_pinned"
   case agentsSpawn = "agents.spawn"
+  case agentsResume = "agents.resume"
   case agentsQueueList = "agents.queue_list"
   case agentsQueueAdd = "agents.queue_add"
   case agentsQueueRemove = "agents.queue_remove"

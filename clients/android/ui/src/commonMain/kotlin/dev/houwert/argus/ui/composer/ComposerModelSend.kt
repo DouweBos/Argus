@@ -53,6 +53,7 @@ fun ComposerModel.submit(redirect: ComposerStarter? = null, afterTurn: Boolean =
     if (!canSend(redirect)) return
     return start(target, body, display, attachments)
   }
+  if (stopNotice != null) return resumeThenSend(body, attachments, shown)
   val queue = afterTurn && isRunning
   clearComposer()
   clearLinks()
@@ -97,7 +98,7 @@ private fun ComposerModel.start(target: ComposerStarter, body: String, display: 
   }
 }
 
-private fun ComposerModel.clearComposer() {
+internal fun ComposerModel.clearComposer() {
   setText("", 0)
   _images.value = emptyList()
   _elements.value = emptyList()
@@ -107,7 +108,7 @@ private fun ComposerModel.clearComposer() {
 }
 
 /** A link rides one message, not every one after it. */
-private fun ComposerModel.clearLinks() {
+internal fun ComposerModel.clearLinks() {
   _linkedProjects.value = emptyList()
   preferences.remove(PreferenceKey.linkedProjects(agentId))
 }

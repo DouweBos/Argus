@@ -335,6 +335,29 @@ object MethodsTypes {
   )
 
   @Serializable
+  @JvmInline
+  value class AgentsResumeParamsVia(val rawValue: String) {
+    override fun toString(): String = rawValue
+
+    companion object {
+      val button = AgentsResumeParamsVia("button")
+      val send = AgentsResumeParamsVia("send")
+      val entries: List<AgentsResumeParamsVia> = listOf(button, send)
+    }
+  }
+
+  @Serializable
+  data class AgentsResumeParams(
+    @SerialName("agent_id") val agentId: String,
+    @SerialName("via") val via: AgentsResumeParamsVia,
+  )
+
+  @Serializable
+  data class AgentsResumeResult(
+    @SerialName("agent") val agent: RemoteAgentStatus,
+  )
+
+  @Serializable
   data class AgentsRewindParams(
     @SerialName("agent_id") val agentId: String,
     @SerialName("message_id") val messageId: String,
@@ -3609,6 +3632,8 @@ object Methods {
   object AgentsQueueSendNow : RemoteCommand<MethodsTypes.AgentsQueueSendNowParams, MethodsTypes.AgentsQueueSendNowResult>("agents.queue_send_now", "control", serializer(), serializer())
 
   object AgentsQueueUpdate : RemoteCommand<MethodsTypes.AgentsQueueUpdateParams, MethodsTypes.AgentsQueueUpdateResult>("agents.queue_update", "control", serializer(), serializer())
+
+  object AgentsResume : RemoteCommand<MethodsTypes.AgentsResumeParams, MethodsTypes.AgentsResumeResult>("agents.resume", "control", serializer(), serializer())
 
   object AgentsRewind : RemoteCommand<MethodsTypes.AgentsRewindParams, MethodsTypes.AgentsRewindResult>("agents.rewind", "control", serializer(), serializer())
 

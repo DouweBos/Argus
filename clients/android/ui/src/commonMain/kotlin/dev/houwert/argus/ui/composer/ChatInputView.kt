@@ -34,10 +34,14 @@ fun ChatInputView(
   onOpenContinuedAgent: ((RemoteAgentStatus) -> Unit)? = null,
   simple: Boolean = false,
   placeholder: String? = null,
+  onReplacedAgent: ((RemoteAgentStatus) -> Unit)? = null,
+  /** The host has forgotten the agent: it shows as stopped, with its Resume. */
+  isGone: Boolean = false,
 ) {
   val composerHost = remember(host) { host.asComposerHost() }
   val composer = rememberComposerModel(composerHost, agentId, sessionId, starter, preferences, draftImages, onAffordance)
-  PhoneChatInputView(composer, modifier, redirect, footer, typing, onOpenContinuedAgent, simple, placeholder)
+  composer.isGone = isGone
+  PhoneChatInputView(composer, modifier, redirect, footer, typing, onOpenContinuedAgent, simple, placeholder, onReplacedAgent)
 }
 
 /** Over a host the caller holds: a fake in the gallery, or a start pane keeping its own model. */
@@ -51,7 +55,8 @@ fun ChatInputView(
   onOpenContinuedAgent: ((RemoteAgentStatus) -> Unit)? = null,
   simple: Boolean = false,
   placeholder: String? = null,
-) = PhoneChatInputView(composer, modifier, redirect, footer, typing, onOpenContinuedAgent, simple, placeholder)
+  onReplacedAgent: ((RemoteAgentStatus) -> Unit)? = null,
+) = PhoneChatInputView(composer, modifier, redirect, footer, typing, onOpenContinuedAgent, simple, placeholder, onReplacedAgent)
 
 /** A model per agent: switching agents starts a fresh composer over that agent's draft. */
 @Composable

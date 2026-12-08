@@ -70,13 +70,14 @@ struct PinnedChatsTests {
     #expect(store.stoppedChat(repoRoot: "/repo", historyId: "h1")?.isPinned == true)
   }
 
-  @Test("resuming a pinned agent by hand moves the pin to the new one")
-  func resumeMovesPin() async {
+  @Test("resuming a pinned agent in a new one moves the pin to it")
+  func resumeMovesPin() async throws {
     let (store, backend) = await attached(status: "stopped", pinned: true)
+    backend.fail(.agentsResume, with: Transport.TransportError.unsupported(method: "agents.resume", hostVersion: nil))
     backend.reply(
       .agentsSpawn, #"{"agent":{"agent_id":"a-1","session_id":"s-1","status":"idle","created_at":1,"pinned":true}}"#)
 
-    let resumed = await store.resumeAgent("a-0")
+    let resumed = try await store.resumeAgent("a-0", via: .button)
 
     #expect(resumed?.isPinned == true)
     #expect(!store.isPinned(agentId: "a-0"))

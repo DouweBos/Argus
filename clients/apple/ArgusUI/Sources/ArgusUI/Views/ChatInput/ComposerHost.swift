@@ -29,6 +29,8 @@ public protocol ComposerHost: AnyObject {
   ) async
   func queueMessage(agentId: String, message: String, images: [RemoteImageAttachment], displayText: String) async
   func interrupt(agentId: String) async
+  func canResume(agentId: String) -> Bool
+  func resumeAgent(_ agentId: String, via: AgentResumeVia) async throws -> RemoteAgentStatus?
   func respond(
     agentId: String, toolUseId: String, decision: String, message: String?, alwaysAllow: String?,
     fromNotification: Bool) async

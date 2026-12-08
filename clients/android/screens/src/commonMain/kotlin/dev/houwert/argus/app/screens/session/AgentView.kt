@@ -21,21 +21,16 @@ import androidx.compose.ui.text.AnnotatedString
 import dev.houwert.argus.app.LocalAppStore
 import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.app.navigation.Route
-import dev.houwert.argus.core.stores.canResume
 import dev.houwert.argus.core.stores.loadAgentStatus
 import dev.houwert.argus.core.stores.loadRunners
 import dev.houwert.argus.core.stores.reportViewing
-import dev.houwert.argus.core.stores.resumeAgent
 import dev.houwert.argus.core.stores.stopViewing
 import dev.houwert.argus.core.stores.supportsTranscriptFork
 import dev.houwert.argus.core.transcript.copyText
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
 import dev.houwert.argus.kit.util.Labels
-import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.composer.ChatInputView
-import dev.houwert.argus.ui.components.MutedText
-import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.transcript.AgentTranscript
 import dev.houwert.argus.ui.transcript.MessageEditSheet
@@ -63,6 +58,8 @@ fun AgentView(
   stoppedFooter: (@Composable () -> Unit)? = null,
   /** Between the transcript and the composer or footer, e.g. why a turn stopped. */
   aboveFooter: (@Composable () -> Unit)? = null,
+  /** Start New Agent's agent, in place of this one; opened like any other when null. */
+  replace: ((RemoteAgentStatus) -> Unit)? = null,
   open: (RemoteAgentStatus, String) -> Unit,
 ) {
   val host = LocalAppStore.current.host
@@ -124,13 +121,17 @@ fun AgentView(
     aboveFooter?.invoke()
     when {
       isGone && stoppedFooter != null -> stoppedFooter()
-      isGone -> StoppedFooter(agentId, hasControl) { open(it, label) }
+      // Nothing to resume from: the computer never said how it ran.
+      isGone && statusByAgent[agentId] == null -> TranscriptFooterNote("This agent has stopped, so it can't take new messages.")
       hasControl -> ChatInputView(
         host, agentId, sessionId,
         preferences = LocalAppStore.current.preferences,
         onAffordance = ::captureComposerInput,
         onOpenContinuedAgent = { open(it, Labels.agentName(it)) },
+        onReplacedAgent = replace ?: { open(it, Labels.agentName(it)) },
+        isGone = isGone,
       )
+      isGone -> TranscriptFooterNote("This agent has stopped, so it can't take new messages.")
     }
   }
 
@@ -146,28 +147,5 @@ fun AgentView(
         captureMessageAction(TelemetryEvent.MessageAction.Edit, current.message, success)
       }
     }
-  }
-}
-
-/** A control device picks the conversation back up in a fresh agent, as a saved chat does. */
-@Composable
-private fun StoppedFooter(agentId: String, hasControl: Boolean, opened: (RemoteAgentStatus) -> Unit) {
-  val host = LocalAppStore.current.host
-  val scope = rememberCoroutineScope()
-  var resuming by remember { mutableStateOf(false) }
-  if (hasControl && host.canResume(agentId)) {
-    TranscriptFooterNote {
-      MutedText("This agent has stopped.")
-      Btn(if (resuming) "Resuming" else "Resume in a new agent", icon = Icon.plus, busy = resuming, enabled = !resuming) {
-        resuming = true
-        scope.launch {
-          val agent = host.resumeAgent(agentId)
-          resuming = false
-          agent?.let(opened)
-        }
-      }
-    }
-  } else {
-    TranscriptFooterNote("This agent has stopped, so it can't take new messages.")
   }
 }

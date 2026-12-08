@@ -330,6 +330,18 @@ export interface EventMap {
   };
   agent_limit_auto_switch: { outcome: "failed" | "no_account" | "switched" };
   agent_nudged: { critical: boolean; tagged: boolean };
+  /** A stopped agent restarted in place from its tab. */
+  agent_resumed_inline: {
+    stop_reason:
+      | "auth"
+      | "crashed"
+      | "disk_full"
+      | "exited"
+      | "killed"
+      | "unknown"
+      | "usage_limit";
+    via: "button" | "send";
+  };
   agent_stopped: undefined;
   agent_transcript_read: {
     has_subagents: boolean;

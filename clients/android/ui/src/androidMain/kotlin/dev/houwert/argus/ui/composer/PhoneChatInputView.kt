@@ -61,8 +61,11 @@ actual fun PhoneChatInputView(
   onOpenContinuedAgent: ((RemoteAgentStatus) -> Unit)?,
   simple: Boolean,
   placeholder: String?,
+  onReplacedAgent: ((RemoteAgentStatus) -> Unit)?,
 ) {
   composer.simple = simple
+  composer.onOpenAgent = onOpenContinuedAgent
+  composer.onReplaced = onReplacedAgent
   composer.observe()
   val host = composer.host
   val theme = ArgusTheme.colors
@@ -108,6 +111,7 @@ actual fun PhoneChatInputView(
           onContinued = onOpenContinuedAgent, onHandedOff = dropOffer,
         )
       }
+      composer.stopNotice?.let { StoppedAgentCard(composer, it) }
       val linked by composer.linkedProjects.collectAsState()
       if (!simple && composer.starter == null && linked.isNotEmpty()) {
         val branch = host.sessionsByRepo.value.values.flatten().firstOrNull { it.id == composer.sessionId }?.branch
@@ -238,6 +242,7 @@ private fun ComposerActions(composer: ComposerModel, redirect: ComposerStarter?,
 /** "Ask anything" while empty; the field draws a command's hint or a follow-up's rest itself. */
 private fun placeholder(composer: ComposerModel, redirect: ComposerStarter?, custom: String?): String =
   composer.dictation.value.placeholder
+    ?: composer.stoppedPlaceholder
     ?: if (!composer.isEnabled) "Agent is not running"
     else (redirect ?: composer.starter)?.placeholder ?: custom ?: "Ask anything, @ for files, / for commands"
 

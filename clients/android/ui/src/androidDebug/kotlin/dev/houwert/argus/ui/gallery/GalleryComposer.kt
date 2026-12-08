@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.stores.SideQuestion
+import dev.houwert.argus.kit.protocol.generated.AgentStopReason
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.kit.storage.InMemoryKeyValueStore
 import dev.houwert.argus.kit.storage.PreferenceKey
@@ -59,6 +60,15 @@ internal fun ComposerGalleryPage() {
   Story("Limit handoff card, alone") {
     val host = remember { GalleryComposerHost(stalled = true) }
     LimitHandoffCard(host, GalleryComposerHost.AGENT, GalleryComposerHost.handoff(System.currentTimeMillis()), host.runners.value) {}
+  }
+  Story("Stopped agent, crashed") {
+    ComposerStory(GalleryComposerHost(RemoteAgentStatusStatus.error, stopReason = AgentStopReason.crashed))
+  }
+  Story("Stopped agent, can't resume") {
+    ComposerStory(GalleryComposerHost(RemoteAgentStatusStatus.error, stopReason = AgentStopReason.killed, resumable = false))
+  }
+  Story("Stopped agent, disk full") {
+    ComposerStory(GalleryComposerHost(RemoteAgentStatusStatus.error, stopReason = AgentStopReason.diskFull), draft = "Carry on with the migration")
   }
   Story("Side question panel") {
     val host = remember {

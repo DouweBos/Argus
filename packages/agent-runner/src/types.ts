@@ -218,8 +218,11 @@ export interface RunnerMcpControlResult {
 export interface LlmRunnerHandle {
   readonly runnerId: string;
   /** Listen for runner events. */
-  on: ((event: "capabilities", cb: (payload: unknown) => void) => void) &
-    ((event: "exit", cb: (code: number) => void) => void) &
+  on: ((
+    event: "exit",
+    cb: (code: number, signal?: string | null) => void,
+  ) => void) &
+    ((event: "capabilities", cb: (payload: unknown) => void) => void) &
     ((event: "permission-cancel", cb: (payload: unknown) => void) => void) &
     ((event: "permission-request", cb: (payload: unknown) => void) => void) &
     ((event: "stderr", cb: (line: string) => void) => void) &

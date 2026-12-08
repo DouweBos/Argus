@@ -79,18 +79,51 @@ struct ChatHistoryTests {
     #expect(backend.count(.agentsSetEffort) == 0)
   }
 
-  @Test("a stopped agent resumes on its own conversation, runner, model, mode and effort")
-  func resumeStoppedAgent() async throws {
+  private func stoppedAgent() async -> (HostStore, FakeBackend) {
     let (store, backend) = await attached()
     backend.reply(
       .agentsStatus,
-      #"{"agent":{"agent_id":"a-0","session_id":"s-1","status":"stopped","runner_session_id":"cli-0","runner_id":"codex","model":"haiku","permission_mode":"review","effort":"high"}}"#)
-    backend.reply(.agentsSpawn, #"{"agent":{"agent_id":"a-1","session_id":"s-1","status":"idle","created_at":1}}"#)
+      #"{"agent":{"agent_id":"a-0","session_id":"s-1","status":"error","stop_reason":"crashed","runner_session_id":"cli-0","runner_id":"codex","model":"haiku","permission_mode":"review","effort":"high"}}"#)
     #expect(!store.canResume(agentId: "a-0"))
     await store.loadAgentStatus(agentId: "a-0")
     #expect(store.canResume(agentId: "a-0"))
+    return (store, backend)
+  }
 
-    let resumed = await store.resumeAgent("a-0")
+  @Test("a stopped agent resumes in place, on the same id, its status updated at once")
+  func resumeStoppedAgentInPlace() async throws {
+    let (store, backend) = await stoppedAgent()
+    backend.reply(.agentsResume, #"{"agent":{"agent_id":"a-0","session_id":"s-1","status":"idle","runner_session_id":"cli-0"}}"#)
+
+    let resumed = try await store.resumeAgent("a-0", via: .send)
+
+    #expect(resumed?.agentId == "a-0")
+    #expect(store.statusByAgent["a-0"]?.status == .idle)
+    let params = try #require(backend.params(.agentsResume))
+    #expect(params["agent_id"] as? String == "a-0")
+    #expect(params["via"] as? String == "send")
+    #expect(backend.count(.agentsSpawn) == 0)
+  }
+
+  @Test("the host's refusal reaches the caller, and the agent stays stopped")
+  func resumeRefused() async throws {
+    let (store, backend) = await stoppedAgent()
+    let message = "The disk is still full. Free up some space, then resume."
+    backend.fail(
+      .agentsResume, with: Transport.TransportError.gateway(GatewayErrorPayload(code: "internal", message: message)))
+
+    await #expect(throws: Transport.TransportError.self) { try await store.resumeAgent("a-0", via: .button) }
+    #expect(store.statusByAgent["a-0"]?.status == .error)
+    #expect(backend.count(.agentsSpawn) == 0)
+  }
+
+  @Test("a host without in-place resume gets a new agent on the conversation, runner, model, mode and effort")
+  func resumeOnOlderHost() async throws {
+    let (store, backend) = await stoppedAgent()
+    backend.fail(.agentsResume, with: Transport.TransportError.unsupported(method: "agents.resume", hostVersion: nil))
+    backend.reply(.agentsSpawn, #"{"agent":{"agent_id":"a-1","session_id":"s-1","status":"idle","created_at":1}}"#)
+
+    let resumed = try await store.resumeAgent("a-0", via: .button)
 
     #expect(resumed?.agentId == "a-1")
     let params = try #require(backend.params(.agentsSpawn))
@@ -100,6 +133,15 @@ struct ChatHistoryTests {
     #expect(params["model"] as? String == "haiku")
     #expect(params["permission_mode"] as? String == "review")
     #expect(backend.params(.agentsSetEffort)?["level"] as? String == "high")
+  }
+
+  @Test("an agent the host has forgotten resumes in a new one")
+  func resumeForgotten() async throws {
+    let (store, backend) = await stoppedAgent()
+    backend.fail(.agentsResume, with: Transport.TransportError.gateway(GatewayErrorPayload(code: "not_found", message: "no agent a-0")))
+    backend.reply(.agentsSpawn, #"{"agent":{"agent_id":"a-1","session_id":"s-1","status":"idle","created_at":1}}"#)
+
+    #expect(try await store.resumeAgent("a-0", via: .button)?.agentId == "a-1")
   }
 
   @Test("a run's stopped agent opens resumed from its saved chat, once")

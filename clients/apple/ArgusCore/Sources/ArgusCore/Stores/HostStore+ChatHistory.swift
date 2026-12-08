@@ -1,6 +1,9 @@
 import ArgusKit
 import Foundation
 
+/// What resumed a stopped agent, for the host's telemetry.
+public typealias AgentResumeVia = ArgusProtocol.MethodsTypes.AgentsResumeParamsVia
+
 /// A message line that matched a chat search; its offsets are UTF-16, as JavaScript counts them.
 public typealias ChatHistoryMatch = ArgusProtocol.MethodsTypes.AgentsHistorySearchResultResultsItemMessageMatchesItem
 
@@ -109,8 +112,31 @@ extension HostStore {
     statusByAgent[agentId]?.runnerSessionId != nil
   }
 
+  /// Brings a stopped agent back on its own id, so its tab, title, pin and transcript stay put.
+  /// Throws the host's refusal (the disk still full). A host too old for it, or one that has
+  /// forgotten the agent, gets a new agent on its conversation instead, under a new id.
+  public func resumeAgent(_ agentId: String, via: AgentResumeVia) async throws -> RemoteAgentStatus? {
+    guard let backend, canResume(agentId: agentId) else { return nil }
+    struct Result: Decodable { let agent: RemoteAgentStatus }
+    do {
+      let result = try await backend.request(
+        .agentsResume, ArgusProtocol.MethodsTypes.AgentsResumeParams(agentId: agentId, via: via), as: Result.self)
+      goneAgents.remove(agentId)
+      apply(result.agent)
+      return result.agent
+    } catch let error where Self.needsNewAgent(error) {
+      return await resumeInNewAgent(agentId)
+    }
+  }
+
+  nonisolated static func needsNewAgent(_ error: Error) -> Bool {
+    if unsupportedMethod(error) != nil { return true }
+    guard case Transport.TransportError.gateway(let payload) = error else { return false }
+    return payload.isNotFound
+  }
+
   /// A new agent in the same session, on the stopped one's conversation, runner, model, mode and effort.
-  public func resumeAgent(_ agentId: String) async -> RemoteAgentStatus? {
+  private func resumeInNewAgent(_ agentId: String) async -> RemoteAgentStatus? {
     guard let status = statusByAgent[agentId], let ref = status.runnerSessionId else { return nil }
     let resumed = await resume(
       sessionId: status.sessionId, ref: ref, runnerId: status.runnerId, model: status.model,

@@ -1,11 +1,13 @@
 package dev.houwert.argus.core.stores
 
+import dev.houwert.argus.kit.net.TransportException
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemotePermissionMode
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteStoppedAgent
+import kotlinx.coroutines.flow.update
 
 /** A message line that matched a chat search; offsets are UTF-16, as JavaScript counts them (and so does Kotlin). */
 typealias ChatHistoryMatch = MethodsTypes.AgentsHistorySearchResultResultsItemMessageMatchesItem
@@ -94,13 +96,50 @@ suspend fun HostStore.openAgent(agentId: String, session: RemoteSession): Opened
 /** A stopped agent picks up again only once its runner reported a session to resume. */
 fun HostStore.canResume(agentId: String) = _statusByAgent.value[agentId]?.runnerSessionId != null
 
+enum class ResumeVia(val rawValue: String) { Button("button"), Send("send") }
+
+/**
+ * Restarts a stopped agent on its own id, so its tab, title, pin and transcript stay. Throws the
+ * host's reason (the disk still full). One the host has forgotten, or an older host, resumes as a
+ * new agent instead: the caller opens it when the id differs.
+ */
+suspend fun HostStore.resumeAgent(agentId: String, via: ResumeVia): RemoteAgentStatus {
+  val backend = backend ?: throw TransportException.NotReady()
+  val agent = try {
+    backend.request(Methods.AgentsResume, MethodsTypes.AgentsResumeParams(agentId, MethodsTypes.AgentsResumeParamsVia(via.rawValue))).agent
+  } catch (e: TransportException) {
+    if (e !is TransportException.Unsupported && !(e is TransportException.Gateway && e.payload.isNotFound)) throw e
+    return resumeInNewAgent(agentId) ?: throw IllegalStateException("The agent couldn't be resumed.")
+  }
+  _statusByAgent.update { it + (agent.agentId to agent) }
+  patchStatus(agent.agentId) { agent }
+  _goneAgents.update { it - agent.agentId }
+  return agent
+}
+
 /** A new agent in the same session, on the stopped one's conversation and settings. */
-suspend fun HostStore.resumeAgent(agentId: String): RemoteAgentStatus? {
+private suspend fun HostStore.resumeInNewAgent(agentId: String): RemoteAgentStatus? {
   val status = _statusByAgent.value[agentId] ?: return null
   val ref = status.runnerSessionId ?: return null
   val resumed = resume(status.sessionId, ref, status.runnerId, status.model, status.permissionMode, status.effort ?: _effortByAgent.value[agentId])
   resumed?.let { notePinMoved(agentId, it) }
   return resumed
+}
+
+/** A fresh agent in the stopped one's session, on its runner, model and mode; the stopped one goes. Throws the host's reason. */
+suspend fun HostStore.replaceStoppedAgent(agentId: String): RemoteAgentStatus {
+  val backend = backend ?: throw TransportException.NotReady()
+  val status = _statusByAgent.value[agentId] ?: throw IllegalStateException("The agent is gone.")
+  val mode = status.permissionMode?.let { RemotePermissionMode(it) }?.takeIf { it in RemotePermissionMode.entries }
+  val agent = backend.request(
+    Methods.AgentsSpawn,
+    MethodsTypes.AgentsSpawnParams(status.sessionId, status.model, mode, runnerId = status.runnerId),
+  ).agent
+  _statusByAgent.update { it + (agent.agentId to agent) }
+  // Not the user's stop to count: the host forgets the old agent, and its tab gives way to the new one.
+  runCatching { backend.request(Methods.AgentsStop, MethodsTypes.AgentsStopParams(agentId)) }
+  agentExited(agentId, 0)
+  return agent
 }
 
 /** A mode the gateway can't spawn (`trusted`) falls back to the host's default. */

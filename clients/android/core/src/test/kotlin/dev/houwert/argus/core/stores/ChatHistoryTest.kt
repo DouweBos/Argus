@@ -4,10 +4,13 @@ import dev.houwert.argus.core.support.FakeBackend
 import dev.houwert.argus.core.support.attach
 import dev.houwert.argus.core.support.decode
 import dev.houwert.argus.core.support.string
+import dev.houwert.argus.kit.net.TransportException
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
+import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
@@ -85,20 +88,69 @@ class ChatHistoryTest {
     assertEquals(0, backend.count(Methods.AgentsSetEffort))
   }
 
-  @Test fun aStoppedAgentResumesOnItsOwnConversationRunnerModelModeAndEffort() = runTest {
+  @Test fun aStoppedAgentResumesInPlaceOnItsOwnId() = runTest {
+    val (store, backend) = attached()
+    backend.reply(
+      Methods.AgentsStatus,
+      """{"agent":{"agent_id":"a-0","session_id":"s-1","status":"error","stop_reason":"crashed","runner_session_id":"cli-0"}}""",
+    )
+    backend.reply(Methods.AgentsResume, """{"agent":{"agent_id":"a-0","session_id":"s-1","status":"idle","runner_session_id":"cli-0"}}""")
+    store.loadAgentStatus("a-0")
+
+    val resumed = store.resumeAgent("a-0", ResumeVia.Button)
+
+    assertEquals("a-0", resumed.agentId)
+    assertEquals("button", backend.params(Methods.AgentsResume)?.string("via"))
+    assertEquals(RemoteAgentStatusStatus.idle, store.statusByAgent.value["a-0"]?.status)
+    assertEquals(0, backend.count(Methods.AgentsSpawn))
+  }
+
+  @Test fun theHostsReasonReachesTheCaller() = runTest {
+    val (store, backend) = attached()
+    backend.reply(Methods.AgentsStatus, """{"agent":{"agent_id":"a-0","session_id":"s-1","status":"error","runner_session_id":"cli-0"}}""")
+    backend.fail(Methods.AgentsResume, IllegalStateException("The disk is still full. Free up some space, then resume."))
+    store.loadAgentStatus("a-0")
+
+    val error = assertFailsWith<IllegalStateException> { store.resumeAgent("a-0", ResumeVia.Send) }
+
+    assertEquals("The disk is still full. Free up some space, then resume.", error.message)
+    assertEquals(RemoteAgentStatusStatus.error, store.statusByAgent.value["a-0"]?.status)
+  }
+
+  @Test fun startingANewAgentInsteadSpawnsOnTheSameSettingsAndStopsTheOld() = runTest {
+    val (store, backend) = attached()
+    backend.reply(
+      Methods.AgentsStatus,
+      """{"agent":{"agent_id":"a-0","session_id":"s-1","status":"error","runner_id":"codex","model":"haiku","permission_mode":"plan"}}""",
+    )
+    backend.reply(Methods.AgentsSpawn, spawned)
+    store.loadAgentStatus("a-0")
+
+    val agent = store.replaceStoppedAgent("a-0")
+
+    assertEquals("a-1", agent.agentId)
+    val params = assertNotNull(backend.params(Methods.AgentsSpawn))
+    assertTrue(params["resume_session_id"] == null || params["resume_session_id"] == JsonNull)
+    assertEquals("codex", params.string("runner_id"))
+    assertEquals("plan", params.string("permission_mode"))
+    assertEquals("a-0", backend.params(Methods.AgentsStop)?.string("agent_id"))
+  }
+
+  @Test fun anOlderHostResumesAStoppedAgentInANewOneOnItsConversationRunnerModelModeAndEffort() = runTest {
     val (store, backend) = attached()
     backend.reply(
       Methods.AgentsStatus,
       """{"agent":{"agent_id":"a-0","session_id":"s-1","status":"stopped","runner_session_id":"cli-0","runner_id":"codex","model":"haiku","permission_mode":"review","effort":"high"}}""",
     )
     backend.reply(Methods.AgentsSpawn, spawned)
+    backend.fail(Methods.AgentsResume, TransportException.Unsupported("agents.resume", "0.86.0"))
     assertTrue(!store.canResume("a-0"))
     store.loadAgentStatus("a-0")
     assertTrue(store.canResume("a-0"))
 
-    val resumed = store.resumeAgent("a-0")
+    val resumed = store.resumeAgent("a-0", ResumeVia.Button)
 
-    assertEquals("a-1", resumed?.agentId)
+    assertEquals("a-1", resumed.agentId)
     val params = assertNotNull(backend.params(Methods.AgentsSpawn))
     assertEquals("s-1", params.string("session_id"))
     assertEquals("cli-0", params.string("resume_session_id"))

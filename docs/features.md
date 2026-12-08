@@ -814,6 +814,12 @@ message mid-turn.
   tab, idle until you send something. Stopping or closing a pinned chat
   keeps it pinned; unpin it to stop it coming back. A pinned chat whose
   session or worktree is gone is unpinned, with a notification.
+- Stopped agents — an agent that stops on its own (out of disk space,
+  crashed, killed, usage limit, signed out) keeps its tab and says why
+  above the composer. **Resume** brings it back in the same tab on the
+  same conversation, or just send a message and it resumes first. While
+  the disk is still full it waits for you to free up space. An agent that
+  stopped before its conversation began offers **Start New Agent** instead.
 
 ---
 

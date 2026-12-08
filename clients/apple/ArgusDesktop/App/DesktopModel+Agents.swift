@@ -94,6 +94,15 @@ extension DesktopModel {
     }
   }
 
+  /// A fresh agent in a stopped one's tab slot; the stopped one closes.
+  func replaceStoppedAgent(_ agentId: String, inSession sessionId: String) async {
+    let ids = agents(inSession: sessionId).map(\.agentId)
+    guard let started = await startAgent(sessionId: sessionId) else { return }
+    agentTabOrder.set(ids.map { $0 == agentId ? started : $0 }, session: sessionId)
+    open(spawned: started, session: sessionId)
+    await store.stopAgent(agentId: agentId)
+  }
+
   /// The next or previous agent tab, wrapping, as ⇧⌘] and ⇧⌘[ do on the desktop.
   func cycleAgent(by offset: Int) {
     guard case .session(let id, _) = route else { return }

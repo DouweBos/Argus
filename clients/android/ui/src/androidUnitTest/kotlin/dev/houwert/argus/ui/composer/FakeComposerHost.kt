@@ -1,5 +1,6 @@
 package dev.houwert.argus.ui.composer
 
+import dev.houwert.argus.core.stores.ResumeVia
 import dev.houwert.argus.core.stores.SideQuestion
 import dev.houwert.argus.kit.protocol.generated.LimitHandoffAccount
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentCapabilities
@@ -54,8 +55,8 @@ class FakeComposerHost : ComposerHost {
   var pending = emptyList<RemoteToolCall>()
   val decisions = mutableListOf<Pair<String, String>>()
 
-  fun status(agentId: String, state: RemoteAgentStatusStatus, accountId: String? = null) {
-    statusByAgent.value += agentId to RemoteAgentStatus(agentId = agentId, sessionId = "s1", status = state, accountId = accountId)
+  fun status(agentId: String, state: RemoteAgentStatusStatus, accountId: String? = null, ref: String? = null) {
+    statusByAgent.value += agentId to RemoteAgentStatus(agentId = agentId, sessionId = "s1", status = state, accountId = accountId, runnerSessionId = ref)
   }
 
   override fun claudeAccountId(sessionId: String) = pins[sessionId]
@@ -103,6 +104,19 @@ class FakeComposerHost : ComposerHost {
   override suspend fun handoffAgent(agentId: String, accountId: String) = Unit
   override suspend fun continueOnRunner(agentId: String, runnerId: String): RemoteAgentStatus =
     RemoteAgentStatus(agentId = "new", sessionId = "s1", status = RemoteAgentStatusStatus.idle)
+  val resumes = mutableListOf<ResumeVia>()
+  var resumeError: Exception? = null
+  var replaced: String? = null
+  override suspend fun resumeAgent(agentId: String, via: ResumeVia): RemoteAgentStatus {
+    resumes += via
+    resumeError?.let { throw it }
+    status(agentId, RemoteAgentStatusStatus.idle, ref = "cli-1")
+    return statusByAgent.value.getValue(agentId)
+  }
+  override suspend fun replaceStoppedAgent(agentId: String): RemoteAgentStatus {
+    replaced = agentId
+    return RemoteAgentStatus(agentId = "fresh", sessionId = "s1", status = RemoteAgentStatusStatus.idle)
+  }
   override suspend fun askSide(agentId: String, question: String) = Unit
   override suspend fun sendSideToAgent(agentId: String, id: String) = Unit
   override fun clearSideQuestions(agentId: String) = Unit

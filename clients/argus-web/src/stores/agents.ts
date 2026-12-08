@@ -72,6 +72,8 @@ interface AgentsState {
     },
   ) => Promise<RemoteAgentStatus>;
   stopAgentProcess: (agentId: string) => Promise<void>;
+  /** Restart an agent that stopped on its own, on the same id. Throws the host's reason. */
+  resumeAgent: (agentId: string, via: "button" | "send") => Promise<void>;
   /** Pin a live agent so the computer resumes it on its next start, or unpin it. */
   setPinned: (agentId: string, pinned: boolean) => Promise<void>;
   /** Rewind to just before `message` and send `edited` in its place. Throws the host's reason. */
@@ -256,6 +258,15 @@ export const useAgentsStore = create<AgentsState>()((set, get) => ({
     if (t) {
       await request(t, "agents.stop", { agent_id: agentId });
     }
+  },
+
+  resumeAgent: async (agentId, via) => {
+    const { agent } = await request(connected(), "agents.resume", {
+      agent_id: agentId,
+      via,
+    });
+    receiveAgentStatus(agent);
+    receiveListedAgentStatus(agent);
   },
 
   setPinned: async (agentId, pinned) => {

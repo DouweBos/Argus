@@ -48,16 +48,18 @@ struct AgentView: View {
       }
       .artifactSheet(account: host.expectedClaudeAccountId(agentId: agentId)) { Telemetry.capture(.artifactOpened) }
       .environment(\.messageMenu, messageMenu)
-      if isGone {
-        stoppedFooter
-      } else if host.hasControl {
+      // A stopped agent the host still knows keeps its composer, with Resume above it.
+      if host.hasControl, !host.goneAgents.contains(agentId) {
         ChatInputView(agentId: agentId, sessionId: sessionId) { affordance in
           Telemetry.capture(.composerInput(affordance))
         }
+      } else if isGone {
+        stoppedFooter
       }
     }
     .background(theme.bg.ignoresSafeArea())
     .environment(\.openContinuedAgent, OpenContinuedAgentAction { open($0, label: Labels.agentName($0)) })
+    .environment(\.startNewAgent, StartNewAgentAction { await startNewAgent(replacing: $0) })
     .task { await host.loadRunners() }
     // Handoff: the Mac this agent runs on offers to take it back over.
     .userActivity(Handoff.activityType, isActive: handoff != nil) { activity in
@@ -84,7 +86,7 @@ struct AgentView: View {
     }
   }
 
-  /// A control device picks the conversation back up in a fresh agent, as a saved chat does.
+  /// One the host has forgotten picks its conversation back up in a fresh agent, as a saved chat does.
   @ViewBuilder
   private var stoppedFooter: some View {
     if host.hasControl, host.canResume(agentId: agentId) {
@@ -101,11 +103,25 @@ struct AgentView: View {
   private func resume() {
     resuming = true
     Task {
-      let agent = await host.resumeAgent(agentId)
-      resuming = false
-      guard let agent else { return }
-      open(agent, label: label)
+      do {
+        let agent = try await host.resumeAgent(agentId, via: .button)
+        resuming = false
+        guard let agent, agent.agentId != agentId else { return }
+        open(agent, label: label)
+      } catch {
+        resuming = false
+        host.report(error)
+      }
     }
+  }
+
+  /// A fresh agent in the stopped one's session takes its place; the stopped one is let go.
+  private func startNewAgent(replacing stoppedId: String) async {
+    guard let sessionId,
+      let agent = await host.spawnAgent(sessionId: sessionId, permissionMode: app.defaultPermissionMode)
+    else { return }
+    open(agent, label: Labels.agentName(agent))
+    await host.stopAgent(agentId: stoppedId)
   }
 
   /// A new agent in this session opens as its tab here, as on the Mac; one elsewhere is pushed.

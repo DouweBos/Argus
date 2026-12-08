@@ -228,7 +228,7 @@ struct ComposerModelTests {
     #expect(host.modes.isEmpty)
   }
 
-  @Test("the desktop refuses input for a stopped agent; the phone doesn't")
+  @Test("a stopped agent that can't resume refuses input, on the desktop and the phone")
   func stopped() async {
     let desk = model(status: .stopped)
     desk.text = "hello"
@@ -237,8 +237,46 @@ struct ComposerModelTests {
     phone.text = "hello"
     phone.submit()
     await settle()
-    #expect(!desk.isEnabled)
-    #expect(host.sent.count == 1)
+    #expect(!desk.isEnabled && !phone.isEnabled)
+    #expect(desk.stopNotice?.canResume == false)
+    #expect(host.sent.isEmpty && host.resumed.isEmpty)
+  }
+
+  @Test("a send to a resumable stopped agent resumes it first, then sends")
+  func sendResumes() async {
+    let composer = model(status: .error)
+    host.resumable = true
+    #expect(composer.isEnabled && composer.resumesOnSend)
+    composer.text = "carry on"
+    composer.submit()
+    await settle()
+    #expect(host.resumed.map(\.via) == [.send])
+    #expect(host.sent.map(\.message) == ["carry on"])
+    #expect(composer.text.isEmpty)
+  }
+
+  @Test("a refused resume keeps the draft and says why")
+  func resumeRefused() async {
+    let composer = model(status: .error)
+    host.resumable = true
+    host.resumeError = "The disk is still full. Free up some space, then resume."
+    composer.text = "carry on"
+    composer.submit()
+    await settle()
+    #expect(host.sent.isEmpty)
+    #expect(composer.text == "carry on")
+    #expect(composer.resumeError == "The disk is still full. Free up some space, then resume.")
+  }
+
+  @Test("a host that resumes in a new agent hands it to the view")
+  func resumedElsewhere() async {
+    let composer = model(status: .error)
+    host.resumable = true
+    host.resumesAs = "a2"
+    var opened: [String] = []
+    composer.onResumedAs = { opened.append($0.agentId) }
+    await composer.resume(via: .button)
+    #expect(opened == ["a2"])
   }
 
   @Test("side questions need a conversation: not before the first message, nor in a start composer")
@@ -638,6 +676,24 @@ final class FakeComposerHost: ComposerHost {
   }
 
   func interrupt(agentId: String) async {}
+
+  struct ResumeError: Error, LocalizedError {
+    let message: String
+    var errorDescription: String? { message }
+  }
+  var resumable = false
+  var resumeError: String?
+  var resumesAs: String?
+  private(set) var resumed: [(agentId: String, via: AgentResumeVia)] = []
+  func canResume(agentId: String) -> Bool { resumable }
+  func resumeAgent(_ agentId: String, via: AgentResumeVia) async throws -> RemoteAgentStatus? {
+    resumed.append((agentId, via))
+    if let resumeError { throw ResumeError(message: resumeError) }
+    let id = resumesAs ?? agentId
+    statusByAgent[id] = try JSONDecoder().decode(
+      RemoteAgentStatus.self, from: Data(#"{"agent_id":"\#(id)","session_id":"s1","status":"idle"}"#.utf8))
+    return statusByAgent[id]
+  }
   var pending: [RemoteToolCall] = []
   private(set) var decisions: [(toolUseId: String, decision: String)] = []
   func pendingCalls(agentKey: String, in messages: [RemoteMessage]) -> [RemoteToolCall] { pending }

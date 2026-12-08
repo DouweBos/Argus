@@ -62,6 +62,7 @@ import {
   cancelLimitResume,
   forgetLimitResume,
   limitResetAt,
+  isLimitStalled,
   noteLimitHit,
   noteRateLimitLine,
   onTurnResult,
@@ -190,6 +191,7 @@ import {
 import { clearSpares, hasSpare, killSpare, takeSpare } from "./spares";
 import { spawnConfigStamp } from "./spawnStamp";
 import { rememberStartOptions } from "./startOptions";
+import { classifyStop, isDiskLow, stderrHint } from "./stopReason";
 import { hasAnswer, settleTurnWaiters } from "./waiters";
 
 configureClaudeAccounts({
@@ -1107,7 +1109,13 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
     }
     // A dead refresh token only shows up here — surface it on the account so
     // Settings can offer a re-login instead of claiming it's signed in.
-    noteRunFailure(classifyRunFailure(line));
+    const failure = classifyRunFailure(line);
+    noteRunFailure(failure);
+    const hint = stderrHint(line, failure === "reauth");
+    const slot = appState.agents.get(agentId);
+    if (hint && slot) {
+      slot.stderrHint = hint;
+    }
     emitHostEvent(`agent:stderr:${agentId}`, line);
   });
 
@@ -1198,7 +1206,7 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
   // Before the guards below: a respawn's old child still owns its own sessions.
   handle.on("exit", () => closeMcpSessionsForSpawn(spawnId));
 
-  handle.on("exit", (exitCode: number) => {
+  handle.on("exit", (exitCode: number, signal?: string | null) => {
     if (isRetired(handle)) {
       return;
     }
@@ -1235,6 +1243,7 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
     });
     if (agentEntry) {
       agentEntry.status = exitCode === 0 ? "stopped" : "error";
+      noteStopReason(agentEntry, worktreePath, exitCode, signal ?? null);
 
       for (const resolve of agentEntry.exitWaiters) {
         resolve(exitCode);
@@ -2516,6 +2525,33 @@ export function respondToPermission(
 // ---------------------------------------------------------------------------
 // Helpers — status emission
 // ---------------------------------------------------------------------------
+
+/** Why an exit nobody asked for happened, announced with the status; a full disk is found a moment later. */
+function noteStopReason(
+  agent: AgentSession,
+  cwd: string,
+  code: number,
+  signal: string | null,
+): void {
+  const exit = {
+    code,
+    signal,
+    hint: agent.stderrHint ?? null,
+    limitStalled: isLimitStalled(agent.agentId),
+  };
+  agent.stopReason = classifyStop({ ...exit, diskLow: false });
+  agent.stderrHint = null;
+  emitAgentStatus(agent.agentId, agent.status);
+  isDiskLow(cwd)
+    .then((low) => {
+      if (!low || appState.agents.get(agent.agentId) !== agent) {
+        return;
+      }
+      agent.stopReason = classifyStop({ ...exit, diskLow: true });
+      emitAgentStatus(agent.agentId, agent.status);
+    })
+    .catch(() => undefined);
+}
 
 function emitAgentStatus(agentId: string, status: AgentStatusValue): void {
   const session = appState.agents.get(agentId);

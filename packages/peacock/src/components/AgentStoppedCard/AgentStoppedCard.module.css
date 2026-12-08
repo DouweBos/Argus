@@ -1,0 +1,13 @@
+.warning {
+  color: var(--warning);
+}
+
+.error {
+  color: var(--error);
+}
+
+.failure {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--error);
+}

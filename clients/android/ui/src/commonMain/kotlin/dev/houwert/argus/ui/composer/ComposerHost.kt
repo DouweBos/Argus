@@ -25,7 +25,10 @@ import dev.houwert.argus.core.stores.loadSessions
 import dev.houwert.argus.core.stores.loadStartOptions
 import dev.houwert.argus.core.stores.queueMessage
 import dev.houwert.argus.core.stores.resolveMentionPath
+import dev.houwert.argus.core.stores.ResumeVia
+import dev.houwert.argus.core.stores.replaceStoppedAgent
 import dev.houwert.argus.core.stores.respond
+import dev.houwert.argus.core.stores.resumeAgent
 import dev.houwert.argus.core.stores.sendMessage
 import dev.houwert.argus.core.stores.sendSideToAgent
 import dev.houwert.argus.core.stores.setEffort
@@ -118,6 +121,10 @@ interface ComposerHost {
   suspend fun handoffAgent(agentId: String, accountId: String)
   /** Throws the host's reason. */
   suspend fun continueOnRunner(agentId: String, runnerId: String): RemoteAgentStatus
+  /** Throws the host's reason; a forgotten agent, or an older host's, comes back under a new id. */
+  suspend fun resumeAgent(agentId: String, via: ResumeVia): RemoteAgentStatus
+  /** A fresh agent in the stopped one's session; throws the host's reason. */
+  suspend fun replaceStoppedAgent(agentId: String): RemoteAgentStatus
   suspend fun askSide(agentId: String, question: String)
   suspend fun sendSideToAgent(agentId: String, id: String)
   fun clearSideQuestions(agentId: String)
@@ -247,6 +254,8 @@ private class HostComposerHost(private val host: HostStore) : ComposerHost {
   override suspend fun handoffAgent(agentId: String, accountId: String) = host.handoffAgent(agentId, accountId)
   override suspend fun continueOnRunner(agentId: String, runnerId: String) =
     host.continueOnRunner(agentId, runnerId, ContinueSource.LimitCard)
+  override suspend fun resumeAgent(agentId: String, via: ResumeVia) = host.resumeAgent(agentId, via)
+  override suspend fun replaceStoppedAgent(agentId: String) = host.replaceStoppedAgent(agentId)
   override suspend fun askSide(agentId: String, question: String) = host.askSide(agentId, question)
   override suspend fun sendSideToAgent(agentId: String, id: String) = host.sendSideToAgent(agentId, id)
   override fun clearSideQuestions(agentId: String) = host.clearSideQuestions(agentId)

@@ -120,7 +120,7 @@ extension GalleryFixtures {
 
   // MARK: Status
 
-  private static func agentStatus(_ state: TranscriptState) -> [String: Any] {
+  static func agentStatus(_ state: TranscriptState) -> [String: Any] {
     let status: String =
       switch state {
       case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport, .woke, .assistant:

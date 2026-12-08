@@ -18,6 +18,8 @@ expect fun PhoneChatInputView(
   onOpenContinuedAgent: ((RemoteAgentStatus) -> Unit)? = null,
   simple: Boolean = false,
   placeholder: String? = null,
+  /** Start New Agent's agent, which takes the stopped one's tab. */
+  onReplacedAgent: ((RemoteAgentStatus) -> Unit)? = null,
 )
 
 /** Dictation into the draft; null where the platform has no recognizer. */

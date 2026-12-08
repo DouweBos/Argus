@@ -496,6 +496,22 @@ value class AgentStatusValue(val rawValue: String) {
 }
 
 @Serializable
+@JvmInline
+value class AgentStopReason(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val auth = AgentStopReason("auth")
+    val crashed = AgentStopReason("crashed")
+    val diskFull = AgentStopReason("disk_full")
+    val exited = AgentStopReason("exited")
+    val killed = AgentStopReason("killed")
+    val usageLimit = AgentStopReason("usage_limit")
+    val entries: List<AgentStopReason> = listOf(auth, crashed, diskFull, exited, killed, usageLimit)
+  }
+}
+
+@Serializable
 data class AgentSubagentInfo(
   @SerialName("description") val description: String,
   @SerialName("model") val model: String? = null,
@@ -5988,6 +6004,7 @@ data class RemoteAgentStatus(
   @SerialName("pinned") val pinned: Boolean? = null,
   @SerialName("paused") val paused: Boolean? = null,
   @SerialName("account_id") val accountId: String? = null,
+  @SerialName("stop_reason") val stopReason: AgentStopReason? = null,
 )
 
 @Serializable

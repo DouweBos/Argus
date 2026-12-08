@@ -1,6 +1,7 @@
 package dev.houwert.argus.ui.composer
 
 import dev.houwert.argus.core.sessions.ComposerStart
+import dev.houwert.argus.core.stores.ResumeVia
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteClaudeAccount
 import dev.houwert.argus.kit.protocol.generated.RemoteClaudeAccountAccountType
@@ -174,12 +175,48 @@ class ComposerModelTest {
     assertEquals(listOf("/usage-limits"), host.sent.map { it.message })
   }
 
-  @Test fun `the phone takes input for a stopped agent`() {
-    val composer = model(RemoteAgentStatusStatus.stopped)
+  @Test fun `sending to a resumable stopped agent resumes it first, then sends`() {
+    host.status("a1", RemoteAgentStatusStatus.error, ref = "cli-1")
+    val composer = model(null)
+    assertTrue(composer.isEnabled)
+    assertEquals("Message to resume the agent", composer.stoppedPlaceholder)
     composer.setText("hello")
     composer.submit()
-    assertTrue(composer.isEnabled)
-    assertEquals(1, host.sent.size)
+    assertEquals(listOf(ResumeVia.Send), host.resumes)
+    assertEquals(listOf("hello"), host.sent.map { it.message })
+    assertEquals("", composer.text.value)
+    assertNull(composer.stopNotice)
+  }
+
+  @Test fun `a failed resume keeps the draft and says why`() {
+    host.status("a1", RemoteAgentStatusStatus.error, ref = "cli-1")
+    host.resumeError = IllegalStateException("The disk is still full. Free up some space, then resume.")
+    val composer = model(null)
+    composer.setText("hello")
+    composer.submit()
+    assertTrue(host.sent.isEmpty())
+    assertEquals("hello", composer.text.value)
+    assertEquals("The disk is still full. Free up some space, then resume.", composer.stopError.value)
+    assertNull(composer.stopAction.value)
+  }
+
+  @Test fun `a stopped agent that can't resume takes no input and offers a new agent`() {
+    val composer = model(RemoteAgentStatusStatus.stopped)
+    assertFalse(composer.isEnabled)
+    assertEquals("Agent is not running", composer.stoppedPlaceholder)
+    var opened: String? = null
+    composer.onReplaced = { opened = it.agentId }
+    composer.startNewAgent()
+    assertEquals("a1", host.replaced)
+    assertEquals("fresh", opened)
+  }
+
+  @Test fun `a forgotten agent reads as stopped whatever it last said`() {
+    host.status("a1", RemoteAgentStatusStatus.idle, ref = "cli-1")
+    val composer = model(null)
+    composer.isGone = true
+    composer.resume()
+    assertEquals(listOf(ResumeVia.Button), host.resumes)
   }
 
   @Test fun `side questions need a conversation, and a start composer has none`() {

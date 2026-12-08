@@ -121,6 +121,7 @@ struct SessionView: View {
       }
       .environment(\.readingColumnReserve, readingReserve)
       .environment(\.openContinuedAgent, OpenContinuedAgentAction { model.open(spawned: $0.agentId, session: $0.sessionId) })
+      .environment(\.startNewAgent, StartNewAgentAction { await model.replaceStoppedAgent($0, inSession: sessionId) })
     }
     .frame(maxHeight: .infinity, alignment: .top)
     .sessionContextCard(session, panel: .agents, barHeight: AgentTabBar.height, roomToOpen: agentCardFits)

@@ -978,6 +978,59 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AgentsResumeParamsVia: RawRepresentable, Codable, Hashable, Sendable {
+      public var rawValue: String
+      public init(rawValue: String) { self.rawValue = rawValue }
+      public init(from decoder: Decoder) throws {
+        rawValue = try decoder.singleValueContainer().decode(String.self)
+      }
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+      }
+
+      public static let button = AgentsResumeParamsVia(rawValue: "button")
+      public static let send = AgentsResumeParamsVia(rawValue: "send")
+    }
+
+    public struct AgentsResumeParams: Codable, Sendable {
+      public var agentId: String
+      public var via: AgentsResumeParamsVia
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case via = "via"
+      }
+
+      public init(agentId: String, via: AgentsResumeParamsVia) {
+        self.agentId = agentId
+        self.via = via
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encode(via, forKey: .via)
+      }
+    }
+
+    public struct AgentsResumeResult: Codable, Sendable {
+      public var agent: RemoteAgentStatus
+
+      enum CodingKeys: String, CodingKey {
+        case agent = "agent"
+      }
+
+      public init(agent: RemoteAgentStatus) {
+        self.agent = agent
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agent, forKey: .agent)
+      }
+    }
+
     public struct AgentsRewindParams: Codable, Sendable {
       public var agentId: String
       public var messageId: String
@@ -11564,6 +11617,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.AgentsQueueUpdateParams
       public typealias Result = ArgusProtocol.MethodsTypes.AgentsQueueUpdateResult
       public static let name = "agents.queue_update"
+    }
+
+    public enum AgentsResume: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsResumeParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AgentsResumeResult
+      public static let name = "agents.resume"
     }
 
     public enum AgentsRewind: RemoteCommand {
