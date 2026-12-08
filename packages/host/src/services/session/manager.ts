@@ -28,6 +28,7 @@ import {
   generateSessionTitle,
   humanizeBranchName,
 } from "../llm/titleGenerator";
+import { stopLanguageServers } from "../lsp/manager";
 import { collectAllProjects } from "../mcp/projectDiscovery";
 import { disposeScratchPad } from "../scratchPad/manager";
 import { updateScratchPadRecord } from "../scratchPad/store";
@@ -1274,16 +1275,12 @@ function rebaseForkPath(
   srcCwd: string,
   destCwd: string,
 ): string | null {
-  const src = srcCwd.replace(/\/+$/, "");
-  const dest = destCwd.replace(/\/+$/, "");
-  if (p === src) {
-    return dest;
-  }
-  if (p.startsWith(src + "/")) {
-    return dest + p.slice(src.length);
+  const rel = path.relative(srcCwd, p);
+  if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+    return null;
   }
 
-  return null;
+  return path.join(destCwd, rel);
 }
 
 function applyEditString(
@@ -1875,6 +1872,8 @@ export async function deleteSession(
     // only way to tell a slow removal from a stuck one.
     const stopTracking = await trackDeleteProgress(taskId, taskSessionPath);
     try {
+      // Windows can't remove a folder a language server still runs in.
+      await stopLanguageServers(taskId);
       await releaseWorktree(taskRepoRoot, taskSessionPath);
     } catch (e) {
       stopTracking();

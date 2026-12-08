@@ -63,7 +63,7 @@ describe("language server symbols", () => {
   });
 
   afterEach(async () => {
-    watchedFiles.stopAllLanguageServers();
+    await watchedFiles.stopAllLanguageServers();
     servers.setServerResolverForTest(null);
     resetHostEventSinks();
     appState.sessions.clear();

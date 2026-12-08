@@ -110,8 +110,9 @@ describe("waitForPublicDns", () => {
       throw notFound();
     });
 
+    // Room for a second poll: Windows timers tick every ~16ms.
     await waitForPublicDns("demo.trycloudflare.com", {
-      timeoutMs: 20,
+      timeoutMs: 200,
       pollMs: 5,
       resolver: { resolve4 },
     });

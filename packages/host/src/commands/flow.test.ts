@@ -67,11 +67,23 @@ describe("a client session, through the command surface", () => {
     registerHostCommands();
   });
 
-  afterAll(() => {
+  afterAll(async () => {
+    const { stopAllBranchTracking } =
+      await import("../services/session/branchTracker");
+    const { destroyAllTerminalsAndWait } =
+      await import("../services/terminal/multiplexer");
+    // Shells and watchers sit in the session's dirs; Windows can't remove those until they're gone.
+    await destroyAllTerminalsAndWait();
+    await stopAllBranchTracking();
     vi.unstubAllEnvs();
-    // A git status run the session kicked off can still be writing in here.
+    // A git status run the session kicked off can still be writing in here;
+    // async rm retries the EPERM Windows gives meanwhile.
     for (const dir of [home, repo]) {
-      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+      await fs.promises.rm(dir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+      });
     }
   });
 

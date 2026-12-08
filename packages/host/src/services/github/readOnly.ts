@@ -165,7 +165,7 @@ export async function searchGithubArtifact(options: {
       if (content.subarray(0, 8000).includes(0)) {
         continue;
       }
-      const relative = path.relative(dir, file);
+      const relative = path.relative(dir, file).split(path.sep).join("/");
       const lines = content.toString("utf8").split("\n");
       for (let i = 0; i < lines.length; i += 1) {
         if (regex.test(lines[i]!)) {

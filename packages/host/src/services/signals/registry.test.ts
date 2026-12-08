@@ -42,7 +42,12 @@ describe("signal source registry", () => {
     }
   });
 
-  it("describes the sources without throwing", async () => {
-    await expect(describeSignalSources()).resolves.toBeInstanceOf(Array);
-  });
+  // Probes the real gh/glab CLIs, which a cold Windows runner can take seconds to start.
+  it(
+    "describes the sources without throwing",
+    { timeout: 30_000 },
+    async () => {
+      await expect(describeSignalSources()).resolves.toBeInstanceOf(Array);
+    },
+  );
 });

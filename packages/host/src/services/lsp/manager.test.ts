@@ -128,7 +128,7 @@ describe("language server manager", () => {
   });
 
   afterEach(async () => {
-    watchedFiles.stopAllLanguageServers();
+    await watchedFiles.stopAllLanguageServers();
     servers.setServerResolverForTest(null);
     resetHostEventSinks();
     for (const root of roots) {

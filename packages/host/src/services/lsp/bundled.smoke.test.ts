@@ -56,7 +56,7 @@ describe.skipIf(!runnable)("bundled language servers", () => {
   });
 
   afterAll(async () => {
-    manager.stopLanguageServers();
+    await manager.stopLanguageServers();
     resetHostEventSinks();
     await fs.promises.rm(root, { recursive: true, force: true });
   });

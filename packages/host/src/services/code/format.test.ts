@@ -53,7 +53,12 @@ describe("code_format", () => {
   });
 
   afterEach(async () => {
-    await fs.promises.rm(worktree, { recursive: true, force: true });
+    // taskkill ends a timed-out tree a moment after the answer on Windows.
+    await fs.promises.rm(worktree, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+    });
   });
 
   it("lists the file's directory and each parent up to the root", () => {

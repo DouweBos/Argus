@@ -83,10 +83,11 @@ describe("branchTracker", () => {
     emitHostEvent.mockClear();
   });
 
-  afterEach(() => {
-    stopAllBranchTracking();
+  afterEach(async () => {
+    await stopAllBranchTracking();
     appState.sessions.clear();
-    fs.rmSync(tmp, { recursive: true, force: true });
+    // A debounced refresh can still have git running in the repo.
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10 });
   });
 
   describe("trackSessionBranch", () => {

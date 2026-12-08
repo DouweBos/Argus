@@ -148,12 +148,23 @@ function evictForRoom(except: ServerHandle): void {
   }
 }
 
+/** Servers on their way out, by session: stopping waits for these too. */
+const exiting = new Map<Promise<void>, string>();
+
+function retire(sessionId: string, exit: Promise<void>): Promise<void> {
+  const settled = exit.catch(() => undefined);
+  exiting.set(settled, sessionId);
+  settled.finally(() => exiting.delete(settled)).catch(() => undefined);
+
+  return settled;
+}
+
 function stopProcess(handle: ServerHandle, state: LspServerState): void {
   const proc = handle.proc;
   handle.proc = null;
   handle.ready = null;
   if (proc) {
-    proc.stop().catch(() => undefined);
+    retire(handle.sessionId, proc.stop()).catch(() => undefined);
   }
   setState(handle, state);
 }
@@ -325,7 +336,7 @@ async function start(handle: ServerHandle): Promise<ServerProcess | null> {
     });
     if (handle.proc === proc) {
       // Counts as a crash: same backoff, same give-up.
-      proc.kill();
+      retire(handle.sessionId, proc.kill()).catch(() => undefined);
       onCrash(handle, proc, err instanceof Error ? err.message : String(err));
     }
 
@@ -441,7 +452,7 @@ function restartHandle(handle: ServerHandle): void {
     const proc = handle.proc;
     handle.proc = null;
     handle.ready = null;
-    proc.stop().catch(() => undefined);
+    retire(handle.sessionId, proc.stop()).catch(() => undefined);
   }
   handle.ready = null;
   setState(handle, "stopped");
@@ -450,7 +461,7 @@ function restartHandle(handle: ServerHandle): void {
   }
 }
 
-export function dropHandle(handle: ServerHandle): void {
+export async function dropHandle(handle: ServerHandle): Promise<void> {
   unwatch(handle);
   if (handle.idleTimer) {
     clearTimeout(handle.idleTimer);
@@ -458,19 +469,24 @@ export function dropHandle(handle: ServerHandle): void {
   if (handle.restartTimer) {
     clearTimeout(handle.restartTimer);
   }
-  handle.proc?.kill();
+  const proc = handle.proc;
   handle.proc = null;
   handle.ready = null;
   handles.delete(handleKey(handle.sessionId, handle.language, handle.route));
+  if (proc) {
+    await retire(handle.sessionId, proc.kill());
+  }
 }
 
-/** Kill every server of a session, or every server at all. */
-export function stopLanguageServers(sessionId?: string): void {
-  for (const handle of [...handles.values()]) {
-    if (!sessionId || handle.sessionId === sessionId) {
-      dropHandle(handle);
-    }
-  }
+/** Kill every server of a session, or every server at all, and wait for them to exit. */
+export async function stopLanguageServers(sessionId?: string): Promise<void> {
+  const mine = (id: string) => !sessionId || id === sessionId;
+  await Promise.all([
+    ...[...handles.values()]
+      .filter((handle) => mine(handle.sessionId))
+      .map(dropHandle),
+    ...[...exiting].filter(([, id]) => mine(id)).map(([exit]) => exit),
+  ]);
 }
 
 /** Ready servers of a session (the watched-files bridge). */

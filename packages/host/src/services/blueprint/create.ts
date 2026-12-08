@@ -325,7 +325,8 @@ function register(run: BlueprintRun, plan: BlueprintPlan): void {
   }
   for (const ref of plan.blueprint.references) {
     addRelatedProject(plan.repoRoot, {
-      path: path.relative(plan.repoRoot, ref.path) || ".",
+      path:
+        path.relative(plan.repoRoot, ref.path).split(path.sep).join("/") || ".",
       description: ref.note,
     });
   }

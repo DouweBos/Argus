@@ -78,7 +78,10 @@ describe("code editor file IO", () => {
     });
 
     it("refuses paths outside the session", async () => {
-      await expect(readCodeFile("s1", "/etc/hosts")).rejects.toMatch(/outside/);
+      // A file that exists on every OS, so only containment can refuse it.
+      await expect(readCodeFile("s1", process.execPath)).rejects.toMatch(
+        /outside/,
+      );
     });
 
     it("calls a file too large past the limit it's given", async () => {

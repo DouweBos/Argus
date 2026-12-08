@@ -32,6 +32,9 @@ vi.mock("../../main", () => ({
   getMainWindow: () => null,
 }));
 
+// Registered roots are absolute in the host's own spelling (a drive on Windows).
+const FRONTEND = path.resolve("/projects/frontend");
+const BACKEND = path.resolve("/projects/backend");
 const mockExistsSync = vi.mocked(fs.existsSync);
 const mockReadFileSync = vi.mocked(fs.readFileSync);
 const { addRepoRoot, createHeadSession } = await import("../session/manager");
@@ -156,8 +159,8 @@ describe("projects service", () => {
     });
 
     it("deduplicates when a related project is also registered", () => {
-      appState.repoRoots.add("/projects/frontend");
-      appState.repoRoots.add("/projects/backend");
+      appState.repoRoots.add(FRONTEND);
+      appState.repoRoots.add(BACKEND);
 
       // Frontend config lists backend as related.
       mockExistsSync.mockImplementation((p: fs.PathLike) => {
@@ -166,7 +169,7 @@ describe("projects service", () => {
         return s.endsWith(".argus.json") && !s.includes("local");
       });
       mockReadFileSync.mockImplementation((p: fs.PathOrFileDescriptor) => {
-        if (String(p).startsWith("/projects/frontend")) {
+        if (String(p).startsWith(FRONTEND)) {
           return JSON.stringify({
             related_projects: [
               { path: "../backend", description: "Backend API" },
@@ -181,7 +184,7 @@ describe("projects service", () => {
       // Should have exactly 2 entries, not 3 (no duplicate for backend).
       expect(projects).toHaveLength(2);
 
-      const backend = projects.find((p) => p.path === "/projects/backend");
+      const backend = projects.find((p) => p.path === BACKEND);
       expect(backend).toBeDefined();
       // Description should be upgraded from the generic "Registered project" to
       // the specific one from the related_projects config.
@@ -190,8 +193,8 @@ describe("projects service", () => {
     });
 
     it("marks related projects as registered when they are in repoRoots", () => {
-      appState.repoRoots.add("/projects/frontend");
-      appState.repoRoots.add("/projects/backend");
+      appState.repoRoots.add(FRONTEND);
+      appState.repoRoots.add(BACKEND);
 
       mockExistsSync.mockImplementation((p: fs.PathLike) => {
         const s = String(p);
@@ -199,7 +202,7 @@ describe("projects service", () => {
         return s.endsWith(".argus.json") && !s.includes("local");
       });
       mockReadFileSync.mockImplementation((p: fs.PathOrFileDescriptor) => {
-        if (String(p).startsWith("/projects/frontend")) {
+        if (String(p).startsWith(FRONTEND)) {
           return JSON.stringify({
             related_projects: [
               { path: "../backend", description: "Backend API" },
@@ -211,7 +214,7 @@ describe("projects service", () => {
       });
 
       const projects = collectAllProjects();
-      const backend = projects.find((p) => p.path === "/projects/backend");
+      const backend = projects.find((p) => p.path === BACKEND);
       expect(backend!.registered).toBe(true);
     });
 

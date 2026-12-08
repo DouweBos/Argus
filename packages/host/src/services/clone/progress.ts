@@ -106,7 +106,8 @@ export function cloneFailureMessage(lines: string[]): string {
   if (/could not resolve host/i.test(text)) {
     return "Couldn't reach the git host. Check the address and your connection.";
   }
-  const fatal = [...lines].reverse().find((l) => /^(fatal|error):/i.test(l));
+  // Git names the cause first, then generic follow-ups like "Could not read from remote repository."
+  const fatal = lines.find((l) => /^(fatal|error):/i.test(l));
 
   return (fatal ?? lines.at(-1) ?? "The clone failed.").replace(
     /^(fatal|error):\s*/i,

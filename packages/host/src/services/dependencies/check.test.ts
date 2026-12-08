@@ -1,3 +1,4 @@
+import { androidToolFile } from "@argus/device-stream";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import type NodeFs from "node:fs";
@@ -122,7 +123,9 @@ describe("resolveAndroidBinary", () => {
     const out = await resolveAndroidBinary("adb", "platform-tools", {
       ANDROID_HOME: "/opt/android",
     });
-    expect(out).toBe(path.join("/opt/android", "platform-tools", "adb"));
+    expect(out).toBe(
+      path.join("/opt/android", "platform-tools", androidToolFile("adb")),
+    );
   });
 
   it("falls back to ANDROID_SDK_ROOT when ANDROID_HOME is unset", async () => {
@@ -130,7 +133,9 @@ describe("resolveAndroidBinary", () => {
     const out = await resolveAndroidBinary("adb", "platform-tools", {
       ANDROID_SDK_ROOT: "/opt/sdk",
     });
-    expect(out).toBe(path.join("/opt/sdk", "platform-tools", "adb"));
+    expect(out).toBe(
+      path.join("/opt/sdk", "platform-tools", androidToolFile("adb")),
+    );
   });
 
   it("falls back to PATH when the SDK dir lacks the binary", async () => {
@@ -154,7 +159,7 @@ describe("resolveAndroidBinary", () => {
     const expected = path.join(
       defaultAndroidSdkRoots()[0],
       "emulator",
-      "emulator",
+      androidToolFile("emulator"),
     );
     (fs.existsSync as unknown as Mock).mockImplementation(
       (p: string) => p === expected,

@@ -4,8 +4,9 @@
  * the result and saves.
  */
 
+import { killTree } from "@argus/host-kit";
 import type { CodeFormatResult } from "@argus/remote-protocol";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import path from "node:path";
 import { resolveContainedPath } from "../file/operations";
 import { resolveFormatter, type FormatterRun } from "./formatters";
@@ -21,6 +22,18 @@ interface RunOutput {
   timedOut: boolean;
 }
 
+/** The formatter and whatever it started: a wrapper's child outlives a plain kill. */
+function killFormatter(child: ChildProcess): void {
+  try {
+    if (!child.pid) {
+      throw new Error("not started");
+    }
+    killTree(child.pid, "SIGKILL");
+  } catch {
+    child.kill("SIGKILL");
+  }
+}
+
 export function runFormatter(
   run: FormatterRun,
   input: string,
@@ -31,6 +44,9 @@ export function runFormatter(
       cwd: run.cwd,
       env: { ...process.env, ...run.env },
       stdio: ["pipe", "pipe", "pipe"],
+      // Its own process group, so a timeout reaches what a wrapper started.
+      detached: true,
+      windowsHide: true,
     });
     const out: Buffer[] = [];
     const err: Buffer[] = [];
@@ -38,7 +54,7 @@ export function runFormatter(
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGKILL");
+      killFormatter(child);
       // A wrapper (npx, a shim) can leave a child holding the pipes open, and then
       // "close" never comes: answer now rather than hang the editor's save.
       resolve({
@@ -51,7 +67,7 @@ export function runFormatter(
     child.stdout.on("data", (chunk: Buffer) => {
       size += chunk.length;
       if (size > MAX_OUTPUT_BYTES) {
-        child.kill("SIGKILL");
+        killFormatter(child);
       } else {
         out.push(chunk);
       }

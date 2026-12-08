@@ -1,9 +1,20 @@
+import type * as ChildProcess from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
+// The real `gh --version` can take seconds on a cold CI runner.
+vi.mock("node:child_process", async (importOriginal) => ({
+  ...(await importOriginal<typeof ChildProcess>()),
+  execFile: (
+    _file: string,
+    _args: string[],
+    _opts: object,
+    done: (err: Error | null) => void,
+  ) => done(null),
+}));
 vi.mock("../appSettings/store", () => ({
   loadAppSettings: () => settings,
   saveAppSettings: vi.fn(),
@@ -69,8 +80,10 @@ describe("clone jobs", () => {
 
       settings = { clone_parent_dir: "/remembered" };
       const remembered = await jobs.cloneDefaults();
-      expect(remembered.parent_dir).toBe("/remembered");
-      expect(remembered.parents).toEqual(["/remembered", "/work", "/other"]);
+      // Resolved, so it carries the drive on Windows.
+      const rememberedDir = path.resolve("/remembered");
+      expect(remembered.parent_dir).toBe(rememberedDir);
+      expect(remembered.parents).toEqual([rememberedDir, "/work", "/other"]);
     });
 
     it("falls back to ~/Developer", async () => {

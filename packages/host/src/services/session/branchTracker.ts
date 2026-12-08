@@ -237,7 +237,8 @@ export function trackSessionBranch(sessionId: string): void {
     });
 }
 
-export function untrackSessionBranch(sessionId: string): void {
+/** Resolves once the watcher has let go of the git dir (Windows can't delete it before). */
+export async function untrackSessionBranch(sessionId: string): Promise<void> {
   const tracker = trackers.get(sessionId);
   if (!tracker) {
     return;
@@ -246,14 +247,12 @@ export function untrackSessionBranch(sessionId: string): void {
   if (tracker.timer) {
     clearTimeout(tracker.timer);
   }
-  tracker.watcher?.close().catch(() => {});
   trackers.delete(sessionId);
+  await tracker.watcher?.close().catch(() => {});
 }
 
-export function stopAllBranchTracking(): void {
-  for (const id of [...trackers.keys()]) {
-    untrackSessionBranch(id);
-  }
+export async function stopAllBranchTracking(): Promise<void> {
+  await Promise.all([...trackers.keys()].map(untrackSessionBranch));
 }
 
 /** Resolves once a session's watcher is live. For tests. */

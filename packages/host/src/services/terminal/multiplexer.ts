@@ -1162,10 +1162,14 @@ export function destroyTerminal(sessionId: string): void {
   // Backstop: if the spawn-helper hasn't exec'd into the shell yet, the
   // PTY-master close above won't reach it and it will reparent to launchd.
   // Send SIGKILL directly to the captured pid so the helper exits too.
-  try {
-    process.kill(session.pid, "SIGKILL");
-  } catch {
-    // ESRCH: process already gone — expected in the common case.
+  // Not on Windows: there's no helper, and killing the shell before the
+  // ConPTY agent is ready makes node-pty's queued resize throw uncaught.
+  if (process.platform !== "win32") {
+    try {
+      process.kill(session.pid, "SIGKILL");
+    } catch {
+      // ESRCH: process already gone — expected in the common case.
+    }
   }
 
   appState.terminals.delete(sessionId);

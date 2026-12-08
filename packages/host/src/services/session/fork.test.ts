@@ -7,6 +7,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appState } from "../../state";
+import { destroyAllTerminalsAndWait } from "../terminal/multiplexer";
+import { stopAllBranchTracking } from "./branchTracker";
 import { addWorktree, git } from "./git";
 import { forkChatInSession, forkSession } from "./manager";
 
@@ -139,14 +141,19 @@ function setUp(): void {
   vi.mocked(forkClaudeSessionFile).mockClear();
 }
 
-function tearDown(): void {
+async function tearDown(): Promise<void> {
   vi.unstubAllEnvs();
   vi.mocked(git).mockReset();
   vi.mocked(git).mockImplementation(async () => "");
   vi.mocked(forkClaudeSessionFile).mockImplementation(
     async () => "claude-forked",
   );
-  fs.rmSync(home, { recursive: true, force: true });
+  // The fork's setup terminal and branch watcher sit in its worktree, which
+  // Windows can't remove until they're gone.
+  await destroyAllTerminalsAndWait();
+  await stopAllBranchTracking();
+  // Async rm retries the EPERM Windows gives while a killed shell lets go.
+  await fs.promises.rm(home, { recursive: true, force: true, maxRetries: 10 });
 }
 
 describe("forkSession", () => {

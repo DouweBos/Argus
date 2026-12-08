@@ -21,7 +21,7 @@ vi.mock("../../state", () => ({
 
 const { appState } = await import("../../state");
 const { ripgrepPath } = await import("./bundled");
-const { cancelCodeSearch, startCodeSearch, toMatches } =
+const { cancelCodeSearch, startCodeSearch, stopCodeSearches, toMatches } =
   await import("./search");
 
 const hasRg = fs.existsSync(ripgrepPath());
@@ -114,7 +114,13 @@ describe.skipIf(!hasRg)("code search", () => {
 
   afterEach(async () => {
     resetHostEventSinks();
-    await fs.promises.rm(repo, { recursive: true, force: true });
+    stopCodeSearches();
+    // A killed rg can take a moment to let go of its cwd on Windows.
+    await fs.promises.rm(repo, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+    });
   });
 
   it("streams matches and respects .gitignore", async () => {

@@ -60,8 +60,8 @@ describe("swift routing", () => {
     setXcodeBuildServerForTest(null);
   });
 
-  afterEach(() => {
-    manager.stopLanguageServers();
+  afterEach(async () => {
+    await manager.stopLanguageServers();
     servers.setServerResolverForTest(null);
     setXcodeBuildServerForTest(undefined);
     appState.sessions.clear();

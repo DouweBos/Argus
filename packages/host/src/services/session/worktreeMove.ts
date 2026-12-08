@@ -313,7 +313,12 @@ async function repairSubmodules(worktree: string): Promise<void> {
     ) {
       continue;
     }
-    await fs.promises.writeFile(link, `gitdir: ${moduleDir}\n`, "utf8");
+    // In place (r+): Windows refuses to recreate the hidden file git makes of `.git`.
+    await fs.promises.truncate(link);
+    await fs.promises.writeFile(link, `gitdir: ${moduleDir}\n`, {
+      encoding: "utf8",
+      flag: "r+",
+    });
     await git(worktree, [
       "config",
       "--file",

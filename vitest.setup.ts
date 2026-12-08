@@ -19,6 +19,11 @@ if (!hasGitIdentity()) {
   process.env.GIT_CONFIG_GLOBAL = gitconfig;
 }
 
+// Git for Windows' system config turns autocrlf on; tests compare file bytes.
+process.env.GIT_CONFIG_COUNT = "1";
+process.env.GIT_CONFIG_KEY_0 = "core.autocrlf";
+process.env.GIT_CONFIG_VALUE_0 = "false";
+
 function hasGitIdentity(): boolean {
   try {
     execFileSync("git", ["config", "user.email"], { stdio: "ignore" });

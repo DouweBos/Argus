@@ -1,14 +1,20 @@
+import type * as HostKit from "@argus/host-kit";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   exportScript,
   loginShellEnv,
   parseLoginEnv,
   writeExportScript,
 } from "./loginEnv";
+
+vi.mock("@argus/host-kit", async (importOriginal) => ({
+  ...(await importOriginal<typeof HostKit>()),
+  readRegistryPath: () => ["C:\\Tools"],
+}));
 
 describe("loginShellEnv", () => {
   let home: string;
@@ -61,11 +67,15 @@ describe("loginShellEnv", () => {
     },
   );
 
-  it("gives up on a shell it can't start as a login shell", async () => {
-    await expect(
-      loginShellEnv("/usr/bin/nu", baseEnv(), home),
-    ).resolves.toBeNull();
-  });
+  // Windows never starts a login shell; it reads the registry instead.
+  it.skipIf(process.platform === "win32")(
+    "gives up on a shell it can't start as a login shell",
+    async () => {
+      await expect(
+        loginShellEnv("/usr/bin/nu", baseEnv(), home),
+      ).resolves.toBeNull();
+    },
+  );
 });
 
 describe("parseLoginEnv", () => {
@@ -110,9 +120,12 @@ describe("loginShellEnv on Windows", () => {
     Object.defineProperty(process, "platform", { value: platform }),
   );
 
-  it("returns the env as is, with no login shell to ask", async () => {
+  it("adds the registry's PATH, with no login shell to ask", async () => {
     Object.defineProperty(process, "platform", { value: "win32" });
     const env = { Path: "C:\\Windows", USERPROFILE: "C:\\Users\\a" };
-    await expect(loginShellEnv("pwsh.exe", env, "C:\\")).resolves.toEqual(env);
+    await expect(loginShellEnv("pwsh.exe", env, "C:\\")).resolves.toEqual({
+      Path: "C:\\Windows;C:\\Tools",
+      USERPROFILE: "C:\\Users\\a",
+    });
   });
 });

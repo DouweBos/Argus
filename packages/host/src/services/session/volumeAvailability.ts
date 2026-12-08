@@ -35,11 +35,11 @@ export function mountRootFor(
   target: string,
   platform: NodeJS.Platform,
 ): string | null {
-  const segments = target.split(path.sep).filter(Boolean);
-
   if (platform === "darwin") {
+    const segments = target.split("/").filter(Boolean);
+
     return segments[0] === "Volumes" && segments.length >= 2
-      ? `${path.sep}${segments[0]}${path.sep}${segments[1]}`
+      ? `/${segments[0]}/${segments[1]}`
       : null;
   }
 
@@ -50,6 +50,7 @@ export function mountRootFor(
   }
 
   // Linux: /media/<user>/<name>, /run/media/<user>/<name>, /mnt/<name>.
+  const segments = target.split("/").filter(Boolean);
   if (segments[0] === "mnt" && segments.length >= 2) {
     return `/mnt/${segments[1]}`;
   }

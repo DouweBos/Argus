@@ -58,5 +58,12 @@ describe("cloneFailureMessage", () => {
     expect(cloneFailureMessage(["Cloning", "fatal: something odd"])).toBe(
       "something odd",
     );
+    expect(
+      cloneFailureMessage([
+        "fatal: 'D:/x/nope' does not appear to be a git repository",
+        "fatal: Could not read from remote repository.",
+        "Please make sure you have the correct access rights",
+      ]),
+    ).toBe("'D:/x/nope' does not appear to be a git repository");
   });
 });

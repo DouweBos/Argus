@@ -132,7 +132,7 @@ describe.skipIf(process.platform !== "darwin" || !hasSourceKit())(
 
     // sourcekit-lsp may still be writing its index as it goes.
     afterAll(async () => {
-      manager.stopLanguageServers();
+      await manager.stopLanguageServers();
       resetHostEventSinks();
       await forgetApp(path.join(tmp, "app"));
       await fs.promises.rm(tmp, {

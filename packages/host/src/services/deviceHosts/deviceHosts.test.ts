@@ -142,7 +142,8 @@ describe("ssh argv", () => {
     );
     expect(args).toContain("BatchMode=yes");
     expect(args).toContain("StrictHostKeyChecking=accept-new");
-    expect(args).toContain("ControlMaster=no");
+    // Windows' OpenSSH can't multiplex, so it connects without a master.
+    expect(args.includes("ControlMaster=no")).toBe(sshMultiplexes());
     expect(args.slice(args.indexOf("-p"), args.indexOf("-p") + 2)).toEqual([
       "-p",
       "2222",
@@ -164,7 +165,7 @@ describe("ssh argv", () => {
 
   it("runs the master in the foreground so Argus owns it", () => {
     const args = sshMasterArgs(HOST);
-    expect(args).toContain("ControlMaster=yes");
+    expect(args.includes("ControlMaster=yes")).toBe(sshMultiplexes());
     expect(args).toContain("ControlPersist=no");
     expect(args).toContain("-N");
   });

@@ -22,7 +22,7 @@ export function ipcPath(
     return `\\\\.\\pipe\\argus-${key}-${name}`;
   }
 
-  return path.join(home, `${name}.sock`);
+  return path.posix.join(home, `${name}.sock`);
 }
 
 /** Named pipes aren't files: nothing to unlink, chmod or stat. */

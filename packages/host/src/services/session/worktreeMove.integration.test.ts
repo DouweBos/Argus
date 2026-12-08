@@ -19,6 +19,7 @@ import {
   forgetAutomationSession,
   recordAutomationSession,
 } from "../automation/ownedSessions";
+import { mountRootFor } from "./volumeAvailability";
 import { liveWorktreeRoots } from "./worktreeLocation";
 import { executeWorktreeMove, planWorktreeMove } from "./worktreeMove";
 import { invalidateWorktreeLocationCache } from "./worktreeRootCache";
@@ -122,7 +123,9 @@ describe("executeWorktreeMove (integration)", () => {
     // And the session now points at where it actually is.
     expect(appState.sessions.get("feature")?.path).toBe(to);
     // Clients learn the new path without a restart.
-    expect(updates).toEqual([{ id: "feature", path: to, volume: null }]);
+    expect(updates).toEqual([
+      { id: "feature", path: to, volume: mountRootFor(to, process.platform) },
+    ]);
   });
 
   it("repairs submodule links in a copied worktree", async () => {

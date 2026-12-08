@@ -49,8 +49,13 @@ describe("phone file methods", () => {
 
   afterEach(async () => {
     stopCodeSearches();
+    // A killed rg can take a moment to let go of its cwd on Windows.
     for (const dir of [worktree, project]) {
-      await fs.promises.rm(dir, { recursive: true, force: true });
+      await fs.promises.rm(dir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+      });
     }
   });
 

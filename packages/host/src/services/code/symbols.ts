@@ -166,7 +166,11 @@ export async function searchSymbols(
   kinds?: CodeSymbolKind[],
 ): Promise<CodeSymbolSearchResult> {
   const index = indexFor(sessionId);
-  touch(index);
+  // In use, not idle: a slow first build mustn't evict the index under the query.
+  if (index.evictTimer) {
+    clearTimeout(index.evictTimer);
+    index.evictTimer = null;
+  }
   if (index.stale && !index.building) {
     build(index).catch((err: unknown) =>
       log.error(`symbol index failed: ${String(err)}`),

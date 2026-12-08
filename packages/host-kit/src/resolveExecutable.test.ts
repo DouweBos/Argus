@@ -1,3 +1,4 @@
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   pickResolved,
@@ -29,5 +30,17 @@ describe.skipIf(process.platform === "win32")("resolveExecutable", () => {
     expect(resolveExecutableSync("sh")).toMatch(/\/sh$/);
     await expect(resolveExecutable("argus-no-such-binary")).resolves.toBeNull();
     expect(resolveExecutableSync("argus-no-such-binary")).toBeNull();
+  });
+});
+
+describe("an absolute path", () => {
+  it("resolves to itself when it runs and to null when it's missing", async () => {
+    await expect(resolveExecutable(process.execPath)).resolves.toBe(
+      process.execPath,
+    );
+    expect(resolveExecutableSync(process.execPath)).toBe(process.execPath);
+    const missing = path.join(path.dirname(process.execPath), "no-such-tool");
+    await expect(resolveExecutable(missing)).resolves.toBeNull();
+    expect(resolveExecutableSync(missing)).toBeNull();
   });
 });

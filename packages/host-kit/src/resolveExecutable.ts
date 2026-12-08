@@ -1,4 +1,5 @@
 import { execFile, execFileSync } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -32,6 +33,24 @@ export function pickResolved(
   return hits[0] ?? null;
 }
 
+/** An absolute `name` as is when it's runnable: `where` can't look one up. */
+function absoluteExecutable(
+  name: string,
+  platform: NodeJS.Platform,
+): string | null | undefined {
+  const paths = platform === "win32" ? path.win32 : path.posix;
+  if (!paths.isAbsolute(name)) {
+    return undefined;
+  }
+  try {
+    fs.accessSync(name, fs.constants.X_OK);
+
+    return fs.statSync(name).isFile() ? name : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Absolute path of `name` on PATH (`which`, or `where` on Windows), or null.
  * A non-zero exit means "not on PATH", not a failure of the probe.
@@ -40,6 +59,10 @@ export async function resolveExecutable(
   name: string,
   platform: NodeJS.Platform = process.platform,
 ): Promise<string | null> {
+  const absolute = absoluteExecutable(name, platform);
+  if (absolute !== undefined) {
+    return absolute;
+  }
   try {
     const { stdout } = await promisify(execFile)(lookup(platform), [name], {
       windowsHide: true,
@@ -56,6 +79,10 @@ export function resolveExecutableSync(
   name: string,
   platform: NodeJS.Platform = process.platform,
 ): string | null {
+  const absolute = absoluteExecutable(name, platform);
+  if (absolute !== undefined) {
+    return absolute;
+  }
   try {
     const stdout = execFileSync(lookup(platform), [name], {
       stdio: ["ignore", "pipe", "ignore"],

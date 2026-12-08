@@ -246,7 +246,9 @@ export function findSkillDir(base: string): string {
     return found[0];
   }
   if (found.length > 1) {
-    const names = found.map((f) => path.relative(base, f));
+    const names = found.map((f) =>
+      path.relative(base, f).split(path.sep).join("/"),
+    );
     const shown = names.slice(0, 5).join(", ");
     throw `That holds ${found.length} skills (${shown}${names.length > 5 ? ", and more" : ""}). Enter the folder of the one to install as its path.`;
   }

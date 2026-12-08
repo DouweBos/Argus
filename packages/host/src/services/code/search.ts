@@ -16,6 +16,7 @@ import readline from "node:readline";
 import { emitHostEvent } from "@argus/host/bus";
 import { ripgrepPath } from "./bundled";
 import { sessionRoot } from "./paths";
+import { rgRelativePath } from "./rgPath";
 
 export const DEFAULT_MAX_RESULTS = 2000;
 export const MAX_RESULTS_CAP = 20_000;
@@ -62,9 +63,7 @@ function utf16At(line: Buffer, bytes: number): number {
 }
 
 export function toMatches(event: RgMatch): CodeSearchMatch[] {
-  const relativePath = decode(event.data.path)
-    .toString("utf8")
-    .replace(/^\.\//, "");
+  const relativePath = rgRelativePath(decode(event.data.path).toString("utf8"));
   const raw = decode(event.data.lines);
   const text = raw.toString("utf8").replace(/\r?\n$/, "");
 

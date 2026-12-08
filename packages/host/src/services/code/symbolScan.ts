@@ -8,6 +8,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import readline from "node:readline";
 import { createLogger } from "@argus/host/logger";
 import { ripgrepPath } from "./bundled";
+import { rgRelativePath } from "./rgPath";
 import {
   extractSymbols,
   indexedExtensions,
@@ -140,7 +141,8 @@ export function scan(index: SessionIndex, paths: string[]): Promise<void> {
       } catch {
         return;
       }
-      const file = event.data.path?.text?.replace(/^\.\//, "");
+      const printed = event.data.path?.text;
+      const file = printed === undefined ? undefined : rgRelativePath(printed);
       if (file === undefined) {
         return;
       }

@@ -80,6 +80,7 @@ export class ServerProcess {
   private stopping = false;
   private exited = false;
   private stderrTail = "";
+  private readonly gone: Promise<void>;
   /** Edits the server asks us to apply while a code action runs. */
   private applyCollector: WorkspaceEdit[] | null = null;
 
@@ -97,6 +98,10 @@ export class ServerProcess {
       this.stderrTail = (this.stderrTail + chunk.toString("utf8")).slice(-2000);
     });
     this.child.stdin?.on("error", () => undefined);
+    this.gone = new Promise<void>((resolve) => {
+      this.child.once("exit", () => resolve());
+      this.child.once("error", () => resolve());
+    });
     this.connection = createProtocolConnection(
       new StreamMessageReader(this.child.stdout!),
       new StreamMessageWriter(this.child.stdin!),
@@ -266,9 +271,6 @@ export class ServerProcess {
     if (this.exited) {
       return;
     }
-    const exited = new Promise<void>((resolve) => {
-      this.child.once("exit", () => resolve());
-    });
     try {
       await this.request(ShutdownRequest.type, undefined, SHUTDOWN_GRACE_MS);
       this.notify(ExitNotification.type, undefined);
@@ -278,20 +280,33 @@ export class ServerProcess {
     const timer = setTimeout(() => this.signal("SIGKILL"), SHUTDOWN_GRACE_MS);
     timer.unref();
     this.signal("SIGTERM");
-    await Promise.race([
-      exited,
-      new Promise((resolve) =>
-        setTimeout(resolve, SHUTDOWN_GRACE_MS * 2).unref(),
-      ),
-    ]);
+    await this.exitedOrGaveUp();
     clearTimeout(timer);
   }
 
-  /** No handshake: for host shutdown and session deletion. */
-  kill(): void {
+  /**
+   * No handshake: for host shutdown and session deletion. Resolves once it's
+   * gone, since Windows can't remove a worktree a server still runs in.
+   */
+  async kill(): Promise<void> {
     this.stopping = true;
     this.signal("SIGTERM");
     const timer = setTimeout(() => this.signal("SIGKILL"), SHUTDOWN_GRACE_MS);
     timer.unref();
+    await this.exitedOrGaveUp();
+    clearTimeout(timer);
+  }
+
+  private exitedOrGaveUp(): Promise<void> {
+    if (this.exited) {
+      return Promise.resolve();
+    }
+
+    return Promise.race([
+      this.gone,
+      new Promise<void>((resolve) =>
+        setTimeout(resolve, SHUTDOWN_GRACE_MS * 2).unref(),
+      ),
+    ]);
   }
 }

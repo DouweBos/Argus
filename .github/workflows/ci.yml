@@ -29,15 +29,13 @@ jobs:
       - name: Test
         run: pnpm test
 
-  # The host core on the desktop app's other platforms. Windows stays advisory
-  # until the host's Windows port lands.
+  # The host core on the desktop app's other platforms.
   host:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.os == 'windows-latest' }}
     steps:
       - name: Keep line endings as committed
         run: git config --global core.autocrlf false

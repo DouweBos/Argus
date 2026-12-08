@@ -215,7 +215,7 @@ describe("cloudflared", () => {
       assets: asset(SCRIPT),
     });
     await expect(findCloudflared(base())).resolves.toEqual({
-      path: managedCloudflaredPath({ baseDir }),
+      path: managedCloudflaredPath(base()),
       source: "managed",
     });
   });

@@ -163,7 +163,7 @@ export function initLanguageServers(): void {
   detach = [
     addHostEventSink((channel, args) => {
       if (channel === "session:deleted" && typeof args[0] === "string") {
-        stopLanguageServers(args[0]);
+        stopLanguageServers(args[0]).catch(() => undefined);
         forget(args[0]);
 
         return;
@@ -199,11 +199,11 @@ export function initLanguageServers(): void {
   ];
 }
 
-export function stopAllLanguageServers(): void {
+export async function stopAllLanguageServers(): Promise<void> {
   for (const stop of detach) {
     stop();
   }
   detach = [];
   forget();
-  stopLanguageServers();
+  await stopLanguageServers();
 }
