@@ -16,6 +16,7 @@
  */
 
 import { freshKeypair } from "./keystore";
+import { randomId } from "./randomId";
 
 const KEY_PREFIX = "argus.huddle.key.";
 const LABEL_KEY = "argus.huddle.label";
@@ -63,7 +64,7 @@ export function guestClientId(): string {
   if (existing) {
     return existing;
   }
-  const id = crypto.randomUUID();
+  const id = randomId();
   localStorage.setItem(CLIENT_ID_KEY, id);
 
   return id;

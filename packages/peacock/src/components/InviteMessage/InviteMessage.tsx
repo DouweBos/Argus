@@ -41,7 +41,7 @@ export function InviteMessage({
 
   const copy = (text: string, which: "link" | "message") => {
     navigator.clipboard
-      .writeText(text)
+      ?.writeText(text)
       .then(() => {
         setCopied(which);
         if (timer.current) {

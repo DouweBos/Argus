@@ -1251,6 +1251,11 @@ client and use the access your browser has been granted. The iPhone and Mac
 apps aren't affected: they never load code from the gateway. While it's off, a
 browser on the network gets a short page pointing it to the tunnel instead.
 
+Browsers keep a few features to encrypted pages, so over plain http the web
+client pairs and works as usual but can't sign in to an Argus account, receive
+push notifications or copy to the clipboard. Use the tunnel or the tailnet
+address for those.
+
 Over the tunnel or the tailnet the browser client is always served, since
 those routes are encrypted: the tailnet address or the managed tunnel's URL
 opens the same app in a browser. You can also reach

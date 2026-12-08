@@ -41,7 +41,7 @@ export function CopyField({
       return;
     }
     navigator.clipboard
-      .writeText(value)
+      ?.writeText(value)
       .then(() => {
         setCopied(true);
         if (timer.current) {

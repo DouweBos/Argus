@@ -36,7 +36,7 @@ export interface IssueDetailPageProps {
 }
 
 function copyText(text: string): void {
-  navigator.clipboard.writeText(text).catch(() => {});
+  navigator.clipboard?.writeText(text).catch(() => {});
 }
 
 function typing(target: EventTarget | null): boolean {
