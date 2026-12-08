@@ -83,10 +83,11 @@ export class ThreadButtons {
     const next = this.deps.threads.put(thread.channel, thread.threadTs, {
       agentId: resumed.agentId,
     });
-    await this.bridge.beginTurn(next);
+    // Resume has no asking message; its own failure message wears the status.
+    await this.bridge.beginTurn(next, action.messageTs);
   }
 
-  /** Delete session on a finished project session's status message. */
+  /** Delete session on a finished project session's reply or status message. */
   async deleteSession(action: SlackAction, where: Where): Promise<void> {
     const sessionId = parseDeleteValue(action.value);
     const thread = this.deps.threads.get(where.channel, where.threadTs);
@@ -120,10 +121,13 @@ export class ThreadButtons {
         ...sessionDeletedMessage({
           project: thread.repoRoot ? projectName(thread.repoRoot) : "Argus",
           by: action.user,
+          message: action.message,
         }),
       });
     } catch (e) {
-      warn(`[slack] couldn't update the status message: ${String(e)}`);
+      warn(
+        `[slack] couldn't update the deleted session's message: ${String(e)}`,
+      );
     }
   }
 

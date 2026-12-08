@@ -94,6 +94,13 @@ extension GalleryFixtures {
   public static var slackTwoWorkspaces: [String: String] {
     slack(workspaces: [slackStatus(configured: true, claimed: true), clientWorkspace])
   }
+  /// An app created before Argus asked for `reactions:write`.
+  public static var slackNeedsUpdate: [String: String] {
+    var status = slackStatus(configured: true, claimed: true)
+    status["warning"] =
+      "Update the Slack app from its manifest to get status reactions; until then each request gets a status message."
+    return slack(workspaces: [status])
+  }
   /// Tokens saved, nobody has sent the bot its code yet.
   public static var slackClaimPending: [String: String] {
     slack(workspaces: [slackStatus(configured: true, claimed: false)])

@@ -18,6 +18,7 @@ fun SlackStatusRows(status: SlackStatus) {
     Badge(SlackStatusText.state(status), tone = IntegrationLabels.tone(status))
   }
   if (!status.configured) return
+  status.warning?.let { SettingsRow("Slack app", description = it) { Badge("Update app", tone = Tone.Warning) } }
   SlackStatusText.owner(status)?.let { SettingsRow("Owner", description = it) }
   for (mapping in status.mappings) {
     SettingsRow("${SlackStatusText.channel(mapping.channelName)} → ${SlackStatusText.projectName(mapping.repoRoot)}")

@@ -3,6 +3,7 @@
  * (Argus's own included) and edits, joins and other subtypes are dropped here.
  */
 
+import type { SlackBlock } from "./api";
 import type { SlackFileRef } from "./threads";
 
 export interface SlackEnvelope {
@@ -27,6 +28,8 @@ export interface SlackAction {
   threadTs: string | null;
   actionId: string;
   value: string;
+  /** The clicked message as Slack sent it, to edit without losing its words. */
+  message?: { text: string; blocks: SlackBlock[] } | null;
 }
 
 /** `channel_message`: a plain channel message, a thread reply or food for automations. */
@@ -121,7 +124,12 @@ export function parseEnvelope(
           user?: { id?: string };
           channel?: { id?: string };
           container?: { message_ts?: string; thread_ts?: string };
-          message?: { ts?: string; thread_ts?: string };
+          message?: {
+            ts?: string;
+            thread_ts?: string;
+            text?: string;
+            blocks?: SlackBlock[];
+          };
           actions?: {
             action_id?: string;
             value?: string;
@@ -150,6 +158,9 @@ export function parseEnvelope(
         threadTs: p.message?.thread_ts ?? p.container?.thread_ts ?? null,
         actionId: action.action_id,
         value: action.value ?? action.selected_option?.value ?? "",
+        message: p.message?.blocks
+          ? { text: p.message.text ?? "", blocks: p.message.blocks }
+          : null,
       },
     };
   }

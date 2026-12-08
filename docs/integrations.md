@@ -255,7 +255,7 @@ To create the app yourself instead, click **Create by hand**, then **Copy
 manifest** and paste it into **Create New App → From a manifest**. It asks
 for these bot scopes: `app_mentions:read`, `channels:history`,
 `channels:read`, `chat:write`, `files:read`, `groups:history`, `groups:read`,
-`im:history`, `im:read`, `im:write`, `users:read`; subscribes to
+`im:history`, `im:read`, `im:write`, `reactions:write`, `users:read`; subscribes to
 `app_mention`, `message.channels`, `message.groups` and `message.im`; and
 turns on Socket Mode and interactivity. Then follow steps 3 to 7 from the
 app's own pages.
@@ -341,13 +341,24 @@ left off.
 
 ### In the thread
 
-- A **Working on it** message links to the session (`argus://` for the Mac
-  and iPhone apps, and the web client's address when remote access is on).
-  It's edited as the agent works (thinking, reading files, editing files,
-  running tests) instead of posting a message per step.
-- The **final reply** is posted as Slack formatting converted from the
-  agent's Markdown. A long reply is cut at a paragraph with a link to the
-  rest in Argus.
+- Argus answers each message with **one reply**. While the agent works, the
+  message that asked wears a status reaction instead: :eyes: once it's picked
+  up, :hourglass_flowing_sand: while the agent thinks, reads, edits or runs
+  things, and :raised_hand: while it waits for your answer. When the turn is
+  over it ends on :white_check_mark: (done), :x: (failed) or
+  :black_square_for_stop: (stopped). There is only ever one Argus reaction on
+  the message, and it changes with the work, not with every step.
+- The **reply** is posted as Slack formatting converted from the agent's
+  Markdown. A long reply is cut at a paragraph with a link to the rest in
+  Argus. Under it, a line links to the session (`argus://` for the Mac and
+  iPhone apps, and the web client's address when remote access is on). A
+  turn that fails or is stopped before answering gets one short reply saying
+  so, with the same links.
+- Reactions need the `reactions:write` scope. A Slack app created before
+  Argus asked for it keeps working, but shows a **Working on it** message
+  edited as the agent works instead, and Settings asks you to update the app:
+  open it on api.slack.com, paste the current manifest (**Copy manifest** in
+  Settings) under **App Manifest**, and reinstall it to the workspace.
 - **Permission prompts** come with **Approve** and **Deny** buttons. They
   answer the same prompt the Mac and the phone show: answer it anywhere and
   the others clear. A question or plan from the agent links back to Argus,
@@ -356,12 +367,12 @@ left off.
   named in the prompt but not passed on.
 - Agents replying into Slack are told so, and asked to keep replies short,
   use bullet lists rather than tables or headings, and avoid wide code blocks.
-- Once a project session's turn is **Done** or **Stopped**, its message has a
-  **Delete session** button for allowed members. Slack asks you to confirm
+- Once a project session's turn is over, its reply has a **Delete session**
+  button for allowed members. Slack asks you to confirm
   first, and says so when the worktree has uncommitted changes (which are
   lost) or commits that aren't merged yet (the branch is kept, so they
   stay). It removes the session's worktree only, never your project's own
-  checkout, and the message changes to say who deleted it. A later reply in
+  checkout, and the reply keeps its words but says who deleted the session. A later reply in
   the thread starts a new session.
 
 ### Talking to a teammate

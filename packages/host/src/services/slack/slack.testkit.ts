@@ -20,6 +20,13 @@ export interface Posted {
   blocks?: SlackBlock[];
 }
 
+export interface Reaction {
+  kind: "add" | "remove";
+  channel: string;
+  ts: string;
+  name: string;
+}
+
 export const BOT_USER = "UBOT";
 export const OWNER = "UOWNER";
 export const STRANGER = "USTRANGER";
@@ -36,6 +43,9 @@ type Spy = <T extends (...args: never[]) => unknown>(impl?: T) => T;
 
 export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
   const calls: Posted[] = [];
+  const reactions: Reaction[] = [];
+  let reactionError: Error | null = null;
+  const warnings: (string | null)[] = [];
   let seq = 0;
   let config: SlackConfig = {
     defaultProject: null,
@@ -92,6 +102,15 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
           blocks: m.blocks,
         });
       }),
+      addReaction: spy(async (channel: string, ts: string, name: string) => {
+        if (reactionError) {
+          throw reactionError;
+        }
+        reactions.push({ kind: "add", channel, ts, name });
+      }),
+      removeReaction: spy(async (channel: string, ts: string, name: string) => {
+        reactions.push({ kind: "remove", channel, ts, name });
+      }),
       download: spy(async () => Buffer.from("png-bytes")),
       permalink: spy(
         async (channel: string, ts: string) =>
@@ -141,13 +160,36 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
       sessionReported: spy<SlackBotDeps["telemetry"]["sessionReported"]>(),
       unknownHandle: spy<SlackBotDeps["telemetry"]["unknownHandle"]>(),
       sessionDeleted: spy<SlackBotDeps["telemetry"]["sessionDeleted"]>(),
+      statusFallback: spy<SlackBotDeps["telemetry"]["statusFallback"]>(),
     },
     onChannelMessage: spy<NonNullable<SlackBotDeps["onChannelMessage"]>>(),
+    setWarning: (warning) => {
+      warnings.push(warning);
+    },
   };
 
   return {
     deps,
     calls,
+    reactions,
+    warnings,
+    /** The current status reaction on each message, after every add and remove. */
+    reactionsOn: (ts: string) => {
+      const on = new Set<string>();
+      for (const r of reactions.filter((x) => x.ts === ts)) {
+        if (r.kind === "add") {
+          on.add(r.name);
+        } else {
+          on.delete(r.name);
+        }
+      }
+
+      return [...on];
+    },
+    /** Make every `reactions.add` fail, e.g. with `missing_scope`. */
+    failReactions: (error: Error | null) => {
+      reactionError = error;
+    },
     started,
     continued,
     pending,
@@ -239,6 +281,8 @@ export function click(opts: {
   channel?: string;
   messageTs: string;
   threadTs: string;
+  /** The clicked message's content, as Slack sends it back. */
+  message?: { text: string; blocks?: SlackBlock[] };
 }) {
   return {
     type: "interactive",
@@ -247,7 +291,12 @@ export function click(opts: {
       type: "block_actions",
       user: { id: opts.user ?? OWNER },
       channel: { id: opts.channel ?? "CWEB" },
-      message: { ts: opts.messageTs, thread_ts: opts.threadTs },
+      message: {
+        ts: opts.messageTs,
+        thread_ts: opts.threadTs,
+        text: opts.message?.text,
+        blocks: opts.message?.blocks,
+      },
       actions: [{ action_id: opts.actionId, value: opts.value }],
     },
   };

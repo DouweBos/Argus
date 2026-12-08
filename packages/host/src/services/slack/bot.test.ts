@@ -38,7 +38,8 @@ describe("slackBot", () => {
       ]);
       const thread = slack.threads.get("CWEB", "1.1");
       expect(thread).toMatchObject({ sessionId: "s1", repoRoot: "/work/web" });
-      expect(slack.posts()[0]?.text).toBe("Working on it: starting up");
+      expect(slack.posts()).toEqual([]);
+      expect(slack.reactionsOn("1.1")).toEqual(["eyes"]);
       expect(slack.deps.telemetry.messageHandled).toHaveBeenCalledWith({
         kind: "mention",
         outcome: "started",
@@ -390,7 +391,7 @@ describe("slackBot", () => {
   });
 
   describe("thread output", () => {
-    it("edits one status message and posts the final reply as mrkdwn", async () => {
+    it("reacts on the asking message and posts the reply as mrkdwn with its links", async () => {
       const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
       const bot = new SlackBot(slack.deps);
       await bot.handleEnvelope(mention("fix it"));
@@ -424,15 +425,16 @@ describe("slackBot", () => {
       bot.bridge.handleHostEvent("agent:status:a1", "idle");
       await vi.runAllTimersAsync();
 
-      const status = slack.posts()[0]!;
-      const edits = slack
-        .updates()
-        .filter((u) => u.ts === status.ts)
-        .map((u) => u.text);
-      expect(edits).toContain("Working on it: running tests");
-      expect(edits.at(-1)).toBe("Done");
-      expect(slack.posts().at(-1)?.text).toBe(
-        "*Fixed* the <https://x.dev|header>.",
+      expect(
+        slack.reactions.filter((r) => r.kind === "add").map((r) => r.name),
+      ).toEqual(["eyes", "hourglass_flowing_sand", "white_check_mark"]);
+      expect(slack.reactionsOn("1.1")).toEqual(["white_check_mark"]);
+      expect(slack.updates()).toEqual([]);
+      expect(slack.posts()).toHaveLength(1);
+      const reply = slack.posts()[0]!;
+      expect(reply.text).toBe("*Fixed* the <https://x.dev|header>.");
+      expect(JSON.stringify(reply.blocks)).toContain(
+        "argus://sessions/s1/agents/a1|Open in Argus",
       );
       expect(slack.threads.get("CWEB", "1.1")?.resumeRef).toBe("conv-1");
     });
@@ -491,7 +493,8 @@ describe("slackBot", () => {
       const edited = slack.updates().find((u) => u.ts === failure.ts)!;
       expect(JSON.stringify(edited.blocks)).toContain("Resumed by");
       expect(JSON.stringify(edited.blocks)).not.toContain(ACTION_RESUME);
-      expect(slack.posts().at(-1)?.text).toBe("Working on it: thinking");
+      expect(slack.posts().at(-1)?.ts).toBe(failure.ts);
+      expect(slack.reactionsOn(failure.ts)).toEqual(["eyes"]);
     });
 
     it("names the reason for a project session's failed turn without a Resume", async () => {

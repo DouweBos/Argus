@@ -20,6 +20,7 @@ import { teammatesActive } from "../teammate/settings";
 import { capture } from "../telemetry/telemetry";
 import { SLACK_REPLY_STYLE } from "./replyStyle";
 import { sessionDeletion, slackProposals } from "./sessionHooks";
+import { setSlackWarning } from "./status";
 import { loadSlackConfig, loadSlackIdentity, updateSlackConfig } from "./store";
 
 export function sessionLinks(
@@ -238,7 +239,13 @@ export function hostDeps(
         capture("slack_session_reported", { success }),
       unknownHandle: (props) => capture("slack_unknown_handle", props),
       sessionDeleted: (props) => capture("slack_session_deleted", props),
+      statusFallback: () =>
+        capture("slack_status_fallback", { reason: "missing_scope" }),
     },
     onChannelMessage,
+    setWarning: (warning) => {
+      setSlackWarning(teamId, warning);
+      onConfigChanged();
+    },
   };
 }

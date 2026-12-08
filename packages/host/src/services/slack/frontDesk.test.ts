@@ -393,13 +393,10 @@ describe("delete session", () => {
     );
     bot.handleHostEvent("agent:status:a1", "idle");
     await vi.runAllTimersAsync();
-    const status = slack.posts()[0]!;
-    const last = slack
-      .updates()
-      .filter((u) => u.ts === status.ts)
-      .at(-1)!;
+    // The reply is the turn's only message, and carries the button.
+    const reply = slack.posts().at(-1)!;
 
-    return { slack, bot, status, last, deleted };
+    return { slack, bot, reply, last: reply, deleted };
   }
 
   it("offers Delete session with a confirm naming unsaved work", async () => {
@@ -417,13 +414,14 @@ describe("delete session", () => {
   });
 
   it("offers nothing for the project's own checkout", async () => {
-    const { last } = await finished(null);
+    const { slack, last } = await finished(null);
 
+    expect(slack.posts()).toHaveLength(1);
     expect(last.blocks!.some((b) => b.type === "actions")).toBe(false);
   });
 
   it("deletes the session, marks the card and starts over on the next reply", async () => {
-    const { slack, bot, status, deleted } = await finished({
+    const { slack, bot, reply, deleted } = await finished({
       uncommitted: 0,
       unmerged: 0,
     });
@@ -431,13 +429,22 @@ describe("delete session", () => {
       click({
         actionId: ACTION_DELETE_SESSION,
         value: JSON.stringify({ s: "s1" }),
-        messageTs: status.ts,
+        messageTs: reply.ts,
         threadTs: "1.1",
+        message: { text: reply.text, blocks: reply.blocks },
       }),
     );
 
     expect(deleted).toEqual(["s1"]);
-    expect(slack.updates().at(-1)?.text).toBe("Session deleted by <@UOWNER>");
+    const edited = slack.updates().at(-1)!;
+    // The answer stays; the links and the button give way to who deleted it.
+    expect(edited.ts).toBe(reply.ts);
+    expect(edited.text).toBe("Done.");
+    expect(JSON.stringify(edited.blocks)).toContain(
+      "Session deleted by <@UOWNER>",
+    );
+    expect(JSON.stringify(edited.blocks)).not.toContain(ACTION_DELETE_SESSION);
+    expect(JSON.stringify(edited.blocks)).not.toContain("Open in Argus");
     expect(slack.deps.telemetry.sessionDeleted).toHaveBeenCalledWith({
       success: true,
       had_work: false,
@@ -453,7 +460,11 @@ describe("delete session", () => {
   });
 
   it("refuses a button from another thread or a stranger", async () => {
-    const { bot, status, deleted } = await finished({
+    const {
+      bot,
+      reply: status,
+      deleted,
+    } = await finished({
       uncommitted: 0,
       unmerged: 0,
     });

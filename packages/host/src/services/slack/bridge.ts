@@ -1,14 +1,15 @@
 /**
- * An agent's turn, mirrored into its Slack thread: one status message edited
- * as the work moves (throttled, never a message per tool call), the final
- * reply as mrkdwn, and permission prompts as Approve / Deny buttons that stay
- * in step with the Mac and the phone.
+ * An agent's turn, mirrored into its Slack thread: one status reaction on the
+ * message that asked, swapped as the work moves (throttled, never per tool
+ * call), the final reply as mrkdwn carrying the session's links, and
+ * permission prompts as Approve / Deny buttons that stay in step with the Mac
+ * and the phone. An app without `reactions:write` gets a status message instead.
  */
 
+import type { SessionDeletion } from "./blocks";
 import type { SlackBotDeps } from "./deps";
 import type { SlackThread } from "./threads";
 import { warn } from "@argus/host/logger";
-import { permissionActions } from "../notifications/actions";
 import {
   crashFailure,
   resultFailure,
@@ -16,17 +17,20 @@ import {
 } from "../teammate/failure";
 import {
   failureMessage,
-  permissionAnswered,
-  permissionPrompt,
   projectName,
+  replyMessage,
   statusMessage,
 } from "./blocks";
 import { markdownToMrkdwn, truncateMrkdwn } from "./mrkdwn";
+import { PermissionPosts } from "./permissionPosts";
 import {
+  ACTIVITY_REACTION,
   type Activity,
   activityForStreamLine,
+  FINAL_ACTIVITIES,
   resultOfStreamLine,
 } from "./progress";
+import { StatusReactions } from "./statusReaction";
 
 /** Slack shows up to 40k, but a long wall in a thread helps nobody. */
 export const REPLY_LIMIT = 3500;
@@ -35,25 +39,33 @@ const AGENT_CHANNEL = /^agent:([a-z-]+):(.+)$/;
 
 interface Turn {
   activity: Activity;
-  shown: Activity | null;
+  /** A reaction on the asking message, or the fallback status message. */
+  mode: "message" | "reaction";
+  /** The message that asked, when the turn knows it. */
+  askTs: string | null;
+  /** The reaction name or activity last shown. */
+  shown: string | null;
   lastUpdate: number;
   timer: ReturnType<typeof setTimeout> | null;
   result: { text: string; failed: boolean } | null;
 }
 
-interface PostedPrompt {
-  channel: string;
-  ts: string;
-  toolName: string;
-}
-
 export class ThreadBridge {
   private turns = new Map<string, Turn>();
-  private prompts = new Map<string, PostedPrompt>();
-  /** Answers given from Slack, so the resolved message can say who. */
-  private answeredBy = new Map<string, string>();
+  private readonly reactions: StatusReactions;
+  private readonly prompts: PermissionPosts;
 
-  constructor(private readonly deps: SlackBotDeps) {}
+  constructor(private readonly deps: SlackBotDeps) {
+    this.reactions = new StatusReactions(deps);
+    this.prompts = new PermissionPosts(deps, (agentId, waiting) => {
+      const turn = waiting ? this.turnFor(agentId) : this.turns.get(agentId);
+      if (!turn || (!waiting && turn.activity !== "waiting")) {
+        return;
+      }
+      turn.activity = waiting ? "waiting" : "thinking";
+      this.scheduleStatus(agentId);
+    });
+  }
 
   private now(): number {
     return this.deps.now?.() ?? Date.now();
@@ -89,33 +101,60 @@ export class ThreadBridge {
         this.statusChanged(thread, agentId, payload as string);
         break;
       case "permission":
-        this.permissionRequested(
-          thread,
-          agentId,
-          payload as {
-            tool_use_id: string;
-            tool_name: string;
-            tool_input: Record<string, unknown>;
-          },
-        ).catch(() => undefined);
+        this.prompts
+          .requested(
+            thread,
+            agentId,
+            payload as {
+              tool_use_id: string;
+              tool_name: string;
+              tool_input: Record<string, unknown>;
+            },
+          )
+          .catch(() => undefined);
         break;
       case "permission-resolved":
       case "permission-cancel":
-        this.permissionResolved(
-          agentId,
-          payload as { tool_use_id: string; decision?: "allow" | "deny" },
-        ).catch(() => undefined);
+        this.prompts
+          .resolved(
+            agentId,
+            payload as { tool_use_id: string; decision?: "allow" | "deny" },
+          )
+          .catch(() => undefined);
         break;
     }
   }
 
-  /** A new turn starts: post its status message at the bottom of the thread. */
-  async beginTurn(thread: SlackThread): Promise<void> {
+  /**
+   * A new turn starts: 👀 on the message that asked (`askTs`), or, when the
+   * app can't react, a status message at the bottom of the thread.
+   */
+  async beginTurn(thread: SlackThread, askTs: string): Promise<void> {
+    const reacted = await this.reactions.show(
+      thread,
+      askTs,
+      ACTIVITY_REACTION.starting,
+    );
+    if (!reacted) {
+      await this.postStatusMessage(thread);
+    }
+    if (thread.agentId) {
+      const turn = this.turnFor(thread.agentId);
+      turn.activity = "thinking";
+      turn.mode = reacted ? "reaction" : "message";
+      turn.askTs = askTs;
+      if (reacted) {
+        turn.shown = ACTIVITY_REACTION.starting;
+        turn.lastUpdate = this.now();
+        this.scheduleStatus(thread.agentId);
+      }
+    }
+  }
+
+  private async postStatusMessage(thread: SlackThread): Promise<void> {
     const message = statusMessage({
       activity: thread.agentId ? "thinking" : "starting",
-      project:
-        thread.teammate?.name ??
-        (thread.repoRoot ? projectName(thread.repoRoot) : "Argus"),
+      project: this.projectLabel(thread),
       links: thread.sessionId
         ? this.deps.links(thread.sessionId, thread.agentId)
         : null,
@@ -132,13 +171,26 @@ export class ThreadBridge {
     } catch (e) {
       warn(`[slack] couldn't post the status message: ${String(e)}`);
     }
-    if (thread.agentId) {
-      this.turnFor(thread.agentId).activity = "thinking";
-    }
+  }
+
+  private projectLabel(thread: SlackThread): string {
+    return (
+      thread.teammate?.name ??
+      (thread.repoRoot ? projectName(thread.repoRoot) : "Argus")
+    );
+  }
+
+  /** A finished project session's Delete session; a teammate's is not deleted from here. */
+  private async deletionFor(
+    thread: SlackThread,
+  ): Promise<SessionDeletion | null> {
+    return !thread.teammate && thread.sessionId && this.deps.sessionDeletion
+      ? await this.deps.sessionDeletion(thread.sessionId).catch(() => null)
+      : null;
   }
 
   noteAnswer(agentId: string, toolUseId: string, userId: string): void {
-    this.answeredBy.set(`${agentId}:${toolUseId}`, userId);
+    this.prompts.noteAnswer(agentId, toolUseId, userId);
   }
 
   private agentStarted(info: {
@@ -166,6 +218,8 @@ export class ThreadBridge {
     if (!turn) {
       turn = {
         activity: "starting",
+        mode: this.reactions.available ? "reaction" : "message",
+        askTs: null,
         shown: null,
         lastUpdate: 0,
         timer: null,
@@ -207,29 +261,35 @@ export class ThreadBridge {
   private async showStatus(agentId: string): Promise<void> {
     const thread = this.deps.threads.byAgent(agentId);
     const turn = this.turns.get(agentId);
-    if (!thread?.statusTs || !thread.sessionId || !turn) {
+    if (!thread?.sessionId || !turn) {
       return;
     }
-    if (turn.shown === turn.activity) {
+    if (turn.mode === "reaction") {
+      const name = ACTIVITY_REACTION[turn.activity];
+      if (turn.shown === name) {
+        return;
+      }
+      turn.shown = name;
+      turn.lastUpdate = this.now();
+      const askTs = turn.askTs ?? thread.reaction?.ts ?? thread.threadTs;
+      await this.reactions.show(thread, askTs, name);
+
+      return;
+    }
+    if (!thread.statusTs || turn.shown === turn.activity) {
       return;
     }
     turn.shown = turn.activity;
     turn.lastUpdate = this.now();
-    const finished = ["done", "failed", "stopped"].includes(turn.activity);
-    // A teammate's conversation is not a session anyone deletes from here.
-    const deletion =
-      finished && !thread.teammate && this.deps.sessionDeletion
-        ? await this.deps.sessionDeletion(thread.sessionId).catch(() => null)
-        : null;
+    const finished = FINAL_ACTIVITIES.includes(turn.activity);
+    const deletion = finished ? await this.deletionFor(thread) : null;
     try {
       await this.deps.api.updateMessage({
         channel: thread.channel,
         ts: thread.statusTs,
         ...statusMessage({
           activity: turn.activity,
-          project:
-            thread.teammate?.name ??
-            (thread.repoRoot ? projectName(thread.repoRoot) : "Argus"),
+          project: this.projectLabel(thread),
           links: this.deps.links(thread.sessionId, agentId),
           deletion,
         }),
@@ -244,27 +304,46 @@ export class ThreadBridge {
     agentId: string,
     status: string,
   ): void {
-    const turn = this.turnFor(agentId);
-    if (status === "running" && turn.activity === "starting") {
-      turn.activity = "thinking";
-      this.scheduleStatus(agentId);
+    if (status === "running") {
+      const turn = this.turnFor(agentId);
+      if (turn.activity === "starting") {
+        turn.activity = "thinking";
+        this.scheduleStatus(agentId);
+      }
 
       return;
     }
     if (status === "idle") {
-      if (turn.result) {
+      const turn = this.turns.get(agentId);
+      if (turn?.result) {
         this.finish(thread, agentId, turn).catch(() => undefined);
       }
 
       return;
     }
     if (status === "stopped" || status === "error") {
+      const live = this.turns.has(agentId);
+      const turn = this.turnFor(agentId);
+      // Stopping an idle agent doesn't undo how its last turn ended.
+      if (status === "stopped" && !live && turn.mode === "reaction") {
+        this.turns.delete(agentId);
+
+        return;
+      }
       turn.activity = status === "error" ? "failed" : "stopped";
-      const crashed =
-        status === "error"
-          ? this.postFailure(thread, agentId, crashFailure(null, this.now()))
-          : Promise.resolve();
-      crashed
+      let posted: Promise<void> = Promise.resolve();
+      if (status === "error") {
+        posted = this.postFailure(
+          thread,
+          agentId,
+          crashFailure(null, this.now()),
+          turn,
+        );
+      } else if (turn.mode === "reaction") {
+        // No status message carries the links, so the stop gets a short reply.
+        posted = this.postReply(thread, agentId, "Stopped.");
+      }
+      posted
         .then(() => this.settle(thread, agentId, turn))
         .catch(() => undefined);
     }
@@ -278,9 +357,6 @@ export class ThreadBridge {
     const result = turn.result!;
     turn.result = null;
     turn.activity = result.failed ? "failed" : "done";
-    const links = thread.sessionId
-      ? this.deps.links(thread.sessionId, agentId)
-      : null;
     if (result.failed) {
       await this.postFailure(
         thread,
@@ -290,33 +366,66 @@ export class ThreadBridge {
           this.deps.limitResetAt?.(agentId) ?? null,
           this.now(),
         ),
+        turn,
       );
       await this.settle(thread, agentId, turn);
 
       return;
     }
-    let body = "Done.";
-    if (result.text.trim()) {
-      body = truncateMrkdwn(
-        markdownToMrkdwn(result.text),
-        REPLY_LIMIT,
-        links?.app ?? null,
-      );
+    if (turn.mode === "reaction") {
+      await this.postReply(thread, agentId, result.text);
+    } else {
+      try {
+        await this.deps.api.postMessage({
+          channel: thread.channel,
+          threadTs: thread.threadTs,
+          text: this.replyBody(thread, agentId, result.text),
+        });
+      } catch (e) {
+        warn(`[slack] couldn't post the reply: ${String(e)}`);
+      }
     }
+    await this.settle(thread, agentId, turn);
+  }
+
+  private replyBody(
+    thread: SlackThread,
+    agentId: string,
+    text: string,
+  ): string {
+    const links = thread.sessionId
+      ? this.deps.links(thread.sessionId, agentId)
+      : null;
+    const body = text.trim()
+      ? truncateMrkdwn(markdownToMrkdwn(text), REPLY_LIMIT, links?.app ?? null)
+      : "Done.";
+
     // A teammate speaks as itself; the bot posts for every one of them.
-    if (thread.teammate?.name) {
-      body = `*${thread.teammate.name}:* ${body}`;
-    }
+    return thread.teammate?.name ? `*${thread.teammate.name}:* ${body}` : body;
+  }
+
+  /** The turn's one message: the answer, its links and Delete session. */
+  private async postReply(
+    thread: SlackThread,
+    agentId: string,
+    text: string,
+  ): Promise<void> {
     try {
       await this.deps.api.postMessage({
         channel: thread.channel,
         threadTs: thread.threadTs,
-        text: body,
+        ...replyMessage({
+          body: this.replyBody(thread, agentId, text),
+          project: this.projectLabel(thread),
+          links: thread.sessionId
+            ? this.deps.links(thread.sessionId, agentId)
+            : null,
+          deletion: await this.deletionFor(thread),
+        }),
       });
     } catch (e) {
       warn(`[slack] couldn't post the reply: ${String(e)}`);
     }
-    await this.settle(thread, agentId, turn);
   }
 
   /** Why the turn stopped; a teammate's conversation also gets Resume. */
@@ -324,7 +433,11 @@ export class ThreadBridge {
     thread: SlackThread,
     agentId: string,
     failure: TeammateThreadFailure,
+    turn: Turn,
   ): Promise<void> {
+    // Without a status message, the failure carries Delete session.
+    const deletion =
+      turn.mode === "reaction" ? await this.deletionFor(thread) : null;
     try {
       await this.deps.api.postMessage({
         channel: thread.channel,
@@ -336,6 +449,7 @@ export class ThreadBridge {
           links: thread.sessionId
             ? this.deps.links(thread.sessionId, agentId)
             : null,
+          deletion,
         }),
       });
     } catch (e) {
@@ -361,85 +475,6 @@ export class ThreadBridge {
     this.turns.delete(agentId);
   }
 
-  private async permissionRequested(
-    thread: SlackThread,
-    agentId: string,
-    request: {
-      tool_use_id: string;
-      tool_name: string;
-      tool_input: Record<string, unknown>;
-    },
-  ): Promise<void> {
-    const key = `${agentId}:${request.tool_use_id}`;
-    if (this.prompts.has(key)) {
-      return;
-    }
-    const answerable = permissionActions(request.tool_name).length > 0;
-    const message = permissionPrompt({
-      ref: { agentId, toolUseId: request.tool_use_id },
-      toolName: request.tool_name,
-      toolInput: request.tool_input ?? {},
-      answerable,
-      links: thread.sessionId
-        ? this.deps.links(thread.sessionId, agentId)
-        : null,
-    });
-    const turn = this.turnFor(agentId);
-    turn.activity = "waiting";
-    this.scheduleStatus(agentId);
-    try {
-      const posted = await this.deps.api.postMessage({
-        channel: thread.channel,
-        threadTs: thread.threadTs,
-        ...message,
-      });
-      this.prompts.set(key, {
-        channel: posted.channel,
-        ts: posted.ts,
-        toolName: request.tool_name,
-      });
-    } catch (e) {
-      warn(`[slack] couldn't post the permission prompt: ${String(e)}`);
-    }
-  }
-
-  private async permissionResolved(
-    agentId: string,
-    payload: { tool_use_id: string; decision?: "allow" | "deny" },
-  ): Promise<void> {
-    const key = `${agentId}:${payload.tool_use_id}`;
-    const posted = this.prompts.get(key);
-    if (!posted) {
-      return;
-    }
-    this.prompts.delete(key);
-    const by = this.answeredBy.get(key) ?? null;
-    this.answeredBy.delete(key);
-    const turn = this.turns.get(agentId);
-    if (turn?.activity === "waiting") {
-      turn.activity = "thinking";
-      this.scheduleStatus(agentId);
-    }
-    try {
-      await this.deps.api.updateMessage({
-        channel: posted.channel,
-        ts: posted.ts,
-        ...(payload.decision
-          ? permissionAnswered({
-              toolName: posted.toolName,
-              decision: payload.decision,
-              by,
-            })
-          : {
-              text: `The agent withdrew its request for \`${posted.toolName}\`.`,
-              blocks: [],
-            }),
-      });
-    } catch (e) {
-      warn(`[slack] couldn't update the permission prompt: ${String(e)}`);
-    }
-  }
-
   dispose(): void {
     for (const turn of this.turns.values()) {
       if (turn.timer) {
@@ -447,6 +482,6 @@ export class ThreadBridge {
       }
     }
     this.turns.clear();
-    this.prompts.clear();
+    this.prompts.dispose();
   }
 }

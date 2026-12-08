@@ -144,6 +144,9 @@ private struct SlackConnectionGroup: View {
           }
         }
       }
+      if status.configured, let warning = status.warning {
+        SlackUpdateAppRow(status: status, warning: warning)
+      }
       if !status.configured {
         SlackTokenRows(app: status.app)
       } else if let owner = status.owner {

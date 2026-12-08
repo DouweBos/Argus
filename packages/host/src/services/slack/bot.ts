@@ -262,7 +262,12 @@ export class SlackBot {
         }
         this.deps.threads.put(message.channel, root, {
           kind: message.isDm ? "dm" : "channel",
-          pending: { text, files: message.files, userId: message.user },
+          pending: {
+            text,
+            files: message.files,
+            userId: message.user,
+            ts: message.ts,
+          },
         });
         try {
           await this.deps.api.postMessage({
@@ -346,7 +351,8 @@ export class SlackBot {
     const next = this.deps.threads.put(thread.channel, thread.threadTs, {
       agentId: sent.agentId,
     });
-    await this.bridge.beginTurn(next);
+    // No Slack message asked, so the thread's first one shows the status.
+    await this.bridge.beginTurn(next, thread.threadTs);
   }
 
   private async tryClaim(
@@ -384,7 +390,7 @@ export class SlackBot {
 
   private async start(
     where: { channel: string; threadTs: string },
-    message: { isDm: boolean; files: SlackFileRef[] },
+    message: { isDm: boolean; files: SlackFileRef[]; ts?: string },
     text: string,
     repoRoot: string,
   ): Promise<void> {
@@ -398,7 +404,7 @@ export class SlackBot {
       resumeRef: null,
       pending: null,
     });
-    await this.bridge.beginTurn(thread);
+    await this.bridge.beginTurn(thread, message.ts ?? where.threadTs);
     let started;
     try {
       started = await this.deps.startSession(repoRoot, prompt, images);
@@ -486,7 +492,7 @@ export class SlackBot {
     const next = this.deps.threads.put(thread.channel, thread.threadTs, {
       agentId: sent.agentId,
     });
-    await this.bridge.beginTurn(next);
+    await this.bridge.beginTurn(next, message.ts);
 
     return true;
   }
@@ -561,7 +567,7 @@ export class SlackBot {
     }
     await this.start(
       where,
-      { isDm: thread.kind === "dm", files: pending.files },
+      { isDm: thread.kind === "dm", files: pending.files, ts: pending.ts },
       pending.text,
       repoRoot,
     );

@@ -8494,6 +8494,7 @@ data class SlackStatus(
   @SerialName("configured") val configured: Boolean,
   @SerialName("state") val state: SlackConnectionState,
   @SerialName("error") @EncodeDefault val error: String? = null,
+  @SerialName("warning") val warning: String? = null,
   @SerialName("workspace") @EncodeDefault val workspace: String? = null,
   @SerialName("bot_name") @EncodeDefault val botName: String? = null,
   @SerialName("owner") @EncodeDefault val owner: SlackUser? = null,

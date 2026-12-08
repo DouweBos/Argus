@@ -54,6 +54,8 @@ export const SlackStatus = z.object({
   state: SlackConnectionState,
   /** Why the socket is down, as a sentence. */
   error: z.string().nullable(),
+  /** A setup problem that leaves the bot working, as a sentence; optional so older hosts still decode. */
+  warning: z.string().nullish(),
   workspace: z.string().nullable(),
   bot_name: z.string().nullable(),
   /** The member who claimed the bot; drives it when `allowed_users` is empty. */

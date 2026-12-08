@@ -19,6 +19,8 @@ export interface PendingAsk {
   text: string;
   files: SlackFileRef[];
   userId: string;
+  /** The message that asked; missing on older records. */
+  ts?: string;
 }
 
 /** A session started from a proposal card, watched so its teammate can report back. */
@@ -38,8 +40,10 @@ export interface SlackThread {
   agentId: string | null;
   /** The runner's conversation id, to resume once the agent is gone. */
   resumeRef: string | null;
-  /** The "working on it" message that gets edited with progress. */
+  /** The "working on it" message, for apps without `reactions:write`. */
   statusTs: string | null;
+  /** The message the current turn's status reaction is on, and that reaction. */
+  reaction?: { ts: string; name: string } | null;
   /** Set while the thread waits for a project pick. */
   pending: PendingAsk | null;
   /** A teammate's conversation instead of a project session. Missing on older records. */

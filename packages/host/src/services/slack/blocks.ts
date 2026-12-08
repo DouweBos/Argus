@@ -8,7 +8,7 @@ import type { TeammateThreadFailure } from "../teammate/failure";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { escapeText } from "./mrkdwn";
-import { ACTIVITY_LABEL, type Activity } from "./progress";
+import { ACTIVITY_LABEL, type Activity, FINAL_ACTIVITIES } from "./progress";
 
 export const ACTION_PICK_PROJECT = "argus_pick_project";
 export const ACTION_ALLOW = "argus_permission_allow";
@@ -67,6 +67,62 @@ export function deletionWarning(d: SessionDeletion): string {
   ].join(" ");
 }
 
+function contextBlock(project: string, links: SessionLinks | null): SlackBlock {
+  const context = [`*${escapeText(project)}*`];
+  if (links) {
+    context.push(linkLine(links));
+  }
+
+  return {
+    type: "context",
+    elements: [{ type: "mrkdwn", text: context.join("  ·  ") }],
+  };
+}
+
+function deleteActions(d: SessionDeletion): SlackBlock {
+  return {
+    type: "actions",
+    elements: [
+      {
+        type: "button",
+        action_id: ACTION_DELETE_SESSION,
+        text: { type: "plain_text", text: "Delete session" },
+        value: JSON.stringify({ s: d.sessionId }),
+        confirm: {
+          title: { type: "plain_text", text: "Delete this session?" },
+          text: { type: "plain_text", text: deletionWarning(d) },
+          confirm: { type: "plain_text", text: "Delete" },
+          deny: { type: "plain_text", text: "Cancel" },
+          style: "danger",
+        },
+      },
+    ],
+  };
+}
+
+/** Slack caps a section's text at 3000 characters. */
+const SECTION_LIMIT = 3000;
+
+function sections(text: string): SlackBlock[] {
+  const out: SlackBlock[] = [];
+  let rest = text;
+  while (rest.length > 0) {
+    let cut = rest.length;
+    if (cut > SECTION_LIMIT) {
+      const newline = rest.lastIndexOf("\n", SECTION_LIMIT);
+      cut = newline > 0 ? newline : SECTION_LIMIT;
+    }
+    out.push({
+      type: "section",
+      text: { type: "mrkdwn", text: rest.slice(0, cut) },
+    });
+    rest = rest.slice(cut).replace(/^\n/, "");
+  }
+
+  return out;
+}
+
+/** The status message, for apps without `reactions:write`. */
 export function statusMessage(opts: {
   activity: Activity;
   project: string;
@@ -75,56 +131,62 @@ export function statusMessage(opts: {
   deletion?: SessionDeletion | null;
 }): { text: string; blocks: SlackBlock[] } {
   const label = ACTIVITY_LABEL[opts.activity];
-  const finished = ["done", "failed", "stopped"].includes(opts.activity);
+  const finished = FINAL_ACTIVITIES.includes(opts.activity);
   const headline = finished ? label : `Working on it: ${label.toLowerCase()}`;
-  const context = [`*${escapeText(opts.project)}*`];
-  if (opts.links) {
-    context.push(linkLine(opts.links));
-  }
-
   const blocks: SlackBlock[] = [
     { type: "section", text: { type: "mrkdwn", text: `*${headline}*` } },
-    {
-      type: "context",
-      elements: [{ type: "mrkdwn", text: context.join("  ·  ") }],
-    },
+    contextBlock(opts.project, opts.links),
   ];
   if (finished && opts.deletion) {
-    const d = opts.deletion;
-    blocks.push({
-      type: "actions",
-      elements: [
-        {
-          type: "button",
-          action_id: ACTION_DELETE_SESSION,
-          text: { type: "plain_text", text: "Delete session" },
-          value: JSON.stringify({ s: d.sessionId }),
-          confirm: {
-            title: { type: "plain_text", text: "Delete this session?" },
-            text: { type: "plain_text", text: deletionWarning(d) },
-            confirm: { type: "plain_text", text: "Delete" },
-            deny: { type: "plain_text", text: "Cancel" },
-            style: "danger",
-          },
-        },
-      ],
-    });
+    blocks.push(deleteActions(opts.deletion));
   }
 
   return { text: headline, blocks };
 }
 
-/** The status message once someone deleted the session from Slack. */
-export function sessionDeletedMessage(opts: { project: string; by: string }): {
-  text: string;
-  blocks: SlackBlock[];
-} {
-  const text = `Session deleted by <@${opts.by}>`;
+/** The agent's answer, with its links and, once a project session is done, Delete session. */
+export function replyMessage(opts: {
+  body: string;
+  project: string;
+  links: SessionLinks | null;
+  deletion?: SessionDeletion | null;
+}): { text: string; blocks: SlackBlock[] } {
+  const blocks = [
+    ...sections(opts.body),
+    contextBlock(opts.project, opts.links),
+  ];
+  if (opts.deletion) {
+    blocks.push(deleteActions(opts.deletion));
+  }
+
+  return { text: opts.body, blocks };
+}
+
+/**
+ * The message whose Delete session was pressed: its words stay, the links and
+ * the button give way to who deleted it.
+ */
+export function sessionDeletedMessage(opts: {
+  project: string;
+  by: string;
+  message?: { text: string; blocks: SlackBlock[] } | null;
+}): { text: string; blocks: SlackBlock[] } {
+  const line = `Session deleted by <@${opts.by}>`;
+  const kept = (opts.message?.blocks ?? []).filter((b) => b.type === "section");
+  const deleted: SlackBlock = {
+    type: "context",
+    elements: [
+      { type: "mrkdwn", text: `*${escapeText(opts.project)}*  ·  ${line}` },
+    ],
+  };
+  if (opts.message && kept.length > 0) {
+    return { text: opts.message.text || line, blocks: [...kept, deleted] };
+  }
 
   return {
-    text,
+    text: line,
     blocks: [
-      { type: "section", text: { type: "mrkdwn", text: `*${text}*` } },
+      { type: "section", text: { type: "mrkdwn", text: `*${line}*` } },
       {
         type: "context",
         elements: [{ type: "mrkdwn", text: `*${escapeText(opts.project)}*` }],
@@ -312,6 +374,8 @@ export function failureMessage(opts: {
   speaker: string | null;
   resumable: boolean;
   links: SessionLinks | null;
+  /** A project session whose turn is over offers Delete session. */
+  deletion?: SessionDeletion | null;
 }): { text: string; blocks: SlackBlock[] } {
   const line = failureLine(opts.failure);
   const text = opts.speaker ? `*${escapeText(opts.speaker)}:* ${line}` : line;
@@ -337,6 +401,9 @@ export function failureMessage(opts: {
       type: "context",
       elements: [{ type: "mrkdwn", text: linkLine(opts.links) }],
     });
+  }
+  if (opts.deletion) {
+    blocks.push(deleteActions(opts.deletion));
   }
 
   return { text, blocks };

@@ -22,6 +22,8 @@ interface Connection {
 }
 
 const connections = new Map<string, Connection>();
+/** A setup problem that leaves the bot working, by workspace. */
+const warnings = new Map<string, string>();
 const threadStores = new Map<string, SlackThreadStore>();
 
 /** The workspace's Slack threads, one file each. */
@@ -43,6 +45,14 @@ export function connectionState(teamId: string): Connection {
   return { ...(connections.get(teamId) ?? { state: "off", error: null }) };
 }
 
+export function setSlackWarning(teamId: string, warning: string | null): void {
+  if (warning) {
+    warnings.set(teamId, warning);
+  } else {
+    warnings.delete(teamId);
+  }
+}
+
 export function setConnectionState(
   teamId: string,
   state: SlackConnectionState,
@@ -57,6 +67,7 @@ function offStatus(): SlackStatus {
     configured: false,
     state: "off",
     error: null,
+    warning: null,
     workspace: null,
     bot_name: null,
     owner: null,
@@ -82,6 +93,7 @@ export function slackOverview(): SlackOverview {
           configured: connected,
           state: connected ? connection.state : "off",
           error: connected ? connection.error : null,
+          warning: connected ? (warnings.get(identity.teamId) ?? null) : null,
           workspace: identity.workspace,
           bot_name: identity.botName,
           owner: config.owner,

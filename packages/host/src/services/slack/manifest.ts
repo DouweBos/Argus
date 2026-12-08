@@ -14,6 +14,7 @@ export const SLACK_BOT_SCOPES = [
   "im:history",
   "im:read",
   "im:write",
+  "reactions:write",
   "users:read",
 ];
 

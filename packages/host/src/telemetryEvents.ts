@@ -654,6 +654,8 @@ export interface EventMap {
   slack_unknown_handle: { suggested: boolean; answered: boolean };
   /** Delete session on a finished session's status message. */
   slack_session_deleted: { success: boolean; had_work: boolean };
+  /** A workspace's app can't react, so turn status went back to a message. Once per connection. */
+  slack_status_fallback: { reason: "missing_scope" };
   slack_untagged_route_set: {
     route: "session" | "teammate";
     teammate: "front_desk" | "none" | "picked";

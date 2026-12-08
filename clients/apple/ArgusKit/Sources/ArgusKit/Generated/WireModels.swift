@@ -22779,6 +22779,7 @@ extension ArgusProtocol {
     public var configured: Bool
     public var state: SlackConnectionState
     public var error: String?
+    public var warning: String?
     public var workspace: String?
     public var botName: String?
     public var owner: SlackUser?
@@ -22796,6 +22797,7 @@ extension ArgusProtocol {
       case configured = "configured"
       case state = "state"
       case error = "error"
+      case warning = "warning"
       case workspace = "workspace"
       case botName = "bot_name"
       case owner = "owner"
@@ -22809,11 +22811,12 @@ extension ArgusProtocol {
       case untaggedTeammateId = "untagged_teammate_id"
     }
 
-    public init(teamId: String? = nil, configured: Bool, state: SlackConnectionState, error: String? = nil, workspace: String? = nil, botName: String? = nil, owner: SlackUser? = nil, claimCode: String? = nil, defaultProject: String? = nil, mappings: [SlackChannelMapping], allowedUsers: [SlackUser], threadCount: Double, app: SlackApp? = nil, untaggedRoute: SlackUntaggedRoute? = nil, untaggedTeammateId: String? = nil) {
+    public init(teamId: String? = nil, configured: Bool, state: SlackConnectionState, error: String? = nil, warning: String? = nil, workspace: String? = nil, botName: String? = nil, owner: SlackUser? = nil, claimCode: String? = nil, defaultProject: String? = nil, mappings: [SlackChannelMapping], allowedUsers: [SlackUser], threadCount: Double, app: SlackApp? = nil, untaggedRoute: SlackUntaggedRoute? = nil, untaggedTeammateId: String? = nil) {
       self.teamId = teamId
       self.configured = configured
       self.state = state
       self.error = error
+      self.warning = warning
       self.workspace = workspace
       self.botName = botName
       self.owner = owner
@@ -22833,6 +22836,7 @@ extension ArgusProtocol {
       try c.encode(configured, forKey: .configured)
       try c.encode(state, forKey: .state)
       try c.encode(error, forKey: .error)
+      try c.encodeIfPresent(warning, forKey: .warning)
       try c.encode(workspace, forKey: .workspace)
       try c.encode(botName, forKey: .botName)
       try c.encode(owner, forKey: .owner)

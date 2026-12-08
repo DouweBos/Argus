@@ -69,6 +69,7 @@
         approval("approve-runner-waiting", .awaitingSubject(name: "Alex's MacBook Air", app: "Proteus runner")),
         slack("connected", GalleryFixtures.slackConnected),
         slack("two-workspaces", GalleryFixtures.slackTwoWorkspaces),
+        slack("needs-update", GalleryFixtures.slackNeedsUpdate),
         slack("disconnected", GalleryFixtures.slackDisconnected),
         slack("claim", GalleryFixtures.slackClaimPending),
         slack("not-connected", GalleryFixtures.slackNotConnected),

@@ -40,6 +40,8 @@ export interface SlackTelemetry {
   /** A message opened with an `@handle` no teammate has. */
   unknownHandle: (props: { suggested: boolean; answered: boolean }) => void;
   sessionDeleted: (props: { success: boolean; had_work: boolean }) => void;
+  /** The app lacks `reactions:write`, so status went back to a message. */
+  statusFallback: () => void;
 }
 
 /** Proposals a teammate raised in a Slack thread, as the card needs them. */
@@ -59,7 +61,13 @@ export interface PendingPrompt {
 export interface SlackBotDeps {
   api: Pick<
     SlackApi,
-    "download" | "permalink" | "postMessage" | "updateMessage" | "userName"
+    | "addReaction"
+    | "download"
+    | "permalink"
+    | "postMessage"
+    | "removeReaction"
+    | "updateMessage"
+    | "userName"
   >;
   threads: SlackThreadStore;
   config: () => SlackConfig;
@@ -140,5 +148,7 @@ export interface SlackBotDeps {
     ts: string;
     threadTs: string | null;
   }) => void;
+  /** The app can't react (an install from before `reactions:write`); null clears it. */
+  setWarning?: (warning: string | null) => void;
   now?: () => number;
 }

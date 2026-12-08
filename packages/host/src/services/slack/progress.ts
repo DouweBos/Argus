@@ -1,6 +1,7 @@
 /**
- * What the agent is doing, in a few words, read off its stream. The Slack
- * status message shows this instead of every tool call.
+ * What the agent is doing, in a few words, read off its stream. Slack shows
+ * this as a reaction (or, without the scope, a status message) instead of
+ * every tool call.
  */
 
 import { resultSubtype } from "../agent/models";
@@ -33,6 +34,31 @@ export const ACTIVITY_LABEL: Record<Activity, string> = {
   failed: "Stopped with an error",
   stopped: "Stopped",
 };
+
+/**
+ * The status reaction on the message that asked, by coarse state: picked up,
+ * working, waiting on you, then how it ended. Slack emoji names.
+ */
+export const ACTIVITY_REACTION: Record<Activity, string> = {
+  starting: "eyes",
+  thinking: "hourglass_flowing_sand",
+  reading: "hourglass_flowing_sand",
+  searching: "hourglass_flowing_sand",
+  editing: "hourglass_flowing_sand",
+  testing: "hourglass_flowing_sand",
+  running: "hourglass_flowing_sand",
+  browsing: "hourglass_flowing_sand",
+  waiting: "raised_hand",
+  done: "white_check_mark",
+  failed: "x",
+  stopped: "black_square_for_stop",
+};
+
+export const FINAL_ACTIVITIES: readonly Activity[] = [
+  "done",
+  "failed",
+  "stopped",
+];
 
 const TEST_COMMAND =
   /\b(test|tests|vitest|jest|pytest|xcodebuild\s+test|swift\s+test|gradlew\s+\S*test|go\s+test|cargo\s+test|rspec|mocha|playwright)\b/i;

@@ -37,6 +37,13 @@ public struct SlackStatusRows: View {
         label: status.configured ? SlackLabels.state(status.state) : "Not connected",
         tone: status.configured ? SlackLabels.tone(status.state) : .muted)
     }
+    if status.configured, let warning = status.warning {
+      HStack(spacing: 8) {
+        MutedText(warning, lineLimit: 3)
+        Spacer(minLength: 6)
+        Badge(label: "Update app", tone: .warning)
+      }
+    }
     if status.configured {
       HStack(spacing: 8) {
         BodyText("Owner")

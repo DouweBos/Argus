@@ -146,6 +146,31 @@ export class SlackApi {
     });
   }
 
+  /** Needs `reactions:write`; reacting twice with the same emoji is fine. */
+  async addReaction(channel: string, ts: string, name: string): Promise<void> {
+    try {
+      await this.call("reactions.add", { channel, timestamp: ts, name });
+    } catch (e) {
+      if (!(e instanceof SlackApiError && e.code === "already_reacted")) {
+        throw e;
+      }
+    }
+  }
+
+  async removeReaction(
+    channel: string,
+    ts: string,
+    name: string,
+  ): Promise<void> {
+    try {
+      await this.call("reactions.remove", { channel, timestamp: ts, name });
+    } catch (e) {
+      if (!(e instanceof SlackApiError && e.code === "no_reaction")) {
+        throw e;
+      }
+    }
+  }
+
   /** A message's web link; needs no scope beyond reading its channel. Null on failure. */
   async permalink(channel: string, ts: string): Promise<string | null> {
     try {
