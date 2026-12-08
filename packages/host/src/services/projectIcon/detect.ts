@@ -27,7 +27,7 @@ import { decodeIcon, encodePng, looksLikeIcon, shrink } from "./image";
 const log = createLogger("projectIcon");
 
 /** Icons change rarely; look again after this long. */
-const TTL_MS = 10 * 60 * 1000;
+const TTL_MS = 24 * 60 * 60 * 1000;
 /** Bigger than any real icon; past this it's art, not an icon. */
 const MAX_BYTES = 4 * 1024 * 1024;
 
