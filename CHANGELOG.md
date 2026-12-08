@@ -1,5 +1,20 @@
 # argus
 
+## 0.86.1
+
+### Patch Changes
+
+- 3691460: A failed clone explains the cause git gave first instead of a generic "Could not read from remote repository."
+- 3691460: A formatter that times out is stopped along with anything it started, instead of leaving a background process behind.
+- 994a6b2: The web app now loads when a host serves it over plain HTTP on a local network address, instead of stopping with an error.
+- 3691460: A custom agent runner or tool configured with a full path to its program is found on Windows instead of showing as not installed.
+- 3691460: Code search and symbol results on Windows name files with forward slashes, so opening a result goes to the right file.
+- 3691460: Deleting a session on Windows waits for its language servers to exit, so the worktree folder can be removed.
+- 3691460: Forking a session on Windows carries over the uncommitted edits made before the fork point, as it does on the Mac.
+- 3691460: On Windows, a blueprint's related projects are saved with forward slashes so the project settings work for teammates on any OS, and artifact search and skill install messages name files the same way.
+- 3691460: Moving worktrees to another folder on Windows no longer fails for checkouts with submodules.
+- 3691460: Closing a terminal on Windows right after opening it no longer crashes the background service.
+
 ## 0.86.0
 
 ### Minor Changes
