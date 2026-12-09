@@ -37,15 +37,18 @@ public struct UsageLimitsStrip: View {
   }
 }
 
-/// One plan window as a single line: label, reset, what's left, and a thin bar.
+/// One plan window as a single line: label, reset, what's left, and a thin bar;
+/// with `showsPace`, the bar carries an unlabelled pace tick.
 public struct UsageMeterLine: View {
   @Environment(\.theme) private var theme
   let window: ArgusProtocol.UsageLimitWindow
   let now: Date
+  let showsPace: Bool
 
-  public init(window: ArgusProtocol.UsageLimitWindow, now: Date) {
+  public init(window: ArgusProtocol.UsageLimitWindow, now: Date, showsPace: Bool = false) {
     self.window = window
     self.now = now
+    self.showsPace = showsPace
   }
 
   public var body: some View {
@@ -68,7 +71,11 @@ public struct UsageMeterLine: View {
         Text("\(left)% left").monospacedDigit().foregroundStyle(tone == .accent ? theme.textSecondary : tone.color(theme))
       }
       .font(.scaled(size: 11))
-      UsageBar(fraction: UsageLimitFormat.fraction(usedPercent: window.usedPercent), tone: tone)
+      UsageBar(
+        fraction: UsageLimitFormat.fraction(usedPercent: window.usedPercent), tone: tone,
+        pace: showsPace
+          ? UsageLimitFormat.paceFraction(resetsAtMs: window.resetsAt, windowMinutes: window.windowMinutes, now: now) : nil,
+        labelsPace: false)
     }
     .accessibilityElement(children: .combine)
   }

@@ -51,9 +51,9 @@ private fun MeterGroup(group: UsageLimitGroup, named: Boolean, nowMs: Long, spac
   }
 }
 
-/** One plan window as a single line: label, reset, what's left, and a thin bar of what's used. */
+/** One plan window as a single line: label, reset, what's left, and a thin bar of what's used; with [showsPace], an unlabelled pace tick on it. */
 @Composable
-fun UsageMeterLine(window: UsageLimitWindow, nowMs: Long, modifier: Modifier = Modifier) {
+fun UsageMeterLine(window: UsageLimitWindow, nowMs: Long, modifier: Modifier = Modifier, showsPace: Boolean = false) {
   val theme = ArgusTheme.colors
   val tone = UsageLimitFormat.level(window.usedPercent).tone()
   val left = UsageLimitFormat.percentLeft(window.usedPercent)
@@ -78,7 +78,11 @@ fun UsageMeterLine(window: UsageLimitWindow, nowMs: Long, modifier: Modifier = M
         style = argusFont(11).copy(fontFeatureSettings = "tnum"),
       )
     }
-    UsageBar(UsageLimitFormat.fraction(window.usedPercent), tone)
+    UsageBar(
+      UsageLimitFormat.fraction(window.usedPercent), tone,
+      pace = if (showsPace) UsageLimitFormat.paceFraction(window.resetsAt, window.windowMinutes, nowMs) else null,
+      labelsPace = false,
+    )
   }
 }
 

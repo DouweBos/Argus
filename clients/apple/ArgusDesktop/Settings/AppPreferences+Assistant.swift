@@ -101,6 +101,7 @@ extension AppPreferences {
     .bool("language_servers_enabled", "Language servers for the code view.", \.languageServersEnabled),
     .bool("show_in_menu_bar", "Argus's item in the macOS menu bar.", \.showInMenuBar),
     .bool("usage_limits_in_details", "Plan limits in the session details card.", \.showUsageLimitsInDetails),
+    .bool("pin_usage_in_sidebar", "Session limits pinned above the sidebar's bottom row.", \.pinUsageInSidebar),
     .choice("panel_dock", "Where the side panel docks: beside the session or under it.", \.panelDock),
   ]
 

@@ -80,10 +80,10 @@ internal fun UsageLevel.tone(): Tone = when (this) {
 
 /**
  * A rounded bar filled with the used share; the track is the theme's hover tint. With [pace], a tick
- * labelled "Pace" marks where an even spend would have the fill by now.
+ * marks where an even spend would have the fill by now, labelled "Pace" unless [labelsPace] is off.
  */
 @Composable
-fun UsageBar(fraction: Double, tone: Tone, modifier: Modifier = Modifier, pace: Double? = null) {
+fun UsageBar(fraction: Double, tone: Tone, modifier: Modifier = Modifier, pace: Double? = null, labelsPace: Boolean = true) {
   val theme = ArgusTheme.colors
   Column(modifier.fillMaxWidth().clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(5.dp)) {
     Box(Modifier.fillMaxWidth().height(6.dp)) {
@@ -99,7 +99,7 @@ fun UsageBar(fraction: Double, tone: Tone, modifier: Modifier = Modifier, pace: 
         }
       }
     }
-    if (pace != null) {
+    if (pace != null && labelsPace) {
       AtFraction(pace, Modifier.fillMaxWidth()) {
         Text("Pace", color = theme.textSecondary, style = argusFont(10, FontWeight.Medium))
       }

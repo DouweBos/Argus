@@ -82,6 +82,12 @@ sealed interface DesktopTelemetryEvent {
     override val properties get() = mapOf("action" to action)
   }
 
+  /** The session limits pinned above the sidebar's foot: [action] is `pin`, `unpin` or `open` (clicked to open Usage). */
+  data class SidebarUsageUsed(val action: String) : DesktopTelemetryEvent {
+    override val name = "desktop_sidebar_usage_used"
+    override val properties get() = mapOf("action" to action)
+  }
+
   /** A sidebar project folder was collapsed or expanded; the host counts the folder edits themselves. */
   data class SidebarFolderToggled(val collapsed: Boolean) : DesktopTelemetryEvent {
     override val name = "desktop_sidebar_folder_toggled"

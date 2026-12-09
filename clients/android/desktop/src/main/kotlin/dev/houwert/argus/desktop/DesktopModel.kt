@@ -23,6 +23,7 @@ import dev.houwert.argus.desktop.shell.NavigationHistory
 import dev.houwert.argus.desktop.shell.PanelModel
 import dev.houwert.argus.desktop.shell.PanelTabRef
 import dev.houwert.argus.desktop.shell.ShellContext
+import dev.houwert.argus.desktop.shell.UsagePin
 import dev.houwert.argus.desktop.storage.DesktopAppStore
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
@@ -52,6 +53,7 @@ class DesktopModel(
   override val host: HostStore get() = app.host
   val slots = DesktopSlots.standard()
   val panels = PanelModel(app.preferences)
+  val usagePin = UsagePin(app.preferences)
   val history = NavigationHistory(ArgusRoute.Home)
   val huddles = HuddleStore(app.host)
   val appSettings = dev.houwert.argus.desktop.settings.AppSettingsModel(app.host)

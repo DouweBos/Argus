@@ -231,12 +231,14 @@ public struct UsageMeterRow: View {
 }
 
 /// A rounded fill bar; the track is the theme's hover tint. With `pace`, a tick
-/// labelled "Pace" marks where an even spend would have the fill by now.
+/// marks where an even spend would have the fill by now, labelled "Pace" unless
+/// `labelsPace` is off.
 struct UsageBar: View {
   @Environment(\.theme) private var theme
   let fraction: Double
   let tone: Tone
   var pace: Double? = nil
+  var labelsPace = true
 
   var body: some View {
     VStack(alignment: .leading, spacing: 5) {
@@ -267,7 +269,7 @@ struct UsageBar: View {
         }
       }
       .frame(height: 6)
-      if let pace { PaceLabel(fraction: pace) }
+      if let pace, labelsPace { PaceLabel(fraction: pace) }
     }
     .accessibilityHidden(true)
   }

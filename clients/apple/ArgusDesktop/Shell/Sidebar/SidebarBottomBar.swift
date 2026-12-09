@@ -115,8 +115,10 @@ struct SidebarBottomBar: View {
           Label(destination.title, systemImage: destination.symbol)
         }
         .buttonStyle(FlatIconButtonStyle(selected: destination.isOn(model.route), size: 28))
-        .modifier(UsageHover(enabled: destination.route == .usage(.limits) && !destination.isOn(model.route)))
-        .help(destination.route == .usage(.limits) ? "" : destination.help)
+        .modifier(UsageHover(isUsage: destination.route == .usage(.limits), onScreen: destination.isOn(model.route)))
+        .help(
+          destination.route == .usage(.limits) && !destination.isOn(model.route) && !AppPreferences.shared.pinUsageInSidebar
+            ? "" : destination.help)
       }
       Spacer(minLength: 0)
       AttachedHostButton()
@@ -142,12 +144,28 @@ struct SidebarBottomBar: View {
   }
 }
 
-/// The Usage button's session-limits card; the screen itself needs no card.
+/// The Usage button's session-limits card, and its menu to pin the card to the
+/// sidebar. Neither the screen itself nor the pinned card needs a hover card.
 private struct UsageHover: ViewModifier {
   @Environment(HostStore.self) private var store
-  let enabled: Bool
+  let isUsage: Bool
+  let onScreen: Bool
 
-  func body(content: Content) -> some View {
+  private var pinned: Bool { AppPreferences.shared.pinUsageInSidebar }
+  private var enabled: Bool { !onScreen && !pinned }
+
+  @ViewBuilder func body(content: Content) -> some View {
+    if isUsage {
+      usage(content)
+        .contextMenu {
+          Button(pinned ? "Unpin from Sidebar" : "Pin to Sidebar") { SidebarPinnedUsage.setPinned(!pinned) }
+        }
+    } else {
+      content
+    }
+  }
+
+  private func usage(_ content: Content) -> some View {
     content
       // Fetched as the pointer arrives; the host answers from its cache when it's fresh.
       .onHover { inside in

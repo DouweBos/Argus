@@ -41,6 +41,12 @@
           "projects/icons", size: CGSize(width: 280, height: 1000),
           fixtures: GalleryFixtures.homeIcons.merging(GalleryFixtures.teammatesList) { $1 }, setup: load
         ) { SidebarView() },
+        // The Usage button's session-limits card pinned above the sidebar's foot, pace ticks on: a Max and a Team account.
+        GalleryStory(
+          "sessions/sidebar/pinned-usage", size: CGSize(width: 280, height: 0),
+          fixtures: GalleryFixtures.home.merging(GalleryFixtures.usageTwoAccounts) { $1 },
+          setup: { await $0.host.loadUsageLimits() }
+        ) { PinnedUsageStory() },
         // Two folders, Device tools folded, then the projects in none.
         GalleryStory(
           "projects/folders", size: CGSize(width: 280, height: 1000),
@@ -224,6 +230,19 @@
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(theme.surface)
       }
+    }
+  }
+
+  /// The pinned card over the sidebar's background, the bottom row under it.
+  private struct PinnedUsageStory: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+      VStack(spacing: 0) {
+        SidebarPinnedUsage()
+        SidebarBottomBar()
+      }
+      .background(theme.sidebar)
     }
   }
 #endif

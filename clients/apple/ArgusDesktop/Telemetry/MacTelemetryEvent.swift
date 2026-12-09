@@ -345,6 +345,8 @@ enum MacTelemetryEvent {
   case agentsTableMenuUsed(action: AgentsTableMenuAction, count: Int)
   /// The plan-limits strip on Home opened Usage; `level` is the most severe limit shown.
   case homeUsageOpened(level: String)
+  /// The session-limits card pinned to the sidebar was pinned, unpinned or clicked to open Usage.
+  case sidebarUsageUsed(action: SidebarUsageAction)
   /// A deep link or launch route was opened; `screen` is its route pattern.
   case linkOpened(screen: String, outcome: LinkOutcome)
   /// A transcript link was used; `relative` is whether the path needed the worktree.
@@ -527,6 +529,7 @@ enum MacTelemetryEvent {
     case .issuePropertyMenuOpened: "mac_issue_property_menu_opened"
     case .issueSearched: "mac_issue_searched"
     case .homeUsageOpened: "mac_home_usage_opened"
+    case .sidebarUsageUsed: "mac_sidebar_usage_used"
     case .agentTabMenuUsed: "mac_agent_tab_menu_used"
     case .agentTabReordered: "mac_agent_tab_reordered"
     case .agentsTableSorted: "mac_agents_table_sorted"
@@ -694,6 +697,8 @@ enum MacTelemetryEvent {
       ["result_bucket": results]
     case .homeUsageOpened(let level):
       ["level": level]
+    case .sidebarUsageUsed(let action):
+      ["action": action.rawValue]
     case .agentTabMenuUsed(let action):
       ["action": action]
     case .agentTabReordered:

@@ -78,11 +78,12 @@ enum SettingsField: String {
   case commitMessageStyle = "commit_message_style"
   case commitMessageInstructions = "commit_message_instructions"
   case usageLimitsInDetails = "usage_limits_in_details"
+  case pinUsageInSidebar = "pin_usage_in_sidebar"
   case usageModelFilter = "usage_model_filter"
 
   var section: SettingsTab {
     switch self {
-    case .theme, .colorTheme, .displaySize, .usageLimitsInDetails: .appearance
+    case .theme, .colorTheme, .displaySize, .usageLimitsInDetails, .pinUsageInSidebar: .appearance
     case .launchRoute, .notifyNeedsYou, .notifyFinished, .notifyTeammateMessages, .usageWarningPercent, .starPrompt, .runnerUpdateMode, .customEditors, .telemetryMode,
       .cloneLocation:
       .general
