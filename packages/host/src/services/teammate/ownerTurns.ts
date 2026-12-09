@@ -1,11 +1,12 @@
 /**
  * Who a teammate conversation's turn is for. A turn the owner asked for runs
- * without the teammate's autonomy ceiling (and out of plan mode); anyone else,
- * a duty report or another agent puts the ceiling back.
+ * without the teammate's autonomy ceiling, in the owner's default permission
+ * mode; anyone else, a duty report or another agent puts both back.
  */
 
 import { warn } from "@argus/host/logger";
 import { appState } from "../../state";
+import { loadAppSettings } from "../appSettings/store";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import {
   ownerTurnOf,
@@ -31,18 +32,28 @@ export async function noteTurnAuthor(
   if (Boolean(current) === fromOwner) {
     return false;
   }
-  const restorePlan = fromOwner
-    ? agent.permissionMode === "plan"
-    : (current?.restorePlan ?? false);
-  setOwnerTurn(sessionId, fromOwner ? { restorePlan } : null);
   if (fromOwner) {
-    telemetryCapture("teammate_owner_turn", { left_plan_mode: restorePlan });
+    const previous = agent.permissionMode ?? null;
+    const target = loadAppSettings().default_permission_mode ?? "ask";
+    const switching = previous !== target;
+    setOwnerTurn(sessionId, {
+      restoreMode: switching ? (previous ?? "default") : null,
+    });
+    telemetryCapture("teammate_owner_turn", {
+      left_plan_mode: previous === "plan",
+    });
+    if (switching) {
+      await switchMode(agentId, target);
+    }
+
+    return true;
   }
-  if (restorePlan) {
-    await switchMode(agentId, fromOwner ? "default" : "plan");
+  setOwnerTurn(sessionId, null);
+  if (current?.restoreMode) {
+    await switchMode(agentId, current.restoreMode);
   }
 
-  return fromOwner;
+  return false;
 }
 
 async function switchMode(agentId: string, mode: string): Promise<void> {

@@ -40,10 +40,10 @@ export function teammateThreadForSession(
 /**
  * Conversations whose latest message came from the owner: Mac, their own
  * devices, or their Slack account. The owner is the authority there, so the
- * teammate's autonomy ceiling doesn't apply to that turn. `restorePlan`: the
- * conversation was in plan mode before, and goes back to it.
+ * teammate's autonomy ceiling doesn't apply to that turn. `restoreMode`: the
+ * permission mode it had before, to go back to; null when it wasn't switched.
  */
-const ownerTurns = new Map<string, { restorePlan: boolean }>();
+const ownerTurns = new Map<string, { restoreMode: string | null }>();
 
 export function isOwnerTurn(sessionId: string | null | undefined): boolean {
   return Boolean(sessionId && ownerTurns.has(sessionId));
@@ -51,13 +51,13 @@ export function isOwnerTurn(sessionId: string | null | undefined): boolean {
 
 export function ownerTurnOf(
   sessionId: string,
-): { restorePlan: boolean } | null {
+): { restoreMode: string | null } | null {
   return ownerTurns.get(sessionId) ?? null;
 }
 
 export function setOwnerTurn(
   sessionId: string,
-  turn: { restorePlan: boolean } | null,
+  turn: { restoreMode: string | null } | null,
 ): void {
   if (turn) {
     ownerTurns.set(sessionId, turn);

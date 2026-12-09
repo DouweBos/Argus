@@ -10,6 +10,9 @@ import {
 
 const setAgentPermissionMode = vi.fn(async () => undefined);
 vi.mock("../agent/agentService", () => ({ setAgentPermissionMode }));
+vi.mock("../appSettings/store", () => ({
+  loadAppSettings: () => ({ default_permission_mode: "auto" }),
+}));
 vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
 vi.mock("@argus/host/logger", () => ({ warn: vi.fn(), info: vi.fn() }));
 
@@ -29,12 +32,12 @@ describe("owner turns", () => {
     setAgentPermissionMode.mockClear();
   });
 
-  it("lifts a propose teammate out of plan mode for its owner, and back for anyone else", async () => {
+  it("runs its owner's turns in the owner's default mode, and puts plan back for anyone else", async () => {
     teammateAgent("plan");
 
     await expect(noteTurnAuthor("a1", true)).resolves.toBe(true);
     expect(isOwnerTurn("thread-s")).toBe(true);
-    expect(setAgentPermissionMode).toHaveBeenLastCalledWith("a1", "default");
+    expect(setAgentPermissionMode).toHaveBeenLastCalledWith("a1", "auto");
 
     // Still the owner: nothing to tell or switch.
     await expect(noteTurnAuthor("a1", true)).resolves.toBe(false);
@@ -45,12 +48,23 @@ describe("owner turns", () => {
     expect(setAgentPermissionMode).toHaveBeenLastCalledWith("a1", "plan");
   });
 
-  it("leaves a teammate that wasn't in plan mode in its mode", async () => {
-    teammateAgent("default");
+  it("switches nothing when the teammate already runs in the owner's mode", async () => {
+    teammateAgent("auto");
     await noteTurnAuthor("a1", true);
     await noteTurnAuthor("a1", false);
 
     expect(setAgentPermissionMode).not.toHaveBeenCalled();
+  });
+
+  it("puts a teammate in another mode back in it", async () => {
+    teammateAgent("default");
+    await noteTurnAuthor("a1", true);
+    await noteTurnAuthor("a1", false);
+
+    expect(setAgentPermissionMode.mock.calls).toEqual([
+      ["a1", "auto"],
+      ["a1", "default"],
+    ]);
   });
 
   it("ignores agents outside a teammate conversation", async () => {
