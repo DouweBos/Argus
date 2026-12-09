@@ -15,6 +15,7 @@ export const ACTION_ALLOW = "argus_permission_allow";
 export const ACTION_DENY = "argus_permission_deny";
 export const ACTION_RESUME = "argus_resume_thread";
 export const ACTION_DELETE_SESSION = "argus_delete_session";
+export const ACTION_LEAVE_THREAD = "argus_leave_thread";
 
 export interface SessionLinks {
   app: string;
@@ -79,7 +80,30 @@ function contextBlock(project: string, links: SessionLinks | null): SlackBlock {
   };
 }
 
-function deleteActions(d: SessionDeletion): SlackBlock {
+const LEAVE_BUTTON = {
+  type: "button",
+  action_id: ACTION_LEAVE_THREAD,
+  text: { type: "plain_text", text: "Leave thread" },
+  value: "leave",
+};
+
+/** The reply's buttons: Leave thread in a channel, Delete session once a project session is done. */
+function replyActions(
+  d: SessionDeletion | null | undefined,
+  leave: boolean,
+): SlackBlock | null {
+  const elements = [
+    ...(leave ? [LEAVE_BUTTON] : []),
+    ...(d ? deleteActions(d).elements : []),
+  ];
+
+  return elements.length > 0 ? { type: "actions", elements } : null;
+}
+
+function deleteActions(d: SessionDeletion): {
+  type: "actions";
+  elements: Record<string, unknown>[];
+} {
   return {
     type: "actions",
     elements: [
@@ -150,16 +174,45 @@ export function replyMessage(opts: {
   project: string;
   links: SessionLinks | null;
   deletion?: SessionDeletion | null;
+  /** A channel thread offers Leave thread, so replies there stop reaching Argus. */
+  leave?: boolean;
 }): { text: string; blocks: SlackBlock[] } {
   const blocks = [
     ...sections(opts.body),
     contextBlock(opts.project, opts.links),
   ];
-  if (opts.deletion) {
-    blocks.push(deleteActions(opts.deletion));
+  const actions = replyActions(opts.deletion, opts.leave ?? false);
+  if (actions) {
+    blocks.push(actions);
   }
 
   return { text: opts.body, blocks };
+}
+
+/** The clicked reply once Argus left: Leave thread gone, a line saying who and how to undo. */
+export function leftThreadMessage(opts: {
+  by: string;
+  message?: { text: string; blocks: SlackBlock[] } | null;
+}): { text: string; blocks: SlackBlock[] } {
+  const line = `<@${opts.by}> took Argus out of this thread. Mention Argus to bring it back.`;
+  const blocks = (opts.message?.blocks ?? []).flatMap((b): SlackBlock[] => {
+    if (b.type !== "actions") {
+      return [b];
+    }
+    const elements = ((b.elements as { action_id?: string }[]) ?? []).filter(
+      (e) => e.action_id !== ACTION_LEAVE_THREAD,
+    );
+
+    return elements.length > 0 ? [{ ...b, elements }] : [];
+  });
+
+  return {
+    text: opts.message?.text || line,
+    blocks: [
+      ...blocks,
+      { type: "context", elements: [{ type: "mrkdwn", text: line }] },
+    ],
+  };
 }
 
 /** The same message with new words: its links and buttons stay. */

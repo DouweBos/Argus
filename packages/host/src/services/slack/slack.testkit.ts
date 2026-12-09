@@ -3,7 +3,7 @@
  * Slack: every Web API call is recorded on `calls`.
  */
 
-import type { SlackBlock } from "./api";
+import type { SlackBlock, ThreadReply } from "./api";
 import type { SlackBotDeps } from "./deps";
 import type { SlackConfig, SlackIdentity } from "./store";
 import fs from "node:fs";
@@ -53,6 +53,8 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
     at: number;
   }[] = [];
   let threadStatusError: Error | null = null;
+  /** What `conversations.replies` returns, by thread. */
+  const history = new Map<string, ThreadReply[]>();
   const statusNow = (threadTs: string): string => {
     const last = statuses.filter((x) => x.threadTs === threadTs).at(-1);
     const replied = calls
@@ -132,6 +134,10 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
           statuses.push({ channel, threadTs, status, at: calls.length });
         },
       ),
+      threadReplies: spy(
+        async (_channel: string, threadTs: string) =>
+          history.get(threadTs) ?? [],
+      ),
       removeReaction: spy(async (channel: string, ts: string, name: string) => {
         reactions.push({ kind: "remove", channel, ts, name });
       }),
@@ -188,6 +194,7 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
       unknownHandle: spy<SlackBotDeps["telemetry"]["unknownHandle"]>(),
       sessionDeleted: spy<SlackBotDeps["telemetry"]["sessionDeleted"]>(),
       statusFallback: spy<SlackBotDeps["telemetry"]["statusFallback"]>(),
+      threadMembership: spy<SlackBotDeps["telemetry"]["threadMembership"]>(),
     },
     onChannelMessage: spy<NonNullable<SlackBotDeps["onChannelMessage"]>>(),
     setWarning: (warning) => {
@@ -214,6 +221,20 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
       return [...on];
     },
     statuses,
+    /** Set a thread's earlier messages: `[ts, user, text]`. */
+    setHistory: (threadTs: string, messages: [string, string, string][]) => {
+      history.set(
+        threadTs,
+        messages.map(([ts, user, text]) => ({
+          ts,
+          user,
+          bot: false,
+          username: null,
+          text,
+          files: [],
+        })),
+      );
+    },
     /** The thread's status as Slack shows it now: cleared by any reply in it. */
     statusOn: (threadTs: string) => statusNow(threadTs),
     /** Make every `assistant.threads.setStatus` fail, e.g. with `method_deprecated`. */

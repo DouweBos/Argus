@@ -405,19 +405,18 @@ describe("delete session", () => {
       last.blocks!.find((b) => b.type === "actions") as unknown as {
         elements: { action_id: string; confirm: { text: { text: string } } }[];
       }
-    ).elements[0]!;
+    ).elements.find((e) => e.action_id === ACTION_DELETE_SESSION)!;
 
-    expect(button.action_id).toBe(ACTION_DELETE_SESSION);
     expect(button.confirm.text.text).toBe(
       "Its worktree is removed and its agents stop. The branch is kept. 2 uncommitted changes are lost. 1 commit isn't merged yet; the branch keeps it.",
     );
   });
 
-  it("offers nothing for the project's own checkout", async () => {
+  it("offers no Delete session for the project's own checkout", async () => {
     const { slack, last } = await finished(null);
 
     expect(slack.posts()).toHaveLength(1);
-    expect(last.blocks!.some((b) => b.type === "actions")).toBe(false);
+    expect(JSON.stringify(last.blocks)).not.toContain(ACTION_DELETE_SESSION);
   });
 
   it("deletes the session, marks the card and starts over on the next reply", async () => {

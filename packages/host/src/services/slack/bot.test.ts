@@ -44,6 +44,7 @@ describe("slackBot", () => {
         kind: "mention",
         outcome: "started",
         has_images: false,
+        thread_context: false,
       });
     });
 
@@ -166,6 +167,7 @@ describe("slackBot", () => {
         kind: "thread_reply",
         outcome: "continued",
         has_images: false,
+        thread_context: false,
       });
     });
 

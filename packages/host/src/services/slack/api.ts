@@ -33,6 +33,17 @@ export class SlackApiError extends Error {
   }
 }
 
+/** One message of a thread, as `conversations.replies` returns it. */
+export interface ThreadReply {
+  ts: string;
+  user: string | null;
+  bot: boolean;
+  /** A bot message's display name. */
+  username: string | null;
+  text: string;
+  files: string[];
+}
+
 export interface PostedMessage {
   channel: string;
   ts: string;
@@ -213,6 +224,62 @@ export class SlackApi {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * A thread's messages, oldest first, up to `limit`; needs the channel's
+   * `*:history` scope. Read methods take a query, not a JSON body.
+   */
+  async threadReplies(
+    channel: string,
+    threadTs: string,
+    limit = 200,
+  ): Promise<ThreadReply[]> {
+    const query = new URLSearchParams({
+      channel,
+      ts: threadTs,
+      limit: String(limit),
+    });
+    const res = await this.fetchImpl(
+      `${API}/conversations.replies?${query.toString()}`,
+      { headers: { Authorization: `Bearer ${this.token}` } },
+    );
+    if (!res.ok) {
+      throw new SlackApiError("conversations.replies", `http_${res.status}`);
+    }
+    const json = (await res.json()) as {
+      ok?: boolean;
+      error?: string;
+      messages?: {
+        user?: string;
+        bot_id?: string;
+        username?: string;
+        text?: string;
+        ts?: string;
+        files?: { name?: string }[];
+      }[];
+    };
+    if (!json.ok) {
+      throw new SlackApiError(
+        "conversations.replies",
+        json.error ?? "unknown_error",
+      );
+    }
+
+    return (json.messages ?? []).flatMap((m) =>
+      m.ts
+        ? [
+            {
+              ts: m.ts,
+              user: m.user ?? null,
+              bot: Boolean(m.bot_id),
+              username: m.username ?? null,
+              text: m.text ?? "",
+              files: (m.files ?? []).map((f) => f.name ?? "file"),
+            },
+          ]
+        : [],
+    );
   }
 
   async userName(userId: string): Promise<string | null> {

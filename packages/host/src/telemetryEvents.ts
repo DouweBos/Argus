@@ -724,6 +724,7 @@ export interface EventMap {
       | "started"
       | "teammate";
     has_images: boolean;
+    thread_context: boolean;
   };
   /** A teammate's proposal card in a Slack thread. */
   slack_proposal_card: {
@@ -741,6 +742,7 @@ export interface EventMap {
   /** Delete session on a finished session's status message. */
   slack_session_deleted: { success: boolean; had_work: boolean };
   /** A workspace's app can't react, so turn status went back to a message. Once per connection. */
+  slack_thread_membership: { action: "left" | "rejoined" };
   slack_status_fallback: {
     reason: "missing_scope" | "thread_status_refused";
   };

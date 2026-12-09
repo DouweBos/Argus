@@ -34,6 +34,8 @@ export interface SlackTelemetry {
     kind: MessageKind;
     outcome: MessageOutcome;
     has_images: boolean;
+    /** Earlier thread messages went along with it. */
+    thread_context: boolean;
   }) => void;
   permissionAnswered: (decision: "allow" | "deny") => void;
   proposalCard: (action: ProposalCardAction) => void;
@@ -44,6 +46,8 @@ export interface SlackTelemetry {
   sessionDeleted: (props: { success: boolean; had_work: boolean }) => void;
   /** Thread status was refused, so turns show reactions, or a message without `reactions:write`. */
   statusFallback: (reason: StatusFallbackReason) => void;
+  /** Someone took Argus out of a thread, or brought it back with a mention. */
+  threadMembership: (action: "left" | "rejoined") => void;
 }
 
 /** Proposals a teammate raised in a Slack thread, as the card needs them. */
@@ -70,6 +74,7 @@ export interface SlackBotDeps {
     | "postMessage"
     | "removeReaction"
     | "setThreadStatus"
+    | "threadReplies"
     | "updateMessage"
     | "userName"
   >;

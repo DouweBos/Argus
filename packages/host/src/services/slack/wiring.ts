@@ -250,6 +250,8 @@ export function hostDeps(
       unknownHandle: (props) => capture("slack_unknown_handle", props),
       sessionDeleted: (props) => capture("slack_session_deleted", props),
       statusFallback: (reason) => capture("slack_status_fallback", { reason }),
+      threadMembership: (action) =>
+        capture("slack_thread_membership", { action }),
     },
     onChannelMessage,
     setWarning: (warning) => {

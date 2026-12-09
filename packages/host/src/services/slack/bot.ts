@@ -20,6 +20,7 @@ import { downloadImages, IMAGE_TYPES, withFileNotes } from "./attachments";
 import {
   ACTION_ALLOW,
   ACTION_DELETE_SESSION,
+  ACTION_LEAVE_THREAD,
   ACTION_DENY,
   ACTION_PICK_PROJECT,
   ACTION_RESUME,
@@ -41,6 +42,7 @@ import {
 } from "./routing";
 import { newClaimCode } from "./store";
 import { ThreadButtons } from "./threadButtons";
+import { mentionContext } from "./threadContext";
 
 const SEEN_LIMIT = 1000;
 
@@ -113,7 +115,8 @@ export class SlackBot {
               parsed.message.threadTs,
             )
           : null;
-        if (!thread) {
+        // A thread Argus was taken out of hears only mentions.
+        if (!thread || thread.left) {
           return;
         }
         await this.handleMessage(parsed.message, "thread_reply");
@@ -161,6 +164,7 @@ export class SlackBot {
     const root = message.threadTs ?? message.ts;
     const where = { channel: message.channel, threadTs: root };
     const hasImages = message.files.some((f) => IMAGE_TYPES.has(f.mimetype));
+    let earlier: { text: string; count: number } | null = null;
     const track = (
       outcome: Parameters<
         SlackBotDeps["telemetry"]["messageHandled"]
@@ -170,6 +174,7 @@ export class SlackBot {
         kind,
         outcome,
         has_images: hasImages,
+        thread_context: earlier !== null,
       });
 
     if (message.isDm && (await this.tryClaim(message, where))) {
@@ -194,8 +199,10 @@ export class SlackBot {
     }
 
     const botUserId = this.deps.identity()?.botUserId ?? "";
-    const text = slackTextToPlain(stripBotMention(message.text, botUserId));
-    if (!text && message.files.length === 0) {
+    const thread = this.deps.threads.get(message.channel, root);
+    earlier = await mentionContext(this.deps, message, thread);
+    const typed = slackTextToPlain(stripBotMention(message.text, botUserId));
+    if (!typed && message.files.length === 0 && !earlier) {
       await this.reply(
         where,
         "What should I work on? Mention me with a request.",
@@ -203,10 +210,13 @@ export class SlackBot {
 
       return;
     }
+    // A bare mention in a discussion asks for help with the discussion.
+    const text = typed || "Help with the Slack thread above.";
+    const brief = (t: string): string =>
+      earlier ? `${earlier.text}\n\n${t}` : t;
 
-    const thread = this.deps.threads.get(message.channel, root);
     if (!thread?.sessionId && !thread?.teammate && !thread?.pending) {
-      if (await this.toTeammate(where, message, text)) {
+      if (await this.toTeammate(where, message, text, brief)) {
         track("teammate");
 
         return;
@@ -221,7 +231,11 @@ export class SlackBot {
     });
     switch (route.kind) {
       case "continue": {
-        const sent = await this.continueThread(route.thread, message, text);
+        const sent = await this.continueThread(
+          route.thread,
+          message,
+          brief(text),
+        );
         if (sent) {
           track("continued");
 
@@ -236,7 +250,7 @@ export class SlackBot {
             where,
             "That session is gone, so I'm starting a new one.",
           );
-          await this.start(where, message, text, route.thread.repoRoot);
+          await this.start(where, message, brief(text), route.thread.repoRoot);
           track("started");
         }
 
@@ -247,7 +261,7 @@ export class SlackBot {
 
         return;
       case "start":
-        await this.start(where, message, text, route.repoRoot);
+        await this.start(where, message, brief(text), route.repoRoot);
         track("started");
 
         return;
@@ -263,7 +277,7 @@ export class SlackBot {
         this.deps.threads.put(message.channel, root, {
           kind: message.isDm ? "dm" : "channel",
           pending: {
-            text,
+            text: brief(text),
             files: message.files,
             userId: message.user,
             ts: message.ts,
@@ -289,13 +303,19 @@ export class SlackBot {
     where: Where,
     message: SlackMessage,
     text: string,
+    brief: (text: string) => string,
   ): Promise<boolean> {
     const mention = teammateMention(text);
     const named = mention
       ? (this.deps.teammateByHandle?.(mention.handle) ?? null)
       : null;
     if (mention && named) {
-      await this.startTeammate(where, message, named, mention.rest || text);
+      await this.startTeammate(
+        where,
+        message,
+        named,
+        brief(mention.rest || text),
+      );
 
       return true;
     }
@@ -334,7 +354,7 @@ export class SlackBot {
       where,
       message,
       desk,
-      hints ? `${text}\n\n${hints}` : text,
+      brief(hints ? `${text}\n\n${hints}` : text),
     );
 
     return true;
@@ -509,6 +529,11 @@ export class SlackBot {
     }
     if (isProposalAction(action.actionId)) {
       await this.cards.handleAction(action, where);
+
+      return;
+    }
+    if (action.actionId === ACTION_LEAVE_THREAD) {
+      await this.buttons.leave(action, where);
 
       return;
     }

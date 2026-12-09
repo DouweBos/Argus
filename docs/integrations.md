@@ -362,6 +362,13 @@ left off.
   apps do: "Argus is reading files", "is running tests", or for a teammate
   "is asking CI Fixer". It changes with the work, not with every step, and
   goes away when the reply, a question or a permission prompt is posted.
+- **Mention Argus in an ongoing thread** and it reads the discussion so far
+  (up to the last 50 messages) along with your message, so "make it so" or a
+  bare mention works. Names come through, Slack formatting doesn't.
+- **Leave thread** on a reply in a channel takes Argus out of the thread:
+  replies there stop reaching the agent, so people can keep talking. Mention
+  Argus again to bring it back; it catches up on what was said since it left.
+  The session stays, with its Delete session button.
 - The **reply** is posted as Slack formatting converted from the agent's
   Markdown. A long reply is cut at a paragraph with a link to the rest in
   Argus. Under it, a line links to the session (`argus://` for the Mac and

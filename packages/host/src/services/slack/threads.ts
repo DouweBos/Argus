@@ -48,6 +48,11 @@ export interface SlackThread {
   pending: PendingAsk | null;
   /** A teammate's conversation instead of a project session. Missing on older records. */
   teammate?: { teammateId: string; threadId: string; name?: string } | null;
+  /**
+   * Someone took Argus out of the thread: replies no longer reach it until it's
+   * mentioned again. `since` is a Slack ts, to catch up on what was said after.
+   */
+  left?: { since: string } | null;
   /** Sessions started from this thread's proposal cards. */
   watching?: WatchedSession[];
   updatedAt: number;

@@ -515,6 +515,7 @@ export class ThreadBridge {
           ? this.deps.links(thread.sessionId, agentId)
           : null,
         deletion: await this.deletionFor(thread),
+        leave: thread.kind === "channel",
       });
       const posted = await this.deps.api.postMessage({
         channel: thread.channel,

@@ -1,7 +1,7 @@
 /**
  * The buttons on a thread's own messages: Resume on a stopped teammate turn,
- * Approve / Deny on a permission prompt, and Delete session once a project
- * session's turn is over. The bot checked the allowlist already.
+ * Approve / Deny on a permission prompt, Leave thread on a channel reply, and
+ * Delete session once a project session's turn is over. The bot checked the allowlist already.
  */
 
 import type { ThreadBridge } from "./bridge";
@@ -9,6 +9,7 @@ import type { SlackBotDeps } from "./deps";
 import type { SlackAction } from "./events";
 import { warn } from "@argus/host/logger";
 import {
+  leftThreadMessage,
   parseDeleteValue,
   parsePermissionValue,
   parseResumeValue,
@@ -16,6 +17,7 @@ import {
   resumedMessage,
   sessionDeletedMessage,
 } from "./blocks";
+import { slackTsNow } from "./threadContext";
 
 interface Where {
   channel: string;
@@ -85,6 +87,27 @@ export class ThreadButtons {
     });
     // Resume has no asking message; its own failure message wears the status.
     await this.bridge.beginTurn(next, action.messageTs);
+  }
+
+  /** Leave thread: replies stop reaching the agent until Argus is mentioned again. */
+  async leave(action: SlackAction, where: Where): Promise<void> {
+    const thread = this.deps.threads.get(where.channel, where.threadTs);
+    if (!thread || thread.left) {
+      return;
+    }
+    this.deps.threads.put(where.channel, where.threadTs, {
+      left: { since: slackTsNow(this.deps.now?.() ?? Date.now()) },
+    });
+    this.deps.telemetry.threadMembership("left");
+    try {
+      await this.deps.api.updateMessage({
+        channel: action.channel,
+        ts: action.messageTs,
+        ...leftThreadMessage({ by: action.user, message: action.message }),
+      });
+    } catch (e) {
+      warn(`[slack] couldn't update the reply Argus left from: ${String(e)}`);
+    }
   }
 
   /** Delete session on a finished project session's reply or status message. */
