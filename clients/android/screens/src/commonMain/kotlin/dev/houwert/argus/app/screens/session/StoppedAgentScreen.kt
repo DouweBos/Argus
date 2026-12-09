@@ -98,7 +98,7 @@ fun StoppedAgentScreen(route: Route.StoppedAgent) {
       modifier = Modifier.weight(1f),
       isLive = false,
       messageMenu = menu,
-      onArtifactOpened = { Telemetry.capture(TelemetryEvent.ArtifactOpened) },
+      onArtifactOpened = { Telemetry.capture(TelemetryEvent.ArtifactOpened(TelemetryEvent.ArtifactSource.Chat)) },
       onWorkLogOpened = { Telemetry.capture(TelemetryEvent.TranscriptWorkLogOpened(it)) },
       openDutyRun = { run -> router.push(Route.Run(run.runId, run.automationName)) },
     )

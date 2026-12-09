@@ -21,6 +21,7 @@ struct SessionDetailsView: View {
   @State private var renaming: RenameKind?
   @State private var renameValue = ""
   @State private var confirmingDelete = false
+  @State private var artifact: ArtifactLink?
 
   enum RenameKind { case name, branch }
 
@@ -46,6 +47,7 @@ struct SessionDetailsView: View {
       if ready, !session.isOutsideProjects { gitSections }
       if ready { work }
       references
+      artifacts
       agentSection
       usageLimits
       chats
@@ -54,6 +56,10 @@ struct SessionDetailsView: View {
     }
     .navigationTitle("Session")
     .navigationBarTitleDisplayMode(.inline)
+    .argusSheet(item: $artifact) { link in
+      ArtifactViewer(link: link, account: host.expectedClaudeAccountId(sessionId: session.id)) { artifact = nil }
+        .presentationDragIndicator(.visible)
+    }
     .alert(
       renaming == .branch ? "Rename branch" : "Rename session",
       isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })
@@ -187,6 +193,21 @@ struct SessionDetailsView: View {
           rowButton(design.name, icon: Icon.design, chevron: true) {
             Telemetry.capture(.designOpened(source: .session))
             open(.design(url: design.url, sessionId: session.id))
+          }
+        }
+      }
+    }
+  }
+
+  /// Pages this session's agents published or opened, so a closed one is a tap away.
+  @ViewBuilder private var artifacts: some View {
+    let links = host.artifacts(inSessionId: session.id)
+    if !links.isEmpty {
+      Section("Artifacts") {
+        ForEach(links, id: \.url) { link in
+          rowButton(link.title, icon: Icon.artifact, chevron: true) {
+            artifact = link
+            Telemetry.capture(.artifactOpened(via: .session))
           }
         }
       }

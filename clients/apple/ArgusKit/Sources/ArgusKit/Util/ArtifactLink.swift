@@ -42,6 +42,22 @@ public struct ArtifactLink: Hashable, Sendable, Codable {
     return ArtifactLink(url: url, title: title(of: call), action: action)
   }
 
+  /// Every page these messages landed on, newest first, once each; a publish's title beats an open's.
+  public static func all(in messages: some Sequence<RemoteMessage>) -> [ArtifactLink] {
+    var byURL: [URL: ArtifactLink] = [:]
+    var order: [URL] = []
+    for link in messages.lazy.flatMap(\.toolCalls).compactMap(from) {
+      if let known = byURL[link.url] {
+        order.removeAll { $0 == link.url }
+        byURL[link.url] = link.action == .publish ? link : ArtifactLink(url: link.url, title: known.title, action: known.action)
+      } else {
+        byURL[link.url] = link
+      }
+      order.append(link.url)
+    }
+    return order.reversed().compactMap { byURL[$0] }
+  }
+
   /// The CLI names a page after its file when nothing else does; an open has only its link.
   public static func title(of call: RemoteToolCall) -> String {
     if let path = call.input["file_path"]?.stringValue, !path.isEmpty {

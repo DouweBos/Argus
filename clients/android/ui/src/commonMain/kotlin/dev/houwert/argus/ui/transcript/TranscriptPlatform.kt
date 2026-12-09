@@ -13,7 +13,7 @@ expect fun ImageViewerOverlay(viewer: ImageViewerState, host: HostStore, onActio
 
 /** An artifact over the transcript. */
 @Composable
-internal expect fun ArtifactSheet(link: ArtifactLink, onDismiss: () -> Unit)
+expect fun ArtifactSheet(link: ArtifactLink, onDismiss: () -> Unit)
 
 /** Sign-in popups stay in the page; anything else opens in the browser. */
 private val signInHosts = listOf("claude.ai", "anthropic.com", "accounts.google.com", "appleid.apple.com")

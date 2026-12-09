@@ -189,6 +189,11 @@ enum TelemetryEvent {
   }
 
   /// Where the New Session composer was opened from.
+  enum ArtifactSource: String {
+    case chat
+    case session
+  }
+
   enum NewSessionSource: String {
     /// Home's compose button, on the last active project.
     case home
@@ -323,8 +328,8 @@ enum TelemetryEvent {
   case blueprintOpened(screen: BlueprintScreen)
   /// A turn's folded work was opened in a chat; `working` says the agent was still on it.
   case transcriptWorkLogOpened(working: Bool)
-  /// An Artifact an agent published or opened was opened from its card in the chat.
-  case artifactOpened
+  /// An Artifact an agent published or opened was opened, from its card in the chat or the session's list.
+  case artifactOpened(via: ArtifactSource)
   /// A message's menu was used; `success` says the host took the edit or fork (always true for copy).
   case messageAction(action: MessageAction, role: MessageRole, success: Bool)
   /// A session's saved chats were searched (first keystroke) or one was deleted.
@@ -483,7 +488,7 @@ enum TelemetryEvent {
 
   var properties: [String: Any] {
     switch self {
-    case .launched, .telemetryEnabled, .telemetryDisabled, .proposalOpenedAsRun, .followUpUsed, .artifactOpened,
+    case .launched, .telemetryEnabled, .telemetryDisabled, .proposalOpenedAsRun, .followUpUsed,
       .accountSignedOut, .mcpServersOpened:
       [:]
     case .accountMemberAuth(let outcome):
@@ -597,6 +602,8 @@ enum TelemetryEvent {
       ["scope": scope.rawValue]
     case .transcriptWorkLogOpened(let working):
       ["working": working]
+    case .artifactOpened(let via):
+      ["via": via.rawValue]
     case .messageAction(let action, let role, let success):
       ["action": action.rawValue, "role": role.rawValue, "success": success]
     case .chatHistoryUsed(let action):

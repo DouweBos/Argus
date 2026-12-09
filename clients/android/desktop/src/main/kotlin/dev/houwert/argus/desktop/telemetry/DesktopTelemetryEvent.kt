@@ -64,6 +64,12 @@ sealed interface DesktopTelemetryEvent {
     override val properties get() = mapOf("tab" to tab)
   }
 
+  /** One of the session's Artifacts opened from the runtime panel; [via] is `menu` (the + menu) or `empty_state`. */
+  data class ArtifactOpened(val via: String) : DesktopTelemetryEvent {
+    override val name = "desktop_artifact_opened"
+    override val properties get() = mapOf("via" to via)
+  }
+
   /** The palette ran something; [kind] is `command`, `screen`, `project` or `session`. */
   data class PaletteUsed(val kind: String, val searched: Boolean) : DesktopTelemetryEvent {
     override val name = "desktop_palette_used"

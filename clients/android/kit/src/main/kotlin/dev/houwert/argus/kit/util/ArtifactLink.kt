@@ -2,6 +2,7 @@ package dev.houwert.argus.kit.util
 
 import dev.houwert.argus.kit.json.boolValue
 import dev.houwert.argus.kit.json.stringValue
+import dev.houwert.argus.kit.protocol.generated.RemoteMessage
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCallStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteToolResultBlock
@@ -37,6 +38,16 @@ data class ArtifactLink(val url: String, val title: String, val action: Action) 
       val text = call.resultBlocks.mapNotNull { (it as? RemoteToolResultBlock.Text)?.value?.text }.joinToString("\n")
       val url = firstArtifactURL(text) ?: call.input["url"].stringValue?.let(::artifactURL) ?: return null
       return ArtifactLink(url, title(call), action)
+    }
+
+    /** Every page these messages landed on, newest first, once each; a publish's title beats an open's. */
+    fun all(messages: Iterable<RemoteMessage>): List<ArtifactLink> {
+      val byURL = LinkedHashMap<String, ArtifactLink>()
+      for (link in messages.asSequence().flatMap { it.toolCalls }.mapNotNull(::from)) {
+        val known = byURL.remove(link.url)
+        byURL[link.url] = if (known == null || link.action == Action.PUBLISH) link else known
+      }
+      return byURL.values.reversed()
     }
 
     /** The CLI names a page after its file when nothing else does; an open has only its link. */

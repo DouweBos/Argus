@@ -47,7 +47,7 @@ struct AgentView: View {
       AgentTranscriptView(agentKey: agentId, isLive: !isGone) { working in
         Telemetry.capture(.transcriptWorkLogOpened(working: working))
       }
-      .artifactSheet(account: host.expectedClaudeAccountId(agentId: agentId)) { Telemetry.capture(.artifactOpened) }
+      .artifactSheet(account: host.expectedClaudeAccountId(agentId: agentId)) { Telemetry.capture(.artifactOpened(via: .chat)) }
       .environment(\.messageMenu, messageMenu)
       // A stopped agent the host still knows keeps its composer, with Resume above it.
       if host.hasControl, !host.goneAgents.contains(agentId) {

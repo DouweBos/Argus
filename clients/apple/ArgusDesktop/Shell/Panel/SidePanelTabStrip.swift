@@ -76,6 +76,17 @@ struct SidePanelTabStrip: View {
           kind.title, icon: .symbol(kind.symbol), disabled: !model.panelKindAvailable(kind), key: kind.key
         ) { model.addPanelTab(kind, via: .tabMenu) }
       }
+      let artifacts = model.sessionArtifacts(sessionId)
+      if let sessionId, !artifacts.isEmpty {
+        ChromeMenuEntry.divider
+        ChromeMenuEntry.submenu(PanelTabKind.artifact.title + "s", detail: "\(artifacts.count)", icon: .symbol(Icon.artifact)) {
+          for link in artifacts {
+            ChromeMenuItem(link.title, icon: .symbol(Icon.artifact)) {
+              model.showArtifact(link, session: sessionId, via: .panel)
+            }
+          }
+        }
+      }
     } label: { open in
       Label("Open Tab", systemImage: Icon.plus)
         .labelStyle(.iconOnly)

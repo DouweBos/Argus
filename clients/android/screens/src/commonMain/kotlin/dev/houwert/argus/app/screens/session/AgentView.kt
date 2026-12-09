@@ -122,7 +122,7 @@ fun AgentView(
       isLive = !isGone,
       messageMenu = menu,
       // File paths in the transcript open the viewer; reading needs control.
-      onArtifactOpened = { Telemetry.capture(TelemetryEvent.ArtifactOpened) },
+      onArtifactOpened = { Telemetry.capture(TelemetryEvent.ArtifactOpened(TelemetryEvent.ArtifactSource.Chat)) },
       onWorkLogOpened = { Telemetry.capture(TelemetryEvent.TranscriptWorkLogOpened(it)) },
       openFileLink = sessionId?.takeIf { hasControl }?.let { sid -> { ref -> router.push(Route.File(sid, ref.path, ref.line, "chat_link")) } },
       // Linked images and videos open in the image viewer instead.

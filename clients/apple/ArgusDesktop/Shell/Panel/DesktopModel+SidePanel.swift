@@ -114,6 +114,10 @@ extension DesktopModel {
     MacTelemetry.capture(.artifactOpened(via: via))
   }
 
+  func sessionArtifacts(_ session: String?) -> [ArtifactLink] {
+    session.map(store.artifacts(inSessionId:)) ?? []
+  }
+
   /// The agent published or opened one: show it as Claude's own app does.
   func artifactShown(agentId: String, link: ArtifactLink) {
     guard let session = store.agentsByRepo.values.joined().first(where: { $0.agentId == agentId })?.sessionId

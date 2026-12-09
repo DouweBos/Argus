@@ -4,6 +4,7 @@ import dev.houwert.argus.core.sessions.SessionGroup
 import dev.houwert.argus.core.sessions.SessionGrouping
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
+import dev.houwert.argus.kit.util.ArtifactLink
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
@@ -22,6 +23,10 @@ fun HostStore.agents(inSession: RemoteSession): List<RemoteAgentStatus> = groupi
 
 /** The same, plus any only the cross-project list has yet: a session opened before its project's agents load. */
 fun HostStore.agents(inSessionId: String, repoRoot: String): List<RemoteAgentStatus> = grouping.agentsInSession(inSessionId, repoRoot)
+
+/** Every Artifact the session's agents published or opened, newest first, as far as their transcripts are loaded. */
+fun HostStore.artifacts(inSessionId: String, repoRoot: String): List<ArtifactLink> =
+  ArtifactLink.all(agents(inSessionId, repoRoot).flatMap { messagesByAgent.value[it.agentId].orEmpty() })
 
 /** The repo an agent works in, which picks its project badge's colour. */
 fun HostStore.repoRoot(ofAgent: RemoteAgentStatus): String? = grouping.repoRootOfAgent(ofAgent) { repoRoot(it) }

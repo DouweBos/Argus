@@ -177,7 +177,7 @@ private fun ArtifactWebView(page: ArtifactPage, openExternal: (String) -> Unit) 
 
 /** The artifact full screen over the transcript, as the phone's sheet. */
 @Composable
-internal actual fun ArtifactSheet(link: ArtifactLink, onDismiss: () -> Unit) {
+actual fun ArtifactSheet(link: ArtifactLink, onDismiss: () -> Unit) {
   Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     ArtifactViewer(link, Modifier.fillMaxSize().background(ArgusTheme.colors.bg).statusBarsPadding().navigationBarsPadding(), onClose = onDismiss)
   }

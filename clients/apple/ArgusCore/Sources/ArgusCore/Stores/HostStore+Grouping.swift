@@ -17,6 +17,14 @@ extension HostStore {
     return AgentOrder.byCreation(AgentOrder.overlaid(listed, live: statusByAgent))
   }
 
+  /// Every Artifact a session's agents published or opened, newest first, as far as their transcripts are loaded.
+  public func artifacts(inSessionId id: String) -> [ArtifactLink] {
+    var seen = Set<String>()
+    let listed = (Array(agentsByRepo.values.joined()) + recentAgents + Array(statusByAgent.values))
+      .filter { $0.sessionId == id && seen.insert($0.agentId).inserted }
+    return ArtifactLink.all(in: AgentOrder.byCreation(listed).flatMap { messagesByAgent[$0.agentId] ?? [] })
+  }
+
   /// The repo an agent works in, which picks its project badge's colour.
   public func repoRoot(ofAgent agent: RemoteAgentStatus) -> String? {
     repoRoot(forSessionId: agent.sessionId) ?? repoRoot(ofProjectNamed: agent.projectName)

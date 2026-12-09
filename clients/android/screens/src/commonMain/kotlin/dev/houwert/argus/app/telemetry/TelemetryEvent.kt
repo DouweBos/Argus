@@ -325,8 +325,10 @@ sealed interface TelemetryEvent {
     override val properties get() = mapOf("working" to working)
   }
 
-  data object ArtifactOpened : TelemetryEvent {
+  /** An Artifact was opened, from its card in a chat or the session's list. */
+  data class ArtifactOpened(val via: ArtifactSource) : TelemetryEvent {
     override val name = "android_artifact_opened"
+    override val properties get() = mapOf("via" to via.wire)
   }
 
   /** [success] says the host took the edit or fork (always true for copy). */
@@ -493,6 +495,8 @@ sealed interface TelemetryEvent {
   }
 
   enum class ImageViewerAction(val wire: String) { Copy("copy"), Share("share"), OpenFile("open_file") }
+
+  enum class ArtifactSource(val wire: String) { Chat("chat"), Session("session") }
 
   enum class ProjectListSource(val wire: String) { Home("home"), Sidebar("sidebar") }
 

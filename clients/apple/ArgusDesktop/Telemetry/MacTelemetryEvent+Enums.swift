@@ -197,10 +197,11 @@ extension MacTelemetryEvent {
     case mouse
   }
 
-  /// What put an Artifact in the side panel: the agent publishing or opening it, or its card in the chat.
+  /// What put an Artifact in the side panel: the agent publishing or opening it, its card in the chat, or the panel's list.
   enum ArtifactSource: String {
     case auto
     case chat
+    case panel
   }
 
   /// Where the side panel was docked right or bottom from.
