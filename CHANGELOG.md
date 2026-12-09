@@ -1,5 +1,18 @@
 # argus
 
+## 0.89.0
+
+### Minor Changes
+
+- 058900a: Projects show their app icon in more cases: Xcode's Icon Composer icons, app icons deep inside a monorepo, and an iOS app icon now wins over a stray Expo one. When Argus still picks the wrong icon or none, choose one under Project Settings → Icon.
+
+### Patch Changes
+
+- 8abd504: Argus keeps answering your follow-ups in its Slack thread without a mention, instead of going quiet after the first one.
+- c025532: Slack permission prompts now show only to the person who asked, and Argus names people in its "approved by" and "started by" lines instead of mentioning them, so they no longer pile up in your Slack mentions.
+- 704973d: A teammate's conversation no longer fails to open with "is already running" when Argus restarts while it's opened from two places at once.
+- bc70a72: When you write to a teammate yourself, it now works in your default permission mode, so with Auto it no longer asks you to approve every command.
+
 ## 0.88.0
 
 ### Minor Changes
