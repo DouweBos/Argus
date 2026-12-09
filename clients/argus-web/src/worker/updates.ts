@@ -46,6 +46,15 @@ const CACHED = {
   cf: { cacheTtl: CACHE_TTL_RELEASE_SECONDS, cacheEverything: true },
 } as RequestInit;
 
+/**
+ * The edge cache kept serving a listing from before a release for over an hour
+ * despite its TTL, so the URL changes every TTL window: a new release shows
+ * within a minute whatever the cache does. GitHub ignores the extra parameter.
+ */
+export function cacheWindow(now = Date.now()): string {
+  return String(Math.floor(now / (CACHE_TTL_RELEASE_SECONDS * 1000)));
+}
+
 async function fetchLatestRelease(
   repo: string,
   token: string | undefined,
@@ -58,7 +67,7 @@ async function fetchLatestRelease(
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(
-    `https://api.github.com/repos/${repo}/releases/latest`,
+    `https://api.github.com/repos/${repo}/releases/latest?window=${cacheWindow()}`,
     {
       ...CACHED,
       headers,
@@ -89,7 +98,7 @@ async function fetchReleasesPage(
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(
-    `https://api.github.com/repos/${repo}/releases?per_page=${RELEASES_PAGE_SIZE}&page=${page}`,
+    `https://api.github.com/repos/${repo}/releases?per_page=${RELEASES_PAGE_SIZE}&page=${page}&window=${cacheWindow()}`,
     {
       ...CACHED,
       headers,

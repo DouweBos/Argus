@@ -36,7 +36,7 @@ const RELEASES = [
 
 const fetchMock = vi.fn(async (input: string | Request) => {
   const url = typeof input === "string" ? input : input.url;
-  if (url.endsWith("/releases/latest")) {
+  if (url.includes("/releases/latest?")) {
     return Response.json(RELEASES[1]);
   }
   if (url.includes("/releases?")) {
@@ -56,6 +56,20 @@ const get = (name: string) =>
   serveUpdate(`/updates/${name}`, { ARGUS_GITHUB_RELEASE_TOKEN: "t" });
 
 describe("updates proxy", () => {
+  it("asks GitHub with a URL that changes every cache window", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    await get("argus-mac-beta.xml");
+    vi.setSystemTime(61_000);
+    await get("argus-mac-beta.xml");
+    vi.useRealTimers();
+
+    const listings = fetchMock.mock.calls
+      .map(([input]) => (typeof input === "string" ? input : input.url))
+      .filter((url) => url.includes("/releases?"));
+    expect(new Set(listings).size).toBeGreaterThan(1);
+  });
+
   it("serves an appcast from the newest release that has it", async () => {
     expect(await (await get("argus-mac-beta.xml")).text()).toBe(
       "<argus-mac-beta.xml>",
