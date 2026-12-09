@@ -291,6 +291,9 @@ function threadKind(options: {
  * The thread to talk in — the teammate's main chat, a specific one, or a
  * fresh one — with its agent running or paused and ready for a message.
  */
+/** Agent starts in flight, by agent id. */
+const starting = new Map<string, Promise<boolean>>();
+
 export async function openThread(
   teammateId: string,
   options: {
@@ -341,7 +344,16 @@ export async function openThread(
   const session = ensureSession(teammate, thread);
   let resumed = false;
   if (!appState.agents.has(thread.agent_id)) {
-    resumed = await startThreadAgent(teammate, thread, session);
+    // Opened twice at once (the Mac and Slack after a restart): one start, both wait on it.
+    let start = starting.get(thread.agent_id);
+    if (!start) {
+      const agentId = thread.agent_id;
+      start = startThreadAgent(teammate, thread, session).finally(() =>
+        starting.delete(agentId),
+      );
+      starting.set(agentId, start);
+    }
+    resumed = await start;
   }
   telemetryCapture("teammate_thread_opened", {
     new_thread: isNew,

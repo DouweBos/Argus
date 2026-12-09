@@ -105,6 +105,21 @@ describe("teammate conversations", () => {
     expect(startAgent).toHaveBeenCalledTimes(2);
   });
 
+  it("starts the agent once when the conversation is opened twice at once", async () => {
+    const teammate = createTeammate({ name: "Fixer" });
+    const first = await openThread(teammate.id);
+    appState.agents.clear();
+    startAgent.mockClear();
+
+    const [a, b] = await Promise.all([
+      openThread(teammate.id, { threadId: first.thread.id }),
+      openThread(teammate.id, { threadId: first.thread.id }),
+    ]);
+
+    expect(a.agent_id).toBe(b.agent_id);
+    expect(startAgent).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps one main chat that Slack and Linear conversations don't take over", async () => {
     const teammate = createTeammate({ name: "Fixer" });
     const main = await openThread(teammate.id);
