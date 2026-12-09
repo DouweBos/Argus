@@ -171,6 +171,48 @@ describe("slackBot", () => {
       });
     });
 
+    it("keeps following the asker's unmentioned replies in its own thread", async () => {
+      const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+      const bot = new SlackBot(slack.deps);
+      await bot.handleEnvelope(mention("start"));
+      slack.threads.put("CWEB", "1.1", { agentId: "a1" });
+
+      for (const [ts, text] of [
+        ["1.2", "also the footer"],
+        ["1.3", "and the sidebar"],
+        ["1.4", "and the nav"],
+      ]) {
+        await bot.handleEnvelope(
+          channelMessage(text, { ts, thread_ts: "1.1" }),
+        );
+      }
+
+      expect(slack.continued.map((c) => c.text)).toEqual([
+        "also the footer",
+        "and the sidebar",
+        "and the nav",
+      ]);
+      expect(slack.threads.get("CWEB", "1.1")?.crowded).toBeFalsy();
+    });
+
+    it("stays mention-only after being mentioned into someone else's discussion", async () => {
+      const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+      const bot = new SlackBot(slack.deps);
+      await bot.handleEnvelope(
+        mention("make it so", { thread_ts: "1.0", ts: "1.2" }),
+      );
+      slack.threads.put("CWEB", "1.0", { agentId: "a1" });
+      await bot.handleEnvelope(
+        channelMessage("thanks", { thread_ts: "1.0", ts: "1.3" }),
+      );
+      await bot.handleEnvelope(
+        channelMessage("one more thing", { thread_ts: "1.0", ts: "1.4" }),
+      );
+
+      expect(slack.threads.get("CWEB", "1.0")?.crowded).toBe(true);
+      expect(slack.continued).toEqual([]);
+    });
+
     it("ignores channel chatter outside its threads but hands it to automations", async () => {
       const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
       await new SlackBot(slack.deps).handleEnvelope(channelMessage("lunch?"));

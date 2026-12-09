@@ -187,10 +187,15 @@ export class SlackBot {
   }
 
   async handleMessage(message: SlackMessage, kind: MessageKind): Promise<void> {
+    const root = message.threadTs;
+    const joining =
+      kind !== "thread_reply" &&
+      root !== null &&
+      root !== message.ts &&
+      !this.deps.threads.get(message.channel, root);
     await this.routeAndSend(message, kind);
     // Argus joined a discussion already under way: only mentions reach it.
-    const root = message.threadTs;
-    if (root && root !== message.ts) {
+    if (joining) {
       const thread = this.deps.threads.get(message.channel, root);
       if (thread && !thread.crowded) {
         this.deps.threads.put(message.channel, root, { crowded: true });
