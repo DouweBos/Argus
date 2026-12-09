@@ -301,6 +301,20 @@ suspend fun HostStore.dismissLimitResume(agentId: String) {
   runCatching { backend.request(Methods.AgentsDismissLimitResume, MethodsTypes.AgentsDismissLimitResumeParams(agentId)) }
 }
 
+/** Names the agent; its tab and every agent list show the new name at once. */
+suspend fun HostStore.renameAgent(agentId: String, title: String) {
+  // The host takes at most 80 characters; a longer name keeps its start rather than failing.
+  val name = title.trim().take(80).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
+  val backend = backend ?: return
+  if (name.isEmpty()) return
+  try {
+    backend.request(Methods.AgentsSetTitle, MethodsTypes.AgentsSetTitleParams(agentId, name))
+    patchStatus(agentId) { it.copy(title = name) }
+  } catch (e: Exception) {
+    report(e)
+  }
+}
+
 suspend fun HostStore.stopAgent(agentId: String) {
   val backend = backend ?: return
   hooks.track(StoreEvent.AgentControlled(StoreEvent.AgentAction.Stop))

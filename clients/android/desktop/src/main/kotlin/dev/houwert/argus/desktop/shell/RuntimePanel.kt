@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +33,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.routing.ArgusRoute
+import dev.houwert.argus.core.stores.artifacts
+import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
+import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
+import dev.houwert.argus.kit.util.ArtifactLink
 import dev.houwert.argus.desktop.DesktopModel
+import dev.houwert.argus.ui.components.Btn
+import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.EmptyState
 import dev.houwert.argus.ui.components.FlatIconButton
 import dev.houwert.argus.ui.components.argusClickable
@@ -40,6 +47,7 @@ import dev.houwert.argus.ui.components.rememberInteraction
 import dev.houwert.argus.ui.icons.Icon as ArgusIcon
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
+import dev.houwert.argus.ui.transcript.ArtifactSheet
 
 /** The right panel: the open tabs of the session on screen over the one in front. */
 @Composable
@@ -51,6 +59,12 @@ fun RuntimePanel(model: DesktopModel, route: ArgusRoute, modifier: Modifier = Mo
   // A kind no longer offered here (its owner unregistered it) drops out of the strip.
   val tabs = state.refs.filter { ref -> model.slots.runtimeTab(ref.tab)?.available?.invoke(route) == true }
   val selected = tabs.firstOrNull { it.key == state.selected } ?: tabs.firstOrNull()
+  val artifacts = sessionArtifacts(model, session)
+  var shownArtifact by remember { mutableStateOf<ArtifactLink?>(null) }
+  val showArtifact = { link: ArtifactLink, via: String ->
+    shownArtifact = link
+    DesktopTelemetry.capture(DesktopTelemetryEvent.ArtifactOpened(via))
+  }
   Column(modifier.background(theme.bg)) {
     Row(
       Modifier.fillMaxWidth().height(38.dp).padding(horizontal = 6.dp),
@@ -64,7 +78,7 @@ fun RuntimePanel(model: DesktopModel, route: ArgusRoute, modifier: Modifier = Mo
           PanelTabChip(kind.instanceTitle(scope), kind.icon, ref == selected, onSelect = { model.panels.select(session, ref) }, onClose = scope.close)
         }
       }
-      AddTabMenu(model, route)
+      AddTabMenu(model, route, artifacts, showArtifact)
       FlatIconButton(ArgusIcon.sidePanel, "Hide Side Panel", size = 26.dp) { model.togglePanel() }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(theme.border))
@@ -72,11 +86,34 @@ fun RuntimePanel(model: DesktopModel, route: ArgusRoute, modifier: Modifier = Mo
       val ref = selected
       val kind = ref?.let { model.slots.runtimeTab(it.tab) }
       if (ref == null || kind == null) {
-        EmptyState(ArgusIcon.sidePanel, "Nothing open", body = "Open a terminal, the browser or a device from the + menu.")
+        EmptyState(
+          ArgusIcon.sidePanel, "Nothing open", body = "Open a terminal, the browser or a device from the + menu.",
+          actions = if (artifacts.isEmpty()) null else ({
+            // The rest are in the + menu.
+            for (link in artifacts.take(EMPTY_ARTIFACT_LIMIT)) {
+              Btn(link.title, Modifier.widthIn(max = 240.dp), tone = ButtonTone.Ghost, small = true, icon = ArgusIcon.artifact, hugs = true) { showArtifact(link, "empty_state") }
+            }
+          }),
+        )
       } else {
         key(session, ref.key) { kind.content(scopeFor(model, route, ref)) }
       }
     }
+  }
+  shownArtifact?.let { ArtifactSheet(it) { shownArtifact = null } }
+}
+
+private const val EMPTY_ARTIFACT_LIMIT = 5
+
+/** Every Artifact the session's agents published or opened, newest first, as far as their transcripts are loaded. */
+@Composable
+private fun sessionArtifacts(model: DesktopModel, session: String?): List<ArtifactLink> {
+  val host = model.host
+  val agents by host.agentsByRepo.collectAsState()
+  val messages by host.messagesByAgent.collectAsState()
+  return remember(session, agents, messages) {
+    val repoRoot = session?.let(host::repoRoot) ?: return@remember emptyList()
+    host.artifacts(session, repoRoot)
   }
 }
 
@@ -88,11 +125,38 @@ private fun scopeFor(model: DesktopModel, route: ArgusRoute, ref: PanelTabRef) =
   )
 
 @Composable
-private fun AddTabMenu(model: DesktopModel, route: ArgusRoute) {
+private fun AddTabMenu(model: DesktopModel, route: ArgusRoute, artifacts: List<ArtifactLink>, showArtifact: (ArtifactLink, String) -> Unit) {
+  val theme = ArgusTheme.colors
   var open by remember { mutableStateOf(false) }
+  // The artifact list takes the menu's place, as the composer's submenus do.
+  var listingArtifacts by remember { mutableStateOf(false) }
   Box {
-    FlatIconButton(ArgusIcon.plus, "Open Tab", size = 26.dp) { open = true }
+    FlatIconButton(ArgusIcon.plus, "Open Tab", size = 26.dp) {
+      listingArtifacts = false
+      open = true
+    }
     DropdownMenu(open, { open = false }) {
+      if (listingArtifacts) {
+        DropdownMenuItem(
+          { Text("Artifacts", color = theme.textSecondary) },
+          { listingArtifacts = false },
+          modifier = Modifier.pointingHand(),
+          leadingIcon = { Icon(ArgusIcon.chevronLeft, "Back") },
+        )
+        HorizontalDivider(color = theme.border)
+        for (link in artifacts) {
+          DropdownMenuItem(
+            { Text(link.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            {
+              open = false
+              showArtifact(link, "menu")
+            },
+            modifier = Modifier.pointingHand().widthIn(max = 320.dp),
+            leadingIcon = { Icon(ArgusIcon.artifact, null) },
+          )
+        }
+        return@DropdownMenu
+      }
       for (kind in model.slots.runtimeTabs(route)) {
         DropdownMenuItem(
           { Text(kind.title) },
@@ -103,6 +167,21 @@ private fun AddTabMenu(model: DesktopModel, route: ArgusRoute) {
           },
           modifier = Modifier.pointingHand(),
           leadingIcon = { Icon(kind.icon, null) },
+        )
+      }
+      if (artifacts.isNotEmpty()) {
+        HorizontalDivider(color = theme.border)
+        DropdownMenuItem(
+          { Text("Artifacts") },
+          { listingArtifacts = true },
+          modifier = Modifier.pointingHand(),
+          leadingIcon = { Icon(ArgusIcon.artifact, null) },
+          trailingIcon = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+              Text("${artifacts.size}", color = theme.textMuted, style = argusFont(12))
+              Icon(ArgusIcon.chevronRight, null, Modifier.size(14.dp))
+            }
+          },
         )
       }
     }

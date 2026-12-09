@@ -108,6 +108,9 @@ fun AgentTranscript(
   isLive: Boolean = true,
   messageMenu: MessageMenu? = null,
   openFileLink: ((FileLinks.FileRef) -> Unit)? = null,
+  /** The session file links resolve in; set, linked images and videos open in the image viewer. */
+  fileSessionId: String? = null,
+  onImageViewerAction: (ImageViewerAction) -> Unit = {},
   openArtifact: ((ArtifactLink) -> Unit)? = null,
   onArtifactOpened: () -> Unit = {},
   autoExpandImageReads: Boolean = false,
@@ -131,22 +134,27 @@ fun AgentTranscript(
       latestOpened()
     }
     val viewer = remember { ImageViewerState() }
+    val openFile = remember(openFileLink, fileSessionId) {
+      openFileLink?.let { open ->
+        { ref: FileLinks.FileRef -> if (fileSessionId == null || !viewer.presentFile(fileSessionId, ref.path)) open(ref) }
+      }
+    }
     val expansion = remember { mutableStateMapOf<String, Boolean>() }
     val latestOpenThread by rememberUpdatedState(openThread)
     val anchorsById = remember(threadAnchors) { threadAnchors.associateBy { it.messageId } }
     val postsById = remember(slackPosts) { slackPosts.associateBy { it.messageId } }
-    val env = remember(host, messageMenu, openFileLink, openArtifact, autoExpandImageReads, openDutyRun, anchorsById, openThread != null, postsById, slackPostActions) {
+    val env = remember(host, messageMenu, openFile, openArtifact, autoExpandImageReads, openDutyRun, anchorsById, openThread != null, postsById, slackPostActions) {
       TranscriptEnvironment(
-        host, agentKey, openFileLink, artifacts, messageMenu, autoExpandImageReads, viewer, expansion, detached, openDutyRun,
+        host, agentKey, openFile, artifacts, messageMenu, autoExpandImageReads, viewer, expansion, detached, openDutyRun,
         threadAnchors = anchorsById,
         openThread = if (openThread != null) { anchor -> latestOpenThread?.invoke(anchor) } else null,
         slackPosts = postsById,
         slackPostActions = slackPostActions,
       )
     }
-    CompositionLocalProvider(LocalTranscript provides env, LocalOpenFileLink provides openFileLink) {
+    CompositionLocalProvider(LocalTranscript provides env, LocalOpenFileLink provides openFile) {
       TranscriptList(host, agentKey, isLive, autoExpandImageReads, onWorkLogOpened, simple, modifier, emptyState, threadAnchors, slackPosts)
-      ImageViewerOverlay(viewer, host)
+      ImageViewerOverlay(viewer, host, onImageViewerAction)
       shownArtifact?.let { ArtifactSheet(it) { shownArtifact = null } }
     }
 

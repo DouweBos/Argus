@@ -38,6 +38,7 @@ vi.mock("../mcp/projectDiscovery", () => ({
 }));
 vi.mock("../agent/conversation/actions", async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  setConversationTitle: vi.fn(),
   rewindAgent: vi.fn(async () => ({
     claude_session_id: null,
     restoredPrompt: "",
@@ -214,7 +215,7 @@ const { getSessionFullDiff, getSessionBranchDiff } = vi.mocked(
 const { gitCheckout, gitCreateBranch, gitDeleteBranch, gitStashAndCheckout } =
   vi.mocked(await import("../session/gitBranchOps"));
 const { GitError } = await import("../session/gitError");
-const { rewindAgent } = vi.mocked(
+const { rewindAgent, setConversationTitle } = vi.mocked(
   await import("../agent/conversation/actions"),
 );
 const { forkChatAt } = vi.mocked(await import("../agent/conversation/forkAt"));
@@ -249,6 +250,7 @@ const CONTROL_METHODS = [
   "agents.send",
   "agents.interrupt",
   "agents.stop",
+  "agents.set_title",
   "agents.set_model",
   "agents.set_permission_mode",
   "agents.set_effort",
@@ -634,6 +636,16 @@ describe("control capability gating", () => {
     const ctx = makeCtx(["monitor", "control"]);
     await dispatch("agents.stop", { agent_id: "a1" }, ctx);
     expect(stopAgent).toHaveBeenCalledWith("a1");
+  });
+
+  it("renames an agent for a control device", async () => {
+    const ctx = makeCtx(["monitor", "control"]);
+    await dispatch(
+      "agents.set_title",
+      { agent_id: "a1", title: " Fix login " },
+      ctx,
+    );
+    expect(setConversationTitle).toHaveBeenCalledWith("a1", "Fix login");
   });
 
   it("switches branch for a control device", async () => {

@@ -90,7 +90,7 @@ struct TeammateChatView: View {
       AgentTranscriptView(agentKey: agentId, isLive: !host.isGone(agentId), interleaved: interleaved) { working in
         Telemetry.capture(.transcriptWorkLogOpened(working: working))
       }
-      .artifactSheet(account: host.expectedClaudeAccountId(agentId: agentId)) { Telemetry.capture(.artifactOpened) }
+      .artifactSheet(account: host.expectedClaudeAccountId(agentId: agentId)) { Telemetry.capture(.artifactOpened(via: .chat)) }
       .environment(\.openDutyRun) { run in
         router.push(.run(id: run.runId, label: run.automationName))
       }

@@ -38,7 +38,7 @@ struct StoppedAgentView: View {
       AgentTranscriptView(agentKey: key, isLive: false) { working in
         Telemetry.capture(.transcriptWorkLogOpened(working: working))
       }
-      .artifactSheet(account: host.activeClaudeAccountId) { Telemetry.capture(.artifactOpened) }
+      .artifactSheet(account: host.activeClaudeAccountId) { Telemetry.capture(.artifactOpened(via: .chat)) }
       // A saved chat only copies; there is no live conversation to edit or fork.
       .environment(
         \.messageMenu,

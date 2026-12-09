@@ -25,10 +25,13 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.app.navigation.Route
+import dev.houwert.argus.app.telemetry.Telemetry
+import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.core.sessions.SessionActivity
 import dev.houwert.argus.core.sessions.facts
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.agents
+import dev.houwert.argus.core.stores.artifacts
 import dev.houwert.argus.core.stores.canTogglePin
 import dev.houwert.argus.core.stores.crossProjectRepos
 import dev.houwert.argus.core.stores.deleteSession
@@ -49,6 +52,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
 import dev.houwert.argus.kit.protocol.generated.SessionPullRequest
 import dev.houwert.argus.kit.protocol.isOutsideProjects
 import dev.houwert.argus.kit.protocol.isUnavailable
+import dev.houwert.argus.kit.util.ArtifactLink
 import dev.houwert.argus.ui.components.ChangeCounts
 import dev.houwert.argus.ui.components.ChangeCountsText
 import dev.houwert.argus.ui.components.ConfirmChoice
@@ -63,6 +67,7 @@ import dev.houwert.argus.ui.session.SessionFactRow
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
 import dev.houwert.argus.ui.theme.argusFont
+import dev.houwert.argus.ui.transcript.ArtifactSheet
 import kotlinx.coroutines.launch
 
 /**
@@ -90,6 +95,7 @@ fun SessionDetailsContent(
   val goneAgents by host.goneAgents.collectAsState()
   val statuses by host.statusByAgent.collectAsState()
   val agentsByRepo by host.agentsByRepo.collectAsState()
+  val messagesByAgent by host.messagesByAgent.collectAsState()
   val control = "control" in capabilities
   val git = gitBySession[session.id]
   val activity = remember(session, agentsByRepo, goneAgents) {
@@ -102,6 +108,8 @@ fun SessionDetailsContent(
 
   var renaming by remember { mutableStateOf<RenameKind?>(null) }
   var confirmingDelete by remember { mutableStateOf(false) }
+  var shownArtifact by remember { mutableStateOf<ArtifactLink?>(null) }
+  val artifacts = remember(session.id, agentsByRepo, messagesByAgent) { host.artifacts(session.id, session.repoRoot) }
 
   LaunchedEffect(session.id) {
     if (session.isUnavailable) return@LaunchedEffect
@@ -173,6 +181,18 @@ fun SessionDetailsContent(
       }
     }
 
+    // So a closed page is a tap away instead of a scroll through the chat.
+    if (artifacts.isNotEmpty()) {
+      section("artifacts", header = "Artifacts") {
+        artifacts.forEach { link ->
+          ListRow(link.title, icon = Glyph.artifact, onClick = {
+            shownArtifact = link
+            Telemetry.capture(TelemetryEvent.ArtifactOpened(TelemetryEvent.ArtifactSource.Session))
+          })
+        }
+      }
+    }
+
     section("agent") {
       ListRow("Devices", icon = Glyph.simulator, onClick = { open(Route.Devices) })
       if (control && agentId != null && statuses.let { host.canTogglePin(agentId) }) {
@@ -219,6 +239,8 @@ fun SessionDetailsContent(
       }
     }
   }
+
+  shownArtifact?.let { ArtifactSheet(it) { shownArtifact = null } }
 
   renaming?.let { kind ->
     PromptDialog(

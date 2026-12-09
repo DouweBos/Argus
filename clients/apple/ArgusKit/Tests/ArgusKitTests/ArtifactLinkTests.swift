@@ -41,4 +41,26 @@ struct ArtifactLinkTests {
     #expect(ArtifactLink.from(call(["asset": .bool(true)], result: published)) == nil)
     #expect(ArtifactLink.from(call([:], result: "Published a.html at https://example.com/page")) == nil)
   }
+
+  @Test("a chat's pages: newest first, once each, keeping the publish's title")
+  func all() {
+    func msg(_ id: String, _ calls: [RemoteToolCall]) -> RemoteMessage {
+      RemoteMessage(id: id, role: .assistant, textBlocks: [], toolCalls: calls)
+    }
+    func publish(_ id: String, _ file: String, _ url: String) -> RemoteToolCall {
+      RemoteToolCall(
+        id: id, name: "Artifact", input: ["file_path": .string(file)], resultBlocks: [.text("Published at \(url)")],
+        status: .done)
+    }
+    let reopen = RemoteToolCall(
+      id: "o", name: "Artifact", input: ["action": .string("open"), "url": .string("https://claude.ai/artifact/a")],
+      resultBlocks: [.text("Opened https://claude.ai/artifact/a")], status: .done)
+    let links = ArtifactLink.all(in: [
+      msg("1", [publish("p1", "/x/plan.html", "https://claude.ai/artifact/a")]),
+      msg("2", [publish("p2", "/x/report.html", "https://claude.ai/artifact/b")]),
+      msg("3", [reopen]),
+    ])
+    #expect(links.map(\.url.absoluteString) == ["https://claude.ai/artifact/a", "https://claude.ai/artifact/b"])
+    #expect(links.map(\.title) == ["plan", "report"])
+  }
 }

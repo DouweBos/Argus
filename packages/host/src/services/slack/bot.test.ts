@@ -39,7 +39,7 @@ describe("slackBot", () => {
       const thread = slack.threads.get("CWEB", "1.1");
       expect(thread).toMatchObject({ sessionId: "s1", repoRoot: "/work/web" });
       expect(slack.posts()).toEqual([]);
-      expect(slack.reactionsOn("1.1")).toEqual(["eyes"]);
+      expect(slack.statusOn("1.1")).toBe("is starting up");
       expect(slack.deps.telemetry.messageHandled).toHaveBeenCalledWith({
         kind: "mention",
         outcome: "started",
@@ -391,7 +391,7 @@ describe("slackBot", () => {
   });
 
   describe("thread output", () => {
-    it("reacts on the asking message and posts the reply as mrkdwn with its links", async () => {
+    it("shows the work as thread status and posts the reply as mrkdwn with its links", async () => {
       const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
       const bot = new SlackBot(slack.deps);
       await bot.handleEnvelope(mention("fix it"));
@@ -425,10 +425,14 @@ describe("slackBot", () => {
       bot.bridge.handleHostEvent("agent:status:a1", "idle");
       await vi.runAllTimersAsync();
 
-      expect(
-        slack.reactions.filter((r) => r.kind === "add").map((r) => r.name),
-      ).toEqual(["eyes", "hourglass_flowing_sand", "white_check_mark"]);
-      expect(slack.reactionsOn("1.1")).toEqual(["white_check_mark"]);
+      // Refreshed while unchanged, so count each status once.
+      expect([...new Set(slack.statuses.map((x) => x.status))]).toEqual([
+        "is starting up",
+        "is running tests",
+        "",
+      ]);
+      expect(slack.statusOn("1.1")).toBe("");
+      expect(slack.reactions).toEqual([]);
       expect(slack.updates()).toEqual([]);
       expect(slack.posts()).toHaveLength(1);
       const reply = slack.posts()[0]!;
@@ -494,7 +498,7 @@ describe("slackBot", () => {
       expect(JSON.stringify(edited.blocks)).toContain("Resumed by");
       expect(JSON.stringify(edited.blocks)).not.toContain(ACTION_RESUME);
       expect(slack.posts().at(-1)?.ts).toBe(failure.ts);
-      expect(slack.reactionsOn(failure.ts)).toEqual(["eyes"]);
+      expect(slack.statusOn("1.1")).toBe("is asking CI Fixer");
     });
 
     it("notes each reply a teammate posts so Argus can edit or delete it", async () => {

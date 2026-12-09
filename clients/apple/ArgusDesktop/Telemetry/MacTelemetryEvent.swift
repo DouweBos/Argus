@@ -22,10 +22,18 @@ enum MacTelemetryEvent {
     case attached
   }
 
+  /// What a row's right-click menu on `/agents` did.
+  enum AgentsTableMenuAction: String {
+    case rename
+    case copyId = "copy_id"
+    case close
+  }
+
   enum LinkAction: String {
     case open
     case openInEditor = "open_in_editor"
     case openInArgus = "open_in_argus"
+    case openInViewer = "open_in_viewer"
     case reveal
     case copyPath = "copy_path"
     case openUrl = "open_url"
@@ -56,6 +64,8 @@ enum MacTelemetryEvent {
     case copy
     case save
     case openPreview = "open_preview"
+    case openApp = "open_app"
+    case reveal
   }
 
   enum PortForwardAction: String {
@@ -331,6 +341,8 @@ enum MacTelemetryEvent {
   case agentTabReordered
   /// A column header on `/agents` sorted the table; `column` is the column's name, `ascending` its direction.
   case agentsTableSorted(column: AgentsTableSort.Column, ascending: Bool)
+  /// A row's right-click menu on `/agents` was used; `count` is how many agents it acted on.
+  case agentsTableMenuUsed(action: AgentsTableMenuAction, count: Int)
   /// The plan-limits strip on Home opened Usage; `level` is the most severe limit shown.
   case homeUsageOpened(level: String)
   /// The session-limits card pinned to the sidebar was pinned, unpinned or clicked to open Usage.
@@ -521,6 +533,7 @@ enum MacTelemetryEvent {
     case .agentTabMenuUsed: "mac_agent_tab_menu_used"
     case .agentTabReordered: "mac_agent_tab_reordered"
     case .agentsTableSorted: "mac_agents_table_sorted"
+    case .agentsTableMenuUsed: "mac_agents_table_menu_used"
     case .homeCardActed: "mac_home_card_acted"
     case .hostFolderPicked: "mac_host_folder_picked"
     case .tabUsed: "mac_tab_used"
@@ -692,6 +705,8 @@ enum MacTelemetryEvent {
       [:]
     case .agentsTableSorted(let column, let ascending):
       ["column": column.rawValue, "ascending": ascending]
+    case .agentsTableMenuUsed(let action, let count):
+      ["action": action.rawValue, "count": count]
     case .homeCardActed(let card, let action):
       ["card": card.rawValue, "action": action.rawValue]
     case .hostFolderPicked(let stage):

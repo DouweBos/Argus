@@ -64,7 +64,6 @@ const ANDROID_SOURCES = [
  */
 const ANDROID_PENDING = new Set([
   "android_saved_shown",
-  "android_image_viewer_used",
   "android_sessions_fold_toggled",
   "android_project_collapse_toggled",
   "android_proposal_opened",

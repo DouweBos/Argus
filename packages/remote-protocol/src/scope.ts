@@ -128,6 +128,7 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "agents.limit_handoff": agent(),
   "agents.handoff_to_account": agent(),
   "agents.stop": agent(),
+  "agents.set_title": agent(),
   "agents.set_model": agent(),
   "agents.set_claude_account": agent(),
   "agents.set_permission_mode": agent(),

@@ -22,12 +22,22 @@ async function working(slack: ReturnType<typeof fakeSlack>): Promise<SlackBot> {
   return bot;
 }
 
+/** A workspace that refuses thread status, so turns fall back to reactions. */
+function reactingSlack() {
+  const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+  slack.failThreadStatus(
+    new SlackApiError("assistant.threads.setStatus", "method_deprecated"),
+  );
+
+  return slack;
+}
+
 describe("status reactions", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
   it("shows waiting on you while a permission prompt is open", async () => {
-    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const slack = reactingSlack();
     const bot = await working(slack);
     bot.bridge.handleHostEvent("agent:permission:a1", {
       tool_use_id: "tu1",
@@ -40,7 +50,7 @@ describe("status reactions", () => {
   });
 
   it("keeps an earlier ask's ending and moves the working reaction to the new ask", async () => {
-    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const slack = reactingSlack();
     const bot = await working(slack);
     bot.bridge.handleHostEvent("agent:event:a1", result("First."));
     bot.bridge.handleHostEvent("agent:status:a1", "idle");
@@ -63,7 +73,7 @@ describe("status reactions", () => {
   });
 
   it("ends a stopped turn on stop with one short reply carrying the links", async () => {
-    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const slack = reactingSlack();
     const bot = await working(slack);
     bot.bridge.handleHostEvent("agent:status:a1", "stopped");
     await vi.runAllTimersAsync();
@@ -75,7 +85,7 @@ describe("status reactions", () => {
   });
 
   it("marks a crash failed with the reason as the only message", async () => {
-    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const slack = reactingSlack();
     const bot = await working(slack);
     bot.bridge.handleHostEvent("agent:status:a1", "error");
     await vi.runAllTimersAsync();
@@ -87,7 +97,7 @@ describe("status reactions", () => {
   });
 
   it("leaves done alone when an idle agent is stopped later", async () => {
-    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const slack = reactingSlack();
     const bot = await working(slack);
     bot.bridge.handleHostEvent("agent:event:a1", result("Fixed."));
     bot.bridge.handleHostEvent("agent:status:a1", "idle");
@@ -100,7 +110,7 @@ describe("status reactions", () => {
   });
 
   it("falls back to a status message once the app turns out to lack the scope", async () => {
-    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const slack = reactingSlack();
     slack.failReactions(new SlackApiError("reactions.add", "missing_scope"));
     const bot = await working(slack);
     bot.bridge.handleHostEvent("agent:event:a1", result("Fixed."));
@@ -120,11 +130,14 @@ describe("status reactions", () => {
     await bot.handleEnvelope(mention("more", { thread_ts: "1.1", ts: "1.5" }));
     expect(slack.deps.api.addReaction).toHaveBeenCalledTimes(1);
     expect(slack.posts().at(-1)!.text).toBe("Working on it: thinking");
-    expect(slack.deps.telemetry.statusFallback).toHaveBeenCalledTimes(1);
+    expect(slack.deps.telemetry.statusFallback).toHaveBeenCalledWith(
+      "missing_scope",
+    );
+    expect(slack.deps.telemetry.statusFallback).toHaveBeenCalledTimes(2);
   });
 
   it("tries again an hour later and clears the warning once the app can react", async () => {
-    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const slack = reactingSlack();
     let now = 0;
     slack.deps.now = () => now;
     slack.failReactions(new SlackApiError("reactions.add", "missing_scope"));
@@ -144,7 +157,7 @@ describe("status reactions", () => {
   });
 
   it("never fails the reply when a reaction can't be added", async () => {
-    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const slack = reactingSlack();
     slack.failReactions(
       new SlackApiError("reactions.add", "message_not_found"),
     );

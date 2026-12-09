@@ -8,6 +8,7 @@ struct AgentView: View {
   @Environment(AppStore.self) private var app
   @Environment(HostStore.self) private var host
   @Environment(Router.self) private var router
+  @Environment(ImageViewerState.self) private var imageViewer
 
   let agentId: String
   let label: String
@@ -46,7 +47,7 @@ struct AgentView: View {
       AgentTranscriptView(agentKey: agentId, isLive: !isGone) { working in
         Telemetry.capture(.transcriptWorkLogOpened(working: working))
       }
-      .artifactSheet(account: host.expectedClaudeAccountId(agentId: agentId)) { Telemetry.capture(.artifactOpened) }
+      .artifactSheet(account: host.expectedClaudeAccountId(agentId: agentId)) { Telemetry.capture(.artifactOpened(via: .chat)) }
       .environment(\.messageMenu, messageMenu)
       // A stopped agent the host still knows keeps its composer, with Resume above it.
       if host.hasControl, !host.goneAgents.contains(agentId) {
@@ -173,7 +174,10 @@ struct AgentView: View {
   /// File paths in the transcript open the viewer; reading needs control.
   private var fileLinkAction: OpenFileLinkAction? {
     guard let sessionId, host.hasControl else { return nil }
-    return OpenFileLinkAction { [router] ref in
+    return OpenFileLinkAction { [router, imageViewer] ref in
+      if imageViewer.presentFile(sessionId: sessionId, path: ref.path) {
+        return Telemetry.capture(.imageViewerUsed(action: .openFile))
+      }
       router.push(.file(sessionId: sessionId, path: ref.path, line: ref.line, source: .chatLink))
     }
   }

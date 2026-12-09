@@ -68,6 +68,10 @@ private const val DISMISS_DISTANCE = 120f
 @Composable
 actual fun ImageViewerOverlay(viewer: ImageViewerState, host: HostStore, onAction: (ImageViewerAction) -> Unit) {
   if (!viewer.isPresented) return
+  viewer.file?.let {
+    FileViewerDialog(it, host, viewer::dismiss, onAction)
+    return
+  }
   val ids = viewer.imageIds
   val pager = rememberPagerState(viewer.currentIndex ?: 0) { ids.size }
   var zoomed by remember { mutableStateOf(false) }

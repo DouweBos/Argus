@@ -52,4 +52,18 @@ class ArtifactLinkTest {
     assertNull(ArtifactLink.from(call(mapOf("asset" to JsonPrimitive(true)), published)))
     assertNull(ArtifactLink.from(call(emptyMap(), "Published a.html at https://example.com/page")))
   }
+
+  @Test fun allListsEachPageOnceNewestFirstKeepingThePublishTitle() {
+    fun publish(file: String, id: String) = call(mapOf("file_path" to str("/tmp/$file")), "Published $file at https://claude.ai/artifact/$id")
+    val open = call(mapOf("action" to str("open"), "url" to str("https://claude.ai/artifact/a")), "Opened https://claude.ai/artifact/a")
+    val links = ArtifactLink.all(
+      listOf(
+        message("m1", toolCalls = listOf(publish("plan.html", "a"))),
+        message("m2", toolCalls = listOf(publish("report.html", "b"))),
+        message("m3", toolCalls = listOf(open)),
+      ),
+    )
+    assertEquals(listOf("https://claude.ai/artifact/a", "https://claude.ai/artifact/b"), links.map { it.url })
+    assertEquals(listOf("plan", "report"), links.map { it.title })
+  }
 }

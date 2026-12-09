@@ -20,6 +20,13 @@
         GalleryStory("panel/bottom/layout", size: CGSize(width: 1100, height: 640), setup: openPanel) {
           LayoutStory(dock: .bottom)
         },
+        // An empty panel on a chat that published an Artifact: it's one click from the empty state.
+        GalleryStory(
+          "panel/right/artifacts", size: CGSize(width: 420, height: 640), fixtures: GalleryFixtures.transcript(.artifact),
+          setup: openArtifactsPanel
+        ) {
+          SidePanel(sessionId: GalleryFixtures.transcriptSession)
+        },
       ]
     }
   }
@@ -27,6 +34,11 @@
   /// The panel off a session, open and empty: its strip and its "Nothing open" buttons.
   @MainActor private func openPanel(_ stage: GalleryStage) async {
     stage.model.panels.setOpen(true, session: nil)
+  }
+
+  @MainActor private func openArtifactsPanel(_ stage: GalleryStage) async {
+    await TranscriptStories.load(stage.host)
+    stage.model.panels.setOpen(true, session: GalleryFixtures.transcriptSession)
   }
 
   /// The detail column as `MainWindow` lays it out, with a stand-in for the centre.

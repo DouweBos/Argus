@@ -146,6 +146,22 @@ export class SlackApi {
     });
   }
 
+  /**
+   * The "is thinking" line under a thread; needs only `chat:write`. Slack clears
+   * it when the app replies, after two minutes without one, or on an empty status.
+   */
+  async setThreadStatus(
+    channel: string,
+    threadTs: string,
+    status: string,
+  ): Promise<void> {
+    await this.call("assistant.threads.setStatus", {
+      channel_id: channel,
+      thread_ts: threadTs,
+      status,
+    });
+  }
+
   /** Needs `reactions:write`; reacting twice with the same emoji is fine. */
   async addReaction(channel: string, ts: string, name: string): Promise<void> {
     try {

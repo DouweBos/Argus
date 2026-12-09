@@ -1592,6 +1592,16 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return { accepted: true };
   },
 
+  "agents.set_title": async (params) => {
+    const { agent_id, title } = parse("agents.set_title", params);
+    requireAgent(agent_id);
+    const { setConversationTitle } =
+      await import("../agent/conversation/actions");
+    await control(() => setConversationTitle(agent_id, title));
+
+    return { accepted: true };
+  },
+
   "agents.set_model": async (params) => {
     const { agent_id, model } = parse("agents.set_model", params);
     await control(() => setAgentModel(agent_id, model));

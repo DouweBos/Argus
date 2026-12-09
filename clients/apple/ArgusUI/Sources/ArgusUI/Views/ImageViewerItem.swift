@@ -34,7 +34,7 @@ public struct ImageViewerItem {
     Self.fit(image?.size ?? .zero, in: room)
   }
 
-  static func fit(_ size: CGSize, in room: CGSize) -> CGSize {
+  public static func fit(_ size: CGSize, in room: CGSize) -> CGSize {
     guard size.width > 0, size.height > 0 else { return CGSize(width: 240, height: 160) }
     let scale = min(1, room.width / size.width, room.height / size.height)
     return CGSize(

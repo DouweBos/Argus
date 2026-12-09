@@ -24,7 +24,7 @@ struct SidePanel: View {
       SidePanelTabStrip(sessionId: sessionId, tabs: tabs, selected: selected)
       Divider()
       ZStack {
-        if tabs.isEmpty { SidePanelEmpty() }
+        if tabs.isEmpty { SidePanelEmpty(sessionId: sessionId) }
         if let sessionId, ready {
           ForEach(tabs.filter { $0.kind == .terminal }) { tab in
             let front = tab == selected
@@ -109,10 +109,13 @@ private struct SidePanelTabContent: View {
   }
 }
 
-/// An open panel with no tabs: the kinds there are, one click each.
+/// An open panel with no tabs: the kinds there are and this chat's Artifacts, one click each.
 private struct SidePanelEmpty: View {
   @Environment(DesktopModel.self) private var model
   @Environment(\.panelDock) private var dock
+  let sessionId: String?
+  /// The rest are in the "+" menu.
+  private static let artifactLimit = 5
 
   var body: some View {
     // On the right, the icon this empty state always had; at the bottom, the dock's own.
@@ -123,6 +126,19 @@ private struct SidePanelEmpty: View {
             model.addPanelTab(kind, via: .button)
           } label: {
             Label(kind.title, systemImage: kind.symbol).frame(minWidth: 120)
+          }
+        }
+        if let sessionId {
+          let artifacts = model.sessionArtifacts(sessionId)
+          if !artifacts.isEmpty {
+            Text("Artifacts").font(.scaled(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.top, 10)
+            ForEach(artifacts.prefix(Self.artifactLimit), id: \.url) { link in
+              Button {
+                model.showArtifact(link, session: sessionId, via: .panel)
+              } label: {
+                Label(link.title, systemImage: Icon.artifact).lineLimit(1).frame(minWidth: 120, maxWidth: 220)
+              }
+            }
           }
         }
       }

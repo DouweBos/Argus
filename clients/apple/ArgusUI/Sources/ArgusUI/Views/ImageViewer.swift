@@ -17,6 +17,8 @@ public final class ImageViewerState {
   public private(set) var agentKey = ""
   public private(set) var imageIds: [String] = []
   public var current: String?
+  /// Set while showing a file a message links to rather than a transcript image.
+  public private(set) var file: ViewerFile?
 
   public init() {}
 
@@ -29,12 +31,26 @@ public final class ImageViewerState {
     dismissKeyboard()
     self.agentKey = agentKey
     self.imageIds = imageIds
+    self.file = nil
     self.current = imageIds[index]
+  }
+
+  /// A linked image or video; false when `path` is neither, so the caller opens it its usual way.
+  @discardableResult
+  public func presentFile(sessionId: String, path: String) -> Bool {
+    guard let kind = ViewerFile.Kind.of(path: path) else { return false }
+    dismissKeyboard()
+    agentKey = ""
+    imageIds = []
+    file = ViewerFile(sessionId: sessionId, path: path, kind: kind)
+    current = path
+    return true
   }
 
   public func dismiss() {
     current = nil
     imageIds = []
+    file = nil
   }
 
   public var currentIndex: Int? {
@@ -64,15 +80,22 @@ public final class ImageViewerState {
 /// Pinch, double-tap, pan, swipe down to dismiss, and swipe across to page.
 /// Copy and Share act on the image on screen; Share covers Save to Photos.
 public struct ImageViewerOverlay: View {
-  public enum Action: String, Sendable { case copy, share }
+  public enum Action: String, Sendable {
+    case copy, share
+    /// A linked image or video file opened in the viewer.
+    case openFile = "open_file"
+  }
 
   @Environment(ImageViewerState.self) private var viewer
   @Environment(HostStore.self) private var host
   @State private var zoomed = false
   @State private var dismissProgress: CGFloat = 0
+  @State private var fileURL: URL?
 
   public var body: some View {
-    if viewer.isPresented {
+    if let file = viewer.file {
+      fileBody(file)
+    } else if viewer.isPresented {
       @Bindable var viewer = viewer
 
       ZStack {
@@ -127,6 +150,45 @@ public struct ImageViewerOverlay: View {
     }
   }
 
+  /// A linked file, fitted to the screen; tap around it or Close to put it away.
+  private func fileBody(_ file: ViewerFile) -> some View {
+    ZStack {
+      Color.black.ignoresSafeArea().onTapGesture { close() }
+      GeometryReader { geometry in
+        ViewerFileView(file: file, tint: .white, fit: { Self.fill($0, in: geometry.size) }) { fileURL = $0?.url }
+          .frame(width: geometry.size.width, height: geometry.size.height)
+      }
+      VStack {
+        HStack {
+          if let fileURL {
+            ShareLink(item: fileURL) {
+              Image(systemName: Icon.share)
+                .font(.scaled(size: 17, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.argusPlain)
+            .accessibilityLabel("Share")
+            .simultaneousGesture(TapGesture().onEnded { onAction(.share) })
+          }
+          Spacer()
+          IconBtn(systemName: Icon.close, label: "Close", tint: .white) { close() }
+        }
+        Spacer()
+      }
+      .padding()
+    }
+    .transition(.opacity)
+    .onChange(of: file) { fileURL = nil }
+  }
+
+  static func fill(_ size: CGSize, in room: CGSize) -> CGSize {
+    guard size.width > 0, size.height > 0 else { return room }
+    let scale = min(room.width / size.width, room.height / size.height)
+    return CGSize(width: size.width * scale, height: size.height * scale)
+  }
+
   @ViewBuilder
   private func actions(_ item: ImageViewerItem) -> some View {
     if let image = item.image {
@@ -151,6 +213,7 @@ public struct ImageViewerOverlay: View {
   }
 
   private func close() {
+    fileURL = nil
     zoomed = false
     dismissProgress = 0
     viewer.dismiss()

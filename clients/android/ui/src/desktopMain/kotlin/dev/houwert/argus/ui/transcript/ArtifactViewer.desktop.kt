@@ -64,7 +64,7 @@ private class ArtifactPage(val url: String) {
 
 /** The artifact in a window of its own beside the main one, as the phone shows it in a sheet. */
 @Composable
-internal actual fun ArtifactSheet(link: ArtifactLink, onDismiss: () -> Unit) {
+actual fun ArtifactSheet(link: ArtifactLink, onDismiss: () -> Unit) {
   DialogWindow(onDismiss, rememberDialogState(size = DpSize(1100.dp, 800.dp)), title = link.title) {
     ArtifactViewer(link, Modifier.fillMaxSize(), onClose = onDismiss)
   }

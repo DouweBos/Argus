@@ -152,6 +152,8 @@ export const REMOTE_METHODS = {
   "agents.handoff_to_account": "control",
   /** Stop (kill) an agent entirely — not just the current turn. */
   "agents.stop": "control",
+  /** Rename an agent: the name its tab and the agent lists show. */
+  "agents.set_title": "control",
   "agents.set_model": "control",
   /** Pin an agent's session to a Claude account; restarts a fresh agent on it. */
   "agents.set_claude_account": "control",

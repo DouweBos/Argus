@@ -177,7 +177,7 @@ sealed interface TelemetryEvent {
     override val properties get() = mapOf("duration_ms" to durationMs, "interacted" to interacted)
   }
 
-  /** The image on screen in the viewer was copied or shared. */
+  /** The image on screen in the viewer was copied or shared, or a chat link to an image or video opened in it. */
   data class ImageViewerUsed(val action: ImageViewerAction) : TelemetryEvent {
     override val name = "android_image_viewer_used"
     override val properties get() = mapOf("action" to action.wire)
@@ -304,6 +304,12 @@ sealed interface TelemetryEvent {
     override val properties get() = mapOf("action" to action.wire)
   }
 
+  /** An item in an agent's menu on the Agents screen was used; stopping one is `android_agent_controlled`'s too. */
+  data class AgentsMenuUsed(val action: AgentsMenuAction) : TelemetryEvent {
+    override val name = "android_agents_menu_used"
+    override val properties get() = mapOf("action" to action.wire)
+  }
+
   data class HomeUsed(val action: HomeAction) : TelemetryEvent {
     override val name = "android_home_used"
     override val properties get() = mapOf("action" to action.wire)
@@ -325,8 +331,10 @@ sealed interface TelemetryEvent {
     override val properties get() = mapOf("working" to working)
   }
 
-  data object ArtifactOpened : TelemetryEvent {
+  /** An Artifact was opened, from its card in a chat or the session's list. */
+  data class ArtifactOpened(val via: ArtifactSource) : TelemetryEvent {
     override val name = "android_artifact_opened"
+    override val properties get() = mapOf("via" to via.wire)
   }
 
   /** [success] says the host took the edit or fork (always true for copy). */
@@ -492,7 +500,9 @@ sealed interface TelemetryEvent {
     Link("link"), Handoff("handoff"), Shortcut("shortcut"), Widget("widget"), Share("share"), Notification("notification"),
   }
 
-  enum class ImageViewerAction(val wire: String) { Copy("copy"), Share("share") }
+  enum class ImageViewerAction(val wire: String) { Copy("copy"), Share("share"), OpenFile("open_file") }
+
+  enum class ArtifactSource(val wire: String) { Chat("chat"), Session("session") }
 
   enum class ProjectListSource(val wire: String) { Home("home"), Sidebar("sidebar") }
 
@@ -528,6 +538,8 @@ sealed interface TelemetryEvent {
     OpenDetails("open_details"), SwitchAgent("switch_agent"), CloseAgentTab("close_agent_tab"),
     NewAgentTab("new_agent_tab"), OpenPullRequest("open_pull_request"),
   }
+
+  enum class AgentsMenuAction(val wire: String) { Rename("rename"), CopyId("copy_id"), ShutDown("shut_down") }
 
   enum class HomeAction(val wire: String) {
     Usage("usage"), Inbox("inbox"), Agents("agents"), Automations("automations"), Session("session"), Project("project"),

@@ -111,6 +111,7 @@ public enum RemoteMethod: String, Codable, Sendable {
   case agentsLimitHandoff = "agents.limit_handoff"
   case agentsHandoffToAccount = "agents.handoff_to_account"
   case agentsStop = "agents.stop"
+  case agentsSetTitle = "agents.set_title"
   case agentsSetModel = "agents.set_model"
   case agentsSetClaudeAccount = "agents.set_claude_account"
   case agentsSetPermissionMode = "agents.set_permission_mode"

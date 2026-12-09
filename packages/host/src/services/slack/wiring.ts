@@ -249,8 +249,7 @@ export function hostDeps(
         capture("slack_session_reported", { success }),
       unknownHandle: (props) => capture("slack_unknown_handle", props),
       sessionDeleted: (props) => capture("slack_session_deleted", props),
-      statusFallback: () =>
-        capture("slack_status_fallback", { reason: "missing_scope" }),
+      statusFallback: (reason) => capture("slack_status_fallback", { reason }),
     },
     onChannelMessage,
     setWarning: (warning) => {

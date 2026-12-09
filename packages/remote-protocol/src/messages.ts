@@ -425,6 +425,10 @@ export const MethodParams = {
     include_children: z.boolean().optional(),
   }),
   "agents.stop": z.object({ agent_id: z.string() }),
+  "agents.set_title": z.object({
+    agent_id: z.string(),
+    title: z.string().trim().min(1).max(80),
+  }),
   "agents.set_model": z.object({ agent_id: z.string(), model: z.string() }),
   /**
    * Pin the agent's session to a Claude account (`null` follows the host's
@@ -1580,6 +1584,7 @@ export const MethodResult = {
   }),
   "agents.handoff_to_account": z.object({ accepted: z.boolean() }),
   "agents.stop": z.object({ accepted: z.boolean() }),
+  "agents.set_title": z.object({ accepted: z.boolean() }),
   "agents.set_model": z.object({ accepted: z.boolean() }),
   "agents.set_claude_account": z.object({ accepted: z.boolean() }),
   "agents.set_permission_mode": z.object({ accepted: z.boolean() }),

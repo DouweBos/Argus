@@ -16,6 +16,8 @@ final class TranscriptLinkHandler {
   private var editors: [ArgusProtocol.EditorDescriptor] = []
   /// The code view, at a worktree-relative path and 1-based line.
   var openInCode: ((String, Int?) -> Void)?
+  /// The window's image viewer, for a linked image or video.
+  weak var viewer: ImageViewerState?
 
   init(store: HostStore, sessionId: String) {
     self.store = store
@@ -51,6 +53,7 @@ final class TranscriptLinkHandler {
   }
 
   func openFile(_ ref: FileLinks.FileRef) {
+    if openInViewer(ref) { return }
     if AppPreferences.shared.openFileLinksIn == .argus, openInArgus(ref) { return }
     guard let path = existingPath(ref) else { return NSSound.beep() }
     capture(.open, ref)
@@ -125,6 +128,14 @@ final class TranscriptLinkHandler {
     capture(.openInArgus, ref)
     openInCode(relative, ref.line)
     return true
+  }
+
+  /// Images and videos open in the window's viewer rather than another app.
+  @discardableResult
+  func openInViewer(_ ref: FileLinks.FileRef) -> Bool {
+    guard let viewer, ViewerFile.Kind.of(path: ref.path) != nil, let path = existingPath(ref) else { return false }
+    capture(.openInViewer, ref)
+    return viewer.presentFile(sessionId: sessionId, path: path)
   }
 
   /// `ref` relative to the worktree; nil outside it.
