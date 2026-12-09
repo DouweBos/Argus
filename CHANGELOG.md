@@ -1,5 +1,33 @@
 # argus
 
+## 0.87.0
+
+### Minor Changes
+
+- c59ff4a: Argus now checks whether Claude Code, Codex and other installed agent CLIs are out of date, and updates them for you with the tool they were installed with. A card shows each update's progress, and you can dismiss a version, update everything at once, or have updates install automatically.
+- 7cbc8a4: Rename an agent, copy its ID or close it right from the Agents screen: right-click a row on the desktop, or long-press it on your phone.
+- ae03511: The Argus Assistant now manages your automations and teammates: ask it to list, create, edit, pause, run, delete or move them to a teammate. Each change shows as a card with Undo, and it asks before deleting or moving anything.
+- dec766d: Automations and teammates now act at each project's own autonomy level, every merge checks CI first, and their sessions push only their own branch unless you turn on the new "push to existing branches" guardrail, which lets them fix a contributor's pull request.
+- b7a431c: Clicking an image or video a message links to, like an `@` mention of a screenshot or screen recording, now opens it in the image viewer instead of another app.
+- 9e1a75e: A teammate's replies in a Slack thread show in that thread in Argus, marked as sent to Slack, and can be edited or deleted there, which changes them in Slack too.
+- 191fa9b: Give a sidebar folder a colour and an icon, and pick a project's badge colour, from their menus. Every device attached to the computer shows the same look.
+- 1129257: Start agents from GitHub issues: in a project on GitHub, the issue picker searches its open issues (yours by default) or takes a pasted issue link, and each picked issue gets its own worktree and agent with the issue's text, comments and screenshots. Its pull request closes the issue when it merges.
+- 74b5795: Choose whether new agents started from a project's home run in the current checkout or a new worktree, in Settings → Agents for every project or in a project's settings for just that one.
+- f4da878: The Usage button's session limits can now be pinned to the bottom of the sidebar, with a pace marker on each bar, from its right-click menu or Settings.
+- 2e07cb2: Projects show their own app icon or favicon in the sidebar and on the home screen when Argus can find one, and keep their initials otherwise.
+- 3879b25: Reopen any Artifact a chat published from the side panel's + menu or the session details, without scrolling back to its card.
+- a13fe95: In Slack, Argus now shows what the agent is doing as a live status under the thread, like "Argus is running tests", instead of emoji reactions on your message.
+- e358f26: The composer's runner, model and effort pickers are now one pill showing the runner's icon and the model, like "Opus 5.5". It opens a picker where you can search every agent and model, switch runners with icon tabs, and set the effort.
+
+### Patch Changes
+
+- 0c5ae7d: A message sent while an agent or the Assistant is still starting now shows above its reply instead of below it.
+- 63fbe1b: An agent that stops on its own now says why in its tab (out of disk space, crashed, killed, usage limit) and resumes in place with one click, or by sending a message. One that can't be resumed offers to start a new agent instead.
+- aec892d: Slack shows an agent's progress as a reaction on your message and answers with a single reply that carries the session's links. Update the Slack app from its manifest to get the reactions; until then the status message stays.
+- 7dfcc5b: An agent that failed more than an hour ago no longer stays pinned above your other agents; it sorts by its last activity instead.
+- 10ae862: A message sent while an agent is still writing its reply now shows below that reply instead of above it.
+- 9e1a75e: Slack and Linear questions to a teammate now show up in its conversation, each with its replies one click away beside it, and threads with new replies are marked unread.
+
 ## 0.86.1
 
 ### Patch Changes
