@@ -28,12 +28,42 @@ export function registerThreadSession(
 
 export function forgetThreadSession(sessionId: string): void {
   bySession.delete(sessionId);
+  ownerTurns.delete(sessionId);
 }
 
 export function teammateThreadForSession(
   sessionId: string | null | undefined,
 ): ThreadSessionRef | null {
   return (sessionId && bySession.get(sessionId)) || null;
+}
+
+/**
+ * Conversations whose latest message came from the owner: Mac, their own
+ * devices, or their Slack account. The owner is the authority there, so the
+ * teammate's autonomy ceiling doesn't apply to that turn. `restorePlan`: the
+ * conversation was in plan mode before, and goes back to it.
+ */
+const ownerTurns = new Map<string, { restorePlan: boolean }>();
+
+export function isOwnerTurn(sessionId: string | null | undefined): boolean {
+  return Boolean(sessionId && ownerTurns.has(sessionId));
+}
+
+export function ownerTurnOf(
+  sessionId: string,
+): { restorePlan: boolean } | null {
+  return ownerTurns.get(sessionId) ?? null;
+}
+
+export function setOwnerTurn(
+  sessionId: string,
+  turn: { restorePlan: boolean } | null,
+): void {
+  if (turn) {
+    ownerTurns.set(sessionId, turn);
+  } else {
+    ownerTurns.delete(sessionId);
+  }
 }
 
 /** Who said it, when not the engineer at this host. */

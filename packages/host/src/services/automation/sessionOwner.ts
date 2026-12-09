@@ -7,7 +7,10 @@
 import type { Automation, AutonomyLevel } from "./models";
 import { appState } from "../../state";
 import { chatAutomationFor, threadRunId } from "../teammate/chatPolicy";
-import { teammateThreadForSession } from "../teammate/threadSessions";
+import {
+  isOwnerTurn,
+  teammateThreadForSession,
+} from "../teammate/threadSessions";
 import { resolveHostAutonomy, resolvePolicy } from "./autonomy";
 import { getAutomation, listAutomationRuns } from "./manager";
 import { automationOwningSession, isSessionAdopted } from "./ownedSessions";
@@ -35,9 +38,13 @@ export interface SessionAutonomy {
 export function automationSessionAutonomy(
   sessionId: string,
 ): SessionAutonomy | null {
-  // A teammate's conversation answers to the teammate's own ceiling.
+  // A teammate's conversation answers to the teammate's own ceiling, except
+  // on a turn its owner asked for.
   const thread = teammateThreadForSession(sessionId);
   if (thread) {
+    if (isOwnerTurn(sessionId)) {
+      return null;
+    }
     const automation = chatAutomationFor(thread.teammateId);
 
     return automation

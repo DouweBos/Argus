@@ -98,6 +98,8 @@ export interface SubmittedMessage {
   authorUrl?: string;
   /** What the transcript shows, when it differs from what the agent gets. */
   displayText?: string;
+  /** The host's owner sent it; a teammate's turn then runs without its ceiling. */
+  fromOwner?: boolean;
   /** Marks a finished duty run handed to its teammate; never queued. */
   dutyRun?: ConversationDutyRun;
   images?: ImageAttachment[];
@@ -121,7 +123,20 @@ export async function submitAgentMessage(
   } = {},
 ): Promise<{ queued: boolean }> {
   const agent = requireAgent(agentId);
-  let message = { ...submitted, authorUrl: sourceUrl(submitted.authorUrl) };
+  const { fromOwner, ...rest } = submitted;
+  const { noteTurnAuthor, OWNER_TURN_NOTE } =
+    await import("../../teammate/ownerTurns");
+  const tookOver = await noteTurnAuthor(agentId, fromOwner === true);
+  let message = {
+    ...rest,
+    authorUrl: sourceUrl(rest.authorUrl),
+    ...(tookOver
+      ? {
+          displayText: rest.displayText ?? rest.text,
+          text: `${rest.text}\n\n${OWNER_TURN_NOTE}`,
+        }
+      : {}),
+  };
   if (documents && mentionedPaths(message.text).length > 0) {
     const text = await withAttachedDocumentText(agent.sessionId, message.text, {
       anywhere: documents === "anywhere",

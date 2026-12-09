@@ -158,6 +158,12 @@ enforced in the same places. A conversation runs at the teammate's own rung:
 at **Propose** it can read the projects, answer and remember, and it is
 refused anything that edits, starts a session or publishes.
 
+The ceiling is for the teammate acting on its own and for other people. When
+**you** write to a conversation (in Argus, from your own phone, or from the
+Slack account that owns the bot), that turn isn't capped: the teammate can
+start, message and steer agents and sessions for you. The next message from
+someone else, a duty report or another agent puts the ceiling back.
+
 A teammate can work at a different level in some projects: each project it
 looks after has an **Autonomy** menu right under its switch, **Default** or a
 rung. That rung replaces the teammate's own in that project, higher or lower —

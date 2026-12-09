@@ -1538,6 +1538,8 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
           displayText: display_text,
           author,
           images,
+          // A guest's connection is scoped; the engineer's own devices aren't.
+          fromOwner: !ctx.scope,
         },
         { documents: "worktree" },
       ),

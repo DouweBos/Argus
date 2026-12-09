@@ -240,7 +240,11 @@ export function registerAgentCommands(): void {
   defineTypedCommand("submit_agent_message", ({ agentId, ...message }) => {
     noteHumanMessage(agentId);
 
-    return submitAgentMessage(agentId, message, { documents: "anywhere" });
+    return submitAgentMessage(
+      agentId,
+      { ...message, fromOwner: true },
+      { documents: "anywhere" },
+    );
   });
   defineTypedCommand("rewind_agent", ({ agentId, messageId, ...options }) =>
     rewindAgent(agentId, messageId, options),

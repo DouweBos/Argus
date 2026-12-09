@@ -630,6 +630,8 @@ export interface EventMap {
   /** `overrides`: projects with a level of their own after the change. */
   teammate_project_autonomy_changed: { overrides: number };
   /** `resumed`: an earlier conversation was picked back up from disk. */
+  /** `left_plan_mode`: the conversation was in plan mode for its Propose ceiling. */
+  teammate_owner_turn: { left_plan_mode: boolean };
   teammate_thread_opened: {
     new_thread: boolean;
     resumed: boolean;
