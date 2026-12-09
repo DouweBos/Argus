@@ -9,7 +9,7 @@ Run the `ArgusDesktop` scheme in `clients/apple/ArgusRemote.xcodeproj`, or:
 
 ```
 xcodebuild -project clients/apple/ArgusRemote.xcodeproj -scheme ArgusDesktop \
-  -destination 'platform=macOS' build
+  -destination 'platform=macOS' -derivedDataPath .build/dd build
 ```
 
 A Debug build ("Argus Dev") is **isolated by default**. It never defaults to

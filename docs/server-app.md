@@ -49,8 +49,8 @@ forced on at startup regardless of `remote_enabled`.
 
 ```
 xcodebuild -project clients/apple/ArgusRemote.xcodeproj -scheme ArgusServer \
-  -destination 'platform=macOS' build                      # Debug
-xcodebuild … -scheme ArgusServer -destination 'platform=macOS' test
+  -destination 'platform=macOS' -derivedDataPath .build/dd build   # Debug
+xcodebuild … -scheme ArgusServer -destination 'platform=macOS' -derivedDataPath .build/dd test
 bundle exec fastlane mac mac_server_release              # notarized release
 ```
 
