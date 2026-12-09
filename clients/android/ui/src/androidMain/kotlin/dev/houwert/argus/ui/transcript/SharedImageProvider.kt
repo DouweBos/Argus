@@ -11,7 +11,7 @@ import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileNotFoundException
 
-/** Serves the image viewer's shared files, read-only, to whoever the share sheet hands them to. */
+/** Serves the image viewer's shared images and videos, read-only, to whoever the share sheet hands them to. */
 class SharedImageProvider : ContentProvider() {
   override fun onCreate() = true
 
@@ -25,12 +25,7 @@ class SharedImageProvider : ContentProvider() {
   override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
     ParcelFileDescriptor.open(file(uri), ParcelFileDescriptor.MODE_READ_ONLY)
 
-  override fun getType(uri: Uri): String = when (uri.lastPathSegment?.substringAfterLast('.')) {
-    "jpg", "jpeg" -> "image/jpeg"
-    "gif" -> "image/gif"
-    "webp" -> "image/webp"
-    else -> "image/png"
-  }
+  override fun getType(uri: Uri): String = uri.lastPathSegment?.let(ViewerFile::mediaTypeOf) ?: "image/png"
 
   override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor {
     val file = file(uri)

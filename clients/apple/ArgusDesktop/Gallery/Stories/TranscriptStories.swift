@@ -46,6 +46,11 @@
             .frame(maxHeight: 520)
             .frame(maxHeight: .infinity, alignment: .top)
         },
+        GalleryStory("transcript/image-viewer-file", size: CGSize(width: 960, height: 700)) {
+          ImageViewerPanel()
+            .environment(fileViewer)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        },
         GalleryStory(
           "agent/mcp-servers-signing-in", size: CGSize(width: 320, height: 480),
           fixtures: GalleryFixtures.transcript(.idle), setup: signInToLinear
@@ -55,6 +60,16 @@
         },
       ]
     }
+
+    /// A screenshot a message links to, open in the window's viewer.
+    @MainActor static let fileViewer: ImageViewerState = {
+      let viewer = ImageViewerState()
+      let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../..")
+      viewer.presentFile(
+        sessionId: GalleryFixtures.transcriptSession,
+        path: repo.appendingPathComponent("clients/argus-web/hosted/public/og.png").standardizedFileURL.path)
+      return viewer
+    }()
 
     /// Short and long notes, wide and narrow: a long one wraps instead of losing its end.
     static func notes(width: CGFloat) -> some View {

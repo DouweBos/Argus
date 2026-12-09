@@ -48,4 +48,20 @@ struct ImageViewerTests {
     #expect(!viewer.next())
     #expect(viewer.current == "only")
   }
+
+  @Test("opens linked images and videos, leaves other files alone")
+  @MainActor
+  func presentFile() {
+    let viewer = ImageViewerState()
+    #expect(!viewer.presentFile(sessionId: "s", path: "/tmp/notes.txt"))
+    #expect(!viewer.isPresented)
+    #expect(viewer.presentFile(sessionId: "s", path: "/tmp/Screen Recording.MP4"))
+    #expect(viewer.file?.kind == .video)
+    #expect(viewer.positionLabel == nil)
+    viewer.present(agentKey: "a", imageIds: ["1"], at: 0)
+    #expect(viewer.file == nil)
+    #expect(viewer.presentFile(sessionId: "s", path: "shot.png"))
+    viewer.dismiss()
+    #expect(viewer.file == nil && !viewer.isPresented)
+  }
 }

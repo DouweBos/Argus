@@ -9,6 +9,7 @@ import SwiftUI
 struct TranscriptView: View {
   @Environment(HostStore.self) private var host
   @Environment(\.codeOpener) private var codeOpener
+  @Environment(ImageViewerState.self) private var imageViewer
 
   let agentKey: String
   let sessionId: String
@@ -189,6 +190,7 @@ struct TranscriptView: View {
   }
 
   private func start() async {
+    links.viewer = imageViewer
     links.openInCode = codeOpener.map { model in
       { [sessionId] path, line in model.openCode(session: sessionId, path: path, line: line, source: .chatLink) }
     }

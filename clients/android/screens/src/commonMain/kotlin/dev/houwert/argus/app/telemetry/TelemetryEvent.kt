@@ -177,7 +177,7 @@ sealed interface TelemetryEvent {
     override val properties get() = mapOf("duration_ms" to durationMs, "interacted" to interacted)
   }
 
-  /** The image on screen in the viewer was copied or shared. */
+  /** The image on screen in the viewer was copied or shared, or a chat link to an image or video opened in it. */
   data class ImageViewerUsed(val action: ImageViewerAction) : TelemetryEvent {
     override val name = "android_image_viewer_used"
     override val properties get() = mapOf("action" to action.wire)
@@ -492,7 +492,7 @@ sealed interface TelemetryEvent {
     Link("link"), Handoff("handoff"), Shortcut("shortcut"), Widget("widget"), Share("share"), Notification("notification"),
   }
 
-  enum class ImageViewerAction(val wire: String) { Copy("copy"), Share("share") }
+  enum class ImageViewerAction(val wire: String) { Copy("copy"), Share("share"), OpenFile("open_file") }
 
   enum class ProjectListSource(val wire: String) { Home("home"), Sidebar("sidebar") }
 

@@ -5,7 +5,7 @@ import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.kit.util.ArtifactLink
 
 /** What a viewer action did, for telemetry. */
-enum class ImageViewerAction { Save, Share }
+enum class ImageViewerAction { Save, Share, OpenFile }
 
 /** The full-screen image pager over the transcript. */
 @Composable

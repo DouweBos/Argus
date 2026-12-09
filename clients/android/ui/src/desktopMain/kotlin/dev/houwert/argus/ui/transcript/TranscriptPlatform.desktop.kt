@@ -22,6 +22,10 @@ import dev.houwert.argus.ui.platform.fullScreenDialogProperties
 /** The image on screen at its fitted size; paging, zoom, Save and Share come with the desktop shell. */
 @Composable
 actual fun ImageViewerOverlay(viewer: ImageViewerState, host: HostStore, onAction: (ImageViewerAction) -> Unit) {
+  viewer.file?.let {
+    FileViewerDialog(it, host, viewer::dismiss, onAction)
+    return
+  }
   val id = viewer.current ?: return
   val uri = rememberCachedImage(host, viewer.agentKey, id).value
   val image = rememberDecoded(uri)

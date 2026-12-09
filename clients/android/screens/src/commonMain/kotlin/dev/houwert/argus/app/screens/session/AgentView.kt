@@ -125,6 +125,15 @@ fun AgentView(
       onArtifactOpened = { Telemetry.capture(TelemetryEvent.ArtifactOpened) },
       onWorkLogOpened = { Telemetry.capture(TelemetryEvent.TranscriptWorkLogOpened(it)) },
       openFileLink = sessionId?.takeIf { hasControl }?.let { sid -> { ref -> router.push(Route.File(sid, ref.path, ref.line, "chat_link")) } },
+      // Linked images and videos open in the image viewer instead.
+      fileSessionId = sessionId,
+      onImageViewerAction = { action ->
+        when (action) {
+          dev.houwert.argus.ui.transcript.ImageViewerAction.Share -> TelemetryEvent.ImageViewerAction.Share
+          dev.houwert.argus.ui.transcript.ImageViewerAction.OpenFile -> TelemetryEvent.ImageViewerAction.OpenFile
+          dev.houwert.argus.ui.transcript.ImageViewerAction.Save -> null
+        }?.let { Telemetry.capture(TelemetryEvent.ImageViewerUsed(it)) }
+      },
       openDutyRun = { run -> router.push(Route.Run(run.runId, run.automationName)) },
       threadAnchors = threadAnchors,
       openThread = openThread,

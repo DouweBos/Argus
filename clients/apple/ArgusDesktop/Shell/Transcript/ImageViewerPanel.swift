@@ -10,6 +10,8 @@ struct ImageViewerPanel: View {
   @Environment(HostStore.self) private var host
   @Environment(\.theme) private var theme
   @FocusState private var focused: Bool
+  /// The linked file's media once loaded, which sizes its card.
+  @State private var fileContent: ViewerFileContent?
 
   var body: some View {
     if viewer.isPresented, let current = viewer.current {
@@ -19,7 +21,12 @@ struct ImageViewerPanel: View {
             .contentShape(Rectangle())
             .onTapGesture { close() }
             .accessibilityLabel("Close image")
-          card(current, room: CGSize(width: geometry.size.width * 0.8, height: geometry.size.height * 0.8))
+          let room = CGSize(width: geometry.size.width * 0.8, height: geometry.size.height * 0.8)
+          if let file = viewer.file {
+            fileCard(file, room: room)
+          } else {
+            card(current, room: room)
+          }
         }
         .frame(width: geometry.size.width, height: geometry.size.height)
       }
@@ -33,7 +40,11 @@ struct ImageViewerPanel: View {
       }
       .onKeyPress(.leftArrow) { page(viewer.previous()) }
       .onKeyPress(.rightArrow) { page(viewer.next()) }
-      .task(id: current) { await host.loadImage(agentId: viewer.agentKey, imageId: current) }
+      .task(id: current) {
+        guard viewer.file == nil else { return }
+        await host.loadImage(agentId: viewer.agentKey, imageId: current)
+      }
+      .onChange(of: viewer.file) { fileContent = nil }
       .transition(.opacity)
     }
   }
@@ -90,6 +101,51 @@ struct ImageViewerPanel: View {
     }
   }
 
+  private func fileCard(_ file: ViewerFile, room: CGSize) -> some View {
+    let header: CGFloat = 40
+    let inner = CGSize(width: room.width - 32, height: room.height - header - 32)
+    let width = fileContent.map { ImageViewerItem.fit($0.size, in: inner).width } ?? 240
+    return VStack(spacing: 0) {
+      HStack(spacing: 4) {
+        Text(file.name)
+          .font(.scaled(size: 12, weight: .medium))
+          .foregroundStyle(theme.textSecondary)
+          .lineLimit(1)
+          .truncationMode(.middle)
+        Spacer()
+        if case .image(let image, _) = fileContent {
+          IconBtn(systemName: Icon.copy, label: "Copy Image", size: 12) {
+            let board = TranscriptSystem.pasteboard
+            board.clearContents()
+            board.writeObjects([image])
+            MacTelemetry.capture(.imageViewerUsed(action: .copy))
+          }
+        }
+        IconBtn(systemName: Icon.openExternal, label: "Open in Default App", size: 12) {
+          guard let url = fileContent?.url else { return }
+          TranscriptSystem.open(url)
+          MacTelemetry.capture(.imageViewerUsed(action: .openApp))
+        }
+        .disabled(fileContent == nil)
+        IconBtn(systemName: Icon.folder, label: "Reveal in Finder", size: 12) {
+          guard let url = fileContent?.url else { return }
+          NSWorkspace.shared.activateFileViewerSelecting([url])
+          MacTelemetry.capture(.imageViewerUsed(action: .reveal))
+        }
+        .disabled(fileContent == nil)
+        IconBtn(systemName: Icon.close, label: "Close (Esc)", size: 12) { close() }
+      }
+      .padding(.horizontal, 12)
+      .frame(height: header)
+      ViewerFileView(file: file, fit: { ImageViewerItem.fit($0, in: inner) }) { fileContent = $0 }
+        .padding(16)
+    }
+    .frame(width: max(width + 32, 320))
+    .background(theme.bgSecondary, in: RoundedRectangle(cornerRadius: theme.radius))
+    .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.border, lineWidth: 1))
+    .shadow(color: theme.mediaBg.opacity(0.3), radius: 24, y: 8)
+  }
+
   private var title: String {
     viewer.positionLabel.map { "Image \($0)" } ?? "Image"
   }
@@ -114,7 +170,7 @@ struct ImageViewerPanel: View {
     case .openPreview:
       guard let url = ImageFiles.temporary(data, name: image.fileName) else { return NSSound.beep() }
       TranscriptSystem.open(url, with: URL(fileURLWithPath: "/System/Applications/Preview.app"))
-    case .open, .page:
+    case .open, .page, .openApp, .reveal:
       break
     }
     MacTelemetry.capture(.imageViewerUsed(action: action))

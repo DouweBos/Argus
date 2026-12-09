@@ -26,6 +26,7 @@ enum MacTelemetryEvent {
     case open
     case openInEditor = "open_in_editor"
     case openInArgus = "open_in_argus"
+    case openInViewer = "open_in_viewer"
     case reveal
     case copyPath = "copy_path"
     case openUrl = "open_url"
@@ -56,6 +57,8 @@ enum MacTelemetryEvent {
     case copy
     case save
     case openPreview = "open_preview"
+    case openApp = "open_app"
+    case reveal
   }
 
   enum PortForwardAction: String {

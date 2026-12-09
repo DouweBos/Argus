@@ -70,6 +70,22 @@ class ImageViewerTest {
     assertFalse(viewer.next())
     assertEquals("only", viewer.current)
   }
+
+  @Test
+  fun linkedImagesAndVideosOpenInTheViewerOtherFilesDont() {
+    val viewer = ImageViewerState()
+    assertFalse(viewer.presentFile("s", "src/a.ts"))
+    assertFalse(viewer.isPresented)
+    assertTrue(viewer.presentFile("s", "shots/Home.PNG"))
+    assertEquals(ViewerFile.Kind.Image, viewer.file?.kind)
+    assertEquals("image/png", viewer.file?.mediaType)
+    assertTrue(viewer.presentFile("s", "/tmp/run.mov"))
+    assertEquals(ViewerFile.Kind.Video, viewer.file?.kind)
+    viewer.present("a", listOf("1"), 0)
+    assertNull(viewer.file)
+    viewer.dismiss()
+    assertFalse(viewer.isPresented)
+  }
 }
 
 class LinkifyTest {
