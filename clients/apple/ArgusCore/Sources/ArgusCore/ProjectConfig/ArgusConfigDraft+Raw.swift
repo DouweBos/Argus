@@ -9,7 +9,7 @@ extension ArgusConfigDraft {
     "setup", "teardown", "terminals", "run", "workspace_env", "related_projects",
     "browser_url", "browser_presets", "simulator_deeplinks",
     "auto_continue_on_limit", "auto_switch_account_on_limit", "protected_branches", "protect_default_branch", "default_base_branch",
-    "single_runtime", "auto_fetch_minutes",
+    "single_runtime", "auto_fetch_minutes", "new_agent_workspace",
     "release_note_patterns", "llm", "tools", "automations", "worktree_pool",
     "disk_cleanup",
   ]
@@ -69,6 +69,7 @@ extension ArgusConfigDraft {
     defaultBaseBranch = raw["default_base_branch"]?.stringValue ?? ""
     autoFetchMinutes = max(0, raw["auto_fetch_minutes"]?.intValue ?? 0)
     releaseNotes = (raw["release_note_patterns"]?.arrayValue ?? []).compactMap(Self.releasePattern)
+    newAgentWorkspace = raw["new_agent_workspace"]?.stringValue ?? ""
     autoContinueOnLimit = raw["auto_continue_on_limit"]?.boolValue ?? false
     autoSwitchAccountOnLimit = raw["auto_switch_account_on_limit"]?.boolValue ?? false
     let llm = raw["llm"]?.objectValue ?? [:]
@@ -128,6 +129,7 @@ extension ArgusConfigDraft {
     set("browser_url", Self.trimmed(browserUrl))
     set("browser_presets", Self.nonEmpty(browserPresets.compactMap(Self.presetValue)))
     set("simulator_deeplinks", Self.nonEmpty(Self.deeplinkValues(deeplinks)))
+    set("new_agent_workspace", newAgentWorkspace.isEmpty ? nil : .string(newAgentWorkspace))
     set("auto_continue_on_limit", autoContinueOnLimit ? .bool(true) : nil)
     set("auto_switch_account_on_limit", autoSwitchAccountOnLimit ? .bool(true) : nil)
     set("protected_branches", Self.nonEmpty(protectedBranches.map(\.value).filter { !$0.isEmpty }.map(JSONValue.string)))

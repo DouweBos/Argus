@@ -4,10 +4,13 @@ import SwiftUI
 
 extension View {
   /// Puts the workspace strip under a start composer and, for a new worktree, sends there.
-  func startWorkspace(_ workspace: StartWorkspace, session: RemoteSession?, replacing agentId: String? = nil)
-    -> some View
-  {
-    modifier(StartWorkspaceModifier(workspace: workspace, session: session, agentId: agentId))
+  /// `followsDefault` opens it on the project's `new_agent_workspace`; only the project's home does.
+  func startWorkspace(
+    _ workspace: StartWorkspace, session: RemoteSession?, replacing agentId: String? = nil,
+    followsDefault: Bool = false
+  ) -> some View {
+    modifier(
+      StartWorkspaceModifier(workspace: workspace, session: session, agentId: agentId, followsDefault: followsDefault))
   }
 }
 
@@ -16,6 +19,7 @@ private struct StartWorkspaceModifier: ViewModifier {
   let workspace: StartWorkspace
   let session: RemoteSession?
   let agentId: String?
+  let followsDefault: Bool
 
   func body(content: Content) -> some View {
     // Scratch pads and runs have no branch to stay on or fork from.
@@ -29,6 +33,11 @@ private struct StartWorkspaceModifier: ViewModifier {
             ? model.worktreeStarter(repoRoot: session.repoRoot, baseBranch: workspace.base, replacing: agentId)
             : nil
         })
+      // Opens on the project's default, and follows it when Settings change it unless picked by hand.
+      .task(id: followsDefault ? session.map { "\($0.id):\(StartWorkspace.defaultKind(for: $0).rawValue)" } : nil) {
+        guard followsDefault, let session, workspace.pickedIn != session.id else { return }
+        workspace.kind = StartWorkspace.defaultKind(for: session)
+      }
   }
 }
 
@@ -166,6 +175,7 @@ struct StartComposerFooter: View {
   private func pick(_ kind: StartWorkspace.Kind) {
     guard kind != workspace.kind else { return }
     workspace.kind = kind
+    workspace.pickedIn = session.id
     MacTelemetry.capture(.startWorkspacePicked(workspace: kind.rawValue))
   }
 }

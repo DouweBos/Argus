@@ -9,6 +9,7 @@ import type { AutonomyLevel } from "../automation/models";
 import type {
   DesignRef,
   LinkedIssue,
+  NewAgentWorkspace,
   SessionCompareGroup,
   SessionLinkedRepo,
 } from "@argus/remote-protocol";
@@ -126,6 +127,11 @@ export interface Session {
   push_locked?: boolean;
   /** The session's base is protected, so it lands through a pull request, not a merge. */
   merge_locked?: boolean;
+  /**
+   * On a project root: where an agent started from its home works by default,
+   * from the project's config or else the app setting.
+   */
+  new_agent_workspace?: NewAgentWorkspace;
   /**
    * A worktree made outside Argus and adopted from disk: the project's setup
    * never ran in it. Cleared once setup runs or the user marks it ready.
@@ -373,6 +379,11 @@ export interface ArgusConfig {
    */
   single_runtime?: boolean | null;
   /**
+   * Where an agent started from the project's home works by default: the
+   * checkout itself, or a new worktree. Absent follows the app setting.
+   */
+  new_agent_workspace?: NewAgentWorkspace | null;
+  /**
    * When true, an agent whose turn ends on a spent plan usage limit is sent
    * "continue" automatically once the limit resets.
    */
@@ -538,6 +549,7 @@ export function defaultArgusConfig(): ArgusConfig {
     protected_branches: [],
     default_base_branch: null,
     single_runtime: false,
+    new_agent_workspace: null,
     auto_continue_on_limit: false,
     auto_switch_account_on_limit: false,
     protect_default_branch: false,

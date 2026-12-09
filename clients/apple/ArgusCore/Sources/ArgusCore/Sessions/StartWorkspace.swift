@@ -16,6 +16,8 @@ public final class StartWorkspace {
   public private(set) var bases = BaseBranchPicker()
   /// The branch an existing-branch start checks out; nil until picked.
   public var existingBranch: String?
+  /// The session whose workspace the user picked by hand; a changed default no longer moves it there.
+  public var pickedIn: String?
 
   public init(kind: Kind = .current) {
     self.kind = kind
@@ -39,6 +41,12 @@ public final class StartWorkspace {
   public func loadBases(repoRoot: String, store: HostStore) async {
     let rootBranch = store.sessionsByRepo[repoRoot]?.first { $0.kind == .projectRoot }?.branch
     await bases.load(repoRoot: repoRoot, projectRootBranch: rootBranch, store: store)
+  }
+
+  /// Where a start on this session begins: a project root follows its project's (or the app's)
+  /// `new_agent_workspace`; anywhere else stays in the session.
+  public static func defaultKind(for session: RemoteSession?) -> Kind {
+    session?.kind == .projectRoot && session?.newAgentWorkspace == .worktree ? .worktree : .current
   }
 
   /// "Current checkout" on a project's root, "This worktree" on a worktree, "This session" elsewhere.

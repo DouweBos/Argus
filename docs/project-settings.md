@@ -93,6 +93,7 @@ tool also save to this Mac, never to the repo.
 | `workspace_env`                             | yes (Workspace env)     |
 | `browser_url`, `browser_presets`            | yes (Browser)           |
 | `single_runtime`                            | yes (Run commands)      |
+| `new_agent_workspace`                       | yes (Agent)             |
 | `auto_continue_on_limit`                    | yes (Agent)             |
 | `auto_switch_account_on_limit`              | yes (Agent)             |
 | `protected_branches`, `default_base_branch` | yes (Branch protection) |
@@ -120,6 +121,7 @@ tool also save to this Mac, never to the repo.
   "browser_url":        "http://localhost:3000",
   "browser_presets":    [{ "id": "...", "label": "...", "width": 390, "height": 844, "user_agent": "..." }],
   "simulator_deeplinks": [{ "label": "Profile", "url": "myapp://profile/123" }],
+  "new_agent_workspace": "worktree",
   "auto_continue_on_limit": false,
   "auto_switch_account_on_limit": false,
   "protected_branches": ["main", "master"],
@@ -484,6 +486,21 @@ Useful when your run command claims a fixed port that can't be
 remapped via `workspace_env`.
 
 ---
+
+## `new_agent_workspace` — where new agents start
+
+Where an agent started from the project's home works by default: `current`
+runs it in the project's own checkout, on whatever branch it has out, and
+`worktree` gives it a new worktree on a new branch named from the prompt. The
+composer opens on this choice on the Mac, Windows, Linux, the phones and the
+web, and you can still switch before sending. Absent follows the app's **New
+agents start in** setting ([App settings](./app-settings.md#agents)), which
+defaults to `current`. Starts from inside a worktree always stay in that
+worktree.
+
+```jsonc
+"new_agent_workspace": "worktree"
+```
 
 ## `auto_continue_on_limit` — resume agents after a usage limit
 

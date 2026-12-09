@@ -31,6 +31,7 @@ enum SettingsField: String {
   case teammatesEnabled = "teammates_enabled"
   case teammateRollover = "teammate_thread_rollover_turns"
   case assistantModel = "assistant_model"
+  case newAgentWorkspace = "new_agent_workspace"
   case followUpSuggestions = "follow_up_suggestions"
   case claudeArtifacts = "claude_artifacts"
   case streamAgentReplies = "stream_agent_replies"
@@ -90,7 +91,7 @@ enum SettingsField: String {
       .worktrees
     case .accountSelected, .accountAdded, .accountRemoved, .accountRenamed, .accountReauth:
       .accounts
-    case .permissionMode, .automationsEnabled, .teammatesEnabled, .teammateRollover, .followUpSuggestions, .claudeArtifacts, .streamAgentReplies,
+    case .permissionMode, .newAgentWorkspace, .automationsEnabled, .teammatesEnabled, .teammateRollover, .followUpSuggestions, .claudeArtifacts, .streamAgentReplies,
       .warmAgents,
       .agentIdleTimeoutMinutes, .defaultAutonomy, .concurrency, .dailyBudget, .importCliChats, .saveChatHistory, .quitWithAgentsRunning, .allowedCommands, .allowedTools, .refusalAllowed,
       .refusalDismissed, .usageModelFilter:

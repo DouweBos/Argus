@@ -38,6 +38,8 @@ data class ArgusConfigDraft(
   val defaultBaseBranch: String = "",
   val autoFetchMinutes: Int = 0,
   val releaseNotes: List<ReleasePattern> = emptyList(),
+  /** `current` or `worktree`; empty follows the app setting. */
+  val newAgentWorkspace: String = "",
   val autoContinueOnLimit: Boolean = false,
   val autoSwitchAccountOnLimit: Boolean = false,
   val llmRunner: String = "",
@@ -115,6 +117,7 @@ data class ArgusConfigDraft(
     set("browser_url", trimmed(browserUrl))
     set("browser_presets", nonEmpty(browserPresets.mapNotNull(::presetValue)))
     set("simulator_deeplinks", nonEmpty(deeplinkValues(deeplinks)))
+    set("new_agent_workspace", newAgentWorkspace.takeIf { it.isNotEmpty() }?.let(::JsonPrimitive))
     set("auto_continue_on_limit", if (autoContinueOnLimit) JsonPrimitive(true) else null)
     set("auto_switch_account_on_limit", if (autoSwitchAccountOnLimit) JsonPrimitive(true) else null)
     set("protected_branches", nonEmpty(protectedBranches.map { it.value }.filter { it.isNotEmpty() }.map(::JsonPrimitive)))
@@ -166,7 +169,7 @@ data class ArgusConfigDraft(
       "setup", "teardown", "terminals", "run", "workspace_env", "related_projects", "browser_url", "browser_presets",
       "simulator_deeplinks", "auto_continue_on_limit", "auto_switch_account_on_limit", "protected_branches",
       "protect_default_branch", "default_base_branch", "single_runtime", "auto_fetch_minutes", "release_note_patterns",
-      "llm", "tools", "automations", "worktree_pool", "disk_cleanup",
+      "llm", "tools", "automations", "worktree_pool", "disk_cleanup", "new_agent_workspace",
     )
 
     /** Settings Argus no longer reads; saving drops them. */
@@ -208,6 +211,7 @@ data class ArgusConfigDraft(
         defaultBaseBranch = raw["default_base_branch"].str.orEmpty(),
         autoFetchMinutes = ((raw["auto_fetch_minutes"] as? JsonPrimitive)?.let { it.intOrNull ?: it.doubleOrNull?.toInt() } ?: 0).coerceAtLeast(0),
         releaseNotes = ((raw["release_note_patterns"] as? JsonArray) ?: JsonArray(emptyList())).mapNotNull(::releasePattern),
+        newAgentWorkspace = raw["new_agent_workspace"].str.orEmpty(),
         autoContinueOnLimit = raw["auto_continue_on_limit"].bool ?: false,
         autoSwitchAccountOnLimit = raw["auto_switch_account_on_limit"].bool ?: false,
         llmRunner = llm["runner"].str.orEmpty(),

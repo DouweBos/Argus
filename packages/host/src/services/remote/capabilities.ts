@@ -660,6 +660,9 @@ function toRemoteSession(s: Session): RemoteSession {
     compare_group: s.compare_group ?? null,
     push_locked: s.push_locked ?? false,
     merge_locked: s.merge_locked ?? false,
+    ...(s.new_agent_workspace
+      ? { new_agent_workspace: s.new_agent_workspace }
+      : {}),
     ...(s.linked_repos?.length
       ? {
           linked_repos: s.linked_repos.map((r) => ({

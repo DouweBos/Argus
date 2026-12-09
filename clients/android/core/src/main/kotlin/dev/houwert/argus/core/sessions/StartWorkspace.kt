@@ -1,5 +1,6 @@
 package dev.houwert.argus.core.sessions
 
+import dev.houwert.argus.kit.protocol.generated.NewAgentWorkspace
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
 
@@ -15,6 +16,14 @@ object StartWorkspace {
   const val WORKTREE_LABEL = "New worktree"
   const val WORKTREE_HINT = "A new branch, named from the prompt"
   const val EXISTING_LABEL = "Existing branch"
+
+  /**
+   * Where a start on this session begins: a project root follows its project's (or the app's)
+   * `new_agent_workspace`; anywhere else stays in the session.
+   */
+  fun defaultKind(session: RemoteSession?): Kind =
+    if (session?.kind == RemoteSessionKind.projectRoot && session.newAgentWorkspace == NewAgentWorkspace.worktree) Kind.Worktree
+    else Kind.Current
 
   /** "Current checkout" on a project's root, "This worktree" on a worktree, "This session" elsewhere. */
   fun currentLabel(kind: RemoteSessionKind?): String = when (kind) {

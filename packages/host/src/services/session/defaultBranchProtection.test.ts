@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   assertPushAllowed,
   isBranchProtected,
-  landingLocks,
+  projectSessionFlags,
   saveProjectConfig,
 } from "./argusConfig";
 
@@ -61,7 +61,7 @@ describe("protect_default_branch", () => {
   it("changes nothing while off", () => {
     expect(isBranchProtected(repo, "trunk")).toBe(false);
     expect(() => assertPushAllowed(repo, "trunk")).not.toThrow();
-    expect(landingLocks(repo)(session({}))).toMatchObject({
+    expect(projectSessionFlags(repo)(session({}))).toMatchObject({
       push_locked: false,
       merge_locked: false,
     });
@@ -78,7 +78,7 @@ describe("protect_default_branch", () => {
 
   it("marks sessions on and off the default branch", () => {
     protect(true);
-    const locks = landingLocks(repo);
+    const locks = projectSessionFlags(repo);
 
     expect(locks(session({}))).toMatchObject({
       push_locked: false,

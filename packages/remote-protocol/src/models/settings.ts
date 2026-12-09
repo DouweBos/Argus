@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TOOL_IDS } from "../commands/spec";
 import { AutonomyLevel } from "./automations";
+import { NewAgentWorkspace } from "./sessions";
 import { StarPromptProgress } from "./starPrompt";
 import { UsageModelFilter } from "./usage";
 
@@ -135,6 +136,9 @@ export const AppSettings = z.object({
     .describe(
       "Turns before a teammate's newest conversation is left for a fresh one. Defaults to 200.",
     ),
+  new_agent_workspace: NewAgentWorkspace.optional().describe(
+    "Where an agent started from a project's home works by default, for every project whose `.argus.json` doesn't say. Defaults to `current`.",
+  ),
   follow_up_suggestions: z
     .boolean()
     .optional()

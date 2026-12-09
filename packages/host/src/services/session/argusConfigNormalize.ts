@@ -24,6 +24,7 @@ import type {
   DiskCleanupConfig,
   DisposableRule,
 } from "./models";
+import type { NewAgentWorkspace } from "@argus/remote-protocol";
 import { warn } from "@argus/host/logger";
 import { isAutonomyLevel } from "../automation/guardrails";
 import { ACP_PRESETS } from "../llm/runners/acp/presets";
@@ -495,6 +496,13 @@ export function normalizeDefaultBaseBranch(raw: unknown): string | null {
   const trimmed = raw.trim();
 
   return trimmed.length > 0 ? trimmed : null;
+}
+
+/** `current` or `worktree`; anything else follows the app setting. */
+export function normalizeNewAgentWorkspace(
+  raw: unknown,
+): NewAgentWorkspace | null {
+  return raw === "current" || raw === "worktree" ? raw : null;
 }
 
 export function normalizeProtectedBranches(raw: unknown): string[] {

@@ -42,6 +42,8 @@ public struct ArgusConfigDraft: Equatable, Sendable {
   public var defaultBaseBranch = ""
   public var autoFetchMinutes = 0
   public var releaseNotes: [ReleasePattern] = []
+  /// `current` or `worktree`; empty follows the app setting.
+  public var newAgentWorkspace = ""
   public var autoContinueOnLimit = false
   public var autoSwitchAccountOnLimit = false
   public var llmRunner = ""

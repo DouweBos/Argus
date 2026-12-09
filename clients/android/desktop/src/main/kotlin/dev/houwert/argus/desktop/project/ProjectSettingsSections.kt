@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.houwert.argus.core.projectconfig.ArgusConfigDraft
 import dev.houwert.argus.core.projectconfig.ArgusConfigDraft.Item
+import dev.houwert.argus.core.sessions.StartWorkspace
 import dev.houwert.argus.ui.components.MenuChip
 import dev.houwert.argus.ui.components.PickerOption
 import dev.houwert.argus.ui.components.SettingsGroup
@@ -103,6 +104,19 @@ fun ProjectSectionContent(model: ProjectSettingsModel, section: ProjectSection) 
       SettingsGroup(title = "Protected branches") { items(draft.protectedBranches, { draft.copy(protectedBranches = it) }, "release/*", "Add Branch")() }
     }
     ProjectSection.Agents -> {
+      SettingsGroup(title = "New agents", footer = "Where an agent started from the project's home works. App default follows Settings.") {
+        SettingsRow("Start in") {
+          MenuChip(
+            "Start in", draft.newAgentWorkspace,
+            listOf(
+              PickerOption("", "App default"),
+              PickerOption(StartWorkspace.Kind.Current.rawValue, "Current checkout"),
+              PickerOption(StartWorkspace.Kind.Worktree.rawValue, StartWorkspace.WORKTREE_LABEL),
+            ),
+            { v -> edit { it.copy(newAgentWorkspace = v) } },
+          )
+        }
+      }
       SettingsGroup(title = "Usage limits") {
         SettingsToggleRow("Continue after a limit resets", draft.autoContinueOnLimit, { v -> edit { it.copy(autoContinueOnLimit = v) } })
         SettingsToggleRow("Switch to another account at a limit", draft.autoSwitchAccountOnLimit, { v -> edit { it.copy(autoSwitchAccountOnLimit = v) } })

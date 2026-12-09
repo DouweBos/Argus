@@ -153,6 +153,9 @@ public struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
   public var pushLocked: Bool?
   /// The base is protected, so this lands through a pull request, not a merge. Nil on older computers.
   public var mergeLocked: Bool?
+  /// On a project root: where an agent started from its home works by default, `current` or `worktree`.
+  /// Nil elsewhere and on older computers, which means `current`.
+  public var newAgentWorkspace: ArgusProtocol.NewAgentWorkspace?
   /// The other repositories a cross-project session spans. Nil on a single-repo session and older computers.
   public var linkedRepos: [RemoteLinkedRepo]?
   /// On a linked repo's session: the cross-project session it belongs to.
@@ -201,6 +204,7 @@ public struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
     case compareGroup = "compare_group"
     case pushLocked = "push_locked"
     case mergeLocked = "merge_locked"
+    case newAgentWorkspace = "new_agent_workspace"
     case linkedRepos = "linked_repos"
     case crossProjectOf = "cross_project_of"
   }

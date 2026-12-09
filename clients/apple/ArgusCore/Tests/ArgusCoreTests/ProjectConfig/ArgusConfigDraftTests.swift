@@ -45,6 +45,7 @@ struct ArgusConfigDraftTests {
         "browser_presets": [{ "id": "kiosk", "label": "Kiosk", "width": 1920, "height": 1080 }],
         "simulator_deeplinks": [{ "label": "P", "url": "app://p" },
                                 { "label": "F", "children": [{ "label": "C", "url": "app://c" }] }],
+        "new_agent_workspace": "worktree",
         "auto_continue_on_limit": true,
         "auto_switch_account_on_limit": true,
         "protected_branches": ["main"],

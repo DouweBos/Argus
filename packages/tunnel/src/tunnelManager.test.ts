@@ -89,7 +89,10 @@ describe.skipIf(process.platform === "win32")("tunnel manager", () => {
       localPort: 1,
       bin: fakeBinary(REGISTERS),
     });
-    await until(() => fs.existsSync(log));
+    // `>>` creates the file before the line lands, so wait for the newline.
+    await until(
+      () => fs.existsSync(log) && fs.readFileSync(log, "utf-8").endsWith("\n"),
+    );
 
     expect(fs.readFileSync(log, "utf-8").trim()).toBe(
       "secret-token|tunnel run",

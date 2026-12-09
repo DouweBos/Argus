@@ -42,7 +42,7 @@ import {
   applyBranchPrefix,
   loadUserProjectSettings,
 } from "../userProjectSettings/store";
-import { landingLocks, loadArgusConfig } from "./argusConfig";
+import { projectSessionFlags, loadArgusConfig } from "./argusConfig";
 import {
   effectiveAutoFetchMinutes,
   reconfigureAutoFetch,
@@ -480,7 +480,7 @@ export async function listSessions(
     }
   }
 
-  const locks = landingLocks(repoRoot);
+  const locks = projectSessionFlags(repoRoot);
 
   return merged.map((s) => locks(withSessionPullRequest(s)));
 }

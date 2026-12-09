@@ -277,13 +277,14 @@ struct SessionView: View {
     }
   }
 
-  /// "What should we build in <project>?" over the composer, starting in this session's checkout.
+  /// "What should we build in <project>?" over the composer, starting where the project's default says.
   private func startPane(_ session: RemoteSession) -> some View {
-    AgentStartPane(
-      repoRoot: session.isOutsideProjects ? nil : session.repoRoot, sessionId: session.id, workspace: .current,
+    let openedOn = StartWorkspace.defaultKind(for: session)
+    return AgentStartPane(
+      repoRoot: session.isOutsideProjects ? nil : session.repoRoot, sessionId: session.id, workspace: openedOn,
       defaultMode: app.defaultPermissionMode, onAffordance: { Telemetry.capture(.composerInput($0)) }
     ) { outcome, sent in
-      Telemetry.capture(.agentStartSubmitted(sent, openedOn: .current))
+      Telemetry.capture(.agentStartSubmitted(sent, openedOn: openedOn))
       setDrafting(false)
       // A new worktree is another session; open it rather than a tab here.
       if case .agent(let agent) = outcome, agent.sessionId == session.id {
@@ -292,7 +293,7 @@ struct SessionView: View {
         router.push(Route(outcome))
       }
     }
-    .id("start:\(session.id)")
+    .id("start:\(session.id):\(openedOn.rawValue)")
   }
 
   private var canStart: Bool {

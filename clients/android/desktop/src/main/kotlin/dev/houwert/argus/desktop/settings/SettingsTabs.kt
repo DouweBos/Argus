@@ -24,6 +24,8 @@ import dev.houwert.argus.kit.protocol.generated.AppSettingsDefaultPermissionMode
 import dev.houwert.argus.kit.protocol.generated.AppSettingsLaunchRoute
 import dev.houwert.argus.kit.protocol.generated.AppSettingsQuitWithAgentsRunning
 import dev.houwert.argus.kit.protocol.generated.AppSettingsTelemetryMode
+import dev.houwert.argus.kit.protocol.generated.NewAgentWorkspace
+import dev.houwert.argus.core.sessions.StartWorkspace
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.MenuChip
@@ -126,6 +128,13 @@ private fun AgentsPage(model: DesktopModel) {
           listOf("ask" to "Ask", "auto" to "Auto", "plan" to "Plan", "review" to "Review", "trusted" to "Trusted")
             .map { (raw, label) -> PickerOption(AppSettingsDefaultPermissionMode(raw), label) },
           { set(AppSettings(defaultPermissionMode = it)) },
+        )
+      }
+      SettingsRow("Start in", description = "Where an agent started from a project's home works. A project's settings can override it.") {
+        MenuChip(
+          "Start in", settings.newAgentWorkspace ?: NewAgentWorkspace.current,
+          listOf(PickerOption(NewAgentWorkspace.current, "Current checkout"), PickerOption(NewAgentWorkspace.worktree, StartWorkspace.WORKTREE_LABEL)),
+          { set(AppSettings(newAgentWorkspace = it)) },
         )
       }
       SettingsToggleRow("Suggest follow-ups", settings.followUpSuggestions != false, { set(AppSettings(followUpSuggestions = it)) })

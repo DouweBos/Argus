@@ -8,6 +8,7 @@ import {
   normalizeBrowserPresets,
   normalizeDefaultBaseBranch,
   normalizeLlmConfig,
+  normalizeNewAgentWorkspace,
   normalizeProjectAutomations,
   normalizeProtectedBranches,
   normalizeRelatedProjects,
@@ -74,6 +75,7 @@ export function parseArgusConfig(
     default_base_branch: normalizeDefaultBaseBranch(parsed.default_base_branch),
     single_runtime:
       parsed.single_runtime != null ? Boolean(parsed.single_runtime) : null,
+    new_agent_workspace: normalizeNewAgentWorkspace(parsed.new_agent_workspace),
     auto_continue_on_limit:
       parsed.auto_continue_on_limit != null
         ? Boolean(parsed.auto_continue_on_limit)
@@ -166,6 +168,8 @@ export function mergeConfig(
     default_base_branch:
       local.default_base_branch ?? base.default_base_branch ?? null,
     single_runtime: local.single_runtime ?? base.single_runtime,
+    new_agent_workspace:
+      local.new_agent_workspace ?? base.new_agent_workspace ?? null,
     auto_continue_on_limit:
       local.auto_continue_on_limit ?? base.auto_continue_on_limit,
     auto_switch_account_on_limit:
