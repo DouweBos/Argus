@@ -33,12 +33,14 @@ import { parseEnvelope, type SlackAction, type SlackMessage } from "./events";
 import { isProposalAction, ProposalCards } from "./proposalCards";
 import {
   closestTeammate,
+  mentionsSomeoneElse,
   namesHandle,
   projectHints,
   routeMessage,
   slackTextToPlain,
   stripBotMention,
   teammateMention,
+  withMentionNames,
 } from "./routing";
 import { newClaimCode } from "./store";
 import { ThreadButtons } from "./threadButtons";
@@ -115,11 +117,24 @@ export class SlackBot {
               parsed.message.threadTs,
             )
           : null;
-        // Others talking in the thread, or a thread Argus left, need a mention.
+        if (!thread) {
+          return;
+        }
+        if (!this.isThreadStarter(thread, parsed.message.user)) {
+          // Someone else joined in: from now on it's a conversation between
+          // people, and Argus answers only when mentioned.
+          if (!thread.crowded) {
+            this.deps.threads.put(thread.channel, thread.threadTs, {
+              crowded: true,
+            });
+          }
+
+          return;
+        }
         if (
-          !thread ||
           thread.left ||
-          !this.isThreadStarter(thread, parsed.message.user)
+          thread.crowded ||
+          mentionsSomeoneElse(parsed.message.text)
         ) {
           return;
         }
@@ -172,6 +187,21 @@ export class SlackBot {
   }
 
   async handleMessage(message: SlackMessage, kind: MessageKind): Promise<void> {
+    await this.routeAndSend(message, kind);
+    // Argus joined a discussion already under way: only mentions reach it.
+    const root = message.threadTs;
+    if (root && root !== message.ts) {
+      const thread = this.deps.threads.get(message.channel, root);
+      if (thread && !thread.crowded) {
+        this.deps.threads.put(message.channel, root, { crowded: true });
+      }
+    }
+  }
+
+  private async routeAndSend(
+    message: SlackMessage,
+    kind: MessageKind,
+  ): Promise<void> {
     const root = message.threadTs ?? message.ts;
     const where = { channel: message.channel, threadTs: root };
     const hasImages = message.files.some((f) => IMAGE_TYPES.has(f.mimetype));
@@ -212,7 +242,11 @@ export class SlackBot {
     const botUserId = this.deps.identity()?.botUserId ?? "";
     const thread = this.deps.threads.get(message.channel, root);
     earlier = await mentionContext(this.deps, message, thread);
-    const typed = slackTextToPlain(stripBotMention(message.text, botUserId));
+    const typed = slackTextToPlain(
+      await withMentionNames(stripBotMention(message.text, botUserId), (id) =>
+        this.deps.api.userName(id),
+      ),
+    );
     if (!typed && message.files.length === 0 && !earlier) {
       await this.reply(
         where,
@@ -519,6 +553,7 @@ export class SlackBot {
       images,
       author ? `${author} (Slack)` : "Slack",
       link,
+      message.user === this.deps.config().owner?.user_id,
     );
     if (!sent) {
       this.deps.threads.put(thread.channel, thread.threadTs, {

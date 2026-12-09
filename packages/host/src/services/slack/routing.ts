@@ -53,6 +53,33 @@ export function stripBotMention(text: string, botUserId: string): string {
     .trim();
 }
 
+/** The message tags a person: it's addressed to them, not to Argus. */
+export function mentionsSomeoneElse(text: string): boolean {
+  return /<@[UW][A-Z0-9]+(\|[^>]*)?>/.test(text);
+}
+
+const USER_MENTION = /<@([UW][A-Z0-9]+)(?:\|([^>]*))?>/g;
+
+/** Each `<@U123>` as the person's display name, no `@`, so the agent reads names, not IDs. */
+export async function withMentionNames(
+  text: string,
+  nameOf: (userId: string) => Promise<string | null>,
+): Promise<string> {
+  const ids = [...new Set([...text.matchAll(USER_MENTION)].map((m) => m[1]!))];
+  if (ids.length === 0) {
+    return text;
+  }
+  const names = new Map<string, string | null>();
+  await Promise.all(
+    ids.map(async (id) => names.set(id, await nameOf(id).catch(() => null))),
+  );
+
+  return text.replace(
+    USER_MENTION,
+    (_, id: string, label?: string) => label || names.get(id) || "someone",
+  );
+}
+
 /** Slack's own escapes and link syntax, back to what the person typed. */
 export function slackTextToPlain(text: string): string {
   return text

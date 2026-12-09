@@ -53,6 +53,11 @@ export interface SlackThread {
    * mentioned again. `since` is a Slack ts, to catch up on what was said after.
    */
   left?: { since: string } | null;
+  /**
+   * Other people talk in the thread, so Argus answers only mentions, the
+   * starter's included. Set when someone else posts, or Argus joined mid-discussion.
+   */
+  crowded?: boolean;
   /** Who asked first: their replies need no mention. Missing on older records (the owner, then). */
   startedBy?: string | null;
   /** Sessions started from this thread's proposal cards. */

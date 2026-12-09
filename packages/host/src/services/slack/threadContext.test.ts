@@ -155,25 +155,53 @@ describe("replies in a thread", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("answers only whoever asked first, unless someone mentions Argus", async () => {
-    const slack = fakeSlack(vi.fn, {
-      defaultProject: "/work/web",
-      allowedUsers: [{ user_id: "UFRIEND", name: "Friend" }],
-    });
+  async function started(slack: ReturnType<typeof fakeSlack>) {
     const bot = new SlackBot(slack.deps);
-    await bot.handleEnvelope(mention("fix it", { user: "UFRIEND" }));
+    await bot.handleEnvelope(mention("fix it"));
     bot.bridge.handleHostEvent("agent:started", {
       agent_id: "a1",
       session_id: "s1",
       parent_agent_id: null,
     });
 
+    return bot;
+  }
+
+  it("follows the asker while it's just them and Argus", async () => {
+    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const bot = await started(slack);
     await bot.handleEnvelope(
-      channelMessage("owner chiming in", { thread_ts: "1.1", ts: "1.2" }),
+      channelMessage("and the footer", { thread_ts: "1.1", ts: "1.2" }),
     );
+
+    expect(slack.continued.map((c) => c.text)).toEqual(["and the footer"]);
+  });
+
+  it("leaves a reply to someone else alone", async () => {
+    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const bot = await started(slack);
+    await bot.handleEnvelope(
+      channelMessage("what do you think <@UJASON>?", {
+        thread_ts: "1.1",
+        ts: "1.2",
+      }),
+    );
+
+    expect(slack.continued).toEqual([]);
+  });
+
+  it("needs a mention, the asker's too, once someone else joins in", async () => {
+    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const bot = await started(slack);
     await bot.handleEnvelope(
       channelMessage("stranger chiming in", {
         user: STRANGER,
+        thread_ts: "1.1",
+        ts: "1.2",
+      }),
+    );
+    await bot.handleEnvelope(
+      channelMessage("talking to the stranger", {
         thread_ts: "1.1",
         ts: "1.3",
       }),
@@ -182,24 +210,35 @@ describe("replies in a thread", () => {
     expect(slack.posts()).toEqual([]);
 
     await bot.handleEnvelope(
-      channelMessage("and the footer", {
-        user: "UFRIEND",
-        thread_ts: "1.1",
-        ts: "1.4",
-      }),
+      mention("check this too", { thread_ts: "1.1", ts: "1.4" }),
     );
-    await bot.handleEnvelope(
-      mention("check this too", { thread_ts: "1.1", ts: "1.5" }),
-    );
-    expect(slack.continued.map((c) => c.text)).toEqual([
-      "and the footer",
-      "check this too",
-    ]);
+    expect(slack.continued.map((c) => c.text)).toEqual(["check this too"]);
 
     // A stranger who addresses Argus hears why it won't help.
     await bot.handleEnvelope(
-      mention("you can stay", { user: STRANGER, thread_ts: "1.1", ts: "1.6" }),
+      mention("you can stay", { user: STRANGER, thread_ts: "1.1", ts: "1.5" }),
     );
     expect(slack.posts().at(-1)?.text).toContain("only take requests");
+  });
+
+  it("needs a mention in a discussion it joined partway", async () => {
+    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const bot = new SlackBot(slack.deps);
+    await bot.handleEnvelope(
+      mention("make it so", { thread_ts: "1.0", ts: "1.2" }),
+    );
+    await bot.handleEnvelope(
+      channelMessage("thanks", { thread_ts: "1.0", ts: "1.3" }),
+    );
+
+    expect(slack.continued).toEqual([]);
+  });
+
+  it("names the people a message tags, without an @ or their ID", async () => {
+    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const bot = new SlackBot(slack.deps);
+    await bot.handleEnvelope(mention(`ask <@${OWNER}> and <@UJASON|jason>`));
+
+    expect(slack.started[0]!.prompt).toBe("ask Owner and jason");
   });
 });

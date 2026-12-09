@@ -105,6 +105,8 @@ export interface SlackBotDeps {
     author: string | null,
     /** The Slack message it came from, so the transcript can link back to it. */
     authorUrl?: string | null,
+    /** The Argus owner wrote it: a teammate's turn then runs without its ceiling. */
+    fromOwner?: boolean,
   ) => Promise<{ agentId: string } | null>;
   /**
    * The teammate a handle names, when teammates may answer mentions; null

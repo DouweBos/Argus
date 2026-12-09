@@ -8,7 +8,7 @@ import type { SlackBotDeps } from "./deps";
 import type { SlackMessage } from "./events";
 import type { SlackThread } from "./threads";
 import { warn } from "@argus/host/logger";
-import { slackTextToPlain } from "./routing";
+import { slackTextToPlain, withMentionNames } from "./routing";
 
 const MAX_MESSAGES = 50;
 const MAX_MESSAGE_CHARS = 2000;
@@ -58,12 +58,27 @@ export async function threadSoFar(
     const name = await deps.api.userName(id).catch(() => null);
     names.set(id, name ?? id);
   }
-  const lines = picked.map((r) => {
+  const nameOf = async (id: string): Promise<string | null> => {
+    if (!names.has(id)) {
+      names.set(
+        id,
+        id === botUserId
+          ? "Argus"
+          : ((await deps.api.userName(id).catch(() => null)) ?? id),
+      );
+    }
+
+    return names.get(id) ?? null;
+  };
+  const texts = await Promise.all(
+    picked.map((r) => withMentionNames(r.text, nameOf)),
+  );
+  const lines = picked.map((r, i) => {
     const who =
       (r.user && names.get(r.user)) ??
       r.username ??
       (r.bot ? "A bot" : "Someone");
-    let body = slackTextToPlain(r.text).trim();
+    let body = slackTextToPlain(texts[i]!).trim();
     if (body.length > MAX_MESSAGE_CHARS) {
       body = `${body.slice(0, MAX_MESSAGE_CHARS)} [cut]`;
     }

@@ -54,6 +54,7 @@ async function continueSession(
   images: ImageAttachment[],
   author: string | null,
   authorUrl?: string | null,
+  fromOwner = false,
 ): Promise<{ agentId: string } | null> {
   if (thread.teammate) {
     return await continueTeammate(
@@ -62,6 +63,7 @@ async function continueSession(
       images,
       author,
       authorUrl,
+      fromOwner,
     );
   }
   const sessionId = thread.sessionId;
@@ -103,7 +105,8 @@ async function continueTeammate(
   text: string,
   images: ImageAttachment[],
   author: string | null,
-  authorUrl?: string | null,
+  authorUrl: string | null | undefined,
+  fromOwner: boolean,
 ): Promise<{ agentId: string } | null> {
   const { openThread } = await import("../teammate/threads");
   let agentId: string;
@@ -119,6 +122,7 @@ async function continueTeammate(
     author: author ?? undefined,
     authorUrl: authorUrl ?? undefined,
     images: images.length ? images : undefined,
+    fromOwner,
   });
 
   return { agentId };
