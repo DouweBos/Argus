@@ -4,11 +4,21 @@ import SwiftUI
 /// Every agent on the computer, across projects and sessions: the ones
 /// working or waiting on you first. The phone's counterpart of `/agents`.
 public struct AgentsOverviewList: View {
+  /// What a row's long-press menu did, for the app to count.
+  public enum MenuAction: Sendable {
+    case rename, copyId, shutDown
+  }
+
   @Environment(HostStore.self) private var host
   let open: (RemoteAgentStatus) -> Void
+  let menuUsed: (MenuAction) -> Void
+  @State private var renaming: RemoteAgentStatus?
+  @State private var newTitle = ""
+  @State private var stopping: RemoteAgentStatus?
 
-  public init(open: @escaping (RemoteAgentStatus) -> Void) {
+  public init(open: @escaping (RemoteAgentStatus) -> Void, menuUsed: @escaping (MenuAction) -> Void = { _ in }) {
     self.open = open
+    self.menuUsed = menuUsed
   }
 
   private var agents: [RemoteAgentStatus] { host.recentAgentsByActivity }
@@ -41,6 +51,7 @@ public struct AgentsOverviewList: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(.argusPlain)
+            .contextMenu { menu(agent) }
           }
         }
       }
@@ -55,11 +66,59 @@ public struct AgentsOverviewList: View {
         }
       }
     }
+    .alert("Rename agent", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+      TextField("Name", text: $newTitle)
+      Button("Rename") {
+        if let agent = renaming { Task { await host.renameAgent(agentId: agent.agentId, title: newTitle) } }
+        renaming = nil
+      }
+      Button("Cancel", role: .cancel) { renaming = nil }
+    }
+    .confirmationDialog(
+      "Shut down this agent?", isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }),
+      titleVisibility: .visible
+    ) {
+      Button("Shut down", role: .destructive) {
+        guard let agent = stopping else { return }
+        Task {
+          await host.stopAgent(agentId: agent.agentId)
+          await host.loadRecentAgents()
+        }
+      }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text(
+        stopping?.status == .running
+          ? "It stops mid-turn and anything still queued for it is discarded."
+          : "Its process ends and anything still queued for it is discarded.")
+    }
     .refreshable { await host.loadRecentAgents() }
     // Status events only reach agents this phone is subscribed to, so a list
     // spanning every agent polls to see new ones start and others finish.
     .liveRefresh(enabled: host.connection == .ready, every: .seconds(5)) {
       await host.loadRecentAgents()
+    }
+  }
+
+  /// Copying needs no grant; renaming and shutting down need control of the computer.
+  @ViewBuilder private func menu(_ agent: RemoteAgentStatus) -> some View {
+    if host.hasControl {
+      Button("Rename", systemImage: Icon.pencil) {
+        menuUsed(.rename)
+        newTitle = agent.title ?? ""
+        renaming = agent
+      }
+    }
+    Button("Copy agent ID", systemImage: Icon.copy) {
+      menuUsed(.copyId)
+      Clipboard.copy(agent.agentId)
+    }
+    if host.hasControl, agent.status != .stopped {
+      Divider()
+      Button("Shut down", systemImage: Icon.stop, role: .destructive) {
+        menuUsed(.shutDown)
+        stopping = agent
+      }
     }
   }
 

@@ -1321,6 +1321,44 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AgentsSetTitleParams: Codable, Sendable {
+      public var agentId: String
+      public var title: String
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case title = "title"
+      }
+
+      public init(agentId: String, title: String) {
+        self.agentId = agentId
+        self.title = title
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encode(title, forKey: .title)
+      }
+    }
+
+    public struct AgentsSetTitleResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct AgentsSpawnParams: Codable, Sendable {
       public var sessionId: String
       public var model: String?
@@ -11880,6 +11918,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.AgentsSetPinnedParams
       public typealias Result = ArgusProtocol.MethodsTypes.AgentsSetPinnedResult
       public static let name = "agents.set_pinned"
+    }
+
+    public enum AgentsSetTitle: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsSetTitleParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AgentsSetTitleResult
+      public static let name = "agents.set_title"
     }
 
     public enum AgentsSpawn: RemoteCommand {

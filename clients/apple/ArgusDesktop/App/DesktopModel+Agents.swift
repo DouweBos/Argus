@@ -65,9 +65,7 @@ extension DesktopModel {
   }
 
   func renameAgent(_ agentId: String, to title: String) {
-    let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !title.isEmpty, let backend = store.backend else { return }
-    Task { _ = try? await backend.request(ArgusProtocol.Commands.SetAgentTitle.self, .init(agentId: agentId, title: title)) }
+    Task { await store.renameAgent(agentId: agentId, title: title) }
   }
 
   /// Shows the session's checkout in Finder; only this Mac's sessions have a path here.

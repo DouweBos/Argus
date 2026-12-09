@@ -7,6 +7,9 @@ struct AgentsOverview: View {
   @Environment(DesktopModel.self) private var model
   @Environment(HostStore.self) private var store
   @State private var selection: Set<String> = []
+  /// The agent Rename Agent… is naming, and the name typed so far.
+  @State private var renaming: RemoteAgentStatus?
+  @State private var newTitle = ""
   /// The clicked column header, remembered across visits; empty keeps most recent activity first.
   @AppStorage(AgentsTableSort.preferenceKey) private var sortPreference = ""
 
@@ -113,7 +116,9 @@ struct AgentsOverview: View {
         }
         // NSTableView stripes the empty space below the last row too.
         .alternatingRowBackgrounds(.disabled)
-        .contextMenu(forSelectionType: String.self) { _ in
+        // Right-click acts on the clicked row, or on the selection when the click is inside it.
+        .contextMenu(forSelectionType: String.self) { ids in
+          rowMenu(rows.filter { ids.contains($0.id) }.map(\.agent))
         } primaryAction: { ids in
           guard let id = ids.first, let row = rows.first(where: { $0.id == id }) else { return }
           openAgent(row)
@@ -123,6 +128,50 @@ struct AgentsOverview: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .navigationTitle("Agents")
     .task { await store.loadRecentAgents() }
+    .alert("Rename Agent", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+      TextField("Name", text: $newTitle)
+      Button("Rename") {
+        if let agent = renaming { model.renameAgent(agent.agentId, to: newTitle) }
+        renaming = nil
+      }
+      Button("Cancel", role: .cancel) { renaming = nil }
+    }
+  }
+
+  /// Rename and Copy take one agent; Close stops every one still alive, as closing its tab does.
+  @ViewBuilder
+  private func rowMenu(_ agents: [RemoteAgentStatus]) -> some View {
+    if !agents.isEmpty {
+      let closable = agents.filter { $0.status != .stopped }
+      Button("Rename Agent…") {
+        guard let agent = agents.first else { return }
+        MacTelemetry.capture(.agentsTableMenuUsed(action: .rename, count: 1))
+        newTitle = agent.title ?? ""
+        renaming = agent
+      }
+      .disabled(agents.count != 1)
+      Button("Copy Agent ID") {
+        guard let agent = agents.first else { return }
+        MacTelemetry.capture(.agentsTableMenuUsed(action: .copyId, count: 1))
+        Clipboard.copy(agent.agentId)
+      }
+      .disabled(agents.count != 1)
+      Divider()
+      Button(closable.count > 1 ? "Close \(closable.count) Agents" : "Close Agent") {
+        close(closable)
+      }
+      .disabled(closable.isEmpty)
+    }
+  }
+
+  /// Stops the agents (their transcripts are saved first), then rereads the list so they drop off it.
+  private func close(_ agents: [RemoteAgentStatus]) {
+    MacTelemetry.capture(.agentsTableMenuUsed(action: .close, count: agents.count))
+    selection.subtract(agents.map(\.agentId))
+    Task {
+      for agent in agents { await store.stopAgent(agentId: agent.agentId) }
+      await store.loadRecentAgents()
+    }
   }
 
   private func openAgent(_ row: Row) {

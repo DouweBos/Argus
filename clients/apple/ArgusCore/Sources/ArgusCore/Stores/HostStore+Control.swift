@@ -406,6 +406,20 @@ extension HostStore {
       .agentsDismissLimitResume, Params(agent_id: agentId), as: IgnoredResult.self)
   }
 
+  /// Names the agent; its tab and every agent list show the new name at once.
+  public func renameAgent(agentId: String, title: String) async {
+    // The host takes at most 80 characters; a longer name keeps its start rather than failing.
+    var title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    while title.utf16.count > 80 { title.removeLast() }
+    guard let backend, !title.isEmpty else { return }
+    do {
+      _ = try await backend.request(
+        .agentsSetTitle, ArgusProtocol.MethodsTypes.AgentsSetTitleParams(agentId: agentId, title: title),
+        as: ArgusProtocol.MethodsTypes.AgentsSetTitleResult.self)
+      patchStatus(agentId) { $0.title = title }
+    } catch { report(error) }
+  }
+
   public func stopAgent(agentId: String) async {
     guard let backend else { return }
     hooks.track(.agentControlled(action: .stop))
