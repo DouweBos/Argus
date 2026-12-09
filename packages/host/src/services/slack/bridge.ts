@@ -218,8 +218,12 @@ export class ThreadBridge {
       : null;
   }
 
-  noteAnswer(agentId: string, toolUseId: string, userId: string): void {
-    this.prompts.noteAnswer(agentId, toolUseId, userId);
+  noteAnswer(
+    agentId: string,
+    toolUseId: string,
+    answer: { user: string; responseUrl: string | null },
+  ): void {
+    this.prompts.noteAnswer(agentId, toolUseId, answer);
   }
 
   private agentStarted(info: {

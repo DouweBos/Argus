@@ -5,7 +5,6 @@
  */
 
 import type { ThreadBridge } from "./bridge";
-import type { SlackBotDeps } from "./deps";
 import type { SlackAction } from "./events";
 import { warn } from "@argus/host/logger";
 import {
@@ -17,6 +16,7 @@ import {
   resumedMessage,
   sessionDeletedMessage,
 } from "./blocks";
+import { memberName, type SlackBotDeps } from "./deps";
 import { slackTsNow } from "./threadContext";
 
 interface Where {
@@ -76,7 +76,7 @@ export class ThreadButtons {
         ts: action.messageTs,
         ...resumedMessage({
           line: parseResumeValue(action.value),
-          by: action.user,
+          by: await memberName(this.deps.api, action.user),
         }),
       });
     } catch (e) {
@@ -103,7 +103,10 @@ export class ThreadButtons {
       await this.deps.api.updateMessage({
         channel: action.channel,
         ts: action.messageTs,
-        ...leftThreadMessage({ by: action.user, message: action.message }),
+        ...leftThreadMessage({
+          by: await memberName(this.deps.api, action.user),
+          message: action.message,
+        }),
       });
     } catch (e) {
       warn(`[slack] couldn't update the reply Argus left from: ${String(e)}`);
@@ -143,7 +146,7 @@ export class ThreadButtons {
         ts: action.messageTs,
         ...sessionDeletedMessage({
           project: thread.repoRoot ? projectName(thread.repoRoot) : "Argus",
-          by: action.user,
+          by: await memberName(this.deps.api, action.user),
           message: action.message,
         }),
       });
@@ -163,29 +166,56 @@ export class ThreadButtons {
     if (!ref) {
       return;
     }
-    // The button must belong to the agent this thread drives.
+    // The button must belong to the agent this thread drives. Slack may leave
+    // the thread out of a click on an ephemeral prompt, so the channel has to do.
     const thread = this.deps.threads.byAgent(ref.agentId);
     if (
       !thread ||
       thread.channel !== where.channel ||
-      thread.threadTs !== where.threadTs
+      (!action.ephemeral && thread.threadTs !== where.threadTs)
     ) {
       return;
     }
     if (!this.deps.pendingPrompt(ref.agentId, ref.toolUseId)) {
-      await this.reply(where, "That request was already answered.");
+      await this.answerClick(
+        action,
+        where,
+        "That request was already answered.",
+      );
 
       return;
     }
-    this.bridge.noteAnswer(ref.agentId, ref.toolUseId, action.user);
+    this.bridge.noteAnswer(ref.agentId, ref.toolUseId, {
+      user: action.user,
+      responseUrl: action.responseUrl ?? null,
+    });
     try {
       this.deps.respondToPermission(ref.agentId, ref.toolUseId, decision);
       this.deps.telemetry.permissionAnswered(decision);
     } catch (e) {
-      await this.reply(
+      await this.answerClick(
+        action,
         where,
         `I couldn't pass that on: ${typeof e === "string" ? e : String(e)}`,
       );
     }
+  }
+
+  /** In place of the clicked prompt when it was only the clicker's, else in the thread. */
+  private async answerClick(
+    action: SlackAction,
+    where: Where,
+    text: string,
+  ): Promise<void> {
+    if (action.ephemeral && action.responseUrl) {
+      try {
+        await this.deps.api.respond(action.responseUrl, { text });
+      } catch (e) {
+        warn(`[slack] couldn't answer the click: ${String(e)}`);
+      }
+
+      return;
+    }
+    await this.reply(where, text);
   }
 }

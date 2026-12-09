@@ -5,12 +5,12 @@
  */
 
 import type { SlackBlock } from "./api";
-import type { SlackBotDeps } from "./deps";
 import type { SlackAction } from "./events";
 import type { ProposalView } from "./proposalBlocks";
 import type { SlackThread, WatchedSession } from "./threads";
 import { warn } from "@argus/host/logger";
 import { projectName, projectToken } from "./blocks";
+import { memberName, type SlackBotDeps } from "./deps";
 import { resultOfStreamLine } from "./progress";
 import {
   ACTION_PROPOSAL_DISMISS,
@@ -113,7 +113,7 @@ export class ProposalCards {
         proposalDismissed({
           proposal,
           speaker: thread.teammate.name ?? null,
-          by: action.user,
+          by: await memberName(this.deps.api, action.user),
         }),
       );
 
@@ -184,7 +184,7 @@ export class ProposalCards {
       proposalStarted({
         proposal,
         speaker: thread.teammate?.name ?? null,
-        by: action.user,
+        by: await memberName(this.deps.api, action.user),
         repoRoot,
         links,
       }),

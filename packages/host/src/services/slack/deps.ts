@@ -71,8 +71,10 @@ export interface SlackBotDeps {
     | "deleteMessage"
     | "download"
     | "permalink"
+    | "postEphemeral"
     | "postMessage"
     | "removeReaction"
+    | "respond"
     | "setThreadStatus"
     | "threadReplies"
     | "updateMessage"
@@ -167,4 +169,16 @@ export interface SlackBotDeps {
   /** The app can't react (an install from before `reactions:write`); null clears it. */
   setWarning?: (warning: string | null) => void;
   now?: () => number;
+}
+
+/** A member's name for "… by X" lines; Slack notifies on `<@id>`, so never a mention. */
+export async function memberName(
+  api: Pick<SlackApi, "userName">,
+  userId: string,
+): Promise<string> {
+  try {
+    return (await api.userName(userId)) ?? "someone";
+  } catch {
+    return "someone";
+  }
 }

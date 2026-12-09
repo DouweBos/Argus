@@ -116,7 +116,7 @@ export function proposalStarted(opts: {
   repoRoot: string;
   links: SessionLinks;
 }): { text: string; blocks: SlackBlock[] } {
-  const text = `Started by <@${opts.by}> in *${escapeText(projectName(opts.repoRoot))}*`;
+  const text = `Started by ${escapeText(opts.by)} in *${escapeText(projectName(opts.repoRoot))}*`;
 
   return {
     text: `Started: ${opts.proposal.title}`,
@@ -143,7 +143,9 @@ export function proposalDismissed(opts: {
       headline(opts.proposal, opts.speaker),
       {
         type: "context",
-        elements: [{ type: "mrkdwn", text: `Dismissed by <@${opts.by}>` }],
+        elements: [
+          { type: "mrkdwn", text: `Dismissed by ${escapeText(opts.by)}` },
+        ],
       },
     ],
   };

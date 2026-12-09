@@ -30,6 +30,10 @@ export interface SlackAction {
   value: string;
   /** The clicked message as Slack sent it, to edit without losing its words. */
   message?: { text: string; blocks: SlackBlock[] } | null;
+  /** Where to reply to the click; the only way to edit an ephemeral message. */
+  responseUrl?: string | null;
+  /** The click came from a message only this user sees. */
+  ephemeral?: boolean;
 }
 
 /** `channel_message`: a plain channel message, a thread reply or food for automations. */
@@ -123,7 +127,12 @@ export function parseEnvelope(
           type?: string;
           user?: { id?: string };
           channel?: { id?: string };
-          container?: { message_ts?: string; thread_ts?: string };
+          container?: {
+            message_ts?: string;
+            thread_ts?: string;
+            is_ephemeral?: boolean;
+          };
+          response_url?: string;
           message?: {
             ts?: string;
             thread_ts?: string;
@@ -161,6 +170,8 @@ export function parseEnvelope(
         message: p.message?.blocks
           ? { text: p.message.text ?? "", blocks: p.message.blocks }
           : null,
+        responseUrl: p.response_url ?? null,
+        ephemeral: p.container?.is_ephemeral === true,
       },
     };
   }

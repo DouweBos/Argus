@@ -12,8 +12,10 @@ import path from "node:path";
 import { SlackThreadStore } from "./threads";
 
 export interface Posted {
-  kind: "delete" | "post" | "update";
+  kind: "delete" | "ephemeral" | "post" | "update";
   channel: string;
+  /** Who an ephemeral message is for. */
+  user?: string;
   threadTs?: string;
   ts: string;
   text: string;
@@ -43,6 +45,11 @@ type Spy = <T extends (...args: never[]) => unknown>(impl?: T) => T;
 
 export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
   const calls: Posted[] = [];
+  /** What went to a click's `response_url`. */
+  const responses: (
+    | { url: string; delete: true }
+    | { url: string; text: string; blocks?: SlackBlock[] }
+  )[] = [];
   const reactions: Reaction[] = [];
   let reactionError: Error | null = null;
   /** Each status set, with how many calls had happened by then. */
@@ -110,6 +117,20 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
         });
 
         return { channel: m.channel, ts };
+      }),
+      postEphemeral: spy(async (m) => {
+        calls.push({
+          kind: "ephemeral",
+          channel: m.channel,
+          user: m.user,
+          threadTs: m.threadTs,
+          ts: "",
+          text: m.text,
+          blocks: m.blocks,
+        });
+      }),
+      respond: spy(async (url: string, body) => {
+        responses.push({ url, ...body });
       }),
       updateMessage: spy(async (m) => {
         calls.push({
@@ -253,6 +274,8 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
     posts: () => calls.filter((c) => c.kind === "post"),
     updates: () => calls.filter((c) => c.kind === "update"),
     deletes: () => calls.filter((c) => c.kind === "delete"),
+    ephemerals: () => calls.filter((c) => c.kind === "ephemeral"),
+    responses,
   };
 }
 
@@ -339,7 +362,24 @@ export function click(opts: {
   threadTs: string;
   /** The clicked message's content, as Slack sends it back. */
   message?: { text: string; blocks?: SlackBlock[] };
+  /** A click on a message only the clicker sees: no `message`, a `response_url`. */
+  ephemeral?: boolean;
 }) {
+  if (opts.ephemeral) {
+    return {
+      type: "interactive",
+      envelope_id: "e4",
+      payload: {
+        type: "block_actions",
+        user: { id: opts.user ?? OWNER },
+        channel: { id: opts.channel ?? "CWEB" },
+        container: { message_ts: opts.messageTs, is_ephemeral: true },
+        response_url: "https://hooks.slack.test/respond",
+        actions: [{ action_id: opts.actionId, value: opts.value }],
+      },
+    };
+  }
+
   return {
     type: "interactive",
     envelope_id: "e4",

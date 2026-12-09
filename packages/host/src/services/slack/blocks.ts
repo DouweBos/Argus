@@ -194,7 +194,7 @@ export function leftThreadMessage(opts: {
   by: string;
   message?: { text: string; blocks: SlackBlock[] } | null;
 }): { text: string; blocks: SlackBlock[] } {
-  const line = `<@${opts.by}> took Argus out of this thread. Mention Argus to bring it back.`;
+  const line = `${escapeText(opts.by)} took Argus out of this thread. Mention Argus to bring it back.`;
   const blocks = (opts.message?.blocks ?? []).flatMap((b): SlackBlock[] => {
     if (b.type !== "actions") {
       return [b];
@@ -238,7 +238,7 @@ export function sessionDeletedMessage(opts: {
   by: string;
   message?: { text: string; blocks: SlackBlock[] } | null;
 }): { text: string; blocks: SlackBlock[] } {
-  const line = `Session deleted by <@${opts.by}>`;
+  const line = `Session deleted by ${escapeText(opts.by)}`;
   const kept = (opts.message?.blocks ?? []).filter((b) => b.type === "section");
   const deleted: SlackBlock = {
     type: "context",
@@ -421,11 +421,17 @@ export function permissionPrompt(opts: {
 export function permissionAnswered(opts: {
   toolName: string;
   decision: "allow" | "deny";
-  /** The Slack member who answered; null when it was answered elsewhere. */
-  by: string | null;
+  /**
+   * Who answered in Slack, by name (null on a prompt only they see); null when
+   * it was answered in Argus. A name, not a mention: mentions notify.
+   */
+  by: { name: string | null } | null;
 }): { text: string; blocks: SlackBlock[] } {
   const verb = opts.decision === "allow" ? "Approved" : "Denied";
-  const who = opts.by ? ` by <@${opts.by}>` : " in Argus";
+  let who = " in Argus";
+  if (opts.by) {
+    who = opts.by.name ? ` by ${escapeText(opts.by.name)}` : "";
+  }
   const text = `${verb}${who}: \`${escapeText(opts.toolName)}\``;
 
   return {
@@ -500,7 +506,9 @@ export function resumedMessage(opts: { line: string; by: string }): {
       { type: "section", text: { type: "mrkdwn", text: opts.line } },
       {
         type: "context",
-        elements: [{ type: "mrkdwn", text: `Resumed by <@${opts.by}>` }],
+        elements: [
+          { type: "mrkdwn", text: `Resumed by ${escapeText(opts.by)}` },
+        ],
       },
     ],
   };

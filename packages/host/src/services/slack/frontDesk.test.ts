@@ -251,7 +251,7 @@ describe("proposal cards", () => {
     expect(store.accepted).toEqual(["p1"]);
     const updated = slack.updates().find((u) => u.ts === card.ts)!;
     expect(JSON.stringify(updated.blocks)).toContain(
-      "Started by <@UOWNER> in *web*",
+      "Started by Owner in *web*",
     );
     expect(slack.threads.get("CWEB", "1.1")?.watching).toEqual([
       {
@@ -439,9 +439,7 @@ describe("delete session", () => {
     // The answer stays; the links and the button give way to who deleted it.
     expect(edited.ts).toBe(reply.ts);
     expect(edited.text).toBe("Done.");
-    expect(JSON.stringify(edited.blocks)).toContain(
-      "Session deleted by <@UOWNER>",
-    );
+    expect(JSON.stringify(edited.blocks)).toContain("Session deleted by Owner");
     expect(JSON.stringify(edited.blocks)).not.toContain(ACTION_DELETE_SESSION);
     expect(JSON.stringify(edited.blocks)).not.toContain("Open in Argus");
     expect(slack.deps.telemetry.sessionDeleted).toHaveBeenCalledWith({

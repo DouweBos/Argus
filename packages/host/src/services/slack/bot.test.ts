@@ -321,8 +321,15 @@ describe("slackBot", () => {
   });
 
   describe("permissions", () => {
-    async function withPrompt() {
+    async function withPrompt(opts: { ephemeralFails?: boolean } = {}) {
       const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+      if (opts.ephemeralFails) {
+        vi.spyOn(slack.deps.api, "postEphemeral").mockImplementation(
+          async () => {
+            throw new Error("user_not_in_channel");
+          },
+        );
+      }
       const bot = new SlackBot(slack.deps);
       await bot.handleEnvelope(mention("deploy"));
       slack.threads.put("CWEB", "1.1", { agentId: "a1" });
@@ -336,20 +343,24 @@ describe("slackBot", () => {
         tool_input: { command: "pnpm deploy" },
       });
       await vi.runAllTimersAsync();
-      const prompt = slack
-        .posts()
-        .find((p) => p.text.includes("wants to use Bash"))!;
-
-      return { slack, bot, prompt };
-    }
-
-    it("posts Approve / Deny and answers through the permission flow", async () => {
-      const { slack, bot, prompt } = await withPrompt();
+      const prompt = [...slack.ephemerals(), ...slack.posts()].find((p) =>
+        p.text.includes("wants to use Bash"),
+      )!;
       const actions = prompt.blocks?.find(
         (b) => b.type === "actions",
-      ) as unknown as {
-        elements: { action_id: string; value: string }[];
-      };
+      ) as unknown as { elements: { action_id: string; value: string }[] };
+
+      return { slack, bot, prompt, actions };
+    }
+
+    it("shows Approve / Deny to the asker alone and answers in place", async () => {
+      const { slack, bot, prompt, actions } = await withPrompt();
+      expect(prompt).toMatchObject({
+        kind: "ephemeral",
+        user: OWNER,
+        threadTs: "1.1",
+      });
+      expect(slack.posts()).toEqual([]);
       expect(actions.elements.map((e) => e.action_id)).toEqual([
         ACTION_ALLOW,
         ACTION_DENY,
@@ -359,8 +370,9 @@ describe("slackBot", () => {
         click({
           actionId: ACTION_ALLOW,
           value: actions.elements[0]!.value,
-          messageTs: prompt.ts,
+          messageTs: "9.9",
           threadTs: "1.1",
+          ephemeral: true,
         }),
       );
       expect(slack.deps.respondToPermission).toHaveBeenCalledWith(
@@ -377,34 +389,30 @@ describe("slackBot", () => {
         decision: "allow",
       });
       await vi.runAllTimersAsync();
-      expect(
-        slack
-          .updates()
-          .some(
-            (u) =>
-              u.ts === prompt.ts &&
-              u.text === `Approved by <@${OWNER}>: \`Bash\``,
-          ),
-      ).toBe(true);
+      expect(slack.responses).toEqual([
+        expect.objectContaining({ text: "Approved: `Bash`" }),
+      ]);
+      expect(slack.updates()).toEqual([]);
     });
 
     it("ignores a stranger's click", async () => {
-      const { slack, bot, prompt } = await withPrompt();
+      const { slack, bot } = await withPrompt();
       const value = JSON.stringify({ a: "a1", t: "tu1" });
       await bot.handleEnvelope(
         click({
           actionId: ACTION_DENY,
           value,
           user: STRANGER,
-          messageTs: prompt.ts,
+          messageTs: "9.9",
           threadTs: "1.1",
+          ephemeral: true,
         }),
       );
 
       expect(slack.deps.respondToPermission).not.toHaveBeenCalled();
     });
 
-    it("won't answer for an agent from another thread", async () => {
+    it("won't answer for an agent from another channel", async () => {
       const { slack, bot } = await withPrompt();
       const value = JSON.stringify({ a: "a1", t: "tu1" });
       await bot.handleEnvelope(
@@ -414,14 +422,66 @@ describe("slackBot", () => {
           messageTs: "5.5",
           threadTs: "5.5",
           channel: "COTHER",
+          ephemeral: true,
         }),
       );
 
       expect(slack.deps.respondToPermission).not.toHaveBeenCalled();
     });
 
-    it("marks a prompt answered on the Mac or phone as answered in Argus", async () => {
-      const { slack, bot, prompt } = await withPrompt();
+    it("says a prompt answered on the Mac or phone was answered once it's clicked", async () => {
+      const { slack, bot, actions } = await withPrompt();
+      slack.pending.delete("a1:tu1");
+      bot.bridge.handleHostEvent("agent:permission-resolved:a1", {
+        tool_use_id: "tu1",
+        decision: "deny",
+      });
+      await vi.runAllTimersAsync();
+      expect(slack.responses).toEqual([]);
+
+      await bot.handleEnvelope(
+        click({
+          actionId: ACTION_ALLOW,
+          value: actions.elements[0]!.value,
+          messageTs: "9.9",
+          threadTs: "1.1",
+          ephemeral: true,
+        }),
+      );
+      expect(slack.deps.respondToPermission).not.toHaveBeenCalled();
+      expect(slack.responses).toEqual([
+        expect.objectContaining({ text: "That request was already answered." }),
+      ]);
+      expect(slack.posts()).toEqual([]);
+    });
+
+    it("falls back to the thread, naming who answered without a mention", async () => {
+      const { slack, bot, prompt, actions } = await withPrompt({
+        ephemeralFails: true,
+      });
+      expect(prompt.kind).toBe("post");
+
+      await bot.handleEnvelope(
+        click({
+          actionId: ACTION_ALLOW,
+          value: actions.elements[0]!.value,
+          messageTs: prompt.ts,
+          threadTs: "1.1",
+        }),
+      );
+      bot.bridge.handleHostEvent("agent:permission-resolved:a1", {
+        tool_use_id: "tu1",
+        decision: "allow",
+      });
+      await vi.runAllTimersAsync();
+
+      expect(slack.updates().find((u) => u.ts === prompt.ts)?.text).toBe(
+        "Approved by Owner: `Bash`",
+      );
+    });
+
+    it("marks a thread prompt answered on the Mac or phone as answered in Argus", async () => {
+      const { slack, bot, prompt } = await withPrompt({ ephemeralFails: true });
       bot.bridge.handleHostEvent("agent:permission-resolved:a1", {
         tool_use_id: "tu1",
         decision: "deny",

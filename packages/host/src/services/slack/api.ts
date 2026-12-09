@@ -143,6 +143,46 @@ export class SlackApi {
     return { channel: r.channel, ts: r.ts };
   }
 
+  /** A message only `user` sees; Slack can't edit it later except through a click's `response_url`. */
+  async postEphemeral(message: {
+    channel: string;
+    user: string;
+    threadTs?: string;
+    text: string;
+    blocks?: SlackBlock[];
+  }): Promise<void> {
+    await this.call("chat.postEphemeral", {
+      channel: message.channel,
+      user: message.user,
+      thread_ts: message.threadTs,
+      text: message.text,
+      blocks: message.blocks,
+    });
+  }
+
+  /** Replaces or removes the clicked message, ephemeral ones included. */
+  async respond(
+    responseUrl: string,
+    body: { delete: true } | { text: string; blocks?: SlackBlock[] },
+  ): Promise<void> {
+    const res = await this.fetchImpl(responseUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify(
+        "delete" in body
+          ? { delete_original: true }
+          : {
+              replace_original: true,
+              text: body.text,
+              blocks: body.blocks ?? [],
+            },
+      ),
+    });
+    if (!res.ok) {
+      throw new SlackApiError("response_url", `http_${res.status}`);
+    }
+  }
+
   async updateMessage(message: {
     channel: string;
     ts: string;

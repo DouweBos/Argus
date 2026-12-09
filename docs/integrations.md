@@ -391,10 +391,12 @@ left off.
   the app: open it on api.slack.com, paste the current manifest (**Copy
   manifest** in Settings) under **App Manifest**, and reinstall it to the
   workspace.
-- **Permission prompts** come with **Approve** and **Deny** buttons. They
-  answer the same prompt the Mac and the phone show: answer it anywhere and
-  the others clear. A question or plan from the agent links back to Argus,
-  where it can be answered properly.
+- **Permission prompts** come with **Approve** and **Deny** buttons, shown
+  only to whoever asked ("Only visible to you"), so they don't fill the thread
+  or anyone's mentions. They answer the same prompt the Mac and the phone show.
+  Slack can't clear a prompt only you see, so one you answered in Argus stays
+  until you click it, and then says it was already answered. A question or
+  plan from the agent links back to Argus, where it can be answered properly.
 - **Images** attached to a message are passed to the agent. Other files are
   named in the prompt but not passed on.
 - Agents replying into Slack are told so, and asked to keep replies short,
