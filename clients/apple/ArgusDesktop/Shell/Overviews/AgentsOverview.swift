@@ -7,7 +7,7 @@ struct AgentsOverview: View {
   @Environment(DesktopModel.self) private var model
   @Environment(HostStore.self) private var store
   @State private var selection: Set<String> = []
-  /// The agent Rename Agent… is naming, and the name typed so far.
+  /// The agent Rename Agent is naming, and the name typed so far.
   @State private var renaming: RemoteAgentStatus?
   @State private var newTitle = ""
   /// The clicked column header, remembered across visits; empty keeps most recent activity first.
@@ -143,7 +143,7 @@ struct AgentsOverview: View {
   private func rowMenu(_ agents: [RemoteAgentStatus]) -> some View {
     if !agents.isEmpty {
       let closable = agents.filter { $0.status != .stopped }
-      Button("Rename Agent…") {
+      Button("Rename Agent") {
         guard let agent = agents.first else { return }
         MacTelemetry.capture(.agentsTableMenuUsed(action: .rename, count: 1))
         newTitle = agent.title ?? ""
