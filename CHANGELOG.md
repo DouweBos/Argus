@@ -1,5 +1,20 @@
 # argus
 
+## 0.88.0
+
+### Minor Changes
+
+- 8c493e8: Argus now reclaims build output nobody owns any more, such as Xcode build data and simulators of removed worktrees, every six hours by default. Turn it off under Settings → Worktrees → Disk.
+- 6cac886: Pause a session to free its disk space: its folder is removed once everything in it is pushed, while its chats, branch and pull request stay, and Resume checks it out again and runs setup. Sessions idle for a week, and archived ones, are paused on their own when nothing would be lost.
+- e35affd: Mentioning Argus partway through a Slack thread now gives the agent the discussion so far. Replies in a channel get a Leave thread button that stops Argus answering every message there until you mention it again.
+- d5e30ff: When you write to a teammate yourself, in Argus, from your phone or from your own Slack account, its autonomy level no longer holds it back: it can start and steer agents for you. Messages from anyone else still respect it.
+
+### Patch Changes
+
+- 127778c: Simulators your agents create for a session are now deleted with the session, instead of staying behind and taking up gigabytes each.
+- 441e930: Argus no longer answers in a Slack thread where people are talking to each other unless it's mentioned, and it reads people tagged in a message by their name instead of an ID.
+- 3649cb0: In a Slack thread, Argus now only answers replies from the person who asked it, and leaves everyone else's messages alone unless they mention Argus.
+
 ## 0.87.0
 
 ### Minor Changes
