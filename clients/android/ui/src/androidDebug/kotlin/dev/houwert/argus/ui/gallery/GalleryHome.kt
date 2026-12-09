@@ -37,8 +37,28 @@ import dev.houwert.argus.ui.sessions.SidebarSectionHeader
 import dev.houwert.argus.ui.syntax.SyntaxLanguage
 import dev.houwert.argus.ui.teammates.TeammateRow
 import dev.houwert.argus.ui.usage.UsageLimitsStrip
+import dev.houwert.argus.ui.runnerupdates.RunnerUpdatesCard
+import dev.houwert.argus.kit.protocol.generated.RunnerInstallMethod
+import dev.houwert.argus.kit.protocol.generated.RunnerUpdate
+import dev.houwert.argus.kit.protocol.generated.RunnerUpdateStatus
+import dev.houwert.argus.kit.protocol.generated.RunnerUpdateStep
 
 private val now = System.currentTimeMillis().toDouble()
+
+private fun runnerUpdate(id: String, name: String, from: String, to: String, status: RunnerUpdateStatus = RunnerUpdateStatus.available) =
+  RunnerUpdate(id, name, galleryRunnerIcons[id], from, to, RunnerInstallMethod.npm, status, stepIndex = 0, stepCount = 3, busyAgents = 0, runningAgents = 0)
+
+/** Two outdated runners, one mid-update with live agents on it, one that failed. */
+private val runnerUpdateFixtures = listOf(
+  runnerUpdate("claude-code", "Claude Code", "2.1.333", "2.1.340"),
+  runnerUpdate("codex", "Codex", "0.46.0", "0.48.1"),
+  runnerUpdate("gemini", "Gemini CLI", "0.9.0", "0.11.2", RunnerUpdateStatus.updating).copy(
+    step = RunnerUpdateStep.verifying, stepLabel = "Checking the installed version", stepIndex = 2, startedAt = now - 5_000, runningAgents = 2,
+  ),
+  runnerUpdate("copilot", "Copilot CLI", "0.0.330", "0.0.342", RunnerUpdateStatus.failed).copy(
+    error = "npm couldn't write to its global folder. Run the update in a terminal with the right permissions.",
+  ),
+)
 
 private fun session(id: String, branch: String, name: String? = null, status: RemoteSessionStatus = RemoteSessionStatus.ready, pr: SessionPullRequestState? = null) =
   RemoteSession(
@@ -80,6 +100,10 @@ struct Greeter {
 
 @Composable
 internal fun HomePage() {
+  Story("Agent updates") {
+    RunnerUpdatesCard(runnerUpdateFixtures)
+    RunnerUpdatesCard(runnerUpdateFixtures.take(2), hasControl = false)
+  }
   Story("Plan limits") {
     SidebarSectionHeader("Plan limits")
     UsageLimitsStrip(UsageFixtures.limits, Modifier.padding(vertical = 4.dp))

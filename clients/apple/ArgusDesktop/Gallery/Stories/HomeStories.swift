@@ -24,6 +24,18 @@
         GalleryStory(
           "sessions/sidebar", size: CGSize(width: 280, height: 1000), fixtures: withTeammates, setup: load
         ) { SidebarView() },
+        // Claude Code and Codex behind, in the card above the sidebar's foot.
+        GalleryStory(
+          "runner-updates/sidebar", size: CGSize(width: 280, height: 1000),
+          fixtures: withTeammates.merging(GalleryFixtures.runnerUpdates) { $1 },
+          setup: { stage in
+            await load(stage)
+            await stage.host.loadRunnerUpdates()
+          }
+        ) { SidebarView() },
+        GalleryStory("runner-updates/states", size: CGSize(width: 264, height: 1240)) {
+          RunnerUpdatesStatesStory().padding(8).frame(maxHeight: .infinity, alignment: .top)
+        },
         // react-native-client, Maestro and luma with the icons their computer found; Argus and the rest initials.
         GalleryStory(
           "projects/icons", size: CGSize(width: 280, height: 1000),

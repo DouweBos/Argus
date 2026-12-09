@@ -500,6 +500,9 @@ extension ArgusProtocol {
     /// `projects.clone`
     public typealias ProjectsClone = ArgusProtocol.CloneJob
 
+    /// `runner_updates.changed`
+    public typealias RunnerUpdatesChanged = ArgusProtocol.RunnerUpdatesState
+
     /// `sessions.changed`
     public typealias SessionsChanged = ArgusProtocol.EventsTypes.SessionsChangedPayload
 

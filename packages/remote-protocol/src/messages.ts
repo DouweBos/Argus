@@ -129,6 +129,7 @@ import {
   RunnerRegistryAgent,
   RunnerRegistryListing,
 } from "./models/runnerRegistry";
+import { RunnerUpdatesState } from "./models/runnerUpdates";
 import { LandStackResult, RestackResult } from "./models/sessions";
 import {
   WorktreeCleanupPolicy,
@@ -1393,6 +1394,10 @@ export const MethodParams = {
   "runners.registry_add": z.object({ id: z.string() }),
   "runners.registry_update": z.object({ id: z.string() }),
   "runners.registry_remove": z.object({ id: z.string() }),
+  "runner_updates.get": z.object({ refresh: z.boolean().optional() }),
+  "runner_updates.update": z.object({ runner_id: z.string() }),
+  /** No `runner_id` dismisses every row the card shows. */
+  "runner_updates.dismiss": z.object({ runner_id: z.string().optional() }),
   "usage.limits": z.object({ refresh: z.boolean().optional() }),
   "usage.summary": z.object({ range: UsageRange }),
   "usage.prices": z.object({}),
@@ -2024,6 +2029,9 @@ export const MethodResult = {
   "runners.registry_remove": z.object({
     agent: RunnerRegistryAgent.nullable(),
   }),
+  "runner_updates.get": RunnerUpdatesState,
+  "runner_updates.update": RunnerUpdatesState,
+  "runner_updates.dismiss": RunnerUpdatesState,
   "usage.limits": ClaudeUsageLimits,
   "usage.summary": ClaudeUsageSummary,
   "usage.prices": UsagePrices,
@@ -2275,6 +2283,8 @@ export const EventPayloads = {
   "usage_limits.changed": ClaudeAccountLimits,
   /** The star prompt became due, or was answered on some client. */
   "star_prompt.changed": StarPromptState,
+  /** A runner update was found, dismissed, or moved a step. */
+  "runner_updates.changed": RunnerUpdatesState,
   /** The assistant asked `client` to show `route`; other clients ignore it. */
   "assistant.navigate": AssistantNavigate,
   /** Pushed when a sign-in starts needing a code, and again when it ends — the

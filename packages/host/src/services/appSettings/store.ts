@@ -10,6 +10,7 @@ import type { AutonomyLevel } from "../automation/models";
 import type { McpServers } from "../mcp/userConfig";
 import type {
   NewAgentWorkspace,
+  RunnerUpdateMode,
   StarPromptProgress,
   UsageModelFilter,
 } from "@argus/remote-protocol";
@@ -262,6 +263,10 @@ export interface AppSettings {
   star_prompt?: boolean;
   /** The host's count of finished turns and answers behind the star prompt. */
   star_prompt_progress?: StarPromptProgress;
+  /** Check agent CLIs for updates (`check`), also install them (`auto`), or never. Defaults to `check`. */
+  runner_update_mode?: RunnerUpdateMode;
+  /** The newest version dismissed per runner id; hidden until a newer one comes out. */
+  runner_updates_dismissed?: Record<string, string>;
 }
 
 interface AppSettingsFile {

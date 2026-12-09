@@ -27,6 +27,17 @@
         GalleryStory("search/results", fixtures: searchFixtures, setup: loadSearch) { SearchView(query: "fix") },
         GalleryStory("search/empty", fixtures: searchFixtures, setup: loadSearch) { SearchView() },
         accountRemoved,
+        // Claude Code and Codex behind, at the top of Home.
+        GalleryStory(
+          "runner-updates/home", fixtures: homeFixtures.merging(GalleryFixtures.runnerUpdates) { $1 },
+          setup: { stage in
+            await load(stage)
+            await stage.host.loadRunnerUpdates()
+          }
+        ) { ProjectsView() },
+        GalleryStory("runner-updates/states") {
+          ScrollView { RunnerUpdatesStatesStory().padding(16) }
+        },
         GalleryStory("agents/overview", fixtures: homeFixtures, setup: load) { AllAgentsView() },
         GalleryStory("sessions/sidebar", fixtures: homeFixtures, setup: load) {
           ProjectView(repoRoot: GalleryFixtures.argusRoot, name: "Argus")

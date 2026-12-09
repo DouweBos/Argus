@@ -532,6 +532,12 @@ export const REMOTE_METHODS = {
   "runners.registry_add": "control",
   "runners.registry_update": "control",
   "runners.registry_remove": "control",
+  /** Which runner CLIs are out of date; a refresh only asks them their version. */
+  "runner_updates.get": "monitor",
+  /** Installs a new version of a CLI on the computer. */
+  "runner_updates.update": "control",
+  /** Hides the update on every client. */
+  "runner_updates.dismiss": "control",
   "claude_accounts.set_active": "control",
   "claude_accounts.add": "control",
   "claude_accounts.remove": "control",
@@ -597,6 +603,8 @@ export const REMOTE_EVENTS = [
   "usage_limits.changed",
   /** The star prompt became due, or was answered on another client. */
   "star_prompt.changed",
+  /** A runner update was found, dismissed, or moved a step. */
+  "runner_updates.changed",
   "assistant.navigate",
   /** An in-flight Claude sign-in needs a pasted code, or has finished. */
   "claude_accounts.login",

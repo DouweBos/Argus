@@ -75,6 +75,7 @@ import dev.houwert.argus.ui.components.MutedText
 import dev.houwert.argus.ui.components.OverflowMenu
 import dev.houwert.argus.ui.components.TopBarScreen
 import dev.houwert.argus.ui.icons.Icon
+import dev.houwert.argus.ui.runnerupdates.RunnerUpdatesBanner
 import dev.houwert.argus.ui.sessions.AgentStatusRow
 import dev.houwert.argus.ui.sessions.SessionTriageSheet
 import dev.houwert.argus.ui.sessions.SessionTriageSheetDialog
@@ -115,6 +116,7 @@ fun HomeScreen() {
   val runs by app.automations.runs.collectAsState()
   val proposals by app.proposals.proposals.collectAsState()
   val usageLimits by host.usageLimits.collectAsState()
+  val runnerUpdates by host.runnerUpdates.collectAsState()
   val unreadTeammates by app.teammates.unread.collectAsState(emptyList())
   val hasControl = "control" in capabilities
   val scope = rememberCoroutineScope()
@@ -204,6 +206,9 @@ fun HomeScreen() {
               }
             }
           }
+        }
+        if (runnerUpdates?.updates.orEmpty().isNotEmpty()) item("runner-updates") {
+          RunnerUpdatesBanner(host, hasControl, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
         planLimitsSection(usageLimits) { router.push(Route.Usage) }
         needsYouSection(

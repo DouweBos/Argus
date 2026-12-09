@@ -15,6 +15,13 @@ import {
 } from "../services/llm/registry";
 import { checkRunnerAccounts } from "../services/llm/runnerAccounts";
 import { startRunnerSetup } from "../services/llm/runnerSetup";
+import {
+  checkRunnerUpdates,
+  dismissAllRunnerUpdates,
+  dismissRunnerUpdate,
+  runnerUpdatesState,
+  startRunnerUpdate,
+} from "../services/runnerUpdates/service";
 
 export function registerLlmCommands(): void {
   defineTypedCommand("llm_list_runners", () => describeRunners());
@@ -27,6 +34,13 @@ export function registerLlmCommands(): void {
     startRunnerSetup(p.runnerId, p.step, p.source),
   );
   defineTypedCommand("llm_runner_accounts", (p) => checkRunnerAccounts(p));
+  defineTypedCommand("list_runner_updates", (p) =>
+    p.refresh ? checkRunnerUpdates() : runnerUpdatesState(),
+  );
+  defineTypedCommand("update_runner", (p) => startRunnerUpdate(p.runnerId));
+  defineTypedCommand("dismiss_runner_update", (p) =>
+    p.runnerId ? dismissRunnerUpdate(p.runnerId) : dismissAllRunnerUpdates(),
+  );
   defineTypedCommand("llm_list_custom_runners", () => listCustomRunners());
   defineTypedCommand(
     "llm_list_custom_runner_presets",

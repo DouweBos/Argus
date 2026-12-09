@@ -7304,6 +7304,57 @@ extension ArgusProtocol {
       }
     }
 
+    public struct RunnerUpdatesDismissParams: Codable, Sendable {
+      public var runnerId: String?
+
+      enum CodingKeys: String, CodingKey {
+        case runnerId = "runner_id"
+      }
+
+      public init(runnerId: String? = nil) {
+        self.runnerId = runnerId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(runnerId, forKey: .runnerId)
+      }
+    }
+
+    public struct RunnerUpdatesGetParams: Codable, Sendable {
+      public var refresh: Bool?
+
+      enum CodingKeys: String, CodingKey {
+        case refresh = "refresh"
+      }
+
+      public init(refresh: Bool? = nil) {
+        self.refresh = refresh
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(refresh, forKey: .refresh)
+      }
+    }
+
+    public struct RunnerUpdatesUpdateParams: Codable, Sendable {
+      public var runnerId: String
+
+      enum CodingKeys: String, CodingKey {
+        case runnerId = "runner_id"
+      }
+
+      public init(runnerId: String) {
+        self.runnerId = runnerId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(runnerId, forKey: .runnerId)
+      }
+    }
+
     public struct RunnersAccountsParams: Codable, Sendable {
       public var refresh: Bool?
 
@@ -12735,6 +12786,24 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.ReviewGuidesGetParams
       public typealias Result = ArgusProtocol.MethodsTypes.ReviewGuidesGetResult
       public static let name = "review_guides.get"
+    }
+
+    public enum RunnerUpdatesDismiss: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.RunnerUpdatesDismissParams
+      public typealias Result = ArgusProtocol.RunnerUpdatesState
+      public static let name = "runner_updates.dismiss"
+    }
+
+    public enum RunnerUpdatesGet: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.RunnerUpdatesGetParams
+      public typealias Result = ArgusProtocol.RunnerUpdatesState
+      public static let name = "runner_updates.get"
+    }
+
+    public enum RunnerUpdatesUpdate: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.RunnerUpdatesUpdateParams
+      public typealias Result = ArgusProtocol.RunnerUpdatesState
+      public static let name = "runner_updates.update"
     }
 
     public enum RunnersAccounts: RemoteCommand {

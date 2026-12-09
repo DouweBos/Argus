@@ -15,6 +15,7 @@ import {
   captureCategoryChanges,
   desktopNotificationPrefs,
 } from "../services/notifications/categories";
+import { runnerUpdateModeChanged } from "../services/runnerUpdates/service";
 import { findLegacySecretStores } from "../services/secrets/legacyStores";
 import {
   listEditors,
@@ -62,6 +63,9 @@ export function registerSettingsCommands(): void {
     const saved = saveAppSettings(p.settings);
     if (p.settings.star_prompt !== undefined) {
       announceStarPrompt();
+    }
+    if (p.settings.runner_update_mode !== undefined) {
+      runnerUpdateModeChanged();
     }
 
     return saved;

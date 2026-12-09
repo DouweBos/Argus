@@ -407,6 +407,37 @@ describes, in a terminal.
 
 ---
 
+## Agent updates
+
+Shortly after Argus starts, and every six hours after that, it asks each
+installed agent CLI (Claude Code, Codex, and the ACP agents installed with npm
+or Homebrew) for its version, and asks the place it was installed from for the
+newest one: the native installer and npm, pnpm or bun globals check npm,
+Homebrew checks its formula or cask. Claude Code set to its `stable` update
+channel is compared with that channel. When one is behind, a card lists it with
+its version, **Update** and **Update all**.
+
+**Update** runs the same tool that installed it: `claude update` for the native
+installer, `npm install -g`, `pnpm add -g`, `bun add -g`, or `brew upgrade`. The
+row shows each step and how long it has taken, then checks the version again.
+An update waits until no agent on that runner is in the middle of a turn;
+agents already running keep the old version until they restart, and the card
+says how many. A CLI installed some other way isn't checked.
+
+The X on a row hides that version on every device until a newer one comes out;
+the X on the card hides every row.
+
+| Setting           | Default           | Description                                                                                                                                                     |
+| ----------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Agent updates** | Check for updates | **Install automatically** also installs them as they're found (never a dismissed version); **Off** never checks (`runner_update_mode`: `check`, `auto`, `off`). |
+
+On Argus for Mac it is under **Settings → General → Agent updates**; on Windows
+and Linux under **Settings → General → Updates → Agent updates**. The card sits
+at the bottom of the sidebar on the desktop and near the top of Home on iPhone
+and Android.
+
+---
+
 ## Custom runners
 
 A custom runner reuses an official runner's CLI but points it at a different

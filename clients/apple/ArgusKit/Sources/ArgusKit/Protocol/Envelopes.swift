@@ -271,6 +271,9 @@ public enum RemoteMethod: String, Codable, Sendable {
   case usageSetModelFilter = "usage.set_model_filter"
   case starPromptGet = "star_prompt.get"
   case starPromptRespond = "star_prompt.respond"
+  case runnerUpdatesGet = "runner_updates.get"
+  case runnerUpdatesUpdate = "runner_updates.update"
+  case runnerUpdatesDismiss = "runner_updates.dismiss"
 }
 
 /// Events the gateway pushes. Only those this client acts on are modelled;
@@ -299,6 +302,8 @@ public enum RemoteEventName: String, Sendable {
   case usageLimitsChanged = "usage_limits.changed"
   /// The star prompt became due, or was answered on another client.
   case starPromptChanged = "star_prompt.changed"
+  /// A runner CLI has a newer version, or an update moved on.
+  case runnerUpdatesChanged = "runner_updates.changed"
   /// The assistant asked a client to show a route.
   case assistantNavigate = "assistant.navigate"
   case notification = "notification"

@@ -26,6 +26,9 @@ struct SidebarView: View {
       SidebarTopBar(filter: filter, showsHosts: showsHosts)
       SidebarNav()
       sessionList
+      RunnerUpdatesNotice()
+        .padding(.horizontal, 8)
+        .padding(.top, 6)
       if store.connection != .ready {
         ConnectionBadge(state: store.connection).padding(8)
       }

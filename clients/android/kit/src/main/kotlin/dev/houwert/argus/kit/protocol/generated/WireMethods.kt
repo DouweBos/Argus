@@ -2278,6 +2278,21 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class RunnerUpdatesDismissParams(
+    @SerialName("runner_id") val runnerId: String? = null,
+  )
+
+  @Serializable
+  data class RunnerUpdatesGetParams(
+    @SerialName("refresh") val refresh: Boolean? = null,
+  )
+
+  @Serializable
+  data class RunnerUpdatesUpdateParams(
+    @SerialName("runner_id") val runnerId: String,
+  )
+
+  @Serializable
   data class RunnersAccountsParams(
     @SerialName("refresh") val refresh: Boolean? = null,
   )
@@ -3997,6 +4012,12 @@ object Methods {
   object ReviewGuidesGenerate : RemoteCommand<MethodsTypes.ReviewGuidesGenerateParams, MethodsTypes.ReviewGuidesGenerateResult>("review_guides.generate", "control", serializer(), serializer())
 
   object ReviewGuidesGet : RemoteCommand<MethodsTypes.ReviewGuidesGetParams, MethodsTypes.ReviewGuidesGetResult>("review_guides.get", "control", serializer(), serializer())
+
+  object RunnerUpdatesDismiss : RemoteCommand<MethodsTypes.RunnerUpdatesDismissParams, RunnerUpdatesState>("runner_updates.dismiss", "control", serializer(), serializer())
+
+  object RunnerUpdatesGet : RemoteCommand<MethodsTypes.RunnerUpdatesGetParams, RunnerUpdatesState>("runner_updates.get", "control", serializer(), serializer())
+
+  object RunnerUpdatesUpdate : RemoteCommand<MethodsTypes.RunnerUpdatesUpdateParams, RunnerUpdatesState>("runner_updates.update", "control", serializer(), serializer())
 
   object RunnersAccounts : RemoteCommand<MethodsTypes.RunnersAccountsParams, MethodsTypes.RunnersAccountsResult>("runners.accounts", "control", serializer(), serializer())
 

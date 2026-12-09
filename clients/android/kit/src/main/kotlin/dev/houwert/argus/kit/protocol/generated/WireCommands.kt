@@ -906,6 +906,11 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class DismissRunnerUpdateParams(
+    @SerialName("runnerId") val runnerId: String? = null,
+  )
+
+  @Serializable
   data class EraseSimulatorParams(
     @SerialName("udid") val udid: String,
   )
@@ -2123,6 +2128,11 @@ object CommandsTypes {
   @Serializable
   data class ListQueuedMessagesParams(
     @SerialName("agentId") val agentId: String,
+  )
+
+  @Serializable
+  data class ListRunnerUpdatesParams(
+    @SerialName("refresh") val refresh: Boolean? = null,
   )
 
   @Serializable
@@ -3437,6 +3447,11 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class UpdateRunnerParams(
+    @SerialName("runnerId") val runnerId: String,
+  )
+
+  @Serializable
   data class UpdateTerminalTitleParams(
     @SerialName("terminalId") val terminalId: String,
     @SerialName("title") val title: String,
@@ -3785,6 +3800,8 @@ object Commands {
   object DismissAgentLimitResume : RemoteCommand<CommandsTypes.DismissAgentLimitResumeParams, IgnoredResult>("dismiss_agent_limit_resume", "admin", serializer(), serializer())
 
   object DismissAgentList : RemoteCommand<CommandsTypes.DismissAgentListParams, IgnoredResult>("dismiss_agent_list", "admin", serializer(), serializer())
+
+  object DismissRunnerUpdate : RemoteCommand<CommandsTypes.DismissRunnerUpdateParams, RunnerUpdatesState>("dismiss_runner_update", "control", serializer(), serializer())
 
   object EraseSimulator : RemoteCommand<CommandsTypes.EraseSimulatorParams, IgnoredResult>("erase_simulator", "admin", serializer(), serializer())
 
@@ -4203,6 +4220,8 @@ object Commands {
   object ListProjects : RemoteCommand<EmptyParams, List<ProjectEntry>>("list_projects", "admin", serializer(), serializer())
 
   object ListQueuedMessages : RemoteCommand<CommandsTypes.ListQueuedMessagesParams, List<QueuedMessage>>("list_queued_messages", "admin", serializer(), serializer())
+
+  object ListRunnerUpdates : RemoteCommand<CommandsTypes.ListRunnerUpdatesParams, RunnerUpdatesState>("list_runner_updates", "monitor", serializer(), serializer())
 
   object ListScratchPads : RemoteCommand<EmptyParams, List<Session>>("list_scratch_pads", "admin", serializer(), serializer())
 
@@ -4661,6 +4680,8 @@ object Commands {
   object UpdateEasDeviceHost : RemoteCommand<CommandsTypes.UpdateEasDeviceHostParams, EasDeviceHost>("update_eas_device_host", "admin", serializer(), serializer())
 
   object UpdateQueuedMessage : RemoteCommand<CommandsTypes.UpdateQueuedMessageParams, IgnoredResult>("update_queued_message", "admin", serializer(), serializer())
+
+  object UpdateRunner : RemoteCommand<CommandsTypes.UpdateRunnerParams, RunnerUpdatesState>("update_runner", "control", serializer(), serializer())
 
   object UpdateTerminalTitle : RemoteCommand<CommandsTypes.UpdateTerminalTitleParams, IgnoredResult>("update_terminal_title", "admin", serializer(), serializer())
 

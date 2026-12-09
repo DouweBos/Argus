@@ -75,6 +75,22 @@ struct GeneralSettingsTab: View {
         }
       }
 
+      SettingsGroup("Agent updates") {
+        SettingsRow(
+          "Agent updates",
+          description: "Looks for newer versions of Claude Code, Codex and the other agents you have installed, "
+            + "and offers them in a card in the sidebar. Installing waits for agents mid-turn to finish."
+        ) {
+          Picker("Agent updates", selection: runnerUpdateMode) {
+            Text("Check for updates").tag(ArgusProtocol.RunnerUpdateMode.check)
+            Text("Install automatically").tag(ArgusProtocol.RunnerUpdateMode.auto)
+            Text("Off").tag(ArgusProtocol.RunnerUpdateMode.off)
+          }
+          .clickable(host.loaded)
+          .disabled(!host.loaded)
+        }
+      }
+
       SettingsGroup("Star on GitHub") {
         SettingsToggleRow(
           "Ask to star on GitHub",
@@ -112,6 +128,19 @@ struct GeneralSettingsTab: View {
         Task {
           await host.save(.launchRoute, ["launch_route": .string(next.rawValue)]) {
             $0.launchRoute = next
+          }
+        }
+      })
+  }
+
+  /// Unset means check.
+  private var runnerUpdateMode: Binding<ArgusProtocol.RunnerUpdateMode> {
+    Binding(
+      get: { host.settings?.runnerUpdateMode ?? .check },
+      set: { next in
+        Task {
+          await host.save(.runnerUpdateMode, ["runner_update_mode": .string(next.rawValue)]) {
+            $0.runnerUpdateMode = next
           }
         }
       })

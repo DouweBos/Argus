@@ -47,6 +47,7 @@ export * from "../models/settings";
 export * from "../models/starPrompt";
 export * from "../models/llm";
 export * from "../models/runnerRegistry";
+export * from "../models/runnerUpdates";
 export * from "../models/devices";
 export * from "../models/deviceTools";
 export * from "../models/browser";

@@ -108,6 +108,14 @@ export const TELEMETRY_RUNNERS = [
 /** What asked for a project's session list: an app, an agent's `refresh_sessions`, or a tool that didn't recognise a session. */
 export type SessionListTrigger = "listing" | "mcp_lookup" | "mcp_refresh";
 
+/** How a runner's CLI was installed, mirroring `RunnerInstallMethod`. */
+export type RunnerInstallMethod =
+  | "bun"
+  | "homebrew"
+  | "native"
+  | "npm"
+  | "pnpm";
+
 export type TelemetryRunner =
   | (typeof TELEMETRY_RUNNERS)[number]
   | "custom"
@@ -312,6 +320,18 @@ export interface EventMap {
     runner: TelemetryRunner;
     step: "install" | "login";
     outcome: "failed" | "opened_page" | "succeeded";
+  };
+  runner_update_available: {
+    runner: TelemetryRunner;
+    method: RunnerInstallMethod;
+  };
+  runner_update_dismissed: { runner: TelemetryRunner };
+  runner_updated: {
+    runner: TelemetryRunner;
+    method: RunnerInstallMethod;
+    success: boolean;
+    trigger: "auto" | "manual";
+    duration_bucket: "<10s" | "10-30s" | "30-90s" | "90s+";
   };
   spare_discarded: {
     reason:

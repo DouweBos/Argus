@@ -837,6 +837,8 @@ data class AppSettings(
   @SerialName("git_ignore_whitespace") val gitIgnoreWhitespace: Boolean? = null,
   @SerialName("star_prompt") val starPrompt: Boolean? = null,
   @SerialName("star_prompt_progress") val starPromptProgress: StarPromptProgress? = null,
+  @SerialName("runner_update_mode") val runnerUpdateMode: RunnerUpdateMode? = null,
+  @SerialName("runner_updates_dismissed") val runnerUpdatesDismissed: Map<String, String>? = null,
 )
 
 @Serializable
@@ -3433,6 +3435,7 @@ value class EventEnvelopeEvent(val rawValue: String) {
     val claudeAccountsChanged = EventEnvelopeEvent("claude_accounts.changed")
     val usageLimitsChanged = EventEnvelopeEvent("usage_limits.changed")
     val starPromptChanged = EventEnvelopeEvent("star_prompt.changed")
+    val runnerUpdatesChanged = EventEnvelopeEvent("runner_updates.changed")
     val assistantNavigate = EventEnvelopeEvent("assistant.navigate")
     val claudeAccountsLogin = EventEnvelopeEvent("claude_accounts.login")
     val notification = EventEnvelopeEvent("notification")
@@ -3444,7 +3447,7 @@ value class EventEnvelopeEvent(val rawValue: String) {
     val huddleChat = EventEnvelopeEvent("huddle.chat")
     val ipc = EventEnvelopeEvent("ipc")
     val platformRequest = EventEnvelopeEvent("platform.request")
-    val entries: List<EventEnvelopeEvent> = listOf(agentEvent, agentStatus, agentTranscript, agentQueue, agentCapabilities, agentDraft, permissionRequest, permissionCancel, deviceClaim, deviceState, sessionsChanged, projectsChanged, projectsClone, claudeAccountsChanged, usageLimitsChanged, starPromptChanged, assistantNavigate, claudeAccountsLogin, notification, hostEndpoints, terminalData, terminalExit, filesSearch, huddleState, huddleChat, ipc, platformRequest)
+    val entries: List<EventEnvelopeEvent> = listOf(agentEvent, agentStatus, agentTranscript, agentQueue, agentCapabilities, agentDraft, permissionRequest, permissionCancel, deviceClaim, deviceState, sessionsChanged, projectsChanged, projectsClone, claudeAccountsChanged, usageLimitsChanged, starPromptChanged, runnerUpdatesChanged, assistantNavigate, claudeAccountsLogin, notification, hostEndpoints, terminalData, terminalExit, filesSearch, huddleState, huddleChat, ipc, platformRequest)
   }
 }
 
@@ -7932,6 +7935,21 @@ data class RunnerIconPath(
 )
 
 @Serializable
+@JvmInline
+value class RunnerInstallMethod(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val bun = RunnerInstallMethod("bun")
+    val homebrew = RunnerInstallMethod("homebrew")
+    val native = RunnerInstallMethod("native")
+    val npm = RunnerInstallMethod("npm")
+    val pnpm = RunnerInstallMethod("pnpm")
+    val entries: List<RunnerInstallMethod> = listOf(bun, homebrew, native, npm, pnpm)
+  }
+}
+
+@Serializable
 data class RunnerModelOption(
   @SerialName("value") val value: String,
   @SerialName("displayName") val displayName: String,
@@ -8036,6 +8054,72 @@ value class RunnerSetupStep(val rawValue: String) {
     val login = RunnerSetupStep("login")
     val logout = RunnerSetupStep("logout")
     val entries: List<RunnerSetupStep> = listOf(install, login, logout)
+  }
+}
+
+@Serializable
+data class RunnerUpdate(
+  @SerialName("runnerId") val runnerId: String,
+  @SerialName("displayName") val displayName: String,
+  @SerialName("icon") @EncodeDefault val icon: RunnerIcon? = null,
+  @SerialName("installedVersion") val installedVersion: String,
+  @SerialName("latestVersion") val latestVersion: String,
+  @SerialName("method") val method: RunnerInstallMethod,
+  @SerialName("status") val status: RunnerUpdateStatus,
+  @SerialName("step") @EncodeDefault val step: RunnerUpdateStep? = null,
+  @SerialName("stepLabel") @EncodeDefault val stepLabel: String? = null,
+  @SerialName("stepIndex") val stepIndex: Long,
+  @SerialName("stepCount") val stepCount: Long,
+  @SerialName("startedAt") @EncodeDefault val startedAt: Double? = null,
+  @SerialName("error") @EncodeDefault val error: String? = null,
+  @SerialName("busyAgents") val busyAgents: Long,
+  @SerialName("runningAgents") val runningAgents: Long,
+)
+
+@Serializable
+@JvmInline
+value class RunnerUpdateMode(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val auto = RunnerUpdateMode("auto")
+    val check = RunnerUpdateMode("check")
+    val off = RunnerUpdateMode("off")
+    val entries: List<RunnerUpdateMode> = listOf(auto, check, off)
+  }
+}
+
+@Serializable
+data class RunnerUpdatesState(
+  @SerialName("updates") val updates: List<RunnerUpdate>,
+  @SerialName("checkedAt") @EncodeDefault val checkedAt: Double? = null,
+  @SerialName("checking") val checking: Boolean,
+)
+
+@Serializable
+@JvmInline
+value class RunnerUpdateStatus(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val available = RunnerUpdateStatus("available")
+    val failed = RunnerUpdateStatus("failed")
+    val updated = RunnerUpdateStatus("updated")
+    val updating = RunnerUpdateStatus("updating")
+    val entries: List<RunnerUpdateStatus> = listOf(available, failed, updated, updating)
+  }
+}
+
+@Serializable
+@JvmInline
+value class RunnerUpdateStep(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val installing = RunnerUpdateStep("installing")
+    val verifying = RunnerUpdateStep("verifying")
+    val waiting = RunnerUpdateStep("waiting")
+    val entries: List<RunnerUpdateStep> = listOf(installing, verifying, waiting)
   }
 }
 

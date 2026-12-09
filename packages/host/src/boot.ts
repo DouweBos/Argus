@@ -99,6 +99,10 @@ import {
   setWebClientDir,
   stopRemote,
 } from "./services/remote/remoteService";
+import {
+  startRunnerUpdates,
+  stopRunnerUpdates,
+} from "./services/runnerUpdates/service";
 import { restoreScratchPads } from "./services/scratchPad/manager";
 import {
   configureHostDeviceStore,
@@ -326,6 +330,7 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
   startIdlePause();
   startLimitAutoSwitch();
   startUsageWarnings();
+  startRunnerUpdates();
   // Pinned chats come back idle once the MCP server is listening.
   startPinnedChats();
   // Teammate conversations a crash or restart cut off mid-turn.
@@ -394,6 +399,7 @@ export function stopHostServices(): void {
   stopThreadRecovery();
   stopLimitAutoSwitch();
   stopUsageWarnings();
+  stopRunnerUpdates();
   stopSlack();
   stopMcpServer();
   stopRemote();

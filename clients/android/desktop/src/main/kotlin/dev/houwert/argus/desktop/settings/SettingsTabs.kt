@@ -25,6 +25,7 @@ import dev.houwert.argus.kit.protocol.generated.AppSettingsLaunchRoute
 import dev.houwert.argus.kit.protocol.generated.AppSettingsQuitWithAgentsRunning
 import dev.houwert.argus.kit.protocol.generated.AppSettingsTelemetryMode
 import dev.houwert.argus.kit.protocol.generated.NewAgentWorkspace
+import dev.houwert.argus.kit.protocol.generated.RunnerUpdateMode
 import dev.houwert.argus.core.sessions.StartWorkspace
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ButtonTone
@@ -106,6 +107,17 @@ private fun GeneralPage(model: DesktopModel) {
           is Updater.State.Failed -> Text(state.message, color = ArgusTheme.colors.error, style = argusFont(13))
           Updater.State.UpToDate -> Btn("Check for Updates", tone = ButtonTone.Ghost, small = true, hugs = true) { scope.launch { model.updater.check() } }
         }
+      }
+      SettingsRow("Agent updates", description = "Newer versions of the agent CLIs, like Claude Code and Codex.") {
+        MenuChip(
+          "Agent updates", settings.runnerUpdateMode ?: RunnerUpdateMode.check,
+          listOf(
+            PickerOption(RunnerUpdateMode.check, "Check for updates"),
+            PickerOption(RunnerUpdateMode.auto, "Install automatically"),
+            PickerOption(RunnerUpdateMode.off, "Off"),
+          ),
+          { set(AppSettings(runnerUpdateMode = it)) },
+        )
       }
     }
     SettingsGroup(title = "Privacy", footer = "Anonymous usage data never includes prompts, code, names or paths.") {

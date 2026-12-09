@@ -42,6 +42,7 @@ import dev.houwert.argus.kit.protocol.isUnavailable
 import dev.houwert.argus.ui.components.ChromeSearchField
 import dev.houwert.argus.ui.components.FlatIconButton
 import dev.houwert.argus.ui.icons.Icon as ArgusIcon
+import dev.houwert.argus.ui.runnerupdates.RunnerUpdatesBanner
 import dev.houwert.argus.ui.sessions.SessionTriageSheet
 import dev.houwert.argus.ui.sessions.SessionTriageSheetDialog
 import dev.houwert.argus.ui.theme.ArgusTheme
@@ -107,6 +108,8 @@ fun Sidebar(model: DesktopModel, modifier: Modifier = Modifier) {
       if (drag.project?.folderId != null) item("drop:top-level") { TopLevelDropZone(drag) }
       for (project in layout.topLevel) sidebarProject(context, project, indent = 0.dp)
     }
+    // Above the footer, so it never pushes the projects around.
+    RunnerUpdatesBanner(host, hasControl = true, Modifier.padding(8.dp))
     SidebarFooter(model, route)
   }
   prompt?.let { current ->

@@ -233,6 +233,13 @@ import {
   getReviewGuide,
   guideTarget,
 } from "../reviewGuide/service";
+import {
+  checkRunnerUpdates,
+  dismissAllRunnerUpdates,
+  dismissRunnerUpdate,
+  runnerUpdatesState,
+  startRunnerUpdate,
+} from "../runnerUpdates/service";
 import { createScratchPad, listScratchPads } from "../scratchPad/manager";
 import { answerSecretRequest } from "../secretRequest/requests";
 import { isSecretRequestTool } from "../secretRequest/toolName";
@@ -3937,6 +3944,26 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const { id } = parse("runners.registry_remove", params);
 
     return { agent: await control(() => removeRegistryAgent(id)) };
+  },
+
+  "runner_updates.get": async (params) => {
+    const { refresh } = parse("runner_updates.get", params);
+
+    return refresh ? checkRunnerUpdates() : runnerUpdatesState();
+  },
+
+  "runner_updates.update": async (params) => {
+    const { runner_id } = parse("runner_updates.update", params);
+
+    return control(() => startRunnerUpdate(runner_id));
+  },
+
+  "runner_updates.dismiss": async (params) => {
+    const { runner_id } = parse("runner_updates.dismiss", params);
+
+    return control(() =>
+      runner_id ? dismissRunnerUpdate(runner_id) : dismissAllRunnerUpdates(),
+    );
   },
 
   "usage.limits": async (params) => {

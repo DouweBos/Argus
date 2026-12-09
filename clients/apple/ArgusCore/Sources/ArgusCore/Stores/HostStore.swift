@@ -150,6 +150,8 @@ public final class HostStore {
   public internal(set) var usageModelFilterError: String?
   /// The "Star Argus on GitHub" card is due; the host decides, every client shows it.
   public internal(set) var starPromptDue = false
+  /// Runner CLIs with a newer version; nil until the first answer.
+  public internal(set) var runnerUpdates: ArgusProtocol.RunnerUpdatesState?
   /// A model "Set price" asked the price editor to add, taken when it opens.
   public var pendingPriceModel: String?
   /// The computer's in-flight Claude sign-in, if any.
@@ -354,6 +356,7 @@ public final class HostStore {
     usageModelFilter = nil
     usageModelFilterError = nil
     starPromptDue = false
+    runnerUpdates = nil
     claudeLogin = nil
     clones = [:]
     deviceStates = [:]
@@ -386,6 +389,7 @@ public final class HostStore {
         resyncQueues()
         followAgents()
         Task { await loadStarPrompt() }
+        Task { await loadRunnerUpdates() }
         // The host forgot what a dropped connection was looking at.
         Task { await sendViewing() }
       }
@@ -496,6 +500,11 @@ public final class HostStore {
       guard let state = try? ProtocolCodec.convert(envelope.payload, to: ArgusProtocol.StarPromptState.self)
       else { return }
       starPromptDue = state.due
+
+    case .runnerUpdatesChanged:
+      guard let state = try? ProtocolCodec.convert(envelope.payload, to: ArgusProtocol.RunnerUpdatesState.self)
+      else { return }
+      runnerUpdates = state
 
     case .claudeAccountsChanged:
       struct Payload: Decodable {

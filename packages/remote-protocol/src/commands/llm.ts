@@ -12,6 +12,7 @@ import {
   RunnerRegistryAgent,
   RunnerRegistryListing,
 } from "../models/runnerRegistry";
+import { RunnerUpdatesState } from "../models/runnerUpdates";
 import { type CommandSpec, NoParams, Void } from "./spec";
 
 export const LLM_COMMANDS = {
@@ -34,6 +35,24 @@ export const LLM_COMMANDS = {
    * own (or the install page, for a CLI with no command). The runner is
    * re-probed and `llm:runners_changed` fires once the terminal exits.
    */
+  /** Installed runner CLIs with a newer version; `refresh` checks again first. */
+  list_runner_updates: {
+    tier: "monitor",
+    params: z.object({ refresh: z.boolean().optional() }),
+    result: RunnerUpdatesState,
+  },
+  /** Starts the runner's own updater; `runner-updates:changed` carries its progress. */
+  update_runner: {
+    tier: "control",
+    params: z.object({ runnerId: z.string() }),
+    result: RunnerUpdatesState,
+  },
+  /** Hides a runner's update until a newer version comes out; no id dismisses every row. */
+  dismiss_runner_update: {
+    tier: "control",
+    params: z.object({ runnerId: z.string().optional() }),
+    result: RunnerUpdatesState,
+  },
   llm_runner_setup: {
     tier: "admin",
     params: z.object({

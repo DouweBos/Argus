@@ -2861,6 +2861,23 @@ extension ArgusProtocol {
       }
     }
 
+    public struct DismissRunnerUpdateParams: Codable, Sendable {
+      public var runnerId: String?
+
+      enum CodingKeys: String, CodingKey {
+        case runnerId = "runnerId"
+      }
+
+      public init(runnerId: String? = nil) {
+        self.runnerId = runnerId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(runnerId, forKey: .runnerId)
+      }
+    }
+
     public struct EraseSimulatorParams: Codable, Sendable {
       public var udid: String
 
@@ -6959,6 +6976,23 @@ extension ArgusProtocol {
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(agentId, forKey: .agentId)
+      }
+    }
+
+    public struct ListRunnerUpdatesParams: Codable, Sendable {
+      public var refresh: Bool?
+
+      enum CodingKeys: String, CodingKey {
+        case refresh = "refresh"
+      }
+
+      public init(refresh: Bool? = nil) {
+        self.refresh = refresh
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(refresh, forKey: .refresh)
       }
     }
 
@@ -11438,6 +11472,23 @@ extension ArgusProtocol {
       }
     }
 
+    public struct UpdateRunnerParams: Codable, Sendable {
+      public var runnerId: String
+
+      enum CodingKeys: String, CodingKey {
+        case runnerId = "runnerId"
+      }
+
+      public init(runnerId: String) {
+        self.runnerId = runnerId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(runnerId, forKey: .runnerId)
+      }
+    }
+
     public struct UpdateTerminalTitleParams: Codable, Sendable {
       public var terminalId: String
       public var title: String
@@ -12655,6 +12706,13 @@ extension ArgusProtocol {
       public typealias Result = IgnoredResult
       public static let name = "dismiss_agent_list"
       public static let tier = "admin"
+    }
+
+    public enum DismissRunnerUpdate: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.DismissRunnerUpdateParams
+      public typealias Result = ArgusProtocol.RunnerUpdatesState
+      public static let name = "dismiss_runner_update"
+      public static let tier = "control"
     }
 
     public enum EraseSimulator: RemoteCommand {
@@ -14118,6 +14176,13 @@ extension ArgusProtocol {
       public typealias Result = [ArgusProtocol.QueuedMessage]
       public static let name = "list_queued_messages"
       public static let tier = "admin"
+    }
+
+    public enum ListRunnerUpdates: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.ListRunnerUpdatesParams
+      public typealias Result = ArgusProtocol.RunnerUpdatesState
+      public static let name = "list_runner_updates"
+      public static let tier = "monitor"
     }
 
     public enum ListScratchPads: RemoteCommand {
@@ -15721,6 +15786,13 @@ extension ArgusProtocol {
       public typealias Result = IgnoredResult
       public static let name = "update_queued_message"
       public static let tier = "admin"
+    }
+
+    public enum UpdateRunner: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.UpdateRunnerParams
+      public typealias Result = ArgusProtocol.RunnerUpdatesState
+      public static let name = "update_runner"
+      public static let tier = "control"
     }
 
     public enum UpdateTerminalTitle: RemoteCommand {

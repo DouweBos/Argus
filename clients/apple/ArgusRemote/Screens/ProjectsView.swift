@@ -61,6 +61,7 @@ struct ProjectsView: View {
             }
           }
           .listRowSeparator(.hidden)
+          runnerUpdates
           planLimits
           HomeNeedsYouSection()
           HomeTeammateMessagesSection()
@@ -180,6 +181,18 @@ struct ProjectsView: View {
 
   private var readyRootIds: Set<String> {
     Set(host.sessionsByRepo.values.joined().filter { $0.kind == .projectRoot && $0.status == .ready && !$0.isUnavailable }.map(\.id))
+  }
+
+  @ViewBuilder
+  private var runnerUpdates: some View {
+    if host.runnerUpdates?.updates.isEmpty == false {
+      Section {
+        RunnerUpdatesNotice()
+          .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+          .listRowBackground(Color.clear)
+          .listRowSeparator(.hidden)
+      }
+    }
   }
 
   @ViewBuilder

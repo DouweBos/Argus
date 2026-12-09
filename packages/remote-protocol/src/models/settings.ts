@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TOOL_IDS } from "../commands/spec";
 import { AutonomyLevel } from "./automations";
+import { RunnerUpdateMode } from "./runnerUpdates";
 import { NewAgentWorkspace } from "./sessions";
 import { StarPromptProgress } from "./starPrompt";
 import { UsageModelFilter } from "./usage";
@@ -389,6 +390,15 @@ export const AppSettings = z.object({
   star_prompt_progress: StarPromptProgress.optional().describe(
     "The host's count of finished turns and answers behind the star prompt.",
   ),
+  runner_update_mode: RunnerUpdateMode.optional().describe(
+    "Check installed agent CLIs for updates at launch and every few hours (`check`), also install them (`auto`), or never (`off`). Defaults to `check`.",
+  ),
+  runner_updates_dismissed: z
+    .record(z.string(), z.string())
+    .optional()
+    .describe(
+      "The newest version dismissed per runner id; hidden until a newer one comes out.",
+    ),
 });
 export type AppSettings = z.infer<typeof AppSettings>;
 

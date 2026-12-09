@@ -236,6 +236,9 @@ object Events {
   /** `projects.clone` */
   val ProjectsClone = EventSpec<CloneJob>("projects.clone", serializer())
 
+  /** `runner_updates.changed` */
+  val RunnerUpdatesChanged = EventSpec<RunnerUpdatesState>("runner_updates.changed", serializer())
+
   /** `sessions.changed` */
   val SessionsChanged = EventSpec<EventsTypes.SessionsChangedPayload>("sessions.changed", serializer())
 

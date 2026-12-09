@@ -66,6 +66,7 @@ import { currentDraft } from "../agent/conversation/drafts";
 import { onBrowserFrame } from "../browser/frameForward";
 import { wantsNotification } from "../notifications/categories";
 import { PREFS_CHANGED } from "../prefsChanged";
+import { RUNNER_UPDATES_CHANGED } from "../runnerUpdates/service";
 import {
   forceStopSimulatorCapture,
   isSimulatorCapturing,
@@ -943,6 +944,14 @@ export class DeviceConnection
     if (channel === "assistant:navigate") {
       if (!this.scope) {
         this.pushEvent("assistant.navigate", null, args[0]);
+      }
+
+      return;
+    }
+
+    if (channel === RUNNER_UPDATES_CHANGED) {
+      if (!this.scope) {
+        this.pushEvent("runner_updates.changed", null, args[0]);
       }
 
       return;
