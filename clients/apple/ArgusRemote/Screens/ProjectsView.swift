@@ -342,6 +342,14 @@ struct AllAgentsView: View {
   var body: some View {
     AgentsOverviewList { agent in
       router.push(.agent(id: agent.agentId, label: Labels.agentName(agent)))
+    } menuUsed: { action in
+      let tracked: TelemetryEvent.AgentsMenuAction =
+        switch action {
+        case .rename: .rename
+        case .copyId: .copyId
+        case .shutDown: .shutDown
+        }
+      Telemetry.capture(.agentsMenuUsed(action: tracked))
     }
     .navigationTitle("Agents")
   }

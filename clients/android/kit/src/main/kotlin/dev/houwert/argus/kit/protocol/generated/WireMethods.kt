@@ -441,6 +441,17 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class AgentsSetTitleParams(
+    @SerialName("agent_id") val agentId: String,
+    @SerialName("title") val title: String,
+  )
+
+  @Serializable
+  data class AgentsSetTitleResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class AgentsSpawnParams(
     @SerialName("session_id") val sessionId: String,
     @SerialName("model") val model: String? = null,
@@ -3710,6 +3721,8 @@ object Methods {
   object AgentsSetPermissionMode : RemoteCommand<MethodsTypes.AgentsSetPermissionModeParams, MethodsTypes.AgentsSetPermissionModeResult>("agents.set_permission_mode", "control", serializer(), serializer())
 
   object AgentsSetPinned : RemoteCommand<MethodsTypes.AgentsSetPinnedParams, MethodsTypes.AgentsSetPinnedResult>("agents.set_pinned", "control", serializer(), serializer())
+
+  object AgentsSetTitle : RemoteCommand<MethodsTypes.AgentsSetTitleParams, MethodsTypes.AgentsSetTitleResult>("agents.set_title", "control", serializer(), serializer())
 
   object AgentsSpawn : RemoteCommand<MethodsTypes.AgentsSpawnParams, MethodsTypes.AgentsSpawnResult>("agents.spawn", "control", serializer(), serializer())
 

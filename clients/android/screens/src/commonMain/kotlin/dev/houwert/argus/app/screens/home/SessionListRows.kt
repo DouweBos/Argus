@@ -14,6 +14,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import dev.houwert.argus.ui.platform.pointingHand
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
@@ -29,7 +33,7 @@ import dev.houwert.argus.ui.sessions.SessionRowMenuItems
 import dev.houwert.argus.ui.sessions.SessionTriageSheet
 import dev.houwert.argus.ui.theme.ArgusTheme
 
-/** A row that opens on tap and shows its menu on long press, as iOS rows' context menus do. */
+/** A row that opens on tap and shows its menu on long press (or right-click), as iOS rows' context menus do. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PressableRow(
@@ -44,6 +48,19 @@ fun PressableRow(
   Box(
     Modifier.fillMaxWidth()
       .pointingHand(enabled)
+      .pointerInput(menu != null, enabled) {
+        if (menu == null || !enabled) return@pointerInput
+        awaitPointerEventScope {
+          while (true) {
+            // Initial pass, so the click below never sees the right-click and opens the row too.
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+              event.changes.forEach { it.consume() }
+              open = true
+            }
+          }
+        }
+      }
       .combinedClickable(
         enabled = enabled, onClickLabel = label, onLongClickLabel = if (menu != null) "More actions" else null,
         onLongClick = if (menu != null) ({ open = true }) else null, onClick = onClick,
