@@ -502,6 +502,7 @@ sealed interface TelemetryEvent {
     UsageLimits("usage_limits"), SlashCommand("slash_command"), Mention("mention"), ImagePaste("image_paste"),
     ImageAttach("image_attach"), FileAttach("file_attach"), SideAnswerSent("side_answer_sent"), Dictation("dictation"),
     OverflowMenu("overflow_menu"), VoiceMode("voice_mode"), VoiceSend("voice_send"), VoiceAnswer("voice_answer"),
+    RunnerPicked("runner_picked"), ModelSearch("model_search"),
   }
 
   enum class Setting(val wire: String) { AutoExpandImageReads("auto_expand_image_reads") }

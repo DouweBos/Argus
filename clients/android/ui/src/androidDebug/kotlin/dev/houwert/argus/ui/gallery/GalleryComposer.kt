@@ -20,6 +20,10 @@ import dev.houwert.argus.kit.storage.Preferences
 import dev.houwert.argus.ui.components.MutedText
 import dev.houwert.argus.ui.composer.ChatInputView
 import dev.houwert.argus.ui.composer.ComposerModel
+import dev.houwert.argus.ui.composer.ModelPickerPanel
+import dev.houwert.argus.ui.composer.ModelPickerPanelWidth
+import dev.houwert.argus.ui.components.floatingSurface
+import androidx.compose.foundation.layout.width
 import dev.houwert.argus.ui.composer.ComposerScope
 import dev.houwert.argus.ui.composer.ComposerStarter
 import dev.houwert.argus.ui.composer.DraftAttachments
@@ -82,6 +86,9 @@ internal fun ComposerGalleryPage() {
     }
     SideQuestionPanel(host, GalleryComposerHost.AGENT, Modifier.padding(4.dp))
   }
+  Story("Model picker, start") { ModelPickerStory() }
+  Story("Model picker, running agent") { ModelPickerStory(running = true) }
+  Story("Model picker, searching") { ModelPickerStory(query = "5.5") }
   Story("Start composer") {
     val host = remember { GalleryComposerHost(talked = false) }
     val composer = remember {
@@ -92,6 +99,21 @@ internal fun ComposerGalleryPage() {
       )
     }
     ChatInputView(composer, footer = { MutedText("New worktree from main", Modifier.padding(top = 6.dp)) })
+  }
+}
+
+/** The pill's panel on its own, as it floats over a start composer. */
+@Composable
+private fun ModelPickerStory(running: Boolean = false, query: String? = null) {
+  val host = remember { GalleryComposerHost(talked = false) }
+  val composer = remember {
+    ComposerModel(
+      if (running) GalleryComposerHost.AGENT else null, GalleryComposerHost.SESSION, host, ComposerScope,
+      if (running) null else ComposerStarter("auto") { true }, Preferences(InMemoryKeyValueStore()), DraftAttachments(),
+    )
+  }
+  Column(Modifier.width(ModelPickerPanelWidth).floatingSurface()) {
+    ModelPickerPanel(composer, {}, initialQuery = query.orEmpty())
   }
 }
 

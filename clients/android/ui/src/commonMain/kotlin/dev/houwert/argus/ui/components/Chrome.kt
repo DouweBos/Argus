@@ -186,6 +186,8 @@ fun ChromeSearchField(
   onValueChange: (String) -> Unit,
   modifier: Modifier = Modifier,
   placeholder: String = "Search",
+  /** The text field's own, e.g. a focus requester. */
+  fieldModifier: Modifier = Modifier,
 ) {
   val theme = ArgusTheme.colors
   Row(
@@ -195,7 +197,7 @@ fun ChromeSearchField(
   ) {
     Icon(Icon.search, null, Modifier.size(15.dp), tint = theme.textMuted)
     BasicTextField(
-      value, onValueChange, Modifier.weight(1f), singleLine = true,
+      value, onValueChange, fieldModifier.weight(1f), singleLine = true,
       textStyle = argusFont(13).copy(color = theme.text), cursorBrush = SolidColor(theme.accent),
       decorationBox = { field ->
         Box {

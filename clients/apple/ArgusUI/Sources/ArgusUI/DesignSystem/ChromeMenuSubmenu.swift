@@ -4,10 +4,10 @@
   extension ChromeMenuEntry {
     /// A row that opens `entries` beside the menu, on hover, click, → or Return.
     public static func submenu(
-      _ title: String, subtitle: String? = nil, icon: ChromeIcon? = nil,
+      _ title: String, subtitle: String? = nil, detail: String? = nil, icon: ChromeIcon? = nil,
       @ChromeMenuBuilder entries: () -> [ChromeMenuEntry]
     ) -> ChromeMenuEntry {
-      var item = ChromeMenuItem(title, subtitle: subtitle, icon: icon) {}
+      var item = ChromeMenuItem(title, subtitle: subtitle, detail: detail, icon: icon) {}
       item.children = tidy(entries())
       return .item(item)
     }

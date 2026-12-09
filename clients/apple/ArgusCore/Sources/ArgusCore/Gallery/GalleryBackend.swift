@@ -81,9 +81,31 @@ public enum GalleryFixtures {
     [
       "value": "default", "displayName": "Claude Opus 5.5", "description": "Most capable for complex work",
       "supportsEffort": true, "supportedEffortLevels": ["low", "medium", "high", "xhigh", "max"],
+      "resolvedModel": "claude-opus-5-5",
     ],
-    ["value": "sonnet", "displayName": "Claude Sonnet 5.5", "description": "Best for everyday tasks"],
-    ["value": "haiku", "displayName": "Claude Haiku 5.5", "description": "Fastest for quick answers"],
+    [
+      "value": "fable", "displayName": "Claude Fable 5.2", "description": "Long-form reasoning",
+      "supportsEffort": true, "supportedEffortLevels": ["low", "medium", "high"], "resolvedModel": "claude-fable-5-2",
+    ],
+    [
+      "value": "sonnet", "displayName": "Claude Sonnet 5.5", "description": "Best for everyday tasks",
+      "resolvedModel": "claude-sonnet-5-5",
+    ],
+    [
+      "value": "haiku", "displayName": "Claude Haiku 5.5", "description": "Fastest for quick answers",
+      "resolvedModel": "claude-haiku-5-5",
+    ],
+  ] }
+
+  /// What Codex and Gemini CLI last reported, for the picker's other runner tabs.
+  public static var codexModels: [[String: Any]] { [
+    ["value": "gpt-5.5", "displayName": "GPT-5.5", "description": "Frontier coding model"],
+    ["value": "gpt-5.5-mini", "displayName": "GPT-5.5 mini", "description": "Faster and cheaper"],
+  ] }
+
+  public static var geminiModels: [[String: Any]] { [
+    ["value": "gemini-3-pro", "displayName": "Gemini 3 Pro", "description": ""],
+    ["value": "gemini-3-flash", "displayName": "Gemini 3 Flash", "description": ""],
   ] }
 
   /// What a composer reads: projects, an agent's models and the runners.
@@ -101,11 +123,11 @@ public enum GalleryFixtures {
           ],
           [
             "id": "codex", "display_name": "Codex", "is_custom": false, "models": [],
-            "supports_transcript_fork": true, "supports_side_question": true,
+            "reported_models": codexModels, "supports_transcript_fork": true, "supports_side_question": true,
           ],
           [
             "id": "gemini", "display_name": "Gemini CLI", "is_custom": false, "models": [],
-            "supports_transcript_fork": true, "supports_side_question": true,
+            "reported_models": geminiModels, "supports_transcript_fork": true, "supports_side_question": true,
           ],
           [
             "id": "cursor", "display_name": "Cursor", "is_custom": false, "models": [],

@@ -663,7 +663,9 @@ final class FakeComposerHost: ComposerHost {
   func repoRoot(forSessionId id: String) -> String? { nil }
   var messagesByAgent: [String: [RemoteMessage]] = [:]
   func visibleMessages(for key: String) -> [RemoteMessage] { messagesByAgent[key] ?? [] }
-  func lastKnownModels(runnerId: String?) -> [RemoteModelInfo] { [] }
+  func lastKnownModels(runnerId: String?) -> [RemoteModelInfo] {
+    runners.first { $0.id == (runnerId ?? "claude-code") }?.reportedModels ?? []
+  }
 
   func sendMessage(
     agentId: String, message: String, images: [RemoteImageAttachment], displayText: String?, isRetry: Bool

@@ -13,6 +13,12 @@ class ModelNameTest {
     assertEquals("Claude Opus 5", ModelName.pretty("claude-opus-5"))
   }
 
+  @Test fun aShortNameDropsTheClaudeFamily() {
+    assertEquals("Opus 5.5", ModelName.short("Claude Opus 5.5"))
+    assertEquals("GPT-5.5", ModelName.short("GPT-5.5"))
+    assertEquals("Claudette", ModelName.short("Claudette"))
+  }
+
   @Test fun anythingElseIsNotGuessedAt() {
     assertNull(ModelName.pretty("opus"))
     assertNull(ModelName.pretty("default"))

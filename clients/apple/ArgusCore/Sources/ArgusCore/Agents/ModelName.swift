@@ -19,6 +19,11 @@ public enum ModelName {
     model.resolvedModel.flatMap(pretty) ?? pretty(model.value) ?? model.displayName
   }
 
+  /// "Claude Opus 5.5" → "Opus 5.5": beside the runner's mark the family goes without saying.
+  public static func short(_ label: String) -> String {
+    label.hasPrefix("Claude ") ? String(label.dropFirst("Claude ".count)) : label
+  }
+
   /// What an agent on `value` runs; nil `value` is the CLI default.
   public static func label(for value: String?, in models: [RemoteModelInfo]) -> String? {
     let picked = value ?? "default"

@@ -51,12 +51,18 @@
           ChatInputView(startingIn: "s-1", starter: ComposerStarter(defaultMode: "auto") { _ in true })
             .padding(.vertical, 12)
         },
-        // The runner pill's menu open: each runner's mark, missing CLIs offering Install.
+        // The runner-and-model menu open on a start: runner marks as tabs, missing CLIs dimmed or offering Install.
         GalleryStory(
           "composer/start/runner-menu", size: CGSize(width: 420, height: 0),
           fixtures: [RemoteMethod.automationsRunners.rawValue: runners],
           setup: { await $0.host.loadRunners() }
         ) { RunnerMenuStory() },
+        // Searching across runners: a header per runner with matching models.
+        GalleryStory(
+          "composer/start/runner-menu/search", size: CGSize(width: 420, height: 0),
+          fixtures: [RemoteMethod.automationsRunners.rawValue: runners],
+          setup: { await $0.host.loadRunners() }
+        ) { RunnerMenuStory(query: "fl") },
         // A start fanned out over three runners: a slot pill each, "+" for a fourth, ×3 to go back to one.
         GalleryStory(
           "composer/start/compare", size: CGSize(width: 760, height: 0), fixtures: GalleryFixtures.composer,
@@ -96,6 +102,15 @@
             sessionId: GalleryFixtures.crossProjectOfferSession, linked: GalleryFixtures.crossProjectOfferLinked
           )
           .padding(12)
+        },
+        // A running agent's foot: its runner's mark and model in one pill.
+        GalleryStory(
+          "composer/model-pill", size: CGSize(width: 760, height: 0),
+          fixtures: GalleryFixtures.transcript(.idle).merging(GalleryFixtures.composer) { a, _ in a },
+          setup: { await GalleryFixtures.loadModelPill($0.host) }
+        ) {
+          ChatInputView(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+            .padding(.vertical, 12)
         },
         // An agent running on Work while the computer's default is Personal; then a start composer.
         GalleryStory(
@@ -170,10 +185,12 @@
 
     private static let runnersWithoutIcons = """
       {"runners":[
-      {"id":"claude-code","display_name":"Claude Code","is_custom":false,"models":[],"available":true},
+      {"id":"claude-code","display_name":"Claude Code","is_custom":false,"models":[],"available":true,
+       "reported_models":\(GalleryJSON.encode(GalleryFixtures.models))},
       {"id":"codex","display_name":"Codex","is_custom":false,"models":[],"available":false,
        "unavailable_reason":"Codex CLI (`codex`) not found on PATH. Install it with `npm install -g @openai/codex` and run `codex login`."},
-      {"id":"gemini","display_name":"Gemini CLI","is_custom":false,"models":[],"available":true},
+      {"id":"gemini","display_name":"Gemini CLI","is_custom":false,"models":[],"available":true,
+       "reported_models":\(GalleryJSON.encode(GalleryFixtures.geminiModels))},
       {"id":"antigravity","display_name":"Antigravity","is_custom":false,"models":[],"available":false,
        "unavailable_reason":"Antigravity isn't installed. Install the Antigravity CLI (`agy`, 1.5 or newer) from antigravity.google."},
       {"id":"kiro","display_name":"Kiro","is_custom":false,"models":[],"available":false,
@@ -188,17 +205,19 @@
       ]}
       """
 
-    /// The runner pill's menu, drawn open with Cursor picked.
+    /// The runner-and-model menu, drawn open on the default runner.
     private struct RunnerMenuStory: View {
+      var query = ""
       @Environment(HostStore.self) private var host
 
       var body: some View {
         let composer = ComposerModel(
           agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession, host: host,
           starter: ComposerStarter(defaultMode: "auto", offersCompare: true) { _ in true }, style: .desktop)
-        let _ = composer.setRunner(host.runners.first { $0.id == "cursor" })
+        let _ = composer.pickerQuery = query
+        let _ = composer.setEffort("high")
         ChromeMenuSurface(edge: .above) {
-          ComposerRunnerMenu.entries(composer, runners: host.runners, runnerSetup: RunnerSetupAction { _ in })
+          ComposerModelMenu.entries(composer, runnerSetup: RunnerSetupAction { _ in })
         }
         .padding(12)
       }

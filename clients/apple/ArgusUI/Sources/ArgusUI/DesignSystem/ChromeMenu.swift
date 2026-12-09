@@ -14,9 +14,13 @@
 
     public var title: String
     public var subtitle: String?
+    /// Muted text at the trailing edge, e.g. a submenu's current value.
+    public var detail: String?
     public var icon: ChromeIcon?
     public var shortcut: String?
     public var checked: Bool
+    /// The current pick, shown filled rather than ticked.
+    public var current: Bool
     public var role: Role
     public var disabled: Bool
     /// A toggle that stays open so several can be flipped in one go.
@@ -30,16 +34,18 @@
     var opensSubmenu: Bool { !children.isEmpty }
 
     public init(
-      _ title: String, subtitle: String? = nil, icon: ChromeIcon? = nil, shortcut: String? = nil,
-      checked: Bool = false, role: Role = .normal, disabled: Bool = false, keepsOpen: Bool = false,
+      _ title: String, subtitle: String? = nil, detail: String? = nil, icon: ChromeIcon? = nil, shortcut: String? = nil,
+      checked: Bool = false, current: Bool = false, role: Role = .normal, disabled: Bool = false, keepsOpen: Bool = false,
       key: Character? = nil, action: @escaping () -> Void
     ) {
       self.title = title
       self.subtitle = subtitle
+      self.detail = detail
       self.icon = icon
       self.shortcut = shortcut ?? key.map { String($0).uppercased() }
       self.key = key.map { Character(String($0).lowercased()) }
       self.checked = checked
+      self.current = current
       self.role = role
       self.disabled = disabled
       self.keepsOpen = keepsOpen
@@ -53,6 +59,10 @@
     case header(String)
     /// Muted text that can't be picked, e.g. why the list is empty.
     case note(String)
+    /// A field that filters the rows below it; typing goes to it while the menu is open.
+    case search(ChromeMenuSearch)
+    /// A row of icon-only tabs.
+    case tabs(ChromeMenuTabs)
 
     var item: ChromeMenuItem? {
       if case .item(let item) = self { item } else { nil }
@@ -165,13 +175,16 @@
     private var rows: some View {
       let reserveIcon = model.entries.contains { $0.item?.icon != nil }
       let reserveCheck = model.entries.contains { $0.item?.checked == true }
+      let marks = model.entries.contains { $0.item?.current == true }
       return VStack(alignment: .leading, spacing: 0) {
         ForEach(Array(model.entries.enumerated()), id: \.offset) { index, entry in
           switch entry {
           case .item(let item):
             ChromeMenuRow(
               item: item, reserveIcon: reserveIcon, reserveCheck: reserveCheck,
-              highlighted: model.highlighted == index || model.openRow == index
+              highlighted: model.highlighted == index || model.openRow == index,
+              // A hovered row takes the fill from the current one, so only one shows.
+              current: item.current && (model.highlighted == nil || model.highlighted == index) && marks
             ) { hovering in
               if hovering, !item.disabled {
                 model.highlighted = index
@@ -200,6 +213,10 @@
               .fixedSize(horizontal: false, vertical: true)
               .padding(.horizontal, 8)
               .padding(.vertical, 5)
+          case .search(let search):
+            ChromeMenuSearchRow(search: search)
+          case .tabs(let tabs):
+            ChromeMenuTabsRow(tabs: tabs)
           }
         }
       }
@@ -216,6 +233,7 @@
     let reserveIcon: Bool
     let reserveCheck: Bool
     let highlighted: Bool
+    var current = false
     let hover: (Bool) -> Void
     let pick: () -> Void
 
@@ -244,6 +262,9 @@
           }
         }
         Spacer(minLength: 16)
+        if let detail = item.detail {
+          Text(detail).font(.scaled(size: 13)).foregroundStyle(theme.textMuted).lineLimit(1)
+        }
         if let shortcut = item.shortcut {
           KeyHint(shortcut, size: 11, boxed: false).foregroundStyle(theme.textMuted)
         }
@@ -264,7 +285,7 @@
       .padding(.vertical, item.subtitle?.isEmpty == false ? 5 : 0)
       .frame(minHeight: TextScale.shared(28))
       .background {
-        if highlighted { RoundedRectangle(cornerRadius: 6).fill(theme.selection) }
+        if highlighted || current { RoundedRectangle(cornerRadius: 6).fill(theme.selection) }
       }
       .contentShape(.rect)
       .onHover(perform: hover)

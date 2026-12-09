@@ -33,6 +33,8 @@
         case .divider: "-"
         case .header(let title): "#\(title)"
         case .note(let text): text
+        case .search: "?"
+        case .tabs: "[]"
         }
       }
     }

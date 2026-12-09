@@ -302,6 +302,10 @@
       item.action()
     }
 
+    private var hasSearch: Bool {
+      model.entries.contains { if case .search = $0 { true } else { false } }
+    }
+
     private func handle(_ event: NSEvent) -> Bool {
       switch event.keyCode {
       case 125:  // ↓
@@ -309,10 +313,17 @@
       case 126:  // ↑
         model.focused.move(-1)
       case 124:  // →
+        // With a search field, ← and → move its caret unless they open or close a submenu.
+        guard !hasSearch || model.highlightedItem?.opensSubmenu == true else { return false }
         changeSubmenu { _ = $0.enterSubmenu() }
       case 123:  // ←
+        guard !hasSearch || model.submenu != nil else { return false }
         changeSubmenu { $0.closeSubmenu() }
       case 36, 76:  // Return, Enter
+        // After a search, Return takes the first match.
+        if model.focused.highlightedItem == nil, hasSearch, let first = model.selectable.first {
+          model.highlighted = first
+        }
         if let item = model.focused.highlightedItem {
           if item.opensSubmenu { changeSubmenu { _ = $0.enterSubmenu() } } else { pick(item) }
         }

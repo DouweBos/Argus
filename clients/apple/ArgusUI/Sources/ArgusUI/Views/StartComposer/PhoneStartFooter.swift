@@ -3,11 +3,11 @@
   import SwiftUI
 
   /// The strip tucked under a phone start composer, as the Mac's: where the
-  /// agent works, the runner and issues on the left; the branch it starts
+  /// agent works and issues on the left (the runner rides the model pill); the branch it starts
   /// on at the right. The project is picked in the title, as on the Mac.
   struct PhoneStartFooter: View {
     private enum Sheet: String, Identifiable {
-      case base, existing, runner
+      case base, existing
       var id: String { rawValue }
     }
 
@@ -49,27 +49,15 @@
       }
     }
 
-    /// Where it works, the runner and issues.
+    /// Where it works and issues.
     @ViewBuilder
     private var pills: some View {
       if flow.issues.isEmpty, flow.options.count > 1 { workspaceMenu.fixedSize() }
-      if !host.runners.isEmpty { runnerPill.fixedSize() }
       if !host.issueSources(repoRoot: flow.repoRoot).isEmpty, flow.repoRoot != nil { issuePill.fixedSize() }
     }
 
     private var shape: UnevenRoundedRectangle {
       UnevenRoundedRectangle(bottomLeadingRadius: 14, bottomTrailingRadius: 14)
-    }
-
-    /// Only the icon until a runner is picked, as the link pill does.
-    private var runnerPill: some View {
-      Button { picker = .runner } label: {
-        ComposerPillLabel(
-          icon: Icon.terminal, mark: composer.runner?.icon, title: composer.runner?.displayName,
-          chevron: composer.runner != nil)
-      }
-      .buttonStyle(.argusPlain)
-      .accessibilityLabel("Runner: \(composer.runner?.displayName ?? "Default")")
     }
 
     private var issuePill: some View {
@@ -181,10 +169,6 @@
           selected: Set([flow.workspace.existingBranch].compactMap { $0 }),
           emptyMessage: "This project reported no branches."
         ) { flow.workspace.existingBranch = $0 }
-      case .runner:
-        PickerSheet.runners(host.runners, selected: composer.runner?.id) { id in
-          composer.setRunner(host.runners.first { $0.id == id })
-        }
       }
     }
   }

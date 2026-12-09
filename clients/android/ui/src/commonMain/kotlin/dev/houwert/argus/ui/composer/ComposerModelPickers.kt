@@ -129,6 +129,8 @@ fun ComposerModel.setRunner(value: RemoteRunner?) {
   _runner.value = value
   draftModel.value = null
   draftEffort.value = null
+  // A start offers the models and commands of the runner it will take.
+  if (starter != null) sessionId?.let { scope.launch { host.loadStartOptions(it, value?.id) } }
 }
 
 fun ComposerModel.setEffort(level: String?) {

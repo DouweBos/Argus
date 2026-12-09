@@ -105,20 +105,3 @@ extension RunnerIcon {
 
   @MainActor private static var images: [ImageKey: Image] = [:]
 }
-
-extension PickerSheet where Value == String {
-  /// The phone's runner picker: Default, then each runner with its mark; "" picks Default.
-  @MainActor public static func runners(
-    _ runners: [RemoteRunner], selected: String?, onPick: @escaping (String) -> Void
-  ) -> PickerSheet {
-    PickerSheet(
-      title: "Runner",
-      options: [.init(value: "", label: "Default", hint: "Use the computer's default")]
-        + runners.map {
-          .init(
-            value: $0.id, label: $0.displayName, hint: $0.pickerHint, disabled: !$0.isAvailable,
-            image: RunnerIcon.image($0.icon))
-        },
-      selected: [selected ?? ""], onPick: onPick)
-  }
-}

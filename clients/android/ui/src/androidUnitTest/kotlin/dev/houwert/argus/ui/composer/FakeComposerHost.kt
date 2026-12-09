@@ -63,7 +63,10 @@ class FakeComposerHost : ComposerHost {
   override fun repoRoot(sessionId: String): String? = null
   override fun visibleMessages(key: String) = messagesByAgent.value[key].orEmpty()
   override fun pendingCalls(agentKey: String, messages: List<RemoteMessage>) = pending
-  override fun lastKnownModels(runnerId: String?) = emptyList<RemoteModelInfo>()
+  /** What each runner last reported, by id. */
+  var reported = emptyMap<String, List<RemoteModelInfo>>()
+  val startOptionLoads = mutableListOf<String?>()
+  override fun lastKnownModels(runnerId: String?) = reported[runnerId ?: "claude-code"].orEmpty()
   override fun supportsSideQuestion(agentId: String) = true
   override fun continueRunners(agentId: String) = runners.value
   override fun describe(error: Throwable) = error.message ?: "failed"
@@ -83,7 +86,7 @@ class FakeComposerHost : ComposerHost {
   override suspend fun setSessionClaudeAccount(sessionId: String, accountId: String?, agentId: String) { pins[sessionId] = accountId }
   override suspend fun loadCapabilities(agentId: String) { loadedCapabilities += agentId }
   override suspend fun loadQueue(agentId: String) = Unit
-  override suspend fun loadStartOptions(sessionId: String, runnerId: String?) = Unit
+  override suspend fun loadStartOptions(sessionId: String, runnerId: String?) { startOptionLoads += runnerId }
   override suspend fun loadSessions(repoRoot: String) = Unit
   override suspend fun loadRunners() = Unit
   override suspend fun refreshClaudeAccounts() = Unit

@@ -49,8 +49,6 @@ class PhoneAgentStart(
   val bases: StateFlow<BaseBranchPicker> = _bases.asStateFlow()
   val existingBranch = MutableStateFlow<String?>(null)
   val branches = MutableStateFlow(emptyList<RemoteGitBranch>())
-  /** Null is the computer's default runner. */
-  val runnerId = MutableStateFlow<String?>(null)
   /** Each gets its own worktree and agent, on the issue's branch. */
   val issues = MutableStateFlow(emptyList<PickedIssue>())
 

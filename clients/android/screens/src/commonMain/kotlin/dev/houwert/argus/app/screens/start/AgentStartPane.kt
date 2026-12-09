@@ -3,6 +3,7 @@ package dev.houwert.argus.app.screens.start
 import dev.houwert.argus.kit.protocol.generated.RemotePermissionMode
 import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.app.telemetry.Telemetry
+import dev.houwert.argus.app.screens.session.captureComposerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -40,8 +41,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.houwert.argus.core.automations.isAvailable
-import dev.houwert.argus.core.automations.pickerHint
 import dev.houwert.argus.core.stores.load
 import dev.houwert.argus.core.sessions.AgentStartDefaults
 import dev.houwert.argus.core.sessions.ComposerStart
@@ -65,12 +64,11 @@ import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.integrations.PickedIssueChips
-import dev.houwert.argus.ui.icons.RunnerIcons
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 import kotlinx.coroutines.launch
 
-private enum class Picker { Base, Existing, Runner, Project, Workspace, Issues }
+private enum class Picker { Base, Existing, Project, Workspace, Issues }
 
 /**
  * The start composer as a screen's content: an empty project or session shows it in place, a new
@@ -103,8 +101,6 @@ fun AgentStartPane(
   val loadingBases by bases.loading.collectAsState()
   val existing by flow.existingBranch.collectAsState()
   val branches by flow.branches.collectAsState()
-  val runnerId by flow.runnerId.collectAsState()
-  val runners by host.runners.collectAsState()
   val projects by host.projects.collectAsState()
   val sessions by host.sessionsByRepo.collectAsState()
   val issues by flow.issues.collectAsState()
@@ -130,7 +126,7 @@ fun AgentStartPane(
     ready = flow.picksReady,
     placeholder = if (issues.isEmpty()) "What should it do?" else "Anything to add (optional)",
   ) { request ->
-    val started = flow.start(request.copy(runnerId = request.runnerId ?: runnerId))
+    val started = flow.start(request)
     if (started != null) {
       Telemetry.capture(
         TelemetryEvent.AgentStartSubmitted(
@@ -145,7 +141,7 @@ fun AgentStartPane(
     }
     started != null
   }
-  val composer = rememberComposerModel(remember(host) { host.asComposerHost() }, null, sessionId, starter, preferences)
+  val composer = rememberComposerModel(remember(host) { host.asComposerHost() }, null, sessionId, starter, preferences, onAffordance = ::captureComposerInput)
   // One start per issue carries neither images nor effort.
   LaunchedEffect(composer, issues.isEmpty()) { composer.offersImagesAndEffort.value = issues.isEmpty() }
   // Taken once, including a share that arrives while this screen is up.
@@ -200,11 +196,6 @@ fun AgentStartPane(
             horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
           ) {
             if (issues.isEmpty() && flow.options.size > 1) FooterPill(kindIcon(kind), kindLabel(kind, session?.kind), "Workspace: ${kindLabel(kind, session?.kind)}") { picker = Picker.Workspace }
-            // Only the icon until a runner is picked.
-            if (runners.isNotEmpty()) {
-              val runner = runners.firstOrNull { it.id == runnerId }
-              FooterPill(RunnerIcons.of(runner?.icon), runner?.displayName, "Runner: ${runner?.displayName ?: "Default"}") { picker = Picker.Runner }
-            }
             if (root != null && issueSources.isNotEmpty()) {
               FooterPill(Icon.issue, null, if (issues.isEmpty()) "Issue" else "Add issue") { picker = Picker.Issues }
             }
@@ -227,12 +218,6 @@ fun AgentStartPane(
     Picker.Workspace -> PickerSheet(
       "Workspace",
       flow.options.map { PickerOption(it, kindLabel(it, session?.kind), kindHint(it, session?.branch)) }, setOf(kind), { flow.pick(it) }, { picker = null },
-    )
-    Picker.Runner -> PickerSheet(
-      "Runner",
-      listOf(PickerOption("", "Default", "Use the computer's default", icon = RunnerIcons.of(null))) +
-        runners.map { PickerOption(it.id, it.displayName, it.pickerHint, disabled = !it.isAvailable, icon = RunnerIcons.of(it.icon)) },
-      setOf(runnerId ?: ""), { flow.runnerId.value = it.ifEmpty { null } }, { picker = null },
     )
     Picker.Base -> PickerSheet(
       "Base branch",

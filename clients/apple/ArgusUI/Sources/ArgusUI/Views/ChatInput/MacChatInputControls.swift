@@ -2,8 +2,8 @@
   import ArgusCore
   import SwiftUI
 
-  /// The pills along the composer's foot: a start's runner, model, effort,
-  /// permission mode, linked projects and overflow — each a dropdown over the agent's state.
+  /// The pills along the composer's foot: runner and model (with effort), permission mode,
+  /// linked projects and overflow — each a dropdown over the agent's state.
   extension MacChatInputView {
     var controlRow: some View {
       // Wraps instead of growing: a fixed-size row widened the middle column
@@ -13,15 +13,7 @@
         if composer.isComparing {
           compareSlotPills
         } else {
-          if composer.starter != nil, host.runners.count > 1 {
-            runnerMenu
-            ComposerPillDivider()
-          }
           modelMenu
-          if !composer.effortLevels.isEmpty {
-            ComposerPillDivider()
-            effortMenu
-          }
         }
         ComposerPillDivider()
         permissionMenu
@@ -40,15 +32,21 @@
       .disabled(!composer.isEnabled)
     }
 
+    /// The runner's mark and the model; its menu also picks a start's runner and the effort.
     private var modelMenu: some View {
       ChromeMenuButton(isPresented: $composer.showingModelPicker, edge: .above) {
-        ComposerModelMenu.entries(composer)
+        ComposerModelMenu.entries(composer, runnerSetup: runnerSetup)
       } label: { open in
-        ComposerPillLabel(icon: Icon.agent, title: composer.modelLabel, open: open)
+        ComposerPillLabel(
+          icon: Icon.agent, mark: composer.effectiveRunner?.icon, title: composer.pillModelLabel, open: open)
       }
       .buttonStyle(.argusPlain)
       .fixedSize()
-      .help("Switch model")
+      .help(composer.offersRunnerTabs ? "Switch runner, model or effort" : "Switch model or effort")
+      .accessibilityLabel("\(composer.effectiveRunner?.displayName ?? "Model"): \(composer.pillModelLabel)")
+      .onChange(of: composer.showingModelPicker) { _, showing in
+        if showing { composer.resetModelPicker() }
+      }
     }
 
     private var overflowMenu: some View {
@@ -68,21 +66,6 @@
       }
     }
 
-    /// Which CLI the started agent runs on; one whose CLI is missing opens its setup, or is
-    /// listed disabled with how to install it where setup can't run.
-    private var runnerMenu: some View {
-      ChromeMenuButton(edge: .above) {
-        ComposerRunnerMenu.entries(composer, runners: host.runners, runnerSetup: runnerSetup)
-      } label: { open in
-        ComposerPillLabel(
-          icon: Icon.terminal, mark: composer.runner?.icon, title: composer.runner?.displayName ?? "Default runner",
-          accent: composer.runner != nil, open: open)
-      }
-      .buttonStyle(.argusPlain)
-      .fixedSize()
-      .help("The CLI the agent runs on")
-    }
-
     private var permissionMenu: some View {
       ChromeMenuButton(edge: .above) {
         for mode in RemotePermissionMode.allCases {
@@ -98,21 +81,6 @@
       .buttonStyle(.argusPlain)
       .fixedSize()
       .help("\(ComposerPermissionMode.description(composer.permissionMode)) (⇧Tab to cycle)")
-    }
-
-    private var effortMenu: some View {
-      ChromeMenuButton(edge: .above) {
-        for level in [String?.none] + composer.effortLevels.map(Optional.some) {
-          ChromeMenuItem(ComposerEffort.label(level), checked: level == composer.effort) {
-            composer.setEffort(level)
-          }
-        }
-      } label: { open in
-        ComposerPillLabel(icon: Icon.clock, title: ComposerEffort.label(composer.effort), open: open)
-      }
-      .buttonStyle(.argusPlain)
-      .fixedSize()
-      .help("Reasoning effort")
     }
 
     private var sideQuestionButton: some View {

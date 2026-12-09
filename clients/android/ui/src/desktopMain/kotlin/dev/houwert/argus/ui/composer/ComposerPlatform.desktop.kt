@@ -88,6 +88,7 @@ actual fun PhoneChatInputView(
   val scope = rememberCoroutineScope()
   var keyboardMenu by remember(composer) { mutableStateOf(false) }
   var picker by remember(composer) { mutableStateOf<PhoneComposerPicker?>(null) }
+  var modelOpen by remember(composer) { mutableStateOf(false) }
   val text by composer.text.collectAsState()
   val status = composer.status
   val (handoffAccounts, dropOffer) = rememberLimitHandoffOffer(host, composer.agentId, status)
@@ -100,7 +101,7 @@ actual fun PhoneChatInputView(
   LaunchedEffect(wantsModelPicker) {
     if (!wantsModelPicker) return@LaunchedEffect
     composer.pickerShown()
-    picker = PhoneComposerPicker.Model
+    modelOpen = true
   }
 
   Column(modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -131,7 +132,7 @@ actual fun PhoneChatInputView(
         !composer.hasContent && composer.followUps.isNotEmpty() -> FollowUpSuggestionRow(composer.followUps) { composer.acceptFollowUp(it) }
       }
       Column {
-        ComposerCard(composer, redirect, simple, placeholder, { keyboardMenu = true }) { picker = it }
+        ComposerCard(composer, redirect, simple, placeholder, { keyboardMenu = true }, { DesktopModelPill(composer, modelOpen) { modelOpen = it } }) { picker = it }
         if (footer != null) Box(Modifier.padding(horizontal = 12.dp)) { footer() }
       }
     }
@@ -147,6 +148,7 @@ private fun ComposerCard(
   simple: Boolean,
   customPlaceholder: String?,
   onMenuKey: () -> Unit,
+  modelPill: @Composable () -> Unit,
   onPick: (PhoneComposerPicker) -> Unit,
 ) {
   composer.observe()
@@ -202,7 +204,7 @@ private fun ComposerCard(
       field(Modifier.padding(horizontal = 8.dp).padding(top = 6.dp))
       PillsBesideActions(
         Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, bottom = 8.dp),
-        pills = { PhoneComposerPills(composer, onPick = onPick) },
+        pills = { PhoneComposerPills(composer, modelPill = modelPill, onPick = onPick) },
         actions = { ComposerActions(composer, redirect) { take(it, ChatInputAffordance.ImageAttach) } },
       )
     }

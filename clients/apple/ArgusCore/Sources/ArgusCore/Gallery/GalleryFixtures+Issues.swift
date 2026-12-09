@@ -44,3 +44,12 @@ extension GalleryFixtures {
     await host.loadGithubIssueAvailability(repoRoot: argusRoot)
   }
 }
+
+extension GalleryFixtures {
+  /// A running agent with its models and the runners, as the composer's model pill reads them.
+  @MainActor public static func loadModelPill(_ host: HostStore) async {
+    await host.loadRunners()
+    await host.loadAgentStatus(agentId: transcriptAgent)
+    await host.loadCapabilities(agentId: transcriptAgent)
+  }
+}

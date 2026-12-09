@@ -19,6 +19,8 @@ public enum ChatInputAffordance: String, Sendable {
   case sideAnswerSent = "side_answer_sent"
   /// A start composer's runner was picked.
   case runnerPicked = "runner_picked"
+  /// A model or runner was picked from the model picker's search.
+  case modelSearch = "model_search"
   /// The composer's ⋮ menu was opened.
   case overflowMenu = "overflow_menu"
   /// Dictated words landed in the draft, from the mic button.

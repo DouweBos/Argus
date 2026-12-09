@@ -5,13 +5,13 @@
 
   /// Which sheet the phone composer's chip row has open.
   public enum PhoneComposerPicker: String, Identifiable {
-    case model, account, mode, effort, project, sideQuestion
+    case model, account, mode, project, sideQuestion
     public var id: String { rawValue }
   }
 
-  /// The pills along the phone composer's foot, as the Mac's: model, effort,
-  /// permission mode and overflow drop a menu in place; linked projects and
-  /// side questions open a sheet.
+  /// The pills along the phone composer's foot, as the Mac's: permission mode and
+  /// overflow drop a menu in place; runner and model, linked projects and side
+  /// questions open a sheet.
   struct PhoneComposerPills: View {
     enum Style { case full, compact, wrapped }
 
@@ -36,11 +36,7 @@
 
     @ViewBuilder
     private func pills(compact: Bool, dividers: Bool = true) -> some View {
-        modelMenu(compact: compact)
-        if !composer.effortLevels.isEmpty {
-          if dividers { ComposerPillDivider() }
-          effortMenu(compact: compact)
-        }
+        modelPill(compact: compact)
         if dividers { ComposerPillDivider() }
         modeMenu(compact: compact)
         if dividers { ComposerPillDivider() }
@@ -104,42 +100,14 @@
       }
     }
 
-    private func modelMenu(compact: Bool) -> some View {
-      Menu {
-        if composer.models.isEmpty {
-          Text("No agent has reported its models yet.")
-        } else {
-          Picker("Model", selection: Binding(get: { composer.pickedModel ?? "default" }, set: composer.setModel)) {
-            ForEach(composer.models, id: \.value) { model in
-              Button {} label: {
-                Text(model.displayName)
-                if !model.description.isEmpty { Text(model.description) }
-              }
-              .tag(model.value)
-            }
-          }
-          .pickerStyle(.inline)
-        }
-      } label: {
-        ComposerPillLabel(icon: Icon.agent, title: compact ? Self.short(composer.modelLabel) : composer.modelLabel, chevron: !compact)
+    /// The runner's mark and the model; its sheet also picks a start's runner and the effort.
+    private func modelPill(compact: Bool) -> some View {
+      Button { picker = .model } label: {
+        ComposerPillLabel(
+          icon: Icon.agent, mark: composer.effectiveRunner?.icon, title: composer.pillModelLabel, chevron: !compact)
       }
-      .menuIndicator(.hidden)
-      .accessibilityLabel("Model: \(composer.modelLabel)")
-    }
-
-    private func effortMenu(compact: Bool) -> some View {
-      Menu {
-        Picker("Effort", selection: Binding(get: { composer.effort }, set: composer.setEffort)) {
-          ForEach([String?.none] + composer.effortLevels.map(Optional.some), id: \.self) { level in
-            Text(ComposerEffort.label(level)).tag(level)
-          }
-        }
-        .pickerStyle(.inline)
-      } label: {
-        ComposerPillLabel(icon: Icon.clock, title: ComposerEffort.label(composer.effort), chevron: !compact)
-      }
-      .menuIndicator(.hidden)
-      .accessibilityLabel("Effort: \(ComposerEffort.label(composer.effort))")
+      .buttonStyle(.argusPlain)
+      .accessibilityLabel("\(composer.effectiveRunner?.displayName ?? "Model"): \(composer.pillModelLabel)")
     }
 
     private func modeMenu(compact: Bool) -> some View {
@@ -164,13 +132,6 @@
     }
   }
 
-  extension PhoneComposerPills {
-    /// "Claude Opus 5.5" → "Opus 5.5": the family is the same for every pick.
-    static func short(_ label: String) -> String {
-      label.hasPrefix("Claude ") ? String(label.dropFirst("Claude ".count)) : label
-    }
-  }
-
   public struct PhoneComposerPickerSheet: View {
     let composer: ComposerModel
     let which: PhoneComposerPicker
@@ -180,18 +141,10 @@
       self.which = which
     }
 
-    /// The effort picker's value for "no level": the CLI default.
-    private static let defaultEffort = ""
-
     public var body: some View {
       switch which {
       case .model:
-        PickerSheet(
-          title: "Model",
-          options: composer.models.map { .init(value: $0.value, label: $0.displayName, hint: $0.description) },
-          selected: [composer.pickedModel ?? "default"],
-          emptyMessage: "No agent has reported its models yet."
-        ) { composer.setModel($0) }
+        PhoneModelPickerSheet(composer: composer)
       case .account:
         PickerSheet(
           title: "Account",
@@ -222,14 +175,6 @@
           guard let picked = RemotePermissionMode(rawValue: value) else { return }
           composer.setPermissionMode(picked)
         }
-      case .effort:
-        PickerSheet(
-          title: "Effort",
-          options: ([Self.defaultEffort] + composer.effortLevels).map {
-            .init(value: $0, label: ComposerEffort.label($0 == Self.defaultEffort ? nil : $0))
-          },
-          selected: [composer.effort ?? Self.defaultEffort]
-        ) { composer.setEffort($0 == Self.defaultEffort ? nil : $0) }
       case .project:
         PickerSheet(
           title: "Linked projects",

@@ -55,6 +55,9 @@ public final class ComposerModel {
   @ObservationIgnored private var lastMentionQuery: String?
   /// `/model` with no argument asks the view to open its model picker.
   public var showingModelPicker = false
+  /// The model picker's search and the runner tab it shows; nil is the agent's own runner.
+  public var pickerQuery = ""
+  public var pickerRunnerId: String?
   /// `/usage-limits` opened the limits panel; the next send closes it.
   public var showingUsageLimits = false
   /// A start composer's picks, handed to the agent it starts.

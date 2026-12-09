@@ -33,7 +33,15 @@
             source: .github)
         },
         GalleryStory("composer/dictation") { DictationStory(size: 34) },
-        // The runner picker: each runner's mark, a missing CLI listed disabled.
+        // A running agent's foot: its runner's mark and model in one pill.
+        GalleryStory(
+          "composer/model-pill", fixtures: GalleryFixtures.transcript(.idle).merging(GalleryFixtures.composer) { a, _ in a },
+          setup: { await GalleryFixtures.loadModelPill($0.host) }
+        ) {
+          ChatInputView(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+            .padding(12)
+        },
+        // The runner-and-model sheet: runner marks as tabs (a missing CLI dimmed), the models, effort.
         GalleryStory(
           "composer/start/runner-menu", fixtures: GalleryFixtures.composer, setup: { await $0.host.loadRunners() }
         ) { RunnerSheetStory() },
@@ -202,7 +210,11 @@
     @Environment(HostStore.self) private var host
 
     var body: some View {
-      PickerSheet.runners(host.runners, selected: "cursor") { _ in }
+      let composer = ComposerModel(
+        agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession, host: host,
+        starter: ComposerStarter(defaultMode: "auto", offersCompare: true) { _ in true }, style: .phone)
+      let _ = composer.setEffort("high")
+      PhoneModelPickerSheet(composer: composer)
     }
   }
 #endif

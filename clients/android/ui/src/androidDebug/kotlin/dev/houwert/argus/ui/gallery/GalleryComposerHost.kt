@@ -62,8 +62,13 @@ internal class GalleryComposerHost(
   )
   override val runners = MutableStateFlow(
     listOf(
-      RemoteRunner("codex", "Codex", isCustom = false, models = emptyList(), icon = galleryRunnerIcons["codex"]),
+      RemoteRunner("claude-code", "Claude Code", isCustom = false, models = emptyList(), icon = galleryRunnerIcons["claude-code"]),
       RemoteRunner("gemini", "Gemini CLI", isCustom = false, models = emptyList(), icon = galleryRunnerIcons["gemini"]),
+      RemoteRunner("codex", "Codex", isCustom = false, models = emptyList(), icon = galleryRunnerIcons["codex"]),
+      RemoteRunner(
+        "cursor", "Cursor", isCustom = false, models = emptyList(), icon = galleryRunnerIcons["cursor"], available = false,
+        unavailableReason = "Not installed on this computer",
+      ),
     ),
   )
   override val sessionsByRepo = MutableStateFlow(emptyMap<String, List<RemoteSession>>())
@@ -76,7 +81,7 @@ internal class GalleryComposerHost(
   override fun repoRoot(sessionId: String) = "/Users/me/Work/argus"
   override fun visibleMessages(key: String) = messages.value[key].orEmpty()
   override fun pendingCalls(agentKey: String, messages: List<RemoteMessage>) = emptyList<RemoteToolCall>()
-  override fun lastKnownModels(runnerId: String?) = capabilities.models
+  override fun lastKnownModels(runnerId: String?) = reportedModels[runnerId ?: "claude-code"].orEmpty()
   override fun supportsSideQuestion(agentId: String) = true
   override fun continueRunners(agentId: String) = runners.value
   override fun describe(error: Throwable) = error.message ?: "Failed"
@@ -125,12 +130,21 @@ internal class GalleryComposerHost(
     const val AGENT = "gallery-agent"
     const val SESSION = "gallery-session"
 
+    /** What the other runners last reported, for the picker's tabs. */
+    private val reportedModels: Map<String, List<RemoteModelInfo>> by lazy {
+      mapOf(
+        "claude-code" to capabilities.models,
+        "codex" to listOf(RemoteModelInfo("gpt-5.5", "GPT-5.5", ""), RemoteModelInfo("gpt-5.5-mini", "GPT-5.5 mini", "")),
+        "gemini" to listOf(RemoteModelInfo("gemini-3-pro", "Gemini 3 Pro", ""), RemoteModelInfo("gemini-3-flash", "Gemini 3 Flash", "")),
+      )
+    }
+
     private val capabilities = RemoteAgentCapabilities(
       models = listOf(
         RemoteModelInfo("default", "Default (recommended)", "Opus 5.5 for complex work", supportsEffort = true,
           supportedEffortLevels = listOf("low", "medium", "high", "xhigh", "max"), resolvedModel = "claude-opus-5-5"),
-        RemoteModelInfo("claude-opus-5-5", "Opus", "Most capable", supportsEffort = true,
-          supportedEffortLevels = listOf("low", "medium", "high", "xhigh", "max")),
+        RemoteModelInfo("claude-fable-5-2", "Fable", "Long-form writing", supportsEffort = true,
+          supportedEffortLevels = listOf("low", "medium", "high")),
         RemoteModelInfo("claude-sonnet-5-5", "Sonnet", "Fast and capable", supportsEffort = true,
           supportedEffortLevels = listOf("low", "medium", "high")),
         RemoteModelInfo("claude-haiku-5-5", "Haiku", "Fastest"),

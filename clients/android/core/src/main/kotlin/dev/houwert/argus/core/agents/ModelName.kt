@@ -18,6 +18,9 @@ object ModelName {
   /** An alias by the model it runs, else the CLI's own name for it. */
   fun label(model: RemoteModelInfo): String = model.resolvedModel?.let(::pretty) ?: pretty(model.value) ?: model.displayName
 
+  /** "Claude Opus 5.5" → "Opus 5.5": beside the runner's mark the family goes without saying. */
+  fun short(label: String): String = label.removePrefix("Claude ")
+
   /** What an agent on [value] runs; null [value] is the CLI default. */
   fun label(value: String?, models: List<RemoteModelInfo>): String? {
     val picked = value ?: "default"
