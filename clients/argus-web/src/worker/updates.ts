@@ -46,15 +46,6 @@ const CACHED = {
   cf: { cacheTtl: CACHE_TTL_RELEASE_SECONDS, cacheEverything: true },
 } as RequestInit;
 
-/**
- * The edge cache kept serving a listing from before a release for over an hour
- * despite its TTL, so the URL changes every TTL window: a new release shows
- * within a minute whatever the cache does. GitHub ignores the extra parameter.
- */
-export function cacheWindow(now = Date.now()): string {
-  return String(Math.floor(now / (CACHE_TTL_RELEASE_SECONDS * 1000)));
-}
-
 async function fetchLatestRelease(
   repo: string,
   token: string | undefined,
@@ -67,7 +58,7 @@ async function fetchLatestRelease(
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(
-    `https://api.github.com/repos/${repo}/releases/latest?window=${cacheWindow()}`,
+    `https://api.github.com/repos/${repo}/releases/latest`,
     {
       ...CACHED,
       headers,
@@ -85,7 +76,31 @@ async function fetchLatestRelease(
 const RELEASES_PAGE_SIZE = 100;
 const RELEASES_MAX_PAGES = 10;
 
+/**
+ * One page of releases, newest first. GitHub's listing can trail a new release
+ * by over an hour while `/releases/latest` already has it, so page 1 leads
+ * with the latest release whenever the listing doesn't carry it yet.
+ */
 async function fetchReleasesPage(
+  repo: string,
+  token: string | undefined,
+  page: number,
+): Promise<GitHubRelease[]> {
+  if (page !== 1) {
+    return fetchListingPage(repo, token, page);
+  }
+  const [listing, latest] = await Promise.all([
+    fetchListingPage(repo, token, page),
+    fetchLatestRelease(repo, token).catch(() => null),
+  ]);
+  if (!latest || listing.some((r) => r.tag_name === latest.tag_name)) {
+    return listing;
+  }
+
+  return [latest, ...listing];
+}
+
+async function fetchListingPage(
   repo: string,
   token: string | undefined,
   page: number,
@@ -98,7 +113,7 @@ async function fetchReleasesPage(
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(
-    `https://api.github.com/repos/${repo}/releases?per_page=${RELEASES_PAGE_SIZE}&page=${page}&window=${cacheWindow()}`,
+    `https://api.github.com/repos/${repo}/releases?per_page=${RELEASES_PAGE_SIZE}&page=${page}`,
     {
       ...CACHED,
       headers,
