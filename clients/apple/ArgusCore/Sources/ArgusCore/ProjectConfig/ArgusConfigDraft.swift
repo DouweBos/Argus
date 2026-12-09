@@ -26,6 +26,9 @@ public struct ArgusConfigDraft: Equatable, Sendable {
   /// Build output Argus may delete from this project's worktree folders.
   public var disposable: [DisposableRule] = []
 
+  /// The project's icon, repo-relative; empty lets Argus find one.
+  public var icon = ""
+
   // Runtime
   public var workspaceEnv: [EnvVar] = []
   public var run: [RunCommand] = []

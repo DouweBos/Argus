@@ -4,7 +4,7 @@
  */
 
 /** What a candidate is; manifests name their image inside the file. */
-export type CandidateKind = "appiconset" | "expo" | "image";
+export type CandidateKind = "appiconset" | "expo" | "iconcomposer" | "image";
 
 /** Where an icon came from, for telemetry. */
 export type IconSource =
@@ -13,6 +13,8 @@ export type IconSource =
   | "desktop"
   | "expo"
   | "favicon"
+  | "icon_composer"
+  | "project_setting"
   | "root"
   | "web";
 
@@ -30,6 +32,7 @@ export interface Candidate {
 /** The `git ls-files` pathspecs that can match a candidate; `classify` ignores case too. */
 export const PATHSPECS = [
   ":(glob,icase)**/AppIcon.appiconset/Contents.json",
+  ":(glob,icase)**/*.icon/icon.json",
   ":(glob,icase)**/app.json",
   ":(glob,icase)**/app.config.json",
   ":(glob,icase)**/src-tauri/icons/*.png",
@@ -82,6 +85,11 @@ const FOREIGN = new Set([
 
 /** Deeper than this is too far from the project to speak for it. */
 const MAX_DEPTH = 6;
+/**
+ * A declared Apple app icon says whose it is, so it's trusted deeper: native
+ * targets of monorepos sit at `apps/<app>/targets/native/ios/<App>/…`.
+ */
+const APP_ICON_MAX_DEPTH = 10;
 
 const ANDROID_DENSITY = ["xxxhdpi", "xxhdpi", "xhdpi", "hdpi", "mdpi"];
 const TAURI_SIZES = ["icon.png", "128x128@2x.png", "128x128.png"];
@@ -90,7 +98,7 @@ const TAURI_SIZES = ["icon.png", "128x128@2x.png", "128x128.png"];
 export function classify(path: string): Candidate | null {
   const parts = path.split("/");
   const depth = parts.length - 1;
-  if (depth > MAX_DEPTH) {
+  if (depth > APP_ICON_MAX_DEPTH) {
     return null;
   }
   if (parts.slice(0, -1).some((p) => FOREIGN.has(p.toLowerCase()))) {
@@ -99,16 +107,31 @@ export function classify(path: string): Candidate | null {
   const file = parts[depth]!.toLowerCase();
   const dir = (parts[depth - 1] ?? "").toLowerCase();
 
-  // Tier 1: the app's own declared icon.
+  // Tier 0: an Apple app's declared icon, an asset catalog's or Icon Composer's.
   if (dir === "appicon.appiconset" && file === "contents.json") {
     return {
       path,
       kind: "appiconset",
       source: "app_icon",
-      tier: 1,
+      tier: 0,
       rank: depth * 10,
     };
   }
+  if (dir.endsWith(".icon") && dir.length > 5 && file === "icon.json") {
+    return {
+      path,
+      kind: "iconcomposer",
+      source: "icon_composer",
+      tier: 0,
+      // `AppIcon.icon` is the app's; any other `.icon` is an alternate.
+      rank: depth * 10 + (dir === "appicon.icon" ? 0 : 5),
+    };
+  }
+  if (depth > MAX_DEPTH) {
+    return null;
+  }
+
+  // Tier 1: other declared icons.
   if ((file === "app.json" || file === "app.config.json") && depth <= 2) {
     return {
       path,

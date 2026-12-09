@@ -11,8 +11,9 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
-import { emitHostEvent } from "@argus/host/bus";
+import { addHostEventSink, emitHostEvent } from "@argus/host/bus";
 import { createLogger } from "@argus/host/logger";
+import { loadArgusConfig } from "../session/argusConfig";
 import { git } from "../session/git";
 import { capture } from "../telemetry/telemetry";
 import {
@@ -23,7 +24,14 @@ import {
   expoIcon,
   rankCandidates,
 } from "./candidates";
-import { decodeIcon, encodePng, looksLikeIcon, shrink } from "./image";
+import { iconComposerImages, renderIconComposer } from "./iconComposer";
+import {
+  type Bitmap,
+  decodeIcon,
+  encodePng,
+  looksLikeIcon,
+  shrink,
+} from "./image";
 import { ICON_SCAN_VERSION, loadSavedIcon, saveIcon } from "./store";
 
 const log = createLogger("projectIcon");
@@ -127,6 +135,27 @@ function refresh(repoRoot: string): void {
   inFlight.set(repoRoot, run);
 }
 
+let stopWatching: (() => void) | null = null;
+
+/** Look again as soon as a project's `icon` setting changes, rather than a day later. */
+export function startProjectIconWatch(): void {
+  stopWatching ??= addHostEventSink((channel, args) => {
+    if (channel !== "argus_config:changed") {
+      return;
+    }
+    const change = args[0] as { repoRoot?: string; keys?: string[] } | null;
+    if (change?.repoRoot && change.keys?.includes("icon")) {
+      cache.delete(change.repoRoot);
+      refresh(change.repoRoot);
+    }
+  });
+}
+
+export function stopProjectIconWatch(): void {
+  stopWatching?.();
+  stopWatching = null;
+}
+
 /** Scan a repo for its icon now: base64 PNG, or null. */
 export async function detectProjectIcon(
   repoRoot: string,
@@ -144,9 +173,102 @@ async function exists(dir: string): Promise<boolean> {
   }
 }
 
+/** What the project's `icon` setting points at, as a candidate. */
+export function configuredCandidate(setting: string): Candidate | null {
+  const rel = path.posix
+    .normalize(setting.replace(/\\/g, "/"))
+    .replace(/\/+$/, "");
+  if (rel.startsWith("..") || path.posix.isAbsolute(rel)) {
+    return null;
+  }
+  const lower = rel.toLowerCase();
+  const base = { source: "project_setting" as const, tier: -1, rank: 0 };
+  if (lower.endsWith(".appiconset")) {
+    return { ...base, path: `${rel}/Contents.json`, kind: "appiconset" };
+  }
+  if (lower.endsWith(".icon")) {
+    return { ...base, path: `${rel}/icon.json`, kind: "iconcomposer" };
+  }
+  if (lower.endsWith("contents.json")) {
+    return { ...base, path: rel, kind: "appiconset" };
+  }
+  if (lower.endsWith("icon.json")) {
+    return { ...base, path: rel, kind: "iconcomposer" };
+  }
+  if (lower.endsWith(".json")) {
+    return { ...base, path: rel, kind: "expo" };
+  }
+
+  return { ...base, path: rel, kind: "image" };
+}
+
+function configuredIcon(repoRoot: string): Candidate | null {
+  try {
+    const setting = loadArgusConfig(repoRoot).icon;
+
+    return setting ? configuredCandidate(setting) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function iconOf(
+  repoRoot: string,
+  candidate: Candidate,
+): Promise<string | null> {
+  if (candidate.kind === "iconcomposer") {
+    return composedIcon(repoRoot, candidate.path);
+  }
+  for (const file of await imagesOf(repoRoot, candidate)) {
+    const icon = await readIcon(repoRoot, file);
+    if (icon) {
+      return icon;
+    }
+  }
+
+  return null;
+}
+
+/** An Icon Composer icon flattened; its layers live in `Assets/` beside `icon.json`. */
+async function composedIcon(
+  repoRoot: string,
+  iconJsonPath: string,
+): Promise<string | null> {
+  const text = await readText(path.join(repoRoot, iconJsonPath));
+  if (!text) {
+    return null;
+  }
+  const assets = path.join(repoRoot, path.dirname(iconJsonPath), "Assets");
+  const layers = new Map<string, Bitmap | null>();
+  try {
+    // Read every layer up front: the renderer is synchronous.
+    for (const name of iconComposerImages(text)) {
+      const full = path.join(assets, name);
+      if (!full.startsWith(assets + path.sep) || layers.has(name)) {
+        continue;
+      }
+      layers.set(name, await readBitmap(full));
+    }
+    const bitmap = renderIconComposer(text, (n) => layers.get(n) ?? null);
+
+    return bitmap && looksLikeIcon(bitmap)
+      ? encodePng(bitmap).toString("base64")
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 async function findProjectIcon(
   repoRoot: string,
 ): Promise<{ icon: string; source: IconSource } | null> {
+  const configured = configuredIcon(repoRoot);
+  if (configured) {
+    const icon = await iconOf(repoRoot, configured).catch(() => null);
+    if (icon) {
+      return { icon, source: configured.source };
+    }
+  }
   let listed: string;
   try {
     listed = await git(repoRoot, ["ls-files", "-z", "--", ...PATHSPECS]);
@@ -161,11 +283,9 @@ async function findProjectIcon(
   }
   const candidates = rankCandidates(listed.split("\0").filter(Boolean));
   for (const candidate of candidates) {
-    for (const file of await imagesOf(repoRoot, candidate)) {
-      const icon = await readIcon(repoRoot, file);
-      if (icon) {
-        return { icon, source: candidate.source };
-      }
+    const icon = await iconOf(repoRoot, candidate);
+    if (icon) {
+      return { icon, source: candidate.source };
     }
   }
 
@@ -199,17 +319,26 @@ async function imagesOf(
   }
 }
 
+async function readBitmap(full: string): Promise<Bitmap | null> {
+  try {
+    const stat = await fs.stat(full);
+    if (!stat.isFile() || stat.size > MAX_BYTES) {
+      return null;
+    }
+
+    return decodeIcon(await fs.readFile(full));
+  } catch {
+    return null;
+  }
+}
+
 async function readIcon(
   repoRoot: string,
   file: string,
 ): Promise<string | null> {
   const full = path.join(repoRoot, file);
   try {
-    const stat = await fs.stat(full);
-    if (!stat.isFile() || stat.size > MAX_BYTES) {
-      return null;
-    }
-    const bitmap = decodeIcon(await fs.readFile(full));
+    const bitmap = await readBitmap(full);
     if (!bitmap || !looksLikeIcon(bitmap)) {
       return null;
     }

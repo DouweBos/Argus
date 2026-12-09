@@ -7,7 +7,7 @@ extension ArgusConfigDraft {
   /// Every key the draft owns. Anything else in the file is left untouched.
   static let ownedKeys: Set<String> = [
     "setup", "teardown", "terminals", "run", "workspace_env", "related_projects",
-    "browser_url", "browser_presets", "simulator_deeplinks",
+    "browser_url", "browser_presets", "simulator_deeplinks", "icon",
     "auto_continue_on_limit", "auto_switch_account_on_limit", "protected_branches", "protect_default_branch", "default_base_branch",
     "single_runtime", "auto_fetch_minutes", "new_agent_workspace",
     "release_note_patterns", "llm", "tools", "automations", "worktree_pool",
@@ -54,6 +54,7 @@ extension ArgusConfigDraft {
       Terminal(name: $0["name"]?.stringValue ?? "", dir: $0["dir"]?.stringValue ?? "")
     }
     browserUrl = raw["browser_url"]?.stringValue ?? ""
+    icon = raw["icon"]?.stringValue ?? ""
     browserPresets = Self.objects(raw["browser_presets"]).map {
       BrowserPreset(
         key: $0["id"]?.stringValue ?? "",
@@ -127,6 +128,7 @@ extension ArgusConfigDraft {
       ])
     }))
     set("browser_url", Self.trimmed(browserUrl))
+    set("icon", Self.trimmed(icon))
     set("browser_presets", Self.nonEmpty(browserPresets.compactMap(Self.presetValue)))
     set("simulator_deeplinks", Self.nonEmpty(Self.deeplinkValues(deeplinks)))
     set("new_agent_workspace", newAgentWorkspace.isEmpty ? nil : .string(newAgentWorkspace))

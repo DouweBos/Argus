@@ -842,7 +842,9 @@ export interface EventMap {
       | "desktop"
       | "expo"
       | "favicon"
+      | "icon_composer"
       | "none"
+      | "project_setting"
       | "root"
       | "web";
   };

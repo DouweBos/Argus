@@ -2205,6 +2205,7 @@ extension ArgusProtocol {
     public var run: [ArgusRunCommand]
     public var relatedProjects: [RelatedProject]?
     public var browserUrl: String?
+    public var icon: String?
     public var browserPresets: [BrowserPresetConfig]
     public var protectedBranches: [String]
     public var defaultBaseBranch: String?
@@ -2230,6 +2231,7 @@ extension ArgusProtocol {
       case run = "run"
       case relatedProjects = "related_projects"
       case browserUrl = "browser_url"
+      case icon = "icon"
       case browserPresets = "browser_presets"
       case protectedBranches = "protected_branches"
       case defaultBaseBranch = "default_base_branch"
@@ -2248,7 +2250,7 @@ extension ArgusProtocol {
       case diskCleanup = "disk_cleanup"
     }
 
-    public init(setup: ArgusSetupConfig, teardown: TeardownConfig? = nil, terminals: [ArgusTerminalConfig], workspaceEnv: [WorkspaceEnvConfig], run: [ArgusRunCommand], relatedProjects: [RelatedProject]? = nil, browserUrl: String? = nil, browserPresets: [BrowserPresetConfig], protectedBranches: [String], defaultBaseBranch: String? = nil, singleRuntime: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, autoContinueOnLimit: Bool? = nil, autoSwitchAccountOnLimit: Bool? = nil, protectDefaultBranch: Bool? = nil, releaseNotePatterns: [ReleaseNotePatternConfig], simulatorDeeplinks: [SimulatorDeeplinkConfig], autoFetchMinutes: Double? = nil, llm: ArgusLlmConfig? = nil, tools: ArgusConfigTools? = nil, automations: ProjectAutomationConfig? = nil, worktreePool: WorktreePoolConfig? = nil, diskCleanup: DiskCleanupConfig? = nil) {
+    public init(setup: ArgusSetupConfig, teardown: TeardownConfig? = nil, terminals: [ArgusTerminalConfig], workspaceEnv: [WorkspaceEnvConfig], run: [ArgusRunCommand], relatedProjects: [RelatedProject]? = nil, browserUrl: String? = nil, icon: String? = nil, browserPresets: [BrowserPresetConfig], protectedBranches: [String], defaultBaseBranch: String? = nil, singleRuntime: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, autoContinueOnLimit: Bool? = nil, autoSwitchAccountOnLimit: Bool? = nil, protectDefaultBranch: Bool? = nil, releaseNotePatterns: [ReleaseNotePatternConfig], simulatorDeeplinks: [SimulatorDeeplinkConfig], autoFetchMinutes: Double? = nil, llm: ArgusLlmConfig? = nil, tools: ArgusConfigTools? = nil, automations: ProjectAutomationConfig? = nil, worktreePool: WorktreePoolConfig? = nil, diskCleanup: DiskCleanupConfig? = nil) {
       self.setup = setup
       self.teardown = teardown
       self.terminals = terminals
@@ -2256,6 +2258,7 @@ extension ArgusProtocol {
       self.run = run
       self.relatedProjects = relatedProjects
       self.browserUrl = browserUrl
+      self.icon = icon
       self.browserPresets = browserPresets
       self.protectedBranches = protectedBranches
       self.defaultBaseBranch = defaultBaseBranch
@@ -2283,6 +2286,7 @@ extension ArgusProtocol {
       try c.encode(run, forKey: .run)
       try c.encodeIfPresent(relatedProjects, forKey: .relatedProjects)
       try c.encodeIfPresent(browserUrl, forKey: .browserUrl)
+      try c.encodeIfPresent(icon, forKey: .icon)
       try c.encode(browserPresets, forKey: .browserPresets)
       try c.encode(protectedBranches, forKey: .protectedBranches)
       try c.encodeIfPresent(defaultBaseBranch, forKey: .defaultBaseBranch)

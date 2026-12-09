@@ -362,6 +362,11 @@ export interface ArgusConfig {
   related_projects?: RelatedProject[];
   /** Default URL to load in the embedded web browser (e.g. "http://localhost:3000"). */
   browser_url?: string | null;
+  /**
+   * The project's icon, repo-relative: a PNG or ICO, an `.appiconset` or an
+   * Icon Composer `.icon` folder. Absent lets Argus find one.
+   */
+  icon?: string | null;
   /** Custom browser device presets for the web browser panel. */
   browser_presets: BrowserPresetConfig[];
   /**
@@ -551,6 +556,7 @@ export function defaultArgusConfig(): ArgusConfig {
     run: [],
     related_projects: [],
     browser_url: null,
+    icon: null,
     browser_presets: [],
     protected_branches: [],
     default_base_branch: null,

@@ -85,6 +85,7 @@ tool also save to this Mac, never to the repo.
 
 | Field                                       | Editable in dialog?     |
 | ------------------------------------------- | ----------------------- |
+| `icon`                                      | yes (Icon)              |
 | `setup.copy` / `symlink` / `commands`       | yes (Setup)             |
 | `worktree_pool`                             | yes (Reusable folders)  |
 | `disk_cleanup`                              | yes (Disk cleanup)      |
@@ -353,6 +354,22 @@ e.g. the backend's dev server with `trigger_run` rather than from Bash.
 | ------------- | -------- | -------- | --------------------------------------------------------------- |
 | `path`        | `string` | required | Relative path from this repo's root to the related repo's root. |
 | `description` | `string` | required | One-line description shown to spawned agents.                   |
+
+---
+
+## `icon` — the project's icon
+
+Shown next to the project's name in the sidebar, pickers and on the phones.
+Left out, Argus finds one among the repo's tracked files: an Apple app icon
+(an `AppIcon.appiconset`, or an Icon Composer `AppIcon.icon`, flattened with
+its background), then Expo, Tauri and Electron icons, Android's launcher icon,
+the web app's icons and finally the favicon. Set it when Argus picks the wrong
+one or finds none: a repo-relative PNG or ICO, an `.appiconset` or an `.icon`
+folder. A change shows straight away; a found icon is checked again daily.
+
+```jsonc
+"icon": "apps/ios/App/Assets.xcassets/AppIcon.appiconset"
+```
 
 ---
 

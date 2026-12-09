@@ -159,6 +159,7 @@ extension ProjectSettingsSheet {
 }
 
 enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
+  case icon
   case setup, teardown, worktreePool, diskCleanup, workspaceEnv
   case run, terminals, browser, deeplinks
   case branchProtection, releaseNotes, agent, llm, relatedProjects, automations, tools
@@ -169,6 +170,7 @@ enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
 
   var title: String {
     switch self {
+    case .icon: "Icon"
     case .setup: "Setup"
     case .teardown: "Teardown"
     case .worktreePool: "Reusable folders"
@@ -193,6 +195,7 @@ enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
 
   var icon: String {
     switch self {
+    case .icon: "app.dashed"
     case .setup: "folder"
     case .teardown: "trash"
     case .worktreePool: "arrow.triangle.2.circlepath"
@@ -218,6 +221,7 @@ enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
   /// The config keys the section edits; empty for personal and reference sections.
   var configKeys: [String] {
     switch self {
+    case .icon: ["icon"]
     case .setup: ["setup"]
     case .teardown: ["teardown"]
     case .worktreePool: ["worktree_pool"]
@@ -239,6 +243,7 @@ enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
   }
 
   static let groups: [(title: String, sections: [ProjectSettingsSection])] = [
+    ("Project", [.icon]),
     ("Workspace", [.setup, .teardown, .worktreePool, .diskCleanup, .workspaceEnv]),
     ("Runtime", [.run, .terminals, .browser, .deeplinks]),
     ("Workflow", [.branchProtection, .releaseNotes, .agent, .llm, .relatedProjects, .automations, .tools]),
@@ -260,6 +265,7 @@ struct ProjectSettingsDetail: View {
   var body: some View {
     Form {
       switch section {
+      case .icon: IconSection(draft: $settings.draft, repoRoot: settings.repoRoot)
       case .setup: SetupSection(draft: $settings.draft)
       case .teardown: TeardownSection(draft: $settings.draft)
       case .worktreePool: WorktreePoolSection(draft: $settings.draft)

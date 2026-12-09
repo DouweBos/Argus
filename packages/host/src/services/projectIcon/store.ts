@@ -15,7 +15,7 @@ const log = createLogger("projectIcon");
  * Bump when the detection rules change, so every project is scanned again
  * (its saved icon still shows until the new answer lands).
  */
-export const ICON_SCAN_VERSION = 1;
+export const ICON_SCAN_VERSION = 2;
 
 export interface SavedIcon {
   version: number;

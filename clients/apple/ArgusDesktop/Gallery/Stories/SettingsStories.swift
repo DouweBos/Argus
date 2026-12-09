@@ -91,6 +91,7 @@
         projectSheet("disk-cleanup", repoFile: true, section: .diskCleanup),
         projectSheet("branch-protection", repoFile: true, section: .branchProtection),
         projectSheet("agent", repoFile: true, section: .agent),
+        projectSheet("icon", repoFile: true, section: .icon),
       ]
     }
 
@@ -113,6 +114,7 @@
     }
 
     private static let projectConfig: [String: JSONValue] = [
+      "icon": .string("assets/app-icons/AppIconBlue.png"),
       "setup": .object([
         "copy": .array([.string("node_modules"), .string("ios/Pods")]),
         "symlink": .array([.string(".env.local")]),

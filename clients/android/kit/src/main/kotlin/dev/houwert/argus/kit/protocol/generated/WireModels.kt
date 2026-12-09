@@ -856,6 +856,7 @@ data class ArgusConfig(
   @SerialName("run") val run: List<ArgusRunCommand>,
   @SerialName("related_projects") val relatedProjects: List<RelatedProject>? = null,
   @SerialName("browser_url") val browserUrl: String? = null,
+  @SerialName("icon") val icon: String? = null,
   @SerialName("browser_presets") val browserPresets: List<BrowserPresetConfig>,
   @SerialName("protected_branches") val protectedBranches: List<String>,
   @SerialName("default_base_branch") val defaultBaseBranch: String? = null,

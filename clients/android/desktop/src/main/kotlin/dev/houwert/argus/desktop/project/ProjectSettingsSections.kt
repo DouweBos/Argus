@@ -68,6 +68,11 @@ fun ProjectSectionContent(model: ProjectSettingsModel, section: ProjectSection) 
       }
     }
     ProjectSection.Workspace -> {
+      SettingsGroup(title = "Icon", footer = "Shown next to the project's name. Empty uses the app icon or favicon Argus finds; or a PNG or ICO, an .appiconset or an Icon Composer .icon in the repo.") {
+        SettingsRow("File", stacked = true) {
+          ThemedTextField(draft.icon, { v -> edit { it.copy(icon = v) } }, "Found automatically", Modifier.fillMaxWidth(), mono = true, input = TextInput.Code)
+        }
+      }
       SettingsGroup(title = "Browser") {
         SettingsRow("Start page", stacked = true) {
           ThemedTextField(draft.browserUrl, { v -> edit { it.copy(browserUrl = v) } }, "http://localhost:5173", Modifier.fillMaxWidth(), mono = true, input = TextInput.Code)

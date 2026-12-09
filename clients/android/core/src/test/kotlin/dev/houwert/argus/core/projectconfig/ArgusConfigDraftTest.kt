@@ -28,8 +28,8 @@ class ArgusConfigDraftTest {
     val file = raw("""{ "browser_url": "http://a", "run": [{ "title": "Dev", "command": "pnpm dev" }] }""")
     val initial = ArgusConfigDraft.from(file)
     assertTrue(initial.editedKeys(initial, file).isEmpty())
-    val draft = initial.copy(browserUrl = "http://b", singleRuntime = true)
-    assertEquals(listOf("browser_url", "single_runtime"), draft.editedKeys(initial, file))
+    val draft = initial.copy(browserUrl = "http://b", singleRuntime = true, icon = "art/icon.png")
+    assertEquals(listOf("browser_url", "icon", "single_runtime"), draft.editedKeys(initial, file))
   }
 
   @Test

@@ -183,6 +183,12 @@ export const ArgusConfig = z.object({
     .string()
     .nullish()
     .describe("Default URL to load in the embedded web browser."),
+  icon: z
+    .string()
+    .nullish()
+    .describe(
+      "The project's icon, repo-relative: a PNG or ICO, an .appiconset or an Icon Composer .icon folder.",
+    ),
   browser_presets: z
     .array(BrowserPresetConfig)
     .describe("Custom browser device presets for the web browser panel."),

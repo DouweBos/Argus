@@ -86,6 +86,10 @@ import {
   isOutsideMcpRoute,
 } from "./services/mcp/outside/endpoint";
 import { startMcpServer, stopMcpServer } from "./services/mcp/server";
+import {
+  startProjectIconWatch,
+  stopProjectIconWatch,
+} from "./services/projectIcon/detect";
 import { disconnectDevice } from "./services/remote/gateway";
 import { setOutsideHttpHandler } from "./services/remote/localGatewayServer";
 import {
@@ -327,6 +331,7 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
   startLineAttribution();
   startLiveActivities();
   startWarmPolicy({ spawn: spawnSpare });
+  startProjectIconWatch();
   startIdlePause();
   startLimitAutoSwitch();
   startUsageWarnings();
@@ -392,6 +397,7 @@ export function stopHostServices(): void {
   stopHostConversations();
   stopLiveActivities();
   stopWarmPolicy();
+  stopProjectIconWatch();
   stopIdlePause();
   stopLinearMentions();
   stopDutyReports();

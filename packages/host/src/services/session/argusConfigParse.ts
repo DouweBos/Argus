@@ -70,6 +70,10 @@ export function parseArgusConfig(
     run,
     related_projects: normalizeRelatedProjects(parsed.related_projects),
     browser_url: (parsed.browser_url as string) ?? null,
+    icon:
+      typeof parsed.icon === "string" && parsed.icon.trim()
+        ? parsed.icon.trim()
+        : null,
     browser_presets: normalizeBrowserPresets(parsed.browser_presets),
     protected_branches: normalizeProtectedBranches(parsed.protected_branches),
     default_base_branch: normalizeDefaultBaseBranch(parsed.default_base_branch),
@@ -157,6 +161,7 @@ export function mergeConfig(
       local.related_projects ?? [],
     ),
     browser_url: local.browser_url ?? base.browser_url,
+    icon: local.icon ?? base.icon ?? null,
     browser_presets: dedupBrowserPresets(
       base.browser_presets,
       local.browser_presets,

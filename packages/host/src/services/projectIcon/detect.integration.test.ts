@@ -121,6 +121,98 @@ describe("detectProjectIcon", () => {
     expect(PNG.sync.read(Buffer.from(found!, "base64")).width).toBe(64);
   });
 
+  it("puts an Apple app icon before a shallower Expo icon", async () => {
+    write("runtime/app.json", JSON.stringify({ expo: { icon: "./icon.png" } }));
+    write("runtime/icon.png", icon(256, [0, 128, 0]));
+    write(
+      "apps/ios/App/Resources/Assets.xcassets/AppIcon.appiconset/Contents.json",
+      JSON.stringify({ images: [{ filename: "Icon.png", size: "1024x1024" }] }),
+    );
+    write(
+      "apps/ios/App/Resources/Assets.xcassets/AppIcon.appiconset/Icon.png",
+      icon(256, [255, 0, 0]),
+    );
+    track(".");
+
+    expect(colourOf((await detectProjectIcon(repo))!)).toEqual([255, 0, 0]);
+  });
+
+  it("finds an app icon deep in a monorepo's native target", async () => {
+    const dir =
+      "apps/plex/targets/native/ios/Plex/Images.xcassets/AppIcon.appiconset";
+    write(
+      `${dir}/Contents.json`,
+      JSON.stringify({ images: [{ filename: "Icon.png", size: "1024x1024" }] }),
+    );
+    write(`${dir}/Icon.png`, icon(256, [255, 0, 0]));
+    track(".");
+
+    expect(colourOf((await detectProjectIcon(repo))!)).toEqual([255, 0, 0]);
+  });
+
+  it("flattens an Icon Composer icon: its fill under its layers", async () => {
+    const glyph = new Uint8Array(1024 * 1024 * 4);
+    for (let y = 384; y < 640; y++) {
+      for (let x = 384; x < 640; x++) {
+        glyph.set([0, 0, 255, 255], (y * 1024 + x) * 4);
+      }
+    }
+    write(
+      "app/App/AppIcon.icon/icon.json",
+      JSON.stringify({
+        "fill-specializations": [
+          { value: { solid: "srgb:1.0,0.0,0.0,1.0" } },
+          { appearance: "dark", value: { solid: "srgb:0,0,0,1" } },
+        ],
+        groups: [
+          {
+            layers: [
+              {
+                "image-name-specializations": [
+                  { value: "glyph.png" },
+                  { appearance: "dark", value: "glyph-dark.png" },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    write(
+      "app/App/AppIcon.icon/Assets/glyph.png",
+      encodePng({ width: 1024, height: 1024, data: glyph }),
+    );
+    track(".");
+
+    const png = PNG.sync.read(
+      Buffer.from((await detectProjectIcon(repo))!, "base64"),
+    );
+    const at = (x: number, y: number) => [
+      ...png.data.subarray(
+        (y * png.width + x) * 4,
+        (y * png.width + x) * 4 + 3,
+      ),
+    ];
+    expect(at(2, 2)).toEqual([255, 0, 0]);
+    expect(at(png.width / 2, png.height / 2)).toEqual([0, 0, 255]);
+  });
+
+  it("uses the project's icon setting over anything it finds", async () => {
+    write(
+      "ios/Assets.xcassets/AppIcon.appiconset/Contents.json",
+      JSON.stringify({ images: [{ filename: "Icon.png", size: "1024x1024" }] }),
+    );
+    write(
+      "ios/Assets.xcassets/AppIcon.appiconset/Icon.png",
+      icon(256, [255, 0, 0]),
+    );
+    write("art/app-icons/Blue.png", icon(256, [0, 0, 255]));
+    write(".argus.json", JSON.stringify({ icon: "art/app-icons/Blue.png" }));
+    track(".");
+
+    expect(colourOf((await detectProjectIcon(repo))!)).toEqual([0, 0, 255]);
+  });
+
   it("follows an Expo config to its icon", async () => {
     write("app.json", JSON.stringify({ expo: { icon: "./assets/brand.png" } }));
     write("assets/brand.png", icon(256, [0, 128, 0]));

@@ -31,6 +31,8 @@ data class ArgusConfigDraft(
   val singleRuntime: Boolean = false,
   val terminals: List<Terminal> = emptyList(),
   val browserUrl: String = "",
+  /** The project's icon, repo-relative; empty lets Argus find one. */
+  val icon: String = "",
   val browserPresets: List<BrowserPreset> = emptyList(),
   val deeplinks: List<Deeplink> = emptyList(),
   val protectedBranches: List<Item> = emptyList(),
@@ -115,6 +117,7 @@ data class ArgusConfigDraft(
       ),
     )
     set("browser_url", trimmed(browserUrl))
+    set("icon", trimmed(icon))
     set("browser_presets", nonEmpty(browserPresets.mapNotNull(::presetValue)))
     set("simulator_deeplinks", nonEmpty(deeplinkValues(deeplinks)))
     set("new_agent_workspace", newAgentWorkspace.takeIf { it.isNotEmpty() }?.let(::JsonPrimitive))
@@ -166,7 +169,7 @@ data class ArgusConfigDraft(
     )
 
     internal val OWNED_KEYS = setOf(
-      "setup", "teardown", "terminals", "run", "workspace_env", "related_projects", "browser_url", "browser_presets",
+      "setup", "teardown", "terminals", "run", "workspace_env", "related_projects", "browser_url", "browser_presets", "icon",
       "simulator_deeplinks", "auto_continue_on_limit", "auto_switch_account_on_limit", "protected_branches",
       "protect_default_branch", "default_base_branch", "single_runtime", "auto_fetch_minutes", "release_note_patterns",
       "llm", "tools", "automations", "worktree_pool", "disk_cleanup", "new_agent_workspace",
@@ -202,6 +205,7 @@ data class ArgusConfigDraft(
         singleRuntime = raw["single_runtime"].bool ?: false,
         terminals = objects(raw["terminals"]).map { Terminal(it["name"].str.orEmpty(), it["dir"].str.orEmpty()) },
         browserUrl = raw["browser_url"].str.orEmpty(),
+        icon = raw["icon"].str.orEmpty(),
         browserPresets = objects(raw["browser_presets"]).map {
           BrowserPreset(it["id"].str.orEmpty(), it["label"].str.orEmpty(), text(it["width"]), text(it["height"]), it["user_agent"].str.orEmpty())
         },

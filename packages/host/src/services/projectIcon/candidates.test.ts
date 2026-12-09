@@ -22,6 +22,20 @@ describe("rankCandidates", () => {
     ]);
   });
 
+  it("puts the app's own Icon Composer icon before an alternate", () => {
+    const ranked = rankCandidates([
+      "app/App/Alternate.icon/icon.json",
+      "app/App/AppIcon.icon/icon.json",
+      "app.json",
+    ]);
+
+    expect(ranked.map((c) => c.path)).toEqual([
+      "app/App/AppIcon.icon/icon.json",
+      "app/App/Alternate.icon/icon.json",
+      "app.json",
+    ]);
+  });
+
   it("prefers the shallower of two matches in a tier", () => {
     const ranked = rankCandidates([
       "apps/site/public/favicon.ico",
