@@ -88,7 +88,7 @@ export class StatusReactions {
       warn(
         "[slack] the app lacks reactions:write; showing status messages until it is updated",
       );
-      this.deps.telemetry.statusFallback();
+      this.deps.telemetry.statusFallback("missing_scope");
     }
   }
 }

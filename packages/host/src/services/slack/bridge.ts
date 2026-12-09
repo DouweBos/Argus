@@ -1,9 +1,10 @@
 /**
- * An agent's turn, mirrored into its Slack thread: one status reaction on the
- * message that asked, swapped as the work moves (throttled, never per tool
- * call), the final reply as mrkdwn carrying the session's links, and
+ * An agent's turn, mirrored into its Slack thread: Slack's thread status
+ * ("Argus is editing files"), changed as the work moves (throttled, never per
+ * tool call), the final reply as mrkdwn carrying the session's links, and
  * permission prompts as Approve / Deny buttons that stay in step with the Mac
- * and the phone. An app without `reactions:write` gets a status message instead.
+ * and the phone. A workspace that refuses thread status gets a status reaction
+ * on the asking message, and one without `reactions:write` a status message.
  */
 
 import type { SlackBlock } from "./api";
@@ -26,12 +27,14 @@ import { markdownToMrkdwn, truncateMrkdwn } from "./mrkdwn";
 import { PermissionPosts } from "./permissionPosts";
 import {
   ACTIVITY_REACTION,
+  ACTIVITY_STATUS,
   type Activity,
   activityForStreamLine,
   FINAL_ACTIVITIES,
   resultOfStreamLine,
 } from "./progress";
 import { StatusReactions } from "./statusReaction";
+import { ThreadStatus } from "./threadStatus";
 
 /** Slack shows up to 40k, but a long wall in a thread helps nobody. */
 export const REPLY_LIMIT = 3500;
@@ -40,24 +43,28 @@ const AGENT_CHANNEL = /^agent:([a-z-]+):(.+)$/;
 
 interface Turn {
   activity: Activity;
-  /** A reaction on the asking message, or the fallback status message. */
-  mode: "message" | "reaction";
+  /** Slack's thread status, a reaction on the asking message, or a status message. */
+  mode: "message" | "reaction" | "status";
   /** The message that asked, when the turn knows it. */
   askTs: string | null;
   /** The reaction name or activity last shown. */
   shown: string | null;
   lastUpdate: number;
   timer: ReturnType<typeof setTimeout> | null;
+  /** Stops re-sending the thread status. */
+  stopRefresh: (() => void) | null;
   result: { text: string; failed: boolean } | null;
 }
 
 export class ThreadBridge {
   private turns = new Map<string, Turn>();
   private readonly reactions: StatusReactions;
+  private readonly status: ThreadStatus;
   private readonly prompts: PermissionPosts;
 
   constructor(private readonly deps: SlackBotDeps) {
     this.reactions = new StatusReactions(deps);
+    this.status = new ThreadStatus(deps);
     this.prompts = new PermissionPosts(deps, (agentId, waiting) => {
       const turn = waiting ? this.turnFor(agentId) : this.turns.get(agentId);
       if (!turn || (!waiting && turn.activity !== "waiting")) {
@@ -127,29 +134,50 @@ export class ThreadBridge {
   }
 
   /**
-   * A new turn starts: 👀 on the message that asked (`askTs`), or, when the
-   * app can't react, a status message at the bottom of the thread.
+   * A new turn starts: "is starting up" under the thread, else 👀 on the
+   * message that asked (`askTs`), else a status message at the bottom.
    */
   async beginTurn(thread: SlackThread, askTs: string): Promise<void> {
-    const reacted = await this.reactions.show(
-      thread,
-      askTs,
-      ACTIVITY_REACTION.starting,
-    );
-    if (!reacted) {
-      await this.postStatusMessage(thread);
-    }
+    const mode = await this.showStarting(thread, askTs);
     if (thread.agentId) {
       const turn = this.turnFor(thread.agentId);
       turn.activity = "thinking";
-      turn.mode = reacted ? "reaction" : "message";
+      turn.mode = mode;
       turn.askTs = askTs;
-      if (reacted) {
-        turn.shown = ACTIVITY_REACTION.starting;
+      if (mode !== "message") {
+        turn.shown =
+          mode === "status"
+            ? this.statusText(thread, "starting")
+            : ACTIVITY_REACTION.starting;
         turn.lastUpdate = this.now();
         this.scheduleStatus(thread.agentId);
       }
     }
+  }
+
+  private async showStarting(
+    thread: SlackThread,
+    askTs: string,
+  ): Promise<Turn["mode"]> {
+    if (await this.status.set(thread, this.statusText(thread, "starting"))) {
+      return "status";
+    }
+    if (await this.reactions.show(thread, askTs, ACTIVITY_REACTION.starting)) {
+      return "reaction";
+    }
+    await this.postStatusMessage(thread);
+
+    return "message";
+  }
+
+  /** What follows the bot's name; a teammate's thread names who's being asked. */
+  private statusText(thread: SlackThread, activity: Activity): string {
+    const name = thread.teammate?.name;
+    if (name && (activity === "starting" || activity === "thinking")) {
+      return `is asking ${name}`;
+    }
+
+    return ACTIVITY_STATUS[activity] ?? "";
   }
 
   private async postStatusMessage(thread: SlackThread): Promise<void> {
@@ -214,16 +242,25 @@ export class ThreadBridge {
     this.scheduleStatus(info.agent_id);
   }
 
+  private defaultMode(): Turn["mode"] {
+    if (this.status.available) {
+      return "status";
+    }
+
+    return this.reactions.available ? "reaction" : "message";
+  }
+
   private turnFor(agentId: string): Turn {
     let turn = this.turns.get(agentId);
     if (!turn) {
       turn = {
         activity: "starting",
-        mode: this.reactions.available ? "reaction" : "message",
+        mode: this.defaultMode(),
         askTs: null,
         shown: null,
         lastUpdate: 0,
         timer: null,
+        stopRefresh: null,
         result: null,
       };
       this.turns.set(agentId, turn);
@@ -265,6 +302,9 @@ export class ThreadBridge {
     if (!thread?.sessionId || !turn) {
       return;
     }
+    if (turn.mode === "status" && (await this.showThreadStatus(thread, turn))) {
+      return;
+    }
     if (turn.mode === "reaction") {
       const name = ACTIVITY_REACTION[turn.activity];
       if (turn.shown === name) {
@@ -300,6 +340,35 @@ export class ThreadBridge {
     }
   }
 
+  /**
+   * Waiting on you and a finished turn show nothing: the prompt or reply is
+   * the news. False when Slack refused it, and the turn falls back to reactions.
+   */
+  private async showThreadStatus(
+    thread: SlackThread,
+    turn: Turn,
+  ): Promise<boolean> {
+    const text = this.statusText(thread, turn.activity);
+    if (turn.shown === text) {
+      return true;
+    }
+    turn.stopRefresh?.();
+    turn.stopRefresh = null;
+    turn.shown = text;
+    turn.lastUpdate = this.now();
+    if (!(await this.status.set(thread, text))) {
+      turn.mode = this.reactions.available ? "reaction" : "message";
+      turn.shown = null;
+
+      return false;
+    }
+    if (text) {
+      turn.stopRefresh = this.status.keepAlive(thread, text);
+    }
+
+    return true;
+  }
+
   private statusChanged(
     thread: SlackThread,
     agentId: string,
@@ -326,7 +395,7 @@ export class ThreadBridge {
       const live = this.turns.has(agentId);
       const turn = this.turnFor(agentId);
       // Stopping an idle agent doesn't undo how its last turn ended.
-      if (status === "stopped" && !live && turn.mode === "reaction") {
+      if (status === "stopped" && !live && turn.mode !== "message") {
         this.turns.delete(agentId);
 
         return;
@@ -340,7 +409,7 @@ export class ThreadBridge {
           crashFailure(null, this.now()),
           turn,
         );
-      } else if (turn.mode === "reaction") {
+      } else if (turn.mode !== "message") {
         // No status message carries the links, so the stop gets a short reply.
         posted = this.postReply(thread, agentId, "Stopped.");
       }
@@ -373,7 +442,7 @@ export class ThreadBridge {
 
       return;
     }
-    if (turn.mode === "reaction") {
+    if (turn.mode !== "message") {
       await this.postReply(thread, agentId, result.text);
     } else {
       try {
@@ -467,7 +536,7 @@ export class ThreadBridge {
   ): Promise<void> {
     // Without a status message, the failure carries Delete session.
     const deletion =
-      turn.mode === "reaction" ? await this.deletionFor(thread) : null;
+      turn.mode !== "message" ? await this.deletionFor(thread) : null;
     try {
       await this.deps.api.postMessage({
         channel: thread.channel,
@@ -502,6 +571,7 @@ export class ThreadBridge {
       this.deps.threads.put(thread.channel, thread.threadTs, { resumeRef });
     }
     await this.showStatus(agentId);
+    turn.stopRefresh?.();
     this.turns.delete(agentId);
   }
 
@@ -510,6 +580,7 @@ export class ThreadBridge {
       if (turn.timer) {
         clearTimeout(turn.timer);
       }
+      turn.stopRefresh?.();
     }
     this.turns.clear();
     this.prompts.dispose();

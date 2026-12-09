@@ -1,6 +1,6 @@
 /**
  * What the agent is doing, in a few words, read off its stream. Slack shows
- * this as a reaction (or, without the scope, a status message) instead of
+ * this as a thread status (or a reaction, or a status message) instead of
  * every tool call.
  */
 
@@ -33,6 +33,21 @@ export const ACTIVITY_LABEL: Record<Activity, string> = {
   done: "Done",
   failed: "Stopped with an error",
   stopped: "Stopped",
+};
+
+/**
+ * The thread status Slack shows after the bot's name ("Argus is reading
+ * files"), for the activities that are work in progress.
+ */
+export const ACTIVITY_STATUS: Partial<Record<Activity, string>> = {
+  starting: "is starting up",
+  thinking: "is thinking",
+  reading: "is reading files",
+  searching: "is searching the code",
+  editing: "is editing files",
+  testing: "is running tests",
+  running: "is running commands",
+  browsing: "is looking things up",
 };
 
 /**

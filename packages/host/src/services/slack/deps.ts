@@ -27,6 +27,8 @@ export type ProposalCardAction =
   | "start_failed"
   | "started";
 
+export type StatusFallbackReason = "missing_scope" | "thread_status_refused";
+
 export interface SlackTelemetry {
   messageHandled: (props: {
     kind: MessageKind;
@@ -40,8 +42,8 @@ export interface SlackTelemetry {
   /** A message opened with an `@handle` no teammate has. */
   unknownHandle: (props: { suggested: boolean; answered: boolean }) => void;
   sessionDeleted: (props: { success: boolean; had_work: boolean }) => void;
-  /** The app lacks `reactions:write`, so status went back to a message. */
-  statusFallback: () => void;
+  /** Thread status was refused, so turns show reactions, or a message without `reactions:write`. */
+  statusFallback: (reason: StatusFallbackReason) => void;
 }
 
 /** Proposals a teammate raised in a Slack thread, as the card needs them. */
@@ -67,6 +69,7 @@ export interface SlackBotDeps {
     | "permalink"
     | "postMessage"
     | "removeReaction"
+    | "setThreadStatus"
     | "updateMessage"
     | "userName"
   >;

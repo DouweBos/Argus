@@ -45,6 +45,22 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
   const calls: Posted[] = [];
   const reactions: Reaction[] = [];
   let reactionError: Error | null = null;
+  /** Each status set, with how many calls had happened by then. */
+  const statuses: {
+    channel: string;
+    threadTs: string;
+    status: string;
+    at: number;
+  }[] = [];
+  let threadStatusError: Error | null = null;
+  const statusNow = (threadTs: string): string => {
+    const last = statuses.filter((x) => x.threadTs === threadTs).at(-1);
+    const replied = calls
+      .slice(last?.at ?? 0)
+      .some((c) => c.kind === "post" && c.threadTs === threadTs);
+
+    return last && !replied ? last.status : "";
+  };
   const warnings: (string | null)[] = [];
   let seq = 0;
   let config: SlackConfig = {
@@ -108,6 +124,14 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
         }
         reactions.push({ kind: "add", channel, ts, name });
       }),
+      setThreadStatus: spy(
+        async (channel: string, threadTs: string, status: string) => {
+          if (threadStatusError) {
+            throw threadStatusError;
+          }
+          statuses.push({ channel, threadTs, status, at: calls.length });
+        },
+      ),
       removeReaction: spy(async (channel: string, ts: string, name: string) => {
         reactions.push({ kind: "remove", channel, ts, name });
       }),
@@ -188,6 +212,13 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
       }
 
       return [...on];
+    },
+    statuses,
+    /** The thread's status as Slack shows it now: cleared by any reply in it. */
+    statusOn: (threadTs: string) => statusNow(threadTs),
+    /** Make every `assistant.threads.setStatus` fail, e.g. with `method_deprecated`. */
+    failThreadStatus: (error: Error | null) => {
+      threadStatusError = error;
     },
     /** Make every `reactions.add` fail, e.g. with `missing_scope`. */
     failReactions: (error: Error | null) => {

@@ -358,23 +358,26 @@ left off.
 ### In the thread
 
 - Argus answers each message with **one reply**. While the agent works, the
-  message that asked wears a status reaction instead: :eyes: once it's picked
-  up, :hourglass_flowing_sand: while the agent thinks, reads, edits or runs
-  things, and :raised_hand: while it waits for your answer. When the turn is
-  over it ends on :white_check_mark: (done), :x: (failed) or
-  :black_square_for_stop: (stopped). There is only ever one Argus reaction on
-  the message, and it changes with the work, not with every step.
+  thread shows what it's doing under the last message, the way Slack's AI
+  apps do: "Argus is reading files", "is running tests", or for a teammate
+  "is asking CI Fixer". It changes with the work, not with every step, and
+  goes away when the reply, a question or a permission prompt is posted.
 - The **reply** is posted as Slack formatting converted from the agent's
   Markdown. A long reply is cut at a paragraph with a link to the rest in
   Argus. Under it, a line links to the session (`argus://` for the Mac and
   iPhone apps, and the web client's address when remote access is on). A
   turn that fails or is stopped before answering gets one short reply saying
   so, with the same links.
-- Reactions need the `reactions:write` scope. A Slack app created before
-  Argus asked for it keeps working, but shows a **Working on it** message
-  edited as the agent works instead, and Settings asks you to update the app:
-  open it on api.slack.com, paste the current manifest (**Copy manifest** in
-  Settings) under **App Manifest**, and reinstall it to the workspace.
+- The thread status needs only `chat:write`. A workspace where Slack refuses
+  it gets a status reaction on the message that asked instead: :eyes: once
+  it's picked up, :hourglass_flowing_sand: while the agent works,
+  :raised_hand: while it waits for you, then :white_check_mark:, :x: or
+  :black_square_for_stop:. Reactions need the `reactions:write` scope; a
+  Slack app created before Argus asked for it shows a **Working on it**
+  message edited as the agent works instead, and Settings asks you to update
+  the app: open it on api.slack.com, paste the current manifest (**Copy
+  manifest** in Settings) under **App Manifest**, and reinstall it to the
+  workspace.
 - **Permission prompts** come with **Approve** and **Deny** buttons. They
   answer the same prompt the Mac and the phone show: answer it anywhere and
   the others clear. A question or plan from the agent links back to Argus,
