@@ -8,6 +8,7 @@ import {
   fakeSlack,
   mention,
   OWNER,
+  STRANGER,
 } from "./slack.testkit";
 
 vi.mock("@argus/host/logger", () => ({ warn: vi.fn(), info: vi.fn() }));
@@ -147,5 +148,58 @@ describe("leave thread", () => {
     expect(JSON.stringify(slack.posts().at(-1)!.blocks)).not.toContain(
       ACTION_LEAVE_THREAD,
     );
+  });
+});
+
+describe("replies in a thread", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("answers only whoever asked first, unless someone mentions Argus", async () => {
+    const slack = fakeSlack(vi.fn, {
+      defaultProject: "/work/web",
+      allowedUsers: [{ user_id: "UFRIEND", name: "Friend" }],
+    });
+    const bot = new SlackBot(slack.deps);
+    await bot.handleEnvelope(mention("fix it", { user: "UFRIEND" }));
+    bot.bridge.handleHostEvent("agent:started", {
+      agent_id: "a1",
+      session_id: "s1",
+      parent_agent_id: null,
+    });
+
+    await bot.handleEnvelope(
+      channelMessage("owner chiming in", { thread_ts: "1.1", ts: "1.2" }),
+    );
+    await bot.handleEnvelope(
+      channelMessage("stranger chiming in", {
+        user: STRANGER,
+        thread_ts: "1.1",
+        ts: "1.3",
+      }),
+    );
+    expect(slack.continued).toEqual([]);
+    expect(slack.posts()).toEqual([]);
+
+    await bot.handleEnvelope(
+      channelMessage("and the footer", {
+        user: "UFRIEND",
+        thread_ts: "1.1",
+        ts: "1.4",
+      }),
+    );
+    await bot.handleEnvelope(
+      mention("check this too", { thread_ts: "1.1", ts: "1.5" }),
+    );
+    expect(slack.continued.map((c) => c.text)).toEqual([
+      "and the footer",
+      "check this too",
+    ]);
+
+    // A stranger who addresses Argus hears why it won't help.
+    await bot.handleEnvelope(
+      mention("you can stay", { user: STRANGER, thread_ts: "1.1", ts: "1.6" }),
+    );
+    expect(slack.posts().at(-1)?.text).toContain("only take requests");
   });
 });

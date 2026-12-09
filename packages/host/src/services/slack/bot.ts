@@ -115,8 +115,12 @@ export class SlackBot {
               parsed.message.threadTs,
             )
           : null;
-        // A thread Argus was taken out of hears only mentions.
-        if (!thread || thread.left) {
+        // Others talking in the thread, or a thread Argus left, need a mention.
+        if (
+          !thread ||
+          thread.left ||
+          !this.isThreadStarter(thread, parsed.message.user)
+        ) {
           return;
         }
         await this.handleMessage(parsed.message, "thread_reply");
@@ -133,6 +137,13 @@ export class SlackBot {
     } catch (e) {
       warn(`[slack] handling an event failed: ${String(e)}`);
     }
+  }
+
+  /** Who an unmentioned reply must come from: whoever asked first, else the owner. */
+  private isThreadStarter(thread: SlackThread, user: string): boolean {
+    return (
+      user === (thread.startedBy ?? this.deps.config().owner?.user_id ?? null)
+    );
   }
 
   /** Slack sends a mention as both `app_mention` and `message`; once is enough. */
@@ -276,6 +287,7 @@ export class SlackBot {
         }
         this.deps.threads.put(message.channel, root, {
           kind: message.isDm ? "dm" : "channel",
+          startedBy: message.user,
           pending: {
             text: brief(text),
             files: message.files,
@@ -410,7 +422,12 @@ export class SlackBot {
 
   private async start(
     where: { channel: string; threadTs: string },
-    message: { isDm: boolean; files: SlackFileRef[]; ts?: string },
+    message: {
+      isDm: boolean;
+      files: SlackFileRef[];
+      ts?: string;
+      user: string;
+    },
     text: string,
     repoRoot: string,
   ): Promise<void> {
@@ -418,6 +435,7 @@ export class SlackBot {
     const prompt = withFileNotes(text, message.files);
     const thread = this.deps.threads.put(where.channel, where.threadTs, {
       kind: message.isDm ? "dm" : "channel",
+      startedBy: message.user,
       repoRoot,
       sessionId: null,
       agentId: null,
@@ -470,6 +488,7 @@ export class SlackBot {
     }
     const thread = this.deps.threads.put(where.channel, where.threadTs, {
       kind: message.isDm ? "dm" : "channel",
+      startedBy: message.user,
       repoRoot: null,
       sessionId: started.sessionId,
       agentId: started.agentId,
@@ -592,7 +611,12 @@ export class SlackBot {
     }
     await this.start(
       where,
-      { isDm: thread.kind === "dm", files: pending.files, ts: pending.ts },
+      {
+        isDm: thread.kind === "dm",
+        files: pending.files,
+        ts: pending.ts,
+        user: pending.userId,
+      },
       pending.text,
       repoRoot,
     );

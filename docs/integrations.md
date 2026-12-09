@@ -362,6 +362,9 @@ left off.
   apps do: "Argus is reading files", "is running tests", or for a teammate
   "is asking CI Fixer". It changes with the work, not with every step, and
   goes away when the reply, a question or a permission prompt is posted.
+- In a thread, Argus follows replies from **whoever asked first** without a
+  mention. Anyone else talking there is left alone unless they mention Argus,
+  so a thread can carry on as a normal conversation.
 - **Mention Argus in an ongoing thread** and it reads the discussion so far
   (up to the last 50 messages) along with your message, so "make it so" or a
   bare mention works. Names come through, Slack formatting doesn't.
