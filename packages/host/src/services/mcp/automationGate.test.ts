@@ -20,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetHostEventSinks } from "@argus/host/bus";
 import { appState } from "../../state";
 
-const getSessionStatus = vi.fn(async () => "");
+const changedPaths = vi.fn<() => Promise<string[] | null>>(async () => []);
 const pushSessionBranch = vi.fn(async () => ({
   branch: "feat/x",
   prUrl: null,
@@ -34,8 +34,10 @@ const branchChecksClean = vi.fn<() => Promise<boolean | null>>(
   async () => true,
 );
 
+vi.mock("../automation/pushGuard", () => ({
+  sessionChangedPaths: (...a: unknown[]) => changedPaths(...(a as [])),
+}));
 vi.mock("../session/sessionOps", () => ({
-  getSessionStatus: (...a: unknown[]) => getSessionStatus(...(a as [])),
   pushSessionBranch: (...a: unknown[]) => pushSessionBranch(...(a as [])),
 }));
 vi.mock("../github/prActions", () => ({
@@ -50,6 +52,8 @@ const { automationMergeBlock, automationWorkBlock } =
   await import("./automationGuards");
 const { createAutomation, createRun, resetAutomationCache, updateRun } =
   await import("../automation/manager");
+const { recordAutomationSession, resetOwnedSessionCache } =
+  await import("../automation/ownedSessions");
 
 const HOST_SESSION_ID = "host-session";
 const HOST_AGENT_ID = "host-agent";
@@ -97,6 +101,7 @@ function registerHost(automationId: string): void {
 
   const run = createRun(automationId, "running", "manual");
   updateRun(run.id, { host_session_id: HOST_SESSION_ID });
+  recordAutomationSession(automationId, run.id, WORK_SESSION_ID);
 }
 
 function registerWorkSession(): Session {
@@ -149,6 +154,7 @@ describe("automation guards on the ordinary tools", () => {
     process.env.ARGUS_HOME = home;
     seedAppSettings("auto_merge");
     resetAutomationCache();
+    resetOwnedSessionCache();
     resetHostEventSinks();
     appState.sessions.clear();
     appState.agents.clear();
@@ -216,6 +222,7 @@ describe("open_session_pr", () => {
     process.env.ARGUS_HOME = home;
     seedAppSettings("auto_merge");
     resetAutomationCache();
+    resetOwnedSessionCache();
     resetHostEventSinks();
     appState.sessions.clear();
     appState.agents.clear();
@@ -239,7 +246,7 @@ describe("open_session_pr", () => {
       guardrails: { path_denylist: ["src/**"] },
     });
     registerHost(automation.id);
-    getSessionStatus.mockResolvedValue(" M src/index.ts\n M docs/readme.md\n");
+    changedPaths.mockResolvedValue(["src/index.ts", "docs/readme.md"]);
     const client = await connect();
 
     const answer = await openPr(client);
@@ -258,7 +265,7 @@ describe("open_session_pr", () => {
     );
     const automation = newAutomation();
     registerHost(automation.id);
-    getSessionStatus.mockResolvedValue(" M infra/main.tf\n");
+    changedPaths.mockResolvedValue(["infra/main.tf"]);
     const client = await connect();
 
     expect((await openPr(client)).isError).toBe(true);
@@ -269,7 +276,7 @@ describe("open_session_pr", () => {
   it("refuses when the branch changed more files than the cap", async () => {
     const automation = newAutomation({ guardrails: { max_files_changed: 1 } });
     registerHost(automation.id);
-    getSessionStatus.mockResolvedValue(" M a.ts\n M b.ts\n");
+    changedPaths.mockResolvedValue(["a.ts", "b.ts"]);
     const client = await connect();
 
     const answer = await openPr(client);
@@ -282,7 +289,7 @@ describe("open_session_pr", () => {
   it("refuses below the 'pr' rung", async () => {
     const automation = newAutomation({ autonomy: "draft" });
     registerHost(automation.id);
-    getSessionStatus.mockResolvedValue(" M a.ts\n");
+    changedPaths.mockResolvedValue(["a.ts"]);
     const client = await connect();
 
     expect((await openPr(client)).text).toContain('needs at least "pr"');
@@ -292,7 +299,7 @@ describe("open_session_pr", () => {
   it("pushes and opens a draft PR when the post-conditions clear", async () => {
     const automation = newAutomation();
     registerHost(automation.id);
-    getSessionStatus.mockResolvedValue(" M docs/readme.md\n");
+    changedPaths.mockResolvedValue(["docs/readme.md"]);
     const client = await connect();
 
     const answer = await openPr(client);

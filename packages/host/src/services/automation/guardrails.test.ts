@@ -88,6 +88,20 @@ describe("normalizeGuardrails", () => {
   });
 });
 
+describe("pushing to existing branches", () => {
+  it("is off unless opted in", () => {
+    expect(normalizeGuardrails({}).push_to_existing_branches).toBe(false);
+    expect(
+      normalizeGuardrails({ push_to_existing_branches: "yes" })
+        .push_to_existing_branches,
+    ).toBe(false);
+    expect(
+      normalizeGuardrails({ push_to_existing_branches: true })
+        .push_to_existing_branches,
+    ).toBe(true);
+  });
+});
+
 describe("evaluateAutoStart", () => {
   it("allows a confident start_session proposal at draft", () => {
     expect(evaluateAutoStart(autoStartInput()).allowed).toBe(true);

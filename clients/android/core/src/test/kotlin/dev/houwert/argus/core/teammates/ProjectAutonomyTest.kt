@@ -24,7 +24,7 @@ class ProjectAutonomyTest {
         TeammateProjectAutonomy(argus, AutonomyLevel("auto_merge")),
         TeammateProjectAutonomy(site, AutonomyLevel("someday")),
       ),
-      guardrails = AutomationGuardrails(0.7, 1.0, 20.0, 5.0, 30.0, emptyList(), false, false), createdAt = 0.0, updatedAt = 0.0,
+      guardrails = AutomationGuardrails(0.7, 1.0, 20.0, 5.0, 30.0, emptyList(), false, false, false), createdAt = 0.0, updatedAt = 0.0,
     )
     assertEquals(mapOf(argus to Autonomy.AutoMerge), ProjectAutonomy.of(teammate))
   }

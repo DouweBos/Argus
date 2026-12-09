@@ -10,7 +10,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const { createAutomation, resetAutomationCache } = await import("./manager");
-const { resolveHostAutonomy, resolvePolicy } = await import("./autonomy");
+const { perProjectAutonomyLines, resolveHostAutonomy, resolvePolicy } =
+  await import("./autonomy");
 const { createTeammate } = await import("../teammate/manager");
 const { resetTeammateCache } = await import("../teammate/registry");
 const { teammateChatAutomation } = await import("../teammate/chatPolicy");
@@ -116,6 +117,19 @@ describe("effective autonomy", () => {
       expect(resolvePolicy(chat, repoRoot).autonomy).toBe("auto_merge");
       expect(resolvePolicy(chat, other).autonomy).toBe("propose");
       expect(resolveHostAutonomy(chat)).toBe("propose");
+    });
+
+    it("tells the conversation its project tools follow the project, not the shell", () => {
+      const chat = teammateChatAutomation(reviewer());
+      const lines = perProjectAutonomyLines(
+        chat,
+        resolveHostAutonomy(chat),
+      ).join("\n");
+
+      expect(lines).toContain(`\`${repoRoot}\`: **auto_merge**`);
+      expect(lines).not.toContain(other);
+      expect(lines).toContain("create_session");
+      expect(lines).toContain("Only your own shell");
     });
 
     it("still answers to the project's own ceiling", () => {

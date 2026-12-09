@@ -44,11 +44,11 @@ object TeammateSettings {
   /** A teammate's guardrails in the shape the automation guardrail fields edit, and back. */
   fun editable(g: AutomationGuardrails) = RemoteAutomationGuardrails(
     g.confidenceThreshold, g.maxConcurrentSessions, g.maxFilesChanged, g.maxCostUsdPerRun, g.maxRunMinutes, g.pathDenylist,
-    g.requireCleanCi, g.retryOtherAccounts,
+    g.requireCleanCi, g.retryOtherAccounts, g.pushToExistingBranches,
   )
 
   fun wire(g: RemoteAutomationGuardrails) = AutomationGuardrails(
     g.confidenceThreshold, g.maxConcurrentSessions, g.maxFilesChanged, g.maxCostUsdPerRun, g.maxRunMinutes, g.pathDenylist,
-    g.requireCleanCi, g.retryOtherAccounts ?: true,
+    g.requireCleanCi, g.retryOtherAccounts ?: true, g.pushToExistingBranches ?: false,
   )
 }

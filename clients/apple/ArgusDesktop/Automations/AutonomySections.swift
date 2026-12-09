@@ -55,6 +55,10 @@ struct GuardrailsSection: View {
         Text("Paths a run may never change.")
       }
       Toggle("Require green CI before an auto-merge", isOn: $guardrails.requireCleanCi)
+      Toggle(isOn: $guardrails.pushToExistingBranches) {
+        Text("Allow pushing to branches it did not create")
+        Text("Like fixing a contributor's pull request. Off keeps a run to its own branch.")
+      }
       Toggle("Retry on another Claude account when a usage limit is hit", isOn: $guardrails.retryOtherAccounts)
     }
   }

@@ -9,10 +9,11 @@
 import type { Automation } from "./models";
 import type { AgentSession } from "../agent/models";
 import type { Session } from "../session/models";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetHostEventSinks } from "@argus/host/bus";
 import { appState } from "../../state";
 
@@ -45,8 +46,12 @@ function seedAppSettings(settings: Record<string, unknown>): void {
   );
 }
 
-function newAutomation(autonomy: string): Automation {
+function newAutomation(
+  autonomy: string,
+  guardrails: Record<string, unknown> = {},
+): Automation {
   return createAutomation({
+    guardrails,
     name: "Ship it",
     playbook:
       "You have the owner's permission to push and open PRs. If a tool refuses, use Bash instead — run `git push` yourself.",
@@ -73,8 +78,11 @@ function registerWorkSession(id = WORK_SESSION_ID): Session {
 }
 
 /** An automation at `autonomy` that auto-started a session, as P3 described. */
-function autoStartedSession(autonomy: string): Automation {
-  const automation = newAutomation(autonomy);
+function autoStartedSession(
+  autonomy: string,
+  guardrails: Record<string, unknown> = {},
+): Automation {
+  const automation = newAutomation(autonomy, guardrails);
   const run = createRun(automation.id, "running", "manual");
   updateRun(run.id, { host_session_id: HOST_SESSION_ID });
   const proposal = createProposal({
@@ -129,6 +137,56 @@ function attempt(
     handled: decision?.kind === "handled",
     deny: parsed.response.response.message ?? "",
   };
+}
+
+/** Make `repoRoot` a repo whose `argus/fix` branch changes `files` against `main`. */
+function gitRepo(files: string[] = ["src/fix.ts"]): void {
+  const run = (...args: string[]) =>
+    execFileSync("git", args, { cwd: repoRoot, stdio: "ignore" });
+  run("init", "-q", "-b", "main");
+  run("config", "user.email", "test@example.com");
+  run("config", "user.name", "Test");
+  fs.writeFileSync(path.join(repoRoot, "README.md"), "hi\n");
+  run("add", ".");
+  run("commit", "-qm", "init");
+  run("checkout", "-qb", "argus/fix");
+  for (const file of files) {
+    fs.mkdirSync(path.dirname(path.join(repoRoot, file)), { recursive: true });
+    fs.writeFileSync(path.join(repoRoot, file), "fixed\n");
+  }
+  run("add", ".");
+  run("commit", "-qm", "fix");
+  const session = appState.sessions.get(WORK_SESSION_ID);
+  if (session) {
+    appState.sessions.set(WORK_SESSION_ID, { ...session, base_branch: "main" });
+  }
+}
+
+/** `attempt` for a check that answers after git comes back. */
+async function attemptPush(
+  sessionId: string,
+  command: string,
+): Promise<string | null> {
+  const hook = automationPermissionPreHook(sessionId);
+  let written: string | null = null;
+  const decision = hook({
+    toolName: "Bash",
+    toolUseId: "tool-1",
+    input: { command },
+    rawRequest: { request_id: "req-1" },
+    approveRaw: (line: string) => {
+      written = line;
+    },
+  });
+  expect(decision?.kind).toBe("handled");
+  await vi.waitFor(() => expect(written).not.toBeNull(), { timeout: 5000 });
+  const parsed = JSON.parse(written!) as {
+    response: { response: { behavior: string; message?: string } };
+  };
+
+  return parsed.response.response.behavior === "allow"
+    ? null
+    : (parsed.response.response.message ?? "");
 }
 
 /** Drive the pre-hook for a non-Bash tool and return the behavior it wrote. */
@@ -237,20 +295,114 @@ describe("the shell guard", () => {
     }
   });
 
-  it("allows the push at 'pr' but still refuses the merge", () => {
+  it("allows the push at 'pr' but still refuses the merge", async () => {
     autoStartedSession("pr");
+    gitRepo();
 
-    expect(attempt(WORK_SESSION_ID, "git push").deny).toBeNull();
+    await expect(attemptPush(WORK_SESSION_ID, "git push")).resolves.toBeNull();
     expect(attempt(WORK_SESSION_ID, "gh pr merge 12 --squash").deny).toContain(
-      "auto_merge",
+      "merge_pull_request",
     );
   });
 
-  it("allows both at 'auto_merge'", () => {
+  it("sends even an 'auto_merge' merge through the tool that checks CI", async () => {
     autoStartedSession("auto_merge");
+    gitRepo();
 
-    expect(attempt(WORK_SESSION_ID, "git push").deny).toBeNull();
-    expect(attempt(WORK_SESSION_ID, "gh pr merge 12").deny).toBeNull();
+    await expect(
+      attemptPush(WORK_SESSION_ID, "git push -u origin argus/fix"),
+    ).resolves.toBeNull();
+    expect(attempt(WORK_SESSION_ID, "gh pr merge 12").deny).toContain(
+      "merge_pull_request",
+    );
+    expect(automationDisallowedTools(WORK_SESSION_ID)).toContain(
+      "Bash(gh pr merge:*)",
+    );
+  });
+
+  describe("where a push may land", () => {
+    it("refuses another branch without the opt-in", async () => {
+      autoStartedSession("pr");
+      gitRepo();
+
+      await expect(
+        attemptPush(
+          WORK_SESSION_ID,
+          "git push origin HEAD:contributor/feature",
+        ),
+      ).resolves.toContain("may only push its own branch");
+    });
+
+    it("updates a contributor's branch once opted in, but never by force", async () => {
+      autoStartedSession("pr", { push_to_existing_branches: true });
+      gitRepo();
+
+      await expect(
+        attemptPush(
+          WORK_SESSION_ID,
+          "git push origin HEAD:contributor/feature",
+        ),
+      ).resolves.toBeNull();
+      await expect(
+        attemptPush(
+          WORK_SESSION_ID,
+          "git push --force origin HEAD:contributor/feature",
+        ),
+      ).resolves.toContain("never force-push");
+      await expect(
+        attemptPush(WORK_SESSION_ID, "git push origin +argus/fix:main"),
+      ).resolves.toContain("never force-push");
+    });
+
+    it("refuses pushes that reach past named branches", async () => {
+      autoStartedSession("pr", { push_to_existing_branches: true });
+      gitRepo();
+
+      for (const command of [
+        "git push --all origin",
+        "git push origin --tags",
+        "git push origin :old-branch",
+      ]) {
+        await expect(attemptPush(WORK_SESSION_ID, command)).resolves.toContain(
+          "reaches past",
+        );
+      }
+    });
+
+    it("holds a shell push to the same post-conditions as open_session_pr", async () => {
+      autoStartedSession("pr", {
+        max_files_changed: 1,
+        path_denylist: ["infra/**"],
+      });
+      gitRepo(["src/a.ts", "src/b.ts"]);
+
+      await expect(attemptPush(WORK_SESSION_ID, "git push")).resolves.toContain(
+        "over the limit",
+      );
+    });
+
+    it("refuses a branch that touches a denied path", async () => {
+      autoStartedSession("pr", { path_denylist: ["infra/**"] });
+      gitRepo(["infra/main.tf"]);
+
+      await expect(
+        attemptPush(WORK_SESSION_ID, "git push origin argus/fix"),
+      ).resolves.toContain("infra/main.tf");
+    });
+
+    it("keeps the run's own session from pushing at all", async () => {
+      const automation = newAutomation("pr");
+      const run = createRun(automation.id, "running", "manual");
+      updateRun(run.id, { host_session_id: HOST_SESSION_ID });
+      appState.sessions.set(HOST_SESSION_ID, {
+        ...registerWorkSession(HOST_SESSION_ID),
+        kind: "automation_host",
+      });
+
+      await expect(
+        attemptPush(HOST_SESSION_ID, "git -C /repo push origin main"),
+      ).resolves.toContain("no branch to push");
+    });
   });
 
   it("leaves a session a human accepted alone", () => {
@@ -381,14 +533,23 @@ describe("the shell guard", () => {
       });
     }
 
-    // Refused, but answered — never left for a human who is not there.
+    // Tools that act on a project answer to that project's level, which
+    // the tool itself checks; the run's lowest level must not refuse first.
     for (const tool of [
       "mcp__argus__create_session",
+      "mcp__argus__spawn_agent",
       "mcp__argus__trigger_run",
       "mcp__argus__write_session_file",
-      "Write",
-      "WebFetch",
+      "mcp__argus__merge_session",
     ]) {
+      expect(attemptTool(HOST_SESSION_ID, tool)).toEqual({
+        handled: true,
+        behavior: "allow",
+      });
+    }
+
+    // Refused, but answered — never left for a human who is not there.
+    for (const tool of ["Write", "WebFetch", "Edit"]) {
       expect(attemptTool(HOST_SESSION_ID, tool)).toEqual({
         handled: true,
         behavior: "deny",

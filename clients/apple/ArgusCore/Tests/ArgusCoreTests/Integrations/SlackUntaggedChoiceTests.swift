@@ -20,7 +20,7 @@ struct SlackUntaggedChoiceTests {
        "avatar":{"kind":"initials"},"enabled":false,"scope":{"repo_roots":[]},"source_ids":[],
        "autonomy":null,"guardrails":{"confidence_threshold":0.8,"max_concurrent_sessions":1,"max_files_changed":20,
        "max_cost_usd_per_run":5,"max_run_minutes":20,"path_denylist":[],"require_clean_ci":true,
-       "retry_other_accounts":false},
+       "retry_other_accounts":false,"push_to_existing_branches":false},
        "created_at":0,"updated_at":0}
       """
     return try JSONDecoder().decode(ArgusProtocol.Teammate.self, from: Data(json.utf8))

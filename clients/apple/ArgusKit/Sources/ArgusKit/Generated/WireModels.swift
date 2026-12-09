@@ -2917,6 +2917,7 @@ extension ArgusProtocol {
     public var pathDenylist: [String]
     public var requireCleanCi: Bool
     public var retryOtherAccounts: Bool
+    public var pushToExistingBranches: Bool?
 
     enum CodingKeys: String, CodingKey {
       case confidenceThreshold = "confidence_threshold"
@@ -2927,9 +2928,10 @@ extension ArgusProtocol {
       case pathDenylist = "path_denylist"
       case requireCleanCi = "require_clean_ci"
       case retryOtherAccounts = "retry_other_accounts"
+      case pushToExistingBranches = "push_to_existing_branches"
     }
 
-    public init(confidenceThreshold: Double, maxConcurrentSessions: Double, maxFilesChanged: Double, maxCostUsdPerRun: Double, maxRunMinutes: Double, pathDenylist: [String], requireCleanCi: Bool, retryOtherAccounts: Bool) {
+    public init(confidenceThreshold: Double, maxConcurrentSessions: Double, maxFilesChanged: Double, maxCostUsdPerRun: Double, maxRunMinutes: Double, pathDenylist: [String], requireCleanCi: Bool, retryOtherAccounts: Bool, pushToExistingBranches: Bool? = nil) {
       self.confidenceThreshold = confidenceThreshold
       self.maxConcurrentSessions = maxConcurrentSessions
       self.maxFilesChanged = maxFilesChanged
@@ -2938,6 +2940,7 @@ extension ArgusProtocol {
       self.pathDenylist = pathDenylist
       self.requireCleanCi = requireCleanCi
       self.retryOtherAccounts = retryOtherAccounts
+      self.pushToExistingBranches = pushToExistingBranches
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -2950,6 +2953,7 @@ extension ArgusProtocol {
       try c.encode(pathDenylist, forKey: .pathDenylist)
       try c.encode(requireCleanCi, forKey: .requireCleanCi)
       try c.encode(retryOtherAccounts, forKey: .retryOtherAccounts)
+      try c.encodeIfPresent(pushToExistingBranches, forKey: .pushToExistingBranches)
     }
   }
 
@@ -6835,6 +6839,7 @@ extension ArgusProtocol {
     public var pathDenylist: [String]?
     public var requireCleanCi: Bool?
     public var retryOtherAccounts: Bool?
+    public var pushToExistingBranches: Bool?
 
     enum CodingKeys: String, CodingKey {
       case confidenceThreshold = "confidence_threshold"
@@ -6845,9 +6850,10 @@ extension ArgusProtocol {
       case pathDenylist = "path_denylist"
       case requireCleanCi = "require_clean_ci"
       case retryOtherAccounts = "retry_other_accounts"
+      case pushToExistingBranches = "push_to_existing_branches"
     }
 
-    public init(confidenceThreshold: Double? = nil, maxConcurrentSessions: Double? = nil, maxFilesChanged: Double? = nil, maxCostUsdPerRun: Double? = nil, maxRunMinutes: Double? = nil, pathDenylist: [String]? = nil, requireCleanCi: Bool? = nil, retryOtherAccounts: Bool? = nil) {
+    public init(confidenceThreshold: Double? = nil, maxConcurrentSessions: Double? = nil, maxFilesChanged: Double? = nil, maxCostUsdPerRun: Double? = nil, maxRunMinutes: Double? = nil, pathDenylist: [String]? = nil, requireCleanCi: Bool? = nil, retryOtherAccounts: Bool? = nil, pushToExistingBranches: Bool? = nil) {
       self.confidenceThreshold = confidenceThreshold
       self.maxConcurrentSessions = maxConcurrentSessions
       self.maxFilesChanged = maxFilesChanged
@@ -6856,6 +6862,7 @@ extension ArgusProtocol {
       self.pathDenylist = pathDenylist
       self.requireCleanCi = requireCleanCi
       self.retryOtherAccounts = retryOtherAccounts
+      self.pushToExistingBranches = pushToExistingBranches
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -6868,6 +6875,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(pathDenylist, forKey: .pathDenylist)
       try c.encodeIfPresent(requireCleanCi, forKey: .requireCleanCi)
       try c.encodeIfPresent(retryOtherAccounts, forKey: .retryOtherAccounts)
+      try c.encodeIfPresent(pushToExistingBranches, forKey: .pushToExistingBranches)
     }
   }
 
@@ -7089,6 +7097,7 @@ extension ArgusProtocol {
     public var pathDenylist: [String]?
     public var requireCleanCi: Bool?
     public var retryOtherAccounts: Bool?
+    public var pushToExistingBranches: Bool?
 
     enum CodingKeys: String, CodingKey {
       case confidenceThreshold = "confidence_threshold"
@@ -7099,9 +7108,10 @@ extension ArgusProtocol {
       case pathDenylist = "path_denylist"
       case requireCleanCi = "require_clean_ci"
       case retryOtherAccounts = "retry_other_accounts"
+      case pushToExistingBranches = "push_to_existing_branches"
     }
 
-    public init(confidenceThreshold: Double? = nil, maxConcurrentSessions: Double? = nil, maxFilesChanged: Double? = nil, maxCostUsdPerRun: Double? = nil, maxRunMinutes: Double? = nil, pathDenylist: [String]? = nil, requireCleanCi: Bool? = nil, retryOtherAccounts: Bool? = nil) {
+    public init(confidenceThreshold: Double? = nil, maxConcurrentSessions: Double? = nil, maxFilesChanged: Double? = nil, maxCostUsdPerRun: Double? = nil, maxRunMinutes: Double? = nil, pathDenylist: [String]? = nil, requireCleanCi: Bool? = nil, retryOtherAccounts: Bool? = nil, pushToExistingBranches: Bool? = nil) {
       self.confidenceThreshold = confidenceThreshold
       self.maxConcurrentSessions = maxConcurrentSessions
       self.maxFilesChanged = maxFilesChanged
@@ -7110,6 +7120,7 @@ extension ArgusProtocol {
       self.pathDenylist = pathDenylist
       self.requireCleanCi = requireCleanCi
       self.retryOtherAccounts = retryOtherAccounts
+      self.pushToExistingBranches = pushToExistingBranches
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -7122,6 +7133,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(pathDenylist, forKey: .pathDenylist)
       try c.encodeIfPresent(requireCleanCi, forKey: .requireCleanCi)
       try c.encodeIfPresent(retryOtherAccounts, forKey: .retryOtherAccounts)
+      try c.encodeIfPresent(pushToExistingBranches, forKey: .pushToExistingBranches)
     }
   }
 
@@ -16564,6 +16576,7 @@ extension ArgusProtocol {
     public var pathDenylist: [String]
     public var requireCleanCi: Bool
     public var retryOtherAccounts: Bool?
+    public var pushToExistingBranches: Bool?
 
     enum CodingKeys: String, CodingKey {
       case confidenceThreshold = "confidence_threshold"
@@ -16574,9 +16587,10 @@ extension ArgusProtocol {
       case pathDenylist = "path_denylist"
       case requireCleanCi = "require_clean_ci"
       case retryOtherAccounts = "retry_other_accounts"
+      case pushToExistingBranches = "push_to_existing_branches"
     }
 
-    public init(confidenceThreshold: Double, maxConcurrentSessions: Double, maxFilesChanged: Double, maxCostUsdPerRun: Double, maxRunMinutes: Double, pathDenylist: [String], requireCleanCi: Bool, retryOtherAccounts: Bool? = nil) {
+    public init(confidenceThreshold: Double, maxConcurrentSessions: Double, maxFilesChanged: Double, maxCostUsdPerRun: Double, maxRunMinutes: Double, pathDenylist: [String], requireCleanCi: Bool, retryOtherAccounts: Bool? = nil, pushToExistingBranches: Bool? = nil) {
       self.confidenceThreshold = confidenceThreshold
       self.maxConcurrentSessions = maxConcurrentSessions
       self.maxFilesChanged = maxFilesChanged
@@ -16585,6 +16599,7 @@ extension ArgusProtocol {
       self.pathDenylist = pathDenylist
       self.requireCleanCi = requireCleanCi
       self.retryOtherAccounts = retryOtherAccounts
+      self.pushToExistingBranches = pushToExistingBranches
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -16597,6 +16612,7 @@ extension ArgusProtocol {
       try c.encode(pathDenylist, forKey: .pathDenylist)
       try c.encode(requireCleanCi, forKey: .requireCleanCi)
       try c.encodeIfPresent(retryOtherAccounts, forKey: .retryOtherAccounts)
+      try c.encodeIfPresent(pushToExistingBranches, forKey: .pushToExistingBranches)
     }
   }
 
@@ -23307,6 +23323,7 @@ extension ArgusProtocol {
     public var pathDenylist: [String]?
     public var requireCleanCi: Bool?
     public var retryOtherAccounts: Bool?
+    public var pushToExistingBranches: Bool?
 
     enum CodingKeys: String, CodingKey {
       case confidenceThreshold = "confidence_threshold"
@@ -23317,9 +23334,10 @@ extension ArgusProtocol {
       case pathDenylist = "path_denylist"
       case requireCleanCi = "require_clean_ci"
       case retryOtherAccounts = "retry_other_accounts"
+      case pushToExistingBranches = "push_to_existing_branches"
     }
 
-    public init(confidenceThreshold: Double? = nil, maxConcurrentSessions: Double? = nil, maxFilesChanged: Double? = nil, maxCostUsdPerRun: Double? = nil, maxRunMinutes: Double? = nil, pathDenylist: [String]? = nil, requireCleanCi: Bool? = nil, retryOtherAccounts: Bool? = nil) {
+    public init(confidenceThreshold: Double? = nil, maxConcurrentSessions: Double? = nil, maxFilesChanged: Double? = nil, maxCostUsdPerRun: Double? = nil, maxRunMinutes: Double? = nil, pathDenylist: [String]? = nil, requireCleanCi: Bool? = nil, retryOtherAccounts: Bool? = nil, pushToExistingBranches: Bool? = nil) {
       self.confidenceThreshold = confidenceThreshold
       self.maxConcurrentSessions = maxConcurrentSessions
       self.maxFilesChanged = maxFilesChanged
@@ -23328,6 +23346,7 @@ extension ArgusProtocol {
       self.pathDenylist = pathDenylist
       self.requireCleanCi = requireCleanCi
       self.retryOtherAccounts = retryOtherAccounts
+      self.pushToExistingBranches = pushToExistingBranches
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -23340,6 +23359,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(pathDenylist, forKey: .pathDenylist)
       try c.encodeIfPresent(requireCleanCi, forKey: .requireCleanCi)
       try c.encodeIfPresent(retryOtherAccounts, forKey: .retryOtherAccounts)
+      try c.encodeIfPresent(pushToExistingBranches, forKey: .pushToExistingBranches)
     }
   }
 

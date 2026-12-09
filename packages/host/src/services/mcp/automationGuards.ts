@@ -1,6 +1,7 @@
 /**
  * Autonomy checks applied to the *ordinary* MCP tools when the caller is an
- * automation host.
+ * automation: its run's host agent, a teammate conversation, or an agent in a
+ * session the automation started. Each decision uses the repo it acts on.
  *
  * `emit_proposal` is not the only way a run could start work — `create_session`
  * plus `spawn_agent` would do it, and `merge_session` would finish it. Those
@@ -13,29 +14,18 @@ import type { Session } from "../session/models";
 import { appState } from "../../state";
 import { resolvePolicy } from "../automation/autonomy";
 import { evaluateMerge, atLeastAutonomy } from "../automation/guardrails";
-import { getAutomation } from "../automation/manager";
 import {
   automationOwningSession,
   isSessionAdopted,
   recordAutomationSession,
 } from "../automation/ownedSessions";
 import { listProposals } from "../automation/proposals/manager";
+import { automationForAgent } from "../automation/sessionOwner";
 import { branchChecksClean } from "../codeHost/pullRequests";
-import { chatAutomationFor } from "../teammate/chatPolicy";
-import {
-  automationRunForAgent,
-  teammateThreadForAgent,
-} from "./automationCaller";
+import { automationRunForAgent } from "./automationCaller";
 
-/** A run's automation, or the synthetic one a teammate's conversation runs as. */
 function callerAutomation(callerAgentId: string | null) {
-  const thread = teammateThreadForAgent(callerAgentId);
-  if (thread) {
-    return chatAutomationFor(thread.teammateId);
-  }
-  const context = automationRunForAgent(callerAgentId);
-
-  return context ? getAutomation(context.automationId) : null;
+  return automationForAgent(callerAgentId)?.automation ?? null;
 }
 
 /** The automation behind a caller, with its policy resolved for `repoRoot`. */
@@ -73,7 +63,11 @@ export function automationWorkBlock(
   return null;
 }
 
-/** Refusal text when an automation host tries to merge below `auto_merge`. */
+/**
+ * Refusal text when an automation merges a session: `auto_merge` in its repo,
+ * and green CI when the guardrails require it — the same `evaluateMerge` that
+ * `merge_pull_request` applies.
+ */
 export async function automationMergeBlock(
   callerAgentId: string | null,
   session: Session,
@@ -83,11 +77,10 @@ export async function automationMergeBlock(
     return null;
   }
   const { policy } = resolved;
-  if (!atLeastAutonomy(policy.autonomy, "auto_merge")) {
-    return `Refused: this automation runs at autonomy "${policy.autonomy}"; merging needs "auto_merge". Leave the branch for a human.`;
-  }
-
-  const ciClean = policy.guardrails.require_clean_ci
+  const needsCi =
+    policy.guardrails.require_clean_ci &&
+    atLeastAutonomy(policy.autonomy, "auto_merge");
+  const ciClean = needsCi
     ? await branchChecksClean(session.repo_root, session.branch)
     : true;
   const decision = evaluateMerge({
@@ -105,18 +98,19 @@ export function sessionById(id: string): Session | null {
 }
 
 /**
- * Claim a session an automation host just created, so it counts against the
- * automation's concurrency and is recognised as its own by the shell guard.
+ * Claim a session an automation just created — from its host, a conversation
+ * or one of its own sessions — so it counts against its concurrency and the
+ * guards hold whatever runs in it to the automation's ladder.
  */
 export function recordAutomationSessionForCaller(
   callerAgentId: string | null,
   sessionId: string,
 ): void {
-  const context = automationRunForAgent(callerAgentId);
-  if (!context) {
+  const owner = automationForAgent(callerAgentId);
+  if (!owner) {
     return;
   }
-  recordAutomationSession(context.automationId, context.runId, sessionId);
+  recordAutomationSession(owner.automation.id, owner.runId, sessionId);
 }
 
 /** Whether `sessionId` is one this automation started. */

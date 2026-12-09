@@ -42,6 +42,7 @@ export const FIXTURE_DETAIL: RemoteAutomationDetail = {
     path_denylist: [],
     require_clean_ci: true,
     retry_other_accounts: true,
+    push_to_existing_branches: false,
   },
   precheck_command: "",
   precheck_timeout_seconds: 60,

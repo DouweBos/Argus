@@ -51,7 +51,7 @@ private fun agent(session: String, status: RemoteAgentStatusStatus, minutes: Int
 
 private val git = RemoteGitStatus("fix-merge", ahead = 2.0, behind = 1.0, dirtyCount = 0.0, stashCount = 0.0, conflictCount = 0.0, detached = false, upstream = "origin/fix-merge", diffAdditions = 120.0, diffDeletions = 18.0)
 
-private val guardrails = AutomationGuardrails(0.7, 1.0, 10.0, 1.0, 30.0, emptyList(), requireCleanCi = false, retryOtherAccounts = false)
+private val guardrails = AutomationGuardrails(0.7, 1.0, 10.0, 1.0, 30.0, emptyList(), requireCleanCi = false, retryOtherAccounts = false, pushToExistingBranches = false)
 
 private fun teammate(id: String, name: String, tagline: String, color: TeammateColor, symbol: TeammateSymbol?, minutes: Int, working: Boolean = false) =
   TeammateSummary(

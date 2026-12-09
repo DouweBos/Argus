@@ -101,7 +101,7 @@ extension GalleryFixtures {
       "guardrails": [
         "confidence_threshold": 0.8, "max_concurrent_sessions": 2, "max_files_changed": 25,
         "max_cost_usd_per_run": 0, "max_run_minutes": 20, "path_denylist": [String](),
-        "require_clean_ci": true, "retry_other_accounts": true,
+        "require_clean_ci": true, "retry_other_accounts": true, "push_to_existing_branches": false,
       ],
       "runner": NSNull(), "model": NSNull(), "claude_account_id": NSNull(),
       "template_id": m.symbol == nil ? NSNull() : m.id as Any, "seeded_soul_hash": NSNull(),

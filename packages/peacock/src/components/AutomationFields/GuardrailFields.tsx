@@ -135,6 +135,14 @@ export function GuardrailFields({
         Require green CI before an auto-merge.
       </Toggle>
       <Toggle
+        checked={guardrails.push_to_existing_branches ?? false}
+        disabled={disabled}
+        onChange={(checked) => patch({ push_to_existing_branches: checked })}
+      >
+        Allow pushing to branches it did not create, like a contributor's pull
+        request.
+      </Toggle>
+      <Toggle
         checked={guardrails.retry_other_accounts ?? true}
         disabled={disabled}
         onChange={(checked) => patch({ retry_other_accounts: checked })}

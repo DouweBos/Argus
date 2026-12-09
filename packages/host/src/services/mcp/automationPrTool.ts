@@ -10,26 +10,17 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { evaluatePush } from "../automation/guardrails";
+import { sessionChangedPaths } from "../automation/pushGuard";
 import { createPullRequest } from "../codeHost/pullRequests";
-import { getSessionStatus, pushSessionBranch } from "../session/sessionOps";
-import { callerPolicy, sessionById } from "./automationGuards";
+import { pushSessionBranch } from "../session/sessionOps";
+import {
+  automationSessionToolBlock,
+  callerPolicy,
+  sessionById,
+} from "./automationGuards";
 
 function textResult(text: string, isError = false) {
   return { content: [{ type: "text" as const, text }], isError };
-}
-
-/** Repo-relative paths from `git status --short`, renames resolved to the new name. */
-export function changedPathsFromStatus(raw: string): string[] {
-  return raw
-    .split("\n")
-    .filter((line) => line.length > 0)
-    .map((line) => {
-      const rest = line.slice(3);
-      const arrow = rest.indexOf(" -> ");
-
-      return arrow >= 0 ? rest.slice(arrow + 4) : rest;
-    })
-    .map((p) => p.replace(/^"|"$/g, ""));
 }
 
 export function registerAutomationPrTool(
@@ -62,17 +53,26 @@ export function registerAutomationPrTool(
         );
       }
 
-      let status: string;
-      try {
-        status = await getSessionStatus(session.id);
-      } catch (e) {
-        return textResult(String(e), true);
+      const notOwn = automationSessionToolBlock(
+        callerAgentId,
+        session,
+        "open_session_pr",
+      );
+      if (notOwn) {
+        return textResult(notOwn, true);
+      }
+      const changedPaths = await sessionChangedPaths(session);
+      if (changedPaths === null) {
+        return textResult(
+          `Refused: could not compare the branch with "${session.base_branch || "main"}".`,
+          true,
+        );
       }
 
       const decision = evaluatePush({
         autonomy: resolved.policy.autonomy,
         guardrails: resolved.policy.guardrails,
-        changedPaths: changedPathsFromStatus(status),
+        changedPaths,
       });
       if (!decision.allowed) {
         return textResult(`Refused: ${decision.reason}.`, true);

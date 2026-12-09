@@ -18,6 +18,7 @@ import {
   createProposal,
   supersedeProposals,
 } from "../automation/proposals/manager";
+import { automationForAgent } from "../automation/sessionOwner";
 import {
   proposalContextForAgent,
   isAutomationHostAgent,
@@ -35,6 +36,13 @@ export function registerAutomationTools(
   callerAgentId: string | null,
 ): void {
   if (!isAutomationHostAgent(callerAgentId)) {
+    // An agent in a session an automation started publishes and merges
+    // through the same checked tools, since its shell may not merge.
+    if (automationForAgent(callerAgentId)) {
+      registerAutomationPrTool(server, callerAgentId);
+      registerAutomationPrReviewTools(server, callerAgentId);
+    }
+
     return;
   }
 

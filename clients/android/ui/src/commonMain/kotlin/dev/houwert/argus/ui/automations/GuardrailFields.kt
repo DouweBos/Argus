@@ -46,6 +46,9 @@ fun GuardrailFields(guardrails: RemoteAutomationGuardrails, onChange: (RemoteAut
       "infra/**, **/*.lock", mono = true, input = TextInput.Code,
     )
     SwitchRow("Require green CI before an auto-merge", g.requireCleanCi) { onChange(g.copy(requireCleanCi = it)) }
+    SwitchRow("Allow pushing to branches it did not create", g.pushToExistingBranches ?: false) {
+      onChange(g.copy(pushToExistingBranches = it))
+    }
     SwitchRow("Retry on another Claude account when a usage limit is hit", g.retryOtherAccounts ?: true) {
       onChange(g.copy(retryOtherAccounts = it))
     }

@@ -13,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TeammateSettingsTest {
-  private val guardrails = AutomationGuardrails(0.7, 1.0, 20.0, 5.0, 30.0, listOf("infra/**"), false, false)
+  private val guardrails = AutomationGuardrails(0.7, 1.0, 20.0, 5.0, 30.0, listOf("infra/**"), false, false, false)
   private val teammate = Teammate(
     "r", "PR Reviewer", "pr", "", TeammateColor.blue, teammateAvatar(null), enabled = true,
     scope = TeammateScope(listOf("/w/argus", "/w/site")), sourceIds = emptyList(), autonomy = AutonomyLevel("propose"),

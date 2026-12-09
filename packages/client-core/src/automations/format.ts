@@ -49,6 +49,7 @@ export const DEFAULT_GUARDRAILS: Required<RemoteAutomationGuardrails> = {
   path_denylist: [],
   require_clean_ci: true,
   retry_other_accounts: true,
+  push_to_existing_branches: false,
 };
 
 /** Badge tones, by name, so this stays free of any UI package. */

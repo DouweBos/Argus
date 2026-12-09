@@ -124,9 +124,9 @@ export function resolvePolicy(
 }
 
 /**
- * The run's own level, before any single proposal picks a repo: the lowest
- * ceiling across every project in scope, so the host agent's permission mode
- * matches the most restrictive repo it can touch.
+ * The run's own level: the lowest across every project in scope. It governs
+ * only the host session's own shell and edits, which can reach any of those
+ * repos; every tool that names a repo is decided by `resolvePolicy` for it.
  */
 export function resolveHostAutonomy(automation: Automation): AutonomyLevel {
   const repoRoots = automation.scope.repo_roots;
@@ -142,8 +142,8 @@ export function resolveHostAutonomy(automation: Automation): AutonomyLevel {
 }
 
 /**
- * Prompt lines for the projects where the caller goes further than its overall
- * level, and the tools that use it; empty when every project is the same.
+ * Prompt lines for the projects whose level differs from the caller's overall
+ * one; empty when every project is the same.
  */
 export function perProjectAutonomyLines(
   automation: Automation,
@@ -165,7 +165,7 @@ export function perProjectAutonomyLines(
     "",
     ...higher.map(({ repoRoot, level }) => `- \`${repoRoot}\`: **${level}**`),
     "",
-    "The shell stays at your overall level everywhere. To review or merge a pull request in a project above it, use `review_pull_request` (needs pr) and `merge_pull_request` (needs auto_merge) with that project's path.",
+    "Every tool that acts on a project — `create_session`, `spawn_agent`, `open_session_pr`, `merge_session`, `review_pull_request`, `merge_pull_request` — is held to that project's level, so use them there. Only your own shell and file edits stay at your overall level.",
   ];
 }
 

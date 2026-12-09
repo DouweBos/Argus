@@ -121,6 +121,8 @@ export interface AutomationGuardrails {
   require_clean_ci: boolean;
   /** Rerun on the next signed-in Claude account when a plan limit is hit. */
   retry_other_accounts: boolean;
+  /** Lets a session push to a branch it did not create, e.g. a contributor's PR branch. */
+  push_to_existing_branches?: boolean;
 }
 
 /** A persisted automation. */

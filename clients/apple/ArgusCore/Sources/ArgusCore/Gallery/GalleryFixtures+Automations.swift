@@ -267,7 +267,7 @@ extension GalleryFixtures {
     [
       "confidence_threshold": 0.8, "max_concurrent_sessions": 2, "max_files_changed": 25,
       "max_cost_usd_per_run": 3, "max_run_minutes": 20, "path_denylist": ["ios/Pods/**", ".env*"],
-      "require_clean_ci": true, "retry_other_accounts": true,
+      "require_clean_ci": true, "retry_other_accounts": true, "push_to_existing_branches": false,
     ]
   }
 

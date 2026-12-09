@@ -157,7 +157,7 @@ function autonomySection(
       "You may start sessions for proposals that clear the guardrails, and those sessions may implement and commit. Pushing and merging will be refused.",
     pr: "You may start sessions and, once a branch is ready, call `open_session_pr`. Merging will be refused.",
     auto_merge:
-      "You may start sessions, open pull requests, and merge them once CI is green.",
+      "You may start sessions, open pull requests, and merge them with `merge_pull_request` or `merge_session` once CI is green. `gh pr merge` in the shell is always refused.",
   }[autonomy];
 
   return [
@@ -167,7 +167,7 @@ function autonomySection(
     `This run's autonomy is **${autonomy}**. ${allowed}`,
     ...perProjectAutonomyLines(automation, autonomy),
     "",
-    `Guardrails: confidence threshold ${guardrails.confidence_threshold}, at most ${guardrails.max_concurrent_sessions} session(s) in flight, at most ${guardrails.max_files_changed} files changed per branch${guardrails.path_denylist.length > 0 ? `, never touching ${guardrails.path_denylist.join(", ")}` : ""}.`,
+    `Guardrails: confidence threshold ${guardrails.confidence_threshold}, at most ${guardrails.max_concurrent_sessions} session(s) in flight, at most ${guardrails.max_files_changed} files changed per branch${guardrails.path_denylist.length > 0 ? `, never touching ${guardrails.path_denylist.join(", ")}` : ""}. A session pushes only ${guardrails.push_to_existing_branches ? "its own branch, or an existing branch (such as a pull request's) without force" : "its own branch"}.`,
     "",
     "These are enforced in Argus itself, not by you. Do not try to work around them; report what you could not do instead.",
   ];

@@ -270,6 +270,36 @@ How far a run may go on its own. Each rung strictly contains the one before it:
 | **Pull request** | Also push the branch and open a draft PR.                             |
 | **Auto-merge**   | Also merge, once CI is green. Never a default; opt in per automation. |
 
+### The model in one place
+
+**Every action is decided by the repository it touches.** An automation (or a
+teammate) has one level per project in scope: the lowest of the app default,
+the teammate's level in that project, the automation's own and the project's
+ceiling. Starting a session, spawning an agent, opening a PR, reviewing or
+merging is checked against the level of the project it acts on, so a run that
+spans a **Propose** repo and an **Auto-merge** repo still works at
+**Auto-merge** in the second.
+
+The run's own session and a teammate's conversation can reach every project in
+scope from one shell, so **their own shell and file edits** run at the lowest
+level across those projects. Their tools do not.
+
+The same rules hold for every agent working for the automation: its run's
+agent, a teammate conversation, and each agent inside a session the automation
+started (or one those sessions started in turn).
+
+| Action                                 | Needs        | Also checked                                                                                                                                                                                   |
+| -------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read, report, propose                  | Propose      | —                                                                                                                                                                                              |
+| Start a session or agent, edit, commit | Draft        | Proposals: confidence and concurrency guardrails                                                                                                                                               |
+| Push (`git push` or `open_session_pr`) | Pull request | Only its own session branch, unless `push_to_existing_branches`; never a forced push over someone else's branch; `max_files_changed` and `path_denylist` against everything the branch changes |
+| Merge (any tool)                       | Auto-merge   | Green CI when `require_clean_ci` is on                                                                                                                                                         |
+
+Merging always goes through a tool that can check CI: `merge_pull_request` for
+a pull request, `merge_session` / `attempt_merge` / `continue_merge` /
+`complete_session` for an Argus session. `gh pr merge` in an automation's shell
+is refused at every level.
+
 The effective level is the **lowest** of the three that are set: the app-wide
 default
 ([App settings → Agents → Autonomy](./app-settings.md#autonomy)), the
@@ -287,14 +317,17 @@ This is the part worth trusting. The rungs are not a paragraph in the playbook
 that the model could reinterpret — they are enforced in three places, all in
 Node:
 
-1. **The MCP layer.** A `propose` run that calls `create_session` or
-   `spawn_agent` directly is refused, told why, and pointed back at
+1. **The MCP layer.** A run that calls `create_session` or `spawn_agent` in a
+   project where it is at `propose` is refused, told why, and pointed back at
    `emit_proposal`. A playbook that explicitly instructs the agent to start work
-   anyway still produces a proposal that waits for you.
+   anyway still produces a proposal that waits for you. Merging and opening PRs
+   are checked here too, per project.
 2. **The shell.** Every agent Argus starts on an automation's behalf — the run's
    own agent and each session it started — has its publishing commands checked
    on the permission request itself. Below `pr`, `git push` and `gh pr create`
-   are denied outright, in any spelling, whatever the permission mode says.
+   are denied outright, in any spelling, whatever the permission mode says. At
+   `pr` and above, a `git push` is checked for where it lands and what the
+   branch changes before it runs, and `gh pr merge` is always refused.
    A read-only run can't use `gh api` or `gh run download` either; it reads
    GitHub through the `github_get` (always a GET) and `search_github_artifact`
    (downloads, greps and deletes an artifact on the host) tools instead.
@@ -317,18 +350,19 @@ agents and automations send each other don't count; only the composer does.
 
 Per-automation limits, applied to every proposal before it may start work:
 
-| Guardrail                 | Default | What it does                                                                                                                                                         |
-| ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `confidence_threshold`    | `0.8`   | A proposal the run is less sure about than this never auto-starts.                                                                                                   |
-| `max_concurrent_sessions` | `2`     | Sessions this automation may have in flight at once.                                                                                                                 |
-| `max_files_changed`       | `25`    | A branch touching more files than this cannot be pushed.                                                                                                             |
-| `max_cost_usd_per_run`    | `0`     | Ceiling on one run's spend. `0` is off, which is the default.                                                                                                        |
-| `max_run_minutes`         | `20`    | Wall-clock ceiling on one run. Past it, the run is stopped.                                                                                                          |
-| `path_denylist`           | empty   | Globs no automation-started branch may touch, e.g. `["infra/**"]`.                                                                                                   |
-| `require_clean_ci`        | `true`  | Gates auto-merge: CI must be green.                                                                                                                                  |
-| `retry_other_accounts`    | `true`  | A run that hits a Claude usage limit reruns on your next signed-in account. Never applies to an automation [pinned to an account](#which-claude-account-it-runs-as). |
+| Guardrail                   | Default | What it does                                                                                                                                                         |
+| --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `confidence_threshold`      | `0.8`   | A proposal the run is less sure about than this never auto-starts.                                                                                                   |
+| `max_concurrent_sessions`   | `2`     | Sessions this automation may have in flight at once.                                                                                                                 |
+| `max_files_changed`         | `25`    | A branch touching more files than this cannot be pushed.                                                                                                             |
+| `max_cost_usd_per_run`      | `0`     | Ceiling on one run's spend. `0` is off, which is the default.                                                                                                        |
+| `max_run_minutes`           | `20`    | Wall-clock ceiling on one run. Past it, the run is stopped.                                                                                                          |
+| `path_denylist`             | empty   | Globs no automation-started branch may touch, e.g. `["infra/**"]`.                                                                                                   |
+| `require_clean_ci`          | `true`  | Gates auto-merge: CI must be green.                                                                                                                                  |
+| `push_to_existing_branches` | `false` | Lets its sessions push to a branch they did not create — to fix a contributor's pull request, say. Never by force. Off, a session pushes only its own branch.        |
+| `retry_other_accounts`      | `true`  | A run that hits a Claude usage limit reruns on your next signed-in account. Never applies to an automation [pinned to an account](#which-claude-account-it-runs-as). |
 
-All eight are edited per automation in **Automations → the automation →
+All nine are edited per automation in **Automations → the automation →
 Autonomy**, including the spend ceiling. It ships **off**: how much a run may cost is a
 decision about your own money, so nothing is capped until you say so — for a
 built-in template as much as for one you wrote. An automation created before it

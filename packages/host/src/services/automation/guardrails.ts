@@ -75,6 +75,7 @@ export const DEFAULT_GUARDRAILS: AutomationGuardrails = {
   path_denylist: [],
   require_clean_ci: true,
   retry_other_accounts: true,
+  push_to_existing_branches: false,
 };
 
 /**
@@ -162,6 +163,7 @@ export function normalizeGuardrails(input: unknown): AutomationGuardrails {
       typeof raw.retry_other_accounts === "boolean"
         ? raw.retry_other_accounts
         : DEFAULT_GUARDRAILS.retry_other_accounts,
+    push_to_existing_branches: raw.push_to_existing_branches === true,
   };
 }
 

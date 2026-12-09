@@ -105,6 +105,7 @@ val defaultGuardrails = RemoteAutomationGuardrails(
   pathDenylist = emptyList(),
   requireCleanCi = true,
   retryOtherAccounts = true,
+  pushToExistingBranches = false,
 )
 
 /** A blank automation, as the editor opens one. */

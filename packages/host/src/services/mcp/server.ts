@@ -2766,6 +2766,14 @@ export function createMcpServer(
         };
       }
 
+      const mergeBlocked = await automationMergeBlock(callerAgentId, ws);
+      if (mergeBlocked) {
+        return {
+          content: [{ type: "text" as const, text: mergeBlocked }],
+          isError: true,
+        };
+      }
+
       try {
         const result = await continueSessionMerge(ws.id);
 

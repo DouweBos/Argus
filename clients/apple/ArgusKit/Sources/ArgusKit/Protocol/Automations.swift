@@ -107,12 +107,14 @@ public struct RemoteAutomationGuardrails: Codable, Hashable, Sendable {
   public var pathDenylist: [String]
   public var requireCleanCi: Bool
   public var retryOtherAccounts: Bool
+  public var pushToExistingBranches: Bool
 
   public init(
     confidenceThreshold: Double = 0.8, maxConcurrentSessions: Double = 2,
     maxFilesChanged: Double = 25, maxCostUsdPerRun: Double = 0,
     maxRunMinutes: Double = 20, pathDenylist: [String] = [],
-    requireCleanCi: Bool = true, retryOtherAccounts: Bool = true
+    requireCleanCi: Bool = true, retryOtherAccounts: Bool = true,
+    pushToExistingBranches: Bool = false
   ) {
     self.confidenceThreshold = confidenceThreshold
     self.maxConcurrentSessions = maxConcurrentSessions
@@ -122,9 +124,10 @@ public struct RemoteAutomationGuardrails: Codable, Hashable, Sendable {
     self.pathDenylist = pathDenylist
     self.requireCleanCi = requireCleanCi
     self.retryOtherAccounts = retryOtherAccounts
+    self.pushToExistingBranches = pushToExistingBranches
   }
 
-  // Hand-written so a host that predates `retry_other_accounts` still decodes.
+  // Hand-written so a host that predates `retry_other_accounts` or `push_to_existing_branches` still decodes.
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     confidenceThreshold = try c.decode(Double.self, forKey: .confidenceThreshold)
@@ -135,6 +138,7 @@ public struct RemoteAutomationGuardrails: Codable, Hashable, Sendable {
     pathDenylist = try c.decode([String].self, forKey: .pathDenylist)
     requireCleanCi = try c.decode(Bool.self, forKey: .requireCleanCi)
     retryOtherAccounts = try c.decodeIfPresent(Bool.self, forKey: .retryOtherAccounts) ?? true
+    pushToExistingBranches = try c.decodeIfPresent(Bool.self, forKey: .pushToExistingBranches) ?? false
   }
 
   enum CodingKeys: String, CodingKey {
@@ -146,6 +150,7 @@ public struct RemoteAutomationGuardrails: Codable, Hashable, Sendable {
     case pathDenylist = "path_denylist"
     case requireCleanCi = "require_clean_ci"
     case retryOtherAccounts = "retry_other_accounts"
+    case pushToExistingBranches = "push_to_existing_branches"
   }
 }
 

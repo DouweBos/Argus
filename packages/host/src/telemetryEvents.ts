@@ -584,6 +584,11 @@ export interface EventMap {
     tool: "merge" | "review";
     outcome: "done" | "failed" | "refused";
   };
+  /** An automation's session ran `git push`; checked for target and guardrails. */
+  automation_shell_push_checked: {
+    outcome: "allowed" | "refused";
+    to_existing_branch: boolean;
+  };
   /** `overrides`: projects with a level of their own after the change. */
   teammate_project_autonomy_changed: { overrides: number };
   /** `resumed`: an earlier conversation was picked back up from disk. */

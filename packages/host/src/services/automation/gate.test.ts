@@ -28,7 +28,7 @@ vi.mock("./proposals/accept", () => ({
 const { registerAutomationTools } = await import("../mcp/automationTools");
 const { createAutomation, createRun, resetAutomationCache, updateRun } =
   await import("./manager");
-const { listProposals, resetProposalCache } =
+const { listProposals, resetProposalCache, updateProposal } =
   await import("./proposals/manager");
 
 /**
@@ -248,6 +248,60 @@ describe("the autonomy gate", () => {
       status: "auto_started",
     });
     await client.close();
+  });
+
+  it("auto-starts in the project that allows it, though another in scope is 'propose'", async () => {
+    const low = fs.mkdtempSync(path.join(os.tmpdir(), "argus-gate-low-"));
+    fs.writeFileSync(
+      path.join(low, ".argus.json"),
+      JSON.stringify({ automations: { autonomy_ceiling: "propose" } }),
+      "utf8",
+    );
+    try {
+      const automation = newAutomation({
+        scope: { repo_roots: [repoRoot, low] },
+      });
+      registerHost(automation.id);
+      const client = await connect();
+
+      expect((await emit(client)).status).toBe("auto_started");
+      expect(
+        (await emit(client, { repo_root: low, title: "Two" })).status,
+      ).toBe("pending");
+      await client.close();
+    } finally {
+      fs.rmSync(low, { force: true, recursive: true });
+    }
+  });
+
+  it("gives an agent in an auto-started session the checked publish tools, and nothing else", async () => {
+    const automation = newAutomation({ autonomy: "pr" });
+    registerHost(automation.id);
+    const client = await connect();
+    await emit(client);
+    await client.close();
+    const proposal = listProposals()[0]!;
+    updateProposal(proposal.id, { status: "auto_started", session_id: "work" });
+    appState.agents.set("work-agent", {
+      agentId: "work-agent",
+      sessionId: "work",
+      status: "running",
+    } as AgentSession);
+
+    const server = new McpServer({ name: "test", version: "1.0.0" });
+    registerAutomationTools(server, "work-agent");
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const worker = new Client({ name: "worker", version: "1.0.0" });
+    await worker.connect(clientTransport);
+    const names = (await worker.listTools()).tools.map((t) => t.name);
+
+    expect(names).toEqual(
+      expect.arrayContaining(["open_session_pr", "merge_pull_request"]),
+    );
+    expect(names).not.toContain("emit_proposal");
+    await worker.close();
   });
 
   it("returns a proposal to the inbox when the session fails to come up", async () => {

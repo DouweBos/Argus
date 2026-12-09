@@ -43,7 +43,7 @@ class TeammateModelsTest {
       "avatar":{"kind":"initials"},"enabled":true,"scope":{"repo_roots":[]},"source_ids":[],
       "guardrails":{"confidence_threshold":0.7,"max_concurrent_sessions":1,"max_files_changed":10,
       "max_cost_usd_per_run":1,"max_run_minutes":30,"path_denylist":[],"require_clean_ci":false,
-      "retry_other_accounts":false},"created_at":0,"updated_at":0},
+      "retry_other_accounts":false,"push_to_existing_branches":false},"created_at":0,"updated_at":0},
       "duty_count":2,"has_unread_report":false}""",
   )
 

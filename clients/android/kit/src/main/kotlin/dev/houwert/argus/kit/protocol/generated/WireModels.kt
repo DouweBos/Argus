@@ -1106,6 +1106,7 @@ data class AutomationGuardrails(
   @SerialName("path_denylist") val pathDenylist: List<String>,
   @SerialName("require_clean_ci") val requireCleanCi: Boolean,
   @SerialName("retry_other_accounts") val retryOtherAccounts: Boolean,
+  @SerialName("push_to_existing_branches") val pushToExistingBranches: Boolean? = null,
 )
 
 @Serializable
@@ -2655,6 +2656,7 @@ data class CreateAutomationInputGuardrails(
   @SerialName("path_denylist") val pathDenylist: List<String>? = null,
   @SerialName("require_clean_ci") val requireCleanCi: Boolean? = null,
   @SerialName("retry_other_accounts") val retryOtherAccounts: Boolean? = null,
+  @SerialName("push_to_existing_branches") val pushToExistingBranches: Boolean? = null,
 )
 
 @Serializable
@@ -2723,6 +2725,7 @@ data class CreateTeammateInputGuardrails(
   @SerialName("path_denylist") val pathDenylist: List<String>? = null,
   @SerialName("require_clean_ci") val requireCleanCi: Boolean? = null,
   @SerialName("retry_other_accounts") val retryOtherAccounts: Boolean? = null,
+  @SerialName("push_to_existing_branches") val pushToExistingBranches: Boolean? = null,
 )
 
 @Serializable
@@ -6166,6 +6169,7 @@ data class RemoteAutomationGuardrails(
   @SerialName("path_denylist") val pathDenylist: List<String>,
   @SerialName("require_clean_ci") val requireCleanCi: Boolean,
   @SerialName("retry_other_accounts") val retryOtherAccounts: Boolean? = null,
+  @SerialName("push_to_existing_branches") val pushToExistingBranches: Boolean? = null,
 )
 
 @Serializable
@@ -8749,6 +8753,7 @@ data class StartScratchRunInputGuardrails(
   @SerialName("path_denylist") val pathDenylist: List<String>? = null,
   @SerialName("require_clean_ci") val requireCleanCi: Boolean? = null,
   @SerialName("retry_other_accounts") val retryOtherAccounts: Boolean? = null,
+  @SerialName("push_to_existing_branches") val pushToExistingBranches: Boolean? = null,
 )
 
 @Serializable

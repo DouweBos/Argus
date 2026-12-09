@@ -48,6 +48,10 @@ public struct GuardrailFields: View {
         .font(.scaled(size: 14))
         .toggleStyle(.argusSwitch)
 
+      Toggle("Allow pushing to branches it did not create", isOn: $guardrails.pushToExistingBranches)
+        .font(.scaled(size: 14))
+        .toggleStyle(.argusSwitch)
+
       Toggle(
         "Retry on another Claude account when a usage limit is hit",
         isOn: $guardrails.retryOtherAccounts

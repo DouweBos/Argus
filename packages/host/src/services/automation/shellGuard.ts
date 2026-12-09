@@ -21,123 +21,31 @@
  *    that does reach us, whatever the permission mode says.
  */
 
-import type { Automation, AutonomyLevel } from "./models";
+import type { AutonomyLevel } from "./models";
+import type { SessionAutonomy } from "./sessionOwner";
 import type { PermissionPreHook } from "@argus/agent-runner";
 import { appState } from "../../state";
 import { loadAppSettings } from "../appSettings/store";
-import { chatAutomationFor } from "../teammate/chatPolicy";
-import { teammateThreadForSession } from "../teammate/threadSessions";
-import { resolveHostAutonomy, resolvePolicy } from "./autonomy";
 import { recordGateRefusal } from "./gateLog";
 import { atLeastAutonomy } from "./guardrails";
-import { getAutomation, listAutomationRuns } from "./manager";
-import { automationOwningSession, isSessionAdopted } from "./ownedSessions";
-import { listProposals } from "./proposals/manager";
-
-/** Wrappers whose quoted argument is itself a command. */
-const COMMAND_WRAPPERS = new Set([
-  "bash",
-  "command",
-  "dash",
-  "env",
-  "nohup",
-  "sh",
-  "sudo",
-  "time",
-  "xargs",
-  "zsh",
-]);
-
-/** `git` flags that swallow the token after them. */
-const GIT_VALUE_FLAGS = new Set([
-  "-C",
-  "-c",
-  "--exec-path",
-  "--git-dir",
-  "--work-tree",
-]);
+import { listAutomationRuns } from "./manager";
+import { automationPushBlock, gitPushes } from "./pushGuard";
+import { automationSessionAutonomy } from "./sessionOwner";
+import {
+  basename,
+  COMMAND_WRAPPERS,
+  commandSubstitutions,
+  ghWords,
+  gitSubcommand,
+  splitSegments,
+  stripAssignments,
+  tokenize,
+} from "./shellWords";
 
 /** A publishing action found in a command, and the rung it needs. */
 export interface PublishingAction {
   level: AutonomyLevel;
   what: string;
-}
-
-function basename(word: string): string {
-  const cut = word.lastIndexOf("/");
-
-  return cut === -1 ? word : word.slice(cut + 1);
-}
-
-/** Split on shell separators. Quotes are ignored on purpose — over-splitting
- * only makes the scan see more candidate commands, never fewer. */
-function splitSegments(command: string): string[] {
-  return command
-    .split(/\|\||&&|[\n;|&]/g)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
-function tokenize(segment: string): string[] {
-  const out: string[] = [];
-  let current = "";
-  let quote: string | null = null;
-  for (const ch of segment) {
-    if (quote) {
-      if (ch === quote) {
-        quote = null;
-      } else {
-        current += ch;
-      }
-      continue;
-    }
-    if (ch === '"' || ch === "'" || ch === "`") {
-      quote = ch;
-      continue;
-    }
-    if (/\s/.test(ch) || ch === "(" || ch === ")") {
-      if (current) {
-        out.push(current);
-        current = "";
-      }
-      continue;
-    }
-    current += ch;
-  }
-  if (current) {
-    out.push(current);
-  }
-
-  return out;
-}
-
-/** Drop leading `FOO=bar` assignments so `GIT_DIR=x git push` still resolves. */
-function stripAssignments(words: string[]): string[] {
-  let i = 0;
-  while (i < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]!)) {
-    i += 1;
-  }
-
-  return words.slice(i);
-}
-
-/** The subcommand of a `git` invocation, skipping its global flags. */
-function gitSubcommand(words: string[]): string | null {
-  let i = 1;
-  while (i < words.length) {
-    const word = words[i]!;
-    if (!word.startsWith("-")) {
-      return word;
-    }
-    i += GIT_VALUE_FLAGS.has(word) ? 2 : 1;
-  }
-
-  return null;
-}
-
-/** The bare (non-flag) words of a `gh` invocation, in order. */
-function ghWords(words: string[]): string[] {
-  return words.slice(1).filter((w) => !w.startsWith("-"));
 }
 
 function inspectWords(raw: string[]): PublishingAction | null {
@@ -220,72 +128,7 @@ function inspectCommand(command: string): PublishingAction | null {
   return highest;
 }
 
-/** The automation a session belongs to, and how far that session may go. */
-export interface SessionAutonomy {
-  automation: Automation;
-  autonomy: AutonomyLevel;
-}
-
-/**
- * Which automation started this session, if any. A session a human accepted
- * from the inbox is deliberately not here: the human is the authority for it.
- */
-export function automationSessionAutonomy(
-  sessionId: string,
-): SessionAutonomy | null {
-  // A teammate's conversation answers to the teammate's own ceiling.
-  const thread = teammateThreadForSession(sessionId);
-  if (thread) {
-    const automation = chatAutomationFor(thread.teammateId);
-
-    return automation
-      ? { automation, autonomy: resolveHostAutonomy(automation) }
-      : null;
-  }
-
-  const hostRun = listAutomationRuns().find(
-    (run) => run.host_session_id === sessionId,
-  );
-  if (hostRun) {
-    const automation = getAutomation(hostRun.automation_id);
-    if (automation) {
-      return { automation, autonomy: resolveHostAutonomy(automation) };
-    }
-  }
-
-  if (isSessionAdopted(sessionId)) {
-    return null;
-  }
-
-  const claim = automationOwningSession(sessionId);
-  if (claim) {
-    const automation = getAutomation(claim.automation_id);
-    if (automation) {
-      return { automation, autonomy: sessionAutonomy(automation, sessionId) };
-    }
-  }
-
-  for (const proposal of listProposals({ status: "auto_started" })) {
-    if (proposal.session_id !== sessionId) {
-      continue;
-    }
-    const automation = getAutomation(proposal.automation_id);
-    if (automation) {
-      return { automation, autonomy: sessionAutonomy(automation, sessionId) };
-    }
-  }
-
-  return null;
-}
-
-function sessionAutonomy(
-  automation: Automation,
-  sessionId: string,
-): AutonomyLevel {
-  const repoRoot = appState.sessions.get(sessionId)?.repo_root ?? null;
-
-  return resolvePolicy(automation, repoRoot).autonomy;
-}
+export { automationSessionAutonomy, type SessionAutonomy };
 
 // ---------------------------------------------------------------------------
 // Writing at `propose`
@@ -607,45 +450,6 @@ function inspectWriteWords(raw: string[]): string | null {
 }
 
 /**
- * The bodies of `$(...)` and backtick substitutions. They run a command of
- * their own, which neither `splitSegments` nor `tokenize` surfaces — without
- * this, `echo $(rm -rf x)` reads as a harmless `echo`.
- */
-function commandSubstitutions(command: string): string[] {
-  const found: string[] = [];
-
-  for (let i = 0; i < command.length; i += 1) {
-    if (command[i] === "`") {
-      const end = command.indexOf("`", i + 1);
-      if (end === -1) {
-        break;
-      }
-      found.push(command.slice(i + 1, end));
-      i = end;
-      continue;
-    }
-    if (command[i] !== "$" || command[i + 1] !== "(") {
-      continue;
-    }
-    let depth = 0;
-    for (let j = i + 1; j < command.length; j += 1) {
-      if (command[j] === "(") {
-        depth += 1;
-      } else if (command[j] === ")") {
-        depth -= 1;
-        if (depth === 0) {
-          found.push(command.slice(i + 2, j));
-          i = j;
-          break;
-        }
-      }
-    }
-  }
-
-  return found;
-}
-
-/**
  * What in `command` would write to disk, or null when nothing would. Only
  * consulted below `draft` — above it, writing is the point.
  */
@@ -944,6 +748,11 @@ export function automationShellBlock(
   }
 
   const action = publishingAction(command);
+  // CI cannot be checked from here, so merging only goes through the tools
+  // that check it, whatever the rung.
+  if (action?.what === "gh pr merge") {
+    return `Refused by Argus: automations do not merge from the shell. Use merge_pull_request (or merge_session for an Argus session), which checks autonomy "auto_merge" and green CI in that project.`;
+  }
   if (!action || atLeastAutonomy(owner.autonomy, action.level)) {
     return null;
   }
@@ -958,13 +767,7 @@ export function automationShellBlock(
  * replacement; `writeAction` is the other half, for the same writes spelled as
  * a shell command.
  */
-const EDITING_TOOLS = [
-  "Edit",
-  "MultiEdit",
-  "NotebookEdit",
-  "Write",
-  "mcp__argus__write_session_file",
-];
+const EDITING_TOOLS = ["Edit", "MultiEdit", "NotebookEdit", "Write"];
 
 /** Deny patterns handed to the CLI, so the recognised spellings never run. */
 export function automationDisallowedTools(sessionId: string): string[] {
@@ -989,9 +792,7 @@ export function automationDisallowedTools(sessionId: string): string[] {
     deny("gh release create");
     deny("gh api");
   }
-  if (!atLeastAutonomy(owner.autonomy, "auto_merge")) {
-    deny("gh pr merge");
-  }
+  deny("gh pr merge");
 
   return rules;
 }
@@ -1012,12 +813,25 @@ const RUN_REPORTING_TOOLS = new Set([
 ]);
 
 /**
- * Tools that check the caller's autonomy in the repo they name, so the host
- * session's own level (the lowest across its projects) must not refuse them first.
+ * Tools that check the caller's autonomy in the repo they act on (in
+ * `services/mcp`), so the host session's own level — the lowest across its
+ * projects — must not refuse them first.
  */
 const REPO_GATED_TOOLS = new Set([
+  "mcp__argus__attempt_merge",
+  "mcp__argus__complete_session",
+  "mcp__argus__continue_merge",
+  "mcp__argus__create_session",
+  "mcp__argus__delete_session",
   "mcp__argus__merge_pull_request",
+  "mcp__argus__merge_session",
+  "mcp__argus__open_session_pr",
   "mcp__argus__review_pull_request",
+  "mcp__argus__spawn_agent",
+  "mcp__argus__spawn_agents_batch",
+  "mcp__argus__stop_terminal",
+  "mcp__argus__trigger_run",
+  "mcp__argus__write_session_file",
 ]);
 
 /** Whether `sessionId` is an automation run's own neutral host session. */
@@ -1105,12 +919,31 @@ export function automationPermissionPreHook(
     }
 
     const message = automationShellBlock(sessionId, req.toolName, req.input);
-    if (!message) {
-      return null;
-    }
-    controlResponse(req, { behavior: "deny", message });
+    if (message) {
+      controlResponse(req, { behavior: "deny", message });
 
-    return { kind: "handled" };
+      return { kind: "handled" };
+    }
+
+    // Where a push lands and what it carries needs git, so it is answered
+    // once that comes back; the CLI waits for the control response.
+    const command = req.toolName === "Bash" ? req.input?.command : null;
+    if (owner && typeof command === "string" && gitPushes(command).length > 0) {
+      automationPushBlock(owner, sessionId, command)
+        .catch((e: unknown) => `Refused by Argus: ${String(e)}`)
+        .then((block) =>
+          controlResponse(
+            req,
+            block
+              ? { behavior: "deny", message: block }
+              : { behavior: "allow", updatedInput: req.input },
+          ),
+        );
+
+      return { kind: "handled" };
+    }
+
+    return null;
   };
 }
 

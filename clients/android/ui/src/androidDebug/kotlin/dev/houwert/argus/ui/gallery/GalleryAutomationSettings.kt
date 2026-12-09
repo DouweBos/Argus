@@ -106,7 +106,7 @@ private val reviewer = MethodsTypes.TeammatesGetResult(
     "review", "Reviewer", "reviewer", "Reads every pull request", TeammateColor.purple, teammateAvatar(TeammateSymbol.wrench),
     enabled = true, scope = TeammateScope(listOf(root("Argus"), root("website"), root("docs"))), sourceIds = emptyList(),
     autonomy = AutonomyLevel("propose"), projectAutonomy = listOf(TeammateProjectAutonomy(root("Argus"), AutonomyLevel("pr"))),
-    guardrails = AutomationGuardrails(0.7, 1.0, 20.0, 5.0, 30.0, listOf("infra/**"), false, true), createdAt = 0.0, updatedAt = 0.0,
+    guardrails = AutomationGuardrails(0.7, 1.0, 20.0, 5.0, 30.0, listOf("infra/**"), false, true, false), createdAt = 0.0, updatedAt = 0.0,
   ),
   soul = "You review pull requests carefully and kindly.", duties = emptyList(), memoryCount = 4.0,
 )
