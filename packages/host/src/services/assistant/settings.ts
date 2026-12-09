@@ -10,14 +10,16 @@ import type {
   AssistantChangeDelta,
   AssistantSettingScope,
 } from "@argus/remote-protocol";
-import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../state";
 import { loadAppSettings, saveAppSettings } from "../appSettings/store";
-import { getProjectConfig, saveProjectConfig } from "../session/argusConfig";
+import {
+  getProjectConfig,
+  saveProjectConfig,
+  storeProjectLayer,
+} from "../session/argusConfig";
 import {
   loadHostArgusConfig,
   loadUserProjectSettings,
-  saveHostArgusConfig,
   saveUserProjectSettings,
 } from "../userProjectSettings/store";
 import { HIDDEN_KEYS, isWritableKey, SCOPE_SCHEMAS } from "./catalog";
@@ -192,6 +194,5 @@ function restoreProjectKeys(
   const changed = new Set(changes.map((d) => d.key));
   const kept = Object.entries(hostLayer(root)).filter(([k]) => !changed.has(k));
   const restored = Object.entries(before).filter(([k]) => changed.has(k));
-  saveHostArgusConfig(root, Object.fromEntries([...kept, ...restored]));
-  emitHostEvent("argus_config:changed", { repoRoot: root });
+  storeProjectLayer(root, Object.fromEntries([...kept, ...restored]));
 }

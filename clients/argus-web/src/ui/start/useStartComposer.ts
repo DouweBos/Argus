@@ -9,7 +9,6 @@ import {
   buildLinkedProjectsPreamble,
   canStart,
   describeError,
-  initialWorkspace,
   type StartDraft,
   type StartWorkspace,
   workspaceOptions,
@@ -23,6 +22,7 @@ import type {
 import { useConnectionStore } from "../../stores/connection";
 import { type Started, useStartStore } from "../../stores/start";
 import { capture } from "../../telemetry/telemetry";
+import { defaultWorkspace, followDefault } from "./workspaceDefault";
 
 const NO_MODELS: never[] = [];
 
@@ -41,17 +41,19 @@ export function useStartComposer(
     }),
     [session.id, session.kind, session.repo_root],
   );
-  // A project's home opens where the project's (or the app's) setting says.
-  // Read once, so telemetry compares against what the composer opened on.
-  const [openedOn] = useState<StartWorkspace>(() =>
-    initialWorkspace(
-      context,
-      session.kind === "project_root"
-        ? (session.new_agent_workspace ?? "current")
-        : "current",
-    ),
-  );
-  const [workspace, setWorkspace] = useState<StartWorkspace>(openedOn);
+  const opensOn = defaultWorkspace(session, context);
+  // What the composer opened on, for telemetry; follows a changed default.
+  const [openedOn, setOpenedOn] = useState<StartWorkspace>(opensOn);
+  const [workspace, setPickedWorkspace] = useState<StartWorkspace>(opensOn);
+  const [pickedByHand, setPickedByHand] = useState(false);
+  if (opensOn !== openedOn) {
+    setOpenedOn(opensOn);
+    setPickedWorkspace(followDefault(workspace, pickedByHand, opensOn));
+  }
+  const setWorkspace = useCallback((next: StartWorkspace) => {
+    setPickedByHand(true);
+    setPickedWorkspace(next);
+  }, []);
   const [prompt, setPrompt] = useState("");
   const [images, setImages] = useState<PendingImage[]>([]);
   const [model, setModel] = useState<string | null>(null);

@@ -269,10 +269,22 @@ export function saveProjectConfig(
     }
   }
 
-  saveHostArgusConfig(repoRoot, layer);
-  emitHostEvent("argus_config:changed", { repoRoot });
+  storeProjectLayer(repoRoot, layer);
 
   return getProjectConfig(repoRoot);
+}
+
+/**
+ * Store this project's config layer and announce it with the keys whose
+ * stored value changed, so listeners can skip saves that don't concern them.
+ */
+export function storeProjectLayer(repoRoot: string, layer: RawConfig): void {
+  const before = loadHostArgusConfig(repoRoot) ?? {};
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(layer)])]
+    .filter((k) => JSON.stringify(before[k]) !== JSON.stringify(layer[k]))
+    .map(configKey);
+  saveHostArgusConfig(repoRoot, layer);
+  emitHostEvent("argus_config:changed", { repoRoot, keys });
 }
 
 /** The effective config as `.argus.json` text. */
@@ -320,8 +332,7 @@ export function importProjectConfig(
     throw fail("invalid_config", e);
   }
 
-  saveHostArgusConfig(repoRoot, withoutNulls(parsed));
-  emitHostEvent("argus_config:changed", { repoRoot });
+  storeProjectLayer(repoRoot, withoutNulls(parsed));
   const result = getProjectConfig(repoRoot);
   capture("project_config_transferred", {
     action: "import",

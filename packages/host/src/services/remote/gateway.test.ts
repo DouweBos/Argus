@@ -470,7 +470,12 @@ describe("connection.typed_events", () => {
       params: { on: true },
     });
     fromGateway.length = 0;
-    conn.handleBroadcast("argus_config:changed", [{ repoRoot: "/r" }]);
+    conn.handleBroadcast("argus_config:changed", [
+      { repoRoot: "/r", keys: ["new_agent_workspace"] },
+    ]);
+    conn.handleBroadcast("argus_config:changed", [
+      { repoRoot: "/r", keys: ["browser_url"] },
+    ]);
     conn.handleBroadcast("prefs:changed", [
       { settings: ["new_agent_workspace"] },
     ]);

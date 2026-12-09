@@ -22,7 +22,7 @@ struct SessionStartPane: View {
       ChatInputView(startingIn: sessionId, starter: model.composerStarter(session: sessionId)) { affordance in
         MacTelemetry.capture(input: affordance)
       }
-      .startWorkspace(workspace, session: model.session(sessionId))
+      .startWorkspace(workspace, session: model.session(sessionId), followsDefault: true)
       // Shares the height with the space above, which centres the composer.
       Color.clear.frame(maxHeight: .infinity)
         .overlay(alignment: .top) {

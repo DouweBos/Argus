@@ -188,9 +188,13 @@ function newAgentWorkspaceChanged(
   args: unknown[],
 ): string | null | undefined {
   const payload = args[0] as
-    | { repoRoot?: unknown; settings?: unknown }
+    | { repoRoot?: unknown; keys?: unknown; settings?: unknown }
     | undefined;
-  if (channel === "argus_config:changed") {
+  if (
+    channel === "argus_config:changed" &&
+    Array.isArray(payload?.keys) &&
+    payload.keys.includes("new_agent_workspace")
+  ) {
     return typeof payload?.repoRoot === "string" ? payload.repoRoot : null;
   }
   if (
