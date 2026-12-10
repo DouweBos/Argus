@@ -6,10 +6,13 @@ import SwiftUI
 public struct StackLayerRow: View {
   @Environment(\.theme) private var theme
   let layer: SessionBranchStack.Layer
+  let name: String
   var selected: Bool
 
-  public init(layer: SessionBranchStack.Layer, selected: Bool = false) {
+  /// `name` is what to call the branch, when the list states a shared prefix once.
+  public init(layer: SessionBranchStack.Layer, name: String? = nil, selected: Bool = false) {
     self.layer = layer
+    self.name = name ?? layer.branch
     self.selected = selected
   }
 
@@ -19,8 +22,8 @@ public struct StackLayerRow: View {
         .font(.scaled(size: 10))
         .foregroundStyle(layer.isCurrent ? theme.accent : theme.textSecondary)
         .frame(width: 14)
-      Text(layer.branch)
-        .font(.scaled(size: 12, weight: selected ? .semibold : .regular))
+      Text(name)
+        .font(.scaled(size: 12, weight: selected || layer.isCurrent ? .semibold : .regular))
         .foregroundStyle(theme.text)
         .lineLimit(1)
         .truncationMode(.middle)

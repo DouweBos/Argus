@@ -200,12 +200,12 @@ struct ChangesView: View {
           HStack {
             Text("Whole Stack").font(.scaled(.subheadline))
             Spacer()
-            MutedText("\(stack.layers.count) layers", lineLimit: 1)
+            MutedText([stack.sharedPrefix, "\(stack.layers.count) layers"].compactMap { $0 }.joined(separator: " · "), lineLimit: 1)
           }
         }
         ForEach(stack.layers) { layer in
           Divider().padding(.leading, 24)
-          stackChoice(SessionDiffScope.layer(layer.branch).mode) { StackLayerRow(layer: layer) }
+          stackChoice(SessionDiffScope.layer(layer.branch).mode) { StackLayerRow(layer: layer, name: stack.shortName(layer)) }
         }
       }
     }

@@ -58,6 +58,19 @@ struct SessionDiffScopeTests {
 }
 
 struct SessionBranchStackTests {
+  @Test func namesLayersWithoutThePrefixTheyShare() {
+    func layer(_ b: String, _ p: String?, current: Bool = false) -> SessionBranchStack.Layer {
+      .init(branch: b, parent: p, commitCount: 1, isCurrent: current, depth: 0)
+    }
+    let stack = SessionBranchStack(trunk: "main", layers: [
+      layer("douwe/engage-273-10-discussions-tab", nil),
+      layer("douwe/engage-273-11-parents-guide-tab", "douwe/engage-273-10-discussions-tab", current: true),
+      layer("rw-top", "douwe/engage-273-10-discussions-tab"),
+    ])
+    #expect(stack.sharedPrefix == "douwe/engage-273-")
+    #expect(stack.layers.map(stack.shortName) == ["10-discussions-tab", "11-parents-guide-tab", "rw-top"])
+  }
+
   @Test func decodesLayersAndDropsUnknownHealth() throws {
     let json = """
       {"trunk":"main","layers":[

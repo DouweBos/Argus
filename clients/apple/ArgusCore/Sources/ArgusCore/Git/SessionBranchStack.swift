@@ -77,4 +77,24 @@ public struct SessionBranchStack: Decodable, Hashable, Sendable {
   public var current: Layer? { layers.first(where: \.isCurrent) }
 
   public func layer(_ branch: String) -> Layer? { layers.first { $0.branch == branch } }
+
+  /// The branch prefix the current layer shares with the one next to it (`douwe/engage-273-`), said once
+  /// above the list instead of on every row.
+  public var sharedPrefix: String? {
+    guard let current,
+      let neighbour = layers.first(where: { $0.branch == current.parent })
+        ?? layers.first(where: { $0.parent == current.branch })
+    else { return nil }
+    let common = Array(zip(current.branch, neighbour.branch).prefix { $0 == $1 }.map(\.0))
+    guard let cut = common.lastIndex(where: { $0 == "/" || $0 == "-" }), cut >= 2 else { return nil }
+    return String(common[...cut])
+  }
+
+  /// The layer's branch without `sharedPrefix`.
+  public func shortName(_ layer: Layer) -> String {
+    guard let prefix = sharedPrefix, layer.branch.hasPrefix(prefix), layer.branch.count > prefix.count else {
+      return layer.branch
+    }
+    return String(layer.branch.dropFirst(prefix.count))
+  }
 }
