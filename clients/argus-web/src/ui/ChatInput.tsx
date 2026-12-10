@@ -684,6 +684,8 @@ export function ChatInput({
       )}
 
       {accessory}
+      <RunnerSwitchHint agentId={agentId} />
+      <ComposerQuoteChip agentId={agentId} />
       <ImageAttachmentStrip
         scroll
         items={pending}

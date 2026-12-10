@@ -161,6 +161,8 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "agents.fork": agent(),
   // Likewise: the new agent it starts is outside the scope.
   "agents.continue_on_runner": agent(),
+  // Spends on another runner's account: the handler refuses any scoped connection.
+  "agents.switch_runner": agent(),
   // Likewise: the chat leaves the scope for another session.
   "agents.transfer": agent(),
   // The same agent, restarted in place.

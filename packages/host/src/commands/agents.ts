@@ -58,6 +58,7 @@ import {
 } from "../services/agent/pins/pins";
 import { prepareQuit } from "../services/agent/quit";
 import { continueAgentOnRunner } from "../services/agent/runnerHandoff/continueOnRunner";
+import { switchAgentRunner } from "../services/agent/runnerHandoff/switchRunner";
 import { getStartOptions } from "../services/agent/startOptions";
 import {
   getSessionTimeline,
@@ -190,6 +191,9 @@ export function registerAgentCommands(): void {
   );
   defineTypedCommand("continue_agent_on_runner", (p) =>
     continueAgentOnRunner(p.agentId, p.runnerId, p.source),
+  );
+  defineTypedCommand("switch_agent_runner", (p) =>
+    switchAgentRunner(p.agentId, p.runnerId, p.model),
   );
   defineTypedCommand("transfer_agent", (p) => {
     if (!p.sessionId === !p.repoRoot) {

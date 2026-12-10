@@ -799,6 +799,11 @@ export const MethodParams = {
     repo_root: z.string(),
     color: ProjectColor.nullable(),
   }),
+  /** Silence every session of the project's banners, sounds and pushes. */
+  "projects.set_muted": z.object({
+    repo_root: z.string(),
+    muted: z.boolean(),
+  }),
   "sessions.checkout": z.object({
     session_id: z.string(),
     branch: z.string().trim().min(1),
@@ -1664,6 +1669,8 @@ export const MethodResult = {
   "agents.fork": z.object({ session_id: z.string(), agent: RemoteAgentStatus }),
   "agents.resume": z.object({ agent: RemoteAgentStatus }),
   "agents.continue_on_runner": z.object({ agent: RemoteAgentStatus }),
+  /** `deferred`: it happens once the reply in progress finishes. */
+  "agents.switch_runner": z.object({ deferred: z.boolean() }),
   /** `agent` is null for a new session: it starts once setup has finished. */
   "agents.transfer": z.object({
     session_id: z.string(),
@@ -1712,6 +1719,7 @@ export const MethodResult = {
   }),
   "sessions.delete": z.object({ accepted: z.boolean() }),
   "sessions.rename": z.object({ accepted: z.boolean() }),
+  "sessions.set_muted": z.object({ accepted: z.boolean() }),
   "sessions.rename_branch": z.object({ accepted: z.boolean() }),
   "sessions.make_cross_project": z.object({
     session: RemoteSession,

@@ -10788,6 +10788,48 @@ extension ArgusProtocol {
       }
     }
 
+    public struct SwitchAgentRunnerParams: Codable, Sendable {
+      public var agentId: String
+      public var runnerId: String
+      public var model: String?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agentId"
+        case runnerId = "runnerId"
+        case model = "model"
+      }
+
+      public init(agentId: String, runnerId: String, model: String? = nil) {
+        self.agentId = agentId
+        self.runnerId = runnerId
+        self.model = model
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encode(runnerId, forKey: .runnerId)
+        try c.encode(model, forKey: .model)
+      }
+    }
+
+    public struct SwitchAgentRunnerResult: Codable, Sendable {
+      public var deferred: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case deferred = "deferred"
+      }
+
+      public init(deferred: Bool) {
+        self.deferred = deferred
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deferred, forKey: .deferred)
+      }
+    }
+
     public struct TeammateAddDutyParams: Codable, Sendable {
       public var id: String
       public var input: CreateAutomationInput

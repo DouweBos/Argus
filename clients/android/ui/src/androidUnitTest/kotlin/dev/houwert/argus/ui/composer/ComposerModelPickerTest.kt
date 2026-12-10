@@ -54,14 +54,43 @@ class ComposerModelPickerTest {
     assertEquals(listOf("codex"), host.startOptionLoads)
   }
 
-  @Test fun `a live agent runs on its own runner and switches none`() {
-    host.statusByAgent.value = mapOf("a1" to RemoteAgentStatus(agentId = "a1", sessionId = "s1", status = RemoteAgentStatusStatus.idle, runnerId = "codex"))
-    val composer = ComposerModel("a1", "s1", host, CoroutineScope(Dispatchers.Unconfined), null, Preferences(InMemoryKeyValueStore()), DraftAttachments())
+  private fun live(runnerId: String = "codex"): ComposerModel {
+    host.statusByAgent.value = mapOf("a1" to RemoteAgentStatus(agentId = "a1", sessionId = "s1", status = RemoteAgentStatusStatus.running, runnerId = runnerId))
+    return ComposerModel("a1", "s1", host, CoroutineScope(Dispatchers.Unconfined), null, Preferences(InMemoryKeyValueStore()), DraftAttachments())
+  }
+
+  @Test fun `a running chat offers the tabs and moves to another runner in place`() {
+    val composer = live()
     assertEquals("codex", composer.effectiveRunnerId)
-    assertFalse(composer.offersRunnerTabs)
+    assertTrue(composer.offersRunnerTabs)
+    assertEquals(listOf("claude-code", "codex", "gemini"), composer.searchableRunners.map { it.id })
+
     composer.pickModel("claude-code", "claude-opus-5-5")
+    assertEquals(listOf("claude-code" to "claude-opus-5-5"), host.switches)
     assertTrue(host.models.isEmpty())
-    assertEquals(listOf("codex"), composer.searchableRunners.map { it.id })
+    assertNull(composer.runnerSwitchHint)
+  }
+
+  @Test fun `its own runner's pick only changes the model`() {
+    val composer = live()
+    composer.pickModel("codex", "gpt-5.5-mini")
+    assertEquals(listOf("gpt-5.5-mini"), host.models)
+    assertTrue(host.switches.isEmpty())
+  }
+
+  @Test fun `a deferred switch says so until the agent is on the new runner`() {
+    host.deferSwitch = true
+    val composer = live()
+    composer.pickModel("gemini", null)
+    assertEquals("Switches to Gemini CLI when this reply finishes", composer.runnerSwitchHint)
+
+    host.statusByAgent.value = mapOf("a1" to RemoteAgentStatus(agentId = "a1", sessionId = "s1", status = RemoteAgentStatusStatus.idle, runnerId = "gemini"))
+    assertNull(composer.runnerSwitchHint)
+  }
+
+  @Test fun `with one available runner a running chat has no tabs`() {
+    host.runners.value = host.runners.value.filter { it.id == "codex" || it.id == "amp" }
+    assertFalse(live().offersRunnerTabs)
   }
 
   @Test fun `another runner lists what it reported, and one with none offers its default`() {

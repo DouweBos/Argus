@@ -3252,6 +3252,18 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class SwitchAgentRunnerParams(
+    @SerialName("agentId") val agentId: String,
+    @SerialName("runnerId") val runnerId: String,
+    @SerialName("model") @EncodeDefault val model: String? = null,
+  )
+
+  @Serializable
+  data class SwitchAgentRunnerResult(
+    @SerialName("deferred") val deferred: Boolean,
+  )
+
+  @Serializable
   data class TeammateAddDutyParams(
     @SerialName("id") val id: String,
     @SerialName("input") val input: CreateAutomationInput,

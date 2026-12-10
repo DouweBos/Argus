@@ -101,8 +101,9 @@ struct ComposerModelPickerTests {
     #expect(picker.pickerQuery.isEmpty && picker.pickerRunnerId == nil)
   }
 
-  @Test("a running agent stays on its runner: no tabs, its models only")
+  @Test("a running agent with one runner installed stays on it: no tabs, its models only")
   func running() {
+    host.runners = host.runners.filter { $0.id == "codex" }
     let picker = composer(starts: false)
     #expect(!picker.offersRunnerTabs)
     #expect(picker.effectiveRunnerId == "codex")
@@ -110,5 +111,48 @@ struct ComposerModelPickerTests {
     #expect(picker.browsedRunnerId == "codex")
     picker.pickerQuery = "o"
     #expect(picker.pickerGroups.map(\.id) == ["codex"])
+  }
+
+  @Test("a running agent browses other runners; picking there switches the chat, its own runner sets the model")
+  func switchesRunner() async {
+    let picker = composer(starts: false)
+    #expect(picker.offersRunnerTabs)
+    picker.pickerRunnerId = "claude-code"
+    #expect(picker.pickerGroups.map(\.id) == ["claude-code"])
+    picker.pick(model: "sonnet", runnerId: "claude-code")
+    picker.pick(model: "gpt-5.5", runnerId: "codex")
+    await settle()
+    #expect(host.switches.map(\.runnerId) == ["claude-code"])
+    #expect(host.switches.map(\.model) == ["sonnet"])
+    #expect(host.models == ["gpt-5.5"])
+    #expect(picker.runnerSwitchHint == nil)
+  }
+
+  @Test("a switch that waits on the reply says so until the status shows the new runner")
+  func deferredSwitch() async throws {
+    host.switchDefers = true
+    let picker = composer(starts: false)
+    picker.pick(model: "default", runnerId: "claude-code")
+    await settle()
+    #expect(host.switches.first?.model == nil)
+    #expect(picker.runnerSwitchHint == "Switches to Claude Code when this reply finishes")
+    let json = #"{"agent_id":"a1","session_id":"s1","status":"idle","runner_id":"claude-code"}"#
+    host.statusByAgent["a1"] = try JSONDecoder().decode(RemoteAgentStatus.self, from: Data(json.utf8))
+    #expect(picker.runnerSwitchHint == nil)
+  }
+
+  @Test("a refused switch says why")
+  func refusedSwitch() async {
+    host.switchError = "Codex isn't signed in."
+    let picker = composer(starts: false)
+    picker.pick(model: nil, runnerId: "gemini")
+    await settle()
+    #expect(picker.runnerSwitchError == "Codex isn't signed in.")
+    picker.dismissRunnerSwitchError()
+    #expect(picker.runnerSwitchError == nil)
+  }
+
+  private func settle() async {
+    for _ in 0..<10 { await Task.yield() }
   }
 }

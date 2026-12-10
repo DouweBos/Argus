@@ -17,8 +17,9 @@ val ComposerModel.effectiveRunnerId: String
 
 val ComposerModel.effectiveRunner: RemoteRunner? get() = host.runners.value.firstOrNull { it.id == effectiveRunnerId }
 
-/** Only a start can switch runner, and only with something to switch to. */
-val ComposerModel.offersRunnerTabs: Boolean get() = starter != null && host.runners.value.size > 1
+/** A start picks its runner; a running chat can move to another available one in place. */
+val ComposerModel.offersRunnerTabs: Boolean
+  get() = if (starter != null) host.runners.value.size > 1 else host.runners.value.count { it.isAvailable } > 1
 
 /** "Opus 5.5": the pill's title beside the runner's mark. */
 val ComposerModel.modelPillTitle: String get() = ModelName.short(modelLabel)
@@ -46,11 +47,15 @@ fun ComposerModel.modelSearch(query: String): List<ModelPicker.Group> =
 
 /**
  * Picks [value] (null: the runner's own default) on [runnerId]. Another runner's pick switches the
- * runner first, as model ids don't carry across; the browsed default runner stays unpinned.
+ * runner first, as model ids don't carry across; the browsed default runner stays unpinned. A
+ * running chat moves to it in place.
  */
 fun ComposerModel.pickModel(runnerId: String, value: String?, fromSearch: Boolean = false) {
   if (runnerId != effectiveRunnerId) {
-    if (starter == null) return
+    if (starter == null) {
+      if (fromSearch) onAffordance?.invoke(ChatInputAffordance.ModelSearch)
+      return switchRunner(runnerId, value)
+    }
     val target = host.runners.value.firstOrNull { it.id == runnerId } ?: return
     setRunner(target)
     onAffordance?.invoke(ChatInputAffordance.RunnerPicked)
