@@ -28,6 +28,9 @@ import {
 // Types
 // ---------------------------------------------------------------------------
 
+/** Tools whose "permission" is the person's answer; an allow rule must never answer for them. */
+const AWAITS_PERSON = new Set(["AskUserQuestion", "ExitPlanMode"]);
+
 /** A pending permission request awaiting user response. */
 interface PendingRequest {
   requestId: string;
@@ -286,24 +289,27 @@ export class ControlHandler {
       });
     }
 
-    // Check session allow-rules for auto-approval.
+    // Check session allow-rules for auto-approval. A plan or a question waits
+    // for the person, whatever was allowed before.
     const specifier = extractSpecifier(
       tool_name,
       input as Record<string, unknown>,
     );
-    const isAllowed = this.allowedRules.some((rule) => {
-      if (rule.tool !== tool_name) {
-        return false;
-      }
-      if (rule.specifier === null) {
-        return true;
-      }
-      if (specifier === null) {
-        return false;
-      }
+    const isAllowed =
+      !AWAITS_PERSON.has(tool_name) &&
+      this.allowedRules.some((rule) => {
+        if (rule.tool !== tool_name) {
+          return false;
+        }
+        if (rule.specifier === null) {
+          return true;
+        }
+        if (specifier === null) {
+          return false;
+        }
 
-      return globMatch(rule.specifier, specifier);
-    });
+        return globMatch(rule.specifier, specifier);
+      });
 
     if (isAllowed) {
       return buildControlResponse(request.request_id, {

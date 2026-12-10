@@ -113,3 +113,41 @@ describe("turn stop hook", () => {
     ]);
   });
 });
+
+describe("allow rules", () => {
+  function canUseTool(toolName: string, input: Record<string, unknown>) {
+    return {
+      type: "control_request",
+      request_id: `req-${toolName}`,
+      request: {
+        subtype: "can_use_tool",
+        tool_name: toolName,
+        input,
+        tool_use_id: `tu-${toolName}`,
+      },
+    } as ControlRequest;
+  }
+
+  it("never answers a plan or a question for the person", () => {
+    const handler = new ControlHandler("a");
+    handler.addAllowRule("ExitPlanMode");
+    handler.addAllowRule("AskUserQuestion");
+    handler.addAllowRule("Grep");
+    const asked: string[] = [];
+    const emit = (channel: string) => asked.push(channel);
+
+    expect(
+      handler.handleControlRequest(
+        canUseTool("ExitPlanMode", { plan: "# Plan" }),
+        emit,
+      ),
+    ).toBeNull();
+    expect(
+      handler.handleControlRequest(canUseTool("AskUserQuestion", {}), emit),
+    ).toBeNull();
+    expect(asked).toEqual(["agent:permission:a", "agent:permission:a"]);
+    expect(
+      handler.handleControlRequest(canUseTool("Grep", {}), emit),
+    ).not.toBeNull();
+  });
+});

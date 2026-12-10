@@ -400,14 +400,39 @@ export function withPermissionPending(
   existing: AgentConversation,
   toolUseId: string,
   pending: boolean,
+  requestInput?: Record<string, unknown>,
 ): AgentConversation | null {
   const messages = updateToolCallInMessages(
     existing.messages,
     toolUseId,
-    (tc) => ({ ...tc, pendingPermission: pending }),
+    (tc) => ({
+      ...tc,
+      input: withRequestPlan(tc, requestInput),
+      pendingPermission: pending,
+    }),
   );
 
   return messages ? { ...existing, messages } : null;
+}
+
+/**
+ * `ExitPlanMode` often arrives without its plan: the CLI reads it from the plan
+ * file and puts it only in the permission request. Without it there is no plan to review.
+ */
+function withRequestPlan(
+  tc: ToolCallInfo,
+  requestInput: Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  const plan = requestInput?.plan;
+  if (
+    tc.name !== "ExitPlanMode" ||
+    typeof plan !== "string" ||
+    typeof tc.input.plan === "string"
+  ) {
+    return tc.input;
+  }
+
+  return { ...tc.input, plan };
 }
 
 /** A conversation rebuilt from saved messages, its task lists refolded. */

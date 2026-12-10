@@ -67,7 +67,7 @@ function setPermissionPending(
 ): boolean {
   return (
     fold(agentId, (c) =>
-      withPermissionPending(c, request.tool_use_id, true),
+      withPermissionPending(c, request.tool_use_id, true, request.tool_input),
     ) !== null
   );
 }
@@ -364,6 +364,32 @@ describe("folding a stream into a conversation", () => {
     expect(cleared.messages[0].toolCalls[0].children![0]).toMatchObject({
       kind: "tool_use",
       toolCall: { id: "bash-1", pendingPermission: false },
+    });
+  });
+
+  it("takes a plan the CLI only put in the permission request", () => {
+    appendEvent("agent-1", {
+      type: "assistant",
+      message: {
+        content: [
+          { type: "tool_use", id: "plan-1", name: "ExitPlanMode", input: {} },
+        ],
+        model: "m",
+        usage: { input_tokens: 1, output_tokens: 1 },
+      },
+    });
+
+    setPermissionPending("agent-1", {
+      request_id: "req-1",
+      tool_use_id: "plan-1",
+      tool_name: "ExitPlanMode",
+      tool_input: { plan: "# The plan", planFilePath: "/plans/p.md" },
+    });
+
+    const conv = getConversationState().conversations["agent-1"];
+    expect(conv.messages[0].toolCalls[0]).toMatchObject({
+      input: { plan: "# The plan" },
+      pendingPermission: true,
     });
   });
 

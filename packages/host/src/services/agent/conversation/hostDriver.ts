@@ -467,6 +467,7 @@ function permissionRequested(
     conversationOf(agentId),
     request.tool_use_id,
     true,
+    request.tool_input,
   );
   if (next) {
     update(agentId, entry, () => next);
