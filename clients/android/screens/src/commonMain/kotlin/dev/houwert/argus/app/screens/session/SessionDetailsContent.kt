@@ -51,6 +51,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
 import dev.houwert.argus.kit.protocol.generated.SessionPullRequest
 import dev.houwert.argus.kit.protocol.isOutsideProjects
+import dev.houwert.argus.kit.protocol.belongsTo
 import dev.houwert.argus.kit.protocol.canPause
 import dev.houwert.argus.kit.protocol.isPaused
 import dev.houwert.argus.kit.protocol.isUnavailable
@@ -110,7 +111,7 @@ fun SessionDetailsContent(
   // Mid-pause its folder is on its way out; mid-resume it isn't back yet.
   val ready = session.status == RemoteSessionStatus.ready && !session.isUnavailable && session.pauseTransition == null
   val outside = session.isOutsideProjects
-  val recentChats = if (outside) emptyList() else (stoppedByRepo[session.repoRoot] ?: emptyList()).filter { it.branch == session.branch }.take(5)
+  val recentChats = if (outside) emptyList() else (stoppedByRepo[session.repoRoot] ?: emptyList()).filter { it.belongsTo(session) }.take(5)
 
   var renaming by remember { mutableStateOf<RenameKind?>(null) }
   var confirmingDelete by remember { mutableStateOf(false) }

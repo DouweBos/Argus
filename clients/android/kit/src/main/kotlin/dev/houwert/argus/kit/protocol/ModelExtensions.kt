@@ -50,6 +50,10 @@ val RemoteStoppedAgent.id: String get() = historyId
 val RemoteStoppedAgent.isImported: Boolean get() = importedFrom != null
 val RemoteStoppedAgent.isPinned: Boolean get() = pinned == true
 
+/** By session id too, since a chat keeps the branch it was saved on when the session's branch changes (a stack checked out in one worktree). */
+fun RemoteStoppedAgent.belongsTo(session: RemoteSession): Boolean =
+  sessionId == session.id || branch == session.branch
+
 val RemoteImageAttachment.dataUri: String get() = "data:$mediaType;base64,$data"
 
 val RemotePermissionMode.label: String

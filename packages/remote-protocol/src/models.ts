@@ -281,6 +281,8 @@ export const RemoteStoppedAgent = z.object({
   runner_session_id: z.string(),
   title: z.string(),
   branch: z.string(),
+  /** The Argus session it ran in, which outlives branch renames. Absent on older records and imports. */
+  session_id: z.string().optional(),
   description: z.string().optional(),
   model: z.string().nullable().optional(),
   message_count: z.number().int().nonnegative(),

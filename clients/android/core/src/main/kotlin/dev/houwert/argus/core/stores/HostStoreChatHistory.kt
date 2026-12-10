@@ -1,6 +1,7 @@
 package dev.houwert.argus.core.stores
 
 import dev.houwert.argus.kit.net.TransportException
+import dev.houwert.argus.kit.protocol.belongsTo
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
@@ -34,7 +35,7 @@ suspend fun HostStore.chatHistory(session: RemoteSession): List<RemoteStoppedAge
 
 /** What [chatHistory] last found, without asking again. */
 fun HostStore.chats(session: RemoteSession): List<RemoteStoppedAgent>? =
-  _stoppedByRepo.value[session.repoRoot]?.filter { it.branch == session.branch }?.sortedByDescending { it.endedAt }
+  _stoppedByRepo.value[session.repoRoot]?.filter { it.belongsTo(session) }?.sortedByDescending { it.endedAt }
 
 fun HostStore.stoppedChat(repoRoot: String, historyId: String): RemoteStoppedAgent? =
   _stoppedByRepo.value[repoRoot]?.firstOrNull { it.historyId == historyId }

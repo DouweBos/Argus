@@ -31,8 +31,23 @@ describe("chat history", () => {
       chat("c", "C", "main", 5),
     ];
     expect(
-      chatsInSession(chats, { branch: "main" }).map((c) => c.history_id),
+      chatsInSession(chats, { id: "s", branch: "main" }).map(
+        (c) => c.history_id,
+      ),
     ).toEqual(["c", "a"]);
+  });
+
+  it("keeps a session's chats from before its branch was renamed", () => {
+    const chats = [
+      { ...chat("old", "Old", "first-name", 1), session_id: "s" },
+      { ...chat("other", "Other", "first-name", 2), session_id: "t" },
+      chat("new", "New", "renamed", 3),
+    ];
+    expect(
+      chatsInSession(chats, { id: "s", branch: "renamed" }).map(
+        (c) => c.history_id,
+      ),
+    ).toEqual(["new", "old"]);
   });
 
   it("narrows by title until the host's hits for the query arrive", () => {

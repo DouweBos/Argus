@@ -154,11 +154,20 @@ async function findSession(meta: DurableAgentMeta) {
  */
 export function stageSavedConversation(
   agentId: string,
-  meta: Pick<DurableAgentMeta, "repoRoot">,
+  meta: Partial<Pick<DurableAgentMeta, "resumeRef">> &
+    Pick<DurableAgentMeta, "repoRoot">,
 ): number | null {
-  const entry = loadHistoryIndex(meta.repoRoot).find(
-    (e) => e.agentId === agentId,
-  );
+  const index = loadHistoryIndex(meta.repoRoot);
+  const entry = index.find((e) => e.agentId === agentId);
+  // A later agent resumed the same chat and saves it now; saves upsert by
+  // runner session, so this log replayed into an empty chat would overwrite it.
+  if (
+    !entry &&
+    meta.resumeRef &&
+    index.some((e) => e.sessionId === meta.resumeRef)
+  ) {
+    return null;
+  }
   const saved = entry ? loadStoredConversation(meta.repoRoot, entry.id) : null;
   if (!saved || saved.messages.length === 0) {
     return 0;

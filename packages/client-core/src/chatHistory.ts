@@ -15,14 +15,22 @@ export type HistorySearchResult =
   GatewayResult<"agents.history_search">["results"][number];
 export type HistoryMatch = HistorySearchResult["message_matches"][number];
 
-/** A session's saved chats: the ones on its branch, newest first. */
+/** A session's saved chats: the ones it ran, or on its branch, newest first. */
 export function chatsInSession(
   stopped: RemoteStoppedAgent[],
-  session: Pick<RemoteSession, "branch">,
+  session: Pick<RemoteSession, "branch" | "id">,
 ): RemoteStoppedAgent[] {
   return stopped
-    .filter((c) => c.branch === session.branch)
+    .filter((c) => isChatInSession(c, session))
     .sort((a, b) => b.ended_at - a.ended_at);
+}
+
+/** By session id too, since a chat keeps the branch it was saved on when the session's branch changes (a stack checked out in one worktree). */
+export function isChatInSession(
+  chat: Pick<RemoteStoppedAgent, "branch" | "session_id">,
+  session: Pick<RemoteSession, "branch" | "id">,
+): boolean {
+  return chat.session_id === session.id || chat.branch === session.branch;
 }
 
 /** The chats a search shows: titles narrow at once, the host's hits (for `hits.query`) once they arrive. */

@@ -17,11 +17,11 @@ const prompt: ConversationMessage = {
   timestamp: 1,
 };
 
-function save(repoRoot: string, agentdOffset?: number): void {
+function save(repoRoot: string, agentdOffset?: number, agentId = "a"): void {
   saveConversation(repoRoot, {
     id: "chat",
     sessionId: "claude-1",
-    agentId: "a",
+    agentId,
     title: "Named",
     sessionBranch: "b",
     sessionDescription: "",
@@ -61,6 +61,17 @@ describe("stageSavedConversation", () => {
     expect(stageSavedConversation("a", { repoRoot })).toBe(0);
     save(repoRoot, 120);
     expect(stageSavedConversation("a", { repoRoot })).toBe(120);
+  });
+
+  it("won't replay over a chat a later agent resumed", () => {
+    const repoRoot = path.join(home, "r");
+    save(repoRoot, 500, "b");
+    expect(
+      stageSavedConversation("a", { repoRoot, resumeRef: "claude-1" }),
+    ).toBeNull();
+    expect(
+      stageSavedConversation("a", { repoRoot, resumeRef: "claude-2" }),
+    ).toBe(0);
   });
 
   it("won't replay a log the saved chat has moved on from", () => {

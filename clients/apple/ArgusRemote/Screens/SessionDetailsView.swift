@@ -38,7 +38,7 @@ struct SessionDetailsView: View {
   /// Ended chats from this session's branch, newest first.
   private var recentChats: [RemoteStoppedAgent] {
     guard !session.isOutsideProjects else { return [] }
-    return Array((host.stoppedByRepo[session.repoRoot] ?? []).filter { $0.branch == session.branch }.prefix(5))
+    return Array((host.stoppedByRepo[session.repoRoot] ?? []).filter { $0.belongs(toSession: session.id, branch: session.branch) }.prefix(5))
   }
 
   var body: some View {

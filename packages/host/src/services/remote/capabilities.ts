@@ -1273,6 +1273,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
         runner_session_id: e.sessionId,
         title: e.title,
         branch: e.sessionBranch,
+        ...(e.argusSessionId ? { session_id: e.argusSessionId } : {}),
         description: e.sessionDescription,
         model: e.model ?? null,
         message_count: e.messageCount,

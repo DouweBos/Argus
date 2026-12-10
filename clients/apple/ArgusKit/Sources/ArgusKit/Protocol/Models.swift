@@ -448,6 +448,8 @@ public struct RemoteStoppedAgent: Codable, Hashable, Sendable, Identifiable {
   public var runnerSessionId: String
   public var title: String
   public var branch: String
+  /// The Argus session it ran in, which outlives branch renames; nil on older records and imports.
+  public var sessionId: String?
   public var description: String?
   public var model: String?
   public var messageCount: Int
@@ -467,11 +469,17 @@ public struct RemoteStoppedAgent: Codable, Hashable, Sendable, Identifiable {
   public var isImported: Bool { importedFrom != nil }
   public var isPinned: Bool { pinned == true }
 
+  /// By session id too, since a chat keeps the branch it was saved on when the session's branch changes (a stack checked out in one worktree).
+  public func belongs(toSession id: String, branch: String) -> Bool {
+    sessionId == id || self.branch == branch
+  }
+
   enum CodingKeys: String, CodingKey {
     case historyId = "history_id"
     case agentId = "agent_id"
     case runnerSessionId = "runner_session_id"
     case title, branch, description, model
+    case sessionId = "session_id"
     case messageCount = "message_count"
     case startedAt = "started_at"
     case endedAt = "ended_at"

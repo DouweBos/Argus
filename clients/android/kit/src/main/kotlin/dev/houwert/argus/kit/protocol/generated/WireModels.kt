@@ -7452,6 +7452,7 @@ data class RemoteStoppedAgent(
   @SerialName("runner_session_id") val runnerSessionId: String,
   @SerialName("title") val title: String,
   @SerialName("branch") val branch: String,
+  @SerialName("session_id") val sessionId: String? = null,
   @SerialName("description") val description: String? = null,
   @SerialName("model") val model: String? = null,
   @SerialName("message_count") val messageCount: Long,

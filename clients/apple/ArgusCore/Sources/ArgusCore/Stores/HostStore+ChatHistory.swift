@@ -33,7 +33,7 @@ extension HostStore {
   /// What `chatHistory(for:)` last found, without asking again.
   public func chats(in session: RemoteSession) -> [RemoteStoppedAgent]? {
     stoppedByRepo[session.repoRoot]?
-      .filter { $0.branch == session.branch }
+      .filter { $0.belongs(toSession: session.id, branch: session.branch) }
       .sorted { $0.endedAt > $1.endedAt }
   }
 

@@ -19953,6 +19953,7 @@ extension ArgusProtocol {
     public var runnerSessionId: String
     public var title: String
     public var branch: String
+    public var sessionId: String?
     public var description: String?
     public var model: String?
     public var messageCount: Int
@@ -19970,6 +19971,7 @@ extension ArgusProtocol {
       case runnerSessionId = "runner_session_id"
       case title = "title"
       case branch = "branch"
+      case sessionId = "session_id"
       case description = "description"
       case model = "model"
       case messageCount = "message_count"
@@ -19982,12 +19984,13 @@ extension ArgusProtocol {
       case pinned = "pinned"
     }
 
-    public init(historyId: String, agentId: String? = nil, runnerSessionId: String, title: String, branch: String, description: String? = nil, model: String? = nil, messageCount: Int, startedAt: Double, endedAt: Double, importedFrom: RemoteStoppedAgentImportedFrom? = nil, runnerId: String? = nil, permissionMode: String? = nil, effort: String? = nil, pinned: Bool? = nil) {
+    public init(historyId: String, agentId: String? = nil, runnerSessionId: String, title: String, branch: String, sessionId: String? = nil, description: String? = nil, model: String? = nil, messageCount: Int, startedAt: Double, endedAt: Double, importedFrom: RemoteStoppedAgentImportedFrom? = nil, runnerId: String? = nil, permissionMode: String? = nil, effort: String? = nil, pinned: Bool? = nil) {
       self.historyId = historyId
       self.agentId = agentId
       self.runnerSessionId = runnerSessionId
       self.title = title
       self.branch = branch
+      self.sessionId = sessionId
       self.description = description
       self.model = model
       self.messageCount = messageCount
@@ -20007,6 +20010,7 @@ extension ArgusProtocol {
       try c.encode(runnerSessionId, forKey: .runnerSessionId)
       try c.encode(title, forKey: .title)
       try c.encode(branch, forKey: .branch)
+      try c.encodeIfPresent(sessionId, forKey: .sessionId)
       try c.encodeIfPresent(description, forKey: .description)
       try c.encodeIfPresent(model, forKey: .model)
       try c.encode(messageCount, forKey: .messageCount)
