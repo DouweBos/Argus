@@ -98,6 +98,8 @@ interface ComposerHost {
   suspend fun respond(agentId: String, toolUseId: String, decision: String)
   suspend fun dismissLimitResume(agentId: String)
   suspend fun setModel(agentId: String, model: String)
+  /** True when the host waits for the running reply first; null when it failed, already reported. */
+  suspend fun switchRunner(agentId: String, runnerId: String, model: String?): Boolean?
   suspend fun setPermissionMode(agentId: String, mode: RemotePermissionMode)
   suspend fun setEffort(agentId: String, level: String?)
   suspend fun setSessionClaudeAccount(sessionId: String, accountId: String?, agentId: String)

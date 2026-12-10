@@ -460,6 +460,32 @@ export const RemoteMessageNote = z.object({
 });
 export type RemoteMessageNote = z.infer<typeof RemoteMessageNote>;
 
+/** The earlier message a user message replies to. */
+export const RemoteMessageQuote = z.object({
+  message_id: z.string(),
+  role: z.enum(["assistant", "system", "user"]),
+  text: z.string(),
+});
+export type RemoteMessageQuote = z.infer<typeof RemoteMessageQuote>;
+
+const RemoteSettingFromTo = z.object({
+  /** Null is the default. */
+  from: z.string().nullable(),
+  to: z.string().nullable(),
+});
+
+/**
+ * Set on the divider where the runner, model or effort changed between turns.
+ * Runners are display names; model ids and effort levels are raw, for the
+ * client to name the way its pickers do.
+ */
+export const RemoteMessageChange = z.object({
+  runner: z.object({ from: z.string(), to: z.string() }).optional(),
+  model: RemoteSettingFromTo.optional(),
+  effort: RemoteSettingFromTo.optional(),
+});
+export type RemoteMessageChange = z.infer<typeof RemoteMessageChange>;
+
 /** A message that was one of the runner's own slash commands. */
 export const RemoteMessageCommand = z.object({
   name: z.string(),
@@ -490,6 +516,10 @@ export const RemoteMessage = z.object({
   wake: RemoteMessageWake.optional(),
   /** Set on a muted note; its text is `text_blocks[0]`. */
   note: RemoteMessageNote.optional(),
+  /** Set on a user message that replies to an earlier one. */
+  quote: RemoteMessageQuote.optional(),
+  /** Set on the divider where the runner, model or effort changed; its text is `text_blocks[0]`. */
+  change: RemoteMessageChange.optional(),
   is_error: z.boolean().optional(),
   timestamp: z.number().optional(),
   /** Token usage (assistant turns only) — drives the context-window meter. */

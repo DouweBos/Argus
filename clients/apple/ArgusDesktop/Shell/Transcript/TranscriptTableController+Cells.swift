@@ -52,7 +52,7 @@ extension TranscriptTableController {
       cell.tip = TranscriptMessageRow.timestamp(message)
       // Dividers, thread anchors and Slack replies have nothing to edit or fork, and the bar would cover their controls.
       let divider = message.dutyRun != nil || message.handoff != nil || message.wake != nil
-        || message.note != nil || message.threadAnchor != nil || message.slackPost != nil
+        || message.note != nil || message.change != nil || message.threadAnchor != nil || message.slackPost != nil
       cell.hover = message.displayBlocks.isEmpty || divider ? nil : (message, model, environment)
     } else {
       cell.tip = nil

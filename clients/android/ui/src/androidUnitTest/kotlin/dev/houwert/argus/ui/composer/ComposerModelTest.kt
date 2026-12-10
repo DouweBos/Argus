@@ -427,6 +427,43 @@ class ComposerModelTest {
     assertNull(ComposerModel.pendingLimitResume(idle.copy(status = RemoteAgentStatusStatus.stopped)))
     assertNull(ComposerModel.pendingLimitResume(idle.copy(status = RemoteAgentStatusStatus.error)))
   }
+
+  private val answer = RemoteMessage("m7", RemoteMessageRole.assistant, listOf("Use a mutex here."), emptyList())
+
+  @Test fun `a reply quotes the message into the next send, then the chip clears`() {
+    val composer = model()
+    composer.reply(answer)
+    assertEquals(MessageQuote("m7", "Use a mutex here."), composer.quote.value)
+    assertEquals("Agent", composer.quoteAuthor)
+    composer.setText("why not a channel?")
+    composer.submit()
+    assertEquals(MessageQuote("m7", "Use a mutex here."), host.sent.single().quote)
+    assertNull(composer.quote.value)
+  }
+
+  @Test fun `a reply queued for after the turn keeps its quote`() {
+    val composer = model(RemoteAgentStatusStatus.running)
+    composer.reply(answer)
+    composer.setText("then this")
+    composer.submit(afterTurn = true)
+    assertEquals("m7", host.queued.single().quote?.messageId)
+  }
+
+  @Test fun `escape drops the quote, and a message without text has none to give`() {
+    val composer = model()
+    composer.reply(answer)
+    assertTrue(composer.handle(ComposerKey.Escape))
+    assertNull(composer.quote.value)
+    composer.reply(RemoteMessage("m8", RemoteMessageRole.assistant, emptyList(), emptyList()))
+    assertNull(composer.quote.value)
+  }
+
+  @Test fun `a plain send carries no quote`() {
+    val composer = model()
+    composer.setText("hi")
+    composer.submit()
+    assertNull(host.sent.single().quote)
+  }
 }
 
 class ComposerDictationTest {

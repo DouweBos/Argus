@@ -6301,6 +6301,7 @@ extension ArgusProtocol {
   public struct ConversationMessage: Codable, Sendable {
     public var author: String?
     public var authorUrl: String?
+    public var change: ConversationSettingsChange?
     public var checkpointId: String?
     public var command: ConversationCommand?
     public var dutyRun: ConversationDutyRun?
@@ -6321,6 +6322,7 @@ extension ArgusProtocol {
     enum CodingKeys: String, CodingKey {
       case author = "author"
       case authorUrl = "authorUrl"
+      case change = "change"
       case checkpointId = "checkpointId"
       case command = "command"
       case dutyRun = "dutyRun"
@@ -6339,9 +6341,10 @@ extension ArgusProtocol {
       case wake = "wake"
     }
 
-    public init(author: String? = nil, authorUrl: String? = nil, checkpointId: String? = nil, command: ConversationCommand? = nil, dutyRun: ConversationDutyRun? = nil, handoff: ConversationHandoff? = nil, id: String, images: [ImageAttachment]? = nil, note: ConversationNote? = nil, role: ConversationMessageRole, source: ConversationMessageSource? = nil, textBlocks: [String], timestamp: Double, tone: ConversationMessageTone? = nil, toolCalls: [ConversationToolCall], usage: ConversationTokenUsage? = nil, wake: ConversationWake? = nil) {
+    public init(author: String? = nil, authorUrl: String? = nil, change: ConversationSettingsChange? = nil, checkpointId: String? = nil, command: ConversationCommand? = nil, dutyRun: ConversationDutyRun? = nil, handoff: ConversationHandoff? = nil, id: String, images: [ImageAttachment]? = nil, note: ConversationNote? = nil, quote: ConversationQuote? = nil, role: ConversationMessageRole, source: ConversationMessageSource? = nil, textBlocks: [String], timestamp: Double, tone: ConversationMessageTone? = nil, toolCalls: [ConversationToolCall], usage: ConversationTokenUsage? = nil, wake: ConversationWake? = nil) {
       self.author = author
       self.authorUrl = authorUrl
+      self.change = change
       self.checkpointId = checkpointId
       self.command = command
       self.dutyRun = dutyRun
@@ -6364,6 +6367,7 @@ extension ArgusProtocol {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encodeIfPresent(author, forKey: .author)
       try c.encodeIfPresent(authorUrl, forKey: .authorUrl)
+      try c.encodeIfPresent(change, forKey: .change)
       try c.encodeIfPresent(checkpointId, forKey: .checkpointId)
       try c.encodeIfPresent(command, forKey: .command)
       try c.encodeIfPresent(dutyRun, forKey: .dutyRun)
@@ -6459,6 +6463,135 @@ extension ArgusProtocol {
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(kind, forKey: .kind)
+    }
+  }
+
+  public struct ConversationQuoteRole: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let assistant = ConversationQuoteRole(rawValue: "assistant")
+    public static let system = ConversationQuoteRole(rawValue: "system")
+    public static let user = ConversationQuoteRole(rawValue: "user")
+  }
+
+  public struct ConversationQuote: Codable, Sendable {
+    public var messageId: String
+    public var role: ConversationQuoteRole
+    public var text: String
+
+    enum CodingKeys: String, CodingKey {
+      case messageId = "messageId"
+      case role = "role"
+      case text = "text"
+    }
+
+    public init(messageId: String, role: ConversationQuoteRole, text: String) {
+      self.messageId = messageId
+      self.role = role
+      self.text = text
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(messageId, forKey: .messageId)
+      try c.encode(role, forKey: .role)
+      try c.encode(text, forKey: .text)
+    }
+  }
+
+  public struct ConversationSettingsChangeRunner: Codable, Sendable {
+    public var from: String
+    public var to: String
+
+    enum CodingKeys: String, CodingKey {
+      case from = "from"
+      case to = "to"
+    }
+
+    public init(from: String, to: String) {
+      self.from = from
+      self.to = to
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(from, forKey: .from)
+      try c.encode(to, forKey: .to)
+    }
+  }
+
+  public struct ConversationSettingsChangeModel: Codable, Sendable {
+    public var from: String?
+    public var to: String?
+
+    enum CodingKeys: String, CodingKey {
+      case from = "from"
+      case to = "to"
+    }
+
+    public init(from: String? = nil, to: String? = nil) {
+      self.from = from
+      self.to = to
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(from, forKey: .from)
+      try c.encode(to, forKey: .to)
+    }
+  }
+
+  public struct ConversationSettingsChangeEffort: Codable, Sendable {
+    public var from: String?
+    public var to: String?
+
+    enum CodingKeys: String, CodingKey {
+      case from = "from"
+      case to = "to"
+    }
+
+    public init(from: String? = nil, to: String? = nil) {
+      self.from = from
+      self.to = to
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(from, forKey: .from)
+      try c.encode(to, forKey: .to)
+    }
+  }
+
+  public struct ConversationSettingsChange: Codable, Sendable {
+    public var runner: ConversationSettingsChangeRunner?
+    public var model: ConversationSettingsChangeModel?
+    public var effort: ConversationSettingsChangeEffort?
+
+    enum CodingKeys: String, CodingKey {
+      case runner = "runner"
+      case model = "model"
+      case effort = "effort"
+    }
+
+    public init(runner: ConversationSettingsChangeRunner? = nil, model: ConversationSettingsChangeModel? = nil, effort: ConversationSettingsChangeEffort? = nil) {
+      self.runner = runner
+      self.model = model
+      self.effort = effort
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encodeIfPresent(runner, forKey: .runner)
+      try c.encodeIfPresent(model, forKey: .model)
+      try c.encodeIfPresent(effort, forKey: .effort)
     }
   }
 
@@ -17986,6 +18119,8 @@ extension ArgusProtocol {
     public var command: RemoteMessageCommand?
     public var wake: RemoteMessageWake?
     public var note: RemoteMessageNote?
+    public var quote: RemoteMessageQuote?
+    public var change: RemoteMessageChange?
     public var isError: Bool?
     public var timestamp: Double?
     public var usage: RemoteTokenUsage?
@@ -18004,12 +18139,14 @@ extension ArgusProtocol {
       case command = "command"
       case wake = "wake"
       case note = "note"
+      case quote = "quote"
+      case change = "change"
       case isError = "is_error"
       case timestamp = "timestamp"
       case usage = "usage"
     }
 
-    public init(id: String, role: RemoteMessageRole, textBlocks: [String], toolCalls: [RemoteToolCall], images: [RemoteImageRef]? = nil, source: RemoteMessageSource? = nil, handoff: RemoteMessageHandoff? = nil, dutyRun: RemoteMessageDutyRun? = nil, author: String? = nil, authorUrl: String? = nil, command: RemoteMessageCommand? = nil, wake: RemoteMessageWake? = nil, note: RemoteMessageNote? = nil, isError: Bool? = nil, timestamp: Double? = nil, usage: RemoteTokenUsage? = nil) {
+    public init(id: String, role: RemoteMessageRole, textBlocks: [String], toolCalls: [RemoteToolCall], images: [RemoteImageRef]? = nil, source: RemoteMessageSource? = nil, handoff: RemoteMessageHandoff? = nil, dutyRun: RemoteMessageDutyRun? = nil, author: String? = nil, authorUrl: String? = nil, command: RemoteMessageCommand? = nil, wake: RemoteMessageWake? = nil, note: RemoteMessageNote? = nil, quote: RemoteMessageQuote? = nil, change: RemoteMessageChange? = nil, isError: Bool? = nil, timestamp: Double? = nil, usage: RemoteTokenUsage? = nil) {
       self.id = id
       self.role = role
       self.textBlocks = textBlocks
@@ -18023,6 +18160,8 @@ extension ArgusProtocol {
       self.command = command
       self.wake = wake
       self.note = note
+      self.quote = quote
+      self.change = change
       self.isError = isError
       self.timestamp = timestamp
       self.usage = usage
@@ -18043,9 +18182,99 @@ extension ArgusProtocol {
       try c.encodeIfPresent(command, forKey: .command)
       try c.encodeIfPresent(wake, forKey: .wake)
       try c.encodeIfPresent(note, forKey: .note)
+      try c.encodeIfPresent(quote, forKey: .quote)
+      try c.encodeIfPresent(change, forKey: .change)
       try c.encodeIfPresent(isError, forKey: .isError)
       try c.encodeIfPresent(timestamp, forKey: .timestamp)
       try c.encodeIfPresent(usage, forKey: .usage)
+    }
+  }
+
+  public struct RemoteMessageChangeRunner: Codable, Sendable {
+    public var from: String
+    public var to: String
+
+    enum CodingKeys: String, CodingKey {
+      case from = "from"
+      case to = "to"
+    }
+
+    public init(from: String, to: String) {
+      self.from = from
+      self.to = to
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(from, forKey: .from)
+      try c.encode(to, forKey: .to)
+    }
+  }
+
+  public struct RemoteMessageChangeModel: Codable, Sendable {
+    public var from: String?
+    public var to: String?
+
+    enum CodingKeys: String, CodingKey {
+      case from = "from"
+      case to = "to"
+    }
+
+    public init(from: String? = nil, to: String? = nil) {
+      self.from = from
+      self.to = to
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(from, forKey: .from)
+      try c.encode(to, forKey: .to)
+    }
+  }
+
+  public struct RemoteMessageChangeEffort: Codable, Sendable {
+    public var from: String?
+    public var to: String?
+
+    enum CodingKeys: String, CodingKey {
+      case from = "from"
+      case to = "to"
+    }
+
+    public init(from: String? = nil, to: String? = nil) {
+      self.from = from
+      self.to = to
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(from, forKey: .from)
+      try c.encode(to, forKey: .to)
+    }
+  }
+
+  public struct RemoteMessageChange: Codable, Sendable {
+    public var runner: RemoteMessageChangeRunner?
+    public var model: RemoteMessageChangeModel?
+    public var effort: RemoteMessageChangeEffort?
+
+    enum CodingKeys: String, CodingKey {
+      case runner = "runner"
+      case model = "model"
+      case effort = "effort"
+    }
+
+    public init(runner: RemoteMessageChangeRunner? = nil, model: RemoteMessageChangeModel? = nil, effort: RemoteMessageChangeEffort? = nil) {
+      self.runner = runner
+      self.model = model
+      self.effort = effort
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encodeIfPresent(runner, forKey: .runner)
+      try c.encodeIfPresent(model, forKey: .model)
+      try c.encodeIfPresent(effort, forKey: .effort)
     }
   }
 
@@ -18438,6 +18667,7 @@ extension ArgusProtocol {
     public var color: ProjectColor?
     public var iconPng: String?
     public var claudeAccountId: String?
+    public var notificationsMuted: Bool?
 
     enum CodingKeys: String, CodingKey {
       case repoRoot = "repo_root"
@@ -18447,9 +18677,10 @@ extension ArgusProtocol {
       case color = "color"
       case iconPng = "icon_png"
       case claudeAccountId = "claude_account_id"
+      case notificationsMuted = "notifications_muted"
     }
 
-    public init(repoRoot: String, name: String, accent: String? = nil, folderId: String? = nil, color: ProjectColor? = nil, iconPng: String? = nil, claudeAccountId: String? = nil) {
+    public init(repoRoot: String, name: String, accent: String? = nil, folderId: String? = nil, color: ProjectColor? = nil, iconPng: String? = nil, claudeAccountId: String? = nil, notificationsMuted: Bool? = nil) {
       self.repoRoot = repoRoot
       self.name = name
       self.accent = accent
@@ -18457,6 +18688,7 @@ extension ArgusProtocol {
       self.color = color
       self.iconPng = iconPng
       self.claudeAccountId = claudeAccountId
+      self.notificationsMuted = notificationsMuted
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -18468,6 +18700,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(color, forKey: .color)
       try c.encodeIfPresent(iconPng, forKey: .iconPng)
       try c.encodeIfPresent(claudeAccountId, forKey: .claudeAccountId)
+      try c.encodeIfPresent(notificationsMuted, forKey: .notificationsMuted)
     }
   }
 
@@ -19624,6 +19857,7 @@ extension ArgusProtocol {
     public var setupPending: Bool?
     public var pullRequest: SessionPullRequest?
     public var pullRequestWatched: Bool?
+    public var notificationsMuted: Bool?
     public var stackLayers: Int?
     public var settled: Bool?
     public var workflowStatus: SessionWorkflowStatus?
@@ -19664,6 +19898,7 @@ extension ArgusProtocol {
       case setupPending = "setup_pending"
       case pullRequest = "pull_request"
       case pullRequestWatched = "pull_request_watched"
+      case notificationsMuted = "notifications_muted"
       case stackLayers = "stack_layers"
       case settled = "settled"
       case workflowStatus = "workflow_status"
@@ -19680,7 +19915,7 @@ extension ArgusProtocol {
       case crossProjectOf = "cross_project_of"
     }
 
-    public init(id: String, repoRoot: String, kind: RemoteSessionKind, branch: String, displayName: String? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, claudeAccountId: String? = nil, status: RemoteSessionStatus, setupError: String? = nil, progress: RemoteSessionProgress? = nil, deleteFailed: RemoteSessionDeleteFailed? = nil, availability: RemoteSessionAvailability? = nil, pausedAt: Double? = nil, pauseTransition: RemoteSessionPauseTransition? = nil, pauseError: String? = nil, unavailableVolume: String? = nil, volume: String? = nil, linkedIssue: LinkedIssue? = nil, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, stackLayers: Int? = nil, settled: Bool? = nil, workflowStatus: SessionWorkflowStatus? = nil, statusNote: String? = nil, archivedAt: Double? = nil, snoozedUntil: Double? = nil, unread: Bool? = nil, lastMessageAt: Double? = nil, compareGroup: SessionCompareGroup? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, linkedRepos: [RemoteSessionLinkedRepo]? = nil, crossProjectOf: String? = nil) {
+    public init(id: String, repoRoot: String, kind: RemoteSessionKind, branch: String, displayName: String? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, claudeAccountId: String? = nil, status: RemoteSessionStatus, setupError: String? = nil, progress: RemoteSessionProgress? = nil, deleteFailed: RemoteSessionDeleteFailed? = nil, availability: RemoteSessionAvailability? = nil, pausedAt: Double? = nil, pauseTransition: RemoteSessionPauseTransition? = nil, pauseError: String? = nil, unavailableVolume: String? = nil, volume: String? = nil, linkedIssue: LinkedIssue? = nil, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, notificationsMuted: Bool? = nil, stackLayers: Int? = nil, settled: Bool? = nil, workflowStatus: SessionWorkflowStatus? = nil, statusNote: String? = nil, archivedAt: Double? = nil, snoozedUntil: Double? = nil, unread: Bool? = nil, lastMessageAt: Double? = nil, compareGroup: SessionCompareGroup? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, linkedRepos: [RemoteSessionLinkedRepo]? = nil, crossProjectOf: String? = nil) {
       self.id = id
       self.repoRoot = repoRoot
       self.kind = kind
@@ -19705,6 +19940,7 @@ extension ArgusProtocol {
       self.setupPending = setupPending
       self.pullRequest = pullRequest
       self.pullRequestWatched = pullRequestWatched
+      self.notificationsMuted = notificationsMuted
       self.stackLayers = stackLayers
       self.settled = settled
       self.workflowStatus = workflowStatus
@@ -19747,6 +19983,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(setupPending, forKey: .setupPending)
       try c.encodeIfPresent(pullRequest, forKey: .pullRequest)
       try c.encodeIfPresent(pullRequestWatched, forKey: .pullRequestWatched)
+      try c.encodeIfPresent(notificationsMuted, forKey: .notificationsMuted)
       try c.encodeIfPresent(stackLayers, forKey: .stackLayers)
       try c.encodeIfPresent(settled, forKey: .settled)
       try c.encodeIfPresent(workflowStatus, forKey: .workflowStatus)

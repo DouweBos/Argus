@@ -14,11 +14,14 @@ import {
 import {
   deriveTitle,
   emptyConversation,
+  withSystemMessage,
   withUserMessage,
 } from "@argus/conversation/reducer";
 import type {
   AgentConversation,
   ConversationDutyRun,
+  ConversationQuote,
+  ConversationSettingsChange,
   ImageAttachment,
 } from "@argus/conversation/types";
 import { IMAGES_ONLY_PROMPT } from "@argus/remote-protocol";
@@ -31,6 +34,11 @@ import { saveConversation } from "../chatHistory";
 import { runnerCommandFor } from "../runnerCommand";
 import { hidePinnedDraft } from "./drafts";
 import { pinStreamingReply, unpinReply } from "./pinnedReply";
+import {
+  changeMessage,
+  settingsChange,
+  type TurnSettings,
+} from "./settingsChange";
 
 /**
  * Mid-turn history writes, at most this often: a long chat is megabytes. Turn
@@ -48,6 +56,8 @@ export interface Tracked {
   titleRequested?: boolean;
   /** Recent plain stderr lines, shown only if the process dies. */
   stderrTail?: string[];
+  /** The model and effort the last user turn went out on; a change gets a divider. */
+  turnSettings?: TurnSettings;
 }
 
 const tracked = new Map<string, Tracked>();
@@ -195,6 +205,7 @@ export function userMessage(
 ): void {
   const { sent, ...rest } = options;
   const command = runnerCommandFor(agentId, sent ?? text);
+  markSettingsChange(agentId, entry);
   const pinned = pinStreamingReply(agentId, (fn) => update(agentId, entry, fn));
   update(agentId, entry, (c) => withUserMessage(c, text, { ...rest, command }));
   if (pinned) {
@@ -203,6 +214,44 @@ export function userMessage(
   stampUserMessage(entry.sessionId);
   noteTurnStarted(entry.sessionId, options.checkpointId);
   maybeGenerateTitle(agentId, entry, text);
+}
+
+function currentSettings(agentId: string): TurnSettings {
+  const agent = appState.agents.get(agentId);
+
+  return { model: agent?.model ?? null, effort: agent?.effort ?? null };
+}
+
+/** A divider ahead of a turn whose model or effort differs from the last one's. */
+function markSettingsChange(agentId: string, entry: Tracked): void {
+  const now = currentSettings(agentId);
+  const before = entry.turnSettings;
+  entry.turnSettings = now;
+  const change = before ? settingsChange(before, now) : null;
+  if (change) {
+    update(agentId, entry, (c) => withSystemMessage(c, changeMessage(change)));
+  }
+}
+
+/**
+ * The chat moved to another runner under the same agent: mark it, and take
+ * the new settings as the baseline so the next turn adds no second divider.
+ */
+export function recordRunnerSwitch(
+  agentId: string,
+  runnerId: string,
+  change: ConversationSettingsChange | null,
+): void {
+  const entry = tracked.get(agentId);
+  if (!entry) {
+    return;
+  }
+  entry.runnerId = runnerId;
+  entry.turnSettings = currentSettings(agentId);
+  if (change) {
+    update(agentId, entry, (c) => withSystemMessage(c, changeMessage(change)));
+    save(agentId);
+  }
 }
 
 export function maybeGenerateTitle(

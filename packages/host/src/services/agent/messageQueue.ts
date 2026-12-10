@@ -55,6 +55,11 @@ function emit(agentId: string): void {
   emitHostEvent(`agent:queue:${agentId}`, listQueue(agentId));
 }
 
+/** Announce the queue as it stands, so whatever held it back can let it drain. */
+export function announceQueue(agentId: string): void {
+  emit(agentId);
+}
+
 /** Everything waiting for this agent, oldest first. */
 export function listQueue(agentId: string): QueuedMessage[] {
   return appState.agentQueues.get(agentId) ?? [];

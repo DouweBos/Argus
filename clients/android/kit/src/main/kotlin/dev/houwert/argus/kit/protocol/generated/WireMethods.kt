@@ -543,6 +543,18 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class AgentsSwitchRunnerParams(
+    @SerialName("agent_id") val agentId: String,
+    @SerialName("runner_id") val runnerId: String,
+    @SerialName("model") val model: String? = null,
+  )
+
+  @Serializable
+  data class AgentsSwitchRunnerResult(
+    @SerialName("deferred") val deferred: Boolean,
+  )
+
+  @Serializable
   data class AgentsTranscriptParams(
     @SerialName("agent_id") val agentId: String,
     @SerialName("after") val after: Long? = null,
@@ -2195,6 +2207,17 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class ProjectsSetMutedParams(
+    @SerialName("repo_root") val repoRoot: String,
+    @SerialName("muted") val muted: Boolean,
+  )
+
+  @Serializable
+  data class ProjectsSetMutedResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class ProposalsAcceptParams(
     @SerialName("proposal_id") val proposalId: String,
     @SerialName("note") val note: String? = null,
@@ -3089,6 +3112,17 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class SessionsSetMutedParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("muted") val muted: Boolean,
+  )
+
+  @Serializable
+  data class SessionsSetMutedResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class SessionsSetStatusParams(
     @SerialName("session_id") val sessionId: String,
     @SerialName("status") @EncodeDefault val status: SessionWorkflowStatus? = null,
@@ -3792,6 +3826,8 @@ object Methods {
   object AgentsStoppedImage : RemoteCommand<MethodsTypes.AgentsStoppedImageParams, MethodsTypes.AgentsStoppedImageResult>("agents.stopped_image", "control", serializer(), serializer())
 
   object AgentsStoppedTranscript : RemoteCommand<MethodsTypes.AgentsStoppedTranscriptParams, MethodsTypes.AgentsStoppedTranscriptResult>("agents.stopped_transcript", "control", serializer(), serializer())
+
+  object AgentsSwitchRunner : RemoteCommand<MethodsTypes.AgentsSwitchRunnerParams, MethodsTypes.AgentsSwitchRunnerResult>("agents.switch_runner", "control", serializer(), serializer())
 
   object AgentsTranscript : RemoteCommand<MethodsTypes.AgentsTranscriptParams, MethodsTypes.AgentsTranscriptResult>("agents.transcript", "control", serializer(), serializer())
 

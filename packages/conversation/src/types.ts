@@ -11,6 +11,8 @@ import type {
   ConversationDutyRun,
   ConversationHandoff,
   ConversationNote,
+  ConversationQuote,
+  ConversationSettingsChange,
   ConversationWake,
   ConversationWakeReason,
   AgentSlashCommand as SlashCommand,
@@ -23,6 +25,8 @@ export type {
   ConversationCommand,
   ConversationDutyRun,
   ConversationNote,
+  ConversationQuote,
+  ConversationSettingsChange,
   ConversationWake,
   ConversationWakeReason,
   ImageAttachment,
@@ -255,6 +259,8 @@ export interface ConversationMessage {
   author?: string;
   /** The Slack message or Linear comment this user message came from. */
   authorUrl?: string;
+  /** Set on the divider where the runner, model or effort changed between turns. */
+  change?: ConversationSettingsChange;
   /**
    * Worktree snapshot captured immediately before this user message was sent
    * to the agent. Set only on user messages, and only when the snapshot

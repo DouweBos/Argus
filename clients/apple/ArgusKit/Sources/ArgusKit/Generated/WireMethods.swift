@@ -1681,6 +1681,48 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AgentsSwitchRunnerParams: Codable, Sendable {
+      public var agentId: String
+      public var runnerId: String
+      public var model: String?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case runnerId = "runner_id"
+        case model = "model"
+      }
+
+      public init(agentId: String, runnerId: String, model: String? = nil) {
+        self.agentId = agentId
+        self.runnerId = runnerId
+        self.model = model
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encode(runnerId, forKey: .runnerId)
+        try c.encodeIfPresent(model, forKey: .model)
+      }
+    }
+
+    public struct AgentsSwitchRunnerResult: Codable, Sendable {
+      public var deferred: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case deferred = "deferred"
+      }
+
+      public init(deferred: Bool) {
+        self.deferred = deferred
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(deferred, forKey: .deferred)
+      }
+    }
+
     public struct AgentsTranscriptParams: Codable, Sendable {
       public var agentId: String
       public var after: Int?
@@ -7014,6 +7056,44 @@ extension ArgusProtocol {
       }
     }
 
+    public struct ProjectsSetMutedParams: Codable, Sendable {
+      public var repoRoot: String
+      public var muted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repo_root"
+        case muted = "muted"
+      }
+
+      public init(repoRoot: String, muted: Bool) {
+        self.repoRoot = repoRoot
+        self.muted = muted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(muted, forKey: .muted)
+      }
+    }
+
+    public struct ProjectsSetMutedResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct ProposalsAcceptParams: Codable, Sendable {
       public var proposalId: String
       public var note: String?
@@ -9841,6 +9921,44 @@ extension ArgusProtocol {
       }
     }
 
+    public struct SessionsSetMutedParams: Codable, Sendable {
+      public var sessionId: String
+      public var muted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case muted = "muted"
+      }
+
+      public init(sessionId: String, muted: Bool) {
+        self.sessionId = sessionId
+        self.muted = muted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(muted, forKey: .muted)
+      }
+    }
+
+    public struct SessionsSetMutedResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct SessionsSetStatusParams: Codable, Sendable {
       public var sessionId: String
       public var status: SessionWorkflowStatus?
@@ -12151,6 +12269,12 @@ extension ArgusProtocol {
       public static let name = "agents.stopped_transcript"
     }
 
+    public enum AgentsSwitchRunner: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsSwitchRunnerParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AgentsSwitchRunnerResult
+      public static let name = "agents.switch_runner"
+    }
+
     public enum AgentsTranscript: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.AgentsTranscriptParams
       public typealias Result = ArgusProtocol.MethodsTypes.AgentsTranscriptResult
@@ -12967,6 +13091,12 @@ extension ArgusProtocol {
       public static let name = "projects.set_folder_appearance"
     }
 
+    public enum ProjectsSetMuted: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ProjectsSetMutedParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ProjectsSetMutedResult
+      public static let name = "projects.set_muted"
+    }
+
     public enum ProposalsAccept: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.ProposalsAcceptParams
       public typealias Result = ArgusProtocol.MethodsTypes.ProposalsAcceptResult
@@ -13379,6 +13509,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.SessionsSetFileViewedParams
       public typealias Result = ArgusProtocol.MethodsTypes.SessionsSetFileViewedResult
       public static let name = "sessions.set_file_viewed"
+    }
+
+    public enum SessionsSetMuted: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.SessionsSetMutedParams
+      public typealias Result = ArgusProtocol.MethodsTypes.SessionsSetMutedResult
+      public static let name = "sessions.set_muted"
     }
 
     public enum SessionsSetStatus: RemoteCommand {

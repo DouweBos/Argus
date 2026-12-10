@@ -52,6 +52,11 @@ fun TranscriptMessageView(message: RemoteMessage, modifier: Modifier = Modifier)
     HandoffDivider(handoff, modifier)
     return
   }
+  val change = message.change
+  if (change != null) {
+    ChangeDivider(change, message.textBlocks.firstOrNull().orEmpty(), modifier)
+    return
+  }
   val dutyRun = message.dutyRun
   if (dutyRun != null) {
     DutyRunDivider(dutyRun, transcriptEnvironment.openDutyRun, modifier)

@@ -49,6 +49,7 @@ import {
   resetClaudeAccounts,
 } from "./claudeAccounts";
 import { installNotifications } from "./notifications";
+import { resetRunnerSwitch } from "./runnerSwitch";
 import { resetSettings } from "./settings";
 import { resetSideQuestions } from "./sideQuestions";
 import { resetUsage } from "./usage";

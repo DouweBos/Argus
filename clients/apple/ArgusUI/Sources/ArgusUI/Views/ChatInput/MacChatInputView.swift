@@ -105,6 +105,8 @@
       }
       .limitHandoffOffer(agentId: composer.agentId, status: composer.status, into: $handoffAccounts)
       .onChange(of: focusRequest) { _, _ in controller.focus() }
+      // Reply picks a message to answer; the cursor goes where the answer is typed.
+      .onChange(of: composer.quote) { _, quote in if quote != nil { controller.focus() } }
       .onDisappear { composer.stopDictation() }
       .voiceLoop(composer)
       .argusSheet(

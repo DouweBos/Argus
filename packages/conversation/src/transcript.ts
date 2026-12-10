@@ -8,6 +8,7 @@ import type {
   AgentTranscriptDelta,
   EventPayloads,
   RemoteMessage,
+  RemoteMessageChange,
   RemoteMessageCommand,
   RemoteMessageNote,
   RemoteMessageQuote,
@@ -81,6 +82,8 @@ export interface RawMessage {
   };
   wake?: { reason: RemoteMessageWake["reason"] };
   note?: { kind: RemoteMessageNote["kind"] };
+  quote?: { messageId?: string; role?: string; text?: string };
+  change?: RemoteMessageChange;
   isError?: boolean;
   timestamp?: number;
   usage?: RawTokenUsage;
@@ -204,6 +207,18 @@ function toRemoteCommand(c: RemoteMessageCommand): RemoteMessageCommand {
   return { name: c.name, ...(c.args ? { args: c.args } : {}) };
 }
 
+function quoteRole(role: string | undefined): RemoteMessageQuote["role"] {
+  return role === "user" || role === "system" ? role : "assistant";
+}
+
+function toRemoteChange(c: RemoteMessageChange): RemoteMessageChange {
+  return {
+    ...(c.runner ? { runner: { from: c.runner.from, to: c.runner.to } } : {}),
+    ...(c.model ? { model: { from: c.model.from, to: c.model.to } } : {}),
+    ...(c.effort ? { effort: { from: c.effort.from, to: c.effort.to } } : {}),
+  };
+}
+
 export function toRemoteMessage(m: RawMessage): RemoteMessage {
   const messageId = m.id ?? "";
   const role = m.role === "user" || m.role === "system" ? m.role : "assistant";
@@ -264,6 +279,16 @@ export function toRemoteMessage(m: RawMessage): RemoteMessage {
     ...(m.command?.name ? { command: toRemoteCommand(m.command) } : {}),
     ...(m.wake ? { wake: { reason: m.wake.reason } } : {}),
     ...(m.note ? { note: { kind: m.note.kind } } : {}),
+    ...(m.quote?.messageId && m.quote.text
+      ? {
+          quote: {
+            message_id: m.quote.messageId,
+            role: quoteRole(m.quote.role),
+            text: m.quote.text,
+          },
+        }
+      : {}),
+    ...(m.change ? { change: toRemoteChange(m.change) } : {}),
     is_error: m.isError,
     timestamp: m.timestamp,
   };

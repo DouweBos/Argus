@@ -152,6 +152,25 @@ export const ConversationNote = z.object({
 });
 export type ConversationNote = z.infer<typeof ConversationNote>;
 
+const SettingFromTo = z.object({
+  /** Null is the runner's or model's default. */
+  from: z.string().nullable(),
+  to: z.string().nullable(),
+});
+
+/**
+ * Marks the divider where the chat's runner, model or effort changed between
+ * turns. Model ids and effort levels are raw; runners are display names.
+ */
+export const ConversationSettingsChange = z.object({
+  runner: z.object({ from: z.string(), to: z.string() }).optional(),
+  model: SettingFromTo.optional(),
+  effort: SettingFromTo.optional(),
+});
+export type ConversationSettingsChange = z.infer<
+  typeof ConversationSettingsChange
+>;
+
 /** A message that was one of the runner's own slash commands (`/compact keep the plan`). */
 export const ConversationCommand = z.object({
   /** Whatever followed the command's name. */
@@ -163,6 +182,7 @@ export type ConversationCommand = z.infer<typeof ConversationCommand>;
 export const ConversationMessage = z.object({
   author: z.string().optional(),
   authorUrl: z.string().optional(),
+  change: ConversationSettingsChange.optional(),
   checkpointId: z.string().optional(),
   command: ConversationCommand.optional(),
   dutyRun: ConversationDutyRun.optional(),

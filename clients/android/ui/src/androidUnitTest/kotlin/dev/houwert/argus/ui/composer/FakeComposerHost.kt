@@ -82,6 +82,13 @@ class FakeComposerHost : ComposerHost {
   override suspend fun respond(agentId: String, toolUseId: String, decision: String) { decisions += toolUseId to decision }
   override suspend fun dismissLimitResume(agentId: String) = Unit
   override suspend fun setModel(agentId: String, model: String) { models += model }
+  /** Runner switches asked for, as runner id to model; [deferSwitch] is the host's answer. */
+  val switches = mutableListOf<Pair<String, String?>>()
+  var deferSwitch = false
+  override suspend fun switchRunner(agentId: String, runnerId: String, model: String?): Boolean? {
+    switches += runnerId to model
+    return deferSwitch
+  }
   override suspend fun setPermissionMode(agentId: String, mode: RemotePermissionMode) { modes += mode }
   override suspend fun setEffort(agentId: String, level: String?) = Unit
   override suspend fun setSessionClaudeAccount(sessionId: String, accountId: String?, agentId: String) { pins[sessionId] = accountId }

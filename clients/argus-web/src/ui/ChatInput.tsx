@@ -59,6 +59,8 @@ import {
   useUsageLimitsCommand,
 } from "./AgentLimits";
 import { BusySendButton, type SendTiming } from "./BusySendButton";
+import { ComposerModelPicker } from "./ComposerModelPicker";
+import { ComposerQuoteChip, RunnerSwitchHint } from "./ComposerNotes";
 import { ComposerOverflowMenu } from "./ComposerOverflowMenu";
 import { CrossProjectOffer } from "./CrossProjectOffer";
 import { SideQuestionsDialog } from "./SideQuestionsDialog";
@@ -702,42 +704,11 @@ export function ChatInput({
   const actions = simple ? undefined : (
     <>
       <ContextMeterChip agentId={agentId} modelValue={modelValue} models={models} />
-      {(models.length > 0 || modelValue) && (
-        <div className="aw-picker-anchor" ref={modelChipRef}>
-          <Chip
-            bare
-            interactive
-            menu
-            leading={<Icons.SparklesIcon size={12} />}
-            title="Switch model"
-            onClick={() => setOpenPicker((p) => (p === "model" ? null : "model"))}
-          >
-            {modelLabel}
-          </Chip>
-          {openPicker === "model" && (
-            <PickerPopover
-              triggerRef={modelChipRef}
-              onClose={() => setOpenPicker(null)}
-            >
-              {models.length === 0 && (
-                <PickerPopover.Empty>Loading models</PickerPopover.Empty>
-              )}
-              {models.map((m) => (
-                <PickerPopover.Option
-                  key={m.value}
-                  name={m.displayName}
-                  description={m.description}
-                  selected={m.value === modelValue}
-                  onSelect={() => {
-                    setOpenPicker(null);
-                    setModel(agentId, m.value).catch(() => {});
-                  }}
-                />
-              ))}
-            </PickerPopover>
-          )}
-        </div>
-      )}
+      <ComposerModelPicker
+        agentId={agentId}
+        open={openPicker === "model"}
+        onOpenChange={(open) => setOpenPicker(open ? "model" : null)}
+      />
       <div className="aw-picker-anchor" ref={modeChipRef}>
         <Chip
           bare

@@ -40,6 +40,7 @@ public protocol ComposerHost: AnyObject {
     agentId: String, toolUseId: String, decision: String, message: String?, alwaysAllow: String?,
     fromNotification: Bool) async
   func setModel(agentId: String, model: String) async
+  func switchRunner(agentId: String, runnerId: String, model: String?) async throws -> Bool
   func setPermissionMode(agentId: String, mode: RemotePermissionMode) async
   func setEffort(agentId: String, level: String?) async
   func setSessionClaudeAccount(sessionId: String, accountId: String?, agentId: String) async

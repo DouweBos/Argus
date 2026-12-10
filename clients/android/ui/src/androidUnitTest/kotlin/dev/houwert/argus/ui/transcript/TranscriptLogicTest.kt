@@ -203,6 +203,25 @@ class MessageMenuTest {
   }
 
   @Test
+  fun replyRidesBesideCopyWhereThereIsAComposer() {
+    val composing = MessageMenu(canChange = true, canReply = true) { _, _ -> }
+    assertEquals(
+      listOf(MessageMenuAction.Copy, MessageMenuAction.Reply, MessageMenuAction.Fork),
+      menuActions(composing, message("a", RemoteMessageRole.assistant)),
+    )
+    assertEquals(listOf(MessageMenuAction.Copy), menuActions(MessageMenu(false, canReply = true) { _, _ -> }, message("s", RemoteMessageRole.system)))
+    assertEquals(emptyList<MessageMenuAction>(), menuActions(composing, message("e", RemoteMessageRole.assistant, " ")).filter { it == MessageMenuAction.Reply })
+  }
+
+  @Test
+  fun aQuoteReadsAsOneLineWithItsAuthor() {
+    assertEquals("Use a mutex here. Then retry.", quoteExcerpt("  Use a mutex here.\n\n  Then retry. "))
+    assertEquals("You", quoteAuthor(RemoteMessageQuoteRole.user))
+    assertEquals("Agent", quoteAuthor(RemoteMessageQuoteRole.assistant))
+    assertNull(quoteAuthor(RemoteMessageQuoteRole.system))
+  }
+
+  @Test
   fun signInPopupsStayInTheArtifact() {
     assertTrue(isSignInHost("claude.ai"))
     assertTrue(isSignInHost("accounts.google.com"))

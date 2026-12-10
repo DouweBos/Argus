@@ -1,5 +1,6 @@
 package dev.houwert.argus.ui.composer
 
+import dev.houwert.argus.core.agents.EffortName
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentCapabilities
 import dev.houwert.argus.kit.protocol.generated.RemoteModelInfo
 import dev.houwert.argus.kit.protocol.generated.RemotePermissionMode
@@ -39,7 +40,7 @@ object ComposerPermissionMode {
 
 /** The effort picker's levels. */
 object ComposerEffort {
-  const val ULTRACODE = "ultracode"
+  const val ULTRACODE = EffortName.ULTRACODE
 
   /** The model's levels, plus the synthetic `ultracode` wherever xhigh is. Empty hides the picker. */
   fun levels(model: RemoteModelInfo?): List<String> {
@@ -48,16 +49,7 @@ object ComposerEffort {
     return if ("xhigh" in levels) levels + ULTRACODE else levels
   }
 
-  fun label(level: String?): String = when (level) {
-    null -> "Default"
-    "low" -> "Low"
-    "medium" -> "Medium"
-    "high" -> "High"
-    "xhigh" -> "Extra high"
-    "max" -> "Max"
-    ULTRACODE -> "Ultracode"
-    else -> level
-  }
+  fun label(level: String?): String = EffortName.label(level)
 }
 
 /** What the composer's model and project pickers offer. */

@@ -50,6 +50,9 @@ internal fun ComposerGalleryPage() {
     val images = remember(theme) { listOf(swatch(theme.accent.toArgb(), theme.success.toArgb()), swatch(theme.warning.toArgb(), theme.error.toArgb())) }
     ComposerStory(GalleryComposerHost(), draft = "Why does the header overflow here?", images = images, withFile = true)
   }
+  Story("Replying to a message") {
+    ComposerStory(GalleryComposerHost(), draft = "Why a mutex and not a channel?", quote = GalleryComposerHost.quoted)
+  }
   Story("Running, queue and stop") {
     ComposerStory(GalleryComposerHost(RemoteAgentStatusStatus.running), draft = "Also update the docs")
   }
