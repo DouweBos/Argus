@@ -197,7 +197,13 @@ fun HomeScreen() {
         }
         if (hasControl) {
           item("assistant") {
-            AssistantAskBar(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { question ->
+            AssistantAskBar(
+              Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+              onOpen = {
+                Telemetry.capture(TelemetryEvent.HomeUsed(HomeAction.Assistant))
+                router.showAssistant()
+              },
+            ) { question ->
               router.showAssistant()
               // Outlives Home: the question must land even if the screen goes.
               app.scope.launch {

@@ -31,9 +31,12 @@ import dev.houwert.argus.ui.theme.ArgusMetrics
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 
-/** Home's line to the assistant: type, send, and its sheet opens with the answer. */
+/**
+ * Home's line to the assistant: type, send, and its sheet opens with the answer.
+ * [onOpen] opens the ongoing chat without a new question; null hides its button.
+ */
 @Composable
-fun AssistantAskBar(modifier: Modifier = Modifier, onAsk: (String) -> Unit) {
+fun AssistantAskBar(modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null, onAsk: (String) -> Unit) {
   val theme = ArgusTheme.colors
   val shape = RoundedCornerShape(ArgusMetrics.radius)
   var text by rememberSaveable { mutableStateOf("") }
@@ -67,6 +70,13 @@ fun AssistantAskBar(modifier: Modifier = Modifier, onAsk: (String) -> Unit) {
         Icon.send, "Ask",
         Modifier.size(24.dp).argusClickable(interaction, shape = RoundedCornerShape(50), label = "Ask") { ask() },
         tint = theme.accent,
+      )
+    } else if (onOpen != null) {
+      val interaction = rememberInteraction()
+      Icon(
+        Icon.chat, "Open the assistant's chat",
+        Modifier.size(22.dp).argusClickable(interaction, shape = RoundedCornerShape(50), label = "Open the assistant's chat") { onOpen() },
+        tint = theme.textSecondary,
       )
     }
   }

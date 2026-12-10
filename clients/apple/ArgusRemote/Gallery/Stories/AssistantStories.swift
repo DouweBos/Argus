@@ -16,7 +16,7 @@
           setup: open
         ) { PhoneAssistantSheet() },
         GalleryStory("assistant/prompt-bar", screen: false, chrome: false) {
-          AssistantAskBar { _ in }.padding(16)
+          AssistantAskBar(onOpen: {}) { _ in }.padding(16)
         },
       ]
     }

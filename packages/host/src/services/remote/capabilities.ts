@@ -703,8 +703,12 @@ function sessionLabel(sessionId: string): string {
 /** Repository the session lives in, named the way `projects.list` names it. */
 function sessionProjectName(sessionId: string): string | undefined {
   const session = appState.sessions.get(sessionId);
-  // A scratch pad's directory is not a project; its name is the session label.
-  if (session?.kind === "scratch_pad") {
+  // These live in a folder of their own, not a project; their name is the session label.
+  if (
+    session?.kind === "scratch_pad" ||
+    session?.kind === "assistant" ||
+    session?.kind === "automation_host"
+  ) {
     return undefined;
   }
   const repoRoot = session?.repo_root;

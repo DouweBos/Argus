@@ -55,7 +55,10 @@ struct ProjectsView: View {
             .listRowBackground(Color.clear)
         } else {
           Section {
-            AssistantAskBar { question in
+            AssistantAskBar {
+              Telemetry.capture(.homeUsed(action: .assistant))
+              router.assistantShown = true
+            } onAsk: { question in
               router.assistantShown = true
               Task { await askAssistant(question) }
             }

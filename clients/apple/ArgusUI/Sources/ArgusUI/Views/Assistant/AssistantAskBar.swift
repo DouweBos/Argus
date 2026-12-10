@@ -6,8 +6,11 @@ public struct AssistantAskBar: View {
   @Environment(\.theme) private var theme
   @State private var text = ""
   let onAsk: (String) -> Void
+  /// Opens the ongoing chat without a new question; nil hides the button.
+  let onOpen: (() -> Void)?
 
-  public init(onAsk: @escaping (String) -> Void) {
+  public init(onOpen: (() -> Void)? = nil, onAsk: @escaping (String) -> Void) {
+    self.onOpen = onOpen
     self.onAsk = onAsk
   }
 
@@ -28,6 +31,14 @@ public struct AssistantAskBar: View {
         }
         .buttonStyle(.argusPlain)
         .accessibilityLabel("Ask")
+      } else if let onOpen {
+        Button(action: onOpen) {
+          Image(systemName: Icon.chat)
+            .font(.scaled(size: 17))
+            .foregroundStyle(theme.textSecondary)
+        }
+        .buttonStyle(.argusPlain)
+        .accessibilityLabel("Open the assistant's chat")
       }
     }
     .padding(.horizontal, 14)

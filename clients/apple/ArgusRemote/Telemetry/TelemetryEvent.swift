@@ -231,6 +231,8 @@ enum TelemetryEvent {
     case project
     /// A project card's menu, pulling its root checkout up to its upstream.
     case pull
+    /// The ask bar's button into the assistant's ongoing chat.
+    case assistant
   }
 
   /// Which list of projects a project was folded in.
