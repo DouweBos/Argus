@@ -69,6 +69,10 @@ struct SessionGitRows: View {
     }
     .liveRefresh(enabled: ready, every: .seconds(10)) {
       await store.loadGitStatus(sessionId: session.id)
+      // What blocks the merge is the base checkout's edits, which this session's status never sees change.
+      if !mergeBlockers.isEmpty {
+        state.mergeBlockers[session.id] = await store.mergeBlockers(sessionId: session.id)
+      }
     }
     .task(id: !ready || session.kind != .worktree ? nil : "\(session.id):\(git?.dirtyCount ?? 0):\(git?.ahead ?? 0)") {
       guard ready, session.kind == .worktree else { return }
