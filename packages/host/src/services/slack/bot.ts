@@ -16,6 +16,7 @@ import {
   REFUSAL,
   UNCLAIMED,
 } from "./access";
+import { answerClicker, postToAsker, replaceClicked } from "./askerOnly";
 import { downloadImages, IMAGE_TYPES, withFileNotes } from "./attachments";
 import {
   ACTION_ALLOW,
@@ -349,10 +350,12 @@ export class SlackBot {
           },
         });
         try {
-          await this.deps.api.postMessage({
-            ...where,
-            ...projectPicker(route.projects),
-          });
+          await postToAsker(
+            this.deps,
+            where,
+            message.user,
+            projectPicker(route.projects),
+          );
         } catch (e) {
           warn(`[slack] couldn't post the project picker: ${String(e)}`);
         }
@@ -638,16 +641,19 @@ export class SlackBot {
     action: SlackAction,
     where: { channel: string; threadTs: string },
   ): Promise<void> {
-    const thread = this.deps.threads.get(where.channel, where.threadTs);
+    const thread = this.pendingAsk(action, where);
     if (!thread?.pending) {
       return;
     }
+    const at = { channel: thread.channel, threadTs: thread.threadTs };
     const repoRoot = this.deps
       .projects()
       .find((p) => projectToken(p) === action.value);
     if (!repoRoot) {
-      await this.reply(
-        where,
+      await answerClicker(
+        this.deps,
+        action,
+        at,
         "That project isn't in Argus any more. Pick another one.",
       );
 
@@ -655,16 +661,12 @@ export class SlackBot {
     }
     const pending = thread.pending;
     try {
-      await this.deps.api.updateMessage({
-        channel: action.channel,
-        ts: action.messageTs,
-        ...pickedProject(repoRoot),
-      });
+      await replaceClicked(this.deps, action, pickedProject(repoRoot));
     } catch (e) {
       warn(`[slack] couldn't update the project picker: ${String(e)}`);
     }
     await this.start(
-      where,
+      at,
       {
         isDm: thread.kind === "dm",
         files: pending.files,
@@ -673,6 +675,30 @@ export class SlackBot {
       },
       pending.text,
       repoRoot,
+    );
+  }
+
+  /**
+   * The thread waiting on this picker. Slack may leave the thread out of a
+   * click on an ephemeral picker: then the clicker's latest ask in the channel.
+   */
+  private pendingAsk(
+    action: SlackAction,
+    where: { channel: string; threadTs: string },
+  ): SlackThread | null {
+    const thread = this.deps.threads.get(where.channel, where.threadTs);
+    if (thread?.pending || !action.ephemeral) {
+      return thread;
+    }
+
+    return (
+      this.deps.threads
+        .all()
+        .filter(
+          (t) =>
+            t.channel === action.channel && t.pending?.userId === action.user,
+        )
+        .sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null
     );
   }
 

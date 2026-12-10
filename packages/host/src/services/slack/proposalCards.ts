@@ -1,6 +1,6 @@
 /**
  * A teammate's proposals in its Slack thread: the card with Start, a project
- * picker and Dismiss, and after Start the teammate stays in charge — it hears
+ * picker and Dismiss, shown only to the asker, and after Start the teammate stays in charge — it hears
  * the session started and how each of its turns ended, and tells the thread.
  */
 
@@ -9,6 +9,12 @@ import type { SlackAction } from "./events";
 import type { ProposalView } from "./proposalBlocks";
 import type { SlackThread, WatchedSession } from "./threads";
 import { warn } from "@argus/host/logger";
+import {
+  answerClicker,
+  askerOf,
+  postToAsker,
+  replaceClicked,
+} from "./askerOnly";
 import { projectName, projectToken } from "./blocks";
 import { memberName, type SlackBotDeps } from "./deps";
 import { resultOfStreamLine } from "./progress";
@@ -68,40 +74,49 @@ export class ProposalCards {
       return;
     }
     try {
-      await this.deps.api.postMessage({
-        channel: thread.channel,
-        threadTs: thread.threadTs,
-        ...proposalCard({
+      await postToAsker(
+        this.deps,
+        { channel: thread.channel, threadTs: thread.threadTs },
+        askerOf(this.deps, thread),
+        proposalCard({
           proposal,
           speaker: thread.teammate?.name ?? null,
           projects: this.deps.projects(),
         }),
-      });
+      );
       this.deps.telemetry.proposalCard("shown");
     } catch (e) {
       warn(`[slack] couldn't post a proposal card: ${String(e)}`);
     }
   }
 
-  async handleAction(action: SlackAction, where: Where): Promise<void> {
-    const thread = this.deps.threads.get(where.channel, where.threadTs);
+  async handleAction(action: SlackAction, clicked: Where): Promise<void> {
     const proposals = this.deps.proposals;
-    if (!thread?.teammate || !proposals) {
+    if (!proposals) {
       return;
     }
     const proposalId = action.actionId.startsWith(`${ACTION_PROPOSAL_PROJECT}:`)
       ? action.actionId.slice(ACTION_PROPOSAL_PROJECT.length + 1)
       : action.value;
     const proposal = proposals.get(proposalId);
-    // The card must be this thread's teammate's.
+    // The card must be its teammate thread's. Slack may leave the thread out
+    // of a click on an ephemeral card, so the channel has to do.
+    const thread = proposal?.runId.startsWith(THREAD_RUN)
+      ? this.deps.threads.byTeammateThread(
+          proposal.runId.slice(THREAD_RUN.length),
+        )
+      : null;
     if (
       !proposal ||
-      proposal.runId !== `${THREAD_RUN}${thread.teammate.threadId}`
+      !thread?.teammate ||
+      thread.channel !== clicked.channel ||
+      (!action.ephemeral && thread.threadTs !== clicked.threadTs)
     ) {
       return;
     }
+    const where = { channel: thread.channel, threadTs: thread.threadTs };
     if (!proposal.startable) {
-      await this.reply(where, "That proposal was already handled.");
+      await this.reply(action, where, "That proposal was already handled.");
 
       return;
     }
@@ -137,7 +152,7 @@ export class ProposalCards {
       .projects()
       .find((p) => projectToken(p) === action.value);
     if (!repoRoot) {
-      await this.reply(where, "That project isn't in Argus any more.");
+      await this.reply(action, where, "That project isn't in Argus any more.");
 
       return;
     }
@@ -161,7 +176,7 @@ export class ProposalCards {
   ): Promise<void> {
     const repoRoot = proposal.repoRoot;
     if (!repoRoot || !this.deps.projects().includes(repoRoot)) {
-      await this.reply(where, "Pick a project on the card first.");
+      await this.reply(action, where, "Pick a project on the card first.");
 
       return;
     }
@@ -171,6 +186,7 @@ export class ProposalCards {
     } catch (e) {
       this.deps.telemetry.proposalCard("start_failed");
       await this.reply(
+        action,
         where,
         `I couldn't start it: ${typeof e === "string" ? e : String(e)}`,
       );
@@ -338,21 +354,17 @@ export class ProposalCards {
     message: { text: string; blocks: SlackBlock[] },
   ): Promise<void> {
     try {
-      await this.deps.api.updateMessage({
-        channel: action.channel,
-        ts: action.messageTs,
-        ...message,
-      });
+      await replaceClicked(this.deps, action, message);
     } catch (e) {
       warn(`[slack] couldn't update a proposal card: ${String(e)}`);
     }
   }
 
-  private async reply(where: Where, text: string): Promise<void> {
-    try {
-      await this.deps.api.postMessage({ ...where, text });
-    } catch (e) {
-      warn(`[slack] couldn't reply: ${String(e)}`);
-    }
+  private async reply(
+    action: SlackAction,
+    where: Where,
+    text: string,
+  ): Promise<void> {
+    await answerClicker(this.deps, action, where, text);
   }
 }

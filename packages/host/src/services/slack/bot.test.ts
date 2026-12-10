@@ -126,23 +126,29 @@ describe("slackBot", () => {
       await bot.handleEnvelope(dm("add dark mode"));
 
       expect(slack.started).toEqual([]);
-      const picker = slack.posts()[0]!;
+      // Only the asker sees the question.
+      expect(slack.posts()).toEqual([]);
+      const picker = slack.ephemerals()[0]!;
+      expect(picker.user).toBe("UOWNER");
+      expect(picker.threadTs).toBe("2.1");
       expect(picker.text).toBe("Which project should I work in?");
       expect(JSON.stringify(picker.blocks)).not.toContain("/work/");
 
+      // Slack leaves the thread out of a click on an ephemeral message.
       await bot.handleEnvelope(
         click({
           actionId: `${ACTION_PICK_PROJECT}:${projectToken("/work/ios")}`,
           value: projectToken("/work/ios"),
           channel: "DOWNER",
-          messageTs: picker.ts,
+          messageTs: "8.1",
           threadTs: "2.1",
+          ephemeral: true,
         }),
       );
       expect(slack.started).toEqual([
         { repoRoot: "/work/ios", prompt: "add dark mode", images: 0 },
       ]);
-      expect(slack.updates()[0]?.text).toBe("Working in *ios*.");
+      expect(slack.responses[0]).toMatchObject({ text: "Working in *ios*." });
       expect(slack.threads.get("DOWNER", "2.1")?.pending).toBeNull();
     });
 

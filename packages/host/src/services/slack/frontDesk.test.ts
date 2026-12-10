@@ -167,6 +167,9 @@ describe("front desk", () => {
   });
 });
 
+/** Ephemeral messages have no ts of their own; a click carries one. */
+const CARD_TS = "8.8";
+
 describe("proposal cards", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -182,15 +185,21 @@ describe("proposal cards", () => {
       run_id: "thread:th-desk",
     });
     await vi.runAllTimersAsync();
-    const card = slack.posts().find((p) => p.text.startsWith("Proposal:"))!;
+    const card = slack
+      .ephemerals()
+      .find((p) => p.text.startsWith("Proposal:"))!;
 
     return { slack, store, bot, card };
   }
 
-  it("posts a card with Start, a project picker and Dismiss in the teammate's thread", async () => {
+  it("shows the asker a card with Start, a project picker and Dismiss in the teammate's thread", async () => {
     const { slack, card } = await withCard();
 
     expect(card.threadTs).toBe("1.1");
+    expect(card.user).toBe("UOWNER");
+    expect(slack.posts().some((p) => p.text.startsWith("Proposal:"))).toBe(
+      false,
+    );
     const actions = card.blocks!.find(
       (b) => b.type === "actions",
     ) as unknown as {
@@ -219,38 +228,39 @@ describe("proposal cards", () => {
   });
 
   it("changes the project in place", async () => {
-    const { slack, store, bot, card } = await withCard();
+    const { slack, store, bot } = await withCard();
     await bot.handleEnvelope(
       click({
         actionId: `${ACTION_PROPOSAL_PROJECT}:p1`,
         value: projectToken("/work/ios"),
-        messageTs: card.ts,
+        messageTs: CARD_TS,
         threadTs: "1.1",
+        ephemeral: true,
       }),
     );
 
     expect(store.store.get("p1")?.repoRoot).toBe("/work/ios");
-    const updated = slack.updates().find((u) => u.ts === card.ts)!;
-    expect(JSON.stringify(updated.blocks)).toContain("Project: *ios*");
+    const updated = slack.responses.at(-1)!;
+    expect(JSON.stringify(updated)).toContain("Project: *ios*");
     expect(slack.deps.telemetry.proposalCard).toHaveBeenCalledWith(
       "project_changed",
     );
   });
 
   it("starts it, marks the card, tells the teammate and reports when it finishes", async () => {
-    const { slack, store, bot, card } = await withCard();
+    const { slack, store, bot } = await withCard();
     await bot.handleEnvelope(
       click({
         actionId: ACTION_PROPOSAL_START,
         value: "p1",
-        messageTs: card.ts,
+        messageTs: CARD_TS,
         threadTs: "1.1",
+        ephemeral: true,
       }),
     );
 
     expect(store.accepted).toEqual(["p1"]);
-    const updated = slack.updates().find((u) => u.ts === card.ts)!;
-    expect(JSON.stringify(updated.blocks)).toContain(
+    expect(JSON.stringify(slack.responses.at(-1))).toContain(
       "Started by Owner in *web*",
     );
     expect(slack.threads.get("CWEB", "1.1")?.watching).toEqual([
@@ -290,13 +300,14 @@ describe("proposal cards", () => {
   });
 
   it("follows a resumed agent and stops watching once the session stops", async () => {
-    const { slack, bot, card } = await withCard();
+    const { slack, bot } = await withCard();
     await bot.handleEnvelope(
       click({
         actionId: ACTION_PROPOSAL_START,
         value: "p1",
-        messageTs: card.ts,
+        messageTs: CARD_TS,
         threadTs: "1.1",
+        ephemeral: true,
       }),
     );
     bot.handleHostEvent("agent:started", {
@@ -313,32 +324,34 @@ describe("proposal cards", () => {
   });
 
   it("dismisses it in place", async () => {
-    const { slack, store, bot, card } = await withCard();
+    const { slack, store, bot } = await withCard();
     await bot.handleEnvelope(
       click({
         actionId: ACTION_PROPOSAL_DISMISS,
         value: "p1",
-        messageTs: card.ts,
+        messageTs: CARD_TS,
         threadTs: "1.1",
+        ephemeral: true,
       }),
     );
 
     expect(store.store.get("p1")?.startable).toBe(false);
-    expect(slack.updates().find((u) => u.ts === card.ts)?.text).toBe(
-      "Dismissed: Fix the login crash",
-    );
+    expect(slack.responses.at(-1)).toMatchObject({
+      text: "Dismissed: Fix the login crash",
+    });
     expect(slack.deps.telemetry.proposalCard).toHaveBeenCalledWith("dismissed");
   });
 
   it("won't start for a member outside the allowlist", async () => {
-    const { store, bot, card } = await withCard();
+    const { store, bot } = await withCard();
     await bot.handleEnvelope(
       click({
         actionId: ACTION_PROPOSAL_START,
         value: "p1",
         user: STRANGER,
-        messageTs: card.ts,
+        messageTs: CARD_TS,
         threadTs: "1.1",
+        ephemeral: true,
       }),
     );
 
@@ -346,21 +359,23 @@ describe("proposal cards", () => {
   });
 
   it("asks for a project before starting one without", async () => {
-    const { slack, store, bot, card } = await withCard();
+    const { slack, store, bot } = await withCard();
     store.store.get("p1")!.repoRoot = null;
     await bot.handleEnvelope(
       click({
         actionId: ACTION_PROPOSAL_START,
         value: "p1",
-        messageTs: card.ts,
+        messageTs: CARD_TS,
         threadTs: "1.1",
+        ephemeral: true,
       }),
     );
 
     expect(store.accepted).toEqual([]);
-    expect(slack.posts().at(-1)?.text).toBe(
-      "Pick a project on the card first.",
-    );
+    expect(slack.ephemerals().at(-1)).toMatchObject({
+      user: "UOWNER",
+      text: "Pick a project on the card first.",
+    });
   });
 });
 

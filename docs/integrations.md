@@ -324,8 +324,8 @@ answering. Did you mean @reviewer?"
 
 When a teammate in a Slack thread proposes work, the proposal appears in the
 thread as a card: what it wants to do, the project it picked, **Start**, a
-project menu to pick another one, and **Dismiss**. Only allowed members can
-press them. **Start** starts the session exactly as the inbox's Start does,
+project menu to pick another one, and **Dismiss**. The card is shown only to
+whoever started the thread ("Only visible to you"): it is theirs to decide. **Start** starts the session exactly as the inbox's Start does,
 and the card changes to say who started it and where, with links.
 
 The thread stays with the teammate: it is told the session started and posts
@@ -342,8 +342,8 @@ When a message goes to a project session:
 - **Default project**: used for direct messages and for channels with no
   project of their own.
 - With neither (or when only one project is in Argus, it's used directly),
-  the bot asks in the thread which project to work in, with a button per
-  project.
+  the bot asks which project to work in, with a button per project, shown
+  only to whoever asked.
 
 When a teammate answers instead, the channel's project and the default
 project are passed to it as hints ("this channel usually means project X"),
