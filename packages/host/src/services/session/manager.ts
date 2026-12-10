@@ -99,7 +99,7 @@ import {
 } from "./spawnedWorktrees";
 import { reparentChildrenOf, requireStackParent, revParse } from "./stack";
 import {
-  noteAdoptedWorktree,
+  adoptedStackHolder,
   sessionHoldingStackBranch,
   sessionStackLayerCount,
 } from "./stackDetect";
@@ -290,6 +290,28 @@ function stampAvailability(ws: Session): void {
   ws.unavailable_volume = null;
 }
 
+/** Adopted worktrees whose stack is still being read: kept out of listings until it is. */
+const resolvingAdoptions = new Set<string>();
+
+/** Lists each adopted worktree under the session holding its stack, if any, then announces it. */
+async function settleAdoptions(adoptions: Session[]): Promise<void> {
+  for (const ws of adoptions) {
+    resolvingAdoptions.add(ws.path);
+  }
+  try {
+    for (const ws of adoptions) {
+      ws.spawned_by_session_id = await adoptedStackHolder(ws);
+      appState.sessions.set(ws.id, { ...ws });
+      emitHostEvent("session:created", { ...ws });
+      trackSessionBranch(ws.id);
+    }
+  } finally {
+    for (const ws of adoptions) {
+      resolvingAdoptions.delete(ws.path);
+    }
+  }
+}
+
 /**
  * Return all managed sessions for the given repo root.
  *
@@ -305,6 +327,7 @@ export async function listSessions(
   const diskSessions = (await listWorktrees(repoRoot)).filter(
     (w) =>
       !creatingWorktreePaths.has(w.path) &&
+      !resolvingAdoptions.has(w.path) &&
       !isPoolBusy(w.path) &&
       !isFreeSlot(w.path),
   );
@@ -351,6 +374,7 @@ export async function listSessions(
   }
 
   // Merge: for each worktree on disk, apply persisted metadata and in-memory state.
+  const pendingAdoptions: Session[] = [];
   const merged: Session[] = diskSessions.map((ws) => {
     // Apply in-memory state first.
     const existing = [...appState.sessions.values()].find(
@@ -407,20 +431,24 @@ export async function listSessions(
 
     stampAvailability(ws);
 
+    if (adopted && !ws.spawned_by_session_id && !appState.sessions.has(ws.id)) {
+      // Held back until its stack says whose session it belongs under.
+      pendingAdoptions.push(ws);
+
+      return ws;
+    }
     if (!appState.sessions.has(ws.id)) {
       appState.sessions.set(ws.id, { ...ws });
       // A worktree made outside Argus: the apps learn of it now, not at their next poll.
       if (adopted) {
         emitHostEvent("session:created", { ...ws });
-        if (!ws.spawned_by_session_id) {
-          noteAdoptedWorktree(ws.id);
-        }
       }
     }
     trackSessionBranch(ws.id);
 
     return ws;
   });
+  await settleAdoptions(pendingAdoptions);
 
   // Sessions the index knows about that nothing above could see, because the
   // drive holding them is disconnected. Without this they would only survive

@@ -203,8 +203,9 @@ it. An agent asking for a new session on (or from) a branch that is already
 a layer of another session's stack is refused and pointed at that session.
 A worktree an agent makes with `git worktree add`, so two agents can work
 on two layers at once, is listed under that session rather than on its own,
-whether it checks out a layer or starts a new branch on top of one. A new
-branch sits above the layer it was started from before it has commits. Turn this off with
+whether it checks out a layer or starts a new branch on top of one. It
+appears once Argus knows which, never on its own first. A new branch sits
+above the layer it was started from before it has commits. Turn this off with
 [`one_session_per_stack`](project-settings.md#one_session_per_stack--keep-a-stack-in-one-session).
 
 ### Stacked sessions

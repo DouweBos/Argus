@@ -18,11 +18,9 @@ vi.mock("../github/sessionPullRequests", () => ({
   setStackPullRequestBranches: vi.fn(),
 }));
 
-const linkSpawned = vi.fn();
-vi.mock("./spawnedWorktrees", () => ({ linkSpawned }));
 vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
 
-const { noteAdoptedWorktree, readSessionStack, resetSessionStacks } =
+const { adoptedStackHolder, readSessionStack, resetSessionStacks } =
   await import("./stackDetect");
 
 let tmp: string;
@@ -90,7 +88,6 @@ describe("stack detection", () => {
   });
 
   afterEach(() => {
-    linkSpawned.mockClear();
     appState.sessions.clear();
     prs.clear();
     resetSessionStacks();
@@ -211,54 +208,57 @@ describe("stack detection", () => {
     });
   });
 
-  describe("noteAdoptedWorktree", () => {
-    it("lists a worktree adopted on a stack layer under the session holding the stack", async () => {
-      makeBranch("a", "main", 1);
-      makeBranch("b", "a", 1);
-      const holder = session("b");
-      const layerPath = path.join(tmp, "wt-a");
-      git(["worktree", "add", "-q", layerPath, "a"]);
-      appState.sessions.set("adopted", {
+  describe("adoptedStackHolder", () => {
+    function adopted(branch: string, at: string): Session {
+      return {
         id: "adopted",
         kind: "worktree",
-        branch: "a",
+        branch,
         description: "",
-        path: layerPath,
+        path: at,
         repo_root: repo,
         status: "ready",
         base_branch: "main",
-      });
-      noteAdoptedWorktree("adopted");
-      await readSessionStack("adopted");
-      expect(linkSpawned).toHaveBeenCalledWith(
-        expect.objectContaining({ id: "adopted" }),
-        holder,
-      );
+      };
+    }
+
+    it("finds the session holding the stack a worktree on one of its layers belongs to", async () => {
+      makeBranch("a", "main", 1);
+      makeBranch("b", "a", 1);
+      const holder = session("b");
+      const wt = path.join(tmp, "wt-a");
+      git(["worktree", "add", "-q", wt, "a"]);
+
+      await expect(adoptedStackHolder(adopted("a", wt))).resolves.toBe(holder);
     });
 
-    it("links a worktree on a new branch started from a layer's tip", async () => {
+    it("finds it for a new branch started from a layer's tip", async () => {
       makeBranch("a", "main", 1);
       makeBranch("b", "a", 1);
       const holder = session("b");
       const wt = path.join(tmp, "wt-new");
       git(["worktree", "add", "-q", "-b", "0-fix", wt, "b"]);
-      appState.sessions.set("adopted", {
-        id: "adopted",
-        kind: "worktree",
-        branch: "0-fix",
-        description: "",
-        path: wt,
-        repo_root: repo,
-        status: "ready",
-        base_branch: "main",
-      });
-      noteAdoptedWorktree("adopted");
-      const stack = await readSessionStack("adopted");
-      expect(stack?.layers.map((l) => l.branch)).toEqual(["a", "b", "0-fix"]);
-      expect(linkSpawned).toHaveBeenCalledWith(
-        expect.objectContaining({ id: "adopted" }),
+
+      await expect(adoptedStackHolder(adopted("0-fix", wt))).resolves.toBe(
         holder,
       );
+      expect(
+        (await readSessionStack(holder))?.layers.map((l) => l.branch),
+      ).toEqual(["a", "b", "0-fix"]);
+    });
+
+    it("leaves it on its own when the project keeps stacks apart", async () => {
+      makeBranch("a", "main", 1);
+      makeBranch("b", "a", 1);
+      session("b");
+      fs.writeFileSync(
+        path.join(repo, ".argus.json"),
+        JSON.stringify({ one_session_per_stack: false }),
+      );
+      const wt = path.join(tmp, "wt-a");
+      git(["worktree", "add", "-q", wt, "a"]);
+
+      await expect(adoptedStackHolder(adopted("a", wt))).resolves.toBeNull();
     });
   });
 });

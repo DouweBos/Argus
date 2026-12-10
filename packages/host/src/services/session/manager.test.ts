@@ -13,6 +13,7 @@ import {
   listSessions,
   withBranchSuffix,
 } from "./manager";
+import { adoptedStackHolder } from "./stackDetect";
 import { resolveWorktreeRoot } from "./worktreeLocation";
 
 vi.mock("../../main", () => ({
@@ -35,13 +36,14 @@ const stackHolder = vi.hoisted(() => ({
     session: { id: string; branch: string; display_name: string };
     layer: number;
   } | null,
+  adoptedHolder: null as Promise<string | null> | null,
 }));
 vi.mock("./stackDetect", () => ({
   sessionHoldingStackBranch: vi.fn(async (_root: string, branch: string) =>
     stackHolder.held?.session.branch === branch ? stackHolder.held : null,
   ),
   sessionStackLayerCount: () => 0,
-  noteAdoptedWorktree: vi.fn(),
+  adoptedStackHolder: vi.fn(async () => stackHolder.adoptedHolder),
 }));
 
 vi.mock("./setup", () => ({
@@ -324,6 +326,29 @@ describe("listSessions — a worktree made outside Argus", () => {
       humanizeBranchName("douwe/live-activities"),
     );
     expect(session.setup_pending).toBeFalsy();
+  });
+
+  it("holds it back until it's listed under the session holding its stack", async () => {
+    let resolve!: (holder: string | null) => void;
+    stackHolder.adoptedHolder = new Promise((r) => (resolve = r));
+    try {
+      const first = listSessions(repoRoot);
+      await vi.waitFor(() =>
+        expect(vi.mocked(adoptedStackHolder)).toHaveBeenCalled(),
+      );
+
+      await expect(listSessions(repoRoot)).resolves.toEqual([]);
+      expect([...appState.sessions.values()]).toEqual([]);
+
+      resolve("holder");
+      const [session] = await first;
+      expect(session.spawned_by_session_id).toBe("holder");
+      expect(appState.sessions.get(session.id)?.spawned_by_session_id).toBe(
+        "holder",
+      );
+    } finally {
+      stackHolder.adoptedHolder = null;
+    }
   });
 
   it("adopts Claude Code's own worktrees inside the repo too", async () => {

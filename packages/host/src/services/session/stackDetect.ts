@@ -25,7 +25,6 @@ import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { loadArgusConfig } from "./argusConfig";
 import { readDefaultBranch } from "./defaultBranch";
 import { git } from "./git";
-import { linkSpawned } from "./spawnedWorktrees";
 import {
   assembleStack,
   parseStackGraph,
@@ -212,11 +211,10 @@ async function repoRecognition(
   return next;
 }
 
-/** The stack the session's branch is a layer of; null when it stands alone. */
-export async function readSessionStack(
-  sessionId: string,
+/** The stack `session`'s branch is a layer of, from git; null when it stands alone. */
+async function recognizeStackOf(
+  session: Session | undefined,
 ): Promise<SessionStack | null> {
-  const session = appState.sessions.get(sessionId);
   if (!stackable(session)) {
     return null;
   }
@@ -225,10 +223,21 @@ export async function readSessionStack(
     return null;
   }
   const recognition = await repoRecognition(session, trunk);
-  const stack = recognition
+
+  return recognition
     ? assembleStack(recognition.resolutions, recognition.input, session.branch)
     : null;
-  remember(session, stack);
+}
+
+/** The stack the session's branch is a layer of; null when it stands alone. */
+export async function readSessionStack(
+  sessionId: string,
+): Promise<SessionStack | null> {
+  const session = appState.sessions.get(sessionId);
+  const stack = await recognizeStackOf(session);
+  if (session) {
+    remember(session, stack);
+  }
 
   return stack;
 }
@@ -243,33 +252,32 @@ export function sessionStackLayerCount(sessionId: string): number {
   return cachedSessionStack(sessionId)?.layers.length ?? 0;
 }
 
-/** Worktrees adopted from disk whose stack hasn't been checked against the other sessions' yet. */
-const adoptedUnlinked = new Set<string>();
-
 /**
- * A worktree made outside Argus was just adopted. When its branch turns out
- * to sit in another session's stack (an agent checked a layer out alongside
- * the session to work on two at once), it's listed under that session.
+ * The session to list a worktree made outside Argus under: the one holding
+ * the stack its branch sits in, when an agent checked a layer out (or started
+ * one on top) alongside it to work on two at once. Resolved before the
+ * worktree is listed at all, so it never shows on its own first.
  */
-export function noteAdoptedWorktree(sessionId: string): void {
-  adoptedUnlinked.add(sessionId);
-  schedule([sessionId]);
-}
-
-function linkToStackHolder(session: Session, stack: SessionStack | null): void {
-  if (
-    !adoptedUnlinked.delete(session.id) ||
-    !stack ||
-    session.spawned_by_session_id
-  ) {
-    return;
-  }
+export async function adoptedStackHolder(
+  session: Session,
+): Promise<string | null> {
   try {
     if (loadArgusConfig(session.repo_root).one_session_per_stack === false) {
-      return;
+      return null;
     }
   } catch {
     // An unreadable config keeps the default.
+  }
+  let stack: SessionStack | null;
+  try {
+    stack = await recognizeStackOf(session);
+  } catch (err) {
+    warn("Stack detection failed for an adopted worktree:", err);
+
+    return null;
+  }
+  if (!stack) {
+    return null;
   }
   const layers = new Set(stack.layers.map((l) => l.branch));
   const holder = [...appState.sessions.values()].find(
@@ -279,13 +287,14 @@ function linkToStackHolder(session: Session, stack: SessionStack | null): void {
       s.kind === "worktree" &&
       s.status === "ready" &&
       !s.spawned_by_session_id &&
-      !adoptedUnlinked.has(s.id) &&
       layers.has(s.branch),
   );
-  if (holder) {
-    linkSpawned(session, holder.id);
-    telemetryCapture("session_stack_worktree_linked");
+  if (!holder) {
+    return null;
   }
+  telemetryCapture("session_stack_worktree_linked");
+
+  return holder.id;
 }
 
 function signature(stack: SessionStack | null): string {
@@ -295,7 +304,6 @@ function signature(stack: SessionStack | null): string {
 function remember(session: Session, stack: SessionStack | null): void {
   const prev = stacks.get(session.id);
   stacks.set(session.id, stack);
-  linkToStackHolder(session, stack);
   setStackPullRequestBranches(
     session.repo_root,
     [...stacks.entries()]
@@ -401,7 +409,6 @@ function onHostEvent(channel: string, args: unknown[]): void {
     | undefined;
   if (channel === "session:deleted" && typeof payload === "string") {
     stacks.delete(payload);
-    adoptedUnlinked.delete(payload);
 
     return;
   }
@@ -453,5 +460,4 @@ export function resetSessionStacks(): void {
   repos.clear();
   repoKeys.clear();
   stacks.clear();
-  adoptedUnlinked.clear();
 }
