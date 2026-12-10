@@ -1,5 +1,12 @@
 # argus
 
+## 0.89.1
+
+### Patch Changes
+
+- bcb8057: Agents of the Argus assistant, teammates and automation runs show under their own name in the agents list instead of a random ID, and the phones' Home ask bar has a button that opens the assistant's ongoing chat without asking something new.
+- 2884979: Fixes Argus quitting when the floating assistant window opens.
+
 ## 0.89.0
 
 ### Minor Changes
