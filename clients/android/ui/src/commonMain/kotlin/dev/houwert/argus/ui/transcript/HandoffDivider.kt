@@ -17,6 +17,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.transcript.SettingsChangeText
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageChange
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageHandoff
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusTheme

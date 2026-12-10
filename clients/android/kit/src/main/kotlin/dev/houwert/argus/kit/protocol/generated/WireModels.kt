@@ -2429,6 +2429,7 @@ value class ConversationMessageTone(val rawValue: String) {
 data class ConversationMessage(
   @SerialName("author") val author: String? = null,
   @SerialName("authorUrl") val authorUrl: String? = null,
+  @SerialName("change") val change: ConversationSettingsChange? = null,
   @SerialName("checkpointId") val checkpointId: String? = null,
   @SerialName("command") val command: ConversationCommand? = null,
   @SerialName("dutyRun") val dutyRun: ConversationDutyRun? = null,
@@ -2485,6 +2486,51 @@ value class ConversationNoteKind(val rawValue: String) {
 @Serializable
 data class ConversationNote(
   @SerialName("kind") val kind: ConversationNoteKind,
+)
+
+@Serializable
+@JvmInline
+value class ConversationQuoteRole(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val assistant = ConversationQuoteRole("assistant")
+    val system = ConversationQuoteRole("system")
+    val user = ConversationQuoteRole("user")
+    val entries: List<ConversationQuoteRole> = listOf(assistant, system, user)
+  }
+}
+
+@Serializable
+data class ConversationQuote(
+  @SerialName("messageId") val messageId: String,
+  @SerialName("role") val role: ConversationQuoteRole,
+  @SerialName("text") val text: String,
+)
+
+@Serializable
+data class ConversationSettingsChangeRunner(
+  @SerialName("from") val from: String,
+  @SerialName("to") val to: String,
+)
+
+@Serializable
+data class ConversationSettingsChangeModel(
+  @SerialName("from") @EncodeDefault val from: String? = null,
+  @SerialName("to") @EncodeDefault val to: String? = null,
+)
+
+@Serializable
+data class ConversationSettingsChangeEffort(
+  @SerialName("from") @EncodeDefault val from: String? = null,
+  @SerialName("to") @EncodeDefault val to: String? = null,
+)
+
+@Serializable
+data class ConversationSettingsChange(
+  @SerialName("runner") val runner: ConversationSettingsChangeRunner? = null,
+  @SerialName("model") val model: ConversationSettingsChangeModel? = null,
+  @SerialName("effort") val effort: ConversationSettingsChangeEffort? = null,
 )
 
 @Serializable
@@ -6763,9 +6809,36 @@ data class RemoteMessage(
   @SerialName("command") val command: RemoteMessageCommand? = null,
   @SerialName("wake") val wake: RemoteMessageWake? = null,
   @SerialName("note") val note: RemoteMessageNote? = null,
+  @SerialName("quote") val quote: RemoteMessageQuote? = null,
+  @SerialName("change") val change: RemoteMessageChange? = null,
   @SerialName("is_error") val isError: Boolean? = null,
   @SerialName("timestamp") val timestamp: Double? = null,
   @SerialName("usage") val usage: RemoteTokenUsage? = null,
+)
+
+@Serializable
+data class RemoteMessageChangeRunner(
+  @SerialName("from") val from: String,
+  @SerialName("to") val to: String,
+)
+
+@Serializable
+data class RemoteMessageChangeModel(
+  @SerialName("from") @EncodeDefault val from: String? = null,
+  @SerialName("to") @EncodeDefault val to: String? = null,
+)
+
+@Serializable
+data class RemoteMessageChangeEffort(
+  @SerialName("from") @EncodeDefault val from: String? = null,
+  @SerialName("to") @EncodeDefault val to: String? = null,
+)
+
+@Serializable
+data class RemoteMessageChange(
+  @SerialName("runner") val runner: RemoteMessageChangeRunner? = null,
+  @SerialName("model") val model: RemoteMessageChangeModel? = null,
+  @SerialName("effort") val effort: RemoteMessageChangeEffort? = null,
 )
 
 @Serializable
@@ -6936,6 +7009,7 @@ data class RemoteProject(
   @SerialName("color") val color: ProjectColor? = null,
   @SerialName("icon_png") val iconPng: String? = null,
   @SerialName("claude_account_id") val claudeAccountId: String? = null,
+  @SerialName("notifications_muted") val notificationsMuted: Boolean? = null,
 )
 
 @Serializable
@@ -7402,6 +7476,7 @@ data class RemoteSession(
   @SerialName("setup_pending") val setupPending: Boolean? = null,
   @SerialName("pull_request") val pullRequest: SessionPullRequest? = null,
   @SerialName("pull_request_watched") val pullRequestWatched: Boolean? = null,
+  @SerialName("notifications_muted") val notificationsMuted: Boolean? = null,
   @SerialName("stack_layers") val stackLayers: Long? = null,
   @SerialName("settled") val settled: Boolean? = null,
   @SerialName("workflow_status") val workflowStatus: SessionWorkflowStatus? = null,

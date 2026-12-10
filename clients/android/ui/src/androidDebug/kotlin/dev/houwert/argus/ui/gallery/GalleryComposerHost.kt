@@ -93,6 +93,10 @@ internal class GalleryComposerHost(
   override suspend fun respond(agentId: String, toolUseId: String, decision: String) = Unit
   override suspend fun dismissLimitResume(agentId: String) = Unit
   override suspend fun setModel(agentId: String, model: String) = update { it.copy(model = model) }
+  override suspend fun switchRunner(agentId: String, runnerId: String, model: String?): Boolean? {
+    update { it.copy(runnerId = runnerId, model = model) }
+    return false
+  }
   override suspend fun setPermissionMode(agentId: String, mode: RemotePermissionMode) = update { it.copy(permissionMode = mode.rawValue) }
   override suspend fun setEffort(agentId: String, level: String?) {
     effortByAgent.value = if (level == null) emptyMap() else mapOf(AGENT to level)
@@ -128,6 +132,12 @@ internal class GalleryComposerHost(
   }
 
   companion object {
+    /** The agent's answer a reply quotes. */
+    val quoted = RemoteMessage(
+      "gallery-answer", RemoteMessageRole.assistant,
+      listOf("I'll guard the session map with a mutex so the two writers can't interleave, then retry the flaky test 20 times."),
+      emptyList(),
+    )
     const val AGENT = "gallery-agent"
     const val SESSION = "gallery-session"
 

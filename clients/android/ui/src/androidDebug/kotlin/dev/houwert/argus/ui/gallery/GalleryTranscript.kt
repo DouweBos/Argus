@@ -38,6 +38,10 @@ import dev.houwert.argus.kit.protocol.generated.RemoteBackgroundTask
 import dev.houwert.argus.kit.protocol.generated.RemoteBackgroundTaskStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteImageRef
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageChange
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageChangeEffort
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageChangeModel
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageChangeRunner
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageNote
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageQuote
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageQuoteRole
@@ -175,6 +179,31 @@ private class TranscriptGalleryBackend(private val draft: EventsTypes.AgentDraft
 
 private object GalleryTranscript {
   private val T0 = System.currentTimeMillis() - 420_000.0
+
+  val quotedReply = RemoteMessage(
+    "q-reply", RemoteMessageRole.user, listOf("Why a mutex and not a channel here?"), emptyList(),
+    quote = RemoteMessageQuote(
+      "a-plan", RemoteMessageQuoteRole.assistant,
+      "I'll guard the session map with a mutex so the two writers can't interleave, then retry the flaky test 20 times to confirm.",
+    ),
+    timestamp = T0 + 60_000,
+  )
+
+  private fun change(id: String, fallback: String, change: RemoteMessageChange) =
+    RemoteMessage(id, RemoteMessageRole.system, listOf(fallback), emptyList(), change = change, timestamp = T0)
+
+  val changes = listOf(
+    change(
+      "c-runner", "Switched to Codex from Claude Code",
+      RemoteMessageChange(runner = RemoteMessageChangeRunner("Claude Code", "Codex"), model = RemoteMessageChangeModel("claude-opus-5-5", "gpt-5.5")),
+    ),
+    change("c-model", "Model claude-sonnet-5-5", RemoteMessageChange(model = RemoteMessageChangeModel("claude-opus-5-5", "claude-sonnet-5-5"))),
+    change("c-effort", "Effort high", RemoteMessageChange(effort = RemoteMessageChangeEffort(null, "high"))),
+    change(
+      "c-both", "Model claude-sonnet-5-5 · Effort high",
+      RemoteMessageChange(model = RemoteMessageChangeModel(null, "claude-sonnet-5-5"), effort = RemoteMessageChangeEffort("low", "high")),
+    ),
+  )
 
   private fun input(vararg pairs: Pair<String, Any>): Map<String, JsonElement> = pairs.associate { (k, v) -> k to json(v) }
 

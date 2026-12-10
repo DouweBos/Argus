@@ -1892,6 +1892,28 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return { agent: toRemoteAgentStatus(agent) };
   },
 
+  "agents.switch_runner": async (params, ctx) => {
+    const { agent_id, runner_id, model } = parse(
+      "agents.switch_runner",
+      params,
+    );
+    if (ctx.scope) {
+      throw new GatewayError("capability_denied", "agents.switch_runner");
+    }
+    requireAgent(agent_id);
+    requireKnownRunner(runner_id);
+    // Through the registry: importing the service here closes an import cycle.
+    const result = await control(() =>
+      invokeCommand("switch_agent_runner", {
+        agentId: agent_id,
+        runnerId: runner_id,
+        model: model ?? null,
+      }),
+    );
+
+    return result as { deferred: boolean };
+  },
+
   "agents.ask_side": async (params) => {
     const { agent_id, question } = parse("agents.ask_side", params);
     requireAgent(agent_id);
@@ -2176,6 +2198,14 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return { accepted: true };
   },
 
+  "sessions.set_muted": async (params) => {
+    const { session_id, muted } = parse("sessions.set_muted", params);
+    requireSession(session_id);
+    await control(() => setSessionMuted(session_id, muted));
+
+    return { accepted: true };
+  },
+
   "sessions.rename_branch": async (params) => {
     const { id, branch } = parse("sessions.rename_branch", params);
     requireSession(id);
@@ -2447,6 +2477,14 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const { repo_root, color } = parse("projects.set_color", params);
     requireKnownRepoRoot(repo_root);
     await control(() => setProjectColor(repo_root, color));
+
+    return { accepted: true };
+  },
+
+  "projects.set_muted": async (params) => {
+    const { repo_root, muted } = parse("projects.set_muted", params);
+    requireKnownRepoRoot(repo_root);
+    await control(() => setProjectMuted(repo_root, muted));
 
     return { accepted: true };
   },

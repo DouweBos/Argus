@@ -700,8 +700,27 @@ final class FakeComposerHost: ComposerHost {
     sent.append(Sent(message: message, displayText: displayText, images: images, quote: quote))
   }
 
-  func queueMessage(agentId: String, message: String, images: [RemoteImageAttachment], displayText: String) async {
-    queued.append(Sent(message: message, displayText: displayText, images: images))
+  func queueMessage(
+    agentId: String, message: String, images: [RemoteImageAttachment], displayText: String, quote: RemoteMessageQuote?
+  ) async {
+    queued.append(Sent(message: message, displayText: displayText, images: images, quote: quote))
+  }
+
+  var replyQuote: ReplyQuote?
+  func replyQuote(agentId: String) -> RemoteMessageQuote? {
+    replyQuote?.agentId == agentId ? replyQuote?.quote : nil
+  }
+  func clearReplyQuote(except agentId: String?) {
+    if replyQuote?.agentId != agentId { replyQuote = nil }
+  }
+
+  var switchDefers = false
+  var switchError: String?
+  private(set) var switches: [(runnerId: String, model: String?)] = []
+  func switchRunner(agentId: String, runnerId: String, model: String?) async throws -> Bool {
+    switches.append((runnerId, model))
+    if let switchError { throw ResumeError(message: switchError) }
+    return switchDefers
   }
 
   func interrupt(agentId: String) async {}

@@ -530,6 +530,16 @@ export const MethodParams = {
     source: z.enum(["limit_card", "menu"]),
   }),
   /**
+   * Move the chat to another runner (and `model` on it; null is its default)
+   * and stay in it. Waits for a reply in progress to finish; on the runner
+   * it's already on, only the model changes.
+   */
+  "agents.switch_runner": z.object({
+    agent_id: z.string(),
+    runner_id: z.string(),
+    model: z.string().nullable().optional(),
+  }),
+  /**
    * Move the chat to another session, or to a new session in `repo_root`;
    * the old agent stops. Exactly one of the two.
    */
@@ -694,6 +704,11 @@ export const MethodParams = {
   "sessions.rename": z.object({
     id: z.string(),
     display_name: z.string().trim().min(1).max(80),
+  }),
+  /** Silence the session's banners, sounds and pushes; it still turns unread. */
+  "sessions.set_muted": z.object({
+    session_id: z.string(),
+    muted: z.boolean(),
   }),
   "sessions.rename_branch": z.object({
     id: z.string(),

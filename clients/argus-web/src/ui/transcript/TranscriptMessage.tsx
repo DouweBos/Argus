@@ -9,9 +9,11 @@ import {
   editableText,
   messageMenuOptions,
   assistantChangeOf,
+  settingsChangeLabel,
 } from "@argus/client-core";
 import {
   Button,
+  ChangeDivider,
   CommandMessage,
   Markdown,
   MessageActions,
@@ -202,6 +204,16 @@ export const TranscriptMessage = memo(function TranscriptMessage({
       <WakeDivider
         reason={msg.wake.reason}
         label={msg.text_blocks[0] ?? "Picked back up on its own"}
+      />
+    );
+  }
+
+  if (msg.change) {
+    return (
+      <ChangeDivider
+        label={
+          settingsChangeLabel(msg.change, models) ?? msg.text_blocks[0] ?? ""
+        }
       />
     );
   }

@@ -900,6 +900,10 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
   public var usage: RemoteTokenUsage?
   public var wake: RemoteMessageWake?
   public var note: RemoteMessageNote?
+  /// The earlier message this user message replies to.
+  public var quote: RemoteMessageQuote?
+  /// Set on the divider where the runner, model or effort changed.
+  public var change: RemoteMessageChange?
   /// Set only on the client's stand-in for a teammate thread; not coded.
   public var threadAnchor: RemoteMessageThreadAnchor? = nil
   /// Set only on the client's stand-in for a teammate's Slack reply; not coded.
@@ -922,6 +926,8 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     usage: RemoteTokenUsage? = nil,
     wake: RemoteMessageWake? = nil,
     note: RemoteMessageNote? = nil,
+    quote: RemoteMessageQuote? = nil,
+    change: RemoteMessageChange? = nil,
     threadAnchor: RemoteMessageThreadAnchor? = nil,
     slackPost: RemoteMessageSlackPost? = nil
   ) {
@@ -941,12 +947,14 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     self.usage = usage
     self.wake = wake
     self.note = note
+    self.quote = quote
+    self.change = change
     self.threadAnchor = threadAnchor
     self.slackPost = slackPost
   }
 
   enum CodingKeys: String, CodingKey {
-    case id, role, images, source, handoff, author, command, timestamp, usage, wake, note
+    case id, role, images, source, handoff, author, command, timestamp, usage, wake, note, quote, change
     case textBlocks = "text_blocks"
     case toolCalls = "tool_calls"
     case isError = "is_error"

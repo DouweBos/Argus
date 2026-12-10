@@ -68,6 +68,7 @@ import {
   wasShown,
 } from "../messageQueue";
 import { runnerCommandFor } from "../runnerCommand";
+import { isRunnerSwitchPending } from "../runnerHandoff/switchPending";
 import { isSessionViewed } from "../warmPolicy";
 import { observeArtifactCalls } from "./artifactTelemetry";
 import { parseCliDiagnostic } from "./cliDiagnostics";

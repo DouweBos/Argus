@@ -34,6 +34,7 @@ import {
 } from "../messageQueue";
 import { runnerCommandFor } from "../runnerCommand";
 import { buildHistorySeed } from "../runnerHandoff/seed";
+import { isRunnerSwitchPending } from "../runnerHandoff/switchPending";
 import {
   changeConversation,
   isFolding,

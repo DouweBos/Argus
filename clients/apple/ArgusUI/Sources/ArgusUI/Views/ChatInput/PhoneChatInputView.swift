@@ -91,6 +91,8 @@
       .task(id: composer.agentId) { await composer.load() }
       .onAppear { composer.onResumedAs = { [openContinuedAgent] in openContinuedAgent?($0) } }
       .onDisappear { composer.stopDictation() }
+      // Reply picks a message to answer; the keyboard comes up for the answer.
+      .onChange(of: composer.quote) { _, quote in if quote != nil { controller.focus() } }
       .voiceLoop(composer)
       // Which affordances the agent's runner supports.
       .task { await host.loadRunners() }

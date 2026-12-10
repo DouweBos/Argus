@@ -67,6 +67,12 @@ class ComposerModel(
   val elements: StateFlow<List<PickedElement>> = _elements.asStateFlow()
   internal val _linkedProjects = MutableStateFlow(emptyList<String>())
   val linkedProjects: StateFlow<List<String>> = _linkedProjects.asStateFlow()
+  /** The earlier message the next send replies to; rides this composer only, so switching agent drops it. */
+  internal val _quote = MutableStateFlow<MessageQuote?>(null)
+  val quote: StateFlow<MessageQuote?> = _quote.asStateFlow()
+  internal val _quoteRole = MutableStateFlow<RemoteMessageRole?>(null)
+  /** A runner switch the host holds until the running reply finishes. */
+  internal val _pendingSwitch = MutableStateFlow<PendingRunnerSwitch?>(null)
   /** Esc closes a menu until the text changes again. */
   internal val dismissedText = MutableStateFlow<String?>(null)
   internal val _menuIndex = MutableStateFlow(0)
