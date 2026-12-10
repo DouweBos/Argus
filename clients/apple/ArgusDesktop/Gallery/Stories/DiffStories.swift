@@ -11,6 +11,8 @@
       [
         story("git/diff/highlights", size: CGSize(width: 980, height: 520)) { StoryDiff() },
         story("git/diff/split", size: CGSize(width: 1180, height: 520)) { StoryDiff(layout: .split, wraps: true) },
+        story("git/diff/split-scroll", size: CGSize(width: 900, height: 520)) { StoryDiff(layout: .split) },
+        story("git/diff/split-narrow", size: CGSize(width: 520, height: 520)) { StoryDiff(layout: .split) },
         story("git/diff/wrap", size: CGSize(width: 620, height: 600)) { StoryDiff(wraps: true) },
         story("git/diff/narrow", size: CGSize(width: 330, height: 520)) { StoryDiff(wraps: true, staged: true) },
         story("git/diff/zoom", size: CGSize(width: 980, height: 560)) { StoryDiff(scale: 17.0 / 13) },
