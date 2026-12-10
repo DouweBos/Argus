@@ -4,6 +4,8 @@ import dev.houwert.argus.core.starprompt.respondStarPrompt
 import dev.houwert.argus.core.stores.ContinueSource
 import dev.houwert.argus.core.stores.CrossProjectFailure
 import dev.houwert.argus.core.stores.HostStore
+import dev.houwert.argus.core.stores.MessageQuote
+import dev.houwert.argus.core.stores.switchRunner
 import dev.houwert.argus.core.stores.crossProjectCandidates
 import dev.houwert.argus.core.stores.makeCrossProject
 import dev.houwert.argus.core.stores.SideQuestion
@@ -208,6 +210,12 @@ private class HostComposerHost(private val host: HostStore) : ComposerHost {
   override suspend fun respond(agentId: String, toolUseId: String, decision: String) = host.respond(agentId, toolUseId, decision)
   override suspend fun dismissLimitResume(agentId: String) = host.dismissLimitResume(agentId)
   override suspend fun setModel(agentId: String, model: String) = host.setModel(agentId, model)
+  override suspend fun switchRunner(agentId: String, runnerId: String, model: String?): Boolean? = try {
+    host.switchRunner(agentId, runnerId, model)
+  } catch (error: Exception) {
+    host.report(error, "agent:switch_runner")
+    null
+  }
   override suspend fun setPermissionMode(agentId: String, mode: RemotePermissionMode) = host.setPermissionMode(agentId, mode)
   override suspend fun setEffort(agentId: String, level: String?) = host.setEffort(agentId, level)
 

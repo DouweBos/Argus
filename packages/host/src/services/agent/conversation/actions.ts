@@ -213,7 +213,11 @@ export async function submitAgentMessage(
 
     return { queued: false };
   }
-  if (working || listQueue(agentId).length > 0) {
+  if (
+    working ||
+    listQueue(agentId).length > 0 ||
+    isRunnerSwitchPending(agentId)
+  ) {
     enqueueMessage(agentId, message);
     // Sending is the retry a failed wake waits for.
     unparkQueue(agentId);

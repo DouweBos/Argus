@@ -4106,6 +4106,8 @@ object Methods {
 
   object ProjectsSetFolderAppearance : RemoteCommand<MethodsTypes.ProjectsSetFolderAppearanceParams, MethodsTypes.ProjectsSetFolderAppearanceResult>("projects.set_folder_appearance", "control", serializer(), serializer())
 
+  object ProjectsSetMuted : RemoteCommand<MethodsTypes.ProjectsSetMutedParams, MethodsTypes.ProjectsSetMutedResult>("projects.set_muted", "control", serializer(), serializer())
+
   object ProposalsAccept : RemoteCommand<MethodsTypes.ProposalsAcceptParams, MethodsTypes.ProposalsAcceptResult>("proposals.accept", "control", serializer(), serializer())
 
   object ProposalsCleanupPreview : RemoteCommand<MethodsTypes.ProposalsCleanupPreviewParams, DeletePathsPreview>("proposals.cleanup_preview", "control", serializer(), serializer())
@@ -4245,6 +4247,8 @@ object Methods {
   object SessionsSetBaseBranch : RemoteCommand<MethodsTypes.SessionsSetBaseBranchParams, MethodsTypes.SessionsSetBaseBranchResult>("sessions.set_base_branch", "control", serializer(), serializer())
 
   object SessionsSetFileViewed : RemoteCommand<MethodsTypes.SessionsSetFileViewedParams, MethodsTypes.SessionsSetFileViewedResult>("sessions.set_file_viewed", "control", serializer(), serializer())
+
+  object SessionsSetMuted : RemoteCommand<MethodsTypes.SessionsSetMutedParams, MethodsTypes.SessionsSetMutedResult>("sessions.set_muted", "control", serializer(), serializer())
 
   object SessionsSetStatus : RemoteCommand<MethodsTypes.SessionsSetStatusParams, MethodsTypes.SessionsSetStatusResult>("sessions.set_status", "control", serializer(), serializer())
 

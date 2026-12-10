@@ -42,3 +42,22 @@ fun HandoffDivider(handoff: RemoteMessageHandoff, modifier: Modifier = Modifier)
     Box(Modifier.weight(1f).height(1.dp).background(theme.border))
   }
 }
+
+/** Where the chat's runner, model or effort changed between turns; the host's own line when there's nothing to name. */
+@Composable
+fun ChangeDivider(change: RemoteMessageChange, fallback: String, modifier: Modifier = Modifier) {
+  val theme = ArgusTheme.colors
+  Row(
+    modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) {},
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Box(Modifier.weight(1f).height(1.dp).background(theme.border))
+    Icon(if (change.runner != null) Icon.continueOn else Icon.swap, null, Modifier.size(13.dp), tint = theme.textMuted)
+    Text(
+      SettingsChangeText.text(change) ?: fallback, color = theme.textMuted,
+      style = argusFont(12, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
+    )
+    Box(Modifier.weight(1f).height(1.dp).background(theme.border))
+  }
+}

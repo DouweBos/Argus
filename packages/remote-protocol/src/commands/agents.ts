@@ -236,6 +236,18 @@ export const AGENT_COMMANDS = {
     }),
     result: AgentInfo,
   },
+  /**
+   * Move the chat to another runner (and `model` on it) and stay in it; waits
+   * for a reply in progress. On its own runner only the model changes.
+   */
+  switch_agent_runner: {
+    tier: "admin",
+    params: AgentId.extend({
+      runnerId: z.string(),
+      model: z.string().nullable(),
+    }),
+    result: z.object({ deferred: z.boolean() }),
+  },
   /** Move the chat to another session (or a new one in `repoRoot`); the old agent stops. */
   transfer_agent: {
     tier: "admin",

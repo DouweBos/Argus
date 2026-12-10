@@ -24,8 +24,10 @@ extension ComposerModel {
 
   public var effectiveRunner: RemoteRunner? { host.runners.first { $0.id == effectiveRunnerId } }
 
-  /// A running agent can't change runner; a start can when there's more than one.
-  public var offersRunnerTabs: Bool { starter != nil && host.runners.count > 1 }
+  /// A start picks among every runner; a live chat switches when another is installed.
+  public var offersRunnerTabs: Bool {
+    starter != nil ? host.runners.count > 1 : host.runners.filter(\.isAvailable).count > 1
+  }
 
   /// The tab showing; it opens on the agent's own runner.
   public var browsedRunnerId: String { offersRunnerTabs ? pickerRunnerId ?? effectiveRunnerId : effectiveRunnerId }
@@ -66,14 +68,42 @@ extension ComposerModel {
   /// A model from another runner's tab switches the runner too; nil is that runner's default model.
   public func pick(model value: String?, runnerId: String) {
     let searched = !pickerQuery.trimmingCharacters(in: .whitespaces).isEmpty
-    if runnerId != effectiveRunnerId, starter != nil, let next = host.runners.first(where: { $0.id == runnerId }) {
-      setRunner(next)
-      onAffordance?(.runnerPicked)
+    if runnerId != effectiveRunnerId, starter == nil {
+      switchRunner(to: runnerId, model: value == "default" ? nil : value)
+    } else {
+      if runnerId != effectiveRunnerId, let next = host.runners.first(where: { $0.id == runnerId }) {
+        setRunner(next)
+        onAffordance?(.runnerPicked)
+      }
+      if let value { setModel(value) }
     }
-    if let value { setModel(value) }
     if searched { onAffordance?(.modelSearch) }
     showingModelPicker = false
   }
+
+  /// Moves this chat to another runner; a reply in progress finishes first, which the hint says.
+  /// The host captures the switch.
+  func switchRunner(to runnerId: String, model: String?) {
+    runnerSwitchError = nil
+    Task {
+      do {
+        let deferred = try await host.switchRunner(agentId: agentId, runnerId: runnerId, model: model)
+        pendingRunnerId = deferred ? runnerId : nil
+      } catch {
+        pendingRunnerId = nil
+        runnerSwitchError = HostStore.describe(error)
+      }
+    }
+  }
+
+  /// "Switches to Codex when this reply finishes", until the agent's status shows the new runner.
+  public var runnerSwitchHint: String? {
+    guard let pendingRunnerId, pendingRunnerId != status?.runnerId else { return nil }
+    let name = host.runners.first { $0.id == pendingRunnerId }?.displayName ?? pendingRunnerId
+    return "Switches to \(name) when this reply finishes"
+  }
+
+  public func dismissRunnerSwitchError() { runnerSwitchError = nil }
 
   /// Opens on the agent's own runner with an empty search.
   public func resetModelPicker() {

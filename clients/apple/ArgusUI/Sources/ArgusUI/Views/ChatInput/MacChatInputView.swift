@@ -68,6 +68,12 @@
         if let failure = composer.dictation.failure {
           Banner(text: failure, actionLabel: "Dismiss") { composer.dismissDictationError() }
         }
+        if let error = composer.runnerSwitchError {
+          Banner(text: error, actionLabel: "Dismiss") { composer.dismissRunnerSwitchError() }
+        }
+        if let hint = composer.runnerSwitchHint {
+          RunnerSwitchHint(hint)
+        }
         if composer.showingUsageLimits, !composer.usageLimitGroups.isEmpty {
           ComposerUsageLimitsPanel(groups: composer.usageLimitGroups) { composer.showingUsageLimits = false }
         }

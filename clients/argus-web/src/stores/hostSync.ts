@@ -198,6 +198,8 @@ export function resetHostStores(): void {
   resetPullRequests();
   resetSideQuestions();
   resetAssistant();
+  resetComposerQuote();
+  resetRunnerSwitch();
 }
 
 let installed = false;

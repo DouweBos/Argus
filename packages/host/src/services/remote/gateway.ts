@@ -1074,12 +1074,16 @@ export class DeviceConnection
       case "status":
         this.pushAgentStatus(agentId);
         break;
-      // The pending continue rides on the status, so late joiners see it too.
+      // The pending continue rides on the status, so late joiners see it too;
+      // the picker shows runner, model and effort, changed from any client.
       case "account":
       case "limit-resume":
       case "limit-stall":
       case "paused":
       case "pinned":
+      case "runner-changed":
+      case "model-changed":
+      case "effort-changed":
         this.pushAgentStatus(agentId);
         break;
       case "queue":

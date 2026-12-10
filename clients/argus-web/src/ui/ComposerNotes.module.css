@@ -1,0 +1,10 @@
+.note {
+  display: flex;
+  min-width: 0;
+  padding: 8px 10px 0;
+}
+
+.hint {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}

@@ -58,6 +58,10 @@ public final class ComposerModel {
   /// The model picker's search and the runner tab it shows; nil is the agent's own runner.
   public var pickerQuery = ""
   public var pickerRunnerId: String?
+  /// The runner a switch picked in the model picker waits on, until the agent's status shows it.
+  public internal(set) var pendingRunnerId: String?
+  /// Why the last runner switch failed, shown under the composer until the next pick.
+  public internal(set) var runnerSwitchError: String?
   /// `/usage-limits` opened the limits panel; the next send closes it.
   public var showingUsageLimits = false
   /// A start composer's picks, handed to the agent it starts.

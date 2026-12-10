@@ -667,6 +667,7 @@ function trySendNextQueued(agentId: string, entry: Tracked): boolean {
   if (
     entry.inflight ||
     isQueueParked(agentId) ||
+    isRunnerSwitchPending(agentId) ||
     listQueue(agentId).length === 0
   ) {
     return false;

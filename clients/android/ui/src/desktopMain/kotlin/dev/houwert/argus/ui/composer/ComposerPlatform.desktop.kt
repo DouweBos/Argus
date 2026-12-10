@@ -131,6 +131,7 @@ actual fun PhoneChatInputView(
         mentions.isNotEmpty() -> PhoneMentionList(composer.mentionHeader, mentions, highlighted = highlighted) { composer.acceptMention(it) }
         !composer.hasContent && composer.followUps.isNotEmpty() -> FollowUpSuggestionRow(composer.followUps) { composer.acceptFollowUp(it) }
       }
+      RunnerSwitchHint(composer)
       Column {
         ComposerCard(composer, redirect, simple, placeholder, { keyboardMenu = true }, { DesktopModelPill(composer, modelOpen) { modelOpen = it } }) { picker = it }
         if (footer != null) Box(Modifier.padding(horizontal = 12.dp)) { footer() }
