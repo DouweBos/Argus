@@ -35,6 +35,15 @@ class FileLinksTest {
     )
   }
 
+  @Test fun imageAndVideoPathsLink() {
+    val path = "/tmp/x/scratchpad/tvos-watch-chip-1-rest-crop.png"
+    assertEquals(
+      listOf(Segment.Text("see "), Segment.Link(path, Ref(path)), Segment.Text(" (at rest)")),
+      FileLinks.split("see $path (at rest)"),
+    )
+    assertEquals(listOf(Segment.Link("demo.mov", Ref("demo.mov"))), FileLinks.split("demo.mov"))
+  }
+
   @Test fun unknownExtensionsAreNotLinks() {
     assertEquals(listOf(Segment.Text("foo.xyzzy is not a known type")), FileLinks.split("foo.xyzzy is not a known type"))
   }

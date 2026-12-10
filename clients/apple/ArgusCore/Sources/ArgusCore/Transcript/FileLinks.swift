@@ -42,7 +42,8 @@ public enum FileLinks {
     "ts", "tsx", "js", "jsx", "mjs", "cjs", "json", "css", "scss", "html", "md", "mdx",
     "yml", "yaml", "toml", "swift", "m", "mm", "h", "c", "cpp", "rs", "go", "py", "rb",
     "sh", "zsh", "bash", "sql", "xml", "plist", "lock", "env", "gitignore", "dockerfile",
-    "pbxproj",
+    "pbxproj", "png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "heif", "tif", "tiff", "svg",
+    "pdf", "mp4", "mov", "m4v",
   ]
 
   // `\w` spelled out as ASCII: ICU's is Unicode, JavaScript's (no `u` flag) is not.

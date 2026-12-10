@@ -130,6 +130,16 @@ struct FileLinksTests {
     #expect(FileLinks.url(for: .url("https://x.dev")) == URL(string: "https://x.dev"))
   }
 
+  @Test("image and video paths link")
+  func mediaPaths() {
+    let path = "/tmp/x/scratchpad/tvos-watch-chip-1-rest-crop.png"
+    #expect(
+      FileLinks.split("see \(path) (at rest)") == [
+        .text("see "), .link(label: path, ref: Ref(path: path)), .text(" (at rest)"),
+      ])
+    #expect(FileLinks.split("demo.mov") == [.link(label: "demo.mov", ref: Ref(path: "demo.mov"))])
+  }
+
   @Test("relative paths resolve against the worktree, ~ against home")
   func resolve() {
     #expect(FileLinks.resolve("/a/../b/c.ts", worktree: "/w") == "/b/c.ts")
