@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -121,6 +122,17 @@ fun TopLevelDropZone(drag: SidebarDrag) {
     Icon(ArgusIcon.removeFromFolder, null, Modifier.size(15.dp), tint = theme.textSecondary)
     Text("Remove from Folder", color = theme.textSecondary, style = argusFont(12))
   }
+}
+
+/** Shown at the end of the list while a project is dragged: drop it here to put it last at the top level. */
+@Composable
+fun TopLevelEndDropZone(drag: SidebarDrag) {
+  val target = SidebarDropTarget(null, end = true)
+  Box(
+    Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 8.dp)
+      .sidebarDropTarget(drag, "top-level-end", target)
+      .dropInsertionLine(drag.hovered == target, gap = 10.dp),
+  )
 }
 
 /** The project menu's Move to Folder: each other folder, a new one, or back out to the top level. */

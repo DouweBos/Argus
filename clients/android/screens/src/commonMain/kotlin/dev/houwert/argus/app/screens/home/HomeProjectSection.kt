@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.app.navigation.Route
+import dev.houwert.argus.core.projects.ProjectPlacement
 import dev.houwert.argus.core.sessions.SessionActivity
 import dev.houwert.argus.core.sessions.SessionGroup
 import dev.houwert.argus.core.sessions.SessionGroupTriage
@@ -55,6 +56,9 @@ class HomeProjectActions(
   val moveToFolder: ((RemoteProject) -> Unit)?,
   /** Picks the project's badge colour; null where the computer can't keep one. */
   val pickColor: ((RemoteProject) -> Unit)? = null,
+  /** Where Move up / Move down would put the project, null at that end; null itself on hosts without folders. */
+  val shift: ((RemoteProject, Boolean) -> ProjectPlacement?)? = null,
+  val reorder: (RemoteProject, ProjectPlacement) -> Unit = { _, _ -> },
   /** Fast-forwards the project's root checkout to its upstream. */
   val pull: (RemoteSession) -> Unit,
 )
@@ -166,6 +170,14 @@ private fun ProjectHeader(
             DropdownMenuItem({ Text("Sessions and Chats") }, { dismiss(); actions.push(Route.Project(project.repoRoot, project.name)) }, leadingIcon = { Icon(Icon.history, null) })
             if (hasControl && actions.moveToFolder != null) {
               DropdownMenuItem({ Text("Move to folder") }, { dismiss(); actions.moveToFolder.invoke(project) }, leadingIcon = { Icon(Icon.moveToFolder, null) })
+            }
+            if (hasControl && actions.shift != null) {
+              actions.shift.invoke(project, true)?.let { to ->
+                DropdownMenuItem({ Text("Move up") }, { dismiss(); actions.reorder(project, to) }, leadingIcon = { Icon(Icon.chevronUp, null) })
+              }
+              actions.shift.invoke(project, false)?.let { to ->
+                DropdownMenuItem({ Text("Move down") }, { dismiss(); actions.reorder(project, to) }, leadingIcon = { Icon(Icon.chevronDown, null) })
+              }
             }
             if (hasControl && actions.pickColor != null) {
               DropdownMenuItem({ Text("Color") }, { dismiss(); actions.pickColor.invoke(project) }, leadingIcon = { Icon(Icon.palette, null) })

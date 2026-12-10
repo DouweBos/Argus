@@ -200,6 +200,7 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "projects.rename_folder": DENIED,
   "projects.delete_folder": DENIED,
   "projects.move_to_folder": DENIED,
+  "projects.reorder": DENIED,
   "projects.set_folder_appearance": DENIED,
   "projects.set_color": DENIED,
   "sessions.diff": session(),

@@ -55,6 +55,12 @@
           SidebarView(
             folderCollapse: SidebarCollapse(key: "gallery.sidebar.folders", seed: [GalleryFixtures.toolsFolderId]))
         },
+        // Argus dragged over apple-client's header, in Clients: the line where it lands.
+        reorder("projects/reorder", hovering: .before(GalleryFixtures.root("apple-client"))),
+        // A foldered project dragged between the top-level ones, both folders folded: last at the top level.
+        reorder(
+          "projects/reorder-end", dragging: "conductor", hovering: .topLevel,
+          folded: [GalleryFixtures.toolsFolderId, GalleryFixtures.clientsFolderId], height: 1500),
         // The folder look and project colour pickers, as their popovers show them.
         GalleryStory(
           "projects/look-picker", size: CGSize(width: 292, height: 0),
@@ -225,6 +231,23 @@
     /// Two teammates with unread messages, for the sidebar badge and home's section.
     private static var withTeammates: [String: String] {
       GalleryFixtures.home.merging(GalleryFixtures.teammatesList) { $1 }
+    }
+
+    /// The folders story mid-drag, `dragging` hovering over `hovering`.
+    private static func reorder(
+      _ id: String, dragging: String = "Argus", hovering: ProjectDrag.Spot,
+      folded: Set<String> = [GalleryFixtures.toolsFolderId], height: CGFloat = 1000
+    ) -> GalleryStory {
+      GalleryStory(
+        id, size: CGSize(width: 280, height: height),
+        fixtures: GalleryFixtures.homeFolders.merging(GalleryFixtures.teammatesList) { $1 }, setup: load
+      ) {
+        SidebarView(
+          folderCollapse: SidebarCollapse(key: "gallery.sidebar.folders", seed: folded)
+        )
+        .environment(
+          \.projectDrag, ProjectDrag(dragged: GalleryFixtures.root(dragging), hovering: hovering))
+      }
     }
 
     @MainActor static func load(_ stage: GalleryStage) async {

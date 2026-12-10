@@ -6842,6 +6842,48 @@ extension ArgusProtocol {
       }
     }
 
+    public struct ProjectsReorderParams: Codable, Sendable {
+      public var repoRoot: String
+      public var folderId: String?
+      public var beforeRepoRoot: String?
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repo_root"
+        case folderId = "folder_id"
+        case beforeRepoRoot = "before_repo_root"
+      }
+
+      public init(repoRoot: String, folderId: String? = nil, beforeRepoRoot: String? = nil) {
+        self.repoRoot = repoRoot
+        self.folderId = folderId
+        self.beforeRepoRoot = beforeRepoRoot
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(folderId, forKey: .folderId)
+        try c.encode(beforeRepoRoot, forKey: .beforeRepoRoot)
+      }
+    }
+
+    public struct ProjectsReorderResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct ProjectsSetColorParams: Codable, Sendable {
       public var repoRoot: String
       public var color: ProjectColor?
@@ -12809,6 +12851,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.ProjectsRenameFolderParams
       public typealias Result = ArgusProtocol.MethodsTypes.ProjectsRenameFolderResult
       public static let name = "projects.rename_folder"
+    }
+
+    public enum ProjectsReorder: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ProjectsReorderParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ProjectsReorderResult
+      public static let name = "projects.reorder"
     }
 
     public enum ProjectsSetColor: RemoteCommand {

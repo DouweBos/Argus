@@ -37,15 +37,20 @@ function Project({
   name,
   branch = "main",
   sessions = [],
+  dropIndicator,
+  dragging,
 }: {
   name: string;
   branch?: string;
   sessions?: string[];
+  dropIndicator?: "after" | "before";
+  dragging?: boolean;
 }) {
   return (
-    <AppSidebarGroup>
+    <AppSidebarGroup dropIndicator={dropIndicator}>
       <AppSidebarProjectHeader
         branch={branch}
+        dragging={dragging}
         name={name}
         projectKey={`/src/${name}`}
         onDragStart={() => {}}
@@ -137,6 +142,28 @@ export const Empty: Story = {
     <Frame>
       <Folder name="Archive" projects={[]} />
       <Project name="argus" />
+    </Frame>
+  ),
+};
+
+/** Dragging `peacock` to sit between two projects, and to the end of a folder. */
+export const InsertionLine: Story = {
+  render: () => (
+    <Frame>
+      <AppSidebarFolder
+        collapsed={false}
+        count={2}
+        name="Clients"
+        onToggleCollapsed={() => {}}
+      >
+        <Project name="acme-web" />
+        <Project dropIndicator="after" name="globex" />
+      </AppSidebarFolder>
+      <AppSidebarDropArea>
+        <Project name="argus" />
+        <Project dropIndicator="before" name="dotfiles" />
+        <Project dragging name="peacock" />
+      </AppSidebarDropArea>
     </Frame>
   ),
 };

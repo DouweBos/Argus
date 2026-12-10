@@ -27,11 +27,27 @@ class SidebarDragTest {
     assertNull(drag.project)
   }
 
-  @Test fun droppingWhereTheProjectAlreadyIsDoesNothing() {
+  @Test fun droppingOnItsOwnHeaderDoesNothing() {
     val drag = drag()
-    drag.start(RemoteProject("/a", "a", folderId = "work"), Offset(10f, 10f))
+    drag.register("project:/a", SidebarDropTarget("work", beforeRepoRoot = "/a"), Rect(0f, 40f, 200f, 70f))
+    drag.start(RemoteProject("/a", "a", folderId = "work"), Offset(10f, 50f))
     assertNull(drag.hovered)
     assertNull(drag.drop())
+  }
+
+  @Test fun droppingOnAnotherProjectGoesJustBeforeItInItsFolder() {
+    val drag = drag()
+    val before = SidebarDropTarget("work", beforeRepoRoot = "/b")
+    drag.register("project:/b", before, Rect(0f, 40f, 200f, 70f))
+    drag.start(RemoteProject("/a", "a"), Offset(10f, 200f))
+    drag.move(Offset(0f, -150f))
+    assertEquals(before, drag.drop()?.second)
+  }
+
+  @Test fun itsOwnFolderHeaderPutsItLastThere() {
+    val drag = drag()
+    drag.start(RemoteProject("/a", "a", folderId = "work"), Offset(10f, 10f))
+    assertEquals(work, drag.drop()?.second)
   }
 
   @Test fun theTopLevelTakesAProjectOutOfItsFolder() {

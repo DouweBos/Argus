@@ -248,6 +248,7 @@ export const REMOTE_METHODS = {
   "projects.rename_folder": "control",
   "projects.delete_folder": "control",
   "projects.move_to_folder": "control",
+  "projects.reorder": "control",
   /** A folder's colour and icon, and a project's badge colour. */
   "projects.set_folder_appearance": "control",
   "projects.set_color": "control",

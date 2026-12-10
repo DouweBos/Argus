@@ -982,10 +982,15 @@ export interface EventMap {
     count_bucket: "0" | "1" | "2-5" | "6+";
   };
   project_folder_action: {
-    action: "created" | "deleted" | "project_moved" | "renamed";
+    action:
+      | "created"
+      | "deleted"
+      | "project_moved"
+      | "project_reordered"
+      | "renamed";
     /** Only on `deleted`: how many projects went back to the top level. */
     project_bucket?: "0" | "1" | "2-5" | "6+";
-    /** Only on `project_moved`. */
+    /** Only on `project_moved` and `project_reordered`. */
     to?: "folder" | "top_level";
   };
   project_folder_appearance_changed: {

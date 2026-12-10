@@ -361,6 +361,7 @@ struct AllAgentsView: View {
 /// Home's projects: each folder (folded with a tap, renamed or deleted from its menu) with its
 /// projects inset beneath, then the projects in none.
 struct HomeProjectList<Header: View>: View {
+  @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var host
   @Environment(Router.self) private var router
   let newSession: (RemoteProject) -> Void
@@ -408,6 +409,13 @@ struct HomeProjectList<Header: View>: View {
         .contentShape(.rect)
     }
     .buttonStyle(.argusPlain)
+    // A project dropped on a folder goes in, last.
+    .projectDropTarget(.folder(group.id), enabled: host.hasControl)
+    .background {
+      if ProjectDrag.shared.lands(on: .folder(group.id), in: host.projects) {
+        RoundedRectangle(cornerRadius: 8).fill(theme.accent.opacity(0.12)).padding(-4)
+      }
+    }
     .contextMenu {
       ProjectFolderMenu(
         open: open, canEdit: host.hasControl, toggle: { toggle(group.id, open: open) },

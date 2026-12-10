@@ -51,10 +51,10 @@ struct ProjectSidebarSection: View {
       row
     }
     .contextMenu { projectMenu }
-    // Onto a folder to move it in, onto the top level to take it out.
-    .draggable(project.repoRoot) {
-      Label(project.name, systemImage: Icon.folder).padding(6)
-    }
+    // Onto another project's header to go just before it, onto a folder to go in last,
+    // between the top-level projects to go last there. The line sits halfway into the gap above.
+    .projectDragSource(project)
+    .projectDropBefore(project, lineOffset: -5)
     .popover(isPresented: $editingColor, arrowEdge: .trailing) {
       ProjectColorEditor(project: project).padding(14).environment(store)
     }

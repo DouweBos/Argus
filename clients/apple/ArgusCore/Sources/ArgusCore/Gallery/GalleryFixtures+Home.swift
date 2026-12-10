@@ -5,7 +5,7 @@ import Foundation
 /// agents running, waiting, idle and failed — the same data on both galleries.
 extension GalleryFixtures {
   public static let argusRoot = "/Users/dev/Projects/Argus"
-  static func root(_ name: String) -> String { "/Users/dev/Projects/\(name)" }
+  public static func root(_ name: String) -> String { "/Users/dev/Projects/\(name)" }
 
   /// Milliseconds since 1970, `minutes` ago, as the host stamps times.
   static func ago(_ minutes: Double) -> Double { (Date().timeIntervalSince1970 - minutes * 60) * 1000 }

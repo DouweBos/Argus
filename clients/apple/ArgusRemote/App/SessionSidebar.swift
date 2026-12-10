@@ -102,6 +102,13 @@ struct SessionSidebar: View {
   /// A folder: its own disclosure folds the projects beneath it.
   private func folderHeader(_ group: ProjectFolderGroup, open: Bool) -> some View {
     ProjectFolderRow(folder: group.folder, count: group.projects.count, open: open, showsChevron: false)
+      // A project dropped on a folder goes in, last.
+      .projectDropTarget(.folder(group.id), enabled: host.hasControl)
+      .background {
+        if ProjectDrag.shared.lands(on: .folder(group.id), in: host.projects) {
+          RoundedRectangle(cornerRadius: 6).fill(theme.accent.opacity(0.12)).padding(-4)
+        }
+      }
       .contextMenu {
         ProjectFolderMenu(
           open: open, canEdit: host.hasControl, toggle: { folderExpansion(group.id).wrappedValue = !open },
@@ -219,6 +226,9 @@ struct SessionSidebar: View {
         .buttonStyle(.borderless)
       }
     }
+    // Drag a header onto another to put the project just before it.
+    .projectDragSource(project, enabled: host.hasControl)
+    .projectDropBefore(project, enabled: host.hasControl, lineOffset: -2)
     .contextMenu {
       if host.hasControl {
         MoveToFolderMenu(project: project, folders: host.projectFolders) {

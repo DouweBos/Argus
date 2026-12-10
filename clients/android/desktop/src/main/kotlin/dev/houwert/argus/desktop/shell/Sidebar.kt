@@ -108,6 +108,7 @@ fun Sidebar(model: DesktopModel, modifier: Modifier = Modifier) {
       }
       if (drag.project?.folderId != null) item("drop:top-level") { TopLevelDropZone(drag) }
       for (project in layout.topLevel) sidebarProject(context, project, indent = 0.dp)
+      if (drag.project != null) item("drop:end") { TopLevelEndDropZone(drag) }
     }
     // Above the footer, so it never pushes the projects around.
     RunnerUpdatesBanner(host, hasControl = true, Modifier.padding(8.dp))

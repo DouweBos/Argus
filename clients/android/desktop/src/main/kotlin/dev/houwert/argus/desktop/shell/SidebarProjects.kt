@@ -35,6 +35,7 @@ import dev.houwert.argus.core.stores.RootPull
 import dev.houwert.argus.core.stores.loadGitStatus
 import dev.houwert.argus.core.stores.moveProjectToFolder
 import dev.houwert.argus.core.stores.pullRoot
+import dev.houwert.argus.core.stores.reorderProject
 import dev.houwert.argus.core.stores.setProjectColor
 import dev.houwert.argus.ui.projects.ProjectColorPanel
 import androidx.compose.runtime.mutableStateOf
@@ -119,10 +120,11 @@ private fun ProjectHeaderRow(context: SidebarProjectContext, project: RemoteProj
   val scope = rememberCoroutineScope()
   val toggle = { context.toggleFold(project.repoRoot) }
   val move = { folderId: String? -> scope.launch { model.host.moveProjectToFolder(project.repoRoot, folderId) }; Unit }
+  val folderId = project.folderId?.takeIf { id -> context.folders.any { it.id == id } }
   val drag = context.drag
   var picking by remember { mutableStateOf(false) }
-  // Dropping on a project lands where that project is: its folder, or the top level.
-  val target = SidebarDropTarget(project.folderId)
+  // Dropping on a project puts the dragged one just before it, in its folder or at the top level.
+  val target = SidebarDropTarget(folderId, beforeRepoRoot = project.repoRoot)
   ContextMenuBox(
     Modifier.padding(top = 10.dp),
     menu = { dismiss ->
@@ -163,10 +165,10 @@ private fun ProjectHeaderRow(context: SidebarProjectContext, project: RemoteProj
       Modifier.fillMaxWidth().padding(start = 8.dp + indent, end = 8.dp)
         .alpha(if (drag.project?.repoRoot == project.repoRoot) 0.5f else 1f)
         .sidebarDropTarget(drag, "project:${project.repoRoot}", target)
-        .sidebarDragSource(drag, project) { dragged, to -> scope.launch { model.host.moveProjectToFolder(dragged.repoRoot, to.folderId) } }
+        .sidebarDragSource(drag, project) { dragged, to -> scope.launch { model.host.reorderProject(dragged.repoRoot, to.folderId, to.beforeRepoRoot) } }
         .argusClickable(interaction, shape = RoundedCornerShape(6.dp), label = project.name) { if (root != null) model.navigate(ArgusRoute.Session(root.id)) else toggle() }
         .background(if (selected) theme.selection else if (interaction.hovered) theme.bgHover else Color.Transparent, RoundedCornerShape(6.dp))
-        .dropHighlight(drag.hovered == target && drag.project?.repoRoot != project.repoRoot)
+        .dropInsertionLine(drag.hovered == target, gap = 10.dp)
         .padding(horizontal = 6.dp, vertical = 5.dp),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically,

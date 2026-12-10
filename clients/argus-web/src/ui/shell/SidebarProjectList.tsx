@@ -1,7 +1,7 @@
 /**
  * The sidebar's projects: its folders, each folding over the projects it
- * holds, then the projects at the top level. A project drags onto a folder
- * to move in, or onto the top level to move back out.
+ * holds, then the projects at the top level. A project drags onto a folder's
+ * header to move in, or between projects to sit there, in a folder or not.
  */
 
 import { type DragEvent, useState } from "react";
@@ -12,6 +12,7 @@ import type { Screen } from "../../routing/screens";
 import { useProjectsStore } from "../../stores/projects";
 import { capture } from "../../telemetry/telemetry";
 import type { FolderActions } from "./SidebarFolders";
+import { dropGroupsIn, type SidebarDrop, sidebarDropAt } from "./sidebarDrop";
 import { ProjectSection, projectShownInSearch } from "./SidebarProjectSection";
 import { useShellPrefs } from "./shellPrefs";
 
@@ -36,7 +37,9 @@ export function SidebarProjectList({
   const collapsedFolders = useShellPrefs((s) => s.collapsedFolders);
   const toggleFolderCollapsed = useShellPrefs((s) => s.toggleFolderCollapsed);
   const [dragging, setDragging] = useState<RemoteProject | null>(null);
-  const [over, setOver] = useState<string | null>(null);
+  const [drop, setDrop] = useState<
+    (SidebarDrop & { list: string }) | null
+  >(null);
 
   const searching = query.length > 0;
   const grouped = groupProjectsByFolder(projects, folders, {
@@ -47,36 +50,59 @@ export function SidebarProjectList({
 
   const endDrag = () => {
     setDragging(null);
-    setOver(null);
+    setDrop(null);
   };
-  /** Where a dragged project can land; its own folder isn't somewhere to move. */
-  const dropProps = (target: string) => ({
+  /** A folder, or the top level: where among it the pointer would drop. */
+  const dropProps = (list: string) => ({
     onDragOver: (e: DragEvent<HTMLDivElement>) => {
-      if (!dragging || (dragging.folder_id ?? TOP) === target) {
+      if (!dragging) {
         return;
       }
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      setOver(target);
+      const at = sidebarDropAt({
+        folderId: list === TOP ? null : list,
+        groups: dropGroupsIn(e.currentTarget),
+        y: e.clientY,
+        dragging: {
+          repoRoot: dragging.repo_root,
+          folderId: dragging.folder_id ?? null,
+        },
+      });
+      const next = at && { ...at, list };
+      // Fires every few ms while hovering; keep the state when nothing moved.
+      setDrop((now) =>
+        JSON.stringify(now) === JSON.stringify(next) ? now : next,
+      );
+      if (next) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+      }
     },
     onDragLeave: (e: DragEvent<HTMLDivElement>) => {
       if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-        setOver((now) => (now === target ? null : now));
+        setDrop((now) => (now?.list === list ? null : now));
       }
     },
     onDrop: (e: DragEvent<HTMLDivElement>) => {
       e.preventDefault();
-      if (dragging) {
-        actions.move(dragging.repo_root, target === TOP ? null : target);
+      if (dragging && drop?.list === list) {
+        if (drop.kind === "folder") {
+          actions.move(dragging.repo_root, drop.folderId);
+        } else {
+          actions.reorder(dragging.repo_root, drop.folderId, drop.before);
+        }
       }
       endDrag();
     },
   });
+  const line = drop?.kind === "insert" ? drop.line : null;
 
   const section = (project: RemoteProject) => (
     <ProjectSection
       key={project.repo_root}
       dragging={dragging?.repo_root === project.repo_root}
+      dropIndicator={
+        line?.repoRoot === project.repo_root ? line.edge : undefined
+      }
       go={go}
       project={project}
       query={query}
@@ -113,7 +139,7 @@ export function SidebarProjectList({
           color={folder.color}
           icon={folder.icon}
           count={members.length}
-          dropTarget={over === folder.id}
+          dropTarget={drop?.kind === "folder" && drop.folderId === folder.id}
           emptyHint={actions.enabled ? "Drag a project here" : undefined}
           name={folder.name}
           onContextMenu={
@@ -146,7 +172,7 @@ export function SidebarProjectList({
       ))}
       {(grouped.topLevel.length > 0 || fromFolder) && (
         <AppSidebarDropArea
-          active={over === TOP}
+          active={drop?.list === TOP && !line}
           hint="Drop here to move it out of its folder"
           {...(actions.enabled ? dropProps(TOP) : {})}
         >

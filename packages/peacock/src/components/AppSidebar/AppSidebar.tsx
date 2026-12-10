@@ -110,14 +110,21 @@ export function AppSidebarNavItem({
   );
 }
 
+export interface AppSidebarGroupProps extends HTMLAttributes<HTMLDivElement> {
+  /** A dragged project would land above or below it: an insertion line on that edge. */
+  dropIndicator?: "after" | "before";
+}
+
 /** A project header and its sessions, packed tight. */
 export function AppSidebarGroup({
   className,
+  dropIndicator,
   ...rest
-}: HTMLAttributes<HTMLDivElement>) {
+}: AppSidebarGroupProps) {
   return (
     <div
       className={[styles.group, className].filter(Boolean).join(" ")}
+      data-drop-indicator={dropIndicator}
       role="group"
       {...rest}
     />

@@ -6,6 +6,7 @@ import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.ProjectColor
 import dev.houwert.argus.kit.protocol.generated.ProjectFolder
 import dev.houwert.argus.kit.protocol.generated.ProjectFolderIcon
+import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import kotlinx.coroutines.flow.update
 
 // Sidebar project folders live on the host, which also captures their telemetry; `projects.changed` brings other clients' edits.
@@ -52,6 +53,29 @@ suspend fun HostStore.moveProjectToFolder(repoRoot: String, folderId: String?) {
       list.filterNot { it.repoRoot == repoRoot } + moved
     }
   }
+}
+
+/** Puts the project into [folderId] (null: the top level) just before [beforeRepoRoot], or last there when null. */
+suspend fun HostStore.reorderProject(repoRoot: String, folderId: String?, beforeRepoRoot: String?) {
+  if (repoRoot == beforeRepoRoot) return
+  _projects.update { reorderedProjects(it, repoRoot, folderId, beforeRepoRoot) }
+  folderRequest { backend ->
+    backend.request(Methods.ProjectsReorder, MethodsTypes.ProjectsReorderParams(repoRoot, folderId, beforeRepoRoot))
+  }
+}
+
+/** The list with [repoRoot] moved into [folderId] before [beforeRepoRoot], or after that folder's last project; the host's rule. */
+internal fun reorderedProjects(
+  list: List<RemoteProject>,
+  repoRoot: String,
+  folderId: String?,
+  beforeRepoRoot: String?,
+): List<RemoteProject> {
+  val moved = list.firstOrNull { it.repoRoot == repoRoot }?.copy(folderId = folderId) ?: return list
+  val rest = list.filterNot { it.repoRoot == repoRoot }
+  val before = rest.indexOfFirst { it.repoRoot == beforeRepoRoot && it.folderId == folderId }
+  val at = if (before >= 0) before else rest.indexOfLast { it.folderId == folderId } + 1
+  return rest.take(at) + moved + rest.drop(at)
 }
 
 /** A folder's colour and icon; null keeps the default look. */

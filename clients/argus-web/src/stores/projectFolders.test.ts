@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectFolder, RemoteProject } from "../lib/protocol";
 import { useConnectionStore } from "./connection";
 import { resetHostStores } from "./hostSync";
-import { useProjectsStore } from "./projects";
+import { reorderedProjects, useProjectsStore } from "./projects";
 
 const project = (name: string, folder_id?: string | null): RemoteProject => ({
   repo_root: `/src/${name}`,
@@ -66,6 +66,16 @@ function fakeHost(projects: RemoteProject[], folders?: ProjectFolder[]) {
         x.repo_root === p.repo_root
           ? { ...x, folder_id: p.folder_id as string | null }
           : x,
+      );
+
+      return { accepted: true };
+    },
+    "projects.reorder": (p) => {
+      host.projects = reorderedProjects(
+        host.projects,
+        p.repo_root as string,
+        p.folder_id as string | null,
+        p.before_repo_root as string | null,
       );
 
       return { accepted: true };
@@ -199,6 +209,64 @@ describe("project folders", () => {
     await settled();
 
     expect(useProjectsStore.getState().projects[0].folder_id).toBeUndefined();
+  });
+
+  it("reorders a project before another, into that one's folder", async () => {
+    const { request } = fakeHost(
+      [project("a"), project("b", "f1"), project("c", "f1"), project("d")],
+      [{ id: "f1", name: "Work" }],
+    );
+    await useProjectsStore.getState().refreshProjects();
+    const names = () => useProjectsStore.getState().projects.map((p) => p.name);
+
+    const pending = useProjectsStore
+      .getState()
+      .reorderProject("/src/d", "f1", "/src/c");
+    expect(names()).toEqual(["a", "b", "d", "c"]);
+    expect(useProjectsStore.getState().projects[2].folder_id).toBe("f1");
+    await pending;
+    await settled();
+
+    expect(request).toHaveBeenCalledWith("projects.reorder", {
+      repo_root: "/src/d",
+      folder_id: "f1",
+      before_repo_root: "/src/c",
+    });
+    expect(names()).toEqual(["a", "b", "d", "c"]);
+  });
+
+  it("puts a project last when there's nothing to go before", async () => {
+    fakeHost([project("a"), project("b", "f1"), project("c")], [
+      { id: "f1", name: "Work" },
+    ]);
+    await useProjectsStore.getState().refreshProjects();
+
+    await useProjectsStore.getState().reorderProject("/src/a", null, null);
+    // A `before` in another folder is no anchor either.
+    await useProjectsStore.getState().reorderProject("/src/c", null, "/src/b");
+    await settled();
+
+    const projects = useProjectsStore.getState().projects;
+    expect(projects.map((p) => p.name)).toEqual(["b", "a", "c"]);
+    expect(projects[1].folder_id).toBeNull();
+  });
+
+  it("undoes an optimistic reorder the host refuses", async () => {
+    const { request } = fakeHost([project("a"), project("b")], []);
+    await useProjectsStore.getState().refreshProjects();
+    request.mockImplementationOnce(async () => {
+      throw new Error("refused");
+    });
+
+    await expect(
+      useProjectsStore.getState().reorderProject("/src/b", null, "/src/a"),
+    ).rejects.toThrow("refused");
+    await settled();
+
+    expect(useProjectsStore.getState().projects.map((p) => p.name)).toEqual([
+      "a",
+      "b",
+    ]);
   });
 
   it("sets a folder's colour and icon at once", async () => {

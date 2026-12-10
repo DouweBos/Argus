@@ -58,6 +58,12 @@ interface ProjectsState {
   deleteFolder: (folderId: string) => Promise<void>;
   /** Null moves it back to the top level. */
   moveToFolder: (repoRoot: string, folderId: string | null) => Promise<void>;
+  /** Into `folderId` (null = top level) just before `beforeRepoRoot`, or last there when null. */
+  reorderProject: (
+    repoRoot: string,
+    folderId: string | null,
+    beforeRepoRoot: string | null,
+  ) => Promise<void>;
   /** Null keeps the default look. */
   setFolderAppearance: (
     folderId: string,
@@ -187,6 +193,20 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => ({
       request(t, "projects.move_to_folder", {
         repo_root: repoRoot,
         folder_id: folderId,
+      }),
+    );
+  },
+
+  reorderProject: async (repoRoot, folderId, beforeRepoRoot) => {
+    const t = connected();
+    set((s) => ({
+      projects: reorderedProjects(s.projects, repoRoot, folderId, beforeRepoRoot),
+    }));
+    await settle(
+      request(t, "projects.reorder", {
+        repo_root: repoRoot,
+        folder_id: folderId,
+        before_repo_root: beforeRepoRoot,
       }),
     );
   },
@@ -378,6 +398,29 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => ({
     }
   },
 }));
+
+/** The host's reorder, applied locally: a `before` outside the folder puts it last there. */
+export function reorderedProjects(
+  projects: RemoteProject[],
+  repoRoot: string,
+  folderId: string | null,
+  beforeRepoRoot: string | null,
+): RemoteProject[] {
+  const moving = projects.find((p) => p.repo_root === repoRoot);
+  if (!moving) {
+    return projects;
+  }
+  const rest = projects.filter((p) => p.repo_root !== repoRoot);
+  const at = rest.findIndex(
+    (p) =>
+      p.repo_root === beforeRepoRoot && (p.folder_id ?? null) === folderId,
+  );
+  const moved = { ...moving, folder_id: folderId };
+
+  return at < 0
+    ? [...rest, moved]
+    : [...rest.slice(0, at), moved, ...rest.slice(at)];
+}
 
 function connected() {
   const t = currentTransport();

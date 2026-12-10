@@ -136,6 +136,8 @@ export interface ProjectSectionProps {
   onDragStart?: (event: DragEvent<HTMLDivElement>) => void;
   onDragEnd?: () => void;
   dragging?: boolean;
+  /** A dragged project would land on this edge of it. */
+  dropIndicator?: "after" | "before";
 }
 
 /** A project's root checkout: the header that opens it, with its branch and sync counts. */
@@ -148,6 +150,7 @@ export function ProjectSection({
   onDragStart,
   onDragEnd,
   dragging,
+  dropIndicator,
 }: ProjectSectionProps) {
   const sessions = useProjectsStore((s) => s.sessionsByRepo[project.repo_root]);
   const agents = useProjectsStore((s) => s.agentsByRepo[project.repo_root]);
@@ -187,7 +190,10 @@ export function ProjectSection({
       screen.projectKey === projectKey(project.repo_root));
 
   return (
-    <AppSidebarGroup>
+    <AppSidebarGroup
+      data-drop-project={project.repo_root}
+      dropIndicator={dropIndicator}
+    >
       <AppSidebarProjectHeader
         ahead={git?.upstream ? git.ahead : 0}
         behind={git?.upstream ? git.behind : 0}

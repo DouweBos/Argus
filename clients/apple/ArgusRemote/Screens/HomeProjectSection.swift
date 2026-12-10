@@ -123,6 +123,9 @@ struct HomeProjectSection<Header: View>: View {
         .accessibilityLabel("New session in \(project.name)")
       }
     }
+    // Drag a header onto another to put the project just before it.
+    .projectDragSource(project, enabled: host.hasControl)
+    .projectDropBefore(project, enabled: host.hasControl, lineOffset: -4)
     .contextMenu { projectMenu(root: sessions.first { $0.kind == .projectRoot }) }
   }
 

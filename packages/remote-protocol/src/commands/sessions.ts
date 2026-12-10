@@ -70,6 +70,16 @@ export const SESSION_COMMANDS = {
     params: z.object({ repoRoot: z.string(), folderId: z.string().nullable() }),
     result: Void,
   },
+  /** Into a folder (null: the top level), just before `beforeRepoRoot`, or last there. */
+  reorder_project: {
+    tier: "admin",
+    params: z.object({
+      repoRoot: z.string(),
+      folderId: z.string().nullable(),
+      beforeRepoRoot: z.string().nullable(),
+    }),
+    result: Void,
+  },
   /** Directories the Claude Code CLI has chats for, newest first. */
   scan_cli_projects: {
     tier: "admin",

@@ -78,6 +78,17 @@ extension HostStore {
       .projectsMoveToFolder, ArgusProtocol.MethodsTypes.ProjectsMoveToFolderParams(repoRoot: repoRoot, folderId: folderId))
   }
 
+  /// Into a folder (nil: the top level), just before `before` there, or last with nil.
+  public func reorderProject(repoRoot: String, toFolder folderId: String?, before: String?) async {
+    guard let moved = ProjectReorder.apply(projects, moving: repoRoot, toFolder: folderId, before: before) else {
+      return
+    }
+    projects = moved
+    await send(
+      .projectsReorder,
+      ArgusProtocol.MethodsTypes.ProjectsReorderParams(repoRoot: repoRoot, folderId: folderId, beforeRepoRoot: before))
+  }
+
   /// Applied optimistically above; the refresh settles it either way.
   private func send<Params: Encodable & Sendable>(_ method: RemoteMethod, _ params: Params) async {
     guard let backend else { return }

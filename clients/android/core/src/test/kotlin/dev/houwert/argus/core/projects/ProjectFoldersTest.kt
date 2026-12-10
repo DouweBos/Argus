@@ -24,6 +24,21 @@ class ProjectFoldersTest {
     assertEquals(listOf("a", "d"), layout.topLevel.map { it.name })
   }
 
+  @Test fun shiftingMovesAPlaceAmongItsNeighboursOnly() {
+    val layout = ProjectFolderLayout.of(
+      listOf(project("a"), project("b", "f"), project("c", "f"), project("d", "f"), project("e")),
+      listOf(ProjectFolder("f", "Work")),
+    )
+
+    assertEquals(ProjectPlacement("f", "/w/b"), layout.shift("/w/c", up = true))
+    assertEquals(ProjectPlacement("f", null), layout.shift("/w/c", up = false))
+    assertEquals(ProjectPlacement("f", "/w/d"), layout.shift("/w/b", up = false))
+    assertEquals(null, layout.shift("/w/b", up = true))
+    assertEquals(null, layout.shift("/w/d", up = false))
+    assertEquals(ProjectPlacement(null, "/w/a"), layout.shift("/w/e", up = true))
+    assertEquals(null, layout.shift("/w/e", up = false))
+  }
+
   @Test fun anEmptyFolderStillShows() {
     val layout = ProjectFolderLayout.of(listOf(project("a")), listOf(ProjectFolder("f", "Empty")))
     assertEquals(emptyList(), layout.folders.single().projects)

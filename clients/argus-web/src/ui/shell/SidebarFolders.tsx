@@ -34,6 +34,12 @@ export interface FolderActions {
   ) => void;
   projectMenu: (project: RemoteProject, position: ContextMenuPosition) => void;
   move: (repoRoot: string, folderId: string | null) => void;
+  /** Into `folderId` before `beforeRepoRoot`, or last there when null. */
+  reorder: (
+    repoRoot: string,
+    folderId: string | null,
+    beforeRepoRoot: string | null,
+  ) => void;
   /** The open menu or dialog, rendered once by the sidebar. */
   overlay: ReactNode;
 }
@@ -45,6 +51,7 @@ export function useFolderActions(): FolderActions {
   const renameFolder = useProjectsStore((s) => s.renameFolder);
   const deleteFolder = useProjectsStore((s) => s.deleteFolder);
   const moveToFolder = useProjectsStore((s) => s.moveToFolder);
+  const reorderProject = useProjectsStore((s) => s.reorderProject);
   const hasControl = useConnectionStore((s) => s.hasControl());
   const [menu, setMenu] = useState<{
     items: ContextMenuItem[];
@@ -61,6 +68,9 @@ export function useFolderActions(): FolderActions {
   // Failures land in the notifications log through `request`'s sink.
   const move = (repoRoot: string, folderId: string | null) => {
     moveToFolder(repoRoot, folderId).catch(() => {});
+  };
+  const reorder: FolderActions["reorder"] = (repoRoot, folderId, before) => {
+    reorderProject(repoRoot, folderId, before).catch(() => {});
   };
 
   const folderMenu: FolderActions["folderMenu"] = (folder, count, position) =>
@@ -212,6 +222,7 @@ export function useFolderActions(): FolderActions {
     folderMenu,
     projectMenu,
     move,
+    reorder,
     overlay,
   };
 }

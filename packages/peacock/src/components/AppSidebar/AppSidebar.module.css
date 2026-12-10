@@ -334,9 +334,30 @@
 }
 
 .group {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1px;
+}
+
+/* Centred in the 10px gap between groups. */
+.group[data-drop-indicator]::before {
+  position: absolute;
+  right: 4px;
+  left: 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  content: "";
+  pointer-events: none;
+}
+
+.group[data-drop-indicator="before"]::before {
+  top: -6px;
+}
+
+.group[data-drop-indicator="after"]::before {
+  bottom: -6px;
 }
 
 .projectHeader[data-dragging] {

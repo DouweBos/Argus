@@ -153,6 +153,14 @@ struct HostRouterTests {
     router.index.remember(.project, "/local", host: Hosts.local)
     #expect(router.destination("projects.move_to_folder", json(#"{"repo_root":"/local","folder_id":"f1"}"#), tier: nil) == .local)
     #expect(router.destination("projects.rename_folder", json(#"{"folder_id":"unknown","name":"x"}"#), tier: nil) == .local)
+    // A reorder routes by its project; its anchor goes back as a plain path too.
+    let (reorder, scopedHost) = HostScopedPath.unscope(
+      json(#"{"repo_root":"argus-host://mini/r","folder_id":"f1","before_repo_root":"argus-host://mini/s"}"#))
+    #expect(reorder == json(#"{"repo_root":"/r","folder_id":"f1","before_repo_root":"/s"}"#))
+    #expect(router.destination("projects.reorder", reorder, tier: nil, scopedHost: scopedHost) == .remote("mini"))
+    #expect(
+      router.destination("projects.reorder", json(#"{"repo_root":"/local","folder_id":null,"before_repo_root":null}"#), tier: nil)
+        == .local)
   }
 
   @Test func aPinWinsOverEverything() async {

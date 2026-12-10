@@ -141,4 +141,33 @@ class ProjectFoldersStoreTest {
     assertEquals(JsonNull, backend.params(Methods.ProjectsSetColor)?.get("color"))
     assertNull(ProjectColorOverrides.colors.value["/a"])
   }
+
+  @Test fun reorderingMovesTheProjectBeforeItsNeighbourAtOnce() = runTest {
+    val (store, backend) = attached()
+    backend.reply(Methods.ProjectsReorder, """{"accepted":true}""")
+    backend.fail(Methods.ProjectsList)
+
+    store.reorderProject("/b", "f1", "/a")
+
+    assertEquals(listOf("/b", "/a"), store.projects.value.map { it.repoRoot })
+    assertEquals("f1", store.projects.value.first().folderId)
+    val sent = assertNotNull(backend.params(Methods.ProjectsReorder))
+    assertEquals("/b", sent.string("repo_root"))
+    assertEquals("f1", sent.string("folder_id"))
+    assertEquals("/a", sent.string("before_repo_root"))
+  }
+
+  @Test fun reorderingWithNoNeighbourGoesLastAndSendsNulls() = runTest {
+    val (store, backend) = attached()
+    backend.reply(Methods.ProjectsReorder, """{"accepted":true}""")
+    backend.fail(Methods.ProjectsList)
+
+    store.reorderProject("/a", null, null)
+
+    assertEquals(listOf("/b", "/a"), store.projects.value.map { it.repoRoot })
+    assertNull(store.projects.value.last().folderId)
+    val sent = assertNotNull(backend.params(Methods.ProjectsReorder))
+    assertEquals(JsonNull, sent["folder_id"])
+    assertEquals(JsonNull, sent["before_repo_root"])
+  }
 }

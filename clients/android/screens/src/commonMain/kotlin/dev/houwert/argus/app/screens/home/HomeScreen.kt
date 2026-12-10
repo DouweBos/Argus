@@ -36,6 +36,8 @@ import dev.houwert.argus.app.telemetry.Telemetry
 import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.app.telemetry.TelemetryEvent.HomeAction
 import dev.houwert.argus.core.projects.ProjectFolderLayout
+import dev.houwert.argus.core.projects.ProjectPlacement
+import dev.houwert.argus.core.stores.reorderProject
 import dev.houwert.argus.core.sessions.isArchived
 import dev.houwert.argus.core.sessions.archivedSessions
 import dev.houwert.argus.core.stores.HostStore
@@ -244,13 +246,19 @@ fun HomeScreen() {
           }
           val moveToFolder = if (foldersSupported) { project: RemoteProject -> folderPrompt = FolderPrompt.Move(project) } else null
           val pickColor = if (looksSupported) { project: RemoteProject -> folderPrompt = FolderPrompt.ProjectLook(project) } else null
-          val actions = HomeProjectActions(push, ::newSession, { triageSheet = it }, { projectToRemove = it }, pulling, moveToFolder, pickColor) { root ->
+          val layout = ProjectFolderLayout.of(projects, folders)
+          val shift = if (foldersSupported) { project: RemoteProject, up: Boolean -> layout.shift(project.repoRoot, up) } else null
+          val reorder = { project: RemoteProject, to: ProjectPlacement ->
+            app.scope.launch { host.reorderProject(project.repoRoot, to.folderId, to.beforeRepoRoot) }
+            Unit
+          }
+          val actions = HomeProjectActions(push, ::newSession, { triageSheet = it }, { projectToRemove = it }, pulling, moveToFolder, pickColor, shift, reorder) { root ->
             // The pull itself is counted by the store's android_branch_acted; this counts the menu.
             Telemetry.capture(TelemetryEvent.HomeUsed(HomeAction.Pull))
             // The app's scope: leaving Home mustn't drop the result or the status refresh after it.
             app.scope.launch { host.pullRoot(root.id) }
           }
-          homeProjectFolders(ProjectFolderLayout.of(projects, folders), collapsedFolders, app.collapsedFolders, hasControl, looksSupported, { folderPrompt = it }) { project ->
+          homeProjectFolders(layout, collapsedFolders, app.collapsedFolders, hasControl, looksSupported, { folderPrompt = it }) { project ->
             homeProjectSection(
               host, project, sessionsByRepo[project.repoRoot].orEmpty().filterNot { it.isLinkedRepo }, grouping.sessionGroups(project.repoRoot), all, gitStatus,
               collapsed, unfolded, hasControl, actions,

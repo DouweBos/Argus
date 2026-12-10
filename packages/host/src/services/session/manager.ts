@@ -130,6 +130,24 @@ export function addRepoRoot(rawPath: string): void {
   emitHostEvent("project:added", dirPath);
 }
 
+/** Reorder the open projects: `repoRoot` just before `before`, or last when null. */
+export function moveRepoRootBefore(
+  repoRoot: string,
+  before: string | null,
+): void {
+  if (!appState.repoRoots.has(repoRoot)) {
+    throw "That project is no longer open";
+  }
+  const rest = [...appState.repoRoots].filter((r) => r !== repoRoot);
+  const at = before === null ? -1 : rest.indexOf(before);
+  rest.splice(at < 0 ? rest.length : at, 0, repoRoot);
+  appState.repoRoots.clear();
+  for (const root of rest) {
+    appState.repoRoots.add(root);
+  }
+  saveRepoRoots();
+}
+
 /**
  * Saved roots we couldn't register at boot because their volume wasn't
  * mounted. Held so a later add/remove doesn't quietly drop them from the file.

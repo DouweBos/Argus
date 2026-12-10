@@ -8938,6 +8938,31 @@ extension ArgusProtocol {
       }
     }
 
+    public struct ReorderProjectParams: Codable, Sendable {
+      public var repoRoot: String
+      public var folderId: String?
+      public var beforeRepoRoot: String?
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case folderId = "folderId"
+        case beforeRepoRoot = "beforeRepoRoot"
+      }
+
+      public init(repoRoot: String, folderId: String? = nil, beforeRepoRoot: String? = nil) {
+        self.repoRoot = repoRoot
+        self.folderId = folderId
+        self.beforeRepoRoot = beforeRepoRoot
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(folderId, forKey: .folderId)
+        try c.encode(beforeRepoRoot, forKey: .beforeRepoRoot)
+      }
+    }
+
     public struct ResolveMentionPathParams: Codable, Sendable {
       public var id: String
       public var query: String
@@ -14972,6 +14997,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.RenameSessionBranchParams
       public typealias Result = IgnoredResult
       public static let name = "rename_session_branch"
+      public static let tier = "admin"
+    }
+
+    public enum ReorderProject: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.ReorderProjectParams
+      public typealias Result = IgnoredResult
+      public static let name = "reorder_project"
       public static let tier = "admin"
     }
 
