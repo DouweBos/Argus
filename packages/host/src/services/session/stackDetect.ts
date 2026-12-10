@@ -59,26 +59,51 @@ function trunkOf(session: Session): string | null {
   return readDefaultBranch(session.repo_root) ?? session.base_branch ?? null;
 }
 
-/** Former tips from the branch's reflog file; creation entries are its base, not its tip. */
-function readFormerTips(commonDir: string, branch: string): Set<string> {
-  const tips = new Set<string>();
+interface BranchReflog {
+  /** Commits the branch pointed at before; creation entries are its base, not its tip. */
+  formerTips: Set<string>;
+  /** The branch it was created from, when the reflog names one. */
+  createdFrom: string | null;
+  /** Only creation entries: no commits of its own yet. */
+  unmoved: boolean;
+}
+
+function readBranchReflog(commonDir: string, branch: string): BranchReflog {
+  const out: BranchReflog = {
+    formerTips: new Set(),
+    createdFrom: null,
+    unmoved: false,
+  };
+  let log: string;
   try {
-    const log = fs.readFileSync(
+    log = fs.readFileSync(
       path.join(commonDir, "logs", "refs", "heads", branch),
       "utf8",
     );
-    for (const line of log.split("\n")) {
-      const [head, message = ""] = line.split("\t");
-      const sha = head?.split(" ")[1];
-      if (sha && !message.startsWith("branch: Created from")) {
-        tips.add(sha);
-      }
-    }
   } catch {
     // No reflog: a fresh clone, or reflogs turned off.
+    return out;
   }
+  let created = false;
+  let moved = false;
+  for (const line of log.split("\n")) {
+    const [head, message = ""] = line.split("\t");
+    const sha = head?.split(" ")[1];
+    if (!sha) {
+      continue;
+    }
+    if (message.startsWith("branch: Created from ")) {
+      created = true;
+      const from = message.slice("branch: Created from ".length).trim();
+      out.createdFrom = from.replace(/^refs\/heads\//, "");
+    } else {
+      moved = true;
+      out.formerTips.add(sha);
+    }
+  }
+  out.unmoved = created && !moved;
 
-  return tips;
+  return out;
 }
 
 async function readRefs(cwd: string, trunk: string): Promise<string> {
@@ -133,8 +158,17 @@ async function recognizeRepo(
   );
   const inGraph = new Set(graph.order);
   const candidates = branches.filter((b) => inGraph.has(tips.get(b)!));
-  const formerTips = new Map(
-    candidates.map((b) => [b, readFormerTips(commonDir, b)]),
+  const reflogs = new Map(
+    candidates.map((b) => [b, readBranchReflog(commonDir, b)]),
+  );
+  const formerTips = new Map([...reflogs].map(([b, r]) => [b, r.formerTips]));
+  const createdFrom = new Map(
+    [...reflogs]
+      .filter(([, r]) => r.createdFrom && r.createdFrom !== "HEAD")
+      .map(([b, r]) => [b, r.createdFrom!]),
+  );
+  const unmoved = new Set(
+    [...reflogs].filter(([, r]) => r.unmoved).map(([b]) => b),
   );
   const pullRequests = new Map<string, BranchPullRequest>();
   for (const b of candidates) {
@@ -143,7 +177,15 @@ async function recognizeRepo(
       pullRequests.set(b, pr);
     }
   }
-  const input: StackInput = { trunk, tips, graph, formerTips, pullRequests };
+  const input: StackInput = {
+    trunk,
+    tips,
+    graph,
+    formerTips,
+    createdFrom,
+    unmoved,
+    pullRequests,
+  };
 
   return { input, resolutions: resolveBranches(input) };
 }

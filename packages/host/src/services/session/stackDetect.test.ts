@@ -183,6 +183,27 @@ describe("stack detection", () => {
       expect(got?.find((l) => l.branch === "c")?.health).toEqual([]);
     });
 
+    it("puts a branch just created on a layer's tip above it, whatever its name", async () => {
+      linear();
+      git(["branch", "0-next", "c"]);
+      const got = await layers("c");
+      expect(got?.map((l) => [l.branch, l.parent, l.commits])).toEqual([
+        ["a", null, 2],
+        ["b", "a", 1],
+        ["c", "b", 3],
+        ["0-next", "c", 0],
+      ]);
+    });
+
+    it("puts a branch checked out fresh from HEAD above the layer it shares a tip with", async () => {
+      linear();
+      git(["checkout", "-q", "c"]);
+      git(["checkout", "-q", "-b", "0-next"]);
+      const got = await layers("c");
+      expect(got?.at(-1)).toMatchObject({ branch: "0-next", parent: "c" });
+      expect(got?.find((l) => l.branch === "c")?.commits).toBe(3);
+    });
+
     it("finds no stack for a branch on its own", async () => {
       makeBranch("solo", "main", 2);
       makeBranch("other", "main", 1);
@@ -209,6 +230,31 @@ describe("stack detection", () => {
       });
       noteAdoptedWorktree("adopted");
       await readSessionStack("adopted");
+      expect(linkSpawned).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "adopted" }),
+        holder,
+      );
+    });
+
+    it("links a worktree on a new branch started from a layer's tip", async () => {
+      makeBranch("a", "main", 1);
+      makeBranch("b", "a", 1);
+      const holder = session("b");
+      const wt = path.join(tmp, "wt-new");
+      git(["worktree", "add", "-q", "-b", "0-fix", wt, "b"]);
+      appState.sessions.set("adopted", {
+        id: "adopted",
+        kind: "worktree",
+        branch: "0-fix",
+        description: "",
+        path: wt,
+        repo_root: repo,
+        status: "ready",
+        base_branch: "main",
+      });
+      noteAdoptedWorktree("adopted");
+      const stack = await readSessionStack("adopted");
+      expect(stack?.layers.map((l) => l.branch)).toEqual(["a", "b", "0-fix"]);
       expect(linkSpawned).toHaveBeenCalledWith(
         expect.objectContaining({ id: "adopted" }),
         holder,

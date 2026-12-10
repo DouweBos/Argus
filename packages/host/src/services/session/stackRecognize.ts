@@ -27,6 +27,10 @@ export interface StackInput {
   graph: StackGraph;
   /** Commits each branch pointed at before its tip, from its reflog. */
   formerTips: Map<string, Set<string>>;
+  /** Branch → the branch its reflog says it was created from, when named. */
+  createdFrom?: Map<string, string>;
+  /** Branches whose reflog shows nothing since they were created: no commits of their own yet. */
+  unmoved?: Set<string>;
   pullRequests: Map<string, BranchPullRequest>;
 }
 
@@ -169,22 +173,33 @@ class Dag {
     return c !== undefined && !above.has(c);
   }
 
-  /** Same-tip branches lowest first: a PR based on another in the group sits above it. */
+  /**
+   * Same-tip branches lowest first: one whose PR targets, or that was created
+   * from, another in the group sits above it, and a branch just created sits
+   * above one that has moved.
+   */
   private ordered(names: string[]): string[] {
     if (names.length < 2) {
       return names;
     }
     const group = new Set(names);
+    const below = (name: string) =>
+      this.input.pullRequests.get(name)?.base ??
+      this.input.createdFrom?.get(name);
     const depth = (name: string, seen: Set<string>): number => {
-      const base = this.input.pullRequests.get(name)?.base;
+      const base = below(name);
 
       return base && group.has(base) && !seen.has(base)
         ? 1 + depth(base, new Set([...seen, name]))
         : 0;
     };
+    const fresh = (name: string) => (this.input.unmoved?.has(name) ? 1 : 0);
 
     return [...names].sort(
-      (a, b) => depth(a, new Set()) - depth(b, new Set()) || (a < b ? -1 : 1),
+      (a, b) =>
+        depth(a, new Set()) - depth(b, new Set()) ||
+        fresh(a) - fresh(b) ||
+        (a < b ? -1 : 1),
     );
   }
 
