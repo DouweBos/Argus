@@ -9767,6 +9767,27 @@ extension ArgusProtocol {
       }
     }
 
+    public struct SetProjectMutedParams: Codable, Sendable {
+      public var repoRoot: String
+      public var muted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case muted = "muted"
+      }
+
+      public init(repoRoot: String, muted: Bool) {
+        self.repoRoot = repoRoot
+        self.muted = muted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(muted, forKey: .muted)
+      }
+    }
+
     public struct SetSessionBaseBranchParams: Codable, Sendable {
       public var id: String
       public var baseBranch: String
@@ -9831,6 +9852,27 @@ extension ArgusProtocol {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(sessionId, forKey: .sessionId)
         try c.encode(refs, forKey: .refs)
+      }
+    }
+
+    public struct SetSessionMutedParams: Codable, Sendable {
+      public var id: String
+      public var muted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+        case muted = "muted"
+      }
+
+      public init(id: String, muted: Bool) {
+        self.id = id
+        self.muted = muted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(muted, forKey: .muted)
       }
     }
 
@@ -15314,6 +15356,13 @@ extension ArgusProtocol {
       public static let tier = "admin"
     }
 
+    public enum SetProjectMuted: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.SetProjectMutedParams
+      public typealias Result = IgnoredResult
+      public static let name = "set_project_muted"
+      public static let tier = "admin"
+    }
+
     public enum SetSessionBaseBranch: RemoteCommand {
       public typealias Params = ArgusProtocol.CommandsTypes.SetSessionBaseBranchParams
       public typealias Result = IgnoredResult
@@ -15332,6 +15381,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.SetSessionDesignRefsParams
       public typealias Result = IgnoredResult
       public static let name = "set_session_design_refs"
+      public static let tier = "admin"
+    }
+
+    public enum SetSessionMuted: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.SetSessionMutedParams
+      public typealias Result = IgnoredResult
+      public static let name = "set_session_muted"
       public static let tier = "admin"
     }
 
@@ -15661,6 +15717,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.SubmitAgentMessageParams
       public typealias Result = ArgusProtocol.CommandsTypes.SubmitAgentMessageResult
       public static let name = "submit_agent_message"
+      public static let tier = "admin"
+    }
+
+    public enum SwitchAgentRunner: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.SwitchAgentRunnerParams
+      public typealias Result = ArgusProtocol.CommandsTypes.SwitchAgentRunnerResult
+      public static let name = "switch_agent_runner"
       public static let tier = "admin"
     }
 

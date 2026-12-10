@@ -196,6 +196,7 @@ export const REMOTE_METHODS = {
   "sessions.delete": "control",
   /** Rename a session's display name. */
   "sessions.rename": "control",
+  "sessions.set_muted": "control",
   /** Rename the git branch backing a session. */
   "sessions.rename_branch": "control",
   /** Make a session span other projects: a worktree per repo, each set up. */
@@ -253,6 +254,7 @@ export const REMOTE_METHODS = {
   /** A folder's colour and icon, and a project's badge colour. */
   "projects.set_folder_appearance": "control",
   "projects.set_color": "control",
+  "projects.set_muted": "control",
   /** Switch the checked-out branch. Host-side these branch ops only work on a
    *  project root — session worktrees are pinned to their own branch. */
   "sessions.checkout": "control",

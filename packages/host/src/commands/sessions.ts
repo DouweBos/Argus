@@ -7,6 +7,10 @@ import {
 } from "../services/externalChats/projectScan";
 import { collectAllProjects } from "../services/mcp/projectDiscovery";
 import {
+  setProjectMuted,
+  setSessionMuted,
+} from "../services/notifications/mutes";
+import {
   createScratchPad,
   listScratchPads,
 } from "../services/scratchPad/manager";
@@ -58,6 +62,12 @@ export function registerSessionCommands(): void {
   );
   defineTypedCommand("set_project_color", (p) =>
     setProjectColor(p.repoRoot, p.color),
+  );
+  defineTypedCommand("set_project_muted", (p) =>
+    setProjectMuted(p.repoRoot, p.muted),
+  );
+  defineTypedCommand("set_session_muted", (p) =>
+    setSessionMuted(p.id, p.muted),
   );
   defineTypedCommand("move_project_to_folder", (p) =>
     moveProjectToFolder(p.repoRoot, p.folderId),

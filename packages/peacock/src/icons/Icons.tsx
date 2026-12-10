@@ -2092,6 +2092,37 @@ export function BellIcon(props: IconProps) {
   );
 }
 
+/** A struck-through bell: notifications muted. */
+export function BellOffIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M5.1 4.1A4 4 0 0 1 12 7v3.6M11.4 12.75H3l1-1.25V7c0-.5.1-1 .27-1.44" />
+      <path d="M6.6 14.25a1.5 1.5 0 0 0 2.8 0" />
+      <path d="m2.25 2.25 11.5 11.5" />
+    </StrokeIcon>
+  );
+}
+
+/** A bent arrow back: reply to a message. */
+export function ReplyIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M6.25 3.5 2.5 7.25 6.25 11" />
+      <path d="M2.5 7.25h6.75a4.25 4.25 0 0 1 4.25 4.25v1" />
+    </StrokeIcon>
+  );
+}
+
+/** Two opposed arrows: one thing swapped for another. */
+export function SwapIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M2.5 5.25h10.5M10.25 2.5 13 5.25 10.25 8" />
+      <path d="M13.5 10.75H3M5.75 8 3 10.75l2.75 2.75" />
+    </StrokeIcon>
+  );
+}
+
 /** The inbox tray: decisions waiting on you. */
 export function InboxIcon(props: IconProps) {
   return (

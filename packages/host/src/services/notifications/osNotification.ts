@@ -17,6 +17,7 @@ import { loadAppSettings } from "../appSettings/store";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { broadcastRemoteNotification, permissionActions } from "./broadcast";
 import { desktopNotificationPrefs, wantsNotification } from "./categories";
+import { isNotificationMuted } from "./mutes";
 
 /** What a caller describes; the quick actions are derived from it here. */
 export interface AgentNotificationInput {
@@ -141,6 +142,10 @@ export function presentNotification(
   payload: RemoteNotificationPayload,
   options: ShowNotificationOptions,
 ): boolean {
+  // Muted: no banner, sound or push. The session still turns unread.
+  if (isNotificationMuted(payload.session_id)) {
+    return false;
+  }
   if (shouldNotifyRemote()) {
     broadcastRemoteNotification(payload);
   }

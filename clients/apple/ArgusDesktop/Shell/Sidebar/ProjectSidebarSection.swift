@@ -82,6 +82,11 @@ struct ProjectSidebarSection: View {
     if store.canSetLook(of: project) {
       Button("Color") { editingColor = true }
     }
+    if let muted = project.notificationsMuted {
+      Button(muted ? "Unmute Notifications" : "Mute Notifications") {
+        Task { await store.setProjectMuted(repoRoot: project.repoRoot, muted: !muted) }
+      }
+    }
     Divider()
     Button("Remove Project", role: .destructive) { confirmingRemove = true }
   }

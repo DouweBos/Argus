@@ -29,6 +29,7 @@ import dev.houwert.argus.app.telemetry.Telemetry
 import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.core.sessions.SessionActivity
 import dev.houwert.argus.core.sessions.facts
+import dev.houwert.argus.core.stores.setSessionMuted
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.agents
 import dev.houwert.argus.core.stores.artifacts
@@ -238,6 +239,13 @@ fun SessionDetailsContent(
     if (control && !session.isVolumeMissing) {
       section("manage") {
         ListRow("Rename", icon = Glyph.pencil, chevron = false, onClick = { renaming = RenameKind.Name })
+        // An older host sends no flag and can't mute.
+        session.notificationsMuted?.let { muted ->
+          ListRow(
+            if (muted) "Unmute Notifications" else "Mute Notifications", icon = if (muted) Glyph.notifications else Glyph.bellSlash,
+            chevron = false, onClick = { scope.launch { host.setSessionMuted(session.id, !muted) } },
+          )
+        }
         if (session.canPause) {
           ListRow("Pause", icon = Glyph.pauseSession, chevron = false, onClick = { pauseRequest = false })
         } else if (session.isPaused && session.pauseTransition == null) {

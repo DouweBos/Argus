@@ -252,7 +252,7 @@ extension GalleryFixtures {
         session("c-root", repo: "conductor", branch: "main", kind: "project_root"),
         session(
           "c-1", repo: "conductor", branch: "long-press", name: "Long press gesture",
-          extra: ["last_message_at": ago(180)]),
+          extra: ["last_message_at": ago(180), "notifications_muted": true]),
         // Conductor lives on GitLab: its session shows a merge request.
         session(
           "c-mr", repo: "conductor", branch: "pinch-zoom", name: "Pinch to zoom",

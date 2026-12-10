@@ -759,6 +759,14 @@ list under **Settings → Remote** shows a device that turned something off
 (_alerts: needs you only_). The in-app "Needs you" lists, widgets and Live
 Activity still show everything.
 
+### Muting a session or project
+
+**Mute Notifications** in a session's menu, or in a project's menu for every
+session in it, silences that session's banners, their sound and its pushes on
+every device. The session still turns unread, so its dot shows what you missed.
+The mute is kept on the computer, so every client sees and changes the same
+setting; **Unmute Notifications** turns it back on.
+
 ### Usage limit warning
 
 When a plan limit reaches the **Usage limit warning** percentage, this computer

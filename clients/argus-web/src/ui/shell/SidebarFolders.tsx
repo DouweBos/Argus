@@ -1,7 +1,7 @@
 /**
  * Sidebar folders' actions: New Folder, a folder's Rename, Color, Icon and
- * Delete Folder, and a project's Move to Folder and Color, with the menus,
- * pickers and dialogs they open.
+ * Delete Folder, and a project's Move to Folder, Color and Mute
+ * Notifications, with the menus, pickers and dialogs they open.
  * Folders are the host's, so every client of it sees the same ones.
  */
 
@@ -14,9 +14,11 @@ import {
 } from "@argus/peacock";
 import type { ProjectFolder, RemoteProject } from "../../lib/protocol";
 import { useConnectionStore } from "../../stores/connection";
+import { setProjectMuted } from "../../stores/notificationMute";
 import { useProjectsStore } from "../../stores/projects";
 import { DeleteFolderDialog, FolderNameDialog } from "./FolderDialogs";
 import { type LookPicker, ProjectLookPopover } from "./ProjectLookPopover";
+import { muteItem } from "./SessionTriageMenu";
 
 type FolderDialog =
   | { kind: "new"; moveRepoRoot?: string }
@@ -151,6 +153,9 @@ export function useFolderActions(): FolderActions {
               },
             ]
           : []),
+        ...muteItem(project.notifications_muted, (muted) => {
+          setProjectMuted(project.repo_root, muted).catch(() => {});
+        }),
       ],
     });
   };

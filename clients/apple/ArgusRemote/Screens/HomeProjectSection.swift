@@ -84,10 +84,13 @@ struct HomeProjectSection<Header: View>: View {
         HStack(spacing: 8) {
           ProjectBadge(project.name, key: project.repoRoot, size: 20)
           VStack(alignment: .leading, spacing: 2) {
-            Text(project.name)
-              .font(.scaled(.body).weight(.semibold))
-              .foregroundStyle(theme.text)
-              .lineLimit(1)
+            HStack(spacing: 4) {
+              Text(project.name)
+                .font(.scaled(.body).weight(.semibold))
+                .foregroundStyle(theme.text)
+                .lineLimit(1)
+              if project.notificationsMuted == true { MutedGlyph(font: .scaled(.footnote)) }
+            }
             if collapsed, let summary = summary(triage) {
               Text(summary.text)
                 .font(.scaled(.caption))
@@ -168,6 +171,7 @@ struct HomeProjectSection<Header: View>: View {
     if host.hasControl, let editColor {
       Button("Color", systemImage: "paintpalette", action: editColor)
     }
+    ProjectMuteButton(project: project)
     if host.hasControl {
       Divider()
       Button("Remove Project", systemImage: Icon.trash, role: .destructive, action: remove)

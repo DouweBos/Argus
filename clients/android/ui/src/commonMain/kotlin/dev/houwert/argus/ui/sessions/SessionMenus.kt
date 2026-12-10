@@ -39,6 +39,7 @@ import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.parts
 import dev.houwert.argus.core.stores.setPullRequestWatched
 import dev.houwert.argus.core.stores.setSessionArchived
+import dev.houwert.argus.core.stores.setSessionMuted
 import dev.houwert.argus.core.stores.setSessionStatus
 import dev.houwert.argus.core.stores.setSessionUnread
 import dev.houwert.argus.core.stores.snoozeSession
@@ -124,7 +125,7 @@ fun SessionTriageSheetDialog(host: HostStore, sheet: SessionTriageSheet, onDismi
 }
 
 /**
- * Mark as Done / Move Back to Active, its status and note, Mark as Unread, Snooze, Pause or Resume, Archive with its presets, and Watch Pull
+ * Mark as Done / Move Back to Active, its status and note, Mark as Unread, Mute Notifications, Snooze, Pause or Resume, Archive with its presets, and Watch Pull
  * Request: the items of a session row's long-press menu. [present] opens a dialog the caller shows.
  */
 @Composable
@@ -178,6 +179,13 @@ fun SessionRowMenuItems(host: HostStore, session: RemoteSession, dismiss: () -> 
     { Text(if (unread) "Mark as Read" else "Mark as Unread") }, { run { host.setSessionUnread(session, !unread) } },
     leadingIcon = { Icon(if (unread) Icon.markRead else Icon.markUnread, null, tint = theme.textSecondary) },
   )
+  // An older host sends no flag and can't mute.
+  session.notificationsMuted?.let { muted ->
+    DropdownMenuItem(
+      { Text(if (muted) "Unmute Notifications" else "Mute Notifications") }, { run { host.setSessionMuted(session.id, !muted) } },
+      leadingIcon = { Icon(if (muted) Icon.notifications else Icon.bellSlash, null, tint = theme.textSecondary) },
+    )
+  }
   if (session.isSnoozed()) {
     DropdownMenuItem({ Text("Unsnooze") }, { run { host.snoozeSession(session, null) } }, leadingIcon = { Icon(Icon.unsnooze, null, tint = theme.textSecondary) })
   }

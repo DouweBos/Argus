@@ -175,6 +175,11 @@ function Sidebar({ withSessions = true }: { withSessions?: boolean }) {
             />
             <AppSidebarSessionRow age="3d" title="Settings cleanup" />
             <AppSidebarSessionRow
+              muted
+              age="4d"
+              title="Nightly dependency bumps"
+            />
+            <AppSidebarSessionRow
               paused
               note="Paused"
               title="Old onboarding experiment"
@@ -197,6 +202,7 @@ function Sidebar({ withSessions = true }: { withSessions?: boolean }) {
       <AppSidebarGroup>
         <AppSidebarProjectHeader
           busy
+          muted
           branch="feature/very-long-branch-name"
           name="Media Server"
           projectKey="/src/pms"

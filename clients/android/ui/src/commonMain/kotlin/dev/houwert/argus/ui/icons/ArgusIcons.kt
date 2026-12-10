@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PanTool
 import androidx.compose.material.icons.outlined.SettingsInputAntenna
@@ -353,6 +354,10 @@ object Icon {
   /** Device Tools: appearance, location, permissions. */
   val tools = Icons.Outlined.Tune
   val notifications = Icons.Outlined.Notifications
+  /** A session or project whose notifications are muted. */
+  val bellSlash = Icons.Outlined.NotificationsOff
+  /** Where a chat's runner, model or effort changed. */
+  val swap = Icons.Outlined.SwapHoriz
   // Settings pages.
   val textCursor = Icons.Outlined.TextFields
   val palette = Icons.Outlined.Palette

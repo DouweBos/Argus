@@ -1,7 +1,7 @@
 /**
  * A sidebar session's right-click menu: its workflow status and note, and
- * Mark as unread, Pause or Resume and Archive, as the Mac sidebar's and the
- * phone's session menus offer.
+ * Mark as unread, Mute Notifications, Pause or Resume and Archive, as the Mac
+ * sidebar's and the phone's session menus offer.
  */
 
 import { type MouseEvent, type ReactNode, useState } from "react";
@@ -27,6 +27,7 @@ import {
 } from "@argus/peacock";
 import type { RemoteSession, SessionWorkflowStatus } from "../../lib/protocol";
 import { useConnectionStore } from "../../stores/connection";
+import { setSessionMuted } from "../../stores/notificationMute";
 import { useProjectsStore } from "../../stores/projects";
 import { usePauseActions } from "../pause/usePauseActions";
 
@@ -34,9 +35,34 @@ interface TriageActions {
   set: (status: SessionWorkflowStatus | null) => void;
   editNote: () => void;
   setUnread: (unread: boolean) => void;
+  setMuted: (muted: boolean) => void;
   setArchived: (archived: boolean) => void;
   pause: () => void;
   resume: () => void;
+}
+
+/** Mute or Unmute Notifications; nothing on a host that can't mute. */
+export function muteItem(
+  muted: boolean | undefined,
+  setMuted: (muted: boolean) => void,
+): ContextMenuItem[] {
+  if (muted === undefined) {
+    return [];
+  }
+
+  return [
+    muted
+      ? {
+          icon: <Icons.BellIcon size={12} />,
+          label: "Unmute Notifications",
+          onClick: () => setMuted(false),
+        }
+      : {
+          icon: <Icons.BellOffIcon size={12} />,
+          label: "Mute Notifications",
+          onClick: () => setMuted(true),
+        },
+  ];
 }
 
 /** Pause, Resume, or the transition under way; nothing for a session that can't pause. */
@@ -66,7 +92,15 @@ function pauseItem(
 
 export function sessionTriageItems(
   session: RemoteSession,
-  { set, editNote, setUnread, setArchived, pause, resume }: TriageActions,
+  {
+    set,
+    editNote,
+    setUnread,
+    setMuted,
+    setArchived,
+    pause,
+    resume,
+  }: TriageActions,
 ): ContextMenuItem[] {
   const current = effectiveWorkflowStatus(session);
   const done = current === "done";
@@ -114,6 +148,7 @@ export function sessionTriageItems(
     session.unread
       ? { label: "Mark as read", onClick: () => setUnread(false) }
       : { label: "Mark as unread", onClick: () => setUnread(true) },
+    ...muteItem(session.notifications_muted, setMuted),
     { separator: true },
     ...pauseItem(session, { pause, resume }),
     session.archived_at
@@ -161,6 +196,9 @@ export function useSessionTriageMenu(session: RemoteSession): {
               editNote: () => setEditingNote(true),
               setUnread: (unread) => {
                 setSessionUnread(session, unread).catch(() => {});
+              },
+              setMuted: (muted) => {
+                setSessionMuted(session, muted).catch(() => {});
               },
               setArchived: (archived) => {
                 setSessionArchived(session, archived).catch(() => {});

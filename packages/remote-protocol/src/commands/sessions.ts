@@ -64,6 +64,18 @@ export const SESSION_COMMANDS = {
     params: z.object({ repoRoot: z.string(), color: ProjectColor.nullable() }),
     result: Void,
   },
+  /** Silence every session of the project's banners, sounds and pushes. */
+  set_project_muted: {
+    tier: "admin",
+    params: z.object({ repoRoot: z.string(), muted: z.boolean() }),
+    result: Void,
+  },
+  /** Silence the session's banners, sounds and pushes; it still turns unread. */
+  set_session_muted: {
+    tier: "admin",
+    params: z.object({ id: z.string(), muted: z.boolean() }),
+    result: Void,
+  },
   /** Into a folder, or back to the top level with `folderId: null`. */
   move_project_to_folder: {
     tier: "admin",

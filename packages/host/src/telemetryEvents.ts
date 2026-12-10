@@ -390,6 +390,25 @@ export interface EventMap {
     native: boolean;
     success: boolean;
   };
+  /** A chat moved to another runner in place, from the composer's picker. */
+  agent_runner_switched: {
+    from_runner: TelemetryRunner;
+    to_runner: TelemetryRunner;
+    /** It waited for a reply in progress to finish. */
+    deferred: boolean;
+    /** The chat had history, so the new runner got it as a seed. */
+    seeded: boolean;
+    success: boolean;
+  };
+  /** A message went out replying to an earlier one in the chat. */
+  agent_message_quoted: {
+    quoted_role: "assistant" | "system" | "user";
+  };
+  /** Notifications for a session or a whole project were muted or unmuted. */
+  notifications_muted: {
+    scope: "project" | "session";
+    muted: boolean;
+  };
   agent_limit_auto_continue: {
     action: "cancelled" | "dismissed" | "gave_up" | "scheduled" | "sent";
     has_reset_time: boolean;

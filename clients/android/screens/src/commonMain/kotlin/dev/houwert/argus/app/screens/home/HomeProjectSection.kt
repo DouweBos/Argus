@@ -38,6 +38,7 @@ import dev.houwert.argus.ui.components.ProjectBadge
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.icons.SfSymbol
 import dev.houwert.argus.ui.sessions.FoldedSessionsLabel
+import dev.houwert.argus.ui.sessions.MutedGlyph
 import dev.houwert.argus.ui.sessions.ProjectRootState
 import dev.houwert.argus.ui.sessions.SidebarSectionHeader
 import dev.houwert.argus.ui.sessions.SessionTriageSheet
@@ -59,6 +60,8 @@ class HomeProjectActions(
   /** Where Move up / Move down would put the project, null at that end; null itself on hosts without folders. */
   val shift: ((RemoteProject, Boolean) -> ProjectPlacement?)? = null,
   val reorder: (RemoteProject, ProjectPlacement) -> Unit = { _, _ -> },
+  /** Mutes or unmutes the project's notifications. */
+  val setMuted: ((RemoteProject, Boolean) -> Unit)? = null,
   /** Fast-forwards the project's root checkout to its upstream. */
   val pull: (RemoteSession) -> Unit,
 )
@@ -182,6 +185,13 @@ private fun ProjectHeader(
             if (hasControl && actions.pickColor != null) {
               DropdownMenuItem({ Text("Color") }, { dismiss(); actions.pickColor.invoke(project) }, leadingIcon = { Icon(Icon.palette, null) })
             }
+            val muted = project.notificationsMuted
+            if (hasControl && muted != null && actions.setMuted != null) {
+              DropdownMenuItem(
+                { Text(if (muted) "Unmute Notifications" else "Mute Notifications") }, { dismiss(); actions.setMuted.invoke(project, !muted) },
+                leadingIcon = { Icon(if (muted) Icon.notifications else Icon.bellSlash, null) },
+              )
+            }
             if (hasWorktrees) DropdownMenuItem({ Text(if (collapsed) "Expand" else "Collapse") }, { dismiss(); toggle() }, leadingIcon = { Icon(if (collapsed) Icon.chevronDown else Icon.chevronRight, null) })
             if (hasControl) {
               HorizontalDivider()
@@ -192,7 +202,13 @@ private fun ProjectHeader(
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             ProjectBadge(project.name, key = project.repoRoot, size = 22.dp)
             Column(Modifier.weight(1f)) {
-              Text(project.name, color = theme.text, style = argusFont(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+              Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                  project.name, Modifier.weight(1f, fill = false), color = theme.text, style = argusFont(17, FontWeight.SemiBold), maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+                if (project.notificationsMuted == true) MutedGlyph()
+              }
               if (collapsed) summary(triage, sessions)?.let { (text, urgent) ->
                 Text(text, color = if (urgent) theme.warning else theme.textMuted, style = ArgusTheme.typography.caption, maxLines = 1)
               }

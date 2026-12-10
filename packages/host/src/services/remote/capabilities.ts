@@ -228,6 +228,12 @@ import { getRunnerById } from "../llm/registry";
 import { listRunnerAccounts } from "../llm/runnerAccounts";
 import { collectAllProjects } from "../mcp/projectDiscovery";
 import { captureCategoryChanges } from "../notifications/categories";
+import {
+  isProjectMuted,
+  isSessionMuted,
+  setProjectMuted,
+  setSessionMuted,
+} from "../notifications/mutes";
 import { cachedProjectIcon } from "../projectIcon/detect";
 import {
   askAboutStop,
@@ -675,6 +681,7 @@ function toRemoteSession(s: Session): RemoteSession {
     setup_pending: s.setup_pending ?? false,
     pull_request: sessionPullRequest(s.id),
     pull_request_watched: isPullRequestWatched(s.id),
+    notifications_muted: isSessionMuted(s.id),
     stack_layers: sessionStackLayerCount(s.id),
     ...sessionTriage(s.id),
     compare_group: s.compare_group ?? null,
@@ -1077,6 +1084,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       color: colors[p.path] ?? null,
       icon_png: cachedProjectIcon(p.path),
       claude_account_id: projectDefaultAccount(p.path),
+      notifications_muted: isProjectMuted(p.path),
     }));
     const folders = listProjectFolders().map(({ id, name, color, icon }) => ({
       id,
