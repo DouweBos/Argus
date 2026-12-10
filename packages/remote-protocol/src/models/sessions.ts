@@ -420,7 +420,7 @@ export const StackLayer = z.object({
   health: z.array(StackLayerHealth),
   /** The layer the session has checked out. */
   is_current: z.boolean(),
-  /** 0 for the bottom layer; siblings of a fork share a depth. */
+  /** How far to indent it: a straight line stays at 0, each fork's branches step in one. */
   depth: z.number().int(),
 });
 export type StackLayer = z.infer<typeof StackLayer>;

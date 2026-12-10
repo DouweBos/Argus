@@ -109,8 +109,8 @@ describe("stack detection", () => {
           got?.map((l) => [l.branch, l.parent, l.depth, l.commits]),
         ).toEqual([
           ["a", null, 0, 2],
-          ["b", "a", 1, 1],
-          ["c", "b", 2, 3],
+          ["b", "a", 0, 1],
+          ["c", "b", 0, 3],
         ]);
         expect(got?.find((l) => l.current)?.branch).toBe(current);
         resetSessionStacks();
@@ -133,6 +133,35 @@ describe("stack detection", () => {
       const b = got?.find((l) => l.branch === "b");
       expect(b?.parent).toBe("a");
       expect(b?.health).toContain("needs_restack");
+    });
+
+    it("leaves out a copy of a branch kept from before it was rebased", async () => {
+      linear();
+      git(["branch", "backup/b-old", "b"]);
+      git(["checkout", "-q", "b"]);
+      git(["commit", "-q", "--amend", "-m", "b-1 amended"]);
+      const got = await layers("c");
+      expect(got?.map((l) => [l.branch, l.parent])).toEqual([
+        ["a", null],
+        ["b", "a"],
+        ["c", "b"],
+      ]);
+      expect(got?.at(-1)?.health).toContain("needs_restack");
+    });
+
+    it("keeps a layer whose tip another branch was once reset to", async () => {
+      linear();
+      git(["branch", "testbuild", "main"]);
+      git(["branch", "-f", "testbuild", "c"]);
+      git(["branch", "-f", "testbuild", "main"]);
+      git(["checkout", "-q", "testbuild"]);
+      commit("testbuild-1");
+      const got = await layers("c");
+      expect(got?.find((l) => l.branch === "c")).toMatchObject({
+        parent: "b",
+        commits: 3,
+        health: [],
+      });
     });
 
     it("makes a fork into sibling layers", async () => {

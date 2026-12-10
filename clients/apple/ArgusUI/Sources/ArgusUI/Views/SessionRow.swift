@@ -163,6 +163,8 @@ private struct StackLayersLabelStyle: LabelStyle {
       configuration.icon
       configuration.title
     }
+    .lineLimit(1)
+    .fixedSize()
   }
 }
 

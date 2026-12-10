@@ -187,6 +187,8 @@ checkout belongs to from git alone, so a stack made with plain
 - A layer whose parent's pull request merged is marked **parent merged**:
   rebase it onto the trunk and retarget its pull request.
 - Branches built on the same layer become siblings.
+- A copy you keep of a branch before rebasing it (`git branch backup/x x`)
+  is not a layer: it never moved and sits where the branch used to be.
 
 The session row shows how many layers its stack has. In the Changes view,
 the scope menu adds **Whole Stack** (everything since the bottom layer left

@@ -7,9 +7,9 @@ extension GalleryFixtures {
   public static var branchStackLayers: [[String: Any]] {
     [
     layer("feat/merge-protocol", parent: nil, commits: 2, pr: (478, "merged"), depth: 0),
-    layer("feat/merge-host", parent: "feat/merge-protocol", commits: 3, pr: (479, "open"), health: ["needs_restack"], depth: 1),
-    layer(GalleryGit.branch, parent: "feat/merge-host", commits: 3, pr: (482, "draft"), current: true, depth: 2),
-    layer("feat/merge-ui", parent: GalleryGit.branch, commits: 4, health: ["parent_merged"], depth: 3),
+    layer("feat/merge-host", parent: "feat/merge-protocol", commits: 3, pr: (479, "open"), health: ["needs_restack"], depth: 0),
+    layer(GalleryGit.branch, parent: "feat/merge-host", commits: 3, pr: (482, "draft"), current: true, depth: 0),
+    layer("feat/merge-ui", parent: GalleryGit.branch, commits: 4, health: ["parent_merged"], depth: 0),
     ]
   }
 

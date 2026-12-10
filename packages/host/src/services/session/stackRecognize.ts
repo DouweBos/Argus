@@ -258,10 +258,14 @@ class Dag {
           return { parent, base: current, commits: walked, evidence: "graph" };
         }
       }
+      // Sitting on another branch's old tip only makes this a copy of it when
+      // it never moved; a branch with history of its own walks on down.
+      const owners =
+        current !== tip || this.input.unmoved?.has(name)
+          ? (this.formerOwners.get(current) ?? [])
+          : [];
       const former = this.fewestCommits(
-        (this.formerOwners.get(current) ?? []).filter(
-          (b) => b !== name && this.isBelow(b, above),
-        ),
+        owners.filter((b) => b !== name && this.isBelow(b, above)),
       );
       if (former) {
         return {
@@ -329,6 +333,22 @@ export function resolveBranches(input: StackInput): Map<string, Resolution> {
       name,
       walked.parent === null ? dag.fallback(name, walked) : walked,
     );
+  }
+  // A branch that never moved, sitting exactly on another's former tip, is a
+  // copy kept from before a rebase (`backup/…`), not a layer.
+  // Layers still built on the copy sit on the branch it copied, behind it.
+  const copies = new Map<string, Resolution>();
+  for (const [name, r] of resolutions) {
+    if (r.evidence === "reflog" && r.commits.length === 0) {
+      copies.set(name, r);
+      resolutions.delete(name);
+    }
+  }
+  for (const [name, r] of resolutions) {
+    const copy = r.parent === null ? undefined : copies.get(r.parent);
+    if (copy) {
+      resolutions.set(name, { ...r, parent: copy.parent, evidence: "reflog" });
+    }
   }
   for (const name of [...resolutions.keys()].sort()) {
     const seen = new Set([name]);
@@ -423,8 +443,10 @@ export function assembleStack(
       is_current: name === current,
       depth,
     });
-    for (const child of children.get(name) ?? []) {
-      visit(child, depth + 1);
+    // A straight line stays level; only a fork's branches step in.
+    const next = children.get(name) ?? [];
+    for (const child of next) {
+      visit(child, next.length > 1 ? depth + 1 : depth);
     }
   };
   visit(root, 0);
