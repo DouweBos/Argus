@@ -100,7 +100,13 @@ fun SessionRow(
       }
     }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (detailed) 2.dp else 1.dp)) {
-      Text(title ?: activity.title, color = theme.text, style = ArgusTheme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+          title ?: activity.title, Modifier.weight(1f, fill = false), color = theme.text, style = ArgusTheme.typography.body, maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        if (session.notificationsMuted == true) MutedGlyph()
+      }
       if (detail != null) {
         Text(
           detail, color = if (session.status == RemoteSessionStatus.error && !session.isUnavailable) theme.error else theme.textMuted,
@@ -212,4 +218,10 @@ fun CompareRunHeaderRow(run: CompareGroup, modifier: Modifier = Modifier) {
     Text(run.title, Modifier.weight(1f), color = theme.text, style = ArgusTheme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
     Text("×${run.sessions.size}", color = theme.textMuted, style = ArgusTheme.typography.footnote)
   }
+}
+
+/** Beside a muted session's or project's name. */
+@Composable
+fun MutedGlyph(modifier: Modifier = Modifier) {
+  Icon(Icon.bellSlash, "Notifications muted", modifier.size(12.dp), tint = ArgusTheme.colors.textMuted)
 }

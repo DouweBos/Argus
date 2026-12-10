@@ -24,6 +24,8 @@ public struct RemoteProject: Codable, Hashable, Sendable, Identifiable {
   public var iconPng: String?
   /// The Claude account its sessions run as when they pin none; nil follows the computer's active one.
   public var claudeAccountId: String?
+  /// Its sessions send no notifications; nil on older computers, which can't mute.
+  public var notificationsMuted: Bool?
 
   public var id: String { repoRoot }
 
@@ -34,6 +36,7 @@ public struct RemoteProject: Codable, Hashable, Sendable, Identifiable {
     case projectLooks = "project_looks"
     case iconPng = "icon_png"
     case claudeAccountId = "claude_account_id"
+    case notificationsMuted = "notifications_muted"
   }
 }
 
@@ -142,6 +145,8 @@ public struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
   public var pullRequest: RemoteSessionPullRequest?
   /// An agent is woken on the PR's CI results, conflicts and comments. Nil on older computers.
   public var pullRequestWatched: Bool?
+  /// It sends no notifications; nil on older computers, which can't mute.
+  public var notificationsMuted: Bool?
   /// Layers in the branch stack its checkout belongs to; nil or 0 when none, and on older computers.
   public var stackLayers: Int?
   /// Done (true) or another set status (false); nil follows the pull request. Read only by older computers'
@@ -216,6 +221,7 @@ public struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
     case setupPending = "setup_pending"
     case pullRequest = "pull_request"
     case pullRequestWatched = "pull_request_watched"
+    case notificationsMuted = "notifications_muted"
     case stackLayers = "stack_layers"
     case settled
     case workflowStatusValue = "workflow_status"

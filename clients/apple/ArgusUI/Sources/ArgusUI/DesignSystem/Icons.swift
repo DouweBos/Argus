@@ -139,6 +139,9 @@ public enum Icon {
   public static let timeline = "timeline.selection"
   public static let restoreVersion = "clock.arrow.trianglehead.counterclockwise.rotate.90"
   public static let notification = "bell.fill"
+  /// Mute a session's or project's notifications; beside a muted one's name.
+  public static let mute = "bell.slash"
+  public static let unmute = "bell"
   public static let androidBack = "arrow.left"
   public static let androidRecents = "square.on.square"
   /// A phone reached over Wi-Fi (wireless debugging).

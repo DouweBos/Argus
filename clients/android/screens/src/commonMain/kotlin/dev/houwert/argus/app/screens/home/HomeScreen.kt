@@ -37,6 +37,7 @@ import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.app.telemetry.TelemetryEvent.HomeAction
 import dev.houwert.argus.core.projects.ProjectFolderLayout
 import dev.houwert.argus.core.projects.ProjectPlacement
+import dev.houwert.argus.core.stores.setProjectMuted
 import dev.houwert.argus.core.stores.reorderProject
 import dev.houwert.argus.core.sessions.isArchived
 import dev.houwert.argus.core.sessions.archivedSessions
@@ -252,7 +253,11 @@ fun HomeScreen() {
             app.scope.launch { host.reorderProject(project.repoRoot, to.folderId, to.beforeRepoRoot) }
             Unit
           }
-          val actions = HomeProjectActions(push, ::newSession, { triageSheet = it }, { projectToRemove = it }, pulling, moveToFolder, pickColor, shift, reorder) { root ->
+          val setMuted = { project: RemoteProject, muted: Boolean ->
+            app.scope.launch { host.setProjectMuted(project.repoRoot, muted) }
+            Unit
+          }
+          val actions = HomeProjectActions(push, ::newSession, { triageSheet = it }, { projectToRemove = it }, pulling, moveToFolder, pickColor, shift, reorder, setMuted) { root ->
             // The pull itself is counted by the store's android_branch_acted; this counts the menu.
             Telemetry.capture(TelemetryEvent.HomeUsed(HomeAction.Pull))
             // The app's scope: leaving Home mustn't drop the result or the status refresh after it.

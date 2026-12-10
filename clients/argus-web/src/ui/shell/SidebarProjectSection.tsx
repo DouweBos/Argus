@@ -117,6 +117,7 @@ function SidebarSessionRow({
           .filter(Boolean)
           .join(" · ")}
         unavailable={session.availability === "unavailable" && !paused}
+        muted={session.notifications_muted}
         workflowStatus={setWorkflowStatus(session) ?? undefined}
         onClick={onOpen}
         onContextMenu={triage.onContextMenu}
@@ -202,6 +203,7 @@ export function ProjectSection({
         collapsed={worktrees.length > 0 ? collapsed : null}
         dragging={dragging}
         iconSrc={projectIconSrc(project)}
+        muted={project.notifications_muted}
         name={project.name}
         projectKey={project.repo_root}
         selected={projectOn}

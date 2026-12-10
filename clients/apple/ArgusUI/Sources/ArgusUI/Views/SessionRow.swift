@@ -43,10 +43,13 @@ public struct SessionRow: View {
         .opacity(activity.showsDot ? 1 : 0)
         .frame(width: 8)
       VStack(alignment: .leading, spacing: detailed ? 2 : 1) {
-        Text(title ?? activity.title)
-          .font(Self.titleFont)
-          .foregroundStyle(selected ? AnyShapeStyle(.primary) : AnyShapeStyle(theme.text))
-          .lineLimit(1)
+        HStack(spacing: 4) {
+          Text(title ?? activity.title)
+            .font(Self.titleFont)
+            .foregroundStyle(selected ? AnyShapeStyle(.primary) : AnyShapeStyle(theme.text))
+            .lineLimit(1)
+          if session.notificationsMuted == true { MutedGlyph(font: Self.detailFont) }
+        }
         if let detail {
           Text(detail)
             .font(Self.detailFont)

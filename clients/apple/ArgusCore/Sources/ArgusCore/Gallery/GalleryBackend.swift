@@ -65,8 +65,13 @@ public enum GalleryJSON {
     return data.flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
   }
 
+  /// luma's notifications are muted, to show the glyph.
   public static func projects(_ names: [String]) -> String {
-    encode(["projects": names.map { ["repo_root": "/Users/dev/Projects/\($0)", "name": $0] }])
+    encode([
+      "projects": names.map {
+        ["repo_root": "/Users/dev/Projects/\($0)", "name": $0, "notifications_muted": $0 == "luma"] as [String: Any]
+      }
+    ])
   }
 
   public static let someProjects = [

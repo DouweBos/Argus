@@ -31,6 +31,7 @@ struct ProjectHeader: View {
         .foregroundStyle(theme.textSecondary)
         .lineLimit(1)
         .layoutPriority(1)
+      if project.notificationsMuted == true { MutedGlyph() }
       if showsHost { HostBadge(hostId: model.host(ofProject: project.repoRoot)) }
       if let drive { VolumeBadge(label: drive.name, connected: drive.connected) }
       if let git { SyncCounts(status: git) }

@@ -37,6 +37,7 @@ import dev.houwert.argus.core.stores.moveProjectToFolder
 import dev.houwert.argus.core.stores.pullRoot
 import dev.houwert.argus.core.stores.reorderProject
 import dev.houwert.argus.core.stores.setProjectColor
+import dev.houwert.argus.core.stores.setProjectMuted
 import dev.houwert.argus.ui.projects.ProjectColorPanel
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +59,7 @@ import dev.houwert.argus.ui.icons.Icon as ArgusIcon
 import dev.houwert.argus.ui.icons.SfSymbol
 import dev.houwert.argus.ui.platform.pointingHand
 import dev.houwert.argus.ui.sessions.FoldedSessionsLabel
+import dev.houwert.argus.ui.sessions.MutedGlyph
 import dev.houwert.argus.ui.sessions.SessionRow
 import dev.houwert.argus.ui.sessions.SessionRowMenuItems
 import dev.houwert.argus.ui.sessions.SessionTriageSheet
@@ -151,6 +153,15 @@ private fun ProjectHeaderRow(context: SidebarProjectContext, project: RemoteProj
       if (context.canSetColor) {
         DropdownMenuItem({ Text("Color") }, { dismiss(); picking = true }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.palette, null) })
       }
+      // An older host sends no flag and can't mute.
+      project.notificationsMuted?.let { muted ->
+        DropdownMenuItem(
+          { Text(if (muted) "Unmute Notifications" else "Mute Notifications") },
+          { dismiss(); scope.launch { model.host.setProjectMuted(project.repoRoot, !muted) } },
+          modifier = Modifier.pointingHand(),
+          leadingIcon = { Icon(if (muted) ArgusIcon.notifications else ArgusIcon.bellSlash, null) },
+        )
+      }
       DropdownMenuItem({ Text(if (folded) "Expand" else "Collapse") }, { dismiss(); toggle() }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(if (folded) ArgusIcon.chevronDown else ArgusIcon.chevronRight, null) })
       HorizontalDivider()
       DropdownMenuItem(
@@ -174,7 +185,13 @@ private fun ProjectHeaderRow(context: SidebarProjectContext, project: RemoteProj
       verticalAlignment = Alignment.CenterVertically,
     ) {
       ProjectBadge(project.name, key = project.repoRoot, size = 18.dp)
-      Text(project.name, Modifier.weight(1f), color = theme.text, style = argusFont(13, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+          project.name, Modifier.weight(1f, fill = false), color = theme.text, style = argusFont(13, FontWeight.SemiBold), maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        if (project.notificationsMuted == true) MutedGlyph()
+      }
       if (interaction.hovered) {
         FlatIconButton(ArgusIcon.plus, "New session in ${project.name}", size = 22.dp) { model.showNewSession(project.repoRoot) }
       }

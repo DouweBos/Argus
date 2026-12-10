@@ -29,6 +29,7 @@ import {
 } from "../llm/titleGenerator";
 import { stopLanguageServers } from "../lsp/manager";
 import { collectAllProjects } from "../mcp/projectDiscovery";
+import { forgetMute } from "../notifications/mutes";
 import { disposeScratchPad } from "../scratchPad/manager";
 import { updateScratchPadRecord } from "../scratchPad/store";
 import { deleteSessionSimulators } from "../simulator/agentSimulators";
@@ -207,6 +208,7 @@ export function removeRepoRoot(
   unreachableRepoRoots.delete(dirPath);
   saveRepoRoots();
   forgetProjectInFolders(dirPath);
+  forgetMute("project", dirPath);
   emitHostEvent("project:removed", dirPath);
 
   // Find session IDs belonging to this repo root.
@@ -1906,6 +1908,7 @@ export async function deleteSession(
   detachGitWatcher(id);
   untrackSessionBranch(id);
   stopAutoFetch(id);
+  forgetMute("session", id);
 
   // Notify the renderer that agents were killed.
   for (const agentId of killedAgentIds) {

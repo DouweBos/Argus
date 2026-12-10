@@ -1,7 +1,7 @@
 import ArgusCore
 import SwiftUI
 
-/// Mark as Done / Move Back to Active, its status and note, Mark as Unread, Snooze and Archive with its presets. Menu items:
+/// Mark as Done / Move Back to Active, its status and note, Mark as Unread, Mute, Snooze and Archive with its presets. Menu items:
 /// the Mac sidebar's session menu and the phone's session rows.
 public struct SessionTriageMenu: View {
   @Environment(HostStore.self) private var host
@@ -31,6 +31,11 @@ public struct SessionTriageMenu: View {
       } else {
         Button("Mark as Unread", systemImage: Icon.markUnread) { setUnread(true) }
           .help("Keep it under Needs you until you open it again")
+      }
+      if let muted = session.notificationsMuted {
+        Button(muted ? "Unmute Notifications" : "Mute Notifications", systemImage: muted ? Icon.unmute : Icon.mute) {
+          Task { await host.setSessionMuted(session, muted: !muted) }
+        }
       }
       if session.isSnoozed() {
         Button("Unsnooze", systemImage: Icon.unsnooze) { snooze(nil) }

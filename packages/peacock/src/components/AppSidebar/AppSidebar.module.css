@@ -299,6 +299,12 @@
   color: var(--text-muted);
 }
 
+.mutedIcon {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-muted);
+}
+
 .sessionSubtitle {
   color: var(--text-muted);
   font-size: 11px;

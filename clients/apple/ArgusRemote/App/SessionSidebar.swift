@@ -215,6 +215,7 @@ struct SessionSidebar: View {
     HStack(spacing: 6) {
       ProjectBadge(project.name, key: project.repoRoot)
       Text(project.name).lineLimit(1)
+      if project.notificationsMuted == true { MutedGlyph(font: .scaled(.footnote)) }
       Spacer(minLength: 4)
       if host.hasControl {
         Button {
@@ -237,6 +238,7 @@ struct SessionSidebar: View {
         if host.canSetLook(of: project) {
           Button("Color", systemImage: "paintpalette") { projectLook = .project(project) }
         }
+        ProjectMuteButton(project: project)
       }
     }
   }

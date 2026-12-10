@@ -36,6 +36,8 @@ export const RemoteProject = z.object({
    * null follows the host's active account. Absent from older hosts.
    */
   claude_account_id: z.string().nullable().optional(),
+  /** Its sessions' banners, sounds and pushes are silenced. Absent from older hosts. */
+  notifications_muted: z.boolean().optional(),
 });
 export type RemoteProject = z.infer<typeof RemoteProject>;
 
@@ -140,6 +142,8 @@ export const RemoteSession = z.object({
   pull_request: SessionPullRequest.nullable().optional(),
   /** An agent is woken on this PR's CI results, conflicts and comments. Absent on older hosts. */
   pull_request_watched: z.boolean().optional(),
+  /** Its banners, sounds and pushes are silenced; its project's mute is on the project. Absent on older hosts. */
+  notifications_muted: z.boolean().optional(),
   /** Layers in the branch stack its checkout belongs to. Absent on older hosts. */
   stack_layers: z.number().int().optional(),
   /** Done (true) or any other set status (false); null follows the pull request. Kept for older clients. */

@@ -1761,6 +1761,7 @@ export const MethodResult = {
   "projects.reorder": z.object({ accepted: z.boolean() }),
   "projects.set_folder_appearance": z.object({ accepted: z.boolean() }),
   "projects.set_color": z.object({ accepted: z.boolean() }),
+  "projects.set_muted": z.object({ accepted: z.boolean() }),
   "projects.base_branches": z.object({
     local: z.array(z.string()),
     /** Every `origin/<name>` ref, including names that also exist locally. */

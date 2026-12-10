@@ -2965,6 +2965,12 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class SetProjectMutedParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("muted") val muted: Boolean,
+  )
+
+  @Serializable
   data class SetSessionBaseBranchParams(
     @SerialName("id") val id: String,
     @SerialName("baseBranch") val baseBranch: String,
@@ -2981,6 +2987,12 @@ object CommandsTypes {
   data class SetSessionDesignRefsParams(
     @SerialName("sessionId") val sessionId: String,
     @SerialName("refs") val refs: List<DesignRef>,
+  )
+
+  @Serializable
+  data class SetSessionMutedParams(
+    @SerialName("id") val id: String,
+    @SerialName("muted") val muted: Boolean,
   )
 
   @Serializable
@@ -4553,11 +4565,15 @@ object Commands {
 
   object SetProjectFolderAppearance : RemoteCommand<CommandsTypes.SetProjectFolderAppearanceParams, IgnoredResult>("set_project_folder_appearance", "admin", serializer(), serializer())
 
+  object SetProjectMuted : RemoteCommand<CommandsTypes.SetProjectMutedParams, IgnoredResult>("set_project_muted", "admin", serializer(), serializer())
+
   object SetSessionBaseBranch : RemoteCommand<CommandsTypes.SetSessionBaseBranchParams, IgnoredResult>("set_session_base_branch", "admin", serializer(), serializer())
 
   object SetSessionClaudeAccount : RemoteCommand<CommandsTypes.SetSessionClaudeAccountParams, JsonElement>("set_session_claude_account", "admin", serializer(), serializer())
 
   object SetSessionDesignRefs : RemoteCommand<CommandsTypes.SetSessionDesignRefsParams, IgnoredResult>("set_session_design_refs", "admin", serializer(), serializer())
+
+  object SetSessionMuted : RemoteCommand<CommandsTypes.SetSessionMutedParams, IgnoredResult>("set_session_muted", "admin", serializer(), serializer())
 
   object SetUsagePrices : RemoteCommand<CommandsTypes.SetUsagePricesParams, UsagePrices>("set_usage_prices", "admin", serializer(), serializer())
 
@@ -4652,6 +4668,8 @@ object Commands {
   object StopTerminal : RemoteCommand<CommandsTypes.StopTerminalParams, IgnoredResult>("stop_terminal", "admin", serializer(), serializer())
 
   object SubmitAgentMessage : RemoteCommand<CommandsTypes.SubmitAgentMessageParams, CommandsTypes.SubmitAgentMessageResult>("submit_agent_message", "admin", serializer(), serializer())
+
+  object SwitchAgentRunner : RemoteCommand<CommandsTypes.SwitchAgentRunnerParams, CommandsTypes.SwitchAgentRunnerResult>("switch_agent_runner", "admin", serializer(), serializer())
 
   object TeammateAddDuty : RemoteCommand<CommandsTypes.TeammateAddDutyParams, Automation>("teammate_add_duty", "admin", serializer(), serializer())
 

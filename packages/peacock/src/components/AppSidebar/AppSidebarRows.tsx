@@ -1,5 +1,6 @@
 import type { DragEvent, KeyboardEvent, MouseEvent, ReactNode } from "react";
 import {
+  BellOffIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   PauseIcon,
@@ -24,6 +25,19 @@ function activateOnKey(action?: () => void) {
   };
 }
 
+function MutedMark() {
+  return (
+    <span
+      aria-label="Notifications muted"
+      className={styles.mutedIcon}
+      role="img"
+      title="Notifications muted"
+    >
+      <BellOffIcon size={11} />
+    </span>
+  );
+}
+
 export interface AppSidebarProjectHeaderProps {
   name: string;
   /** The repo root: colours the badge, and the tooltip. */
@@ -46,6 +60,8 @@ export interface AppSidebarProjectHeaderProps {
   onToggleCollapsed?: () => void;
   onNewSession?: () => void;
   onClick?: () => void;
+  /** Its notifications are muted: a bell-slash after the name. */
+  muted?: boolean;
   /** Extra marks after the name (host, drive). */
   marks?: ReactNode;
   /** Right-click: the caller opens its menu at the pointer. */
@@ -76,6 +92,7 @@ export function AppSidebarProjectHeader({
   onToggleCollapsed,
   onNewSession,
   onClick,
+  muted,
   marks,
   onContextMenu,
   onDragStart,
@@ -127,6 +144,7 @@ export function AppSidebarProjectHeader({
         )}
       </span>
       <span className={styles.projectName}>{name}</span>
+      {muted && <MutedMark />}
       {marks}
       {(ahead > 0 || behind > 0) && (
         <span className={styles.sync}>
@@ -176,6 +194,8 @@ export interface AppSidebarSessionRowProps {
   paused?: boolean;
   /** A trailing note instead of the age, e.g. "Waiting" or "Setting up". */
   note?: string;
+  /** Its notifications are muted: a bell-slash before the age. */
+  muted?: boolean;
   onClick?: () => void;
   /** Right-click: the caller opens its menu at the pointer. */
   onContextMenu?: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -193,6 +213,7 @@ export function AppSidebarSessionRow({
   unavailable,
   paused,
   note,
+  muted,
   workflowStatus,
   onClick,
   onContextMenu,
@@ -222,6 +243,7 @@ export function AppSidebarSessionRow({
         <span className={styles.sessionTitle}>{title}</span>
         {subtitle && <span className={styles.sessionSubtitle}>{subtitle}</span>}
       </span>
+      {muted && <MutedMark />}
       {workflowStatus && <SessionStatusIcon status={workflowStatus} />}
       {(note ?? age) && <span className={styles.age}>{note ?? age}</span>}
     </button>
