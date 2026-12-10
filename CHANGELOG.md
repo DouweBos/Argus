@@ -1,5 +1,18 @@
 # argus
 
+## 0.92.0
+
+### Minor Changes
+
+- b55db44: Pick a default Claude account per project in Project Settings. New sessions in that project run as it unless you choose another account, and the composer shows it as the project default.
+- b55db44: Project settings now live in Argus instead of a file in your repo. A checked-in `.argus.json` is imported once and then left alone; share settings with Export and Import in Project Settings.
+
+### Patch Changes
+
+- 6043483: Paths to images, videos and PDFs in an agent's reply are links, so clicking one opens it.
+- 28beb2c: In Slack, proposal cards and the "which project" question are shown only to the person who asked, so they no longer fill the thread for everyone.
+- 5f49a1a: Mentioning Argus in a Slack thread it's already working in catches it up on everything said since its last turn, images included, instead of only your message.
+
 ## 0.91.0
 
 ### Minor Changes
