@@ -6,6 +6,7 @@
 import type { SlackBlock, ThreadReply } from "./api";
 import type { SlackBotDeps } from "./deps";
 import type { SlackConfig, SlackIdentity } from "./store";
+import type { SlackFileRef } from "./threads";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -242,17 +243,20 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
       return [...on];
     },
     statuses,
-    /** Set a thread's earlier messages: `[ts, user, text]`. */
-    setHistory: (threadTs: string, messages: [string, string, string][]) => {
+    /** Set a thread's earlier messages: `[ts, user, text, files?]`. */
+    setHistory: (
+      threadTs: string,
+      messages: [string, string, string, SlackFileRef[]?][],
+    ) => {
       history.set(
         threadTs,
-        messages.map(([ts, user, text]) => ({
+        messages.map(([ts, user, text, files]) => ({
           ts,
           user,
           bot: false,
           username: null,
           text,
-          files: [],
+          files: files ?? [],
         })),
       );
     },

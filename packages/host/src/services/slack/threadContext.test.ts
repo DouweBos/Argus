@@ -234,6 +234,67 @@ describe("replies in a thread", () => {
     expect(slack.continued).toEqual([]);
   });
 
+  it("catches a mention up on what others said since the agent's last turn", async () => {
+    const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
+    const bot = await started(slack);
+    const shot = {
+      url: "https://files.slack.com/shot.png",
+      mimetype: "image/png",
+      name: "image.png",
+    };
+    slack.setHistory("1.1", [
+      ["1.1", OWNER, `<@${BOT_USER}> fix it`],
+      ["1.15", BOT_USER, "Fixed."],
+      ["1.2", STRANGER, `<@${BOT_USER}> don't embarrass me`],
+      ["1.3", "UJASON", "Just got a DM from Argus", [shot]],
+      ["1.4", STRANGER, "Not wrong"],
+    ]);
+    await bot.handleEnvelope(
+      channelMessage("stranger chiming in", {
+        user: STRANGER,
+        thread_ts: "1.1",
+        ts: "1.2",
+      }),
+    );
+    await bot.handleEnvelope(
+      mention("you shouldn't tell others this", {
+        thread_ts: "1.1",
+        ts: "1.5",
+      }),
+    );
+
+    const sent = slack.continued[0]!;
+    expect(sent.text).toContain("since your last turn");
+    expect(sent.text).toContain("Someone: Just got a DM from Argus");
+    expect(sent.text).toContain("[attached: image.png]");
+    expect(sent.text).toContain("Someone: Not wrong");
+    expect(sent.text).not.toContain("fix it");
+    expect(sent.text).not.toContain("Fixed.");
+    expect(sent.text.trim().endsWith("you shouldn't tell others this")).toBe(
+      true,
+    );
+    expect(sent.images).toBe(1);
+    expect(slack.deps.api.download).toHaveBeenCalledWith(
+      shot.url,
+      expect.any(Number),
+    );
+
+    // The next mention starts where this one left off.
+    slack.setHistory("1.1", [
+      ["1.1", OWNER, `<@${BOT_USER}> fix it`],
+      ["1.4", STRANGER, "Not wrong"],
+      ["1.5", OWNER, `<@${BOT_USER}> you shouldn't tell others this`],
+      ["1.6", STRANGER, "let's keep the header blue"],
+    ]);
+    await bot.handleEnvelope(
+      mention("update the spec with that", { thread_ts: "1.1", ts: "1.7" }),
+    );
+    const next = slack.continued[1]!.text;
+    expect(next).toContain("Someone: let's keep the header blue");
+    expect(next).not.toContain("Not wrong");
+    expect(next).not.toContain("tell others");
+  });
+
   it("names the people a message tags, without an @ or their ID", async () => {
     const slack = fakeSlack(vi.fn, { defaultProject: "/work/web" });
     const bot = new SlackBot(slack.deps);

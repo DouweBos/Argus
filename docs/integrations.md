@@ -371,6 +371,10 @@ left off.
 - **Mention Argus in an ongoing thread** and it reads the discussion so far
   (up to the last 50 messages) along with your message, so "make it so" or a
   bare mention works. Names come through, Slack formatting doesn't.
+- **Mention Argus again later** and it catches up on everything said since
+  its last turn, by anyone, so "update the spec with what we just discussed"
+  works. Images posted in those messages go along too. What someone not
+  allowed to use Argus says is read as context, never as a request.
 - **Leave thread** on a reply in a channel takes Argus out of the thread:
   replies there stop reaching the agent, so people can keep talking. Mention
   Argus again to bring it back; it catches up on what was said since it left.

@@ -53,6 +53,8 @@ export interface SlackThread {
    * mentioned again. `since` is a Slack ts, to catch up on what was said after.
    */
   left?: { since: string } | null;
+  /** The last Slack message handed to the agent, so the next one brings what was said since. */
+  seenUntil?: string | null;
   /**
    * Other people talk in the thread, so Argus answers only mentions, the
    * starter's included. Set when someone else posts, or Argus joined mid-discussion.

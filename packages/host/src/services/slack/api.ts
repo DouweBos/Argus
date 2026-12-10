@@ -3,6 +3,7 @@
  * `Authorization` header; errors carry Slack's error code, never the token.
  */
 
+import type { SlackFileRef } from "./threads";
 import type { SlackChannel } from "@argus/remote-protocol";
 
 export type FetchLike = typeof fetch;
@@ -41,7 +42,7 @@ export interface ThreadReply {
   /** A bot message's display name. */
   username: string | null;
   text: string;
-  files: string[];
+  files: SlackFileRef[];
 }
 
 export interface PostedMessage {
@@ -296,7 +297,12 @@ export class SlackApi {
         username?: string;
         text?: string;
         ts?: string;
-        files?: { name?: string }[];
+        files?: {
+          name?: string;
+          mimetype?: string;
+          url_private_download?: string;
+          url_private?: string;
+        }[];
       }[];
     };
     if (!json.ok) {
@@ -315,7 +321,11 @@ export class SlackApi {
               bot: Boolean(m.bot_id),
               username: m.username ?? null,
               text: m.text ?? "",
-              files: (m.files ?? []).map((f) => f.name ?? "file"),
+              files: (m.files ?? []).map((f) => ({
+                url: f.url_private_download ?? f.url_private ?? "",
+                mimetype: f.mimetype ?? "",
+                name: f.name ?? "file",
+              })),
             },
           ]
         : [],

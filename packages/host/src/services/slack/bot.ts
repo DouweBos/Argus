@@ -44,7 +44,7 @@ import {
 } from "./routing";
 import { newClaimCode } from "./store";
 import { ThreadButtons } from "./threadButtons";
-import { mentionContext } from "./threadContext";
+import { mentionContext, type ThreadSoFar } from "./threadContext";
 
 const SEEN_LIMIT = 1000;
 
@@ -204,24 +204,34 @@ export class SlackBot {
   }
 
   private async routeAndSend(
-    message: SlackMessage,
+    received: SlackMessage,
     kind: MessageKind,
   ): Promise<void> {
+    let message = received;
     const root = message.threadTs ?? message.ts;
     const where = { channel: message.channel, threadTs: root };
     const hasImages = message.files.some((f) => IMAGE_TYPES.has(f.mimetype));
-    let earlier: { text: string; count: number } | null = null;
+    let earlier: ThreadSoFar | null = null;
     const track = (
       outcome: Parameters<
         SlackBotDeps["telemetry"]["messageHandled"]
       >[0]["outcome"],
-    ): void =>
+    ): void => {
       this.deps.telemetry.messageHandled({
         kind,
         outcome,
         has_images: hasImages,
         thread_context: earlier !== null,
       });
+      // The agent has the thread up to here; the next message catches up from it.
+      if (
+        outcome !== "refused" &&
+        outcome !== "claimed" &&
+        this.deps.threads.get(where.channel, root)
+      ) {
+        this.deps.threads.put(where.channel, root, { seenUntil: message.ts });
+      }
+    };
 
     if (message.isDm && (await this.tryClaim(message, where))) {
       track("claimed");
@@ -247,6 +257,10 @@ export class SlackBot {
     const botUserId = this.deps.identity()?.botUserId ?? "";
     const thread = this.deps.threads.get(message.channel, root);
     earlier = await mentionContext(this.deps, message, thread);
+    if (earlier && earlier.images.length > 0) {
+      // The message's own images come first under the per-turn cap.
+      message = { ...message, files: [...message.files, ...earlier.images] };
+    }
     const typed = slackTextToPlain(
       await withMentionNames(stripBotMention(message.text, botUserId), (id) =>
         this.deps.api.userName(id),
