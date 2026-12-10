@@ -161,7 +161,7 @@ public final class AccountStore {
   ///   - http: the transport to the service; tests pass a fake.
   public init(
     auth: any AccountAuthenticating,
-    vault: any AccountVaultStore = KeychainAccountVault(),
+    vault: (any AccountVaultStore)? = nil,
     deviceKind: String,
     deviceName: @escaping () -> String,
     app: AccountMemberAppIdentity = .argus,
@@ -173,7 +173,7 @@ public final class AccountStore {
     subjectPollInterval: Duration = .seconds(2)
   ) {
     self.auth = auth
-    vaultStore = vault
+    vaultStore = vault ?? KeychainAccountVault(app: app)
     self.deviceKind = deviceKind
     self.deviceName = deviceName
     self.app = app

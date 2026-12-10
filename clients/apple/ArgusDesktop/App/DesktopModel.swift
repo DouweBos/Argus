@@ -152,7 +152,7 @@ final class DesktopModel {
         return MemoryAccountVault(fixtureVault(deviceName: name))
       }
     #endif
-    return usesKeychain ? KeychainAccountVault() : MemoryAccountVault()
+    return usesKeychain ? KeychainAccountVault(app: .argus) : MemoryAccountVault()
   }
 
   #if DEBUG

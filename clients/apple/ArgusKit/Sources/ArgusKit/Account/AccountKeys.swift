@@ -160,9 +160,19 @@ public struct KeychainAccountVault: AccountVaultStore {
   private let keystore: Keystore
   private let item: String
 
-  public init(keystore: Keystore = Keystore(), item: String = "argus.account") {
+  public init(keystore: Keystore = Keystore(), item: String) {
     self.keystore = keystore
     self.item = item
+  }
+
+  /// One item per app: apps from the same team share the Mac's login keychain, and two
+  /// apps on one item would be one account member, signing each other out.
+  public init(app: AccountMemberAppIdentity, keystore: Keystore = Keystore()) {
+    self.init(keystore: keystore, item: Self.item(for: app))
+  }
+
+  public static func item(for app: AccountMemberAppIdentity) -> String {
+    "\(app.id).account"
   }
 
   public func load() async -> AccountVault {

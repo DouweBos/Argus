@@ -64,6 +64,10 @@ change it: approval prompts read _Proteus runner on Douwe's MacBook wants to
 join_ or _Argus on Douwe's iPhone_, and the account's device and computer lists
 show each member's app. Members from before apps show as Argus.
 
+Each app keeps its member key in a keychain item of its own (`<app>.account`),
+so two apps on one Mac are two members: signing one out leaves the other on the
+account.
+
 ### Adding a phone or a Mac
 
 The first device you sign in with sets up the account. Every device after it
