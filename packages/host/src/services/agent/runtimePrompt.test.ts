@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 const tools = vi.hoisted(() => ({ deviceControl: true, macosApps: false }));
 vi.mock("../tools/state", () => ({
@@ -183,11 +184,9 @@ describe("resolveRuntimePlatforms", () => {
     ]).toEqual(["tvos"]);
   });
 
-  it("ignores a legacy platforms key in .argus.json", () => {
-    const repoRoot = repoWith({
-      ".argus.json": JSON.stringify({ platforms: ["web"] }),
-      "go.mod": "module x",
-    });
+  it("ignores a legacy platforms key in the project settings", () => {
+    const repoRoot = repoWith({ "go.mod": "module x" });
+    saveHostArgusConfig(repoRoot, { platforms: ["web"] });
     expect(resolveRuntimePlatforms({ ...base, repoRoot }).size).toBe(0);
   });
 

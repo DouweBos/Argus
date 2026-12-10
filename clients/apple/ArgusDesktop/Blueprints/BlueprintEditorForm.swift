@@ -48,7 +48,7 @@ struct BlueprintEditorForm: View {
       Text(
         form.scaffold == .githubTemplate && !form.githubEnabled
           ? "Without GitHub, the template's files start a local repository with no history."
-          : "Project settings are the reference's .argus.json: setup commands, run commands and more.")
+          : "Copies the reference's project settings: setup commands, run commands and more.")
     }
   }
 

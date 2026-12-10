@@ -26,7 +26,7 @@ public enum CompareRunState: String, Codable, Hashable, Sendable {
   case running, passed, failed
 }
 
-/// A `.argus.json` run command a slot has started.
+/// A project run command a slot has started.
 public struct CompareRunCommand: Codable, Hashable, Sendable {
   public var title: String
   public var state: CompareRunState

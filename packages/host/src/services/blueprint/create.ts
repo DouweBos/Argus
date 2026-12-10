@@ -319,7 +319,7 @@ function register(run: BlueprintRun, plan: BlueprintPlan): void {
     const { config } = getProjectConfig(source);
     // Related projects are the reference list, added below with paths from here.
     const { related_projects: _related, ...copied } = config;
-    saveProjectConfig(plan.repoRoot, copied, Object.keys(copied));
+    saveProjectConfig(plan.repoRoot, copied);
   } else {
     writeArgusJson(plan.repoRoot, suggestArgusJson(plan.repoRoot).config);
   }

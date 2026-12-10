@@ -28,19 +28,25 @@ export function ComposerOverflowMenu({
   const activeId = useClaudeAccountsStore((s) => s.activeId);
   const refresh = useClaudeAccountsStore((s) => s.refresh);
   const setAgentAccount = useClaudeAccountsStore((s) => s.setAgentAccount);
-  const pinned = useProjectsStore((s) => {
+  const session = useProjectsStore((s) => {
     if (!sessionId) {
       return null;
     }
     for (const sessions of Object.values(s.sessionsByRepo)) {
-      const session = sessions.find((x) => x.id === sessionId);
-      if (session) {
-        return session.claude_account_id ?? null;
+      const found = sessions.find((x) => x.id === sessionId);
+      if (found) {
+        return found;
       }
     }
 
     return null;
   });
+  const pinned = session?.claude_account_id ?? null;
+  const projectAccountId = useProjectsStore(
+    (s) =>
+      s.projects.find((p) => p.repo_root === session?.repo_root)
+        ?.claude_account_id ?? null,
+  );
 
   useEffect(() => {
     if (ready && accounts === null) {
@@ -49,8 +55,8 @@ export function ComposerOverflowMenu({
   }, [ready, accounts, refresh]);
 
   const options = useMemo(
-    () => accountPickerOptions(accounts ?? [], activeId),
-    [accounts, activeId],
+    () => accountPickerOptions(accounts ?? [], activeId, projectAccountId),
+    [accounts, activeId, projectAccountId],
   );
   if (!sessionId || !accounts || !offersAccountPicker(accounts)) {
     return null;

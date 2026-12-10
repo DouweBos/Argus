@@ -78,7 +78,7 @@ struct JSONPreviewSection: View {
   var body: some View {
     SectionIntro(
       title: "JSON preview",
-      text: "The effective config in .argus.json format, as Export… writes it. Saving stores what differs from a checked-in .argus.json on this Mac.")
+      text: "This project's settings as JSON, as Export writes them.")
     Section {
       Text(settings.previewJSON)
         .font(.scaled(size: 12, design: .monospaced))

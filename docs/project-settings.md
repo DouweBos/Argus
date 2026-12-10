@@ -1,42 +1,30 @@
 # Project settings
 
-Each project's settings are stored by Argus on this Mac — you never have to
-create, edit or commit a file in your repo. If the repo has a checked-in
-`.argus.json`, Argus reads it too and layers this Mac's settings over it, so a
-team can share a baseline while each person keeps their own changes.
-
-|                          | Lives at                                            | Shared?         | Use for                                       |
-| ------------------------ | --------------------------------------------------- | --------------- | --------------------------------------------- |
-| Project config           | this Mac (`$ARGUS_HOME/user-project-settings.json`) | no              | everything below; what Project Settings saves |
-| `.argus.json` (optional) | repo root                                           | yes (commit it) | a team baseline, read-only to Argus           |
-
-The effective config is the checked-in `.argus.json` (if any) with this
-Mac's config merged over it:
-
-- `setup.copy` / `setup.symlink` — combined, deduplicated by path (an entry
-  on this Mac replaces the repo's entry for the same path, e.g. to add an
-  `exclude`). `setup.commands` and `terminals` are combined without repeats.
-- `related_projects` (by path), `browser_presets` (by id) and
-  `release_note_patterns` (by glob) are combined; this Mac wins on a
-  collision.
-- `run`, `workspace_env`, `protected_branches` and `simulator_deeplinks` —
-  this Mac's list replaces the repo's when it has entries.
-- Everything else (`browser_url`, `llm`, `tools`, `automations`,
-  …) — this Mac's value wins when set.
-
-Because lists from the repo are combined rather than replaced, an entry that
-comes from the checked-in `.argus.json` can't be removed on this Mac — change
-the file for that.
+Each project's settings are stored by Argus on this computer
+(`$ARGUS_HOME/user-project-settings.json`), per project — you never create,
+edit or commit a file in your repo, and Argus never reads one. Edit them in
+**Project Settings**; share them with **Export** and **Import**.
 
 For app-level (machine-local) preferences, see
 [app-settings.md](./app-settings.md).
 
+### Migrating from a checked-in `.argus.json`
+
+Older versions read a `.argus.json` checked into the repo root and layered the
+settings stored on this computer over it. The first time Argus reads a project
+that still has one, it imports the file once: its settings are merged under
+whatever is already stored (what you set on this computer wins; lists like
+`setup.copy` and `terminals` are combined, as before), so nothing you saw
+changes. After that the file is never read again, even if it changes — remove
+it from the repo whenever you like. A file that isn't valid is skipped and
+logged; bring its contents in with **Import** after fixing it.
+
 ### Migrating from `.argus.local.json`
 
 `.argus.local.json` is retired. The first time Argus reads a project that has
-one and no settings stored on this Mac yet, it imports the file into this
-Mac's project config (and logs that it did). After that the file is ignored —
-delete it whenever you like.
+one and no settings stored yet, it imports the file into the project's stored
+settings (and logs that it did). After that the file is ignored — delete it
+whenever you like.
 
 ---
 
@@ -48,7 +36,7 @@ Browser, Deep links, Branch protection, Release notes, Agent, LLM,
 Related projects, Automations and Tools, plus the personal Branch prefix and
 Worktree location (see
 [per-project personal settings](./app-settings.md#per-project-personal-settings))
-and a JSON preview of the effective config.
+and a JSON preview of the project's settings.
 
 On Windows and Linux, right-click a project in the sidebar → _Project
 Settings_. Its sheet covers Setup and Teardown, Run commands and Terminals,
@@ -57,31 +45,24 @@ background fetch, usage limits and Tools, Reusable folders, Automations, and
 the personal Branch prefix. Deep links, browser presets, release notes and
 disk cleanup rules are edited from the Mac for now; saving keeps them as they are.
 
-The sheet always shows the effective config. When the repo has a checked-in
-`.argus.json`, each section notes whether its values come from that file or
-were changed on this Mac. **Saving never writes the repo**: Argus stores on
-this Mac the top-level keys you edited, plus any already stored here — even
-when a value matches the checked-in `.argus.json`, so what you set stays set
-if the repo file later changes or loses it. Keys you never touched aren't
-stored, so the team's later changes to them still come through.
+**Saving never writes the repo**: Argus stores what the sheet shows as the
+project's settings.
 
 ### Export and import
 
-- **Export** saves the effective config as a file in `.argus.json` format —
-  to share it, check it in as a team baseline, or move it to another Mac.
-- **Import** reads such a file, validates it the same way Argus validates
-  `.argus.json`, and — after you confirm — replaces this Mac's config for the
-  project with it. Every key in the file is stored on this Mac, including ones
-  that match the checked-in `.argus.json`. A checked-in `.argus.json` is left
-  as it is.
+- **Export** saves the project's settings as an `argus.json` file — to share
+  them with a teammate or move them to another computer.
+- **Import** reads such a file, validates it, and — after you confirm —
+  replaces the project's stored settings with it.
 
 Both are host commands too (`export_project_config`, `import_project_config`,
 alongside `get_project_config` and `save_project_config`), so they can be
 scripted. Project settings aren't shown on the iPhone, so these aren't
 exposed over the remote gateway.
 
-Onboarding's "generate a config" step and the `add_related_project` agent
-tool also save to this Mac, never to the repo.
+Onboarding's "generate a config" step, a blueprint's new project and the
+`add_related_project` agent tool also save to the stored settings, never to the
+repo.
 
 | Field                                       | Editable in dialog?     |
 | ------------------------------------------- | ----------------------- |
@@ -97,6 +78,7 @@ tool also save to this Mac, never to the repo.
 | `new_agent_workspace`                       | yes (Agent)             |
 | `auto_continue_on_limit`                    | yes (Agent)             |
 | `auto_switch_account_on_limit`              | yes (Agent)             |
+| `claude_account_id`                         | yes (Agent)             |
 | `protected_branches`, `default_base_branch` | yes (Branch protection) |
 | `protect_default_branch`                    | yes (Branch protection) |
 | `one_session_per_stack`                     | yes (Branch protection) |
@@ -126,6 +108,7 @@ tool also save to this Mac, never to the repo.
   "new_agent_workspace": "worktree",
   "auto_continue_on_limit": false,
   "auto_switch_account_on_limit": false,
+  "claude_account_id": null,
   "protected_branches": ["main", "master"],
   "protect_default_branch": false,
   "one_session_per_stack": true,
@@ -574,6 +557,32 @@ never to another runner. With no account to move to, the agent waits, and
 
 ---
 
+## `claude_account_id` — the project's default Claude account
+
+The Claude account new sessions and agents in this project run as when nothing
+more specific is picked. Which account an agent runs as is decided in order:
+
+1. the session's own account, picked from the composer's account menu;
+2. the project's `claude_account_id`;
+3. the app's active account (Settings → Accounts).
+
+An account that isn't signed in on this computer, or that needs a re-login,
+is skipped, so the agent runs as the active account instead. Unset, sessions
+follow the active account. `auto_switch_account_on_limit` still moves an agent
+off the project's account when that account's limit is spent.
+
+Pick it in **Project Settings → Agent → Claude account** (on the Mac, Windows
+and Linux). The start composer's account menu then shows **Project default**,
+naming the account, where it otherwise says the computer's default. The id is
+the one Argus gives each signed-in account, so a value imported from another
+computer only applies once the same account is signed in here.
+
+```jsonc
+"claude_account_id": "work"
+```
+
+---
+
 ## `release_note_patterns` — surface text-file release notes
 
 Glob patterns (repo-root relative) describing release-note files that
@@ -715,7 +724,7 @@ Tools (Device recording, Device control, Device debug, UI inspector, macOS apps)
 
 Effective enable = the user has the tool on **and** this list doesn't contain it. The mask is one-way: a project cannot force-enable a tool a developer has turned off in their personal settings.
 
-Edit via **Project Settings → Tools** — the dialog lists every tool and toggles them straight into this field. Put it in a checked-in `.argus.json` to have the mask travel with the repo.
+Edit via **Project Settings → Tools** — the dialog lists every tool and toggles them straight into this field. Export the project's settings to hand the mask to a teammate.
 
 Valid ids: `device-recording`, `device-inspector`, `device-control`, `device-debug`, `macos-apps`. Unknown ids are ignored (no error, no warning) so the field tolerates renames across releases.
 

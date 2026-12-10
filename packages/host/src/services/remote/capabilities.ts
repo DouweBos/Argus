@@ -139,6 +139,7 @@ import {
   setAgentPinned,
   setHistoryPinned,
 } from "../agent/pins/pins";
+import { projectDefaultAccount } from "../agent/projectAccount";
 import { pinSessionAccount } from "../agent/sessionAccountPin";
 import { getStartOptions } from "../agent/startOptions";
 import {
@@ -941,7 +942,7 @@ function requireSession(id: string): void {
 /**
  * Reject a client-supplied repo root that isn't a registered project, so a
  * remote can't point session listing/creation at an arbitrary repo on disk
- * (whose `.argus.json` setup pipeline would otherwise run on create).
+ * (whose project setup pipeline would otherwise run on create).
  */
 function requireKnownRepoRoot(repoRoot: string): void {
   if (!collectAllProjects().some((p) => p.path === repoRoot)) {
@@ -1075,6 +1076,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       folder_id: folderOf.get(p.path) ?? null,
       color: colors[p.path] ?? null,
       icon_png: cachedProjectIcon(p.path),
+      claude_account_id: projectDefaultAccount(p.path),
     }));
     const folders = listProjectFolders().map(({ id, name, color, icon }) => ({
       id,

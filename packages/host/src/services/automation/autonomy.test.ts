@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 const { createAutomation, resetAutomationCache } = await import("./manager");
 const { perProjectAutonomyLines, resolveHostAutonomy, resolvePolicy } =
@@ -29,11 +30,7 @@ function seedAppSettings(settings: Record<string, unknown>): void {
 }
 
 function writeProjectConfig(config: Record<string, unknown>): void {
-  fs.writeFileSync(
-    path.join(repoRoot, ".argus.json"),
-    JSON.stringify(config),
-    "utf8",
-  );
+  saveHostArgusConfig(repoRoot, config);
 }
 
 function newAutomation(overrides: Record<string, unknown> = {}): Automation {

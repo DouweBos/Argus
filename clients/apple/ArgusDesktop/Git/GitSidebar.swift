@@ -75,7 +75,7 @@ struct GitSidebar: View {
     model.navigate(.sessionGit(id: session.id, view: route))
   }
 
-  /// Pins and archives on the host, protected branches and the base from `.argus.json`, and routes for the rest.
+  /// Pins and archives on the host, protected branches and the base from the project settings, and routes for the rest.
   private func host(_ actions: RefActions) -> GitRefsHost {
     let marks = actions.marks
     var host = GitRefsHost()

@@ -26,7 +26,7 @@ class RuntimeServices private constructor(val host: HostStore) {
 
   fun session(sessionId: String): RemoteSession? = host.sessionsByRepo.value.values.flatten().firstOrNull { it.id == sessionId }
 
-  /** The browser's start URL and viewports from the repo's `.argus.json`, loaded first. */
+  /** The browser's start URL and viewports from the project settings, loaded first. */
   suspend fun loadBrowserProject(repoRoot: String?): BrowserProject? {
     repoRoot ?: return null
     terminals.loadConfig(repoRoot)

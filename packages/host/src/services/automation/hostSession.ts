@@ -44,7 +44,7 @@ function pinnedAccount(
 function hostSession(id: string, options: HostSessionOptions): Session {
   const dir = automationRunDir(options.automationId, options.runId);
 
-  // No `.argus.json` level: the run dir is not a repo, so the cascade is the
+  // No project level: the run dir is not a repo, so the cascade is the
   // automation's own pick, then the app default.
   const appDefault = loadAppSettings().default_llm ?? undefined;
   const { runner, defaultModel } = resolveRunnerForSession({

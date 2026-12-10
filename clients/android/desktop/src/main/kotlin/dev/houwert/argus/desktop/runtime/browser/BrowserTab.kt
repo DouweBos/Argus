@@ -11,7 +11,7 @@ import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
 import dev.houwert.argus.desktopkit.browser.BrowserTab
 
-/** The runtime panel's browser, started from the session's project's `.argus.json`. */
+/** The runtime panel's browser, started from the session's project settings. */
 @Composable
 fun BrowserTab(scope: RuntimeTabScope) {
   val host = scope.context.host

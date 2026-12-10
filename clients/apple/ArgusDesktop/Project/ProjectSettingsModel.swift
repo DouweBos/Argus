@@ -4,8 +4,7 @@ import Foundation
 import Observation
 
 /// One project's settings while the sheet is open: the config draft over the
-/// effective config it came from (a checked-in `.argus.json` with this Mac's
-/// layer over it), and the personal settings kept on this Mac.
+/// config the host stores for the project, and the personal settings kept on this Mac.
 @MainActor
 @Observable
 final class ProjectSettingsModel {
@@ -13,11 +12,6 @@ final class ProjectSettingsModel {
   var draft = ArgusConfigDraft()
   private(set) var initial = ArgusConfigDraft()
   private(set) var raw: [String: JSONValue] = [:]
-  /// Whether the repo has a checked-in `.argus.json`, and which top-level keys
-  /// it and this Mac set.
-  private(set) var repoFile = false
-  private(set) var repoKeys: Set<String> = []
-  private(set) var hostKeys: Set<String> = []
   private(set) var transferring = false
   private(set) var loaded = false
   private(set) var saving = false
@@ -67,29 +61,13 @@ final class ProjectSettingsModel {
     automationWorktreeDefault = storage.automationAppBase ?? storage.root
   }
 
-  /// Where a section's keys come from.
-  func source(of keys: [String]) -> ConfigSource {
-    guard repoFile else { return .mac }
-    let fromRepo = !repoKeys.isDisjoint(with: keys)
-    let onMac = !hostKeys.isDisjoint(with: keys)
-    switch (fromRepo, onMac) {
-    case (true, true): return .overridden
-    case (true, false): return .repo
-    case (false, true): return .mac
-    case (false, false): return .unset
-    }
-  }
-
   private func apply(_ project: ArgusProtocol.ProjectConfig) {
     raw = project.config
-    repoFile = project.repoFile
-    repoKeys = Set(project.repoKeys)
-    hostKeys = Set(project.hostKeys)
     draft = ArgusConfigDraft(raw: raw)
     initial = draft
   }
 
-  /// The saved config as `.argus.json` text, for Export….
+  /// The saved config as the text of an `argus.json` file, for Export.
   func exportText(_ backend: HostRouter) async -> String? {
     transferring = true
     defer { transferring = false }
@@ -101,7 +79,7 @@ final class ProjectSettingsModel {
     }
   }
 
-  /// Replaces this Mac's config with an `.argus.json` file's contents; unsaved edits are dropped.
+  /// Replaces the project's config with an `argus.json` file's contents; unsaved edits are dropped.
   func importConfig(_ content: String, _ backend: HostRouter) async {
     transferring = true
     error = nil
@@ -128,7 +106,7 @@ final class ProjectSettingsModel {
     do {
       apply(
         try await backend.request(
-          ArgusProtocol.Commands.SaveProjectConfig.self, .init(repoRoot: repoRoot, config: out, keys: edited)))
+          ArgusProtocol.Commands.SaveProjectConfig.self, .init(repoRoot: repoRoot, config: out)))
       if autoFetchChanged {
         // Re-arms the fetch timer for open sessions now, not on next launch.
         try await backend.request(
@@ -166,18 +144,6 @@ final class ProjectSettingsModel {
       self.error = HostStore.describe(error)
     }
   }
-}
-
-/// Where a Project Settings section's values come from.
-enum ConfigSource: Equatable {
-  /// The checked-in `.argus.json`.
-  case repo
-  /// This Mac, over the checked-in `.argus.json`.
-  case overridden
-  /// This Mac only.
-  case mac
-  /// Nowhere yet.
-  case unset
 }
 
 #if DEBUG

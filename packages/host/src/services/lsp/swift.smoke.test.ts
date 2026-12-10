@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { addHostEventSink, resetHostEventSinks } from "@argus/host/bus";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 vi.mock("../../state", () => ({
   appState: {
@@ -221,12 +222,9 @@ let package = Package(name: "Lib", targets: [.target(name: "Lib")])
           "dd",
           "build",
         ];
-        fs.writeFileSync(
-          path.join(app, ".argus.json"),
-          JSON.stringify({
-            run: [{ title: "Build", command: `xcodebuild ${build.join(" ")}` }],
-          }),
-        );
+        saveHostArgusConfig(app, {
+          run: [{ title: "Build", command: `xcodebuild ${build.join(" ")}` }],
+        });
         session("app", "app");
         const rel = "App/AppDelegate.swift";
         const text = fs.readFileSync(path.join(app, rel), "utf8");

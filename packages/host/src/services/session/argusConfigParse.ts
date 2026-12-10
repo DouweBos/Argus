@@ -1,5 +1,5 @@
 /**
- * Parsing a `.argus.json`-format object into a config and merging one layer
+ * Parsing a project config object into a config and merging one layer
  * over another. The per-field normalizers live in `argusConfigNormalize.ts`.
  */
 
@@ -49,17 +49,14 @@ export function applyDefaults(config: ArgusConfig): ArgusConfig {
  * Parse raw JSON into a `ArgusConfig`. The `run` field must be an array of
  * `RunCommand` objects — the old string / single-object form is rejected.
  */
-export function parseArgusConfig(
-  parsed: Record<string, unknown>,
-  repoRoot: string,
-): ArgusConfig {
+export function parseArgusConfig(parsed: Record<string, unknown>): ArgusConfig {
   const setup = (parsed.setup as Partial<SetupConfig>) ?? {};
-  const run = normalizeRunCommands(parsed.run, repoRoot);
+  const run = normalizeRunCommands(parsed.run);
 
   return {
     setup: {
-      copy: normalizeSetupEntries(setup.copy, repoRoot, "setup.copy"),
-      symlink: normalizeSetupEntries(setup.symlink, repoRoot, "setup.symlink"),
+      copy: normalizeSetupEntries(setup.copy, "setup.copy"),
+      symlink: normalizeSetupEntries(setup.symlink, "setup.symlink"),
       commands: (setup.commands as string[]) ?? [],
     },
     teardown: normalizeTeardownConfig(parsed.teardown),
@@ -88,6 +85,11 @@ export function parseArgusConfig(
       parsed.auto_switch_account_on_limit != null
         ? Boolean(parsed.auto_switch_account_on_limit)
         : null,
+    claude_account_id:
+      typeof parsed.claude_account_id === "string" &&
+      parsed.claude_account_id.trim() !== ""
+        ? parsed.claude_account_id.trim()
+        : null,
     protect_default_branch:
       parsed.protect_default_branch != null
         ? Boolean(parsed.protect_default_branch)
@@ -98,14 +100,12 @@ export function parseArgusConfig(
         : null,
     release_note_patterns: normalizeReleaseNotePatterns(
       parsed.release_note_patterns,
-      repoRoot,
     ),
     simulator_deeplinks: normalizeSimulatorDeeplinks(
       parsed.simulator_deeplinks,
-      repoRoot,
     ),
     auto_fetch_minutes: normalizeAutoFetchMinutes(parsed.auto_fetch_minutes),
-    llm: normalizeLlmConfig(parsed.llm, repoRoot),
+    llm: normalizeLlmConfig(parsed.llm),
     tools: normalizeToolsConfig(parsed.tools),
     automations: normalizeProjectAutomations(parsed.automations),
     worktree_pool: normalizeWorktreePool(parsed.worktree_pool),
@@ -183,6 +183,8 @@ export function mergeConfig(
       local.auto_continue_on_limit ?? base.auto_continue_on_limit,
     auto_switch_account_on_limit:
       local.auto_switch_account_on_limit ?? base.auto_switch_account_on_limit,
+    claude_account_id:
+      local.claude_account_id ?? base.claude_account_id ?? null,
     protect_default_branch:
       local.protect_default_branch ?? base.protect_default_branch,
     one_session_per_stack:

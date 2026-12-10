@@ -30,6 +30,11 @@ export const RemoteProject = z.object({
    * initials); absent from older hosts.
    */
   icon_png: z.string().nullable().optional(),
+  /**
+   * The Claude account the project's sessions run as when they pin none;
+   * null follows the host's active account. Absent from older hosts.
+   */
+  claude_account_id: z.string().nullable().optional(),
 });
 export type RemoteProject = z.infer<typeof RemoteProject>;
 
@@ -158,7 +163,7 @@ export const RemoteSession = z.object({
   merge_locked: z.boolean().optional(),
   /**
    * On a project root: where an agent started from its home works by default,
-   * from `.argus.json` or else the app setting. Absent elsewhere and on older
+   * from the project settings or else the app setting. Absent elsewhere and on older
    * hosts, which means `current`.
    */
   new_agent_workspace: NewAgentWorkspace.optional(),
@@ -173,7 +178,7 @@ export type RemoteSession = z.infer<typeof RemoteSession>;
 export const RemoteCompareRunState = z.enum(["failed", "passed", "running"]);
 export type RemoteCompareRunState = z.infer<typeof RemoteCompareRunState>;
 
-/** A `.argus.json` run command a compare slot has started. */
+/** A project run command a compare slot has started. */
 export const RemoteCompareRun = z.object({
   title: z.string(),
   state: RemoteCompareRunState,
@@ -779,7 +784,7 @@ export type RemoteGitStatus = z.infer<typeof RemoteGitStatus>;
 export const RemoteTerminal = z.object({
   id: z.string(),
   title: z.string().nullable(),
-  /** The `.argus.json` run command it runs, if it is one. */
+  /** The project run command it runs, if it is one. */
   run_title: z.string().nullable(),
 });
 export type RemoteTerminal = z.infer<typeof RemoteTerminal>;

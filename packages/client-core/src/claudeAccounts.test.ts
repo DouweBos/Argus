@@ -77,6 +77,18 @@ describe("account picker", () => {
     expect(options.map((o) => o.value)).toEqual(["", "w", "h"]);
   });
 
+  it("names the project's signed-in default instead of the computer's", () => {
+    const options = accountPickerOptions([work, home], "h", "w");
+    expect(options[0]).toEqual({
+      value: FOLLOW_DEFAULT_ACCOUNT,
+      name: "Project default",
+      description: "Follows the project: Work",
+    });
+    expect(accountPickerOptions([work, home], "h", "gone")[0].name).toBe(
+      "Default account",
+    );
+  });
+
   it("reads the pin, or the default", () => {
     expect(accountPickerLabel([work, home], "w")).toBe("Work");
     expect(accountPickerLabel([work, home], null)).toBe("Default account");

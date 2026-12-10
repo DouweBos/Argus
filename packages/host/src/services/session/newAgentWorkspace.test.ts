@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveAppSettings } from "../appSettings/store";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 import {
   loadArgusConfig,
   projectSessionFlags,
@@ -56,9 +57,7 @@ describe("new_agent_workspace", () => {
 
   it("lets the project's config override the app setting", () => {
     saveAppSettings({ new_agent_workspace: "worktree" });
-    saveProjectConfig(repo, { new_agent_workspace: "current" }, [
-      "new_agent_workspace",
-    ]);
+    saveProjectConfig(repo, { new_agent_workspace: "current" });
 
     expect(flagged()).toBe("current");
   });
@@ -70,10 +69,7 @@ describe("new_agent_workspace", () => {
   });
 
   it("ignores a value it doesn't know", () => {
-    fs.writeFileSync(
-      path.join(repo, ".argus.json"),
-      JSON.stringify({ new_agent_workspace: "somewhere" }),
-    );
+    saveHostArgusConfig(repo, { new_agent_workspace: "somewhere" });
 
     expect(loadArgusConfig(repo).new_agent_workspace).toBeNull();
     expect(flagged()).toBe("current");

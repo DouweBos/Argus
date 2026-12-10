@@ -3,8 +3,7 @@ import ArgusUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Project Settings: the project's config (stored on this Mac, over a
-/// checked-in `.argus.json` if any) plus its personal settings.
+/// Project Settings: the project's config, stored by the host, plus its personal settings.
 struct ProjectSettingsSheet: View {
   let repoRoot: String
   @Environment(DesktopModel.self) private var model
@@ -42,6 +41,8 @@ struct ProjectSettingsSheet: View {
     .background(theme.bg)
     .modifier(RunnerSetupPresenter(window: .projectSettings))
     .task {
+      // The Agent section picks the project's default account from these.
+      if model.store.claudeAccounts == nil { await model.store.refreshClaudeAccounts() }
       guard !settings.loaded, let backend = model.backend else { return }
       await model.store.loadRunners()
       await settings.load(backend)
@@ -58,7 +59,7 @@ struct ProjectSettingsSheet: View {
       Text(
         settings.isDirty
           ? "The imported file replaces the config stored on this Mac, and your unsaved changes are discarded."
-          : "The imported file replaces the config stored on this Mac. A checked-in .argus.json is left as it is.")
+          : "The imported file replaces the settings stored on this Mac.")
     }
     .onAppear { MacTelemetry.capture(.screenViewed(screen: "/project-settings")) }
     #if DEBUG
@@ -86,17 +87,17 @@ struct ProjectSettingsSheet: View {
       VStack(alignment: .leading, spacing: 2) {
         Text(URL(fileURLWithPath: repoRoot).lastPathComponent).font(.scaled(.headline))
         Text(HostScopedPath.path(repoRoot)).font(.scaled(.caption)).foregroundStyle(theme.textMuted).lineLimit(1).truncationMode(.middle)
-        Label(storedLabel, systemImage: "laptopcomputer").font(.scaled(.caption)).foregroundStyle(theme.textMuted)
+        Label("Saved on this Mac", systemImage: "laptopcomputer").font(.scaled(.caption)).foregroundStyle(theme.textMuted)
       }
       Button("Import", action: importFile)
         .padding(.leading, 12)
         .buttonStyle(.argusBorderless)
         .disabled(!settings.loaded || settings.transferring)
-        .help("Replace this project's config on this Mac with an .argus.json file")
+        .help("Replace this project's settings with an argus.json file")
       Button("Export", action: exportFile)
         .buttonStyle(.argusBorderless)
         .disabled(!settings.loaded || settings.transferring || settings.isDirty)
-        .help(settings.isDirty ? "Save your changes before exporting" : "Save the effective config as an .argus.json file")
+        .help(settings.isDirty ? "Save your changes before exporting" : "Save this project's settings as an argus.json file")
       Spacer()
       if let error = settings.error {
         Text(error).font(.scaled(.caption)).foregroundStyle(theme.error).lineLimit(2)
@@ -122,16 +123,12 @@ struct ProjectSettingsSheet: View {
 }
 
 extension ProjectSettingsSheet {
-  private var storedLabel: String {
-    settings.repoFile ? "Saved on this Mac, over the checked-in .argus.json" : "Saved on this Mac"
-  }
-
   private func importFile() {
     let panel = NSOpenPanel()
     panel.allowedContentTypes = [.json]
     panel.allowsMultipleSelection = false
     panel.showsHiddenFiles = true
-    panel.message = "Choose an .argus.json to use as this project's config on this Mac."
+    panel.message = "Choose an argus.json to use as this project's settings."
     guard panel.runModal() == .OK, let url = panel.url else { return }
     do {
       confirmingImport = try String(contentsOf: url, encoding: .utf8)
@@ -146,8 +143,8 @@ extension ProjectSettingsSheet {
       guard let text = await settings.exportText(backend) else { return }
       let panel = NSSavePanel()
       panel.allowedContentTypes = [.json]
-      panel.nameFieldStringValue = "\(URL(fileURLWithPath: repoRoot).lastPathComponent).argus.json"
-      panel.message = "Export this project's effective config in .argus.json format."
+      panel.nameFieldStringValue = "argus.json"
+      panel.message = "Export this project's settings to share or import elsewhere."
       guard panel.runModal() == .OK, let url = panel.url else { return }
       do {
         try text.write(to: url, atomically: true, encoding: .utf8)
@@ -218,30 +215,6 @@ enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
     }
   }
 
-  /// The config keys the section edits; empty for personal and reference sections.
-  var configKeys: [String] {
-    switch self {
-    case .icon: ["icon"]
-    case .setup: ["setup"]
-    case .teardown: ["teardown"]
-    case .worktreePool: ["worktree_pool"]
-    case .diskCleanup: ["disk_cleanup"]
-    case .workspaceEnv: ["workspace_env"]
-    case .run: ["run", "single_runtime"]
-    case .terminals: ["terminals"]
-    case .browser: ["browser_url", "browser_presets"]
-    case .deeplinks: ["simulator_deeplinks"]
-    case .branchProtection: ["protected_branches", "protect_default_branch", "one_session_per_stack", "default_base_branch", "auto_fetch_minutes"]
-    case .releaseNotes: ["release_note_patterns"]
-    case .agent: ["new_agent_workspace", "auto_continue_on_limit", "auto_switch_account_on_limit"]
-    case .llm: ["llm"]
-    case .relatedProjects: ["related_projects"]
-    case .automations: ["automations"]
-    case .tools: ["tools"]
-    case .branchPrefix, .worktreeLocation, .preview: []
-    }
-  }
-
   static let groups: [(title: String, sections: [ProjectSettingsSection])] = [
     ("Project", [.icon]),
     ("Workspace", [.setup, .teardown, .worktreePool, .diskCleanup, .workspaceEnv]),
@@ -256,11 +229,6 @@ enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
 struct ProjectSettingsDetail: View {
   let section: ProjectSettingsSection
   @Bindable var settings: ProjectSettingsModel
-
-  private var sourceNote: ConfigSourceNote? {
-    section.configKeys.isEmpty
-      ? nil : ConfigSourceNote(source: settings.source(of: section.configKeys), repoFile: settings.repoFile)
-  }
 
   var body: some View {
     Form {
@@ -289,7 +257,6 @@ struct ProjectSettingsDetail: View {
     }
     .formStyle(.grouped)
     .toggleStyle(.argusSwitch)
-    .environment(\.configSourceNote, sourceNote)
     .id(section)
   }
 }

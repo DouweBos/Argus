@@ -1,5 +1,5 @@
 /**
- * Turning whatever `.argus.json` actually contains into a valid config.
+ * Turning whatever a stored or imported project config contains into a valid one.
  *
  * Every function here is total: hostile, partial or plain wrong input yields a
  * sane value, never a throw. Kept apart from `argusConfig.ts` so the loading
@@ -226,28 +226,25 @@ export const KNOWN_RUNNER_IDS = new Set<string>([
  * Returns `null` when the block is absent or both fields are empty so
  * the resolver cascade can fall through cleanly.
  */
-export function normalizeLlmConfig(
-  raw: unknown,
-  repoRoot: string,
-): LlmConfig | null {
+export function normalizeLlmConfig(raw: unknown): LlmConfig | null {
   if (raw == null) {
     return null;
   }
   if (typeof raw !== "object" || Array.isArray(raw)) {
-    throw `llm in ${repoRoot}/.argus.json must be an object with optional "runner" and "model" string fields.`;
+    throw `llm in the project settings must be an object with optional "runner" and "model" string fields.`;
   }
   const obj = raw as Record<string, unknown>;
   let runner: string | null = null;
   if (obj.runner != null) {
     if (typeof obj.runner !== "string") {
-      throw `llm.runner in ${repoRoot}/.argus.json must be a string (e.g. "claude-code").`;
+      throw `llm.runner in the project settings must be a string (e.g. "claude-code").`;
     }
     const trimmed = obj.runner.trim();
     if (trimmed) {
       runner = trimmed;
       if (!KNOWN_RUNNER_IDS.has(trimmed)) {
         warn(
-          `llm.runner "${trimmed}" in ${repoRoot}/.argus.json is not a known runner id — the resolver will fall back to the app default.`,
+          `llm.runner "${trimmed}" in the project settings is not a known runner id — the resolver will fall back to the app default.`,
         );
       }
     }
@@ -255,7 +252,7 @@ export function normalizeLlmConfig(
   let model: string | null = null;
   if (obj.model != null) {
     if (typeof obj.model !== "string") {
-      throw `llm.model in ${repoRoot}/.argus.json must be a string.`;
+      throw `llm.model in the project settings must be a string.`;
     }
     const trimmed = obj.model.trim();
     if (trimmed) {
@@ -280,59 +277,49 @@ export function normalizeLlmConfig(
  */
 export function normalizeSimulatorDeeplinks(
   raw: unknown,
-  repoRoot: string,
 ): SimulatorDeeplinkConfig[] {
   if (raw == null) {
     return [];
   }
   if (!Array.isArray(raw)) {
-    throw `simulator_deeplinks in ${repoRoot}/.argus.json must be an array.`;
+    throw `simulator_deeplinks in the project settings must be an array.`;
   }
 
   return raw.map((entry, i) =>
-    normalizeSimulatorDeeplinkEntry(
-      entry,
-      repoRoot,
-      `simulator_deeplinks[${i}]`,
-    ),
+    normalizeSimulatorDeeplinkEntry(entry, `simulator_deeplinks[${i}]`),
   );
 }
 
 export function normalizeSimulatorDeeplinkEntry(
   entry: unknown,
-  repoRoot: string,
   trail: string,
 ): SimulatorDeeplinkConfig {
   if (entry == null || typeof entry !== "object") {
-    throw `${trail} in ${repoRoot}/.argus.json must be a { label, url } or { label, children } object.`;
+    throw `${trail} in the project settings must be a { label, url } or { label, children } object.`;
   }
   const obj = entry as Record<string, unknown>;
   const label = typeof obj.label === "string" ? obj.label.trim() : "";
   if (!label) {
-    throw `${trail}.label in ${repoRoot}/.argus.json must be a non-empty string.`;
+    throw `${trail}.label in the project settings must be a non-empty string.`;
   }
   const hasChildren = obj.children !== undefined;
   const hasUrl = obj.url !== undefined;
   if (hasChildren && hasUrl) {
-    throw `${trail} in ${repoRoot}/.argus.json must have either "url" (leaf) or "children" (folder), not both.`;
+    throw `${trail} in the project settings must have either "url" (leaf) or "children" (folder), not both.`;
   }
   if (hasChildren) {
     if (!Array.isArray(obj.children)) {
-      throw `${trail}.children in ${repoRoot}/.argus.json must be an array.`;
+      throw `${trail}.children in the project settings must be an array.`;
     }
     const children = (obj.children as unknown[]).map((child, j) =>
-      normalizeSimulatorDeeplinkEntry(
-        child,
-        repoRoot,
-        `${trail}.children[${j}]`,
-      ),
+      normalizeSimulatorDeeplinkEntry(child, `${trail}.children[${j}]`),
     );
 
     return { label, children };
   }
   const url = typeof obj.url === "string" ? obj.url.trim() : "";
   if (!url) {
-    throw `${trail}.url in ${repoRoot}/.argus.json must be a non-empty string (or use "children" for a folder).`;
+    throw `${trail}.url in the project settings must be a non-empty string (or use "children" for a folder).`;
   }
 
   return { label, url };
@@ -346,18 +333,17 @@ export function normalizeSimulatorDeeplinkEntry(
  */
 export function normalizeReleaseNotePatterns(
   raw: unknown,
-  repoRoot: string,
 ): ReleaseNotePatternConfig[] {
   if (raw == null) {
     return [];
   }
   if (!Array.isArray(raw)) {
-    throw `release_note_patterns in ${repoRoot}/.argus.json must be an array.`;
+    throw `release_note_patterns in the project settings must be an array.`;
   }
   const out: ReleaseNotePatternConfig[] = [];
   const seen = new Set<string>();
   raw.forEach((entry, i) => {
-    const normalized = normalizeReleaseNotePattern(entry, repoRoot, i);
+    const normalized = normalizeReleaseNotePattern(entry, i);
     if (!normalized || seen.has(normalized.glob)) {
       return;
     }
@@ -370,7 +356,6 @@ export function normalizeReleaseNotePatterns(
 
 export function normalizeReleaseNotePattern(
   raw: unknown,
-  repoRoot: string,
   i: number,
 ): ReleaseNotePatternConfig | null {
   if (typeof raw === "string") {
@@ -379,22 +364,21 @@ export function normalizeReleaseNotePattern(
     return glob ? { glob, format: "changesets", labels: [] } : null;
   }
   if (raw == null || typeof raw !== "object") {
-    throw `release_note_patterns[${i}] in ${repoRoot}/.argus.json must be a glob string or { glob, format?, labels? } object.`;
+    throw `release_note_patterns[${i}] in the project settings must be a glob string or { glob, format?, labels? } object.`;
   }
   const obj = raw as Record<string, unknown>;
   const glob = typeof obj.glob === "string" ? obj.glob.trim() : "";
   if (!glob) {
-    throw `release_note_patterns[${i}].glob in ${repoRoot}/.argus.json must be a non-empty string.`;
+    throw `release_note_patterns[${i}].glob in the project settings must be a non-empty string.`;
   }
-  const format = normalizeReleaseNoteFormat(obj.format, repoRoot, i);
-  const labels = normalizeReleaseNoteLabels(obj.labels, repoRoot, i);
+  const format = normalizeReleaseNoteFormat(obj.format, i);
+  const labels = normalizeReleaseNoteLabels(obj.labels, i);
 
   return { glob, format, labels };
 }
 
 export function normalizeReleaseNoteFormat(
   raw: unknown,
-  repoRoot: string,
   i: number,
 ): ReleaseNoteFormat {
   if (raw == null) {
@@ -409,36 +393,35 @@ export function normalizeReleaseNoteFormat(
   ) {
     return raw;
   }
-  throw `release_note_patterns[${i}].format in ${repoRoot}/.argus.json must be one of "regex", "json", "yaml", "xml", "changesets".`;
+  throw `release_note_patterns[${i}].format in the project settings must be one of "regex", "json", "yaml", "xml", "changesets".`;
 }
 
 export function normalizeReleaseNoteLabels(
   raw: unknown,
-  repoRoot: string,
   i: number,
 ): ReleaseNoteLabelConfig[] {
   if (raw == null) {
     return [];
   }
   if (!Array.isArray(raw)) {
-    throw `release_note_patterns[${i}].labels in ${repoRoot}/.argus.json must be an array.`;
+    throw `release_note_patterns[${i}].labels in the project settings must be an array.`;
   }
 
   return raw.map((entry, j) => {
     if (entry == null || typeof entry !== "object") {
-      throw `release_note_patterns[${i}].labels[${j}] in ${repoRoot}/.argus.json must be an object.`;
+      throw `release_note_patterns[${i}].labels[${j}] in the project settings must be an object.`;
     }
     const obj = entry as Record<string, unknown>;
     const name = typeof obj.name === "string" ? obj.name.trim() : "";
     const selector =
       typeof obj.selector === "string" ? obj.selector.trim() : "";
     if (!name) {
-      throw `release_note_patterns[${i}].labels[${j}].name in ${repoRoot}/.argus.json must be a non-empty string.`;
+      throw `release_note_patterns[${i}].labels[${j}].name in the project settings must be a non-empty string.`;
     }
     if (!selector) {
-      throw `release_note_patterns[${i}].labels[${j}].selector in ${repoRoot}/.argus.json must be a non-empty string.`;
+      throw `release_note_patterns[${i}].labels[${j}].selector in the project settings must be a non-empty string.`;
     }
-    const tone = normalizeReleaseNoteTone(obj.tone, repoRoot, i, j);
+    const tone = normalizeReleaseNoteTone(obj.tone, i, j);
 
     return tone ? { name, selector, tone } : { name, selector };
   });
@@ -446,7 +429,6 @@ export function normalizeReleaseNoteLabels(
 
 export function normalizeReleaseNoteTone(
   raw: unknown,
-  repoRoot: string,
   i: number,
   j: number,
 ): ReleaseNoteLabelTone | null {
@@ -461,7 +443,7 @@ export function normalizeReleaseNoteTone(
   ) {
     return raw;
   }
-  throw `release_note_patterns[${i}].labels[${j}].tone in ${repoRoot}/.argus.json must be one of "accent", "neutral", "success", "warning".`;
+  throw `release_note_patterns[${i}].labels[${j}].tone in the project settings must be one of "accent", "neutral", "success", "warning".`;
 }
 
 /**
@@ -481,7 +463,7 @@ export function normalizeAutoFetchMinutes(raw: unknown): number | null {
 }
 
 /**
- * Normalise `protected_branches` from `.argus.json`. Accepts a string array
+ * Normalise `protected_branches` from the project config. Accepts a string array
  * of branch names that cannot be merged into directly from the app. Empty /
  * missing / malformed values return `[]` (no protection).
  */
@@ -530,14 +512,13 @@ export function normalizeProtectedBranches(raw: unknown): string[] {
  */
 export function normalizeSetupEntries(
   raw: unknown,
-  repoRoot: string,
   field: string,
 ): SetupCopyEntry[] {
   if (raw == null) {
     return [];
   }
   if (!Array.isArray(raw)) {
-    throw `${field} in ${repoRoot}/.argus.json must be an array of strings or { path, exclude? } objects.`;
+    throw `${field} in the project settings must be an array of strings or { path, exclude? } objects.`;
   }
 
   return raw.map((entry, i) => {
@@ -545,23 +526,23 @@ export function normalizeSetupEntries(
       return entry;
     }
     if (entry == null || typeof entry !== "object" || Array.isArray(entry)) {
-      throw `${field}[${i}] in ${repoRoot}/.argus.json must be a string or { path, exclude? } object.`;
+      throw `${field}[${i}] in the project settings must be a string or { path, exclude? } object.`;
     }
     const obj = entry as Record<string, unknown>;
     if (typeof obj.path !== "string" || !obj.path.trim()) {
-      throw `${field}[${i}].path in ${repoRoot}/.argus.json must be a non-empty string.`;
+      throw `${field}[${i}].path in the project settings must be a non-empty string.`;
     }
     const entryPath = obj.path;
     if (obj.exclude == null) {
       return { path: entryPath };
     }
     if (!Array.isArray(obj.exclude)) {
-      throw `${field}[${i}].exclude in ${repoRoot}/.argus.json must be an array of glob strings.`;
+      throw `${field}[${i}].exclude in the project settings must be an array of glob strings.`;
     }
     const exclude: string[] = [];
     for (const e of obj.exclude) {
       if (typeof e !== "string" || !e.trim()) {
-        throw `${field}[${i}].exclude in ${repoRoot}/.argus.json must contain non-empty strings.`;
+        throw `${field}[${i}].exclude in the project settings must contain non-empty strings.`;
       }
       exclude.push(e);
     }
@@ -577,16 +558,13 @@ export function normalizeSetupEntries(
  * `RunCommand`. Throws a descriptive error for the legacy string / single
  * object forms so users migrate explicitly.
  */
-export function normalizeRunCommands(
-  raw: unknown,
-  repoRoot: string,
-): RunCommand[] {
+export function normalizeRunCommands(raw: unknown): RunCommand[] {
   if (raw == null) {
     return [];
   }
   if (!Array.isArray(raw)) {
     throw (
-      `\`run\` in .argus.json at ${repoRoot} must be an array of ` +
+      `\`run\` in the project settings must be an array of ` +
       `{ title, command, cwd?, restartOnRerun } objects. ` +
       `The old single-string / single-object form is no longer supported.`
     );
@@ -594,34 +572,34 @@ export function normalizeRunCommands(
 
   return raw.map((entry, i) => {
     if (typeof entry !== "object" || entry === null) {
-      throw `run[${i}] in ${repoRoot}/.argus.json must be an object.`;
+      throw `run[${i}] in the project settings must be an object.`;
     }
     const obj = entry as Record<string, unknown>;
     const title = obj.title;
     const command = obj.command;
     if (typeof title !== "string" || !title) {
-      throw `run[${i}].title in ${repoRoot}/.argus.json must be a non-empty string.`;
+      throw `run[${i}].title in the project settings must be a non-empty string.`;
     }
     if (typeof command !== "string" || !command) {
-      throw `run[${i}].command in ${repoRoot}/.argus.json must be a non-empty string.`;
+      throw `run[${i}].command in the project settings must be a non-empty string.`;
     }
 
     const requires: string[] = [];
     if (Array.isArray(obj.requires)) {
       for (const r of obj.requires) {
         if (typeof r !== "string" || !r.trim()) {
-          throw `run[${i}].requires in ${repoRoot}/.argus.json must be an array of non-empty title strings.`;
+          throw `run[${i}].requires in the project settings must be an array of non-empty title strings.`;
         }
         const trimmed = r.trim();
         if (trimmed === title) {
-          throw `run[${i}].requires in ${repoRoot}/.argus.json cannot reference its own title '${title}'.`;
+          throw `run[${i}].requires in the project settings cannot reference its own title '${title}'.`;
         }
         if (!requires.includes(trimmed)) {
           requires.push(trimmed);
         }
       }
     } else if (obj.requires != null) {
-      throw `run[${i}].requires in ${repoRoot}/.argus.json must be an array of run-command titles.`;
+      throw `run[${i}].requires in the project settings must be an array of run-command titles.`;
     }
 
     return {

@@ -38,7 +38,7 @@ class TerminalsStore(
     val id: String,
     val sessionId: String,
     val title: String,
-    /** The `.argus.json` run command this terminal runs, if it is one. */
+    /** The project run command this terminal runs, if it is one. */
     val runTitle: String? = null,
     val exitCode: Int? = null,
     /** The `workspace_env` values (ports and the like) Argus injected at spawn, in config order. */
@@ -50,7 +50,7 @@ class TerminalsStore(
 
   data class RunCommand(val title: String, val command: String)
 
-  /** Run commands, auto-opened terminals and the browser's start, from a project's `.argus.json`. */
+  /** Run commands, auto-opened terminals and the browser's start, from a project's settings. */
   data class ProjectConfig(
     val run: List<RunCommand> = emptyList(),
     val terminals: List<Pair<String, String>> = emptyList(),
@@ -157,7 +157,7 @@ class TerminalsStore(
     for (tab in tabs) if (!tab.exited) subscribe(tab.id)
   }
 
-  /** The first time a session's terminals are shown: reattach, else `.argus.json`'s terminals, else one shell. */
+  /** The first time a session's terminals are shown: reattach, else the project's terminals, else one shell. */
   suspend fun open(sessionId: String, repoRoot: String) {
     loadConfig(repoRoot)
     refresh(sessionId)
@@ -198,7 +198,7 @@ class TerminalsStore(
     runningRuns.filter { it.sessionId != sessionId && it.sessionId in sessionsInRepo }
       .map { Conflict(it.sessionId, it.id, it.runTitle ?: it.title) }
 
-  /** Start (or restart) one of the project's run commands; the host resolves it from `.argus.json`. */
+  /** Start (or restart) one of the project's run commands; the host resolves it from the project settings. */
   suspend fun run(title: String, sessionId: String): Tab? {
     val backend = backend() ?: return null
     // The panel this reveals would otherwise open a default shell over the run.

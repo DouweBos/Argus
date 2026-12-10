@@ -129,7 +129,7 @@ export async function createCompareRun(
   return { groupId, sessions };
 }
 
-/** A `.argus.json` run command whose title reads as a test run. */
+/** A project run command whose title reads as a test run. */
 export function isTestRun(title: string): boolean {
   return /\b(tests?|specs?|e2e|checks?|vitest|jest|xctest)\b/i.test(title);
 }

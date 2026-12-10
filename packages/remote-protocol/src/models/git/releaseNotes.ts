@@ -63,7 +63,7 @@ export type ReleaseNoteEntry = z.infer<typeof ReleaseNoteEntry>;
 
 export const SessionReleaseNotesResult = z.object({
   entries: z.array(ReleaseNoteEntry),
-  /** Patterns the project configured in `.argus.json#release_note_patterns`. */
+  /** Patterns the project configured in the `release_note_patterns` project setting. */
   patterns: z.array(ReleaseNotePatternConfig),
   /** True when the project declares any patterns. False = fall back to changesets. */
   usesReleaseNotes: z.boolean(),

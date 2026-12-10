@@ -11,7 +11,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 
 /**
- * `.argus.json` as Project Settings edits it, ArgusCore's `ArgusConfigDraft` ported: every field
+ * A project's config as Project Settings edits it, ArgusCore's `ArgusConfigDraft` ported: every field
  * in the shapes a form binds to (numbers stay text until saved). Read from the raw file and
  * written back over it, so keys this app doesn't know survive.
  */
@@ -45,6 +45,8 @@ data class ArgusConfigDraft(
   val newAgentWorkspace: String = "",
   val autoContinueOnLimit: Boolean = false,
   val autoSwitchAccountOnLimit: Boolean = false,
+  /** The Claude account new sessions run as when they pin none; empty follows the active account. */
+  val claudeAccountId: String = "",
   val llmRunner: String = "",
   val llmModel: String = "",
   val relatedProjects: List<RelatedProject> = emptyList(),
@@ -124,6 +126,7 @@ data class ArgusConfigDraft(
     set("new_agent_workspace", newAgentWorkspace.takeIf { it.isNotEmpty() }?.let(::JsonPrimitive))
     set("auto_continue_on_limit", if (autoContinueOnLimit) JsonPrimitive(true) else null)
     set("auto_switch_account_on_limit", if (autoSwitchAccountOnLimit) JsonPrimitive(true) else null)
+    set("claude_account_id", trimmed(claudeAccountId))
     set("protected_branches", nonEmpty(protectedBranches.map { it.value }.filter { it.isNotEmpty() }.map(::JsonPrimitive)))
     set("protect_default_branch", if (protectDefaultBranch) JsonPrimitive(true) else null)
     set("one_session_per_stack", if (oneSessionPerStack) null else JsonPrimitive(false))
@@ -172,7 +175,7 @@ data class ArgusConfigDraft(
 
     internal val OWNED_KEYS = setOf(
       "setup", "teardown", "terminals", "run", "workspace_env", "related_projects", "browser_url", "browser_presets", "icon",
-      "simulator_deeplinks", "auto_continue_on_limit", "auto_switch_account_on_limit", "protected_branches",
+      "simulator_deeplinks", "auto_continue_on_limit", "auto_switch_account_on_limit", "claude_account_id", "protected_branches",
       "protect_default_branch", "default_base_branch", "single_runtime", "auto_fetch_minutes", "release_note_patterns",
       "llm", "tools", "automations", "worktree_pool", "disk_cleanup", "new_agent_workspace",
       "one_session_per_stack",
@@ -222,6 +225,7 @@ data class ArgusConfigDraft(
         newAgentWorkspace = raw["new_agent_workspace"].str.orEmpty(),
         autoContinueOnLimit = raw["auto_continue_on_limit"].bool ?: false,
         autoSwitchAccountOnLimit = raw["auto_switch_account_on_limit"].bool ?: false,
+        claudeAccountId = raw["claude_account_id"].str.orEmpty(),
         llmRunner = llm["runner"].str.orEmpty(),
         llmModel = llm["model"].str.orEmpty(),
         relatedProjects = objects(raw["related_projects"]).map { RelatedProject(it["path"].str.orEmpty(), it["description"].str.orEmpty()) },

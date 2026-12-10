@@ -690,11 +690,35 @@ export async function ensureDefaultAccountSeeded(): Promise<void> {
 /** The account a session's agents and terminals should authenticate as. */
 export function resolveAccountForSession(
   session: { claude_account_id?: string | null } | null | undefined,
+  projectDefault?: string | null,
 ): string {
+  return resolveSessionAccount(session, projectDefault).accountId;
+}
+
+/** Which layer picked a session's account. */
+export type AccountSource = "active" | "project" | "session";
+
+/**
+ * The session's pinned account, else the project's default while it can run
+ * (known and signed in), else the active account.
+ */
+export function resolveSessionAccount(
+  session: { claude_account_id?: string | null } | null | undefined,
+  projectDefault?: string | null,
+): { accountId: string; source: AccountSource } {
+  const accounts = listClaudeAccounts();
   const pinned = session?.claude_account_id;
-  if (pinned && listClaudeAccounts().some((a) => a.id === pinned)) {
-    return pinned;
+  if (pinned && accounts.some((a) => a.id === pinned)) {
+    return { accountId: pinned, source: "session" };
+  }
+  if (
+    projectDefault &&
+    accounts.some(
+      (a) => a.id === projectDefault && Boolean(a.email) && !a.needs_reauth,
+    )
+  ) {
+    return { accountId: projectDefault, source: "project" };
   }
 
-  return getActiveAccountId();
+  return { accountId: getActiveAccountId(), source: "active" };
 }

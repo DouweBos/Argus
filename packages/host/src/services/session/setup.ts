@@ -1,7 +1,7 @@
 /**
  * The worktree setup pipeline: copy, symlink, run commands.
  *
- * Reading `.argus.json` lives in `argusConfig.ts` — the pipeline needs a
+ * Reading the project config lives in `argusConfig.ts` — the pipeline needs a
  * terminal and the terminal needs the config, so keeping both here was a
  * cycle.
  */

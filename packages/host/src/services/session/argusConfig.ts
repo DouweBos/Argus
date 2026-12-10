@@ -1,7 +1,7 @@
 /**
- * A project's effective config: the checked-in `.argus.json` (if any) with
- * the config stored on this machine layered over it. Everything that reads
- * project config goes through `loadArgusConfig`.
+ * A project's config, stored on this machine by the host. Everything that
+ * reads project config goes through `loadArgusConfig`. A repo's checked-in
+ * config file from older versions is imported once and never read again.
  *
  * Split out of `setup.ts` — the setup pipeline needs a terminal and the
  * terminal needs the config, so keeping both in one file was a cycle.
@@ -16,7 +16,9 @@ import { loadAppSettings } from "../appSettings/store";
 import { capture } from "../telemetry/telemetry";
 import {
   type HostArgusConfig,
+  isRepoConfigMigrated,
   loadHostArgusConfig,
+  markRepoConfigMigrated,
   saveHostArgusConfig,
 } from "../userProjectSettings/store";
 import { normalizeNewAgentWorkspace } from "./argusConfigNormalize";
@@ -32,14 +34,8 @@ type RawConfig = Record<string, unknown>;
 
 /** A project's config as the Project Settings sheet shows it. */
 export interface ProjectConfig {
-  /** The effective config, in `.argus.json` format. */
+  /** The config, in the same JSON format Export writes. */
   config: RawConfig;
-  /** Whether the repo has a checked-in `.argus.json`. */
-  repo_file: boolean;
-  /** Top-level keys the checked-in `.argus.json` sets. */
-  repo_keys: string[];
-  /** Top-level keys stored on this machine. */
-  host_keys: string[];
 }
 
 /** Every key `parseArgusConfig` owns, by the name it has in the parsed config. */
@@ -55,25 +51,20 @@ function configKey(key: string): string {
 // ---------------------------------------------------------------------------
 
 /**
- * The effective config for a repo root or one of its worktrees: the dir's
- * `.argus.json` with the project's stored config merged over it. Returns the
- * default (empty) config if neither exists.
+ * The config for a repo root or one of its worktrees: its project's stored
+ * config. Returns the default (empty) config if nothing is stored.
  */
 export function loadArgusConfig(dir: string): ArgusConfig {
   const root = projectRootFor(dir);
-  const repoRaw = readRepoRaw(dir);
-  let config = repoRaw ? parseRepo(repoRaw, dir) : defaultArgusConfig();
-
-  const hostRaw = hostLayer(root);
-  if (hostRaw) {
-    try {
-      config = mergeConfig(config, parseArgusConfig(hostRaw, root));
-    } catch (e) {
-      throw `Failed to read the project config stored on this Mac: ${e}`;
-    }
+  const raw = hostLayer(root);
+  if (!raw) {
+    return applyDefaults(defaultArgusConfig());
   }
-
-  return applyDefaults(config);
+  try {
+    return applyDefaults(parseArgusConfig(raw));
+  } catch (e) {
+    throw `Failed to read the project settings: ${e}`;
+  }
 }
 
 /**
@@ -164,24 +155,12 @@ function projectRootFor(dir: string): string {
   return dir;
 }
 
-function readRepoRaw(dir: string): RawConfig | null {
-  const configPath = path.join(dir, ".argus.json");
-  if (!fs.existsSync(configPath)) {
+function readJsonObject(file: string): RawConfig | null {
+  if (!fs.existsSync(file)) {
     return null;
   }
-  try {
-    return asObject(JSON.parse(fs.readFileSync(configPath, "utf8")));
-  } catch (e) {
-    throw `Failed to read/parse .argus.json: ${e}`;
-  }
-}
 
-function parseRepo(raw: RawConfig, dir: string): ArgusConfig {
-  try {
-    return parseArgusConfig(raw, dir);
-  } catch (e) {
-    throw `Failed to read/parse .argus.json: ${e}`;
-  }
+  return asObject(JSON.parse(fs.readFileSync(file, "utf8")));
 }
 
 function asObject(value: unknown): RawConfig {
@@ -193,83 +172,111 @@ function asObject(value: unknown): RawConfig {
 }
 
 /**
- * The project's stored config. A project with a `.argus.local.json` and
- * nothing stored yet has that file imported once, after which it's ignored.
+ * The project's stored config, after the one-time imports of the files older
+ * versions read from the repo: `.argus.local.json` when nothing is stored yet,
+ * then the checked-in `.argus.json` under whatever is stored.
  */
 function hostLayer(root: string): HostArgusConfig | undefined {
-  const stored = loadHostArgusConfig(root);
-  if (stored !== undefined) {
-    return stored;
-  }
+  const stored = loadHostArgusConfig(root) ?? importLocalFile(root);
 
+  return isRepoConfigMigrated(root) ? stored : importRepoFile(root, stored);
+}
+
+function importLocalFile(root: string): HostArgusConfig | undefined {
   const localPath = path.join(root, ".argus.local.json");
-  if (!fs.existsSync(localPath)) {
-    return undefined;
-  }
-  let local: RawConfig;
+  let local: RawConfig | null;
   try {
-    local = asObject(JSON.parse(fs.readFileSync(localPath, "utf8")));
-    parseArgusConfig(local, root);
+    local = readJsonObject(localPath);
+    if (local) {
+      parseArgusConfig(local);
+    }
   } catch (e) {
     warn(`Not importing ${localPath}: ${e}`);
     capture("project_config_local_migrated", { success: false });
 
     return undefined;
   }
+  if (!local) {
+    return undefined;
+  }
   saveHostArgusConfig(root, local);
-  info(
-    `Imported ${localPath} into the project config stored on this Mac; the file is no longer read`,
-  );
+  info(`Imported ${localPath} into the project's stored settings`);
   capture("project_config_local_migrated", { success: true });
 
   return local;
 }
 
+/**
+ * Import a checked-in `.argus.json` once, layered under the stored config the
+ * way older versions merged the two, so the effective settings don't change.
+ * Marked done either way: the repo file is never read again.
+ */
+function importRepoFile(
+  root: string,
+  stored: HostArgusConfig | undefined,
+): HostArgusConfig | undefined {
+  const repoPath = path.join(root, ".argus.json");
+  let repo: RawConfig | null;
+  let merged: RawConfig;
+  try {
+    repo = readJsonObject(repoPath);
+    if (!repo) {
+      return stored;
+    }
+    merged = layered(repo, stored ?? {});
+  } catch (e) {
+    warn(`Not importing ${repoPath}: ${e}`);
+    markRepoConfigMigrated(root);
+    capture("project_config_repo_migrated", {
+      success: false,
+      had_stored: stored !== undefined,
+    });
+
+    return stored;
+  }
+  saveHostArgusConfig(root, merged);
+  markRepoConfigMigrated(root);
+  info(`Imported ${repoPath} into the project's stored settings`);
+  capture("project_config_repo_migrated", {
+    success: true,
+    had_stored: stored !== undefined,
+  });
+
+  return merged;
+}
+
+/** `over` merged over `under`, as one raw config. */
+function layered(under: RawConfig, over: RawConfig): RawConfig {
+  const config = mergeConfig(parseArgusConfig(under), parseArgusConfig(over));
+
+  return { ...unknownKeys(under), ...unknownKeys(over), ...toRaw(config) };
+}
+
 // ---------------------------------------------------------------------------
-// The layers, for Project Settings
+// Project Settings
 // ---------------------------------------------------------------------------
 
-/** The effective config and where each top-level key comes from. */
+/** The project's config, with keys Argus doesn't read kept for a round trip. */
 export function getProjectConfig(repoRoot: string): ProjectConfig {
-  const repoRaw = readRepoRaw(repoRoot);
-  const hostRaw = hostLayer(repoRoot) ?? {};
-  const effective = loadArgusConfig(repoRoot);
+  const raw = hostLayer(repoRoot) ?? {};
 
   return {
-    config: {
-      ...unknownKeys(repoRaw ?? {}),
-      ...unknownKeys(hostRaw),
-      ...toRaw(effective),
-    },
-    repo_file: repoRaw !== null,
-    repo_keys: Object.keys(repoRaw ?? {}).map(configKey),
-    host_keys: Object.keys(hostRaw).map(configKey),
+    config: { ...unknownKeys(raw), ...toRaw(loadArgusConfig(repoRoot)) },
   };
 }
 
-/**
- * Store `desired` as this project's config. A key is stored when it's in
- * `edited` or already stored, even if it matches the checked-in `.argus.json`,
- * so what the user set stays set; keys nobody touched keep following the repo.
- */
+/** Whether anything is stored for the project yet. */
+export function hasStoredProjectConfig(repoRoot: string): boolean {
+  return Object.keys(hostLayer(repoRoot) ?? {}).length > 0;
+}
+
+/** Store `config` as this project's config. */
 export function saveProjectConfig(
   repoRoot: string,
-  desired: RawConfig,
-  edited: string[],
+  config: RawConfig,
 ): ProjectConfig {
-  parseArgusConfig(desired, repoRoot);
-  const keep = new Set(
-    [...edited, ...Object.keys(hostLayer(repoRoot) ?? {})].map(configKey),
-  );
-
-  const layer: RawConfig = {};
-  for (const [key, value] of Object.entries(desired)) {
-    if (value !== null && value !== undefined && keep.has(configKey(key))) {
-      layer[key] = value;
-    }
-  }
-
-  storeProjectLayer(repoRoot, layer);
+  parseArgusConfig(config);
+  storeProjectLayer(repoRoot, withoutNulls(config));
 
   return getProjectConfig(repoRoot);
 }
@@ -284,39 +291,36 @@ export function storeProjectLayer(repoRoot: string, layer: RawConfig): void {
     .filter((k) => JSON.stringify(before[k]) !== JSON.stringify(layer[k]))
     .map(configKey);
   saveHostArgusConfig(repoRoot, layer);
+  if (keys.includes("claude_account_id")) {
+    capture("project_default_account_changed", {
+      action: layer.claude_account_id ? "set" : "cleared",
+    });
+    emitHostEvent("project:account");
+  }
   emitHostEvent("argus_config:changed", { repoRoot, keys });
 }
 
-/** The effective config as `.argus.json` text. */
+/** The project's config as the text of an `argus.json` file. */
 export function exportProjectConfig(repoRoot: string): string {
   const project = getProjectConfig(repoRoot);
   capture("project_config_transferred", {
     action: "export",
     outcome: "success",
-    repo_file: project.repo_file,
   });
 
   return `${JSON.stringify(project.config, null, 2)}\n`;
 }
 
-/**
- * Replace this project's stored config with an `.argus.json`-format file's
- * contents. Every key in the file is stored, matching the repo file or not.
- */
+/** Replace this project's stored config with an `argus.json` file's contents. */
 export function importProjectConfig(
   repoRoot: string,
   content: string,
 ): ProjectConfig {
-  const repoFile = fs.existsSync(path.join(repoRoot, ".argus.json"));
   const fail = (outcome: "invalid_config" | "invalid_json", e: unknown) => {
-    capture("project_config_transferred", {
-      action: "import",
-      outcome,
-      repo_file: repoFile,
-    });
+    capture("project_config_transferred", { action: "import", outcome });
 
     return outcome === "invalid_json"
-      ? `Not a valid .argus.json: ${e}`
+      ? `Not a valid argus.json: ${e}`
       : `Invalid project config: ${e}`;
   };
 
@@ -327,7 +331,7 @@ export function importProjectConfig(
     throw fail("invalid_json", e);
   }
   try {
-    parseArgusConfig(parsed, repoRoot);
+    parseArgusConfig(parsed);
   } catch (e) {
     throw fail("invalid_config", e);
   }
@@ -337,7 +341,6 @@ export function importProjectConfig(
   capture("project_config_transferred", {
     action: "import",
     outcome: "success",
-    repo_file: repoFile,
   });
 
   return result;
@@ -350,7 +353,7 @@ function unknownKeys(raw: RawConfig): RawConfig {
   );
 }
 
-/** A parsed config in `.argus.json` format, without empty or default values. */
+/** A parsed config in its JSON format, without empty or default values. */
 function toRaw(config: ArgusConfig): RawConfig {
   const out: RawConfig = {};
   const setup = Object.fromEntries(

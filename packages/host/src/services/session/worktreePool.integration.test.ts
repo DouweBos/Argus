@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
 
@@ -39,7 +40,7 @@ function files(dir: string): string[] {
 }
 
 function setPool(config: unknown): void {
-  write(repo, ".argus.json", JSON.stringify({ worktree_pool: config }));
+  saveHostArgusConfig(repo, { worktree_pool: config });
 }
 
 function setApp(settings: unknown): void {
@@ -81,11 +82,7 @@ describe("worktree pool", { timeout: 30000 }, () => {
     repo = path.join(tmp, "app");
     fs.mkdirSync(repo, { recursive: true });
     git(repo, ["init", "-q", "-b", "main", "."]);
-    write(
-      repo,
-      ".gitignore",
-      "node_modules\n.env\nbuild/\n*.log\n.argus.json\n",
-    );
+    write(repo, ".gitignore", "node_modules\n.env\nbuild/\n*.log\n");
     write(repo, "src/a.txt", "a");
     git(repo, ["add", "-A"]);
     git(repo, ["commit", "-qm", "init"]);

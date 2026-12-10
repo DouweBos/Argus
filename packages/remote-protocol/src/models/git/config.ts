@@ -1,4 +1,4 @@
-/** Project config (a checked-in `.argus.json` plus the layer stored on the host) and per-developer project settings. */
+/** Project config (stored by the host) and per-developer project settings. */
 
 import { z } from "zod";
 import { NewAgentWorkspace } from "../sessions";
@@ -44,7 +44,7 @@ export const WorkspaceEnvConfig = z.object({
 });
 export type WorkspaceEnvConfig = z.infer<typeof WorkspaceEnvConfig>;
 
-/** A single entry in `.argus.json` `run` — a labelled shell command. */
+/** A single entry in the project config's `run` — a labelled shell command. */
 export const ArgusRunCommand = z.object({
   /** User-visible label for the command (also used as its identifier). */
   title: z.string(),
@@ -68,7 +68,7 @@ export const RelatedProject = z.object({
 });
 export type RelatedProject = z.infer<typeof RelatedProject>;
 
-/** JSON-facing shape for custom browser device presets in `.argus.json`. */
+/** JSON-facing shape for custom browser device presets in the project config. */
 export const BrowserPresetConfig = z.object({
   /** Viewport height in CSS pixels. */
   height: z.number(),
@@ -114,7 +114,7 @@ export type ArgusLlmConfig = z.infer<typeof ArgusLlmConfig>;
 
 const AutonomyCeiling = z.enum(["auto_merge", "draft", "pr", "propose"]);
 
-/** The `automations` block of `.argus.json`. */
+/** The project config's `automations` block. */
 export const ProjectAutomationConfig = z.object({
   /** Highest rung any automation may reach in this repo. */
   autonomy_ceiling: AutonomyCeiling.nullish(),
@@ -125,7 +125,7 @@ export const ProjectAutomationConfig = z.object({
 });
 export type ProjectAutomationConfig = z.infer<typeof ProjectAutomationConfig>;
 
-/** The `worktree_pool` block of `.argus.json`. */
+/** The project config's `worktree_pool` block. */
 export const WorktreePoolConfig = z.object({
   /** False gives every session a fresh folder. Defaults to true. */
   enabled: z.boolean().nullish(),
@@ -134,7 +134,7 @@ export const WorktreePoolConfig = z.object({
 });
 export type WorktreePoolConfig = z.infer<typeof WorktreePoolConfig>;
 
-/** The `disk_cleanup` block of `.argus.json`. */
+/** The project config's `disk_cleanup` block. */
 export const DiskCleanupConfig = z.object({
   /** Ignored or untracked output in this project's worktree folders that cleanup may delete. */
   disposable: z
@@ -148,13 +148,13 @@ export const DiskCleanupConfig = z.object({
 });
 export type DiskCleanupConfig = z.infer<typeof DiskCleanupConfig>;
 
-/** The `teardown` block of `.argus.json`: commands run before a worktree is removed. */
+/** The project config's `teardown` block: commands run before a worktree is removed. */
 export const TeardownConfig = z.object({
   commands: z.array(z.string()),
 });
 export type TeardownConfig = z.infer<typeof TeardownConfig>;
 
-/** A project's `.argus.json`, normalized. */
+/** A project's config, normalized. */
 export const ArgusConfig = z.object({
   setup: ArgusSetupConfig.describe(
     "Setup instructions run once when a new session is created.",
@@ -222,6 +222,12 @@ export const ArgusConfig = z.object({
     .describe(
       "Move an agent stalled on a plan limit to the Claude account with the most usage left.",
     ),
+  claude_account_id: z
+    .string()
+    .nullish()
+    .describe(
+      "The Claude account new sessions and agents in this project use when the session pins none. Absent, unknown or signed out follows the app's active account.",
+    ),
   protect_default_branch: z
     .boolean()
     .nullish()
@@ -271,16 +277,10 @@ export type ArgusConfig = z.infer<typeof ArgusConfig>;
  * Per-developer, per-project preferences, stored in the user's home
  * directory rather than the repo.
  */
-/** A project's effective config and where its top-level keys come from. */
+/** A project's config, as stored by the host. */
 export const ProjectConfig = z.object({
-  /** The effective config, in `.argus.json` format. */
+  /** The config, in the JSON format Export writes. */
   config: z.record(z.string(), z.unknown()),
-  /** Whether the repo has a checked-in `.argus.json`. */
-  repo_file: z.boolean(),
-  /** Top-level keys the checked-in `.argus.json` sets. */
-  repo_keys: z.array(z.string()),
-  /** Top-level keys stored on this machine, layered over the repo's. */
-  host_keys: z.array(z.string()),
 });
 export type ProjectConfig = z.infer<typeof ProjectConfig>;
 

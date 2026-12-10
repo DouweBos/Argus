@@ -266,7 +266,7 @@ struct RuntimeDeviceActions: View {
   }
 }
 
-/// The project's `.argus.json#simulator_deeplinks`, folders as submenus, fired
+/// The project's `simulator_deeplinks` setting, folders as submenus, fired
 /// into the device with `device_open_link`.
 struct RuntimeLinkMenu: View {
   @Environment(HostStore.self) private var store

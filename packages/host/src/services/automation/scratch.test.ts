@@ -19,6 +19,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetHostEventSinks } from "@argus/host/bus";
 import { appState } from "../../state";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 const acceptProposal = vi.fn(async () => ({}) as never);
 vi.mock("./proposals/accept", () => ({
@@ -79,11 +80,7 @@ function seedAppSettings(settings: Record<string, unknown>): void {
 }
 
 function writeProjectConfig(config: Record<string, unknown>): void {
-  fs.writeFileSync(
-    path.join(repoRoot, ".argus.json"),
-    JSON.stringify(config),
-    "utf8",
-  );
+  saveHostArgusConfig(repoRoot, config);
 }
 
 function start(overrides: Record<string, unknown> = {}) {

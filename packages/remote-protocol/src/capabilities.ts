@@ -239,7 +239,7 @@ export const REMOTE_METHODS = {
   "terminals.scrollback": "monitor",
   /** List the branches of a session's repo (local, plus remote-only ones). */
   "sessions.branches": "monitor",
-  /** A project's branches and `.argus.json` base preference, to preselect a new worktree's base. */
+  /** A project's branches and its settings' base preference, to preselect a new worktree's base. */
   "projects.base_branches": "monitor",
   /** Remove a project from the host's list; stops its agents and terminals. */
   "projects.remove": "control",

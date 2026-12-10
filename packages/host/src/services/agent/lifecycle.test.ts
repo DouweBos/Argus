@@ -14,6 +14,10 @@ vi.mock("@argus/claude-accounts/accounts", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   resolveAccountForSession: (s?: { claude_account_id?: string | null }) =>
     s?.claude_account_id ?? "personal",
+  resolveSessionAccount: (s?: { claude_account_id?: string | null }) => ({
+    accountId: s?.claude_account_id ?? "personal",
+    source: s?.claude_account_id ? "session" : "active",
+  }),
   envForAccount: () => ({ ...process.env }),
   getClaudeAccount: spies.account,
   clearAuthFailure: spies.clearAuthFailure,

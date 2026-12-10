@@ -165,7 +165,7 @@ enum BuiltinPalette {
         ) { model.newSessionProject = project },
         PaletteCommand(
           id: "project.settings.\(project.repoRoot)", title: "Project Settings: \(project.name)",
-          section: "Project", keywords: [".argus.json"], systemImage: "gearshape"
+          section: "Project", keywords: ["argus.json", "config"], systemImage: "gearshape"
         ) { model.projectSettingsRepo = project.repoRoot },
       ]
     }

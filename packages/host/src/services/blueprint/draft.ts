@@ -14,6 +14,7 @@ import path from "node:path";
 import { warn } from "@argus/host/logger";
 import { extractJsonObject } from "../automation/authoring";
 import { runClaudePrint } from "../llm/oneShot";
+import { getProjectConfig } from "../session/argusConfig";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { runGh, runGit } from "./gh";
 import { projectCountBucket } from "./manager";
@@ -31,6 +32,8 @@ export interface ProjectOrigin {
   slug: string | null;
   visibility: BlueprintVisibility | null;
   isTemplate: boolean;
+  /** The project's Argus settings, as Export writes them. */
+  settings?: Record<string, unknown>;
 }
 
 /** `git@github.com:o/n.git` or `https://github.com/o/n` → `o/n`. */
@@ -42,12 +45,44 @@ export function githubSlug(remoteUrl: string): string | null {
   return match ? `${match[1]}/${match[2]}` : null;
 }
 
+function readSettings(projectPath: string): Record<string, unknown> {
+  try {
+    return getProjectConfig(projectPath).config;
+  } catch (e) {
+    warn(`Blueprint draft: couldn't read ${projectPath}'s settings: ${e}`);
+
+    return {};
+  }
+}
+
+/** Each project's Argus settings, for the draft to judge which fits best. */
+function settingsSection(origins: ProjectOrigin[]): string[] {
+  const known = origins.filter((o) => o.settings);
+  if (known.length === 0) {
+    return [];
+  }
+
+  return [
+    "",
+    "## Their Argus project settings",
+    "Setup, run commands and other settings Argus stores for each project. They",
+    "are not files in the repos; use them to choose `copy_project_settings_from`.",
+    ...known.flatMap((o) => [
+      `### ${o.path}`,
+      "```json",
+      JSON.stringify(o.settings, null, 2),
+      "```",
+    ]),
+  ];
+}
+
 async function readOrigin(projectPath: string): Promise<ProjectOrigin> {
   const origin: ProjectOrigin = {
     path: projectPath,
     slug: null,
     visibility: null,
     isTemplate: false,
+    settings: readSettings(projectPath),
   };
   const url = await runGit(["remote", "get-url", "origin"], projectPath).catch(
     () => "",
@@ -100,8 +135,9 @@ export function buildDraftPrompt(origins: ProjectOrigin[]): string {
     "## Read each project",
     "Use Read, Grep and Glob at the absolute paths above. Look at: the stack and",
     "package manager, the folder layout, build and test setup, code signing, CI and",
-    "release workflows (`.github/workflows`), update feeds, `.argus.json`, and the",
-    "conventions in CLAUDE.md / AGENTS.md / README.",
+    "release workflows (`.github/workflows`), update feeds, and the conventions in",
+    "CLAUDE.md / AGENTS.md / README.",
+    ...settingsSection(origins),
     several
       ? "\nKeep only what the projects have in common. Leave out anything unique to one app."
       : "",

@@ -864,6 +864,7 @@ data class ArgusConfig(
   @SerialName("new_agent_workspace") val newAgentWorkspace: NewAgentWorkspace? = null,
   @SerialName("auto_continue_on_limit") val autoContinueOnLimit: Boolean? = null,
   @SerialName("auto_switch_account_on_limit") val autoSwitchAccountOnLimit: Boolean? = null,
+  @SerialName("claude_account_id") val claudeAccountId: String? = null,
   @SerialName("protect_default_branch") val protectDefaultBranch: Boolean? = null,
   @SerialName("one_session_per_stack") val oneSessionPerStack: Boolean? = null,
   @SerialName("release_note_patterns") val releaseNotePatterns: List<ReleaseNotePatternConfig>,
@@ -5559,9 +5560,6 @@ value class ProjectColor(val rawValue: String) {
 @Serializable
 data class ProjectConfig(
   @SerialName("config") val config: Map<String, JsonElement>,
-  @SerialName("repo_file") val repoFile: Boolean,
-  @SerialName("repo_keys") val repoKeys: List<String>,
-  @SerialName("host_keys") val hostKeys: List<String>,
 )
 
 @Serializable
@@ -6879,6 +6877,7 @@ data class RemoteProject(
   @SerialName("folder_id") val folderId: String? = null,
   @SerialName("color") val color: ProjectColor? = null,
   @SerialName("icon_png") val iconPng: String? = null,
+  @SerialName("claude_account_id") val claudeAccountId: String? = null,
 )
 
 @Serializable

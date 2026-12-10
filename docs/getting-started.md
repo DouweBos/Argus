@@ -66,8 +66,8 @@ Choose a folder instead, or skip. From there:
    before saving it.
 
 The config is stored by Argus on your Mac, so nothing is written to your
-repo. A team that wants a shared baseline can export it and check it in as
-`.argus.json`. See [Project settings](./project-settings.md) for
+repo. To share it, use **Export** and **Import** in Project Settings. See
+[Project settings](./project-settings.md) for
 every field it can contain.
 
 ---
@@ -87,7 +87,7 @@ To start one:
 
 For a new worktree, Argus names the branch from your prompt, creates the
 worktree under `~/.argus/worktrees/`, runs your
-project's setup commands, allocates ports if your `.argus.json` declares a
+project's setup commands, allocates ports if your project settings declare a
 `workspace_env`, boots simulators per-platform, and starts the agent. You
 can fan out five sessions in parallel and they won't step on each other.
 
@@ -102,7 +102,7 @@ commit, and merge or open a PR — without leaving the app.
   and how Argus organises work.
 - [Features](./features.md) — simulators, browser, terminals,
   run commands, git workflow, remote access, permissions.
-- [Project settings](./project-settings.md) — every option in
-  `.argus.json`.
+- [Project settings](./project-settings.md) — every option a project
+  can set.
 - [App settings](./app-settings.md) — personal preferences.
 - [Telemetry](./telemetry-events.md) — exactly what Argus sends home.

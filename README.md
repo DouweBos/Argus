@@ -34,7 +34,7 @@ devices from the iPhone, Android or web app. **Free and MIT licensed**, on your 
 
 |                                   |                                                                                                                                                                                                         |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **One worktree per session**      | Every session is a git worktree off the branch you pick, with its own agent, terminals, dev server port and device. A checked-in `.argus.json` declares what a fresh worktree needs.                    |
+| **One worktree per session**      | Every session is a git worktree off the branch you pick, with its own agent, terminals, dev server port and device. Per-project settings declare what a fresh worktree needs.                           |
 | **Devices the agent can drive**   | Live iOS simulator and Android emulator mirroring and an embedded browser. The agent taps, types and scrolls through the app it just built, and you watch it happen.                                    |
 | **Remote control**                | The iPhone, Android and web apps start and steer agents, answer their questions and approve tool prompts. Simulators and emulators stream live, and your taps and keystrokes go straight to the device. |
 | **Huddles**                       | Share one agent and one device with a link. Guests message the agent and drive the shared simulator from a browser; the grant covers that session only and ends with the huddle.                        |
@@ -174,9 +174,10 @@ the repo, and existing Electron installs update into Argus for Mac.
 
 ---
 
-## Configure a project: `.argus.json`
+## Configure a project
 
-Drop this in any repo root to make it Argus-ready:
+Argus stores each project's settings on your machine; edit them under Project Settings. **Export**
+writes them as an `argus.json` file in this format, and **Import** reads one back:
 
 ```json
 {
@@ -205,9 +206,7 @@ Drop this in any repo root to make it Argus-ready:
 | `workspace_env`  | Env var set per-session with a unique port/offset                              |
 | `run`            | Command executed by the Run button                                             |
 
-`.argus.local.json` (gitignored) overrides or extends the base config. Everything here is also
-editable in-app under Project Settings; the full reference is in
-[`docs/project-settings.md`](docs/project-settings.md).
+The full reference is in [`docs/project-settings.md`](docs/project-settings.md).
 
 ---
 
@@ -241,7 +240,7 @@ Noise/WS gateway), and about twenty more.
 ### Session lifecycle
 
 1. **Create** — `git worktree add` from the base branch.
-2. **Setup** — the `.argus.json` pipeline runs: copy, symlink, commands.
+2. **Setup** — the project's setup pipeline runs: copy, symlink, commands.
 3. **Work** — the agent works in the worktree; terminals, simulator, and browser attach automatically.
 4. **Review** — inspect the diff, stage hunks, commit, optionally stash.
 5. **Merge** — one-click merge back into the base branch.

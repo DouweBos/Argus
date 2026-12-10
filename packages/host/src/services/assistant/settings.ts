@@ -84,7 +84,7 @@ function validate(scope: keyof typeof SCOPE_SCHEMAS, patch: Values): void {
     }
     const value = patch[key];
     // Project values are checked whole by the config parser, which knows the
-    // `.argus.json` spelling the schema's normalized shape doesn't.
+    // stored spelling the schema's normalized shape doesn't.
     if (value === null || scope === "project") {
       continue;
     }
@@ -123,8 +123,7 @@ function write(
       break;
     case "project": {
       const root = requireProject(scope, repoRoot);
-      const desired = { ...getProjectConfig(root).config, ...patch };
-      saveProjectConfig(root, desired, Object.keys(patch));
+      saveProjectConfig(root, { ...getProjectConfig(root).config, ...patch });
       break;
     }
     case "user_project":
@@ -184,7 +183,7 @@ function hostLayer(repoRoot: string | null): Values {
   return repoRoot ? { ...(loadHostArgusConfig(repoRoot) ?? {}) } : {};
 }
 
-/** Keys the repo's `.argus.json` set go back to following it. */
+/** The changed keys go back to their stored values from before the change. */
 function restoreProjectKeys(
   repoRoot: string | null,
   before: Values,

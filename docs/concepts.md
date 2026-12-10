@@ -13,9 +13,8 @@ A **project** is just a git repository on your machine. Argus opens a
 project by pointing at its root directory; it never copies your repo or
 moves files around inside it.
 
-Each project has a single `.argus.json` at its root. This is the team-shared
-configuration that tells Argus how to set up worktrees, what commands to
-run, and so on. See
+Each project has its own settings, stored by Argus on your machine, that tell
+Argus how to set up worktrees, what commands to run, and so on. See
 [Project settings](./project-settings.md).
 
 ---
@@ -59,7 +58,7 @@ agents. Argus puts every session's worktree under
 `~/.argus/worktrees/`, so your project directory stays clean.
 
 Setup for a fresh worktree (copying `node_modules`, symlinking `.env`,
-running `pnpm install`, etc.) is configured in `.argus.json`.
+running `pnpm install`, etc.) is configured in the project's settings.
 
 ---
 
@@ -109,8 +108,8 @@ terminals start in the worktree directory.
 
 ## Run command
 
-A **run command** is a long-running process you've declared in
-`.argus.json` (e.g. `pnpm dev`, `expo start`). Argus runs it inside the
+A **run command** is a long-running process you've declared in the
+project's settings (e.g. `pnpm dev`, `expo start`). Argus runs it inside the
 session's worktree and streams its output to the Runtime. You can
 restart, stop, and inspect each one. Run commands can declare
 prerequisites (`requires: ["backend"]`) — Argus starts any missing

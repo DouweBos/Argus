@@ -6,10 +6,7 @@
  */
 
 import type { NewSpare } from "./spares";
-import {
-  getClaudeAccount,
-  resolveAccountForSession,
-} from "@argus/claude-accounts";
+import { getClaudeAccount } from "@argus/claude-accounts";
 import { currentConnectionId, onConnectionClose } from "@argus/gateway";
 import { addHostEventSink } from "@argus/host/bus";
 import { warn } from "@argus/host/logger";
@@ -21,6 +18,7 @@ import { sessionRunnerId } from "../session/models";
 import { markSessionRead } from "../session/triage";
 import { teammateThreadForSession } from "../teammate/threadSessions";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
+import { accountForSession } from "./projectAccount";
 import {
   clearSpares,
   discardSpare,
@@ -166,7 +164,7 @@ function warmable(sessionId: string): boolean {
   ) {
     return false;
   }
-  const account = getClaudeAccount(resolveAccountForSession(session));
+  const account = getClaudeAccount(accountForSession(session).accountId);
 
   return account?.rate_limited !== true;
 }
@@ -293,7 +291,7 @@ function onHostEvent(channel: string, payload: unknown): void {
         const session = appState.sessions.get(sessionId);
         if (
           spare &&
-          spare.agent.accountId !== resolveAccountForSession(session)
+          spare.agent.accountId !== accountForSession(session).accountId
         ) {
           discardSpare(sessionId, "account");
         }

@@ -53,7 +53,7 @@ final class RuntimeModel {
   /// Devices with a boot in flight, so their buttons can't be pressed twice.
   private(set) var booting: Set<String> = []
   private(set) var enabledTools: [String: Bool] = [:]
-  /// The `.argus.json` of the session on screen: disabled tools, deep links,
+  /// The project settings of the session on screen: disabled tools, deep links,
   /// the browser's start URL and presets.
   private(set) var projectConfig: ArgusProtocol.ArgusConfig?
   private var projectDisabledTools: Set<String> { Set(projectConfig?.tools?.disabled ?? []) }

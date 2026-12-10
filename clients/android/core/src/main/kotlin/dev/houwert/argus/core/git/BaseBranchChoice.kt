@@ -12,7 +12,7 @@ object BaseBranchChoice {
   val common = listOf("staging", "develop", "dev", "main", "master")
 
   /**
-   * `.argus.json`'s `default_base_branch`, then its protected branches, then the usual names;
+   * The project's `default_base_branch`, then its protected branches, then the usual names;
    * `origin/<name>` over a local copy the project root has checked out, since that one may
    * have drifted. Else the first local branch.
    */

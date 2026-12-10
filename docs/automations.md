@@ -304,7 +304,7 @@ The effective level is the **lowest** of the three that are set: the app-wide
 default
 ([App settings → Agents → Autonomy](./app-settings.md#autonomy)), the
 automation's own setting, and the project's ceiling
-([`.argus.json` → `automations`](./project-settings.md#automations--how-far-automations-may-go-here)).
+([Project settings → `automations`](./project-settings.md#automations--how-far-automations-may-go-here)).
 A repository can always ask for less than the app allows, and never for more.
 
 **The app default is No cap** — unset, so it does not hold an automation back.
@@ -833,6 +833,6 @@ clock. With it off, nothing fires on a schedule and every automation can still
 be run by hand. It is host state, so when you drive another Mac the switch
 belongs to that machine.
 
-Per project, `.argus.json` can name automations that must not act on that repo
+Per project, the project's settings can name automations that must not act on that repo
 at all, or cap the whole repo at a lower rung. See
 [`automations` in Project settings](./project-settings.md#automations--how-far-automations-may-go-here).

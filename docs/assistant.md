@@ -42,7 +42,7 @@ It can reach:
 | Scope                      | What                                                                                                                                           |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | App settings               | Everything in [App settings](./app-settings.md) that this computer stores.                                                                     |
-| Project settings           | A project's [config](./project-settings.md), stored on this computer over the repo's `.argus.json`. Never edits the checked-in file.           |
+| Project settings           | A project's [settings](./project-settings.md), stored on this computer.                                                                        |
 | Per-project personal prefs | Branch prefix, pinned branches and the rest of a project's personal settings.                                                                  |
 | Mac app preferences        | The Mac app's own preferences: editor font and size, tab width, menu-bar item and the like. Only when you're talking to it from Argus for Mac. |
 

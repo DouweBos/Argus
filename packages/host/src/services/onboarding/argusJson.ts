@@ -7,7 +7,11 @@ import type { ArgusConfigSuggestion, DetectedSignal } from "./types";
 import type { RuntimePlatform } from "../session/models";
 import fs from "node:fs";
 import path from "node:path";
-import { getProjectConfig, saveProjectConfig } from "../session/argusConfig";
+import {
+  getProjectConfig,
+  hasStoredProjectConfig,
+  saveProjectConfig,
+} from "../session/argusConfig";
 
 interface PackageJsonShape {
   dependencies?: Record<string, string>;
@@ -75,7 +79,7 @@ function firstMatchingDir(
 }
 
 /**
- * Infer an `.argus.json` from a project by looking at package.json, lockfiles,
+ * Infer project settings for a project by looking at package.json, lockfiles,
  * native platform dirs, and common framework signals. Returns both the config
  * and a list of detected signals so the UI can explain *why* each choice was
  * made.
@@ -507,18 +511,16 @@ export function writeArgusJson(
   repoRoot: string,
   config: Record<string, unknown>,
 ): void {
-  saveProjectConfig(repoRoot, config, Object.keys(config));
+  saveProjectConfig(repoRoot, config);
 }
 
-/** The project's effective config, or null when neither the repo nor this machine has one. */
+/** The project's stored config, or null when nothing is stored yet. */
 export function readExistingArgusJson(
   repoRoot: string,
 ): Record<string, unknown> | null {
   try {
-    const project = getProjectConfig(repoRoot);
-
-    return project.repo_file || project.host_keys.length > 0
-      ? project.config
+    return hasStoredProjectConfig(repoRoot)
+      ? getProjectConfig(repoRoot).config
       : null;
   } catch {
     return null;

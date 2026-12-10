@@ -502,7 +502,7 @@ const spawnAgentShape = {
     .array(z.enum(["ios", "android", "web"]))
     .optional()
     .describe(
-      "Runtime platforms this child agent should target (e.g. ['ios']). Narrows the system prompt so the agent only sees iOS/Android/Web sections relevant to its task. Defaults to the project's `.argus.json` `platforms` field, or all three if unset.",
+      "Runtime platforms this child agent should target (e.g. ['ios']). Narrows the system prompt so the agent only sees iOS/Android/Web sections relevant to its task. Defaults to all three.",
     ),
   devices: devicesArg,
   tools: toolsArg,
@@ -590,7 +590,7 @@ export function createMcpServer(
 
   server.tool(
     "list_projects",
-    "List all known projects: currently registered projects and related projects declared in .argus.json configs. Use this to discover other projects you can create sessions in and work on.",
+    "List all known projects: currently registered projects and related projects declared in their project settings. Use this to discover other projects you can create sessions in and work on.",
     {},
     async () => {
       const projects = collectAllProjects();
@@ -612,7 +612,7 @@ export function createMcpServer(
 
   server.tool(
     "add_related_project",
-    "Add a related project to a project's configuration (stored by Argus on this machine, layered over any checked-in .argus.json). Use this when you discover that work on your current project requires changes in another project that isn't yet listed as related.",
+    "Add a related project to a project's configuration (stored by Argus on this machine). Use this when you discover that work on your current project requires changes in another project that isn't yet listed as related.",
     {
       project_path: z
         .string()
@@ -1888,7 +1888,7 @@ export function createMcpServer(
 
   server.tool(
     "list_run_commands",
-    "List the run commands configured in a session's .argus.json. Use this to discover what `trigger_run` can launch (dev server, watcher, test runner, etc.) before deciding whether to start a runtime — the user has likely already configured the right command. Returns each entry's title, shell command, working dir, and restart-on-rerun flag.",
+    "List the run commands configured in a session's project settings. Use this to discover what `trigger_run` can launch (dev server, watcher, test runner, etc.) before deciding whether to start a runtime — the user has likely already configured the right command. Returns each entry's title, shell command, working dir, and restart-on-rerun flag.",
     {
       session: z.string().describe("Session ID, branch name, or display name"),
       project_path: sessionProjectPathArg,
@@ -1951,7 +1951,7 @@ export function createMcpServer(
 
   server.tool(
     "trigger_run",
-    "Start (or restart) one of the project's configured run commands from .argus.json — its dev server, watcher, test runner, simulator boot script, etc. ALWAYS use this instead of running `npm run dev`, `pnpm start`, `expo start`, `bun run`, `next dev`, `vite`, `cargo run`, `python manage.py runserver`, or any equivalent long-running process via the Bash tool. The user already has the runtime open in the Argus UI on the project's configured port; spawning your own copy from Bash collides on that port, fragments output the user can't see, and leaves orphaned processes. The command runs in a visible UI terminal the user can inspect. Pass `title` to pick a specific entry; omit to run the first configured command. If you don't know what's configured, call `list_run_commands` first. Returns a `terminal_session_id` — pair it with `wait_for_terminal` (block until a 'ready' regex appears or the process exits) and `read_terminal` (snapshot captured output) to observe the run, and `stop_terminal` to shut it down.",
+    "Start (or restart) one of the project's configured run commands from its project settings — its dev server, watcher, test runner, simulator boot script, etc. ALWAYS use this instead of running `npm run dev`, `pnpm start`, `expo start`, `bun run`, `next dev`, `vite`, `cargo run`, `python manage.py runserver`, or any equivalent long-running process via the Bash tool. The user already has the runtime open in the Argus UI on the project's configured port; spawning your own copy from Bash collides on that port, fragments output the user can't see, and leaves orphaned processes. The command runs in a visible UI terminal the user can inspect. Pass `title` to pick a specific entry; omit to run the first configured command. If you don't know what's configured, call `list_run_commands` first. Returns a `terminal_session_id` — pair it with `wait_for_terminal` (block until a 'ready' regex appears or the process exits) and `read_terminal` (snapshot captured output) to observe the run, and `stop_terminal` to shut it down.",
     {
       session: z.string().describe("Session ID, branch name, or display name"),
       project_path: sessionProjectPathArg,
@@ -1959,7 +1959,7 @@ export function createMcpServer(
         .string()
         .optional()
         .describe(
-          "Title of the run command from .argus.json. Defaults to the first entry.",
+          "Title of the run command from the project settings. Defaults to the first entry.",
         ),
     },
     async ({ session, project_path, title }) => {
@@ -2131,7 +2131,7 @@ export function createMcpServer(
         .string()
         .optional()
         .describe(
-          "Title of the run command from .argus.json. Defaults to the first entry. Only used with `session`.",
+          "Title of the run command from the project settings. Defaults to the first entry. Only used with `session`.",
         ),
       grace_ms: z
         .number()

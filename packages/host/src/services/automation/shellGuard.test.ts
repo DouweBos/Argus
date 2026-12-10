@@ -16,6 +16,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetHostEventSinks } from "@argus/host/bus";
 import { appState } from "../../state";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 const { createAutomation, createRun, resetAutomationCache, updateRun } =
   await import("./manager");
@@ -490,11 +491,9 @@ describe("the shell guard", () => {
   });
 
   it("obeys a project ceiling that caps the automation below its own setting", () => {
-    fs.writeFileSync(
-      path.join(repoRoot, ".argus.json"),
-      JSON.stringify({ automations: { autonomy_ceiling: "draft" } }),
-      "utf8",
-    );
+    saveHostArgusConfig(repoRoot, {
+      automations: { autonomy_ceiling: "draft" },
+    });
     autoStartedSession("auto_merge");
 
     expect(attempt(WORK_SESSION_ID, "git push").deny).toContain("draft");

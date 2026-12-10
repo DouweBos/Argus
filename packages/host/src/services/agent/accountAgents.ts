@@ -9,6 +9,7 @@ import { appState } from "../../state";
 import { loadArgusConfig } from "../session/argusConfig";
 import { setSessionClaudeAccount } from "../session/sessionOps";
 import { isAgentBusy } from "./busy";
+import { projectDefaultAccount } from "./projectAccount";
 import { hasHistory, resumeRefOf } from "./resumeRef";
 import { pinSessionAccount } from "./sessionAccountPin";
 
@@ -63,6 +64,8 @@ export function hostAccountAgents(actions: AgentActions): AccountAgentHost {
 
       return session ? (session.claude_account_id ?? null) : undefined;
     },
+    projectAccount: (sessionId) =>
+      projectDefaultAccount(appState.sessions.get(sessionId)?.repo_root),
     setSessionAccount: (sessionId, accountId, reason) => {
       if (reason === "pin") {
         pinSessionAccount(sessionId, accountId);

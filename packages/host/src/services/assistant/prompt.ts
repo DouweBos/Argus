@@ -37,7 +37,7 @@ An automation runs a playbook on a trigger (a schedule, once, by hand, on events
 const SCOPES: Record<SettingEntry["scope"], string> = {
   app: "`app` — this computer's Argus settings",
   project:
-    "`project` — a project's config (pass `repo_root`); stored on this machine over the repo's `.argus.json`",
+    "`project` — a project's config (pass `repo_root`); stored by Argus on this machine",
   user_project:
     "`user_project` — your own preferences for one project (pass `repo_root`)",
   mac: "`mac` — Argus for Mac's own preferences (only when the user is on the Mac app)",

@@ -68,7 +68,7 @@ export function createScratchPad(
   const dir = scratchPadDir(id);
   fs.mkdirSync(dir, { recursive: true });
 
-  // No `.argus.json` level: the pad is not a repo.
+  // No project level: the pad is not a repo.
   const appDefault = loadAppSettings().default_llm ?? undefined;
   const { runner, defaultModel } = resolveRunnerForSession({
     repoRoot: dir,

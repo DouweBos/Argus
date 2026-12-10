@@ -16,7 +16,7 @@ import { type CommandSpec, NoParams, Void } from "./spec";
 
 const RepoPath = z.object({ path: z.string() });
 const AccountId = z.object({ id: z.string() });
-/** `.argus.json` contents; the config's own schema lives with the sessions. */
+/** Project settings in their JSON format; the config's own schema lives with the sessions. */
 const ArgusConfigBlob = z.record(z.string(), z.unknown());
 
 export const ONBOARDING_COMMANDS = {

@@ -31,6 +31,8 @@ export interface AccountAgentHost {
   agents: () => Iterable<AccountAgent>;
   /** The session's pinned account: null when unpinned, undefined when there's no such session. */
   sessionAccount: (sessionId: string) => string | null | undefined;
+  /** The default account of the session's project, if it sets one. */
+  projectAccount?: (sessionId: string) => string | null;
   /**
    * Store the session's pin. `pin` is a new choice (drop anything pre-spawned
    * on the old account); `rollback` restores the pin a failed switch replaced.

@@ -306,7 +306,7 @@ The project's git **Settings** view holds:
 
 - **Branch prefix** — prepended to branches you create through Argus.
 - **Auto-fetch** — how often `git fetch --prune` runs in the background,
-  shared with the team through `.argus.json`.
+  part of the project settings, so it can be shared with Export/Import.
 - **Suppress LFS banners** — hides the git-lfs warnings above the working copy.
 - **Archived branches** — branches you've hidden from the branch list.
 

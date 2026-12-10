@@ -2213,6 +2213,7 @@ extension ArgusProtocol {
     public var newAgentWorkspace: NewAgentWorkspace?
     public var autoContinueOnLimit: Bool?
     public var autoSwitchAccountOnLimit: Bool?
+    public var claudeAccountId: String?
     public var protectDefaultBranch: Bool?
     public var oneSessionPerStack: Bool?
     public var releaseNotePatterns: [ReleaseNotePatternConfig]
@@ -2240,6 +2241,7 @@ extension ArgusProtocol {
       case newAgentWorkspace = "new_agent_workspace"
       case autoContinueOnLimit = "auto_continue_on_limit"
       case autoSwitchAccountOnLimit = "auto_switch_account_on_limit"
+      case claudeAccountId = "claude_account_id"
       case protectDefaultBranch = "protect_default_branch"
       case oneSessionPerStack = "one_session_per_stack"
       case releaseNotePatterns = "release_note_patterns"
@@ -2252,7 +2254,7 @@ extension ArgusProtocol {
       case diskCleanup = "disk_cleanup"
     }
 
-    public init(setup: ArgusSetupConfig, teardown: TeardownConfig? = nil, terminals: [ArgusTerminalConfig], workspaceEnv: [WorkspaceEnvConfig], run: [ArgusRunCommand], relatedProjects: [RelatedProject]? = nil, browserUrl: String? = nil, icon: String? = nil, browserPresets: [BrowserPresetConfig], protectedBranches: [String], defaultBaseBranch: String? = nil, singleRuntime: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, autoContinueOnLimit: Bool? = nil, autoSwitchAccountOnLimit: Bool? = nil, protectDefaultBranch: Bool? = nil, oneSessionPerStack: Bool? = nil, releaseNotePatterns: [ReleaseNotePatternConfig], simulatorDeeplinks: [SimulatorDeeplinkConfig], autoFetchMinutes: Double? = nil, llm: ArgusLlmConfig? = nil, tools: ArgusConfigTools? = nil, automations: ProjectAutomationConfig? = nil, worktreePool: WorktreePoolConfig? = nil, diskCleanup: DiskCleanupConfig? = nil) {
+    public init(setup: ArgusSetupConfig, teardown: TeardownConfig? = nil, terminals: [ArgusTerminalConfig], workspaceEnv: [WorkspaceEnvConfig], run: [ArgusRunCommand], relatedProjects: [RelatedProject]? = nil, browserUrl: String? = nil, icon: String? = nil, browserPresets: [BrowserPresetConfig], protectedBranches: [String], defaultBaseBranch: String? = nil, singleRuntime: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, autoContinueOnLimit: Bool? = nil, autoSwitchAccountOnLimit: Bool? = nil, claudeAccountId: String? = nil, protectDefaultBranch: Bool? = nil, oneSessionPerStack: Bool? = nil, releaseNotePatterns: [ReleaseNotePatternConfig], simulatorDeeplinks: [SimulatorDeeplinkConfig], autoFetchMinutes: Double? = nil, llm: ArgusLlmConfig? = nil, tools: ArgusConfigTools? = nil, automations: ProjectAutomationConfig? = nil, worktreePool: WorktreePoolConfig? = nil, diskCleanup: DiskCleanupConfig? = nil) {
       self.setup = setup
       self.teardown = teardown
       self.terminals = terminals
@@ -2268,6 +2270,7 @@ extension ArgusProtocol {
       self.newAgentWorkspace = newAgentWorkspace
       self.autoContinueOnLimit = autoContinueOnLimit
       self.autoSwitchAccountOnLimit = autoSwitchAccountOnLimit
+      self.claudeAccountId = claudeAccountId
       self.protectDefaultBranch = protectDefaultBranch
       self.oneSessionPerStack = oneSessionPerStack
       self.releaseNotePatterns = releaseNotePatterns
@@ -2297,6 +2300,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(newAgentWorkspace, forKey: .newAgentWorkspace)
       try c.encodeIfPresent(autoContinueOnLimit, forKey: .autoContinueOnLimit)
       try c.encodeIfPresent(autoSwitchAccountOnLimit, forKey: .autoSwitchAccountOnLimit)
+      try c.encodeIfPresent(claudeAccountId, forKey: .claudeAccountId)
       try c.encodeIfPresent(protectDefaultBranch, forKey: .protectDefaultBranch)
       try c.encodeIfPresent(oneSessionPerStack, forKey: .oneSessionPerStack)
       try c.encode(releaseNotePatterns, forKey: .releaseNotePatterns)
@@ -14928,30 +14932,18 @@ extension ArgusProtocol {
 
   public struct ProjectConfig: Codable, Sendable {
     public var config: [String: JSONValue]
-    public var repoFile: Bool
-    public var repoKeys: [String]
-    public var hostKeys: [String]
 
     enum CodingKeys: String, CodingKey {
       case config = "config"
-      case repoFile = "repo_file"
-      case repoKeys = "repo_keys"
-      case hostKeys = "host_keys"
     }
 
-    public init(config: [String: JSONValue], repoFile: Bool, repoKeys: [String], hostKeys: [String]) {
+    public init(config: [String: JSONValue]) {
       self.config = config
-      self.repoFile = repoFile
-      self.repoKeys = repoKeys
-      self.hostKeys = hostKeys
     }
 
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(config, forKey: .config)
-      try c.encode(repoFile, forKey: .repoFile)
-      try c.encode(repoKeys, forKey: .repoKeys)
-      try c.encode(hostKeys, forKey: .hostKeys)
     }
   }
 
@@ -18396,6 +18388,7 @@ extension ArgusProtocol {
     public var folderId: String?
     public var color: ProjectColor?
     public var iconPng: String?
+    public var claudeAccountId: String?
 
     enum CodingKeys: String, CodingKey {
       case repoRoot = "repo_root"
@@ -18404,15 +18397,17 @@ extension ArgusProtocol {
       case folderId = "folder_id"
       case color = "color"
       case iconPng = "icon_png"
+      case claudeAccountId = "claude_account_id"
     }
 
-    public init(repoRoot: String, name: String, accent: String? = nil, folderId: String? = nil, color: ProjectColor? = nil, iconPng: String? = nil) {
+    public init(repoRoot: String, name: String, accent: String? = nil, folderId: String? = nil, color: ProjectColor? = nil, iconPng: String? = nil, claudeAccountId: String? = nil) {
       self.repoRoot = repoRoot
       self.name = name
       self.accent = accent
       self.folderId = folderId
       self.color = color
       self.iconPng = iconPng
+      self.claudeAccountId = claudeAccountId
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -18423,6 +18418,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(folderId, forKey: .folderId)
       try c.encodeIfPresent(color, forKey: .color)
       try c.encodeIfPresent(iconPng, forKey: .iconPng)
+      try c.encodeIfPresent(claudeAccountId, forKey: .claudeAccountId)
     }
   }
 

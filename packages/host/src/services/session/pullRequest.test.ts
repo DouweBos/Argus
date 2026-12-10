@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 import { buildPullRequestUrl, pickPullRequestTemplate } from "./pullRequest";
 
 let repoRoot: string;
@@ -116,13 +117,10 @@ describe("pickPullRequestTemplate", () => {
     expect(pickPullRequestTemplate(repoRoot)).toBe("bug.md");
   });
 
-  it("ignores a leftover `.argus.json` pull_request_template", () => {
+  it("ignores a leftover pull_request_template project setting", () => {
     write(".github/PULL_REQUEST_TEMPLATE/bug.md", "bug");
     write(".github/PULL_REQUEST_TEMPLATE/feature.md", "feature");
-    write(
-      ".argus.json",
-      JSON.stringify({ pull_request_template: "feature.md" }),
-    );
+    saveHostArgusConfig(repoRoot, { pull_request_template: "feature.md" });
 
     expect(pickPullRequestTemplate(repoRoot)).toBe("bug.md");
   });

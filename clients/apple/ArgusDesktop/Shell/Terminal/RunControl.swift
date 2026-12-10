@@ -2,7 +2,7 @@ import ArgusCore
 import ArgusUI
 import SwiftUI
 
-/// The project's `.argus.json` run commands: one button, and a chevron menu
+/// The project's run commands: one button, and a chevron menu
 /// beside it when there are several. Pressing a running one stops it. In the
 /// toolbar it's a pill; in the context card a row, which offers adding one when there are none.
 struct RunControl: View {

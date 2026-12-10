@@ -98,17 +98,25 @@ export interface AccountPickerOption {
 export function accountPickerOptions(
   accounts: ClaudeAccountLike[],
   activeId: string | null,
+  projectAccountId?: string | null,
 ): AccountPickerOption[] {
   const active = accounts.find((a) => a.id === activeId);
+  const project = usableProjectAccount(accounts, projectAccountId);
 
   return [
-    {
-      value: FOLLOW_DEFAULT_ACCOUNT,
-      name: "Default account",
-      description: active
-        ? `Follows the computer: ${claudeAccountName(active)}`
-        : "Follows the computer's active account",
-    },
+    project
+      ? {
+          value: FOLLOW_DEFAULT_ACCOUNT,
+          name: "Project default",
+          description: `Follows the project: ${claudeAccountName(project)}`,
+        }
+      : {
+          value: FOLLOW_DEFAULT_ACCOUNT,
+          name: "Default account",
+          description: active
+            ? `Follows the computer: ${claudeAccountName(active)}`
+            : "Follows the computer's active account",
+        },
     ...accounts.map((a) => ({
       value: a.id,
       name: claudeAccountName(a),
@@ -142,6 +150,18 @@ export function automationAccountOptions(
 }
 
 /** What the account picker reads: the pinned account, else "Default account". */
+/** The project's default account while it's signed in; the host skips it otherwise. */
+export function usableProjectAccount(
+  accounts: ClaudeAccountLike[],
+  projectAccountId: string | null | undefined,
+): ClaudeAccountLike | undefined {
+  return projectAccountId
+    ? accounts.find(
+        (a) => a.id === projectAccountId && Boolean(a.email) && !a.needs_reauth,
+      )
+    : undefined;
+}
+
 export function accountPickerLabel(
   accounts: ClaudeAccountLike[],
   pinnedId: string | null | undefined,

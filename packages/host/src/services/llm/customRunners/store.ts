@@ -5,7 +5,7 @@
  * environment, model list, and default model (enough to point the same CLI at
  * an Anthropic-compatible gateway), or is `acp`-based and starts any Agent
  * Client Protocol CLI of the user's choosing. The file holds API tokens, so it
- * is machine-local and written 0600; `.argus.json` only references ids.
+ * is machine-local and written 0600; project settings only reference ids.
  */
 
 import fs from "node:fs";

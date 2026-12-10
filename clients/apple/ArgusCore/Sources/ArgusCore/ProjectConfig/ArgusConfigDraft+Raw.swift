@@ -1,14 +1,14 @@
 import ArgusKit
 import Foundation
 
-/// Reading a raw `.argus.json` into the draft and writing the draft back over
+/// Reading a raw project config into the draft and writing the draft back over
 /// it, with the same trimming and defaults the desktop dialog applies.
 extension ArgusConfigDraft {
   /// Every key the draft owns. Anything else in the file is left untouched.
   static let ownedKeys: Set<String> = [
     "setup", "teardown", "terminals", "run", "workspace_env", "related_projects",
     "browser_url", "browser_presets", "simulator_deeplinks", "icon",
-    "auto_continue_on_limit", "auto_switch_account_on_limit", "protected_branches", "protect_default_branch", "one_session_per_stack",
+    "auto_continue_on_limit", "auto_switch_account_on_limit", "claude_account_id", "protected_branches", "protect_default_branch", "one_session_per_stack",
     "default_base_branch",
     "single_runtime", "auto_fetch_minutes", "new_agent_workspace",
     "release_note_patterns", "llm", "tools", "automations", "worktree_pool",
@@ -75,6 +75,7 @@ extension ArgusConfigDraft {
     newAgentWorkspace = raw["new_agent_workspace"]?.stringValue ?? ""
     autoContinueOnLimit = raw["auto_continue_on_limit"]?.boolValue ?? false
     autoSwitchAccountOnLimit = raw["auto_switch_account_on_limit"]?.boolValue ?? false
+    claudeAccountId = raw["claude_account_id"]?.stringValue ?? ""
     let llm = raw["llm"]?.objectValue ?? [:]
     llmRunner = llm["runner"]?.stringValue ?? ""
     llmModel = llm["model"]?.stringValue ?? ""
@@ -136,6 +137,7 @@ extension ArgusConfigDraft {
     set("new_agent_workspace", newAgentWorkspace.isEmpty ? nil : .string(newAgentWorkspace))
     set("auto_continue_on_limit", autoContinueOnLimit ? .bool(true) : nil)
     set("auto_switch_account_on_limit", autoSwitchAccountOnLimit ? .bool(true) : nil)
+    set("claude_account_id", Self.trimmed(claudeAccountId))
     set("protected_branches", Self.nonEmpty(protectedBranches.map(\.value).filter { !$0.isEmpty }.map(JSONValue.string)))
     set("protect_default_branch", protectDefaultBranch ? .bool(true) : nil)
     set("one_session_per_stack", oneSessionPerStack ? nil : .bool(false))

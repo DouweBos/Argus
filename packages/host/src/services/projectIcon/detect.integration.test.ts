@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { PNG } from "pngjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 import { encodePng } from "./image";
 
 const emitHostEvent = vi.hoisted(() => vi.fn());
@@ -207,7 +208,7 @@ describe("detectProjectIcon", () => {
       icon(256, [255, 0, 0]),
     );
     write("art/app-icons/Blue.png", icon(256, [0, 0, 255]));
-    write(".argus.json", JSON.stringify({ icon: "art/app-icons/Blue.png" }));
+    saveHostArgusConfig(repo, { icon: "art/app-icons/Blue.png" });
     track(".");
 
     expect(colourOf((await detectProjectIcon(repo))!)).toEqual([0, 0, 255]);

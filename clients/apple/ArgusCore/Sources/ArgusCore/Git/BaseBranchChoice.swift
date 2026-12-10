@@ -4,7 +4,7 @@ import Foundation
 public enum BaseBranchChoice {
   public static let common = ["staging", "develop", "dev", "main", "master"]
 
-  /// `.argus.json`'s `default_base_branch`, then its protected branches, then the
+  /// The project's `default_base_branch`, then its protected branches, then the
   /// usual names; `origin/<name>` over a local copy the project root has checked
   /// out, since that one may have drifted. Else the first local branch.
   public static func preselected(

@@ -49,6 +49,7 @@ class ArgusConfigDraftTest {
         "new_agent_workspace": "worktree",
         "auto_continue_on_limit": true,
         "auto_switch_account_on_limit": true,
+        "claude_account_id": "work",
         "protected_branches": ["main"],
         "protect_default_branch": true,
         "one_session_per_stack": false,

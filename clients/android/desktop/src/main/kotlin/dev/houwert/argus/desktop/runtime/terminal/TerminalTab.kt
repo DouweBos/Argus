@@ -35,7 +35,7 @@ fun terminalTitle(scope: RuntimeTabScope): String {
 
 /**
  * One terminal tab. A fresh one (the "+" menu) makes its PTY and adopts it: the first in a session
- * reattaches the host's running terminals (or opens `.argus.json`'s), the rest open a new shell.
+ * reattaches the host's running terminals (or opens the project's), the rest open a new shell.
  */
 @Composable
 fun TerminalTab(scope: RuntimeTabScope) {

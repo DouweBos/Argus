@@ -48,6 +48,7 @@ struct ArgusConfigDraftTests {
         "new_agent_workspace": "worktree",
         "auto_continue_on_limit": true,
         "auto_switch_account_on_limit": true,
+        "claude_account_id": "work",
         "protected_branches": ["main"],
         "protect_default_branch": true,
         "one_session_per_stack": false,
@@ -63,6 +64,14 @@ struct ArgusConfigDraftTests {
       """#)
     let draft = ArgusConfigDraft(raw: file)
     #expect(draft.applied(to: file) == file)
+  }
+
+  @Test func clearingTheProjectAccountDropsTheKey() throws {
+    let file = try raw(#"{ "claude_account_id": "work" }"#)
+    var draft = ArgusConfigDraft(raw: file)
+    #expect(draft.claudeAccountId == "work")
+    draft.claudeAccountId = ""
+    #expect(draft.applied(to: file)["claude_account_id"] == nil)
   }
 
   @Test func oneSessionPerStackIsOnUntilTurnedOff() throws {

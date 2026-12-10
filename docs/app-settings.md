@@ -150,7 +150,7 @@ click; ignoring it leaves the gate closed.
 
 Both lists are machine-local and yours alone. A project cannot add to them — a
 repo that could widen its own allowlist would be authorising itself. A project
-can still cap autonomy _lower_ via `.argus.json`, as before.
+can still cap autonomy _lower_ in its project settings, as before.
 
 An entry is either a bare command (`conductor`) or a prefix (`conductor
 screenshot`), matched on whole words: allowing `gh pr list` does not also allow
@@ -244,7 +244,7 @@ mode** on the Mac and **Settings → Voice** on the phone.
 
 App-level default for which LLM runner and model power new sessions. The
 runner is fixed at session creation; the model can still be overridden by
-[`.argus.json`](./project-settings.md), individual sessions, or the
+[project settings](./project-settings.md), individual sessions, or the
 new-agent picker.
 
 | Setting           | Default       | Description                                                                                                                                                                             |
@@ -273,7 +273,7 @@ When your default runner isn't installed, Home shows a card to install it.
 Resolution order for the runner (at session creation):
 
 1. Project default — the `llm.runner` field in
-   [`.argus.json`](./project-settings.md).
+   [project settings](./project-settings.md).
 2. App default — this setting.
 
 An [automation](./automations.md) can pin its own runner, which wins over both
@@ -284,7 +284,7 @@ Resolution order for the model (at every agent spawn):
 1. Agent override (set in the new-agent picker).
 2. Session model (carried on the session, defaulted from project/app at
    create time).
-3. Project default — `llm.model` in `.argus.json`.
+3. Project default — `llm.model` in the project's settings.
 4. App default — this setting.
 5. The runner's own default (custom runners declare one).
 6. Whatever the runner picks if none of the above specify a model.
@@ -460,8 +460,8 @@ the **LLM** section as an app-wide default.
 Values whose name looks like a credential (`token`, `key`, `secret`,
 `password`) are masked until you click **Show**. Custom runners are stored in
 `~/.argus/custom-runners.json` (readable only by you, since it holds API
-tokens) and are never written into the repository — `.argus.json` only
-references a runner by id.
+tokens) and are never written into the repository — project settings only
+reference a runner by id.
 
 ### Custom ACP agents
 

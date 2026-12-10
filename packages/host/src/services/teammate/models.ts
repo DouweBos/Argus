@@ -51,7 +51,7 @@ export interface TeammateProjectAutonomy {
 export interface Teammate {
   id: string;
   name: string;
-  /** Unique slug, used for @mentions and in `.argus.json`'s disabled list. */
+  /** Unique slug, used for @mentions and in the project settings' disabled list. */
   handle: string;
   tagline: string;
   color: TeammateColor;

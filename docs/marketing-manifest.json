@@ -16,7 +16,7 @@
           "slug": "coming-from-conductor",
           "file": "coming-from-conductor.md",
           "title": "Coming from Conductor",
-          "summary": "Bring your Conductor projects, workspaces and chats over: setup and run scripts become .argus.json."
+          "summary": "Bring your Conductor projects, workspaces and chats over: setup and run scripts become project settings."
         },
         {
           "slug": "concepts",
@@ -99,8 +99,8 @@
         {
           "slug": "project-settings",
           "file": "project-settings.md",
-          "title": "Project settings — .argus.json",
-          "summary": "Per-project configuration shared with the team. Setup commands, run targets, terminals, port allocation, branch protection, and more."
+          "title": "Project settings",
+          "summary": "Per-project configuration, shareable with Export/Import. Setup commands, run targets, terminals, port allocation, branch protection, and more."
         },
         {
           "slug": "app-settings",

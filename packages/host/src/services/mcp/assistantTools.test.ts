@@ -144,7 +144,7 @@ describe("assistant tools", () => {
     await undoChange(
       (JSON.parse(result.text) as { change_id: string }).change_id,
     );
-    expect(getProjectConfig(project).host_keys).not.toContain("browser_url");
+    expect(getProjectConfig(project).config).not.toHaveProperty("browser_url");
   });
 
   it("refuses unknown keys, bad values, secrets and unknown projects", async () => {

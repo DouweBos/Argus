@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 const {
   createAutomation,
@@ -154,10 +155,7 @@ describe("teammates", () => {
       trigger: { kind: "manual" },
       autonomy: "draft",
     });
-    fs.writeFileSync(
-      path.join(repoRoot, ".argus.json"),
-      JSON.stringify({ automations: { disabled: ["janitor"] } }),
-    );
+    saveHostArgusConfig(repoRoot, { automations: { disabled: ["janitor"] } });
 
     expect(resolvePolicy(duty, repoRoot).disabledByProject).toBe(true);
   });

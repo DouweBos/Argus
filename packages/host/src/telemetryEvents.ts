@@ -309,6 +309,8 @@ export interface EventMap {
     device_control_off: boolean;
     /** The harness it runs on; a user's own runner is just `custom`. */
     runner: TelemetryRunner;
+    /** It runs as its project's default Claude account (no session pin). */
+    on_project_account: boolean;
     /** "Stream agent replies" was on when it started. */
     streams_replies: boolean;
   };
@@ -838,11 +840,12 @@ export interface EventMap {
   };
   onboarding_completed: undefined;
   project_config_local_migrated: { success: boolean };
+  project_config_repo_migrated: { success: boolean; had_stored: boolean };
+  project_default_account_changed: { action: "cleared" | "set" };
   default_branch_push_refused: undefined;
   project_config_transferred: {
     action: "export" | "import";
     outcome: "invalid_config" | "invalid_json" | "success";
-    repo_file: boolean;
   };
   project_icon_detected: {
     source:

@@ -17,10 +17,7 @@ import type {
 } from "./models";
 import type { GatheredSignals } from "../signals/registry";
 import type { WorkItem } from "../signals/types";
-import {
-  classifyRunFailure,
-  resolveAccountForSession,
-} from "@argus/claude-accounts";
+import { classifyRunFailure } from "@argus/claude-accounts";
 import fs from "node:fs";
 import { emitHostEvent } from "@argus/host/bus";
 import { error, info } from "@argus/host/logger";
@@ -31,6 +28,7 @@ import {
   stopAgent,
   waitForAgent,
 } from "../agent/agentService";
+import { accountForSession } from "../agent/projectAccount";
 import { ensureRepoRegistered } from "../mcp/projects";
 import { DEFAULT_RUNNER_ID, sessionRunnerId } from "../session/models";
 import { gatherSignals, screenWorkItems } from "../signals/registry";
@@ -259,7 +257,7 @@ async function execute(
   // an unpinned run moves on to the next one before giving up, unless opted out.
   const accounts = runAccountOrder({
     pinnedId,
-    sessionAccountId: resolveAccountForSession(session),
+    sessionAccountId: accountForSession(session).accountId,
     retryOtherAccounts: guardrails.retry_other_accounts,
     defaultRunner,
   });

@@ -19,6 +19,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetHostEventSinks } from "@argus/host/bus";
 import { appState } from "../../state";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 const acceptProposal = vi.fn(async () => ({}) as never);
 vi.mock("./proposals/accept", () => ({
@@ -59,11 +60,7 @@ function seedAppSettings(settings: Record<string, unknown>): void {
 }
 
 function writeProjectConfig(config: Record<string, unknown>): void {
-  fs.writeFileSync(
-    path.join(repoRoot, ".argus.json"),
-    JSON.stringify(config),
-    "utf8",
-  );
+  saveHostArgusConfig(repoRoot, config);
 }
 
 function newAutomation(overrides: Record<string, unknown> = {}): Automation {
@@ -252,11 +249,7 @@ describe("the autonomy gate", () => {
 
   it("auto-starts in the project that allows it, though another in scope is 'propose'", async () => {
     const low = fs.mkdtempSync(path.join(os.tmpdir(), "argus-gate-low-"));
-    fs.writeFileSync(
-      path.join(low, ".argus.json"),
-      JSON.stringify({ automations: { autonomy_ceiling: "propose" } }),
-      "utf8",
-    );
+    saveHostArgusConfig(low, { automations: { autonomy_ceiling: "propose" } });
     try {
       const automation = newAutomation({
         scope: { repo_roots: [repoRoot, low] },

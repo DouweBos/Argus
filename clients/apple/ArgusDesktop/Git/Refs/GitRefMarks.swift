@@ -4,7 +4,7 @@ import Foundation
 import Observation
 
 /// What Argus, not git, knows about a project's branches: pinned and archived
-/// (host state) and protected (`.argus.json`). One per repo root, shared by
+/// (host state) and protected (project settings). One per repo root, shared by
 /// the sidebar and the toolbar.
 @MainActor
 @Observable

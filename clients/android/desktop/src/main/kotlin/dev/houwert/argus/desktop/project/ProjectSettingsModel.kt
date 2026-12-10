@@ -2,17 +2,19 @@ package dev.houwert.argus.desktop.project
 
 import dev.houwert.argus.core.projectconfig.ArgusConfigDraft
 import dev.houwert.argus.core.stores.HostStore
+import dev.houwert.argus.core.stores.refreshClaudeAccounts
 import dev.houwert.argus.core.stores.liveBackend
 import dev.houwert.argus.kit.protocol.generated.Commands
 import dev.houwert.argus.kit.protocol.generated.CommandsTypes
 import dev.houwert.argus.kit.protocol.generated.ProjectConfig
+import dev.houwert.argus.kit.protocol.generated.RemoteClaudeAccount
 import dev.houwert.argus.kit.protocol.generated.UserProjectSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.JsonElement
 
-/** One project's settings sheet: the `.argus.json` draft over the raw file, and the personal branch prefix. */
+/** One project's settings sheet: the config draft over the stored config, and the personal branch prefix. */
 class ProjectSettingsModel(private val host: HostStore, val repoRoot: String) {
   private var raw: Map<String, JsonElement> = emptyMap()
   private var initial = ArgusConfigDraft()
@@ -24,9 +26,9 @@ class ProjectSettingsModel(private val host: HostStore, val repoRoot: String) {
   val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
   private val _error = MutableStateFlow<String?>(null)
   val error: StateFlow<String?> = _error.asStateFlow()
-  /** Whether the project checks in an `.argus.json`; this computer's settings lie over it. */
-  var repoFile = false
-    private set
+
+  /** The computer's Claude accounts, for the project's default account. */
+  val claudeAccounts: StateFlow<List<RemoteClaudeAccount>?> get() = host.claudeAccounts
 
   fun edit(change: (ArgusConfigDraft) -> ArgusConfigDraft) {
     _draft.value = change(_draft.value)
@@ -45,10 +47,11 @@ class ProjectSettingsModel(private val host: HostStore, val repoRoot: String) {
       initialPrefix = it.branchPrefix.orEmpty()
       branchPrefix.value = initialPrefix
     }
+    if (host.claudeAccounts.value == null) host.refreshClaudeAccounts()
     _loaded.value = true
   }
 
-  /** Saves this computer's config and the branch prefix; the edited key count, or null on failure. */
+  /** Saves the project's config and the branch prefix; the edited key count, or null on failure. */
   suspend fun save(): Int? {
     val backend = host.liveBackend ?: return null
     _error.value = null
@@ -57,7 +60,7 @@ class ProjectSettingsModel(private val host: HostStore, val repoRoot: String) {
     val prefix = branchPrefix.value.trim()
     return try {
       val autoFetchChanged = draft.autoFetchMinutes != initial.autoFetchMinutes
-      if (edited.isNotEmpty()) apply(backend.request(Commands.SaveProjectConfig, CommandsTypes.SaveProjectConfigParams(repoRoot, draft.applied(raw), edited)))
+      if (edited.isNotEmpty()) apply(backend.request(Commands.SaveProjectConfig, CommandsTypes.SaveProjectConfigParams(repoRoot, draft.applied(raw))))
       if (autoFetchChanged) {
         // Re-arms the fetch timer for open sessions now, not on next launch.
         backend.request(Commands.GitReconfigureAutoFetch, CommandsTypes.GitReconfigureAutoFetchParams(repoRoot, draft.autoFetchMinutes.takeIf { it > 0 }?.toDouble()))
@@ -75,7 +78,6 @@ class ProjectSettingsModel(private val host: HostStore, val repoRoot: String) {
 
   private fun apply(project: ProjectConfig) {
     raw = project.config
-    repoFile = project.repoFile
     initial = ArgusConfigDraft.from(raw)
     _draft.value = initial
   }

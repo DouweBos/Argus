@@ -889,7 +889,7 @@ export class DeviceConnection
     // so without it a typed client shows the session initializing forever.
     const statusOf = /^session:status:(.+)$/.exec(channel)?.[1];
     // A project's root session carries where its home starts new agents,
-    // which its `.argus.json` or the app setting decides.
+    // which its project settings or the app setting decide.
     const defaultsOf = newAgentWorkspaceChanged(channel, args);
     if (defaultsOf !== undefined) {
       if (!this.scope) {
@@ -913,7 +913,8 @@ export class DeviceConnection
       channel === "project:added" ||
       channel === "project:removed" ||
       channel === "project:folders" ||
-      channel === "project:icons"
+      channel === "project:icons" ||
+      channel === "project:account"
     ) {
       if (!this.scope) {
         this.pushEvent("projects.changed", null, {});

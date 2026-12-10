@@ -187,7 +187,7 @@ its guardrails: its sessions may then push to that branch (never by force)
 instead of only their own.
 
 A project can turn a teammate off by listing its handle under
-`automations.disabled` in `.argus.json`; its duties then drop to Propose in
+`automations.disabled` in its project settings; its duties then drop to Propose in
 that repository.
 
 The teammate's switch is its duties' switch. Conversations keep working while

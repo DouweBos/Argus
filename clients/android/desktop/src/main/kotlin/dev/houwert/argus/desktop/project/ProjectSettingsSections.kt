@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import dev.houwert.argus.core.projectconfig.ArgusConfigDraft
 import dev.houwert.argus.core.projectconfig.ArgusConfigDraft.Item
 import dev.houwert.argus.core.sessions.StartWorkspace
+import dev.houwert.argus.kit.protocol.displayName
+import dev.houwert.argus.kit.protocol.generated.RemoteClaudeAccount
 import dev.houwert.argus.ui.components.MenuChip
 import dev.houwert.argus.ui.components.PickerOption
 import dev.houwert.argus.ui.components.SettingsGroup
@@ -34,6 +36,7 @@ enum class ProjectSection(val title: String, val icon: ImageVector) {
 @Composable
 fun ProjectSectionContent(model: ProjectSettingsModel, section: ProjectSection) {
   val draft by model.draft.collectAsState()
+  val accounts by model.claudeAccounts.collectAsState()
   fun edit(change: (ArgusConfigDraft) -> ArgusConfigDraft) = model.edit(change)
   fun items(rows: List<Item>, change: (List<Item>) -> ArgusConfigDraft, placeholder: String, add: String) = @Composable {
     RowsEditor(rows, { model.edit { _ -> change(it) } }, { Item() }, add, { it.id }) { row, update -> Field(row.value, placeholder) { update(row.copy(value = it)) } }
@@ -126,6 +129,11 @@ fun ProjectSectionContent(model: ProjectSettingsModel, section: ProjectSection) 
           )
         }
       }
+      SettingsGroup(title = "Claude account", footer = "What new sessions run as unless they pick another. A signed-out account falls back to the active one.") {
+        SettingsRow("Run as") {
+          MenuChip("Claude account", draft.claudeAccountId, projectAccountOptions(accounts.orEmpty(), draft.claudeAccountId), { v -> edit { it.copy(claudeAccountId = v) } })
+        }
+      }
       SettingsGroup(title = "Usage limits") {
         SettingsToggleRow("Continue after a limit resets", draft.autoContinueOnLimit, { v -> edit { it.copy(autoContinueOnLimit = v) } })
         SettingsToggleRow("Switch to another account at a limit", draft.autoSwitchAccountOnLimit, { v -> edit { it.copy(autoSwitchAccountOnLimit = v) } })
@@ -160,7 +168,7 @@ fun ProjectSectionContent(model: ProjectSettingsModel, section: ProjectSection) 
     }
     ProjectSection.Personal -> {
       val prefix by model.branchPrefix.collectAsState()
-      SettingsGroup(title = "Just for you", footer = "Kept on this computer, never in the project's .argus.json.") {
+      SettingsGroup(title = "Just for you", footer = "Kept on this computer, never shared through Export.") {
         SettingsRow("Branch prefix", description = "New session branches start with it.", stacked = true) {
           Box(Modifier.fillMaxWidth()) {
             ThemedTextField(prefix, { model.branchPrefix.value = it }, "yourname/", Modifier.fillMaxWidth(), mono = true, input = TextInput.Code)
@@ -169,4 +177,12 @@ fun ProjectSectionContent(model: ProjectSettingsModel, section: ProjectSection) 
       }
     }
   }
+}
+
+/** Signed-in accounts, plus one an import named that isn't here, after "Use the active account". */
+internal fun projectAccountOptions(accounts: List<RemoteClaudeAccount>, current: String): List<PickerOption<String>> {
+  val signedIn = accounts.filter { it.email != null && !it.needsReauth }
+  return listOf(PickerOption("", "Use the active account")) +
+    signedIn.map { PickerOption(it.id, it.displayName) } +
+    listOfNotNull(PickerOption(current, "Unavailable account").takeIf { current.isNotEmpty() && signedIn.none { a -> a.id == current } })
 }

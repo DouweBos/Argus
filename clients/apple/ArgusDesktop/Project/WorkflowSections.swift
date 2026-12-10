@@ -54,6 +54,7 @@ struct BranchProtectionSection: View {
 
 struct AgentSection: View {
   @Binding var draft: ArgusConfigDraft
+  @Environment(HostStore.self) private var store
 
   var body: some View {
     SectionIntro(
@@ -69,6 +70,7 @@ struct AgentSection: View {
         Text("New agents start in")
         Text("Where an agent started from the project's home works. App default follows Settings → Agents.")
       }
+      ProjectAccountPicker(accountId: $draft.claudeAccountId, accounts: store.claudeAccounts ?? [])
     }
     Section {
       Toggle("Continue agents automatically when a usage limit resets", isOn: $draft.autoContinueOnLimit)
@@ -235,6 +237,29 @@ struct ReleaseNotesSection: View {
       previewError = nil
     } catch {
       previewError = HostStore.describe(error)
+    }
+  }
+}
+
+/// The project's default Claude account: signed-in accounts, plus one a teammate's import named that isn't here.
+struct ProjectAccountPicker: View {
+  @Binding var accountId: String
+  let accounts: [RemoteClaudeAccount]
+
+  private var signedIn: [RemoteClaudeAccount] { accounts.filter { $0.email != nil && !$0.needsReauth } }
+
+  var body: some View {
+    Picker(selection: $accountId) {
+      Text("Use the active account").tag("")
+      ForEach(signedIn, id: \.id) { account in
+        Text(account.displayName).tag(account.id)
+      }
+      if !accountId.isEmpty, !signedIn.contains(where: { $0.id == accountId }) {
+        Text("Unavailable account").tag(accountId)
+      }
+    } label: {
+      Text("Claude account")
+      Text("What new sessions run as unless they pick another. A signed-out account falls back to the active one.")
     }
   }
 }

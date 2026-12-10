@@ -23,14 +23,14 @@ export const Accent: Story = {
       </IconBadge>
     ),
     title: "Finish setting up this project",
-    meta: "No .argus.json found — Argus needs it to know how to copy files, run commands, and allocate ports when creating sessions.",
+    meta: "No project settings yet — Argus needs them to know how to copy files, run commands, and allocate ports when creating sessions.",
     actions: (
       <Button
         variant="primary"
         size="sm"
         leading={<Icons.PlusIcon size={11} />}
       >
-        Generate .argus.json
+        Generate settings
       </Button>
     ),
   },

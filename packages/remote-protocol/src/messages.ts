@@ -733,7 +733,7 @@ export const MethodParams = {
   "terminals.read": z.object({ terminal_id: z.string() }),
   "terminals.scrollback": z.object({ terminal_id: z.string() }),
   "sessions.branches": z.object({ session_id: z.string() }),
-  /** What a new worktree may branch from, and what `.argus.json` prefers. */
+  /** What a new worktree may branch from, and what the project settings prefer. */
   "projects.base_branches": z.object({ repo_root: z.string() }),
   /** Drop a project from the host's list; its repo and worktrees stay on disk. */
   "projects.remove": z.object({ repo_root: z.string() }),

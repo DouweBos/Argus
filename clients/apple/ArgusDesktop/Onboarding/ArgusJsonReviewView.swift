@@ -39,7 +39,7 @@ struct ArgusJsonReviewView: View {
   private var choosing: some View {
     VStack(alignment: .leading, spacing: 16) {
       Text(
-        "An .argus.json tells Argus how to set up new worktrees for this project — which directories to copy (node_modules, Pods), which files to symlink (.env), which install commands to run, and which ports to allocate per session. Argus keeps it on this Mac, layered over a checked-in .argus.json if the repo has one, so you never have to commit it."
+        "Project settings tell Argus how to set up new worktrees for this project — which directories to copy (node_modules, Pods), which files to symlink (.env), which install commands to run, and which ports to allocate per session. Argus keeps them on this Mac; nothing is written to the repo."
       )
       .foregroundStyle(theme.textSecondary)
       .fixedSize(horizontal: false, vertical: true)

@@ -5,7 +5,7 @@
  *
  * One timer is kept per repo-root (not per session) since all sessions in the
  * same repo share the same remote refs. The timer interval is driven by the
- * `auto_fetch_minutes` field in `.argus.json`.
+ * `auto_fetch_minutes` project setting.
  *
  * Timers are stopped when:
  *   - `stopAutoFetch(sessionId)` is called (session deleted).
@@ -141,7 +141,7 @@ export function reconfigureAutoFetchForRepo(
 
 /**
  * Apply a new `auto_fetch_minutes` to every session in `repoRoot`, honouring
- * the project's protected branches as they stand in `.argus.json`.
+ * the project's protected branches as they stand in the project settings.
  */
 export function reconfigureRepoAutoFetch(
   repoRoot: string,
@@ -159,7 +159,7 @@ export function reconfigureRepoAutoFetch(
 /**
  * Resolve the effective auto-fetch interval for a session.
  *
- *   - Explicit `auto_fetch_minutes` from `.argus.json` wins when set.
+ *   - Explicit `auto_fetch_minutes` from the project settings wins when set.
  *   - Otherwise, project_root sessions sitting on a protected branch fall back
  *     to a default cadence so the trunk's ahead/behind doesn't go stale.
  *   - All other cases: no auto-fetch.

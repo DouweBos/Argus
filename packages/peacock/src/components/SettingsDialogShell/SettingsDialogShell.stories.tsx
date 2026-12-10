@@ -91,7 +91,7 @@ export const ProjectSettingsWithFooter: Story = {
           }}
         >
           <Button variant="secondary">Cancel</Button>
-          <Button variant="primary">Save .argus.json</Button>
+          <Button variant="primary">Save settings</Button>
         </div>
       }
       groups={[

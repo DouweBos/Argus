@@ -4,7 +4,7 @@ import dev.houwert.argus.kit.protocol.generated.BrowserPreset as WirePreset
 import dev.houwert.argus.kit.protocol.generated.BrowserPresetConfig
 import dev.houwert.argus.kit.protocol.generated.BrowserPresetScreenPosition
 
-/** The viewport sizes the embedded browser can emulate, as on the Mac, plus a project's own (`browserPresets` in `.argus.json`). */
+/** The viewport sizes the embedded browser can emulate, as on the Mac, plus a project's own (`browserPresets` in its settings). */
 data class BrowserPreset(val id: String, val label: String, val width: Double, val height: Double, val mobile: Boolean, val userAgent: String) {
   val wire: WirePreset
     get() = WirePreset(height, width, if (mobile) BrowserPresetScreenPosition.mobile else BrowserPresetScreenPosition.desktop, userAgent)

@@ -40,8 +40,8 @@ import dev.houwert.argus.ui.theme.argusFont
 import kotlinx.coroutines.launch
 
 /**
- * A project's settings over the window, the Mac's sheet: its `.argus.json` as this computer
- * runs it, section by section, and the personal branch prefix. [saved] gets the edited key count.
+ * A project's settings over the window, the Mac's sheet: its config as the host stores it,
+ * section by section, and the personal branch prefix. [saved] gets the edited key count.
  */
 @Composable
 fun ProjectSettingsSheet(host: HostStore, repoRoot: String, saved: (changed: Int, personal: Boolean) -> Unit, onDismiss: () -> Unit) {
@@ -70,7 +70,7 @@ fun ProjectSettingsSheet(host: HostStore, repoRoot: String, saved: (changed: Int
       HorizontalDivider(color = theme.borderSubtle)
       Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-          error ?: if (model.repoFile) "Saved on this computer, over the project's checked-in .argus.json." else "Saved on this computer.",
+          error ?: "Saved on this computer.",
           Modifier.weight(1f), color = if (error != null) theme.error else theme.textMuted, style = argusFont(12), maxLines = 2,
         )
         Btn("Cancel", tone = ButtonTone.Ghost, small = true, hugs = true, onClick = onDismiss)

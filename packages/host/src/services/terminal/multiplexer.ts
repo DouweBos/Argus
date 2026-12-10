@@ -27,10 +27,7 @@ import type {
   SessionKind,
   WorkspaceEnvConfig,
 } from "../session/models";
-import {
-  envForAccount,
-  resolveAccountForSession,
-} from "@argus/claude-accounts";
+import { envForAccount } from "@argus/claude-accounts";
 import type { IPty } from "node-pty";
 import type * as NodePty from "node-pty";
 import fs from "node:fs";
@@ -39,6 +36,7 @@ import path from "node:path";
 import { emitHostEvent } from "@argus/host/bus";
 import { warn } from "@argus/host/logger";
 import { appState } from "../../state";
+import { accountForSession } from "../agent/projectAccount";
 import { runSecretEnv } from "../secretRequest/vault";
 import { loadArgusConfig } from "../session/argusConfig";
 import { forgetPty, recordPty } from "./ptyLedger";
@@ -347,7 +345,7 @@ function buildWorkspaceEnv(
       }
     }
   } catch {
-    // Missing or unparseable .argus.json is non-fatal.
+    // Missing or unreadable project settings are non-fatal.
   }
 
   return extra;
@@ -401,7 +399,7 @@ export function terminalEnv(
   // undefined entries from process.env to avoid posix_spawnp failures. The
   // account overlay makes `claude` in this terminal use the same account as
   // the session's agents.
-  const cleanEnv = ptyEnv(envForAccount(resolveAccountForSession(ws)));
+  const cleanEnv = ptyEnv(envForAccount(accountForSession(ws).accountId));
   Object.assign(cleanEnv, workspaceEnv);
 
   return cleanEnv;
@@ -607,7 +605,7 @@ function spawnTerminal(opts: {
       flushTimer = null;
     }
     flush();
-    // For run-commands (configured in `.argus.json`), append an explicit
+    // For run-commands (configured in the project settings), append an explicit
     // exit-status line. Build commands often end on a noisy "building…"
     // print, leaving the user unable to tell whether the run finished.
     if (terminal.runTitle) {
@@ -873,7 +871,7 @@ function sweepExitedTerminals(maxAgeMs = 30 * 60 * 1000): void {
 }
 
 /**
- * Resolve a `RunCommand` from a session's `.argus.json`. If `title` is
+ * Resolve a `RunCommand` from a session's project settings. If `title` is
  * supplied, matches by title; otherwise returns the first command. Throws a
  * plain string if no run commands are configured or the requested title
  * isn't found.
@@ -906,7 +904,7 @@ export function resolveRunCommand(
 
 /**
  * Spawn a terminal running one of the session's configured `run` commands
- * from `.argus.json`. The command is resolved entirely server-side — the
+ * from the project settings. The command is resolved entirely server-side — the
  * renderer (and any code reaching this IPC) cannot supply an arbitrary shell
  * command, which closes the XSS-to-RCE chain via `create_terminal`.
  *

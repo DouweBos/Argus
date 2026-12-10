@@ -19,6 +19,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetHostEventSinks } from "@argus/host/bus";
 import { appState } from "../../state";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 const changedPaths = vi.fn<() => Promise<string[] | null>>(async () => []);
 const pushSessionBranch = vi.fn(async () => ({
@@ -258,11 +259,9 @@ describe("open_session_pr", () => {
   });
 
   it("refuses a branch the project's own denylist forbids", async () => {
-    fs.writeFileSync(
-      path.join(repoRoot, ".argus.json"),
-      JSON.stringify({ automations: { path_denylist: ["infra/**"] } }),
-      "utf8",
-    );
+    saveHostArgusConfig(repoRoot, {
+      automations: { path_denylist: ["infra/**"] },
+    });
     const automation = newAutomation();
     registerHost(automation.id);
     changedPaths.mockResolvedValue(["infra/main.tf"]);

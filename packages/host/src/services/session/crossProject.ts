@@ -5,7 +5,7 @@
  * The primary session keeps its worktree as the agent's cwd, so setup,
  * terminals, run commands and the git views behave exactly as for a
  * single-repo session; each other repository gets a session of its own (its
- * own `.argus.json` setup, git watcher, merge and pull request), and the
+ * own project setup, git watcher, merge and pull request), and the
  * agent opens those worktrees beside its cwd.
  */
 

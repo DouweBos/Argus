@@ -122,7 +122,7 @@ go through the host.
 
 - A first-run walkthrough (welcome, privacy, checking your Mac, a first
   project), a Home screen with cards that fix what's missing, and **Add
-  Project…** (⌘O), which can write the project's `.argus.json` for you.
+  Project…** (⌘O), which can write the project's settings for you.
 - **Settings** (⌘,): a list of sections on the left and each section's
   settings in one centred column — appearance (colour scheme and colour
   theme as preview cards), Claude accounts, agents and automation
@@ -131,7 +131,7 @@ go through the host.
   pairing a phone, its grants, push and the routes in — and your Argus account
   (see [Other hosts](#other-hosts)).
 - **Project Settings** from a project's menu in the sidebar: every
-  `.argus.json` field, plus your own branch prefix and worktree locations.
+  project setting, plus your own branch prefix and worktree locations.
 - **Automations**, **Quick Run**, the **Inbox** and its proposals, and
   **Notifications**, the warnings and errors list.
 - Hosting a huddle from a session, with guest approval and side chat.
@@ -395,7 +395,7 @@ Mac from [argus.houwert.dev](https://argus.houwert.dev) and follow the same
 steps.
 
 Everything the host keeps carries over by itself: projects, sessions and
-their worktrees, chat history, automations, each project's `.argus.json`,
+their worktrees, chat history, automations, each project's settings,
 and your settings — appearance, display size, agent defaults, custom
 editors, git views, your telemetry choice — along with recent projects,
 the device each session last used and the Devices view.

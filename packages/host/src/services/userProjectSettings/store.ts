@@ -1,9 +1,8 @@
 /**
  * Per-developer, per-project settings stored at `~/.argus/user-project-settings.json`.
  *
- * Holds personal preferences keyed by repo root path, plus the project config
- * layered over a checked-in `.argus.json` (`argus_config`). It is never
- * written into the repository, so each developer keeps their own values.
+ * Holds personal preferences keyed by repo root path, plus the project's
+ * config (`argus_config`). It is never written into the repository.
  */
 
 import fs from "node:fs";
@@ -60,11 +59,13 @@ export interface UserProjectSettings {
   previous_worktrees_roots?: string[];
 }
 
-/** A project's `.argus.json`-format config layered over the repo's own. Host-only. */
+/** A project's config, in the JSON format Export writes. Host-only. */
 export type HostArgusConfig = Record<string, unknown>;
 
 interface StoredProject extends UserProjectSettings {
   argus_config?: HostArgusConfig;
+  /** Set once the repo's checked-in config file has been imported. */
+  repo_config_migrated?: boolean;
 }
 
 interface UserProjectSettingsFile {
@@ -120,7 +121,11 @@ function writeAll(file: UserProjectSettingsFile): void {
 
 /** Load the personal settings for a single project. Always returns an object. */
 export function loadUserProjectSettings(repoRoot: string): UserProjectSettings {
-  const { argus_config: _, ...settings } = readAll().projects[repoRoot] ?? {};
+  const {
+    argus_config: _,
+    repo_config_migrated: _migrated,
+    ...settings
+  } = readAll().projects[repoRoot] ?? {};
 
   return settings;
 }
@@ -145,6 +150,21 @@ export function saveHostArgusConfig(
   writeAll(file);
 }
 
+/** Whether the repo's checked-in config file has been imported. */
+export function isRepoConfigMigrated(repoRoot: string): boolean {
+  return readAll().projects[repoRoot]?.repo_config_migrated === true;
+}
+
+/** Record that the repo's checked-in config file is never to be read again. */
+export function markRepoConfigMigrated(repoRoot: string): void {
+  const file = readAll();
+  file.projects[repoRoot] = {
+    ...(file.projects[repoRoot] ?? {}),
+    repo_config_migrated: true,
+  };
+  writeAll(file);
+}
+
 /**
  * Write the personal settings for a single project, merging with any existing
  * values for that project. Omitting a key leaves its current value untouched;
@@ -156,7 +176,11 @@ export function saveUserProjectSettings(
 ): UserProjectSettings {
   const file = readAll();
   const current = file.projects[repoRoot] ?? {};
-  const { argus_config: _, ...previous } = current;
+  const {
+    argus_config: _,
+    repo_config_migrated: _migrated,
+    ...previous
+  } = current;
   const next: UserProjectSettings = { ...previous, ...settings };
 
   if (next.branch_prefix === "" || next.branch_prefix === undefined) {
@@ -225,7 +249,11 @@ export function saveUserProjectSettings(
     }
   }
 
-  file.projects[repoRoot] = { ...next, argus_config: current.argus_config };
+  file.projects[repoRoot] = {
+    ...next,
+    argus_config: current.argus_config,
+    repo_config_migrated: current.repo_config_migrated,
+  };
   writeAll(file);
   invalidateWorktreeLocationCache(repoRoot);
 

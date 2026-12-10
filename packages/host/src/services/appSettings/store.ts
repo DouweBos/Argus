@@ -99,7 +99,7 @@ export interface AppSettings {
   assistant_model?: string;
   /**
    * Where an agent started from a project's home works by default, for every
-   * project whose `.argus.json` doesn't say. Defaults to `current`.
+   * project whose settings don't say. Defaults to `current`.
    */
   new_agent_workspace?: NewAgentWorkspace;
   /**

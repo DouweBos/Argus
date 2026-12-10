@@ -51,7 +51,7 @@ export type TeammateProjectAutonomy = z.infer<typeof TeammateProjectAutonomy>;
 export const Teammate = z.object({
   id: z.string(),
   name: z.string(),
-  /** Unique slug for @mentions and `.argus.json`'s disabled list. */
+  /** Unique slug for @mentions and the project settings' disabled list. */
   handle: z.string(),
   tagline: z.string(),
   color: TeammateColor,

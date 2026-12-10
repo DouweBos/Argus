@@ -17,14 +17,14 @@ workspaces and their chats without re-doing your setup.
    Conductor**. The option shows up whenever the repository has Conductor
    settings and no project config yet.
 3. Review the proposed config and save it. Argus keeps it on your Mac; to
-   give your team the same setup, export it from Project Settings and commit
-   it as `.argus.json`.
+   give your team the same setup, use **Export** in Project Settings and
+   have them **Import** the file.
 
 Argus reads `.conductor/settings.toml`, with your personal
 `.conductor/settings.local.toml` on top. Repositories that still use the
 older `conductor.json` work too.
 
-| Conductor                           | Argus `.argus.json`                                 |
+| Conductor                           | Argus project settings                              |
 | ----------------------------------- | --------------------------------------------------- |
 | `scripts.setup`                     | `setup.commands`                                    |
 | `scripts.archive`                   | `teardown.commands`                                 |

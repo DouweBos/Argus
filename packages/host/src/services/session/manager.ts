@@ -600,7 +600,7 @@ export interface CreateSessionOptions {
 }
 
 /**
- * Reject a repo root that isn't a known project. `.argus.json`'s setup pipeline
+ * Reject a repo root that isn't a known project. The project's setup pipeline
  * runs on create, so an unvetted root — from a remote device or an MCP caller —
  * would be arbitrary code execution. Callers register the project first.
  */
@@ -1687,7 +1687,7 @@ export function retrySessionSetup(id: string): void {
     });
 }
 
-/** Whether the project's `.argus.json` gives setup anything to do. */
+/** Whether the project's settings give setup anything to do. */
 function hasSetupSteps(repoRoot: string): boolean {
   let setup: SetupConfig;
   try {

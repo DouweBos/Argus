@@ -1,59 +1,58 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-  beforeEach,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 import { loadArgusConfig } from "./argusConfig";
 
-// Mock fs so we don't hit the real filesystem
-vi.mock("node:fs", async () => {
-  const actual = await vi.importActual<typeof fs>("node:fs");
+type Provider = (file: string) => string | undefined;
 
-  return {
-    ...actual,
-    default: {
-      ...actual,
-      existsSync: vi.fn(),
-      readFileSync: vi.fn(),
-    },
-    existsSync: vi.fn(),
-    readFileSync: vi.fn(),
-  };
-});
+/**
+ * Stands in for the files a test describes: a lone config is stored for the
+ * project, while a base and a `.argus.local.json` pair go through the one-time
+ * import of both, which layers them the way older versions read them.
+ */
+let exists: (file: string) => boolean;
+let read: Provider;
+const mockExistsSync = {
+  mockReturnValue: (v: boolean) => (exists = () => v),
+  mockImplementation: (f: (p: string) => boolean) => (exists = f),
+};
+const mockReadFileSync = {
+  mockReturnValue: (v: string) => (read = () => v),
+  mockImplementation: (f: Provider) => (read = f),
+};
 
-// Mock main.ts to avoid Electron imports
-vi.mock("../../main", () => ({
-  getMainWindow: () => null,
-}));
+let repo: string;
 
-const mockExistsSync = vi.mocked(fs.existsSync);
-const mockReadFileSync = vi.mocked(fs.readFileSync);
+function load() {
+  const base = path.join(repo, ".argus.json");
+  const local = path.join(repo, ".argus.local.json");
+  const has = (f: string) => exists(f) && read(f) !== undefined;
+  if (has(base) && !has(local)) {
+    saveHostArgusConfig(repo, JSON.parse(read(base)!));
+  } else {
+    for (const f of [base, local].filter(has)) {
+      fs.writeFileSync(f, read(f)!);
+    }
+  }
+
+  return loadArgusConfig(repo);
+}
 
 describe("loadArgusConfig", () => {
-  // `.argus.local.json` fixtures are imported into the host's store on load.
-  beforeAll(() => {
-    vi.stubEnv(
-      "ARGUS_HOME",
-      fs.mkdtempSync(path.join(os.tmpdir(), "argus-setup-")),
-    );
-  });
   beforeEach(() => {
-    vi.clearAllMocks();
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), "argus-setup-"));
+    exists = () => false;
+    read = () => undefined;
   });
-  afterAll(() => {
-    vi.unstubAllEnvs();
+  afterEach(() => {
+    fs.rmSync(repo, { recursive: true, force: true });
   });
 
   it("returns default config when no files exist", () => {
     mockExistsSync.mockReturnValue(false);
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.setup.copy).toEqual([]);
     expect(config.setup.symlink).toEqual([]);
     expect(config.setup.commands).toEqual([]);
@@ -63,7 +62,7 @@ describe("loadArgusConfig", () => {
   });
 
   it("parses .argus.json with setup block", () => {
-    mockExistsSync.mockImplementation((p: fs.PathLike) => {
+    mockExistsSync.mockImplementation((p: string) => {
       return String(p).endsWith(".argus.json") && !String(p).includes("local");
     });
     mockReadFileSync.mockReturnValue(
@@ -76,14 +75,14 @@ describe("loadArgusConfig", () => {
       }),
     );
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.setup.copy).toEqual(["node_modules"]);
     expect(config.setup.symlink).toEqual([".env"]);
     expect(config.setup.commands).toEqual(["pnpm install"]);
   });
 
   it("parses run as an array of RunCommand entries", () => {
-    mockExistsSync.mockImplementation((p: fs.PathLike) => {
+    mockExistsSync.mockImplementation((p: string) => {
       return String(p).endsWith(".argus.json") && !String(p).includes("local");
     });
     mockReadFileSync.mockReturnValue(
@@ -100,7 +99,7 @@ describe("loadArgusConfig", () => {
       }),
     );
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.run).toEqual([
       {
         title: "Dev",
@@ -118,17 +117,17 @@ describe("loadArgusConfig", () => {
   });
 
   it("rejects the legacy string form of run", () => {
-    mockExistsSync.mockImplementation((p: fs.PathLike) => {
+    mockExistsSync.mockImplementation((p: string) => {
       return String(p).endsWith(".argus.json") && !String(p).includes("local");
     });
     mockReadFileSync.mockReturnValue(JSON.stringify({ run: "pnpm start" }));
 
-    expect(() => loadArgusConfig("/repo")).toThrow(/must be an array/);
+    expect(() => load()).toThrow(/must be an array/);
   });
 
   it("merges local config on top of base", () => {
     mockExistsSync.mockReturnValue(true);
-    mockReadFileSync.mockImplementation((p: fs.PathOrFileDescriptor) => {
+    mockReadFileSync.mockImplementation((p: string) => {
       if (String(p).includes("local")) {
         return JSON.stringify({
           setup: {
@@ -150,7 +149,7 @@ describe("loadArgusConfig", () => {
       });
     });
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     // copy should be deduped-concatenated
     expect(config.setup.copy).toEqual(["node_modules", "Pods"]);
     expect(config.setup.symlink).toEqual([".env", ".env.local"]);
@@ -162,7 +161,7 @@ describe("loadArgusConfig", () => {
 
   it("keeps team booleans a local file leaves unset", () => {
     mockExistsSync.mockReturnValue(true);
-    mockReadFileSync.mockImplementation((p: fs.PathOrFileDescriptor) =>
+    mockReadFileSync.mockImplementation((p: string) =>
       String(p).includes("local")
         ? JSON.stringify({ browser_url: "http://localhost:3000" })
         : JSON.stringify({
@@ -171,14 +170,14 @@ describe("loadArgusConfig", () => {
           }),
     );
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.single_runtime).toBe(true);
     expect(config.auto_continue_on_limit).toBe(true);
   });
 
   it("lets a local file override team booleans it sets", () => {
     mockExistsSync.mockReturnValue(true);
-    mockReadFileSync.mockImplementation((p: fs.PathOrFileDescriptor) =>
+    mockReadFileSync.mockImplementation((p: string) =>
       String(p).includes("local")
         ? JSON.stringify({
             single_runtime: false,
@@ -190,7 +189,7 @@ describe("loadArgusConfig", () => {
           }),
     );
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.single_runtime).toBe(false);
     expect(config.auto_continue_on_limit).toBe(true);
   });
@@ -203,7 +202,7 @@ describe("loadArgusConfig", () => {
         verify: { checks: ["pnpm lint"] },
       }),
     );
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.browser_url).toBe("http://x");
     expect(config).not.toHaveProperty("verify");
   });
@@ -215,28 +214,28 @@ describe("loadArgusConfig", () => {
         teardown: { commands: [" docker compose down ", "", 3] },
       }),
     );
-    expect(loadArgusConfig("/repo").teardown).toEqual({
+    expect(load().teardown).toEqual({
       commands: ["docker compose down"],
     });
 
     mockReadFileSync.mockReturnValue(
       JSON.stringify({ teardown: { commands: [] } }),
     );
-    expect(loadArgusConfig("/repo").teardown).toBeNull();
+    expect(load().teardown).toBeNull();
   });
 
   it("defaults unset booleans after merging", () => {
     mockExistsSync.mockReturnValue(true);
     mockReadFileSync.mockReturnValue(JSON.stringify({}));
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.single_runtime).toBe(false);
     expect(config.auto_continue_on_limit).toBe(false);
   });
 
   it("local workspace_env overrides base", () => {
     mockExistsSync.mockReturnValue(true);
-    mockReadFileSync.mockImplementation((p: fs.PathOrFileDescriptor) => {
+    mockReadFileSync.mockImplementation((p: string) => {
       if (String(p).includes("local")) {
         return JSON.stringify({
           setup: {},
@@ -260,13 +259,13 @@ describe("loadArgusConfig", () => {
       });
     });
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.workspace_env).toHaveLength(1);
     expect(config.workspace_env[0].name).toBe("LOCAL_PORT");
   });
 
   it("parses related_projects from config", () => {
-    mockExistsSync.mockImplementation((p: fs.PathLike) => {
+    mockExistsSync.mockImplementation((p: string) => {
       return String(p).endsWith(".argus.json") && !String(p).includes("local");
     });
     mockReadFileSync.mockReturnValue(
@@ -278,7 +277,7 @@ describe("loadArgusConfig", () => {
       }),
     );
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.related_projects).toHaveLength(2);
     expect(config.related_projects![0]).toEqual({
       path: "../backend",
@@ -291,17 +290,17 @@ describe("loadArgusConfig", () => {
   });
 
   it("returns empty related_projects when field is absent", () => {
-    mockExistsSync.mockImplementation((p: fs.PathLike) => {
+    mockExistsSync.mockImplementation((p: string) => {
       return String(p).endsWith(".argus.json") && !String(p).includes("local");
     });
     mockReadFileSync.mockReturnValue(JSON.stringify({ setup: {} }));
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.related_projects).toEqual([]);
   });
 
   it("filters invalid related_projects entries", () => {
-    mockExistsSync.mockImplementation((p: fs.PathLike) => {
+    mockExistsSync.mockImplementation((p: string) => {
       return String(p).endsWith(".argus.json") && !String(p).includes("local");
     });
     mockReadFileSync.mockReturnValue(
@@ -316,13 +315,13 @@ describe("loadArgusConfig", () => {
       }),
     );
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.related_projects).toHaveLength(1);
     expect(config.related_projects![0].path).toBe("../valid");
   });
 
   it("defaults missing description to empty string in related_projects", () => {
-    mockExistsSync.mockImplementation((p: fs.PathLike) => {
+    mockExistsSync.mockImplementation((p: string) => {
       return String(p).endsWith(".argus.json") && !String(p).includes("local");
     });
     mockReadFileSync.mockReturnValue(
@@ -331,14 +330,14 @@ describe("loadArgusConfig", () => {
       }),
     );
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.related_projects).toHaveLength(1);
     expect(config.related_projects![0].description).toBe("");
   });
 
   it("deduplicates related_projects when merging local config", () => {
     mockExistsSync.mockReturnValue(true);
-    mockReadFileSync.mockImplementation((p: fs.PathOrFileDescriptor) => {
+    mockReadFileSync.mockImplementation((p: string) => {
       if (String(p).includes("local")) {
         return JSON.stringify({
           setup: {},
@@ -358,7 +357,7 @@ describe("loadArgusConfig", () => {
       });
     });
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     // backend should not be duplicated — base wins.
     expect(config.related_projects).toHaveLength(3);
     const paths = config.related_projects!.map((p) => p.path);
@@ -369,7 +368,7 @@ describe("loadArgusConfig", () => {
 
   it("local browser_url overrides base when merging", () => {
     mockExistsSync.mockReturnValue(true);
-    mockReadFileSync.mockImplementation((p: fs.PathOrFileDescriptor) => {
+    mockReadFileSync.mockImplementation((p: string) => {
       if (String(p).includes("local")) {
         return JSON.stringify({
           setup: {},
@@ -383,13 +382,13 @@ describe("loadArgusConfig", () => {
       });
     });
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.browser_url).toBe("http://localhost:4000");
   });
 
   it("keeps base browser_url when local omits it", () => {
     mockExistsSync.mockReturnValue(true);
-    mockReadFileSync.mockImplementation((p: fs.PathOrFileDescriptor) => {
+    mockReadFileSync.mockImplementation((p: string) => {
       if (String(p).includes("local")) {
         return JSON.stringify({ setup: {} });
       }
@@ -400,12 +399,12 @@ describe("loadArgusConfig", () => {
       });
     });
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.browser_url).toBe("http://localhost:3000");
   });
 
   it("parses object-form copy entries with excludes", () => {
-    mockExistsSync.mockImplementation((p: fs.PathLike) => {
+    mockExistsSync.mockImplementation((p: string) => {
       return String(p).endsWith(".argus.json") && !String(p).includes("local");
     });
     mockReadFileSync.mockReturnValue(
@@ -420,7 +419,7 @@ describe("loadArgusConfig", () => {
       }),
     );
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     expect(config.setup.copy).toEqual([
       ".env",
       { path: ".claude", exclude: ["projects/**/worktrees/**"] },
@@ -431,28 +430,28 @@ describe("loadArgusConfig", () => {
   });
 
   it("throws when a copy entry's path is missing", () => {
-    mockExistsSync.mockImplementation((p: fs.PathLike) => {
+    mockExistsSync.mockImplementation((p: string) => {
       return String(p).endsWith(".argus.json") && !String(p).includes("local");
     });
     mockReadFileSync.mockReturnValue(
       JSON.stringify({ setup: { copy: [{ exclude: ["foo"] }] } }),
     );
-    expect(() => loadArgusConfig("/repo")).toThrow(/setup\.copy\[0]\.path/);
+    expect(() => load()).toThrow(/setup\.copy\[0]\.path/);
   });
 
   it("throws when a copy entry's exclude is not an array of strings", () => {
-    mockExistsSync.mockImplementation((p: fs.PathLike) => {
+    mockExistsSync.mockImplementation((p: string) => {
       return String(p).endsWith(".argus.json") && !String(p).includes("local");
     });
     mockReadFileSync.mockReturnValue(
       JSON.stringify({ setup: { copy: [{ path: ".claude", exclude: "x" }] } }),
     );
-    expect(() => loadArgusConfig("/repo")).toThrow(/exclude/);
+    expect(() => load()).toThrow(/exclude/);
   });
 
   it("dedupes setup entries by path when merging local config", () => {
     mockExistsSync.mockReturnValue(true);
-    mockReadFileSync.mockImplementation((p: fs.PathOrFileDescriptor) => {
+    mockReadFileSync.mockImplementation((p: string) => {
       if (String(p).includes("local")) {
         return JSON.stringify({
           setup: {
@@ -464,7 +463,7 @@ describe("loadArgusConfig", () => {
       return JSON.stringify({ setup: { copy: [".claude", "node_modules"] } });
     });
 
-    const config = loadArgusConfig("/repo");
+    const config = load();
     // Local's structured `.claude` replaces base's bare `.claude`; node_modules survives.
     expect(config.setup.copy).toEqual([
       "node_modules",
@@ -472,12 +471,9 @@ describe("loadArgusConfig", () => {
     ]);
   });
 
-  it("throws on invalid JSON", () => {
-    mockExistsSync.mockImplementation((p: fs.PathLike) => {
-      return String(p).endsWith(".argus.json") && !String(p).includes("local");
-    });
-    mockReadFileSync.mockReturnValue("{invalid json");
+  it("skips a checked-in file that isn't valid JSON", () => {
+    fs.writeFileSync(path.join(repo, ".argus.json"), "{invalid json");
 
-    expect(() => loadArgusConfig("/repo")).toThrow();
+    expect(loadArgusConfig(repo).run).toEqual([]);
   });
 });

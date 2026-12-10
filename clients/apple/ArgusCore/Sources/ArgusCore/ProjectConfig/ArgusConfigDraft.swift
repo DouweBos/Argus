@@ -1,7 +1,7 @@
 import ArgusKit
 import Foundation
 
-/// `.argus.json` as the Project Settings screen edits it: every field the
+/// A project's config as the Project Settings screen edits it: every field the
 /// desktop dialog has, in the shapes a form binds to (numbers stay text until
 /// saved, as the dialog's inputs do).
 ///
@@ -51,6 +51,8 @@ public struct ArgusConfigDraft: Equatable, Sendable {
   public var newAgentWorkspace = ""
   public var autoContinueOnLimit = false
   public var autoSwitchAccountOnLimit = false
+  /// The Claude account new sessions run as when they pin none; empty follows the active account.
+  public var claudeAccountId = ""
   public var llmRunner = ""
   public var llmModel = ""
   public var relatedProjects: [RelatedProject] = []

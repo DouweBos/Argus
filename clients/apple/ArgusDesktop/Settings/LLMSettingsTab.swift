@@ -12,7 +12,7 @@ struct LLMSettingsTab: View {
     SettingsPage {
       SettingsGroup(
         "Default LLM",
-        footer: "Pick the LLM runner and default model used for new sessions. Projects (.argus.json) and "
+        footer: "Pick the LLM runner and default model used for new sessions. Project settings and "
           + "individual sessions can override these."
       ) {
         if host.loaded {

@@ -17,7 +17,7 @@
     private static func accounts(_ composer: ComposerModel) -> [ChromeMenuEntry] {
       if composer.offersFollowDefault {
         ChromeMenuItem(
-          "Follow computer default", subtitle: composer.activeAccountName,
+          composer.followDefaultLabel, subtitle: composer.defaultAccountName,
           checked: composer.checkedAccountId == ComposerModel.followDefaultAccount
         ) {
           composer.setAccount(ComposerModel.followDefaultAccount)

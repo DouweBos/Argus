@@ -27,29 +27,28 @@ const WorktreesMove = RepoRoot.extend({
 });
 
 export const GIT_PROJECT_COMMANDS = {
-  /** The effective config: the checked-in `.argus.json` with the host's layer merged over it. */
+  /** The project's config, as stored by the host. */
   read_argus_config: { tier: "admin", params: RepoRoot, result: ArgusConfig },
   get_project_config: {
     tier: "admin",
     params: RepoRoot,
     result: ProjectConfig,
   },
-  /** Stores `config`'s values for `keys` (the ones the user edited) and for keys already stored. Never writes the repo. */
+  /** Stores `config` as the project's config. Never writes the repo. */
   save_project_config: {
     tier: "admin",
     params: RepoRoot.extend({
       config: z.record(z.string(), z.unknown()),
-      keys: z.array(z.string()),
     }),
     result: ProjectConfig,
   },
-  /** The effective config as `.argus.json` text. */
+  /** The project's config as the text of an `argus.json` file. */
   export_project_config: {
     tier: "admin",
     params: RepoRoot,
     result: z.string(),
   },
-  /** Validates `.argus.json` text and replaces the host's layer with every key in it. */
+  /** Validates `argus.json` text and replaces the project's stored config with it. */
   import_project_config: {
     tier: "admin",
     params: RepoRoot.extend({ content: z.string() }),
@@ -101,7 +100,7 @@ export const GIT_PROJECT_COMMANDS = {
     params: RepoRoot,
     result: z.record(z.string(), z.number()),
   },
-  /** Re-arms auto-fetch after `auto_fetch_minutes` changes in `.argus.json`. */
+  /** Re-arms auto-fetch after `auto_fetch_minutes` changes in the project settings. */
   git_reconfigure_auto_fetch: {
     tier: "admin",
     params: RepoRoot.extend({ minutes: z.number().nullable() }),

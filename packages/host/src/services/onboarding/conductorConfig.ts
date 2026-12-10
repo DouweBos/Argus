@@ -1,5 +1,5 @@
 /**
- * Turns a repo's Conductor (conductor.build) scripts into `.argus.json`
+ * Turns a repo's Conductor (conductor.build) scripts into Argus project settings
  * setup and run entries, for people moving their projects over.
  *
  * Conductor reads `.conductor/settings.toml` (+ a personal
@@ -283,7 +283,7 @@ export function convertCommand(
 }
 
 /**
- * The `.argus.json` Argus would infer for the repo, with Conductor's setup
+ * The project settings Argus would infer for the repo, with Conductor's setup
  * script and run actions in place of the guessed ones, and its archive script
  * as the teardown. Null without a Conductor config.
  */

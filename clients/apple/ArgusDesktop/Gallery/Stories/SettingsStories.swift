@@ -83,32 +83,26 @@
               setAccess: { _, _ in }, revoke: { _ in })
           }
         },
-        projectSheet("mac-only", repoFile: false, section: .setup),
-        projectSheet("layered", repoFile: true, section: .setup),
-        projectSheet("overridden", repoFile: true, section: .run),
-        projectSheet("teardown", repoFile: true, section: .teardown),
-        projectSheet("worktree-pool", repoFile: true, section: .worktreePool),
-        projectSheet("disk-cleanup", repoFile: true, section: .diskCleanup),
-        projectSheet("branch-protection", repoFile: true, section: .branchProtection),
-        projectSheet("agent", repoFile: true, section: .agent),
-        projectSheet("icon", repoFile: true, section: .icon),
+        projectSheet("setup", section: .setup),
+        projectSheet("run", section: .run),
+        projectSheet("teardown", section: .teardown),
+        projectSheet("worktree-pool", section: .worktreePool),
+        projectSheet("disk-cleanup", section: .diskCleanup),
+        projectSheet("branch-protection", section: .branchProtection),
+        projectSheet("agent", section: .agent),
+        projectSheet("icon", section: .icon),
       ]
     }
 
-    /// A project's config: setup from the checked-in `.argus.json`, run commands changed on this Mac.
-    private static func projectSheet(
-      _ state: String, repoFile: Bool, section: ProjectSettingsSection
-    ) -> GalleryStory {
+    /// A configured project's settings, open at `section`.
+    private static func projectSheet(_ state: String, section: ProjectSettingsSection) -> GalleryStory {
       let root = "/Users/sam/Projects/storefront"
-      return GalleryStory("project-settings/sheet/\(state)", size: CGSize(width: 920, height: 660)) {
+      return GalleryStory(
+        "project-settings/sheet/\(state)", size: CGSize(width: 920, height: 660),
+        fixtures: [RemoteMethod.claudeAccountsList.rawValue: GalleryFixtures.claudeAccounts]
+      ) {
         let settings = ProjectSettingsModel(repoRoot: root)
-        settings.galleryFill(
-          .init(
-            config: projectConfig,
-            repoFile: repoFile,
-            repoKeys: repoFile ? ["setup", "teardown", "run", "protected_branches"] : [],
-            hostKeys: repoFile ? ["run", "browser_url"] : Array(projectConfig.keys)),
-          branchPrefix: "sam/")
+        settings.galleryFill(.init(config: projectConfig), branchPrefix: "sam/")
         return ProjectSettingsSheet(repoRoot: root, settings: settings, section: section)
       }
     }
@@ -140,6 +134,8 @@
       "protected_branches": .array([.string("main"), .string("release")]),
       "protect_default_branch": .bool(true),
       "new_agent_workspace": .string("worktree"),
+      "claude_account_id": .string("work"),
+      "auto_switch_account_on_limit": .bool(true),
     ]
 
     private static let acpDraft = CustomRunnerDraft(

@@ -32,11 +32,14 @@ function currentAccountId(agentId: string): string | null {
   return agent.accountId ?? sessionAccountId(agent.sessionId);
 }
 
-/** The account a session's agents run on: its pin, or the active account. */
+/** The account a session's agents run on: its pin, its project's default, or the active account. */
 export function sessionAccountId(sessionId: string): string {
-  return resolveAccountForSession({
-    claude_account_id: agentHost().sessionAccount(sessionId),
-  });
+  const host = agentHost();
+
+  return resolveAccountForSession(
+    { claude_account_id: host.sessionAccount(sessionId) },
+    host.projectAccount?.(sessionId),
+  );
 }
 
 /** Signed in, not the agent's own, and not known to be spent or logged out. */

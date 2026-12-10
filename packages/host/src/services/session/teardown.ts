@@ -1,5 +1,5 @@
 /**
- * `.argus.json` `teardown.commands`: run in a worktree, with the session's
+ * The project's `teardown.commands`: run in a worktree, with the session's
  * `workspace_env` set, right before the worktree is removed.
  */
 

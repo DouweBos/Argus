@@ -225,7 +225,7 @@ export interface SimulatorDeeplinkConfig {
   children?: SimulatorDeeplinkConfig[];
 }
 
-/** JSON-facing shape for custom browser device presets in `.argus.json`. */
+/** JSON-facing shape for custom browser device presets in the project config. */
 export interface BrowserPresetConfig {
   /** Viewport height in CSS pixels. */
   height: number;
@@ -247,7 +247,7 @@ export interface RelatedProject {
   description: string;
 }
 
-/** A single entry in the `.argus.json` `run` array. */
+/** A single entry in the project config's `run` array. */
 export interface RunCommand {
   /** User-visible label for the command (also used as its identifier). */
   title: string;
@@ -286,7 +286,7 @@ export interface RunCommand {
  */
 export type SetupCopyEntry = string | { path: string; exclude?: string[] };
 
-/** The `setup` block inside `.argus.json`. */
+/** The project config's `setup` block. */
 export interface SetupConfig {
   /**
    * Directories/files to copy from the main repo into the new worktree.
@@ -309,7 +309,7 @@ export interface SetupConfig {
   commands: string[];
 }
 
-/** The `teardown` block inside `.argus.json`. */
+/** The project config's `teardown` block. */
 export interface TeardownConfig {
   /**
    * Shell commands run in the worktree, with `workspace_env` set, before it is
@@ -348,7 +348,7 @@ export interface LlmConfig {
   model?: string | null;
 }
 
-/** Parsed representation of `.argus.json` found at the repo root. */
+/** A project's parsed config, as stored by the host. */
 export interface ArgusConfig {
   /** Setup instructions run once when a new session is created. */
   setup: SetupConfig;
@@ -406,6 +406,11 @@ export interface ArgusConfig {
    * the signed-in Claude account with the most usage left and continues there.
    */
   auto_switch_account_on_limit?: boolean | null;
+  /**
+   * The Claude account new sessions and agents in this project run as when
+   * the session pins none. Unknown or signed-out falls back to the active one.
+   */
+  claude_account_id?: string | null;
   /**
    * When true, the repo's default branch is treated as protected and is
    * never pushed from Argus: sessions open a pull request instead.
@@ -468,7 +473,7 @@ export interface ArgusConfig {
   disk_cleanup?: DiskCleanupConfig | null;
 }
 
-/** The `disk_cleanup` block of `.argus.json`. */
+/** The project config's `disk_cleanup` block. */
 export interface DiskCleanupConfig {
   disposable?: DisposableRule[];
 }
@@ -479,7 +484,7 @@ export interface DisposableRule {
   older_than_days?: number | null;
 }
 
-/** The `worktree_pool` block of `.argus.json`. */
+/** The project config's `worktree_pool` block. */
 export interface WorktreePoolConfig {
   /** False gives every session a fresh folder. Defaults to true. */
   enabled?: boolean | null;
@@ -487,7 +492,7 @@ export interface WorktreePoolConfig {
   keep?: string[];
 }
 
-/** The `automations` block of `.argus.json`. Every field is optional. */
+/** The project config's `automations` block. Every field is optional. */
 export interface ProjectAutomationConfig {
   /** Highest rung any automation may reach in this repo. */
   autonomy_ceiling?: AutonomyLevel | null;
@@ -571,6 +576,7 @@ export function defaultArgusConfig(): ArgusConfig {
     new_agent_workspace: null,
     auto_continue_on_limit: false,
     auto_switch_account_on_limit: false,
+    claude_account_id: null,
     protect_default_branch: false,
     release_note_patterns: [],
     simulator_deeplinks: [],

@@ -16,7 +16,7 @@ export const TERMINAL_COMMANDS = {
    * `sh -c <command>` would turn any renderer compromise (XSS via
    * agent/file/MCP-controlled markdown) into full RCE. Starting the session's
    * configured run command goes through `create_run_terminal`, which resolves
-   * it host-side from `.argus.json`.
+   * it host-side from the project settings.
    */
   create_terminal: {
     tier: "admin",

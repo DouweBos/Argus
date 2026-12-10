@@ -901,8 +901,7 @@ export function resumeAllWatchers(): void {
 // ---------------------------------------------------------------------------
 
 /**
- * The project's effective config (checked-in `.argus.json` plus the config
- * stored on this machine). Returns the default (empty) config if it can't be read.
+ * The project's config. Returns the default (empty) config if it can't be read.
  */
 export function readArgusConfig(repoRoot: string): ArgusConfig {
   try {
@@ -921,14 +920,10 @@ export function addRelatedProject(
   const related = Array.isArray(config.related_projects)
     ? config.related_projects
     : [];
-  saveProjectConfig(
-    repoRoot,
-    {
-      ...config,
-      related_projects: [...related, project],
-    },
-    ["related_projects"],
-  );
+  saveProjectConfig(repoRoot, {
+    ...config,
+    related_projects: [...related, project],
+  });
 }
 
 // ---------------------------------------------------------------------------

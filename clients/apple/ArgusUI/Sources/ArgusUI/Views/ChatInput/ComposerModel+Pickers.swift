@@ -87,7 +87,22 @@ extension ComposerModel {
 
   public var accountLabel: String { accountName(accountId) ?? "Default account" }
 
-  public var activeAccountName: String? { accountName(host.activeClaudeAccountId) }
+  /// The project's default account while it's signed in; the host skips it otherwise.
+  public var projectAccountId: String? {
+    guard let root = sessionId.flatMap({ host.repoRoot(forSessionId: $0) }),
+      let id = host.projects.first(where: { $0.repoRoot == root })?.claudeAccountId,
+      accounts.contains(where: { $0.id == id && $0.email != nil && !$0.needsReauth })
+    else { return nil }
+    return id
+  }
+
+  /// What an unpinned session runs as: the project's default, else the computer's active account.
+  public var defaultAccountId: String? { projectAccountId ?? host.activeClaudeAccountId }
+
+  public var defaultAccountName: String? { accountName(defaultAccountId) }
+
+  /// The unpinned row's title.
+  public var followDefaultLabel: String { projectAccountId != nil ? "Project default" : "Follow computer default" }
 
   /// The account a live agent's process runs as; nil before a start or from older hosts.
   public var runningAccountId: String? { starter == nil ? status?.accountId : nil }
@@ -105,7 +120,7 @@ extension ComposerModel {
   /// The account the agent runs on, or the one it moves to after this turn.
   public var currentAccountId: String? {
     if hasPendingAccountSwitch { return accountId }
-    return runningAccountId ?? (accountId == Self.followDefaultAccount ? host.activeClaudeAccountId : accountId)
+    return runningAccountId ?? (accountId == Self.followDefaultAccount ? defaultAccountId : accountId)
   }
 
   /// The account picker's ticked row: an agent's account, else the pick or `followDefaultAccount`.
@@ -117,7 +132,7 @@ extension ComposerModel {
 
   /// The account the agent is on, else the one it will start on.
   public var effectiveAccountName: String? {
-    accountName(runningAccountId) ?? (accountId == Self.followDefaultAccount ? activeAccountName : accountName(accountId))
+    accountName(runningAccountId) ?? (accountId == Self.followDefaultAccount ? defaultAccountName : accountName(accountId))
   }
 
   public func setModel(_ value: String) {

@@ -85,7 +85,7 @@ private fun SubmenuHeader(title: String, onBack: () -> Unit) {
 }
 
 private fun accountOptions(composer: ComposerModel): List<PickerOption<String>> = buildList {
-  if (composer.offersFollowDefault) add(PickerOption(FOLLOW_DEFAULT_ACCOUNT, "Follow computer default", composer.activeAccountName))
+  if (composer.offersFollowDefault) add(PickerOption(FOLLOW_DEFAULT_ACCOUNT, composer.followDefaultLabel, composer.defaultAccountName))
   for (account in composer.accounts) {
     val hint = listOfNotNull(composer.accountHint(account.id), account.subtitle.ifEmpty { null }).joinToString(" · ")
     add(PickerOption(account.id, composer.accountName(account.id) ?: account.id, hint.ifEmpty { null }))

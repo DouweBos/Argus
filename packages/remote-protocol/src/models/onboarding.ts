@@ -91,7 +91,7 @@ export const DetectedSignal = z.object({
 });
 export type DetectedSignal = z.infer<typeof DetectedSignal>;
 
-/** A `.argus.json` inferred from the repo, with what it was inferred from. */
+/** Project settings inferred from the repo, with what they were inferred from. */
 export const ArgusConfigSuggestion = z.object({
   config: z.record(z.string(), z.unknown()),
   inferredFrom: z.array(z.string()),
@@ -99,7 +99,7 @@ export const ArgusConfigSuggestion = z.object({
 });
 export type ArgusConfigSuggestion = z.infer<typeof ArgusConfigSuggestion>;
 
-/** A repo's Conductor scripts turned into a `.argus.json`. */
+/** A repo's Conductor scripts turned into project settings. */
 export const ConductorImport = z.object({
   format: z.enum(["conductor_json", "settings_toml"]),
   suggestion: ArgusConfigSuggestion,

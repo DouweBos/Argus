@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { appState } from "../../state";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 vi.mock("../integrations/service", () => ({ linearApi: () => null }));
 vi.mock("../integrations/figma/service", () => ({ figmaApi: () => null }));
@@ -123,16 +124,10 @@ describe("relatedProjectsContext", () => {
     const api = path.join(root, "api");
     fs.mkdirSync(app);
     fs.mkdirSync(api);
-    fs.writeFileSync(
-      path.join(app, ".argus.json"),
-      JSON.stringify({
-        related_projects: [{ path: "../api", description: "Backend API" }],
-      }),
-    );
-    fs.writeFileSync(
-      path.join(api, ".argus.json"),
-      JSON.stringify({ run: [{ title: "api", command: "pnpm dev" }] }),
-    );
+    saveHostArgusConfig(app, {
+      related_projects: [{ path: "../api", description: "Backend API" }],
+    });
+    saveHostArgusConfig(api, { run: [{ title: "api", command: "pnpm dev" }] });
     appState.sessions.set("s1", {
       id: "s1",
       repo_root: api,

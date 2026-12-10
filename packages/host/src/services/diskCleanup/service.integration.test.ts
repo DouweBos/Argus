@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appState } from "../../state";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
 vi.mock("../simulator/simulatorList", () => ({
@@ -58,7 +59,7 @@ describe("disk cleanup", { timeout: 30000 }, () => {
     repo = path.join(tmp, "app");
     fs.mkdirSync(repo, { recursive: true });
     git(repo, ["init", "-q", "-b", "main", "."]);
-    write(path.join(repo, ".gitignore"), "*.profraw\n.argus.json\n");
+    write(path.join(repo, ".gitignore"), "*.profraw\n");
     write(path.join(repo, "a.txt"));
     git(repo, ["add", "-A"]);
     git(repo, ["commit", "-qm", "init"]);
@@ -96,10 +97,9 @@ describe("disk cleanup", { timeout: 30000 }, () => {
   it.skipIf(process.platform !== "darwin")(
     "finds and reclaims only unowned output",
     async () => {
-      write(
-        path.join(repo, ".argus.json"),
-        JSON.stringify({ disk_cleanup: { disposable: ["**/*.profraw"] } }),
-      );
+      saveHostArgusConfig(repo, {
+        disk_cleanup: { disposable: ["**/*.profraw"] },
+      });
       const held = await acquireSlot(
         repo,
         root,
@@ -171,10 +171,7 @@ describe("disk cleanup", { timeout: 30000 }, () => {
   );
 
   it("leaves a folder alone while an agent works in it", async () => {
-    write(
-      path.join(repo, ".argus.json"),
-      JSON.stringify({ disk_cleanup: { disposable: ["*.profraw"] } }),
-    );
+    saveHostArgusConfig(repo, { disk_cleanup: { disposable: ["*.profraw"] } });
     const held = await acquireSlot(
       repo,
       root,

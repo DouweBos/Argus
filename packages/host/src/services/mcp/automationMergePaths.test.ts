@@ -15,6 +15,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetHostEventSinks } from "@argus/host/bus";
 import { appState } from "../../state";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 vi.mock("../../main", () => ({ getMainWindow: () => null }));
 vi.mock("../session/manager", () => ({
@@ -251,11 +252,7 @@ describe("automation merges", () => {
 
   it("decides create_session by the repo it names, not the run's lowest", () => {
     const low = fs.mkdtempSync(path.join(os.tmpdir(), "argus-merges-low-"));
-    fs.writeFileSync(
-      path.join(low, ".argus.json"),
-      JSON.stringify({ automations: { autonomy_ceiling: "propose" } }),
-      "utf8",
-    );
+    saveHostArgusConfig(low, { automations: { autonomy_ceiling: "propose" } });
     try {
       const automation = newAutomation([repoRoot, low]);
       addSession("host-session", "automation_host", home);

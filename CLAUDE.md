@@ -132,7 +132,7 @@ Android mirrors steps 4–7 (1–3 are shared):
 3. UI in `:app` (`clients/android/app/…/screens/`), composed from `:ui`, gated on control when the method is control-tier
 4. Verify with `cd clients/android && ./gradlew :kit:test :core:test :app:assembleDebug` — `pnpm lint` does not see Kotlin
 
-**Worktrees:** `~/.argus/worktrees/{RepoName}-argus-worktrees/slot-NN/` — reusable folders (`services/session/worktreePool.ts`); never derive a session's name from its folder. Post-`git worktree add` setup (copy dirs, symlink files, run commands) configured in `.argus.json`.
+**Worktrees:** `~/.argus/worktrees/{RepoName}-argus-worktrees/slot-NN/` — reusable folders (`services/session/worktreePool.ts`); never derive a session's name from its folder. Post-`git worktree add` setup (copy dirs, symlink files, run commands) configured in the project settings.
 
 **Plan files:** write to `plan/` in the repo root (gitignored, never published), never `docs/` (which is published to the website).
 
@@ -160,7 +160,7 @@ Android mirrors steps 4–7 (1–3 are shared):
 **Configurability of new features:** when adding a feature, ask whether the user might reasonably want to customize it. If yes, expose it as a setting:
 
 - **App-level** (per developer, machine-local) → add it to the host's `app-settings.json` (`AppSettings` in `packages/remote-protocol/src/models/settings.ts`, stored by `packages/host/src/services/appSettings/store.ts`), or to `AppPreferences` (`UserDefaults`) for a Mac-only view preference; surface it in the Mac app's Settings window (`clients/apple/ArgusDesktop/Settings/`) and document it in [`docs/app-settings.md`](docs/app-settings.md). Per-project personal prefs (e.g. branch prefix) go in `~/.argus/user-project-settings.json` instead — see `packages/host/src/services/userProjectSettings/store.ts`.
-- **Project-level** (shared with the team, checked in) → add the field to `ArgusConfig` in `packages/host/src/services/session/models.ts`, parse/normalize it in `packages/host/src/services/session/setup.ts`, optionally extend onboarding inference in `packages/host/src/services/onboarding/argusJson.ts`, **wire it into the Mac app's Project Settings sheet** (`clients/apple/ArgusDesktop/Project/`, drafted by `ArgusConfigDraft` in ArgusCore) so it's editable in-app, and document in [`docs/project-settings.md`](docs/project-settings.md). Never mark a new project setting as "hand-edit only" in the docs unless the user explicitly asks for it — the sheet is the default surface.
+- **Project-level** (stored by the host per project — never a file in the repo — edited in the Project Settings sheet, shared through its Export/Import) → add the field to `ArgusConfig` in `packages/host/src/services/session/models.ts`, parse/normalize it in `packages/host/src/services/session/argusConfigParse.ts`, optionally extend onboarding inference in `packages/host/src/services/onboarding/argusJson.ts`, **wire it into the Project Settings sheet** on the Mac (`clients/apple/ArgusDesktop/Project/`, drafted by `ArgusConfigDraft` in ArgusCore) and Windows/Linux (`clients/android/desktop/…/project/`, `ArgusConfigDraft.kt` in `:core`) so it's editable in-app, and document in [`docs/project-settings.md`](docs/project-settings.md). Never mark a new project setting as "hand-edit only" in the docs unless the user explicitly asks for it — the sheet is the default surface.
 
 If the new setting needs UI primitives ArgusUI doesn't have, add them to ArgusUI first.
 

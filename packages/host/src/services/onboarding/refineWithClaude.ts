@@ -1,6 +1,6 @@
 /**
  * Use the Claude Code CLI as a one-shot non-interactive assistant to refine
- * an inferred `.argus.json`. The CLI is assumed to be installed and authed —
+ * inferred project settings. The CLI is assumed to be installed and authed —
  * we rely on the same binary the Preflight step already validates.
  *
  * Runs `claude --print` inside the project directory with a strict prompt
@@ -49,7 +49,7 @@ export async function refineArgusJsonWithClaude(
     "",
     "Inspect the project in the current working directory — read package.json, lockfiles, ios/Podfile, android/build.gradle, pnpm-workspace.yaml, turbo.json, Makefile, .env.example, and any run scripts. Detect the package manager, frameworks (Expo, RN, Next, Vite, etc.), native targets, and dev/build commands.",
     "",
-    "Produce a refined `.argus.json` for this project. Start from the inferred config below and improve it:",
+    "Produce refined Argus project settings (a JSON object) for this project. Start from the inferred config below and improve it:",
     "- Add missing `setup.copy` entries (node_modules, Pods, .gradle caches, generated types, .claude) that would let a fresh worktree boot quickly.",
     "- Add `setup.symlink` entries for `.env` / `.env.local` style files if present — these should be shared, not copied.",
     "- Add `setup.commands` for install / bundle / pod install as needed.",
@@ -57,7 +57,7 @@ export async function refineArgusJsonWithClaude(
     "- Add a `workspace_env` port allocation if the dev server listens on a port.",
     "- Keep it minimal: don't invent commands that aren't warranted by the project.",
     "",
-    "Reference documentation for `.argus.json` (all supported fields, semantics, and examples):",
+    "Reference documentation for the project settings (all supported fields, semantics, and examples):",
     "",
     loadSchemaDoc(),
     "",

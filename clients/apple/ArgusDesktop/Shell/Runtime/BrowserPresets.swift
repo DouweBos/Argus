@@ -2,7 +2,7 @@ import ArgusCore
 import Foundation
 
 /// The viewport sizes the embedded browser can emulate: the renderer's
-/// `browserPresets.ts`, plus a project's own from `.argus.json`.
+/// `browserPresets.ts`, plus a project's own from its settings.
 struct BrowserPreset: Identifiable, Equatable {
   var id: String
   var label: String

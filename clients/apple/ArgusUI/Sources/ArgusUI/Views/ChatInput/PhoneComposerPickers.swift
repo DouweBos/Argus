@@ -80,8 +80,8 @@
         Picker("Account", selection: Binding(get: { composer.checkedAccountId }, set: composer.setAccount)) {
           if composer.offersFollowDefault {
             Button {} label: {
-              Text("Follow computer default")
-              if let hint = composer.activeAccountName { Text(hint) }
+              Text(composer.followDefaultLabel)
+              if let hint = composer.defaultAccountName { Text(hint) }
             }
             .tag(ComposerModel.followDefaultAccount)
           }
@@ -151,8 +151,8 @@
           options: (composer.offersFollowDefault
             ? [
               .init(
-                value: ComposerModel.followDefaultAccount, label: "Follow computer default",
-                hint: composer.activeAccountName)
+                value: ComposerModel.followDefaultAccount, label: composer.followDefaultLabel,
+                hint: composer.defaultAccountName)
             ] : [])
             + composer.accounts.map {
               .init(

@@ -54,7 +54,6 @@ import {
   clearAuthFailure,
   envForAccount,
   recordAuthOutcome,
-  resolveAccountForSession,
   emitAccountsChanged,
   configureClaudeAccounts,
   noteUsageRateLimitLine,
@@ -182,6 +181,7 @@ import {
   isPinned,
   refreshPin,
 } from "./pins/pins";
+import { accountForSession } from "./projectAccount";
 import { withHistorySeed } from "./runnerHandoff/seed";
 import {
   buildRuntimeSection,
@@ -425,11 +425,12 @@ export async function startAgent(
     });
     const adopted = spare && (await adoptSpare(spare, plan));
     if (adopted) {
-      return announceStart(adopted, argusSession, {
-        model,
-        permissionMode,
-        parentAgentId,
-      });
+      return announceStart(
+        adopted,
+        argusSession,
+        { model, permissionMode, parentAgentId },
+        plan.onProjectAccount,
+      );
     }
   }
 
@@ -472,6 +473,7 @@ export async function startAgent(
       ),
       runner: telemetryRunner(agentSession.runner),
       streams_replies: streamsAgentReplies(),
+      on_project_account: plan.onProjectAccount,
     });
   }
 
@@ -564,6 +566,7 @@ function announceStart(
   agent: AgentSession,
   argusSession: Session,
   request: { model?: string; permissionMode?: string; parentAgentId?: string },
+  onProjectAccount: boolean,
 ): AgentInfo {
   agent.parentAgentId = request.parentAgentId ?? null;
   agent.createdAt = Date.now();
@@ -585,6 +588,7 @@ function announceStart(
     device_control_off: false,
     runner: telemetryRunner(agent.runner),
     streams_replies: streamsAgentReplies(),
+    on_project_account: onProjectAccount,
   });
   emitAgentStatus(agent.agentId, agent.status);
   info(
@@ -628,6 +632,16 @@ interface SpawnPlan {
   model: string | null;
   permissionMode: string;
   accountId: string;
+  /** The account came from the project's default, not a pin or the active one. */
+  onProjectAccount: boolean;
+}
+
+function accountPlan(
+  session: Session,
+): Pick<SpawnPlan, "accountId" | "onProjectAccount"> {
+  const { accountId, source } = accountForSession(session);
+
+  return { accountId, onProjectAccount: source === "project" };
 }
 
 function resolveSpawnPlan(
@@ -700,7 +714,7 @@ function resolveSpawnPlan(
     runner,
     model: effectiveModel,
     permissionMode: effectivePermissionMode,
-    accountId: resolveAccountForSession(argusSession),
+    ...accountPlan(argusSession),
   };
 }
 
@@ -1338,7 +1352,9 @@ export async function reattachAgentSession(opts: {
       runner,
       model: meta.model,
       permissionMode: meta.permissionMode ?? DEFAULT_AGENT_PERMISSION_MODE,
-      accountId: meta.accountId ?? resolveAccountForSession(argusSession),
+      ...(meta.accountId
+        ? { accountId: meta.accountId, onProjectAccount: false }
+        : accountPlan(argusSession)),
     },
     parentAgentId: meta.parentAgentId ?? undefined,
     previous,
@@ -2430,6 +2446,7 @@ function spawnPaused(
     plan: {
       runner,
       accountId,
+      onProjectAccount: false,
       model: paused.model,
       permissionMode: paused.permissionMode ?? DEFAULT_AGENT_PERMISSION_MODE,
     },

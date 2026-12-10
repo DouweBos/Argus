@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
 
-const { clip, githubSlug, sanitizeBlueprintDraft } = await import("./draft");
+const { buildDraftPrompt, clip, githubSlug, sanitizeBlueprintDraft } =
+  await import("./draft");
 
 // Origins hold resolved paths, which carry a drive letter on Windows.
 const A = path.resolve("/w/a");
@@ -80,5 +81,23 @@ describe("sanitizeBlueprintDraft", () => {
     );
     expect(draft?.copy_project_settings_from).toBe(A);
     expect(draft?.scaffold).toEqual({ kind: "empty" });
+  });
+});
+
+describe("buildDraftPrompt", () => {
+  it("gives each project's stored settings instead of pointing at a repo file", () => {
+    const prompt = buildDraftPrompt([
+      {
+        ...origins[0],
+        settings: { run: [{ title: "Dev", command: "pnpm dev" }] },
+      },
+      origins[1],
+    ]);
+
+    expect(prompt).toContain("## Their Argus project settings");
+    expect(prompt).toContain(`### ${A}`);
+    expect(prompt).toContain('"command": "pnpm dev"');
+    expect(prompt).not.toContain(`### ${B}`);
+    expect(prompt).not.toContain(".argus.json");
   });
 });

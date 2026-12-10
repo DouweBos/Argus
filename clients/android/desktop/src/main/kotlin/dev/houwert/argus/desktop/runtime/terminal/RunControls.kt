@@ -25,7 +25,7 @@ import dev.houwert.argus.ui.icons.Icon
 import kotlinx.coroutines.launch
 
 /**
- * The project's `.argus.json` run commands as buttons; pressing a running one stops it. A
+ * The project's run commands as buttons; pressing a running one stops it. A
  * `single_runtime` project asks before stopping another session's run. [onStarted] shows the run.
  */
 @Composable

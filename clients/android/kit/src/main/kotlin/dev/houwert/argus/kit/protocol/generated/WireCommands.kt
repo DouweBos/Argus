@@ -2848,7 +2848,6 @@ object CommandsTypes {
   data class SaveProjectConfigParams(
     @SerialName("repoRoot") val repoRoot: String,
     @SerialName("config") val config: Map<String, JsonElement>,
-    @SerialName("keys") val keys: List<String>,
   )
 
   @Serializable

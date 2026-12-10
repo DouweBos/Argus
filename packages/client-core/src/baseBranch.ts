@@ -15,7 +15,7 @@ export const COMMON_BASE_BRANCHES = [
  * Pick the branch to preselect as the base of a new worktree.
  *
  * Priority:
- *   1. The project's `.argus.json` `default_base_branch`, then
+ *   1. The project setting `default_base_branch`, then
  *      `protected_branches`, then common base-branch names. For each, prefer
  *      `origin/<name>` over the local branch when the project root has `<name>`
  *      checked out — the local copy may have drifted, so the remote tip is a

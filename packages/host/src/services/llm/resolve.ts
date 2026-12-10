@@ -5,7 +5,7 @@
  * but the model stays editable per agent spawn:
  *
  * - {@link resolveRunnerForSession} — runs once at `create_session` time.
- *   Walks explicit per-session pick → project (`.argus.json` `llm.runner`) →
+ *   Walks explicit per-session pick → project (settings `llm.runner`) →
  *   app default → Claude Code (the default built-in). The chosen runner is stamped onto `Session.runner_id`
  *   and is immutable for the session's lifetime.
  *
@@ -47,10 +47,10 @@ export interface ResolveRunnerArgs {
   /**
    * Runner/model the user picked for this session in the new-session dialog.
    * Wins over every other level — an explicit choice must not be overridden
-   * by `.argus.json`.
+   * by the project settings.
    */
   explicit?: AppDefaultLlm;
-  /** Parsed `.argus.json`. May be missing the `llm` block. */
+  /** The parsed project config. May be missing the `llm` block. */
   argusConfig?: ProjectLlmConfig;
   /** App-level default. May be undefined when settings haven't been read. */
   appDefault?: AppDefaultLlm;
@@ -95,7 +95,7 @@ export function resolveRunnerForSession(
       return { runner, defaultModel: projectModel };
     }
     warn(
-      `[llm] project .argus.json llm.runner "${projectRunner}" is not a registered runner — falling back to app/default for ${args.repoRoot}`,
+      `[llm] project settings llm.runner "${projectRunner}" is not a registered runner — falling back to app/default for ${args.repoRoot}`,
     );
   }
 

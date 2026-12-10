@@ -107,7 +107,7 @@ See [App settings → Device hosts](./app-settings.md#device-hosts) for setup.
   button on their toolbar, and the device inspector's **Attach to Chat** does
   it for a view selected there.
 
-Point it at your dev server with `browser_url` in `.argus.json` (e.g.
+Point it at your dev server with `browser_url` in Project Settings (e.g.
 `"http://localhost:{PORT}"`).
 
 ---
@@ -137,7 +137,7 @@ Off by default; turn on **macOS apps** in Settings → Tools.
 ## Terminals
 
 - Real terminals, per-session, started in the session's worktree.
-- Configurable in `.argus.json` under `terminals[]` — declare a name,
+- Configurable in Project Settings under `terminals[]` — declare a name,
   starting directory, and any auto-launch commands.
 - Both the agent and you can drive the same terminal.
 - Reopen a terminal — or open it in another window — and it shows what
@@ -149,7 +149,7 @@ Off by default; turn on **macOS apps** in Settings → Tools.
 
 ## Run commands
 
-- Long-running processes declared in `.argus.json` under `run[]` —
+- Long-running processes declared in Project Settings under `run[]` —
   typically your dev server, watcher, or build.
 - Each run command has a title, a shell command, and optional flags:
   - `restartOnRerun` — kill and restart on every relaunch.
@@ -336,7 +336,7 @@ One change often spans repositories — an API and the app that calls it. Link
 the other project in a message's composer and Argus offers to make the
 session a **cross-project session**: each linked project gets a git worktree
 on the session's branch name (an existing branch of that name is checked
-out), set up by that project's own `.argus.json`. A project that was only a
+out), set up by that project's own settings. A project that was only a
 related project is added to the sidebar, since it now holds a session.
 
 - **The agent works in all of them.** Its working directory stays the
@@ -924,8 +924,8 @@ or update prompts.
 | **macOS apps**          | Mirror, click and type into a window of an app on this Mac, and let agents drive it. Off by default.     |
 
 Toggle tools under **Settings → Tools**. A project that doesn't use
-any device tooling can mask tools off for the whole team via
-`.argus.json#tools.disabled` — see
+any device tooling can mask tools off for that project via its
+`tools.disabled` setting — see
 [Project settings](./project-settings.md).
 
 ---

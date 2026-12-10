@@ -3,7 +3,7 @@
  *
  * An alternative to (and superset of) the `@changesets/cli` workflow for
  * projects that maintain release notes as plain text or structured files.
- * The user lists glob patterns in `.argus.json#release_note_patterns`; we
+ * The user lists glob patterns in the project setting `release_note_patterns`; we
  * surface every file matching those patterns that was added or modified
  * on this branch versus its base, with the file's content rendered inline
  * and any configured labels (regex / JSON / YAML / XML / changesets

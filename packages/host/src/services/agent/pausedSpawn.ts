@@ -1,14 +1,11 @@
 import type { AgentSession } from "./models";
 import type { Session } from "../session/models";
 import type { LlmRunner } from "@argus/agent-runner";
-import {
-  DEFAULT_ACCOUNT_ID,
-  getClaudeAccount,
-  resolveAccountForSession,
-} from "@argus/claude-accounts";
+import { DEFAULT_ACCOUNT_ID, getClaudeAccount } from "@argus/claude-accounts";
 import { existsSync } from "node:fs";
 import { appState } from "../../state";
 import { getRunnerById } from "../llm/registry";
+import { accountForSession } from "./projectAccount";
 
 /** Exactly what was paused; anything gone is refused rather than replaced. */
 export function pausedSpawn(paused: AgentSession): {
@@ -31,7 +28,8 @@ export function pausedSpawn(paused: AgentSession): {
   if (!runner) {
     throw `${paused.runner.displayName} isn't set up on this computer any more`;
   }
-  const accountId = paused.accountId ?? resolveAccountForSession(argusSession);
+  const accountId =
+    paused.accountId ?? accountForSession(argusSession).accountId;
   if (accountId !== DEFAULT_ACCOUNT_ID && !getClaudeAccount(accountId)) {
     throw "The account it ran on was removed. Pick another account for this chat";
   }

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { appState } from "../../state";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 import { isGitRepo, collectAllProjects } from "./projectDiscovery";
 import { ensureRepoRegistered } from "./projects";
 
@@ -37,6 +38,7 @@ const FRONTEND = path.resolve("/projects/frontend");
 const BACKEND = path.resolve("/projects/backend");
 const mockExistsSync = vi.mocked(fs.existsSync);
 const mockReadFileSync = vi.mocked(fs.readFileSync);
+const realFs = await vi.importActual<typeof fs>("node:fs");
 const { addRepoRoot, createHeadSession } = await import("../session/manager");
 const mockAddRepoRoot = vi.mocked(addRepoRoot);
 const mockCreateHeadSession = vi.mocked(createHeadSession);
@@ -44,6 +46,8 @@ const mockCreateHeadSession = vi.mocked(createHeadSession);
 describe("projects service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The project settings store reads through the real file system.
+    mockReadFileSync.mockImplementation(realFs.readFileSync);
     appState.repoRoots.clear();
     appState.sessions.clear();
   });
@@ -128,21 +132,12 @@ describe("projects service", () => {
 
     it("discovers related projects from config", () => {
       appState.repoRoots.add("/projects/frontend");
-
-      // Return .argus.json with related_projects for the frontend repo.
-      mockExistsSync.mockImplementation((p: fs.PathLike) => {
-        const s = String(p);
-
-        return s.endsWith(".argus.json") && !s.includes("local");
+      saveHostArgusConfig("/projects/frontend", {
+        related_projects: [
+          { path: "../backend", description: "Backend API" },
+          { path: "../shared-lib", description: "Shared library" },
+        ],
       });
-      mockReadFileSync.mockReturnValue(
-        JSON.stringify({
-          related_projects: [
-            { path: "../backend", description: "Backend API" },
-            { path: "../shared-lib", description: "Shared library" },
-          ],
-        }),
-      );
 
       const projects = collectAllProjects();
       expect(projects).toHaveLength(3);
@@ -163,21 +158,8 @@ describe("projects service", () => {
       appState.repoRoots.add(BACKEND);
 
       // Frontend config lists backend as related.
-      mockExistsSync.mockImplementation((p: fs.PathLike) => {
-        const s = String(p);
-
-        return s.endsWith(".argus.json") && !s.includes("local");
-      });
-      mockReadFileSync.mockImplementation((p: fs.PathOrFileDescriptor) => {
-        if (String(p).startsWith(FRONTEND)) {
-          return JSON.stringify({
-            related_projects: [
-              { path: "../backend", description: "Backend API" },
-            ],
-          });
-        }
-
-        return JSON.stringify({});
+      saveHostArgusConfig(FRONTEND, {
+        related_projects: [{ path: "../backend", description: "Backend API" }],
       });
 
       const projects = collectAllProjects();
@@ -196,21 +178,8 @@ describe("projects service", () => {
       appState.repoRoots.add(FRONTEND);
       appState.repoRoots.add(BACKEND);
 
-      mockExistsSync.mockImplementation((p: fs.PathLike) => {
-        const s = String(p);
-
-        return s.endsWith(".argus.json") && !s.includes("local");
-      });
-      mockReadFileSync.mockImplementation((p: fs.PathOrFileDescriptor) => {
-        if (String(p).startsWith(FRONTEND)) {
-          return JSON.stringify({
-            related_projects: [
-              { path: "../backend", description: "Backend API" },
-            ],
-          });
-        }
-
-        return JSON.stringify({});
+      saveHostArgusConfig(FRONTEND, {
+        related_projects: [{ path: "../backend", description: "Backend API" }],
       });
 
       const projects = collectAllProjects();

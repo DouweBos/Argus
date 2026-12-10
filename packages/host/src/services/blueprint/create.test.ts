@@ -175,11 +175,9 @@ describe("createProjectFromBlueprint", () => {
       expect(ghCalls).toEqual([]);
 
       // Settings copied without the source's own related projects.
-      expect(saveProjectConfig).toHaveBeenCalledWith(
-        repo,
-        { run: [{ title: "Dev" }] },
-        ["run"],
-      );
+      expect(saveProjectConfig).toHaveBeenCalledWith(repo, {
+        run: [{ title: "Dev" }],
+      });
       expect(addRelatedProject).toHaveBeenCalledWith(repo, {
         path: "../reference",
         description: "release workflow",

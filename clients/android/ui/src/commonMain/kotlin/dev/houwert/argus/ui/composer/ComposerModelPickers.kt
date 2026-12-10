@@ -81,7 +81,21 @@ val ComposerModel.accountId: String
 
 fun ComposerModel.accountName(id: String?): String? = host.claudeAccounts.value?.firstOrNull { it.id == id }?.displayName
 
-val ComposerModel.activeAccountName: String? get() = accountName(host.activeClaudeAccountId.value)
+/** The project's default account while it's signed in; the host skips it otherwise. */
+val ComposerModel.projectAccountId: String?
+  get() {
+    val root = sessionId?.let(host::repoRoot) ?: return null
+    val id = host.projects.value.firstOrNull { it.repoRoot == root }?.claudeAccountId ?: return null
+    return id.takeIf { accounts.any { it.id == id && it.email != null && !it.needsReauth } }
+  }
+
+/** What an unpinned session runs as: the project's default, else the computer's active account. */
+val ComposerModel.defaultAccountId: String? get() = projectAccountId ?: host.activeClaudeAccountId.value
+
+val ComposerModel.defaultAccountName: String? get() = accountName(defaultAccountId)
+
+/** The unpinned row's title. */
+val ComposerModel.followDefaultLabel: String get() = if (projectAccountId != null) "Project default" else "Follow computer default"
 
 /** The account a live agent's process runs as; null before a start or from older hosts. */
 val ComposerModel.runningAccountId: String? get() = if (starter == null) status?.accountId else null
@@ -100,7 +114,7 @@ val ComposerModel.hasPendingAccountSwitch: Boolean
 val ComposerModel.currentAccountId: String?
   get() {
     if (hasPendingAccountSwitch) return accountId
-    return runningAccountId ?: if (accountId == FOLLOW_DEFAULT_ACCOUNT) host.activeClaudeAccountId.value else accountId
+    return runningAccountId ?: if (accountId == FOLLOW_DEFAULT_ACCOUNT) defaultAccountId else accountId
   }
 
 /** The account picker's ticked row: an agent's account, else the pick or [FOLLOW_DEFAULT_ACCOUNT]. */
@@ -111,7 +125,7 @@ fun ComposerModel.accountHint(id: String): String? =
 
 /** The account the agent is on, else the one it will start on. */
 val ComposerModel.effectiveAccountName: String?
-  get() = accountName(runningAccountId) ?: if (accountId == FOLLOW_DEFAULT_ACCOUNT) activeAccountName else accountName(accountId)
+  get() = accountName(runningAccountId) ?: if (accountId == FOLLOW_DEFAULT_ACCOUNT) defaultAccountName else accountName(accountId)
 
 fun ComposerModel.setModel(value: String) {
   if (starter != null) {

@@ -20,6 +20,7 @@ import {
   recordAuthOutcome,
   refreshAllAccountIdentities,
   resolveAccountForSession,
+  resolveSessionAccount,
   setActiveAccount,
   upsertClaudeAccount,
 } from "./accounts";
@@ -473,6 +474,26 @@ describe("claude accounts", () => {
     it("follows the active account when unpinned", () => {
       expect(resolveAccountForSession({ claude_account_id: null })).toBe("one");
       expect(resolveAccountForSession(null)).toBe("one");
+    });
+
+    it("uses the project default under a pin and over the active account", () => {
+      upsertClaudeAccount({ id: "two", email: "two@example.com" });
+      expect(resolveSessionAccount(null, "two")).toEqual({
+        accountId: "two",
+        source: "project",
+      });
+      expect(
+        resolveSessionAccount({ claude_account_id: "one" }, "two"),
+      ).toEqual({ accountId: "one", source: "session" });
+    });
+
+    it("skips a project default that is unknown or signed out", () => {
+      upsertClaudeAccount({ id: "two", needs_reauth: true });
+      expect(resolveSessionAccount(null, "two")).toEqual({
+        accountId: "one",
+        source: "active",
+      });
+      expect(resolveAccountForSession(null, "gone")).toBe("one");
     });
 
     it("ignores a pin to an account that no longer exists", () => {

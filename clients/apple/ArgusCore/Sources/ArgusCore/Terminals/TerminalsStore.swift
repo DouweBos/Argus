@@ -12,7 +12,7 @@ public final class TerminalsStore {
     public let id: String
     public let sessionId: String
     public var title: String
-    /// The `.argus.json` run command this terminal runs, if it is one.
+    /// The project run command this terminal runs, if it is one.
     public var runTitle: String?
     public var exitCode: Int?
     /// The `workspace_env` values (ports and the like) Argus injected at spawn, in config order.
@@ -44,7 +44,7 @@ public final class TerminalsStore {
     }
   }
 
-  /// Run commands and auto-opened terminals, from a project's `.argus.json`.
+  /// Run commands and auto-opened terminals, from a project's settings.
   public struct ProjectConfig: Equatable, Sendable {
     public var run: [RunCommand] = []
     public var terminals: [(name: String, dir: String)] = []
@@ -179,7 +179,7 @@ public final class TerminalsStore {
   }
 
   /// The first time a session's terminals are shown: reattach to what's
-  /// running, else open `.argus.json`'s terminals, else one shell.
+  /// running, else open the project's terminals, else one shell.
   public func open(sessionId: String, repoRoot: String) async {
     await loadConfig(repoRoot: repoRoot)
     await refresh(sessionId: sessionId)
@@ -232,7 +232,7 @@ public final class TerminalsStore {
   }
 
   /// Start (or, with `restartOnRerun`, restart) one of the project's run
-  /// commands. The host resolves the command from `.argus.json` itself.
+  /// commands. The host resolves the command from the project settings itself.
   @discardableResult
   public func run(_ title: String, sessionId: String) async -> Tab? {
     guard let backend = backend() else { return nil }

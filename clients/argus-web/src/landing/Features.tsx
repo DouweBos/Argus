@@ -32,7 +32,7 @@ const FEATURES: Feature[] = [
     id: "worktrees",
     eyebrow: "Sessions",
     title: "One git worktree per session",
-    body: "Every session is a worktree off the branch you pick, with its own agent, terminals, dev server port and device. Check in an .argus.json to declare what a fresh worktree needs.",
+    body: "Every session is a worktree off the branch you pick, with its own agent, terminals, dev server port and device. Project settings declare what a fresh worktree needs.",
     code: { source: ARGUS_JSON, language: "json" },
     shot: SHOTS.flock,
     alt: "The Agents list in Argus: five agents on five branches, three running, one idle and one waiting for input",

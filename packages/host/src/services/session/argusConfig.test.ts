@@ -4,7 +4,13 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appState } from "../../state";
-import { loadHostArgusConfig } from "../userProjectSettings/store";
+import { capture } from "../telemetry/telemetry";
+import {
+  isRepoConfigMigrated,
+  loadHostArgusConfig,
+  saveHostArgusConfig,
+  saveUserProjectSettings,
+} from "../userProjectSettings/store";
 import {
   exportProjectConfig,
   getProjectConfig,
@@ -22,9 +28,8 @@ function writeJson(file: string, value: unknown) {
   fs.writeFileSync(file, JSON.stringify(value));
 }
 
-/** Saves `config` with every key in it marked edited. */
 function store(dir: string, config: Record<string, unknown>) {
-  return saveProjectConfig(dir, config, Object.keys(config));
+  return saveProjectConfig(dir, config);
 }
 
 describe("project config", () => {
@@ -32,6 +37,7 @@ describe("project config", () => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), "argus-home-"));
     repo = fs.mkdtempSync(path.join(os.tmpdir(), "argus-repo-"));
     vi.stubEnv("ARGUS_HOME", home);
+    vi.mocked(capture).mockClear();
   });
 
   afterEach(() => {
@@ -41,86 +47,36 @@ describe("project config", () => {
     fs.rmSync(repo, { recursive: true, force: true });
   });
 
-  describe("loadArgusConfig layers", () => {
-    it("reads the stored config alone when the repo has no .argus.json", () => {
+  describe("loadArgusConfig", () => {
+    it("reads the stored config", () => {
       store(repo, { browser_url: "http://localhost:3000" });
-      expect(fs.existsSync(path.join(repo, ".argus.json"))).toBe(false);
       expect(loadArgusConfig(repo).browser_url).toBe("http://localhost:3000");
     });
 
-    it("layers the stored config over the repo file", () => {
-      writeJson(path.join(repo, ".argus.json"), {
-        browser_url: "http://repo",
-        protected_branches: ["main"],
-        setup: { copy: [".env"] },
-      });
-      store(repo, {
-        browser_url: "http://mac",
-        protected_branches: ["main"],
-        setup: { copy: [".env", "secrets/"] },
-      });
-
-      const config = loadArgusConfig(repo);
-      expect(config.browser_url).toBe("http://mac");
-      expect(config.protected_branches).toEqual(["main"]);
-      expect(config.setup.copy).toEqual([".env", "secrets/"]);
-    });
-
-    it("stores the edited keys and keeps the rest following the repo", () => {
-      writeJson(path.join(repo, ".argus.json"), {
-        browser_url: "http://repo",
+    it("stores exactly what it's given", () => {
+      store(repo, { browser_url: "http://a", single_runtime: true });
+      const result = store(repo, {
         run: [{ title: "Dev", command: "pnpm dev" }],
       });
-      const result = saveProjectConfig(
-        repo,
-        {
-          browser_url: "http://repo",
-          run: [{ title: "Dev", command: "pnpm dev" }],
-          single_runtime: true,
-        },
-        ["single_runtime"],
-      );
-
-      expect(loadHostArgusConfig(repo)).toEqual({ single_runtime: true });
-      expect(result.repo_keys.sort()).toEqual(["browser_url", "run"]);
-      expect(result.host_keys).toEqual(["single_runtime"]);
-
-      writeJson(path.join(repo, ".argus.json"), { browser_url: "http://b" });
-      expect(loadArgusConfig(repo).browser_url).toBe("http://b");
-    });
-
-    it("keeps an edited value that matches the repo after the repo changes", () => {
-      writeJson(path.join(repo, ".argus.json"), { browser_url: "http://a" });
-      saveProjectConfig(repo, { browser_url: "http://a" }, ["browser_url"]);
-      writeJson(path.join(repo, ".argus.json"), {});
-
-      expect(loadArgusConfig(repo).browser_url).toBe("http://a");
-    });
-
-    it("keeps keys already stored when a later save edits others", () => {
-      writeJson(path.join(repo, ".argus.json"), { browser_url: "http://a" });
-      saveProjectConfig(repo, { browser_url: "http://a" }, ["browser_url"]);
-      saveProjectConfig(
-        repo,
-        { browser_url: "http://a", single_runtime: true },
-        ["single_runtime"],
-      );
 
       expect(loadHostArgusConfig(repo)).toEqual({
-        browser_url: "http://a",
-        single_runtime: true,
+        run: [{ title: "Dev", command: "pnpm dev" }],
+      });
+      expect(result.config).toEqual({
+        run: [{ title: "Dev", command: "pnpm dev", restartOnRerun: false }],
       });
     });
 
-    it("doesn't repeat a repo terminal the stored config also lists", () => {
-      const logs = { name: "Logs", dir: "" };
-      writeJson(path.join(repo, ".argus.json"), { terminals: [logs] });
-      store(repo, { terminals: [logs, { name: "Db", dir: "db" }] });
+    it("reports a project default account being set and cleared", () => {
+      store(repo, { claude_account_id: "work" });
+      store(repo, { claude_account_id: "work", browser_url: "http://a" });
+      store(repo, {});
 
-      expect(loadArgusConfig(repo).terminals).toEqual([
-        logs,
-        { name: "Db", dir: "db" },
+      expect(vi.mocked(capture).mock.calls).toEqual([
+        ["project_default_account_changed", { action: "set" }],
+        ["project_default_account_changed", { action: "cleared" }],
       ]);
+      expect(loadArgusConfig(repo).claude_account_id).toBeNull();
     });
 
     it("gives a worktree its project's stored config", () => {
@@ -129,6 +85,9 @@ describe("project config", () => {
         path: worktree,
         repo_root: repo,
       } as Session);
+      writeJson(path.join(worktree, ".argus.json"), {
+        browser_url: "http://wt",
+      });
       store(repo, { browser_url: "http://mac" });
 
       expect(loadArgusConfig(worktree).browser_url).toBe("http://mac");
@@ -136,13 +95,100 @@ describe("project config", () => {
     });
 
     it("keeps keys Argus doesn't know through a round trip", () => {
-      writeJson(path.join(repo, ".argus.json"), { $schema: "x" });
       store(repo, { custom: 1, run: [] });
 
-      expect(getProjectConfig(repo).config).toMatchObject({
+      expect(getProjectConfig(repo).config).toMatchObject({ custom: 1 });
+    });
+  });
+
+  describe("checked-in .argus.json migration", () => {
+    it("imports the repo file once into an empty store", () => {
+      writeJson(path.join(repo, ".argus.json"), {
+        browser_url: "http://repo",
         $schema: "x",
+      });
+
+      expect(loadArgusConfig(repo).browser_url).toBe("http://repo");
+      expect(loadHostArgusConfig(repo)).toEqual({
+        browser_url: "http://repo",
+        $schema: "x",
+      });
+      expect(isRepoConfigMigrated(repo)).toBe(true);
+      expect(capture).toHaveBeenCalledWith("project_config_repo_migrated", {
+        success: true,
+        had_stored: false,
+      });
+      expect(fs.existsSync(path.join(repo, ".argus.json"))).toBe(true);
+    });
+
+    it("layers it under what is already stored, stored keys winning", () => {
+      saveHostArgusConfig(repo, {
+        browser_url: "http://mac",
+        terminals: [{ name: "Db", dir: "db" }],
         custom: 1,
       });
+      writeJson(path.join(repo, ".argus.json"), {
+        browser_url: "http://repo",
+        protected_branches: ["main"],
+        terminals: [{ name: "Db", dir: "db" }],
+      });
+
+      const config = loadArgusConfig(repo);
+      expect(config.browser_url).toBe("http://mac");
+      expect(config.protected_branches).toEqual(["main"]);
+      expect(config.terminals).toEqual([{ name: "Db", dir: "db" }]);
+      expect(getProjectConfig(repo).config).toMatchObject({ custom: 1 });
+      expect(capture).toHaveBeenCalledWith("project_config_repo_migrated", {
+        success: true,
+        had_stored: true,
+      });
+    });
+
+    it("never reads the repo file again", () => {
+      writeJson(path.join(repo, ".argus.json"), { browser_url: "http://a" });
+      loadArgusConfig(repo);
+
+      writeJson(path.join(repo, ".argus.json"), { browser_url: "http://b" });
+      expect(loadArgusConfig(repo).browser_url).toBe("http://a");
+
+      store(repo, {});
+      expect(loadArgusConfig(repo).browser_url).toBeNull();
+      expect(capture).toHaveBeenCalledTimes(1);
+    });
+
+    it("imports a local file and the repo file together, local winning", () => {
+      writeJson(path.join(repo, ".argus.json"), {
+        browser_url: "http://repo",
+        single_runtime: true,
+      });
+      writeJson(path.join(repo, ".argus.local.json"), {
+        browser_url: "http://local",
+      });
+
+      const config = loadArgusConfig(repo);
+      expect(config.browser_url).toBe("http://local");
+      expect(config.single_runtime).toBe(true);
+    });
+
+    it("skips an invalid repo file and doesn't try again", () => {
+      store(repo, { browser_url: "http://keep" });
+      writeJson(path.join(repo, ".argus.json"), { run: "pnpm start" });
+
+      expect(loadArgusConfig(repo).browser_url).toBe("http://keep");
+      expect(loadHostArgusConfig(repo)).toEqual({ browser_url: "http://keep" });
+      expect(isRepoConfigMigrated(repo)).toBe(true);
+      expect(capture).toHaveBeenCalledWith("project_config_repo_migrated", {
+        success: false,
+        had_stored: true,
+      });
+    });
+
+    it("keeps the mark through a save of personal project settings", () => {
+      writeJson(path.join(repo, ".argus.json"), { browser_url: "http://a" });
+      loadArgusConfig(repo);
+      saveUserProjectSettings(repo, { branch_prefix: "me/" });
+
+      expect(isRepoConfigMigrated(repo)).toBe(true);
     });
   });
 
@@ -182,11 +228,8 @@ describe("project config", () => {
   });
 
   describe("export / import", () => {
-    it("exports the effective config as .argus.json text", () => {
-      writeJson(path.join(repo, ".argus.json"), {
-        protected_branches: ["main"],
-      });
-      store(repo, { browser_url: "http://mac" });
+    it("exports the stored config as argus.json text", () => {
+      store(repo, { protected_branches: ["main"], browser_url: "http://mac" });
 
       const exported = JSON.parse(exportProjectConfig(repo)) as Record<
         string,
@@ -213,28 +256,6 @@ describe("project config", () => {
       expect(loadArgusConfig(repo)).toEqual(before);
     });
 
-    it("keeps imported keys that match the repo file after the repo loses them", () => {
-      const file = {
-        browser_url: "http://repo",
-        related_projects: [{ path: "../api", description: "Backend" }],
-        tools: { disabled: ["device-debug"] },
-      };
-      writeJson(path.join(repo, ".argus.json"), file);
-      importProjectConfig(repo, JSON.stringify(file));
-      writeJson(path.join(repo, ".argus.json"), {
-        browser_url: "http://repo",
-      });
-
-      const config = loadArgusConfig(repo);
-      expect(config.related_projects).toEqual(file.related_projects);
-      expect(config.tools?.disabled).toEqual(["device-debug"]);
-      expect(Object.keys(loadHostArgusConfig(repo) ?? {}).sort()).toEqual([
-        "browser_url",
-        "related_projects",
-        "tools",
-      ]);
-    });
-
     it("replaces the stored config", () => {
       store(repo, {
         browser_url: "http://old",
@@ -247,13 +268,13 @@ describe("project config", () => {
 
     it("rejects invalid JSON", () => {
       expect(() => importProjectConfig(repo, "{ nope")).toThrow(
-        /Not a valid \.argus\.json/,
+        /Not a valid argus\.json/,
       );
     });
 
     it("rejects JSON that isn't an object", () => {
       expect(() => importProjectConfig(repo, "[1, 2]")).toThrow(
-        /Not a valid \.argus\.json: expected a JSON object/,
+        /Not a valid argus\.json: expected a JSON object/,
       );
     });
 

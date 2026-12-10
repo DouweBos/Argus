@@ -472,6 +472,30 @@ struct ComposerModelTests {
     #expect(composer.accountHint("work") == nil)
   }
 
+  @Test("a project's signed-in default account is what following the default means")
+  func projectDefaultAccount() throws {
+    host.claudeAccounts = try [("work", "w@x.dev"), ("side", nil)].map { id, email in
+      let mail = email.map { #","email":"\#($0)""# } ?? ""
+      let json =
+        #"{"id":"\#(id)","label":"\#(id)"\#(mail),"needs_reauth":false,"rate_limited":false,"account_type":"claudeai"}"#
+      return try JSONDecoder().decode(RemoteClaudeAccount.self, from: Data(json.utf8))
+    }
+    host.activeClaudeAccountId = "side"
+    host.repoRoots["s1"] = "/p"
+    host.projects = try JSONDecoder().decode(
+      [RemoteProject].self, from: Data(#"[{"repo_root":"/p","name":"p","claude_account_id":"work"}]"#.utf8))
+    let composer = model(status: nil, starter: ComposerStarter(defaultMode: "auto") { _ in true })
+    #expect(composer.followDefaultLabel == "Project default")
+    #expect(composer.defaultAccountName == "work")
+    #expect(composer.checkedAccountId == ComposerModel.followDefaultAccount)
+
+    // Signed out: the host runs the computer's active account instead.
+    host.projects = try JSONDecoder().decode(
+      [RemoteProject].self, from: Data(#"[{"repo_root":"/p","name":"p","claude_account_id":"side"}]"#.utf8))
+    #expect(composer.followDefaultLabel == "Follow computer default")
+    #expect(composer.defaultAccountName == "side")
+  }
+
   @Test("a start the account picker was never touched leaves the session's pin alone")
   func startWithoutAccount() async {
     var started: [ComposerStart] = []
@@ -660,7 +684,8 @@ final class FakeComposerHost: ComposerHost {
 
   private(set) var pins: [String: String] = [:]
   func claudeAccountId(forSessionId id: String) -> String? { pins[id] }
-  func repoRoot(forSessionId id: String) -> String? { nil }
+  var repoRoots: [String: String] = [:]
+  func repoRoot(forSessionId id: String) -> String? { repoRoots[id] }
   var messagesByAgent: [String: [RemoteMessage]] = [:]
   func visibleMessages(for key: String) -> [RemoteMessage] { messagesByAgent[key] ?? [] }
   func lastKnownModels(runnerId: String?) -> [RemoteModelInfo] {

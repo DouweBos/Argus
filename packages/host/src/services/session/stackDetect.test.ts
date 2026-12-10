@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appState } from "../../state";
+import { saveHostArgusConfig } from "../userProjectSettings/store";
 
 vi.mock("@argus/host/bus", () => ({
   addHostEventSink: vi.fn(() => () => undefined),
@@ -280,10 +281,7 @@ describe("stack detection", () => {
       makeBranch("a", "main", 1);
       makeBranch("b", "a", 1);
       session("b");
-      fs.writeFileSync(
-        path.join(repo, ".argus.json"),
-        JSON.stringify({ one_session_per_stack: false }),
-      );
+      saveHostArgusConfig(repo, { one_session_per_stack: false });
       const wt = path.join(tmp, "wt-a");
       git(["worktree", "add", "-q", wt, "a"]);
 

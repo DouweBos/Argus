@@ -26,9 +26,7 @@ function makeRepo(): string {
 }
 
 function protect(on: boolean) {
-  saveProjectConfig(repo, { protect_default_branch: on }, [
-    "protect_default_branch",
-  ]);
+  saveProjectConfig(repo, { protect_default_branch: on });
 }
 
 function session(over: Partial<Session>): Session {

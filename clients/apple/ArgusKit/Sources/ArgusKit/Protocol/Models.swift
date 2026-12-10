@@ -22,6 +22,8 @@ public struct RemoteProject: Codable, Hashable, Sendable, Identifiable {
   /// The app icon or favicon the computer found for it, a base64 PNG at most
   /// 64px square; nil when it found none, and on older computers.
   public var iconPng: String?
+  /// The Claude account its sessions run as when they pin none; nil follows the computer's active one.
+  public var claudeAccountId: String?
 
   public var id: String { repoRoot }
 
@@ -31,6 +33,7 @@ public struct RemoteProject: Codable, Hashable, Sendable, Identifiable {
     case folderId = "folder_id"
     case projectLooks = "project_looks"
     case iconPng = "icon_png"
+    case claudeAccountId = "claude_account_id"
   }
 }
 

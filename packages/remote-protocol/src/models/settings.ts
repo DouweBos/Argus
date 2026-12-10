@@ -146,7 +146,7 @@ export const AppSettings = z.object({
       "Turns before a teammate's newest conversation is left for a fresh one. Defaults to 200.",
     ),
   new_agent_workspace: NewAgentWorkspace.optional().describe(
-    "Where an agent started from a project's home works by default, for every project whose `.argus.json` doesn't say. Defaults to `current`.",
+    "Where an agent started from a project's home works by default, for every project whose settings don't say. Defaults to `current`.",
   ),
   follow_up_suggestions: z
     .boolean()
