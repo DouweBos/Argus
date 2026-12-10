@@ -1,5 +1,11 @@
 # argus
 
+## 0.92.1
+
+### Patch Changes
+
+- 73e4ac6: A plan the agent wants to run by you always opens for review, instead of sometimes showing a plain permission prompt or going through without asking.
+
 ## 0.92.0
 
 ### Minor Changes
