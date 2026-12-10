@@ -80,6 +80,10 @@
           setup: attachModel
         ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: "r-triage-4") },
         GalleryStory(
+          "automations/run/table", size: CGSize(width: 1000, height: 820), chrome: true,
+          fixtures: GalleryFixtures.automations(runId: GalleryFixtures.reviewRunId), setup: attachModel
+        ) { AutomationScreen(automationId: "reviews", runId: GalleryFixtures.reviewRunId) },
+        GalleryStory(
           "automations/quick-run", size: CGSize(width: 1000, height: 1000), chrome: true, fixtures: fixtures,
           setup: attachModel
         ) { QuickRunScreen(runId: nil) },

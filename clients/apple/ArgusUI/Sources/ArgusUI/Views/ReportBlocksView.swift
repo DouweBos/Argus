@@ -115,33 +115,22 @@ public struct ReportBlocksView<Proposals: View>: View {
   }
 
   private func tableView(columns: [String], rows: [[RemoteCell]]) -> some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      VStack(alignment: .leading, spacing: 0) {
-        HStack(spacing: 0) {
-          ForEach(Array(columns.enumerated()), id: \.offset) { _, column in
-            Text(column)
-              .font(.scaled(size: 11, weight: .bold))
-              .foregroundStyle(theme.textMuted)
-              .frame(width: 130, alignment: .leading)
-              .padding(.vertical, 6)
-          }
-        }
-        if rows.isEmpty {
-          MutedText("No rows.").padding(.vertical, 6)
-        }
-        ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-          HStack(spacing: 0) {
-            ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-              Text(cell.text)
-                .font(.scaled(size: 13))
-                .foregroundStyle(theme.text)
-                .frame(width: 130, alignment: .leading)
-                .padding(.vertical, 5)
-            }
-          }
+    VStack(alignment: .leading, spacing: 0) {
+      ContentSizedTable(rows: rows.count + 1, columns: columns.count) { row, column in
+        if row == 0 {
+          Text(columns[column])
+            .font(.scaled(size: 11, weight: .bold))
+            .foregroundStyle(theme.textMuted)
+        } else {
+          let cells = rows[row - 1]
+          Text(column < cells.count ? cells[column].text : "")
+            .font(.scaled(size: 13))
+            .foregroundStyle(theme.text)
         }
       }
-      .padding(.horizontal, 8)
+      if rows.isEmpty {
+        MutedText("No rows.").padding(.horizontal, 8).padding(.vertical, 6)
+      }
     }
     .background(theme.bgTertiary)
     .clipShape(RoundedRectangle(cornerRadius: theme.radiusSmall))

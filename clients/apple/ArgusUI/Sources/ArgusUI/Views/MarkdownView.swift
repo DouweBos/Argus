@@ -206,8 +206,7 @@ public struct CodeBlockView: View {
   }
 }
 
-/// A markdown table. Scrolls sideways rather than wrapping cells into
-/// unreadable slivers — a transcript column is narrow and tables rarely are.
+/// A markdown table, its columns sized to their content.
 private struct MarkdownTable: View {
   @Environment(\.theme) private var theme
   let columns: [String]
@@ -215,50 +214,14 @@ private struct MarkdownTable: View {
   let inline: (String) -> Text
 
   var body: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      // Columns as wide as their content, as on the Mac; a long cell wraps rather than pushing the rest off screen.
-      Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
-        row(columns, isHeader: true)
-        ForEach(Array(rows.enumerated()), id: \.offset) { _, cells in
-          Divider().overlay(theme.borderSubtle)
-          row(cells, isHeader: false)
-        }
-      }
-      .padding(.vertical, 4)
+    ContentSizedTable(rows: rows.count + 1, columns: columns.count) { row, column in
+      let cells = row == 0 ? columns : rows[row - 1]
+      inline(column < cells.count ? cells[column] : "")
+        .font(.scaled(size: 13, weight: row == 0 ? .semibold : .regular))
     }
+    .padding(.vertical, 4)
     .background(theme.bgTertiary.opacity(0.5))
     .clipShape(RoundedRectangle(cornerRadius: theme.radiusSmall))
-  }
-
-  private func row(_ cells: [String], isHeader: Bool) -> some View {
-    GridRow(alignment: .top) {
-      ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
-        CappedWidth(maxWidth: 240) {
-          inline(cell)
-            .font(.scaled(size: 13, weight: isHeader ? .semibold : .regular))
-        }
-        .padding(.horizontal, 8)
-          .padding(.vertical, 5)
-      }
-    }
-  }
-}
-
-/// Sizes its child to its ideal width capped at `maxWidth`, measuring the height at that width.
-/// A horizontal ScrollView proposes no width, so `.frame(maxWidth:)` measured cells as one line while they rendered wrapped.
-private struct CappedWidth: SwiftUI.Layout {
-  let maxWidth: CGFloat
-
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    guard let child = subviews.first else { return .zero }
-    let width = min(child.sizeThatFits(.unspecified).width, maxWidth)
-    let height = child.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
-    return CGSize(width: width, height: height)
-  }
-
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    let width = min(bounds.width, maxWidth)
-    subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: width, height: nil))
   }
 }
 

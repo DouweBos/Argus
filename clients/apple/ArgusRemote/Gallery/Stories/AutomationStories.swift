@@ -43,6 +43,10 @@
           "automations/run/skipped", fixtures: GalleryFixtures.automations(runId: "r-triage-4"),
           setup: loadSessions
         ) { RunView(runId: "r-triage-4", label: "Triage new GitHub issues") },
+        GalleryStory(
+          "automations/run/table", fixtures: GalleryFixtures.automations(runId: GalleryFixtures.reviewRunId),
+          setup: loadSessions
+        ) { RunView(runId: GalleryFixtures.reviewRunId, label: "PR review reminders") },
         GalleryStory("automations/quick-run", fixtures: fixtures) { QuickRunView() },
         GalleryStory("automations/quick-run/empty", fixtures: empty) { QuickRunView() },
         GalleryStory("automations/describe", fixtures: fixtures) { DescribeAutomationView() },

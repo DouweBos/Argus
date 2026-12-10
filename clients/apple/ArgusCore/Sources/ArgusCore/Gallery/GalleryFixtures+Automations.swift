@@ -388,7 +388,30 @@ extension GalleryFixtures {
     ]
   }
 
+  /// A pull request review whose report is a markdown table: short, path and prose columns.
+  public static let reviewRunId = "r-review-1"
+
+  private static var reviewRunDetail: [String: Any] {
+    let run = Run(
+      id: reviewRunId, automation: "reviews", status: "succeeded", ago: 20, minutes: 7, cost: 0.64, reason: "manual")
+    return ["run": gatewayRun(run), "report_blocks": NSNull(), "report_markdown": reviewReport, "feedback": []]
+  }
+
+  private static let reviewReport = """
+    ## Review of #1514: reuse worktree slots after a failed merge
+
+    Four comments worth posting; the rest of the diff reads well.
+
+    | # | File:line | Kind | Comment to post |
+    |---|---|---|---|
+    | 1 | `packages/host/src/services/session/worktreePool.ts:142` | Bug | `release()` returns the slot to the pool before `git worktree prune` finishes, so a session created in that window can pick up a folder git still considers checked out. Await the prune first, or mark the slot as draining until it resolves. |
+    | 2 | `packages/host/src/services/session/merge.ts:88` | Bug | The catch swallows the error from `abortMerge` and the caller reports success. Rethrow after logging so the merge sheet shows what failed. |
+    | 3 | `packages/host/src/services/session/worktreePool.test.ts:57` | Test | Covers the happy path only. Add a case where the merge fails halfway and assert the slot is reused on the next session. |
+    | 4 | `docs/sessions.md:23` | Nit | "re-usable" → "reusable", as everywhere else in the docs. |
+    """
+
   private static func runDetail(_ runId: String) -> [String: Any] {
+    if runId == reviewRunId { return reviewRunDetail }
     guard let record = runRecords.first(where: { $0.id == runId }), record.status != "succeeded" else {
       return depsRunDetail
     }
