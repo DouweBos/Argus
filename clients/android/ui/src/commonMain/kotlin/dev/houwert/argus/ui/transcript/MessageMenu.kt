@@ -60,19 +60,22 @@ import dev.houwert.argus.ui.theme.argusFont
 import kotlinx.coroutines.launch
 
 /** What a message's long-press menu offers. */
-enum class MessageMenuAction { Copy, Edit, Fork }
+enum class MessageMenuAction { Copy, Reply, Edit, Fork }
 
 /**
  * The menu's wiring, from the screen that owns the transcript. Absent, messages have no menu.
  * [canChange]: edit and fork act on a live conversation the device may control; otherwise only copy.
+ * [canReply]: there's a composer here to quote the message into.
  */
-class MessageMenu(val canChange: Boolean, val perform: (MessageMenuAction, RemoteMessage) -> Unit)
+class MessageMenu(val canChange: Boolean, val canReply: Boolean = false, val perform: (MessageMenuAction, RemoteMessage) -> Unit)
 
-/** The actions [menu] offers on [message]: copy for any text, edit for your own and fork for both while live. */
+/** The actions [menu] offers on [message]: copy and reply for any text, edit for your own and fork for both while live. */
 internal fun menuActions(menu: MessageMenu?, message: RemoteMessage): List<MessageMenuAction> {
   if (menu == null || HostStore.isOptimistic(message.id) || message.isDutyRun) return emptyList()
   return buildList {
     if (message.copyText != null) add(MessageMenuAction.Copy)
+    val chat = message.role == RemoteMessageRole.user || message.role == RemoteMessageRole.assistant
+    if (menu.canReply && chat && message.copyText != null) add(MessageMenuAction.Reply)
     if (menu.canChange) {
       if (message.role == RemoteMessageRole.user) add(MessageMenuAction.Edit)
       add(MessageMenuAction.Fork)
@@ -83,6 +86,7 @@ internal fun menuActions(menu: MessageMenu?, message: RemoteMessage): List<Messa
 private val MessageMenuAction.label: String
   get() = when (this) {
     MessageMenuAction.Copy -> "Copy"
+    MessageMenuAction.Reply -> "Reply"
     MessageMenuAction.Edit -> "Edit"
     MessageMenuAction.Fork -> "Fork from Here"
   }
@@ -90,6 +94,7 @@ private val MessageMenuAction.label: String
 private val MessageMenuAction.icon: ImageVector
   get() = when (this) {
     MessageMenuAction.Copy -> Icon.copy
+    MessageMenuAction.Reply -> Icon.reply
     MessageMenuAction.Edit -> Icon.pencil
     MessageMenuAction.Fork -> Icon.branch
   }

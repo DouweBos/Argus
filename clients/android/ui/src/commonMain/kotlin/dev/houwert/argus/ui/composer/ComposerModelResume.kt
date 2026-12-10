@@ -1,5 +1,6 @@
 package dev.houwert.argus.ui.composer
 
+import dev.houwert.argus.core.stores.MessageQuote
 import dev.houwert.argus.core.stores.ResumeVia
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteImageAttachment
@@ -28,12 +29,14 @@ fun ComposerModel.startNewAgent() {
 }
 
 /** Sending to a stopped agent resumes it first; on failure the draft stays and the card says why. */
-internal fun ComposerModel.resumeThenSend(body: String, attachments: List<RemoteImageAttachment>, shown: String?) {
+internal fun ComposerModel.resumeThenSend(body: String, attachments: List<RemoteImageAttachment>, shown: String?, quote: MessageQuote?) {
   scope.launch {
     val agent = resume(ResumeVia.Send) ?: return@launch
     clearComposer()
     clearLinks()
-    host.sendMessage(agent.agentId, body, attachments, shown)
+    clearQuote()
+    // A resumed agent under a new id has a new transcript, so the quoted message isn't there.
+    host.sendMessage(agent.agentId, body, attachments, shown, quote?.takeIf { agent.agentId == agentId })
   }
 }
 

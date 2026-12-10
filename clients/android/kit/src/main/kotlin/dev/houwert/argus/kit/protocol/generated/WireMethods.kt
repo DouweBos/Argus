@@ -278,11 +278,18 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class AgentsQueueAddParamsQuote(
+    @SerialName("message_id") val messageId: String,
+    @SerialName("text") val text: String,
+  )
+
+  @Serializable
   data class AgentsQueueAddParams(
     @SerialName("agent_id") val agentId: String,
     @SerialName("message") val message: String,
     @SerialName("display_text") val displayText: String? = null,
     @SerialName("images") val images: List<RemoteImageAttachment>? = null,
+    @SerialName("quote") val quote: AgentsQueueAddParamsQuote? = null,
   )
 
   @Serializable
@@ -370,11 +377,18 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class AgentsSendParamsQuote(
+    @SerialName("message_id") val messageId: String,
+    @SerialName("text") val text: String,
+  )
+
+  @Serializable
   data class AgentsSendParams(
     @SerialName("agent_id") val agentId: String,
     @SerialName("message") val message: String,
     @SerialName("display_text") val displayText: String? = null,
     @SerialName("images") val images: List<RemoteImageAttachment>? = null,
+    @SerialName("quote") val quote: AgentsSendParamsQuote? = null,
   )
 
   @Serializable

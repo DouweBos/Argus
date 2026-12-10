@@ -14,6 +14,7 @@
  * gateway; both funnel here, and every change broadcasts `agent:queue:<id>`.
  */
 
+import type { ConversationQuote } from "@argus/conversation/types";
 import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../state";
 import { sourceUrl } from "./conversation/sourceUrl";
@@ -38,6 +39,8 @@ export interface QueuedMessage {
   author_url?: string;
   images?: QueuedImage[];
   queued_at: number;
+  /** The earlier message it replies to; `text` already carries it quoted. */
+  quote?: ConversationQuote;
 }
 
 /** Queues that wait for the user instead of draining on their own. */
@@ -65,6 +68,7 @@ export function enqueueMessage(
     author?: string;
     authorUrl?: string;
     images?: QueuedImage[];
+    quote?: ConversationQuote;
   },
 ): QueuedMessage {
   const queued = toQueued(message);
@@ -85,6 +89,7 @@ function toQueued(message: {
   author?: string;
   authorUrl?: string;
   images?: QueuedImage[];
+  quote?: ConversationQuote;
 }): QueuedMessage {
   const authorUrl = sourceUrl(message.authorUrl);
 
@@ -97,6 +102,7 @@ function toQueued(message: {
     ...(message.author ? { author: message.author } : {}),
     ...(authorUrl ? { author_url: authorUrl } : {}),
     ...(message.images?.length ? { images: message.images } : {}),
+    ...(message.quote ? { quote: message.quote } : {}),
     queued_at: Date.now(),
   };
 }
@@ -132,7 +138,7 @@ export function updateQueuedMessage(
 
     // An edited message is what the user meant; the old preamble no longer
     // describes it, so the display text collapses back to the text itself.
-    return { ...m, text, display_text: undefined };
+    return { ...m, text, display_text: undefined, quote: undefined };
   });
   if (!changed) {
     return;

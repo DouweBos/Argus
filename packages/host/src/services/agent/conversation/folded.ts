@@ -142,6 +142,7 @@ export function recordUserMessage(
     checkpointId?: string;
     dutyRun?: ConversationDutyRun;
     images?: ImageAttachment[];
+    quote?: ConversationQuote;
     /** What goes to the agent, when the bubble shows something else. */
     sent?: string;
   },
@@ -188,6 +189,7 @@ export function userMessage(
     checkpointId?: string;
     dutyRun?: ConversationDutyRun;
     images?: ImageAttachment[];
+    quote?: ConversationQuote;
     sent?: string;
   } = {},
 ): void {

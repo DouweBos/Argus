@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { MessageQuote } from "../MessageQuote/MessageQuote";
 import { TeammateThreadReplies } from "../TeammateThreadReplies/TeammateThreadReplies";
 import { MessageBubble } from "./MessageBubble";
 
@@ -15,6 +16,21 @@ export const User: Story = {
     role: "user",
     timestamp: Date.parse("2026-07-12T10:00:00Z"),
     textBlocks: ["Can you migrate the chat into Peacock?"],
+  },
+};
+
+/** A reply to an earlier message, its quote above the bubble. */
+export const UserReply: Story = {
+  args: {
+    role: "user",
+    timestamp: Date.parse("2026-07-12T10:01:00Z"),
+    quote: (
+      <MessageQuote
+        role="assistant"
+        text="I moved the session list into its own store so the sidebar and the palette share one source of truth."
+      />
+    ),
+    textBlocks: ["Does the palette still sort by recent?"],
   },
 };
 

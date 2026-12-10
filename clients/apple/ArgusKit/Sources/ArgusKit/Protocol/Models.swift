@@ -783,6 +783,49 @@ public struct RemoteMessageNote: Codable, Hashable, Sendable {
   }
 }
 
+/// The earlier message a user message replies to, as the composer quoted it.
+public struct RemoteMessageQuote: Codable, Hashable, Sendable {
+  public var messageId: String
+  public var role: RemoteMessageRole
+  /// The quoted words: the whole message or the part the user picked.
+  public var text: String
+
+  public init(messageId: String, role: RemoteMessageRole, text: String) {
+    self.messageId = messageId
+    self.role = role
+    self.text = text
+  }
+
+  enum CodingKeys: String, CodingKey {
+    case role, text
+    case messageId = "message_id"
+  }
+}
+
+/// The divider where the chat's runner, model or effort changed between turns. Runners are
+/// display names, models ids and efforts levels, all raw; a nil `from`/`to` is the default.
+public struct RemoteMessageChange: Codable, Hashable, Sendable {
+  public struct Step: Codable, Hashable, Sendable {
+    public var from: String?
+    public var to: String?
+
+    public init(from: String?, to: String?) {
+      self.from = from
+      self.to = to
+    }
+  }
+
+  public var runner: Step?
+  public var model: Step?
+  public var effort: Step?
+
+  public init(runner: Step? = nil, model: Step? = nil, effort: Step? = nil) {
+    self.runner = runner
+    self.model = model
+    self.effort = effort
+  }
+}
+
 /// A message that was one of the runner's own slash commands (`/compact keep the plan`).
 public struct RemoteMessageCommand: Codable, Hashable, Sendable {
   public var name: String

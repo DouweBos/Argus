@@ -53,16 +53,18 @@ fun ComposerModel.submit(redirect: ComposerStarter? = null, afterTurn: Boolean =
     if (!canSend(redirect)) return
     return start(target, body, display, attachments)
   }
-  if (stopNotice != null) return resumeThenSend(body, attachments, shown)
+  val quote = _quote.value
+  if (stopNotice != null) return resumeThenSend(body, attachments, shown, quote)
   val queue = afterTurn && isRunning
   clearComposer()
   clearLinks()
+  clearQuote()
   val agentId = agentId
   scope.launch {
     // The bubble keeps the preamble: the transcript draws it as linked-project chips.
     // A plain send can still come back queued (a pending prompt, a paused agent); the store reloads the queue then.
-    if (queue) host.queueMessage(agentId, body, attachments, shown ?: body)
-    else host.sendMessage(agentId, body, attachments, shown)
+    if (queue) host.queueMessage(agentId, body, attachments, shown ?: body, quote)
+    else host.sendMessage(agentId, body, attachments, shown, quote)
   }
 }
 

@@ -1,5 +1,6 @@
 package dev.houwert.argus.ui.composer
 
+import dev.houwert.argus.core.stores.MessageQuote
 import dev.houwert.argus.core.stores.ResumeVia
 import dev.houwert.argus.core.stores.SideQuestion
 import dev.houwert.argus.kit.protocol.generated.LimitHandoffAccount
@@ -23,7 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 class FakeComposerHost : ComposerHost {
-  data class Sent(val message: String, val displayText: String?, val images: List<RemoteImageAttachment>)
+  data class Sent(val message: String, val displayText: String?, val images: List<RemoteImageAttachment>, val quote: MessageQuote? = null)
 
   override val statusByAgent = MutableStateFlow(emptyMap<String, RemoteAgentStatus>())
   override val capabilitiesByAgent = MutableStateFlow(emptyMap<String, RemoteAgentCapabilities>())
@@ -71,11 +72,11 @@ class FakeComposerHost : ComposerHost {
   override fun continueRunners(agentId: String) = runners.value
   override fun describe(error: Throwable) = error.message ?: "failed"
 
-  override suspend fun sendMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String?) {
-    sent += Sent(message, displayText, images)
+  override suspend fun sendMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String?, quote: MessageQuote?) {
+    sent += Sent(message, displayText, images, quote)
   }
-  override suspend fun queueMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String) {
-    queued += Sent(message, displayText, images)
+  override suspend fun queueMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String, quote: MessageQuote?) {
+    queued += Sent(message, displayText, images, quote)
   }
   override suspend fun interrupt(agentId: String) { interrupted += agentId }
   override suspend fun respond(agentId: String, toolUseId: String, decision: String) { decisions += toolUseId to decision }

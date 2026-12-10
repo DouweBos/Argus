@@ -12,6 +12,8 @@
           setup: { stage in GalleryFixtures.seedDraft(stage.host, state) }
         ) {
           AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+            // The window's viewer, as the main window provides it.
+            .environment(viewer)
         }
       } + [
         GalleryStory("transcript/notes", size: CGSize(width: 640, height: 300)) {
@@ -61,6 +63,8 @@
       ]
     }
 
+    @MainActor private static let viewer = ImageViewerState()
+
     /// A screenshot a message links to, open in the window's viewer.
     @MainActor static let fileViewer: ImageViewerState = {
       let viewer = ImageViewerState()
@@ -105,7 +109,7 @@
       ("idle", .idle), ("working", .working), ("permission", .permission), ("question", .question),
       ("secret", .secret), ("question-expired", .expiredQuestion), ("plan", .plan), ("subagents", .subagents), ("stopped", .stopped), ("limit", .limit), ("empty", .empty),
       ("handoff", .handoff), ("command", .command), ("artifact", .artifact), ("woke", .woke),
-      ("streaming", .streaming), ("thinking", .thinking),
+      ("streaming", .streaming), ("thinking", .thinking), ("replied", .replied),
     ]
   }
 #endif

@@ -46,6 +46,9 @@ extension GalleryFixtures {
     case woke
     /// The Argus assistant: settings changed (one undone) and a screen opened.
     case assistant
+    /// Replies quoting earlier messages, the chat moved to Codex and its model and effort changed;
+    /// a reply waits in the composer. See `GalleryFixtures+Replies`.
+    case replied
   }
 
   /// Every reply the agent screen asks for, in `state`. The agent runs as `account`;
@@ -123,7 +126,8 @@ extension GalleryFixtures {
   static func agentStatus(_ state: TranscriptState) -> [String: Any] {
     let status: String =
       switch state {
-      case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport, .woke, .assistant:
+      case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport, .woke, .assistant,
+        .replied:
         "idle"
       case .working, .subagents, .streaming, .thinking: "running"
       case .permission, .question, .secret, .plan: "requires_action"
@@ -145,7 +149,7 @@ extension GalleryFixtures {
     case .limit:
       agent["limit_stalled"] = true
       agent["limit_resume_at"] = Date().timeIntervalSince1970 * 1000 + 2 * 3_600_000
-    case .handoff:
+    case .handoff, .replied:
       agent["runner_id"] = "codex"
       agent["model"] = "gpt-5.5-codex"
     default: break
@@ -206,6 +210,7 @@ extension GalleryFixtures {
     case .command: return commandChat
     case .artifact: return conversation + published
     case .assistant: return assistantChat
+    case .replied: return replied
     }
   }
 
@@ -548,7 +553,7 @@ extension GalleryFixtures {
 
   /// Minutes after the chat started, in epoch milliseconds.
   /// Minute 0 is 32 minutes ago, so a running turn's "Working for" reads like a real one.
-  private static func t(_ minutes: Double) -> Double {
+  static func t(_ minutes: Double) -> Double {
     let start = (Date().timeIntervalSince1970 / 60).rounded(.down) - 32
     return (start + minutes) * 60_000
   }

@@ -780,24 +780,48 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AgentsQueueAddParamsQuote: Codable, Sendable {
+      public var messageId: String
+      public var text: String
+
+      enum CodingKeys: String, CodingKey {
+        case messageId = "message_id"
+        case text = "text"
+      }
+
+      public init(messageId: String, text: String) {
+        self.messageId = messageId
+        self.text = text
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(messageId, forKey: .messageId)
+        try c.encode(text, forKey: .text)
+      }
+    }
+
     public struct AgentsQueueAddParams: Codable, Sendable {
       public var agentId: String
       public var message: String
       public var displayText: String?
       public var images: [RemoteImageAttachment]?
+      public var quote: AgentsQueueAddParamsQuote?
 
       enum CodingKeys: String, CodingKey {
         case agentId = "agent_id"
         case message = "message"
         case displayText = "display_text"
         case images = "images"
+        case quote = "quote"
       }
 
-      public init(agentId: String, message: String, displayText: String? = nil, images: [RemoteImageAttachment]? = nil) {
+      public init(agentId: String, message: String, displayText: String? = nil, images: [RemoteImageAttachment]? = nil, quote: AgentsQueueAddParamsQuote? = nil) {
         self.agentId = agentId
         self.message = message
         self.displayText = displayText
         self.images = images
+        self.quote = quote
       }
 
       public func encode(to encoder: Encoder) throws {
@@ -806,6 +830,7 @@ extension ArgusProtocol {
         try c.encode(message, forKey: .message)
         try c.encodeIfPresent(displayText, forKey: .displayText)
         try c.encodeIfPresent(images, forKey: .images)
+        try c.encodeIfPresent(quote, forKey: .quote)
       }
     }
 
@@ -1073,24 +1098,48 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AgentsSendParamsQuote: Codable, Sendable {
+      public var messageId: String
+      public var text: String
+
+      enum CodingKeys: String, CodingKey {
+        case messageId = "message_id"
+        case text = "text"
+      }
+
+      public init(messageId: String, text: String) {
+        self.messageId = messageId
+        self.text = text
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(messageId, forKey: .messageId)
+        try c.encode(text, forKey: .text)
+      }
+    }
+
     public struct AgentsSendParams: Codable, Sendable {
       public var agentId: String
       public var message: String
       public var displayText: String?
       public var images: [RemoteImageAttachment]?
+      public var quote: AgentsSendParamsQuote?
 
       enum CodingKeys: String, CodingKey {
         case agentId = "agent_id"
         case message = "message"
         case displayText = "display_text"
         case images = "images"
+        case quote = "quote"
       }
 
-      public init(agentId: String, message: String, displayText: String? = nil, images: [RemoteImageAttachment]? = nil) {
+      public init(agentId: String, message: String, displayText: String? = nil, images: [RemoteImageAttachment]? = nil, quote: AgentsSendParamsQuote? = nil) {
         self.agentId = agentId
         self.message = message
         self.displayText = displayText
         self.images = images
+        self.quote = quote
       }
 
       public func encode(to encoder: Encoder) throws {
@@ -1099,6 +1148,7 @@ extension ArgusProtocol {
         try c.encode(message, forKey: .message)
         try c.encodeIfPresent(displayText, forKey: .displayText)
         try c.encodeIfPresent(images, forKey: .images)
+        try c.encodeIfPresent(quote, forKey: .quote)
       }
     }
 

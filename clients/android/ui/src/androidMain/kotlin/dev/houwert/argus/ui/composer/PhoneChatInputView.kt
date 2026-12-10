@@ -158,6 +158,7 @@ private fun ComposerBox(
   val images = composer.images.value
   val files = composer.files.value
   Column(Modifier.fillMaxWidth().clip(shape).background(theme.surface).border(1.dp, theme.border, shape)) {
+    ComposerQuoteChip(composer, Modifier.padding(start = 12.dp, end = 6.dp, top = 8.dp))
     if (images.isNotEmpty() || files.isNotEmpty()) {
       PhoneAttachmentStrip(
         images, files, { composer.removeImage(it) }, { composer.removeFile(it) },

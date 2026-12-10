@@ -91,8 +91,8 @@ interface ComposerHost {
   fun continueRunners(agentId: String): List<RemoteRunner>
   fun describe(error: Throwable): String
 
-  suspend fun sendMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String?)
-  suspend fun queueMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String)
+  suspend fun sendMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String?, quote: MessageQuote? = null)
+  suspend fun queueMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String, quote: MessageQuote? = null)
   suspend fun interrupt(agentId: String)
   /** Answers a permission prompt; voice mode's spoken allow or deny. */
   suspend fun respond(agentId: String, toolUseId: String, decision: String)
@@ -193,10 +193,15 @@ private class HostComposerHost(private val host: HostStore) : ComposerHost {
   override fun continueRunners(agentId: String) = host.continueRunners(agentId)
   override fun describe(error: Throwable) = HostStore.describe(error)
 
-  override suspend fun sendMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String?) =
-    host.sendMessage(agentId, message, images, displayText)
-  override suspend fun queueMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String) =
-    host.queueMessage(agentId, message, images, displayText)
+  override suspend fun sendMessage(
+    agentId: String,
+    message: String,
+    images: List<RemoteImageAttachment>,
+    displayText: String?,
+    quote: MessageQuote?,
+  ) = host.sendMessage(agentId, message, images, displayText, quote = quote)
+  override suspend fun queueMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String, quote: MessageQuote?) =
+    host.queueMessage(agentId, message, images, displayText, quote)
   override suspend fun interrupt(agentId: String) = host.interrupt(agentId)
   override suspend fun respond(agentId: String, toolUseId: String, decision: String) = host.respond(agentId, toolUseId, decision)
   override suspend fun dismissLimitResume(agentId: String) = host.dismissLimitResume(agentId)

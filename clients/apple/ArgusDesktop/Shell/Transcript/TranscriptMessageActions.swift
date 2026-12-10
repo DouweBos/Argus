@@ -18,6 +18,8 @@ enum TranscriptMessageAction: Identifiable {
 extension EnvironmentValues {
   /// Edit and fork act on a live conversation; a saved chat only copies.
   @Entry var transcriptActionsEnabled = false
+  /// Quotes a message in the composer; nil where there's no live chat to reply in.
+  @Entry var transcriptReply: ((RemoteMessage) -> Void)? = nil
 }
 
 /// The buttons a message shows on hover, as on the desktop: copy for every
@@ -26,6 +28,7 @@ struct MessageHoverBar: View {
   @Environment(\.theme) private var theme
   @Environment(TranscriptModel.self) private var model
   @Environment(\.transcriptActionsEnabled) private var actionsEnabled
+  @Environment(\.transcriptReply) private var reply
 
   let message: RemoteMessage
 
@@ -34,6 +37,9 @@ struct MessageHoverBar: View {
   var body: some View {
     HStack(spacing: 2) {
       IconBtn(systemName: Icon.copy, label: "Copy message", size: 11) { copy() }
+      if let reply, HostStore.canReply(to: message) {
+        IconBtn(systemName: Icon.reply, label: "Reply to this message", size: 11) { reply(message) }
+      }
       if actionsEnabled {
         if message.role == .user {
           IconBtn(systemName: Icon.pencil, label: "Edit message", size: 11) { model.messageAction = .edit(message) }

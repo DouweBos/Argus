@@ -300,6 +300,16 @@
   gap: 0;
 }
 
+/* The message a reply answers, right-aligned over the bubble. */
+.userQuote {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 80%;
+  margin-bottom: 4px;
+  align-self: flex-end;
+}
+
 /* Attribution for a user message someone else sent (huddle guest, remote). */
 .userAuthor {
   display: flex;

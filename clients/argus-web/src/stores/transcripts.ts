@@ -15,6 +15,7 @@ import { jsonEq } from "../lib/equality";
 import type {
   RemoteImageAttachment,
   RemoteMessage,
+  RemoteMessageQuote,
   RemoteTask,
   RemoteTodo,
   RemoteTranscript,
@@ -27,8 +28,9 @@ import {
   prependOlder,
   withValue,
 } from "../lib/transcriptMerge";
-import { currentTransport } from "./connection";
 import { useAgentsStore } from "./agents";
+import { wireQuote } from "./composerQuote";
+import { currentTransport } from "./connection";
 import { settleDraft } from "./drafts";
 
 /** Messages fetched per transcript page (tail on open, older on scroll-up). */
@@ -76,6 +78,8 @@ interface TranscriptsState {
     images?: RemoteImageAttachment[],
     /** Text to show in the optimistic bubble (message minus any preamble). */
     displayText?: string,
+    /** The earlier message this replies to. */
+    quote?: RemoteMessageQuote,
   ) => Promise<void>;
 }
 
@@ -210,7 +214,7 @@ export const useTranscriptsStore = create<TranscriptsState>()((set, get) => ({
     }
   },
 
-  sendMessage: async (agentId, message, images, displayText) => {
+  sendMessage: async (agentId, message, images, displayText, quote) => {
     const t = currentTransport();
     if (!t) {
       return;
@@ -227,6 +231,7 @@ export const useTranscriptsStore = create<TranscriptsState>()((set, get) => ({
       text_blocks: [displayText ?? message],
       tool_calls: [],
       ...(imageRefs.length > 0 ? { images: imageRefs } : {}),
+      ...(quote ? { quote } : {}),
       timestamp: Date.now(),
     };
     set((s) => ({
@@ -252,6 +257,7 @@ export const useTranscriptsStore = create<TranscriptsState>()((set, get) => ({
         ? { display_text: displayText }
         : {}),
       ...(images && images.length > 0 ? { images } : {}),
+      ...wireQuote(quote),
     });
     // The computer found the agent mid-turn and parked this on its queue. It
     // belongs in the queue strip, so retire the optimistic bubble now.

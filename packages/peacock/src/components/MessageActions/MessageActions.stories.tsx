@@ -27,7 +27,14 @@ const noop = () => {};
 export const OnYourMessage: Story = {
   render: () => (
     <MessageBubble
-      actions={<MessageActions onCopy={noop} onEdit={noop} onFork={noop} />}
+      actions={
+        <MessageActions
+          onCopy={noop}
+          onReply={noop}
+          onEdit={noop}
+          onFork={noop}
+        />
+      }
       role="user"
       textBlocks={["Make the login form validate on blur."]}
       timestamp={Date.now()}
@@ -38,7 +45,7 @@ export const OnYourMessage: Story = {
 export const OnAReply: Story = {
   render: () => (
     <MessageBubble
-      actions={<MessageActions onCopy={noop} onFork={noop} />}
+      actions={<MessageActions onCopy={noop} onReply={noop} onFork={noop} />}
       role="assistant"
       textBlocks={["Done — validation now runs when the field loses focus."]}
     />

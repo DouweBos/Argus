@@ -1,5 +1,6 @@
 package dev.houwert.argus.ui.gallery
 
+import dev.houwert.argus.core.stores.MessageQuote
 import dev.houwert.argus.core.stores.ResumeVia
 import dev.houwert.argus.core.stores.SideQuestion
 import dev.houwert.argus.kit.protocol.generated.AgentStopReason
@@ -86,8 +87,8 @@ internal class GalleryComposerHost(
   override fun continueRunners(agentId: String) = runners.value
   override fun describe(error: Throwable) = error.message ?: "Failed"
 
-  override suspend fun sendMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String?) = Unit
-  override suspend fun queueMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String) = Unit
+  override suspend fun sendMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String?, quote: MessageQuote?) = Unit
+  override suspend fun queueMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String, quote: MessageQuote?) = Unit
   override suspend fun interrupt(agentId: String) = Unit
   override suspend fun respond(agentId: String, toolUseId: String, decision: String) = Unit
   override suspend fun dismissLimitResume(agentId: String) = Unit

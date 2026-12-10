@@ -78,15 +78,21 @@ public struct TranscriptMessageView: View {
     !textBlocks.isEmpty || !settledCalls.isEmpty || message.command != nil
   }
 
+  /// A reply lines its words up under the quote rather than against the bubble's trailing edge.
+  private var bubbleAlignment: HorizontalAlignment { isUser && message.quote == nil ? .trailing : .leading }
+
   private var bubble: some View {
-    VStack(alignment: isUser ? .trailing : .leading, spacing: 6) {
+    VStack(alignment: bubbleAlignment, spacing: 6) {
+      if isUser, let quote = message.quote {
+        MessageQuoteView(quote: quote)
+      }
       if let command = message.command {
         CommandChip(command: command, size: 13)
           .messageMenu(menu, for: message)
       }
       if !textBlocks.isEmpty {
         // On the text alone: a long press on a tool card or its prompt isn't about the message.
-        VStack(alignment: isUser ? .trailing : .leading, spacing: 6) {
+        VStack(alignment: bubbleAlignment, spacing: 6) {
           ForEach(Array(textBlocks.enumerated()), id: \.offset) { _, block in
             MarkdownView(text: block, baseSize: 15, mentions: isUser)
               .environment(\.codeCopySurface, .chat)

@@ -17,10 +17,14 @@ extension ComposerModel {
   func resumeThenSend(message: String, images: [RemoteImageAttachment], displayText: String?) {
     Task {
       guard let agent = await resume(via: .send) else { return }
+      // A new agent in its place has a transcript of its own, without the quoted message.
+      let quote = agent.agentId == agentId ? quote : nil
       clearComposer()
       clearLinks()
+      clearQuote()
       await host.sendMessage(
-        agentId: agent.agentId, message: message, images: images, displayText: displayText, isRetry: false)
+        agentId: agent.agentId, message: message, images: images, displayText: displayText, isRetry: false,
+        quote: quote)
     }
   }
 

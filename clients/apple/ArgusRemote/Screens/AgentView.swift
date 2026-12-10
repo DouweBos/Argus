@@ -137,8 +137,12 @@ struct AgentView: View {
   /// Copy for any message; edit and fork only while the agent runs, this phone
   /// has control and the agent's runner can rewind its chat.
   private var messageMenu: MessageMenu {
-    MessageMenu(canChange: host.hasControl && !isGone && host.supportsTranscriptFork(agentId: agentId)) { action, message in
+    MessageMenu(
+      canChange: host.hasControl && !isGone && host.supportsTranscriptFork(agentId: agentId),
+      canReply: host.hasControl && !isGone
+    ) { action, message in
       switch action {
+      case .reply: host.reply(to: message, agentId: agentId)
       case .copy:
         guard let text = message.copyText else { return }
         Clipboard.copy(text)

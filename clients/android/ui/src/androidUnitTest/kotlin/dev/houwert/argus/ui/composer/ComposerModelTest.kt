@@ -1,6 +1,7 @@
 package dev.houwert.argus.ui.composer
 
 import dev.houwert.argus.core.sessions.ComposerStart
+import dev.houwert.argus.core.stores.MessageQuote
 import dev.houwert.argus.core.stores.ResumeVia
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteClaudeAccount
@@ -505,4 +506,5 @@ class SpeechTranscriptTest {
     t.finish("")
     assertTrue(t.isEmpty)
   }
+
 }

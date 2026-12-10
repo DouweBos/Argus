@@ -11,10 +11,12 @@ import type {
   RemoteAgentStatus,
   RemoteImageAttachment,
   RemoteMessage,
+  RemoteMessageQuote,
   RemotePermissionMode,
   RemoteQueuedMessage,
 } from "../lib/protocol";
 import { request } from "../lib/request";
+import { wireQuote } from "./composerQuote";
 import { currentTransport } from "./connection";
 import { clearDraft } from "./drafts";
 import { receiveListedAgentStatus } from "./projects";
@@ -44,6 +46,7 @@ interface AgentsState {
     message: string,
     images: RemoteImageAttachment[] | undefined,
     displayText: string,
+    quote?: RemoteMessageQuote,
   ) => Promise<void>;
   /** Drop a still-queued message before it's sent. */
   removeQueued: (agentId: string, id: string) => Promise<void>;
@@ -143,7 +146,7 @@ export const useAgentsStore = create<AgentsState>()((set, get) => ({
     }));
   },
 
-  queueMessage: async (agentId, message, images, displayText) => {
+  queueMessage: async (agentId, message, images, displayText, quote) => {
     const t = currentTransport();
     if (!t) {
       return;
@@ -157,6 +160,7 @@ export const useAgentsStore = create<AgentsState>()((set, get) => ({
         ? { display_text: displayText }
         : {}),
       ...(images?.length ? { images } : {}),
+      ...wireQuote(quote),
     });
   },
 

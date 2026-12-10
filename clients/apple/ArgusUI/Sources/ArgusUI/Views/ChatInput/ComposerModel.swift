@@ -274,7 +274,9 @@ public final class ComposerModel {
   /// Returns whether the key was handled, as `ComposerKeymap` decides it.
   public func handle(_ key: ComposerKey, redirect: ComposerStarter? = nil) -> Bool {
     let followUp = FollowUps.accepted(for: text, in: followUps)
-    switch ComposerKeymap.action(for: key, menuOpen: menuCount > 0, isRunning: isRunning, hasFollowUp: followUp != nil) {
+    let action = ComposerKeymap.action(
+      for: key, menuOpen: menuCount > 0, isRunning: isRunning, hasFollowUp: followUp != nil, hasQuote: quote != nil)
+    switch action {
     case .passThrough:
       return false
     case .ignore:
@@ -301,6 +303,8 @@ public final class ComposerModel {
       interrupt()
     case .acceptFollowUp:
       if let followUp { acceptFollowUp(followUp) }
+    case .clearQuote:
+      clearQuote()
     }
     return true
   }

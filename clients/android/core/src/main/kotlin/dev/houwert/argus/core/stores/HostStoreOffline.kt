@@ -58,8 +58,14 @@ private fun HostStore.servedSaved(at: Long) {
 internal val HostStore.shouldHoldReply: Boolean
   get() = outbox != null && (liveBackend == null || connection.value != Transport.State.Ready)
 
-internal fun HostStore.holdReply(agentId: String, message: String, displayText: String?, images: List<RemoteImageAttachment>) {
-  val held = FailedSend("outbox-${UUID.randomUUID()}", message, displayText, images)
+internal fun HostStore.holdReply(
+  agentId: String,
+  message: String,
+  displayText: String?,
+  images: List<RemoteImageAttachment>,
+  quote: MessageQuote? = null,
+) {
+  val held = FailedSend("outbox-${UUID.randomUUID()}", message, displayText, images, quote)
   _outboxByAgent.update { it + (agentId to (it[agentId].orEmpty() + held)) }
   persistOutbox(mapOf(held.id to System.currentTimeMillis()))
   hooks.track(StoreEvent.OfflineReply(StoreEvent.OfflineReplyAction.Queued))
@@ -85,7 +91,7 @@ internal fun HostStore.flushOutbox() {
         _outboxByAgent.update { it.removingItem(entry.agentId) { m -> m.id == entry.message.id } }
         persistOutbox()
         hooks.track(StoreEvent.OfflineReply(StoreEvent.OfflineReplyAction.Replayed))
-        sendMessage(entry.agentId, entry.message.body, entry.message.images, entry.message.displayText)
+        sendMessage(entry.agentId, entry.message.body, entry.message.images, entry.message.displayText, quote = entry.message.quote)
       }
     } finally {
       outboxFlushing = false

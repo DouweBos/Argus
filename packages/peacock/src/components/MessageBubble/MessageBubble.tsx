@@ -43,6 +43,8 @@ export interface MessageBubbleProps {
   actions?: ReactNode;
   /** Rendered tool calls (assistant). */
   toolCalls?: ReactNode;
+  /** Above a user message: the earlier message it replies to, e.g. a `MessageQuote`. */
+  quote?: ReactNode;
   /** Linked-project chips (user). */
   chips?: ReactNode;
   /** Under a user or assistant message, e.g. a thread's replies or where it was posted. */
@@ -126,6 +128,7 @@ export function MessageBubble({
   author,
   actions,
   toolCalls,
+  quote,
   chips,
   footer,
   images,
@@ -178,7 +181,7 @@ export function MessageBubble({
 
   if (role === "user") {
     return (
-      <div className={styles.userMsg} ref={rootRef}>
+      <div className={styles.userMsg} data-message-id={messageId} ref={rootRef}>
         <TimestampGutter timestamp={timestamp} />
         {author && (
           <div className={styles.userAuthor}>
@@ -191,6 +194,7 @@ export function MessageBubble({
             {actions}
           </HoverActionBar>
         )}
+        {quote && <div className={styles.userQuote}>{quote}</div>}
         {content ? (
           <Container className={styles.userTextWrap}>
             <div className={styles.userContent}>{content}</div>

@@ -660,6 +660,7 @@ final class FakeComposerHost: ComposerHost {
     let message: String
     let displayText: String?
     let images: [RemoteImageAttachment]
+    var quote: RemoteMessageQuote? = nil
   }
 
   var statusByAgent: [String: RemoteAgentStatus] = [:]
@@ -693,9 +694,10 @@ final class FakeComposerHost: ComposerHost {
   }
 
   func sendMessage(
-    agentId: String, message: String, images: [RemoteImageAttachment], displayText: String?, isRetry: Bool
+    agentId: String, message: String, images: [RemoteImageAttachment], displayText: String?, isRetry: Bool,
+    quote: RemoteMessageQuote?
   ) async {
-    sent.append(Sent(message: message, displayText: displayText, images: images))
+    sent.append(Sent(message: message, displayText: displayText, images: images, quote: quote))
   }
 
   func queueMessage(agentId: String, message: String, images: [RemoteImageAttachment], displayText: String) async {

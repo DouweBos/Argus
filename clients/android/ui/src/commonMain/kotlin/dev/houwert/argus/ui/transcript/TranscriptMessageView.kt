@@ -103,6 +103,10 @@ private fun MessageColumn(message: RemoteMessage, isUser: Boolean, modifier: Mod
       }
       if (refs.size > 3) Text("+${refs.size - 3} more", color = theme.textSecondary, style = argusFont(12))
     }
+    // Above the bubble, so the reply reads as answering it.
+    message.quote?.let { quote ->
+      QuoteBlock(quote.text, quoteAuthor(quote.role), Modifier.padding(horizontal = if (isUser) 4.dp else 0.dp))
+    }
     if (hasBubble) {
       Column(
         // Only the user's bubble has a shape; clipping the bare reply would cut its first letter's corner.

@@ -10,17 +10,17 @@ extension HostStore {
 
   public func sendMessage(
     agentId: String, message: String, images: [RemoteImageAttachment] = [],
-    displayText: String? = nil, isRetry: Bool = false
+    displayText: String? = nil, isRetry: Bool = false, quote: RemoteMessageQuote? = nil
   ) async {
     if shouldHoldReply {
       return holdReply(agentId: agentId, message: message, displayText: displayText, images: images)
     }
-    let localId = appendOptimistic(agentId: agentId, text: displayText ?? message, images: images)
+    let localId = appendOptimistic(agentId: agentId, text: displayText ?? message, images: images, quote: quote)
     // No socket at all still has to land somewhere the user can see and retry,
     // or the message is gone the moment the lock screen took the connection.
     guard let backend else {
       markFailed(agentId: agentId, localId: localId, message: message, displayText: displayText,
-        images: images, isRetry: isRetry)
+        images: images, isRetry: isRetry, quote: quote)
       return
     }
 
@@ -29,6 +29,7 @@ extension HostStore {
       let message: String
       let display_text: String?
       let images: [RemoteImageAttachment]?
+      let quote: ArgusProtocol.MethodsTypes.AgentsSendParamsQuote?
     }
     struct Result: Decodable { let queued: Bool? }
     do {
@@ -36,7 +37,8 @@ extension HostStore {
         .agentsSend,
         Params(
           agent_id: agentId, message: message, display_text: displayText,
-          images: images.isEmpty ? nil : images),
+          images: images.isEmpty ? nil : images,
+          quote: quote.map { .init(messageId: $0.messageId, text: $0.text) }),
         as: Result.self)
       hooks.track(
         .messageSent(
@@ -53,7 +55,7 @@ extension HostStore {
     } catch {
       report(error, scope: "agent:send")
       markFailed(agentId: agentId, localId: localId, message: message, displayText: displayText,
-        images: images, isRetry: isRetry)
+        images: images, isRetry: isRetry, quote: quote)
     }
   }
 
@@ -62,7 +64,7 @@ extension HostStore {
   /// nothing retries, and nothing ever echoes it back to reconcile against.
   private func markFailed(
     agentId: String, localId: String, message: String, displayText: String?,
-    images: [RemoteImageAttachment], isRetry: Bool = false
+    images: [RemoteImageAttachment], isRetry: Bool = false, quote: RemoteMessageQuote? = nil
   ) {
     hooks.track(.messageSendFailed(retried: isRetry))
     optimisticByAgent[agentId]?.removeAll { $0.id == localId }
@@ -71,7 +73,7 @@ extension HostStore {
     }
     failedByAgent[agentId, default: []].append(
       FailedSend(
-        id: localId, body: message, displayText: displayText, images: images))
+        id: localId, body: message, displayText: displayText, images: images, quote: quote))
   }
 
   /// Send a failed message again. It leaves the failed list first, so a second
@@ -81,7 +83,7 @@ extension HostStore {
     discardFailed(agentId: agentId, id: id)
     await sendMessage(
       agentId: agentId, message: pending.body, images: pending.images,
-      displayText: pending.displayText, isRetry: true)
+      displayText: pending.displayText, isRetry: true, quote: pending.quote)
   }
 
   public func discardFailed(agentId: String, id: String) {
@@ -95,7 +97,7 @@ extension HostStore {
   /// waiting a poll cycle for the snapshot to catch up. Returns its local id.
   @discardableResult
   private func appendOptimistic(
-    agentId: String, text: String, images: [RemoteImageAttachment]
+    agentId: String, text: String, images: [RemoteImageAttachment], quote: RemoteMessageQuote?
   ) -> String {
     let id = Self.optimisticId()
     var refs: [RemoteImageRef] = []
@@ -109,7 +111,7 @@ extension HostStore {
     let message = RemoteMessage(
       id: id, role: .user, textBlocks: [text], toolCalls: [],
       images: refs.isEmpty ? nil : refs,
-      timestamp: Date().timeIntervalSince1970 * 1000)
+      timestamp: Date().timeIntervalSince1970 * 1000, quote: quote)
     optimisticByAgent[agentId, default: []].append(message)
 
     return id
@@ -129,7 +131,8 @@ extension HostStore {
   // list is authoritative; it comes back on `agent.queue` and `loadQueue`.
 
   public func queueMessage(
-    agentId: String, message: String, images: [RemoteImageAttachment], displayText: String
+    agentId: String, message: String, images: [RemoteImageAttachment], displayText: String,
+    quote: RemoteMessageQuote? = nil
   ) async {
     // Held offline and sent as a plain message on reconnect, so it may join a running turn.
     if shouldHoldReply {
@@ -139,7 +142,7 @@ extension HostStore {
       failedByAgent[agentId, default: []].append(
         FailedSend(
           id: "failed-\(UUID().uuidString)", body: message, displayText: displayText,
-          images: images))
+          images: images, quote: quote))
       return
     }
     struct Params: Encodable {
@@ -147,6 +150,7 @@ extension HostStore {
       let message: String
       let display_text: String
       let images: [RemoteImageAttachment]?
+      let quote: ArgusProtocol.MethodsTypes.AgentsQueueAddParamsQuote?
     }
     let sending = RemoteQueuedMessage(
       id: Self.optimisticId(), text: message, displayText: displayText,
@@ -162,7 +166,8 @@ extension HostStore {
         .agentsQueueAdd,
         Params(
           agent_id: agentId, message: message, display_text: displayText,
-          images: images.isEmpty ? nil : images),
+          images: images.isEmpty ? nil : images,
+          quote: quote.map { .init(messageId: $0.messageId, text: $0.text) }),
         as: IgnoredResult.self)
       hooks.track(
         .messageSent(queued: true, hasImages: !images.isEmpty, length: message.count))
@@ -175,7 +180,7 @@ extension HostStore {
       failedByAgent[agentId, default: []].append(
         FailedSend(
           id: "failed-\(UUID().uuidString)", body: message, displayText: displayText,
-          images: images))
+          images: images, quote: quote))
     }
   }
 

@@ -20,6 +20,7 @@ import {
   resyncQueues,
 } from "./agents";
 import { resetAssistant } from "./assistant";
+import { resetComposerQuote } from "./composerQuote";
 import { resetAutomations } from "./automations";
 import { installConnectionHooks, watchLiveness } from "./connection";
 import { resetDeviceHosts } from "./deviceHosts";
