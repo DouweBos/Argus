@@ -2214,6 +2214,7 @@ extension ArgusProtocol {
     public var autoContinueOnLimit: Bool?
     public var autoSwitchAccountOnLimit: Bool?
     public var protectDefaultBranch: Bool?
+    public var oneSessionPerStack: Bool?
     public var releaseNotePatterns: [ReleaseNotePatternConfig]
     public var simulatorDeeplinks: [SimulatorDeeplinkConfig]
     public var autoFetchMinutes: Double?
@@ -2240,6 +2241,7 @@ extension ArgusProtocol {
       case autoContinueOnLimit = "auto_continue_on_limit"
       case autoSwitchAccountOnLimit = "auto_switch_account_on_limit"
       case protectDefaultBranch = "protect_default_branch"
+      case oneSessionPerStack = "one_session_per_stack"
       case releaseNotePatterns = "release_note_patterns"
       case simulatorDeeplinks = "simulator_deeplinks"
       case autoFetchMinutes = "auto_fetch_minutes"
@@ -2250,7 +2252,7 @@ extension ArgusProtocol {
       case diskCleanup = "disk_cleanup"
     }
 
-    public init(setup: ArgusSetupConfig, teardown: TeardownConfig? = nil, terminals: [ArgusTerminalConfig], workspaceEnv: [WorkspaceEnvConfig], run: [ArgusRunCommand], relatedProjects: [RelatedProject]? = nil, browserUrl: String? = nil, icon: String? = nil, browserPresets: [BrowserPresetConfig], protectedBranches: [String], defaultBaseBranch: String? = nil, singleRuntime: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, autoContinueOnLimit: Bool? = nil, autoSwitchAccountOnLimit: Bool? = nil, protectDefaultBranch: Bool? = nil, releaseNotePatterns: [ReleaseNotePatternConfig], simulatorDeeplinks: [SimulatorDeeplinkConfig], autoFetchMinutes: Double? = nil, llm: ArgusLlmConfig? = nil, tools: ArgusConfigTools? = nil, automations: ProjectAutomationConfig? = nil, worktreePool: WorktreePoolConfig? = nil, diskCleanup: DiskCleanupConfig? = nil) {
+    public init(setup: ArgusSetupConfig, teardown: TeardownConfig? = nil, terminals: [ArgusTerminalConfig], workspaceEnv: [WorkspaceEnvConfig], run: [ArgusRunCommand], relatedProjects: [RelatedProject]? = nil, browserUrl: String? = nil, icon: String? = nil, browserPresets: [BrowserPresetConfig], protectedBranches: [String], defaultBaseBranch: String? = nil, singleRuntime: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, autoContinueOnLimit: Bool? = nil, autoSwitchAccountOnLimit: Bool? = nil, protectDefaultBranch: Bool? = nil, oneSessionPerStack: Bool? = nil, releaseNotePatterns: [ReleaseNotePatternConfig], simulatorDeeplinks: [SimulatorDeeplinkConfig], autoFetchMinutes: Double? = nil, llm: ArgusLlmConfig? = nil, tools: ArgusConfigTools? = nil, automations: ProjectAutomationConfig? = nil, worktreePool: WorktreePoolConfig? = nil, diskCleanup: DiskCleanupConfig? = nil) {
       self.setup = setup
       self.teardown = teardown
       self.terminals = terminals
@@ -2267,6 +2269,7 @@ extension ArgusProtocol {
       self.autoContinueOnLimit = autoContinueOnLimit
       self.autoSwitchAccountOnLimit = autoSwitchAccountOnLimit
       self.protectDefaultBranch = protectDefaultBranch
+      self.oneSessionPerStack = oneSessionPerStack
       self.releaseNotePatterns = releaseNotePatterns
       self.simulatorDeeplinks = simulatorDeeplinks
       self.autoFetchMinutes = autoFetchMinutes
@@ -2295,6 +2298,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(autoContinueOnLimit, forKey: .autoContinueOnLimit)
       try c.encodeIfPresent(autoSwitchAccountOnLimit, forKey: .autoSwitchAccountOnLimit)
       try c.encodeIfPresent(protectDefaultBranch, forKey: .protectDefaultBranch)
+      try c.encodeIfPresent(oneSessionPerStack, forKey: .oneSessionPerStack)
       try c.encode(releaseNotePatterns, forKey: .releaseNotePatterns)
       try c.encode(simulatorDeeplinks, forKey: .simulatorDeeplinks)
       try c.encodeIfPresent(autoFetchMinutes, forKey: .autoFetchMinutes)
@@ -19530,6 +19534,7 @@ extension ArgusProtocol {
     public var setupPending: Bool?
     public var pullRequest: SessionPullRequest?
     public var pullRequestWatched: Bool?
+    public var stackLayers: Double?
     public var settled: Bool?
     public var workflowStatus: SessionWorkflowStatus?
     public var statusNote: String?
@@ -19569,6 +19574,7 @@ extension ArgusProtocol {
       case setupPending = "setup_pending"
       case pullRequest = "pull_request"
       case pullRequestWatched = "pull_request_watched"
+      case stackLayers = "stack_layers"
       case settled = "settled"
       case workflowStatus = "workflow_status"
       case statusNote = "status_note"
@@ -19584,7 +19590,7 @@ extension ArgusProtocol {
       case crossProjectOf = "cross_project_of"
     }
 
-    public init(id: String, repoRoot: String, kind: RemoteSessionKind, branch: String, displayName: String? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, claudeAccountId: String? = nil, status: RemoteSessionStatus, setupError: String? = nil, progress: RemoteSessionProgress? = nil, deleteFailed: RemoteSessionDeleteFailed? = nil, availability: RemoteSessionAvailability? = nil, pausedAt: Double? = nil, pauseTransition: RemoteSessionPauseTransition? = nil, pauseError: String? = nil, unavailableVolume: String? = nil, volume: String? = nil, linkedIssue: LinkedIssue? = nil, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, settled: Bool? = nil, workflowStatus: SessionWorkflowStatus? = nil, statusNote: String? = nil, archivedAt: Double? = nil, snoozedUntil: Double? = nil, unread: Bool? = nil, lastMessageAt: Double? = nil, compareGroup: SessionCompareGroup? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, linkedRepos: [RemoteSessionLinkedRepo]? = nil, crossProjectOf: String? = nil) {
+    public init(id: String, repoRoot: String, kind: RemoteSessionKind, branch: String, displayName: String? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, claudeAccountId: String? = nil, status: RemoteSessionStatus, setupError: String? = nil, progress: RemoteSessionProgress? = nil, deleteFailed: RemoteSessionDeleteFailed? = nil, availability: RemoteSessionAvailability? = nil, pausedAt: Double? = nil, pauseTransition: RemoteSessionPauseTransition? = nil, pauseError: String? = nil, unavailableVolume: String? = nil, volume: String? = nil, linkedIssue: LinkedIssue? = nil, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, stackLayers: Double? = nil, settled: Bool? = nil, workflowStatus: SessionWorkflowStatus? = nil, statusNote: String? = nil, archivedAt: Double? = nil, snoozedUntil: Double? = nil, unread: Bool? = nil, lastMessageAt: Double? = nil, compareGroup: SessionCompareGroup? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, linkedRepos: [RemoteSessionLinkedRepo]? = nil, crossProjectOf: String? = nil) {
       self.id = id
       self.repoRoot = repoRoot
       self.kind = kind
@@ -19609,6 +19615,7 @@ extension ArgusProtocol {
       self.setupPending = setupPending
       self.pullRequest = pullRequest
       self.pullRequestWatched = pullRequestWatched
+      self.stackLayers = stackLayers
       self.settled = settled
       self.workflowStatus = workflowStatus
       self.statusNote = statusNote
@@ -19650,6 +19657,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(setupPending, forKey: .setupPending)
       try c.encodeIfPresent(pullRequest, forKey: .pullRequest)
       try c.encodeIfPresent(pullRequestWatched, forKey: .pullRequestWatched)
+      try c.encodeIfPresent(stackLayers, forKey: .stackLayers)
       try c.encodeIfPresent(settled, forKey: .settled)
       try c.encodeIfPresent(workflowStatus, forKey: .workflowStatus)
       try c.encodeIfPresent(statusNote, forKey: .statusNote)
@@ -22168,6 +22176,7 @@ extension ArgusProtocol {
     public var path: String
     public var pullRequest: SessionPullRequest?
     public var pullRequestWatched: Bool?
+    public var stackLayers: Double?
     public var repoRoot: String
     public var runnerId: String?
     public var setupTerminalId: String?
@@ -22205,6 +22214,7 @@ extension ArgusProtocol {
       case path = "path"
       case pullRequest = "pull_request"
       case pullRequestWatched = "pull_request_watched"
+      case stackLayers = "stack_layers"
       case repoRoot = "repo_root"
       case runnerId = "runner_id"
       case setupTerminalId = "setup_terminal_id"
@@ -22218,7 +22228,7 @@ extension ArgusProtocol {
       case volume = "volume"
     }
 
-    public init(availability: SessionAvailability? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, branch: String, claudeAccountId: String? = nil, compareGroup: SessionCompareGroup? = nil, linkedRepos: [SessionLinkedRepo]? = nil, crossProjectOf: String? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, description: String, displayName: String? = nil, envIndex: Double? = nil, id: String, kind: SessionKind, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, linkedIssue: LinkedIssue? = nil, model: String? = nil, path: String, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, repoRoot: String, runnerId: String? = nil, setupTerminalId: String? = nil, status: SessionStatus, unavailableReason: SessionUnavailableReason? = nil, pausedAt: Double? = nil, pauseTransition: SessionPauseTransition? = nil, pauseError: String? = nil, deleteFailed: SessionDeleteFailed? = nil, unavailableVolume: String? = nil, volume: String? = nil) {
+    public init(availability: SessionAvailability? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, branch: String, claudeAccountId: String? = nil, compareGroup: SessionCompareGroup? = nil, linkedRepos: [SessionLinkedRepo]? = nil, crossProjectOf: String? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, description: String, displayName: String? = nil, envIndex: Double? = nil, id: String, kind: SessionKind, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, linkedIssue: LinkedIssue? = nil, model: String? = nil, path: String, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, stackLayers: Double? = nil, repoRoot: String, runnerId: String? = nil, setupTerminalId: String? = nil, status: SessionStatus, unavailableReason: SessionUnavailableReason? = nil, pausedAt: Double? = nil, pauseTransition: SessionPauseTransition? = nil, pauseError: String? = nil, deleteFailed: SessionDeleteFailed? = nil, unavailableVolume: String? = nil, volume: String? = nil) {
       self.availability = availability
       self.baseBranch = baseBranch
       self.parentSessionId = parentSessionId
@@ -22243,6 +22253,7 @@ extension ArgusProtocol {
       self.path = path
       self.pullRequest = pullRequest
       self.pullRequestWatched = pullRequestWatched
+      self.stackLayers = stackLayers
       self.repoRoot = repoRoot
       self.runnerId = runnerId
       self.setupTerminalId = setupTerminalId
@@ -22282,6 +22293,7 @@ extension ArgusProtocol {
       try c.encode(path, forKey: .path)
       try c.encodeIfPresent(pullRequest, forKey: .pullRequest)
       try c.encodeIfPresent(pullRequestWatched, forKey: .pullRequestWatched)
+      try c.encodeIfPresent(stackLayers, forKey: .stackLayers)
       try c.encode(repoRoot, forKey: .repoRoot)
       try c.encodeIfPresent(runnerId, forKey: .runnerId)
       try c.encodeIfPresent(setupTerminalId, forKey: .setupTerminalId)
@@ -22459,6 +22471,27 @@ extension ArgusProtocol {
       try c.encode(entries, forKey: .entries)
       try c.encode(patterns, forKey: .patterns)
       try c.encode(usesReleaseNotes, forKey: .usesReleaseNotes)
+    }
+  }
+
+  public struct SessionStack: Codable, Sendable {
+    public var trunk: String
+    public var layers: [StackLayer]
+
+    enum CodingKeys: String, CodingKey {
+      case trunk = "trunk"
+      case layers = "layers"
+    }
+
+    public init(trunk: String, layers: [StackLayer]) {
+      self.trunk = trunk
+      self.layers = layers
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(trunk, forKey: .trunk)
+      try c.encode(layers, forKey: .layers)
     }
   }
 
@@ -23464,6 +23497,70 @@ extension ArgusProtocol {
     public static let ed25519 = SshKeyType(rawValue: "ed25519")
     public static let other = SshKeyType(rawValue: "other")
     public static let rsa = SshKeyType(rawValue: "rsa")
+  }
+
+  public struct StackLayer: Codable, Sendable {
+    public var branch: String
+    public var tip: String
+    public var base: String
+    public var parent: String?
+    public var commitCount: Double
+    public var pullRequest: SessionPullRequest?
+    public var health: [StackLayerHealth]
+    public var isCurrent: Bool
+    public var depth: Double
+
+    enum CodingKeys: String, CodingKey {
+      case branch = "branch"
+      case tip = "tip"
+      case base = "base"
+      case parent = "parent"
+      case commitCount = "commit_count"
+      case pullRequest = "pull_request"
+      case health = "health"
+      case isCurrent = "is_current"
+      case depth = "depth"
+    }
+
+    public init(branch: String, tip: String, base: String, parent: String? = nil, commitCount: Double, pullRequest: SessionPullRequest? = nil, health: [StackLayerHealth], isCurrent: Bool, depth: Double) {
+      self.branch = branch
+      self.tip = tip
+      self.base = base
+      self.parent = parent
+      self.commitCount = commitCount
+      self.pullRequest = pullRequest
+      self.health = health
+      self.isCurrent = isCurrent
+      self.depth = depth
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(branch, forKey: .branch)
+      try c.encode(tip, forKey: .tip)
+      try c.encode(base, forKey: .base)
+      try c.encode(parent, forKey: .parent)
+      try c.encode(commitCount, forKey: .commitCount)
+      try c.encode(pullRequest, forKey: .pullRequest)
+      try c.encode(health, forKey: .health)
+      try c.encode(isCurrent, forKey: .isCurrent)
+      try c.encode(depth, forKey: .depth)
+    }
+  }
+
+  public struct StackLayerHealth: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let needsRestack = StackLayerHealth(rawValue: "needs_restack")
+    public static let parentMerged = StackLayerHealth(rawValue: "parent_merged")
   }
 
   public struct StarPromptAction: RawRepresentable, Codable, Hashable, Sendable {

@@ -65,6 +65,8 @@ export interface Session {
   pull_request?: SessionPullRequest | null;
   /** An agent is woken when this PR's checks fail or pass, it conflicts, or someone comments. */
   pull_request_watched?: boolean;
+  /** Layers in the branch stack its checkout belongs to; 0 or absent when none. */
+  stack_layers?: number;
   /** Absolute path to the repository root this session belongs to. */
   repo_root: string;
   /** Current lifecycle status. */
@@ -409,6 +411,11 @@ export interface ArgusConfig {
    * never pushed from Argus: sessions open a pull request instead.
    */
   protect_default_branch?: boolean | null;
+  /**
+   * When true (the default), an agent asking for a session on a branch that
+   * is already a layer of another session's stack is sent to that session.
+   */
+  one_session_per_stack?: boolean | null;
   /**
    * Glob-driven release-note patterns surfaced on the session home screen.
    * An alternative to `@changesets/cli` for projects that keep release

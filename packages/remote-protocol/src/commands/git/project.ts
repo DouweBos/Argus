@@ -13,7 +13,11 @@ import {
   WorktreePurpose,
   WorktreeStorage,
 } from "../../models/git";
-import { LandStackResult, RestackResult } from "../../models/sessions";
+import {
+  LandStackResult,
+  RestackResult,
+  SessionStack,
+} from "../../models/sessions";
 import { type CommandSpec, NoParams, Void } from "../spec";
 import { RepoRoot, SessionId } from "./shared";
 
@@ -148,6 +152,12 @@ export const GIT_PROJECT_COMMANDS = {
   rebase_session_on_base: { tier: "admin", params: SessionId, result: Void },
   /** Rebase the sessions stacked in this one's stack onto their parents, and push their PRs. */
   restack_session: { tier: "admin", params: SessionId, result: RestackResult },
+  /** The branch stack the session's checkout belongs to; null when it stands alone. */
+  session_stack: {
+    tier: "monitor",
+    params: SessionId,
+    result: SessionStack.nullable(),
+  },
   /** Merge the stack bottom-up, moving each session onto the landed base. */
   land_stack: {
     tier: "admin",

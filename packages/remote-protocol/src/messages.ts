@@ -134,6 +134,7 @@ import {
   LandStackResult,
   PauseSessionResult,
   RestackResult,
+  SessionStack,
 } from "./models/sessions";
 import {
   WorktreeCleanupPolicy,
@@ -862,12 +863,19 @@ export const MethodParams = {
     session_id: z.string(),
     restore_id: z.string(),
   }),
-  /** Two commits to diff: a turn (the latest without `checkpoint_id`) or the whole branch, uncommitted work included. */
+  /**
+   * Two commits to diff: a turn (the latest without `checkpoint_id`), the
+   * whole branch, the whole stack, or one stack layer (`branch`), uncommitted
+   * work included when the range ends at the checkout.
+   */
   "sessions.diff_range": z.object({
     session_id: z.string(),
-    scope: z.enum(["turn", "branch", "pull_request"]),
+    scope: z.enum(["turn", "branch", "pull_request", "stack", "layer"]),
     checkpoint_id: z.string().optional(),
+    /** The layer, for scope `layer`. */
+    branch: z.string().optional(),
   }),
+  "sessions.stack": z.object({ session_id: z.string() }),
   /** Marks kept on the computer, per diff mode; `branch` when omitted. */
   "sessions.viewed_files": z.object({
     session_id: z.string(),
@@ -1743,6 +1751,8 @@ export const MethodResult = {
   "sessions.viewed_files": z.object({ files: z.array(RemoteViewedFile) }),
   "sessions.set_file_viewed": z.object({ files: z.array(RemoteViewedFile) }),
   "sessions.turns": z.object({ turns: z.array(RemoteSessionTurn) }),
+  /** Null when the session's branch stands alone. */
+  "sessions.stack": z.object({ stack: SessionStack.nullable() }),
   /** Turns oldest first; `busy` while an agent in the session works. */
   "sessions.timeline": z.object({
     turns: z.array(RemoteTimelineTurn),

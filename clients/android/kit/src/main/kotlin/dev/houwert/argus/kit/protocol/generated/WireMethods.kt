@@ -2663,7 +2663,9 @@ object MethodsTypes {
       val turn = SessionsDiffRangeParamsScope("turn")
       val branch = SessionsDiffRangeParamsScope("branch")
       val pullRequest = SessionsDiffRangeParamsScope("pull_request")
-      val entries: List<SessionsDiffRangeParamsScope> = listOf(turn, branch, pullRequest)
+      val stack = SessionsDiffRangeParamsScope("stack")
+      val layer = SessionsDiffRangeParamsScope("layer")
+      val entries: List<SessionsDiffRangeParamsScope> = listOf(turn, branch, pullRequest, stack, layer)
     }
   }
 
@@ -2672,6 +2674,7 @@ object MethodsTypes {
     @SerialName("session_id") val sessionId: String,
     @SerialName("scope") val scope: SessionsDiffRangeParamsScope,
     @SerialName("checkpoint_id") val checkpointId: String? = null,
+    @SerialName("branch") val branch: String? = null,
   )
 
   @Serializable
@@ -3111,6 +3114,16 @@ object MethodsTypes {
   @Serializable
   data class SessionsSnoozeResult(
     @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class SessionsStackParams(
+    @SerialName("session_id") val sessionId: String,
+  )
+
+  @Serializable
+  data class SessionsStackResult(
+    @SerialName("stack") @EncodeDefault val stack: SessionStack? = null,
   )
 
   @Serializable
@@ -4180,6 +4193,8 @@ object Methods {
   object SessionsSettle : RemoteCommand<MethodsTypes.SessionsSettleParams, MethodsTypes.SessionsSettleResult>("sessions.settle", "control", serializer(), serializer())
 
   object SessionsSnooze : RemoteCommand<MethodsTypes.SessionsSnoozeParams, MethodsTypes.SessionsSnoozeResult>("sessions.snooze", "control", serializer(), serializer())
+
+  object SessionsStack : RemoteCommand<MethodsTypes.SessionsStackParams, MethodsTypes.SessionsStackResult>("sessions.stack", "control", serializer(), serializer())
 
   object SessionsStartOptions : RemoteCommand<MethodsTypes.SessionsStartOptionsParams, MethodsTypes.SessionsStartOptionsResult>("sessions.start_options", "control", serializer(), serializer())
 

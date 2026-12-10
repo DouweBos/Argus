@@ -8,6 +8,9 @@ import { readConversation } from "@argus/conversation/live";
 import { appState } from "../../state";
 import { git } from "../session/git";
 import { sessionMergeBase } from "../session/sessionOps";
+import { readSessionStack } from "../session/stackDetect";
+import { stackLine } from "../session/stackRecognize";
+import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { loadConversation, loadHistoryIndex } from "./chatHistory";
 import {
   checkpointRef,
@@ -29,6 +32,8 @@ export interface SessionTurn {
 
 export type DiffScope =
   | { kind: "branch" }
+  | { kind: "layer"; branch: string }
+  | { kind: "stack" }
   | { kind: "turn"; checkpointId?: string };
 
 export interface DiffRange {
@@ -171,6 +176,9 @@ export async function sessionDiffRange(
 
     return { from: base, to: (await snapshotWorktree(cwd)).sha };
   }
+  if (scope.kind === "stack" || scope.kind === "layer") {
+    return stackDiffRange(sessionId, cwd, scope);
+  }
   const turns = await listSessionTurns(sessionId);
   const index = scope.checkpointId
     ? turns.findIndex((t) => t.checkpointId === scope.checkpointId)
@@ -193,6 +201,47 @@ export async function sessionDiffRange(
     (await snapshotWorktree(cwd)).sha;
 
   return { from, to };
+}
+
+/**
+ * The whole stack (its trunk fork point to the top of the current line) or
+ * one layer (its parent's tip to its own). Ending at the checked-out layer,
+ * the range ends at a snapshot so uncommitted work shows.
+ */
+async function stackDiffRange(
+  sessionId: string,
+  cwd: string,
+  scope: { kind: "layer"; branch: string } | { kind: "stack" },
+): Promise<DiffRange> {
+  const stack = await readSessionStack(sessionId);
+  if (!stack) {
+    throw "This session's branch isn't part of a stack";
+  }
+  const line = stackLine(stack);
+  const first = scope.kind === "stack" ? line[0] : undefined;
+  const last =
+    scope.kind === "stack"
+      ? line.at(-1)
+      : stack.layers.find((l) => l.branch === scope.branch);
+  if (!last) {
+    throw `"${scope.kind === "layer" ? scope.branch : ""}" isn't a layer of this session's stack`;
+  }
+  telemetryCapture("session_stack_diff_viewed", {
+    scope: scope.kind,
+    layer_count_bucket: layerCountBucket(stack.layers.length),
+  });
+  const from = (first ?? last).base;
+  const to = last.is_current ? (await snapshotWorktree(cwd)).sha : last.tip;
+
+  return { from, to };
+}
+
+function layerCountBucket(count: number): "2" | "3-4" | "5+" {
+  if (count <= 2) {
+    return "2";
+  }
+
+  return count <= 4 ? "3-4" : "5+";
 }
 
 /** Where a finished turn left the tree: its end snapshot, else the next turn's start. */

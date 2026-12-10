@@ -11,6 +11,7 @@
 
 import type { RepoRef } from "../codeHost/remoteUrl";
 import type { Session, SessionPullRequest } from "../session/models";
+import type { BranchPullRequest } from "../session/stackRecognize";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { addHostEventSink, emitHostEvent } from "@argus/host/bus";
@@ -62,6 +63,55 @@ export interface PrLookup {
 const cache = new Map<string, SessionPullRequest | null>();
 const headShas = new Map<string, string>();
 const bases = new Map<string, string>();
+/** Every looked-up branch's PR, keyed `repoRoot\0branch`, for stack layers. */
+const byBranch = new Map<string, BranchPullRequest | null>();
+/** Stack layers' branches to look up besides the sessions' own, per repo. */
+const extraBranches = new Map<string, Set<string>>();
+const branchVersions = new Map<string, number>();
+
+/** A branch's PR as last looked up; undefined when never looked up. */
+export function branchPullRequest(
+  repoRoot: string,
+  branch: string,
+): BranchPullRequest | null | undefined {
+  return byBranch.get(`${repoRoot}\0${branch}`);
+}
+
+/** Bumped whenever a branch PR in the repo changes. */
+export function branchPullRequestsVersion(repoRoot: string): number {
+  return branchVersions.get(repoRoot) ?? 0;
+}
+
+/** Look these branches' PRs up too; a new one queues a lookup. */
+export function setStackPullRequestBranches(
+  repoRoot: string,
+  branches: Iterable<string>,
+): void {
+  const next = new Set(branches);
+  const prev = extraBranches.get(repoRoot);
+  extraBranches.set(repoRoot, next);
+  if (
+    [...next].some((b) => !prev?.has(b) && !byBranch.has(`${repoRoot}\0${b}`))
+  ) {
+    requestSessionPullRequestRefresh([repoRoot]);
+  }
+}
+
+function rememberBranch(
+  repoRoot: string,
+  branch: string,
+  pr: BranchPullRequest | null,
+): void {
+  const key = `${repoRoot}\0${branch}`;
+  const prev = byBranch.get(key);
+  byBranch.set(key, pr);
+  if (
+    JSON.stringify(prev ?? null) !== JSON.stringify(pr) ||
+    prev === undefined
+  ) {
+    branchVersions.set(repoRoot, branchPullRequestsVersion(repoRoot) + 1);
+  }
+}
 
 export function sessionPullRequest(
   sessionId: string,
@@ -251,6 +301,8 @@ let initial: ReturnType<typeof setTimeout> | null = null;
 interface Target {
   branch: string;
   session: Session;
+  /** A stack layer's branch looked up for the stack, not the session's own. */
+  extra?: boolean;
 }
 
 /** The newest GitHub PR per target. One `gh` call per 40 (slug, branch) pairs. */
@@ -276,13 +328,27 @@ async function lookupGithub(
     });
   }
 
-  return targets.map(({ session, branch, slugs }) => {
+  return targets.map(({ session, branch, slugs, extra }) => {
     const node = pickPullRequestNode(
       slugs.flatMap(
         (slug) => nodesByKey.get(`${slug.toLowerCase()}\0${branch}`) ?? [],
       ),
       slugs,
     );
+    rememberBranch(
+      session.repo_root,
+      branch,
+      node
+        ? {
+            ...toSessionPullRequest(node),
+            base: node.baseRefName ?? null,
+            head_sha: node.headRefOid ?? null,
+          }
+        : null,
+    );
+    if (extra) {
+      return node ? toSessionPullRequest(node) : null;
+    }
     if (node?.headRefOid) {
       headShas.set(session.id, node.headRefOid);
     } else {
@@ -332,7 +398,10 @@ async function lookupOn<T extends Target>(
     throw e;
   }
   reportLookup(kind, true);
-  targets.forEach(({ session, branch }, i) => {
+  targets.forEach(({ session, branch, extra }, i) => {
+    if (extra) {
+      return;
+    }
     // The session may have gone, or moved branch, while the query ran.
     const live = appState.sessions.get(session.id);
     if (live && live.branch === branch) {
@@ -366,10 +435,24 @@ export async function refreshRepoPullRequests(
         gitlab.push({ session, branch, refs });
       }
     }
+    const own = new Set(sessions.map(lookupBranch));
+    const extras = [...(extraBranches.get(root) ?? [])].filter(
+      (b) => !own.has(b),
+    );
+    for (const branch of extras) {
+      if (slugs.length > 0) {
+        github.push({ session: sessions[0], branch, slugs, extra: true });
+      } else if (refs.length > 0) {
+        gitlab.push({ session: sessions[0], branch, refs, extra: true });
+      }
+    }
   }
 
   await lookupOn("github", github, lookupGithub);
   await lookupOn("gitlab", gitlab, lookupGitlab);
+  for (const root of new Set(repoRoots)) {
+    emitHostEvent("session:branch-prs-refreshed", { repo_root: root });
+  }
 }
 
 /** GitLab's MRs, remembering each one's target branch as GitHub's lookup does. */
@@ -378,10 +461,18 @@ async function lookupGitlab(
 ): Promise<(SessionPullRequest | null)[]> {
   const found = await lookupSessionMergeRequests(targets);
 
-  return targets.map(({ session }, i) => {
-    rememberBase(session.id, found[i]?.base);
+  return targets.map(({ session, branch, extra }, i) => {
+    const pr = found[i]?.pr ?? null;
+    rememberBranch(
+      session.repo_root,
+      branch,
+      pr ? { ...pr, base: found[i]?.base ?? null } : null,
+    );
+    if (!extra) {
+      rememberBase(session.id, found[i]?.base);
+    }
 
-    return found[i]?.pr ?? null;
+    return pr;
   });
 }
 
@@ -534,6 +625,9 @@ export function resetSessionPullRequests(): void {
   stopSessionPullRequests();
   cache.clear();
   bases.clear();
+  byBranch.clear();
+  extraBranches.clear();
+  branchVersions.clear();
   reported.clear();
   backoffUntil.github = 0;
   backoffUntil.gitlab = 0;

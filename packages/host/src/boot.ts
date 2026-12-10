@@ -117,6 +117,10 @@ import { stopLastMessageStamps } from "./services/session/lastMessage";
 import { restoreRepoRoots } from "./services/session/manager";
 import { archivedClaudeProjectRoots } from "./services/session/runnerArchive";
 import {
+  startSessionStacks,
+  stopSessionStacks,
+} from "./services/session/stackDetect";
+import {
   startSessionTriage,
   stopSessionTriage,
 } from "./services/session/triage";
@@ -243,6 +247,7 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
   restoreScratchPads();
   startVolumeWatcher();
   startSessionPullRequests();
+  startSessionStacks();
   startPrWatches();
   // Chats of worktree folders handed to another session stay findable by id.
   setArchivedTranscriptRoots(archivedClaudeProjectRoots);
@@ -390,6 +395,7 @@ export function stopHostServices(): void {
   stopVolumeWatcher();
   stopAllBranchTracking();
   stopSessionPullRequests();
+  stopSessionStacks();
   stopPrWatches();
   stopWorktreeCleanup();
   stopLastMessageStamps();

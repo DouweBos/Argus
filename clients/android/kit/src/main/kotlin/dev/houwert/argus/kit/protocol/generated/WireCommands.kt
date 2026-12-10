@@ -2881,6 +2881,11 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class SessionStackParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
   data class SetAgentEffortParams(
     @SerialName("agentId") val agentId: String,
     @SerialName("level") val level: String? = null,
@@ -4505,6 +4510,8 @@ object Commands {
   object SendAgentMessage : RemoteCommand<CommandsTypes.SendAgentMessageParams, IgnoredResult>("send_agent_message", "admin", serializer(), serializer())
 
   object SendQueuedMessageNow : RemoteCommand<CommandsTypes.SendQueuedMessageNowParams, CommandsTypes.SendQueuedMessageNowResult>("send_queued_message_now", "admin", serializer(), serializer())
+
+  object SessionStack : RemoteCommand<CommandsTypes.SessionStackParams, dev.houwert.argus.kit.protocol.generated.SessionStack?>("session_stack", "monitor", serializer(), serializer())
 
   object SetAgentEffort : RemoteCommand<CommandsTypes.SetAgentEffortParams, IgnoredResult>("set_agent_effort", "admin", serializer(), serializer())
 

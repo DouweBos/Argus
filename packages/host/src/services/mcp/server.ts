@@ -39,9 +39,11 @@ import {
   ensureWebBrowserForAgent,
   emitMcpSystemMessage,
 } from "../agent/claude";
+import { sessionDiffRange } from "../agent/turns";
 import { forgetAutomationSession } from "../automation/ownedSessions";
 import { conductorEnvFor } from "../deviceHosts/android";
 import { sendPushNotification } from "../notifications/push";
+import { git } from "../session/git";
 import { createSession, deleteSession, listSessions } from "../session/manager";
 import {
   abortSessionMerge,
@@ -106,6 +108,7 @@ import {
   sessionProjectPathArg,
   toolsArg,
 } from "./spawnArgs";
+import { registerStackTools } from "./stackTools";
 import { ArgusTaskStore } from "./taskStore";
 import { registerTaskTool } from "./taskTools";
 import { localAgentHint, registerTranscriptTools } from "./transcriptTools";
@@ -806,7 +809,10 @@ export function createMcpServer(
         false,
         base_branch,
         undefined,
-        { worktreePurpose: worktreePurposeForCaller(callerAgentId) },
+        {
+          source: "agent",
+          worktreePurpose: worktreePurposeForCaller(callerAgentId),
+        },
       );
 
       // An automation's own session: it holds one of its concurrency slots
@@ -1237,7 +1243,10 @@ export function createMcpServer(
             false,
             base_branch,
             undefined,
-            { worktreePurpose: worktreePurposeForCaller(callerAgentId) },
+            {
+              source: "agent",
+              worktreePurpose: worktreePurposeForCaller(callerAgentId),
+            },
           );
 
           // `createSession` already broadcasts `session:created`, so don't
@@ -2366,18 +2375,30 @@ export function createMcpServer(
 
   server.tool(
     "session_diff",
-    'Return the git diff for a session\'s worktree so you can review what a child agent actually changed before merging. `scope: "branch"` (default) shows the full divergence vs the session\'s base branch — committed, staged, and unstaged together — and is what an orchestrator usually wants. Other scopes: `"unstaged"`, `"staged"`, `"head"` (staged + unstaged vs HEAD), `"untracked"` (synthetic diff for new files). Output is truncated to `max_bytes` (default 64KB) — pull a specific file with `read_session_file` for the full content.',
+    'Return the git diff for a session\'s worktree so you can review what a child agent actually changed before merging. `scope: "branch"` (default) shows the full divergence vs the session\'s base branch — committed, staged, and unstaged together — and is what an orchestrator usually wants. Other scopes: `"unstaged"`, `"staged"`, `"head"` (staged + unstaged vs HEAD), `"untracked"` (synthetic diff for new files), `"stack"` (every layer of the branch stack the session is in, from where it left the trunk), `"layer"` (one stack layer, from its parent\'s tip; name it in `branch`, see `session_stack`). Output is truncated to `max_bytes` (default 64KB) — pull a specific file with `read_session_file` for the full content.',
     {
       session: z
         .string()
         .describe("Session ID, branch name, or display name to diff"),
       project_path: sessionProjectPathArg,
       scope: z
-        .enum(["branch", "unstaged", "staged", "head", "untracked"])
+        .enum([
+          "branch",
+          "unstaged",
+          "staged",
+          "head",
+          "untracked",
+          "stack",
+          "layer",
+        ])
         .optional()
         .describe(
           "Which diff to compute. Defaults to 'branch' (the full divergence vs base_branch).",
         ),
+      branch: z
+        .string()
+        .optional()
+        .describe("The stack layer, for scope 'layer'."),
       max_bytes: z
         .number()
         .int()
@@ -2386,7 +2407,7 @@ export function createMcpServer(
           "Maximum bytes of diff to return. Defaults to 65536. Pass 0 for unbounded (use sparingly — large diffs blow out context).",
         ),
     },
-    async ({ session, project_path, scope, max_bytes }) => {
+    async ({ session, project_path, scope, branch, max_bytes }) => {
       const ws = await resolveSession(session, project_path, callerAgentId);
       if (!ws) {
         return {
@@ -2416,6 +2437,20 @@ export function createMcpServer(
           case "untracked":
             diff = await getSessionUntrackedDiff(ws.id);
             break;
+          case "stack":
+          case "layer": {
+            if (chosen === "layer" && !branch) {
+              throw "Name the layer to diff in `branch`";
+            }
+            const { from, to } = await sessionDiffRange(
+              ws.id,
+              chosen === "stack"
+                ? { kind: "stack" }
+                : { kind: "layer", branch: branch! },
+            );
+            diff = await git(ws.path, ["diff", from, to]);
+            break;
+          }
           default:
             diff = "";
         }
@@ -3127,6 +3162,7 @@ export function createMcpServer(
   registerSecretTools(server, callerAgentId);
   registerPrWatchTools(server, callerAgentId, resolveSession);
   registerSessionStatusTools(server, callerAgentId, resolveSession);
+  registerStackTools(server, callerAgentId, resolveSession);
   registerIntegrationTools(server, callerAgentId);
 
   return server;

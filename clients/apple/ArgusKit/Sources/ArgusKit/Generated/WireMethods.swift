@@ -8551,23 +8551,28 @@ extension ArgusProtocol {
       public static let turn = SessionsDiffRangeParamsScope(rawValue: "turn")
       public static let branch = SessionsDiffRangeParamsScope(rawValue: "branch")
       public static let pullRequest = SessionsDiffRangeParamsScope(rawValue: "pull_request")
+      public static let stack = SessionsDiffRangeParamsScope(rawValue: "stack")
+      public static let layer = SessionsDiffRangeParamsScope(rawValue: "layer")
     }
 
     public struct SessionsDiffRangeParams: Codable, Sendable {
       public var sessionId: String
       public var scope: SessionsDiffRangeParamsScope
       public var checkpointId: String?
+      public var branch: String?
 
       enum CodingKeys: String, CodingKey {
         case sessionId = "session_id"
         case scope = "scope"
         case checkpointId = "checkpoint_id"
+        case branch = "branch"
       }
 
-      public init(sessionId: String, scope: SessionsDiffRangeParamsScope, checkpointId: String? = nil) {
+      public init(sessionId: String, scope: SessionsDiffRangeParamsScope, checkpointId: String? = nil, branch: String? = nil) {
         self.sessionId = sessionId
         self.scope = scope
         self.checkpointId = checkpointId
+        self.branch = branch
       }
 
       public func encode(to encoder: Encoder) throws {
@@ -8575,6 +8580,7 @@ extension ArgusProtocol {
         try c.encode(sessionId, forKey: .sessionId)
         try c.encode(scope, forKey: .scope)
         try c.encodeIfPresent(checkpointId, forKey: .checkpointId)
+        try c.encodeIfPresent(branch, forKey: .branch)
       }
     }
 
@@ -9932,6 +9938,40 @@ extension ArgusProtocol {
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct SessionsStackParams: Codable, Sendable {
+      public var sessionId: String
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+      }
+
+      public init(sessionId: String) {
+        self.sessionId = sessionId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+      }
+    }
+
+    public struct SessionsStackResult: Codable, Sendable {
+      public var stack: SessionStack?
+
+      enum CodingKeys: String, CodingKey {
+        case stack = "stack"
+      }
+
+      public init(stack: SessionStack? = nil) {
+        self.stack = stack
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(stack, forKey: .stack)
       }
     }
 
@@ -13307,6 +13347,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.SessionsSnoozeParams
       public typealias Result = ArgusProtocol.MethodsTypes.SessionsSnoozeResult
       public static let name = "sessions.snooze"
+    }
+
+    public enum SessionsStack: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.SessionsStackParams
+      public typealias Result = ArgusProtocol.MethodsTypes.SessionsStackResult
+      public static let name = "sessions.stack"
     }
 
     public enum SessionsStartOptions: RemoteCommand {

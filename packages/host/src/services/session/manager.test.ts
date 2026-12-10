@@ -30,6 +30,20 @@ vi.mock("./git", async () => {
   };
 });
 
+const stackHolder = vi.hoisted(() => ({
+  held: null as {
+    session: { id: string; branch: string; display_name: string };
+    layer: number;
+  } | null,
+}));
+vi.mock("./stackDetect", () => ({
+  sessionHoldingStackBranch: vi.fn(async (_root: string, branch: string) =>
+    stackHolder.held?.session.branch === branch ? stackHolder.held : null,
+  ),
+  sessionStackLayerCount: () => 0,
+  noteAdoptedWorktree: vi.fn(),
+}));
+
 vi.mock("./setup", () => ({
   runSetupPipeline: vi.fn(async () => {}),
 }));
@@ -368,5 +382,35 @@ describe("withBranchSuffix", () => {
     expect(branch.length).toBeLessThanOrEqual(50);
     expect(withBranchSuffix("fix-header", undefined)).toBe("fix-header");
     expect(withBranchSuffix("fix-header", "codex")).toBe("fix-header-codex");
+  });
+});
+
+describe("createSession — one session per stack", () => {
+  beforeEach(() => {
+    appState.sessions.clear();
+    appState.repoRoots.add("/repo");
+    stackHolder.held = {
+      session: { id: "stack-1", branch: "feat-2", display_name: "Stack" },
+      layer: 2,
+    };
+  });
+
+  afterEach(() => {
+    stackHolder.held = null;
+  });
+
+  it("sends an agent asking to branch from a stack layer to that session", async () => {
+    await expect(
+      createSession("/repo", "next", "", false, "feat-2", undefined, {
+        source: "agent",
+      }),
+    ).rejects.toMatch(
+      /Branch "feat-2" is layer 2 of the stack in session "Stack" \(stack-1\)/,
+    );
+  });
+
+  it("lets the user branch from a stack layer", async () => {
+    const pending = await createSession("/repo", "next", "", false, "feat-2");
+    expect(pending.status).toBe("initializing");
   });
 });

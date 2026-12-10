@@ -226,6 +226,12 @@ export const ArgusConfig = z.object({
     .boolean()
     .nullish()
     .describe("Treat the default branch as protected, and never push it."),
+  one_session_per_stack: z
+    .boolean()
+    .nullish()
+    .describe(
+      "Send an agent asking for a session on another session's stack layer to that session. On when absent.",
+    ),
   release_note_patterns: z
     .array(ReleaseNotePatternConfig)
     .describe(

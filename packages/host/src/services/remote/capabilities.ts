@@ -9,6 +9,7 @@
  */
 
 import type { AgentSession } from "../agent/models";
+import type { DiffScope } from "../agent/turns";
 import type { Session } from "../session/models";
 import type { SimulatorDeviceState } from "../simulator/deviceState";
 import {
@@ -305,6 +306,10 @@ import {
   stageAll,
 } from "../session/sessionOps";
 import { restackSession } from "../session/stack";
+import {
+  readSessionStack,
+  sessionStackLayerCount,
+} from "../session/stackDetect";
 import { landStack } from "../session/stackLand";
 import {
   sessionTriage,
@@ -669,6 +674,7 @@ function toRemoteSession(s: Session): RemoteSession {
     setup_pending: s.setup_pending ?? false,
     pull_request: sessionPullRequest(s.id),
     pull_request_watched: isPullRequestWatched(s.id),
+    stack_layers: sessionStackLayerCount(s.id),
     ...sessionTriage(s.id),
     compare_group: s.compare_group ?? null,
     push_locked: s.push_locked ?? false,
@@ -2759,7 +2765,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return { ok: true as const };
   },
   "sessions.diff_range": async (params) => {
-    const { session_id, scope, checkpoint_id } = parse(
+    const { session_id, scope, checkpoint_id, branch } = parse(
       "sessions.diff_range",
       params,
     );
@@ -2768,15 +2774,25 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     if (scope === "pull_request") {
       return control(() => pullRequestDiffRange(session_id));
     }
+    let diffScope: DiffScope;
+    if (scope === "branch" || scope === "stack") {
+      diffScope = { kind: scope };
+    } else if (scope === "layer") {
+      if (!branch) {
+        throw "Name the stack layer to diff";
+      }
+      diffScope = { kind: "layer", branch };
+    } else {
+      diffScope = { kind: "turn", checkpointId: checkpoint_id };
+    }
 
-    return control(() =>
-      sessionDiffRange(
-        session_id,
-        scope === "branch"
-          ? { kind: "branch" }
-          : { kind: "turn", checkpointId: checkpoint_id },
-      ),
-    );
+    return control(() => sessionDiffRange(session_id, diffScope));
+  },
+  "sessions.stack": async (params) => {
+    const { session_id } = parse("sessions.stack", params);
+    requireSession(session_id);
+
+    return { stack: await readSessionStack(session_id) };
   },
   "sessions.commit": async (params) => {
     const { session_id, message, stage_all, amend, sign_off, sign } = parse(

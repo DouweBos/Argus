@@ -92,6 +92,10 @@ export function parseArgusConfig(
       parsed.protect_default_branch != null
         ? Boolean(parsed.protect_default_branch)
         : null,
+    one_session_per_stack:
+      parsed.one_session_per_stack != null
+        ? Boolean(parsed.one_session_per_stack)
+        : null,
     release_note_patterns: normalizeReleaseNotePatterns(
       parsed.release_note_patterns,
       repoRoot,
@@ -181,6 +185,8 @@ export function mergeConfig(
       local.auto_switch_account_on_limit ?? base.auto_switch_account_on_limit,
     protect_default_branch:
       local.protect_default_branch ?? base.protect_default_branch,
+    one_session_per_stack:
+      local.one_session_per_stack ?? base.one_session_per_stack,
     release_note_patterns: dedupReleaseNotePatterns(
       base.release_note_patterns,
       local.release_note_patterns,

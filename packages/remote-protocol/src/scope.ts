@@ -213,6 +213,7 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "sessions.restore_turn": DENIED,
   "sessions.undo_restore": DENIED,
   "sessions.diff_range": session(),
+  "sessions.stack": session(),
   "sessions.merge_blockers": session(),
   "sessions.merge_conflicts": session(),
   // Starting an agent is the engineer's call, never a guest's.

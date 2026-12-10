@@ -865,6 +865,7 @@ data class ArgusConfig(
   @SerialName("auto_continue_on_limit") val autoContinueOnLimit: Boolean? = null,
   @SerialName("auto_switch_account_on_limit") val autoSwitchAccountOnLimit: Boolean? = null,
   @SerialName("protect_default_branch") val protectDefaultBranch: Boolean? = null,
+  @SerialName("one_session_per_stack") val oneSessionPerStack: Boolean? = null,
   @SerialName("release_note_patterns") val releaseNotePatterns: List<ReleaseNotePatternConfig>,
   @SerialName("simulator_deeplinks") val simulatorDeeplinks: List<SimulatorDeeplinkConfig>,
   @SerialName("auto_fetch_minutes") val autoFetchMinutes: Double? = null,
@@ -7320,6 +7321,7 @@ data class RemoteSession(
   @SerialName("setup_pending") val setupPending: Boolean? = null,
   @SerialName("pull_request") val pullRequest: SessionPullRequest? = null,
   @SerialName("pull_request_watched") val pullRequestWatched: Boolean? = null,
+  @SerialName("stack_layers") val stackLayers: Double? = null,
   @SerialName("settled") val settled: Boolean? = null,
   @SerialName("workflow_status") val workflowStatus: SessionWorkflowStatus? = null,
   @SerialName("status_note") val statusNote: String? = null,
@@ -8324,6 +8326,7 @@ data class Session(
   @SerialName("path") val path: String,
   @SerialName("pull_request") val pullRequest: SessionPullRequest? = null,
   @SerialName("pull_request_watched") val pullRequestWatched: Boolean? = null,
+  @SerialName("stack_layers") val stackLayers: Double? = null,
   @SerialName("repo_root") val repoRoot: String,
   @SerialName("runner_id") val runnerId: String? = null,
   @SerialName("setup_terminal_id") val setupTerminalId: String? = null,
@@ -8408,6 +8411,12 @@ data class SessionReleaseNotesResult(
   @SerialName("entries") val entries: List<ReleaseNoteEntry>,
   @SerialName("patterns") val patterns: List<ReleaseNotePatternConfig>,
   @SerialName("usesReleaseNotes") val usesReleaseNotes: Boolean,
+)
+
+@Serializable
+data class SessionStack(
+  @SerialName("trunk") val trunk: String,
+  @SerialName("layers") val layers: List<StackLayer>,
 )
 
 typealias SessionStatus = JsonElement
@@ -8832,6 +8841,31 @@ value class SshKeyType(val rawValue: String) {
     val other = SshKeyType("other")
     val rsa = SshKeyType("rsa")
     val entries: List<SshKeyType> = listOf(dsa, ecdsa, ed25519, other, rsa)
+  }
+}
+
+@Serializable
+data class StackLayer(
+  @SerialName("branch") val branch: String,
+  @SerialName("tip") val tip: String,
+  @SerialName("base") val base: String,
+  @SerialName("parent") @EncodeDefault val parent: String? = null,
+  @SerialName("commit_count") val commitCount: Double,
+  @SerialName("pull_request") @EncodeDefault val pullRequest: SessionPullRequest? = null,
+  @SerialName("health") val health: List<StackLayerHealth>,
+  @SerialName("is_current") val isCurrent: Boolean,
+  @SerialName("depth") val depth: Double,
+)
+
+@Serializable
+@JvmInline
+value class StackLayerHealth(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val needsRestack = StackLayerHealth("needs_restack")
+    val parentMerged = StackLayerHealth("parent_merged")
+    val entries: List<StackLayerHealth> = listOf(needsRestack, parentMerged)
   }
 }
 

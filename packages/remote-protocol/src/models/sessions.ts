@@ -184,6 +184,8 @@ export const Session = z.object({
   pull_request: SessionPullRequest.nullish(),
   /** An agent is woken when this PR's checks fail or pass, it conflicts, or someone comments. */
   pull_request_watched: z.boolean().optional(),
+  /** Layers in the branch stack its checkout belongs to; 0 or absent when none. */
+  stack_layers: z.number().optional(),
   /** Absolute path to the repository root this session belongs to. */
   repo_root: z.string(),
   /**
@@ -401,6 +403,35 @@ export const RestackResult = z.object({
   restacked: z.array(z.string()),
 });
 export type RestackResult = z.infer<typeof RestackResult>;
+
+/** What a stack layer needs: a rebase onto its parent, or a retarget after its parent merged. */
+export const StackLayerHealth = z.enum(["needs_restack", "parent_merged"]);
+export type StackLayerHealth = z.infer<typeof StackLayerHealth>;
+
+/** One branch of a stack, recognized from git and the code host. */
+export const StackLayer = z.object({
+  branch: z.string(),
+  tip: z.string(),
+  /** The parent's last commit, or the trunk commit the bottom layer grew from: its diff starts here. */
+  base: z.string(),
+  parent: z.string().nullable(),
+  commit_count: z.number(),
+  pull_request: SessionPullRequest.nullable(),
+  health: z.array(StackLayerHealth),
+  /** The layer the session has checked out. */
+  is_current: z.boolean(),
+  /** 0 for the bottom layer; siblings of a fork share a depth. */
+  depth: z.number(),
+});
+export type StackLayer = z.infer<typeof StackLayer>;
+
+/** The branch stack a session's checkout belongs to: two or more layers. */
+export const SessionStack = z.object({
+  trunk: z.string(),
+  /** Bottom first, each layer followed by the ones built on it. */
+  layers: z.array(StackLayer),
+});
+export type SessionStack = z.infer<typeof SessionStack>;
 
 /** Which sessions of a stack landed, and where it stopped. */
 export const LandStackResult = z.object({

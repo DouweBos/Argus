@@ -65,7 +65,8 @@ export function claimSpawnedWorktree(worktreePath: string): string | null {
   return sessionId;
 }
 
-function linkSpawned(child: Session, spawnedBy: string | null): void {
+/** List `child` under `spawnedBy`, which then settles it when it goes. */
+export function linkSpawned(child: Session, spawnedBy: string | null): void {
   if ((child.spawned_by_session_id ?? null) === spawnedBy) {
     return;
   }

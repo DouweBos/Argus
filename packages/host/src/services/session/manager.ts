@@ -98,6 +98,11 @@ import {
   settleSpawnedWorktrees,
 } from "./spawnedWorktrees";
 import { reparentChildrenOf, requireStackParent, revParse } from "./stack";
+import {
+  noteAdoptedWorktree,
+  sessionHoldingStackBranch,
+  sessionStackLayerCount,
+} from "./stackDetect";
 import { teardownSession } from "./teardown";
 import {
   isOnMissingVolume,
@@ -407,6 +412,9 @@ export async function listSessions(
       // A worktree made outside Argus: the apps learn of it now, not at their next poll.
       if (adopted) {
         emitHostEvent("session:created", { ...ws });
+        if (!ws.spawned_by_session_id) {
+          noteAdoptedWorktree(ws.id);
+        }
       }
     }
     trackSessionBranch(ws.id);
@@ -502,7 +510,12 @@ export async function listSessions(
 
   const locks = projectSessionFlags(repoRoot);
 
-  return merged.map((s) => locks(withSessionPullRequest(s)));
+  return merged.map((s) =>
+    locks({
+      ...withSessionPullRequest(s),
+      stack_layers: sessionStackLayerCount(s.id),
+    }),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -554,6 +567,8 @@ export interface CreateSessionOptions {
   crossProjectOf?: string;
   /** Use `branch` exactly as given: no generated name, prefix or slug. */
   exactBranch?: boolean;
+  /** Who asked: an agent is kept in the session already holding a branch's stack. */
+  source?: "agent" | "user";
 }
 
 /**
@@ -588,10 +603,17 @@ export async function createSession(
     | "linkedIssue"
     | "parentSessionId"
     | "postWorktreeReady"
+    | "source"
     | "worktreePurpose"
   >,
 ): Promise<Session> {
   requireKnownProject(repoRoot);
+  if (opts?.source === "agent" && !opts.parentSessionId) {
+    await refuseStackLayer(repoRoot, [
+      useExistingBranch ? branch : undefined,
+      explicitBaseBranch,
+    ]);
+  }
   const id = crypto.randomUUID();
   if (opts?.parentSessionId && opts.compareGroup) {
     throw "A session can be stacked or a compare slot, not both";
@@ -704,6 +726,34 @@ export async function createSession(
   }
 
   return { ...pending };
+}
+
+/**
+ * One session holds a whole stack: an agent asking for a worktree on (or from)
+ * a layer of another session's stack is sent there instead, unless the
+ * project turned `one_session_per_stack` off.
+ */
+async function refuseStackLayer(
+  repoRoot: string,
+  branches: (string | undefined)[],
+): Promise<void> {
+  try {
+    if (loadArgusConfig(repoRoot).one_session_per_stack === false) {
+      return;
+    }
+  } catch {
+    // An unreadable config keeps the default.
+  }
+  for (const branch of branches) {
+    const held = branch
+      ? await sessionHoldingStackBranch(repoRoot, branch)
+      : null;
+    if (held) {
+      telemetryCapture("session_create_refused", { reason: "stack_layer" });
+      const label = held.session.display_name ?? held.session.branch;
+      throw `Branch "${branch}" is layer ${held.layer} of the stack in session "${label}" (${held.session.id}). Work there: switch layers with git checkout, or start a new layer with git checkout -b on top.`;
+    }
+  }
 }
 
 /** The suffix survives the slug's length cap, so slots of one run never collide. */

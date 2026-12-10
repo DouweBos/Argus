@@ -99,6 +99,7 @@ tool also save to this Mac, never to the repo.
 | `auto_switch_account_on_limit`              | yes (Agent)             |
 | `protected_branches`, `default_base_branch` | yes (Branch protection) |
 | `protect_default_branch`                    | yes (Branch protection) |
+| `one_session_per_stack`                     | yes (Branch protection) |
 | `release_note_patterns`                     | yes (Release notes)     |
 | `simulator_deeplinks`                       | yes (Deep links)        |
 | `auto_fetch_minutes`                        | yes (Branch protection) |
@@ -127,6 +128,7 @@ tool also save to this Mac, never to the repo.
   "auto_switch_account_on_limit": false,
   "protected_branches": ["main", "master"],
   "protect_default_branch": false,
+  "one_session_per_stack": true,
   "default_base_branch": "staging",
   "single_runtime":     false,
   "auto_fetch_minutes": 15,
@@ -472,6 +474,21 @@ and merges from anywhere else too, with a message saying why. Off by default.
 
 ```jsonc
 "protect_default_branch": true
+```
+
+---
+
+## `one_session_per_stack` — keep a stack in one session
+
+On by default: an agent asking for a new session on a branch that is
+already a layer of another session's [branch stack](git.md#branch-stacks-in-one-session)
+is refused and pointed at that session, and a worktree an agent makes for
+such a layer is listed under that session. Turn it off to let agents give
+each layer a session of its own. Sessions you start yourself are never
+refused.
+
+```jsonc
+"one_session_per_stack": false
 ```
 
 ---

@@ -9520,6 +9520,23 @@ extension ArgusProtocol {
       }
     }
 
+    public struct SessionStackParams: Codable, Sendable {
+      public var id: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+      }
+
+      public init(id: String) {
+        self.id = id
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+      }
+    }
+
     public struct SetAgentEffortParams: Codable, Sendable {
       public var agentId: String
       public var level: String?
@@ -15173,6 +15190,13 @@ extension ArgusProtocol {
       public typealias Result = ArgusProtocol.CommandsTypes.SendQueuedMessageNowResult
       public static let name = "send_queued_message_now"
       public static let tier = "admin"
+    }
+
+    public enum SessionStack: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.SessionStackParams
+      public typealias Result = ArgusProtocol.SessionStack?
+      public static let name = "session_stack"
+      public static let tier = "monitor"
     }
 
     public enum SetAgentEffort: RemoteCommand {

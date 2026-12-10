@@ -16,6 +16,10 @@ import type { ProjectFolderEntry as HostProjectFolderEntry } from "../services/s
 import type { RestackResult as HostRestackResult } from "../services/session/stack";
 import type { LandStackResult as HostLandStackResult } from "../services/session/stackLand";
 import type {
+  SessionStack as HostSessionStack,
+  StackLayer as HostStackLayer,
+} from "../services/session/stackRecognize";
+import type {
   CrossProjectResult,
   ForkReplayOp,
   ForkSessionResult,
@@ -27,7 +31,9 @@ import type {
   Session,
   SessionKind,
   SessionPullRequest,
+  SessionStack,
   SessionStatus,
+  StackLayer,
 } from "@argus/remote-protocol";
 
 export type SessionModelChecks = [
@@ -37,6 +43,8 @@ export type SessionModelChecks = [
   Expect<Equal<RestackResult, HostRestackResult>>,
   Expect<Equal<LandStackResult, HostLandStackResult>>,
   Expect<Equal<SessionPullRequest, HostSessionPullRequest>>,
+  Expect<Equal<SessionStack, HostSessionStack>>,
+  Expect<Equal<StackLayer, HostStackLayer>>,
   Expect<Equal<ProjectEntry, HostProjectEntry>>,
   Expect<Equal<ProjectFolderEntry, HostProjectFolderEntry>>,
   Expect<Equal<HostSnapshot, HostHostSnapshot>>,

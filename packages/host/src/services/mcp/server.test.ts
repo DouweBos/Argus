@@ -374,7 +374,7 @@ describe("create_session", () => {
       false,
       undefined,
       undefined,
-      { worktreePurpose: "user" },
+      { source: "agent", worktreePurpose: "user" },
     );
   });
 
@@ -399,7 +399,7 @@ describe("create_session", () => {
       false,
       "develop",
       undefined,
-      { worktreePurpose: "user" },
+      { source: "agent", worktreePurpose: "user" },
     );
   });
 });

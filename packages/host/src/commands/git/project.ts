@@ -23,6 +23,7 @@ import {
   setSessionBaseBranch,
 } from "../../services/session/sessionOps";
 import { restackSession } from "../../services/session/stack";
+import { readSessionStack } from "../../services/session/stackDetect";
 import { landStack } from "../../services/session/stackLand";
 import {
   executeWorktreeMove,
@@ -104,5 +105,6 @@ export function registerGitProjectCommands(): void {
   );
   defineTypedCommand("push_session_branch", (p) => pushSessionBranch(p.id));
   defineTypedCommand("restack_session", (p) => restackSession(p.id));
+  defineTypedCommand("session_stack", (p) => readSessionStack(p.id));
   defineTypedCommand("land_stack", (p) => landStack(p.id, p.strategy));
 }

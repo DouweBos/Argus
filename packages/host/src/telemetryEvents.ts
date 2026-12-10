@@ -511,6 +511,15 @@ export interface EventMap {
   /** The files were put back to the end of an earlier turn from the timeline. */
   session_turn_restored: { turns_back: number };
   session_turn_restore_undone: undefined;
+  /** A session's whole branch stack, or one layer of it, was diffed. */
+  session_stack_diff_viewed: {
+    layer_count_bucket: "2" | "3-4" | "5+";
+    scope: "layer" | "stack";
+  };
+  /** A worktree adopted from disk was a layer of another session's stack, so it was listed under that session. */
+  session_stack_worktree_linked: undefined;
+  /** An agent asked for a session Argus refused to make. */
+  session_create_refused: { reason: "stack_layer" };
   /** A Device Tools action ran on a local simulator or Android device, from any client. */
   device_tool_used: {
     action:

@@ -173,7 +173,43 @@ branch: a remote-tracking ref like `origin/main` cannot be
 fast-forwarded, and a session pointed at one is repaired automatically
 to the local branch behind it.
 
+### Branch stacks in one session
+
+A stack of branches — each built on the one below, each with its own pull
+request — usually lives in one session. Argus recognizes the stack your
+checkout belongs to from git alone, so a stack made with plain
+`git checkout -b` shows up too:
+
+- A layer's parent is the nearest other branch tip on its first-parent
+  history. A branch the layer grew from before it was amended or rebased
+  (found in that branch's reflog), or the base branch of the layer's open
+  pull request, also counts: the layer is then marked **needs restack**.
+- A layer whose parent's pull request merged is marked **parent merged**:
+  rebase it onto the trunk and retarget its pull request.
+- Branches built on the same layer become siblings.
+
+The session row shows how many layers its stack has. In the Changes view,
+the scope menu adds **Whole Stack** (everything since the bottom layer left
+the trunk) and one entry per layer (just that layer's commits on top of its
+parent). Uncommitted work shows in whichever of these ends at the layer you
+have checked out. The stack strip above the changes switches layers, which
+is a `git checkout` in the session. Review comments made in a layer's scope
+name that layer, so the agent amends the right branch and restacks the ones
+above it.
+
+Agents see the stack too: their context lists the layers, and the
+`session_stack` tool and `session_diff`'s `stack` and `layer` scopes read
+it. An agent asking for a new session on (or from) a branch that is already
+a layer of another session's stack is refused and pointed at that session.
+A worktree an agent makes for a layer with `git worktree add`, so two
+agents can work on two layers at once, is listed under that session rather
+than on its own. Turn this off with
+[`one_session_per_stack`](project-settings.md#one_session_per_stack--keep-a-stack-in-one-session).
+
 ### Stacked sessions
+
+To work on layers side by side instead, each in its own worktree,
+start sessions on top of each other.
 
 Split work into layers by starting a session **on top of** another one:
 **New Session on Top of This One** in a session's sidebar menu or its

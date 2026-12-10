@@ -31,6 +31,7 @@ export const OUTSIDE_TOOL_ACCESS: Record<string, McpAccess | null> = {
   wait_for_terminal: "monitor",
   check_conflicts: "monitor",
   session_diff: "monitor",
+  session_stack: "monitor",
   list_session_changes: "monitor",
   read_session_file: "monitor",
   merge_status: "monitor",

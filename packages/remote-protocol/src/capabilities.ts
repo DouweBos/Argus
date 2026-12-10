@@ -281,6 +281,7 @@ export const REMOTE_METHODS = {
   "sessions.restore_turn": "control",
   "sessions.undo_restore": "control",
   "sessions.diff_range": "monitor",
+  "sessions.stack": "monitor",
   "sessions.merge_blockers": "monitor",
   "sessions.merge_conflicts": "monitor",
   /** Starts an agent, which spends and rewrites the branch. */

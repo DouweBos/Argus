@@ -175,11 +175,14 @@ initial attempt from a `continue` after the user resolved conflicts.
 
 ## Diff review
 
-| Event                         | Source | When                                                                                                                                           | Extra props                                                                         |
-| ----------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `diff_file_viewed`            | host   | A file was ticked or unticked as viewed, on a pull request (GitHub's own Viewed mark) or a session's diff (kept on the computer), from any app | `source: "pull_request" \| "session"`, `viewed` — false when the tick was taken off |
-| `session_turn_restored`       | host   | A session's files were put back to where an earlier agent turn ended, from the timeline on any app                                             | `turns_back` — how many turns came after the restored one (0 is the latest)         |
-| `session_turn_restore_undone` | host   | A timeline restore was undone, putting the files back to how they were before it                                                               | —                                                                                   |
+| Event                           | Source | When                                                                                                                                           | Extra props                                                                         |
+| ------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `diff_file_viewed`              | host   | A file was ticked or unticked as viewed, on a pull request (GitHub's own Viewed mark) or a session's diff (kept on the computer), from any app | `source: "pull_request" \| "session"`, `viewed` — false when the tick was taken off |
+| `session_turn_restored`         | host   | A session's files were put back to where an earlier agent turn ended, from the timeline on any app                                             | `turns_back` — how many turns came after the restored one (0 is the latest)         |
+| `session_turn_restore_undone`   | host   | A timeline restore was undone, putting the files back to how they were before it                                                               | —                                                                                   |
+| `session_stack_diff_viewed`     | host   | A session's whole branch stack, or one layer of it, was diffed, from any app                                                                   | `scope` (`stack`, `layer`), `layer_count_bucket` (`2`, `3-4`, `5+`)                 |
+| `session_stack_worktree_linked` | host   | A worktree made outside Argus turned out to hold a layer of another session's stack, so it was listed under that session instead of on its own | —                                                                                   |
+| `session_create_refused`        | host   | An agent asked for a new session on a branch that is already a layer of another session's stack, and was pointed at that session instead       | `reason` (`stack_layer`)                                                            |
 
 ## Agent orchestration
 

@@ -191,6 +191,7 @@ import {
 } from "./runtimePrompt";
 import { clearSpares, hasSpare, killSpare, takeSpare } from "./spares";
 import { spawnConfigStamp } from "./spawnStamp";
+import { stackSectionFor } from "./stackPrompt";
 import { rememberStartOptions } from "./startOptions";
 import { classifyStop, isDiskLow, stderrHint } from "./stopReason";
 import { hasAnswer, settleTurnWaiters } from "./waiters";
@@ -840,11 +841,13 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
   const relatedSection = buildRelatedProjectsSection(relatedProjects);
   const crossProjectRepos = crossProjectContext(argusSession);
   const crossProjectSection = buildCrossProjectSection(crossProjectRepos);
+  const stackSection = await stackSectionFor(sessionId);
   const subagentContext = [
     runtimeSection,
     integrationsSection,
     relatedSection,
     crossProjectSection,
+    stackSection,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -860,6 +863,7 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
     integrationsSection,
     relatedSection,
     crossProjectSection,
+    stackSection,
     appendSystemPrompt,
   ]
     .filter(Boolean)

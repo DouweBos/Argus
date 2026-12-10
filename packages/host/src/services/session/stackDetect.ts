@@ -1,0 +1,415 @@
+/**
+ * The branch stack each session's checkout belongs to, read from git and the
+ * code host. Derived, never persisted: recognized once per repo whenever its
+ * refs or PRs move, then assembled per session from the branch it has out.
+ */
+
+import type { Session } from "./models";
+import type {
+  BranchPullRequest,
+  Resolution,
+  SessionStack,
+  StackInput,
+} from "./stackRecognize";
+import fs from "node:fs";
+import path from "node:path";
+import { addHostEventSink, emitHostEvent } from "@argus/host/bus";
+import { warn } from "@argus/host/logger";
+import { appState } from "../../state";
+import {
+  branchPullRequest,
+  branchPullRequestsVersion,
+  setStackPullRequestBranches,
+} from "../github/sessionPullRequests";
+import { capture as telemetryCapture } from "../telemetry/telemetry";
+import { loadArgusConfig } from "./argusConfig";
+import { readDefaultBranch } from "./defaultBranch";
+import { git } from "./git";
+import { linkSpawned } from "./spawnedWorktrees";
+import {
+  assembleStack,
+  parseStackGraph,
+  resolveBranches,
+  STACK_COMMIT_LIMIT,
+} from "./stackRecognize";
+
+export type { SessionStack, StackLayer } from "./stackRecognize";
+
+interface RepoRecognition {
+  input: StackInput;
+  resolutions: Map<string, Resolution>;
+}
+
+const repos = new Map<string, Promise<RepoRecognition | null>>();
+const repoKeys = new Map<string, string>();
+const stacks = new Map<string, SessionStack | null>();
+
+function stackable(session: Session | undefined): session is Session {
+  return (
+    !!session &&
+    (session.kind === "worktree" || session.kind === "project_root") &&
+    session.availability !== "unavailable" &&
+    session.status !== "deleting" &&
+    !!session.branch &&
+    session.branch !== "HEAD"
+  );
+}
+
+function trunkOf(session: Session): string | null {
+  return readDefaultBranch(session.repo_root) ?? session.base_branch ?? null;
+}
+
+/** Former tips from the branch's reflog file; creation entries are its base, not its tip. */
+function readFormerTips(commonDir: string, branch: string): Set<string> {
+  const tips = new Set<string>();
+  try {
+    const log = fs.readFileSync(
+      path.join(commonDir, "logs", "refs", "heads", branch),
+      "utf8",
+    );
+    for (const line of log.split("\n")) {
+      const [head, message = ""] = line.split("\t");
+      const sha = head?.split(" ")[1];
+      if (sha && !message.startsWith("branch: Created from")) {
+        tips.add(sha);
+      }
+    }
+  } catch {
+    // No reflog: a fresh clone, or reflogs turned off.
+  }
+
+  return tips;
+}
+
+async function readRefs(cwd: string, trunk: string): Promise<string> {
+  return git(cwd, [
+    "for-each-ref",
+    "--format=%(refname) %(objectname)",
+    "refs/heads",
+    `refs/remotes/origin/${trunk}`,
+  ]);
+}
+
+async function recognizeRepo(
+  cwd: string,
+  repoRoot: string,
+  trunk: string,
+  refs: string,
+): Promise<RepoRecognition | null> {
+  const tips = new Map<string, string>();
+  let hasOriginTrunk = false;
+  for (const line of refs.split("\n")) {
+    const [ref, sha] = line.split(" ");
+    if (ref?.startsWith("refs/heads/") && sha) {
+      tips.set(ref.slice("refs/heads/".length), sha);
+    } else if (ref === `refs/remotes/origin/${trunk}`) {
+      hasOriginTrunk = true;
+    }
+  }
+  const excluded = [
+    tips.has(trunk) ? `^refs/heads/${trunk}` : null,
+    hasOriginTrunk ? `^refs/remotes/origin/${trunk}` : null,
+  ].filter((r): r is string => r !== null);
+  const branches = [...tips.keys()].filter((b) => b !== trunk);
+  if (excluded.length === 0 || branches.length === 0) {
+    return null;
+  }
+  const graph = parseStackGraph(
+    await git(cwd, [
+      "rev-list",
+      "--parents",
+      "--topo-order",
+      `--max-count=${STACK_COMMIT_LIMIT + 1}`,
+      ...branches.map((b) => `refs/heads/${b}`),
+      ...excluded,
+    ]),
+  );
+  if (graph.order.length > STACK_COMMIT_LIMIT) {
+    return null;
+  }
+  const commonDir = path.resolve(
+    cwd,
+    (await git(cwd, ["rev-parse", "--git-common-dir"])).trim(),
+  );
+  const inGraph = new Set(graph.order);
+  const candidates = branches.filter((b) => inGraph.has(tips.get(b)!));
+  const formerTips = new Map(
+    candidates.map((b) => [b, readFormerTips(commonDir, b)]),
+  );
+  const pullRequests = new Map<string, BranchPullRequest>();
+  for (const b of candidates) {
+    const pr = branchPullRequest(repoRoot, b);
+    if (pr) {
+      pullRequests.set(b, pr);
+    }
+  }
+  const input: StackInput = { trunk, tips, graph, formerTips, pullRequests };
+
+  return { input, resolutions: resolveBranches(input) };
+}
+
+/** The repo's recognition, reused while its refs and PRs stay put. */
+async function repoRecognition(
+  session: Session,
+  trunk: string,
+): Promise<RepoRecognition | null> {
+  const refs = await readRefs(session.path, trunk);
+  const key = `${trunk}\n${branchPullRequestsVersion(session.repo_root)}\n${refs}`;
+  const cached = repos.get(session.repo_root);
+  if (cached && repoKeys.get(session.repo_root) === key) {
+    return cached;
+  }
+  const next = recognizeRepo(session.path, session.repo_root, trunk, refs);
+  repos.set(session.repo_root, next);
+  repoKeys.set(session.repo_root, key);
+  next.catch(() => {
+    repos.delete(session.repo_root);
+    repoKeys.delete(session.repo_root);
+  });
+
+  return next;
+}
+
+/** The stack the session's branch is a layer of; null when it stands alone. */
+export async function readSessionStack(
+  sessionId: string,
+): Promise<SessionStack | null> {
+  const session = appState.sessions.get(sessionId);
+  if (!stackable(session)) {
+    return null;
+  }
+  const trunk = trunkOf(session);
+  if (!trunk || session.branch === trunk) {
+    return null;
+  }
+  const recognition = await repoRecognition(session, trunk);
+  const stack = recognition
+    ? assembleStack(recognition.resolutions, recognition.input, session.branch)
+    : null;
+  remember(session, stack);
+
+  return stack;
+}
+
+/** The last stack read for the session, without touching git. */
+export function cachedSessionStack(sessionId: string): SessionStack | null {
+  return stacks.get(sessionId) ?? null;
+}
+
+/** Layers in the session's stack, 0 when it has none; for listings. */
+export function sessionStackLayerCount(sessionId: string): number {
+  return cachedSessionStack(sessionId)?.layers.length ?? 0;
+}
+
+/** Worktrees adopted from disk whose stack hasn't been checked against the other sessions' yet. */
+const adoptedUnlinked = new Set<string>();
+
+/**
+ * A worktree made outside Argus was just adopted. When its branch turns out
+ * to sit in another session's stack (an agent checked a layer out alongside
+ * the session to work on two at once), it's listed under that session.
+ */
+export function noteAdoptedWorktree(sessionId: string): void {
+  adoptedUnlinked.add(sessionId);
+  schedule([sessionId]);
+}
+
+function linkToStackHolder(session: Session, stack: SessionStack | null): void {
+  if (
+    !adoptedUnlinked.delete(session.id) ||
+    !stack ||
+    session.spawned_by_session_id
+  ) {
+    return;
+  }
+  try {
+    if (loadArgusConfig(session.repo_root).one_session_per_stack === false) {
+      return;
+    }
+  } catch {
+    // An unreadable config keeps the default.
+  }
+  const layers = new Set(stack.layers.map((l) => l.branch));
+  const holder = [...appState.sessions.values()].find(
+    (s) =>
+      s.id !== session.id &&
+      s.repo_root === session.repo_root &&
+      s.kind === "worktree" &&
+      s.status === "ready" &&
+      !s.spawned_by_session_id &&
+      !adoptedUnlinked.has(s.id) &&
+      layers.has(s.branch),
+  );
+  if (holder) {
+    linkSpawned(session, holder.id);
+    telemetryCapture("session_stack_worktree_linked");
+  }
+}
+
+function signature(stack: SessionStack | null): string {
+  return JSON.stringify(stack);
+}
+
+function remember(session: Session, stack: SessionStack | null): void {
+  const prev = stacks.get(session.id);
+  stacks.set(session.id, stack);
+  linkToStackHolder(session, stack);
+  setStackPullRequestBranches(
+    session.repo_root,
+    [...stacks.entries()]
+      .filter(
+        ([id]) => appState.sessions.get(id)?.repo_root === session.repo_root,
+      )
+      .flatMap(([, s]) => s?.layers.map((l) => l.branch) ?? []),
+  );
+  if (prev === undefined && stack === null) {
+    return;
+  }
+  if (signature(prev ?? null) === signature(stack)) {
+    return;
+  }
+  emitHostEvent(`session:stack-changed:${session.id}`, stack);
+  if ((prev?.layers.length ?? 0) !== (stack?.layers.length ?? 0)) {
+    emitHostEvent("session:updated", {
+      id: session.id,
+      repo_root: session.repo_root,
+      stack_layers: stack?.layers.length ?? 0,
+    });
+  }
+}
+
+/**
+ * The ready worktree session whose stack holds `branch`, with the layer's
+ * 1-based position; null when no session's stack does.
+ */
+export async function sessionHoldingStackBranch(
+  repoRoot: string,
+  branch: string,
+): Promise<{ session: Session; layer: number } | null> {
+  for (const session of appState.sessions.values()) {
+    if (
+      session.repo_root !== repoRoot ||
+      session.kind !== "worktree" ||
+      session.status !== "ready"
+    ) {
+      continue;
+    }
+    const stack = await readSessionStack(session.id).catch(() => null);
+    const index = stack?.layers.findIndex((l) => l.branch === branch) ?? -1;
+    if (stack && index >= 0) {
+      return { session, layer: index + 1 };
+    }
+  }
+
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Keeping stacks fresh
+// ---------------------------------------------------------------------------
+
+const DEBOUNCE_MS = 750;
+const due = new Set<string>();
+let timer: ReturnType<typeof setTimeout> | null = null;
+let removeSink: (() => void) | null = null;
+
+function schedule(sessionIds: Iterable<string>): void {
+  for (const id of sessionIds) {
+    due.add(id);
+  }
+  if (timer) {
+    return;
+  }
+  timer = setTimeout(() => {
+    timer = null;
+    const ids = [...due];
+    due.clear();
+    (async () => {
+      for (const id of ids) {
+        await readSessionStack(id).catch((e) =>
+          warn("Stack detection failed:", e),
+        );
+      }
+    })().catch(() => undefined);
+  }, DEBOUNCE_MS);
+  timer.unref?.();
+}
+
+function sessionsIn(repoRoot: string): string[] {
+  return [...appState.sessions.values()]
+    .filter((s) => s.repo_root === repoRoot)
+    .map((s) => s.id);
+}
+
+/** Refs moving in one worktree move them for every session of the repo. */
+function scheduleRepoOf(sessionId: string): void {
+  const root = appState.sessions.get(sessionId)?.repo_root;
+  schedule(root ? sessionsIn(root) : [sessionId]);
+}
+
+function onHostEvent(channel: string, args: unknown[]): void {
+  const payload = args[0] as
+    | string
+    | {
+        sessionId?: unknown;
+        id?: unknown;
+        repo_root?: unknown;
+        branch?: unknown;
+      }
+    | undefined;
+  if (channel === "session:deleted" && typeof payload === "string") {
+    stacks.delete(payload);
+    adoptedUnlinked.delete(payload);
+
+    return;
+  }
+  if (!payload || typeof payload !== "object") {
+    return;
+  }
+  if (
+    channel === "git_status_changed" &&
+    typeof payload.sessionId === "string"
+  ) {
+    scheduleRepoOf(payload.sessionId);
+  } else if (
+    channel === "session:branch-prs-refreshed" &&
+    typeof payload.repo_root === "string"
+  ) {
+    schedule(sessionsIn(payload.repo_root));
+  } else if (
+    (channel === "session:created" ||
+      (channel === "session:updated" && typeof payload.branch === "string")) &&
+    typeof payload.id === "string"
+  ) {
+    scheduleRepoOf(payload.id);
+  }
+}
+
+export function startSessionStacks(): void {
+  if (removeSink) {
+    return;
+  }
+  removeSink = addHostEventSink(onHostEvent);
+  // Projects restore before this runs; give their listings a moment.
+  const initial = setTimeout(() => schedule(appState.sessions.keys()), 3_000);
+  initial.unref?.();
+}
+
+export function stopSessionStacks(): void {
+  removeSink?.();
+  removeSink = null;
+  if (timer) {
+    clearTimeout(timer);
+    timer = null;
+  }
+  due.clear();
+}
+
+/** Test-only. */
+export function resetSessionStacks(): void {
+  stopSessionStacks();
+  repos.clear();
+  repoKeys.clear();
+  stacks.clear();
+  adoptedUnlinked.clear();
+}

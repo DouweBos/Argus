@@ -502,6 +502,7 @@ const READ_ONLY_ARGUS_TOOLS = new Set([
   "mcp__argus__read_terminal",
   "mcp__argus__search_github_artifact",
   "mcp__argus__session_diff",
+  "mcp__argus__session_stack",
 ]);
 
 /** Built-in tools that cannot change anything. */
