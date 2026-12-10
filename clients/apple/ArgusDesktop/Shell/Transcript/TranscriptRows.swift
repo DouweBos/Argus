@@ -38,9 +38,11 @@ struct TranscriptMessageRow: View, Equatable {
   private static let bubblePadding = EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
 
   /// How wide a user bubble lays out in a column this wide.
-  static func bubbleWidth(of text: TranscriptRendered, in width: CGFloat) -> CGFloat {
+  static func bubbleWidth(of text: TranscriptRendered, in width: CGFloat, quoted: Bool = false) -> CGFloat {
     let inset = bubblePadding.leading + bubblePadding.trailing
     let room = (width * bubbleFraction).rounded(.down) - inset
+    // A quote may be wider than the reply; the bar keeps clear of the widest bubble it could make.
+    if quoted { return room + inset }
     let fitted = TranscriptMessageTextView.size(of: text, forWidth: room, fills: false)
     return fitted.width + inset
   }
@@ -111,7 +113,10 @@ struct TranscriptMessageRow: View, Equatable {
   }
 
   private func textView(_ text: TranscriptRendered) -> some View {
-    messageText(text, fills: !isUser)
+    VStack(alignment: .leading, spacing: 6) {
+      if isUser, let quote = message.quote { MessageQuoteView(quote: quote) }
+      messageText(text, fills: !isUser)
+    }
     .padding(isUser ? Self.bubblePadding : EdgeInsets())
     .background {
       if isUser {

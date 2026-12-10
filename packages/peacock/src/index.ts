@@ -62,6 +62,7 @@ export * from "./components/PooledUsageBar/PooledUsageBar";
 export * from "./components/AgentLimitsPanel/AgentLimitsPanel";
 export * from "./components/MessageActions/MessageActions";
 export * from "./components/MessageBubble/MessageBubble";
+export * from "./components/MessageQuote/MessageQuote";
 export * from "./components/TaskList/TaskList";
 export * from "./components/TodoList/TodoList";
 export * from "./components/BackgroundTaskStatus/BackgroundTaskStatus";

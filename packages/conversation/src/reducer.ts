@@ -11,6 +11,7 @@ import type {
   ConversationDutyRun,
   ConversationMessage,
   ConversationNote,
+  ConversationQuote,
   ImageAttachment,
   LlmContentBlock,
   LlmStreamEvent,
@@ -318,6 +319,7 @@ export function withUserMessage(
     command?: ConversationCommand;
     dutyRun?: ConversationDutyRun;
     images?: ImageAttachment[];
+    quote?: ConversationQuote;
   } = {},
 ): AgentConversation {
   const msg: ConversationMessage = {
@@ -332,6 +334,7 @@ export function withUserMessage(
     authorUrl: options.authorUrl,
     command: options.command,
     dutyRun: options.dutyRun,
+    quote: options.quote,
   };
 
   return {

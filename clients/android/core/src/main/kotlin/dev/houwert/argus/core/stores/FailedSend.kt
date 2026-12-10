@@ -14,7 +14,12 @@ data class FailedSend(
   val body: String,
   val displayText: String? = null,
   val images: List<RemoteImageAttachment> = emptyList(),
+  val quote: MessageQuote? = null,
 ) {
   /** What the user actually typed, without the linked-projects preamble. */
   val text: String get() = LinkedProjects.parsePreamble(body)?.rest ?: displayText ?: body
 }
+
+/** The earlier message a send replies to: its id and the words quoted from it. */
+@Serializable
+data class MessageQuote(val messageId: String, val text: String)

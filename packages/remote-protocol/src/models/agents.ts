@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ConversationQuote } from "./quote";
 
 /** Lifecycle state of an agent process. */
 export const AgentStatusValue = z.enum([
@@ -120,6 +121,8 @@ export const QueuedMessage = z.object({
   id: z.string(),
   images: z.array(QueuedImage).optional(),
   queued_at: z.number(),
+  /** The earlier message it replies to; `text` already carries it quoted. */
+  quote: ConversationQuote.optional(),
   /** What gets sent to the agent — may carry a preamble the user never typed. */
   text: z.string(),
 });

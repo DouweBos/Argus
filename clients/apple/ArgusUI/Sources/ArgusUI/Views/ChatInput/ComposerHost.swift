@@ -25,9 +25,14 @@ public protocol ComposerHost: AnyObject {
   func pendingCalls(agentKey: String, in messages: [RemoteMessage]) -> [RemoteToolCall]
 
   func sendMessage(
-    agentId: String, message: String, images: [RemoteImageAttachment], displayText: String?, isRetry: Bool
+    agentId: String, message: String, images: [RemoteImageAttachment], displayText: String?, isRetry: Bool,
+    quote: RemoteMessageQuote?
   ) async
-  func queueMessage(agentId: String, message: String, images: [RemoteImageAttachment], displayText: String) async
+  func queueMessage(
+    agentId: String, message: String, images: [RemoteImageAttachment], displayText: String, quote: RemoteMessageQuote?
+  ) async
+  func replyQuote(agentId: String) -> RemoteMessageQuote?
+  func clearReplyQuote(except agentId: String?)
   func interrupt(agentId: String) async
   func canResume(agentId: String) -> Bool
   func resumeAgent(_ agentId: String, via: AgentResumeVia) async throws -> RemoteAgentStatus?

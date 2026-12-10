@@ -12,6 +12,7 @@ import type {
   AgentConversation,
   ConversationDutyRun,
   ConversationMessage,
+  ConversationQuote,
   ImageAttachment,
 } from "@argus/conversation/types";
 import type { ForkReplayOp } from "@argus/remote-protocol";
@@ -41,6 +42,7 @@ import {
   reseedConversation,
   setInflight,
 } from "./folded";
+import { type QuoteRequest, resolveQuote, withQuote } from "./quote";
 import { sourceUrl } from "./sourceUrl";
 
 /**
@@ -103,7 +105,31 @@ export interface SubmittedMessage {
   /** Marks a finished duty run handed to its teammate; never queued. */
   dutyRun?: ConversationDutyRun;
   images?: ImageAttachment[];
+  /** An earlier message this one replies to; the agent gets it quoted ahead of `text`. */
+  quote?: QuoteRequest;
   text: string;
+}
+
+/** The quote resolved against the chat, and the text the agent gets with it. */
+export function quotedMessage(
+  agentId: string,
+  submitted: Omit<SubmittedMessage, "fromOwner">,
+): Omit<SubmittedMessage, "fromOwner" | "quote"> & {
+  quote?: ConversationQuote;
+} {
+  const { quote: request, ...rest } = submitted;
+  if (!request) {
+    return rest;
+  }
+  const quote = resolveQuote(requireConversation(agentId), request);
+  telemetryCapture("agent_message_quoted", { quoted_role: quote.role });
+
+  return {
+    ...rest,
+    displayText: rest.displayText ?? rest.text,
+    text: withQuote(quote, rest.text),
+    quote,
+  };
 }
 
 /**
@@ -123,7 +149,8 @@ export async function submitAgentMessage(
   } = {},
 ): Promise<{ queued: boolean }> {
   const agent = requireAgent(agentId);
-  const { fromOwner, ...rest } = submitted;
+  const { fromOwner, ...unquoted } = submitted;
+  const rest = quotedMessage(agentId, unquoted);
   const { noteTurnAuthor, OWNER_TURN_NOTE } =
     await import("../../teammate/ownerTurns");
   const tookOver = await noteTurnAuthor(agentId, fromOwner === true);
@@ -162,6 +189,7 @@ export async function submitAgentMessage(
         author: message.author,
         authorUrl: message.authorUrl,
         images: message.images,
+        quote: message.quote,
         sent: message.text,
       });
       setInflight(agentId, true);
@@ -176,6 +204,7 @@ export async function submitAgentMessage(
         images: message.images,
         author: message.author ?? null,
         authorUrl: message.authorUrl ?? null,
+        quote: message.quote ?? null,
         sent: message.text,
       });
     }
@@ -198,6 +227,7 @@ export async function submitAgentMessage(
       images: message.images,
       author: message.author ?? null,
       authorUrl: message.authorUrl ?? null,
+      quote: message.quote ?? null,
       sent: message.text,
     });
 
@@ -217,6 +247,7 @@ export async function submitAgentMessage(
     checkpointId,
     dutyRun: message.dutyRun,
     images: message.images,
+    quote: message.quote,
     sent: message.text,
   });
   try {

@@ -65,16 +65,19 @@ extension ComposerModel {
       return resumeThenSend(message: body, images: attachments, displayText: shown)
     }
     let queue = afterTurn && isRunning
+    let quote = quote
     clearComposer()
     clearLinks()
+    clearQuote()
 
     Task {
       if queue {
         // The bubble keeps the preamble: the transcript draws it as linked-project chips.
-        await host.queueMessage(agentId: agentId, message: body, images: attachments, displayText: shown ?? body)
+        await host.queueMessage(
+          agentId: agentId, message: body, images: attachments, displayText: shown ?? body, quote: quote)
       } else {
         await host.sendMessage(
-          agentId: agentId, message: body, images: attachments, displayText: shown, isRetry: false)
+          agentId: agentId, message: body, images: attachments, displayText: shown, isRetry: false, quote: quote)
       }
     }
   }
@@ -131,6 +134,8 @@ extension ComposerModel {
 
   /// Restores the draft, then fetches what the menus and pickers offer.
   public func load() async {
+    // A quote picked in another chat doesn't follow you here.
+    host.clearReplyQuote(except: starter == nil ? agentId : nil)
     text = preferences.string(PreferenceKey.draft(agentId: agentId)) ?? ""
     caret = text.utf16.count
     images = draftImages.load(agentId: agentId).compactMap(ImageAttachments.pending(restoring:))

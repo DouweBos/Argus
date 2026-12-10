@@ -1,9 +1,11 @@
 package dev.houwert.argus.ui.composer
 
 import dev.houwert.argus.core.agents.AgentStopNotice
+import dev.houwert.argus.core.stores.MessageQuote
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentCapabilities
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
 import dev.houwert.argus.kit.protocol.generated.RemotePermissionMode
 import dev.houwert.argus.kit.protocol.generated.RemoteRunner
 import dev.houwert.argus.kit.storage.PreferenceKey
@@ -124,6 +126,7 @@ class ComposerModel(
     _text, _caret, _images, _files, _elements, _linkedProjects, dismissedText, _menuIndex, mentionFiles,
     mentionDirectories, browseDirectory, browseEntries, _showingModelPicker, draftMode, draftModel, draftEffort,
     draftAccount, _runner, offersImagesAndEffort, _starting, _dictation, _voiceMode, _speaking, _stopAction, _stopError,
+    _quote, _quoteRole, _pendingSwitch,
   )
 
   // Agent
@@ -276,6 +279,10 @@ class ComposerModel(
 
   /** Returns whether the key was handled, as [ComposerKeymap] decides it. */
   fun handle(key: ComposerKey, redirect: ComposerStarter? = null): Boolean {
+    if (key == ComposerKey.Escape && menuCount == 0 && _quote.value != null) {
+      clearQuote()
+      return true
+    }
     val followUp = FollowUps.accepted(_text.value, followUps)
     when (val action = ComposerKeymap.action(key, menuCount > 0, isRunning, followUp != null)) {
       ComposerKeyAction.PassThrough -> return false

@@ -92,6 +92,7 @@ struct TranscriptView: View {
     .environment(
       \.transcriptActionsEnabled,
       HostStore.parseStoppedKey(agentKey) == nil && host.supportsTranscriptFork(agentId: agentKey))
+    .environment(\.transcriptReply, replyAction)
     .environment(model)
     .environment(\.transcriptLinks, links)
     .environment(\.toolTextRenderer, toolTextRenderer)
@@ -179,6 +180,14 @@ struct TranscriptView: View {
         host.queuedByAgent[agentKey]?.count ?? 0, host.sendingQueuedByAgent[agentKey]?.count ?? 0,
         host.failedByAgent[agentKey]?.count ?? 0,
       ])
+  }
+
+  /// A live agent's messages quote into its composer; a saved or stopped chat takes no reply.
+  private var replyAction: ((RemoteMessage) -> Void)? {
+    guard fixture == nil, HostStore.parseStoppedKey(agentKey) == nil, !host.goneAgents.contains(agentKey),
+      host.statusByAgent[agentKey]?.status != .stopped
+    else { return nil }
+    return { [host, agentKey] in host.reply(to: $0, agentId: agentKey) }
   }
 
   private var toolTextRenderer: ToolTextRenderer {

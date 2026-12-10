@@ -329,7 +329,8 @@ class TranscriptHoverCell: NSTableCellView {
     frame.origin.y = max(frame.minY, visibleRect.minY + 4)
     // Your own message's bubble hugs the right edge; the bar sits beside it, not on it.
     if hover.message.role == .user, let text = hover.model.text(for: hover.message) {
-      frame.size.width -= TranscriptMessageRow.bubbleWidth(of: text, in: frame.width) + 6
+      frame.size.width -=
+        TranscriptMessageRow.bubbleWidth(of: text, in: frame.width, quoted: hover.message.quote != nil) + 6
     }
     hoverBar.show(hover.message, model: hover.model, environment: hover.environment, in: frame)
   }

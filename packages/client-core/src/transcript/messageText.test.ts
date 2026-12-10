@@ -6,6 +6,7 @@ import {
   displayBlocks,
   editableText,
   messageMenuOptions,
+  replyQuote,
   resendText,
 } from "./messageText";
 
@@ -51,17 +52,47 @@ describe("message text", () => {
   it("offers edit on your messages and fork on both, only while live", () => {
     expect(messageMenuOptions(msg("user", ["hi"]), true)).toEqual({
       copy: true,
+      reply: false,
       edit: true,
       fork: true,
     });
     expect(messageMenuOptions(msg("assistant", ["hi"]), true).edit).toBe(false);
     expect(messageMenuOptions(msg("user", ["hi"]), false)).toEqual({
       copy: true,
+      reply: false,
       edit: false,
       fork: false,
     });
     expect(
       messageMenuOptions(msg("user", ["hi"], "optimistic-1"), true).copy,
     ).toBe(false);
+  });
+
+  it("offers reply on your and the agent's words while you can send", () => {
+    expect(
+      messageMenuOptions(msg("assistant", ["hi"]), false, true).reply,
+    ).toBe(true);
+    expect(messageMenuOptions(msg("user", ["hi"]), false, false).reply).toBe(
+      false,
+    );
+    expect(messageMenuOptions(msg("system", ["note"]), true, true).reply).toBe(
+      false,
+    );
+    expect(messageMenuOptions(msg("assistant", [" "]), true, true).reply).toBe(
+      false,
+    );
+  });
+
+  it("quotes a message's shown text", () => {
+    const text = buildLinkedProjectsPreamble(["/repo/a"], "look here");
+    expect(replyQuote(msg("user", [text], "u1"))).toEqual({
+      message_id: "u1",
+      role: "user",
+      text: "look here",
+    });
+    expect(replyQuote(msg("assistant", ["one", "two"], "a1"))?.text).toBe(
+      "one\n\ntwo",
+    );
+    expect(replyQuote(msg("system", ["x"]))).toBeNull();
   });
 });

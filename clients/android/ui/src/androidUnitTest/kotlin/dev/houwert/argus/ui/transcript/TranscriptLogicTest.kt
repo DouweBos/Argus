@@ -6,6 +6,7 @@ import dev.houwert.argus.kit.protocol.ProtocolJson
 import dev.houwert.argus.kit.protocol.generated.RemoteBackgroundTask
 import dev.houwert.argus.kit.protocol.generated.RemoteBackgroundTaskStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageQuoteRole
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

@@ -2436,6 +2436,7 @@ data class ConversationMessage(
   @SerialName("id") val id: String,
   @SerialName("images") val images: List<ImageAttachment>? = null,
   @SerialName("note") val note: ConversationNote? = null,
+  @SerialName("quote") val quote: ConversationQuote? = null,
   @SerialName("role") val role: ConversationMessageRole,
   @SerialName("source") val source: ConversationMessageSource? = null,
   @SerialName("textBlocks") val textBlocks: List<String>,
@@ -5924,6 +5925,7 @@ data class QueuedMessage(
   @SerialName("id") val id: String,
   @SerialName("images") val images: List<ImageAttachment>? = null,
   @SerialName("queued_at") val queuedAt: Double,
+  @SerialName("quote") val quote: ConversationQuote? = null,
   @SerialName("text") val text: String,
 )
 
@@ -6818,6 +6820,26 @@ data class RemoteMessageNote(
 )
 
 @Serializable
+@JvmInline
+value class RemoteMessageQuoteRole(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val assistant = RemoteMessageQuoteRole("assistant")
+    val system = RemoteMessageQuoteRole("system")
+    val user = RemoteMessageQuoteRole("user")
+    val entries: List<RemoteMessageQuoteRole> = listOf(assistant, system, user)
+  }
+}
+
+@Serializable
+data class RemoteMessageQuote(
+  @SerialName("message_id") val messageId: String,
+  @SerialName("role") val role: RemoteMessageQuoteRole,
+  @SerialName("text") val text: String,
+)
+
+@Serializable
 data class RemoteMessageSource(
   @SerialName("kind") val kind: String,
   @SerialName("tool") val tool: String,
@@ -7117,6 +7139,26 @@ data class RemoteQueuedMessageImagesItem(
 )
 
 @Serializable
+@JvmInline
+value class RemoteQueuedMessageQuoteRole(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val assistant = RemoteQueuedMessageQuoteRole("assistant")
+    val system = RemoteQueuedMessageQuoteRole("system")
+    val user = RemoteQueuedMessageQuoteRole("user")
+    val entries: List<RemoteQueuedMessageQuoteRole> = listOf(assistant, system, user)
+  }
+}
+
+@Serializable
+data class RemoteQueuedMessageQuote(
+  @SerialName("messageId") val messageId: String,
+  @SerialName("role") val role: RemoteQueuedMessageQuoteRole,
+  @SerialName("text") val text: String,
+)
+
+@Serializable
 data class RemoteQueuedMessage(
   @SerialName("id") val id: String,
   @SerialName("text") val text: String,
@@ -7125,6 +7167,7 @@ data class RemoteQueuedMessage(
   @SerialName("author_url") val authorUrl: String? = null,
   @SerialName("images") val images: List<RemoteQueuedMessageImagesItem>? = null,
   @SerialName("queued_at") val queuedAt: Double,
+  @SerialName("quote") val quote: RemoteQueuedMessageQuote? = null,
 )
 
 @Serializable

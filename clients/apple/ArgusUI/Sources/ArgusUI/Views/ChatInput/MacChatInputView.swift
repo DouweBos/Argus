@@ -143,6 +143,11 @@
     /// pills and the attach and send buttons.
     private var box: some View {
       VStack(alignment: .leading, spacing: 0) {
+        if let quote = composer.quote {
+          ComposerQuoteChip(quote: quote) { composer.clearQuote() }
+            .padding(.horizontal, 10)
+            .padding(.top, 10)
+        }
         if !composer.images.isEmpty || !composer.elements.isEmpty || !composer.files.isEmpty {
           AttachmentStrip(
             images: composer.images, elements: composer.elements, files: composer.files,

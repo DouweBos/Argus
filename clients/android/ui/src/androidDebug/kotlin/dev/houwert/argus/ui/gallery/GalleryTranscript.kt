@@ -39,6 +39,8 @@ import dev.houwert.argus.kit.protocol.generated.RemoteBackgroundTaskStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteImageRef
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageNote
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageQuote
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageQuoteRole
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageNoteKind
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
 import dev.houwert.argus.kit.protocol.generated.RemoteQueuedMessage
@@ -57,6 +59,7 @@ import dev.houwert.argus.ui.transcript.LocalTranscript
 import dev.houwert.argus.ui.transcript.MarkdownView
 import dev.houwert.argus.ui.transcript.TranscriptEnvironment
 import dev.houwert.argus.ui.transcript.TranscriptFooterNote
+import dev.houwert.argus.ui.transcript.TranscriptMessageView
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -93,6 +96,12 @@ internal fun TranscriptGalleryPage() {
     Story("Failed send") {
       FailedSendCard(FailedSend("f1", "Also bump the minimum SDK to 29 while you're in there."))
       FailedSendCard(FailedSend("f2", "Ship it once the tests pass."), waiting = true)
+    }
+    Story("Reply to a message") {
+      TranscriptMessageView(GalleryTranscript.quotedReply)
+    }
+    Story("Setting changes") {
+      for (message in GalleryTranscript.changes) TranscriptMessageView(message)
     }
   }
   Story("Markdown") {

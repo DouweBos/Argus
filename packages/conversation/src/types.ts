@@ -272,6 +272,8 @@ export interface ConversationMessage {
   images?: ImageAttachment[];
   /** A muted note (`role: "system"`), drawn like a divider rather than as a reply. */
   note?: ConversationNote;
+  /** The earlier message this user message replies to. */
+  quote?: ConversationQuote;
   role: "assistant" | "system" | "user";
   /** Origin metadata for system messages (e.g. MCP tool calls). */
   source?: SystemMessageSource;

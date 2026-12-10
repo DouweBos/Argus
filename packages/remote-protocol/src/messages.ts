@@ -423,6 +423,13 @@ export const MethodParams = {
     /** What the clients show, when the sent text carries a preamble. */
     display_text: z.string().max(MAX_PROMPT).optional(),
     images: z.array(RemoteImageAttachment).max(20).optional(),
+    /** An earlier message this replies to; the host quotes it ahead of `message`. */
+    quote: z
+      .object({
+        message_id: z.string(),
+        text: z.string().min(1).max(MAX_PROMPT),
+      })
+      .optional(),
   }),
   "agents.interrupt": z.object({ agent_id: z.string() }),
   "agents.dismiss_limit_resume": z.object({ agent_id: z.string() }),
@@ -484,6 +491,13 @@ export const MethodParams = {
     /** What the clients show, when the sent text carries a preamble. */
     display_text: z.string().max(MAX_PROMPT).optional(),
     images: z.array(RemoteImageAttachment).max(20).optional(),
+    /** An earlier message this replies to; the host quotes it ahead of `message`. */
+    quote: z
+      .object({
+        message_id: z.string(),
+        text: z.string().min(1).max(MAX_PROMPT),
+      })
+      .optional(),
   }),
   "agents.queue_remove": z.object({ agent_id: z.string(), id: z.string() }),
   "agents.queue_update": z.object({

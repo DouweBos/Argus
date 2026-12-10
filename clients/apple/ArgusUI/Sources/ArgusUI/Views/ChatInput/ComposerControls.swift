@@ -113,6 +113,8 @@ public enum ComposerKeyAction: Equatable, Sendable {
   case interrupt
   /// Tab takes the suggested reply.
   case acceptFollowUp
+  /// Esc drops the message being replied to.
+  case clearQuote
 }
 
 public enum ComposerKeymap {
@@ -120,7 +122,7 @@ public enum ComposerKeymap {
   /// waits for a running turn to end. An open menu takes ↑/↓/Tab/Return/Esc first, then Tab takes a
   /// suggested reply when there is one.
   public static func action(
-    for key: ComposerKey, menuOpen: Bool, isRunning: Bool, hasFollowUp: Bool = false
+    for key: ComposerKey, menuOpen: Bool, isRunning: Bool, hasFollowUp: Bool = false, hasQuote: Bool = false
   ) -> ComposerKeyAction {
     if menuOpen {
       switch key {
@@ -137,7 +139,7 @@ public enum ComposerKeymap {
     case .tab(shift: false) where hasFollowUp: return .acceptFollowUp
     case .tab(shift: true): return .cyclePermissionMode
     case .commandPeriod: return isRunning ? .interrupt : .ignore
-    case .escape: return .ignore
+    case .escape: return hasQuote ? .clearQuote : .ignore
     default: return .passThrough
     }
   }

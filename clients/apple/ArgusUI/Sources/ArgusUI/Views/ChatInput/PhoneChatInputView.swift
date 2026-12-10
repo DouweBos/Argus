@@ -112,6 +112,11 @@
 
     private var box: some View {
       VStack(alignment: .leading, spacing: 0) {
+        if let quote = composer.quote {
+          ComposerQuoteChip(quote: quote) { composer.clearQuote() }
+            .padding(.horizontal, 10)
+            .padding(.top, 10)
+        }
         if !composer.images.isEmpty || !composer.files.isEmpty {
           attachmentStrip
             .padding(.horizontal, 10)

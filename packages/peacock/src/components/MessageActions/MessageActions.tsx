@@ -11,6 +11,7 @@ import {
   CopyIcon,
   HistoryIcon,
   PencilIcon,
+  ReplyIcon,
   TrashIcon,
 } from "../../icons/Icons";
 import { Button } from "../Button/Button";
@@ -19,6 +20,8 @@ import styles from "./MessageActions.module.css";
 
 export interface MessageActionsProps {
   onCopy?: () => void;
+  /** Quote this message in the composer's next send. */
+  onReply?: () => void;
   onEdit?: () => void;
   /** Restore files and chat to this point (the desktop's checkpoints). */
   onRestore?: () => void;
@@ -26,9 +29,10 @@ export interface MessageActionsProps {
   onDelete?: () => void;
 }
 
-/** Copy / edit / restore / fork / delete, for a {@link MessageBubble}'s `actions` slot. Null when none apply. */
+/** Copy / reply / edit / restore / fork / delete, for a {@link MessageBubble}'s `actions` slot. Null when none apply. */
 export function MessageActions({
   onCopy,
+  onReply,
   onEdit,
   onRestore,
   onFork,
@@ -38,7 +42,7 @@ export function MessageActions({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  if (!onCopy && !onEdit && !onFork && !onRestore && !onDelete) {
+  if (!onCopy && !onReply && !onEdit && !onFork && !onRestore && !onDelete) {
     return null;
   }
 
@@ -54,6 +58,13 @@ export function MessageActions({
             clearTimeout(timer.current);
             timer.current = setTimeout(() => setCopied(false), 1500);
           }}
+        />
+      )}
+      {onReply && (
+        <HoverActionButton
+          icon={<ReplyIcon size={12} />}
+          label="Reply to message"
+          onClick={onReply}
         />
       )}
       {onEdit && (

@@ -3,7 +3,7 @@
  * ArgusCore's `MessageText.swift`.
  */
 
-import type { RemoteMessage } from "@argus/remote-protocol";
+import type { RemoteMessage, RemoteMessageQuote } from "@argus/remote-protocol";
 import { parseLinkedProjectsPreamble } from "../linkedProjects";
 
 /** A message the client added before the host confirmed it. */
@@ -50,9 +50,23 @@ export function resendText(message: RemoteMessage, edited: string): string {
   return joined.slice(0, joined.length - linked.rest.length) + edited;
 }
 
-/** Which actions a message's menu offers: copy with text; edit (yours) and fork while the chat is live. */
+/** What a reply to `message` quotes: its shown text; null for a system message or one with none. */
+export function replyQuote(message: RemoteMessage): RemoteMessageQuote | null {
+  if (message.role === "system" || isOptimisticMessage(message.id)) {
+    return null;
+  }
+  const text = copyText(message);
+
+  return text ? { message_id: message.id, role: message.role, text } : null;
+}
+
+/**
+ * Which actions a message's menu offers: copy with text; edit (yours) and fork
+ * while the chat is live; reply to your or the agent's words while you can send.
+ */
 export interface MessageMenuOptions {
   copy: boolean;
+  reply: boolean;
   edit: boolean;
   fork: boolean;
 }
@@ -60,13 +74,15 @@ export interface MessageMenuOptions {
 export function messageMenuOptions(
   message: RemoteMessage,
   canChange: boolean,
+  canReply = false,
 ): MessageMenuOptions {
   if (isOptimisticMessage(message.id)) {
-    return { copy: false, edit: false, fork: false };
+    return { copy: false, reply: false, edit: false, fork: false };
   }
 
   return {
     copy: copyText(message) !== null,
+    reply: canReply && replyQuote(message) !== null,
     edit: canChange && message.role === "user",
     fork: canChange,
   };

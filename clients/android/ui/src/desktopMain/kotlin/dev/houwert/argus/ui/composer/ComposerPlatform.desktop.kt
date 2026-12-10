@@ -181,6 +181,7 @@ private fun ComposerCard(
       .border(1.dp, if (dropping) theme.accent else theme.border, shape)
       .then(if (takesFiles) Modifier.dragAndDropTarget(shouldStartDragAndDrop = { it.dragData() is DragData.FilesList }, target = drop) else Modifier),
   ) {
+    ComposerQuoteChip(composer, Modifier.padding(start = 12.dp, end = 6.dp, top = 8.dp))
     if (images.isNotEmpty() || files.isNotEmpty()) {
       AttachmentStrip(images, files, { composer.removeImage(it) }, { composer.removeFile(it) }, Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp))
     }

@@ -38,6 +38,8 @@ export type {
   RemoteMcpServerStatus,
   RemoteMentionPathResult,
   RemoteMessage,
+  RemoteMessageChange,
+  RemoteMessageQuote,
   RemoteModelInfo,
   RemotePermissionMode,
   RemotePermissionRequest,

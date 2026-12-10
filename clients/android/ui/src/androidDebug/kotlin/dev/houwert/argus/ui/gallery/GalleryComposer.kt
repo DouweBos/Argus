@@ -32,6 +32,8 @@ import dev.houwert.argus.ui.composer.LimitHandoffCard
 import dev.houwert.argus.ui.composer.PickedFile
 import dev.houwert.argus.ui.composer.SideQuestionPanel
 import dev.houwert.argus.ui.composer.attachFiles
+import dev.houwert.argus.ui.composer.reply
+import dev.houwert.argus.kit.protocol.generated.RemoteMessage
 import dev.houwert.argus.ui.composer.rememberRecognizerDictation
 import dev.houwert.argus.ui.theme.ArgusTheme
 import kotlinx.serialization.builtins.ListSerializer
@@ -124,6 +126,7 @@ private fun ComposerStory(
   images: List<ByteArray> = emptyList(),
   linked: List<String> = emptyList(),
   withFile: Boolean = false,
+  quote: RemoteMessage? = null,
 ) {
   val dictation = rememberRecognizerDictation()
   val composer = remember(host) {
@@ -136,6 +139,7 @@ private fun ComposerStory(
     drafts.save(images.mapNotNull { ImageAttachments.pending(it)?.attachment }, GalleryComposerHost.AGENT)
     ComposerModel(GalleryComposerHost.AGENT, GalleryComposerHost.SESSION, host, ComposerScope, null, preferences, drafts, dictation)
   }
+  if (quote != null) LaunchedEffect(composer) { composer.reply(quote) }
   if (withFile) {
     LaunchedEffect(composer) { composer.attachFiles(listOf(PickedFile("design-review.pdf", 482_000) { ByteArray(0) })) }
   }

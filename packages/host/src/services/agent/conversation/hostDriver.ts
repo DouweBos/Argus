@@ -27,6 +27,7 @@ import type {
   AgentConversation,
   ConversationMessage,
   ConversationNote,
+  ConversationQuote,
   ImageAttachment,
   LlmStreamEvent,
   PermissionRequest,
@@ -199,13 +200,14 @@ function route(channel: string, payload: unknown): void {
       break;
     case "remote-message": {
       // Sent straight to the CLI by the gateway or an automation.
-      const { message, images, author, authorUrl, sent } =
+      const { message, images, author, authorUrl, quote, sent } =
         payload as RemoteMessage;
       entry.inflight = true;
       userMessage(id, entry, message, {
         images,
         author: author ?? undefined,
         authorUrl: authorUrl ?? undefined,
+        quote: quote ?? undefined,
         sent: sent ?? undefined,
       });
       break;
@@ -252,6 +254,7 @@ interface RemoteMessage {
   authorUrl?: string | null;
   images?: ImageAttachment[];
   message: string;
+  quote?: ConversationQuote | null;
   /** What went to the agent, when `message` is only what the bubble shows. */
   sent?: string | null;
 }
@@ -649,6 +652,7 @@ function sendMidTurn(agentId: string, entry: Tracked): void {
     images: next.images,
     author: next.author,
     authorUrl: next.author_url,
+    quote: next.quote,
     sent: next.text,
   });
 }
@@ -694,6 +698,7 @@ function trySendNextQueued(agentId: string, entry: Tracked): boolean {
         author: next.author,
         authorUrl: next.author_url,
         checkpointId,
+        quote: next.quote,
         sent: next.text,
       });
     }

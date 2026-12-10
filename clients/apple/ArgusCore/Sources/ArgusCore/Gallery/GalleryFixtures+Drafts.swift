@@ -57,5 +57,6 @@ extension GalleryFixtures {
   @MainActor
   public static func seedDraft(_ host: HostStore, _ state: TranscriptState) {
     host.draftsByAgent[transcriptAgent] = draft(state)
+    if state == .replied { host.reply(to: pendingReply, agentId: transcriptAgent) }
   }
 }

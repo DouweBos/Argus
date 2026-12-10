@@ -1533,7 +1533,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   },
 
   "agents.send": async (params, ctx) => {
-    const { agent_id, message, display_text, images } = parse(
+    const { agent_id, message, display_text, images, quote } = parse(
       "agents.send",
       params,
     );
@@ -1553,6 +1553,9 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
           displayText: display_text,
           author,
           images,
+          quote: quote
+            ? { messageId: quote.message_id, text: quote.text }
+            : undefined,
           // A guest's connection is scoped; the engineer's own devices aren't.
           fromOwner: !ctx.scope,
         },
@@ -1735,18 +1738,24 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   },
 
   "agents.queue_add": async (params, ctx) => {
-    const { agent_id, message, display_text, images } = parse(
+    const { agent_id, message, display_text, images, quote } = parse(
       "agents.queue_add",
       params,
     );
     requireAgent(agent_id);
-    const { noteQueuedByClient } =
+    const { noteQueuedByClient, quotedMessage } =
       await import("../agent/conversation/actions");
     noteQueuedByClient(agent_id);
+    const quoted = quote
+      ? quotedMessage(agent_id, {
+          text: message,
+          displayText: display_text,
+          quote: { messageId: quote.message_id, text: quote.text },
+        })
+      : { text: message, displayText: display_text };
     const queued = await control(() =>
       enqueueMessage(agent_id, {
-        text: message,
-        displayText: display_text,
+        ...quoted,
         author: messageAuthor(agent_id, ctx),
         images,
       }),

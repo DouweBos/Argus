@@ -67,6 +67,8 @@ public final class HostStore {
   /// Messages that never reached the computer, kept with their payload so a
   /// retry re-sends them instead of making you retype.
   public internal(set) var failedByAgent: [String: [FailedSend]] = [:]
+  /// The message the next send replies to, picked from a transcript; one at a time, see `HostStore+Reply`.
+  public internal(set) var replyQuote: ReplyQuote?
   /// The computer's queue per agent — messages waiting on a busy agent.
   public internal(set) var queuedByAgent: [String: [RemoteQueuedMessage]] = [:]
   /// Queue adds still in flight. Separate from `queuedByAgent` because a queue
@@ -313,6 +315,7 @@ public final class HostStore {
     messagesByAgent = [:]
     optimisticByAgent = [:]
     failedByAgent = [:]
+    replyQuote = nil
     queuedByAgent = [:]
     sendingQueuedByAgent = [:]
     queueSeq = [:]

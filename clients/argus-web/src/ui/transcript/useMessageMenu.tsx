@@ -1,15 +1,16 @@
 /**
- * Copy, edit and fork from a message, the way the phone's long-press menu
+ * Copy, reply, edit and fork from a message, the way the phone's long-press menu
  * does: an edit rewinds the chat and sends in its place, a fork starts a new
  * agent (in a new session, or this one) with the chat up to that message.
  */
 
 import { type ReactNode, useCallback, useMemo, useState } from "react";
-import { copyText, describeError } from "@argus/client-core";
+import { copyText, describeError, replyQuote } from "@argus/client-core";
 import { ForkChatDialog } from "@argus/peacock";
 import type { RemoteMessage } from "../../lib/protocol";
 import { openAgent } from "../../routing/open";
 import { useAgentsStore } from "../../stores/agents";
+import { useComposerQuoteStore } from "../../stores/composerQuote";
 import { useConnectionStore } from "../../stores/connection";
 import { useRunnerSupport } from "../../stores/runnerSupport";
 import { capture } from "../../telemetry/telemetry";
@@ -32,6 +33,7 @@ export function useMessageMenu(
   const status = useAgentsStore((s) => s.statusByAgent[agentId]?.status);
   const rewind = useAgentsStore((s) => s.rewind);
   const fork = useAgentsStore((s) => s.fork);
+  const reply = useComposerQuoteStore((s) => s.reply);
   // Edit rewinds the transcript, so both it and fork need a runner that can.
   const { transcriptFork } = useRunnerSupport(agentId);
   const [editing, setEditing] = useState<{
@@ -47,6 +49,7 @@ export function useMessageMenu(
       enabled
         ? {
             canChange: hasControl && live && transcriptFork,
+            canReply: hasControl && status !== undefined,
             onCopy: (msg) => {
               const text = copyText(msg);
               if (text) {
@@ -58,11 +61,17 @@ export function useMessageMenu(
                 });
               }
             },
+            onReply: (msg) => {
+              const quote = replyQuote(msg);
+              if (quote) {
+                reply(agentId, quote);
+              }
+            },
             onEdit: (msg) => setEditing({ id: msg.id, busy: false, error: null }),
             onFork: (msg) => setForking(msg),
           }
         : undefined,
-    [enabled, hasControl, live, transcriptFork],
+    [agentId, enabled, hasControl, live, reply, status, transcriptFork],
   );
 
   const editFor = useCallback(

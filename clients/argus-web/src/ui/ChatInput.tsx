@@ -47,6 +47,7 @@ import type {
   RemoteSlashCommand,
 } from "../lib/protocol";
 import { useAgentsStore } from "../stores/agents";
+import { useComposerQuoteStore } from "../stores/composerQuote";
 import { useConnectionStore } from "../stores/connection";
 import { useHuddleStore } from "../stores/huddle";
 import { useProjectsStore } from "../stores/projects";
@@ -186,13 +187,16 @@ export function ChatInput({
   const sendMessage = useTranscriptsStore((s) => s.sendMessage);
   const queueMessage = useAgentsStore((s) => s.queueMessage);
   const interrupt = useAgentsStore((s) => s.interrupt);
-  const setModel = useAgentsStore((s) => s.setModel);
   const setPermissionMode = useAgentsStore((s) => s.setPermissionMode);
   const setEffort = useAgentsStore((s) => s.setEffort);
   const projects = useProjectsStore((s) => s.projects);
   const refreshProjects = useProjectsStore((s) => s.refreshProjects);
   const setHuddleTyping = useHuddleStore((s) => s.setHuddleTyping);
   const hasControl = useConnectionStore((s) => s.hasControl());
+  const quote = useComposerQuoteStore((s) =>
+    s.quote?.agentId === agentId ? s.quote : null,
+  );
+  const clearQuote = useComposerQuoteStore((s) => s.clear);
   const [askingSide, setAskingSide] = useState(false);
   const usageLimits = useUsageLimitsCommand(agentId);
   const stop = useAgentStop(agentId);
@@ -207,7 +211,6 @@ export function ChatInput({
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const modelChipRef = useRef<HTMLDivElement>(null);
   const modeChipRef = useRef<HTMLDivElement>(null);
   const effortChipRef = useRef<HTMLDivElement>(null);
   const projectChipRef = useRef<HTMLDivElement>(null);
@@ -252,7 +255,6 @@ export function ChatInput({
     [usageLimits.command, runnerCommands],
   );
   const currentModel = models.find((m) => m.value === modelValue);
-  const modelLabel = currentModel?.displayName ?? modelValue ?? "Model";
   const effortLevels = currentModel?.supportsEffort
     ? (currentModel.supportedEffortLevels ?? [])
     : [];
@@ -266,6 +268,16 @@ export function ChatInput({
   useEffect(() => {
     setLinked(readLinked(agentId));
   }, [agentId]);
+
+  // A reply belongs to the chat it quotes: leaving it drops the quote.
+  useEffect(() => () => clearQuote(agentId), [agentId, clearQuote]);
+
+  // Reply focuses the input, ready for the answer.
+  useEffect(() => {
+    if (quote) {
+      textareaRef.current?.focus();
+    }
+  }, [quote]);
 
   const toggleLinked = useCallback(
     (path: string) => {
@@ -375,11 +387,19 @@ export function ChatInput({
     const { images, displayText, message } = compose ? compose(plain) : plain;
     // A plain send joins a busy agent's turn at its next tool boundary (the
     // host queues it itself when it can't); "after this turn" parks it on the queue.
+    const replyTo = quote
+      ? { message_id: quote.message_id, role: quote.role, text: quote.text }
+      : undefined;
     if (isRunning && timing === "after_turn") {
-      queueMessage(agentId, message, images, displayText).catch(() => {});
+      queueMessage(agentId, message, images, displayText, replyTo).catch(
+        () => {},
+      );
     } else {
-      sendMessage(agentId, message, images, displayText).catch(() => {});
+      sendMessage(agentId, message, images, displayText, replyTo).catch(
+        () => {},
+      );
     }
+    clearQuote(agentId);
     if (textareaRef.current) {
       textareaRef.current.value = "";
       adjustHeight();
@@ -405,6 +425,8 @@ export function ChatInput({
     linked,
     usageLimits,
     compose,
+    quote,
+    clearQuote,
   ]);
 
   // A stopped agent comes back in place first; a failed resume keeps the text.
@@ -549,6 +571,13 @@ export function ChatInput({
         }
       }
 
+      if (e.key === "Escape" && quote) {
+        e.preventDefault();
+        clearQuote(agentId);
+
+        return;
+      }
+
       if (e.key === "Tab" && !e.shiftKey && shownFollowUps[0]) {
         e.preventDefault();
         fillFollowUp(shownFollowUps[0]);
@@ -610,6 +639,8 @@ export function ChatInput({
       shownFollowUps,
       fillFollowUp,
       simple,
+      quote,
+      clearQuote,
     ],
   );
 

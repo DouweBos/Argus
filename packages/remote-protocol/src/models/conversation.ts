@@ -10,7 +10,10 @@ import {
   AgentSlashCommand,
   ImageAttachment,
 } from "./agents";
+import { ConversationQuote } from "./quote";
 import { ForkReplayOp } from "./sessions";
+
+export { ConversationQuote };
 
 export const ConversationTokenUsage = z.object({
   cache_creation_input_tokens: z.number().optional(),
@@ -167,6 +170,7 @@ export const ConversationMessage = z.object({
   id: z.string(),
   images: z.array(ImageAttachment).optional(),
   note: ConversationNote.optional(),
+  quote: ConversationQuote.optional(),
   role: z.enum(["assistant", "system", "user"]),
   source: ConversationMessageSource.optional(),
   textBlocks: z.array(z.string()),

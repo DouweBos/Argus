@@ -18,6 +18,7 @@ import {
   MessageBubble,
   MessageEditForm,
   type MessageImage,
+  MessageQuote,
   NoteDivider,
   parseQuestions,
   PlanApproval,
@@ -28,6 +29,7 @@ import {
 } from "@argus/peacock";
 import type { RemoteMessage, RemoteToolCall } from "../../lib/protocol";
 import { parseSecretRequest } from "../../lib/secretRequest";
+import { useAgentsStore } from "../../stores/agents";
 import { usePromptsStore } from "../../stores/prompts";
 import { AssistantChange } from "../assistant/AssistantChange";
 import { Mermaid } from "../Mermaid";
@@ -56,6 +58,13 @@ export const renderMarkdown = (text: string, className?: string) => (
     renderEmbed={renderEntityLink}
   />
 );
+
+/** Brings a loaded message into view; one not loaded yet stays where it is. */
+function scrollToMessage(id: string): void {
+  document
+    .querySelector(`[data-message-id="${CSS.escape(id)}"]`)
+    ?.scrollIntoView({ block: "center", behavior: "smooth" });
+}
 
 export type Respond = (
   agentId: string,
@@ -144,7 +153,10 @@ export function pendingActions(
 export interface MessageMenu {
   /** Edit and fork act on a live chat this device controls; otherwise only copy. */
   canChange: boolean;
+  /** Reply needs only a live chat this device can send to. */
+  canReply: boolean;
   onCopy: (msg: RemoteMessage) => void;
+  onReply: (msg: RemoteMessage) => void;
   onEdit: (msg: RemoteMessage) => void;
   onFork: (msg: RemoteMessage) => void;
 }
@@ -178,6 +190,9 @@ export const TranscriptMessage = memo(function TranscriptMessage({
   const prompts = usePromptsStore((s) => s.prompts);
   const answered = usePromptsStore((s) => s.answered);
   const respond = usePromptsStore((s) => s.respond);
+  const models = useAgentsStore(
+    (s) => s.capabilitiesByAgent[agentId]?.models,
+  );
   const [viewing, setViewing] = useState<{ src: string; alt: string } | null>(
     null,
   );
@@ -255,10 +270,14 @@ export const TranscriptMessage = memo(function TranscriptMessage({
         })
       : undefined;
 
-  const options = menu ? messageMenuOptions(msg, menu.canChange) : null;
+  const quoted = msg.quote;
+  const options = menu
+    ? messageMenuOptions(msg, menu.canChange, menu.canReply)
+    : null;
   const actions = options && menu && (
     <MessageActions
       onCopy={options.copy ? () => menu.onCopy(msg) : undefined}
+      onReply={options.reply ? () => menu.onReply(msg) : undefined}
       onEdit={options.edit ? () => menu.onEdit(msg) : undefined}
       onFork={options.fork ? () => menu.onFork(msg) : undefined}
     />
@@ -268,12 +287,22 @@ export const TranscriptMessage = memo(function TranscriptMessage({
     <>
     <MessageBubble
       role={msg.role}
+      messageId={msg.id}
       mcp={mcpLabel(msg)}
       author={msg.author}
       tone={msg.is_error ? "error" : undefined}
       timestamp={msg.timestamp}
       toolOnly={blocks.length === 0 && !!toolCalls}
       textBlocks={blocks}
+      quote={
+        quoted && (
+          <MessageQuote
+            role={quoted.role}
+            text={quoted.text}
+            onActivate={() => scrollToMessage(quoted.message_id)}
+          />
+        )
+      }
       content={
         msg.command && (
           <CommandMessage args={msg.command.args} name={msg.command.name} />

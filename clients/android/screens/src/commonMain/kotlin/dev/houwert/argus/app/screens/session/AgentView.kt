@@ -34,6 +34,9 @@ import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
 import dev.houwert.argus.kit.util.Labels
 import dev.houwert.argus.ui.composer.ChatInputView
+import dev.houwert.argus.ui.composer.asComposerHost
+import dev.houwert.argus.ui.composer.rememberComposerModel
+import dev.houwert.argus.ui.composer.reply
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.transcript.AgentTranscript
 import dev.houwert.argus.ui.transcript.MessageEditSheet
@@ -101,13 +104,22 @@ fun AgentView(
   }
 
   val canChange = hasControl && !isGone && runners.let { host.supportsTranscriptFork(agentId) }
-  val menu = remember(canChange) {
-    MessageMenu(canChange) { action, message ->
+  // Hoisted so a message's Reply can quote into it; a fresh one per agent drops the quote on a switch.
+  val composer = if (hasControl) {
+    val composerHost = remember(host) { host.asComposerHost() }
+    rememberComposerModel(composerHost, agentId, sessionId, preferences = LocalAppStore.current.preferences, onAffordance = ::captureComposerInput)
+  } else {
+    null
+  }
+  val canReply = composer != null && !isGone
+  val menu = remember(canChange, canReply, composer) {
+    MessageMenu(canChange, canReply) { action, message ->
       when (action) {
         MessageMenuAction.Copy -> message.copyText?.let {
           clipboard.setText(AnnotatedString(it))
           captureMessageAction(TelemetryEvent.MessageAction.Copy, message, true)
         }
+        MessageMenuAction.Reply -> composer?.reply(message)
         MessageMenuAction.Edit -> sheet = MessageSheet(message, fork = false)
         MessageMenuAction.Fork -> sheet = MessageSheet(message, fork = true)
       }
@@ -145,14 +157,14 @@ fun AgentView(
       isGone && stoppedFooter != null -> stoppedFooter()
       // Nothing to resume from: the computer never said how it ran.
       isGone && statusByAgent[agentId] == null -> TranscriptFooterNote("This agent has stopped, so it can't take new messages.")
-      hasControl -> ChatInputView(
-        host, agentId, sessionId,
-        preferences = LocalAppStore.current.preferences,
-        onAffordance = ::captureComposerInput,
-        onOpenContinuedAgent = { open(it, Labels.agentName(it)) },
-        onReplacedAgent = replace ?: { open(it, Labels.agentName(it)) },
-        isGone = isGone,
-      )
+      composer != null -> {
+        composer.isGone = isGone
+        ChatInputView(
+          composer,
+          onOpenContinuedAgent = { open(it, Labels.agentName(it)) },
+          onReplacedAgent = replace ?: { open(it, Labels.agentName(it)) },
+        )
+      }
       isGone -> TranscriptFooterNote("This agent has stopped, so it can't take new messages.")
     }
   }

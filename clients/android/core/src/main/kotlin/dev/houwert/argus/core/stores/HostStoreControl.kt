@@ -7,6 +7,8 @@ import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteImageAttachment
 import dev.houwert.argus.kit.protocol.generated.RemoteImageRef
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageQuote
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageQuoteRole
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
 import dev.houwert.argus.kit.protocol.generated.RemotePermissionMode
 import dev.houwert.argus.kit.protocol.generated.RemotePermissionRequest
@@ -31,13 +33,17 @@ suspend fun HostStore.sendMessage(
   images: List<RemoteImageAttachment> = emptyList(),
   displayText: String? = null,
   isRetry: Boolean = false,
+  quote: MessageQuote? = null,
 ) {
-  if (shouldHoldReply) return holdReply(agentId, message, displayText, images)
-  val localId = appendOptimistic(agentId, displayText ?: message, images)
+  if (shouldHoldReply) return holdReply(agentId, message, displayText, images, quote)
+  val localId = appendOptimistic(agentId, displayText ?: message, images, quote)
   // No socket at all still has to land somewhere the user can see and retry.
-  val backend = backend ?: return markFailed(agentId, localId, message, displayText, images, isRetry)
+  val backend = backend ?: return markFailed(agentId, localId, FailedSend(localId, message, displayText, images, quote), isRetry)
   try {
-    val result = backend.request(Methods.AgentsSend, MethodsTypes.AgentsSendParams(agentId, message, displayText, images.ifEmpty { null }))
+    val params = MethodsTypes.AgentsSendParams(
+      agentId, message, displayText, images.ifEmpty { null }, quote?.let { MethodsTypes.AgentsSendParamsQuote(it.messageId, it.text) },
+    )
+    val result = backend.request(Methods.AgentsSend, params)
     hooks.track(StoreEvent.MessageSent(queued = result.queued == true, hasImages = images.isNotEmpty(), length = message.length))
     // The computer queues a send it can't steer into the turn (a pending prompt, a pause, an ACP runner): the queue shows it.
     if (result.queued == true) {
@@ -48,29 +54,22 @@ suspend fun HostStore.sendMessage(
     refreshTranscript(agentId)
   } catch (e: Exception) {
     report(e, "agent:send")
-    markFailed(agentId, localId, message, displayText, images, isRetry)
+    markFailed(agentId, localId, FailedSend(localId, message, displayText, images, quote), isRetry)
   }
 }
 
 /** Move a bubble from "sent" to "not sent", or it reads as delivered and nothing ever retries it. */
-private fun HostStore.markFailed(
-  agentId: String,
-  localId: String,
-  message: String,
-  displayText: String?,
-  images: List<RemoteImageAttachment>,
-  isRetry: Boolean,
-) {
+private fun HostStore.markFailed(agentId: String, localId: String, failed: FailedSend, isRetry: Boolean) {
   hooks.track(StoreEvent.MessageSendFailed(retried = isRetry))
   _optimisticByAgent.update { it.removingItem(agentId) { m -> m.id == localId } }
-  _failedByAgent.update { it.appendingItem(agentId, FailedSend(localId, message, displayText, images)) }
+  _failedByAgent.update { it.appendingItem(agentId, failed) }
 }
 
 /** Send a failed message again; it leaves the failed list first so a second failure doesn't show it twice. */
 suspend fun HostStore.retryFailed(agentId: String, id: String) {
   val pending = _failedByAgent.value[agentId]?.firstOrNull { it.id == id } ?: return
   discardFailed(agentId, id)
-  sendMessage(agentId, pending.body, pending.images, pending.displayText, isRetry = true)
+  sendMessage(agentId, pending.body, pending.images, pending.displayText, isRetry = true, quote = pending.quote)
 }
 
 fun HostStore.discardFailed(agentId: String, id: String) {
@@ -78,7 +77,12 @@ fun HostStore.discardFailed(agentId: String, id: String) {
 }
 
 /** Show the user's message at once, attachments included, rather than waiting for the snapshot. */
-private fun HostStore.appendOptimistic(agentId: String, text: String, images: List<RemoteImageAttachment>): String {
+private fun HostStore.appendOptimistic(
+  agentId: String,
+  text: String,
+  images: List<RemoteImageAttachment>,
+  quote: MessageQuote? = null,
+): String {
   val id = optimisticId()
   val refs = images.mapIndexed { index, image ->
     val imageId = "$id:img:$index"
@@ -91,11 +95,20 @@ private fun HostStore.appendOptimistic(agentId: String, text: String, images: Li
     textBlocks = listOf(text),
     toolCalls = emptyList(),
     images = refs.ifEmpty { null },
+    quote = quote?.let { RemoteMessageQuote(it.messageId, quotedRole(agentId, it.messageId), it.text) },
     timestamp = System.currentTimeMillis().toDouble(),
   )
   _optimisticByAgent.update { it.appendingItem(agentId, message) }
   return id
 }
+
+/** The quoted message's role until the host's copy of the bubble lands. */
+private fun HostStore.quotedRole(agentId: String, messageId: String): RemoteMessageQuoteRole =
+  when (visibleMessages(agentId).firstOrNull { it.id == messageId }?.role) {
+    RemoteMessageRole.user -> RemoteMessageQuoteRole.user
+    RemoteMessageRole.system -> RemoteMessageQuoteRole.system
+    else -> RemoteMessageQuoteRole.assistant
+  }
 
 /** Bubbles that exist only on this phone so far, drawn as "sending". */
 fun HostStore.Companion.isOptimistic(id: String) = id.startsWith("optimistic-")
@@ -105,11 +118,17 @@ private fun optimisticId() = "optimistic-${System.currentTimeMillis()}-${Random.
 // Queue: lives on the computer, shared with the desktop, which drains it. The
 // host's list is authoritative; it comes back on `agent.queue` and `loadQueue`.
 
-suspend fun HostStore.queueMessage(agentId: String, message: String, images: List<RemoteImageAttachment>, displayText: String) {
+suspend fun HostStore.queueMessage(
+  agentId: String,
+  message: String,
+  images: List<RemoteImageAttachment>,
+  displayText: String,
+  quote: MessageQuote? = null,
+) {
   // Replayed as a plain message on reconnect, which joins a running turn rather than waiting for it.
-  if (shouldHoldReply) return holdReply(agentId, message, displayText, images)
+  if (shouldHoldReply) return holdReply(agentId, message, displayText, images, quote)
   val backend = backend ?: run {
-    _failedByAgent.update { it.appendingItem(agentId, FailedSend("failed-${UUID.randomUUID()}", message, displayText, images)) }
+    _failedByAgent.update { it.appendingItem(agentId, FailedSend("failed-${UUID.randomUUID()}", message, displayText, images, quote)) }
     return
   }
   val sending = RemoteQueuedMessage(
@@ -121,14 +140,17 @@ suspend fun HostStore.queueMessage(agentId: String, message: String, images: Lis
   )
   _sendingQueuedByAgent.update { it.appendingItem(agentId, sending) }
   try {
-    backend.request(Methods.AgentsQueueAdd, MethodsTypes.AgentsQueueAddParams(agentId, message, displayText, images.ifEmpty { null }))
+    val params = MethodsTypes.AgentsQueueAddParams(
+      agentId, message, displayText, images.ifEmpty { null }, quote?.let { MethodsTypes.AgentsQueueAddParamsQuote(it.messageId, it.text) },
+    )
+    backend.request(Methods.AgentsQueueAdd, params)
     hooks.track(StoreEvent.MessageSent(queued = true, hasImages = images.isNotEmpty(), length = message.length))
     loadQueue(agentId)
   } catch (e: Exception) {
     report(e, "agent:queue")
     hooks.track(StoreEvent.MessageSendFailed(retried = false))
     // The computer's queue is the only record, and it has no row for this.
-    _failedByAgent.update { it.appendingItem(agentId, FailedSend("failed-${UUID.randomUUID()}", message, displayText, images)) }
+    _failedByAgent.update { it.appendingItem(agentId, FailedSend("failed-${UUID.randomUUID()}", message, displayText, images, quote)) }
   } finally {
     _sendingQueuedByAgent.update { it.removingItem(agentId) { m -> m.id == sending.id } }
   }

@@ -4,6 +4,8 @@ import SwiftUI
 /// What a message's long-press menu offers.
 public enum MessageMenuAction: Sendable {
   case copy
+  /// Quote it in the composer and answer it.
+  case reply
   case edit
   case fork
 }
@@ -12,10 +14,15 @@ public enum MessageMenuAction: Sendable {
 public struct MessageMenu {
   /// Edit and fork act on a live conversation the device may control; otherwise only copy.
   public var canChange: Bool
+  /// A live chat this device may send to; a saved one takes no reply.
+  public var canReply: Bool
   public var perform: @MainActor (MessageMenuAction, RemoteMessage) -> Void
 
-  public init(canChange: Bool, perform: @escaping @MainActor (MessageMenuAction, RemoteMessage) -> Void) {
+  public init(
+    canChange: Bool, canReply: Bool = false, perform: @escaping @MainActor (MessageMenuAction, RemoteMessage) -> Void
+  ) {
     self.canChange = canChange
+    self.canReply = canReply
     self.perform = perform
   }
 }
@@ -39,6 +46,9 @@ extension View {
 
   @ViewBuilder
   private func menuItems(_ menu: MessageMenu, for message: RemoteMessage) -> some View {
+    if menu.canReply, HostStore.canReply(to: message) {
+      Button("Reply", systemImage: Icon.reply) { menu.perform(.reply, message) }
+    }
     if message.copyText != nil {
       Button("Copy", systemImage: Icon.copy) { menu.perform(.copy, message) }
     }

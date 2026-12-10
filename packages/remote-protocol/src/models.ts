@@ -323,6 +323,14 @@ export const RemoteQueuedMessage = z.object({
     .array(z.object({ data: z.string(), media_type: z.string() }))
     .optional(),
   queued_at: z.number(),
+  /** The earlier message it replies to; `text` already carries it quoted. */
+  quote: z
+    .object({
+      messageId: z.string(),
+      role: z.enum(["assistant", "system", "user"]),
+      text: z.string(),
+    })
+    .optional(),
 });
 export type RemoteQueuedMessage = z.infer<typeof RemoteQueuedMessage>;
 

@@ -6308,6 +6308,7 @@ extension ArgusProtocol {
     public var id: String
     public var images: [ImageAttachment]?
     public var note: ConversationNote?
+    public var quote: ConversationQuote?
     public var role: ConversationMessageRole
     public var source: ConversationMessageSource?
     public var textBlocks: [String]
@@ -6327,6 +6328,7 @@ extension ArgusProtocol {
       case id = "id"
       case images = "images"
       case note = "note"
+      case quote = "quote"
       case role = "role"
       case source = "source"
       case textBlocks = "textBlocks"
@@ -6347,6 +6349,7 @@ extension ArgusProtocol {
       self.id = id
       self.images = images
       self.note = note
+      self.quote = quote
       self.role = role
       self.source = source
       self.textBlocks = textBlocks
@@ -6368,6 +6371,7 @@ extension ArgusProtocol {
       try c.encode(id, forKey: .id)
       try c.encodeIfPresent(images, forKey: .images)
       try c.encodeIfPresent(note, forKey: .note)
+      try c.encodeIfPresent(quote, forKey: .quote)
       try c.encode(role, forKey: .role)
       try c.encodeIfPresent(source, forKey: .source)
       try c.encode(textBlocks, forKey: .textBlocks)
@@ -15902,6 +15906,7 @@ extension ArgusProtocol {
     public var id: String
     public var images: [ImageAttachment]?
     public var queuedAt: Double
+    public var quote: ConversationQuote?
     public var text: String
 
     enum CodingKeys: String, CodingKey {
@@ -15911,16 +15916,18 @@ extension ArgusProtocol {
       case id = "id"
       case images = "images"
       case queuedAt = "queued_at"
+      case quote = "quote"
       case text = "text"
     }
 
-    public init(author: String? = nil, authorUrl: String? = nil, displayText: String? = nil, id: String, images: [ImageAttachment]? = nil, queuedAt: Double, text: String) {
+    public init(author: String? = nil, authorUrl: String? = nil, displayText: String? = nil, id: String, images: [ImageAttachment]? = nil, queuedAt: Double, quote: ConversationQuote? = nil, text: String) {
       self.author = author
       self.authorUrl = authorUrl
       self.displayText = displayText
       self.id = id
       self.images = images
       self.queuedAt = queuedAt
+      self.quote = quote
       self.text = text
     }
 
@@ -15932,6 +15939,7 @@ extension ArgusProtocol {
       try c.encode(id, forKey: .id)
       try c.encodeIfPresent(images, forKey: .images)
       try c.encode(queuedAt, forKey: .queuedAt)
+      try c.encodeIfPresent(quote, forKey: .quote)
       try c.encode(text, forKey: .text)
     }
   }
@@ -18290,6 +18298,47 @@ extension ArgusProtocol {
     }
   }
 
+  public struct RemoteMessageQuoteRole: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let assistant = RemoteMessageQuoteRole(rawValue: "assistant")
+    public static let system = RemoteMessageQuoteRole(rawValue: "system")
+    public static let user = RemoteMessageQuoteRole(rawValue: "user")
+  }
+
+  public struct RemoteMessageQuote: Codable, Sendable {
+    public var messageId: String
+    public var role: RemoteMessageQuoteRole
+    public var text: String
+
+    enum CodingKeys: String, CodingKey {
+      case messageId = "message_id"
+      case role = "role"
+      case text = "text"
+    }
+
+    public init(messageId: String, role: RemoteMessageQuoteRole, text: String) {
+      self.messageId = messageId
+      self.role = role
+      self.text = text
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(messageId, forKey: .messageId)
+      try c.encode(role, forKey: .role)
+      try c.encode(text, forKey: .text)
+    }
+  }
+
   public struct RemoteMessageSource: Codable, Sendable {
     public var kind: String
     public var tool: String
@@ -19123,6 +19172,47 @@ extension ArgusProtocol {
     }
   }
 
+  public struct RemoteQueuedMessageQuoteRole: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let assistant = RemoteQueuedMessageQuoteRole(rawValue: "assistant")
+    public static let system = RemoteQueuedMessageQuoteRole(rawValue: "system")
+    public static let user = RemoteQueuedMessageQuoteRole(rawValue: "user")
+  }
+
+  public struct RemoteQueuedMessageQuote: Codable, Sendable {
+    public var messageId: String
+    public var role: RemoteQueuedMessageQuoteRole
+    public var text: String
+
+    enum CodingKeys: String, CodingKey {
+      case messageId = "messageId"
+      case role = "role"
+      case text = "text"
+    }
+
+    public init(messageId: String, role: RemoteQueuedMessageQuoteRole, text: String) {
+      self.messageId = messageId
+      self.role = role
+      self.text = text
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(messageId, forKey: .messageId)
+      try c.encode(role, forKey: .role)
+      try c.encode(text, forKey: .text)
+    }
+  }
+
   public struct RemoteQueuedMessage: Codable, Sendable {
     public var id: String
     public var text: String
@@ -19131,6 +19221,7 @@ extension ArgusProtocol {
     public var authorUrl: String?
     public var images: [RemoteQueuedMessageImagesItem]?
     public var queuedAt: Double
+    public var quote: RemoteQueuedMessageQuote?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -19140,9 +19231,10 @@ extension ArgusProtocol {
       case authorUrl = "author_url"
       case images = "images"
       case queuedAt = "queued_at"
+      case quote = "quote"
     }
 
-    public init(id: String, text: String, displayText: String? = nil, author: String? = nil, authorUrl: String? = nil, images: [RemoteQueuedMessageImagesItem]? = nil, queuedAt: Double) {
+    public init(id: String, text: String, displayText: String? = nil, author: String? = nil, authorUrl: String? = nil, images: [RemoteQueuedMessageImagesItem]? = nil, queuedAt: Double, quote: RemoteQueuedMessageQuote? = nil) {
       self.id = id
       self.text = text
       self.displayText = displayText
@@ -19150,6 +19242,7 @@ extension ArgusProtocol {
       self.authorUrl = authorUrl
       self.images = images
       self.queuedAt = queuedAt
+      self.quote = quote
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -19161,6 +19254,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(authorUrl, forKey: .authorUrl)
       try c.encodeIfPresent(images, forKey: .images)
       try c.encode(queuedAt, forKey: .queuedAt)
+      try c.encodeIfPresent(quote, forKey: .quote)
     }
   }
 

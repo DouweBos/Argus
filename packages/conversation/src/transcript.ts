@@ -10,6 +10,7 @@ import type {
   RemoteMessage,
   RemoteMessageCommand,
   RemoteMessageNote,
+  RemoteMessageQuote,
   RemoteMessageWake,
   RemoteTask,
   RemoteTodo,

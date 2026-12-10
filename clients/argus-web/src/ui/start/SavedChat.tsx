@@ -22,6 +22,7 @@ import { useHeldSession } from "./useHeldSession";
 
 const copyOnly: MessageMenu = {
   canChange: false,
+  canReply: false,
   onCopy: (msg) => {
     const text = copyText(msg);
     if (text) {
@@ -33,6 +34,7 @@ const copyOnly: MessageMenu = {
       });
     }
   },
+  onReply: () => {},
   onEdit: () => {},
   onFork: () => {},
 };
