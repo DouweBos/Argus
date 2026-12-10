@@ -331,8 +331,13 @@ final class FakeAccountAuth: AccountAuthenticating {
   /// Clerk refuses a second sign-in while a session is live.
   func signInWithGitHub() async throws {
     if signedIn { throw URLError(.userAuthenticationRequired) }
+    if browserNeverReturns {
+      // A browser that never calls back: only cancelling ends it.
+      while true { try await Task.sleep(for: .milliseconds(10)) }
+    }
     signedIn = true
   }
+  var browserNeverReturns = false
   func sendEmailCode(_: String) async throws {}
   func verifyEmailCode(_: String) async throws { signedIn = true }
   func token() async throws -> String? { signedIn ? (reverified ? "token-reverified" : "token") : nil }

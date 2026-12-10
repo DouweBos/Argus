@@ -15,7 +15,13 @@ let package = Package(
   targets: [
     .target(
       name: "ArgusAuth",
-      dependencies: ["ArgusKit", .product(name: "ClerkKit", package: "clerk-ios")]
-    )
+      dependencies: [
+        "ArgusKit", "ArgusAuthBrowser", .product(name: "ClerkKit", package: "clerk-ios"),
+      ],
+      path: "Sources/ArgusAuth"
+    ),
+    // Objective-C: reroutes ClerkKit's web authentication session to the default browser on the Mac.
+    .target(name: "ArgusAuthBrowser", path: "Sources/ArgusAuthBrowser"),
+    .testTarget(name: "ArgusAuthTests", dependencies: ["ArgusAuth"]),
   ]
 )

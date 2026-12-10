@@ -1,4 +1,5 @@
 import AppKit
+import ArgusAuth
 import ArgusCore
 import ArgusEditor
 import ArgusMenuBar
@@ -87,6 +88,8 @@ struct ArgusDesktopApp: App {
         // Only Release builds claim `argus://` (Debug gets `argus-mac-dev`), so a dev
         // build never takes links from the installed app.
         .onOpenURL { url in
+          // A browser sign-in comes back on the bundle id's scheme, not `argus://`.
+          if BrowserSignIn.handle(url) { return }
           delegate.model.open(deepLink: url)
         }
     }

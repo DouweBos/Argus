@@ -437,6 +437,8 @@ enum MacTelemetryEvent {
   case accountLocalHost(outcome: AccountStore.LocalHostOutcome)
   /// The main window's "removed from your account" notice: Join Again, or dismissed.
   case accountRemovedNotice(action: AccountStore.NoticeAction)
+  /// A sign-in waiting on the browser was cancelled from the sign-in screen.
+  case accountSignInCancelled(provider: AccountSignInProvider)
   /// This Mac removed or renamed a member of the account.
   case accountMemberChanged(action: AccountMemberAction, role: AccountMember.Role)
   /// This Mac's name setting changed; `linked`: renamed on the account too.
@@ -599,6 +601,7 @@ enum MacTelemetryEvent {
     case .accountMemberAuth: "mac_account_member_auth"
     case .accountLocalHost: "mac_account_local_host"
     case .accountRemovedNotice: "mac_account_removed_notice"
+    case .accountSignInCancelled: "mac_account_sign_in_cancelled"
     case .accountMemberChanged: "mac_account_member_changed"
     case .deviceNameChanged: "mac_device_name_changed"
     case .paletteCommandRun: "mac_palette_command_run"
@@ -652,6 +655,8 @@ enum MacTelemetryEvent {
       ["outcome": outcome.rawValue]
     case .accountRemovedNotice(let action):
       ["action": action.rawValue]
+    case .accountSignInCancelled(let provider):
+      ["provider": provider.rawValue]
     case .quit(let hadRunningAgents):
       ["had_running_agents": hadRunningAgents]
     case .hostStarted(let restarts):

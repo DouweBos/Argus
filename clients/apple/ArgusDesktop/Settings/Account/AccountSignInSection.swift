@@ -17,7 +17,7 @@ struct AccountSignInSection: View {
         ?? "Your hosts show up in Settings → Hosts with their current addresses, and this Mac's host joins your account, so your phone reaches it without a pairing code."
     ) {
       if Self.canSignInWithApple {
-        appleButton
+        appleButton.disabled(busy)
       } else {
         Button {
           Task { await account.signIn(with: .apple) }
@@ -30,6 +30,7 @@ struct AccountSignInSection: View {
           .frame(width: 216)
         }
         .buttonStyle(.secondary)
+        .disabled(busy)
       }
       Button {
         Task { await account.signIn(with: .github) }
@@ -42,6 +43,22 @@ struct AccountSignInSection: View {
         .frame(width: 216)
       }
       .buttonStyle(.secondary)
+      .disabled(busy)
+
+      if account.isWaitingOnBrowser {
+        HStack {
+          Text("Finish signing in in your browser.")
+            .foregroundStyle(.secondary)
+          Spacer()
+          Button("Cancel") {
+            if let provider = account.signingInWith {
+              MacTelemetry.capture(.accountSignInCancelled(provider: provider))
+            }
+            account.cancelBrowserSignIn()
+          }
+            .buttonStyle(.secondary)
+        }
+      }
 
       if account.awaitingEmailCode {
         HStack {
@@ -63,6 +80,7 @@ struct AccountSignInSection: View {
           }
           .buttonStyle(.secondary)
         }
+        .disabled(busy)
       } else {
         HStack {
           TextField("you@example.com", text: $email)
@@ -72,6 +90,7 @@ struct AccountSignInSection: View {
             .buttonStyle(.accent)
             .disabled(!email.contains("@"))
         }
+        .disabled(busy)
       }
       SettingsError(text: account.error)
       if account.signInNeeded != nil, account.phase == .ready {
@@ -82,9 +101,11 @@ struct AccountSignInSection: View {
         }
       }
     }
-    .disabled(account.phase == .signingIn)
     .task { await account.prepare() }
   }
+
+  /// Everything but the browser sign-in's Cancel waits while a sign-in runs.
+  private var busy: Bool { account.phase == .signingIn }
 
   /// A spinner in place of the provider's mark while its sign-in runs.
   @ViewBuilder private func busyIcon(

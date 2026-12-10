@@ -90,6 +90,7 @@ public final class AccountStore {
   public internal(set) var awaitingEmailCode = false
   /// The way in that's running while `phase` is `.signingIn`, for its button's spinner.
   public internal(set) var signingInWith: AccountSignInProvider?
+  private var browserSignIn: Task<Void, Error>?
   /// Who is signed in, for the account header. Never sent anywhere.
   public internal(set) var profile: AccountProfile?
   /// This device asking to join an account that already has devices.
@@ -287,13 +288,31 @@ public final class AccountStore {
   public func signIn(with provider: AccountSignInProvider) async {
     guard provider != .email else { return }
     await runSignIn(provider) {
-      if provider == .apple {
-        try await self.auth.signInWithApple(idToken: nil)
-      } else {
-        try await self.auth.signInWithGitHub()
+      // Its own task, so `cancelBrowserSignIn` can stop a page that never comes back.
+      let flow = Task { @MainActor in
+        if provider == .apple {
+          try await self.auth.signInWithApple(idToken: nil)
+        } else {
+          try await self.auth.signInWithGitHub()
+        }
+      }
+      self.browserSignIn = flow
+      defer { self.browserSignIn = nil }
+      try await withTaskCancellationHandler {
+        try await flow.value
+      } onCancel: {
+        flow.cancel()
       }
     }
   }
+
+  /// Stops a sign-in waiting on the browser; the buttons come back without an error.
+  public func cancelBrowserSignIn() {
+    browserSignIn?.cancel()
+  }
+
+  /// True while a sign-in waits on a browser page, for its Cancel button.
+  public var isWaitingOnBrowser: Bool { browserSignIn != nil }
 
   /// The system Sign in with Apple button already has the identity token.
   public func signInWithApple(idToken: String) async {
@@ -342,7 +361,7 @@ public final class AccountStore {
       if !auth.isSignedIn { try await flow() }
       await refreshProfile()
     } catch {
-      self.error = Self.describe(error)
+      self.error = HostStore.isCancellation(error) ? nil : Self.describe(error)
       phase = .signedOut
       return
     }

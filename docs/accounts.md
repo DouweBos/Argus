@@ -19,6 +19,11 @@ way to connect without one.
 | Headless host | Type `login` in the `argus-host` terminal (or start it as `argus-host login`). It prints a code.                           |
 | Any browser   | Open `argus.houwert.dev/app` and sign in; a device already on the account approves it (see [In a browser](#in-a-browser)). |
 
+On the Mac, Sign in with GitHub, and Sign in with Apple in builds that sign in
+with Apple on the web, open the page in your default browser. Finish there and
+the browser hands you back to Argus. To give up, click **Cancel** next to
+_Finish signing in in your browser_, or come back to Argus without finishing.
+
 Once your iPhone or Mac is on the account, it stays on it by its own key, not
 by the sign-in: when the sign-in runs out, nothing changes and the device keeps
 syncing. A device leaves only when you sign it out, remove it from another of

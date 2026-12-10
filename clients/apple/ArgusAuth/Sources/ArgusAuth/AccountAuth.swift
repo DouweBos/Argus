@@ -1,4 +1,5 @@
 import ArgusKit
+import AuthenticationServices
 import ClerkKit
 import Foundation
 
@@ -44,14 +45,27 @@ public final class AccountAuth: AccountAuthenticating {
       try await Clerk.shared.auth.signInWithIdToken(idToken, provider: .apple)
     } else {
       // Developer ID apps can't carry the entitlement, so Apple goes through the web.
-      try await Clerk.shared.auth.signInWithOAuth(provider: .apple)
+      try await signInWithOAuth(.apple)
     }
     try await requireSession()
   }
 
   public func signInWithGitHub() async throws {
-    try await Clerk.shared.auth.signInWithOAuth(provider: .github)
+    try await signInWithOAuth(.github)
     try await requireSession()
+  }
+
+  /// Closing the page is a cancel, not an error to show.
+  private func signInWithOAuth(_ provider: OAuthProvider) async throws {
+    do {
+      #if os(macOS)
+        try await BrowserSignIn.run { try await Clerk.shared.auth.signInWithOAuth(provider: provider) }
+      #else
+        try await Clerk.shared.auth.signInWithOAuth(provider: provider)
+      #endif
+    } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+      throw CancellationError()
+    }
   }
 
   /// Sign in when the address has an account, sign up when it doesn't; either
