@@ -11,7 +11,6 @@ import {
   startLimitAutoSwitch,
   stopLimitAutoSwitch,
   applyActiveAccountToProcessEnv,
-  ensureDefaultAccountSeeded,
   startUsageWarnings,
   stopUsageWarnings,
 } from "@argus/claude-accounts";
@@ -295,11 +294,8 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
 
   configureHostClaudeAccounts();
   // Point this process (and everything inheriting its env) at the active
-  // Claude account, adopting any pre-existing `claude` login on first run.
+  // Claude account.
   applyActiveAccountToProcessEnv();
-  ensureDefaultAccountSeeded().catch((err) => {
-    log.error("Failed to seed the default Claude account:", err);
-  });
 
   startMcpServer().catch((err) => {
     log.error("Failed to start MCP server:", err);

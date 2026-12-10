@@ -51,9 +51,9 @@ public final class ArtifactPage: NSObject {
     if webView.url == nil { webView.load(URLRequest(url: url)) } else { webView.reload() }
   }
 
-  /// The CLI's own login (`default`) keeps the store sign-ins went to before accounts were split.
+  /// Each Claude account keeps its own sign-ins; with none, the shared store.
   static func dataStore(account: String?) -> WKWebsiteDataStore {
-    guard let account, account != "default" else { return .default() }
+    guard let account, !account.isEmpty else { return .default() }
     return WKWebsiteDataStore(forIdentifier: storeIdentifier(account: account))
   }
 

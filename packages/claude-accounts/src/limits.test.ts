@@ -10,9 +10,10 @@ const usage = vi.hoisted(() => ({
   } as unknown,
 }));
 vi.mock("./accounts", () => ({
-  DEFAULT_ACCOUNT_ID: "default",
-  envForAccount: () => ({}),
-  listClaudeAccounts: () => [],
+  accountNamespaceEnv: () => ({}),
+  listClaudeAccounts: () => [
+    { id: "one", account_type: "claudeai", created_at: 0 },
+  ],
 }));
 
 /** A `claude` that answers `get_usage` with 10% of the session window used. */
@@ -72,7 +73,7 @@ describe("usage limit change events", () => {
     expect(sessionUsed(events.at(-1)?.[1])).toBe(10);
 
     noteUsageRateLimitLine(
-      "default",
+      "one",
       JSON.stringify({
         type: "rate_limit_event",
         rate_limit_info: { rateLimitType: "five_hour", utilization: 0.43 },

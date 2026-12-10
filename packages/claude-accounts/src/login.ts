@@ -25,10 +25,10 @@ import {
   accountCredentialDir,
   clearAuthFailure,
   createPendingAccount,
+  accountNamespaceEnv,
   dedupeAccountByEmail,
-  DEFAULT_ACCOUNT_ID,
-  envForAccount,
   getActiveAccountId,
+  getClaudeAccount,
   removeClaudeAccount,
   syncAccountIdentity,
 } from "./accounts";
@@ -48,13 +48,17 @@ export interface ClaudeAuthStatus {
 export async function getClaudeAuthStatus(
   accountId?: string,
 ): Promise<ClaudeAuthStatus> {
+  const id = accountId ?? getActiveAccountId();
+  if (!getClaudeAccount(id)) {
+    return { loggedIn: false };
+  }
   try {
     const { stdout } = await execFileCli(
       CLAUDE_BIN,
       ["auth", "status", "--json"],
       {
         timeout: 12_000,
-        env: envForAccount(accountId ?? getActiveAccountId()),
+        env: accountNamespaceEnv(id),
       },
     );
     const parsed = JSON.parse(stdout) as Partial<ClaudeAuthStatus>;
@@ -80,9 +84,12 @@ export async function getClaudeAuthStatus(
  */
 export async function claudeLogout(accountId?: string): Promise<void> {
   const id = accountId ?? getActiveAccountId();
+  if (!getClaudeAccount(id)) {
+    throw "No Claude account to sign out of";
+  }
   await execFileCli(CLAUDE_BIN, ["auth", "logout"], {
     timeout: 12_000,
-    env: envForAccount(id),
+    env: accountNamespaceEnv(id),
   });
   emitAccountsChanged();
 }
@@ -98,7 +105,7 @@ export function emitAccountsChanged(): void {
 let loginChild: ChildProcess | null = null;
 // Account the in-flight login is authenticating, and whether it was minted for
 // this attempt (so an abandoned "add account" doesn't leave a dead entry).
-let loginAccountId = DEFAULT_ACCOUNT_ID;
+let loginAccountId = "";
 let loginAccountIsNew = false;
 // Set while we're deliberately tearing a login down (cancel / restart) so its
 // exit doesn't surface as a spurious login-result event.
@@ -150,8 +157,7 @@ function discardPendingAccount(): void {
   }
   const id = loginAccountId;
   loginAccountIsNew = false;
-  // No logout: the account never authenticated, and revoking through the CLI
-  // would fall back to the shared store and kill a live login.
+  // No logout: the account never authenticated, so there is nothing to revoke.
   removeClaudeAccount(id, { logout: false })
     .then(emitAccountsChanged)
     .catch(() => {});
@@ -179,7 +185,8 @@ function outputTail(output: string): string {
  */
 export async function claudeLoginStart(args: {
   useConsole?: boolean;
-  /** Account to authenticate. Defaults to the active one (re-login in place). */
+  /** Account to authenticate. Defaults to the active one (re-login in place),
+   *  or a new account when none is signed in. */
   accountId?: string;
   /** Set when the caller minted `accountId` for this attempt. */
   isNewAccount?: boolean;
@@ -189,13 +196,22 @@ export async function claudeLoginStart(args: {
   discardPendingAccount();
   loginSuppressed = false;
 
-  const accountId = args.accountId ?? getActiveAccountId();
-  loginAccountId = accountId;
-  loginAccountIsNew = args.isNewAccount ?? false;
-  loginNeedsCode = false;
-  if (accountId !== DEFAULT_ACCOUNT_ID) {
-    fs.mkdirSync(accountCredentialDir(accountId), { recursive: true });
+  let accountId = args.accountId ?? getActiveAccountId();
+  let isNew = args.isNewAccount ?? false;
+  if (!getClaudeAccount(accountId)) {
+    if (args.accountId !== undefined) {
+      throw `Unknown Claude account: ${accountId}`;
+    }
+    accountId = createPendingAccount(
+      args.useConsole ? "console" : "claudeai",
+    ).id;
+    isNew = true;
+    emitAccountsChanged();
   }
+  loginAccountId = accountId;
+  loginAccountIsNew = isNew;
+  loginNeedsCode = false;
+  fs.mkdirSync(accountCredentialDir(accountId), { recursive: true });
 
   const cliArgs = [
     "auth",
@@ -204,7 +220,7 @@ export async function claudeLoginStart(args: {
   ];
   const child = spawnCli(CLAUDE_BIN, cliArgs, {
     stdio: ["pipe", "pipe", "pipe"],
-    env: envForAccount(accountId),
+    env: accountNamespaceEnv(accountId),
   });
   loginChild = child;
 

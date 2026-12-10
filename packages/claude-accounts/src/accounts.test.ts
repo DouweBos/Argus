@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   accountConfigDir,
   accountFallbackOrder,
@@ -10,8 +10,8 @@ import {
   classifyRunFailure,
   classifyStreamLine,
   claudeAccountEnv,
+  accountNamespaceEnv,
   clearAuthFailure,
-  DEFAULT_ACCOUNT_ID,
   ensureAccountConfigDir,
   envForAccount,
   getActiveAccountId,
@@ -19,54 +19,86 @@ import {
   listClaudeAccounts,
   recordAuthOutcome,
   refreshAllAccountIdentities,
+  removeClaudeAccount,
   resolveAccountForSession,
   resolveSessionAccount,
   setActiveAccount,
   upsertClaudeAccount,
 } from "./accounts";
 
+const cli = vi.hoisted(() => ({
+  calls: [] as { args: string[]; env: NodeJS.ProcessEnv }[],
+}));
+vi.mock("@argus/host-kit", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  execFileCli: (
+    _bin: string,
+    args: string[],
+    opts: { env: NodeJS.ProcessEnv },
+  ) => {
+    cli.calls.push({ args, env: opts.env });
+
+    return Promise.resolve({ stdout: "{}", stderr: "" });
+  },
+}));
+
 const CREDENTIAL_ENV = "CLAUDE_SECURESTORAGE_CONFIG_DIR";
 const CONFIG_ENV = "CLAUDE_CONFIG_DIR";
+// Every variable the tests move; the real values are put back afterwards.
+const ISOLATED_ENV = [
+  "ARGUS_HOME",
+  "HOME",
+  CREDENTIAL_ENV,
+  CONFIG_ENV,
+  "ANTHROPIC_API_KEY",
+  "ANTHROPIC_AUTH_TOKEN",
+  "CLAUDE_CODE_OAUTH_TOKEN",
+  "CLAUDE_CODE_USE_BEDROCK",
+  "CLAUDE_CODE_USE_VERTEX",
+];
 
 let home: string;
-let originalHome: string | undefined;
-let originalCredentialEnv: string | undefined;
-let originalConfigEnv: string | undefined;
+let saved: Record<string, string | undefined>;
 
-// Isolate `~/.argus` per test so the store always starts empty.
+/** The CLI's global login, which no Argus account may ever point at. */
+function isGlobalNamespace(env: NodeJS.ProcessEnv): boolean {
+  return env[CREDENTIAL_ENV] === undefined || env[CONFIG_ENV] === undefined;
+}
+
+// Isolate `~/.argus` and `~` per test so the store starts empty and nothing
+// reads or writes the developer's own Claude login.
 describe("claude accounts", () => {
   beforeEach(() => {
+    saved = Object.fromEntries(ISOLATED_ENV.map((k) => [k, process.env[k]]));
+    for (const key of ISOLATED_ENV) {
+      Reflect.deleteProperty(process.env, key);
+    }
     home = fs.mkdtempSync(path.join(os.tmpdir(), "argus-accounts-"));
-    originalHome = process.env.ARGUS_HOME;
-    originalCredentialEnv = process.env[CREDENTIAL_ENV];
-    originalConfigEnv = process.env[CONFIG_ENV];
-    process.env.ARGUS_HOME = home;
-    Reflect.deleteProperty(process.env, CREDENTIAL_ENV);
-    Reflect.deleteProperty(process.env, CONFIG_ENV);
+    process.env.ARGUS_HOME = path.join(home, "argus");
+    process.env.HOME = path.join(home, "home");
+    fs.mkdirSync(process.env.HOME, { recursive: true });
+    cli.calls = [];
   });
 
   afterEach(() => {
-    if (originalHome === undefined) {
-      Reflect.deleteProperty(process.env, "ARGUS_HOME");
-    } else {
-      process.env.ARGUS_HOME = originalHome;
-    }
-    if (originalCredentialEnv === undefined) {
-      Reflect.deleteProperty(process.env, CREDENTIAL_ENV);
-    } else {
-      process.env[CREDENTIAL_ENV] = originalCredentialEnv;
-    }
-    if (originalConfigEnv === undefined) {
-      Reflect.deleteProperty(process.env, CONFIG_ENV);
-    } else {
-      process.env[CONFIG_ENV] = originalConfigEnv;
+    for (const key of ISOLATED_ENV) {
+      if (saved[key] === undefined) {
+        Reflect.deleteProperty(process.env, key);
+      } else {
+        process.env[key] = saved[key];
+      }
     }
     fs.rmSync(home, { force: true, recursive: true });
   });
 
   describe("claudeAccountEnv", () => {
-    it("leaves the default account on the CLI's own credential store", () => {
-      expect(claudeAccountEnv(DEFAULT_ACCOUNT_ID)).toEqual({});
+    it("points no account at the signed-out namespace, never the global login", () => {
+      const env = claudeAccountEnv("");
+
+      expect(isGlobalNamespace(env)).toBe(false);
+      expect(env[CREDENTIAL_ENV]?.startsWith(process.env.ARGUS_HOME!)).toBe(
+        true,
+      );
     });
 
     it("namespaces other accounts by directory", () => {
@@ -92,8 +124,10 @@ describe("claude accounts", () => {
       ).toBe(true);
     });
 
-    it("falls back to the CLI's store for a removed account", () => {
-      expect(claudeAccountEnv("gone")).toEqual({});
+    it("gives a removed account the signed-out namespace, not its own", () => {
+      const env = claudeAccountEnv("gone");
+
+      expect(env[CREDENTIAL_ENV]).toBe(claudeAccountEnv("")[CREDENTIAL_ENV]);
       expect(fs.existsSync(accountCredentialDir("gone"))).toBe(false);
     });
   });
@@ -102,12 +136,9 @@ describe("claude accounts", () => {
   // be tested against a throwaway ~/.claude instead of the developer's own.
   describe("ensureAccountConfigDir sharing", () => {
     let fakeHome: string;
-    let originalFakeHome: string | undefined;
 
     beforeEach(() => {
-      fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), "argus-home-"));
-      originalFakeHome = process.env.HOME;
-      process.env.HOME = fakeHome;
+      fakeHome = process.env.HOME!;
       fs.mkdirSync(path.join(fakeHome, ".claude"), { recursive: true });
       for (const entry of [
         ".claude.json",
@@ -117,15 +148,6 @@ describe("claude accounts", () => {
       ]) {
         fs.writeFileSync(path.join(fakeHome, ".claude", entry), "{}");
       }
-    });
-
-    afterEach(() => {
-      if (originalFakeHome === undefined) {
-        Reflect.deleteProperty(process.env, "HOME");
-      } else {
-        process.env.HOME = originalFakeHome;
-      }
-      fs.rmSync(fakeHome, { force: true, recursive: true });
     });
 
     it("links shared config but never the token or the refresh lock", () => {
@@ -191,32 +213,49 @@ describe("claude accounts", () => {
   });
 
   describe("envForAccount", () => {
-    it("clears another account's namespace for the default account", () => {
-      const env = envForAccount(DEFAULT_ACCOUNT_ID, {
+    it("never returns the global namespace for an Argus account", () => {
+      upsertClaudeAccount({ id: "abc" });
+      for (const id of ["abc", "", "gone", "default"]) {
+        const env = envForAccount(id, { PATH: "/usr/bin" });
+
+        expect(isGlobalNamespace(env)).toBe(false);
+        expect(env[CONFIG_ENV]?.startsWith(process.env.ARGUS_HOME!)).toBe(true);
+        expect(env.PATH).toBe("/usr/bin");
+      }
+    });
+
+    it("replaces another account's inherited namespace", () => {
+      upsertClaudeAccount({ id: "abc" });
+      const env = envForAccount("abc", {
         [CREDENTIAL_ENV]: accountCredentialDir("other"),
         [CONFIG_ENV]: accountConfigDir("other"),
-        PATH: "/usr/bin",
       });
-
-      expect(env[CREDENTIAL_ENV]).toBeUndefined();
-      expect(env[CONFIG_ENV]).toBeUndefined();
-      expect(env.PATH).toBe("/usr/bin");
-    });
-
-    it("leaves a config dir the user set themselves alone", () => {
-      const env = envForAccount(DEFAULT_ACCOUNT_ID, {
-        [CONFIG_ENV]: "/somewhere/else",
-      });
-
-      expect(env[CONFIG_ENV]).toBe("/somewhere/else");
-    });
-
-    it("overwrites an inherited namespace for a pinned account", () => {
-      upsertClaudeAccount({ id: "abc" });
-      const env = envForAccount("abc", { [CONFIG_ENV]: "/somewhere/else" });
 
       expect(env[CREDENTIAL_ENV]).toBe(accountCredentialDir("abc"));
       expect(env[CONFIG_ENV]).toBe(accountConfigDir("abc"));
+    });
+
+    it("adds nothing of its own when the user set their own credentials", () => {
+      upsertClaudeAccount({ id: "abc" });
+
+      expect(envForAccount("abc", { [CONFIG_ENV]: "/somewhere/else" })).toEqual(
+        { [CONFIG_ENV]: "/somewhere/else" },
+      );
+      expect(envForAccount("abc", { ANTHROPIC_API_KEY: "sk-test" })).toEqual({
+        ANTHROPIC_API_KEY: "sk-test",
+      });
+    });
+
+    it("manages an account in its own namespace even with the user's credentials set", () => {
+      upsertClaudeAccount({ id: "abc" });
+      const env = accountNamespaceEnv("abc", {
+        [CONFIG_ENV]: "/somewhere/else",
+        ANTHROPIC_API_KEY: "sk-test",
+      });
+
+      expect(env[CREDENTIAL_ENV]).toBe(accountCredentialDir("abc"));
+      expect(env[CONFIG_ENV]).toBe(accountConfigDir("abc"));
+      expect(env.ANTHROPIC_API_KEY).toBeUndefined();
     });
 
     it("names the shared plugins dir by its own path for every account", () => {
@@ -228,16 +267,10 @@ describe("claude accounts", () => {
       );
     });
 
-    it("clears its plugins dir for the default account but keeps the user's", () => {
-      const ours = path.join(os.homedir(), ".claude", "plugins");
-
+    it("keeps a plugins dir the user set alongside their own credentials", () => {
       expect(
-        envForAccount(DEFAULT_ACCOUNT_ID, {
-          CLAUDE_CODE_PLUGIN_CACHE_DIR: ours,
-        }).CLAUDE_CODE_PLUGIN_CACHE_DIR,
-      ).toBeUndefined();
-      expect(
-        envForAccount(DEFAULT_ACCOUNT_ID, {
+        envForAccount("abc", {
+          [CONFIG_ENV]: "/mine",
           CLAUDE_CODE_PLUGIN_CACHE_DIR: "/somewhere/else",
         }).CLAUDE_CODE_PLUGIN_CACHE_DIR,
       ).toBe("/somewhere/else");
@@ -266,8 +299,29 @@ describe("claude accounts", () => {
       });
     });
 
-    it("falls back to the default when the active account is gone", () => {
-      expect(getActiveAccountId()).toBe(DEFAULT_ACCOUNT_ID);
+    it("has no active account while none is signed in", () => {
+      expect(getActiveAccountId()).toBe("");
+    });
+
+    it("drops a legacy default entry on read without calling the CLI", () => {
+      const file = path.join(process.env.ARGUS_HOME!, "claude-accounts.json");
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(
+        file,
+        JSON.stringify({
+          version: 1,
+          active_id: "default",
+          accounts: [
+            { id: "default", account_type: "claudeai", created_at: 1 },
+            { id: "work", account_type: "claudeai", created_at: 2 },
+          ],
+        }),
+      );
+
+      expect(listClaudeAccounts().map((a) => a.id)).toEqual(["work"]);
+      expect(getActiveAccountId()).toBe("work");
+      expect(getClaudeAccount("default")).toBeUndefined();
+      expect(cli.calls).toEqual([]);
     });
 
     it("rejects an unknown active account", () => {
@@ -285,13 +339,49 @@ describe("claude accounts", () => {
       expect(process.env[CONFIG_ENV]).toBe(accountConfigDir("one"));
     });
 
-    it("clears the namespace for the default account", () => {
-      upsertClaudeAccount({ id: DEFAULT_ACCOUNT_ID });
+    it("points at the signed-out namespace with no account", () => {
       process.env[CREDENTIAL_ENV] = accountCredentialDir("stale");
-      setActiveAccount(DEFAULT_ACCOUNT_ID);
       applyActiveAccountToProcessEnv();
 
+      expect(process.env[CREDENTIAL_ENV]).toBe(
+        claudeAccountEnv("")[CREDENTIAL_ENV],
+      );
+    });
+
+    it("leaves a config dir the user set themselves alone", () => {
+      upsertClaudeAccount({ id: "one" });
+      process.env[CONFIG_ENV] = "/somewhere/else";
+      applyActiveAccountToProcessEnv();
+
+      expect(process.env[CONFIG_ENV]).toBe("/somewhere/else");
       expect(process.env[CREDENTIAL_ENV]).toBeUndefined();
+    });
+  });
+
+  describe("removeClaudeAccount", () => {
+    it("logs out only the account's own namespace", async () => {
+      upsertClaudeAccount({ id: "one" });
+      upsertClaudeAccount({ id: "two" });
+      process.env.ANTHROPIC_API_KEY = "sk-test";
+
+      await removeClaudeAccount("one");
+
+      expect(cli.calls).toHaveLength(1);
+      expect(cli.calls[0]?.args).toEqual(["auth", "logout"]);
+      expect(cli.calls[0]?.env[CREDENTIAL_ENV]).toBe(
+        accountCredentialDir("one"),
+      );
+      expect(cli.calls[0]?.env[CONFIG_ENV]).toBe(accountConfigDir("one"));
+      expect(cli.calls[0]?.env.ANTHROPIC_API_KEY).toBeUndefined();
+      expect(getActiveAccountId()).toBe("two");
+    });
+
+    it("never runs the CLI for an account it doesn't know", async () => {
+      await removeClaudeAccount("default");
+      await removeClaudeAccount("");
+
+      expect(cli.calls).toEqual([]);
+      expect(fs.existsSync(process.env.ARGUS_HOME!)).toBe(true);
     });
   });
 
@@ -519,9 +609,7 @@ describe("claude accounts", () => {
     });
 
     it("falls back to the preferred id with no stored accounts", () => {
-      expect(accountFallbackOrder(DEFAULT_ACCOUNT_ID)).toEqual([
-        DEFAULT_ACCOUNT_ID,
-      ]);
+      expect(accountFallbackOrder("")).toEqual([""]);
     });
   });
 });

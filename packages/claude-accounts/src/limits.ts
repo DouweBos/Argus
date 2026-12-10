@@ -13,8 +13,7 @@ import type {
 import { spawn } from "node:child_process";
 import os from "node:os";
 import {
-  DEFAULT_ACCOUNT_ID,
-  envForAccount,
+  accountNamespaceEnv,
   listClaudeAccounts,
   type ClaudeAccount,
 } from "./accounts";
@@ -55,7 +54,7 @@ function labelFor(account: ClaudeAccount | undefined): string {
 
 /** Run `get_usage` against one account and return the raw response. */
 export function requestUsage(accountId: string): Promise<unknown> {
-  const env = envForAccount(accountId);
+  const env = accountNamespaceEnv(accountId);
   for (const key of GATEWAY_ENV) {
     Reflect.deleteProperty(env, key);
   }
@@ -232,15 +231,9 @@ function limitsFor(
 export async function getClaudeUsageLimits(
   refresh = false,
 ): Promise<ClaudeUsageLimits> {
-  const accounts = listClaudeAccounts();
-  const targets: [ClaudeAccount | undefined, string][] =
-    accounts.length > 0
-      ? accounts.map((a) => [a, a.id])
-      : [[undefined, DEFAULT_ACCOUNT_ID]];
-
   return {
     accounts: await Promise.all(
-      targets.map(([a, id]) => limitsFor(a, id, refresh)),
+      listClaudeAccounts().map((a) => limitsFor(a, a.id, refresh)),
     ),
   };
 }

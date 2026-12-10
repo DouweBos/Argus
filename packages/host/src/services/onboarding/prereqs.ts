@@ -136,8 +136,6 @@ async function checkClaudeAuth(): Promise<PrereqResult> {
 
     return account?.needs_reauth ? "reauth" : "unknown";
   };
-  // The selected account may have no row at all (the CLI's own sign-in), in
-  // which case only the probe says anything about it.
   const selected = stands(active);
   const usable = accounts.filter((a) => stands(a) === "ok").length;
   if (selected === "ok") {

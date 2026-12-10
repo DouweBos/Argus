@@ -21,8 +21,10 @@
  * `.claude.json` plus symlinks back to everything in `~/.claude` (settings,
  * CLAUDE.md, plugins, `projects/` transcripts) so the rest stays shared.
  *
- * The reserved id `default` sets no env var at all, i.e. it is whatever account
- * `claude` was already logged into before Argus grew this feature.
+ * Argus never runs the CLI against its global login (`~/.claude.json` and the
+ * un-namespaced keychain item): other apps and the user's terminal share it, so
+ * signing in or out there would sign them in or out too. With no account (or an
+ * unknown one) the CLI gets an empty namespace of its own and reports signed out.
  */
 
 import { CLAUDE_BIN } from "@argus/agent-runner";
@@ -38,9 +40,21 @@ const CREDENTIAL_ENV = "CLAUDE_SECURESTORAGE_CONFIG_DIR";
 const CONFIG_ENV = "CLAUDE_CONFIG_DIR";
 const PLUGIN_ENV = "CLAUDE_CODE_PLUGIN_CACHE_DIR";
 const ACCOUNT_ENV_KEYS = [CREDENTIAL_ENV, CONFIG_ENV, PLUGIN_ENV];
-
-/** Id of the pre-existing `~/.claude` login. Sets no credential env var. */
-export const DEFAULT_ACCOUNT_ID = "default";
+/**
+ * Credentials the user configured for the CLI themselves. Any of these set by
+ * hand means the CLI authenticates their way, so Argus adds nothing of its own.
+ */
+const USER_AUTH_ENV = [
+  "ANTHROPIC_API_KEY",
+  "ANTHROPIC_AUTH_TOKEN",
+  "CLAUDE_CODE_OAUTH_TOKEN",
+  "CLAUDE_CODE_USE_BEDROCK",
+  "CLAUDE_CODE_USE_VERTEX",
+];
+/** The namespace the CLI runs in when no Argus account applies: never signed in. */
+const SIGNED_OUT_DIR = "signed-out";
+/** Ids older Argus versions used for the global `claude` login, dropped on read. */
+const LEGACY_IDS = new Set(["default"]);
 
 export interface ClaudeAccount {
   id: string;
@@ -72,7 +86,7 @@ function filePath(): string {
 function emptyFile(): ClaudeAccountsFile {
   return {
     version: SCHEMA_VERSION,
-    active_id: DEFAULT_ACCOUNT_ID,
+    active_id: "",
     accounts: [],
   };
 }
@@ -91,10 +105,15 @@ function readFile(): ClaudeAccountsFile {
       return emptyFile();
     }
 
+    // The legacy global-login entry goes without a logout: its credentials
+    // belong to the `claude` CLI, not to Argus.
+    const accounts = parsed.accounts.filter((a) => !LEGACY_IDS.has(a.id));
+    const activeKnown = accounts.some((a) => a.id === parsed.active_id);
+
     return {
       version: SCHEMA_VERSION,
-      active_id: parsed.active_id || DEFAULT_ACCOUNT_ID,
-      accounts: parsed.accounts,
+      active_id: activeKnown ? parsed.active_id : (accounts[0]?.id ?? ""),
+      accounts,
     };
   } catch (e) {
     warn("Failed to parse claude-accounts.json:", e);
@@ -134,6 +153,10 @@ function sharedPluginsDir(): string {
   return path.join(sharedClaudeDir(), "plugins");
 }
 
+function signedOutDir(): string {
+  return path.join(accountsRootDir(), SIGNED_OUT_DIR);
+}
+
 /** Whether Argus set this env value, so it may replace or clear it. */
 function isOurs(key: string, value: string | undefined): boolean {
   if (value === undefined) {
@@ -170,7 +193,10 @@ function isNeverShared(entry: string): boolean {
  * account's token on its first run.
  */
 export function ensureAccountConfigDir(id: string): string {
-  const dir = accountConfigDir(id);
+  return ensureConfigDir(accountConfigDir(id));
+}
+
+function ensureConfigDir(dir: string): string {
   fs.mkdirSync(dir, { recursive: true });
 
   const configFile = path.join(dir, ".claude.json");
@@ -235,39 +261,71 @@ function seedConfigJson(): string {
 
 /**
  * Env overlay that points the Claude CLI at this account's credentials and
- * config. Empty for the default account, which uses the CLI's own stores.
+ * config. An unknown id (none signed in, or a removed account) gets the shared
+ * signed-out namespace, so the CLI asks for a sign-in instead of quietly using
+ * the global `claude` login.
  */
 export function claudeAccountEnv(id: string): Record<string, string> {
-  // An id we don't know is a removed account — pointing the CLI at its
-  // namespace would recreate an empty one and every run would 401.
-  if (id === DEFAULT_ACCOUNT_ID || !getClaudeAccount(id)) {
-    return {};
-  }
+  const known = getClaudeAccount(id) !== undefined;
+  const credentialDir = known ? accountCredentialDir(id) : signedOutDir();
+  const configDir = known
+    ? ensureAccountConfigDir(id)
+    : ensureConfigDir(path.join(signedOutDir(), "config"));
 
   return {
-    [CREDENTIAL_ENV]: accountCredentialDir(id),
-    [CONFIG_ENV]: ensureAccountConfigDir(id),
+    [CREDENTIAL_ENV]: credentialDir,
+    [CONFIG_ENV]: configDir,
     // The CLI records absolute plugin paths and refuses any spelled through
     // another config dir, so every account must name the shared dir the same way.
     [PLUGIN_ENV]: sharedPluginsDir(),
   };
 }
 
+/** Whether the user pointed the CLI at credentials of their own in this env. */
+function userOwnsAuth(env: NodeJS.ProcessEnv): boolean {
+  return (
+    [CREDENTIAL_ENV, CONFIG_ENV].some(
+      (key) => env[key] !== undefined && !isOurs(key, env[key]),
+    ) || USER_AUTH_ENV.some((key) => Boolean(env[key]))
+  );
+}
+
+function withoutOurs(base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const env = { ...base };
+  for (const key of ACCOUNT_ENV_KEYS) {
+    if (isOurs(key, env[key])) {
+      Reflect.deleteProperty(env, key);
+    }
+  }
+
+  return env;
+}
+
 /**
- * Build a child env for the given account. Always clears the inherited
- * credential and config vars first so the default account doesn't silently pick
- * up the globally active one.
+ * Build a child env for an agent or terminal on the given account. Clears what
+ * Argus set before, then points the CLI at the account's namespace — unless the
+ * user configured credentials of their own, which are theirs to keep.
  */
 export function envForAccount(
   id: string,
   base: NodeJS.ProcessEnv = process.env,
 ): NodeJS.ProcessEnv {
-  const env = { ...base };
-  // Only ours — a value the user set themselves is theirs to keep.
-  for (const key of ACCOUNT_ENV_KEYS) {
-    if (isOurs(key, env[key])) {
-      Reflect.deleteProperty(env, key);
-    }
+  const env = withoutOurs(base);
+
+  return userOwnsAuth(env) ? env : Object.assign(env, claudeAccountEnv(id));
+}
+
+/**
+ * Env for managing one account (sign in, sign out, identity, usage): always the
+ * account's own namespace, never the user's credentials or the global login.
+ */
+export function accountNamespaceEnv(
+  id: string,
+  base: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+  const env = withoutOurs(base);
+  for (const key of [CREDENTIAL_ENV, CONFIG_ENV, ...USER_AUTH_ENV]) {
+    Reflect.deleteProperty(env, key);
   }
 
   return Object.assign(env, claudeAccountEnv(id));
@@ -406,8 +464,7 @@ export function listClaudeAccounts(): ClaudeAccount[] {
 /**
  * Re-read every account's identity from its own config before listing. Reading
  * a local file is cheap enough to do on every fetch, which keeps the switcher
- * honest when something outside Argus — a plain `claude` login in a terminal —
- * rewrites the default account's identity underneath us.
+ * honest when the CLI rewrites an account's identity underneath us.
  */
 export function refreshAllAccountIdentities(): ClaudeAccount[] {
   for (const account of readFile().accounts) {
@@ -424,11 +481,9 @@ export function refreshAllAccountIdentities(): ClaudeAccount[] {
   return listClaudeAccounts();
 }
 
+/** The active account's id; empty while no account is signed in. */
 export function getActiveAccountId(): string {
-  const file = readFile();
-  const exists = file.accounts.some((a) => a.id === file.active_id);
-
-  return exists ? file.active_id : DEFAULT_ACCOUNT_ID;
+  return readFile().active_id;
 }
 
 export function getClaudeAccount(id: string): ClaudeAccount | undefined {
@@ -440,7 +495,9 @@ export function getClaudeAccount(id: string): ClaudeAccount | undefined {
  * -p` calls, prereq checks, terminals) at the active account.
  */
 export function applyActiveAccountToProcessEnv(): void {
-  const env = claudeAccountEnv(getActiveAccountId());
+  const env = userOwnsAuth(withoutOurs(process.env))
+    ? {}
+    : claudeAccountEnv(getActiveAccountId());
   for (const key of ACCOUNT_ENV_KEYS) {
     const dir = env[key];
     if (dir) {
@@ -500,10 +557,7 @@ export function renameClaudeAccount(id: string, label: string): ClaudeAccount {
  * the account became someone else.
  */
 function identityFromConfig(id: string): Partial<ClaudeAccount> {
-  const file =
-    id === DEFAULT_ACCOUNT_ID
-      ? path.join(os.homedir(), ".claude.json")
-      : path.join(accountConfigDir(id), ".claude.json");
+  const file = path.join(accountConfigDir(id), ".claude.json");
 
   let account: Record<string, unknown>;
   try {
@@ -545,7 +599,7 @@ export async function syncAccountIdentity(
     const { stdout } = await execFileCli(
       CLAUDE_BIN,
       ["auth", "status", "--json"],
-      { timeout: 12_000, env: envForAccount(id) },
+      { timeout: 12_000, env: accountNamespaceEnv(id) },
     );
     parsed = JSON.parse(stdout) as Record<string, unknown>;
   } catch {
@@ -578,21 +632,19 @@ export async function syncAccountIdentity(
 /**
  * Log out of an account and forget it: drops the CLI credentials for its
  * namespace, removes the directory, and picks a new active account if needed.
- * The default account is logged out but kept in the list — it represents the
- * CLI's own store, which always exists.
  */
 export async function removeClaudeAccount(
   id: string,
   opts: { logout?: boolean } = {},
 ): Promise<void> {
-  // `auth logout` revokes the token server-side. Skip it for an account that
-  // never authenticated — there is nothing of its own to revoke, and the CLI
-  // would fall back to the shared store and kill a live login instead.
-  if (opts.logout ?? true) {
+  // Only an account we know has a namespace of its own to sign out of or delete.
+  const known = getClaudeAccount(id) !== undefined;
+  // `auth logout` revokes the token server-side; skipped for one that never authenticated.
+  if ((opts.logout ?? true) && known) {
     try {
       await execFileCli(CLAUDE_BIN, ["auth", "logout"], {
         timeout: 12_000,
-        env: envForAccount(id),
+        env: accountNamespaceEnv(id),
       });
     } catch (e) {
       // Already logged out, or the CLI is missing — the entry still goes.
@@ -600,14 +652,14 @@ export async function removeClaudeAccount(
     }
   }
 
-  if (id !== DEFAULT_ACCOUNT_ID) {
+  if (known) {
     fs.rmSync(accountCredentialDir(id), { force: true, recursive: true });
   }
 
   const file = readFile();
   file.accounts = file.accounts.filter((a) => a.id !== id);
   if (file.active_id === id) {
-    file.active_id = file.accounts[0]?.id ?? DEFAULT_ACCOUNT_ID;
+    file.active_id = file.accounts[0]?.id ?? "";
   }
   writeFile(file);
   applyActiveAccountToProcessEnv();
@@ -650,41 +702,13 @@ export async function dedupeAccountByEmail(id: string): Promise<string> {
   }
   writeFile(file);
 
-  if (duplicate.id !== DEFAULT_ACCOUNT_ID) {
-    fs.rmSync(accountCredentialDir(duplicate.id), {
-      force: true,
-      recursive: true,
-    });
-  }
+  fs.rmSync(accountCredentialDir(duplicate.id), {
+    force: true,
+    recursive: true,
+  });
   applyActiveAccountToProcessEnv();
 
   return id;
-}
-
-/**
- * Adopt the pre-existing `claude` login as the `default` account on first run,
- * so upgrading users never have to re-authenticate.
- */
-export async function ensureDefaultAccountSeeded(): Promise<void> {
-  const file = readFile();
-  if (file.accounts.length > 0) {
-    return;
-  }
-
-  const seeded = upsertClaudeAccount({
-    id: DEFAULT_ACCOUNT_ID,
-    account_type: "claudeai",
-  });
-  setActiveAccount(seeded.id);
-
-  // Drop the placeholder again if the CLI turns out not to be logged in.
-  if (!(await syncAccountIdentity(DEFAULT_ACCOUNT_ID))) {
-    const current = readFile();
-    current.accounts = current.accounts.filter(
-      (a) => a.id !== DEFAULT_ACCOUNT_ID,
-    );
-    writeFile(current);
-  }
 }
 
 /** The account a session's agents and terminals should authenticate as. */

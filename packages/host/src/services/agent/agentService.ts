@@ -799,8 +799,8 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
 
   // Build env. Conductor shim on PATH; resolver URL/token for lazy device
   // acquisition; long MCP timeouts so wait_for_agent etc. don't time out.
-  // `envForAccount` also clears an inherited credential dir, so a session
-  // pinned to the default account isn't dragged onto the globally active one.
+  // `envForAccount` replaces an inherited credential dir, so a session pinned
+  // to one account isn't dragged onto the active one.
   const env = envForAccount(accountId);
   prependEnvPath(env, getConductorBinDir());
   env.ARGUS_AGENT_ID = agentId;

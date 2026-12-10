@@ -1,7 +1,7 @@
 import type { AgentSession } from "./models";
 import type { Session } from "../session/models";
 import type { LlmRunner } from "@argus/agent-runner";
-import { DEFAULT_ACCOUNT_ID, getClaudeAccount } from "@argus/claude-accounts";
+import { getClaudeAccount } from "@argus/claude-accounts";
 import { existsSync } from "node:fs";
 import { appState } from "../../state";
 import { getRunnerById } from "../llm/registry";
@@ -30,7 +30,7 @@ export function pausedSpawn(paused: AgentSession): {
   }
   const accountId =
     paused.accountId ?? accountForSession(argusSession).accountId;
-  if (accountId !== DEFAULT_ACCOUNT_ID && !getClaudeAccount(accountId)) {
+  if (paused.accountId && !getClaudeAccount(paused.accountId)) {
     throw "The account it ran on was removed. Pick another account for this chat";
   }
 

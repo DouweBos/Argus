@@ -107,7 +107,7 @@ public enum SetupChecks {
         installURL: "https://docs.claude.com/en/docs/claude-code/quickstart")
     case .claudeAuth:
       Meta(
-        title: "Claude authentication", installCommand: "claude login", installLabel: "Sign-in help",
+        title: "Claude authentication", installCommand: nil, installLabel: "Sign-in help",
         installURL: "https://docs.claude.com/en/docs/claude-code/quickstart")
     case .gitCli:
       Meta(

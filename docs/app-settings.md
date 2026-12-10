@@ -67,10 +67,14 @@ another in parallel. Sessions default to _Follow app default_. Picking an accoun
 chat's agent onto it and carries the conversation over; an agent in the middle
 of a turn moves as soon as that turn ends.
 
-Your first account is adopted from whatever `claude` was already logged into, so
-upgrading Argus never costs you a re-authentication.
+Argus's Claude accounts are its own: they never share the login of the
+`claude` command line tool, so signing in or out here doesn't affect Claude in
+your terminal, and the reverse. Until you sign in to one, Claude agents and the
+`claude` command in Argus's terminals report that you're signed out. If you set
+`CLAUDE_CONFIG_DIR`, `ANTHROPIC_API_KEY` or a similar credential in the
+environment Argus starts from, agents and terminals use yours instead.
 
-Additional accounts store their credentials under
+Each account stores its credentials under
 `~/.argus/claude-accounts/<id>/`, alongside their own copy of the Claude CLI's
 `.claude.json` so each account carries its own identity and organization. The
 location is part of how the credentials are keyed, so moving or renaming
