@@ -119,7 +119,7 @@ internal fun HomePage() {
   Story("Session rows") {
     SidebarSectionHeader("Needs you")
     SessionRow(session("s1", "fix-merge", "Fix the flaky merge test"), listOf(agent("s1", RemoteAgentStatusStatus.requiresAction, 3)), git = git, detailed = true)
-    SessionRow(session("s2", "start-composer", "Unify the start composer", pr = SessionPullRequestState.open), listOf(agent("s2", RemoteAgentStatusStatus.running, 1)))
+    SessionRow(session("s2", "start-composer", "Unify the start composer", pr = SessionPullRequestState.open).copy(stackLayers = 3), listOf(agent("s2", RemoteAgentStatusStatus.running, 1)))
     SessionRow(session("s3", "stack-child", "Stacked follow-up"), emptyList(), indent = 1, stacked = true, caption = "On top of start-composer")
     SessionRow(session("s4", "setup", "Setting up a worktree", status = RemoteSessionStatus.initializing), emptyList())
     SessionRow(session("s5", "broken", status = RemoteSessionStatus.error).copy(setupError = "npm install failed"), emptyList())

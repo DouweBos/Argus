@@ -37,6 +37,7 @@ data class ArgusConfigDraft(
   val deeplinks: List<Deeplink> = emptyList(),
   val protectedBranches: List<Item> = emptyList(),
   val protectDefaultBranch: Boolean = false,
+  val oneSessionPerStack: Boolean = true,
   val defaultBaseBranch: String = "",
   val autoFetchMinutes: Int = 0,
   val releaseNotes: List<ReleasePattern> = emptyList(),
@@ -125,6 +126,7 @@ data class ArgusConfigDraft(
     set("auto_switch_account_on_limit", if (autoSwitchAccountOnLimit) JsonPrimitive(true) else null)
     set("protected_branches", nonEmpty(protectedBranches.map { it.value }.filter { it.isNotEmpty() }.map(::JsonPrimitive)))
     set("protect_default_branch", if (protectDefaultBranch) JsonPrimitive(true) else null)
+    set("one_session_per_stack", if (oneSessionPerStack) null else JsonPrimitive(false))
     set("default_base_branch", trimmed(defaultBaseBranch))
     set("single_runtime", if (singleRuntime) JsonPrimitive(true) else null)
     set("auto_fetch_minutes", if (autoFetchMinutes > 0) JsonPrimitive(autoFetchMinutes) else null)
@@ -173,6 +175,7 @@ data class ArgusConfigDraft(
       "simulator_deeplinks", "auto_continue_on_limit", "auto_switch_account_on_limit", "protected_branches",
       "protect_default_branch", "default_base_branch", "single_runtime", "auto_fetch_minutes", "release_note_patterns",
       "llm", "tools", "automations", "worktree_pool", "disk_cleanup", "new_agent_workspace",
+      "one_session_per_stack",
     )
 
     /** Settings Argus no longer reads; saving drops them. */
@@ -212,6 +215,7 @@ data class ArgusConfigDraft(
         deeplinks = deeplinks(raw["simulator_deeplinks"]),
         protectedBranches = strings(raw["protected_branches"]).map { Item(it) },
         protectDefaultBranch = raw["protect_default_branch"].bool ?: false,
+        oneSessionPerStack = raw["one_session_per_stack"].bool ?: true,
         defaultBaseBranch = raw["default_base_branch"].str.orEmpty(),
         autoFetchMinutes = ((raw["auto_fetch_minutes"] as? JsonPrimitive)?.let { it.intOrNull ?: it.doubleOrNull?.toInt() } ?: 0).coerceAtLeast(0),
         releaseNotes = ((raw["release_note_patterns"] as? JsonArray) ?: JsonArray(emptyList())).mapNotNull(::releasePattern),

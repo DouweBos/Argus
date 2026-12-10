@@ -45,7 +45,8 @@ extension GalleryFixtures {
       session("s-root", branch: "main", kind: "project_root"),
       session(
         "s-pr", branch: "watch-pr-tool", name: "Watch pull request tool", pr: (412, "open"),
-        extra: ["workflow_status": "in_review", "status_note": "Waiting on CI"]),
+        // One layer of a four-branch stack held in this session.
+        extra: ["workflow_status": "in_review", "status_note": "Waiting on CI", "stack_layers": 4]),
       session(
         "s-long", branch: "douwe/rework-the-onboarding-flow-for-new-machines",
         name: "Rework the onboarding flow so a brand new machine gets from download to first agent in one go",
@@ -226,6 +227,7 @@ extension GalleryFixtures {
       ArgusProtocol.Commands.ProposalsList.name: "[]",
       ArgusProtocol.Commands.AutomationRunsList.name: GalleryJSON.encode(runs),
       RemoteMethod.sessionsGitStatus.rawValue: gitStatus(ahead: 0),
+      RemoteMethod.sessionsStack.rawValue: GalleryJSON.encode(["stack": ["trunk": "main", "layers": branchStackLayers]]),
       "integrations.list": GalleryJSON.encode(["integrations": []]),
       RemoteMethod.devicesList.rawValue: GalleryJSON.encode(["devices": []]),
       RemoteMethod.sessionsMergeBlockers.rawValue: GalleryJSON.encode(["blockers": []]),

@@ -98,6 +98,14 @@ public struct SessionRow: View {
             .help(status.title)
         }
         if let git { SyncCounts(status: git, font: Self.detailFont) }
+        if let layers = session.stackLayers, layers > 1 {
+          Label("\(layers)", systemImage: "square.stack.3d.up")
+            .labelStyle(StackLayersLabelStyle())
+            .font(Self.detailFont.monospacedDigit())
+            .foregroundStyle(selected ? AnyShapeStyle(.secondary) : AnyShapeStyle(theme.textMuted))
+            .help("\(layers) layers in its branch stack")
+            .accessibilityLabel("\(layers) stack layers")
+        }
         if let pullRequest = session.pullRequest {
           PullRequestStateIcon(pullRequest, size: Self.prIconSize, watching: session.pullRequestWatched == true)
             #if os(macOS)
@@ -146,6 +154,16 @@ public struct SessionRow: View {
     private static var titleFont: Font { .scaled(size: 13) }
     private static var detailFont: Font { .scaled(size: 11) }
   #endif
+}
+
+/// A compact icon-then-count label, as the row's other trailing counts read.
+private struct StackLayersLabelStyle: LabelStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    HStack(spacing: 2) {
+      configuration.icon
+      configuration.title
+    }
+  }
 }
 
 /// A `SessionFact`'s value: plain, a monospaced ref, change counts, an age or a pull request link.

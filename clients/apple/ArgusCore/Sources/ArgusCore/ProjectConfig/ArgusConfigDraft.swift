@@ -42,6 +42,8 @@ public struct ArgusConfigDraft: Equatable, Sendable {
   public var protectedBranches: [ListItem] = []
   /// The repo's default branch is protected too, and never pushed from Argus.
   public var protectDefaultBranch = false
+  /// Agents asking for a session on another session's stack layer are sent to that session.
+  public var oneSessionPerStack = true
   public var defaultBaseBranch = ""
   public var autoFetchMinutes = 0
   public var releaseNotes: [ReleasePattern] = []

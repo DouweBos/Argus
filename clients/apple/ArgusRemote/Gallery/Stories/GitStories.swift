@@ -36,6 +36,14 @@
         ) {
           ChangesView(sessionId: worktree, label: "Merge strategy", mode: "pull_request")
         },
+        // A layer of a four-branch stack: one needs a restack, one sits on a merged parent.
+        GalleryStory(
+          "git/changes/branch-stack",
+          fixtures: fixtures(worktree).merging(GalleryFixtures.gitBranchStack(sessionId: worktree)) { _, stack in stack },
+          setup: sessions
+        ) {
+          ChangesView(sessionId: worktree, label: "Merge strategy", mode: SessionDiffScope.layer(GalleryGit.branch).mode)
+        },
         GalleryStory("timeline", fixtures: fixtures(worktree), setup: sessions) {
           SessionTimelineView(sessionId: worktree, label: "Merge strategy")
         },

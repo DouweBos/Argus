@@ -231,7 +231,7 @@ enum ProjectSettingsSection: String, Identifiable, Hashable, CaseIterable {
     case .terminals: ["terminals"]
     case .browser: ["browser_url", "browser_presets"]
     case .deeplinks: ["simulator_deeplinks"]
-    case .branchProtection: ["protected_branches", "protect_default_branch", "default_base_branch", "auto_fetch_minutes"]
+    case .branchProtection: ["protected_branches", "protect_default_branch", "one_session_per_stack", "default_base_branch", "auto_fetch_minutes"]
     case .releaseNotes: ["release_note_patterns"]
     case .agent: ["new_agent_workspace", "auto_continue_on_limit", "auto_switch_account_on_limit"]
     case .llm: ["llm"]

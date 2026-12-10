@@ -17,6 +17,8 @@ struct ChangesView: View {
   /// What the diff covers, as `SessionDiffScope.mode`: a branch, the working copy, an agent turn or the pull request.
   @State private var mode: String
   @State private var turns: [SessionTurn] = []
+  /// The branch stack the checkout belongs to; nil when it stands alone.
+  @State private var stack: SessionBranchStack?
   @State private var diff: String?
   /// The pull request scope's pushed head, and whether the worktree has moved past it.
   @State private var pushed: ScopedDiff?
@@ -43,8 +45,10 @@ struct ChangesView: View {
       SegmentedControl(
         value: segment,
         options: [("branch", "Branch"), ("working", "Uncommitted"), ("turn", "Last turn")]
+          + (stack == nil ? [] : [("stack", "Stack")])
           + (pullRequest.map { [("pull_request", "PR #\($0.number)")] } ?? []))
       if isTurn { turnPicker }
+      if isStack, let stack { stackPicker(stack) }
       if mode == "pull_request", let pushed, let head = pushed.headSha {
         MutedText(
           pushed.moved ? "At \(head.prefix(7)) · the agent has changed things since this push" : "At \(head.prefix(7)), as pushed",
@@ -159,12 +163,14 @@ struct ChangesView: View {
   }
 
   private var isTurn: Bool { mode.hasPrefix("turn") }
+  private var isStack: Bool { mode == "stack" || mode.hasPrefix("layer:") }
+  private var segmentMode: String { isTurn ? "turn" : isStack ? "stack" : mode }
 
   private var pullRequest: RemoteSessionPullRequest? { host.session(id: sessionId)?.reviewablePullRequest }
 
   /// The segments pick a kind of scope; a pinned turn still sits under Last turn.
   private var segment: Binding<String> {
-    Binding(get: { isTurn ? "turn" : mode }, set: { if $0 != (isTurn ? "turn" : mode) { mode = $0 } })
+    Binding(get: { segmentMode }, set: { if $0 != segmentMode { mode = $0 } })
   }
 
   private var scope: SessionDiffScope { SessionDiffScope(mode: mode, turns: turns) }
@@ -180,8 +186,47 @@ struct ChangesView: View {
     case "branch": "This session has no changes vs its base branch — try Uncommitted for working-tree edits."
     case "working": "No uncommitted changes in the working tree."
     case "pull_request": "This pull request has no changes vs its base branch."
+    case "stack": "The stack has no changes since it left its trunk."
+    case _ where mode.hasPrefix("layer:"): "This layer has no changes of its own on top of its parent."
     default: turns.isEmpty ? "No agent has run a prompt in this session yet." : "This turn didn't change any files."
     }
+  }
+
+  /// The whole stack, or one layer of it; each row says what the layer needs.
+  private func stackPicker(_ stack: SessionBranchStack) -> some View {
+    Card {
+      VStack(spacing: 0) {
+        stackChoice("stack") {
+          HStack {
+            Text("Whole Stack").font(.scaled(.subheadline))
+            Spacer()
+            MutedText("\(stack.layers.count) layers", lineLimit: 1)
+          }
+        }
+        ForEach(stack.layers) { layer in
+          Divider().padding(.leading, 24)
+          stackChoice(SessionDiffScope.layer(layer.branch).mode) { StackLayerRow(layer: layer) }
+        }
+      }
+    }
+  }
+
+  private func stackChoice(_ choice: String, @ViewBuilder label: () -> some View) -> some View {
+    Button {
+      mode = choice
+    } label: {
+      HStack(spacing: 8) {
+        Image(systemName: Icon.check)
+          .font(.scaled(.caption).weight(.semibold))
+          .foregroundStyle(theme.accent)
+          .opacity(mode == choice ? 1 : 0)
+        label()
+      }
+      .padding(.vertical, 8)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.argusPlain)
+    .accessibilityAddTraits(mode == choice ? .isSelected : [])
   }
 
   /// Which turn: the latest by default, or any earlier one.
@@ -232,13 +277,31 @@ struct ChangesView: View {
     return parts.joined(separator: " · ")
   }
 
+  /// Reads the stack while the session has one; a stack scope with nothing left to show falls back to the branch.
+  private func loadStack() async {
+    guard (host.session(id: sessionId)?.stackLayers ?? 0) > 1 else {
+      stack = nil
+      if isStack { mode = "branch" }
+      return
+    }
+    let loaded: SessionBranchStack?
+    do { loaded = try await host.loadBranchStack(sessionId: sessionId) } catch { return }
+    stack = loaded
+    if isStack, loaded == nil {
+      mode = "branch"
+    } else if let branch = SessionDiffScope(mode: mode, turns: turns).layerBranch, loaded?.layer(branch) == nil {
+      mode = "stack"
+    }
+  }
+
   private func refresh() async {
     await host.loadGitStatus(sessionId: sessionId)
     let asked = mode
-    if asked.hasPrefix("turn") || asked == "pull_request" {
-      // Viewed marks belong to the branch and the working copy; a turn or a push is a look back.
+    await loadStack()
+    if SessionDiffScope.isLookBack(mode: asked) {
+      // Viewed marks belong to the branch and the working copy; a turn, a push or a stack is a look back.
       viewed = nil
-      if let loaded = try? await host.loadSessionTurns(sessionId: sessionId) { turns = loaded }
+      if asked.hasPrefix("turn"), let loaded = try? await host.loadSessionTurns(sessionId: sessionId) { turns = loaded }
     } else {
       if viewed?.scope != .session(id: sessionId, mode: asked) {
         viewed = ViewedFiles(scope: .session(id: sessionId, mode: asked), host: host)
@@ -247,7 +310,8 @@ struct ChangesView: View {
     }
     do {
       let wire = SessionDiffScope.wire(mode: asked)
-      let loaded = try await host.loadScopedDiff(sessionId: sessionId, mode: wire.mode, checkpointId: wire.checkpointId)
+      let loaded = try await host.loadScopedDiff(
+        sessionId: sessionId, mode: wire.mode, checkpointId: wire.checkpointId, branch: wire.branch)
       // A switch of mode mid-load would otherwise get the other mode's diff.
       guard asked == mode else { return }
       diff = loaded.diff

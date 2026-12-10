@@ -17,6 +17,13 @@ struct BranchProtectionSection: View {
         "Sessions never push the repo's default branch or merge into it: Push and Merge are hidden, and work lands through a pull request."
       )
     }
+    Section {
+      Toggle("One session per stack", isOn: $draft.oneSessionPerStack)
+    } footer: {
+      Text(
+        "Agents asking for a session on a layer of another session's branch stack are sent to that session, and worktrees they make for a layer are listed under it."
+      )
+    }
     StringListEditor(
       label: "Protected branches", items: $draft.protectedBranches, placeholder: "main",
       emptyLabel: "No protected branches")

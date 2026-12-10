@@ -51,6 +51,7 @@ class ArgusConfigDraftTest {
         "auto_switch_account_on_limit": true,
         "protected_branches": ["main"],
         "protect_default_branch": true,
+        "one_session_per_stack": false,
         "default_base_branch": "staging",
         "single_runtime": true,
         "auto_fetch_minutes": 15,
@@ -62,6 +63,15 @@ class ArgusConfigDraftTest {
       """,
     )
     assertEquals(file, ArgusConfigDraft.from(file).applied(file))
+  }
+
+  @Test
+  fun oneSessionPerStackIsOnUntilTurnedOff() {
+    val file = raw("{}")
+    val draft = ArgusConfigDraft.from(file)
+    assertTrue(draft.oneSessionPerStack)
+    assertNull(draft.applied(file)["one_session_per_stack"])
+    assertEquals(JsonPrimitive(false), draft.copy(oneSessionPerStack = false).applied(file)["one_session_per_stack"])
   }
 
   @Test

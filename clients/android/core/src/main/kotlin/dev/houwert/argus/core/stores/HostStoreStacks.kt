@@ -5,10 +5,17 @@ import dev.houwert.argus.kit.protocol.generated.LandStackResult
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.RestackResult
+import dev.houwert.argus.kit.protocol.generated.SessionStack as BranchStack
 import kotlinx.coroutines.flow.update
 
 // Stacked sessions: restack after a parent changes, land bottom-up.
 // The computer counts both itself, so nothing is tracked here.
+
+/** The branch stack git shows the session's branch is a layer of, bottom first; null when it stands alone. */
+suspend fun HostStore.loadBranchStack(sessionId: String): BranchStack? {
+  val backend = backend ?: return null
+  return backend.request(Methods.SessionsStack, MethodsTypes.SessionsStackParams(sessionId)).stack
+}
 
 /** Rebase every session in [sessionId]'s stack onto its parent's tip. */
 suspend fun HostStore.restack(sessionId: String): RestackResult? {

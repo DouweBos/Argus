@@ -17,6 +17,8 @@
         panel("git/changes/last-turn", worktree: true, view: .working, scope: .lastTurn),
         // The draft pull request as pushed, two comments waiting for the agent, and the agent has moved on since.
         panel("git/changes/pull-request", worktree: true, view: .working, scope: .pullRequest, pullRequest: true),
+        // A layer of a four-branch stack: one needs a restack, one sits on a merged parent.
+        panel("git/changes/branch-stack", worktree: true, view: .working, scope: .layer(GalleryGit.branch), branchStack: true),
         panel("git/changes/file", worktree: true, view: .working, file: "src/session/merge.ts"),
         // A staged addition, which takes hunk and line actions like an edit.
         panel("git/changes/added-file", worktree: true, view: .working, file: "src/session/strategy.test.ts"),
@@ -50,7 +52,7 @@
 
     private static func panel(
       _ id: String, worktree: Bool, view: GitRoute, scope: SessionDiffScope = .uncommitted, file: String? = nil,
-      crossProject: Bool = false, pullRequest: Bool = false
+      crossProject: Bool = false, pullRequest: Bool = false, branchStack: Bool = false
     ) -> GalleryStory {
       let sessionId = worktree ? GalleryGit.worktreeSessionId : GalleryGit.rootSessionId
       let path = worktree ? worktreePath : rootPath
@@ -59,6 +61,7 @@
         : GalleryFixtures.git(sessionId: sessionId, path: path))
         .merging(GalleryFixtures.pullRequests) { git, _ in git }
       if pullRequest { fixtures.merge(GalleryFixtures.gitPullRequest(sessionId: sessionId, path: path)) { _, pr in pr } }
+      if branchStack { fixtures.merge(GalleryFixtures.gitBranchStack(sessionId: sessionId, path: path)) { _, stack in stack } }
       return GalleryStory(id, size: screen, chrome: true, fixtures: fixtures, setup: { stage in
         await attach(stage)
         if crossProject { await GalleryFixtures.loadCrossProject(stage.host) }
@@ -90,6 +93,7 @@
       if let file, let entry = workspace.workingCopy.statusEntries.first(where: { $0.path == file }) {
         await workspace.workingCopy.select(entry)
       }
+      await workspace.scopedDiff.loadStack()
       workspace.scopedDiff.scope = scope
       await workspace.scopedDiff.load()
       if case .timeline(let turnId) = view {

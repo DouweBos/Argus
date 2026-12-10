@@ -10,6 +10,8 @@ import Observation
 final class ScopedDiffModel {
   var scope: SessionDiffScope = .uncommitted
   private(set) var turns: [SessionTurn] = []
+  /// The branch stack the checkout belongs to; nil when it stands alone.
+  private(set) var stack: SessionBranchStack?
   private(set) var files: [FileDiff] = []
   /// The commits `files` compare; nil until they load.
   private(set) var range: SessionDiffRange?
@@ -46,6 +48,25 @@ final class ScopedDiffModel {
     guard scope != self.scope else { return }
     self.scope = scope
     host.trackDiffScope(scope)
+  }
+
+  /// Reads the stack again; a scope on a stack that's gone falls back to the whole branch.
+  func loadStack() async {
+    guard (host.session(id: sessionId)?.stackLayers ?? 0) > 1 else {
+      stack = nil
+      dropStackScope()
+      return
+    }
+    do { stack = try await host.loadBranchStack(sessionId: sessionId) } catch { return }
+    dropStackScope()
+  }
+
+  private func dropStackScope() {
+    switch scope {
+    case .stack where stack == nil: scope = .branch
+    case .layer(let branch) where stack?.layer(branch) == nil: scope = stack == nil ? .branch : .stack
+    default: break
+    }
   }
 
   func loadTurns() async {

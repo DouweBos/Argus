@@ -58,7 +58,8 @@ struct FileDiffView: View {
           ReviewableDiffHunksView(
             file: file, comments: host.reviews.comments(sessionId, path: file.displayPath),
             onTapLine: { hunk, line in
-              if let draft = DiffReviewComment.draft(path: file.displayPath, hunk: hunk, line: line, scope: scope) {
+              if var draft = DiffReviewComment.draft(path: file.displayPath, hunk: hunk, line: line, scope: scope) {
+                draft.layer = SessionDiffScope(mode: mode, turns: turns).layerBranch
                 composing = Composing(comment: draft, isNew: true)
               }
             },
@@ -113,14 +114,15 @@ struct FileDiffView: View {
 
   private func refresh() async {
     // Viewed marks belong to the branch and the working copy; a turn or a push is a look back.
-    if viewed == nil, !mode.hasPrefix("turn"), mode != "pull_request" { viewed = ViewedFiles(scope: .session(id: sessionId, mode: mode), host: host) }
+    if viewed == nil, !SessionDiffScope.isLookBack(mode: mode) { viewed = ViewedFiles(scope: .session(id: sessionId, mode: mode), host: host) }
     await viewed?.load()
     do {
       if mode.hasPrefix("turn"), turns.isEmpty, let loaded = try? await host.loadSessionTurns(sessionId: sessionId) {
         turns = loaded
       }
       let wire = SessionDiffScope.wire(mode: mode)
-      let diff = try await host.loadScopedDiff(sessionId: sessionId, mode: wire.mode, checkpointId: wire.checkpointId)
+      let diff = try await host.loadScopedDiff(
+        sessionId: sessionId, mode: wire.mode, checkpointId: wire.checkpointId, branch: wire.branch)
       headSha = diff.headSha
       file = DiffParser.parse(diff.diff).first { $0.displayPath == path }
       await loadAttribution(mode: wire.mode)

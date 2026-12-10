@@ -526,17 +526,22 @@ extension HostStore {
   }
 
   /// Throws rather than answering "", which would read as "no changes".
-  public func loadDiff(sessionId: String, mode: String, checkpointId: String? = nil) async throws -> String {
-    try await loadScopedDiff(sessionId: sessionId, mode: mode, checkpointId: checkpointId).diff
+  public func loadDiff(
+    sessionId: String, mode: String, checkpointId: String? = nil, branch: String? = nil
+  ) async throws -> String {
+    try await loadScopedDiff(sessionId: sessionId, mode: mode, checkpointId: checkpointId, branch: branch).diff
   }
 
   /// The diff and, for the `pull_request` mode, the pushed head it ends at.
-  public func loadScopedDiff(sessionId: String, mode: String, checkpointId: String? = nil) async throws -> ScopedDiff {
+  public func loadScopedDiff(
+    sessionId: String, mode: String, checkpointId: String? = nil, branch: String? = nil
+  ) async throws -> ScopedDiff {
     guard let backend else { return ScopedDiff(diff: "") }
     struct Params: Encodable {
       let session_id: String
       let mode: String
       let checkpoint_id: String?
+      let branch: String?
     }
     struct Result: Decodable {
       let diff: String
@@ -544,7 +549,8 @@ extension HostStore {
       let moved: Bool?
     }
     let result = try await backend.request(
-      .sessionsDiff, Params(session_id: sessionId, mode: mode, checkpoint_id: checkpointId), as: Result.self)
+      .sessionsDiff, Params(session_id: sessionId, mode: mode, checkpoint_id: checkpointId, branch: branch),
+      as: Result.self)
     return ScopedDiff(diff: result.diff, headSha: result.head_sha, moved: result.moved ?? false)
   }
 
@@ -556,6 +562,14 @@ extension HostStore {
     return try await backend.request(.sessionsTurns, Params(session_id: sessionId), as: Result.self).turns
   }
 
+  /// The branch stack the session's checkout belongs to; nil when it stands alone or the host predates stacks.
+  public func loadBranchStack(sessionId: String) async throws -> SessionBranchStack? {
+    guard let backend else { return nil }
+    struct Params: Encodable { let session_id: String }
+    struct Result: Decodable { let stack: SessionBranchStack? }
+    return try await backend.request(.sessionsStack, Params(session_id: sessionId), as: Result.self).stack
+  }
+
   /// The two commits a turn or the whole branch spans; nil for the working copy, which git diffs itself.
   public func diffRange(sessionId: String, scope: SessionDiffScope) async throws -> SessionDiffRange? {
     guard let backend else { return nil }
@@ -563,6 +577,7 @@ extension HostStore {
       let session_id: String
       let scope: String
       let checkpoint_id: String?
+      var branch: String?
     }
     struct Result: Decodable {
       let from: String
@@ -576,6 +591,8 @@ extension HostStore {
     case .pullRequest: params = Params(session_id: sessionId, scope: "pull_request", checkpoint_id: nil)
     case .lastTurn: params = Params(session_id: sessionId, scope: "turn", checkpoint_id: nil)
     case .turn(let turn): params = Params(session_id: sessionId, scope: "turn", checkpoint_id: turn.checkpointId)
+    case .stack: params = Params(session_id: sessionId, scope: "stack", checkpoint_id: nil)
+    case .layer(let branch): params = Params(session_id: sessionId, scope: "layer", checkpoint_id: nil, branch: branch)
     }
     let result = try await backend.request(.sessionsDiffRange, params, as: Result.self)
     return SessionDiffRange(from: result.from, to: result.to, moved: result.moved ?? false)

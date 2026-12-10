@@ -20,10 +20,12 @@ public struct DiffReviewComment: Identifiable, Hashable, Sendable {
   /// What the diff compared: "uncommitted changes", "staged changes", "main...feature".
   public var scope: String
   public var body: String
+  /// The stack layer the comment was written in, so the agent amends that branch.
+  public var layer: String?
 
   public init(
     id: UUID = UUID(), path: String, side: Side, lines: ClosedRange<Int>, excerpt: [String], hunk: String,
-    scope: String, body: String
+    scope: String, body: String, layer: String? = nil
   ) {
     self.id = id
     self.path = path
@@ -33,6 +35,7 @@ public struct DiffReviewComment: Identifiable, Hashable, Sendable {
     self.hunk = hunk
     self.scope = scope
     self.body = body
+    self.layer = layer
   }
 
   /// `src/app.ts:12` or `src/app.ts:12-18`, with `(removed)` for old-side lines.
@@ -87,7 +90,26 @@ public enum DiffReviewPrompt {
       out += "\n## \(index + 1). \(comment.location)\n"
       out += "In the \(comment.scope):\n\(fence)diff\n\(comment.hunk)\n\(fence)\n\n\(comment.body)\n"
     }
-    return out
+    return out + stackNote(comments)
+  }
+
+  /// Comments on a stack layer belong to that branch, and the layers above it build on it.
+  private static func stackNote(_ comments: [DiffReviewComment]) -> String {
+    let layers = Array(Set(comments.compactMap(\.layer))).sorted()
+    let wholeStack = comments.contains { $0.layer == nil && $0.scope == SessionDiffScope.stackReviewScope }
+    var notes: [String] = []
+    if !layers.isEmpty {
+      let names = layers.map { "`\($0)`" }.joined(separator: ", ")
+      notes.append(
+        "Comments on stack layer \(names) belong to that branch: check it out, amend the fix into it, then rebase the layers above onto it."
+      )
+    }
+    if wholeStack {
+      notes.append(
+        "Comments on the whole stack: find the layer whose commit made each line, fix it on that branch, then rebase the layers above onto it."
+      )
+    }
+    return notes.isEmpty ? "" : "\n" + notes.joined(separator: "\n")
   }
 
   /// One line per comment, without the hunks.

@@ -25,6 +25,15 @@ struct DiffScopeMenu: View {
         }
       }
       .pickerStyle(.inline)
+      if let stack = scoped.stack {
+        Picker("Stack", selection: Binding(get: { scoped.scope }, set: { scoped.pick($0) })) {
+          Text("Whole Stack · \(stack.layers.count) layers").tag(SessionDiffScope.stack)
+          ForEach(stack.layers) { layer in
+            Text(layer.menuTitle).tag(SessionDiffScope.layer(layer.branch))
+          }
+        }
+        .pickerStyle(.inline)
+      }
       if scoped.turns.count > 1 {
         Section("Turns") {
           ForEach(scoped.turns.reversed()) { turn in
@@ -47,10 +56,18 @@ struct DiffScopeMenu: View {
     .help("What the diff covers")
     .accessibilityLabel("Diff Scope")
     .task(id: workspace.generation) { await scoped.loadTurns() }
+    .task(id: StackKey(generation: workspace.generation, layers: model.store.session(id: workspace.sessionId)?.stackLayers)) {
+      await scoped.loadStack()
+    }
     // A merged or closed pull request has nothing left to review as pushed.
     .onChange(of: scoped.pullRequest == nil) { _, gone in
       if gone, scoped.scope == .pullRequest { scoped.pick(.uncommitted) }
     }
+  }
+
+  private struct StackKey: Hashable {
+    let generation: Int
+    let layers: Int?
   }
 
   /// "Pull Request #123", or "Merge Request !123" on GitLab.
@@ -114,6 +131,8 @@ struct ScopedChangesList: View {
     switch scoped.scope {
     case .branch: "This branch has no changes since its base."
     case .pullRequest: "The pull request has no changes since its base."
+    case .stack: "The stack has no changes since it left its trunk."
+    case .layer(let branch): "\(branch) has no changes of its own on top of its parent."
     default: "This turn didn't change any files."
     }
   }
@@ -142,7 +161,8 @@ struct ScopedDiffPane: View {
       openLine: current.flatMap(openLine),
       review: current.map {
         DiffReviewContext.session(
-          workspace.sessionId, path: $0.path, scope: scoped.reviewScope, store: model.store)
+          workspace.sessionId, path: $0.path, scope: scoped.reviewScope, layer: scoped.scope.layerBranch,
+          store: model.store)
       },
       images: scoped.range.map {
         GitDiffImages(repository: workspace.repository, old: .commit($0.from), new: .commit($0.to))

@@ -65,10 +65,16 @@ enum DiffReviewAnchors {
 extension DiffReviewContext {
   /// A file's drafts in the session's review, read from the store so the diff redraws when they change.
   @MainActor
-  static func session(_ sessionId: String, path: String, scope: String, store: HostStore) -> DiffReviewContext {
+  static func session(
+    _ sessionId: String, path: String, scope: String, layer: String? = nil, store: HostStore
+  ) -> DiffReviewContext {
     DiffReviewContext(
       scope: scope, comments: store.reviews.comments(sessionId, path: path),
-      add: { store.addReviewComment($0, sessionId: sessionId) },
+      add: { comment in
+        var comment = comment
+        comment.layer = layer
+        store.addReviewComment(comment, sessionId: sessionId)
+      },
       update: { store.reviews.update($0, body: $1, sessionId: sessionId) },
       delete: { store.deleteReviewComment($0, sessionId: sessionId) })
   }

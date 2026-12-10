@@ -75,6 +75,7 @@ public enum RemoteMethod: String, Codable, Sendable {
   case sessionsSetFileViewed = "sessions.set_file_viewed"
   case sessionsTurns = "sessions.turns"
   case sessionsDiffRange = "sessions.diff_range"
+  case sessionsStack = "sessions.stack"
   case sessionsTimeline = "sessions.timeline"
   case sessionsLineAttribution = "sessions.line_attribution"
   case sessionsRestoreTurn = "sessions.restore_turn"

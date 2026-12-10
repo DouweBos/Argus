@@ -98,6 +98,10 @@ fun ProjectSectionContent(model: ProjectSettingsModel, section: ProjectSection) 
           ThemedTextField(draft.defaultBaseBranch, { v -> edit { it.copy(defaultBaseBranch = v) } }, "main", Modifier.fillMaxWidth(), mono = true, input = TextInput.Code)
         }
         SettingsToggleRow("Protect the default branch", draft.protectDefaultBranch, { v -> edit { it.copy(protectDefaultBranch = v) } }, description = "Argus never pushes to it.")
+        SettingsToggleRow(
+          "One session per stack", draft.oneSessionPerStack, { v -> edit { it.copy(oneSessionPerStack = v) } },
+          description = "Agents asking for a session on a layer of another session's stack are sent to that session.",
+        )
         SettingsRow("Fetch in the background") {
           MenuChip(
             "Fetch in the background", draft.autoFetchMinutes,

@@ -7321,7 +7321,7 @@ data class RemoteSession(
   @SerialName("setup_pending") val setupPending: Boolean? = null,
   @SerialName("pull_request") val pullRequest: SessionPullRequest? = null,
   @SerialName("pull_request_watched") val pullRequestWatched: Boolean? = null,
-  @SerialName("stack_layers") val stackLayers: Double? = null,
+  @SerialName("stack_layers") val stackLayers: Long? = null,
   @SerialName("settled") val settled: Boolean? = null,
   @SerialName("workflow_status") val workflowStatus: SessionWorkflowStatus? = null,
   @SerialName("status_note") val statusNote: String? = null,
@@ -8326,7 +8326,7 @@ data class Session(
   @SerialName("path") val path: String,
   @SerialName("pull_request") val pullRequest: SessionPullRequest? = null,
   @SerialName("pull_request_watched") val pullRequestWatched: Boolean? = null,
-  @SerialName("stack_layers") val stackLayers: Double? = null,
+  @SerialName("stack_layers") val stackLayers: Long? = null,
   @SerialName("repo_root") val repoRoot: String,
   @SerialName("runner_id") val runnerId: String? = null,
   @SerialName("setup_terminal_id") val setupTerminalId: String? = null,
@@ -8850,11 +8850,11 @@ data class StackLayer(
   @SerialName("tip") val tip: String,
   @SerialName("base") val base: String,
   @SerialName("parent") @EncodeDefault val parent: String? = null,
-  @SerialName("commit_count") val commitCount: Double,
+  @SerialName("commit_count") val commitCount: Long,
   @SerialName("pull_request") @EncodeDefault val pullRequest: SessionPullRequest? = null,
   @SerialName("health") val health: List<StackLayerHealth>,
   @SerialName("is_current") val isCurrent: Boolean,
-  @SerialName("depth") val depth: Double,
+  @SerialName("depth") val depth: Long,
 )
 
 @Serializable

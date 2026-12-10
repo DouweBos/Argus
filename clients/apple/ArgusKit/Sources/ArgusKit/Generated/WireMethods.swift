@@ -8481,23 +8481,28 @@ extension ArgusProtocol {
       public static let working = SessionsDiffParamsMode(rawValue: "working")
       public static let turn = SessionsDiffParamsMode(rawValue: "turn")
       public static let pullRequest = SessionsDiffParamsMode(rawValue: "pull_request")
+      public static let stack = SessionsDiffParamsMode(rawValue: "stack")
+      public static let layer = SessionsDiffParamsMode(rawValue: "layer")
     }
 
     public struct SessionsDiffParams: Codable, Sendable {
       public var sessionId: String
       public var mode: SessionsDiffParamsMode?
       public var checkpointId: String?
+      public var branch: String?
 
       enum CodingKeys: String, CodingKey {
         case sessionId = "session_id"
         case mode = "mode"
         case checkpointId = "checkpoint_id"
+        case branch = "branch"
       }
 
-      public init(sessionId: String, mode: SessionsDiffParamsMode? = nil, checkpointId: String? = nil) {
+      public init(sessionId: String, mode: SessionsDiffParamsMode? = nil, checkpointId: String? = nil, branch: String? = nil) {
         self.sessionId = sessionId
         self.mode = mode
         self.checkpointId = checkpointId
+        self.branch = branch
       }
 
       public func encode(to encoder: Encoder) throws {
@@ -8505,6 +8510,7 @@ extension ArgusProtocol {
         try c.encode(sessionId, forKey: .sessionId)
         try c.encodeIfPresent(mode, forKey: .mode)
         try c.encodeIfPresent(checkpointId, forKey: .checkpointId)
+        try c.encodeIfPresent(branch, forKey: .branch)
       }
     }
 

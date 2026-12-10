@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import ArgusCore
@@ -9,7 +10,9 @@ struct SessionDiffScopeTests {
   ]
 
   @Test func readsItsModeBack() {
-    for scope in [SessionDiffScope.uncommitted, .branch, .pullRequest, .lastTurn, .turn(turns[0])] {
+    for scope in [
+      SessionDiffScope.uncommitted, .branch, .pullRequest, .lastTurn, .turn(turns[0]), .stack, .layer("feat/b"),
+    ] {
       #expect(SessionDiffScope(mode: scope.mode, turns: turns) == scope)
     }
   }
@@ -19,8 +22,15 @@ struct SessionDiffScopeTests {
   }
 
   @Test func wiresAPinnedTurnAsItsCheckpoint() {
-    #expect(SessionDiffScope.wire(mode: "turn:b") == ("turn", "b"))
-    #expect(SessionDiffScope.wire(mode: "working") == ("working", nil))
+    #expect(SessionDiffScope.wire(mode: "turn:b") == ("turn", "b", nil))
+    #expect(SessionDiffScope.wire(mode: "working") == ("working", nil, nil))
+  }
+
+  @Test func wiresAStackLayerAsItsBranch() {
+    #expect(SessionDiffScope.wire(mode: "layer:feat/b") == ("layer", nil, "feat/b"))
+    #expect(SessionDiffScope.wire(mode: "stack") == ("stack", nil, nil))
+    #expect(SessionDiffScope.layer("feat/b").reviewScope(in: turns) == "changes on stack layer `feat/b`")
+    #expect(SessionDiffScope.layer("feat/b").kind == .layer)
   }
 
   @Test func reviewCommentsNameTheTurnByNumber() {
@@ -44,5 +54,24 @@ struct SessionDiffScopeTests {
     let diff = try await store.loadScopedDiff(sessionId: "s-1", mode: "pull_request")
     #expect(diff.headSha == "8d716d2")
     #expect(diff.moved)
+  }
+}
+
+struct SessionBranchStackTests {
+  @Test func decodesLayersAndDropsUnknownHealth() throws {
+    let json = """
+      {"trunk":"main","layers":[
+        {"branch":"a","tip":"1","base":"0","parent":null,"commit_count":2,"pull_request":null,"health":[],"is_current":false,"depth":0},
+        {"branch":"b","tip":"2","base":"1","parent":"a","commit_count":1,
+         "pull_request":{"number":12,"state":"open","url":"https://x/12"},
+         "health":["needs_restack","something_new"],"is_current":true,"depth":1}
+      ]}
+      """
+    let stack = try JSONDecoder().decode(SessionBranchStack.self, from: Data(json.utf8))
+    #expect(stack.layers.count == 2)
+    #expect(stack.current?.branch == "b")
+    #expect(stack.layer("b")?.health == [.needsRestack])
+    #expect(stack.layer("b")?.healthNote == "Needs restack")
+    #expect(stack.layer("b")?.pullRequest?.number == 12)
   }
 }

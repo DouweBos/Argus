@@ -50,6 +50,7 @@ struct ArgusConfigDraftTests {
         "auto_switch_account_on_limit": true,
         "protected_branches": ["main"],
         "protect_default_branch": true,
+        "one_session_per_stack": false,
         "default_base_branch": "staging",
         "single_runtime": true,
         "auto_fetch_minutes": 15,
@@ -62,6 +63,15 @@ struct ArgusConfigDraftTests {
       """#)
     let draft = ArgusConfigDraft(raw: file)
     #expect(draft.applied(to: file) == file)
+  }
+
+  @Test func oneSessionPerStackIsOnUntilTurnedOff() throws {
+    let file = try raw("{}")
+    var draft = ArgusConfigDraft(raw: file)
+    #expect(draft.oneSessionPerStack)
+    #expect(draft.applied(to: file)["one_session_per_stack"] == nil)
+    draft.oneSessionPerStack = false
+    #expect(draft.applied(to: file)["one_session_per_stack"] == .bool(false))
   }
 
   @Test func teardownRoundTripsAndDropsWhenEmpty() throws {

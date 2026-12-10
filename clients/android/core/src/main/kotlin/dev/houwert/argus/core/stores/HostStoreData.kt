@@ -2,6 +2,7 @@ package dev.houwert.argus.core.stores
 
 import dev.houwert.argus.core.backend.HostBackendKind
 import dev.houwert.argus.core.git.ScopedDiff
+import dev.houwert.argus.core.git.SessionDiffScope
 import dev.houwert.argus.kit.net.TransportException
 import dev.houwert.argus.kit.protocol.EmptyParams
 import dev.houwert.argus.kit.protocol.ProtocolJson
@@ -418,11 +419,17 @@ suspend fun HostStore.refreshGitStatuses(repoRoot: String) {
 suspend fun HostStore.loadDiff(sessionId: String, mode: String, checkpointId: String? = null): String =
   loadScopedDiff(sessionId, mode, checkpointId).diff
 
-/** The diff and, for the `pull_request` mode, the pushed head it ends at. */
-suspend fun HostStore.loadScopedDiff(sessionId: String, mode: String, checkpointId: String? = null): ScopedDiff {
+/** The diff and, for the `pull_request` mode, the pushed head it ends at. [branch] picks the layer for `layer`. */
+suspend fun HostStore.loadScopedDiff(sessionId: String, mode: String, checkpointId: String? = null, branch: String? = null): ScopedDiff {
   val backend = backend ?: return ScopedDiff("")
-  val result = backend.request(Methods.SessionsDiff, MethodsTypes.SessionsDiffParams(sessionId, MethodsTypes.SessionsDiffParamsMode(mode), checkpointId))
+  val result = backend.request(Methods.SessionsDiff, MethodsTypes.SessionsDiffParams(sessionId, MethodsTypes.SessionsDiffParamsMode(mode), checkpointId, branch))
   return ScopedDiff(result.diff, result.headSha, result.moved ?: false)
+}
+
+/** A route's mode string (`turn:<id>`, `layer:<branch>`, ...) loaded as its scoped diff. */
+suspend fun HostStore.loadDiffForMode(sessionId: String, mode: String): ScopedDiff {
+  val wire = SessionDiffScope.wire(mode)
+  return loadScopedDiff(sessionId, wire.mode, wire.checkpointId, wire.branch)
 }
 
 /** The session's agent turns that can still be diffed, oldest first. */

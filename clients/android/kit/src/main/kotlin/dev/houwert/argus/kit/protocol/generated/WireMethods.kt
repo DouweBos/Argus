@@ -2635,7 +2635,9 @@ object MethodsTypes {
       val working = SessionsDiffParamsMode("working")
       val turn = SessionsDiffParamsMode("turn")
       val pullRequest = SessionsDiffParamsMode("pull_request")
-      val entries: List<SessionsDiffParamsMode> = listOf(branch, working, turn, pullRequest)
+      val stack = SessionsDiffParamsMode("stack")
+      val layer = SessionsDiffParamsMode("layer")
+      val entries: List<SessionsDiffParamsMode> = listOf(branch, working, turn, pullRequest, stack, layer)
     }
   }
 
@@ -2644,6 +2646,7 @@ object MethodsTypes {
     @SerialName("session_id") val sessionId: String,
     @SerialName("mode") val mode: SessionsDiffParamsMode? = null,
     @SerialName("checkpoint_id") val checkpointId: String? = null,
+    @SerialName("branch") val branch: String? = null,
   )
 
   @Serializable

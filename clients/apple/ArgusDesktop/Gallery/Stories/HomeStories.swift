@@ -123,6 +123,14 @@
         ) {
           Color.clear.sessionContextCard(GalleryFixtures.argusSession("s-stack-2"), panel: .agents)
         },
+        // The branch stack the checkout belongs to: four layers in one session, the third checked out.
+        GalleryStory(
+          "sessions/branch-stack/context-card", size: CGSize(width: 900, height: 760), fixtures: GalleryFixtures.home,
+          setup: load
+        ) {
+          Color.clear.sessionContextCard(
+            GalleryFixtures.argusSession("s-pr", overrides: ["branch": GalleryGit.branch]), panel: .agents)
+        },
         GalleryStory(
           "sessions/stack/new-sheet", size: CGSize(width: 480, height: 420), fixtures: GalleryFixtures.home, setup: load
         ) {

@@ -2631,9 +2631,29 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   },
 
   "sessions.diff": async (params) => {
-    const { session_id, mode, checkpoint_id } = parse("sessions.diff", params);
+    const { session_id, mode, checkpoint_id, branch } = parse(
+      "sessions.diff",
+      params,
+    );
     requireSession(session_id);
     const session = appState.sessions.get(session_id);
+    if (mode === "stack" || mode === "layer") {
+      if (mode === "layer" && !branch) {
+        throw "Name the stack layer to diff";
+      }
+      const diff = await control(async () => {
+        const { from, to } = await sessionDiffRange(
+          session_id,
+          mode === "stack"
+            ? { kind: "stack" }
+            : { kind: "layer", branch: branch! },
+        );
+
+        return git(session?.path ?? "", ["diff", from, to]);
+      });
+
+      return { diff, base_branch: session?.base_branch ?? null };
+    }
     if (mode === "pull_request") {
       return control(async () => {
         const { from, to, moved } = await pullRequestDiffRange(session_id);

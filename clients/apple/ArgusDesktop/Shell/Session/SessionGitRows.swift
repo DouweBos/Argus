@@ -44,6 +44,7 @@ struct SessionGitRows: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       branchRow
+      if ready, !linked, session.kind == .worktree || session.kind == .projectRoot { BranchStackRows(session: session) }
       if ready, (git?.behind ?? 0) > 0 || pulling { pullRow }
       if ready, session.pushLocked != true { pushRow }
       // Merged, the session's work is done: offer to clean it up instead.

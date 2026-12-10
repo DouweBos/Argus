@@ -32,7 +32,8 @@ import dev.houwert.argus.core.sessions.SessionActivity
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.ViewedFiles
 import dev.houwert.argus.core.stores.crossProjectRepos
-import dev.houwert.argus.core.stores.loadScopedDiff
+import dev.houwert.argus.core.stores.loadBranchStack
+import dev.houwert.argus.core.stores.loadDiffForMode
 import dev.houwert.argus.core.stores.loadGitStatus
 import dev.houwert.argus.core.stores.loadSessionTurns
 import dev.houwert.argus.core.stores.requestCodeReview
@@ -43,6 +44,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionTurn
 import dev.houwert.argus.kit.protocol.generated.RemoteViewedFileState
+import dev.houwert.argus.kit.protocol.generated.SessionStack
 import dev.houwert.argus.kit.util.DiffParser
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ButtonTone
@@ -74,7 +76,7 @@ val NoMarks = MutableStateFlow(emptyMap<String, RemoteViewedFileState>())
 
 /**
  * Review what the agent changed, then land it: the git status summary, the diff by scope
- * (branch, uncommitted, a turn, the pull request as pushed), and commit/push/merge for a device holding `control`.
+ * (branch, uncommitted, a turn, the pull request as pushed, the branch stack or one of its layers), and commit/push/merge for a device holding `control`.
  */
 @Composable
 fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branch") {
@@ -95,6 +97,9 @@ fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branc
   var stackingOn by remember { mutableStateOf<RemoteSession?>(null) }
   val files = remember(diff) { diff?.let(DiffParser::parse).orEmpty() }
   val isTurn = mode.startsWith("turn")
+  val isStack = isStackMode(mode)
+  var stack by remember { mutableStateOf<SessionStack?>(null) }
+  var stackLoaded by remember { mutableStateOf(false) }
   // The worktree has gone past the pull request's pushed head.
   var moved by remember { mutableStateOf(false) }
   val session = host.session(sessionId)
@@ -107,7 +112,7 @@ fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branc
       // Viewed marks belong to the branch and the working copy; a turn is a look back.
       viewed = null
       runCatching { host.loadSessionTurns(sessionId) }.getOrNull()?.let { turns = it }
-    } else if (asked == SessionDiffScope.PullRequest.mode) {
+    } else if (!SessionDiffScope.tracksViewed(asked)) {
       viewed = null
     } else {
       val wanted = ViewedFiles.Scope.Session(sessionId, asked)
@@ -115,8 +120,7 @@ fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branc
       marks.load()
     }
     try {
-      val (wireMode, checkpoint) = SessionDiffScope.wire(asked)
-      val loaded = host.loadScopedDiff(sessionId, wireMode, checkpoint)
+      val loaded = host.loadDiffForMode(sessionId, asked)
       // A switch of mode mid-load would otherwise get the other mode's diff.
       if (asked != mode) return
       diff = loaded.diff
@@ -134,6 +138,11 @@ fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branc
     refresh()
   }
   LiveRefresh(connection == Transport.State.Ready, 5.seconds) { refresh() }
+  // An older host has no stacks: the picker just never shows.
+  LaunchedEffect(sessionId, session?.stackLayers, isStack) {
+    stack = runCatching { host.loadBranchStack(sessionId) }.getOrNull()
+    stackLoaded = true
+  }
   val viewedStates by (viewed?.states ?: NoMarks).collectAsState()
 
   fun setMode(next: String) {
@@ -145,6 +154,9 @@ fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branc
   // A pull request that merged or closed while on screen leaves nothing as pushed to review.
   val pullRequestGone = mode == SessionDiffScope.PullRequest.mode && session != null && pullRequest == null
   LaunchedEffect(pullRequestGone) { if (pullRequestGone) mode = SessionDiffScope.Uncommitted.mode }
+  // Likewise a stack that came apart, say once its lower layers landed.
+  val stackGone = isStack && stackLoaded && stack == null
+  LaunchedEffect(stackGone) { if (stackGone) mode = SessionDiffScope.Branch.mode }
 
   // A file opened from the last turn stays on that turn, even once another starts.
   val pinnedMode = if (mode == "turn") turns.lastOrNull()?.let { SessionDiffScope.Turn(it).mode } ?: mode else mode
@@ -168,11 +180,16 @@ fun ChangesScreen(sessionId: String, label: String, initialMode: String = "branc
         add("working" to "Uncommitted")
         add("turn" to "Last turn")
         pullRequest?.let { add(SessionDiffScope.PullRequest.mode to "PR #${it.number.toInt()}") }
+        if (stack != null) add(SessionDiffScope.Stack.mode to "Stack")
       }
-      SegmentedControl(if (isTurn) "turn" else mode, segments) {
-        if (it != (if (isTurn) "turn" else mode)) setMode(it)
+      val segment = when {
+        isTurn -> "turn"
+        isStack -> SessionDiffScope.Stack.mode
+        else -> mode
       }
+      SegmentedControl(segment, segments) { if (it != segment) setMode(it) }
       if (isTurn) TurnPicker(mode, turns) { setMode(it) }
+      stack?.takeIf { isStack }?.let { StackPicker(mode, it) { picked -> setMode(picked) } }
       if (mode == SessionDiffScope.PullRequest.mode && moved) MutedText("The agent has changed things since this push", maxLines = 2)
       val repos = host.session(sessionId)?.let { host.crossProjectRepos(it) }.orEmpty()
       if (repos.isNotEmpty()) {
@@ -263,10 +280,12 @@ private fun TurnPicker(mode: String, turns: List<RemoteSessionTurn>, onPick: (St
   }
 }
 
-private fun emptyMessage(mode: String, turns: List<RemoteSessionTurn>) = when (mode) {
-  "branch" -> "This session has no changes vs its base branch. Try Uncommitted for working-tree edits."
-  "working" -> "No uncommitted changes in the working tree."
-  "pull_request" -> "This pull request has no changes vs its base branch."
+private fun emptyMessage(mode: String, turns: List<RemoteSessionTurn>) = when {
+  mode == "branch" -> "This session has no changes vs its base branch. Try Uncommitted for working-tree edits."
+  mode == "working" -> "No uncommitted changes in the working tree."
+  mode == "pull_request" -> "This pull request has no changes vs its base branch."
+  mode == "stack" -> "The stack has no changes vs its trunk."
+  mode.startsWith("layer:") -> "This layer has no changes vs the one it's built on."
   else -> if (turns.isEmpty()) "No agent has run a prompt in this session yet." else "This turn didn't change any files."
 }
 

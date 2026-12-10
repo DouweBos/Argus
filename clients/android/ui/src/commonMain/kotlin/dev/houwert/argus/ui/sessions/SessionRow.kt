@@ -37,6 +37,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteSessionStatus
 import dev.houwert.argus.kit.protocol.isPaused
 import dev.houwert.argus.kit.protocol.isUnavailable
 import dev.houwert.argus.kit.protocol.isVolumeMissing
+import dev.houwert.argus.ui.components.Badge
 import dev.houwert.argus.ui.components.ChangeCounts
 import dev.houwert.argus.ui.components.ChromeText
 import dev.houwert.argus.ui.components.PullRequestLabels
@@ -126,6 +127,7 @@ private fun SessionRowTrailing(session: RemoteSession, activity: SessionActivity
       if (session.isSnoozed()) Icon(Icon.snooze, "Snoozed", Modifier.size(13.dp), tint = theme.textMuted)
       session.setStatus?.let { SessionStatusGlyph(it, size = 14.dp) }
       if (git != null) SyncCounts(git)
+      session.stackLayers?.toInt()?.takeIf { it >= 2 }?.let { Badge("$it layers") }
       session.pullRequest?.let { pr ->
         val watching = session.pullRequestWatched == true
         PullRequestStateIcon(pr.state, PullRequestLabels.state(pr, watching), size = 14.dp, watching = watching)

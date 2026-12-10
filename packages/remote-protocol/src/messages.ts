@@ -846,10 +846,17 @@ export const MethodParams = {
   }),
   "sessions.diff": z.object({
     session_id: z.string(),
-    /** `pull_request`: the session's pull request as pushed, base to its head commit. */
-    mode: z.enum(["branch", "working", "turn", "pull_request"]).optional(),
+    /**
+     * `pull_request`: the session's pull request as pushed, base to its head
+     * commit. `stack`: every layer of its branch stack; `layer`: one, `branch`.
+     */
+    mode: z
+      .enum(["branch", "working", "turn", "pull_request", "stack", "layer"])
+      .optional(),
     /** The turn, for mode "turn"; the latest when absent. */
     checkpoint_id: z.string().optional(),
+    /** The stack layer, for mode "layer". */
+    branch: z.string().optional(),
   }),
   "sessions.turns": z.object({ session_id: z.string() }),
   "sessions.timeline": z.object({ session_id: z.string() }),

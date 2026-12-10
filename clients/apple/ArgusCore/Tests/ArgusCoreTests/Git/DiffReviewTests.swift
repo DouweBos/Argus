@@ -19,6 +19,24 @@ struct DiffReviewTests {
       scope: "uncommitted changes", body: body)
   }
 
+  @Test("comments on a stack layer tell the agent to amend that branch and restack above it")
+  func layerCommentsNameTheirBranch() {
+    var onLayer = Self.comment("a.ts", 1...1, "Fix.")
+    onLayer.scope = SessionDiffScope.layer("feat/b").reviewScope(in: [])
+    onLayer.layer = "feat/b"
+    let message = DiffReviewPrompt.message([onLayer])
+    #expect(message.contains("In the changes on stack layer `feat/b`"))
+    #expect(message.contains("Comments on stack layer `feat/b` belong to that branch"))
+    #expect(!DiffReviewPrompt.message([Self.comment("a.ts", 1...1, "Fix.")]).contains("stack layer"))
+  }
+
+  @Test("whole-stack comments ask the agent to find each one's layer")
+  func stackCommentsFindTheirLayer() {
+    var onStack = Self.comment("a.ts", 1...1, "Fix.")
+    onStack.scope = SessionDiffScope.stack.reviewScope(in: [])
+    #expect(DiffReviewPrompt.message([onStack]).contains("find the layer whose commit made each line"))
+  }
+
   @Test("three comments on two files become one message, each with its location and hunk")
   func promptCarriesEveryComment() {
     let comments = [

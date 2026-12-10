@@ -19,7 +19,7 @@ class SessionDiffScopeTest {
   )
 
   @Test fun readsItsModeBack() {
-    for (scope in listOf(SessionDiffScope.Uncommitted, SessionDiffScope.Branch, SessionDiffScope.PullRequest, SessionDiffScope.LastTurn, SessionDiffScope.Turn(turns[0]))) {
+    for (scope in listOf(SessionDiffScope.Uncommitted, SessionDiffScope.Branch, SessionDiffScope.PullRequest, SessionDiffScope.LastTurn, SessionDiffScope.Turn(turns[0]), SessionDiffScope.Stack, SessionDiffScope.Layer("feat/api"))) {
       assertEquals(scope, SessionDiffScope.fromMode(scope.mode, turns))
     }
   }
@@ -29,8 +29,8 @@ class SessionDiffScopeTest {
   }
 
   @Test fun wiresAPinnedTurnAsItsCheckpoint() {
-    assertEquals("turn" to "b", SessionDiffScope.wire("turn:b"))
-    assertEquals("working" to null, SessionDiffScope.wire("working"))
+    assertEquals(DiffWire("turn", checkpointId = "b"), SessionDiffScope.wire("turn:b"))
+    assertEquals(DiffWire("working"), SessionDiffScope.wire("working"))
   }
 
   @Test fun reviewCommentsNameTheTurnByNumber() {
@@ -39,10 +39,29 @@ class SessionDiffScopeTest {
   }
 
   @Test fun aPullRequestScopeWiresAsItsOwnModeAndKind() {
-    assertEquals("pull_request" to null, SessionDiffScope.wire("pull_request"))
+    assertEquals(DiffWire("pull_request"), SessionDiffScope.wire("pull_request"))
     assertEquals("pull_request", SessionDiffScope.PullRequest.kind.wire)
     assertEquals("Pull Request", SessionDiffScope.PullRequest.title)
     assertEquals("pull request as pushed", SessionDiffScope.PullRequest.reviewScope(turns))
+  }
+
+  @Test fun stackScopesWireTheLayerAsItsBranch() {
+    assertEquals(DiffWire("stack"), SessionDiffScope.wire("stack"))
+    assertEquals(DiffWire("layer", branch = "feat/api"), SessionDiffScope.wire("layer:feat/api"))
+    assertEquals("layer:feat/api", SessionDiffScope.Layer("feat/api").mode)
+    assertEquals("Whole Stack", SessionDiffScope.Stack.title)
+    assertEquals("feat/api", SessionDiffScope.Layer("feat/api").title)
+    assertEquals("changes on the whole stack", SessionDiffScope.Stack.reviewScope(turns))
+    assertEquals("changes on layer feat/api", SessionDiffScope.Layer("feat/api").reviewScope(turns))
+    assertEquals("stack", SessionDiffScope.Stack.kind.wire)
+    assertEquals("layer", SessionDiffScope.Layer("x").kind.wire)
+    assertNull(SessionDiffScope.Stack.turn(turns))
+  }
+
+  @Test fun onlyTheBranchAndWorkingCopyKeepViewedMarks() {
+    assertTrue(SessionDiffScope.tracksViewed("branch"))
+    assertTrue(SessionDiffScope.tracksViewed("working"))
+    for (mode in listOf("turn", "turn:a", "pull_request", "stack", "layer:x")) assertEquals(false, SessionDiffScope.tracksViewed(mode))
   }
 
   @Test fun pullRequestCommentsNameTheNumberAndPushedHead() {

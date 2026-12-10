@@ -135,7 +135,7 @@ export const RemoteSession = z.object({
   /** An agent is woken on this PR's CI results, conflicts and comments. Absent on older hosts. */
   pull_request_watched: z.boolean().optional(),
   /** Layers in the branch stack its checkout belongs to. Absent on older hosts. */
-  stack_layers: z.number().optional(),
+  stack_layers: z.number().int().optional(),
   /** Done (true) or any other set status (false); null follows the pull request. Kept for older clients. */
   settled: z.boolean().nullable().optional(),
   /** Its workflow status as set by the user or an agent; null follows the pull request. Absent on older hosts. */

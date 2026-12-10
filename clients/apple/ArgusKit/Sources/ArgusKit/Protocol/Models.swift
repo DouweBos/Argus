@@ -139,6 +139,8 @@ public struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
   public var pullRequest: RemoteSessionPullRequest?
   /// An agent is woken on the PR's CI results, conflicts and comments. Nil on older computers.
   public var pullRequestWatched: Bool?
+  /// Layers in the branch stack its checkout belongs to; nil or 0 when none, and on older computers.
+  public var stackLayers: Int?
   /// Done (true) or another set status (false); nil follows the pull request. Read only by older computers'
   /// sessions, which send no `workflow_status`.
   public var settled: Bool?
@@ -211,6 +213,7 @@ public struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
     case setupPending = "setup_pending"
     case pullRequest = "pull_request"
     case pullRequestWatched = "pull_request_watched"
+    case stackLayers = "stack_layers"
     case settled
     case workflowStatusValue = "workflow_status"
     case statusNote = "status_note"

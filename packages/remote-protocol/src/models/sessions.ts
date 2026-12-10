@@ -185,7 +185,7 @@ export const Session = z.object({
   /** An agent is woken when this PR's checks fail or pass, it conflicts, or someone comments. */
   pull_request_watched: z.boolean().optional(),
   /** Layers in the branch stack its checkout belongs to; 0 or absent when none. */
-  stack_layers: z.number().optional(),
+  stack_layers: z.number().int().optional(),
   /** Absolute path to the repository root this session belongs to. */
   repo_root: z.string(),
   /**
@@ -415,13 +415,13 @@ export const StackLayer = z.object({
   /** The parent's last commit, or the trunk commit the bottom layer grew from: its diff starts here. */
   base: z.string(),
   parent: z.string().nullable(),
-  commit_count: z.number(),
+  commit_count: z.number().int(),
   pull_request: SessionPullRequest.nullable(),
   health: z.array(StackLayerHealth),
   /** The layer the session has checked out. */
   is_current: z.boolean(),
   /** 0 for the bottom layer; siblings of a fork share a depth. */
-  depth: z.number(),
+  depth: z.number().int(),
 });
 export type StackLayer = z.infer<typeof StackLayer>;
 

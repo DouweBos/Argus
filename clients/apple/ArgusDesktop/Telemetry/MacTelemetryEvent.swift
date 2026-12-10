@@ -259,6 +259,7 @@ enum MacTelemetryEvent {
     case newStackedSession = "new_stacked_session"
     case restack
     case landStack = "land_stack"
+    case switchStackLayer = "switch_stack_layer"
   }
 
   case launched
