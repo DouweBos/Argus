@@ -26,6 +26,8 @@ import dev.houwert.argus.desktop.palette.CommandPalette
 import dev.houwert.argus.desktop.project.ProjectSettingsSheet
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.transcript.LocalTeammateThreadOpened
+import dev.houwert.argus.ui.transcript.LocalOpenEntityLink
+import dev.houwert.argus.core.routing.ArgusRoute
 
 /** The three panels: workspace sidebar, the route's center, and the session's runtime panel. */
 @Composable
@@ -42,6 +44,12 @@ fun MainShell(model: DesktopModel, status: @Composable () -> Unit) {
     LocalAppStore provides model.app,
     LocalRouter provides model.router,
     LocalTeammateThreadOpened provides { DesktopTelemetry.capture(DesktopTelemetryEvent.TeammateThreadOpened(it.rawValue)) },
+    LocalOpenEntityLink provides { link ->
+      ArgusRoute.parse(link.path)?.let {
+        DesktopTelemetry.capture(DesktopTelemetryEvent.EntityLinkOpened(link.kind.wire))
+        model.navigate(it)
+      }
+    },
   ) {
     Column(Modifier.fillMaxSize().background(theme.bg)) {
       BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

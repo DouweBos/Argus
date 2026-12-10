@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import dev.houwert.argus.core.files.MarkdownImageLine
+import dev.houwert.argus.core.routing.EntityLink
 import dev.houwert.argus.core.files.MarkdownTarget
 import dev.houwert.argus.core.files.MarkdownTask
 import dev.houwert.argus.core.transcript.FileLinks
@@ -80,10 +81,11 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier, baseSize: Int = 15
             ),
             color = theme.text,
             style = argusFont(headingSize(block.level), FontWeight.Bold),
+            inlineContent = entityPillContent,
           )
         is MarkdownBlock.Paragraph -> {
           val images = if (document != null) MarkdownImageLine.images(block.text) else null
-          if (images != null) MarkdownImages(images) else Text(inline(block.text), color = theme.text, style = argusFont(baseSize))
+          if (images != null) MarkdownImages(images) else Text(inline(block.text), color = theme.text, style = argusFont(baseSize), inlineContent = entityPillContent)
         }
         // What a person typed stays as written; a diagram is something an agent or a file drew.
         is MarkdownBlock.Code ->
@@ -92,7 +94,7 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier, baseSize: Int = 15
         is MarkdownBlock.Quote ->
           Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.width(3.dp).fillMaxHeight().background(theme.borderStrong))
-            Text(inline(block.text), color = theme.text, style = argusFont(baseSize))
+            Text(inline(block.text), color = theme.text, style = argusFont(baseSize), inlineContent = entityPillContent)
           }
         is MarkdownBlock.ListBlock ->
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -104,10 +106,10 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier, baseSize: Int = 15
                     if (task.checked) Icons.taskDone else Icons.taskOpen, if (task.checked) "Done" else "To do",
                     Modifier.padding(top = 2.dp).size(baseSize.dp + 2.dp), tint = if (task.checked) theme.accent else theme.textMuted,
                   )
-                  Text(inline(task.text), color = theme.text, style = argusFont(baseSize))
+                  Text(inline(task.text), color = theme.text, style = argusFont(baseSize), inlineContent = entityPillContent)
                 } else {
                   Text(if (block.ordered) "${index + 1}." else "•", color = theme.textMuted, style = argusFont(baseSize))
-                  Text(inline(item), color = theme.text, style = argusFont(baseSize))
+                  Text(inline(item), color = theme.text, style = argusFont(baseSize), inlineContent = entityPillContent)
                 }
               }
             }
@@ -130,11 +132,14 @@ private fun headingSize(level: Int) = when (level) {
 internal fun rememberInline(mentions: Boolean): (String) -> AnnotatedString {
   val theme = ArgusTheme.colors
   val openFile = LocalOpenFileLink.current ?: LocalTranscript.current?.openFileLink
+  val openEntity = LocalOpenEntityLink.current
   val uri = LocalUriHandler.current
   val document = LocalMarkdownDocument.current
-  return remember(theme, openFile, uri, mentions, document) {
+  return remember(theme, openFile, openEntity, uri, mentions, document) {
     val cache = HashMap<String, AnnotatedString>()
-    val render: (String) -> AnnotatedString = { source -> cache.getOrPut(source) { inlineAnnotated(source, theme, openFile, uri, mentions, document) } }
+    val render: (String) -> AnnotatedString = { source ->
+      cache.getOrPut(source) { inlineAnnotated(source, theme, openFile, uri, mentions, document, openEntity) }
+    }
     render
   }
 }
@@ -146,6 +151,7 @@ internal fun inlineAnnotated(
   uri: UriHandler,
   mentions: Boolean,
   document: MarkdownDocument? = null,
+  openEntity: ((EntityLink) -> Unit)? = null,
 ): AnnotatedString {
   // A previewed file's links resolve against its own path, so bare paths in its prose aren't guessed at.
   val parsed =
@@ -153,29 +159,33 @@ internal fun inlineAnnotated(
     else InlineMarkdown.linkified(InlineMarkdown.parse(source), files = openFile != null, mentions = mentions)
   // Underlined too, since Muted's accent is the text colour.
   val linkStyle = TextLinkStyles(SpanStyle(color = theme.accent, textDecoration = TextDecoration.Underline))
-  return buildAnnotatedString {
-    append(parsed.text)
-    for (span in parsed.spans) {
-      when (val style = span.style) {
-        InlineMarkdown.Style.Bold -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), span.start, span.end)
-        InlineMarkdown.Style.Italic -> addStyle(SpanStyle(fontStyle = FontStyle.Italic), span.start, span.end)
-        InlineMarkdown.Style.Strike -> addStyle(SpanStyle(textDecoration = TextDecoration.LineThrough), span.start, span.end)
-        InlineMarkdown.Style.Code ->
-          addStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = theme.bgTertiary), span.start, span.end)
-        is InlineMarkdown.Style.Link -> {
-          val ref = FileLinks.fileRef(style.url)
-          val link =
-            if (document != null) {
-              LinkAnnotation.Clickable(style.url, linkStyle) { MarkdownTarget.resolve(style.url, document.path)?.let(document.open) }
-            } else if (ref != null && openFile != null) {
-              LinkAnnotation.Clickable(style.url, linkStyle) { openFile(ref) }
-            } else {
-              LinkAnnotation.Clickable(style.url, linkStyle) { runCatching { uri.openUri(style.url) } }
-            }
-          addLink(link, span.start, span.end)
-        }
+  val style: AnnotatedString.Builder.(InlineMarkdown.Span, Int, Int) -> Unit = { span, start, end ->
+    when (val style = span.style) {
+      InlineMarkdown.Style.Bold -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
+      InlineMarkdown.Style.Italic -> addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
+      InlineMarkdown.Style.Strike -> addStyle(SpanStyle(textDecoration = TextDecoration.LineThrough), start, end)
+      InlineMarkdown.Style.Code -> addStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = theme.bgTertiary), start, end)
+      is InlineMarkdown.Style.Link -> {
+        val ref = FileLinks.fileRef(style.url)
+        val link =
+          if (document != null) {
+            LinkAnnotation.Clickable(style.url, linkStyle) { MarkdownTarget.resolve(style.url, document.path)?.let(document.open) }
+          } else if (ref != null && openFile != null) {
+            LinkAnnotation.Clickable(style.url, linkStyle) { openFile(ref) }
+          } else {
+            LinkAnnotation.Clickable(style.url, linkStyle) { runCatching { uri.openUri(style.url) } }
+          }
+        addLink(link, start, end)
       }
     }
+  }
+  if (document == null && !mentions) {
+    val open: (EntityLink, String) -> Unit = { link, url -> openEntity?.invoke(link) ?: runCatching { uri.openUri(url) } }
+    EntityPills.annotate(parsed, theme, open, style)?.let { return it }
+  }
+  return buildAnnotatedString {
+    append(parsed.text)
+    for (span in parsed.spans) style(span, span.start, span.end)
   }
 }
 
@@ -246,6 +256,7 @@ private fun MarkdownTable(columns: List<String>, rows: List<List<String>>, inlin
             Modifier.widthIn(max = 240.dp).padding(horizontal = 8.dp, vertical = 5.dp),
             color = theme.text,
             style = argusFont(13, if (rowIndex == 0) FontWeight.SemiBold else FontWeight.Normal),
+            inlineContent = entityPillContent,
           )
         }
       }

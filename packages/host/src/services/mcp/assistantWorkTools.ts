@@ -13,6 +13,7 @@ import {
 } from "@argus/remote-protocol";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { argusLink } from "../../lib/argusLink";
 import {
   assistantCreateAutomation,
   assistantDeleteAutomation,
@@ -113,7 +114,10 @@ export function registerAssistantWorkTools(server: McpServer): void {
       attempt(() => {
         const { automation, change } = assistantCreateAutomation(input);
 
-        return changeResult(change, { automation_id: automation.id });
+        return changeResult(change, {
+          automation_id: automation.id,
+          link: argusLink.automation(automation.id),
+        });
       }),
   );
 
@@ -141,13 +145,17 @@ export function registerAssistantWorkTools(server: McpServer): void {
 
   server.tool(
     "run_automation",
-    "Run an automation now, like Run Now. Can't be undone; the result says whether it started or was skipped.",
+    "Run an automation now, like Run Now. Can't be undone; the result says whether it started or was skipped, with a `link` to the run.",
     { automation_id: automationId },
     ({ automation_id }) =>
       attempt(() => {
         const { run, change } = assistantRunAutomation(automation_id);
 
-        return changeResult(change, { run_id: run.id, error: run.error });
+        return changeResult(change, {
+          run_id: run.id,
+          link: argusLink.run(automation_id, run.id),
+          error: run.error,
+        });
       }),
   );
 
@@ -197,7 +205,10 @@ export function registerAssistantWorkTools(server: McpServer): void {
           teammate_id,
         );
 
-        return changeResult(change, { teammate_id: teammate.id });
+        return changeResult(change, {
+          teammate_id: teammate.id,
+          link: argusLink.teammate(teammate.id),
+        });
       }),
   );
 
@@ -209,7 +220,10 @@ export function registerAssistantWorkTools(server: McpServer): void {
       attempt(() => {
         const { teammate, change } = assistantCreateTeammate(input);
 
-        return changeResult(change, { teammate_id: teammate.id });
+        return changeResult(change, {
+          teammate_id: teammate.id,
+          link: argusLink.teammate(teammate.id),
+        });
       }),
   );
 
@@ -271,7 +285,10 @@ export function registerAssistantWorkTools(server: McpServer): void {
       attempt(() => {
         const { automation, change } = assistantAddJob(teammate_id, input);
 
-        return changeResult(change, { automation_id: automation.id });
+        return changeResult(change, {
+          automation_id: automation.id,
+          link: argusLink.automation(automation.id),
+        });
       }),
   );
 

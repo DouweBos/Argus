@@ -19,6 +19,8 @@ enum TranscriptStyle {
   static let muted = NSColor.tertiaryLabelColor
   static let codeBackground = NSColor.quaternarySystemFill
   static let inlineCodeBackground = NSColor.quaternarySystemFill
+  static let pillBackground = NSColor.quaternarySystemFill
+  static let pillBorder = NSColor.separatorColor
   static let rule = NSColor.separatorColor
   static let error = dynamic(light: Theme.light.error, dark: Theme.dark.error)
 
@@ -83,6 +85,8 @@ enum TranscriptStyle {
 extension NSAttributedString.Key {
   /// A paragraph drawn as a block — a code fence, quote, table or rule.
   static let transcriptBlock = NSAttributedString.Key("argus.transcriptBlock")
+  /// An `argus://` link drawn as a pill: not `.link`, so it skips the underline links get.
+  static let transcriptEntityLink = NSAttributedString.Key("argus.transcriptEntityLink")
 }
 
 /// What a block paragraph draws behind its text.

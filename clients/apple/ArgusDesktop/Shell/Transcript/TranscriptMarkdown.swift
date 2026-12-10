@@ -218,7 +218,19 @@ enum TranscriptMarkdown {
       return NSAttributedString(string: source, attributes: base)
     }
     let out = NSMutableAttributedString()
+    var pillURL: URL?
     for run in parsed.runs {
+      if let link = run.link, let entity = EntityLink(url: link) {
+        // A pill per link, however many runs its label spans.
+        if pillURL != link { out.append(pillLead(entity, url: link, font: font, base: base)) }
+        pillURL = link
+        var attributes = base
+        attributes[.transcriptEntityLink] = link
+        out.append(NSAttributedString(string: String(parsed[run.range].characters), attributes: attributes))
+        continue
+      }
+      if pillURL != nil { out.append(pillPad(url: pillURL, base: base)) }
+      pillURL = nil
       var attributes = base
       let intent = run.inlinePresentationIntent ?? []
       var traits: NSFontDescriptor.SymbolicTraits = []
@@ -238,7 +250,37 @@ enum TranscriptMarkdown {
       if let link = run.link { attributes[.link] = link }
       out.append(NSAttributedString(string: String(parsed[run.range].characters), attributes: attributes))
     }
+    if pillURL != nil { out.append(pillPad(url: pillURL, base: base)) }
     return out
+  }
+
+  /// A pill's leading padding and glyph; the view draws its capsule behind `.transcriptEntityLink`.
+  private static func pillLead(
+    _ entity: EntityLink, url: URL, font: NSFont, base: [NSAttributedString.Key: Any]
+  ) -> NSAttributedString {
+    let out = NSMutableAttributedString(attributedString: pillPad(url: url, base: base))
+    let config = NSImage.SymbolConfiguration(pointSize: font.pointSize - 2, weight: .semibold)
+      .applying(NSImage.SymbolConfiguration(paletteColors: [TranscriptStyle.accent]))
+    if let image = NSImage(systemSymbolName: entity.kind.symbol, accessibilityDescription: nil)?
+      .withSymbolConfiguration(config)
+    {
+      let attachment = NSTextAttachment()
+      attachment.image = image
+      attachment.bounds = CGRect(
+        x: 0, y: ((font.capHeight - image.size.height) / 2).rounded(), width: image.size.width, height: image.size.height)
+      let glyph = NSMutableAttributedString(attachment: attachment)
+      glyph.addAttributes(base, range: NSRange(location: 0, length: glyph.length))
+      glyph.addAttribute(.transcriptEntityLink, value: url, range: NSRange(location: 0, length: glyph.length))
+      out.append(glyph)
+      out.append(pillPad(url: url, base: base))
+    }
+    return out
+  }
+
+  private static func pillPad(url: URL?, base: [NSAttributedString.Key: Any]) -> NSAttributedString {
+    var attributes = base
+    attributes[.transcriptEntityLink] = url
+    return NSAttributedString(string: "\u{202F}", attributes: attributes)
   }
 
   /// Paths and bare URLs become links, except where markdown already made one.

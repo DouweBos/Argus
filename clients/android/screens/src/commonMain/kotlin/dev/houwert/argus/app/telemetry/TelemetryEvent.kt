@@ -498,6 +498,8 @@ sealed interface TelemetryEvent {
   /** How a screen named by a route reached the phone. */
   enum class LinkSource(val wire: String) {
     Link("link"), Handoff("handoff"), Shortcut("shortcut"), Widget("widget"), Share("share"), Notification("notification"),
+    /** An `argus://` pill in a chat message. */
+    Chat("chat"),
   }
 
   enum class ImageViewerAction(val wire: String) { Copy("copy"), Share("share"), OpenFile("open_file") }

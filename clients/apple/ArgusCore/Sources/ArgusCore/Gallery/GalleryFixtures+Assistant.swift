@@ -134,7 +134,7 @@ extension GalleryFixtures {
             output: changeResult(
               "ch4", .automation("move", "Dependency bumps"), [("teammate", "None", "Release captain")])),
         ]),
-      assistant("m4b", 10, text: ["Nightly triage is paused and Release captain now runs dependency bumps."]),
+      assistant("m4b", 10, text: ["[Nightly triage](argus://automations/auto-triage) is paused and [Release captain](argus://teammates/tm-release) now runs dependency bumps."]),
       user("u5", 12, "Write a changelog every Friday afternoon, and drop the stale branch sweep"),
       assistant(
         "m5", 13,
@@ -150,7 +150,7 @@ extension GalleryFixtures {
             "c8", "mcp__argus__delete_automation", ["automation": "Stale branch sweep", "confirm": true],
             output: changeResult("ch6", .automation("delete", "Stale branch sweep"), deletedRows)),
         ]),
-      assistant("m5b", 13, text: ["Weekly changelog runs Fridays at 16:00. Stale branch sweep is gone; Undo brings it back."]),
+      assistant("m5b", 13, text: ["[Weekly changelog](argus://automations/auto-changelog) runs Fridays at 16:00. Stale branch sweep is gone; Undo brings it back."]),
       user("u6", 15, "Have the release captain post a summary every Monday, and run nightly triage once now anyway"),
       assistant(
         "m6", 16,
@@ -163,7 +163,7 @@ extension GalleryFixtures {
             "c9", "mcp__argus__run_automation", ["automation": "Nightly triage"],
             output: changeResult("ch7", .automation("run", "Nightly triage"), [], undoable: false)),
         ]),
-      assistant("m6b", 16, text: ["Release captain posts a summary Mondays at 09:00, and nightly triage is running now."]),
+      assistant("m6b", 16, text: ["[Release captain](argus://teammates/tm-release) posts a summary Mondays at 09:00, and [Nightly triage](argus://automations/auto-triage/runs/run-42) is running now. Change who it pings in [Notifications](argus://settings/notifications)."]),
     ]
   }
 }

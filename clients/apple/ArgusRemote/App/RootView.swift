@@ -30,6 +30,10 @@ struct RootView: View {
   #if DEBUG
     @State private var devDriver: DevDriver?
   #endif
+  /// A pill in chat opens its screen here, as the assistant's `navigate` would.
+  private var openEntityLink: OpenEntityLinkAction {
+    OpenEntityLinkAction { NotificationRouter.shared.openAssistantRoute($0.path, via: .chat) }
+  }
   private var theme: Theme {
     Theme.resolved(for: app.themePreference.colorScheme ?? systemScheme, colorTheme: app.colorTheme)
   }
@@ -49,6 +53,7 @@ struct RootView: View {
         .environment(app.host)
         .environment(\.autoExpandImageReads, app.autoExpandImageReads)
         .environment(\.messageSourceOpened) { Telemetry.capture(.messageSourceOpened(source: $0)) }
+        .environment(\.openEntityLink, openEntityLink)
         .environment(router)
         .environment(automations)
         .environment(teammates)
@@ -91,6 +96,7 @@ struct RootView: View {
       PhoneAssistantSheet { affordance in Telemetry.capture(.composerInput(affordance)) }
         .projectIcons(from: app.host)
         .environment(app.host)
+        .environment(\.openEntityLink, openEntityLink)
         .environment(\.theme, theme)
     }
     // Sending is per-event, but the app going away is the last chance to get

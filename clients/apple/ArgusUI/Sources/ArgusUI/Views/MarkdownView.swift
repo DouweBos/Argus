@@ -31,6 +31,7 @@ public struct MarkdownView: View {
       }
     }
     .modifier(LinkHandling(document: document))
+    .entityPills(in: text, theme: theme)
   }
 
   @ViewBuilder
@@ -112,6 +113,7 @@ public struct MarkdownView: View {
       return Text(source).foregroundColor(theme.text)
     }
     attributed = attributed.linkified(files: openFileLink != nil, mentions: mentions)
+    if !mentions, let pills = EntityPillText.text(attributed, size: baseSize, theme: theme) { return pills }
     // On the runs themselves: the text colour below would otherwise paint links like the rest.
     // Underlined too, since Muted's accent is the text colour.
     for run in attributed.runs where run.link != nil {
