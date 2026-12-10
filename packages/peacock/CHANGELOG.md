@@ -1,5 +1,11 @@
 # @argus/peacock
 
+## 0.37.0
+
+### Minor Changes
+
+- 0c6ae9c: Adds `EntityPill`, an inline link to something in Argus drawn as a pill with an icon for its kind. <!-- platforms: mac, ios, android, windows, linux -->
+
 ## 0.36.0
 
 ### Minor Changes

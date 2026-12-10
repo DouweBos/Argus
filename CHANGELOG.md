@@ -1,5 +1,17 @@
 # argus
 
+## 0.90.0
+
+### Minor Changes
+
+- 0c6ae9c: Links to agents, sessions, automations, runs and teammates in chat now show as pills that open them, and the assistant links to what it made or started instead of switching screens on its own.
+
+### Patch Changes
+
+- 1985ad2: Recent Chats lists every chat a session ran, including those from other branches it had checked out, and a restart no longer cuts a long resumed chat's saved history down to its last few messages.
+- 451fdf4: Tables in run reports and chats size their columns to their content and fill the available width, so a long comment column no longer wraps into a narrow strip, and cells line up at the top of each row.
+- 009c2fd: Split diffs scroll sideways when a line doesn't fit its half, and a narrow changes panel shows the diff unified until it's wider again.
+
 ## 0.89.1
 
 ### Patch Changes
