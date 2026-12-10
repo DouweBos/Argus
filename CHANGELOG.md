@@ -1,5 +1,16 @@
 # argus
 
+## 0.91.0
+
+### Minor Changes
+
+- 2ac15d1: Drag projects to sort them in the sidebar, at the top level and inside folders. The order is kept on the computer, so every device sees it.
+- 8b5af40: Argus recognizes the stack of branches a session's checkout belongs to and keeps the whole stack in that one session: agents see its layers and are pointed at it instead of making a new session for a layer. Turn this off per project with "One session per stack".
+
+### Patch Changes
+
+- e589a2a: Merge into the base branch becomes available again once the files blocking it are committed or discarded in the base checkout, without reopening the session.
+
 ## 0.90.0
 
 ### Minor Changes

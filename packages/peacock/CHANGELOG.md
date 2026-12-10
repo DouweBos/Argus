@@ -1,5 +1,11 @@
 # @argus/peacock
 
+## 0.38.0
+
+### Minor Changes
+
+- 2ac15d1: `AppSidebarGroup` can show an insertion line above or below it while something is dragged over it. <!-- platforms: mac, ios, android, windows, linux -->
+
 ## 0.37.0
 
 ### Minor Changes
