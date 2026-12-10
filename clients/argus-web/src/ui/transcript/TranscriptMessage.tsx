@@ -31,6 +31,7 @@ import { parseSecretRequest } from "../../lib/secretRequest";
 import { usePromptsStore } from "../../stores/prompts";
 import { AssistantChange } from "../assistant/AssistantChange";
 import { Mermaid } from "../Mermaid";
+import { renderEntityLink } from "./entityLinks";
 import { ImageViewer } from "./ImageViewer";
 import { isCallPending } from "./pendingCalls";
 import { type ImageBlock, mcpLabel, toToolCallData } from "./toolCallData";
@@ -48,7 +49,12 @@ const planFeedbackMsg = (feedback: string) =>
 // Peacock's memoized `components`, remounting inline mermaid diagrams.
 const renderMermaid = (code: string) => <Mermaid code={code} />;
 export const renderMarkdown = (text: string, className?: string) => (
-  <Markdown className={className} text={text} renderMermaid={renderMermaid} />
+  <Markdown
+    className={className}
+    text={text}
+    renderMermaid={renderMermaid}
+    renderEmbed={renderEntityLink}
+  />
 );
 
 export type Respond = (

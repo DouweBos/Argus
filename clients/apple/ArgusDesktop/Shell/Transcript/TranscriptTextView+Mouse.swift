@@ -72,7 +72,8 @@ extension TranscriptNSTextView {
     let screen = window.convertPoint(toScreen: point)
     let index = characterIndex(for: screen)
     guard index != NSNotFound, index < storage.length,
-      let url = storage.attribute(.link, at: index, effectiveRange: nil) as? URL
+      let url = (storage.attribute(.link, at: index, effectiveRange: nil)
+        ?? storage.attribute(.transcriptEntityLink, at: index, effectiveRange: nil)) as? URL
     else { return nil }
     var actual = NSRange()
     let rect = firstRect(forCharacterRange: NSRange(location: index, length: 1), actualRange: &actual)

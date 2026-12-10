@@ -41,9 +41,10 @@ extension AttributedString {
   }
 }
 
-/// Routes `argus-file:` taps to `openFileLink`; every other URL goes where it would have.
+/// Routes `argus-file:` taps to `openFileLink` and `argus://` ones to `openEntityLink`; every other URL goes where it would have.
 struct FileLinkHandling: ViewModifier {
   @Environment(\.openFileLink) private var openFileLink
+  @Environment(\.openEntityLink) private var openEntityLink
   @Environment(\.openURL) private var openURL
 
   func body(content: Content) -> some View {
@@ -60,6 +61,8 @@ struct FileLinkHandling: ViewModifier {
   private func open(_ url: URL) {
     if let openFileLink, let ref = FileLinks.fileRef(from: url) {
       openFileLink(ref)
+    } else if let openEntityLink, let link = EntityLink(url: url) {
+      openEntityLink(link)
     } else {
       openURL(url)
     }

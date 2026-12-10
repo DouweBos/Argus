@@ -23,6 +23,7 @@ import path from "node:path";
 import { z } from "zod";
 import { emitHostEvent } from "@argus/host/bus";
 import { createLogger, info } from "@argus/host/logger";
+import { argusLink } from "../../lib/argusLink";
 import { appState } from "../../state";
 import { resolveDeviceRefs } from "../agent/agentDevices";
 import { resolveAttachments, mcpAttachmentSchema } from "../agent/attachments";
@@ -877,6 +878,9 @@ export function createMcpServer(
                       parent_agent_id: agentResult.parent_agent_id,
                     }
                   : {}),
+                link: agentResult
+                  ? argusLink.agent(ws.id, agentResult.agent_id)
+                  : argusLink.session(ws.id),
               },
               null,
               2,
@@ -1069,6 +1073,7 @@ export function createMcpServer(
               branch: ws.branch,
               status: agentResult.status,
               parent_agent_id: agentResult.parent_agent_id,
+              link: argusLink.agent(ws.id, agentResult.agent_id),
               ...(past ? { resumed_from: past.agentId ?? resume } : {}),
             },
             null,
@@ -1250,6 +1255,7 @@ export function createMcpServer(
         branch: string;
         name: string;
         status: string;
+        link?: string;
         error?: string;
       }[] = [];
 
@@ -1304,6 +1310,7 @@ export function createMcpServer(
             branch: ws.branch,
             name: spec.name,
             status: "running",
+            link: argusLink.agent(ws.id, agentResult.agent_id),
           });
         } catch (e) {
           results.push({

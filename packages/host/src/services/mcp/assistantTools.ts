@@ -103,7 +103,7 @@ export function registerAssistantTools(
 
   server.tool(
     "navigate",
-    "Show the user a screen in the Argus app they're talking to you from. `route` is a path from the routing doc, e.g. `/automations`, `/usage/limits` or `/settings/keyboard` (a Settings page).",
+    "Take the user to a screen in the Argus app they're talking to you from, only when they ask to go to or see one. To point at something you made or started, put its `argus://` link in your reply instead. `route` is a path from the routing doc, e.g. `/automations`, `/usage/limits` or `/settings/keyboard` (a Settings page).",
     {
       route: z
         .string()

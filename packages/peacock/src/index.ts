@@ -49,6 +49,7 @@ export * from "./components/ColorSwatch/ColorSwatch";
 export * from "./components/ConfidenceMeter/ConfidenceMeter";
 export * from "./components/DiffView/DiffView";
 export * from "./components/Markdown/Markdown";
+export * from "./components/EntityPill/EntityPill";
 export * from "./components/McpServerList/McpServerList";
 export * from "./components/NotificationsList/NotificationsList";
 export * from "./components/UsageScreen/UsageLimitsPanel";

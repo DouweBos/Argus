@@ -58,6 +58,12 @@ sealed interface DesktopTelemetryEvent {
     override val properties get() = mapOf("surface" to surface)
   }
 
+  /** An `argus://` pill in a chat message opened its screen; [kind] is what it points at (`agent`, `run`, `settings`…). */
+  data class EntityLinkOpened(val kind: String) : DesktopTelemetryEvent {
+    override val name = "desktop_entity_link_opened"
+    override val properties get() = mapOf("kind" to kind)
+  }
+
   /** A runtime tab opened; [tab] is its kind (`terminal`, `browser`, `device`, `diff`, `files`, `pull_request`). */
   data class RuntimeTabOpened(val tab: String) : DesktopTelemetryEvent {
     override val name = "desktop_runtime_tab_opened"

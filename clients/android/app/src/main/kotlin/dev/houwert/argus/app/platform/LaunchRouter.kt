@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
  */
 class LaunchRouter(private val app: AppStore) {
   /** Where an opened screen came from, for telemetry. */
-  enum class Source(val wire: String) { Link("link"), Notification("notification"), Shortcut("shortcut"), Widget("widget"), Share("share") }
+  enum class Source(val wire: String) { Link("link"), Notification("notification"), Shortcut("shortcut"), Widget("widget"), Share("share"), Chat("chat") }
 
   private sealed interface Pending {
     data class Agent(val id: String, val label: String) : Pending
@@ -103,7 +103,7 @@ class LaunchRouter(private val app: AppStore) {
   }
 
   /** A screen the assistant asked for: a route, or `/settings[/:page]`, which only the phone has. */
-  fun openAssistantRoute(path: String) {
+  fun openAssistantRoute(path: String, via: Source = Source.Link) {
     val router = router ?: return
     val parts = path.split('/').filter { it.isNotEmpty() }
     if (parts.firstOrNull() == "settings") {
@@ -114,7 +114,7 @@ class LaunchRouter(private val app: AppStore) {
     }
     val location = ArgusLocation.parse(path) ?: return
     router.showAssistant(false)
-    open(location, Source.Link)
+    open(location, via)
   }
 
   /** The new-agent composer on the last active project. */

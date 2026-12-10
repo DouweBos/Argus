@@ -231,10 +231,11 @@ final class TranscriptNSTextView: NSTextView, NSTextViewDelegate {
     MacTelemetry.capture(.transcriptCopied(span: span))
   }
 
-  /// Tables are laid out on line separators; the clipboard wants newlines.
+  /// Tables are laid out on line separators and pills lead with an attachment; the clipboard wants plain text.
   static func clipboardText(_ text: String) -> String {
     text.replacingOccurrences(of: TranscriptMarkdown.lineSeparator, with: "\n")
       .replacingOccurrences(of: "\u{00A0}", with: "")
+      .replacingOccurrences(of: "\u{FFFC}", with: "")
   }
 
   override func validateMenuItem(_ item: NSMenuItem) -> Bool {
@@ -263,6 +264,7 @@ final class TranscriptNSTextView: NSTextView, NSTextViewDelegate {
   /// rendering attributes would need a validator pass on every fragment, and
   /// changing them doesn't reliably redraw fragments already on screen.
   override func draw(_ dirtyRect: NSRect) {
+    drawPills(dirtyRect)
     if !highlighted.0.isEmpty, let layout = textLayoutManager {
       for range in highlighted.0 {
         guard let textRange = textRange(range) else { continue }
@@ -279,6 +281,34 @@ final class TranscriptNSTextView: NSTextView, NSTextViewDelegate {
       }
     }
     super.draw(dirtyRect)
+  }
+
+  /// A capsule behind each `argus://` pill, one per line it wraps onto.
+  private func drawPills(_ dirtyRect: NSRect) {
+    guard let storage = textStorage, let layout = textLayoutManager else { return }
+    let origin = textContainerOrigin
+    storage.enumerateAttribute(.transcriptEntityLink, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
+      guard value != nil, let textRange = textRange(range) else { return }
+      var lines: [CGRect] = []
+      layout.enumerateTextSegments(in: textRange, type: .standard, options: []) { _, frame, _, _ in
+        if let last = lines.last, abs(last.midY - frame.midY) < 2 {
+          lines[lines.count - 1] = last.union(frame)
+        } else {
+          lines.append(frame)
+        }
+        return true
+      }
+      for line in lines {
+        let rect = line.offsetBy(dx: origin.x, dy: origin.y).insetBy(dx: 0, dy: 1)
+        guard rect.intersects(dirtyRect) else { continue }
+        let path = NSBezierPath(roundedRect: rect, xRadius: 5, yRadius: 5)
+        TranscriptStyle.pillBackground.setFill()
+        path.fill()
+        TranscriptStyle.pillBorder.setStroke()
+        path.lineWidth = 0.5
+        path.stroke()
+      }
+    }
   }
 
   /// Scrolls the enclosing transcript so `range` (in the message's string) is

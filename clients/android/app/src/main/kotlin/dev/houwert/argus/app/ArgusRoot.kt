@@ -42,6 +42,9 @@ import dev.houwert.argus.app.telemetry.Telemetry
 import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.ui.components.ProvideProjectIcons
 import dev.houwert.argus.ui.transcript.LocalMessageSourceOpened
+import dev.houwert.argus.ui.transcript.LocalOpenEntityLink
+import dev.houwert.argus.app.platform.LaunchRouter
+import androidx.compose.ui.platform.LocalContext
 import dev.houwert.argus.ui.transcript.LocalTeammateThreadOpened
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.kit.net.Transport
@@ -55,6 +58,7 @@ fun ArgusRoot(app: AppStore) {
   dev.houwert.argus.app.platform.LaunchAttach(router)
   val themePreference by app.prefs.theme.collectAsState()
   val colorTheme by app.prefs.colorTheme.collectAsState()
+  val launches = (LocalContext.current.applicationContext as ArgusApplication).platform.launches
   ArgusTheme(preference = themePreference, colorTheme = colorTheme) {
     SystemBarsFollowTheme(ArgusTheme.colors.isDark)
     CompositionLocalProvider(
@@ -62,6 +66,7 @@ fun ArgusRoot(app: AppStore) {
       LocalRouter provides router,
       LocalMessageSourceOpened provides { Telemetry.capture(TelemetryEvent.MessageSourceOpened(it)) },
       LocalTeammateThreadOpened provides { Telemetry.capture(TelemetryEvent.TeammateThreadOpened(it.rawValue)) },
+      LocalOpenEntityLink provides { launches.openAssistantRoute(it.path, LaunchRouter.Source.Chat) },
     ) { ProvideProjectIcons(app.host) {
       val section by router.section.collectAsState()
       val tabs = rememberSaveableStateHolder()

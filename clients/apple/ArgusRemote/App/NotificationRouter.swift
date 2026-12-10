@@ -112,7 +112,7 @@ final class NotificationRouter: NSObject {
   }
 
   /// A screen the assistant asked for: a route, or `/settings[/:page]`, which only the phone has.
-  func openAssistantRoute(_ path: String) {
+  func openAssistantRoute(_ path: String, via: TelemetryEvent.LinkSource = .link) {
     guard let router else { return }
     let parts = path.split(separator: "/").map(String.init)
     if parts.first == "settings" {
@@ -123,7 +123,7 @@ final class NotificationRouter: NSObject {
     }
     guard let location = ArgusLocation(path: path) else { return }
     router.assistantShown = false
-    open(location, via: .link)
+    open(location, via: via)
   }
 
   /// The new-agent composer on the last active project, from the Control Center control.

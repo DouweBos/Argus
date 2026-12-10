@@ -276,6 +276,17 @@ it can:
   launches at `/?agent=<id>` (plus `&decide=&tool=` for Approve/Deny); the
   client replays it and strips the parameters.
 
+### Links in chat
+
+A markdown link to an `argus://` route in an agent's message, like
+`[Nightly disk sweep](argus://automations/a1/runs/r1)`, shows as a pill: an
+icon for what the route points at (an agent, session, automation, run,
+teammate, pull request, issue, proposal, blueprint, device, usage, the inbox
+or a Settings page), then the link's text. Clicking it opens the route in the
+app, through the same path as the assistant's `navigate`; `/settings[/:page]`
+opens Settings. Every client draws them: Argus for Mac, iPhone, Android,
+Windows/Linux and the web. A link to a path no client knows stays plain text.
+
 ## Invariants
 
 1. **Every screen change pushes exactly one history entry.** If you find

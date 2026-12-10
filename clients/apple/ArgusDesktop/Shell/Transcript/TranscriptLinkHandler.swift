@@ -46,6 +46,9 @@ final class TranscriptLinkHandler {
   func open(_ url: URL) {
     if let ref = FileLinks.fileRef(from: url) {
       openFile(ref)
+    } else if let link = EntityLink(url: url) {
+      MacTelemetry.capture(.transcriptLinkOpened(action: .openRoute, relative: false))
+      store?.hooks.assistantNavigate(link.path)
     } else {
       MacTelemetry.capture(.transcriptLinkOpened(action: .openUrl, relative: false))
       TranscriptSystem.open(url)

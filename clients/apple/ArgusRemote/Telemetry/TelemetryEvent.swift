@@ -66,6 +66,8 @@ enum TelemetryEvent {
     case liveActivity = "live_activity"
     /// A teammate's message notification.
     case notification
+    /// An `argus://` pill in a chat message.
+    case chat
 
     init(_ source: WidgetLink.Source) {
       switch source {

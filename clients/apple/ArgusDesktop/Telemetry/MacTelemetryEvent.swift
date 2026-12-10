@@ -38,6 +38,8 @@ enum MacTelemetryEvent {
     case copyPath = "copy_path"
     case openUrl = "open_url"
     case copyLink = "copy_link"
+    /// An `argus://` pill opened its screen.
+    case openRoute = "open_route"
   }
 
   /// How much of the transcript a copy took.

@@ -1,0 +1,101 @@
+package dev.houwert.argus.ui.transcript
+
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
+import androidx.compose.foundation.layout.fillMaxSize
+import dev.houwert.argus.core.routing.EntityLink
+import dev.houwert.argus.ui.icons.Icon as Icons
+import dev.houwert.argus.ui.theme.ArgusColors
+import dev.houwert.argus.ui.theme.ArgusTheme
+
+/** Opens an `argus://` link tapped in chat, in-app; unset, it opens like any other URL. */
+val LocalOpenEntityLink = staticCompositionLocalOf<((EntityLink) -> Unit)?> { null }
+
+/** The glyph a pill leads with; the same one the screen it opens uses where it has one. */
+val EntityLink.Kind.icon: ImageVector
+  get() = when (this) {
+    EntityLink.Kind.Agent -> Icons.agent
+    EntityLink.Kind.Session -> Icons.branch
+    EntityLink.Kind.Automation -> Icons.automations
+    EntityLink.Kind.Run -> Icons.runStart
+    EntityLink.Kind.Teammate -> Icons.teammates
+    EntityLink.Kind.Assistant -> Icons.assistant
+    EntityLink.Kind.PullRequest -> Icons.pullRequest
+    EntityLink.Kind.Issue -> Icons.issue
+    EntityLink.Kind.Proposal -> Icons.proposal
+    EntityLink.Kind.Blueprint -> Icons.blueprint
+    EntityLink.Kind.Device -> Icons.devices
+    EntityLink.Kind.Settings -> Icons.settings
+    EntityLink.Kind.Usage -> Icons.usage
+    EntityLink.Kind.Inbox -> Icons.inbox
+    EntityLink.Kind.Screen -> Icons.link
+  }
+
+/** Pills' glyphs, for any `Text` showing inline markdown. */
+val entityPillContent: Map<String, InlineTextContent> = EntityLink.Kind.entries.associate { kind ->
+  pillId(kind) to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
+    Icon(kind.icon, null, Modifier.fillMaxSize(), tint = ArgusTheme.colors.accent)
+  }
+}
+
+private fun pillId(kind: EntityLink.Kind) = "argus-pill:${kind.name}"
+
+private const val PAD = "\u202F"
+/** A pill's leading pad, glyph and pad; its trailing pad is one more. */
+private const val LEAD = 3
+
+internal object EntityPills {
+  /**
+   * [parsed] with each `argus://` link as a pill: a tinted run with its kind's glyph, opening
+   * through [open]. Null when it has none, so plain text keeps the usual path.
+   */
+  fun annotate(
+    parsed: InlineMarkdown.Parsed,
+    theme: ArgusColors,
+    open: (EntityLink, String) -> Unit,
+    style: AnnotatedString.Builder.(InlineMarkdown.Span, Int, Int) -> Unit,
+  ): AnnotatedString? {
+    val pills = parsed.spans.mapNotNull { span ->
+      (span.style as? InlineMarkdown.Style.Link)?.let { EntityLink.parse(it.url) }?.let { span to it }
+    }
+    if (pills.isEmpty()) return null
+    val leads = pills.associate { (span, link) -> span.start to link }
+    val trails = pills.map { it.first.end }.toSet()
+    fun start(i: Int) = i + pills.sumOf { (s, _) -> (if (s.start < i) LEAD else 0) + (if (s.end <= i) 1 else 0) }
+    fun end(i: Int) = i + pills.sumOf { (s, _) -> (if (s.start < i) LEAD else 0) + (if (s.end < i) 1 else 0) }
+    val text = parsed.text
+    val pillStyle = TextLinkStyles(SpanStyle(color = theme.text, background = theme.bgTertiary, fontWeight = FontWeight.Medium))
+    return AnnotatedString.Builder().apply {
+      for (i in 0..text.length) {
+        if (i in trails) append(PAD)
+        leads[i]?.let { link ->
+          append(PAD)
+          appendInlineContent(pillId(link.kind), "\uFFFC")
+          append(PAD)
+        }
+        if (i < text.length) append(text[i])
+      }
+      for (span in parsed.spans) {
+        val pill = pills.firstOrNull { it.first === span }
+        if (pill != null) {
+          val (link, url) = pill.second to (span.style as InlineMarkdown.Style.Link).url
+          addLink(LinkAnnotation.Clickable(url, pillStyle) { open(link, url) }, start(span.start), end(span.end) + 1)
+        } else {
+          style(span, start(span.start), end(span.end))
+        }
+      }
+    }.toAnnotatedString()
+  }
+}

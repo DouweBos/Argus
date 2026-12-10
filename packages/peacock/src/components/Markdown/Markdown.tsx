@@ -9,7 +9,7 @@ import remarkGfm from "remark-gfm";
 import styles from "./Markdown.module.css";
 
 const URI_ALLOW =
-  /^(?:(?:https?|mailto|tel|argus-file|argus-ext|extension-file|file|vscode):|[#/])/i;
+  /^(?:(?:https?|mailto|tel|argus|argus-file|argus-ext|extension-file|file|vscode):|[#/])/i;
 
 function urlTransform(url: string): string {
   if (URI_ALLOW.test(url)) {
