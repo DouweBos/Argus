@@ -5,9 +5,13 @@ import SwiftUI
 /// The floating panel ⌃⌘A, Home's prompt bar and Help → Argus Assistant open.
 struct AssistantWindow: View {
   @Environment(DesktopModel.self) private var model
+  // Its own window, so its own image viewer: the transcript's cards open it.
+  @State private var imageViewer = ImageViewerState()
 
   var body: some View {
     AssistantChat(surface: .panel)
+      .overlay { ImageViewerPanel() }
+      .environment(imageViewer)
       .navigationTitle("Argus Assistant")
       .toolbar {
         ToolbarItem(placement: .primaryAction) { AssistantNewChatButton() }
