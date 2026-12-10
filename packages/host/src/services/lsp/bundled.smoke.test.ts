@@ -58,8 +58,14 @@ describe.skipIf(!runnable)("bundled language servers", () => {
   afterAll(async () => {
     await manager.stopLanguageServers();
     resetHostEventSinks();
-    await fs.promises.rm(root, { recursive: true, force: true });
-  });
+    // Windows keeps the dir locked until the stopped servers have exited.
+    await fs.promises.rm(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 300,
+    });
+  }, 30_000);
 
   it("reports a type error and answers hover", async () => {
     const text = "const n: number = 'not a number';\nexport { n };\n";
