@@ -9,6 +9,8 @@ struct BranchStackRows: View {
   @Environment(\.theme) private var theme
   let session: RemoteSession
   @State private var stack: SessionBranchStack?
+  /// Folded to its header, on every session's card.
+  @AppStorage("argus:contextCard.stackFolded") private var folded = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -16,7 +18,7 @@ struct BranchStackRows: View {
         // An inset panel, so the overview doesn't read as more of the card's actions.
         VStack(alignment: .leading, spacing: 0) {
           header(stack)
-          ForEach(stack.layers) { layer in
+          ForEach(folded ? [] : stack.layers) { layer in
             Button {
               guard !layer.isCurrent else { return }
               MacTelemetry.capture(.contextCardUsed(action: .switchStackLayer))
@@ -49,21 +51,39 @@ struct BranchStackRows: View {
   }
 
   private func header(_ stack: SessionBranchStack) -> some View {
-    HStack(spacing: 6) {
-      Image(systemName: "square.stack.3d.up").font(.scaled(size: 10)).foregroundStyle(theme.textSecondary)
-      Text("Stack").font(.scaled(size: 11, weight: .semibold)).foregroundStyle(theme.textSecondary)
-      if let prefix = stack.sharedPrefix {
-        Text(prefix)
-          .font(.scaled(size: 11).monospaced())
+    Button {
+      MacTelemetry.capture(.contextCardUsed(action: folded ? .unfoldStack : .foldStack))
+      withAnimation(.snappy(duration: 0.2)) { folded.toggle() }
+    } label: {
+      HStack(spacing: 6) {
+        Image(systemName: "square.stack.3d.up").font(.scaled(size: 10)).foregroundStyle(theme.textSecondary)
+        Text("Stack").font(.scaled(size: 11, weight: .semibold)).foregroundStyle(theme.textSecondary)
+        if let prefix = stack.sharedPrefix {
+          Text(prefix)
+            .font(.scaled(size: 11).monospaced())
+            .foregroundStyle(theme.textMuted)
+            .lineLimit(1)
+            .truncationMode(.middle)
+        }
+        Spacer(minLength: 4)
+        Text(summary(stack)).font(.scaled(size: 11)).foregroundStyle(theme.textMuted).fixedSize()
+        Image(systemName: "chevron.down")
+          .font(.scaled(size: 9, weight: .semibold))
           .foregroundStyle(theme.textMuted)
-          .lineLimit(1)
-          .truncationMode(.middle)
+          .rotationEffect(.degrees(folded ? -90 : 0))
       }
-      Spacer(minLength: 4)
-      Text("\(stack.layers.count) layers").font(.scaled(size: 11)).foregroundStyle(theme.textMuted).fixedSize()
+      .padding(.horizontal, 7)
+      .frame(height: TextScale.shared(22))
+      .contentShape(Rectangle())
     }
-    .padding(.horizontal, 7)
-    .frame(height: TextScale.shared(22))
-    .help("Branches built on each other from \(stack.trunk), held in this session")
+    .buttonStyle(ContextRowButtonStyle())
+    .help(folded ? "Show the stack's layers" : "Fold the stack to this line")
+    .accessibilityLabel(folded ? "Show branch stack" : "Hide branch stack")
+  }
+
+  /// Folded, where the checkout sits in the stack; open, how many layers it has.
+  private func summary(_ stack: SessionBranchStack) -> String {
+    guard folded, let index = stack.layers.firstIndex(where: \.isCurrent) else { return "\(stack.layers.count) layers" }
+    return "\(index + 1) of \(stack.layers.count)"
   }
 }

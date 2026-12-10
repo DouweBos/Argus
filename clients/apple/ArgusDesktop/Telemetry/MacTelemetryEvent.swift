@@ -260,6 +260,8 @@ enum MacTelemetryEvent {
     case restack
     case landStack = "land_stack"
     case switchStackLayer = "switch_stack_layer"
+    case foldStack = "fold_stack"
+    case unfoldStack = "unfold_stack"
   }
 
   case launched
