@@ -17,7 +17,8 @@ struct AccountSignInSection: View {
         ?? "Your hosts show up in Settings → Hosts with their current addresses, and this Mac's host joins your account, so your phone reaches it without a pairing code."
     ) {
       if Self.canSignInWithApple {
-        appleButton.disabled(busy)
+        // The system button doesn't dim itself when disabled.
+        appleButton.disabled(busy).opacity(busy ? 0.4 : 1)
       } else {
         Button {
           Task { await account.signIn(with: .apple) }
