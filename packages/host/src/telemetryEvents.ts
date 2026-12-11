@@ -795,6 +795,20 @@ export interface EventMap {
   slack_automation_fired: { count: number };
   slack_report_posted: { success: boolean };
   issue_designs_resolved: { frames: number; named: number };
+  /** An agent's `figma_get_frame`; `outcome` mirrors `FigmaOutcome` in `integrations/figma/resolve.ts`. */
+  figma_frame_fetched: {
+    outcome:
+      | "api_error"
+      | "bad_url"
+      | "frame"
+      | "no_access"
+      | "not_found"
+      | "other"
+      | "page"
+      | "rate_limited"
+      | "section"
+      | "unsupported_type";
+  };
   issue_filed_from_device: { has_screenshot: boolean };
   issue_report_posted: { has_screenshots: boolean; trigger: "merge" | "pr" };
   linear_issue_updated: { field: "comment" | "priority" | "status" };

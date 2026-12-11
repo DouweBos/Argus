@@ -10,7 +10,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { warn } from "@argus/host/logger";
 import { exportableNodes, flattenLayers } from "../integrations/figma/layers";
-import { parseFigmaUrl } from "../integrations/figma/refs";
+import { parseFigmaUrl, requireFigmaRef } from "../integrations/figma/refs";
 import {
   figmaApi,
   figmaDesignContext,
@@ -51,12 +51,10 @@ export async function writeDesignFiles(
           ),
           figmaDesignContext(ref.url),
         ]);
-        if (rendered) {
-          await fs.writeFile(
-            path.join(dir, `${stem}.png`),
-            Buffer.from(rendered.image, "base64"),
-          );
-        }
+        await fs.writeFile(
+          path.join(dir, `${stem}.png`),
+          Buffer.from(rendered.image, "base64"),
+        );
         await fs.writeFile(
           path.join(dir, `${stem}.json`),
           JSON.stringify(
@@ -90,10 +88,10 @@ export async function exportDesignAssets(
   url: string,
   format: "png" | "svg",
 ): Promise<string[]> {
-  const ref = parseFigmaUrl(url);
-  const context = ref ? await figmaDesignContext(url) : null;
-  if (!ref || !context?.node) {
-    throw `"${url}" isn't a Figma frame Argus can read.`;
+  const ref = requireFigmaRef(url);
+  const context = await figmaDesignContext(url);
+  if (!context?.node) {
+    throw `Figma returned no layers for node ${ref.nodeId ?? "(the file's first frame)"} in file ${ref.fileKey}.`;
   }
   const nodes = exportableNodes(context.node);
   const urls = await withFigma((api) =>

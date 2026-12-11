@@ -3,6 +3,7 @@
  * shows the same frame in its chip, its Design view and its agent's context.
  */
 
+import type { ContainerTarget, FrameTarget } from "./resolve";
 import type {
   DesignRef,
   FigmaFrame,
@@ -13,7 +14,7 @@ import { freshAccessToken, parseTokens } from "../oauth";
 import { credentialRejected } from "../service";
 import { FigmaApi, FigmaAuthError, type TrimmedNode } from "./client";
 import { flattenLayers } from "./layers";
-import { parseFigmaUrl } from "./refs";
+import { parseFigmaUrl, requireFigmaRef, type FigmaRef } from "./refs";
 
 const FRAME_CACHE_LIMIT = 30;
 const frameCache = new Map<string, FigmaFrame>();
@@ -81,11 +82,14 @@ export function cachedFigmaFrame(url: string): FigmaFrame | null {
     : null;
 }
 
+/** The rendered frame, or null for a link that isn't Figma's; throws why it can't render. */
 export function figmaFrame(url: string): Promise<FigmaFrame | null> {
   const ref = parseFigmaUrl(url);
-  if (!ref) {
-    return Promise.resolve(null);
-  }
+
+  return ref ? renderFrame(requireFigmaRef(url)) : Promise.resolve(null);
+}
+
+function renderFrame(ref: FigmaRef, target?: FrameTarget): Promise<FigmaFrame> {
   const key = cacheKey(ref.fileKey, ref.nodeId);
   const cached = frameCache.get(key);
   if (cached) {
@@ -93,12 +97,12 @@ export function figmaFrame(url: string): Promise<FigmaFrame | null> {
   }
 
   return withFigma(async (api) => {
-    const frame = await api.frame(ref.fileKey, ref.nodeId);
-    if (frame) {
-      frameCache.set(key, frame);
-      if (frameCache.size > FRAME_CACHE_LIMIT) {
-        frameCache.delete(frameCache.keys().next().value as string);
-      }
+    const frame = target
+      ? await api.render(ref.fileKey, target)
+      : await api.frame(ref.fileKey, ref.nodeId);
+    frameCache.set(key, frame);
+    if (frameCache.size > FRAME_CACHE_LIMIT) {
+      frameCache.delete(frameCache.keys().next().value as string);
     }
 
     return frame;
@@ -116,8 +120,9 @@ export async function figmaDesignRef(url: string): Promise<DesignRef | null> {
   if (!ref) {
     return null;
   }
+  // A page or section link still makes a reference; it just has no frame name.
   const [frame, outline] = await Promise.all([
-    figmaFrame(url),
+    figmaFrame(url).catch(() => null),
     withFigma((api) => api.outline(ref.fileKey)).catch(() => null),
   ]);
 
@@ -187,17 +192,33 @@ export interface FigmaDesignContext {
 export async function figmaDesignContext(
   url: string,
 ): Promise<FigmaDesignContext | null> {
-  const ref = parseFigmaUrl(url);
-  if (!ref) {
-    return null;
+  return parseFigmaUrl(url) ? designContext(requireFigmaRef(url)) : null;
+}
+
+/**
+ * `figma_get_frame`: the frame's context, or the frames on a page or in a
+ * section the link points at. Throws why for anything else.
+ */
+export async function figmaFrameOrListing(
+  url: string,
+): Promise<ContainerTarget | FigmaDesignContext> {
+  const ref = requireFigmaRef(url);
+  if (frameCache.has(cacheKey(ref.fileKey, ref.nodeId))) {
+    return designContext(ref);
   }
-  const frame = await figmaFrame(url);
-  if (!frame) {
-    return null;
-  }
+  const target = await withFigma((api) => api.target(ref.fileKey, ref.nodeId));
+
+  return target.kind === "container" ? target : designContext(ref, target);
+}
+
+async function designContext(
+  ref: FigmaRef,
+  target?: FrameTarget,
+): Promise<FigmaDesignContext> {
+  const frame = await renderFrame(ref, target);
   const [node, comments] = await withFigma((api) =>
     Promise.all([
-      api.node(ref.fileKey, ref.nodeId),
+      api.node(ref.fileKey, target?.id ?? ref.nodeId),
       api.comments(ref.fileKey, ref.nodeId).catch(() => []),
     ]),
   );

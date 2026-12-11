@@ -8,7 +8,7 @@
 import type { DesignComparison, DesignMatch } from "@argus/remote-protocol";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
-import { parseFigmaUrl } from "../integrations/figma/refs";
+import { requireFigmaRef } from "../integrations/figma/refs";
 import { figmaFrame, withFigma } from "../integrations/figma/service";
 import { capture } from "../telemetry/telemetry";
 import { Haystack, resample, toGray } from "./locate";
@@ -235,10 +235,10 @@ export async function compareToDesign(
   screenshot: Buffer,
   source: "agent" | "app",
 ): Promise<DesignComparison> {
-  const ref = parseFigmaUrl(url);
-  const preview = ref ? await figmaFrame(url) : null;
-  if (!ref || !preview || preview.width <= 0) {
-    throw `"${url}" isn't a Figma frame Argus can render.`;
+  const ref = requireFigmaRef(url);
+  const preview = await figmaFrame(url);
+  if (!preview || preview.width <= 0) {
+    throw `Figma node ${ref.nodeId ?? "(the file's first frame)"} has no size to compare against.`;
   }
   const result = await compareFrame(
     async (scale) => {
@@ -246,7 +246,7 @@ export async function compareToDesign(
         api.frame(ref.fileKey, ref.nodeId, scale),
       );
 
-      return frame ? Buffer.from(frame.image, "base64") : null;
+      return Buffer.from(frame.image, "base64");
     },
     preview.width,
     preview.height,

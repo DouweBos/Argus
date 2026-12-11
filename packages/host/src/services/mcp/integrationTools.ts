@@ -14,7 +14,9 @@ import {
 } from "../design/compare";
 import { exportDesignAssets, saveComparison } from "../design/files";
 import { issueFramesText } from "../integrations/figma/issueFrames";
-import { figmaApi, figmaDesignContext } from "../integrations/figma/service";
+import { withNodeId } from "../integrations/figma/refs";
+import { containerText, figmaFailure } from "../integrations/figma/resolve";
+import { figmaApi, figmaFrameOrListing } from "../integrations/figma/service";
 import {
   commentOnLinearIssue,
   linearApi,
@@ -23,6 +25,7 @@ import {
 } from "../integrations/service";
 import { simulatorPool } from "../simulator/pool";
 import { devicePng } from "../simulator/screenshot";
+import { capture } from "../telemetry/telemetry";
 
 function text(value: string, isError = false) {
   return { content: [{ type: "text" as const, text: value }], isError };
@@ -185,20 +188,33 @@ function registerDesignLoopTools(
 function registerFigmaTools(server: McpServer): void {
   server.tool(
     "figma_get_frame",
-    "Get a Figma frame to build or check UI against: the rendered image, its layer tree trimmed to layout, sizes, colors and text, and open designer comments on it. Compare a simulator screenshot to the image before calling UI work done.",
+    "Get a Figma frame to build or check UI against: the rendered image, its layer tree trimmed to layout, sizes, colors and text, and open designer comments on it. A link to a page or section returns the frames in it (id, name, size, section) instead; call again with one as `node_id`. Compare a simulator screenshot to the image before calling UI work done.",
     {
       url: z
         .string()
         .describe(
           "A figma.com design link, ideally with ?node-id= for one frame.",
         ),
+      node_id: z
+        .string()
+        .optional()
+        .describe(
+          "A node in the same file (12:34 or 12-34), overriding the link's node-id. Use it to pick a frame from a page listing.",
+        ),
     },
-    async ({ url }) => {
+    async ({ url, node_id }) => {
       try {
-        const design = await figmaDesignContext(url);
-        if (!design) {
-          return text(`"${url}" isn't a Figma frame Argus can read.`, true);
+        const design = await figmaFrameOrListing(
+          node_id ? withNodeId(url, node_id) : url,
+        );
+        if ("kind" in design) {
+          capture("figma_frame_fetched", {
+            outcome: design.type === "CANVAS" ? "page" : "section",
+          });
+
+          return text(containerText(design));
         }
+        capture("figma_frame_fetched", { outcome: "frame" });
         const notes = design.comments.map((c) => `- ${c.author}: ${c.body}`);
 
         return {
@@ -223,6 +239,12 @@ function registerFigmaTools(server: McpServer): void {
           ],
         };
       } catch (err) {
+        capture("figma_frame_fetched", {
+          outcome: figmaFailure(
+            err instanceof Error ? err.message : String(err),
+          ),
+        });
+
         return failure(err);
       }
     },

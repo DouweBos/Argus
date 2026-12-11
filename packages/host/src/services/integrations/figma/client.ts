@@ -4,6 +4,20 @@
  */
 
 import type { IntegrationAccount } from "@argus/remote-protocol";
+import {
+  containerMessage,
+  containerTarget,
+  type FigmaTarget,
+  firstFrame,
+  type FrameTarget,
+  frameAncestor,
+  frameTarget,
+  FRAME_TYPES,
+  isContainer,
+  notFoundMessage,
+  type ResolveNode,
+  unsupportedTypeMessage,
+} from "./resolve";
 
 const API = "https://api.figma.com/v1";
 const MAX_NODE_DEPTH = 6;
@@ -11,6 +25,45 @@ const MAX_CHILDREN = 60;
 
 /** The token was rejected — the caller flags the integration for reauth. */
 export class FigmaAuthError extends Error {}
+
+/** A failed Figma request, worded for the agent or person reading it. */
+export function figmaHttpError(
+  status: number,
+  body: string,
+  path: string,
+  retryAfter: string | null,
+): Error {
+  const fileKey = /^\/(?:files|images)\/([^/?]+)/.exec(path)?.[1];
+  const file = fileKey ? `file ${fileKey}` : "that file";
+  // Figma answers a dead token with 403 too; only its message tells them apart.
+  if (status === 401 || (status === 403 && /token/i.test(body))) {
+    return new FigmaAuthError(`Figma rejected the token (HTTP ${status}).`);
+  }
+  if (status === 403) {
+    return new Error(
+      `No access to Figma ${file} (HTTP 403): the Figma account connected to Argus can't open it. Ask the owner to share it with that account, or reconnect Figma in Settings → Integrations with one that can.`,
+    );
+  }
+  if (status === 404) {
+    return new Error(
+      `Figma has no ${file} (HTTP 404): the file key in the link is wrong or the file was deleted.`,
+    );
+  }
+  if (status === 429) {
+    const wait = retryAfter
+      ? ` Retry after ${retryAfter} seconds.`
+      : " Wait a minute and retry.";
+
+    return new Error(`Figma is rate-limiting requests (HTTP 429).${wait}`);
+  }
+  const detail = body ? ` — ${body.slice(0, 200)}` : "";
+
+  return new Error(
+    status >= 500
+      ? `Figma's API failed (HTTP ${status}). It's on Figma's side; retry shortly.${detail}`
+      : `Figma's API refused the request (HTTP ${status})${detail}`,
+  );
+}
 
 export interface FigmaFrame {
   name: string;
@@ -159,15 +212,13 @@ export class FigmaApi {
           : { "x-figma-token": this.token },
       signal: AbortSignal.timeout(30_000),
     });
-    if (res.status === 401 || res.status === 403) {
-      throw new FigmaAuthError(
-        `Figma rejected the token (HTTP ${res.status}).`,
-      );
-    }
     if (!res.ok) {
       const body = await res.text().catch(() => "");
-      throw new Error(
-        `Figma: HTTP ${res.status}${body ? ` — ${body.slice(0, 200)}` : ""}`,
+      throw figmaHttpError(
+        res.status,
+        body,
+        pathAndQuery,
+        res.headers.get("retry-after"),
       );
     }
 
@@ -180,23 +231,75 @@ export class FigmaApi {
     return { name: me.handle, email: me.email ?? null, workspace: null };
   }
 
-  /** The file's first page's first frame stands in when the link names no node. */
+  /** The file's first frame stands in when the link names no node. */
   private async resolveNode(
     fileKey: string,
     nodeId: string | null,
   ): Promise<string> {
-    if (nodeId) {
-      return nodeId;
-    }
-    const file = await this.get<{
-      document: { children: { children?: { id: string }[] }[] };
-    }>(`/files/${fileKey}?depth=2`);
-    const first = file.document.children[0]?.children?.[0]?.id;
+    return nodeId ?? (await this.firstFrame(fileKey)).id;
+  }
+
+  private async firstFrame(fileKey: string): Promise<ResolveNode> {
+    const file = await this.get<{ document: { children: ResolveNode[] } }>(
+      `/files/${fileKey}?depth=3`,
+    );
+    const first = firstFrame(file.document.children);
     if (!first) {
-      throw new Error("That Figma file has no frames.");
+      throw new Error(
+        `Figma file ${fileKey} has no frames on any page. Link a frame instead.`,
+      );
     }
 
     return first;
+  }
+
+  /** What the node is: a frame to render, or a page/section to list. Throws why otherwise. */
+  async target(fileKey: string, nodeId: string | null): Promise<FigmaTarget> {
+    if (!nodeId) {
+      return frameTarget(await this.firstFrame(fileKey));
+    }
+    const doc = await this.nodeDoc(fileKey, nodeId, 1);
+    if (FRAME_TYPES.has(doc.type)) {
+      return frameTarget(doc);
+    }
+    if (isContainer(doc.type)) {
+      // Two levels reach the frames inside a page's sections without their layers.
+      return containerTarget(await this.nodeDoc(fileKey, nodeId, 2));
+    }
+    const ancestor = await this.frameAncestor(fileKey, nodeId).catch(
+      () => null,
+    );
+    throw new Error(unsupportedTypeMessage(doc, ancestor));
+  }
+
+  private async nodeDoc(
+    fileKey: string,
+    nodeId: string,
+    depth: number,
+  ): Promise<ResolveNode> {
+    const data = await this.get<{
+      nodes: Record<string, { document: ResolveNode } | null>;
+    }>(
+      `/files/${fileKey}/nodes?ids=${encodeURIComponent(nodeId)}&depth=${depth}`,
+    );
+    const doc = data.nodes[nodeId]?.document;
+    if (!doc) {
+      throw new Error(notFoundMessage(fileKey, nodeId));
+    }
+
+    return doc;
+  }
+
+  /** `ids` trims the file to the path from the root to the node. */
+  private async frameAncestor(
+    fileKey: string,
+    nodeId: string,
+  ): Promise<ResolveNode | null> {
+    const file = await this.get<{ document: ResolveNode }>(
+      `/files/${fileKey}?ids=${encodeURIComponent(nodeId)}`,
+    );
+
+    return frameAncestor(file.document, nodeId);
   }
 
   async node(
@@ -212,24 +315,33 @@ export class FigmaApi {
     return doc ? trimNode(doc) : null;
   }
 
+  /** Renders the node; throws why when it isn't a single frame. */
   async frame(
     fileKey: string,
     nodeId: string | null,
     scale = 2,
-  ): Promise<FigmaFrame | null> {
-    const id = await this.resolveNode(fileKey, nodeId);
-    const [nodes, images] = await Promise.all([
-      this.get<{ nodes: Record<string, { document: RawNode } | null> }>(
-        `/files/${fileKey}/nodes?ids=${encodeURIComponent(id)}&depth=1`,
-      ),
-      this.get<{ images: Record<string, string | null> }>(
-        `/images/${fileKey}?ids=${encodeURIComponent(id)}&format=png&scale=${scale}&use_absolute_bounds=true`,
-      ),
-    ]);
-    const doc = nodes.nodes[id]?.document;
-    const imageUrl = images.images[id];
-    if (!doc || !imageUrl) {
-      return null;
+  ): Promise<FigmaFrame> {
+    const target = await this.target(fileKey, nodeId);
+    if (target.kind === "container") {
+      throw new Error(containerMessage(target));
+    }
+
+    return this.render(fileKey, target, scale);
+  }
+
+  async render(
+    fileKey: string,
+    target: FrameTarget,
+    scale = 2,
+  ): Promise<FigmaFrame> {
+    const images = await this.get<{ images: Record<string, string | null> }>(
+      `/images/${fileKey}?ids=${encodeURIComponent(target.id)}&format=png&scale=${scale}&use_absolute_bounds=true`,
+    );
+    const imageUrl = images.images[target.id];
+    if (!imageUrl) {
+      throw new Error(
+        `Figma rendered nothing for node ${target.id} ("${target.name}"): it's empty or hidden.`,
+      );
     }
     const res = await fetch(imageUrl, { signal: AbortSignal.timeout(30_000) });
     if (!res.ok) {
@@ -239,10 +351,10 @@ export class FigmaApi {
     }
 
     return {
-      name: doc.name,
+      name: target.name,
       image: Buffer.from(await res.arrayBuffer()).toString("base64"),
-      width: Math.round(doc.absoluteBoundingBox?.width ?? 0),
-      height: Math.round(doc.absoluteBoundingBox?.height ?? 0),
+      width: target.width,
+      height: target.height,
     };
   }
 
