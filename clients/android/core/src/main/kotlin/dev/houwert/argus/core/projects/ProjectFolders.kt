@@ -16,6 +16,22 @@ data class ProjectFolderSection(val folder: ProjectFolder, val projects: List<Re
 /** Where `projects.reorder` puts a project: into [folderId] (null: the top level), before [beforeRepoRoot] or last. */
 data class ProjectPlacement(val folderId: String?, val beforeRepoRoot: String?)
 
+/** Where `projects.reorder_folder` puts a folder: just before [beforeFolderId] among its siblings, or last when null. */
+data class FolderPlacement(val beforeFolderId: String?)
+
+/**
+ * [folders] with [moving] just before [before], or last when [before] is null or unknown; the host's rule.
+ * Null when [moving] is unknown or nothing would change.
+ */
+fun reorderFolder(folders: List<ProjectFolder>, moving: String, before: String?): List<ProjectFolder>? {
+  if (moving == before) return null
+  val moved = folders.firstOrNull { it.id == moving } ?: return null
+  val rest = folders.filterNot { it.id == moving }
+  val at = rest.indexOfFirst { it.id == before }.takeIf { it >= 0 } ?: rest.size
+  val result = rest.take(at) + moved + rest.drop(at)
+  return result.takeIf { it != folders }
+}
+
 /** The project list as the sidebar draws it: the folders in order, then the projects in none. */
 data class ProjectFolderLayout(val folders: List<ProjectFolderSection>, val topLevel: List<RemoteProject>) {
   val isEmpty: Boolean get() = folders.isEmpty() && topLevel.isEmpty()
@@ -30,6 +46,18 @@ data class ProjectFolderLayout(val folders: List<ProjectFolderSection>, val topL
       siblings.getOrNull(at - 1)?.let { ProjectPlacement(folderId, it.repoRoot) }
     } else {
       if (at == siblings.lastIndex) null else ProjectPlacement(folderId, siblings.getOrNull(at + 2)?.repoRoot)
+    }
+  }
+
+  /** One place up ([up]) or down among the folders beside it; null at that end. */
+  fun shiftFolder(folderId: String, up: Boolean): FolderPlacement? {
+    val siblings = folders.map { it.folder.id }
+    val at = siblings.indexOf(folderId)
+    if (at < 0) return null
+    return if (up) {
+      siblings.getOrNull(at - 1)?.let { FolderPlacement(it) }
+    } else {
+      if (at == siblings.lastIndex) null else FolderPlacement(siblings.getOrNull(at + 2))
     }
   }
 

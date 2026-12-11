@@ -20,6 +20,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.kit.protocol.generated.ProjectFolder
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.ui.theme.ArgusTheme
 
@@ -29,15 +30,21 @@ import dev.houwert.argus.ui.theme.ArgusTheme
  */
 data class SidebarDropTarget(val folderId: String?, val beforeRepoRoot: String? = null, val end: Boolean = false)
 
+/** Where a dragged folder lands: just before [beforeFolderId], or last among the folders when null; never among projects. */
+data class SidebarFolderDropTarget(val beforeFolderId: String?)
+
 /**
- * A project header being dragged across the sidebar. Rows register their bounds as drop targets,
+ * A project or folder header being dragged across the sidebar. Rows register their bounds as drop targets,
  * and the pointer is hit-tested against them, so it works across the lazy list without a drag API.
  */
 class SidebarDrag {
   var project by mutableStateOf<RemoteProject?>(null)
     private set
+  var folder by mutableStateOf<ProjectFolder?>(null)
+    private set
   private var pointer by mutableStateOf(Offset.Zero)
   private val targets = mutableMapOf<String, Pair<SidebarDropTarget, Rect>>()
+  private val folderTargets = mutableMapOf<String, Pair<SidebarFolderDropTarget, Rect>>()
 
   /** The target under the pointer, unless it is the dragged project's own header. */
   val hovered: SidebarDropTarget?
@@ -47,8 +54,21 @@ class SidebarDrag {
       return targets.values.firstOrNull { (_, rect) -> rect.contains(at) }?.first?.takeIf { it.beforeRepoRoot != dragged.repoRoot }
     }
 
+  /** The folder slot under the pointer, unless it is the dragged folder's own header. */
+  val hoveredFolder: SidebarFolderDropTarget?
+    get() {
+      val dragged = folder ?: return null
+      val at = pointer
+      return folderTargets.values.firstOrNull { (_, rect) -> rect.contains(at) }?.first?.takeIf { it.beforeFolderId != dragged.id }
+    }
+
   fun start(project: RemoteProject, at: Offset) {
     this.project = project
+    pointer = at
+  }
+
+  fun start(folder: ProjectFolder, at: Offset) {
+    this.folder = folder
     pointer = at
   }
 
@@ -61,15 +81,36 @@ class SidebarDrag {
     return result
   }
 
-  fun cancel() { project = null }
+  /** Ends a folder drag, answering the folder and where it should go, or null when it lands nowhere. */
+  fun dropFolder(): Pair<ProjectFolder, SidebarFolderDropTarget>? {
+    val result = folder?.let { dragged -> hoveredFolder?.let { dragged to it } }
+    folder = null
+    return result
+  }
+
+  fun cancel() {
+    project = null
+    folder = null
+  }
 
   internal fun register(id: String, target: SidebarDropTarget, bounds: Rect) { targets[id] = target to bounds }
-  internal fun unregister(id: String) { targets.remove(id) }
+  internal fun register(id: String, target: SidebarFolderDropTarget, bounds: Rect) { folderTargets[id] = target to bounds }
+  internal fun unregister(id: String) {
+    targets.remove(id)
+    folderTargets.remove(id)
+  }
 }
 
 /** Makes the row a place [drag] can drop on; [id] is unique per row, several rows may share a [target]. */
 @Composable
 fun Modifier.sidebarDropTarget(drag: SidebarDrag, id: String, target: SidebarDropTarget): Modifier {
+  DisposableEffect(id) { onDispose { drag.unregister(id) } }
+  return onGloballyPositioned { drag.register(id, target, it.boundsInRoot()) }
+}
+
+/** Makes the row a slot a dragged folder can drop into; [id] is unique per row. */
+@Composable
+fun Modifier.sidebarFolderDropTarget(drag: SidebarDrag, id: String, target: SidebarFolderDropTarget): Modifier {
   DisposableEffect(id) { onDispose { drag.unregister(id) } }
   return onGloballyPositioned { drag.register(id, target, it.boundsInRoot()) }
 }
@@ -90,12 +131,25 @@ fun Modifier.dropInsertionLine(on: Boolean, gap: Dp): Modifier {
 fun Modifier.sidebarDragSource(drag: SidebarDrag, project: RemoteProject, onDrop: (RemoteProject, SidebarDropTarget) -> Unit): Modifier {
   val current by rememberUpdatedState(project)
   val drop by rememberUpdatedState(onDrop)
+  return dragGestures(drag, project.repoRoot, { drag.start(current, it) }) { drag.drop()?.let { (dragged, target) -> drop(dragged, target) } }
+}
+
+/** Lets the folder's header be dragged among the folders; [onDrop] gets where it landed. */
+@Composable
+fun Modifier.sidebarFolderDragSource(drag: SidebarDrag, folder: ProjectFolder, onDrop: (ProjectFolder, SidebarFolderDropTarget) -> Unit): Modifier {
+  val current by rememberUpdatedState(folder)
+  val drop by rememberUpdatedState(onDrop)
+  return dragGestures(drag, "folder:${folder.id}", { drag.start(current, it) }) { drag.dropFolder()?.let { (dragged, target) -> drop(dragged, target) } }
+}
+
+@Composable
+private fun Modifier.dragGestures(drag: SidebarDrag, key: String, start: (Offset) -> Unit, end: () -> Unit): Modifier {
   val origin = remember { arrayOf(Offset.Zero) }
-  return onGloballyPositioned { origin[0] = it.positionInRoot() }.pointerInput(project.repoRoot) {
+  return onGloballyPositioned { origin[0] = it.positionInRoot() }.pointerInput(key) {
     detectDragGestures(
-      onDragStart = { drag.start(current, origin[0] + it) },
+      onDragStart = { start(origin[0] + it) },
       onDrag = { change, amount -> change.consume(); drag.move(amount) },
-      onDragEnd = { drag.drop()?.let { (dragged, target) -> drop(dragged, target) } },
+      onDragEnd = { end() },
       onDragCancel = { drag.cancel() },
     )
   }

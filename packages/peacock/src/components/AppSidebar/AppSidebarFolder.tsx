@@ -1,5 +1,6 @@
 import type { ProjectColor, ProjectFolderIcon } from "@argus/remote-protocol";
 import type {
+  DragEvent,
   HTMLAttributes,
   KeyboardEvent,
   MouseEvent,
@@ -18,7 +19,7 @@ import styles from "./AppSidebar.module.css";
 
 export interface AppSidebarFolderProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
-  "color" | "onContextMenu"
+  "color" | "onContextMenu" | "onDragEnd" | "onDragStart"
 > {
   name: string;
   /** Tints its icon; unset keeps it neutral. */
@@ -35,6 +36,13 @@ export interface AppSidebarFolderProps extends Omit<
   onMenu?: (position: { x: number; y: number }) => void;
   /** Right-click on the header. */
   onContextMenu?: (event: MouseEvent<HTMLDivElement>) => void;
+  /** Makes the header draggable, to sort it among the folders. */
+  onDragStart?: (event: DragEvent<HTMLDivElement>) => void;
+  onDragEnd?: (event: DragEvent<HTMLDivElement>) => void;
+  /** It's the folder being dragged: dimmed in place. */
+  dragging?: boolean;
+  /** A dragged folder would land above or below it: an insertion line on that edge. */
+  dropIndicator?: "after" | "before";
   /** Said in place of projects while it's open and empty, e.g. "Drag a project here". */
   emptyHint?: string;
   /** Its projects' groups, indented under the header. */
@@ -57,6 +65,10 @@ export function AppSidebarFolder({
   onMenu,
   onContextMenu,
   emptyHint,
+  onDragStart,
+  onDragEnd,
+  dragging,
+  dropIndicator,
   children,
   className,
   ...rest
@@ -72,6 +84,8 @@ export function AppSidebarFolder({
   return (
     <div
       className={[styles.folder, className].filter(Boolean).join(" ")}
+      data-dragging={dragging || undefined}
+      data-drop-indicator={dropIndicator}
       data-drop-target={dropTarget || undefined}
       role="group"
       {...rest}
@@ -80,10 +94,13 @@ export function AppSidebarFolder({
         aria-expanded={!collapsed}
         aria-label={`${name}, ${count} ${count === 1 ? "project" : "projects"}`}
         className={[styles.row, styles.folderHeader].join(" ")}
+        draggable={onDragStart ? true : undefined}
         role="button"
         tabIndex={0}
         onClick={onToggleCollapsed}
         onContextMenu={onContextMenu}
+        onDragEnd={onDragEnd}
+        onDragStart={onDragStart}
         onKeyDown={toggleOnKey}
       >
         <span className={styles.lead}>

@@ -2,6 +2,7 @@ package dev.houwert.argus.desktop.shell
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import dev.houwert.argus.kit.protocol.generated.ProjectFolder
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -62,5 +63,52 @@ class SidebarDragTest {
     drag.unregister("folder:work")
     drag.start(RemoteProject("/a", "a"), Offset(10f, 10f))
     assertNull(drag.drop())
+  }
+
+  private fun folderDrag() = drag().apply {
+    register("folder-slot:work", SidebarFolderDropTarget("work"), Rect(0f, 0f, 200f, 30f))
+    register("folder-slot:play", SidebarFolderDropTarget("play"), Rect(0f, 40f, 200f, 70f))
+    register("folders-end", SidebarFolderDropTarget(null), Rect(0f, 70f, 200f, 100f))
+  }
+
+  @Test fun droppingAFolderOnAnotherGoesJustBeforeIt() {
+    val drag = folderDrag()
+    val folder = ProjectFolder("play", "Play")
+    drag.start(folder, Offset(10f, 50f))
+    drag.move(Offset(0f, -40f))
+
+    assertNull(drag.hovered)
+    assertEquals(SidebarFolderDropTarget("work"), drag.hoveredFolder)
+    assertEquals(folder to SidebarFolderDropTarget("work"), drag.dropFolder())
+    assertNull(drag.folder)
+  }
+
+  @Test fun droppingAFolderOnItsOwnHeaderDoesNothing() {
+    val drag = folderDrag()
+    drag.start(ProjectFolder("play", "Play"), Offset(10f, 50f))
+    assertNull(drag.hoveredFolder)
+    assertNull(drag.dropFolder())
+  }
+
+  @Test fun theEndSlotPutsAFolderLast() {
+    val drag = folderDrag()
+    drag.start(ProjectFolder("work", "Work"), Offset(10f, 10f))
+    drag.move(Offset(0f, 75f))
+    assertEquals(SidebarFolderDropTarget(null), drag.dropFolder()?.second)
+  }
+
+  @Test fun aFolderNeverLandsAmongProjects() {
+    val drag = folderDrag()
+    drag.start(ProjectFolder("work", "Work"), Offset(10f, 10f))
+    drag.move(Offset(0f, 105f))
+    assertNull(drag.hoveredFolder)
+    assertNull(drag.dropFolder())
+  }
+
+  @Test fun aProjectDragIgnoresFolderSlots() {
+    val drag = folderDrag()
+    drag.start(RemoteProject("/a", "a"), Offset(10f, 80f))
+    assertNull(drag.hoveredFolder)
+    assertNull(drag.hovered)
   }
 }

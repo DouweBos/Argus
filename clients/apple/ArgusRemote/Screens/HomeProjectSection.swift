@@ -19,6 +19,8 @@ struct HomeProjectSection<Header: View>: View {
   var editColor: (() -> Void)?
   /// Inset under its folder's row.
   var indent: CGFloat = 0
+  /// The first top-level project, where a folder dropped on any of them lands.
+  var foldersEnd = false
   /// The list's own header, above the first card.
   @ViewBuilder let header: Header
 
@@ -128,7 +130,7 @@ struct HomeProjectSection<Header: View>: View {
     }
     // Drag a header onto another to put the project just before it.
     .projectDragSource(project, enabled: host.hasControl)
-    .projectDropBefore(project, enabled: host.hasControl, lineOffset: -4)
+    .projectDropBefore(project, enabled: host.hasControl, lineOffset: -4, foldersEnd: foldersEnd)
     .contextMenu { projectMenu(root: sessions.first { $0.kind == .projectRoot }) }
   }
 

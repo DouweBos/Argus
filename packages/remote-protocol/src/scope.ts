@@ -203,6 +203,7 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "projects.delete_folder": DENIED,
   "projects.move_to_folder": DENIED,
   "projects.reorder": DENIED,
+  "projects.reorder_folder": DENIED,
   "projects.set_folder_appearance": DENIED,
   "projects.set_color": DENIED,
   "projects.set_muted": DENIED,

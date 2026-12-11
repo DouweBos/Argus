@@ -640,7 +640,9 @@ project onto a folder, or out of it to the top level. Drag a project onto
 another project to sort it: it lands just before that one, in its folder or at
 the top level, wherever it's dropped (on the Mac, Windows, Linux, the browser
 and the iPhone and iPad; on Android, **Move Up** and **Move Down** in the
-project's menu). A folder's menu renames
+project's menu). Folders sort the same way: drag one onto another folder to
+put it just before it (on Android, **Move Up** and **Move Down** in the
+folder's menu). Folders always sit above the projects that aren't in one. A folder's menu renames
 or deletes it; deleting one moves its projects back to the top level and never
 removes a project.
 
@@ -654,7 +656,7 @@ one from its path until you pick one; **Automatic** goes back to that. The
 colour you pick shows wherever the project does: its badge in the sidebar,
 tabs, chips and on the phone's home screen.
 
-Folders, the order of projects, their looks and project colours belong to the computer, next to its
+Folders, the order of projects and folders, their looks and project colours belong to the computer, next to its
 project list, so the phone, the browser and every Mac, Windows or Linux app
 attached to it see the same. Whether a folder is collapsed is each device's own
 choice.

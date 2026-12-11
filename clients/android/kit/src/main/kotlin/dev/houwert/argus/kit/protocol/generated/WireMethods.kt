@@ -2184,6 +2184,17 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class ProjectsReorderFolderParams(
+    @SerialName("folder_id") val folderId: String,
+    @SerialName("before_folder_id") @EncodeDefault val beforeFolderId: String? = null,
+  )
+
+  @Serializable
+  data class ProjectsReorderFolderResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class ProjectsSetColorParams(
     @SerialName("repo_root") val repoRoot: String,
     @SerialName("color") @EncodeDefault val color: ProjectColor? = null,
@@ -4101,6 +4112,8 @@ object Methods {
   object ProjectsRenameFolder : RemoteCommand<MethodsTypes.ProjectsRenameFolderParams, MethodsTypes.ProjectsRenameFolderResult>("projects.rename_folder", "control", serializer(), serializer())
 
   object ProjectsReorder : RemoteCommand<MethodsTypes.ProjectsReorderParams, MethodsTypes.ProjectsReorderResult>("projects.reorder", "control", serializer(), serializer())
+
+  object ProjectsReorderFolder : RemoteCommand<MethodsTypes.ProjectsReorderFolderParams, MethodsTypes.ProjectsReorderFolderResult>("projects.reorder_folder", "control", serializer(), serializer())
 
   object ProjectsSetColor : RemoteCommand<MethodsTypes.ProjectsSetColorParams, MethodsTypes.ProjectsSetColorResult>("projects.set_color", "control", serializer(), serializer())
 

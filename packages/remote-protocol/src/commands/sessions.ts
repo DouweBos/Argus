@@ -92,6 +92,12 @@ export const SESSION_COMMANDS = {
     }),
     result: Void,
   },
+  /** Just before `beforeId` among the folders, or last when it is null. */
+  reorder_project_folder: {
+    tier: "admin",
+    params: z.object({ id: z.string(), beforeId: z.string().nullable() }),
+    result: Void,
+  },
   /** Directories the Claude Code CLI has chats for, newest first. */
   scan_cli_projects: {
     tier: "admin",

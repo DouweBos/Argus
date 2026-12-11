@@ -22,6 +22,13 @@
             Spacer(minLength: 0)
           }
         },
+        // Device tools dragged over Clients' row: the line above Clients; the Mac's `projects/reorder-folder`.
+        GalleryStory("projects/reorder-folder", fixtures: folderFixtures, setup: loadFolders) {
+          ProjectsStory().environment(
+            \.projectDrag,
+            ProjectDrag(
+              draggedFolder: GalleryFixtures.toolsFolderId, hovering: .beforeFolder(GalleryFixtures.clientsFolderId)))
+        },
         // The folder look and project colour pickers, as their sheet shows them.
         GalleryStory("projects/look-picker", screen: false, chrome: false, fixtures: folderFixtures, setup: loadFolders) { LookPickerStory() },
         GalleryStory("search/results", fixtures: searchFixtures, setup: loadSearch) { SearchView(query: "fix") },

@@ -42,6 +42,8 @@ export interface FolderActions {
     folderId: string | null,
     beforeRepoRoot: string | null,
   ) => void;
+  /** Just before `beforeFolderId` among the folders, or last when null. */
+  reorderFolder: (folderId: string, beforeFolderId: string | null) => void;
   /** The open menu or dialog, rendered once by the sidebar. */
   overlay: ReactNode;
 }
@@ -54,6 +56,7 @@ export function useFolderActions(): FolderActions {
   const deleteFolder = useProjectsStore((s) => s.deleteFolder);
   const moveToFolder = useProjectsStore((s) => s.moveToFolder);
   const reorderProject = useProjectsStore((s) => s.reorderProject);
+  const reorderFolderInStore = useProjectsStore((s) => s.reorderFolder);
   const hasControl = useConnectionStore((s) => s.hasControl());
   const [menu, setMenu] = useState<{
     items: ContextMenuItem[];
@@ -73,6 +76,10 @@ export function useFolderActions(): FolderActions {
   };
   const reorder: FolderActions["reorder"] = (repoRoot, folderId, before) => {
     reorderProject(repoRoot, folderId, before).catch(() => {});
+  };
+
+  const reorderFolder: FolderActions["reorderFolder"] = (id, before) => {
+    reorderFolderInStore(id, before).catch(() => {});
   };
 
   const folderMenu: FolderActions["folderMenu"] = (folder, count, position) =>
@@ -228,6 +235,7 @@ export function useFolderActions(): FolderActions {
     projectMenu,
     move,
     reorder,
+    reorderFolder,
     overlay,
   };
 }

@@ -1,7 +1,8 @@
 /**
  * Where a project dragged over the sidebar lands: into a folder through its
  * header, or among the projects of a folder or the top level, before the one
- * whose upper half the pointer is over.
+ * whose upper half the pointer is over. A dragged folder lands among the
+ * folders only, which always sit above the loose projects.
  */
 
 /** A project's block in the list being dragged over, top to bottom. */
@@ -70,6 +71,65 @@ export function dropGroupsIn(list: HTMLElement): DropGroup[] {
 
     return {
       repoRoot: el.dataset.dropProject ?? "",
+      top: rect.top,
+      bottom: rect.bottom,
+    };
+  });
+}
+
+/** A folder's block among its sibling folders, top to bottom. */
+export interface FolderBlock {
+  folderId: string;
+  top: number;
+  bottom: number;
+}
+
+/** Before `before` among the folders, or last when null. */
+export interface FolderDrop {
+  before: string | null;
+  line: { folderId: string; edge: "after" | "before" };
+}
+
+export function folderDropAt({
+  blocks,
+  y,
+  dragging,
+}: {
+  blocks: FolderBlock[];
+  y: number;
+  dragging: string;
+}): FolderDrop | null {
+  const index = blocks.findIndex((b) => y < (b.top + b.bottom) / 2);
+  const at = index < 0 ? blocks.length : index;
+  const from = blocks.findIndex((b) => b.folderId === dragging);
+  // Just above or below itself: it wouldn't move.
+  if (from < 0 || at === from || at === from + 1) {
+    return null;
+  }
+  const before = at < blocks.length ? blocks[at].folderId : null;
+
+  return {
+    before,
+    line: before
+      ? { folderId: before, edge: "before" }
+      : { folderId: blocks[blocks.length - 1].folderId, edge: "after" },
+  };
+}
+
+/** The folders beside `el` (a folder, or the top level), by their `data-drop-folder`. */
+export function siblingFolderBlocks(el: HTMLElement): FolderBlock[] {
+  const parent = el.parentElement;
+  if (!parent) {
+    return [];
+  }
+
+  return Array.from(
+    parent.querySelectorAll<HTMLElement>(":scope > [data-drop-folder]"),
+  ).map((block) => {
+    const rect = block.getBoundingClientRect();
+
+    return {
+      folderId: block.dataset.dropFolder ?? "",
       top: rect.top,
       bottom: rect.bottom,
     };

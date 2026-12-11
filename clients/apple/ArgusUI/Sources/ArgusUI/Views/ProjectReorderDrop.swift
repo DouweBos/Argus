@@ -2,8 +2,8 @@ import ArgusCore
 import ArgusKit
 import SwiftUI
 
-/// The project being dragged in a projects list and where it hovers. Set as the drag starts,
-/// since a drop target only learns what it holds once it's dropped.
+/// The project or folder being dragged in a projects list and where it hovers. Set as the drag
+/// starts, since a drop target only learns what it holds once it's dropped.
 @MainActor @Observable
 public final class ProjectDrag {
   /// One drag at a time; a gallery story injects its own through `projectDrag`.
@@ -12,25 +12,34 @@ public final class ProjectDrag {
   public enum Spot: Hashable, Sendable {
     /// Just before this project, in its folder.
     case before(String)
+    /// A folder's header: a folder goes just before it, a project into it, last.
+    case beforeFolder(String)
     /// Last in this folder.
     case folder(String)
     /// Last at the top level.
     case topLevel
   }
 
+  /// The project's root, while one is dragged.
   public var dragged: String?
+  /// The folder's id, while one is dragged.
+  public var draggedFolder: String?
   /// A header's spot wins over the folder or list around it, whichever heard first.
-  private var header: String?
+  private var header: Spot?
   private var area: Spot?
 
-  public init(dragged: String? = nil, hovering: Spot? = nil) {
+  public init(dragged: String? = nil, draggedFolder: String? = nil, hovering: Spot? = nil) {
     self.dragged = dragged
-    if case .before(let root) = hovering { header = root } else { area = hovering }
+    self.draggedFolder = draggedFolder
+    if hovering?.isHeader == true { header = hovering } else { area = hovering }
   }
 
+  /// Where a drop would go now.
+  var hovered: Spot? { header ?? area }
+
   func hover(_ spot: Spot, _ on: Bool) {
-    if case .before(let root) = spot {
-      if on { header = root } else if header == root { header = nil }
+    if spot.isHeader {
+      if on { header = spot } else if header == spot { header = nil }
     } else if on {
       area = spot
     } else if area == spot {
@@ -40,6 +49,7 @@ public final class ProjectDrag {
 
   func end() {
     dragged = nil
+    draggedFolder = nil
     header = nil
     area = nil
   }
@@ -48,21 +58,27 @@ public final class ProjectDrag {
   public static func target(of spot: Spot, in projects: [RemoteProject]) -> (folder: String?, before: String?) {
     switch spot {
     case .before(let root): (projects.first { $0.repoRoot == root }?.folderId, root)
-    case .folder(let id): (id, nil)
+    case .folder(let id), .beforeFolder(let id): (id, nil)
     case .topLevel: (nil, nil)
     }
   }
 
   /// Whether a project of ours hovers over `spot` and dropping it there would move it.
   public func lands(on spot: Spot, in projects: [RemoteProject]) -> Bool {
-    let hovered: Bool =
-      switch spot {
-      case .before(let root): header == root
-      default: header == nil && area == spot
-      }
-    guard hovered, let dragged else { return false }
+    // A project dropped on a folder's header goes into it.
+    let projectSpot: Spot? = if case .beforeFolder(let id) = hovered { .folder(id) } else { hovered }
+    guard projectSpot == spot, let dragged else { return false }
     let (folder, before) = Self.target(of: spot, in: projects)
     return ProjectReorder.changes(projects, moving: dragged, toFolder: folder, before: before)
+  }
+}
+
+extension ProjectDrag.Spot {
+  var isHeader: Bool {
+    switch self {
+    case .before, .beforeFolder: true
+    case .folder, .topLevel: false
+    }
   }
 }
 
@@ -107,8 +123,11 @@ extension View {
   }
 
   /// A drop target just before the project, with the insertion line `offset` above its top edge.
-  public func projectDropBefore(_ project: RemoteProject, enabled: Bool = true, lineOffset: CGFloat = 0) -> some View {
-    modifier(ProjectDropBefore(project: project, enabled: enabled, lineOffset: lineOffset))
+  /// `foldersEnd` on the first top-level project: a folder dropped on any of them goes last, there.
+  public func projectDropBefore(
+    _ project: RemoteProject, enabled: Bool = true, lineOffset: CGFloat = 0, foldersEnd: Bool = false
+  ) -> some View {
+    modifier(ProjectDropBefore(project: project, enabled: enabled, lineOffset: lineOffset, foldersEnd: foldersEnd))
   }
 }
 
@@ -120,7 +139,9 @@ private struct ProjectDragSource: ViewModifier {
   func body(content: Content) -> some View {
     if enabled {
       content.onDrag {
-        (injected ?? .shared).dragged = project.repoRoot
+        let drag = injected ?? .shared
+        drag.dragged = project.repoRoot
+        drag.draggedFolder = nil
         return NSItemProvider(object: project.repoRoot as NSString)
       } preview: {
         Label(project.name, systemImage: Icon.folder).padding(6)
@@ -134,6 +155,7 @@ private struct ProjectDragSource: ViewModifier {
 private struct ProjectDropTarget: ViewModifier {
   @Environment(\.projectDrag) private var injected
   @Environment(HostStore.self) private var host
+  @Environment(\.projectFolderHosts) private var folderHosts
   let spot: ProjectDrag.Spot
   let enabled: Bool
   let accepts: (String) -> Bool
@@ -142,8 +164,8 @@ private struct ProjectDropTarget: ViewModifier {
 
   func body(content: Content) -> some View {
     if enabled {
-      content.dropDestination(for: String.self) { roots, _ in
-        drop(roots)
+      content.dropDestination(for: String.self) { payloads, _ in
+        drop(payloads)
       } isTargeted: {
         drag.hover(spot, $0)
       }
@@ -152,10 +174,12 @@ private struct ProjectDropTarget: ViewModifier {
     }
   }
 
-  private func drop(_ roots: [String]) -> Bool {
+  private func drop(_ payloads: [String]) -> Bool {
     defer { drag.end() }
+    let folders = payloads.compactMap(ProjectDrag.folderId(of:))
+    if !folders.isEmpty { return drop(folders: folders) }
     let (folder, before) = ProjectDrag.target(of: spot, in: host.projects)
-    let moves = roots.filter {
+    let moves = payloads.filter {
       accepts($0) && ProjectReorder.changes(host.projects, moving: $0, toFolder: folder, before: before)
     }
     guard !moves.isEmpty else { return false }
@@ -164,21 +188,42 @@ private struct ProjectDropTarget: ViewModifier {
     }
     return true
   }
+
+  private func drop(folders ids: [String]) -> Bool {
+    let machines = folderHosts
+    guard let target = ProjectDrag.folderSpot(spot, in: host.projects, folders: host.projectFolders) else {
+      return false
+    }
+    let before = target.folderAnchor
+    let moves = ids.filter {
+      ProjectFolderReorder.changes(host.projectFolders, moving: $0, before: before) { machines[$0] }
+    }
+    guard !moves.isEmpty else { return false }
+    Task {
+      for id in moves { await host.reorderProjectFolder(id: id, before: before) { machines[$0] } }
+    }
+    return true
+  }
 }
 
 private struct ProjectDropBefore: ViewModifier {
   @Environment(\.projectDrag) private var injected
   @Environment(HostStore.self) private var host
+  @Environment(\.projectFolderHosts) private var folderHosts
   let project: RemoteProject
   let enabled: Bool
   let lineOffset: CGFloat
+  let foldersEnd: Bool
 
   func body(content: Content) -> some View {
     let spot = ProjectDrag.Spot.before(project.repoRoot)
+    let drag = injected ?? .shared
     content
       .projectDropTarget(spot, enabled: enabled)
       .overlay(alignment: .top) {
-        if (injected ?? .shared).lands(on: spot, in: host.projects) {
+        if drag.lands(on: spot, in: host.projects)
+          || (foldersEnd && drag.folderLands(on: .topLevel, in: host, machines: folderHosts))
+        {
           ProjectInsertionLine().offset(y: lineOffset - 3)
         }
       }

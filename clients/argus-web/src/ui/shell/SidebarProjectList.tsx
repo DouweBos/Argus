@@ -2,6 +2,7 @@
  * The sidebar's projects: its folders, each folding over the projects it
  * holds, then the projects at the top level. A project drags onto a folder's
  * header to move in, or between projects to sit there, in a folder or not.
+ * A folder drags by its header to sort it among the folders.
  */
 
 import { type DragEvent, useState } from "react";
@@ -15,6 +16,7 @@ import type { FolderActions } from "./SidebarFolders";
 import { dropGroupsIn, type SidebarDrop, sidebarDropAt } from "./sidebarDrop";
 import { ProjectSection, projectShownInSearch } from "./SidebarProjectSection";
 import { useShellPrefs } from "./shellPrefs";
+import { useFolderDrag } from "./useFolderDrag";
 
 /** The drop target for the top level, beside folder ids. */
 const TOP = "";
@@ -40,6 +42,7 @@ export function SidebarProjectList({
   const [drop, setDrop] = useState<
     (SidebarDrop & { list: string }) | null
   >(null);
+  const folderDrag = useFolderDrag(actions.reorderFolder);
 
   const searching = query.length > 0;
   const grouped = groupProjectsByFolder(projects, folders, {
@@ -55,7 +58,7 @@ export function SidebarProjectList({
   /** A folder, or the top level: where among it the pointer would drop. */
   const dropProps = (list: string) => ({
     onDragOver: (e: DragEvent<HTMLDivElement>) => {
-      if (!dragging) {
+      if (folderDrag.over(e) || !dragging) {
         return;
       }
       const at = sidebarDropAt({
@@ -78,11 +81,17 @@ export function SidebarProjectList({
       }
     },
     onDragLeave: (e: DragEvent<HTMLDivElement>) => {
+      if (folderDrag.leave(e)) {
+        return;
+      }
       if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
         setDrop((now) => (now?.list === list ? null : now));
       }
     },
     onDrop: (e: DragEvent<HTMLDivElement>) => {
+      if (folderDrag.drop(e)) {
+        return;
+      }
       e.preventDefault();
       if (dragging && drop?.list === list) {
         if (drop.kind === "folder") {
@@ -165,7 +174,9 @@ export function SidebarProjectList({
             });
             toggleFolderCollapsed(folder.id);
           }}
-          {...(actions.enabled ? dropProps(folder.id) : {})}
+          {...(actions.enabled
+            ? { ...dropProps(folder.id), ...folderDrag.folderProps(folder.id) }
+            : {})}
         >
           {members.map(section)}
         </AppSidebarFolder>

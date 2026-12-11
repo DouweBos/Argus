@@ -4,6 +4,7 @@ import type { Transport } from "@argus/remote-client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectFolder, RemoteProject } from "../lib/protocol";
 import { useConnectionStore } from "./connection";
+import { reorderFolders } from "./folderOrder";
 import { resetHostStores } from "./hostSync";
 import { reorderedProjects, useProjectsStore } from "./projects";
 
@@ -77,6 +78,16 @@ function fakeHost(projects: RemoteProject[], folders?: ProjectFolder[]) {
         p.folder_id as string | null,
         p.before_repo_root as string | null,
       );
+
+      return { accepted: true };
+    },
+    "projects.reorder_folder": (p) => {
+      host.folders =
+        reorderFolders(
+          host.folders ?? [],
+          p.folder_id as string,
+          p.before_folder_id as string | null,
+        ) ?? host.folders;
 
       return { accepted: true };
     },
@@ -266,6 +277,65 @@ describe("project folders", () => {
     expect(useProjectsStore.getState().projects.map((p) => p.name)).toEqual([
       "a",
       "b",
+    ]);
+  });
+
+  it("reorders a folder before another, or last", async () => {
+    const { request } = fakeHost(
+      [],
+      ["f1", "f2", "f3"].map((id) => ({ id, name: id })),
+    );
+    await useProjectsStore.getState().refreshProjects();
+    const ids = () => useProjectsStore.getState().folders?.map((f) => f.id);
+
+    const pending = useProjectsStore.getState().reorderFolder("f3", "f1");
+    expect(ids()).toEqual(["f3", "f1", "f2"]);
+    await pending;
+    await settled();
+    expect(request).toHaveBeenCalledWith("projects.reorder_folder", {
+      folder_id: "f3",
+      before_folder_id: "f1",
+    });
+    expect(ids()).toEqual(["f3", "f1", "f2"]);
+
+    await useProjectsStore.getState().reorderFolder("f3", null);
+    await settled();
+    expect(ids()).toEqual(["f1", "f2", "f3"]);
+  });
+
+  it("sends nothing when a folder wouldn't move", async () => {
+    const { request } = fakeHost(
+      [],
+      ["f1", "f2"].map((id) => ({ id, name: id })),
+    );
+    await useProjectsStore.getState().refreshProjects();
+    request.mockClear();
+
+    await useProjectsStore.getState().reorderFolder("f1", "f2");
+    await useProjectsStore.getState().reorderFolder("f2", null);
+    await useProjectsStore.getState().reorderFolder("gone", "f1");
+
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("undoes an optimistic folder reorder the host refuses", async () => {
+    const { request } = fakeHost(
+      [],
+      ["f1", "f2"].map((id) => ({ id, name: id })),
+    );
+    await useProjectsStore.getState().refreshProjects();
+    request.mockImplementationOnce(async () => {
+      throw new Error("refused");
+    });
+
+    await expect(
+      useProjectsStore.getState().reorderFolder("f2", "f1"),
+    ).rejects.toThrow("refused");
+    await settled();
+
+    expect(useProjectsStore.getState().folders?.map((f) => f.id)).toEqual([
+      "f1",
+      "f2",
     ]);
   });
 

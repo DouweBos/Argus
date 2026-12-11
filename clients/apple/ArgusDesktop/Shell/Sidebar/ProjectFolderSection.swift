@@ -3,7 +3,8 @@ import ArgusUI
 import SwiftUI
 
 /// A sidebar folder: a header that folds it, then its projects indented beneath.
-/// Dropping a project of the same machine anywhere on it but a project's header moves it in, last.
+/// Dropping a project of the same machine anywhere on it but a project's header moves it in, last;
+/// dragging the header moves the folder, just before the folder whose header it's dropped on.
 struct ProjectFolderSection<Project: View>: View {
   @Environment(DesktopModel.self) private var model
   @Environment(HostStore.self) private var store
@@ -69,6 +70,8 @@ struct ProjectFolderSection<Project: View>: View {
       }
       .frame(minHeight: TextScale.shared(24))
     }
+    .projectFolderDragSource(group.folder)
+    .projectFolderDropBefore(group.folder, lineOffset: -5, accepts: onThisHost)
     .accessibilityLabel("\(group.folder.name), \(group.projects.count) projects")
     .accessibilityValue(open ? "Expanded" : "Collapsed")
     .contextMenu {
@@ -95,9 +98,11 @@ struct ProjectFolderSection<Project: View>: View {
 }
 
 /// The top-level projects; a project dropped between them, rather than on a header, goes last here.
+/// A folder dropped anywhere on them goes last of the folders, just above them.
 struct TopLevelProjects<Content: View>: View {
   @Environment(HostStore.self) private var store
   @Environment(\.projectDrag) private var drag
+  @Environment(\.projectFolderHosts) private var folderHosts
   @ViewBuilder let content: Content
 
   var body: some View {
@@ -110,6 +115,11 @@ struct TopLevelProjects<Content: View>: View {
       // Halfway into the gap below, as a header's line sits halfway into the gap above.
       if (drag ?? .shared).lands(on: .topLevel, in: store.projects) {
         ProjectInsertionLine().offset(y: 8)
+      }
+    }
+    .overlay(alignment: .top) {
+      if (drag ?? .shared).folderLands(on: .topLevel, in: store, machines: folderHosts) {
+        ProjectInsertionLine().offset(y: -8)
       }
     }
     .projectDropTarget(.topLevel)

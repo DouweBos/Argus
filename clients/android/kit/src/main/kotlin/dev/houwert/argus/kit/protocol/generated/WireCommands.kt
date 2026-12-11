@@ -2727,6 +2727,12 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class ReorderProjectFolderParams(
+    @SerialName("id") val id: String,
+    @SerialName("beforeId") @EncodeDefault val beforeId: String? = null,
+  )
+
+  @Serializable
   data class ResolveMentionPathParams(
     @SerialName("id") val id: String,
     @SerialName("query") val query: String,
@@ -4502,6 +4508,8 @@ object Commands {
   object RenameSessionBranch : RemoteCommand<CommandsTypes.RenameSessionBranchParams, IgnoredResult>("rename_session_branch", "admin", serializer(), serializer())
 
   object ReorderProject : RemoteCommand<CommandsTypes.ReorderProjectParams, IgnoredResult>("reorder_project", "admin", serializer(), serializer())
+
+  object ReorderProjectFolder : RemoteCommand<CommandsTypes.ReorderProjectFolderParams, IgnoredResult>("reorder_project_folder", "admin", serializer(), serializer())
 
   object ResolveMentionPath : RemoteCommand<CommandsTypes.ResolveMentionPathParams, MentionPathResult>("resolve_mention_path", "admin", serializer(), serializer())
 

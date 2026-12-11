@@ -55,7 +55,7 @@ struct SessionSidebar: View {
           ForEach(group.projects) { projectSection($0, inFolder: true) }
         }
       }
-      ForEach(layout.loose) { projectSection($0, inFolder: false) }
+      ForEach(layout.loose) { projectSection($0, inFolder: false, foldersEnd: $0.id == layout.loose.first?.id) }
       if !host.archivedSessions.isEmpty {
         Section {
           Button {
@@ -80,7 +80,8 @@ struct SessionSidebar: View {
     }
   }
 
-  private func projectSection(_ project: RemoteProject, inFolder: Bool) -> some View {
+  /// `foldersEnd` on the first top-level project, where a folder dropped on any of them lands.
+  private func projectSection(_ project: RemoteProject, inFolder: Bool, foldersEnd: Bool = false) -> some View {
     Section(isExpanded: expansion(project)) {
       let groups = host.sessionGroups(repoRoot: project.repoRoot)
       let triage = SessionGroupTriage(groups)
@@ -95,15 +96,16 @@ struct SessionSidebar: View {
         }
       }
     } header: {
-      header(project).padding(.leading, inFolder ? 16 : 0)
+      header(project, foldersEnd: foldersEnd).padding(.leading, inFolder ? 16 : 0)
     }
   }
 
   /// A folder: its own disclosure folds the projects beneath it.
   private func folderHeader(_ group: ProjectFolderGroup, open: Bool) -> some View {
     ProjectFolderRow(folder: group.folder, count: group.projects.count, open: open, showsChevron: false)
-      // A project dropped on a folder goes in, last.
-      .projectDropTarget(.folder(group.id), enabled: host.hasControl)
+      // A project dropped on a folder goes in, last; a folder goes just before it.
+      .projectFolderDragSource(group.folder, enabled: host.hasControl)
+      .projectFolderDropBefore(group.folder, enabled: host.hasControl, lineOffset: -2)
       .background {
         if ProjectDrag.shared.lands(on: .folder(group.id), in: host.projects) {
           RoundedRectangle(cornerRadius: 6).fill(theme.accent.opacity(0.12)).padding(-4)
@@ -211,7 +213,7 @@ struct SessionSidebar: View {
   }
 
   /// The project's badge and name, with a `+` for a new session as on the Mac's project header.
-  private func header(_ project: RemoteProject) -> some View {
+  private func header(_ project: RemoteProject, foldersEnd: Bool) -> some View {
     HStack(spacing: 6) {
       ProjectBadge(project.name, key: project.repoRoot)
       Text(project.name).lineLimit(1)
@@ -229,7 +231,7 @@ struct SessionSidebar: View {
     }
     // Drag a header onto another to put the project just before it.
     .projectDragSource(project, enabled: host.hasControl)
-    .projectDropBefore(project, enabled: host.hasControl, lineOffset: -2)
+    .projectDropBefore(project, enabled: host.hasControl, lineOffset: -2, foldersEnd: foldersEnd)
     .contextMenu {
       if host.hasControl {
         MoveToFolderMenu(project: project, folders: host.projectFolders) {

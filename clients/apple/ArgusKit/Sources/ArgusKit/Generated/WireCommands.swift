@@ -9009,6 +9009,27 @@ extension ArgusProtocol {
       }
     }
 
+    public struct ReorderProjectFolderParams: Codable, Sendable {
+      public var id: String
+      public var beforeId: String?
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+        case beforeId = "beforeId"
+      }
+
+      public init(id: String, beforeId: String? = nil) {
+        self.id = id
+        self.beforeId = beforeId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(beforeId, forKey: .beforeId)
+      }
+    }
+
     public struct ResolveMentionPathParams: Codable, Sendable {
       public var id: String
       public var query: String
@@ -15161,6 +15182,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.ReorderProjectParams
       public typealias Result = IgnoredResult
       public static let name = "reorder_project"
+      public static let tier = "admin"
+    }
+
+    public enum ReorderProjectFolder: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.ReorderProjectFolderParams
+      public typealias Result = IgnoredResult
+      public static let name = "reorder_project_folder"
       public static let tier = "admin"
     }
 

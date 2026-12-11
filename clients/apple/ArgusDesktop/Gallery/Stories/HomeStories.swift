@@ -61,6 +61,15 @@
         reorder(
           "projects/reorder-end", dragging: "conductor", hovering: .topLevel,
           folded: [GalleryFixtures.toolsFolderId, GalleryFixtures.clientsFolderId], height: 1500),
+        // Device tools dragged over Clients' header, both folded: the line above Clients.
+        reorder(
+          "projects/reorder-folder", draggingFolder: GalleryFixtures.toolsFolderId,
+          hovering: .beforeFolder(GalleryFixtures.clientsFolderId),
+          folded: [GalleryFixtures.toolsFolderId, GalleryFixtures.clientsFolderId], height: 1500),
+        // Clients dragged onto the top-level projects: last of the folders, the line just above them.
+        reorder(
+          "projects/reorder-folder-end", draggingFolder: GalleryFixtures.clientsFolderId, hovering: .topLevel,
+          folded: [GalleryFixtures.toolsFolderId, GalleryFixtures.clientsFolderId], height: 1500),
         // The folder look and project colour pickers, as their popovers show them.
         GalleryStory(
           "projects/look-picker", size: CGSize(width: 292, height: 0),
@@ -241,9 +250,9 @@
       GalleryFixtures.home.merging(GalleryFixtures.teammatesList) { $1 }
     }
 
-    /// The folders story mid-drag, `dragging` hovering over `hovering`.
+    /// The folders story mid-drag, the project `dragging` (or folder `draggingFolder`) over `hovering`.
     private static func reorder(
-      _ id: String, dragging: String = "Argus", hovering: ProjectDrag.Spot,
+      _ id: String, dragging: String = "Argus", draggingFolder: String? = nil, hovering: ProjectDrag.Spot,
       folded: Set<String> = [GalleryFixtures.toolsFolderId], height: CGFloat = 1000
     ) -> GalleryStory {
       GalleryStory(
@@ -254,7 +263,10 @@
           folderCollapse: SidebarCollapse(key: "gallery.sidebar.folders", seed: folded)
         )
         .environment(
-          \.projectDrag, ProjectDrag(dragged: GalleryFixtures.root(dragging), hovering: hovering))
+          \.projectDrag,
+          ProjectDrag(
+            dragged: draggingFolder == nil ? GalleryFixtures.root(dragging) : nil, draggedFolder: draggingFolder,
+            hovering: hovering))
       }
     }
 

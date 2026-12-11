@@ -58,3 +58,24 @@ export function reorderProject(
     to: to ? "folder" : "top_level",
   });
 }
+
+/** A folder just before `beforeId` among the folders, or last when it is null or gone. */
+export function reorderProjectFolder(
+  id: string,
+  beforeId: string | null,
+): void {
+  const folders = loadPersistedProjectFolders();
+  const moving = folders.find((f) => f.id === id);
+  if (!moving) {
+    throw "That folder no longer exists";
+  }
+  const rest = folders.filter((f) => f.id !== id);
+  const at = beforeId === null ? -1 : rest.findIndex((f) => f.id === beforeId);
+  rest.splice(at < 0 ? rest.length : at, 0, moving);
+  if (rest.every((f, i) => f.id === folders[i].id)) {
+    return;
+  }
+  persistProjectFolders(rest);
+  emitHostEvent("project:folders");
+  telemetryCapture("project_folder_action", { action: "folder_reordered" });
+}

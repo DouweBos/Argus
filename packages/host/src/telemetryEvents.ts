@@ -1035,6 +1035,7 @@ export interface EventMap {
     action:
       | "created"
       | "deleted"
+      | "folder_reordered"
       | "project_moved"
       | "project_reordered"
       | "renamed";

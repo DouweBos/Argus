@@ -346,8 +346,9 @@
   gap: 1px;
 }
 
-/* Centred in the 10px gap between groups. */
-.group[data-drop-indicator]::before {
+/* Centred in the 10px gap between groups, or between folders. */
+.group[data-drop-indicator]::before,
+.folder[data-drop-indicator]::before {
   position: absolute;
   right: 4px;
   left: 4px;
@@ -358,11 +359,13 @@
   pointer-events: none;
 }
 
-.group[data-drop-indicator="before"]::before {
+.group[data-drop-indicator="before"]::before,
+.folder[data-drop-indicator="before"]::before {
   top: -6px;
 }
 
-.group[data-drop-indicator="after"]::before {
+.group[data-drop-indicator="after"]::before,
+.folder[data-drop-indicator="after"]::before {
   bottom: -6px;
 }
 
@@ -380,7 +383,12 @@
 }
 
 .folder {
+  position: relative;
   gap: 4px;
+}
+
+.folder[data-dragging] {
+  opacity: 0.5;
 }
 
 .dropArea {

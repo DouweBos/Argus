@@ -170,4 +170,34 @@ class ProjectFoldersStoreTest {
     assertEquals(JsonNull, sent["folder_id"])
     assertEquals(JsonNull, sent["before_repo_root"])
   }
+
+  @Test fun reorderingAFolderMovesItAtOnceAndAsksTheHost() = runTest {
+    val (store, backend) = attached()
+    backend.reply(Methods.ProjectsList, """{"projects":[],"folders":[{"id":"f1","name":"Work"},{"id":"f2","name":"Play"}]}""")
+    store.refreshProjects()
+    backend.reply(Methods.ProjectsReorderFolder, """{"accepted":true}""")
+    backend.fail(Methods.ProjectsList)
+
+    store.reorderProjectFolder("f2", "f1")
+
+    assertEquals(listOf("f2", "f1"), store.projectFolders.value.map { it.id })
+    val sent = assertNotNull(backend.params(Methods.ProjectsReorderFolder))
+    assertEquals("f2", sent.string("folder_id"))
+    assertEquals("f1", sent.string("before_folder_id"))
+  }
+
+  @Test fun reorderingAFolderLastSendsNullAndANoOpSendsNothing() = runTest {
+    val (store, backend) = attached()
+    backend.reply(Methods.ProjectsList, """{"projects":[],"folders":[{"id":"f1","name":"Work"},{"id":"f2","name":"Play"}]}""")
+    store.refreshProjects()
+    backend.reply(Methods.ProjectsReorderFolder, """{"accepted":true}""")
+    backend.fail(Methods.ProjectsList)
+
+    store.reorderProjectFolder("f2", null)
+    assertEquals(0, backend.count(Methods.ProjectsReorderFolder))
+
+    store.reorderProjectFolder("f1", null)
+    assertEquals(listOf("f2", "f1"), store.projectFolders.value.map { it.id })
+    assertEquals(JsonNull, backend.params(Methods.ProjectsReorderFolder)?.get("before_folder_id"))
+  }
 }

@@ -56,6 +56,7 @@ public enum RemoteMethod: String, Codable, Sendable {
   case projectsDeleteFolder = "projects.delete_folder"
   case projectsMoveToFolder = "projects.move_to_folder"
   case projectsReorder = "projects.reorder"
+  case projectsReorderFolder = "projects.reorder_folder"
   case projectsSetFolderAppearance = "projects.set_folder_appearance"
   case projectsSetColor = "projects.set_color"
   case projectsSetMuted = "projects.set_muted"

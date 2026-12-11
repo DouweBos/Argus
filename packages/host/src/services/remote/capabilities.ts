@@ -291,7 +291,7 @@ import {
   setProjectColor,
   setProjectFolderAppearance,
 } from "../session/projectFolders";
-import { reorderProject } from "../session/projectOrder";
+import { reorderProject, reorderProjectFolder } from "../session/projectOrder";
 import { pullRequestDiffRange } from "../session/pullRequestDiff";
 import {
   getSessionBranchDiff,
@@ -2512,6 +2512,16 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     );
     requireKnownRepoRoot(repo_root);
     await control(() => reorderProject(repo_root, folder_id, before_repo_root));
+
+    return { accepted: true };
+  },
+
+  "projects.reorder_folder": async (params) => {
+    const { folder_id, before_folder_id } = parse(
+      "projects.reorder_folder",
+      params,
+    );
+    await control(() => reorderProjectFolder(folder_id, before_folder_id));
 
     return { accepted: true };
   },

@@ -41,7 +41,10 @@ import {
   setProjectColor,
   setProjectFolderAppearance,
 } from "../services/session/projectFolders";
-import { reorderProject } from "../services/session/projectOrder";
+import {
+  reorderProject,
+  reorderProjectFolder,
+} from "../services/session/projectOrder";
 import { setSessionDesignRefs } from "../services/session/sessionOps";
 import { previewCleanup, runCleanup } from "../services/worktreeCleanup/sweep";
 
@@ -74,6 +77,9 @@ export function registerSessionCommands(): void {
   );
   defineTypedCommand("reorder_project", (p) =>
     reorderProject(p.repoRoot, p.folderId, p.beforeRepoRoot),
+  );
+  defineTypedCommand("reorder_project_folder", (p) =>
+    reorderProjectFolder(p.id, p.beforeId),
   );
   defineTypedCommand("scan_cli_projects", (p) =>
     scanCliProjectsForClients(p.source),

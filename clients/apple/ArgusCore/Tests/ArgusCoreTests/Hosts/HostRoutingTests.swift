@@ -161,6 +161,10 @@ struct HostRouterTests {
     #expect(
       router.destination("projects.reorder", json(#"{"repo_root":"/local","folder_id":null,"before_repo_root":null}"#), tier: nil)
         == .local)
+    // A folder reorder routes by the folder it moves.
+    #expect(
+      router.destination("projects.reorder_folder", json(#"{"folder_id":"f2","before_folder_id":"f1"}"#), tier: nil)
+        == .remote("mini"))
   }
 
   @Test func aPinWinsOverEverything() async {

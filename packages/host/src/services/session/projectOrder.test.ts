@@ -8,7 +8,7 @@ import {
   listProjectFolders,
   moveProjectToFolder,
 } from "./projectFolders";
-import { reorderProject } from "./projectOrder";
+import { reorderProject, reorderProjectFolder } from "./projectOrder";
 import { loadPersistedRepoRoots } from "./repoRootsStore";
 
 const capture = vi.fn();
@@ -86,5 +86,52 @@ describe("reorderProject", () => {
 
   it("refuses a folder that is gone", () => {
     expect(() => reorderProject("/a", "nope", null)).toThrow();
+  });
+});
+
+describe("reorderProjectFolder", () => {
+  beforeEach(() => {
+    home = fs.mkdtempSync(path.join(os.tmpdir(), "argus-home-"));
+    process.env.ARGUS_HOME = home;
+    capture.mockClear();
+  });
+
+  afterEach(() => {
+    process.env.ARGUS_HOME = originalHome;
+    fs.rmSync(home, { recursive: true, force: true });
+  });
+
+  const names = () => listProjectFolders().map((f) => f.name);
+
+  it("moves a folder before another, or last, keeping its members", () => {
+    const a = createProjectFolder("A");
+    createProjectFolder("B");
+    const c = createProjectFolder("C");
+    open("/x");
+    moveProjectToFolder("/x", c.id);
+
+    reorderProjectFolder(c.id, a.id);
+    expect(names()).toEqual(["C", "A", "B"]);
+    expect(listProjectFolders()[0].repo_roots).toEqual(["/x"]);
+    expect(capture).toHaveBeenLastCalledWith("project_folder_action", {
+      action: "folder_reordered",
+    });
+
+    reorderProjectFolder(c.id, null);
+    expect(names()).toEqual(["A", "B", "C"]);
+    appState.repoRoots.clear();
+  });
+
+  it("says nothing when the folder is already there", () => {
+    const a = createProjectFolder("A");
+    const b = createProjectFolder("B");
+    capture.mockClear();
+    reorderProjectFolder(a.id, b.id);
+    expect(names()).toEqual(["A", "B"]);
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("refuses a folder that is gone", () => {
+    expect(() => reorderProjectFolder("nope", null)).toThrow();
   });
 });

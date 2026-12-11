@@ -6,6 +6,7 @@ import dev.houwert.argus.kit.storage.InMemoryKeyValueStore
 import dev.houwert.argus.kit.storage.Preferences
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Test
 
@@ -37,6 +38,35 @@ class ProjectFoldersTest {
     assertEquals(null, layout.shift("/w/d", up = false))
     assertEquals(ProjectPlacement(null, "/w/a"), layout.shift("/w/e", up = true))
     assertEquals(null, layout.shift("/w/e", up = false))
+  }
+
+  @Test fun reorderingAFolderPutsItBeforeItsNeighbourOrLast() {
+    val folders = listOf(ProjectFolder("a", "A"), ProjectFolder("b", "B"), ProjectFolder("c", "C"))
+
+    assertEquals(listOf("c", "a", "b"), reorderFolder(folders, "c", "a")?.map { it.id })
+    assertEquals(listOf("b", "c", "a"), reorderFolder(folders, "a", null)?.map { it.id })
+    assertEquals(listOf("b", "c", "a"), reorderFolder(folders, "a", "gone")?.map { it.id })
+    assertEquals(listOf("b", "a", "c"), reorderFolder(folders, "a", "c")?.map { it.id })
+  }
+
+  @Test fun reorderingAFolderWhereItAlreadyIsChangesNothing() {
+    val folders = listOf(ProjectFolder("a", "A"), ProjectFolder("b", "B"))
+
+    assertNull(reorderFolder(folders, "a", "b"))
+    assertNull(reorderFolder(folders, "a", "a"))
+    assertNull(reorderFolder(folders, "b", null))
+    assertNull(reorderFolder(folders, "gone", "a"))
+  }
+
+  @Test fun shiftingAFolderMovesAPlaceAmongTheFolders() {
+    val layout = ProjectFolderLayout.of(emptyList(), listOf(ProjectFolder("a", "A"), ProjectFolder("b", "B"), ProjectFolder("c", "C")))
+
+    assertNull(layout.shiftFolder("a", up = true))
+    assertEquals(FolderPlacement("c"), layout.shiftFolder("a", up = false))
+    assertEquals(FolderPlacement("a"), layout.shiftFolder("b", up = true))
+    assertEquals(FolderPlacement(null), layout.shiftFolder("b", up = false))
+    assertNull(layout.shiftFolder("c", up = false))
+    assertNull(layout.shiftFolder("gone", up = true))
   }
 
   @Test fun anEmptyFolderStillShows() {

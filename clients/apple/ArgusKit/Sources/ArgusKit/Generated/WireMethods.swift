@@ -6976,6 +6976,44 @@ extension ArgusProtocol {
       }
     }
 
+    public struct ProjectsReorderFolderParams: Codable, Sendable {
+      public var folderId: String
+      public var beforeFolderId: String?
+
+      enum CodingKeys: String, CodingKey {
+        case folderId = "folder_id"
+        case beforeFolderId = "before_folder_id"
+      }
+
+      public init(folderId: String, beforeFolderId: String? = nil) {
+        self.folderId = folderId
+        self.beforeFolderId = beforeFolderId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(folderId, forKey: .folderId)
+        try c.encode(beforeFolderId, forKey: .beforeFolderId)
+      }
+    }
+
+    public struct ProjectsReorderFolderResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct ProjectsSetColorParams: Codable, Sendable {
       public var repoRoot: String
       public var color: ProjectColor?
@@ -13094,6 +13132,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.ProjectsReorderParams
       public typealias Result = ArgusProtocol.MethodsTypes.ProjectsReorderResult
       public static let name = "projects.reorder"
+    }
+
+    public enum ProjectsReorderFolder: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ProjectsReorderFolderParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ProjectsReorderFolderResult
+      public static let name = "projects.reorder_folder"
     }
 
     public enum ProjectsSetColor: RemoteCommand {

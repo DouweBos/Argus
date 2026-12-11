@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import dev.houwert.argus.app.telemetry.Telemetry
 import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.core.projects.CollapsedProjectFolders
+import dev.houwert.argus.core.projects.FolderPlacement
 import dev.houwert.argus.core.projects.ProjectFolderLayout
 import dev.houwert.argus.core.projects.ProjectFolderSection
 import dev.houwert.argus.core.stores.HostStore
@@ -72,12 +73,18 @@ fun LazyListScope.homeProjectFolders(
   /** The host takes folder colours and icons; older ones fail the call. */
   looksSupported: Boolean,
   prompt: (FolderPrompt) -> Unit,
+  /** Moves a folder just before another, or last when null; null on hosts without folders. */
+  reorderFolder: ((folderId: String, beforeFolderId: String?) -> Unit)?,
   project: LazyListScope.(RemoteProject) -> Unit,
 ) {
   for (section in layout.folders) {
     val shut = section.folder.id in collapsed
+    val id = section.folder.id
+    val move = reorderFolder?.let { reorder ->
+      FolderMoves(layout.shiftFolder(id, up = true), layout.shiftFolder(id, up = false)) { to -> reorder(id, to.beforeFolderId) }
+    }
     item("folder:${section.folder.id}") {
-      FolderHeader(section, shut, hasControl, looksSupported, prompt) {
+      FolderHeader(section, shut, hasControl, looksSupported, prompt, move) {
         Telemetry.capture(TelemetryEvent.ProjectFolderToggled(folds.toggle(section.folder.id)))
       }
     }
@@ -86,10 +93,13 @@ fun LazyListScope.homeProjectFolders(
   for (p in layout.topLevel) project(p)
 }
 
+/** A folder menu's Move up / Move down: where each would put it, null at that end. */
+private class FolderMoves(val up: FolderPlacement?, val down: FolderPlacement?, val apply: (FolderPlacement) -> Unit)
+
 @Composable
 private fun FolderHeader(
   section: ProjectFolderSection, collapsed: Boolean, hasControl: Boolean, looksSupported: Boolean,
-  prompt: (FolderPrompt) -> Unit, toggle: () -> Unit,
+  prompt: (FolderPrompt) -> Unit, moves: FolderMoves?, toggle: () -> Unit,
 ) {
   val theme = ArgusTheme.colors
   val folder = section.folder
@@ -107,6 +117,8 @@ private fun FolderHeader(
               if (looksSupported) {
                 DropdownMenuItem({ Text("Color and icon") }, { dismiss(); prompt(FolderPrompt.Look(folder)) }, leadingIcon = { Icon(Icon.palette, null) })
               }
+              moves?.up?.let { to -> DropdownMenuItem({ Text("Move up") }, { dismiss(); moves.apply(to) }, leadingIcon = { Icon(Icon.chevronUp, null) }) }
+              moves?.down?.let { to -> DropdownMenuItem({ Text("Move down") }, { dismiss(); moves.apply(to) }, leadingIcon = { Icon(Icon.chevronDown, null) }) }
               HorizontalDivider()
               DropdownMenuItem(
                 { Text("Delete folder", color = theme.error) }, { dismiss(); prompt(FolderPrompt.Delete(folder, section.projects.size)) },

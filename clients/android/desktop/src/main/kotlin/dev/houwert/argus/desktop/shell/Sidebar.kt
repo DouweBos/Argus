@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import dev.houwert.argus.ui.platform.pointingHand
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import dev.houwert.argus.core.stores.reorderProjectFolder
 import dev.houwert.argus.core.stores.setProjectFolderAppearance
 import dev.houwert.argus.core.projects.ProjectFolderLayout
 import dev.houwert.argus.core.routing.ArgusRoute
@@ -102,10 +103,12 @@ fun Sidebar(model: DesktopModel, modifier: Modifier = Modifier) {
             } else {
               null
             },
+            reorder = { id, before -> model.app.scope.launch { host.reorderProjectFolder(id, before) } },
           )
         }
         if (!isCollapsed) for (project in section.projects) sidebarProject(context, project, indent = 14.dp)
       }
+      if (drag.folder != null) item("drop:folders-end") { FoldersEndDropZone(drag) }
       if (drag.project?.folderId != null) item("drop:top-level") { TopLevelDropZone(drag) }
       for (project in layout.topLevel) sidebarProject(context, project, indent = 0.dp)
       if (drag.project != null) item("drop:end") { TopLevelEndDropZone(drag) }

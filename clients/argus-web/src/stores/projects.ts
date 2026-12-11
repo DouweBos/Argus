@@ -24,6 +24,7 @@ import type {
 } from "../lib/protocol";
 import { request } from "../lib/request";
 import { currentTransport } from "./connection";
+import { reorderFolders } from "./folderOrder";
 
 /** A poll, a tab resume or a reconnect reload, rather than something the user asked for. */
 export interface RefreshOptions {
@@ -64,6 +65,8 @@ interface ProjectsState {
     folderId: string | null,
     beforeRepoRoot: string | null,
   ) => Promise<void>;
+  /** Just before `beforeFolderId` among the folders, or last when null. */
+  reorderFolder: (folderId: string, beforeFolderId: string | null) => Promise<void>;
   /** Null keeps the default look. */
   setFolderAppearance: (
     folderId: string,
@@ -207,6 +210,25 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => ({
         repo_root: repoRoot,
         folder_id: folderId,
         before_repo_root: beforeRepoRoot,
+      }),
+    );
+  },
+
+  reorderFolder: async (folderId, beforeFolderId) => {
+    const t = connected();
+    const folders = reorderFolders(
+      get().folders ?? [],
+      folderId,
+      beforeFolderId,
+    );
+    if (!folders) {
+      return;
+    }
+    set({ folders });
+    await settle(
+      request(t, "projects.reorder_folder", {
+        folder_id: folderId,
+        before_folder_id: beforeFolderId,
       }),
     );
   },

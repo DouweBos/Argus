@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +62,8 @@ fun FolderHeaderRow(
   prompt: (SidebarPrompt) -> Unit,
   /** Null when the host predates folder colours and icons. */
   setLook: ((ProjectColor?, ProjectFolderIcon?) -> Unit)?,
+  /** Moves the folder just before another, or last when null. */
+  reorder: (folderId: String, beforeFolderId: String?) -> Unit,
 ) {
   val theme = ArgusTheme.colors
   val folder = section.folder
@@ -68,6 +71,8 @@ fun FolderHeaderRow(
   var picking by remember { mutableStateOf(false) }
   val shape = RoundedCornerShape(6.dp)
   val target = SidebarDropTarget(folder.id)
+  // A folder dropped on this header goes just before it.
+  val slot = SidebarFolderDropTarget(folder.id)
   ContextMenuBox(
     Modifier.padding(top = 10.dp),
     menu = { dismiss ->
@@ -87,10 +92,14 @@ fun FolderHeaderRow(
   ) {
     Row(
       Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+        .alpha(if (drag.folder?.id == folder.id) 0.5f else 1f)
         .sidebarDropTarget(drag, "folder:${folder.id}", target)
+        .sidebarFolderDropTarget(drag, "folder-slot:${folder.id}", slot)
+        .sidebarFolderDragSource(drag, folder) { dragged, to -> reorder(dragged.id, to.beforeFolderId) }
         .argusClickable(interaction, shape = shape, label = folder.name, onClick = toggle)
         .background(if (interaction.hovered) theme.bgHover else Color.Transparent, shape)
         .dropHighlight(drag.hovered == target)
+        .dropInsertionLine(drag.hoveredFolder == slot, gap = 10.dp)
         .padding(horizontal = 6.dp, vertical = 5.dp),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically,
@@ -132,6 +141,17 @@ fun TopLevelEndDropZone(drag: SidebarDrag) {
     Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 8.dp)
       .sidebarDropTarget(drag, "top-level-end", target)
       .dropInsertionLine(drag.hovered == target, gap = 10.dp),
+  )
+}
+
+/** Shown after the last folder while a folder is dragged: drop it here to put it last among the folders. */
+@Composable
+fun FoldersEndDropZone(drag: SidebarDrag) {
+  val target = SidebarFolderDropTarget(null)
+  Box(
+    Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 8.dp)
+      .sidebarFolderDropTarget(drag, "folders-end", target)
+      .dropInsertionLine(drag.hoveredFolder == target, gap = 10.dp),
   )
 }
 

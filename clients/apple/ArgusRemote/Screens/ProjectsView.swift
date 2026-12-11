@@ -387,15 +387,19 @@ struct HomeProjectList<Header: View>: View {
       }
     }
     ForEach(layout.loose) { project in
-      projectSection(project, listHeader: layout.folders.isEmpty && project.id == layout.loose.first?.id)
+      let first = project.id == layout.loose.first?.id
+      projectSection(project, listHeader: layout.folders.isEmpty && first, foldersEnd: first)
     }
   }
 
-  private func projectSection(_ project: RemoteProject, indent: CGFloat = 0, listHeader: Bool) -> some View {
+  private func projectSection(
+    _ project: RemoteProject, indent: CGFloat = 0, listHeader: Bool, foldersEnd: Bool = false
+  ) -> some View {
     HomeProjectSection(
       project: project, newSession: { newSession(project) }, present: present, remove: { remove(project) },
       newFolder: { folderPrompt = .create(host: Hosts.local, moving: project.repoRoot) },
-      editColor: host.canSetLook(of: project) ? { look = .project(project) } : nil, indent: indent
+      editColor: host.canSetLook(of: project) ? { look = .project(project) } : nil, indent: indent,
+      foldersEnd: foldersEnd
     ) {
       if listHeader { header }
     }
@@ -409,8 +413,9 @@ struct HomeProjectList<Header: View>: View {
         .contentShape(.rect)
     }
     .buttonStyle(.argusPlain)
-    // A project dropped on a folder goes in, last.
-    .projectDropTarget(.folder(group.id), enabled: host.hasControl)
+    // A project dropped on a folder goes in, last; a folder goes just before it.
+    .projectFolderDragSource(group.folder, enabled: host.hasControl)
+    .projectFolderDropBefore(group.folder, enabled: host.hasControl, lineOffset: -4)
     .background {
       if ProjectDrag.shared.lands(on: .folder(group.id), in: host.projects) {
         RoundedRectangle(cornerRadius: 8).fill(theme.accent.opacity(0.12)).padding(-4)

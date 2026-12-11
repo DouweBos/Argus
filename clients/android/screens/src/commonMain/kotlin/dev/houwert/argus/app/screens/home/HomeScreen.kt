@@ -39,6 +39,7 @@ import dev.houwert.argus.core.projects.ProjectFolderLayout
 import dev.houwert.argus.core.projects.ProjectPlacement
 import dev.houwert.argus.core.stores.setProjectMuted
 import dev.houwert.argus.core.stores.reorderProject
+import dev.houwert.argus.core.stores.reorderProjectFolder
 import dev.houwert.argus.core.sessions.isArchived
 import dev.houwert.argus.core.sessions.archivedSessions
 import dev.houwert.argus.core.stores.HostStore
@@ -263,7 +264,8 @@ fun HomeScreen() {
             // The app's scope: leaving Home mustn't drop the result or the status refresh after it.
             app.scope.launch { host.pullRoot(root.id) }
           }
-          homeProjectFolders(layout, collapsedFolders, app.collapsedFolders, hasControl, looksSupported, { folderPrompt = it }) { project ->
+          val reorderFolder = if (foldersSupported) { id: String, before: String? -> app.scope.launch { host.reorderProjectFolder(id, before) }; Unit } else null
+          homeProjectFolders(layout, collapsedFolders, app.collapsedFolders, hasControl, looksSupported, { folderPrompt = it }, reorderFolder) { project ->
             homeProjectSection(
               host, project, sessionsByRepo[project.repoRoot].orEmpty().filterNot { it.isLinkedRepo }, grouping.sessionGroups(project.repoRoot), all, gitStatus,
               collapsed, unfolded, hasControl, actions,

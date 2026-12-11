@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { type DropGroup, sidebarDropAt } from "./sidebarDrop";
+import {
+  type DropGroup,
+  type FolderBlock,
+  folderDropAt,
+  sidebarDropAt,
+} from "./sidebarDrop";
 
 /** Three 40px projects with 10px between them, from y = 100. */
 const groups: DropGroup[] = ["a", "b", "c"].map((name, i) => ({
@@ -59,5 +64,42 @@ describe("sidebarDropAt", () => {
     expect(
       sidebarDropAt({ folderId: null, groups: [], y: 10, dragging: outside }),
     ).toEqual({ kind: "insert", folderId: null, before: null, line: null });
+  });
+});
+
+/** Three 30px folders with 10px between them, from y = 100. */
+const blocks: FolderBlock[] = ["f1", "f2", "f3"].map((folderId, i) => ({
+  folderId,
+  top: 100 + i * 40,
+  bottom: 130 + i * 40,
+}));
+
+describe("folderDropAt", () => {
+  it("inserts before the folder whose upper half the pointer is over", () => {
+    expect(folderDropAt({ blocks, y: 105, dragging: "f3" })).toEqual({
+      before: "f1",
+      line: { folderId: "f1", edge: "before" },
+    });
+  });
+
+  it("puts it last below the last folder's middle, or past every folder", () => {
+    const last = {
+      before: null,
+      line: { folderId: "f3", edge: "after" },
+    };
+    expect(folderDropAt({ blocks, y: 200, dragging: "f1" })).toEqual(last);
+    expect(folderDropAt({ blocks, y: 400, dragging: "f1" })).toEqual(last);
+  });
+
+  it("offers nothing right beside the dragged folder itself", () => {
+    expect(folderDropAt({ blocks, y: 145, dragging: "f2" })).toBeNull();
+    expect(folderDropAt({ blocks, y: 175, dragging: "f2" })).toBeNull();
+    expect(folderDropAt({ blocks, y: 105, dragging: "f2" })).toMatchObject({
+      before: "f1",
+    });
+  });
+
+  it("offers nothing for a folder that isn't among them", () => {
+    expect(folderDropAt({ blocks, y: 105, dragging: "gone" })).toBeNull();
   });
 });

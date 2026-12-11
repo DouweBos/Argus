@@ -792,6 +792,11 @@ export const MethodParams = {
     folder_id: z.string().nullable(),
     before_repo_root: z.string().nullable(),
   }),
+  /** Just before `before_folder_id` among the folders, or last when it is null. */
+  "projects.reorder_folder": z.object({
+    folder_id: z.string(),
+    before_folder_id: z.string().nullable(),
+  }),
   /** A folder's colour and icon; null keeps the default look. */
   "projects.set_folder_appearance": z.object({
     folder_id: z.string(),
@@ -1759,6 +1764,7 @@ export const MethodResult = {
   "projects.delete_folder": z.object({ accepted: z.boolean() }),
   "projects.move_to_folder": z.object({ accepted: z.boolean() }),
   "projects.reorder": z.object({ accepted: z.boolean() }),
+  "projects.reorder_folder": z.object({ accepted: z.boolean() }),
   "projects.set_folder_appearance": z.object({ accepted: z.boolean() }),
   "projects.set_color": z.object({ accepted: z.boolean() }),
   "projects.set_muted": z.object({ accepted: z.boolean() }),

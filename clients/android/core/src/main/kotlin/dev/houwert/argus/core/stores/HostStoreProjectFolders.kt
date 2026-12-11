@@ -1,6 +1,7 @@
 package dev.houwert.argus.core.stores
 
 import dev.houwert.argus.core.backend.HostBackend
+import dev.houwert.argus.core.projects.reorderFolder
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.ProjectColor
@@ -76,6 +77,15 @@ internal fun reorderedProjects(
   val before = rest.indexOfFirst { it.repoRoot == beforeRepoRoot && it.folderId == folderId }
   val at = if (before >= 0) before else rest.indexOfLast { it.folderId == folderId } + 1
   return rest.take(at) + moved + rest.drop(at)
+}
+
+/** Moves the folder just before [beforeFolderId], or last when null; nothing is sent when it is already there. */
+suspend fun HostStore.reorderProjectFolder(folderId: String, beforeFolderId: String?) {
+  val reordered = reorderFolder(_projectFolders.value, folderId, beforeFolderId) ?: return
+  _projectFolders.value = reordered
+  folderRequest { backend ->
+    backend.request(Methods.ProjectsReorderFolder, MethodsTypes.ProjectsReorderFolderParams(folderId, beforeFolderId))
+  }
 }
 
 /** A folder's colour and icon; null keeps the default look. */

@@ -96,6 +96,8 @@ struct SidebarView: View {
       .padding(.vertical, 6)
     }
     .scrollIndicators(.never)
+    // A folder only moves among its own machine's.
+    .environment(\.projectFolderHosts, folderHosts)
     .focusable()
     .focusEffectDisabled()
     .focused($listFocused)
@@ -230,6 +232,10 @@ struct SidebarView: View {
       projects: projects,
       folders: SessionSearch.ordered(folders, by: hosts.machines) { model.host(ofFolder: $0.id) },
       hidesEmptyFolders: filter.isActive)
+  }
+
+  private var folderHosts: [String: HostId] {
+    Dictionary(store.projectFolders.map { ($0.id, model.host(ofFolder: $0.id)) }) { first, _ in first }
   }
 
   private var scratchPads: [RemoteSession] {

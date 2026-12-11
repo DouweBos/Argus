@@ -67,6 +67,8 @@ function Folder({
   projects,
   startCollapsed = false,
   dropTarget,
+  dropIndicator,
+  dragging,
   color,
   icon,
 }: {
@@ -74,6 +76,8 @@ function Folder({
   projects: string[];
   startCollapsed?: boolean;
   dropTarget?: boolean;
+  dropIndicator?: "after" | "before";
+  dragging?: boolean;
   color?: ProjectColor;
   icon?: ProjectFolderIcon;
 }) {
@@ -85,9 +89,12 @@ function Folder({
       color={color}
       icon={icon}
       count={projects.length}
+      dragging={dragging}
+      dropIndicator={dropIndicator}
       dropTarget={dropTarget}
       emptyHint="Drag a project here"
       name={name}
+      onDragStart={() => {}}
       onMenu={() => {}}
       onToggleCollapsed={() => setCollapsed((c) => !c)}
     >
@@ -164,6 +171,24 @@ export const InsertionLine: Story = {
         <Project dropIndicator="before" name="dotfiles" />
         <Project dragging name="peacock" />
       </AppSidebarDropArea>
+    </Frame>
+  ),
+};
+
+/** Dragging the `Archive` folder to sit between two others, and below the last. */
+export const FolderInsertionLine: Story = {
+  render: () => (
+    <Frame>
+      <Folder startCollapsed name="Clients" projects={["acme-web", "globex"]} />
+      <Folder
+        startCollapsed
+        dropIndicator="before"
+        name="Side projects"
+        projects={["dotfiles"]}
+      />
+      <Folder dragging startCollapsed name="Archive" projects={["legacy"]} />
+      <Folder dropIndicator="after" name="Experiments" projects={["sandbox"]} />
+      <Project name="argus" />
     </Frame>
   ),
 };
