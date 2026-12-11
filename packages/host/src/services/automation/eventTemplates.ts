@@ -27,8 +27,10 @@ a fresh look at CI.
    and ask it to reproduce the failure locally before changing anything.
    **Never create a second session for a branch that has one.**
 4. No session for the branch: emit a proposal with
-   \`recommended_action: "start_session"\`, the PR's \`repo_root\`, and the
-   failing lines in the rationale.
+   \`recommended_action: "start_session"\`,
+   \`cta: { kind: "start_session", label: "Fix CI", branch: "<the PR's head branch>" }\`
+   so the fix lands on the PR, the PR's \`repo_root\`, and the failing lines
+   in the rationale.
 
 Finish with \`emit_report\`: what failed, which of the three it was, and what
 you handed to whom.

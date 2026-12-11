@@ -113,7 +113,7 @@ export function registerAutomationTools(
             .string()
             .optional()
             .describe(
-              "Branch a 'delete_branch' clears, in the proposal's own repo_root. Required for that kind — without it there is no button.",
+              "For 'delete_branch': the branch it clears, in the proposal's own repo_root — required, without it there is no button. For 'start_session': the existing branch the work belongs on, e.g. the head branch of the PR it fixes. Argus then hands the work to the session that has that branch checked out, or opens a session on it, instead of stacking a new branch on top. Omit it for new work.",
             ),
           force: z
             .boolean()

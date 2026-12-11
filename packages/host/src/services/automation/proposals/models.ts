@@ -52,7 +52,10 @@ export interface ProposalCta {
   label: string;
   /** Where `open_url` goes. Null for every other kind. */
   url: string | null;
-  /** Branch a `delete_branch` clears, in the proposal's own project. */
+  /**
+   * Branch a `delete_branch` clears, or the existing branch (a PR's head) a
+   * `start_session` continues on, in the proposal's own project.
+   */
   branch: string | null;
   /** `git branch -D` rather than `-d`. Only ever what the run asked for. */
   force: boolean;

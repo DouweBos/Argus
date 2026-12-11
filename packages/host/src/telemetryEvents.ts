@@ -904,6 +904,11 @@ export interface EventMap {
     conflict: boolean;
     outcome: "no_agent" | "queued" | "sent";
   };
+  /** Where a started proposal's work landed. */
+  proposal_started: {
+    landed: "existing_branch" | "existing_session" | "new_branch";
+    auto_started: boolean;
+  };
   proposal_start_failed: {
     stage: "creating_worktree" | "setting_up" | "starting_agent";
   };

@@ -1,6 +1,7 @@
 /**
  * Accepting a proposal: turn it into a worktree session with an agent already
- * working on it.
+ * working on it — or, when it is about an existing branch, hand it to the
+ * session on that branch (see `landing.ts`).
  *
  * This is the landing for both paths. A human pressing Start in the inbox and
  * the autonomy gate in `automation/autoStart.ts` come through here; only the
@@ -9,8 +10,10 @@
  */
 
 import type { Proposal, ProposalStartStage } from "./models";
+import type { AgentInfo } from "../../agent/models";
 import { emitHostEvent } from "@argus/host/bus";
 import { info } from "@argus/host/logger";
+import { appState } from "../../../state";
 import { sendAgentMessage, startAgent } from "../../agent/agentService";
 import { ensureRepoRegistered } from "../../mcp/projects";
 import { createSession } from "../../session/manager";
@@ -24,7 +27,12 @@ import { waitForSessionReady } from "../../session/waitForReady";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";
 import { accountPinState } from "../accountPin";
 import { getAutomation } from "../manager";
-import { recordAutomationSession } from "../ownedSessions";
+import {
+  adoptAutomationSession,
+  automationOwningSession,
+  recordAutomationSession,
+} from "../ownedSessions";
+import { resolveProposalLanding } from "./landing";
 import { requireProposal, updateProposal } from "./manager";
 import { readableStartError } from "./startError";
 
@@ -75,11 +83,28 @@ export async function acceptProposal(
   updateProposal(proposal.id, { start_stage: stage, start_error: null });
 
   try {
+    const landing = await resolveProposalLanding(proposal);
+    if (landing.kind === "existing_session") {
+      stage = "starting_agent";
+      const result = await handToSession(proposal, landing.session, {
+        status,
+        note,
+      });
+      telemetryCapture("proposal_started", {
+        landed: landing.kind,
+        auto_started: status === "auto_started",
+      });
+
+      return result;
+    }
+
+    const existingBranch =
+      landing.kind === "existing_branch" ? landing.branch : null;
     const session = await createSession(
       repoRoot,
-      proposal.title || "Proposal",
+      existingBranch ?? (proposal.title || "Proposal"),
       proposal.summary,
-      false,
+      existingBranch !== null,
       undefined,
       { runner: automation?.runner ?? null, model: automation?.model ?? null },
       {
@@ -123,25 +148,7 @@ export async function acceptProposal(
     stage = "starting_agent";
     updateProposal(proposal.id, { start_stage: stage });
     const prompt = buildPrompt(proposal, status, note);
-    const agent = await startAgent(session.id);
-
-    // Backend-initiated spawns are invisible to the UI without this — the
-    // renderer never subscribes to the agent's channels otherwise.
-    emitHostEvent("agent:started", {
-      agent_id: agent.agent_id,
-      session_id: agent.session_id,
-      status: agent.status,
-      parent_agent_id: agent.parent_agent_id,
-      created_at: agent.created_at,
-      initial_prompt: prompt,
-      model: agent.model,
-    });
-    sendAgentMessage(agent.agent_id, prompt);
-    // The renderer only draws user bubbles for sends it made itself.
-    emitHostEvent(`agent:remote-message:${agent.agent_id}`, {
-      message: prompt,
-      author: "Automation",
-    });
+    const agent = await startBriefedAgent(session.id, prompt);
 
     const updated = updateProposal(proposal.id, {
       status,
@@ -150,6 +157,10 @@ export async function acceptProposal(
       start_stage: null,
     });
     info(`Proposal ${proposal.id} ${status} into session ${session.id}`);
+    telemetryCapture("proposal_started", {
+      landed: landing.kind,
+      auto_started: status === "auto_started",
+    });
 
     return {
       proposal: updated,
@@ -168,6 +179,108 @@ export async function acceptProposal(
     telemetryCapture("proposal_start_failed", { stage });
     throw e;
   }
+}
+
+/**
+ * Give the proposal to the session that already has its branch checked out —
+ * usually the one that opened the PR — rather than a second worktree on it.
+ */
+async function handToSession(
+  proposal: Proposal,
+  session: Session,
+  {
+    status,
+    note,
+  }: { status: "accepted" | "auto_started"; note: string | null },
+): Promise<AcceptProposalResult> {
+  // The session is someone's own: claim it as adopted so the ladder, the
+  // concurrency cap and automation cleanup all keep their hands off it. No
+  // run id, so its agents' spend is not billed to the run.
+  if (status === "auto_started" && !automationOwningSession(session.id)) {
+    adoptAutomationSession(session.id, {
+      automationId: proposal.automation_id,
+      runId: null,
+    });
+  }
+  updateProposal(proposal.id, {
+    session_id: session.id,
+    accepted_note: note,
+    start_stage: "starting_agent",
+  });
+
+  const prompt = buildPrompt(proposal, status, note);
+  const live = liveSessionAgent(session.id);
+  let agentId: string;
+  if (live) {
+    // Lazy: the conversation actions reach back here through the MCP server.
+    const { submitAgentMessage } =
+      await import("../../agent/conversation/actions");
+    // Behind whatever it is doing now, never into the middle of it.
+    await submitAgentMessage(
+      live,
+      { text: prompt, author: "Automation" },
+      { whenBusy: "after_turn" },
+    );
+    agentId = live;
+  } else {
+    agentId = (await startBriefedAgent(session.id, prompt)).agent_id;
+  }
+
+  const updated = updateProposal(proposal.id, {
+    status,
+    session_id: session.id,
+    agent_id: agentId,
+    start_stage: null,
+  });
+  info(`Proposal ${proposal.id} ${status} into existing session ${session.id}`);
+
+  return { proposal: updated, session_id: session.id, agent_id: agentId };
+}
+
+/** The session's newest live top-level agent. */
+function liveSessionAgent(sessionId: string): string | null {
+  const live = [...appState.agents.values()]
+    .filter(
+      (a) =>
+        a.sessionId === sessionId &&
+        a.status !== "stopped" &&
+        a.status !== "error",
+    )
+    .sort(
+      (a, b) =>
+        Number(a.parentAgentId !== null) - Number(b.parentAgentId !== null) ||
+        b.createdAt - a.createdAt,
+    );
+
+  return live[0]?.agentId ?? null;
+}
+
+/** Start an agent in the session and hand it the brief, visibly. */
+async function startBriefedAgent(
+  sessionId: string,
+  prompt: string,
+): Promise<AgentInfo> {
+  const agent = await startAgent(sessionId);
+
+  // Backend-initiated spawns are invisible to the UI without this — the
+  // renderer never subscribes to the agent's channels otherwise.
+  emitHostEvent("agent:started", {
+    agent_id: agent.agent_id,
+    session_id: agent.session_id,
+    status: agent.status,
+    parent_agent_id: agent.parent_agent_id,
+    created_at: agent.created_at,
+    initial_prompt: prompt,
+    model: agent.model,
+  });
+  sendAgentMessage(agent.agent_id, prompt);
+  // The renderer only draws user bubbles for sends it made itself.
+  emitHostEvent(`agent:remote-message:${agent.agent_id}`, {
+    message: prompt,
+    author: "Automation",
+  });
+
+  return agent;
 }
 
 function emitSessionCreated(session: Session): void {

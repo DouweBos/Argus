@@ -40,7 +40,10 @@ export function resolveCta(
 
   switch (input.kind) {
     case "start_session":
-      return context.repo_root ? cta({ kind: input.kind, label }) : null;
+      // The branch is optional here: named, the work continues on it.
+      return context.repo_root
+        ? cta({ kind: input.kind, label, branch: input.branch?.trim() || null })
+        : null;
     case "delete_branch": {
       const branch = input.branch?.trim();
 

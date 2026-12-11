@@ -481,6 +481,25 @@ proposal is accepted and shows what was freed and any path that could not be
 deleted; it counts towards the automation's acceptance rate like any other
 accepted proposal.
 
+### Work on an existing branch
+
+When the work belongs on a branch that already exists — fixing CI or answering
+a review on an open pull request — the run names it:
+`{ kind: "start_session", label: "Fix CI", branch: "my-pr-branch" }`. A
+proposal whose source is a pull request in the same repository needs no
+`branch`: Argus looks up the PR's head branch itself (not for PRs from forks).
+Starting it then:
+
+- **hands it to the session that already has the branch checked out** — the
+  brief goes to its agent, queued behind whatever it is doing, or to a new
+  agent there when none is running. An auto-started proposal does not make
+  that session the automation's: it stays yours, outside the automation's
+  ladder, its concurrency cap and its cleanup;
+- otherwise **opens a new session on that branch**, fetching it from the
+  remote when it only exists there;
+- and only when there is no such branch (or it is the default or a protected
+  branch) creates a new one, as for any other proposal.
+
 A proposal that names no `cta` falls back to **Start** when it recommends
 `start_session` and has a project, to opening its source item when it has one,
 and to no button at all otherwise. A proposal whose action is not

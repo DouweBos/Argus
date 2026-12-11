@@ -93,7 +93,8 @@ Then:
   could hand it to an agent as-is. Use \`recommended_action: "needs_info"\` when
   the item is too vague to act on rather than inflating the number.
 - Set \`cta\` to the one thing the user should do. Code to write is
-  \`{ kind: "start_session", label: "Start" }\`. An item whose next move is a
+  \`{ kind: "start_session", label: "Start" }\` — with \`branch\` set to the
+  existing branch when the work belongs on one, such as an open PR's head. An item whose next move is a
   human's — the one blocking PR, a ticket needing an answer — is
   \`{ kind: "open_url", label: "Open PR #6478", url }\`. Something worth knowing
   but not worth acting on takes no \`cta\` at all, and the inbox shows no button.
@@ -239,7 +240,9 @@ Work the list in order. For each PR, exactly one of these applies:
 4. **Neither** — say so in one line and move on. Do not invent work.
 
 If no session exists for a branch and the PR needs code, emit a proposal with
-\`recommended_action: "start_session"\`, a matching \`cta\`, and the PR's
+\`recommended_action: "start_session"\`, a matching \`cta\` that names the PR's
+head branch (\`{ kind: "start_session", label: "Fix CI", branch: "<head>" }\`,
+so the fix lands on the PR rather than on a new branch), and the PR's
 \`repo_root\`. Argus decides whether to start it. A PR that needs no code — only
 a reviewer — takes \`cta: { kind: "open_url", label: "Open PR #123", url }\`
 instead; do not ask for a session to go and wait for a human.

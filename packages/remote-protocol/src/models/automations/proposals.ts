@@ -35,7 +35,7 @@ export const ProposalCta = z.object({
   label: z.string(),
   /** Where `open_url` goes. Null for every other kind. */
   url: z.string().nullable(),
-  /** Branch a `delete_branch` clears, in the proposal's own project. */
+  /** Branch a `delete_branch` clears, or the existing branch a `start_session` continues on. */
   branch: z.string().nullable(),
   /** `git branch -D` rather than `-d`. Only ever what the run asked for. */
   force: z.boolean(),

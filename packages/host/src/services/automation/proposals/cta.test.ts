@@ -69,6 +69,21 @@ describe("resolveCta", () => {
     ).toBeNull();
   });
 
+  it("keeps the branch a start_session continues on", () => {
+    expect(
+      resolveCta(
+        { kind: "start_session", label: "Fix it", branch: " fix-ci " },
+        {
+          recommended_action: "start_session",
+          repo_root: "/repo",
+          source_ref: SOURCE,
+        },
+      ),
+    ).toEqual(
+      cta({ kind: "start_session", label: "Fix it", branch: "fix-ci" }),
+    );
+  });
+
   it("derives Start for actionable work when the run said nothing", () => {
     expect(
       resolveCta(null, {
