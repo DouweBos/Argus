@@ -234,7 +234,9 @@ describe("pathSafety", () => {
       );
 
       expect(ok).toEqual([]);
-      expect(refusals[0].reason).toMatch(/modified 1[12]h ago, so it may still be in use/);
+      expect(refusals[0].reason).toMatch(
+        /modified 1[12]h ago, so it may still be in use/,
+      );
     });
 
     it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
