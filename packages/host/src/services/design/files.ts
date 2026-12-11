@@ -21,6 +21,17 @@ import { excludeFromGit } from "../session/gitExclude";
 /** Renders at 3x: the scale of most current phones, so the files read crisp. */
 const REFERENCE_SCALE = 3;
 
+/** Every writer goes through here so nothing under it ever shows up as a change. */
+async function designDir(worktree: string, sub = ""): Promise<string> {
+  const dir = path.join(worktree, DESIGN_DIR, sub);
+  await fs.mkdir(dir, { recursive: true });
+  await excludeFromGit(worktree, `/${DESIGN_DIR}/`).catch((err: unknown) =>
+    warn(`[design] couldn't keep ${DESIGN_DIR} out of git: ${String(err)}`),
+  );
+
+  return dir;
+}
+
 /** Writes `<stem>.png` and `<stem>.json` per reference. Best-effort per frame. */
 export async function writeDesignFiles(
   worktree: string,
@@ -29,11 +40,7 @@ export async function writeDesignFiles(
   if (refs.length === 0 || !worktree || !figmaApi()) {
     return;
   }
-  const dir = path.join(worktree, DESIGN_DIR);
-  await fs.mkdir(dir, { recursive: true });
-  await excludeFromGit(worktree, `/${DESIGN_DIR}/`).catch((err: unknown) =>
-    warn(`[design] couldn't keep ${DESIGN_DIR} out of git: ${String(err)}`),
-  );
+  const dir = await designDir(worktree);
   await Promise.all(
     refs.map(async (ref) => {
       try {
@@ -96,8 +103,7 @@ export async function exportDesignAssets(
       format,
     ),
   );
-  const dir = path.join(worktree, DESIGN_DIR, "assets");
-  await fs.mkdir(dir, { recursive: true });
+  const dir = await designDir(worktree, "assets");
   const written: string[] = [];
   for (const node of nodes) {
     const source = urls[node.id];
@@ -135,8 +141,7 @@ export async function saveComparison(
     nodeId: ref?.nodeId ?? null,
     name: "compare",
   });
-  const dir = path.join(worktree, DESIGN_DIR, "compare");
-  await fs.mkdir(dir, { recursive: true });
+  const dir = await designDir(worktree, "compare");
   await Promise.all([
     fs.writeFile(
       path.join(dir, `${stem}-screen.png`),
