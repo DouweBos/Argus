@@ -51,7 +51,7 @@ struct GitCommandNotice: View {
       // The git panel shows its own banner.
       GitFailureBanner(
         workspace: workspace, session: model.session(notice.sessionId), failure: failure,
-        canRetry: workspace.canRetry
+        canRetry: workspace.canRetry, inset: false
       ) { workspace.hostError = nil }
     }
   }

@@ -7,7 +7,7 @@
 
   /// The whole git view, pills and all, on the refs stories' repository: every pill at the narrowest roomy window
   /// (1260) and a wide one (1600), a worktree session's own pills, the tools and the project's pull requests, in
-  /// another colour theme and zoomed.
+  /// another colour theme and zoomed, and the banner a failed command leaves.
   enum GitShellStories {
     static var all: [GalleryStory] {
       let root: [(String, GitRoute)] = [
@@ -27,6 +27,9 @@
         + tools.map { story("shell/tools/\($0.0)", view: $0.1, width: 1260) }
         + [
           story("shell/narrow", view: .history, width: 760),
+          story(
+            "shell/worktree/failure", view: .working, width: 1260, worktree: true,
+            failure: GitFailure(kind: .branchCheckedOut, message: "main is already checked out in another worktree")),
           story("shell/theme", view: .history, width: 1260, colorTheme: .ocean),
           story("shell/zoom", view: .working, width: 1600, scale: 17.0 / 13),
           story("shell/zoom-tools", view: .settings, width: 1260, scale: 17.0 / 13),
@@ -37,7 +40,7 @@
 
     private static func story(
       _ id: String, view: GitRoute, width: CGFloat, worktree: Bool = false, colorTheme: ColorTheme? = nil,
-      scale: CGFloat = 1
+      scale: CGFloat = 1, failure: GitFailure? = nil
     ) -> GalleryStory {
       GalleryStory(id, size: CGSize(width: width, height: 800), chrome: true, fixtures: fixtures, setup: { stage in
         let root = GitRefsStories.build()
@@ -63,6 +66,7 @@
         if let entry = workspace.workingCopy.statusEntries.first { await workspace.workingCopy.select(entry) }
         await (workspace.visibleHistory ?? workspace.history).loadIfNeeded()
         await stage.model.pullRequests.refresh()
+        if let failure { workspace.showFailure(failure) }
         workspaces[id] = (workspace, session)
       }) {
         ShellStory(id: id, view: view, colorTheme: colorTheme, scale: scale)

@@ -14,11 +14,13 @@ struct GitFailureBanner: View {
   let session: RemoteSession?
   let failure: GitFailure
   let canRetry: Bool
+  /// Inset from the panel's edges; off where it floats on a surface of its own.
+  var inset = true
   let dismiss: () -> Void
 
   var body: some View {
     let offered = failure.actions(canRetry: canRetry).filter { $0 != .publishBranch || session != nil }
-    GitErrorBanner(message: failure.message, actions: offered, dismiss: dismiss) { action in
+    GitErrorBanner(message: failure.message, actions: offered, inset: inset, dismiss: dismiss) { action in
       Task { await perform(action) }
     }
   }
@@ -99,11 +101,13 @@ extension GitFailureBanner {
   }
 }
 
-/// A failed git command: what git said, its fixes, dismissable.
+/// A failed git command: what git said, its fixes, dismissable. Styled as ArgusUI's `Banner`.
 struct GitErrorBanner: View {
   @Environment(\.theme) private var theme
   let message: String
   var actions: [GitFailure.Action] = []
+  /// Inset from the edges of the panel it tops.
+  var inset = true
   let dismiss: () -> Void
   var perform: (GitFailure.Action) -> Void = { _ in }
 
@@ -128,7 +132,13 @@ struct GitErrorBanner: View {
         .help("Dismiss")
     }
     .padding(10)
-    .background(theme.errorSoft)
+    .padding(.leading, 3)
+    // A bare `.background(color)` also fills the safe area, which tinted the whole toolbar above the panel.
+    .background(theme.errorSoft, in: .rect)
+    .overlay(alignment: .leading) { Rectangle().fill(theme.error).frame(width: 3) }
+    .clipShape(.rect(cornerRadius: theme.radiusSmall))
+    .padding(.horizontal, inset ? 12 : 0)
+    .padding(.vertical, inset ? 8 : 0)
   }
 }
 
