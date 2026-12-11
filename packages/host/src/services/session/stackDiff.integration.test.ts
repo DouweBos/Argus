@@ -16,6 +16,7 @@ vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
 vi.mock("../github/sessionPullRequests", () => ({
   branchPullRequest: () => undefined,
   branchPullRequestsVersion: () => 0,
+  setSessionStackPullRequest: vi.fn(),
   setStackPullRequestBranches: vi.fn(),
 }));
 

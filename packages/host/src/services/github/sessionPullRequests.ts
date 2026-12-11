@@ -61,6 +61,10 @@ export interface PrLookup {
 }
 
 const cache = new Map<string, SessionPullRequest | null>();
+/** The lowest open PR of each session's stack, besides its own branch's. */
+const stackOpen = new Map<string, SessionPullRequest>();
+/** What each session's row last showed, so only a change is pushed. */
+const shown = new Map<string, SessionPullRequest | null>();
 const headShas = new Map<string, string>();
 const bases = new Map<string, string>();
 /** Every looked-up branch's PR, keyed `repoRoot\0branch`, for stack layers. */
@@ -119,6 +123,34 @@ export function sessionPullRequest(
   return cache.get(sessionId) ?? null;
 }
 
+/**
+ * The PR a session's row shows: its own, unless that merged while its stack
+ * still has layers open — then the lowest of those, so it doesn't read as landed.
+ */
+export function sessionDisplayPullRequest(
+  sessionId: string,
+): SessionPullRequest | null {
+  const own = sessionPullRequest(sessionId);
+  if (own?.state === "merged") {
+    return stackOpen.get(sessionId) ?? own;
+  }
+
+  return own;
+}
+
+/** Record the stack's lowest open layer PR (null when none), from the stack's own lookup. */
+export function setSessionStackPullRequest(
+  session: Session,
+  pr: SessionPullRequest | null,
+): void {
+  if (pr) {
+    stackOpen.set(session.id, pr);
+  } else {
+    stackOpen.delete(session.id);
+  }
+  emitShown(session);
+}
+
 /** The head commit of the session's newest PR, as GitHub last reported it. */
 export function sessionPullRequestHeadSha(sessionId: string): string | null {
   return headShas.get(sessionId) ?? null;
@@ -144,7 +176,7 @@ function rememberBase(
 export function withSessionPullRequest(session: Session): Session {
   return {
     ...session,
-    pull_request: sessionPullRequest(session.id),
+    pull_request: sessionDisplayPullRequest(session.id),
     pull_request_watched: isPullRequestWatched(session.id),
   };
 }
@@ -266,8 +298,14 @@ async function runQuery(
 }
 
 function publish(session: Session, pr: SessionPullRequest | null): void {
-  const prev = cache.get(session.id);
   cache.set(session.id, pr);
+  emitShown(session);
+}
+
+function emitShown(session: Session): void {
+  const pr = sessionDisplayPullRequest(session.id);
+  const prev = shown.get(session.id);
+  shown.set(session.id, pr);
   if (
     prev !== undefined &&
     prev?.number === pr?.number &&
@@ -560,6 +598,8 @@ function onHostEvent(channel: string, args: unknown[]): void {
   if (channel === "session:deleted" && typeof payload === "string") {
     cache.delete(payload);
     bases.delete(payload);
+    stackOpen.delete(payload);
+    shown.delete(payload);
 
     return;
   }
@@ -625,6 +665,8 @@ export function resetSessionPullRequests(): void {
   stopSessionPullRequests();
   cache.clear();
   bases.clear();
+  stackOpen.clear();
+  shown.clear();
   byBranch.clear();
   extraBranches.clear();
   branchVersions.clear();

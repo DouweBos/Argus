@@ -204,7 +204,7 @@ import { listSessionFiles, resolveMentionPath } from "../file/operations";
 import { saveSessionAttachment } from "../file/sessionAttachments";
 import { searchGithubIssues } from "../github/issueContext";
 import { isPullRequestWatched } from "../github/prWatch/watched";
-import { sessionPullRequest } from "../github/sessionPullRequests";
+import { sessionDisplayPullRequest } from "../github/sessionPullRequests";
 import { figmaFrameDetails } from "../integrations/figma/service";
 import { issueRefFor, prepareIssueStart } from "../integrations/issueStart";
 import {
@@ -681,7 +681,7 @@ function toRemoteSession(s: Session): RemoteSession {
     linked_issue: s.linked_issue ?? null,
     design_refs: s.design_refs ?? null,
     setup_pending: s.setup_pending ?? false,
-    pull_request: sessionPullRequest(s.id),
+    pull_request: sessionDisplayPullRequest(s.id),
     pull_request_watched: isPullRequestWatched(s.id),
     notifications_muted: isSessionMuted(s.id),
     stack_layers: sessionStackLayerCount(s.id),

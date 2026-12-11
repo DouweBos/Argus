@@ -19,6 +19,7 @@ import { appState } from "../../state";
 import {
   branchPullRequest,
   branchPullRequestsVersion,
+  setSessionStackPullRequest,
   setStackPullRequestBranches,
 } from "../github/sessionPullRequests";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
@@ -311,6 +312,14 @@ function remember(session: Session, stack: SessionStack | null): void {
         ([id]) => appState.sessions.get(id)?.repo_root === session.repo_root,
       )
       .flatMap(([, s]) => s?.layers.map((l) => l.branch) ?? []),
+  );
+  setSessionStackPullRequest(
+    session,
+    stack?.layers.find(
+      (l) =>
+        !l.is_current &&
+        (l.pull_request?.state === "open" || l.pull_request?.state === "draft"),
+    )?.pull_request ?? null,
   );
   if (prev === undefined && stack === null) {
     return;

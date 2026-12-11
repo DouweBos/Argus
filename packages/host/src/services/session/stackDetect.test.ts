@@ -16,6 +16,7 @@ const prs = new Map<string, BranchPullRequest>();
 vi.mock("../github/sessionPullRequests", () => ({
   branchPullRequest: (_root: string, branch: string) => prs.get(branch),
   branchPullRequestsVersion: () => prs.size,
+  setSessionStackPullRequest: vi.fn(),
   setStackPullRequestBranches: vi.fn(),
 }));
 

@@ -26,7 +26,9 @@ const {
   pickPullRequest,
   refreshRepoPullRequests,
   resetSessionPullRequests,
+  sessionDisplayPullRequest,
   sessionPullRequest,
+  setSessionStackPullRequest,
 } = await import("./sessionPullRequests");
 
 function session(overrides: Partial<Session>): Session {
@@ -167,6 +169,29 @@ describe("refreshRepoPullRequests", () => {
     });
     await refreshRepoPullRequests(["/repo"]);
     expect(events).toHaveLength(1);
+  });
+
+  it("shows the stack's open layer, not its own merged PR", async () => {
+    const s1 = session({ id: "s1", branch: "feat/x" });
+    appState.sessions.set("s1", s1);
+    respond({
+      q0: { pullRequests: { nodes: [node({ number: 7, state: "MERGED" })] } },
+      q1: { pullRequests: { nodes: [] } },
+    });
+    await refreshRepoPullRequests(["/repo"]);
+    const open = { number: 8, state: "open" as const, url: "u8" };
+    setSessionStackPullRequest(s1, open);
+
+    expect(sessionPullRequest("s1")?.state).toBe("merged");
+    expect(sessionDisplayPullRequest("s1")).toEqual(open);
+    expect(events.at(-1)).toEqual({
+      id: "s1",
+      repo_root: "/repo",
+      pull_request: open,
+    });
+
+    setSessionStackPullRequest(s1, null);
+    expect(sessionDisplayPullRequest("s1")?.state).toBe("merged");
   });
 
   it("asks nothing for a repo without a GitHub remote", async () => {
