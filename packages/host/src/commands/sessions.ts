@@ -54,7 +54,7 @@ export function registerSessionCommands(): void {
   defineTypedCommand("list_projects", () => collectAllProjects());
   defineTypedCommand("list_project_folders", () => listProjectFolders());
   defineTypedCommand("create_project_folder", (p) =>
-    createProjectFolder(p.name),
+    createProjectFolder(p.name, p.parentId ?? null),
   );
   defineTypedCommand("rename_project_folder", (p) =>
     renameProjectFolder(p.id, p.name),
@@ -79,7 +79,7 @@ export function registerSessionCommands(): void {
     reorderProject(p.repoRoot, p.folderId, p.beforeRepoRoot),
   );
   defineTypedCommand("reorder_project_folder", (p) =>
-    reorderProjectFolder(p.id, p.beforeId),
+    reorderProjectFolder(p.id, p.parentId, p.beforeId),
   );
   defineTypedCommand("scan_cli_projects", (p) =>
     scanCliProjectsForClients(p.source),

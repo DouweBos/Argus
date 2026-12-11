@@ -20,6 +20,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.projects.canNest
 import dev.houwert.argus.kit.protocol.generated.ProjectFolder
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.ui.theme.ArgusTheme
@@ -30,8 +31,19 @@ import dev.houwert.argus.ui.theme.ArgusTheme
  */
 data class SidebarDropTarget(val folderId: String?, val beforeRepoRoot: String? = null, val end: Boolean = false)
 
-/** Where a dragged folder lands: just before [beforeFolderId], or last among the folders when null; never among projects. */
-data class SidebarFolderDropTarget(val beforeFolderId: String?)
+/** Where on a folder header a dragged folder would land: above it, inside it, or below it. */
+enum class FolderDropPosition { Before, Inside, After }
+
+/**
+ * Where a dragged folder lands: inside [parentId] (null: the top level), just before [beforeFolderId] or last there;
+ * never among projects. [anchor] is the header that shows it, at [position]; null for the end slot.
+ */
+data class SidebarFolderDropTarget(
+  val parentId: String?,
+  val beforeFolderId: String?,
+  val anchor: String? = null,
+  val position: FolderDropPosition = FolderDropPosition.Before,
+)
 
 /**
  * A project or folder header being dragged across the sidebar. Rows register their bounds as drop targets,
@@ -46,6 +58,9 @@ class SidebarDrag {
   private val targets = mutableMapOf<String, Pair<SidebarDropTarget, Rect>>()
   private val folderTargets = mutableMapOf<String, Pair<SidebarFolderDropTarget, Rect>>()
 
+  /** The folders as drawn, to refuse a drop the host would: a cycle, or nesting too deep. */
+  var folderTree: List<ProjectFolder> = emptyList()
+
   /** The target under the pointer, unless it is the dragged project's own header. */
   val hovered: SidebarDropTarget?
     get() {
@@ -54,12 +69,13 @@ class SidebarDrag {
       return targets.values.firstOrNull { (_, rect) -> rect.contains(at) }?.first?.takeIf { it.beforeRepoRoot != dragged.repoRoot }
     }
 
-  /** The folder slot under the pointer, unless it is the dragged folder's own header. */
+  /** The folder slot under the pointer, unless it is on the dragged folder's own header or the host would refuse it. */
   val hoveredFolder: SidebarFolderDropTarget?
     get() {
       val dragged = folder ?: return null
       val at = pointer
-      return folderTargets.values.firstOrNull { (_, rect) -> rect.contains(at) }?.first?.takeIf { it.beforeFolderId != dragged.id }
+      return folderTargets.values.firstOrNull { (_, rect) -> rect.contains(at) }?.first
+        ?.takeIf { it.anchor != dragged.id && it.beforeFolderId != dragged.id && canNest(folderTree, dragged.id, it.parentId) }
     }
 
   fun start(project: RemoteProject, at: Offset) {
@@ -95,6 +111,19 @@ class SidebarDrag {
 
   internal fun register(id: String, target: SidebarDropTarget, bounds: Rect) { targets[id] = target to bounds }
   internal fun register(id: String, target: SidebarFolderDropTarget, bounds: Rect) { folderTargets[id] = target to bounds }
+  internal fun registerFolderHeader(
+    ids: List<String>,
+    bounds: Rect,
+    before: SidebarFolderDropTarget,
+    inside: SidebarFolderDropTarget,
+    after: SidebarFolderDropTarget,
+  ) {
+    val edge = bounds.height / 4
+    register(ids[0], before, Rect(bounds.left, bounds.top, bounds.right, bounds.top + edge))
+    register(ids[1], inside, Rect(bounds.left, bounds.top + edge, bounds.right, bounds.bottom - edge))
+    register(ids[2], after, Rect(bounds.left, bounds.bottom - edge, bounds.right, bounds.bottom))
+  }
+
   internal fun unregister(id: String) {
     targets.remove(id)
     folderTargets.remove(id)
@@ -115,14 +144,35 @@ fun Modifier.sidebarFolderDropTarget(drag: SidebarDrag, id: String, target: Side
   return onGloballyPositioned { drag.register(id, target, it.boundsInRoot()) }
 }
 
-/** The accent line that shows where a dragged project would be inserted: [gap] above the row, in the space between rows. */
+/** A folder header's three slots: the top quarter drops above it, the bottom quarter below, the middle inside. */
 @Composable
-fun Modifier.dropInsertionLine(on: Boolean, gap: Dp): Modifier {
+fun Modifier.sidebarFolderHeaderTargets(
+  drag: SidebarDrag,
+  folderId: String,
+  before: SidebarFolderDropTarget,
+  inside: SidebarFolderDropTarget,
+  after: SidebarFolderDropTarget,
+): Modifier {
+  val ids = listOf("top", "middle", "bottom").map { "folder-slot:$folderId:$it" }
+  DisposableEffect(folderId) { onDispose { ids.forEach(drag::unregister) } }
+  return onGloballyPositioned {
+    val bounds = it.boundsInRoot()
+    drag.registerFolderHeader(ids, bounds, before, inside, after)
+  }
+}
+
+/**
+ * The accent line that shows where a dragged row would be inserted: [gap] above the row (or below it when [below]),
+ * in the space between rows.
+ */
+@Composable
+fun Modifier.dropInsertionLine(on: Boolean, gap: Dp, below: Boolean = false): Modifier {
   if (!on) return this
   val accent = ArgusTheme.colors.accent
   return drawBehind {
     val thickness = 2.dp.toPx()
-    drawRoundRect(accent, Offset(0f, -gap.toPx() / 2 - thickness / 2), Size(size.width, thickness), CornerRadius(thickness / 2))
+    val y = if (below) size.height + gap.toPx() / 2 - thickness / 2 else -gap.toPx() / 2 - thickness / 2
+    drawRoundRect(accent, Offset(0f, y), Size(size.width, thickness), CornerRadius(thickness / 2))
   }
 }
 

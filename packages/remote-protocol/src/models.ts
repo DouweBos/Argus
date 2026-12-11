@@ -41,10 +41,15 @@ export const RemoteProject = z.object({
 });
 export type RemoteProject = z.infer<typeof RemoteProject>;
 
+/** How deep folders nest: a folder this deep takes no subfolders. */
+export const PROJECT_FOLDER_MAX_DEPTH = 4;
+
 /** A sidebar folder grouping projects; its members name it by `folder_id`. */
 export const ProjectFolder = z.object({
   id: z.string(),
   name: z.string(),
+  /** The folder it sits in; absent or null at the top level, and from older hosts. */
+  parent_id: z.string().nullable().optional(),
   /** Tints the folder's icon; absent keeps the neutral look. */
   color: ProjectColor.nullable().optional(),
   /** Replaces the plain folder icon. */

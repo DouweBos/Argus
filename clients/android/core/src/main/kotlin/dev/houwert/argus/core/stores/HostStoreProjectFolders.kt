@@ -1,6 +1,10 @@
 package dev.houwert.argus.core.stores
 
 import dev.houwert.argus.core.backend.HostBackend
+import dev.houwert.argus.core.projects.canNest
+import dev.houwert.argus.core.projects.foldersAfterDeleting
+import dev.houwert.argus.core.projects.parentOf
+import dev.houwert.argus.core.projects.projectsAfterDeleting
 import dev.houwert.argus.core.projects.reorderFolder
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
@@ -12,12 +16,13 @@ import kotlinx.coroutines.flow.update
 
 // Sidebar project folders live on the host, which also captures their telemetry; `projects.changed` brings other clients' edits.
 
-/** Makes a folder at the end of the sidebar, moving [moving] (a repo root) into it when given. */
-suspend fun HostStore.createProjectFolder(name: String, moving: String? = null): ProjectFolder? {
+/** Makes a folder last inside [parentId] (null: the top level), moving [moving] (a repo root) into it when given. */
+suspend fun HostStore.createProjectFolder(name: String, moving: String? = null, parentId: String? = null): ProjectFolder? {
   if (name.isBlank()) return null
+  if (!canNest(_projectFolders.value, null, parentId)) return null
   val backend = backend ?: return null
   val folder = try {
-    backend.request(Methods.ProjectsCreateFolder, MethodsTypes.ProjectsCreateFolderParams(name.trim())).folder
+    backend.request(Methods.ProjectsCreateFolder, MethodsTypes.ProjectsCreateFolderParams(name.trim(), parentId)).folder
   } catch (e: Exception) {
     report(e)
     return null
@@ -36,12 +41,13 @@ suspend fun HostStore.renameProjectFolder(folderId: String, name: String) {
   }
 }
 
-/** Drops the folder; its projects go back to the top level, none is removed. */
+/** Drops the folder; its projects and subfolders move up to its parent (the top level for a top-level one), none is removed. */
 suspend fun HostStore.deleteProjectFolder(folderId: String) {
   folderRequest { backend ->
     backend.request(Methods.ProjectsDeleteFolder, MethodsTypes.ProjectsDeleteFolderParams(folderId))
-    _projectFolders.update { list -> list.filterNot { it.id == folderId } }
-    _projects.update { list -> list.map { if (it.folderId == folderId) it.copy(folderId = null) else it } }
+    val parentId = parentOf(_projectFolders.value, folderId)
+    _projectFolders.update { foldersAfterDeleting(it, folderId) }
+    _projects.update { projectsAfterDeleting(it, folderId, parentId) }
   }
 }
 
@@ -79,12 +85,15 @@ internal fun reorderedProjects(
   return rest.take(at) + moved + rest.drop(at)
 }
 
-/** Moves the folder just before [beforeFolderId], or last when null; nothing is sent when it is already there. */
-suspend fun HostStore.reorderProjectFolder(folderId: String, beforeFolderId: String?) {
-  val reordered = reorderFolder(_projectFolders.value, folderId, beforeFolderId) ?: return
+/**
+ * Moves the folder into [parentId] (null: the top level), just before [beforeFolderId] or last there.
+ * Nothing is sent when it is already there, or when the host would refuse it (a cycle, or too deep).
+ */
+suspend fun HostStore.reorderProjectFolder(folderId: String, parentId: String?, beforeFolderId: String?) {
+  val reordered = reorderFolder(_projectFolders.value, folderId, parentId, beforeFolderId) ?: return
   _projectFolders.value = reordered
   folderRequest { backend ->
-    backend.request(Methods.ProjectsReorderFolder, MethodsTypes.ProjectsReorderFolderParams(folderId, beforeFolderId))
+    backend.request(Methods.ProjectsReorderFolder, MethodsTypes.ProjectsReorderFolderParams(folderId, parentId, beforeFolderId))
   }
 }
 

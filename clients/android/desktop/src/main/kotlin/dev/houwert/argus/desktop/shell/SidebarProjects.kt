@@ -31,6 +31,7 @@ import dev.houwert.argus.core.sessions.SessionGroupTriage
 import dev.houwert.argus.core.sessions.SessionGrouping
 import dev.houwert.argus.core.sessions.SessionListRow
 import dev.houwert.argus.core.sessions.SessionSearch
+import dev.houwert.argus.core.projects.ProjectFolderLayout
 import dev.houwert.argus.core.stores.RootPull
 import dev.houwert.argus.core.stores.loadGitStatus
 import dev.houwert.argus.core.stores.moveProjectToFolder
@@ -45,7 +46,6 @@ import androidx.compose.runtime.setValue
 import dev.houwert.argus.desktop.DesktopModel
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
-import dev.houwert.argus.kit.protocol.generated.ProjectFolder
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteSessionKind
@@ -74,7 +74,7 @@ class SidebarProjectContext(
   val sessionsByRepo: Map<String, List<RemoteSession>>,
   val search: String,
   val folded: Set<String>,
-  val folders: List<ProjectFolder>,
+  val layout: ProjectFolderLayout,
   /** The host takes a project colour; an older one would fail the call. */
   val canSetColor: Boolean,
   val drag: SidebarDrag,
@@ -122,7 +122,7 @@ private fun ProjectHeaderRow(context: SidebarProjectContext, project: RemoteProj
   val scope = rememberCoroutineScope()
   val toggle = { context.toggleFold(project.repoRoot) }
   val move = { folderId: String? -> scope.launch { model.host.moveProjectToFolder(project.repoRoot, folderId) }; Unit }
-  val folderId = project.folderId?.takeIf { id -> context.folders.any { it.id == id } }
+  val folderId = project.folderId?.takeIf { id -> context.layout.section(id) != null }
   val drag = context.drag
   var picking by remember { mutableStateOf(false) }
   // Dropping on a project puts the dragged one just before it, in its folder or at the top level.
@@ -149,7 +149,10 @@ private fun ProjectHeaderRow(context: SidebarProjectContext, project: RemoteProj
       }
       DropdownMenuItem({ Text("Project Settings") }, { dismiss(); track("project_settings"); model.navigate(ArgusRoute.ProjectSettings(project.repoRoot)) }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.gear, null) })
       DropdownMenuItem({ Text("Show in File Manager") }, { dismiss(); track("reveal"); model.reveal(project.repoRoot) }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.folder, null) })
-      MoveToFolderMenuItem(project, context.folders, dismiss, move) { context.prompt(SidebarPrompt.NewFolder(project)) }
+      MoveToFolderMenuItem(
+        context.layout.allFolders.filter { it.folder.id != folderId }, if (folderId != null) "Remove from Folder" else null, dismiss, move,
+        onPick = { track("move_to_folder") },
+      ) { context.prompt(SidebarPrompt.NewFolder(project)) }
       if (context.canSetColor) {
         DropdownMenuItem({ Text("Color") }, { dismiss(); picking = true }, modifier = Modifier.pointingHand(), leadingIcon = { Icon(ArgusIcon.palette, null) })
       }

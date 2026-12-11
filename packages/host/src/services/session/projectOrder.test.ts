@@ -110,14 +110,14 @@ describe("reorderProjectFolder", () => {
     open("/x");
     moveProjectToFolder("/x", c.id);
 
-    reorderProjectFolder(c.id, a.id);
+    reorderProjectFolder(c.id, null, a.id);
     expect(names()).toEqual(["C", "A", "B"]);
     expect(listProjectFolders()[0].repo_roots).toEqual(["/x"]);
     expect(capture).toHaveBeenLastCalledWith("project_folder_action", {
       action: "folder_reordered",
     });
 
-    reorderProjectFolder(c.id, null);
+    reorderProjectFolder(c.id, null, null);
     expect(names()).toEqual(["A", "B", "C"]);
     appState.repoRoots.clear();
   });
@@ -126,12 +126,12 @@ describe("reorderProjectFolder", () => {
     const a = createProjectFolder("A");
     const b = createProjectFolder("B");
     capture.mockClear();
-    reorderProjectFolder(a.id, b.id);
+    reorderProjectFolder(a.id, null, b.id);
     expect(names()).toEqual(["A", "B"]);
     expect(capture).not.toHaveBeenCalled();
   });
 
   it("refuses a folder that is gone", () => {
-    expect(() => reorderProjectFolder("nope", null)).toThrow();
+    expect(() => reorderProjectFolder("nope", null, null)).toThrow();
   });
 });

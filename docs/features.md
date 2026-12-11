@@ -642,9 +642,18 @@ the top level, wherever it's dropped (on the Mac, Windows, Linux, the browser
 and the iPhone and iPad; on Android, **Move Up** and **Move Down** in the
 project's menu). Folders sort the same way: drag one onto another folder to
 put it just before it (on Android, **Move Up** and **Move Down** in the
-folder's menu). Folders always sit above the projects that aren't in one. A folder's menu renames
-or deletes it; deleting one moves its projects back to the top level and never
-removes a project.
+folder's menu). Folders always sit above the projects next to them.
+
+Folders nest, up to four levels deep: a folder's menu has **New Folder Inside**,
+and **Move to Folder** moves a folder into another one or back to the top level.
+On the Mac, Windows, Linux, the browser, the iPhone and the iPad you can also drag a folder
+onto another folder to put it inside, or between folders to move it there. A
+folder can't go inside itself or one of its own subfolders. Each folder
+collapses on its own, and collapsing one hides everything inside it.
+
+A folder's menu renames or deletes it. Deleting a folder moves what was in it,
+its projects and its subfolders, up into the folder around it (or the top
+level), in its place. No project is ever removed.
 
 A folder's menu also has **Color** and **Icon**: tint it with one of the
 project colours, and swap the plain folder for a briefcase, house, flask, star,

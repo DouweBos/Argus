@@ -71,9 +71,12 @@ function Folder({
   dragging,
   color,
   icon,
+  subfolders = [],
 }: {
   name: string;
   projects: string[];
+  /** Rendered above its projects, a level further in. */
+  subfolders?: ReactNode[];
   startCollapsed?: boolean;
   dropTarget?: boolean;
   dropIndicator?: "after" | "before";
@@ -88,7 +91,7 @@ function Folder({
       collapsed={collapsed}
       color={color}
       icon={icon}
-      count={projects.length}
+      count={projects.length + subfolders.length}
       dragging={dragging}
       dropIndicator={dropIndicator}
       dropTarget={dropTarget}
@@ -98,6 +101,7 @@ function Folder({
       onMenu={() => {}}
       onToggleCollapsed={() => setCollapsed((c) => !c)}
     >
+      {subfolders}
       {projects.map((p, i) => (
         <Project
           key={p}
@@ -188,6 +192,44 @@ export const FolderInsertionLine: Story = {
       />
       <Folder dragging startCollapsed name="Archive" projects={["legacy"]} />
       <Folder dropIndicator="after" name="Experiments" projects={["sandbox"]} />
+      <Project name="argus" />
+    </Frame>
+  ),
+};
+
+/** Three levels deep, one level folded, and a folder dragged into `Mobile`. */
+export const Nested: Story = {
+  render: () => (
+    <Frame>
+      <Folder
+        name="Clients"
+        projects={["globex"]}
+        subfolders={[
+          <Folder
+            key="acme"
+            name="Acme"
+            projects={["acme-web"]}
+            subfolders={[
+              <Folder
+                key="mobile"
+                dropTarget
+                name="Mobile"
+                projects={["acme-ios", "acme-android"]}
+              />,
+            ]}
+          />,
+          <Folder
+            key="initech"
+            startCollapsed
+            name="Initech"
+            projects={["tps-reports"]}
+            subfolders={[
+              <Folder key="legacy" name="Legacy" projects={["mainframe"]} />,
+            ]}
+          />,
+        ]}
+      />
+      <Folder dragging startCollapsed name="Archive" projects={["old-site"]} />
       <Project name="argus" />
     </Frame>
   ),

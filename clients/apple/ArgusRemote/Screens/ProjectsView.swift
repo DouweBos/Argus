@@ -375,22 +375,25 @@ struct HomeProjectList<Header: View>: View {
 
   var body: some View {
     let layout = ProjectFolderLayout(projects: host.projects, folders: host.projectFolders)
-    ForEach(layout.folders) { group in
-      let open = !router.collapsedFolders.contains(group.id)
-      Section {
-        folderRow(group, open: open)
-      } header: {
-        if group.id == layout.folders.first?.id { header }
+    let rows = layout.rows { router.collapsedFolders.contains($0) }
+    ForEach(rows) { row in
+      switch row {
+      case .folder(let group):
+        Section {
+          folderRow(group, open: !router.collapsedFolders.contains(group.id))
+        } header: {
+          if row.id == rows.first?.id { header }
+        }
+      case .project(let project, let depth):
+        let first = depth == 0 && project.id == layout.loose.first?.id
+        projectSection(
+          project, indent: CGFloat(depth) * Self.indent, listHeader: layout.folders.isEmpty && first, foldersEnd: first)
       }
-      if open {
-        ForEach(group.projects) { projectSection($0, indent: 16, listHeader: false) }
-      }
-    }
-    ForEach(layout.loose) { project in
-      let first = project.id == layout.loose.first?.id
-      projectSection(project, listHeader: layout.folders.isEmpty && first, foldersEnd: first)
     }
   }
+
+  /// Each folder level's inset.
+  private static var indent: CGFloat { 16 }
 
   private func projectSection(
     _ project: RemoteProject, indent: CGFloat = 0, listHeader: Bool, foldersEnd: Bool = false
@@ -409,22 +412,25 @@ struct HomeProjectList<Header: View>: View {
     Button {
       toggle(group.id, open: open)
     } label: {
-      ProjectFolderRow(folder: group.folder, count: group.projects.count, open: open)
+      ProjectFolderRow(folder: group.folder, count: group.allProjects.count, open: open)
         .contentShape(.rect)
     }
     .buttonStyle(.argusPlain)
-    // A project dropped on a folder goes in, last; a folder goes just before it.
+    // A project dropped on a folder goes in, last; a folder before, after or into it by where it's dropped.
     .projectFolderDragSource(group.folder, enabled: host.hasControl)
-    .projectFolderDropBefore(group.folder, enabled: host.hasControl, lineOffset: -4)
-    .background {
-      if ProjectDrag.shared.lands(on: .folder(group.id), in: host.projects) {
-        RoundedRectangle(cornerRadius: 8).fill(theme.accent.opacity(0.12)).padding(-4)
-      }
-    }
+    .projectFolderHeaderDrop(
+      group.folder, enabled: host.hasControl,
+      allowsAfter: !open || (group.children.isEmpty && group.projects.isEmpty), lineOffset: -4)
+    .projectFolderIntoHighlight(group.id, cornerRadius: 8)
+    .padding(.leading, CGFloat(group.depth) * Self.indent)
     .contextMenu {
       ProjectFolderMenu(
         open: open, canEdit: host.hasControl, toggle: { toggle(group.id, open: open) },
-        appearance: host.canSetLook(of: group.folder) ? { look = .folder(group.folder) } : nil, rename: { folderPrompt = .rename(group.folder) }, delete: { folderToDelete = group.folder })
+        appearance: host.canSetLook(of: group.folder) ? { look = .folder(group.folder) } : nil,
+        rename: { folderPrompt = .rename(group.folder) }, delete: { folderToDelete = group.folder },
+        newFolderInside: ProjectFolderTree.canCreate(in: group.id, folders: host.projectFolders)
+          ? { folderPrompt = .create(host: Hosts.local, moving: nil, parent: group.id) } : nil,
+        moving: (group.folder, host.projectFolders))
     }
   }
 

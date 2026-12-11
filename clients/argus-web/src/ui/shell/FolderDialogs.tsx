@@ -62,20 +62,36 @@ export function FolderNameDialog({
 export function DeleteFolderDialog({
   name,
   count,
+  subfolders,
+  parentName,
   onCancel,
   onConfirm,
 }: {
   name: string;
+  /** Projects directly in it. */
   count: number;
+  subfolders: number;
+  /** The folder it sits in; null at the top level. */
+  parentName: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const parts = [
+    count === 1 ? "its project" : count > 1 ? `its ${count} projects` : null,
+    subfolders === 1
+      ? "its folder"
+      : subfolders > 1
+        ? `its ${subfolders} folders`
+        : null,
+  ].filter(Boolean);
+  const moved = parts.join(" and ");
+  const where = parentName ? `into “${parentName}”` : "back to the top level";
   const body =
-    count === 0
+    parts.length === 0
       ? "The folder is empty."
-      : count === 1
-        ? "Its project moves back to the top level and stays in your list."
-        : `Its ${count} projects move back to the top level and stay in your list.`;
+      : `${moved.charAt(0).toUpperCase()}${moved.slice(1)} ${
+          count + subfolders === 1 ? "moves" : "move"
+        } ${where} and ${count + subfolders === 1 ? "stays" : "stay"} in your list.`;
 
   return (
     <ConfirmDialog

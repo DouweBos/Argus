@@ -2139,18 +2139,22 @@ extension ArgusProtocol {
 
     public struct CreateProjectFolderParams: Codable, Sendable {
       public var name: String
+      public var parentId: String?
 
       enum CodingKeys: String, CodingKey {
         case name = "name"
+        case parentId = "parentId"
       }
 
-      public init(name: String) {
+      public init(name: String, parentId: String? = nil) {
         self.name = name
+        self.parentId = parentId
       }
 
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(name, forKey: .name)
+        try c.encodeIfPresent(parentId, forKey: .parentId)
       }
     }
 
@@ -9011,21 +9015,25 @@ extension ArgusProtocol {
 
     public struct ReorderProjectFolderParams: Codable, Sendable {
       public var id: String
+      public var parentId: String?
       public var beforeId: String?
 
       enum CodingKeys: String, CodingKey {
         case id = "id"
+        case parentId = "parentId"
         case beforeId = "beforeId"
       }
 
-      public init(id: String, beforeId: String? = nil) {
+      public init(id: String, parentId: String? = nil, beforeId: String? = nil) {
         self.id = id
+        self.parentId = parentId
         self.beforeId = beforeId
       }
 
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id)
+        try c.encode(parentId, forKey: .parentId)
         try c.encode(beforeId, forKey: .beforeId)
       }
     }

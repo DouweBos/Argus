@@ -249,6 +249,8 @@ export type ProjectEntry = z.infer<typeof ProjectEntry>;
 export const ProjectFolderEntry = z.object({
   id: z.string(),
   name: z.string(),
+  /** The folder it sits in; absent or null at the top level. */
+  parent_id: z.string().nullable().optional(),
   color: ProjectColor.nullable().optional(),
   icon: ProjectFolderIcon.nullable().optional(),
   repo_roots: z.array(z.string()),

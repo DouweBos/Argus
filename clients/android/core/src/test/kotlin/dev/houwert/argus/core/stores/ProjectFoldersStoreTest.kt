@@ -178,7 +178,7 @@ class ProjectFoldersStoreTest {
     backend.reply(Methods.ProjectsReorderFolder, """{"accepted":true}""")
     backend.fail(Methods.ProjectsList)
 
-    store.reorderProjectFolder("f2", "f1")
+    store.reorderProjectFolder("f2", null, "f1")
 
     assertEquals(listOf("f2", "f1"), store.projectFolders.value.map { it.id })
     val sent = assertNotNull(backend.params(Methods.ProjectsReorderFolder))
@@ -193,11 +193,59 @@ class ProjectFoldersStoreTest {
     backend.reply(Methods.ProjectsReorderFolder, """{"accepted":true}""")
     backend.fail(Methods.ProjectsList)
 
-    store.reorderProjectFolder("f2", null)
+    store.reorderProjectFolder("f2", null, null)
     assertEquals(0, backend.count(Methods.ProjectsReorderFolder))
 
-    store.reorderProjectFolder("f1", null)
+    store.reorderProjectFolder("f1", null, null)
     assertEquals(listOf("f2", "f1"), store.projectFolders.value.map { it.id })
     assertEquals(JsonNull, backend.params(Methods.ProjectsReorderFolder)?.get("before_folder_id"))
+  }
+
+  @Test fun aFolderCanBeMadeInsideAnother() = runTest {
+    val (store, backend) = attached()
+    backend.reply(Methods.ProjectsCreateFolder, """{"folder":{"id":"f2","name":"Play","parent_id":"f1"}}""")
+    backend.fail(Methods.ProjectsList)
+
+    val folder = store.createProjectFolder("Play", parentId = "f1")
+
+    assertEquals("f1", folder?.parentId)
+    assertEquals("f1", backend.params(Methods.ProjectsCreateFolder)?.string("parent_id"))
+    assertEquals("f1", store.projectFolders.value.last().parentId)
+  }
+
+  @Test fun movingAFolderInsideAnotherSendsTheParent() = runTest {
+    val (store, backend) = attached()
+    backend.reply(Methods.ProjectsList, """{"projects":[],"folders":[{"id":"f1","name":"Work"},{"id":"f2","name":"Play"}]}""")
+    store.refreshProjects()
+    backend.reply(Methods.ProjectsReorderFolder, """{"accepted":true}""")
+    backend.fail(Methods.ProjectsList)
+
+    store.reorderProjectFolder("f2", "f1", null)
+
+    assertEquals("f1", store.projectFolders.value.first { it.id == "f2" }.parentId)
+    val sent = assertNotNull(backend.params(Methods.ProjectsReorderFolder))
+    assertEquals("f1", sent.string("parent_id"))
+    assertEquals(JsonNull, sent["before_folder_id"])
+
+    // Into its own subfolder: a cycle the host would refuse, so nothing is sent.
+    store.reorderProjectFolder("f1", "f2", null)
+    assertEquals(1, backend.count(Methods.ProjectsReorderFolder))
+  }
+
+  @Test fun deletingANestedFolderMovesItsContentsUp() = runTest {
+    val (store, backend) = attached()
+    backend.reply(
+      Methods.ProjectsList,
+      """{"projects":[{"repo_root":"/a","name":"a","folder_id":"f2"}],"folders":[{"id":"f1","name":"Work"},{"id":"f2","name":"Play","parent_id":"f1"},{"id":"f3","name":"Deep","parent_id":"f2"}]}""",
+    )
+    store.refreshProjects()
+    backend.reply(Methods.ProjectsDeleteFolder, """{"accepted":true}""")
+    backend.fail(Methods.ProjectsList)
+
+    store.deleteProjectFolder("f2")
+
+    assertEquals(listOf("f1", "f3"), store.projectFolders.value.map { it.id })
+    assertEquals("f1", store.projectFolders.value.last().parentId)
+    assertEquals("f1", store.projects.value.single().folderId)
   }
 }

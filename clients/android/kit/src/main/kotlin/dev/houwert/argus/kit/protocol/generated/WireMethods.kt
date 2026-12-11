@@ -2112,6 +2112,7 @@ object MethodsTypes {
   @Serializable
   data class ProjectsCreateFolderParams(
     @SerialName("name") val name: String,
+    @SerialName("parent_id") val parentId: String? = null,
   )
 
   @Serializable
@@ -2186,6 +2187,7 @@ object MethodsTypes {
   @Serializable
   data class ProjectsReorderFolderParams(
     @SerialName("folder_id") val folderId: String,
+    @SerialName("parent_id") @EncodeDefault val parentId: String? = null,
     @SerialName("before_folder_id") @EncodeDefault val beforeFolderId: String? = null,
   )
 

@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import dev.houwert.argus.core.stores.reorderProjectFolder
 import dev.houwert.argus.core.stores.setProjectFolderAppearance
 import dev.houwert.argus.core.projects.ProjectFolderLayout
+import dev.houwert.argus.core.projects.ProjectFolderRow
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.core.stores.grouping
 import dev.houwert.argus.core.stores.groupingFlow
@@ -65,6 +66,7 @@ fun Sidebar(model: DesktopModel, modifier: Modifier = Modifier) {
   val collapsedFolders by model.app.collapsedFolders.ids.collectAsState()
   val layout = ProjectFolderLayout.of(projects, folders)
   val drag = remember { SidebarDrag() }
+  drag.folderTree = layout.tree
   var prompt by remember { mutableStateOf<SidebarPrompt?>(null) }
   var triage by remember { mutableStateOf<SessionTriageSheet?>(null) }
   val all = sessionsByRepo.values.flatten()
@@ -72,7 +74,7 @@ fun Sidebar(model: DesktopModel, modifier: Modifier = Modifier) {
     DesktopTelemetry.capture(DesktopTelemetryEvent.SidebarFolderToggled(model.app.collapsedFolders.toggle(id)))
   }
   val context = SidebarProjectContext(
-    model, grouping, sessionsByRepo, search, folded.value, folders, looksSupported, drag,
+    model, grouping, sessionsByRepo, search, folded.value, layout, looksSupported, drag,
     toggleFold = { root -> folded.value = if (root in folded.value) folded.value - root else folded.value + root },
     prompt = { prompt = it },
     triage = { triage = it },
@@ -92,21 +94,21 @@ fun Sidebar(model: DesktopModel, modifier: Modifier = Modifier) {
     }
     Spacer(Modifier.height(8.dp))
     LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-      for (section in layout.folders) {
-        val folder = section.folder
-        val isCollapsed = folder.id in collapsedFolders && search.isBlank()
-        item("folder:${folder.id}") {
+      // Searching opens every folder, so a match is never hidden in a shut one.
+      for (row in layout.rows(if (search.isBlank()) collapsedFolders else emptySet())) when (row) {
+        is ProjectFolderRow.Folder -> item("folder:${row.section.folder.id}") {
+          val folder = row.section.folder
           FolderHeaderRow(
-            section, isCollapsed, drag, toggle = { toggleFolder(folder.id) }, prompt = { prompt = it },
+            row.section, layout, row.collapsed, drag, toggle = { toggleFolder(folder.id) }, prompt = { prompt = it },
             setLook = if (looksSupported) {
               { color, icon -> model.app.scope.launch { host.setProjectFolderAppearance(folder.id, color, icon) } }
             } else {
               null
             },
-            reorder = { id, before -> model.app.scope.launch { host.reorderProjectFolder(id, before) } },
+            reorder = { id, parent, before -> model.app.scope.launch { host.reorderProjectFolder(id, parent, before) } },
           )
         }
-        if (!isCollapsed) for (project in section.projects) sidebarProject(context, project, indent = 14.dp)
+        is ProjectFolderRow.Project -> if (row.depth > 0) sidebarProject(context, row.project, indent = SidebarFolderIndent * row.depth)
       }
       if (drag.folder != null) item("drop:folders-end") { FoldersEndDropZone(drag) }
       if (drag.project?.folderId != null) item("drop:top-level") { TopLevelDropZone(drag) }

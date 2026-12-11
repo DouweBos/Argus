@@ -2,35 +2,49 @@ import ArgusCore
 import ArgusUI
 import SwiftUI
 
-/// A sidebar folder: a header that folds it, then its projects indented beneath.
-/// Dropping a project of the same machine anywhere on it but a project's header moves it in, last;
-/// dragging the header moves the folder, just before the folder whose header it's dropped on.
+/// A sidebar folder: a header that folds it, then its subfolders and its projects indented beneath.
+/// Dropping a project of the same machine anywhere on it but a project's header moves it in, last.
+/// Its header drags the folder: onto another header's edges to go before or after that folder,
+/// onto its middle to go inside.
 struct ProjectFolderSection<Project: View>: View {
   @Environment(DesktopModel.self) private var model
   @Environment(HostStore.self) private var store
   @Environment(\.theme) private var theme
   let group: ProjectFolderGroup
   let showsHost: Bool
-  @Binding var collapsed: Bool
+  let collapse: SidebarCollapse
   /// A search or filter shows its matches even in a folded folder.
   let forcedOpen: Bool
-  @ViewBuilder let project: (RemoteProject) -> Project
+  let project: (RemoteProject) -> Project
   @Environment(\.projectDrag) private var drag
+  @Environment(\.projectFolderHosts) private var folderHosts
   @State private var confirmingDelete = false
   @State private var editingLook = false
 
-  private var open: Bool { !collapsed || forcedOpen }
+  private var collapsed: Binding<Bool> { collapse.binding(group.id) }
+  private var open: Bool { !collapsed.wrappedValue || forcedOpen }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       header
       if open {
-        ForEach(group.projects) { project($0) }
-          .padding(.leading, 12)
+        Group {
+          ForEach(group.children) { child in
+            // Erased: a view whose body holds its own type can't name it.
+            AnyView(
+              ProjectFolderSection(
+                group: child, showsHost: false, collapse: collapse, forcedOpen: forcedOpen, project: project))
+          }
+          ForEach(group.projects) { project($0) }
+        }
+        .padding(.leading, 12)
       }
     }
     .background {
-      if (drag ?? .shared).lands(on: spot, in: store.projects), (drag ?? .shared).dragged.map(onThisHost) ?? false {
+      let current = drag ?? .shared
+      if (current.lands(on: spot, in: store.projects) && (current.dragged.map(onThisHost) ?? false))
+        || current.folderLands(on: spot, in: store, machines: folderHosts)
+      {
         SidebarDropHighlight()
       }
     }
@@ -39,6 +53,12 @@ struct ProjectFolderSection<Project: View>: View {
 
   private var spot: ProjectDrag.Spot { .folder(group.folder.id) }
 
+  /// The folders on this one's machine: the only ones it can move into.
+  private var machineFolders: [RemoteProjectFolder] {
+    let host = model.host(ofFolder: group.folder.id)
+    return store.projectFolders.filter { model.host(ofFolder: $0.id) == host }
+  }
+
   /// A folder only holds its own machine's projects.
   private func onThisHost(_ root: String) -> Bool {
     model.host(ofFolder: group.folder.id) == model.host(ofProject: root)
@@ -46,7 +66,7 @@ struct ProjectFolderSection<Project: View>: View {
 
   private var header: some View {
     SidebarRow(selected: false) {
-      collapsed.toggle()
+      collapsed.wrappedValue.toggle()
     } content: {
       HStack(spacing: 6) {
         Image(systemName: open ? Icon.chevronDown : Icon.chevronRight)
@@ -64,19 +84,27 @@ struct ProjectFolderSection<Project: View>: View {
           .layoutPriority(1)
         if showsHost { HostBadge(hostId: model.host(ofFolder: group.folder.id)) }
         Spacer(minLength: 4)
-        Text("\(group.projects.count)")
+        Text("\(group.allProjects.count)")
           .font(.scaled(size: 11).monospacedDigit())
           .foregroundStyle(theme.textMuted)
       }
       .frame(minHeight: TextScale.shared(24))
     }
     .projectFolderDragSource(group.folder)
-    .projectFolderDropBefore(group.folder, lineOffset: -5, accepts: onThisHost)
-    .accessibilityLabel("\(group.folder.name), \(group.projects.count) projects")
+    .projectFolderHeaderDrop(
+      group.folder, allowsAfter: !open || (group.children.isEmpty && group.projects.isEmpty), lineOffset: -5,
+      accepts: onThisHost)
+    .accessibilityLabel("\(group.folder.name), \(group.allProjects.count) projects")
     .accessibilityValue(open ? "Expanded" : "Collapsed")
     .contextMenu {
-      Button(collapsed ? "Expand" : "Collapse") { collapsed.toggle() }
+      Button(collapsed.wrappedValue ? "Expand" : "Collapse") { collapsed.wrappedValue.toggle() }
       Divider()
+      if ProjectFolderTree.canCreate(in: group.folder.id, folders: store.projectFolders) {
+        Button("New Folder Inside") {
+          model.folderPrompt = .create(host: model.host(ofFolder: group.folder.id), moving: nil, parent: group.folder.id)
+        }
+      }
+      FolderMoveMenu(folder: group.folder, folders: machineFolders)
       if store.canSetLook(of: group.folder) {
         Button("Color and Icon") { editingLook = true }
       }
@@ -92,7 +120,7 @@ struct ProjectFolderSection<Project: View>: View {
       }
       Button("Cancel", role: .cancel) {}
     } message: {
-      Text("Its projects move back to the top level. No project is removed.")
+      Text(ProjectFolderTree.deleteMessage)
     }
   }
 }

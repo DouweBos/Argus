@@ -280,6 +280,7 @@ import {
 import { pauseSession } from "../session/pause/pause";
 import { resumeSession } from "../session/pause/resume";
 import { getSessionProgress } from "../session/progress";
+import { withAncestors } from "../session/projectFolderTree";
 import {
   createProjectFolder,
   deleteProjectFolder,
@@ -1087,12 +1088,15 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       claude_account_id: projectDefaultAccount(p.path),
       notifications_muted: isProjectMuted(p.path),
     }));
-    const folders = listProjectFolders().map(({ id, name, color, icon }) => ({
-      id,
-      name,
-      color: color ?? null,
-      icon: icon ?? null,
-    }));
+    const folders = listProjectFolders().map(
+      ({ id, name, color, icon, parent_id }) => ({
+        id,
+        name,
+        parent_id: parent_id ?? null,
+        color: color ?? null,
+        icon: icon ?? null,
+      }),
+    );
 
     return { projects, folders, project_looks: true };
   },
@@ -2452,9 +2456,11 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   },
 
   "projects.create_folder": async (params) => {
-    const { name } = parse("projects.create_folder", params);
+    const { name, parent_id } = parse("projects.create_folder", params);
 
-    return { folder: await control(() => createProjectFolder(name)) };
+    return {
+      folder: await control(() => createProjectFolder(name, parent_id ?? null)),
+    };
   },
 
   "projects.rename_folder": async (params) => {
@@ -2517,11 +2523,13 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   },
 
   "projects.reorder_folder": async (params) => {
-    const { folder_id, before_folder_id } = parse(
+    const { folder_id, parent_id, before_folder_id } = parse(
       "projects.reorder_folder",
       params,
     );
-    await control(() => reorderProjectFolder(folder_id, before_folder_id));
+    await control(() =>
+      reorderProjectFolder(folder_id, parent_id, before_folder_id),
+    );
 
     return { accepted: true };
   },
@@ -4350,15 +4358,17 @@ function filterForScope(
       const projects = (
         r.projects as { folder_id?: string | null; repo_root: string }[]
       ).filter((p) => roots.has(p.repo_root));
-      const used = new Set(projects.map((p) => p.folder_id));
+      const all = (r.folders ?? []) as {
+        id: string;
+        parent_id?: string | null;
+      }[];
+      const used = withAncestors(
+        all,
+        new Set(projects.flatMap((p) => (p.folder_id ? [p.folder_id] : []))),
+      );
 
       // A scoped grant can't set looks, so it never hears they exist.
-      return {
-        projects,
-        folders: ((r.folders ?? []) as { id: string }[]).filter((f) =>
-          used.has(f.id),
-        ),
-      };
+      return { projects, folders: all.filter((f) => used.has(f.id)) };
     }
     case "sessions.list":
     case "scratch_pads.list": {

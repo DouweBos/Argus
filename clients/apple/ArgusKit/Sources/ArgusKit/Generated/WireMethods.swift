@@ -6723,18 +6723,22 @@ extension ArgusProtocol {
 
     public struct ProjectsCreateFolderParams: Codable, Sendable {
       public var name: String
+      public var parentId: String?
 
       enum CodingKeys: String, CodingKey {
         case name = "name"
+        case parentId = "parent_id"
       }
 
-      public init(name: String) {
+      public init(name: String, parentId: String? = nil) {
         self.name = name
+        self.parentId = parentId
       }
 
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(name, forKey: .name)
+        try c.encodeIfPresent(parentId, forKey: .parentId)
       }
     }
 
@@ -6978,21 +6982,25 @@ extension ArgusProtocol {
 
     public struct ProjectsReorderFolderParams: Codable, Sendable {
       public var folderId: String
+      public var parentId: String?
       public var beforeFolderId: String?
 
       enum CodingKeys: String, CodingKey {
         case folderId = "folder_id"
+        case parentId = "parent_id"
         case beforeFolderId = "before_folder_id"
       }
 
-      public init(folderId: String, beforeFolderId: String? = nil) {
+      public init(folderId: String, parentId: String? = nil, beforeFolderId: String? = nil) {
         self.folderId = folderId
+        self.parentId = parentId
         self.beforeFolderId = beforeFolderId
       }
 
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(folderId, forKey: .folderId)
+        try c.encode(parentId, forKey: .parentId)
         try c.encode(beforeFolderId, forKey: .beforeFolderId)
       }
     }

@@ -264,11 +264,16 @@ fun HomeScreen() {
             // The app's scope: leaving Home mustn't drop the result or the status refresh after it.
             app.scope.launch { host.pullRoot(root.id) }
           }
-          val reorderFolder = if (foldersSupported) { id: String, before: String? -> app.scope.launch { host.reorderProjectFolder(id, before) }; Unit } else null
-          homeProjectFolders(layout, collapsedFolders, app.collapsedFolders, hasControl, looksSupported, { folderPrompt = it }, reorderFolder) { project ->
+          val reorderFolder = if (foldersSupported) { id: String, parent: String?, before: String? ->
+            app.scope.launch { host.reorderProjectFolder(id, parent, before) }
+            Unit
+          } else {
+            null
+          }
+          homeProjectFolders(layout, collapsedFolders, app.collapsedFolders, hasControl, looksSupported, { folderPrompt = it }, reorderFolder) { project, indent ->
             homeProjectSection(
               host, project, sessionsByRepo[project.repoRoot].orEmpty().filterNot { it.isLinkedRepo }, grouping.sessionGroups(project.repoRoot), all, gitStatus,
-              collapsed, unfolded, hasControl, actions,
+              collapsed, unfolded, hasControl, actions, indent,
             )
           }
         }

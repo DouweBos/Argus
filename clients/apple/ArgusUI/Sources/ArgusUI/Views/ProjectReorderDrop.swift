@@ -12,9 +12,11 @@ public final class ProjectDrag {
   public enum Spot: Hashable, Sendable {
     /// Just before this project, in its folder.
     case before(String)
-    /// A folder's header: a folder goes just before it, a project into it, last.
+    /// A folder header's top edge: a folder goes just before it, a project into it, last.
     case beforeFolder(String)
-    /// Last in this folder.
+    /// A folder header's bottom edge: a folder goes just after it, a project into it, last.
+    case afterFolder(String)
+    /// Last in this folder: a project, or a folder among its subfolders.
     case folder(String)
     /// Last at the top level.
     case topLevel
@@ -24,49 +26,55 @@ public final class ProjectDrag {
   public var dragged: String?
   /// The folder's id, while one is dragged.
   public var draggedFolder: String?
-  /// A header's spot wins over the folder or list around it, whichever heard first.
+  /// A header's spot wins over the folders or list around it; of nested areas, the innermost.
   private var header: Spot?
-  private var area: Spot?
+  private var areas: [Spot] = []
 
   public init(dragged: String? = nil, draggedFolder: String? = nil, hovering: Spot? = nil) {
     self.dragged = dragged
     self.draggedFolder = draggedFolder
-    if hovering?.isHeader == true { header = hovering } else { area = hovering }
+    if let hovering {
+      if hovering.isHeader { header = hovering } else { areas = [hovering] }
+    }
   }
 
   /// Where a drop would go now.
-  var hovered: Spot? { header ?? area }
+  var hovered: Spot? { header ?? areas.last }
 
   func hover(_ spot: Spot, _ on: Bool) {
     if spot.isHeader {
       if on { header = spot } else if header == spot { header = nil }
-    } else if on {
-      area = spot
-    } else if area == spot {
-      area = nil
+    } else {
+      areas.removeAll { $0 == spot }
+      if on { areas.append(spot) }
     }
+  }
+
+  /// A folder header's zone under the pointer; nil once it leaves that folder's header.
+  func hoverHeader(_ spot: Spot?, of folder: String) {
+    if let spot { header = spot } else if header?.folderId == folder { header = nil }
   }
 
   func end() {
     dragged = nil
     draggedFolder = nil
     header = nil
-    area = nil
+    areas = []
   }
 
   /// Where a drop on `spot` puts a project: its folder, and the project it goes before.
   public static func target(of spot: Spot, in projects: [RemoteProject]) -> (folder: String?, before: String?) {
     switch spot {
     case .before(let root): (projects.first { $0.repoRoot == root }?.folderId, root)
-    case .folder(let id), .beforeFolder(let id): (id, nil)
+    case .folder(let id), .beforeFolder(let id), .afterFolder(let id): (id, nil)
     case .topLevel: (nil, nil)
     }
   }
 
   /// Whether a project of ours hovers over `spot` and dropping it there would move it.
   public func lands(on spot: Spot, in projects: [RemoteProject]) -> Bool {
-    // A project dropped on a folder's header goes into it.
-    let projectSpot: Spot? = if case .beforeFolder(let id) = hovered { .folder(id) } else { hovered }
+    // A project dropped anywhere on a folder's header goes into it.
+    let projectSpot: Spot? = hovered.map { spot in spot.folderId.map(Spot.folder) ?? spot }
     guard projectSpot == spot, let dragged else { return false }
     let (folder, before) = Self.target(of: spot, in: projects)
     return ProjectReorder.changes(projects, moving: dragged, toFolder: folder, before: before)
@@ -76,8 +84,16 @@ public final class ProjectDrag {
 extension ProjectDrag.Spot {
   var isHeader: Bool {
     switch self {
-    case .before, .beforeFolder: true
+    case .before, .beforeFolder, .afterFolder: true
     case .folder, .topLevel: false
+    }
+  }
+
+  /// The folder whose header or contents it is.
+  var folderId: String? {
+    switch self {
+    case .beforeFolder(let id), .afterFolder(let id), .folder(let id): id
+    case .before, .topLevel: nil
     }
   }
 }
@@ -190,18 +206,11 @@ private struct ProjectDropTarget: ViewModifier {
   }
 
   private func drop(folders ids: [String]) -> Bool {
-    let machines = folderHosts
-    guard let target = ProjectDrag.folderSpot(spot, in: host.projects, folders: host.projectFolders) else {
-      return false
-    }
-    let before = target.folderAnchor
-    let moves = ids.filter {
-      ProjectFolderReorder.changes(host.projectFolders, moving: $0, before: before) { machines[$0] }
+    let moves = ids.compactMap { id in
+      ProjectDrag.folderTarget(moving: id, onto: spot, in: host, machines: folderHosts).map { (id, $0) }
     }
     guard !moves.isEmpty else { return false }
-    Task {
-      for id in moves { await host.reorderProjectFolder(id: id, before: before) { machines[$0] } }
-    }
+    for (id, target) in moves { host.moveFolder(id, to: target, machines: folderHosts) }
     return true
   }
 }

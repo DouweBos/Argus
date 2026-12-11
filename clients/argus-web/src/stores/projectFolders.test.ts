@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { resolveProjectColor } from "@argus/peacock";
+import { reorderFolders, withoutFolder } from "@argus/client-core";
 import type { Transport } from "@argus/remote-client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectFolder, RemoteProject } from "../lib/protocol";
 import { useConnectionStore } from "./connection";
-import { reorderFolders } from "./folderOrder";
 import { resetHostStores } from "./hostSync";
 import { reorderedProjects, useProjectsStore } from "./projects";
 
@@ -20,7 +20,10 @@ function fakeHost(projects: RemoteProject[], folders?: ProjectFolder[]) {
   const handlers: Record<string, (p: Record<string, unknown>) => unknown> = {
     "projects.list": () => ({ ...host }),
     "projects.create_folder": (p) => {
-      const folder = { id: "new", name: p.name as string };
+      const folder: ProjectFolder = { id: "new", name: p.name as string };
+      if (p.parent_id) {
+        folder.parent_id = p.parent_id as string;
+      }
       host.folders = [...(host.folders ?? []), folder];
 
       return { folder };
@@ -33,9 +36,11 @@ function fakeHost(projects: RemoteProject[], folders?: ProjectFolder[]) {
       return { accepted: true };
     },
     "projects.delete_folder": (p) => {
-      host.folders = host.folders?.filter((f) => f.id !== p.folder_id);
+      const parentId =
+        host.folders?.find((f) => f.id === p.folder_id)?.parent_id ?? null;
+      host.folders = withoutFolder(host.folders ?? [], p.folder_id as string);
       host.projects = host.projects.map((x) =>
-        x.folder_id === p.folder_id ? { ...x, folder_id: null } : x,
+        x.folder_id === p.folder_id ? { ...x, folder_id: parentId } : x,
       );
 
       return { accepted: true };
@@ -86,6 +91,7 @@ function fakeHost(projects: RemoteProject[], folders?: ProjectFolder[]) {
         reorderFolders(
           host.folders ?? [],
           p.folder_id as string,
+          p.parent_id as string | null,
           p.before_folder_id as string | null,
         ) ?? host.folders;
 
@@ -288,19 +294,77 @@ describe("project folders", () => {
     await useProjectsStore.getState().refreshProjects();
     const ids = () => useProjectsStore.getState().folders?.map((f) => f.id);
 
-    const pending = useProjectsStore.getState().reorderFolder("f3", "f1");
+    const pending = useProjectsStore.getState().reorderFolder("f3", null, "f1");
     expect(ids()).toEqual(["f3", "f1", "f2"]);
     await pending;
     await settled();
     expect(request).toHaveBeenCalledWith("projects.reorder_folder", {
       folder_id: "f3",
+      parent_id: null,
       before_folder_id: "f1",
     });
     expect(ids()).toEqual(["f3", "f1", "f2"]);
 
-    await useProjectsStore.getState().reorderFolder("f3", null);
+    await useProjectsStore.getState().reorderFolder("f3", null, null);
     await settled();
     expect(ids()).toEqual(["f1", "f2", "f3"]);
+  });
+
+  it("nests a folder inside another and back out", async () => {
+    const { request } = fakeHost(
+      [],
+      ["f1", "f2", "f3"].map((id) => ({ id, name: id })),
+    );
+    await useProjectsStore.getState().refreshProjects();
+    const parent = (id: string) =>
+      useProjectsStore.getState().folders?.find((f) => f.id === id)?.parent_id;
+
+    await useProjectsStore.getState().reorderFolder("f3", "f1", null);
+    await settled();
+    expect(request).toHaveBeenCalledWith("projects.reorder_folder", {
+      folder_id: "f3",
+      parent_id: "f1",
+      before_folder_id: null,
+    });
+    expect(parent("f3")).toBe("f1");
+
+    await useProjectsStore.getState().reorderFolder("f3", null, "f1");
+    await settled();
+    expect(parent("f3")).toBeNull();
+    expect(useProjectsStore.getState().folders?.[0].id).toBe("f3");
+  });
+
+  it("creates a folder inside another", async () => {
+    const { request } = fakeHost([], [{ id: "f1", name: "Work" }]);
+    await useProjectsStore.getState().refreshProjects();
+
+    await useProjectsStore.getState().createFolder("Inner", "f1");
+
+    expect(request).toHaveBeenCalledWith("projects.create_folder", {
+      name: "Inner",
+      parent_id: "f1",
+    });
+  });
+
+  it("moves a deleted folder's projects and subfolders up to its parent", async () => {
+    fakeHost(
+      [project("a", "f2"), project("b", "f3")],
+      [
+        { id: "f1", name: "Top" },
+        { id: "f2", name: "Mid", parent_id: "f1" },
+        { id: "f3", name: "Low", parent_id: "f2" },
+      ],
+    );
+    await useProjectsStore.getState().refreshProjects();
+
+    const pending = useProjectsStore.getState().deleteFolder("f2");
+    const state = useProjectsStore.getState();
+    expect(state.folders?.map((f) => [f.id, f.parent_id])).toEqual([
+      ["f1", undefined],
+      ["f3", "f1"],
+    ]);
+    expect(state.projects.map((p) => p.folder_id)).toEqual(["f1", "f3"]);
+    await pending;
   });
 
   it("sends nothing when a folder wouldn't move", async () => {
@@ -311,9 +375,11 @@ describe("project folders", () => {
     await useProjectsStore.getState().refreshProjects();
     request.mockClear();
 
-    await useProjectsStore.getState().reorderFolder("f1", "f2");
-    await useProjectsStore.getState().reorderFolder("f2", null);
-    await useProjectsStore.getState().reorderFolder("gone", "f1");
+    await useProjectsStore.getState().reorderFolder("f1", null, "f2");
+    await useProjectsStore.getState().reorderFolder("f2", null, null);
+    await useProjectsStore.getState().reorderFolder("gone", null, "f1");
+    // Into itself is refused, as the host would.
+    await useProjectsStore.getState().reorderFolder("f1", "f1", null);
 
     expect(request).not.toHaveBeenCalled();
   });
@@ -329,7 +395,7 @@ describe("project folders", () => {
     });
 
     await expect(
-      useProjectsStore.getState().reorderFolder("f2", "f1"),
+      useProjectsStore.getState().reorderFolder("f2", null, "f1"),
     ).rejects.toThrow("refused");
     await settled();
 

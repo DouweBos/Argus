@@ -1,10 +1,11 @@
 import type { ProjectColor, ProjectFolderIcon } from "@argus/remote-protocol";
-import type {
-  DragEvent,
-  HTMLAttributes,
-  KeyboardEvent,
-  MouseEvent,
-  ReactNode,
+import {
+  Children,
+  type DragEvent,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
 } from "react";
 import {
   ChevronDownIcon,
@@ -26,11 +27,11 @@ export interface AppSidebarFolderProps extends Omit<
   color?: ProjectColor | null;
   /** Replaces the plain folder icon. */
   icon?: ProjectFolderIcon | null;
-  /** How many projects it holds, trailing the name. */
+  /** How many projects it holds, its subfolders' included, trailing the name. */
   count: number;
   collapsed: boolean;
   onToggleCollapsed: () => void;
-  /** A project is dragged over it: highlighted as where it would land. */
+  /** A project or folder dragged over it would go inside: highlighted. */
   dropTarget?: boolean;
   /** The `…` button on hover; the caller opens its menu at the given point. */
   onMenu?: (position: { x: number; y: number }) => void;
@@ -43,16 +44,17 @@ export interface AppSidebarFolderProps extends Omit<
   dragging?: boolean;
   /** A dragged folder would land above or below it: an insertion line on that edge. */
   dropIndicator?: "after" | "before";
-  /** Said in place of projects while it's open and empty, e.g. "Drag a project here". */
+  /** Said in place of its contents while it's open and empty, e.g. "Drag a project here". */
   emptyHint?: string;
-  /** Its projects' groups, indented under the header. */
+  /** Its subfolders, then its projects' groups, indented one step under the header. */
   children?: ReactNode;
 }
 
 /**
  * A sidebar folder: a header that folds, with a folder icon, its name and
- * count, and the projects it holds indented beneath. Drag handlers go on the
- * whole block, so a project dropped anywhere on it lands inside.
+ * count, and what it holds indented beneath. Folders nest by passing one as
+ * another's child, each level one indent further. Drag handlers go on the
+ * whole block; the header (`data-folder-header`) is the drag handle.
  */
 export function AppSidebarFolder({
   name,
@@ -74,6 +76,7 @@ export function AppSidebarFolder({
   ...rest
 }: AppSidebarFolderProps) {
   const Glyph = folderIconComponent(icon) ?? FolderOutlineIcon;
+  const filled = Children.toArray(children).length > 0;
   const toggleOnKey = (e: KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -94,6 +97,7 @@ export function AppSidebarFolder({
         aria-expanded={!collapsed}
         aria-label={`${name}, ${count} ${count === 1 ? "project" : "projects"}`}
         className={[styles.row, styles.folderHeader].join(" ")}
+        data-folder-header=""
         draggable={onDragStart ? true : undefined}
         role="button"
         tabIndex={0}
@@ -139,9 +143,9 @@ export function AppSidebarFolder({
           />
         )}
       </div>
-      {!collapsed && (count > 0 || emptyHint) && (
+      {!collapsed && (filled || emptyHint) && (
         <div className={styles.folderChildren}>
-          {count > 0 ? (
+          {filled ? (
             children
           ) : (
             <span className={styles.folderEmpty}>{emptyHint}</span>

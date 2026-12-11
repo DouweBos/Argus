@@ -50,19 +50,24 @@ public struct RemoteProjectFolder: Codable, Hashable, Sendable, Identifiable {
   public var icon: ArgusProtocol.ProjectFolderIcon?
   /// Whether its own host takes a colour and icon, when a merged list says per folder; nil defers to the list.
   public var projectLooks: Bool?
+  /// The folder it sits in; nil at the top level, and from hosts without nesting.
+  public var parentId: String?
 
   enum CodingKeys: String, CodingKey {
     case id, name, color, icon
     case projectLooks = "project_looks"
+    case parentId = "parent_id"
   }
 
   public init(
-    id: String, name: String, color: ArgusProtocol.ProjectColor? = nil, icon: ArgusProtocol.ProjectFolderIcon? = nil
+    id: String, name: String, color: ArgusProtocol.ProjectColor? = nil, icon: ArgusProtocol.ProjectFolderIcon? = nil,
+    parentId: String? = nil
   ) {
     self.id = id
     self.name = name
     self.color = color
     self.icon = icon
+    self.parentId = parentId
   }
 }
 

@@ -54,9 +54,11 @@ struct SidebarView: View {
       }
     }
     .renameSessionAlert()
-    .projectFolderPrompt(folderPrompt) { name, host, moving in
+    .projectFolderPrompt(folderPrompt) { name, host, moving, parent in
       // Made on the project's own machine: a folder only holds that host's projects.
-      await HostRouter.$pinned.withValue(host) { await store.createProjectFolder(name: name, moving: moving) }
+      await HostRouter.$pinned.withValue(host) {
+        await store.createProjectFolder(name: name, moving: moving, parent: parent)
+      }
     }
     .sessionTriageSheets()
   }
@@ -77,8 +79,8 @@ struct SidebarView: View {
         }
         ForEach(layout.folders) { group in
           ProjectFolderSection(
-            group: group, showsHost: showsHosts, collapsed: folderCollapse.binding(group.id),
-            forcedOpen: filter.isActive, project: projectSection)
+            group: group, showsHost: showsHosts, collapse: folderCollapse, forcedOpen: filter.isActive,
+            project: projectSection)
         }
         if !layout.folders.isEmpty || !layout.loose.isEmpty {
           TopLevelProjects {

@@ -17,10 +17,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { warn } from "@argus/host/logger";
 import { argusHomeDir } from "../../lib/argusHome";
+import { normalizeParents } from "./projectFolderTree";
 
 /**
- * 1: roots only. 2: adds `folders`. Folder looks and `colors` are optional
- * additions an older version 2 reader ignores, so they don't bump it.
+ * 1: roots only. 2: adds `folders`. Folder looks, `colors` and a folder's
+ * `parent_id` are optional additions an older version 2 reader ignores (it
+ * shows nested folders flat), so they don't bump it.
  */
 const SCHEMA_VERSION = 2;
 
@@ -29,6 +31,8 @@ export interface ProjectFolderRecord {
   name: string;
   color?: ProjectColor | null;
   icon?: ProjectFolderIcon | null;
+  /** The folder it sits in; absent at the top level. */
+  parent_id?: string | null;
   /** Members in the order they were moved in. */
   repo_roots: string[];
 }
@@ -102,15 +106,18 @@ function readState(): RepoRootsState {
   const roots = parsed.roots.filter(
     (r) => typeof r === "string" && r.length > 0,
   );
-  const folders = (Array.isArray(parsed.folders) ? parsed.folders : [])
-    .filter(isFolder)
-    .map((f) => ({
-      id: f.id,
-      name: f.name,
-      color: colorOf(f.color),
-      icon: iconOf(f.icon),
-      repo_roots: f.repo_roots.filter((r) => typeof r === "string"),
-    }));
+  const folders = normalizeParents(
+    (Array.isArray(parsed.folders) ? parsed.folders : [])
+      .filter(isFolder)
+      .map((f) => ({
+        id: f.id,
+        name: f.name,
+        color: colorOf(f.color),
+        icon: iconOf(f.icon),
+        parent_id: typeof f.parent_id === "string" ? f.parent_id : undefined,
+        repo_roots: f.repo_roots.filter((r) => typeof r === "string"),
+      })),
+  );
   const colors: Record<string, ProjectColor> = {};
   for (const [root, value] of Object.entries(parsed.colors ?? {})) {
     const color = colorOf(value);

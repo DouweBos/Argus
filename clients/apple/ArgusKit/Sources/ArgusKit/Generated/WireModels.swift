@@ -15183,19 +15183,22 @@ extension ArgusProtocol {
   public struct ProjectFolder: Codable, Sendable {
     public var id: String
     public var name: String
+    public var parentId: String?
     public var color: ProjectColor?
     public var icon: ProjectFolderIcon?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
       case name = "name"
+      case parentId = "parent_id"
       case color = "color"
       case icon = "icon"
     }
 
-    public init(id: String, name: String, color: ProjectColor? = nil, icon: ProjectFolderIcon? = nil) {
+    public init(id: String, name: String, parentId: String? = nil, color: ProjectColor? = nil, icon: ProjectFolderIcon? = nil) {
       self.id = id
       self.name = name
+      self.parentId = parentId
       self.color = color
       self.icon = icon
     }
@@ -15204,6 +15207,7 @@ extension ArgusProtocol {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(id, forKey: .id)
       try c.encode(name, forKey: .name)
+      try c.encodeIfPresent(parentId, forKey: .parentId)
       try c.encodeIfPresent(color, forKey: .color)
       try c.encodeIfPresent(icon, forKey: .icon)
     }
@@ -15212,6 +15216,7 @@ extension ArgusProtocol {
   public struct ProjectFolderEntry: Codable, Sendable {
     public var id: String
     public var name: String
+    public var parentId: String?
     public var color: ProjectColor?
     public var icon: ProjectFolderIcon?
     public var repoRoots: [String]
@@ -15219,14 +15224,16 @@ extension ArgusProtocol {
     enum CodingKeys: String, CodingKey {
       case id = "id"
       case name = "name"
+      case parentId = "parent_id"
       case color = "color"
       case icon = "icon"
       case repoRoots = "repo_roots"
     }
 
-    public init(id: String, name: String, color: ProjectColor? = nil, icon: ProjectFolderIcon? = nil, repoRoots: [String]) {
+    public init(id: String, name: String, parentId: String? = nil, color: ProjectColor? = nil, icon: ProjectFolderIcon? = nil, repoRoots: [String]) {
       self.id = id
       self.name = name
+      self.parentId = parentId
       self.color = color
       self.icon = icon
       self.repoRoots = repoRoots
@@ -15236,6 +15243,7 @@ extension ArgusProtocol {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(id, forKey: .id)
       try c.encode(name, forKey: .name)
+      try c.encodeIfPresent(parentId, forKey: .parentId)
       try c.encodeIfPresent(color, forKey: .color)
       try c.encodeIfPresent(icon, forKey: .icon)
       try c.encode(repoRoots, forKey: .repoRoots)

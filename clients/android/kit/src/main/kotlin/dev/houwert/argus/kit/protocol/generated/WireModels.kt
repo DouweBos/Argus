@@ -5640,6 +5640,7 @@ data class ProjectEntry(
 data class ProjectFolder(
   @SerialName("id") val id: String,
   @SerialName("name") val name: String,
+  @SerialName("parent_id") val parentId: String? = null,
   @SerialName("color") val color: ProjectColor? = null,
   @SerialName("icon") val icon: ProjectFolderIcon? = null,
 )
@@ -5648,6 +5649,7 @@ data class ProjectFolder(
 data class ProjectFolderEntry(
   @SerialName("id") val id: String,
   @SerialName("name") val name: String,
+  @SerialName("parent_id") val parentId: String? = null,
   @SerialName("color") val color: ProjectColor? = null,
   @SerialName("icon") val icon: ProjectFolderIcon? = null,
   @SerialName("repo_roots") val repoRoots: List<String>,

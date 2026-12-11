@@ -11,6 +11,9 @@ import {
   INITIAL_LOAD,
   isQuietError,
   type LoadState,
+  canNestFolder,
+  reorderFolders,
+  withoutFolder,
 } from "@argus/client-core";
 import type {
   ProjectColor,
@@ -24,7 +27,6 @@ import type {
 } from "../lib/protocol";
 import { request } from "../lib/request";
 import { currentTransport } from "./connection";
-import { reorderFolders } from "./folderOrder";
 
 /** A poll, a tab resume or a reconnect reload, rather than something the user asked for. */
 export interface RefreshOptions {
@@ -53,9 +55,10 @@ interface ProjectsState {
   recentAgents: RemoteAgentStatus[];
 
   refreshProjects: (options?: RefreshOptions) => Promise<void>;
-  createFolder: (name: string) => Promise<ProjectFolder>;
+  /** Inside `parentId` when given, else at the top level. */
+  createFolder: (name: string, parentId?: string | null) => Promise<ProjectFolder>;
   renameFolder: (folderId: string, name: string) => Promise<void>;
-  /** Its projects go back to the top level; none are removed. */
+  /** Its projects and subfolders move up to its parent; none are removed. */
   deleteFolder: (folderId: string) => Promise<void>;
   /** Null moves it back to the top level. */
   moveToFolder: (repoRoot: string, folderId: string | null) => Promise<void>;
@@ -65,8 +68,12 @@ interface ProjectsState {
     folderId: string | null,
     beforeRepoRoot: string | null,
   ) => Promise<void>;
-  /** Just before `beforeFolderId` among the folders, or last when null. */
-  reorderFolder: (folderId: string, beforeFolderId: string | null) => Promise<void>;
+  /** Into `parentId` (null = top level) just before `beforeFolderId`, or last there when null. */
+  reorderFolder: (
+    folderId: string,
+    parentId: string | null,
+    beforeFolderId: string | null,
+  ) => Promise<void>;
   /** Null keeps the default look. */
   setFolderAppearance: (
     folderId: string,
@@ -150,10 +157,12 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => ({
     }
   },
 
-  createFolder: async (name) => {
-    const { folder } = await request(connected(), "projects.create_folder", {
-      name,
-    });
+  createFolder: async (name, parentId) => {
+    const { folder } = await request(
+      connected(),
+      "projects.create_folder",
+      parentId ? { name, parent_id: parentId } : { name },
+    );
     set((s) => ({ folders: [...(s.folders ?? []), folder] }));
     resync();
 
@@ -174,12 +183,17 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => ({
 
   deleteFolder: async (folderId) => {
     const t = connected();
-    set((s) => ({
-      folders: (s.folders ?? []).filter((f) => f.id !== folderId),
-      projects: s.projects.map((p) =>
-        p.folder_id === folderId ? { ...p, folder_id: null } : p,
-      ),
-    }));
+    set((s) => {
+      const parentId =
+        s.folders?.find((f) => f.id === folderId)?.parent_id ?? null;
+
+      return {
+        folders: withoutFolder(s.folders ?? [], folderId),
+        projects: s.projects.map((p) =>
+          p.folder_id === folderId ? { ...p, folder_id: parentId } : p,
+        ),
+      };
+    });
     await settle(
       request(t, "projects.delete_folder", { folder_id: folderId }),
     );
@@ -214,20 +228,22 @@ export const useProjectsStore = create<ProjectsState>()((set, get) => ({
     );
   },
 
-  reorderFolder: async (folderId, beforeFolderId) => {
+  reorderFolder: async (folderId, parentId, beforeFolderId) => {
     const t = connected();
     const folders = reorderFolders(
       get().folders ?? [],
       folderId,
+      parentId,
       beforeFolderId,
     );
-    if (!folders) {
+    if (!folders || !canNestFolder(get().folders, folderId, parentId)) {
       return;
     }
     set({ folders });
     await settle(
       request(t, "projects.reorder_folder", {
         folder_id: folderId,
+        parent_id: parentId,
         before_folder_id: beforeFolderId,
       }),
     );

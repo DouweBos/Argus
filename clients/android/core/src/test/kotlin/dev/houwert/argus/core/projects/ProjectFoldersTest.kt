@@ -43,28 +43,28 @@ class ProjectFoldersTest {
   @Test fun reorderingAFolderPutsItBeforeItsNeighbourOrLast() {
     val folders = listOf(ProjectFolder("a", "A"), ProjectFolder("b", "B"), ProjectFolder("c", "C"))
 
-    assertEquals(listOf("c", "a", "b"), reorderFolder(folders, "c", "a")?.map { it.id })
-    assertEquals(listOf("b", "c", "a"), reorderFolder(folders, "a", null)?.map { it.id })
-    assertEquals(listOf("b", "c", "a"), reorderFolder(folders, "a", "gone")?.map { it.id })
-    assertEquals(listOf("b", "a", "c"), reorderFolder(folders, "a", "c")?.map { it.id })
+    assertEquals(listOf("c", "a", "b"), reorderFolder(folders, "c", null, "a")?.map { it.id })
+    assertEquals(listOf("b", "c", "a"), reorderFolder(folders, "a", null, null)?.map { it.id })
+    assertEquals(listOf("b", "c", "a"), reorderFolder(folders, "a", null, "gone")?.map { it.id })
+    assertEquals(listOf("b", "a", "c"), reorderFolder(folders, "a", null, "c")?.map { it.id })
   }
 
   @Test fun reorderingAFolderWhereItAlreadyIsChangesNothing() {
     val folders = listOf(ProjectFolder("a", "A"), ProjectFolder("b", "B"))
 
-    assertNull(reorderFolder(folders, "a", "b"))
-    assertNull(reorderFolder(folders, "a", "a"))
-    assertNull(reorderFolder(folders, "b", null))
-    assertNull(reorderFolder(folders, "gone", "a"))
+    assertNull(reorderFolder(folders, "a", null, "b"))
+    assertNull(reorderFolder(folders, "a", null, "a"))
+    assertNull(reorderFolder(folders, "b", null, null))
+    assertNull(reorderFolder(folders, "gone", null, "a"))
   }
 
   @Test fun shiftingAFolderMovesAPlaceAmongTheFolders() {
     val layout = ProjectFolderLayout.of(emptyList(), listOf(ProjectFolder("a", "A"), ProjectFolder("b", "B"), ProjectFolder("c", "C")))
 
     assertNull(layout.shiftFolder("a", up = true))
-    assertEquals(FolderPlacement("c"), layout.shiftFolder("a", up = false))
-    assertEquals(FolderPlacement("a"), layout.shiftFolder("b", up = true))
-    assertEquals(FolderPlacement(null), layout.shiftFolder("b", up = false))
+    assertEquals(FolderPlacement(null, "c"), layout.shiftFolder("a", up = false))
+    assertEquals(FolderPlacement(null, "a"), layout.shiftFolder("b", up = true))
+    assertEquals(FolderPlacement(null, null), layout.shiftFolder("b", up = false))
     assertNull(layout.shiftFolder("c", up = false))
     assertNull(layout.shiftFolder("gone", up = true))
   }

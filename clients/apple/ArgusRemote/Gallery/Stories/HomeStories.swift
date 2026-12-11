@@ -29,6 +29,20 @@
             ProjectDrag(
               draggedFolder: GalleryFixtures.toolsFolderId, hovering: .beforeFolder(GalleryFixtures.clientsFolderId)))
         },
+        // Clients ⊃ Apple ⊃ Watch and TV (folded), then Device tools (folded); the Mac's `projects/nested-folders`.
+        GalleryStory("projects/nested-folders", fixtures: nestedFixtures, setup: loadNested) { ProjectsStory() },
+        GalleryStory("projects/nested-folders/ipad", chrome: false, fixtures: nestedFixtures, setup: loadNested) {
+          HStack(spacing: 0) {
+            SessionSidebar(showsSections: false).frame(width: 320)
+            Spacer(minLength: 0)
+          }
+        },
+        // Device tools dragged onto Apple's row: Apple lit up, as it goes inside.
+        GalleryStory("projects/nested-folders-drag", fixtures: nestedFixtures, setup: loadNested) {
+          ProjectsStory().environment(
+            \.projectDrag,
+            ProjectDrag(draggedFolder: GalleryFixtures.toolsFolderId, hovering: .folder(GalleryFixtures.appleFolderId)))
+        },
         // The folder look and project colour pickers, as their sheet shows them.
         GalleryStory("projects/look-picker", screen: false, chrome: false, fixtures: folderFixtures, setup: loadFolders) { LookPickerStory() },
         GalleryStory("search/results", fixtures: searchFixtures, setup: loadSearch) { SearchView(query: "fix") },
@@ -217,6 +231,15 @@
 
     private static var folderFixtures: [String: String] {
       GalleryFixtures.homeFolders.merging(GalleryFixtures.teammatesList) { $1 }
+    }
+
+    private static var nestedFixtures: [String: String] {
+      GalleryFixtures.homeNestedFolders.merging(GalleryFixtures.teammatesList) { $1 }
+    }
+
+    @MainActor static func loadNested(_ stage: GalleryStage) async {
+      stage.router.collapsedFolders = [GalleryFixtures.tvFolderId, GalleryFixtures.toolsFolderId]
+      await load(stage)
     }
 
     @MainActor static func loadFolders(_ stage: GalleryStage) async {

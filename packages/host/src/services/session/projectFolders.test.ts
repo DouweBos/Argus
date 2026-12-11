@@ -68,9 +68,9 @@ describe("project folders", () => {
     deleteProjectFolder(folder.id);
     expect(listProjectFolders()).toEqual([]);
     expect(capture.mock.calls.map((c) => c[1])).toEqual([
-      { action: "created" },
+      { action: "created", nested: false },
       { action: "renamed" },
-      { action: "deleted", project_bucket: "0" },
+      { action: "deleted", project_bucket: "0", folder_bucket: "0" },
     ]);
   });
 

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.core.projects.ProjectPlacement
@@ -81,6 +82,8 @@ fun LazyListScope.homeProjectSection(
   unfoldedSet: Set<String>,
   hasControl: Boolean,
   actions: HomeProjectActions,
+  /** How far its folder's nesting pushes the header in. */
+  indent: Dp = 0.dp,
 ) {
   val key = project.repoRoot
   val hasWorktrees = sessions.any { it.kind != RemoteSessionKind.projectRoot }
@@ -92,7 +95,7 @@ fun LazyListScope.homeProjectSection(
   val triage = SessionGroupTriage(groups.filter { !it.isRoot || rootRow })
 
   item("project:$key") {
-    ProjectHeader(host, project, sessions, if (rootRow) null else root, triage, hasWorktrees, collapsed, gitStatus, hasControl, actions)
+    ProjectHeader(host, project, sessions, if (rootRow) null else root, triage, hasWorktrees, collapsed, gitStatus, hasControl, actions, indent)
   }
   if (collapsed) return
   fun rows(prefix: String, list: List<SessionGroup>, faded: Boolean = false) {
@@ -140,6 +143,7 @@ private fun ProjectHeader(
   gitStatus: Map<String, RemoteGitStatus>,
   hasControl: Boolean,
   actions: HomeProjectActions,
+  indent: Dp,
 ) {
   val theme = ArgusTheme.colors
   val rootSession = sessions.firstOrNull { it.kind == RemoteSessionKind.projectRoot && !it.isUnavailable }
@@ -147,7 +151,7 @@ private fun ProjectHeader(
   fun toggle() = ProjectFolds.toggle(ProjectFolds.collapsed, project.repoRoot)
   Column {
     HorizontalDivider(color = theme.borderSubtle)
-    Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = indent, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
       if (hasWorktrees) {
         IconBtn(if (collapsed) Icon.chevronRight else Icon.chevronDown, if (collapsed) "Expand ${project.name}" else "Collapse ${project.name}", size = 14.dp, tint = theme.textMuted) { toggle() }
       } else {

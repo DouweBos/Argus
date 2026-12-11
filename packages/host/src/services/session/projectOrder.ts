@@ -7,6 +7,7 @@ import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../state";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { moveRepoRootBefore } from "./manager";
+import { checkNesting } from "./projectFolderTree";
 import { projectFolderIndex } from "./projectFolders";
 import {
   loadPersistedProjectFolders,
@@ -59,23 +60,50 @@ export function reorderProject(
   });
 }
 
-/** A folder just before `beforeId` among the folders, or last when it is null or gone. */
+/**
+ * A folder into `parentId` (null: the top level), just before `beforeId` when
+ * that is one of its folders, else last there.
+ */
 export function reorderProjectFolder(
   id: string,
+  parentId: string | null,
   beforeId: string | null,
 ): void {
   const folders = loadPersistedProjectFolders();
   const moving = folders.find((f) => f.id === id);
-  if (!moving) {
+  if (
+    !moving ||
+    (parentId !== null && !folders.some((f) => f.id === parentId))
+  ) {
     throw "That folder no longer exists";
   }
+  checkNesting(folders, id, parentId);
+  const fromId = moving.parent_id ?? null;
   const rest = folders.filter((f) => f.id !== id);
-  const at = beforeId === null ? -1 : rest.findIndex((f) => f.id === beforeId);
-  rest.splice(at < 0 ? rest.length : at, 0, moving);
-  if (rest.every((f, i) => f.id === folders[i].id)) {
+  const at =
+    beforeId === null
+      ? -1
+      : rest.findIndex(
+          (f) => f.id === beforeId && (f.parent_id ?? null) === parentId,
+        );
+  const moved = { ...moving, parent_id: parentId ?? undefined };
+  rest.splice(at < 0 ? rest.length : at, 0, moved);
+  const siblings = (list: typeof folders) =>
+    list.filter((f) => (f.parent_id ?? null) === parentId).map((f) => f.id);
+  if (
+    fromId === parentId &&
+    siblings(rest).join() === siblings(folders).join()
+  ) {
     return;
   }
   persistProjectFolders(rest);
   emitHostEvent("project:folders");
-  telemetryCapture("project_folder_action", { action: "folder_reordered" });
+  if (fromId === parentId) {
+    telemetryCapture("project_folder_action", { action: "folder_reordered" });
+  } else {
+    telemetryCapture("project_folder_action", {
+      action: "folder_moved",
+      to: parentId === null ? "top_level" : "folder",
+    });
+  }
 }

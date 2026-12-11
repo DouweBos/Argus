@@ -771,12 +771,16 @@ export const MethodParams = {
   /** Drop a project from the host's list; its repo and worktrees stay on disk. */
   "projects.remove": z.object({ repo_root: z.string() }),
   /** Sidebar folders, shared by every client of this host. */
-  "projects.create_folder": z.object({ name: z.string().trim().min(1) }),
+  /** At the top level, or inside `parent_id`. */
+  "projects.create_folder": z.object({
+    name: z.string().trim().min(1),
+    parent_id: z.string().nullable().optional(),
+  }),
   "projects.rename_folder": z.object({
     folder_id: z.string(),
     name: z.string().trim().min(1),
   }),
-  /** Its projects go back to the top level; none is removed. */
+  /** Its projects and subfolders move up to its parent; none is removed. */
   "projects.delete_folder": z.object({ folder_id: z.string() }),
   /** Into a folder, or back to the top level with `folder_id: null`. */
   "projects.move_to_folder": z.object({
@@ -792,9 +796,13 @@ export const MethodParams = {
     folder_id: z.string().nullable(),
     before_repo_root: z.string().nullable(),
   }),
-  /** Just before `before_folder_id` among the folders, or last when it is null. */
+  /**
+   * Into `parent_id` (null: the top level), just before `before_folder_id`
+   * among its folders, or last there.
+   */
   "projects.reorder_folder": z.object({
     folder_id: z.string(),
+    parent_id: z.string().nullable(),
     before_folder_id: z.string().nullable(),
   }),
   /** A folder's colour and icon; null keeps the default look. */

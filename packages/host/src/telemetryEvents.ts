@@ -1035,13 +1035,18 @@ export interface EventMap {
     action:
       | "created"
       | "deleted"
+      | "folder_moved"
       | "folder_reordered"
       | "project_moved"
       | "project_reordered"
       | "renamed";
-    /** Only on `deleted`: how many projects went back to the top level. */
+    /** Only on `deleted`: how many projects moved up to its parent. */
     project_bucket?: "0" | "1" | "2-5" | "6+";
-    /** Only on `project_moved` and `project_reordered`. */
+    /** Only on `deleted`: how many subfolders moved up to its parent. */
+    folder_bucket?: "0" | "1" | "2-5" | "6+";
+    /** Only on `created`: inside another folder. */
+    nested?: boolean;
+    /** Only on `project_moved`, `project_reordered` and `folder_moved`. */
     to?: "folder" | "top_level";
   };
   project_folder_appearance_changed: {

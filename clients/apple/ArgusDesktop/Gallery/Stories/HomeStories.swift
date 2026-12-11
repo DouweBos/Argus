@@ -66,6 +66,15 @@
           "projects/reorder-folder", draggingFolder: GalleryFixtures.toolsFolderId,
           hovering: .beforeFolder(GalleryFixtures.clientsFolderId),
           folded: [GalleryFixtures.toolsFolderId, GalleryFixtures.clientsFolderId], height: 1500),
+        // Clients ⊃ Apple ⊃ Watch and TV (folded), then Device tools (folded): each level indented.
+        reorder(
+          "projects/nested-folders", dragging: nil, hovering: nil, folded: nestedFolded,
+          fixtures: GalleryFixtures.homeNestedFolders),
+        // Device tools dragged onto Apple's header: Apple lit up, as it goes inside.
+        reorder(
+          "projects/nested-folders-drag", draggingFolder: GalleryFixtures.toolsFolderId,
+          hovering: .folder(GalleryFixtures.appleFolderId), folded: nestedFolded,
+          fixtures: GalleryFixtures.homeNestedFolders),
         // Clients dragged onto the top-level projects: last of the folders, the line just above them.
         reorder(
           "projects/reorder-folder-end", draggingFolder: GalleryFixtures.clientsFolderId, hovering: .topLevel,
@@ -245,6 +254,8 @@
       }
     }
 
+    private static let nestedFolded: Set<String> = [GalleryFixtures.tvFolderId, GalleryFixtures.toolsFolderId]
+
     /// Two teammates with unread messages, for the sidebar badge and home's section.
     private static var withTeammates: [String: String] {
       GalleryFixtures.home.merging(GalleryFixtures.teammatesList) { $1 }
@@ -252,12 +263,13 @@
 
     /// The folders story mid-drag, the project `dragging` (or folder `draggingFolder`) over `hovering`.
     private static func reorder(
-      _ id: String, dragging: String = "Argus", draggingFolder: String? = nil, hovering: ProjectDrag.Spot,
-      folded: Set<String> = [GalleryFixtures.toolsFolderId], height: CGFloat = 1000
+      _ id: String, dragging: String? = "Argus", draggingFolder: String? = nil, hovering: ProjectDrag.Spot?,
+      folded: Set<String> = [GalleryFixtures.toolsFolderId], height: CGFloat = 1000,
+      fixtures: [String: String] = GalleryFixtures.homeFolders
     ) -> GalleryStory {
       GalleryStory(
         id, size: CGSize(width: 280, height: height),
-        fixtures: GalleryFixtures.homeFolders.merging(GalleryFixtures.teammatesList) { $1 }, setup: load
+        fixtures: fixtures.merging(GalleryFixtures.teammatesList) { $1 }, setup: load
       ) {
         SidebarView(
           folderCollapse: SidebarCollapse(key: "gallery.sidebar.folders", seed: folded)
@@ -265,7 +277,7 @@
         .environment(
           \.projectDrag,
           ProjectDrag(
-            dragged: draggingFolder == nil ? GalleryFixtures.root(dragging) : nil, draggedFolder: draggingFolder,
+            dragged: draggingFolder == nil ? dragging.map(GalleryFixtures.root) : nil, draggedFolder: draggingFolder,
             hovering: hovering))
       }
     }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   type DropGroup,
-  type FolderBlock,
-  folderDropAt,
-  sidebarDropAt,
+  folderHeaderDropAt,
+  folderIntoDropAt,
+  projectDropAt,
+  topLevelFolderDropAt,
 } from "./sidebarDrop";
 
 /** Three 40px projects with 10px between them, from y = 100. */
@@ -14,12 +15,12 @@ const groups: DropGroup[] = ["a", "b", "c"].map((name, i) => ({
 }));
 const outside = { repoRoot: "/src/x", folderId: "other" };
 
-describe("sidebarDropAt", () => {
+describe("projectDropAt", () => {
   it("inserts before the project whose upper half the pointer is over", () => {
     expect(
-      sidebarDropAt({ folderId: null, groups, y: 155, dragging: outside }),
+      projectDropAt({ folderId: null, groups, y: 155, dragging: outside }),
     ).toEqual({
-      kind: "insert",
+      kind: "project",
       folderId: null,
       before: "/src/b",
       line: { repoRoot: "/src/b", edge: "before" },
@@ -28,21 +29,21 @@ describe("sidebarDropAt", () => {
 
   it("puts it last below the last project's middle", () => {
     expect(
-      sidebarDropAt({ folderId: "f1", groups, y: 230, dragging: outside }),
+      projectDropAt({ folderId: "f1", groups, y: 230, dragging: outside }),
     ).toEqual({
-      kind: "insert",
+      kind: "project",
       folderId: "f1",
       before: null,
       line: { repoRoot: "/src/c", edge: "after" },
     });
   });
 
-  it("moves into a folder through its header, but not into its own", () => {
+  it("moves into a folder above its projects, but not into its own", () => {
     expect(
-      sidebarDropAt({ folderId: "f1", groups, y: 90, dragging: outside }),
-    ).toEqual({ kind: "folder", folderId: "f1" });
+      projectDropAt({ folderId: "f1", groups, y: 90, dragging: outside }),
+    ).toEqual({ kind: "into", folderId: "f1" });
     expect(
-      sidebarDropAt({
+      projectDropAt({
         folderId: "f1",
         groups,
         y: 90,
@@ -53,53 +54,130 @@ describe("sidebarDropAt", () => {
 
   it("offers nothing right beside the dragged project itself", () => {
     const b = { repoRoot: "/src/b", folderId: null };
-    expect(sidebarDropAt({ folderId: null, groups, y: 155, dragging: b })).toBeNull();
-    expect(sidebarDropAt({ folderId: null, groups, y: 185, dragging: b })).toBeNull();
     expect(
-      sidebarDropAt({ folderId: null, groups, y: 105, dragging: b }),
+      projectDropAt({ folderId: null, groups, y: 155, dragging: b }),
+    ).toBeNull();
+    expect(
+      projectDropAt({ folderId: null, groups, y: 185, dragging: b }),
+    ).toBeNull();
+    expect(
+      projectDropAt({ folderId: null, groups, y: 105, dragging: b }),
     ).toMatchObject({ before: "/src/a" });
   });
 
   it("drops onto an empty top level with no line", () => {
     expect(
-      sidebarDropAt({ folderId: null, groups: [], y: 10, dragging: outside }),
-    ).toEqual({ kind: "insert", folderId: null, before: null, line: null });
+      projectDropAt({ folderId: null, groups: [], y: 10, dragging: outside }),
+    ).toEqual({ kind: "project", folderId: null, before: null, line: null });
   });
 });
 
-/** Three 30px folders with 10px between them, from y = 100. */
-const blocks: FolderBlock[] = ["f1", "f2", "f3"].map((folderId, i) => ({
-  folderId,
-  top: 100 + i * 40,
-  bottom: 130 + i * 40,
-}));
+// f1 > f2 > f3 > f4 is as deep as folders go; f5 and f6 sit beside f1.
+const folders = [
+  { id: "f1" },
+  { id: "f2", parent_id: "f1" },
+  { id: "f3", parent_id: "f2" },
+  { id: "f4", parent_id: "f3" },
+  { id: "f5" },
+  { id: "f6" },
+];
+/** A 30px header from y = 100: edges up to 109 and from 121. */
+const header = (folderId: string, y: number, id: string) =>
+  folderHeaderDropAt({
+    folders,
+    folderId,
+    top: 100,
+    bottom: 130,
+    y,
+    dragging: { kind: "folder", id },
+  });
 
-describe("folderDropAt", () => {
-  it("inserts before the folder whose upper half the pointer is over", () => {
-    expect(folderDropAt({ blocks, y: 105, dragging: "f3" })).toEqual({
-      before: "f1",
-      line: { folderId: "f1", edge: "before" },
+describe("folderHeaderDropAt", () => {
+  it("takes a project in anywhere on the header, unless it's already there", () => {
+    const project = (folderId: string | null) =>
+      folderHeaderDropAt({
+        folders,
+        folderId: "f5",
+        top: 100,
+        bottom: 130,
+        y: 101,
+        dragging: { kind: "project", repoRoot: "/src/a", folderId },
+      });
+    expect(project(null)).toEqual({ kind: "into", folderId: "f5" });
+    expect(project("f5")).toBeNull();
+  });
+
+  it("nests a folder through the middle, and sorts it at the edges", () => {
+    expect(header("f5", 115, "f6")).toEqual({ kind: "into", folderId: "f5" });
+    expect(header("f5", 102, "f6")).toEqual({
+      kind: "folder",
+      parentId: null,
+      before: "f5",
+      line: { folderId: "f5", edge: "before" },
+    });
+    expect(header("f1", 128, "f6")).toEqual({
+      kind: "folder",
+      parentId: null,
+      before: "f5",
+      line: { folderId: "f1", edge: "after" },
     });
   });
 
-  it("puts it last below the last folder's middle, or past every folder", () => {
-    const last = {
+  it("sorts beside a nested folder, among its siblings", () => {
+    expect(header("f2", 102, "f5")).toMatchObject({
+      kind: "folder",
+      parentId: "f1",
+      before: "f2",
+    });
+  });
+
+  it("falls back to the nearer edge where it can't go inside", () => {
+    // f4 is as deep as it gets; f1 holds four levels, so it only fits at the top.
+    expect(header("f4", 112, "f5")).toMatchObject({
+      kind: "folder",
+      parentId: "f3",
+      before: "f4",
+    });
+    expect(header("f4", 118, "f6")).toMatchObject({
+      line: { folderId: "f4", edge: "after" },
+    });
+    expect(header("f2", 115, "f5")).toMatchObject({ kind: "into" });
+    expect(header("f5", 115, "f1")).toMatchObject({
+      kind: "folder",
+      before: "f6",
+    });
+    expect(header("f3", 115, "f5")).toMatchObject({ kind: "into" });
+    expect(header("f3", 112, "f1")).toBeNull();
+  });
+
+  it("offers nothing on itself, inside itself, or where it already is", () => {
+    expect(header("f5", 115, "f5")).toBeNull();
+    expect(header("f2", 115, "f1")).toBeNull();
+    expect(header("f2", 102, "f1")).toBeNull();
+    expect(header("f6", 102, "f5")).toBeNull();
+    expect(header("f5", 128, "f6")).toBeNull();
+  });
+});
+
+describe("folderIntoDropAt", () => {
+  it("nests unless it's already the last subfolder there or too deep", () => {
+    expect(folderIntoDropAt(folders, "f5", "f1")).toEqual({
+      kind: "into",
+      folderId: "f1",
+    });
+    expect(folderIntoDropAt(folders, "f2", "f1")).toBeNull();
+    expect(folderIntoDropAt(folders, "f5", "f4")).toBeNull();
+  });
+});
+
+describe("topLevelFolderDropAt", () => {
+  it("puts a folder last among the top-level folders", () => {
+    expect(topLevelFolderDropAt(folders, "f2")).toEqual({
+      kind: "folder",
+      parentId: null,
       before: null,
-      line: { folderId: "f3", edge: "after" },
-    };
-    expect(folderDropAt({ blocks, y: 200, dragging: "f1" })).toEqual(last);
-    expect(folderDropAt({ blocks, y: 400, dragging: "f1" })).toEqual(last);
-  });
-
-  it("offers nothing right beside the dragged folder itself", () => {
-    expect(folderDropAt({ blocks, y: 145, dragging: "f2" })).toBeNull();
-    expect(folderDropAt({ blocks, y: 175, dragging: "f2" })).toBeNull();
-    expect(folderDropAt({ blocks, y: 105, dragging: "f2" })).toMatchObject({
-      before: "f1",
+      line: { folderId: "f6", edge: "after" },
     });
-  });
-
-  it("offers nothing for a folder that isn't among them", () => {
-    expect(folderDropAt({ blocks, y: 105, dragging: "gone" })).toBeNull();
+    expect(topLevelFolderDropAt(folders, "f6")).toBeNull();
   });
 });

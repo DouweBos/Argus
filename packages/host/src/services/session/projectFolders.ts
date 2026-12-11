@@ -8,6 +8,7 @@ import type { ProjectColor, ProjectFolderIcon } from "@argus/remote-protocol";
 import crypto from "node:crypto";
 import { emitHostEvent } from "@argus/host/bus";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
+import { checkNesting } from "./projectFolderTree";
 import {
   loadPersistedProjectColors,
   loadPersistedProjectFolders,
@@ -19,6 +20,7 @@ import {
 export interface ProjectFolder {
   id: string;
   name: string;
+  parent_id?: string | null;
   color?: ProjectColor | null;
   icon?: ProjectFolderIcon | null;
 }
@@ -73,11 +75,26 @@ export function projectFolderIndex(): Map<string, string> {
   return index;
 }
 
-export function createProjectFolder(name: string): ProjectFolder {
+/** At the top level, or last inside `parentId`. */
+export function createProjectFolder(
+  name: string,
+  parentId: string | null = null,
+): ProjectFolder {
   const folders = loadPersistedProjectFolders();
-  const folder = { id: crypto.randomUUID(), name: cleanName(name) };
+  if (parentId !== null) {
+    find(folders, parentId);
+    checkNesting(folders, null, parentId);
+  }
+  const folder: ProjectFolder = {
+    id: crypto.randomUUID(),
+    name: cleanName(name),
+    ...(parentId === null ? {} : { parent_id: parentId }),
+  };
   changed([...folders, { ...folder, repo_roots: [] }]);
-  telemetryCapture("project_folder_action", { action: "created" });
+  telemetryCapture("project_folder_action", {
+    action: "created",
+    nested: parentId !== null,
+  });
 
   return folder;
 }
@@ -89,14 +106,40 @@ export function renameProjectFolder(id: string, name: string): void {
   telemetryCapture("project_folder_action", { action: "renamed" });
 }
 
-/** Its projects go back to the top level; none is ever removed. */
+/**
+ * Its projects and subfolders move up to its parent (the top level for a
+ * top-level folder), in its place; none is ever removed.
+ */
 export function deleteProjectFolder(id: string): void {
   const folders = loadPersistedProjectFolders();
   const folder = find(folders, id);
-  changed(folders.filter((f) => f.id !== id));
+  const parentId = folder.parent_id ?? null;
+  const children = folders.filter((f) => (f.parent_id ?? null) === id);
+  for (const child of children) {
+    child.parent_id = parentId ?? undefined;
+  }
+  // Siblings keep their array order, so the children take the deleted folder's place.
+  const rest = folders.filter(
+    (f) => f.id !== id && (f.parent_id ?? null) !== parentId,
+  );
+  const siblings = folders.flatMap((f) => {
+    if (f.id === id) {
+      return children;
+    }
+
+    return (f.parent_id ?? null) === parentId && !children.includes(f)
+      ? [f]
+      : [];
+  });
+  const parent = parentId === null ? null : find(folders, parentId);
+  if (parent) {
+    parent.repo_roots = [...parent.repo_roots, ...folder.repo_roots];
+  }
+  changed([...rest, ...siblings]);
   telemetryCapture("project_folder_action", {
     action: "deleted",
     project_bucket: countBucket(folder.repo_roots.length),
+    folder_bucket: countBucket(children.length),
   });
 }
 

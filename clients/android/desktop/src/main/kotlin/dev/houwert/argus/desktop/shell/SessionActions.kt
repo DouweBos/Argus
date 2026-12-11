@@ -27,10 +27,11 @@ sealed interface SidebarPrompt {
   data class Merge(val session: RemoteSession) : SidebarPrompt
   data class Delete(val session: RemoteSession) : SidebarPrompt
   data class RemoveProject(val project: RemoteProject) : SidebarPrompt
-  /** A new folder, taking [moving] straight in when made from a project's menu. */
-  data class NewFolder(val moving: RemoteProject? = null) : SidebarPrompt
+  /** A new folder inside [parentId] (null: the top level), taking [moving] straight in when made from a project's menu. */
+  data class NewFolder(val moving: RemoteProject? = null, val parentId: String? = null) : SidebarPrompt
   data class RenameFolder(val folder: ProjectFolder) : SidebarPrompt
-  data class DeleteFolder(val folder: ProjectFolder, val projectCount: Int) : SidebarPrompt
+  /** [nested]: the folder sits in another, which takes its contents. */
+  data class DeleteFolder(val folder: ProjectFolder, val projectCount: Int, val folderCount: Int = 0, val nested: Boolean = false) : SidebarPrompt
 }
 
 /**
@@ -80,7 +81,7 @@ fun SidebarPromptDialog(host: HostStore, prompt: SidebarPrompt, work: CoroutineS
       title = "New Folder",
       initial = "",
       confirmLabel = "Create",
-      onConfirm = { name -> work.launch { host.createProjectFolder(name, moving = prompt.moving?.repoRoot) } },
+      onConfirm = { name -> work.launch { host.createProjectFolder(name, moving = prompt.moving?.repoRoot, parentId = prompt.parentId) } },
       onDismiss = onDismiss,
     )
     is SidebarPrompt.RenameFolder -> TextPromptDialog(
@@ -93,7 +94,7 @@ fun SidebarPromptDialog(host: HostStore, prompt: SidebarPrompt, work: CoroutineS
     is SidebarPrompt.DeleteFolder -> ConfirmDialog(
       title = "Delete ${prompt.folder.name}?",
       confirmLabel = "Delete",
-      message = ProjectFolderLayout.deleteMessage(prompt.projectCount),
+      message = ProjectFolderLayout.deleteMessage(prompt.projectCount, prompt.folderCount, prompt.nested),
       destructive = true,
       onConfirm = { work.launch { host.deleteProjectFolder(prompt.folder.id) } },
       onDismiss = onDismiss,

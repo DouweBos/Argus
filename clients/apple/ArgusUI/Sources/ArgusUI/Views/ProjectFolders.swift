@@ -4,8 +4,9 @@ import SwiftUI
 
 /// What a sidebar folder name alert is for.
 public enum ProjectFolderPrompt: Equatable, Sendable {
-  /// A new folder on `host`; `moving` is the project whose Move to Folder asked for it.
-  case create(host: HostId, moving: String?)
+  /// A new folder on `host`, inside `parent` (nil: the top level); `moving` is the project whose
+  /// Move to Folder asked for it.
+  case create(host: HostId, moving: String?, parent: String? = nil)
   case rename(RemoteProjectFolder)
 
   var isRename: Bool {
@@ -14,48 +15,12 @@ public enum ProjectFolderPrompt: Equatable, Sendable {
   }
 }
 
-/// A project's Move to Folder submenu: the folders it can go in, a new one, or out of its folder.
-public struct MoveToFolderMenu: View {
-  @Environment(HostStore.self) private var host
-  let project: RemoteProject
-  /// Only folders on the project's own machine.
-  let folders: [RemoteProjectFolder]
-  let newFolder: () -> Void
-
-  public init(project: RemoteProject, folders: [RemoteProjectFolder], newFolder: @escaping () -> Void) {
-    self.project = project
-    self.folders = folders
-    self.newFolder = newFolder
-  }
-
-  public var body: some View {
-    Menu {
-      ForEach(folders) { folder in
-        Button(folder.name, systemImage: Icon.folder) { move(to: folder.id) }
-          .disabled(folder.id == project.folderId)
-      }
-      if !folders.isEmpty { Divider() }
-      Button("New Folder", systemImage: "folder.badge.plus", action: newFolder)
-      if project.folderId != nil {
-        Divider()
-        Button("Remove from Folder", systemImage: "folder.badge.minus") { move(to: nil) }
-      }
-    } label: {
-      Label("Move to Folder", systemImage: Icon.folder)
-    }
-  }
-
-  private func move(to folderId: String?) {
-    Task { await host.moveProject(repoRoot: project.repoRoot, toFolder: folderId) }
-  }
-}
-
 /// New Folder and Rename Folder: a name alert. `create` makes the folder (and moves the
 /// project that asked for it), so the Mac can aim it at the project's own machine.
 private struct ProjectFolderPromptAlert: ViewModifier {
   @Environment(HostStore.self) private var host
   @Binding var prompt: ProjectFolderPrompt?
-  let create: ((_ name: String, _ host: HostId, _ moving: String?) async -> Void)?
+  let create: ((_ name: String, _ host: HostId, _ moving: String?, _ parent: String?) async -> Void)?
   @State private var name = ""
 
   func body(content: Content) -> some View {
@@ -83,12 +48,12 @@ private struct ProjectFolderPromptAlert: ViewModifier {
     case .rename(let folder):
       guard trimmed != folder.name else { return }
       Task { await host.renameProjectFolder(id: folder.id, name: trimmed) }
-    case .create(let hostId, let moving):
+    case .create(let hostId, let moving, let parent):
       Task {
         if let create {
-          await create(trimmed, hostId, moving)
+          await create(trimmed, hostId, moving, parent)
         } else {
-          await host.createProjectFolder(name: trimmed, moving: moving)
+          await host.createProjectFolder(name: trimmed, moving: moving, parent: parent)
         }
       }
     }
@@ -100,7 +65,7 @@ extension View {
   /// store's own host and the project that asked is moved into it.
   public func projectFolderPrompt(
     _ prompt: Binding<ProjectFolderPrompt?>,
-    create: ((_ name: String, _ host: HostId, _ moving: String?) async -> Void)? = nil
+    create: ((_ name: String, _ host: HostId, _ moving: String?, _ parent: String?) async -> Void)? = nil
   ) -> some View {
     modifier(ProjectFolderPromptAlert(prompt: prompt, create: create))
   }
@@ -148,43 +113,8 @@ public struct ProjectFolderRow: View {
   }
 }
 
-/// A folder's menu: fold it, and with control, restyle, rename or delete it.
-public struct ProjectFolderMenu: View {
-  let open: Bool
-  let canEdit: Bool
-  let toggle: () -> Void
-  /// Nil when the folder's computer is too old to take a colour and icon.
-  let appearance: (() -> Void)?
-  let rename: () -> Void
-  let delete: () -> Void
-
-  public init(
-    open: Bool, canEdit: Bool, toggle: @escaping () -> Void, appearance: (() -> Void)?,
-    rename: @escaping () -> Void, delete: @escaping () -> Void
-  ) {
-    self.open = open
-    self.canEdit = canEdit
-    self.toggle = toggle
-    self.appearance = appearance
-    self.rename = rename
-    self.delete = delete
-  }
-
-  public var body: some View {
-    Button(open ? "Collapse" : "Expand", systemImage: open ? Icon.chevronRight : Icon.chevronDown, action: toggle)
-    if canEdit {
-      Divider()
-      if let appearance {
-        Button("Color and Icon", systemImage: "paintpalette", action: appearance)
-      }
-      Button("Rename Folder", systemImage: "pencil", action: rename)
-      Button("Delete Folder", systemImage: Icon.trash, role: .destructive, action: delete)
-    }
-  }
-}
-
 extension View {
-  /// Asks before deleting a folder; its projects go back to the top level.
+  /// Asks before deleting a folder; its projects and folders move up a level.
   public func deleteProjectFolderDialog(_ folder: Binding<RemoteProjectFolder?>) -> some View {
     modifier(DeleteProjectFolderDialog(folder: folder))
   }
@@ -205,7 +135,7 @@ private struct DeleteProjectFolderDialog: ViewModifier {
         Task { await host.deleteProjectFolder(id: folder.id) }
       }
     } message: {
-      Text("Its projects move back to the top level. No project is removed.")
+      Text(ProjectFolderTree.deleteMessage)
     }
   }
 }

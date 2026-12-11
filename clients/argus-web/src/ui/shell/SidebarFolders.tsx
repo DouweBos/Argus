@@ -1,11 +1,17 @@
 /**
- * Sidebar folders' actions: New Folder, a folder's Rename, Color, Icon and
- * Delete Folder, and a project's Move to Folder, Color and Mute
- * Notifications, with the menus, pickers and dialogs they open.
+ * Sidebar folders' actions: New Folder, a folder's Rename, Color, Icon, New
+ * Folder Inside, Move to Folder and Delete Folder, and a project's Move to
+ * Folder, Color and Mute Notifications, with the menus, pickers and dialogs they open.
  * Folders are the host's, so every client of it sees the same ones.
  */
 
 import { type ReactNode, useState } from "react";
+import {
+  canNestFolder,
+  FOLDER_MAX_DEPTH,
+  folderDepth,
+  folderParentId,
+} from "@argus/client-core";
 import {
   ContextMenu,
   type ContextMenuItem,
@@ -17,23 +23,20 @@ import { useConnectionStore } from "../../stores/connection";
 import { setProjectMuted } from "../../stores/notificationMute";
 import { useProjectsStore } from "../../stores/projects";
 import { DeleteFolderDialog, FolderNameDialog } from "./FolderDialogs";
+import { folderPath, folderTargetItems } from "./folderMenuItems";
 import { type LookPicker, ProjectLookPopover } from "./ProjectLookPopover";
 import { muteItem } from "./SessionTriageMenu";
 
 type FolderDialog =
-  | { kind: "new"; moveRepoRoot?: string }
+  | { kind: "new"; moveRepoRoot?: string; parentId?: string }
   | { kind: "rename"; folder: ProjectFolder }
-  | { kind: "delete"; folder: ProjectFolder; count: number };
+  | { kind: "delete"; folder: ProjectFolder };
 
 export interface FolderActions {
   /** The host has folders and this device may change them. */
   enabled: boolean;
   newFolder: () => void;
-  folderMenu: (
-    folder: ProjectFolder,
-    count: number,
-    position: ContextMenuPosition,
-  ) => void;
+  folderMenu: (folder: ProjectFolder, position: ContextMenuPosition) => void;
   projectMenu: (project: RemoteProject, position: ContextMenuPosition) => void;
   move: (repoRoot: string, folderId: string | null) => void;
   /** Into `folderId` before `beforeRepoRoot`, or last there when null. */
@@ -42,14 +45,19 @@ export interface FolderActions {
     folderId: string | null,
     beforeRepoRoot: string | null,
   ) => void;
-  /** Just before `beforeFolderId` among the folders, or last when null. */
-  reorderFolder: (folderId: string, beforeFolderId: string | null) => void;
+  /** Into `parentId` (null = top level) just before `beforeFolderId`, or last there when null. */
+  reorderFolder: (
+    folderId: string,
+    parentId: string | null,
+    beforeFolderId: string | null,
+  ) => void;
   /** The open menu or dialog, rendered once by the sidebar. */
   overlay: ReactNode;
 }
 
 export function useFolderActions(): FolderActions {
   const folders = useProjectsStore((s) => s.folders);
+  const projects = useProjectsStore((s) => s.projects);
   const looksSupported = useProjectsStore((s) => s.looksSupported);
   const createFolder = useProjectsStore((s) => s.createFolder);
   const renameFolder = useProjectsStore((s) => s.renameFolder);
@@ -78,11 +86,16 @@ export function useFolderActions(): FolderActions {
     reorderProject(repoRoot, folderId, before).catch(() => {});
   };
 
-  const reorderFolder: FolderActions["reorderFolder"] = (id, before) => {
-    reorderFolderInStore(id, before).catch(() => {});
+  const reorderFolder: FolderActions["reorderFolder"] = (id, parent, before) => {
+    reorderFolderInStore(id, parent, before).catch(() => {});
   };
-
-  const folderMenu: FolderActions["folderMenu"] = (folder, count, position) =>
+  const folderMenu: FolderActions["folderMenu"] = (folder, position) => {
+    const parent = folderParentId(folders, folder.id);
+    const targets = folderTargetItems(folders, {
+      current: parent,
+      allowed: (id) => canNestFolder(folders, folder.id, id),
+      onPick: (id) => reorderFolder(folder.id, id, null),
+    });
     setMenu({
       position,
       items: [
@@ -106,30 +119,49 @@ export function useFolderActions(): FolderActions {
             ]
           : []),
         { separator: true },
+        ...(folderDepth(folders, folder.id) < FOLDER_MAX_DEPTH
+          ? [
+              {
+                icon: <Icons.FolderPlusIcon size={13} />,
+                label: "New Folder Inside",
+                onClick: () => setDialog({ kind: "new", parentId: folder.id }),
+              },
+            ]
+          : []),
+        {
+          label: "Move to Folder",
+          children: [
+            ...targets,
+            ...(targets.length ? [{ separator: true } as const] : []),
+            {
+              label: "Top Level",
+              selected: parent === null,
+              onClick: () => {
+                if (parent !== null) {
+                  reorderFolder(folder.id, null, null);
+                }
+              },
+            },
+          ],
+        },
+        { separator: true },
         {
           danger: true,
           icon: <Icons.TrashIcon size={12} />,
           label: "Delete Folder",
-          onClick: () => setDialog({ kind: "delete", folder, count }),
+          onClick: () => setDialog({ kind: "delete", folder }),
         },
       ],
     });
+  };
 
   const projectMenu: FolderActions["projectMenu"] = (project, position) => {
     const current = project.folder_id ?? null;
     const children: ContextMenuItem[] = [
-      ...(folders ?? []).map(
-        (folder): ContextMenuItem => ({
-          icon: <Icons.FolderOutlineIcon size={13} />,
-          label: folder.name,
-          selected: folder.id === current,
-          onClick: () => {
-            if (folder.id !== current) {
-              move(project.repo_root, folder.id);
-            }
-          },
-        }),
-      ),
+      ...folderTargetItems(folders, {
+        current,
+        onPick: (id) => move(project.repo_root, id),
+      }),
       ...(folders?.length ? [{ separator: true } as const] : []),
       {
         icon: <Icons.FolderPlusIcon size={13} />,
@@ -168,6 +200,8 @@ export function useFolderActions(): FolderActions {
   };
 
   const close = () => setDialog(null);
+  const deletingParent =
+    dialog?.kind === "delete" ? folderParentId(folders, dialog.folder.id) : null;
   const overlay = (
     <>
       {menu && (
@@ -192,7 +226,7 @@ export function useFolderActions(): FolderActions {
           onSave={(name) => {
             close();
             const repoRoot = dialog.moveRepoRoot;
-            createFolder(name)
+            createFolder(name, dialog.parentId)
               .then((folder) =>
                 repoRoot ? moveToFolder(repoRoot, folder.id) : undefined,
               )
@@ -216,8 +250,18 @@ export function useFolderActions(): FolderActions {
       )}
       {dialog?.kind === "delete" && (
         <DeleteFolderDialog
-          count={dialog.count}
+          count={
+            projects.filter((p) => p.folder_id === dialog.folder.id).length
+          }
           name={dialog.folder.name}
+          parentName={
+            deletingParent ? folderPath(folders, deletingParent) : null
+          }
+          subfolders={
+            (folders ?? []).filter(
+              (f) => folderParentId(folders, f.id) === dialog.folder.id,
+            ).length
+          }
           onCancel={close}
           onConfirm={() => {
             close();

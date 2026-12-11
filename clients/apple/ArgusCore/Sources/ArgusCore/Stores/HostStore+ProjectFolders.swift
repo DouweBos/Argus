@@ -4,13 +4,13 @@ import Foundation
 /// Sidebar folders: host-owned like the project list, so every client sees one grouping.
 /// The host captures `project_folder_action` for each change; clients count nothing here.
 extension HostStore {
-  /// The new folder's id, nil when it couldn't be made.
+  /// The new folder's id, in `parent` (nil: the top level); nil when it couldn't be made.
   @discardableResult
-  public func createProjectFolder(name: String) async -> String? {
+  public func createProjectFolder(name: String, parent: String? = nil) async -> String? {
     guard let backend else { return nil }
     do {
       let result = try await backend.request(
-        .projectsCreateFolder, ArgusProtocol.MethodsTypes.ProjectsCreateFolderParams(name: name),
+        .projectsCreateFolder, ArgusProtocol.MethodsTypes.ProjectsCreateFolderParams(name: name, parentId: parent),
         as: ArgusProtocol.MethodsTypes.ProjectsCreateFolderResult.self)
       await refreshProjects()
       return result.folder.id
@@ -21,8 +21,8 @@ extension HostStore {
   }
 
   /// A new folder, with the project that asked for it moved in.
-  public func createProjectFolder(name: String, moving repoRoot: String?) async {
-    guard let id = await createProjectFolder(name: name) else { return }
+  public func createProjectFolder(name: String, moving repoRoot: String?, parent: String? = nil) async {
+    guard let id = await createProjectFolder(name: name, parent: parent) else { return }
     if let repoRoot { await moveProject(repoRoot: repoRoot, toFolder: id) }
   }
 
@@ -31,10 +31,9 @@ extension HostStore {
     await send(.projectsRenameFolder, ArgusProtocol.MethodsTypes.ProjectsRenameFolderParams(folderId: id, name: name))
   }
 
-  /// Its projects go back to the top level; none is removed.
+  /// Its projects and subfolders move up to its parent; none is removed.
   public func deleteProjectFolder(id: String) async {
-    projectFolders.removeAll { $0.id == id }
-    for index in projects.indices where projects[index].folderId == id { projects[index].folderId = nil }
+    (projectFolders, projects) = ProjectFolderTree.deleting(id, folders: projectFolders, projects: projects)
     await send(.projectsDeleteFolder, ArgusProtocol.MethodsTypes.ProjectsDeleteFolderParams(folderId: id))
   }
 
@@ -89,15 +88,19 @@ extension HostStore {
       ArgusProtocol.MethodsTypes.ProjectsReorderParams(repoRoot: repoRoot, folderId: folderId, beforeRepoRoot: before))
   }
 
-  /// Just before folder `before`, or last with nil; `machine` names a folder's host (nil: the only one).
-  public func reorderProjectFolder(id: String, before: String?, machine: (String) -> HostId? = { _ in nil }) async {
-    guard let moved = ProjectFolderReorder.apply(projectFolders, moving: id, before: before, machine: machine) else {
-      return
-    }
+  /// Into `parent` (nil: the top level), just before folder `before` there, or last with nil;
+  /// `machine` names a folder's host (nil: the only one).
+  public func reorderProjectFolder(
+    id: String, parent: String?, before: String?, machine: (String) -> HostId? = { _ in nil }
+  ) async {
+    guard
+      let moved = ProjectFolderReorder.apply(
+        projectFolders, moving: id, into: parent, before: before, machine: machine)
+    else { return }
     projectFolders = moved
     await send(
       .projectsReorderFolder,
-      ArgusProtocol.MethodsTypes.ProjectsReorderFolderParams(folderId: id, beforeFolderId: before))
+      ArgusProtocol.MethodsTypes.ProjectsReorderFolderParams(folderId: id, parentId: parent, beforeFolderId: before))
   }
 
   /// Applied optimistically above; the refresh settles it either way.

@@ -32,9 +32,13 @@ export const SESSION_COMMANDS = {
     params: NoParams,
     result: z.array(ProjectFolderEntry),
   },
+  /** At the top level, or inside `parentId`. */
   create_project_folder: {
     tier: "admin",
-    params: z.object({ name: z.string().trim().min(1) }),
+    params: z.object({
+      name: z.string().trim().min(1),
+      parentId: z.string().nullable().optional(),
+    }),
     result: z.object({ id: z.string(), name: z.string() }),
   },
   rename_project_folder: {
@@ -42,7 +46,7 @@ export const SESSION_COMMANDS = {
     params: z.object({ id: z.string(), name: z.string().trim().min(1) }),
     result: Void,
   },
-  /** Its projects go back to the top level; none is removed. */
+  /** Its projects and subfolders move up to its parent; none is removed. */
   delete_project_folder: {
     tier: "admin",
     params: z.object({ id: z.string() }),
@@ -92,10 +96,17 @@ export const SESSION_COMMANDS = {
     }),
     result: Void,
   },
-  /** Just before `beforeId` among the folders, or last when it is null. */
+  /**
+   * Into `parentId` (null: the top level), just before `beforeId` among its
+   * folders, or last there. Refuses a cycle or nesting past the depth cap.
+   */
   reorder_project_folder: {
     tier: "admin",
-    params: z.object({ id: z.string(), beforeId: z.string().nullable() }),
+    params: z.object({
+      id: z.string(),
+      parentId: z.string().nullable(),
+      beforeId: z.string().nullable(),
+    }),
     result: Void,
   },
   /** Directories the Claude Code CLI has chats for, newest first. */

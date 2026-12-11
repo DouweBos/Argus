@@ -670,6 +670,7 @@ object CommandsTypes {
   @Serializable
   data class CreateProjectFolderParams(
     @SerialName("name") val name: String,
+    @SerialName("parentId") val parentId: String? = null,
   )
 
   @Serializable
@@ -2729,6 +2730,7 @@ object CommandsTypes {
   @Serializable
   data class ReorderProjectFolderParams(
     @SerialName("id") val id: String,
+    @SerialName("parentId") @EncodeDefault val parentId: String? = null,
     @SerialName("beforeId") @EncodeDefault val beforeId: String? = null,
   )
 

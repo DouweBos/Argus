@@ -44,18 +44,18 @@ struct SessionSidebar: View {
       }
 
       let layout = ProjectFolderLayout(projects: host.projects, folders: host.projectFolders)
-      ForEach(layout.folders) { group in
-        let open = !router.collapsedFolders.contains(group.id)
-        Section(isExpanded: folderExpansion(group.id)) {
-          EmptyView()
-        } header: {
-          folderHeader(group, open: open)
-        }
-        if open {
-          ForEach(group.projects) { projectSection($0, inFolder: true) }
+      ForEach(layout.rows { router.collapsedFolders.contains($0) }) { row in
+        switch row {
+        case .folder(let group):
+          Section(isExpanded: folderExpansion(group.id)) {
+            EmptyView()
+          } header: {
+            folderHeader(group, open: !router.collapsedFolders.contains(group.id))
+          }
+        case .project(let project, let depth):
+          projectSection(project, depth: depth, foldersEnd: depth == 0 && project.id == layout.loose.first?.id)
         }
       }
-      ForEach(layout.loose) { projectSection($0, inFolder: false, foldersEnd: $0.id == layout.loose.first?.id) }
       if !host.archivedSessions.isEmpty {
         Section {
           Button {
@@ -81,7 +81,7 @@ struct SessionSidebar: View {
   }
 
   /// `foldersEnd` on the first top-level project, where a folder dropped on any of them lands.
-  private func projectSection(_ project: RemoteProject, inFolder: Bool, foldersEnd: Bool = false) -> some View {
+  private func projectSection(_ project: RemoteProject, depth: Int, foldersEnd: Bool = false) -> some View {
     Section(isExpanded: expansion(project)) {
       let groups = host.sessionGroups(repoRoot: project.repoRoot)
       let triage = SessionGroupTriage(groups)
@@ -96,25 +96,31 @@ struct SessionSidebar: View {
         }
       }
     } header: {
-      header(project, foldersEnd: foldersEnd).padding(.leading, inFolder ? 16 : 0)
+      header(project, foldersEnd: foldersEnd).padding(.leading, CGFloat(depth) * Self.indent)
     }
   }
 
-  /// A folder: its own disclosure folds the projects beneath it.
+  /// Each folder level's inset.
+  private static let indent: CGFloat = 16
+
+  /// A folder: its own disclosure folds everything beneath it.
   private func folderHeader(_ group: ProjectFolderGroup, open: Bool) -> some View {
-    ProjectFolderRow(folder: group.folder, count: group.projects.count, open: open, showsChevron: false)
-      // A project dropped on a folder goes in, last; a folder goes just before it.
+    ProjectFolderRow(folder: group.folder, count: group.allProjects.count, open: open, showsChevron: false)
+      // A project dropped on a folder goes in, last; a folder before, after or into it by where it's dropped.
       .projectFolderDragSource(group.folder, enabled: host.hasControl)
-      .projectFolderDropBefore(group.folder, enabled: host.hasControl, lineOffset: -2)
-      .background {
-        if ProjectDrag.shared.lands(on: .folder(group.id), in: host.projects) {
-          RoundedRectangle(cornerRadius: 6).fill(theme.accent.opacity(0.12)).padding(-4)
-        }
-      }
+      .projectFolderHeaderDrop(
+        group.folder, enabled: host.hasControl,
+        allowsAfter: !open || (group.children.isEmpty && group.projects.isEmpty), lineOffset: -2)
+      .projectFolderIntoHighlight(group.id, cornerRadius: 6)
+      .padding(.leading, CGFloat(group.depth) * Self.indent)
       .contextMenu {
         ProjectFolderMenu(
           open: open, canEdit: host.hasControl, toggle: { folderExpansion(group.id).wrappedValue = !open },
-          appearance: host.canSetLook(of: group.folder) ? { projectLook = .folder(group.folder) } : nil, rename: { folderPrompt = .rename(group.folder) }, delete: { folderToDelete = group.folder })
+          appearance: host.canSetLook(of: group.folder) ? { projectLook = .folder(group.folder) } : nil,
+          rename: { folderPrompt = .rename(group.folder) }, delete: { folderToDelete = group.folder },
+          newFolderInside: ProjectFolderTree.canCreate(in: group.id, folders: host.projectFolders)
+            ? { folderPrompt = .create(host: Hosts.local, moving: nil, parent: group.id) } : nil,
+          moving: (group.folder, host.projectFolders))
       }
   }
 

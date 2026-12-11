@@ -46,4 +46,33 @@ struct ProjectFolderLayoutTests {
     #expect(layout.folders.isEmpty)
     #expect(layout.loose == [decoded])
   }
+
+  @Test func nestedFoldersComeBeforeTheirProjects() {
+    let nested = [
+      RemoteProjectFolder(id: "c", name: "Clients"), RemoteProjectFolder(id: "x", name: "Apple", parentId: "c"),
+      RemoteProjectFolder(id: "w", name: "Watch", parentId: "x"), RemoteProjectFolder(id: "t", name: "Tools"),
+    ]
+    let projects = [project("site", folder: "c"), project("ios", folder: "x"), project("face", folder: "w"), project("one")]
+    let layout = ProjectFolderLayout(projects: projects, folders: nested)
+    #expect(layout.folders.map(\.id) == ["c", "t"])
+    #expect(layout.folders[0].children.map(\.id) == ["x"])
+    #expect(layout.folders[0].children[0].children.map(\.depth) == [2])
+    #expect(layout.ordered.map(\.name) == ["face", "ios", "site", "one"])
+    #expect(layout.visible { $0 == "x" }.map(\.name) == ["site", "one"])
+    #expect(layout.allFolders.map(\.id) == ["c", "x", "w", "t"])
+    let rows = layout.rows { $0 == "w" }.map(\.id)
+    #expect(rows == ["folder:c", "folder:x", "folder:w", "project:/r/ios", "project:/r/site", "folder:t", "project:/r/one"])
+    // A search keeps a folder whose match is deeper down.
+    let narrowed = ProjectFolderLayout(projects: [project("face", folder: "w")], folders: nested, hidesEmptyFolders: true)
+    #expect(narrowed.allFolders.map(\.id) == ["c", "x", "w"])
+  }
+
+  @Test func anUnknownParentOrACycleIsTheTopLevel() {
+    let odd = [
+      RemoteProjectFolder(id: "a", name: "A", parentId: "gone"), RemoteProjectFolder(id: "b", name: "B", parentId: "c"),
+      RemoteProjectFolder(id: "c", name: "C", parentId: "b"),
+    ]
+    let layout = ProjectFolderLayout(projects: [], folders: odd)
+    #expect(layout.folders.map(\.id) == ["a", "b", "c"])
+  }
 }
