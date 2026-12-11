@@ -68,3 +68,61 @@ struct CodeTreeFoldersTests {
     #expect(tree.last?.children?.map(\.path) == ["src/empty", "src/a.ts"])
   }
 }
+
+struct CodePasteTests {
+  private let finder = [URL(fileURLWithPath: "/Users/me/Desktop/logo.png")]
+
+  private func clip(session: String = "s1", changeCount: Int = 7) -> CodeFileClipboard {
+    CodeFileClipboard(sessionId: session, path: "src/a.ts", isFolder: false, cut: false, changeCount: changeCount)
+  }
+
+  @Test func theLatestCopyWins() {
+    let own = clip()
+    #expect(CodePaste.source(clip: own, sessionId: "s1", changeCount: 7) { finder } == .inApp(own))
+    // Finder copied something since.
+    #expect(CodePaste.source(clip: own, sessionId: "s1", changeCount: 8) { finder } == .external(finder))
+    #expect(CodePaste.source(clip: own, sessionId: "s1", changeCount: 8) { [] } == nil)
+    #expect(CodePaste.source(clip: nil, sessionId: "s1", changeCount: 8) { finder } == .external(finder))
+    // Another session's copy put its file on the pasteboard: it pastes as an outside file.
+    #expect(CodePaste.source(clip: clip(session: "s2"), sessionId: "s1", changeCount: 7) { finder } == .external(finder))
+  }
+
+  @Test func namesNeverOverwrite() {
+    #expect(CodePaste.names([("a.png", false), ("src", true)], taken: ["b"]) == ["a.png", "src"])
+    #expect(CodePaste.names([("a.png", false), ("src", true)], taken: ["a.png", "src"]) == ["a copy.png", "src copy"])
+    #expect(CodePaste.names([("a.png", false), ("a.png", false)], taken: []) == ["a.png", "a copy.png"])
+  }
+
+  @Test func refusesGitAndItself() {
+    #expect(CodePaste.refusal(into: ".git", names: ["x"]) == .intoGit)
+    #expect(CodePaste.refusal(into: ".git/hooks", names: ["x"]) == .intoGit)
+    #expect(CodePaste.refusal(into: "", names: [".git"]) == .intoGit)
+    #expect(CodePaste.refusal(into: "src/.github", names: ["x"]) == nil)
+    #expect(CodePaste.isInside("/w/src/lib", "/w/src"))
+    #expect(CodePaste.isInside("/w/src", "/w/src"))
+    #expect(!CodePaste.isInside("/w/src2", "/w/src"))
+  }
+
+  @Test func uploadsWalkFoldersAndSkipLinks() throws {
+    let fm = FileManager.default
+    let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? fm.removeItem(at: dir) }
+    try fm.createDirectory(at: dir.appendingPathComponent("pkg/empty"), withIntermediateDirectories: true)
+    try Data("hi".utf8).write(to: dir.appendingPathComponent("pkg/a.txt"))
+    try fm.createSymbolicLink(atPath: dir.appendingPathComponent("pkg/link").path, withDestinationPath: "/etc")
+    let uploads = try CodePaste.uploads(of: dir.appendingPathComponent("pkg"), as: "src/pkg")
+    #expect(uploads.map(\.relativePath) == ["src/pkg", "src/pkg/a.txt", "src/pkg/empty"])
+    #expect(uploads.map { $0.source == nil } == [true, false, true])
+    #expect(uploads[1].size == 2)
+  }
+
+  @Test func refusesFilesTooLargeToUpload() throws {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).bin")
+    defer { try? FileManager.default.removeItem(at: file) }
+    FileManager.default.createFile(atPath: file.path, contents: nil)
+    let handle = try FileHandle(forWritingTo: file)
+    try handle.truncate(atOffset: UInt64(CodePaste.maxUpload + 1))
+    try handle.close()
+    #expect(throws: CodePasteError.tooLarge(file.lastPathComponent)) { try CodePaste.uploads(of: file, as: "big.bin") }
+  }
+}

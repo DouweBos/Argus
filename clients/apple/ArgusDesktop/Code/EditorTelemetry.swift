@@ -68,6 +68,22 @@ extension MacTelemetryEvent {
     case openTerminal = "open_terminal"
   }
 
+  /// Where a pasted file came from: the tree's own Copy or Cut, or Finder.
+  enum EditorPasteSource: String {
+    case inApp = "in_app"
+    case external
+  }
+
+  /// How many things one paste put down.
+  static func pasteCountBucket(_ count: Int) -> String {
+    switch count {
+    case ...1: "1"
+    case ...5: "2-5"
+    case ...20: "6-20"
+    default: "21+"
+    }
+  }
+
   enum EditorFileTarget: String {
     case file
     case folder

@@ -41,7 +41,7 @@ enum CodeFileTarget: Equatable {
 }
 
 /// A file copied or cut in a code view. Paste offers it while the pasteboard still holds what was put there.
-struct CodeFileClipboard {
+struct CodeFileClipboard: Equatable {
   let sessionId: String
   let path: String
   let isFolder: Bool
@@ -234,17 +234,26 @@ extension CodeSession {
     record(cut ? .cut : .copy, target.telemetry, success: true)
   }
 
-  /// What Paste would put down here, while it's still what the pasteboard holds.
-  var pasteable: CodeFileClipboard? {
-    guard let clip = store?.fileClipboard, clip.sessionId == sessionId,
-      clip.changeCount == NSPasteboard.general.changeCount
-    else { return nil }
-    return clip
+  /// What Paste would put down here: whichever of the tree's copy and Finder's files reached the pasteboard last.
+  var pasteable: CodePasteSource? {
+    let pasteboard = NSPasteboard.general
+    return CodePaste.source(clip: store?.fileClipboard, sessionId: sessionId, changeCount: pasteboard.changeCount) {
+      pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
   }
 
-  /// Into `folder`: a cut file moves (once), a copied one is copied, as `name copy` beside a namesake.
   func paste(into folder: String) async {
-    guard let clip = pasteable, let store else { return }
+    switch pasteable {
+    case .inApp(let clip): await paste(clip, into: folder)
+    case .external(let urls): await paste(urls, into: folder)
+    case nil: return
+    }
+  }
+
+  /// A cut file moves (once), a copied one is copied, as `name copy` beside a namesake.
+  private func paste(_ clip: CodeFileClipboard, into folder: String) async {
+    guard let store else { return }
+    if let refusal = CodePaste.refusal(into: folder, names: []) { return store.host.showError(refusal.localizedDescription) }
     let name = CodeFileNames.name(of: clip.path)
     let target: MacTelemetryEvent.EditorFileTarget = clip.isFolder ? .folder : .file
     var destination = CodeFileNames.join(folder, name)
@@ -267,10 +276,10 @@ extension CodeSession {
       }
       showInTree(folder, expand: true)
       treeSelection = destination
-      record(.paste, target, success: true)
+      record(.paste, target, success: true, source: .inApp, count: 1)
       await filesChanged()
     } catch {
-      record(.paste, target, success: false)
+      record(.paste, target, success: false, source: .inApp, count: 1)
       store.host.report(error, scope: "code.file_action")
     }
   }
@@ -353,7 +362,7 @@ extension CodeSession {
   }
 
   /// The tree, quick open and the Changes list catch up.
-  private func filesChanged() async {
+  func filesChanged() async {
     await loadFileList(force: true)
     gitStatusChanged()
   }
@@ -372,7 +381,7 @@ extension CodeSession {
   }
 
   /// Switches the navigator to Files with `folder`'s ancestors (and itself) open.
-  private func showInTree(_ path: String, expand: Bool) {
+  func showInTree(_ path: String, expand: Bool) {
     navigatorVisible = true
     navigatorMode = .files
     var parts = path.split(separator: "/").map(String.init)
@@ -384,7 +393,13 @@ extension CodeSession {
     }
   }
 
-  private func record(_ action: MacTelemetryEvent.EditorFileAction, _ target: MacTelemetryEvent.EditorFileTarget, success: Bool) {
-    MacTelemetry.capture(.editorFileAction(action: action, target: target, success: success))
+  func record(
+    _ action: MacTelemetryEvent.EditorFileAction, _ target: MacTelemetryEvent.EditorFileTarget, success: Bool,
+    source: MacTelemetryEvent.EditorPasteSource? = nil, count: Int? = nil
+  ) {
+    MacTelemetry.capture(
+      .editorFileAction(
+        action: action, target: target, success: success, source: source,
+        count: count.map(MacTelemetryEvent.pasteCountBucket)))
   }
 }

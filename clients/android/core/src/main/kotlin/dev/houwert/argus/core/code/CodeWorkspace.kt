@@ -137,6 +137,12 @@ class CodeWorkspace(val sessionId: String, private val backend: () -> HostBacken
     forget(path)
   }
 
+  /** Something landed in the worktree outside the host's commands: the tree catches up, empty [folders] included. */
+  suspend fun added(folders: Collection<String>) {
+    _emptyFolders.update { it + folders }
+    loadFiles()
+  }
+
   /** [path] went (deleted here or moved to the trash): its tabs close and the tree forgets it. */
   fun forget(path: String) {
     val closed = _tabs.value.filter { FileNames.isInside(it, path) }

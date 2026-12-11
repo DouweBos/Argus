@@ -501,7 +501,10 @@ enum MacTelemetryEvent {
   /// The caret line's blame was clicked to show its commit in History.
   case editorBlameCommitOpened(source: EditorBlameSource)
   /// A file or folder action from the code view's navigator; `success` false when the host refused it.
-  case editorFileAction(action: EditorFileAction, target: EditorFileTarget, success: Bool)
+  /// A paste also says where it came from and how many things it put down (bucketed).
+  case editorFileAction(
+    action: EditorFileAction, target: EditorFileTarget, success: Bool, source: EditorPasteSource? = nil,
+    count: String? = nil)
   /// A file showed rendered in the code view: Markdown's preview, a PDF, an image; once per tab.
   case previewOpened(kind: FilePreviewKind)
   /// A Mermaid diagram was drawn (or couldn't be), in a transcript or a preview; never a cached one.
@@ -906,8 +909,9 @@ enum MacTelemetryEvent {
       ["mode": mode.rawValue, "result": result.rawValue]
     case .editorBlameCommitOpened(let source):
       ["source": source.rawValue]
-    case .editorFileAction(let action, let target, let success):
-      ["action": action.rawValue, "target": target.rawValue, "success": success]
+    case .editorFileAction(let action, let target, let success, let source, let count):
+      (["action": action.rawValue, "target": target.rawValue, "success": success, "source": source?.rawValue, "count": count]
+        as [String: Any?]).compactMapValues { $0 }
     case .previewOpened(let kind):
       ["kind": kind.rawValue]
     case .mermaidRendered(let failed):

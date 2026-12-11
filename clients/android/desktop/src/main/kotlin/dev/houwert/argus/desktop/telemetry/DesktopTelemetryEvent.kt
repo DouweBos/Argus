@@ -160,11 +160,20 @@ sealed interface DesktopTelemetryEvent {
 
   /**
    * A file tree right-click action; [action] is `new_file`, `new_folder`, `rename`, `duplicate`, `delete`, `copy`, `cut`,
-   * `paste`, `copy_path`, `copy_relative_path`, `reveal` or `open_terminal`, [target] `file` or `folder`.
+   * `paste`, `copy_path`, `copy_relative_path`, `reveal` or `open_terminal`, [target] `file` or `folder`. A paste also
+   * has its [source] (`in_app` or `external`) and a [count] bucket.
    */
-  data class EditorFileAction(val action: String, val target: String, val success: Boolean) : DesktopTelemetryEvent {
+  data class EditorFileAction(
+    val action: String,
+    val target: String,
+    val success: Boolean,
+    val source: String? = null,
+    val count: String? = null,
+  ) : DesktopTelemetryEvent {
     override val name = "desktop_editor_file_action"
-    override val properties get() = mapOf("action" to action, "target" to target, "success" to success)
+    override val properties: Map<String, Any> get() =
+      mapOf("action" to action, "target" to target, "success" to success, "source" to source, "count" to count)
+        .filterValues { it != null }.mapValues { it.value!! }
   }
 
   /** Quick open closed; [opened] when a file was picked, [searched] when a query was typed. */

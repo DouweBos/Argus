@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -62,7 +64,8 @@ import dev.houwert.argus.ui.theme.argusFont
 
 /**
  * The worktree as folders; a file opens through [open] (a navigation), the one on screen is lit and
- * revealed. Right-click for file actions; Enter or F2 renames the row last clicked, Delete deletes it.
+ * revealed. Right-click for file actions; Enter or F2 renames the row last clicked, Delete deletes it,
+ * Ctrl+C and Ctrl+X copy and cut it, Ctrl+V pastes there.
  */
 @Composable
 internal fun FileTreeView(
@@ -112,10 +115,14 @@ internal fun FileTreeView(
         Modifier.fillMaxSize().padding(vertical = 4.dp).focusRequester(focus).focusable()
           .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || controller.edit != null) return@onPreviewKeyEvent false
-            val target = selectedTarget() ?: return@onPreviewKeyEvent false
-            when (event.key) {
-              Key.Enter, Key.F2 -> { controller.beginRename(target); true }
-              Key.Delete -> { controller.deleting = target; true }
+            val target = selectedTarget()
+            val shortcut = event.isCtrlPressed || event.isMetaPressed
+            when {
+              shortcut && event.key == Key.V -> controller.pasteable?.let { controller.paste((target ?: TreeTarget.Root).folder) } != null
+              target == null -> false
+              shortcut && (event.key == Key.C || event.key == Key.X) -> { controller.copy(target, cut = event.key == Key.X); true }
+              event.key == Key.Enter || event.key == Key.F2 -> { controller.beginRename(target); true }
+              event.key == Key.Delete -> { controller.deleting = target; true }
               else -> false
             }
           },

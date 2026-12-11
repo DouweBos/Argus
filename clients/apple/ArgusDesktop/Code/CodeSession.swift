@@ -50,6 +50,8 @@ final class CodeSession {
   var treeEditError: String?
   /// The tree row last clicked, file or folder: what Return and F2 rename.
   var treeSelection: String?
+  /// Files sent so far and in all, while a paste from Finder uploads to another computer.
+  var pasteProgress: (done: Int, total: Int)?
   /// Folders made from the tree with nothing in them yet, which git doesn't list.
   var emptyFolders: Set<String> = [] {
     didSet { if emptyFolders != oldValue { fileTree = CodeTreeNode.tree(fileList, folders: emptyFolders) } }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.houwert.argus.core.code.CodeWorkspace
 import dev.houwert.argus.core.code.FileNames
+import dev.houwert.argus.core.code.FilePaste
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.desktop.runtime.RuntimeServices
 import dev.houwert.argus.desktop.runtime.RuntimeTabs
@@ -20,7 +21,9 @@ import java.awt.datatransfer.StringSelection
 import java.awt.datatransfer.Transferable
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What a tree menu acts on: a file, a folder, or the worktree itself (the tree's empty space). */
 internal sealed interface TreeTarget {
@@ -201,12 +204,23 @@ internal class FileTreeController(
     }
   }
 
-  /** What Paste would put down, while it's still on the clipboard. */
-  val pasteable: FileClipboard.Entry? get() = FileClipboard.entry?.takeIf { it.sessionId == sessionId }
+  /** What Paste would put down: whichever of the tree's copy and the file manager's files reached the clipboard last. */
+  val pasteable: PasteSource?
+    get() = PasteSource.choose(FileClipboard.entry, sessionId) {
+      runCatching { ExternalPaste.files(Toolkit.getDefaultToolkit().systemClipboard) }.getOrDefault(emptyList())
+    }
 
-  /** Into [folder]: a cut file moves (once), a copied one is copied, as `name copy` beside a namesake. */
   fun paste(folder: String) {
-    val clip = pasteable ?: return
+    when (val source = pasteable) {
+      is PasteSource.InApp -> paste(source.entry, folder)
+      is PasteSource.External -> paste(source.files, folder)
+      null -> Unit
+    }
+  }
+
+  /** A cut file moves (once), a copied one is copied, as `name copy` beside a namesake. */
+  private fun paste(clip: FileClipboard.Entry, folder: String) {
+    FilePaste.refusal(folder, emptyList())?.let { return run { failure = it } }
     val name = FileNames.name(clip.path)
     scope.launch {
       var destination = FileNames.join(folder, name)
@@ -223,10 +237,38 @@ internal class FileTreeController(
         if (name in taken) destination = FileNames.join(folder, FileNames.duplicate(name, clip.isFolder, taken))
         workspace.copy(clip.path, destination)
       }
-      record("paste", if (clip.isFolder) "folder" else "file", error == null)
+      record("paste", if (clip.isFolder) "folder" else "file", error == null, "in_app", 1)
       if (error != null) return@launch run { failure = error }
       expandTo(folder, includingSelf = true)
       selection = destination
+    }
+  }
+
+  /** Files from the file manager, copied straight from disk: the worktree is on this machine. */
+  private fun paste(files: List<File>, folder: String) {
+    val target = if (files.any { it.isDirectory }) "folder" else "file"
+    scope.launch {
+      val root = workspace.worktreePath()
+      val outcome = if (root == null) {
+        ExternalPaste.Outcome.Refused("Argus isn't connected.")
+      } else {
+        withContext(Dispatchers.IO) {
+          try {
+            ExternalPaste.paste(files, File(root), folder, workspace.childNames(folder))
+          } catch (e: Exception) {
+            ExternalPaste.Outcome.Refused("Couldn't paste: ${e.message ?: e.javaClass.simpleName}")
+          }
+        }
+      }
+      record("paste", target, outcome is ExternalPaste.Outcome.Pasted, "external", files.size)
+      workspace.added((outcome as? ExternalPaste.Outcome.Pasted)?.folders.orEmpty())
+      when (outcome) {
+        is ExternalPaste.Outcome.Refused -> failure = outcome.reason
+        is ExternalPaste.Outcome.Pasted -> {
+          expandTo(folder, includingSelf = true)
+          selection = outcome.paths.lastOrNull()
+        }
+      }
     }
   }
 
@@ -270,7 +312,15 @@ internal class FileTreeController(
     expanded = expanded + parts.indices.map { parts.subList(0, it + 1).joinToString("/") }
   }
 
-  private fun record(action: String, target: String, success: Boolean) {
-    DesktopTelemetry.capture(DesktopTelemetryEvent.EditorFileAction(action, target, success))
+  private fun record(action: String, target: String, success: Boolean, source: String? = null, count: Int? = null) {
+    DesktopTelemetry.capture(DesktopTelemetryEvent.EditorFileAction(action, target, success, source, count?.let(::countBucket)))
+  }
+
+  /** How many things one paste put down. */
+  private fun countBucket(count: Int): String = when {
+    count <= 1 -> "1"
+    count <= 5 -> "2-5"
+    count <= 20 -> "6-20"
+    else -> "21+"
   }
 }

@@ -119,7 +119,7 @@ private struct CodeChangesList: View {
 }
 
 /// Every file git sees in the worktree (tracked, plus untracked that aren't ignored). Right-click for
-/// file actions; Return or F2 renames the row last clicked.
+/// file actions; Return or F2 renames the row last clicked; ⌘C and ⌘X copy and cut it, ⌘V pastes there.
 private struct CodeFilesTree: View {
   let code: CodeSession
   let activePath: String?
@@ -138,6 +138,27 @@ private struct CodeFilesTree: View {
       guard code.treeEdit == nil, let target = selectedTarget else { return .ignored }
       code.beginRename(target)
       return .handled
+    }
+    .onKeyPress(characters: CharacterSet(charactersIn: "cxv"), phases: .down) { press in
+      guard press.modifiers == .command, code.treeEdit == nil else { return .ignored }
+      if press.characters == "v" {
+        guard code.pasteable != nil else { return .ignored }
+        Task { await code.paste(into: (selectedTarget ?? .root).folder) }
+      } else {
+        guard let target = selectedTarget else { return .ignored }
+        Task { await code.copyToClipboard(target, cut: press.characters == "x") }
+      }
+      return .handled
+    }
+    .safeAreaInset(edge: .top, spacing: 0) {
+      if let progress = code.pasteProgress {
+        ProgressView(value: Double(progress.done), total: Double(progress.total)) {
+          Text("Pasting \(progress.done) of \(progress.total) files").font(.scaled(size: 11))
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+      }
     }
     .onChange(of: activePath) { _, path in code.treeSelection = path }
     .overlay {
