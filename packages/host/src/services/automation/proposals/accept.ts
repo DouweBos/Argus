@@ -26,6 +26,7 @@ import { setSessionClaudeAccount } from "../../session/sessionOps";
 import { waitForSessionReady } from "../../session/waitForReady";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";
 import { accountPinState } from "../accountPin";
+import { resolvePolicy } from "../autonomy";
 import { getAutomation } from "../manager";
 import {
   adoptAutomationSession,
@@ -147,7 +148,14 @@ export async function acceptProposal(
 
     stage = "starting_agent";
     updateProposal(proposal.id, { start_stage: stage });
-    const prompt = buildPrompt(proposal, status, note);
+    const prompt = buildPrompt(proposal, status, note, {
+      branch: existingBranch,
+      mayPush: Boolean(
+        automation &&
+        resolvePolicy(automation, repoRoot).guardrails
+          .push_to_existing_branches,
+      ),
+    });
     const agent = await startBriefedAgent(session.id, prompt);
 
     const updated = updateProposal(proposal.id, {
@@ -292,6 +300,10 @@ function buildPrompt(
   proposal: Proposal,
   status: "accepted" | "auto_started",
   note: string | null,
+  existing: { branch: string | null; mayPush: boolean } = {
+    branch: null,
+    mayPush: false,
+  },
 ): string {
   const lines = [
     `# ${proposal.title}`,
@@ -326,6 +338,16 @@ function buildPrompt(
       ? "This came from an Argus automation that started it on its own — no human has read it yet. Start by confirming the proposal still matches what the code and the source item actually say; if it does not, stop and say so rather than changing anything."
       : `This came from an Argus automation and a human accepted it. Start by confirming the proposal still matches what the code and the source item actually say; if it does not, say so before changing anything.${note ? " The note above is theirs and takes precedence over the proposal where the two disagree." : ""}`,
   );
+
+  // An unattended session on someone's branch does not own it: the push guard holds it to this.
+  if (status === "auto_started" && existing.branch) {
+    lines.push(
+      "",
+      existing.mayPush
+        ? `You are on "${existing.branch}", a branch that existed before this session. Push new commits on top of it; never force-push it or rewrite its history.`
+        : `You are on "${existing.branch}", a branch that existed before this session. Commit your work on it and leave the push to the user — this automation needs "push to existing branches" in its guardrails to push it. Never force-push it or rewrite its history.`,
+    );
+  }
 
   return lines.join("\n");
 }

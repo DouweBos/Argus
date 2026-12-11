@@ -12,6 +12,7 @@ import { z } from "zod";
 import { evaluatePush } from "../automation/guardrails";
 import { sessionChangedPaths } from "../automation/pushGuard";
 import { createPullRequest } from "../codeHost/pullRequests";
+import { ownSessionBranch } from "../session/models";
 import { pushSessionBranch } from "../session/sessionOps";
 import {
   automationSessionToolBlock,
@@ -60,6 +61,15 @@ export function registerAutomationPrTool(
       );
       if (notOwn) {
         return textResult(notOwn, true);
+      }
+      if (
+        !ownSessionBranch(session) &&
+        !resolved.policy.guardrails.push_to_existing_branches
+      ) {
+        return textResult(
+          `Refused: "${session.branch}" existed before this session, so this automation did not create it. Commit on it and leave the push to the user, or turn on "push to existing branches" in its guardrails.`,
+          true,
+        );
       }
       const changedPaths = await sessionChangedPaths(session);
       if (changedPaths === null) {

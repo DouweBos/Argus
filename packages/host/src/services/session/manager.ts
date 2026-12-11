@@ -78,6 +78,7 @@ import {
 } from "./metadata";
 import {
   defaultArgusConfig,
+  existingBranchField,
   type Session,
   type SessionStatus,
   type SetupConfig,
@@ -412,6 +413,9 @@ export async function listSessions(
       ws.design_refs = m.design_refs ?? null;
       ws.compare_group = m.compare_group ?? null;
       ws.setup_pending = m.setup_pending;
+      if (m.existing_branch) {
+        ws.existing_branch = m.existing_branch;
+      }
       applyCrossProject(ws, m);
     } else if (existing) {
       ws.setup_pending = existing.setup_pending;
@@ -483,6 +487,7 @@ export async function listSessions(
       linked_issue: entry.linked_issue ?? null,
       design_refs: entry.design_refs ?? null,
       compare_group: entry.compare_group ?? null,
+      ...existingBranchField(entry),
       ...crossProjectFields(entry),
       availability: "unavailable",
       unavailable_reason: "volume_missing",
@@ -515,6 +520,7 @@ export async function listSessions(
         linked_issue: w.linked_issue ?? null,
         design_refs: w.design_refs ?? null,
         compare_group: w.compare_group ?? null,
+        ...existingBranchField(w),
         ...crossProjectFields(w),
         setup_pending: w.setup_pending || undefined,
         // Recorded so the row can still be drawn with the files unreachable.
@@ -967,6 +973,9 @@ async function finalizeSession(
     ws.base_branch = baseBranch ?? null;
     ws.display_name = displayName;
     ws.status = "initializing";
+    if (useExistingBranch === true) {
+      ws.existing_branch = worktreeInfo.branch;
+    }
     appState.sessions.set(id, ws);
     trackSessionBranch(id);
 
@@ -1017,6 +1026,7 @@ async function finalizeSession(
       linked_issue: ws.linked_issue ?? null,
       design_refs: ws.design_refs ?? null,
       compare_group: ws.compare_group ?? null,
+      ...existingBranchField(ws),
       ...crossProjectFields(ws),
     });
     try {

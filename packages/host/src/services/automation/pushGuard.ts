@@ -1,15 +1,16 @@
 /**
  * What an automation's shell `git push` may reach. The ladder (shellGuard)
  * says whether it may push at all; this says where to and with what: only its
- * own session branch unless `push_to_existing_branches` is on, never a forced
+ * own session branch unless `push_to_existing_branches` is on — a session
+ * opened on a branch that already existed does not own it — never a forced
  * push over someone else's branch, and the same `evaluatePush` post-conditions
  * `open_session_pr` applies.
  */
 
 import type { SessionAutonomy } from "./sessionOwner";
-import type { Session } from "../session/models";
 import { appState } from "../../state";
 import { git } from "../session/git";
+import { ownSessionBranch, type Session } from "../session/models";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { resolvePolicy } from "./autonomy";
 import { evaluatePush } from "./guardrails";
@@ -193,6 +194,20 @@ async function defaultTarget(session: Session): Promise<string> {
   return currentBranch(session);
 }
 
+/** Why a shell push was refused, for telemetry. */
+type PushRefusalReason =
+  | "base_unknown"
+  | "existing_branch"
+  | "force"
+  | "guardrails"
+  | "no_branch"
+  | "wide";
+
+interface PushRefusal {
+  reason: PushRefusalReason;
+  message: string;
+}
+
 /**
  * The refusal for the `git push`es in `command`, or null when every one of
  * them targets a branch this session may push to and the branch clears the
@@ -208,13 +223,14 @@ export async function automationPushBlock(
     return null;
   }
   const seen = { foreign: false };
-  const block = await pushRefusal(owner, sessionId, pushes, seen);
+  const refusal = await pushRefusal(owner, sessionId, pushes, seen);
   telemetryCapture("automation_shell_push_checked", {
-    outcome: block ? "refused" : "allowed",
+    outcome: refusal ? "refused" : "allowed",
     to_existing_branch: seen.foreign,
+    reason: refusal?.reason ?? null,
   });
 
-  return block;
+  return refusal ? `Refused by Argus: ${refusal.message}` : null;
 }
 
 async function pushRefusal(
@@ -222,17 +238,24 @@ async function pushRefusal(
   sessionId: string,
   pushes: GitPush[],
   seen: { foreign: boolean },
-): Promise<string | null> {
+): Promise<PushRefusal | null> {
   const who = `the automation "${owner.automation.name}"`;
   const session = appState.sessions.get(sessionId);
   if (owner.kind !== "owned" || !session) {
-    return `Refused by Argus: this is ${who}'s own session, which has no branch to push. Do the work in a session (create_session) and publish it with open_session_pr.`;
+    return {
+      reason: "no_branch",
+      message: `this is ${who}'s own session, which has no branch to push. Do the work in a session (create_session) and publish it with open_session_pr.`,
+    };
   }
   const { guardrails } = resolvePolicy(owner.automation, session.repo_root);
+  const own = ownSessionBranch(session);
 
   for (const push of pushes) {
     if (push.wide) {
-      return `Refused by Argus: \`git push\` with ${push.wide} reaches past this session's branch. Push "${session.branch}" by name.`;
+      return {
+        reason: "wide",
+        message: `\`git push\` with ${push.wide} reaches past this session's branch. Push "${session.branch}" by name.`,
+      };
     }
     const named = push.branches.length > 0;
     const targets = named
@@ -240,22 +263,36 @@ async function pushRefusal(
           push.branches.map((b) => (b === "HEAD" ? currentBranch(session) : b)),
         )
       : [await defaultTarget(session)];
-    const foreign = targets.filter((b) => b !== session.branch);
+    const foreign = targets.filter((b) => b !== own);
     if (foreign.length === 0) {
       continue;
     }
     seen.foreign = true;
     if (!guardrails.push_to_existing_branches) {
-      return `Refused by Argus: ${who} may only push its own branch "${session.branch}", not "${foreign[0]}". Turn on "push to existing branches" in its guardrails to let it update branches it did not create.`;
+      return own
+        ? {
+            reason: "existing_branch",
+            message: `${who} may only push its own branch "${own}", not "${foreign[0]}". Turn on "push to existing branches" in its guardrails to let it update branches it did not create.`,
+          }
+        : {
+            reason: "existing_branch",
+            message: `"${foreign[0]}" existed before this session, so ${who} did not create it. Commit your work on it and leave the push to the user, or say that it needs "push to existing branches" turned on in its guardrails.`,
+          };
     }
     if (push.force) {
-      return `Refused by Argus: never force-push "${foreign[0]}" — ${who} did not create it. Add commits on top instead.`;
+      return {
+        reason: "force",
+        message: `never force-push "${foreign[0]}" — ${who} did not create it. Add commits on top instead.`,
+      };
     }
   }
 
   const changedPaths = await sessionChangedPaths(session);
   if (changedPaths === null) {
-    return `Refused by Argus: could not compare this branch with "${session.base_branch || "main"}" to check what it changes.`;
+    return {
+      reason: "base_unknown",
+      message: `could not compare this branch with "${session.base_branch || "main"}" to check what it changes.`,
+    };
   }
   const decision = evaluatePush({
     autonomy: owner.autonomy,
@@ -263,5 +300,7 @@ async function pushRefusal(
     changedPaths,
   });
 
-  return decision.allowed ? null : `Refused by Argus: ${decision.reason}.`;
+  return decision.allowed
+    ? null
+    : { reason: "guardrails", message: `${decision.reason}.` };
 }

@@ -64,6 +64,8 @@ export interface SessionMeta {
   linked_repos?: SessionLinkedRepo[];
   /** See `Session.cross_project_of`. */
   cross_project_of?: string;
+  /** See `Session.existing_branch`. */
+  existing_branch?: string;
   /**
    * Last known branch. Recorded so a session whose drive is disconnected can
    * still be listed — `git worktree list` is not readable for it.

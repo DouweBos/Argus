@@ -225,6 +225,58 @@ describe("listSessions — while a worktree is being checked out", () => {
   });
 });
 
+describe("createSession — on a branch that already exists", () => {
+  let home: string;
+
+  beforeEach(() => {
+    appState.sessions.clear();
+    home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "argus-")));
+    vi.stubEnv("ARGUS_HOME", home);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.mocked(git).mockImplementation(async () => "");
+    fs.rmSync(home, { recursive: true, force: true });
+  });
+
+  it("marks the branch as not its own, across a restart", async () => {
+    const repoRoot = path.join(home, "repo");
+    fs.mkdirSync(repoRoot);
+    appState.repoRoots.add(repoRoot);
+
+    let worktreePath = "";
+    vi.mocked(addWorktree).mockImplementationOnce(async (_repo, target) => {
+      worktreePath = target;
+      fs.mkdirSync(target, { recursive: true });
+      fs.writeFileSync(path.join(target, ".git"), "gitdir: elsewhere");
+    });
+    vi.mocked(git).mockImplementation(async (_cwd, args) =>
+      args[0] === "worktree" && args[1] === "list" && worktreePath
+        ? `worktree ${worktreePath}\nHEAD abc\nbranch refs/heads/their-pr\n`
+        : "",
+    );
+
+    const session = await createSession(
+      repoRoot,
+      "their-pr",
+      "",
+      true,
+      undefined,
+      undefined,
+      { awaitWorktreeReady: true },
+    );
+    expect(session.existing_branch).toBe("their-pr");
+
+    appState.sessions.clear();
+    const listed = await listSessions(repoRoot);
+
+    expect(listed.map((s) => [s.id, s.existing_branch])).toEqual([
+      [session.id, "their-pr"],
+    ]);
+  });
+});
+
 // Directory symlinks need elevated rights on Windows, and it has no /tmp link.
 describe.skipIf(process.platform === "win32")(
   "listSessions — ARGUS_HOME behind a symlink (/tmp on macOS)",

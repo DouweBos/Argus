@@ -350,17 +350,17 @@ agents and automations send each other don't count; only the composer does.
 
 Per-automation limits, applied to every proposal before it may start work:
 
-| Guardrail                   | Default | What it does                                                                                                                                                         |
-| --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `confidence_threshold`      | `0.8`   | A proposal the run is less sure about than this never auto-starts.                                                                                                   |
-| `max_concurrent_sessions`   | `2`     | Sessions this automation may have in flight at once.                                                                                                                 |
-| `max_files_changed`         | `25`    | A branch touching more files than this cannot be pushed.                                                                                                             |
-| `max_cost_usd_per_run`      | `0`     | Ceiling on one run's spend. `0` is off, which is the default.                                                                                                        |
-| `max_run_minutes`           | `20`    | Wall-clock ceiling on one run. Past it, the run is stopped.                                                                                                          |
-| `path_denylist`             | empty   | Globs no automation-started branch may touch, e.g. `["infra/**"]`.                                                                                                   |
-| `require_clean_ci`          | `true`  | Gates auto-merge: CI must be green.                                                                                                                                  |
-| `push_to_existing_branches` | `false` | Lets its sessions push to a branch they did not create — to fix a contributor's pull request, say. Never by force. Off, a session pushes only its own branch.        |
-| `retry_other_accounts`      | `true`  | A run that hits a Claude usage limit reruns on your next signed-in account. Never applies to an automation [pinned to an account](#which-claude-account-it-runs-as). |
+| Guardrail                   | Default | What it does                                                                                                                                                                                            |
+| --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `confidence_threshold`      | `0.8`   | A proposal the run is less sure about than this never auto-starts.                                                                                                                                      |
+| `max_concurrent_sessions`   | `2`     | Sessions this automation may have in flight at once.                                                                                                                                                    |
+| `max_files_changed`         | `25`    | A branch touching more files than this cannot be pushed.                                                                                                                                                |
+| `max_cost_usd_per_run`      | `0`     | Ceiling on one run's spend. `0` is off, which is the default.                                                                                                                                           |
+| `max_run_minutes`           | `20`    | Wall-clock ceiling on one run. Past it, the run is stopped.                                                                                                                                             |
+| `path_denylist`             | empty   | Globs no automation-started branch may touch, e.g. `["infra/**"]`.                                                                                                                                      |
+| `require_clean_ci`          | `true`  | Gates auto-merge: CI must be green.                                                                                                                                                                     |
+| `push_to_existing_branches` | `false` | Lets its sessions push to a branch they did not create — to fix a contributor's pull request, say, or a branch a session was opened on. Never by force. Off, a session pushes only a branch it created. |
+| `retry_other_accounts`      | `true`  | A run that hits a Claude usage limit reruns on your next signed-in account. Never applies to an automation [pinned to an account](#which-claude-account-it-runs-as).                                    |
 
 All nine are edited per automation in **Automations → the automation →
 Autonomy**, including the spend ceiling. It ships **off**: how much a run may cost is a
@@ -496,7 +496,10 @@ Starting it then:
   that session the automation's: it stays yours, outside the automation's
   ladder, its concurrency cap and its cleanup;
 - otherwise **opens a new session on that branch**, fetching it from the
-  remote when it only exists there;
+  remote when it only exists there. The automation did not create that
+  branch, so it is not the session's own: without `push_to_existing_branches`
+  its agent commits there and leaves the push to you, and with it the agent
+  may only add commits on top — a forced push or a delete is always refused;
 - and only when there is no such branch (or it is the default or a protected
   branch) creates a new one, as for any other proposal.
 

@@ -137,6 +137,9 @@ describe("acceptProposal", () => {
       true,
     ]);
     expect(recordAutomationSession).toHaveBeenCalledWith("a1", "r1", "s1");
+    const brief = sendAgentMessage.mock.calls[0]?.[1] as string;
+    expect(brief).toContain("leave the push to the user");
+    expect(brief).toContain("Never force-push");
   });
 
   it("queues the brief for the live agent of the session on the branch", async () => {

@@ -125,6 +125,8 @@ export interface Session {
   linked_repos?: SessionLinkedRepo[];
   /** Set on a linked repo's session: the cross-project session it belongs to. */
   cross_project_of?: string;
+  /** The branch it was created on, which existed before it (a pull request's, say): not the session's own to rewrite. */
+  existing_branch?: string;
   /** The project won't push this session's branch: it's the protected default branch. */
   push_locked?: boolean;
   /** The session's base is protected, so it lands through a pull request, not a merge. */
@@ -178,6 +180,25 @@ export const DEFAULT_RUNNER_ID = "claude-code";
  */
 export function sessionRunnerId(session: Pick<Session, "runner_id">): string {
   return session.runner_id ?? DEFAULT_RUNNER_ID;
+}
+
+/** `existing_branch` to spread into a session or its record, absent when unset. */
+export function existingBranchField(
+  source: Pick<Session, "existing_branch">,
+): Pick<Session, "existing_branch"> {
+  return source.existing_branch
+    ? { existing_branch: source.existing_branch }
+    : {};
+}
+
+/**
+ * The branch an automation may push as this session's own: none when the
+ * session was opened on a branch that existed before it, such as a pull request's.
+ */
+export function ownSessionBranch(
+  session: Pick<Session, "branch" | "existing_branch">,
+): string | null {
+  return session.existing_branch === session.branch ? null : session.branch;
 }
 
 /** A terminal to auto-open when loading a session. */

@@ -355,6 +355,79 @@ describe("the shell guard", () => {
       ).resolves.toContain("never force-push");
     });
 
+    describe("a session opened on a branch that already existed", () => {
+      function onExistingBranch(guardrails: Record<string, unknown> = {}) {
+        autoStartedSession("pr", guardrails);
+        gitRepo();
+        const session = appState.sessions.get(WORK_SESSION_ID)!;
+        appState.sessions.set(WORK_SESSION_ID, {
+          ...session,
+          existing_branch: session.branch,
+        });
+      }
+
+      it("may not push it without the opt-in", async () => {
+        onExistingBranch();
+
+        for (const command of ["git push", "git push origin argus/fix"]) {
+          await expect(
+            attemptPush(WORK_SESSION_ID, command),
+          ).resolves.toContain("existed before this session");
+        }
+      });
+
+      it("adds commits on top once opted in", async () => {
+        onExistingBranch({ push_to_existing_branches: true });
+
+        await expect(
+          attemptPush(WORK_SESSION_ID, "git push origin argus/fix"),
+        ).resolves.toBeNull();
+      });
+
+      it("never force-pushes it, opt-in or not", async () => {
+        onExistingBranch({ push_to_existing_branches: true });
+
+        for (const command of [
+          "git push --force origin argus/fix",
+          "git push -f",
+          "git push --force-with-lease origin HEAD",
+          "git push origin +argus/fix",
+        ]) {
+          await expect(
+            attemptPush(WORK_SESSION_ID, command),
+          ).resolves.toContain("never force-push");
+        }
+        await expect(
+          attemptPush(WORK_SESSION_ID, "git push origin :argus/fix"),
+        ).resolves.toContain("reaches past");
+      });
+
+      it("owns a branch it creates from there", async () => {
+        onExistingBranch();
+        const session = appState.sessions.get(WORK_SESSION_ID)!;
+        appState.sessions.set(WORK_SESSION_ID, {
+          ...session,
+          branch: "argus/follow-up",
+        });
+
+        await expect(
+          attemptPush(
+            WORK_SESSION_ID,
+            "git push --force origin argus/follow-up",
+          ),
+        ).resolves.toBeNull();
+      });
+    });
+
+    it("still force-pushes a branch it created itself", async () => {
+      autoStartedSession("pr");
+      gitRepo();
+
+      await expect(
+        attemptPush(WORK_SESSION_ID, "git push --force origin argus/fix"),
+      ).resolves.toBeNull();
+    });
+
     it("refuses pushes that reach past named branches", async () => {
       autoStartedSession("pr", { push_to_existing_branches: true });
       gitRepo();

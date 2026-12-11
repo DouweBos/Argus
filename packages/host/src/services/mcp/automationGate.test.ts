@@ -295,6 +295,25 @@ describe("open_session_pr", () => {
     await client.close();
   });
 
+  it("refuses to push a branch that existed before the session without the opt-in", async () => {
+    const automation = newAutomation();
+    registerHost(automation.id);
+    const session = appState.sessions.get(WORK_SESSION_ID)!;
+    appState.sessions.set(WORK_SESSION_ID, {
+      ...session,
+      existing_branch: session.branch,
+    });
+    changedPaths.mockResolvedValue(["docs/readme.md"]);
+    const client = await connect();
+
+    const answer = await openPr(client);
+
+    expect(answer.isError).toBe(true);
+    expect(answer.text).toContain("existed before this session");
+    expect(pushSessionBranch).not.toHaveBeenCalled();
+    await client.close();
+  });
+
   it("pushes and opens a draft PR when the post-conditions clear", async () => {
     const automation = newAutomation();
     registerHost(automation.id);

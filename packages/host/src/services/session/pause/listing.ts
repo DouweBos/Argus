@@ -3,7 +3,6 @@
  * short: the session comes back either still available or properly paused.
  */
 
-import type { Session } from "../models";
 import { info } from "@argus/host/logger";
 import { appState } from "../../../state";
 import { crossProjectFields } from "../crossProjectState";
@@ -15,6 +14,7 @@ import {
   normalizeMetaKey,
   saveMetadata,
 } from "../metadata";
+import { existingBranchField, type Session } from "../models";
 import { isFreeSlot } from "../worktreePoolStore";
 import {
   dropPausedRecord,
@@ -54,6 +54,7 @@ export function pausedSession(repoRoot: string, record: PausedRecord): Session {
     linked_issue: m.linked_issue ?? null,
     design_refs: m.design_refs ?? null,
     compare_group: m.compare_group ?? null,
+    ...existingBranchField(m),
     ...crossProjectFields(m),
     availability: "unavailable",
     unavailable_reason: "paused",

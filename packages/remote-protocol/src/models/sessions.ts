@@ -145,6 +145,8 @@ export const Session = z.object({
   linked_repos: z.array(SessionLinkedRepo).optional(),
   /** Set on a linked repo's session: the cross-project session it belongs to. */
   cross_project_of: z.string().optional(),
+  /** The branch it was created on, which existed before it (a pull request's, say): not the session's own to rewrite. */
+  existing_branch: z.string().optional(),
   /** The project won't push this session's branch: it's the protected default branch. */
   push_locked: z.boolean().optional(),
   /** The session's base is protected, so it lands through a pull request, not a merge. */

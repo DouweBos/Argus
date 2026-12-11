@@ -22623,6 +22623,7 @@ extension ArgusProtocol {
     public var compareGroup: SessionCompareGroup?
     public var linkedRepos: [SessionLinkedRepo]?
     public var crossProjectOf: String?
+    public var existingBranch: String?
     public var pushLocked: Bool?
     public var mergeLocked: Bool?
     public var newAgentWorkspace: NewAgentWorkspace?
@@ -22661,6 +22662,7 @@ extension ArgusProtocol {
       case compareGroup = "compare_group"
       case linkedRepos = "linked_repos"
       case crossProjectOf = "cross_project_of"
+      case existingBranch = "existing_branch"
       case pushLocked = "push_locked"
       case mergeLocked = "merge_locked"
       case newAgentWorkspace = "new_agent_workspace"
@@ -22690,7 +22692,7 @@ extension ArgusProtocol {
       case volume = "volume"
     }
 
-    public init(availability: SessionAvailability? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, branch: String, claudeAccountId: String? = nil, compareGroup: SessionCompareGroup? = nil, linkedRepos: [SessionLinkedRepo]? = nil, crossProjectOf: String? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, description: String, displayName: String? = nil, envIndex: Double? = nil, id: String, kind: SessionKind, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, linkedIssue: LinkedIssue? = nil, model: String? = nil, path: String, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, stackLayers: Int? = nil, repoRoot: String, runnerId: String? = nil, setupTerminalId: String? = nil, status: SessionStatus, unavailableReason: SessionUnavailableReason? = nil, pausedAt: Double? = nil, pauseTransition: SessionPauseTransition? = nil, pauseError: String? = nil, deleteFailed: SessionDeleteFailed? = nil, unavailableVolume: String? = nil, volume: String? = nil) {
+    public init(availability: SessionAvailability? = nil, baseBranch: String? = nil, parentSessionId: String? = nil, spawnedBySessionId: String? = nil, branch: String, claudeAccountId: String? = nil, compareGroup: SessionCompareGroup? = nil, linkedRepos: [SessionLinkedRepo]? = nil, crossProjectOf: String? = nil, existingBranch: String? = nil, pushLocked: Bool? = nil, mergeLocked: Bool? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, description: String, displayName: String? = nil, envIndex: Double? = nil, id: String, kind: SessionKind, designRefs: [DesignRef]? = nil, setupPending: Bool? = nil, linkedIssue: LinkedIssue? = nil, model: String? = nil, path: String, pullRequest: SessionPullRequest? = nil, pullRequestWatched: Bool? = nil, stackLayers: Int? = nil, repoRoot: String, runnerId: String? = nil, setupTerminalId: String? = nil, status: SessionStatus, unavailableReason: SessionUnavailableReason? = nil, pausedAt: Double? = nil, pauseTransition: SessionPauseTransition? = nil, pauseError: String? = nil, deleteFailed: SessionDeleteFailed? = nil, unavailableVolume: String? = nil, volume: String? = nil) {
       self.availability = availability
       self.baseBranch = baseBranch
       self.parentSessionId = parentSessionId
@@ -22700,6 +22702,7 @@ extension ArgusProtocol {
       self.compareGroup = compareGroup
       self.linkedRepos = linkedRepos
       self.crossProjectOf = crossProjectOf
+      self.existingBranch = existingBranch
       self.pushLocked = pushLocked
       self.mergeLocked = mergeLocked
       self.newAgentWorkspace = newAgentWorkspace
@@ -22740,6 +22743,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(compareGroup, forKey: .compareGroup)
       try c.encodeIfPresent(linkedRepos, forKey: .linkedRepos)
       try c.encodeIfPresent(crossProjectOf, forKey: .crossProjectOf)
+      try c.encodeIfPresent(existingBranch, forKey: .existingBranch)
       try c.encodeIfPresent(pushLocked, forKey: .pushLocked)
       try c.encodeIfPresent(mergeLocked, forKey: .mergeLocked)
       try c.encodeIfPresent(newAgentWorkspace, forKey: .newAgentWorkspace)

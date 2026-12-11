@@ -656,6 +656,14 @@ export interface EventMap {
   automation_shell_push_checked: {
     outcome: "allowed" | "refused";
     to_existing_branch: boolean;
+    reason:
+      | "base_unknown"
+      | "existing_branch"
+      | "force"
+      | "guardrails"
+      | "no_branch"
+      | "wide"
+      | null;
   };
   /** `overrides`: projects with a level of their own after the change. */
   teammate_project_autonomy_changed: { overrides: number };

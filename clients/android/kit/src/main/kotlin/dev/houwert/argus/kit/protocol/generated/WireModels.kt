@@ -8467,6 +8467,7 @@ data class Session(
   @SerialName("compare_group") val compareGroup: SessionCompareGroup? = null,
   @SerialName("linked_repos") val linkedRepos: List<SessionLinkedRepo>? = null,
   @SerialName("cross_project_of") val crossProjectOf: String? = null,
+  @SerialName("existing_branch") val existingBranch: String? = null,
   @SerialName("push_locked") val pushLocked: Boolean? = null,
   @SerialName("merge_locked") val mergeLocked: Boolean? = null,
   @SerialName("new_agent_workspace") val newAgentWorkspace: NewAgentWorkspace? = null,
