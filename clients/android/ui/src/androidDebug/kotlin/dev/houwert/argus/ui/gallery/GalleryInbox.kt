@@ -24,6 +24,11 @@ import dev.houwert.argus.kit.protocol.generated.BlueprintScaffold
 import dev.houwert.argus.kit.protocol.generated.BlueprintScaffoldEmpty
 import dev.houwert.argus.kit.protocol.generated.BlueprintScaffoldGithubTemplate
 import dev.houwert.argus.kit.protocol.generated.BlueprintVisibility
+import dev.houwert.argus.kit.protocol.generated.DeletePathsEntry
+import dev.houwert.argus.kit.protocol.generated.DeletePathsPreview
+import dev.houwert.argus.kit.protocol.generated.DeletePathsRefusal
+import dev.houwert.argus.kit.protocol.generated.ProposalCleanupResult
+import dev.houwert.argus.kit.protocol.generated.ProposalCleanupResultFailedItem
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationRun
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationRunStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteCompareRun
@@ -52,10 +57,15 @@ import dev.houwert.argus.ui.blueprints.BlueprintRunRow
 import dev.houwert.argus.ui.compare.CompareKeepForm
 import dev.houwert.argus.ui.compare.CompareRunHeaderRow
 import dev.houwert.argus.ui.compare.CompareSlotCard
+import dev.houwert.argus.ui.components.Btn
+import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.Card
 import dev.houwert.argus.ui.components.ListSection
 import dev.houwert.argus.ui.components.MutedText
 import dev.houwert.argus.ui.inbox.ClearedProposalRow
+import dev.houwert.argus.ui.inbox.DeletePathsAlert
+import dev.houwert.argus.ui.inbox.DeletePathsBody
+import dev.houwert.argus.ui.inbox.DeletePathsState
 import dev.houwert.argus.ui.inbox.InboxFilterMenu
 import dev.houwert.argus.ui.inbox.ProposalCard
 import dev.houwert.argus.ui.inbox.ProposalCardActions
@@ -99,6 +109,25 @@ internal fun InboxGalleryStories() {
     ProposalCard(
       ProposalCardContent.from(pending.first()), busy = false, starting = false, canDecide = false, actions = InboxFixtures.noActions,
     )
+    ProposalCard(
+      ProposalCardContent.from(proposals.first { it.id == "p13" }), busy = false, starting = false, canDecide = true,
+      actions = InboxFixtures.noActions,
+    )
+    val freed = proposals.first { it.id == "p14" }
+    ProposalCard(
+      ProposalCardContent.from(freed), busy = false, starting = false, canDecide = true, actions = InboxFixtures.noActions,
+      decided = ProposalText.decidedNote(freed),
+    )
+  }
+  Story("Delete files confirmation") {
+    val preview = InboxFixtures.deletePreview
+    Card { DeletePathsBody(DeletePathsState.Measuring, error = null) }
+    Card { DeletePathsBody(DeletePathsState.Ready(preview), error = null) }
+    Card { DeletePathsBody(DeletePathsState.Ready(InboxFixtures.refusedPreview), error = null) }
+    Card { DeletePathsBody(DeletePathsState.Ready(preview), error = "EACCES: permission denied, rmdir '~/.android/avd/old_phone.avd'") }
+    var open by remember { mutableStateOf(false) }
+    Btn("Open the dialog", tone = ButtonTone.Secondary, small = true, hugs = true) { open = true }
+    if (open) DeletePathsAlert("Free 35.7 GB", DeletePathsState.Ready(preview), deleting = false, error = null, onConfirm = {}, onDismiss = { open = false })
   }
   Story("Started from this phone") {
     StartedProposalCard(proposals.first { it.status == RemoteProposalStatus.accepted }, onOpen = {}, onClose = {})
@@ -186,6 +215,45 @@ private object InboxFixtures {
       it.copy(dismissedReason = "still used by the beta build")
     },
     proposal("p12", "Split the settings screen", triage, "storefront", RemoteProposalStatus.resolved, now - 40 * HOUR),
+    proposal(
+      "p13", "Reclaim 35.7 GB of build caches", disk, null, RemoteProposalStatus.pending, now - 9 * HOUR,
+      RemoteProposalCta(RemoteProposalCtaKind.deletePaths, "Free 35.7 GB", force = false, paths = deletePaths), 0.9,
+    ),
+    proposal("p14", "Clear the old Xcode build data", disk, null, RemoteProposalStatus.accepted, now - 50 * HOUR,
+      RemoteProposalCta(RemoteProposalCtaKind.deletePaths, "Free 12 GB", force = false, paths = deletePaths.take(2)), 0.9) {
+      it.copy(
+        cleanupResult = ProposalCleanupResult(
+          freedBytes = 11_800_000_000.0, deleted = deletePaths.take(1), missing = emptyList(),
+          failed = listOf(ProposalCleanupResultFailedItem(deletePaths[1], "EACCES: permission denied")),
+        ),
+      )
+    },
+  )
+
+  private val disk = "a-disk" to "Disk space"
+  private val deletePaths = listOf(
+    "~/Work/Argus/node_modules/.cache",
+    "~/Library/Developer/Xcode/DerivedData/Argus-abcdefghijklmnopqrstuvwxyz",
+    "~/.android/avd/old_phone.avd",
+    "~/Work/storefront/.next/cache",
+  )
+
+  val deletePreview = DeletePathsPreview(
+    entries = listOf(
+      DeletePathsEntry(deletePaths[0], 1_240_000_000.0),
+      DeletePathsEntry(deletePaths[1], 28_300_000_000.0),
+      DeletePathsEntry(deletePaths[2], 6_160_000_000.0),
+      DeletePathsEntry(deletePaths[3], null),
+    ),
+    totalBytes = 35_700_000_000.0,
+    refusals = emptyList(),
+  )
+
+  val refusedPreview = deletePreview.copy(
+    refusals = listOf(
+      DeletePathsRefusal(deletePaths[2], "outside the folders Argus may clean"),
+      DeletePathsRefusal("", "The proposal is no longer pending."),
+    ),
   )
 
   fun runs(now: Double) = listOf(

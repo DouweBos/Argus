@@ -507,6 +507,7 @@ export const REMOTE_METHODS = {
   "proposals.dismiss": "control",
   "proposals.resolve": "control",
   "proposals.perform_cleanup": "control",
+  "proposals.cleanup_preview": "monitor",
   /** One proposal's full record, for its own screen. */
   "proposals.get": "monitor",
   /** Starts a run of the automation with the note, so control. */

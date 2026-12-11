@@ -2838,6 +2838,25 @@ data class DebugStreamInfo(
 )
 
 @Serializable
+data class DeletePathsEntry(
+  @SerialName("path") val path: String,
+  @SerialName("bytes") @EncodeDefault val bytes: Double? = null,
+)
+
+@Serializable
+data class DeletePathsPreview(
+  @SerialName("entries") val entries: List<DeletePathsEntry>,
+  @SerialName("total_bytes") val totalBytes: Double,
+  @SerialName("refusals") val refusals: List<DeletePathsRefusal>,
+)
+
+@Serializable
+data class DeletePathsRefusal(
+  @SerialName("path") val path: String,
+  @SerialName("reason") val reason: String,
+)
+
+@Serializable
 data class DependencyReport(
   @SerialName("dependencies") val dependencies: List<DependencyStatus>,
   @SerialName("missingRequired") val missingRequired: Double,
@@ -5636,6 +5655,7 @@ data class Proposal(
   @SerialName("cleared_reason") @EncodeDefault val clearedReason: String? = null,
   @SerialName("cleared_at") @EncodeDefault val clearedAt: Double? = null,
   @SerialName("superseded_by") @EncodeDefault val supersededBy: String? = null,
+  @SerialName("cleanup_result") @EncodeDefault val cleanupResult: ProposalCleanupResult? = null,
   @SerialName("created_at") val createdAt: Double,
 )
 
@@ -5654,6 +5674,20 @@ value class ProposalAction(val rawValue: String) {
 }
 
 @Serializable
+data class ProposalCleanupResultFailedItem(
+  @SerialName("path") val path: String,
+  @SerialName("error") val error: String,
+)
+
+@Serializable
+data class ProposalCleanupResult(
+  @SerialName("freed_bytes") val freedBytes: Double,
+  @SerialName("deleted") val deleted: List<String>,
+  @SerialName("missing") val missing: List<String>,
+  @SerialName("failed") val failed: List<ProposalCleanupResultFailedItem>,
+)
+
+@Serializable
 data class ProposalCta(
   @SerialName("kind") val kind: ProposalCtaKind,
   @SerialName("label") val label: String,
@@ -5661,6 +5695,7 @@ data class ProposalCta(
   @SerialName("branch") @EncodeDefault val branch: String? = null,
   @SerialName("force") val force: Boolean,
   @SerialName("session_id") @EncodeDefault val sessionId: String? = null,
+  @SerialName("paths") @EncodeDefault val paths: List<String>? = null,
 )
 
 @Serializable
@@ -5670,10 +5705,11 @@ value class ProposalCtaKind(val rawValue: String) {
 
   companion object {
     val deleteBranch = ProposalCtaKind("delete_branch")
+    val deletePaths = ProposalCtaKind("delete_paths")
     val deleteSession = ProposalCtaKind("delete_session")
     val openUrl = ProposalCtaKind("open_url")
     val startSession = ProposalCtaKind("start_session")
-    val entries: List<ProposalCtaKind> = listOf(deleteBranch, deleteSession, openUrl, startSession)
+    val entries: List<ProposalCtaKind> = listOf(deleteBranch, deletePaths, deleteSession, openUrl, startSession)
   }
 }
 
@@ -6920,6 +6956,7 @@ data class RemoteProposal(
   @SerialName("cleared_reason") val clearedReason: String? = null,
   @SerialName("cleared_at") val clearedAt: Double? = null,
   @SerialName("superseded_by") val supersededBy: String? = null,
+  @SerialName("cleanup_result") val cleanupResult: ProposalCleanupResult? = null,
 )
 
 @Serializable
@@ -6929,10 +6966,11 @@ value class RemoteProposalCtaKind(val rawValue: String) {
 
   companion object {
     val deleteBranch = RemoteProposalCtaKind("delete_branch")
+    val deletePaths = RemoteProposalCtaKind("delete_paths")
     val deleteSession = RemoteProposalCtaKind("delete_session")
     val openUrl = RemoteProposalCtaKind("open_url")
     val startSession = RemoteProposalCtaKind("start_session")
-    val entries: List<RemoteProposalCtaKind> = listOf(deleteBranch, deleteSession, openUrl, startSession)
+    val entries: List<RemoteProposalCtaKind> = listOf(deleteBranch, deletePaths, deleteSession, openUrl, startSession)
   }
 }
 
@@ -6944,6 +6982,7 @@ data class RemoteProposalCta(
   @SerialName("branch") @EncodeDefault val branch: String? = null,
   @SerialName("force") val force: Boolean,
   @SerialName("session_id") @EncodeDefault val sessionId: String? = null,
+  @SerialName("paths") val paths: List<String>? = null,
 )
 
 @Serializable

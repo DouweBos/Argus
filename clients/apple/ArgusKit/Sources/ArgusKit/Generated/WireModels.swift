@@ -7540,6 +7540,73 @@ extension ArgusProtocol {
     }
   }
 
+  public struct DeletePathsEntry: Codable, Sendable {
+    public var path: String
+    public var bytes: Double?
+
+    enum CodingKeys: String, CodingKey {
+      case path = "path"
+      case bytes = "bytes"
+    }
+
+    public init(path: String, bytes: Double? = nil) {
+      self.path = path
+      self.bytes = bytes
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(path, forKey: .path)
+      try c.encode(bytes, forKey: .bytes)
+    }
+  }
+
+  public struct DeletePathsPreview: Codable, Sendable {
+    public var entries: [DeletePathsEntry]
+    public var totalBytes: Double
+    public var refusals: [DeletePathsRefusal]
+
+    enum CodingKeys: String, CodingKey {
+      case entries = "entries"
+      case totalBytes = "total_bytes"
+      case refusals = "refusals"
+    }
+
+    public init(entries: [DeletePathsEntry], totalBytes: Double, refusals: [DeletePathsRefusal]) {
+      self.entries = entries
+      self.totalBytes = totalBytes
+      self.refusals = refusals
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(entries, forKey: .entries)
+      try c.encode(totalBytes, forKey: .totalBytes)
+      try c.encode(refusals, forKey: .refusals)
+    }
+  }
+
+  public struct DeletePathsRefusal: Codable, Sendable {
+    public var path: String
+    public var reason: String
+
+    enum CodingKeys: String, CodingKey {
+      case path = "path"
+      case reason = "reason"
+    }
+
+    public init(path: String, reason: String) {
+      self.path = path
+      self.reason = reason
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(path, forKey: .path)
+      try c.encode(reason, forKey: .reason)
+    }
+  }
+
   public struct DependencyReport: Codable, Sendable {
     public var dependencies: [DependencyStatus]
     public var missingRequired: Double
@@ -15089,6 +15156,7 @@ extension ArgusProtocol {
     public var clearedReason: String?
     public var clearedAt: Double?
     public var supersededBy: String?
+    public var cleanupResult: ProposalCleanupResult?
     public var createdAt: Double
 
     enum CodingKeys: String, CodingKey {
@@ -15117,10 +15185,11 @@ extension ArgusProtocol {
       case clearedReason = "cleared_reason"
       case clearedAt = "cleared_at"
       case supersededBy = "superseded_by"
+      case cleanupResult = "cleanup_result"
       case createdAt = "created_at"
     }
 
-    public init(id: String, runId: String, automationId: String, title: String, summary: String, confidence: Double, rationale: String, recommendedAction: ProposalAction, cta: ProposalCta? = nil, sourceRef: ProposalSourceRef? = nil, repoRoot: String? = nil, status: ProposalStatus, sessionId: String? = nil, agentId: String? = nil, startStage: ProposalStartStage? = nil, startError: String? = nil, dismissedReason: String? = nil, resolvedNote: String? = nil, resolvedAt: Double? = nil, acceptedNote: String? = nil, revisionRequest: String? = nil, revisionRequestedAt: Double? = nil, clearedReason: String? = nil, clearedAt: Double? = nil, supersededBy: String? = nil, createdAt: Double) {
+    public init(id: String, runId: String, automationId: String, title: String, summary: String, confidence: Double, rationale: String, recommendedAction: ProposalAction, cta: ProposalCta? = nil, sourceRef: ProposalSourceRef? = nil, repoRoot: String? = nil, status: ProposalStatus, sessionId: String? = nil, agentId: String? = nil, startStage: ProposalStartStage? = nil, startError: String? = nil, dismissedReason: String? = nil, resolvedNote: String? = nil, resolvedAt: Double? = nil, acceptedNote: String? = nil, revisionRequest: String? = nil, revisionRequestedAt: Double? = nil, clearedReason: String? = nil, clearedAt: Double? = nil, supersededBy: String? = nil, cleanupResult: ProposalCleanupResult? = nil, createdAt: Double) {
       self.id = id
       self.runId = runId
       self.automationId = automationId
@@ -15146,6 +15215,7 @@ extension ArgusProtocol {
       self.clearedReason = clearedReason
       self.clearedAt = clearedAt
       self.supersededBy = supersededBy
+      self.cleanupResult = cleanupResult
       self.createdAt = createdAt
     }
 
@@ -15176,6 +15246,7 @@ extension ArgusProtocol {
       try c.encode(clearedReason, forKey: .clearedReason)
       try c.encode(clearedAt, forKey: .clearedAt)
       try c.encode(supersededBy, forKey: .supersededBy)
+      try c.encode(cleanupResult, forKey: .cleanupResult)
       try c.encode(createdAt, forKey: .createdAt)
     }
   }
@@ -15197,6 +15268,56 @@ extension ArgusProtocol {
     public static let startSession = ProposalAction(rawValue: "start_session")
   }
 
+  public struct ProposalCleanupResultFailedItem: Codable, Sendable {
+    public var path: String
+    public var error: String
+
+    enum CodingKeys: String, CodingKey {
+      case path = "path"
+      case error = "error"
+    }
+
+    public init(path: String, error: String) {
+      self.path = path
+      self.error = error
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(path, forKey: .path)
+      try c.encode(error, forKey: .error)
+    }
+  }
+
+  public struct ProposalCleanupResult: Codable, Sendable {
+    public var freedBytes: Double
+    public var deleted: [String]
+    public var missing: [String]
+    public var failed: [ProposalCleanupResultFailedItem]
+
+    enum CodingKeys: String, CodingKey {
+      case freedBytes = "freed_bytes"
+      case deleted = "deleted"
+      case missing = "missing"
+      case failed = "failed"
+    }
+
+    public init(freedBytes: Double, deleted: [String], missing: [String], failed: [ProposalCleanupResultFailedItem]) {
+      self.freedBytes = freedBytes
+      self.deleted = deleted
+      self.missing = missing
+      self.failed = failed
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(freedBytes, forKey: .freedBytes)
+      try c.encode(deleted, forKey: .deleted)
+      try c.encode(missing, forKey: .missing)
+      try c.encode(failed, forKey: .failed)
+    }
+  }
+
   public struct ProposalCta: Codable, Sendable {
     public var kind: ProposalCtaKind
     public var label: String
@@ -15204,6 +15325,7 @@ extension ArgusProtocol {
     public var branch: String?
     public var force: Bool
     public var sessionId: String?
+    public var paths: [String]?
 
     enum CodingKeys: String, CodingKey {
       case kind = "kind"
@@ -15212,15 +15334,17 @@ extension ArgusProtocol {
       case branch = "branch"
       case force = "force"
       case sessionId = "session_id"
+      case paths = "paths"
     }
 
-    public init(kind: ProposalCtaKind, label: String, url: String? = nil, branch: String? = nil, force: Bool, sessionId: String? = nil) {
+    public init(kind: ProposalCtaKind, label: String, url: String? = nil, branch: String? = nil, force: Bool, sessionId: String? = nil, paths: [String]? = nil) {
       self.kind = kind
       self.label = label
       self.url = url
       self.branch = branch
       self.force = force
       self.sessionId = sessionId
+      self.paths = paths
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -15231,6 +15355,7 @@ extension ArgusProtocol {
       try c.encode(branch, forKey: .branch)
       try c.encode(force, forKey: .force)
       try c.encode(sessionId, forKey: .sessionId)
+      try c.encode(paths, forKey: .paths)
     }
   }
 
@@ -15246,6 +15371,7 @@ extension ArgusProtocol {
     }
 
     public static let deleteBranch = ProposalCtaKind(rawValue: "delete_branch")
+    public static let deletePaths = ProposalCtaKind(rawValue: "delete_paths")
     public static let deleteSession = ProposalCtaKind(rawValue: "delete_session")
     public static let openUrl = ProposalCtaKind(rawValue: "open_url")
     public static let startSession = ProposalCtaKind(rawValue: "start_session")
@@ -18464,6 +18590,7 @@ extension ArgusProtocol {
     public var clearedReason: String?
     public var clearedAt: Double?
     public var supersededBy: String?
+    public var cleanupResult: ProposalCleanupResult?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -18491,9 +18618,10 @@ extension ArgusProtocol {
       case clearedReason = "cleared_reason"
       case clearedAt = "cleared_at"
       case supersededBy = "superseded_by"
+      case cleanupResult = "cleanup_result"
     }
 
-    public init(id: String, automationId: String, automationName: String, runId: String? = nil, title: String, summary: String, rationale: String, confidence: Double, cta: RemoteProposalCta? = nil, status: RemoteProposalStatus, project: String? = nil, sourceLabel: String? = nil, sourceUrl: String? = nil, sessionId: String? = nil, agentId: String? = nil, startStage: RemoteProposalStartStage? = nil, startError: String? = nil, createdAt: Double, acceptedNote: String? = nil, dismissedReason: String? = nil, resolvedNote: String? = nil, revisionRequest: String? = nil, clearedReason: String? = nil, clearedAt: Double? = nil, supersededBy: String? = nil) {
+    public init(id: String, automationId: String, automationName: String, runId: String? = nil, title: String, summary: String, rationale: String, confidence: Double, cta: RemoteProposalCta? = nil, status: RemoteProposalStatus, project: String? = nil, sourceLabel: String? = nil, sourceUrl: String? = nil, sessionId: String? = nil, agentId: String? = nil, startStage: RemoteProposalStartStage? = nil, startError: String? = nil, createdAt: Double, acceptedNote: String? = nil, dismissedReason: String? = nil, resolvedNote: String? = nil, revisionRequest: String? = nil, clearedReason: String? = nil, clearedAt: Double? = nil, supersededBy: String? = nil, cleanupResult: ProposalCleanupResult? = nil) {
       self.id = id
       self.automationId = automationId
       self.automationName = automationName
@@ -18519,6 +18647,7 @@ extension ArgusProtocol {
       self.clearedReason = clearedReason
       self.clearedAt = clearedAt
       self.supersededBy = supersededBy
+      self.cleanupResult = cleanupResult
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -18548,6 +18677,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(clearedReason, forKey: .clearedReason)
       try c.encodeIfPresent(clearedAt, forKey: .clearedAt)
       try c.encodeIfPresent(supersededBy, forKey: .supersededBy)
+      try c.encodeIfPresent(cleanupResult, forKey: .cleanupResult)
     }
   }
 
@@ -18563,6 +18693,7 @@ extension ArgusProtocol {
     }
 
     public static let deleteBranch = RemoteProposalCtaKind(rawValue: "delete_branch")
+    public static let deletePaths = RemoteProposalCtaKind(rawValue: "delete_paths")
     public static let deleteSession = RemoteProposalCtaKind(rawValue: "delete_session")
     public static let openUrl = RemoteProposalCtaKind(rawValue: "open_url")
     public static let startSession = RemoteProposalCtaKind(rawValue: "start_session")
@@ -18575,6 +18706,7 @@ extension ArgusProtocol {
     public var branch: String?
     public var force: Bool
     public var sessionId: String?
+    public var paths: [String]?
 
     enum CodingKeys: String, CodingKey {
       case kind = "kind"
@@ -18583,15 +18715,17 @@ extension ArgusProtocol {
       case branch = "branch"
       case force = "force"
       case sessionId = "session_id"
+      case paths = "paths"
     }
 
-    public init(kind: RemoteProposalCtaKind, label: String, url: String? = nil, branch: String? = nil, force: Bool, sessionId: String? = nil) {
+    public init(kind: RemoteProposalCtaKind, label: String, url: String? = nil, branch: String? = nil, force: Bool, sessionId: String? = nil, paths: [String]? = nil) {
       self.kind = kind
       self.label = label
       self.url = url
       self.branch = branch
       self.force = force
       self.sessionId = sessionId
+      self.paths = paths
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -18602,6 +18736,7 @@ extension ArgusProtocol {
       try c.encode(branch, forKey: .branch)
       try c.encode(force, forKey: .force)
       try c.encode(sessionId, forKey: .sessionId)
+      try c.encodeIfPresent(paths, forKey: .paths)
     }
   }
 

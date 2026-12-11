@@ -16,11 +16,12 @@ export type ProposalStatus = z.infer<typeof ProposalStatus>;
 
 /**
  * What the proposal's primary button does. `start_session` spins up a
- * worktree, `open_url` sends the user somewhere, and the two `delete_` kinds
+ * worktree, `open_url` sends the user somewhere, and the `delete_` kinds
  * carry out a cleanup — destructive, so always confirmed first.
  */
 export const ProposalCtaKind = z.enum([
   "delete_branch",
+  "delete_paths",
   "delete_session",
   "open_url",
   "start_session",
@@ -40,8 +41,43 @@ export const ProposalCta = z.object({
   force: z.boolean(),
   /** Session a `delete_session` retires. Its branch is left alone. */
   session_id: z.string().nullable(),
+  /** Files and folders a `delete_paths` removes, absolute or `~/`-prefixed. */
+  paths: z.array(z.string()).nullable(),
 });
 export type ProposalCta = z.infer<typeof ProposalCta>;
+
+/** What a `delete_paths` cleanup freed, kept on the proposal it resolved. */
+export const ProposalCleanupResult = z.object({
+  freed_bytes: z.number(),
+  deleted: z.array(z.string()),
+  /** Paths that were already gone when the button was pressed. */
+  missing: z.array(z.string()),
+  failed: z.array(z.object({ path: z.string(), error: z.string() })),
+});
+export type ProposalCleanupResult = z.infer<typeof ProposalCleanupResult>;
+
+/** One path of a `delete_paths` CTA, measured by the host just now. */
+export const DeletePathsEntry = z.object({
+  path: z.string(),
+  /** Null when it is already gone. */
+  bytes: z.number().nullable(),
+});
+export type DeletePathsEntry = z.infer<typeof DeletePathsEntry>;
+
+/** A path the host will not delete, and why. Any one blocks the whole action. */
+export const DeletePathsRefusal = z.object({
+  path: z.string(),
+  reason: z.string(),
+});
+export type DeletePathsRefusal = z.infer<typeof DeletePathsRefusal>;
+
+/** What pressing a `delete_paths` button would do, for its confirm sheet. */
+export const DeletePathsPreview = z.object({
+  entries: z.array(DeletePathsEntry),
+  total_bytes: z.number(),
+  refusals: z.array(DeletePathsRefusal),
+});
+export type DeletePathsPreview = z.infer<typeof DeletePathsPreview>;
 
 export const ProposalAction = z.enum([
   "ignore",
@@ -118,6 +154,8 @@ export const Proposal = z.object({
   cleared_at: z.number().nullable(),
   /** The proposal that replaced this one, for `superseded`. */
   superseded_by: z.string().nullable(),
+  /** What a `delete_paths` cleanup freed. Null for everything else. */
+  cleanup_result: ProposalCleanupResult.nullable(),
   created_at: z.number(),
 });
 export type Proposal = z.infer<typeof Proposal>;

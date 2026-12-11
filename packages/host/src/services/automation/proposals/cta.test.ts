@@ -11,6 +11,7 @@ function cta(patch: Partial<ProposalCta>): ProposalCta {
     branch: null,
     force: false,
     session_id: null,
+    paths: null,
     ...patch,
   };
 }

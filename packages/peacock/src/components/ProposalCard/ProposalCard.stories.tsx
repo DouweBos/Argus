@@ -127,6 +127,23 @@ export const Destructive: Story = {
   },
 };
 
+/** Deletes files: its own dialog lists them, so the card asks nothing inline. */
+export const DeletesPaths: Story = {
+  args: {
+    title: "Xcode's DerivedData has grown to 35.7 GB",
+    summary: "Nothing under it was touched in the last 30 days.",
+    confidence: 0.9,
+    primary: {
+      kind: "destroy",
+      label: "Delete DerivedData",
+      confirmsItself: true,
+      onClick: () => undefined,
+    },
+    onOpenSource: undefined,
+    sourceLabel: undefined,
+  },
+};
+
 /** Automations write markdown — code spans, lists and links all render. */
 export const MarkdownBody: Story = {
   args: {

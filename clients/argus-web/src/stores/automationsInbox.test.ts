@@ -91,6 +91,41 @@ describe("proposals store", () => {
     );
     expect(useProposalsStore.getState().error).toBeNull();
   });
+
+  it("measures a delete_paths cleanup, then deletes and lands the result", async () => {
+    const preview = {
+      entries: [{ path: "~/Library/Caches/pnpm", bytes: 4_210_000_000 }],
+      total_bytes: 4_210_000_000,
+      refusals: [],
+    };
+    const calls = fakeTransport({
+      "proposals.list": () => ({ proposals: [] }),
+      "proposals.cleanup_preview": () => preview,
+      "proposals.perform_cleanup": () => ({ proposal_id: "p1" }),
+      "proposals.get": () => ({ proposal: proposal("p1", "accepted") }),
+    });
+    const store = useProposalsStore.getState();
+    expect(await store.previewCleanup("p1")).toEqual(preview);
+    await store.deletePaths("p1");
+    expect(calls.map(([m]) => m)).toContain("proposals.perform_cleanup");
+    expect(useProposalsStore.getState().detailById.p1?.status).toBe(
+      "accepted",
+    );
+    expect(useProposalsStore.getState().busy).toEqual([]);
+  });
+
+  it("throws a refused delete to its dialog, not the banner", async () => {
+    fakeTransport({
+      "proposals.list": () => ({ proposals: [] }),
+      "proposals.perform_cleanup": () => {
+        throw new Error("~/Documents is a protected folder");
+      },
+    });
+    await expect(
+      useProposalsStore.getState().deletePaths("p1"),
+    ).rejects.toThrow("protected folder");
+    expect(useProposalsStore.getState().error).toBeNull();
+  });
 });
 
 describe("automations store", () => {

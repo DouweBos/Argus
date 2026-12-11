@@ -25,6 +25,8 @@ export interface ProposalCardAction {
   onClick: () => void;
   /** What the confirm step says it is about to do. Required for `destroy`. */
   confirm?: string;
+  /** A `destroy` that opens its own confirm, so the card skips its inline one. */
+  confirmsItself?: boolean;
 }
 
 export interface ProposalCardProps {
@@ -377,7 +379,7 @@ export function ProposalCard({
               disabled={busy}
               leading={<PrimaryIcon kind={primary.kind} />}
               onClick={() =>
-                primary.kind === "destroy"
+                primary.kind === "destroy" && !primary.confirmsItself
                   ? setConfirming(true)
                   : primary.onClick()
               }

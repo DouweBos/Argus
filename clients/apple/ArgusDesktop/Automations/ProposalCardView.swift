@@ -37,6 +37,7 @@ struct ProposalCardView: View {
           Task { if await inbox.dismiss(id: proposal.id, reason: reason) { afterDecision?() } }
         },
         cleanup: { Task { await inbox.cleanup(id: proposal.id) } },
+        previewCleanup: { try await inbox.previewCleanup(id: proposal.id) },
         openRun: linksRun
           ? { AutomationActions.openRun(model, automationId: proposal.automationId, runId: proposal.runId) }
           : nil,

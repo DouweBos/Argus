@@ -61,6 +61,16 @@
         GalleryStory("inbox/proposal", fixtures: fixtures, setup: loadSessions) {
           ProposalView(proposalId: "p-crash")
         },
+        GalleryStory("inbox/delete-paths") {
+          DeletePathsSheet(label: "Delete 35.7 GB", preview: GalleryFixtures.deletePathsPreview, load: {
+            GalleryFixtures.deletePathsPreview
+          }) {}.sheetSurface()
+        },
+        GalleryStory("inbox/delete-paths-refused") {
+          DeletePathsSheet(label: "Delete 35.7 GB", preview: GalleryFixtures.deletePathsRefused, load: {
+            GalleryFixtures.deletePathsRefused
+          }) {}.sheetSurface()
+        },
         GalleryStory("notifications", setup: { GalleryFixtures.notifications(into: $0.app.notifications) }) {
           WarningsView()
         },

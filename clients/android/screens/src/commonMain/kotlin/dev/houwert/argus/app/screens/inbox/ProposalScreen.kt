@@ -120,6 +120,8 @@ fun DecidableProposalCard(proposal: RemoteProposal, modifier: Modifier = Modifie
       resolve = { note -> act { proposals.resolve(id, note) } },
       dismiss = { reason -> act { proposals.dismiss(id, reason) } },
       cleanup = { act { proposals.performCleanup(id) } },
+      previewCleanup = { proposals.previewCleanup(id) },
+      deletePaths = { proposals.performCleanup(id, inline = true).also { proposals.load(id) } },
       openRun = if (inRun) null else origin?.let { link -> { router.push(link.route) } },
       openDetails = if (inRun) ({ router.push(Route.Proposal(id)) }) else null,
       openRunLabel = origin?.label ?: "View run",

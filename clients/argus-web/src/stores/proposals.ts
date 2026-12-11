@@ -5,7 +5,10 @@
  * reason is what calibrates the automation.
  */
 
-import type { RemoteProposal } from "@argus/remote-protocol";
+import type {
+  DeletePathsPreview,
+  RemoteProposal,
+} from "@argus/remote-protocol";
 import { create } from "zustand";
 import {
   describeError,
@@ -49,6 +52,10 @@ interface ProposalsState {
   /** Whether a run started now; a note the next run picks up is as good. */
   requestRevision: (id: string, note: string) => Promise<boolean | null>;
   performCleanup: (id: string) => Promise<boolean>;
+  /** What a `delete_paths` button would delete now; deletes nothing. Throws the host's reason. */
+  previewCleanup: (id: string) => Promise<DeletePathsPreview>;
+  /** A `delete_paths` cleanup: throws the host's reason so its dialog can show it. */
+  deletePaths: (id: string) => Promise<void>;
   clearError: () => void;
 }
 
@@ -272,6 +279,33 @@ export const useProposalsStore = create<ProposalsState>()((set, get) => {
         set({ error: `Couldn't run that cleanup — ${describeError(err)}` });
 
         return false;
+      } finally {
+        set((s) => ({ busy: s.busy.filter((b) => b !== id) }));
+        void get()
+          .refresh({ background: true })
+          .catch(() => {});
+      }
+    },
+
+    previewCleanup: async (id) => {
+      const t = currentTransport();
+      if (!t) {
+        throw new Error("Not connected to a computer.");
+      }
+
+      return request(t, "proposals.cleanup_preview", { proposal_id: id });
+    },
+
+    deletePaths: async (id) => {
+      const t = currentTransport();
+      if (!t) {
+        throw new Error("Not connected to a computer.");
+      }
+      set((s) => ({ busy: [...s.busy, id] }));
+      try {
+        await request(t, "proposals.perform_cleanup", { proposal_id: id });
+        capture("web_proposal_handled", { action: "cleanup" });
+        await get().loadProposal(id);
       } finally {
         set((s) => ({ busy: s.busy.filter((b) => b !== id) }));
         void get()

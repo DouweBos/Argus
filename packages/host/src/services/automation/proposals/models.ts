@@ -1,3 +1,5 @@
+import type { ProposalCleanupResult } from "@argus/remote-protocol";
+
 /**
  * Proposals — the unit Argus puts in front of you.
  *
@@ -12,6 +14,8 @@
  * so an inbox nobody emptied does not fill up with the same thing daily.
  */
 
+export type { ProposalCleanupResult };
+
 export type ProposalStatus =
   | "accepted"
   | "auto_started"
@@ -24,12 +28,13 @@ export type ProposalStatus =
 
 /**
  * What the proposal's primary button does. `start_session` spins up a
- * worktree; `open_url` sends the user somewhere; the two `delete_` kinds
- * carry out the cleanup the run argued for, which is destructive and so is
- * always confirmed before it runs.
+ * worktree; `open_url` sends the user somewhere; the `delete_` kinds carry
+ * out the cleanup the run argued for, which is destructive and so is always
+ * confirmed before it runs.
  */
 export type ProposalCtaKind =
   | "delete_branch"
+  | "delete_paths"
   | "delete_session"
   | "open_url"
   | "start_session";
@@ -53,6 +58,8 @@ export interface ProposalCta {
   force: boolean;
   /** Session a `delete_session` retires. Its branch is left alone. */
   session_id: string | null;
+  /** What a `delete_paths` removes, as the run wrote them (absolute or `~/`). */
+  paths: string[] | null;
 }
 
 export type ProposalAction =
@@ -122,6 +129,8 @@ export interface Proposal {
   cleared_at: number | null;
   /** The proposal that replaced this one, for `superseded`. */
   superseded_by: string | null;
+  /** What a `delete_paths` cleanup freed. Null for everything else. */
+  cleanup_result: ProposalCleanupResult | null;
   created_at: number;
 }
 
@@ -156,4 +165,5 @@ export interface ProposalCtaInput {
   branch?: string | null;
   force?: boolean;
   session_id?: string | null;
+  paths?: string[] | null;
 }

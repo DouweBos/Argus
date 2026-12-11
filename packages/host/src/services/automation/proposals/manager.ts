@@ -34,6 +34,7 @@ function cache(): Proposal[] {
       cleared_reason: p.cleared_reason ?? null,
       cleared_at: p.cleared_at ?? null,
       superseded_by: p.superseded_by ?? null,
+      cleanup_result: p.cleanup_result ?? null,
       accepted_note: p.accepted_note ?? null,
       revision_request: p.revision_request ?? null,
       revision_requested_at: p.revision_requested_at ?? null,
@@ -128,6 +129,7 @@ export function createProposal(input: CreateProposalInput): Proposal {
     cleared_reason: null,
     cleared_at: null,
     superseded_by: null,
+    cleanup_result: null,
     created_at: Date.now(),
   };
 

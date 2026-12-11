@@ -265,6 +265,14 @@ public final class ProposalsStore {
     await refresh()
   }
 
+  /// What a `delete_paths` button would delete now, measured by the host.
+  public func previewCleanup(id: String) async throws -> ArgusProtocol.DeletePathsPreview {
+    guard let backend = host.backend else { throw Transport.TransportError.notReady }
+    struct Params: Encodable { let proposal_id: String }
+    return try await backend.request(
+      .proposalsCleanupPreview, Params(proposal_id: id), as: ArgusProtocol.DeletePathsPreview.self)
+  }
+
   public func performCleanup(id: String) async {
     guard let backend = host.backend else { return }
     busy.insert(id)

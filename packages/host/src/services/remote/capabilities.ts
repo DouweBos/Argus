@@ -467,6 +467,7 @@ import {
   acceptRemoteProposal,
   dismissRemoteProposal,
   performRemoteProposalCleanup,
+  previewRemoteProposalCleanup,
   remoteProposal,
   remoteProposals,
   requestRemoteProposalRevision,
@@ -3609,6 +3610,14 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     // Deleting a branch or a worktree is not recoverable, so it is gated the
     // same way starting one is: never a monitor, never a huddle guest.
     return control(() => performRemoteProposalCleanup(proposal_id));
+  },
+  "proposals.cleanup_preview": async (params) => {
+    const { proposal_id } = parse("proposals.cleanup_preview", params);
+    if (!remoteProposal(proposal_id)) {
+      throw new GatewayError("not_found", `no proposal ${proposal_id}`);
+    }
+
+    return previewRemoteProposalCleanup(proposal_id);
   },
   "proposals.resolve": async (params) => {
     const { proposal_id, note } = parse("proposals.resolve", params);

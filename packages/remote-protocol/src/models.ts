@@ -6,6 +6,7 @@
  */
 
 import { z } from "zod";
+import { ProposalCleanupResult } from "./models/automations/proposals";
 import { DesignRef, LinkedIssue } from "./models/integrations";
 import { RunnerIcon } from "./models/llm";
 import { ProjectColor, ProjectFolderIcon } from "./models/projectLook";
@@ -1356,6 +1357,7 @@ export type RemoteRunFeedback = z.infer<typeof RemoteRunFeedback>;
 export const RemoteProposalCta = z.object({
   kind: z.enum([
     "delete_branch",
+    "delete_paths",
     "delete_session",
     "open_url",
     "start_session",
@@ -1370,6 +1372,8 @@ export const RemoteProposalCta = z.object({
   force: z.boolean(),
   /** Session a `delete_session` retires. */
   session_id: z.string().nullable(),
+  /** What a `delete_paths` removes. Optional so an older host's CTAs parse. */
+  paths: z.array(z.string()).nullable().optional(),
 });
 export type RemoteProposalCta = z.infer<typeof RemoteProposalCta>;
 
@@ -1434,5 +1438,7 @@ export const RemoteProposal = z.object({
   /** When a later run superseded or withdrew it; the inbox lists it for a day. */
   cleared_at: z.number().nullable().optional(),
   superseded_by: z.string().nullable().optional(),
+  /** What a `delete_paths` cleanup freed. */
+  cleanup_result: ProposalCleanupResult.nullable().optional(),
 });
 export type RemoteProposal = z.infer<typeof RemoteProposal>;

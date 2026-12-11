@@ -10,6 +10,7 @@ import {
   AutomationWebhookInfo,
   AutomationWebhookSecret,
   CreateAutomationInput,
+  DeletePathsPreview,
   GateLogEntry,
   Proposal,
   ProposalStatus,
@@ -195,6 +196,12 @@ export const AUTOMATION_COMMANDS = {
     tier: "admin",
     params: ById.extend({ note: z.string() }),
     result: RequestRevisionResult,
+  },
+  /** Re-measures a `delete_paths` CTA and runs its safety checks. Deletes nothing. */
+  proposal_cleanup_preview: {
+    tier: "admin",
+    params: ById,
+    result: DeletePathsPreview,
   },
   /** Carries out a cleanup CTA. Destructive; the caller confirms first. */
   proposal_perform_cleanup: { tier: "admin", params: ById, result: Proposal },

@@ -888,6 +888,12 @@ export interface EventMap {
   proposal_start_failed: {
     stage: "creating_worktree" | "setting_up" | "starting_agent";
   };
+  /** A `delete_paths` proposal's button was pressed and confirmed. */
+  proposal_paths_deleted: {
+    outcome: "deleted" | "failed" | "partial" | "refused";
+    paths_bucket: "0" | "1" | "2-5" | "6+";
+    freed_bucket: "<1gb" | "0" | "1-10gb" | "10-100gb" | "100gb+";
+  };
   pull_request_reviewed: {
     event: "approve" | "comment" | "request_changes";
     host: "github" | "gitlab";

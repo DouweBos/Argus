@@ -2529,6 +2529,11 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class ProposalCleanupPreviewParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
   data class ProposalDismissParams(
     @SerialName("id") val id: String,
     @SerialName("reason") val reason: String? = null,
@@ -4385,6 +4390,8 @@ object Commands {
   object ProbeWorktreeLocation : RemoteCommand<CommandsTypes.ProbeWorktreeLocationParams, WorktreeLocationProbe>("probe_worktree_location", "admin", serializer(), serializer())
 
   object ProposalAccept : RemoteCommand<CommandsTypes.ProposalAcceptParams, AcceptProposalResult>("proposal_accept", "admin", serializer(), serializer())
+
+  object ProposalCleanupPreview : RemoteCommand<CommandsTypes.ProposalCleanupPreviewParams, DeletePathsPreview>("proposal_cleanup_preview", "admin", serializer(), serializer())
 
   object ProposalDismiss : RemoteCommand<CommandsTypes.ProposalDismissParams, Proposal>("proposal_dismiss", "admin", serializer(), serializer())
 

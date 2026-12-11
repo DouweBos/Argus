@@ -836,6 +836,7 @@ public struct RemoteAutomationRunDetail: Codable, Sendable {
 public struct RemoteProposalCta: Codable, Hashable, Sendable {
   public enum Kind: String, Codable, Sendable {
     case deleteBranch = "delete_branch"
+    case deletePaths = "delete_paths"
     case deleteSession = "delete_session"
     case openUrl = "open_url"
     case startSession = "start_session"
@@ -853,13 +854,40 @@ public struct RemoteProposalCta: Codable, Hashable, Sendable {
   /// Decoding it as required fails the whole inbox on one such proposal.
   private var forceFlag: Bool?
   public var sessionId: String?
+  /// What a `delete_paths` removes, as the run wrote them.
+  public var paths: [String]?
 
   public var force: Bool { forceFlag ?? false }
 
   enum CodingKeys: String, CodingKey {
-    case kind, label, url, branch
+    case kind, label, url, branch, paths
     case forceFlag = "force"
     case sessionId = "session_id"
+  }
+}
+
+/// What a `delete_paths` cleanup freed, and any path that would not go.
+public struct RemoteProposalCleanupResult: Codable, Hashable, Sendable {
+  public struct Failure: Codable, Hashable, Sendable {
+    public var path: String
+    public var error: String
+  }
+
+  public var freedBytes: Double
+  public var deleted: [String]
+  public var missing: [String]
+  public var failed: [Failure]
+
+  public init(freedBytes: Double, deleted: [String], missing: [String], failed: [Failure]) {
+    self.freedBytes = freedBytes
+    self.deleted = deleted
+    self.missing = missing
+    self.failed = failed
+  }
+
+  enum CodingKeys: String, CodingKey {
+    case deleted, missing, failed
+    case freedBytes = "freed_bytes"
   }
 }
 
@@ -917,6 +945,8 @@ public struct RemoteProposal: Codable, Hashable, Sendable, Identifiable {
   public var clearedReason: String?
   public var clearedAt: Double?
   public var supersededBy: String?
+  /// What a `delete_paths` cleanup freed.
+  public var cleanupResult: RemoteProposalCleanupResult?
 
   enum CodingKeys: String, CodingKey {
     case id, title, summary, rationale, confidence, cta, status, project
@@ -937,6 +967,7 @@ public struct RemoteProposal: Codable, Hashable, Sendable, Identifiable {
     case clearedReason = "cleared_reason"
     case clearedAt = "cleared_at"
     case supersededBy = "superseded_by"
+    case cleanupResult = "cleanup_result"
   }
 }
 

@@ -7,6 +7,8 @@ public struct ProposalCardContent {
   public enum Cta {
     case start(label: String)
     case cleanup(label: String, deletesSession: Bool, branch: String?, force: Bool)
+    /// Confirmed in a sheet that lists every path with its size, measured on open.
+    case deletePaths(label: String)
     case open(label: String, url: URL)
   }
 
@@ -27,6 +29,8 @@ public struct ProposalCardContent {
   public var startStage: String?
   public var startError: String?
   public var isPending: Bool
+  /// What a finished `delete_paths` freed.
+  public var cleanupResult: String?
 
   public init(_ proposal: RemoteProposal, projectKey: String? = nil) {
     title = proposal.title
@@ -45,6 +49,11 @@ public struct ProposalCardContent {
     startStage = proposal.startStage?.rawValue
     startError = proposal.startError
     isPending = proposal.status == .pending
+    cleanupResult = proposal.cleanupResult.map {
+      DeletePathsText.result(
+        freedBytes: $0.freedBytes, deleted: $0.deleted.count, missing: $0.missing.count,
+        failed: $0.failed.map { ($0.path, $0.error) })
+    }
   }
 
   /// The catalog's proposal carries no automation name; the caller resolves it.
@@ -68,6 +77,11 @@ public struct ProposalCardContent {
     startStage = proposal.startStage?.rawValue
     startError = proposal.startError
     isPending = proposal.status == .pending
+    cleanupResult = proposal.cleanupResult.map {
+      DeletePathsText.result(
+        freedBytes: $0.freedBytes, deleted: $0.deleted.count, missing: $0.missing.count,
+        failed: $0.failed.map { ($0.path, $0.error) })
+    }
   }
 
   /// Both wire shapes share the raw values.
@@ -76,6 +90,7 @@ public struct ProposalCardContent {
     case "start_session": .start(label: label)
     case "delete_branch": .cleanup(label: label, deletesSession: false, branch: branch, force: force)
     case "delete_session": .cleanup(label: label, deletesSession: true, branch: branch, force: force)
+    case "delete_paths": .deletePaths(label: label)
     default: url.flatMap(URL.init(string:)).map { .open(label: label, url: $0) }
     }
   }
@@ -88,6 +103,8 @@ public struct ProposalCardActions {
   public var resolve: (_ note: String?) -> Void
   public var dismiss: (_ reason: String?) -> Void
   public var cleanup: () -> Void
+  /// Measures a `delete_paths` CTA for its confirm sheet.
+  public var previewCleanup: (() async throws -> ArgusProtocol.DeletePathsPreview)?
   /// Nil when nobody said which run raised it.
   public var openRun: (() -> Void)?
   /// The proposal's own page; nil when the card already is it.
@@ -96,6 +113,7 @@ public struct ProposalCardActions {
   public init(
     start: @escaping (String?) -> Void, requestRevision: @escaping (String) -> Void,
     resolve: @escaping (String?) -> Void, dismiss: @escaping (String?) -> Void, cleanup: @escaping () -> Void,
+    previewCleanup: (() async throws -> ArgusProtocol.DeletePathsPreview)? = nil,
     openRun: (() -> Void)? = nil, openDetails: (() -> Void)? = nil
   ) {
     self.start = start
@@ -103,6 +121,7 @@ public struct ProposalCardActions {
     self.resolve = resolve
     self.dismiss = dismiss
     self.cleanup = cleanup
+    self.previewCleanup = previewCleanup
     self.openRun = openRun
     self.openDetails = openDetails
   }
@@ -129,6 +148,7 @@ public struct ProposalCard: View {
   @State private var compose: Compose?
   @State private var text = ""
   @State private var confirmingCleanup = false
+  @State private var confirmingPaths = false
   @FocusState private var composing: Bool
 
   public init(
@@ -202,6 +222,7 @@ public struct ProposalCard: View {
         Banner(text: revision, tone: .accent, title: "You asked for a revision")
       }
       if let decided { Banner(text: decided, tone: .muted) }
+      if let freed = content.cleanupResult { Banner(text: freed, tone: .success, wraps: true) }
       if starting {
         HStack(spacing: 8) {
           ProgressView().controlSize(.small)
@@ -219,6 +240,16 @@ public struct ProposalCard: View {
       Button("Cancel", role: .cancel) {}
     } message: {
       Text(cleanupWarning)
+    }
+    .argusSheet(isPresented: $confirmingPaths) { pathsSheet }
+  }
+
+  @ViewBuilder private var pathsSheet: some View {
+    if case .deletePaths(let label) = content.cta, let load = actions.previewCleanup {
+      DeletePathsSheet(label: label, load: load, confirm: actions.cleanup)
+        #if os(macOS)
+          .frame(minWidth: 560, idealWidth: 640, minHeight: 360, idealHeight: 460)
+        #endif
     }
   }
 
@@ -287,6 +318,8 @@ public struct ProposalCard: View {
         Button("Start with Note") { begin(.startNote) }
       case .cleanup(let label, _, _, _):
         Button(label) { confirmingCleanup = true }
+      case .deletePaths(let label):
+        Button(label) { confirmingPaths = true }.disabled(actions.previewCleanup == nil)
       case .open(let label, let url):
         Button(label) { openURL(url) }.buttonStyle(.borderedProminent)
       case nil:
@@ -317,6 +350,9 @@ public struct ProposalCard: View {
         ) { actions.start(nil) }
       case .cleanup(let label, _, _, _):
         Btn(label: label, tone: .danger, small: true) { confirmingCleanup = true }
+      case .deletePaths(let label):
+        Btn(label: label, tone: .danger, small: true, icon: Icon.trash) { confirmingPaths = true }
+          .disabled(actions.previewCleanup == nil)
       case .open(let label, let url):
         Btn(label: label, tone: .secondary, small: true) { openURL(url) }
       case nil:

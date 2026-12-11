@@ -24,6 +24,7 @@ function cta(
     branch: null,
     force: false,
     session_id: null,
+    paths: null,
     ...patch,
   };
 }
@@ -57,6 +58,14 @@ export function resolveCta(
 
       return sessionId
         ? cta({ kind: input.kind, label, session_id: sessionId })
+        : null;
+    }
+    case "delete_paths": {
+      const paths = (input.paths ?? []).map((p) => p.trim()).filter(Boolean);
+
+      // Safety is checked when the button is pressed, against the disk as it is then.
+      return paths.length > 0
+        ? cta({ kind: input.kind, label, paths: [...new Set(paths)] })
         : null;
     }
     case "open_url": {

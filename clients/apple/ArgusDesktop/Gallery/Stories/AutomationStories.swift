@@ -146,6 +146,16 @@
         GalleryStory("inbox/proposal", size: screen, chrome: true, fixtures: fixtures, setup: attachModel) {
           ProposalScreen(proposalId: "p-crash")
         },
+        GalleryStory("inbox/delete-paths", size: CGSize(width: 640, height: 460)) {
+          DeletePathsSheet(label: "Delete 35.7 GB", preview: GalleryFixtures.deletePathsPreview, load: {
+            GalleryFixtures.deletePathsPreview
+          }) {}.sheetSurface()
+        },
+        GalleryStory("inbox/delete-paths-refused", size: CGSize(width: 640, height: 460)) {
+          DeletePathsSheet(label: "Delete 35.7 GB", preview: GalleryFixtures.deletePathsRefused, load: {
+            GalleryFixtures.deletePathsRefused
+          }) {}.sheetSurface()
+        },
         GalleryStory(
           "notifications", size: CGSize(width: 900, height: 480), chrome: true,
           setup: { GalleryFixtures.notifications(into: $0.model.notificationsLog) }

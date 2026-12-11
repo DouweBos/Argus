@@ -62,6 +62,7 @@ export function decidedNote(
 
 /** The one thing a proposal's primary button does, before anyone wires it. */
 export type ProposalPrimary =
+  | { kind: "delete_paths"; label: string }
   | { kind: "destroy"; label: string; confirm: string }
   | { kind: "open"; label: string; url: string }
   | { kind: "start"; label: string };
@@ -98,6 +99,9 @@ export function proposalPrimary(
         confirm:
           "The worktree and anything uncommitted in it are deleted. The branch is left alone.",
       };
+    case "delete_paths":
+      // Its confirm lists every path with the host's fresh measurement.
+      return { kind: "delete_paths", label: cta.label };
     case "open_url":
       return cta.url ? { kind: "open", label: cta.label, url: cta.url } : null;
   }

@@ -7010,6 +7010,23 @@ extension ArgusProtocol {
       }
     }
 
+    public struct ProposalsCleanupPreviewParams: Codable, Sendable {
+      public var proposalId: String
+
+      enum CodingKeys: String, CodingKey {
+        case proposalId = "proposal_id"
+      }
+
+      public init(proposalId: String) {
+        self.proposalId = proposalId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(proposalId, forKey: .proposalId)
+      }
+    }
+
     public struct ProposalsDismissParams: Codable, Sendable {
       public var proposalId: String
       public var reason: String?
@@ -12921,6 +12938,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.ProposalsAcceptParams
       public typealias Result = ArgusProtocol.MethodsTypes.ProposalsAcceptResult
       public static let name = "proposals.accept"
+    }
+
+    public enum ProposalsCleanupPreview: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ProposalsCleanupPreviewParams
+      public typealias Result = ArgusProtocol.DeletePathsPreview
+      public static let name = "proposals.cleanup_preview"
     }
 
     public enum ProposalsDismiss: RemoteCommand {

@@ -250,6 +250,7 @@ public enum RemoteMethod: String, Codable, Sendable {
   case proposalsDismiss = "proposals.dismiss"
   case proposalsResolve = "proposals.resolve"
   case proposalsPerformCleanup = "proposals.perform_cleanup"
+  case proposalsCleanupPreview = "proposals.cleanup_preview"
   case proposalsGet = "proposals.get"
   case proposalsRequestRevision = "proposals.request_revision"
 

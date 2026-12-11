@@ -2194,6 +2194,11 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class ProposalsCleanupPreviewParams(
+    @SerialName("proposal_id") val proposalId: String,
+  )
+
+  @Serializable
   data class ProposalsDismissParams(
     @SerialName("proposal_id") val proposalId: String,
     @SerialName("reason") val reason: String? = null,
@@ -4052,6 +4057,8 @@ object Methods {
   object ProjectsSetFolderAppearance : RemoteCommand<MethodsTypes.ProjectsSetFolderAppearanceParams, MethodsTypes.ProjectsSetFolderAppearanceResult>("projects.set_folder_appearance", "control", serializer(), serializer())
 
   object ProposalsAccept : RemoteCommand<MethodsTypes.ProposalsAcceptParams, MethodsTypes.ProposalsAcceptResult>("proposals.accept", "control", serializer(), serializer())
+
+  object ProposalsCleanupPreview : RemoteCommand<MethodsTypes.ProposalsCleanupPreviewParams, DeletePathsPreview>("proposals.cleanup_preview", "control", serializer(), serializer())
 
   object ProposalsDismiss : RemoteCommand<MethodsTypes.ProposalsDismissParams, MethodsTypes.ProposalsDismissResult>("proposals.dismiss", "control", serializer(), serializer())
 
