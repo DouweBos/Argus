@@ -69,6 +69,14 @@ class MarkdownBlockTest {
     )
   }
 
+  @Test fun orderedListKeepsTheAgentsNumberingAcrossHeadings() {
+    val blocks = MarkdownBlock.parse("## Fix\n1. a\n2. b\n## More\n3. c\n- x\n4. d")
+    assertEquals(MarkdownBlock.ListBlock(listOf("a", "b"), ordered = true, start = 1), blocks[1])
+    assertEquals(MarkdownBlock.ListBlock(listOf("c"), ordered = true, start = 3), blocks[3])
+    assertEquals(MarkdownBlock.ListBlock(listOf("x"), ordered = false), blocks[4])
+    assertEquals(MarkdownBlock.ListBlock(listOf("d"), ordered = true, start = 4), blocks[5])
+  }
+
   @Test fun orderedAndUnorderedListsDontMerge() {
     assertEquals(
       listOf(

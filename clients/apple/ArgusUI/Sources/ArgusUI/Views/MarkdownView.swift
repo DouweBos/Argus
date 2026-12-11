@@ -70,7 +70,7 @@ public struct MarkdownView: View {
         inline(text).font(.scaled(size: baseSize))
       }
       .fixedSize(horizontal: false, vertical: true)
-    case .list(let items, let ordered):
+    case .list(let items, let ordered, let start):
       VStack(alignment: .leading, spacing: 4) {
         ForEach(Array(items.enumerated()), id: \.offset) { index, item in
           HStack(alignment: .top, spacing: 6) {
@@ -81,7 +81,7 @@ public struct MarkdownView: View {
                 .accessibilityLabel(task.checked ? "Done" : "To do")
               inline(task.text).font(.scaled(size: baseSize))
             } else {
-              Text(ordered ? "\(index + 1)." : "•")
+              Text(ordered ? "\(start + index)." : "•")
                 .font(.scaled(size: baseSize))
                 .foregroundStyle(theme.textMuted)
               inline(item).font(.scaled(size: baseSize))

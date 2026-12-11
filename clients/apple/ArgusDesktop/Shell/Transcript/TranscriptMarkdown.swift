@@ -120,11 +120,11 @@ enum TranscriptMarkdown {
         [.transcriptBlock: TranscriptBlock.quote.rawValue, .foregroundColor: TranscriptStyle.secondary],
         range: NSRange(location: 0, length: out.length))
       return out
-    case .list(let items, let ordered):
+    case .list(let items, let ordered, let start):
       let out = NSMutableAttributedString()
       for (index, item) in items.enumerated() {
         if index > 0 { out.append(NSAttributedString(string: "\n")) }
-        let marker = ordered ? "\(index + 1)." : "•"
+        let marker = ordered ? "\(start + index)." : "•"
         let line = NSMutableAttributedString(
           string: "\(marker)\t",
           attributes: [.font: TranscriptStyle.body, .foregroundColor: TranscriptStyle.secondary])

@@ -64,7 +64,7 @@ fun LinearMarkdown(text: String, onLink: (String) -> Unit, modifier: Modifier = 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
               block.items.forEachIndexed { index, item ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                  Text(if (block.ordered) "${index + 1}." else "•", color = theme.textMuted, style = argusFont(baseSize))
+                  Text(if (block.ordered) "${block.start + index}." else "•", color = theme.textMuted, style = argusFont(baseSize))
                   Text(inline(item), color = theme.text, style = argusFont(baseSize))
                 }
               }

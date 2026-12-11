@@ -108,7 +108,7 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier, baseSize: Int = 15
                   )
                   Text(inline(task.text), color = theme.text, style = argusFont(baseSize), inlineContent = entityPillContent)
                 } else {
-                  Text(if (block.ordered) "${index + 1}." else "•", color = theme.textMuted, style = argusFont(baseSize))
+                  Text(if (block.ordered) "${block.start + index}." else "•", color = theme.textMuted, style = argusFont(baseSize))
                   Text(inline(item), color = theme.text, style = argusFont(baseSize), inlineContent = entityPillContent)
                 }
               }

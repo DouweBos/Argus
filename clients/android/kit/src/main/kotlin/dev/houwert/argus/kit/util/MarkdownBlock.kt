@@ -9,7 +9,8 @@ sealed interface MarkdownBlock {
   data class Paragraph(val text: String) : MarkdownBlock
   data class Code(val language: String?, val body: String) : MarkdownBlock
   data class Quote(val text: String) : MarkdownBlock
-  data class ListBlock(val items: List<String>, val ordered: Boolean) : MarkdownBlock
+  /** [start] is the first item's own number: agents refer back to it, so it's never renumbered from 1. */
+  data class ListBlock(val items: List<String>, val ordered: Boolean, val start: Int = 1) : MarkdownBlock
   data class Table(val columns: List<String>, val rows: List<List<String>>) : MarkdownBlock
   data object Rule : MarkdownBlock
 
@@ -18,7 +19,7 @@ sealed interface MarkdownBlock {
     private val trimmedItemStart = Regex("""^([-*+]|\d+[.)])\s+""")
     private val heading = Regex("""^(#{1,6})\s+(.*)$""")
     private val bullet = Regex("""^[-*+]\s+(.*)$""")
-    private val numbered = Regex("""^\d+[.)]\s+(.*)$""")
+    private val numbered = Regex("""^(\d+)[.)]\s+(.*)$""")
 
     /** `|---|:--:|` and friends: the row that turns pipes into a table. */
     fun isTableSeparator(line: String): Boolean {
@@ -39,6 +40,7 @@ sealed interface MarkdownBlock {
       val paragraph = mutableListOf<String>()
       val listItems = mutableListOf<String>()
       var listOrdered = false
+      var listStart = 1
       val quote = mutableListOf<String>()
 
       fun flushParagraph() {
@@ -48,8 +50,9 @@ sealed interface MarkdownBlock {
       }
       fun flushList() {
         if (listItems.isEmpty()) return
-        blocks.add(ListBlock(listItems.toList(), listOrdered))
+        blocks.add(ListBlock(listItems.toList(), listOrdered, listStart))
         listItems.clear()
+        listStart = 1
       }
       fun flushQuote() {
         if (quote.isEmpty()) return
@@ -151,8 +154,9 @@ sealed interface MarkdownBlock {
           flushParagraph()
           flushQuote()
           if (listItems.isNotEmpty() && !listOrdered) flushList()
+          if (listItems.isEmpty()) listStart = match.groupValues[1].toIntOrNull() ?: 1
           listOrdered = true
-          listItems.add(match.groupValues[1])
+          listItems.add(match.groupValues[2])
           continue
         }
 

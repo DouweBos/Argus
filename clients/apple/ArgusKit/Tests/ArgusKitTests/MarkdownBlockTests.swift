@@ -100,14 +100,23 @@ struct MarkdownBlockTests {
   func lists() {
     let blocks = MarkdownBlock.parse("- one\n- two\n\n1. first\n2. second")
     #expect(blocks.count == 2)
-    guard case .list(let bullets, false) = blocks[0],
-      case .list(let numbered, true) = blocks[1]
+    guard case .list(let bullets, false, _) = blocks[0],
+      case .list(let numbered, true, _) = blocks[1]
     else {
       Issue.record("expected an unordered then an ordered list, got \(blocks)")
       return
     }
     #expect(bullets == ["one", "two"])
     #expect(numbered == ["first", "second"])
+  }
+
+  @Test("an ordered list keeps the agent's numbering across headings")
+  func orderedListStart() {
+    let blocks = MarkdownBlock.parse("## Fix\n1. a\n2. b\n## More\n3. c\n- x\n4. d")
+    #expect(blocks[1] == .list(items: ["a", "b"], ordered: true, start: 1))
+    #expect(blocks[3] == .list(items: ["c"], ordered: true, start: 3))
+    #expect(blocks[4] == .list(items: ["x"], ordered: false))
+    #expect(blocks[5] == .list(items: ["d"], ordered: true, start: 4))
   }
 
   @Test("an unclosed fence still yields its body")
@@ -135,7 +144,7 @@ struct MarkdownBlockTests {
       All done.
       """)
     #expect(blocks.count == 2)
-    guard case .list(let items, let ordered) = blocks[0] else {
+    guard case .list(let items, let ordered, _) = blocks[0] else {
       Issue.record("expected a list, got \(blocks)")
       return
     }

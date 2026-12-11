@@ -8,7 +8,8 @@ public enum MarkdownBlock: Equatable, Sendable {
   case paragraph(String)
   case code(language: String?, body: String)
   case quote(String)
-  case list(items: [String], ordered: Bool)
+  /// `start` is the first item's own number: agents refer back to it, so it's never renumbered from 1.
+  case list(items: [String], ordered: Bool, start: Int = 1)
   case table(columns: [String], rows: [[String]])
   case rule
 
@@ -35,6 +36,7 @@ public enum MarkdownBlock: Equatable, Sendable {
     var paragraph: [String] = []
     var listItems: [String] = []
     var listOrdered = false
+    var listStart = 1
     var quote: [String] = []
 
     func flushParagraph() {
@@ -44,8 +46,9 @@ public enum MarkdownBlock: Equatable, Sendable {
     }
     func flushList() {
       guard !listItems.isEmpty else { return }
-      blocks.append(.list(items: listItems, ordered: listOrdered))
+      blocks.append(.list(items: listItems, ordered: listOrdered, start: listStart))
       listItems = []
+      listStart = 1
     }
     func flushQuote() {
       guard !quote.isEmpty else { return }
@@ -150,12 +153,13 @@ public enum MarkdownBlock: Equatable, Sendable {
         listItems.append(String(match.1))
         continue
       }
-      if let match = trimmed.firstMatch(of: /^\d+[.)]\s+(.*)$/) {
+      if let match = trimmed.firstMatch(of: /^(\d+)[.)]\s+(.*)$/) {
         flushParagraph()
         flushQuote()
         if !listItems.isEmpty && !listOrdered { flushList() }
+        if listItems.isEmpty { listStart = Int(match.1) ?? 1 }
         listOrdered = true
-        listItems.append(String(match.1))
+        listItems.append(String(match.2))
         continue
       }
 
