@@ -168,12 +168,19 @@ public struct DiffLinesView: View {
       gutter.foregroundColor = theme.textMuted
       out += gutter
       if !attribution.isEmpty { out += mark(line) }
-      var code = AttributedString("\(prefix(line))\(line.text)" + (index < visible.count - 1 ? "\n" : ""))
+      var code = AttributedString("\(prefix(line))\(clipped(line.text))" + (index < visible.count - 1 ? "\n" : ""))
       code.font = .scaled(size: 11.5, design: .monospaced)
       code.foregroundColor = color(line)
       out += code
     }
     return out
+  }
+
+  /// A line too wide for one drawing layer blanks the whole text, so the rest of it is cut.
+  private static let maxLineCharacters = 600
+
+  private func clipped(_ text: String) -> String {
+    text.count > Self.maxLineCharacters ? text.prefix(Self.maxLineCharacters) + "…" : text
   }
 
   /// An added line's author as a glyph in its own column; a space keeps the column for the rest.
