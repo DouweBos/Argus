@@ -2095,6 +2095,31 @@ extension ArgusProtocol {
       }
     }
 
+    public struct CopyPathParams: Codable, Sendable {
+      public var id: String
+      public var from: String
+      public var to: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+        case from = "from"
+        case to = "to"
+      }
+
+      public init(id: String, from: String, to: String) {
+        self.id = id
+        self.from = from
+        self.to = to
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(from, forKey: .from)
+        try c.encode(to, forKey: .to)
+      }
+    }
+
     public struct CreateCheckpointParams: Codable, Sendable {
       public var sessionId: String
 
@@ -7776,17 +7801,20 @@ extension ArgusProtocol {
       public var id: String
       public var from: String
       public var to: String
+      public var exclusive: Bool?
 
       enum CodingKeys: String, CodingKey {
         case id = "id"
         case from = "from"
         case to = "to"
+        case exclusive = "exclusive"
       }
 
-      public init(id: String, from: String, to: String) {
+      public init(id: String, from: String, to: String, exclusive: Bool? = nil) {
         self.id = id
         self.from = from
         self.to = to
+        self.exclusive = exclusive
       }
 
       public func encode(to encoder: Encoder) throws {
@@ -7794,6 +7822,7 @@ extension ArgusProtocol {
         try c.encode(id, forKey: .id)
         try c.encode(from, forKey: .from)
         try c.encode(to, forKey: .to)
+        try c.encodeIfPresent(exclusive, forKey: .exclusive)
       }
     }
 
@@ -12640,6 +12669,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.ContinueAgentOnRunnerParams
       public typealias Result = ArgusProtocol.AgentInfo
       public static let name = "continue_agent_on_runner"
+      public static let tier = "admin"
+    }
+
+    public enum CopyPath: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CopyPathParams
+      public typealias Result = IgnoredResult
+      public static let name = "copy_path"
       public static let tier = "admin"
     }
 

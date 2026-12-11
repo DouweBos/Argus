@@ -23,6 +23,8 @@ protocol CodeDocumentObserver: AnyObject {
 @Observable
 final class CodeStore {
   private(set) var sessions: [String: CodeSession] = [:]
+  /// The file the navigator last copied or cut, for Paste.
+  var fileClipboard: CodeFileClipboard?
   @ObservationIgnored let host: HostStore
   @ObservationIgnored weak var model: DesktopModel?
   /// The language-server layer; it attaches `EditorDocument.languageProvider` and diagnostics.

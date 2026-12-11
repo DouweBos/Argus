@@ -44,6 +44,16 @@ final class CodeSession {
   private(set) var fileTree: [CodeTreeNode] = []
   /// Folder paths open in the Files tree.
   var expandedFolders: Set<String> = []
+  /// The Files tree's inline name field: a new file or folder, or a rename.
+  var treeEdit: CodeTreeEdit?
+  /// Why the name in `treeEdit` can't be used; the field stays open.
+  var treeEditError: String?
+  /// The tree row last clicked, file or folder: what Return and F2 rename.
+  var treeSelection: String?
+  /// Folders made from the tree with nothing in them yet, which git doesn't list.
+  var emptyFolders: Set<String> = [] {
+    didSet { if emptyFolders != oldValue { fileTree = CodeTreeNode.tree(fileList, folders: emptyFolders) } }
+  }
   private(set) var fileListLoading = false
   @ObservationIgnored private var fileListStale = true
   @ObservationIgnored private(set) var matcher = FuzzyFileMatcher(paths: [])
@@ -216,7 +226,9 @@ final class CodeSession {
       fileListStale = false
       if list != fileList {
         fileList = list
-        fileTree = CodeTreeNode.tree(list)
+        // A folder with a file in it shows on its own.
+        emptyFolders = emptyFolders.filter { folder in !list.contains { $0.hasPrefix(folder + "/") } }
+        fileTree = CodeTreeNode.tree(list, folders: emptyFolders)
         matcher = FuzzyFileMatcher(paths: list)
       }
     } catch {

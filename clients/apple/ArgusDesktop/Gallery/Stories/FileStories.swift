@@ -10,6 +10,10 @@
       [
         quickOpen("files/quick-open", text: ""),
         quickOpen("files/quick-open/query", text: "quick"),
+        tree("files/tree", edit: nil),
+        tree("files/tree/new-file", edit: .create(parent: "src/components", folder: false)),
+        tree("files/tree/rename", edit: .rename(path: "src/lib/fuzzyMatch.ts", folder: false)),
+        tree("files/tree/rename-error", edit: .rename(path: "src/App.tsx", folder: false), error: "A name can’t contain “/”."),
         GalleryStory("previews/markdown-readme", size: CGSize(width: 820, height: 1400)) {
           MarkdownPreview(text: GalleryFixtures.previewReadme, document: PreviewStories.document)
         },
@@ -46,6 +50,38 @@
     private static func quickOpen(_ id: String, text: String) -> GalleryStory {
       GalleryStory(id, size: CGSize(width: 640, height: 0), fixtures: GalleryFixtures.files) {
         QuickOpenStory(text: text)
+      }
+    }
+  }
+
+  extension FileStories {
+    fileprivate static func tree(_ id: String, edit: CodeTreeEdit?, error: String? = nil) -> GalleryStory {
+      GalleryStory(id, size: CGSize(width: 300, height: 560), fixtures: GalleryFixtures.files) {
+        FilesTreeStory(edit: edit, error: error)
+      }
+    }
+  }
+
+  /// The code view's Files navigator, with its inline name field when `edit` is set.
+  private struct FilesTreeStory: View {
+    @Environment(HostStore.self) private var host
+    let edit: CodeTreeEdit?
+    let error: String?
+    @State private var code: CodeSession?
+
+    var body: some View {
+      Group {
+        if let code { CodeNavigator(code: code, activePath: "src/lib/fuzzyMatch.ts") } else { Color.clear }
+      }
+      .frame(width: 300, height: 560)
+      .task {
+        let session = CodeSession(sessionId: "s1", store: CodeStore(host: host))
+        session.navigatorMode = .files
+        session.expandedFolders = ["src", "src/components", "src/lib"]
+        await session.loadFileList(force: true)
+        session.treeEdit = edit
+        session.treeEditError = error
+        code = session
       }
     }
   }

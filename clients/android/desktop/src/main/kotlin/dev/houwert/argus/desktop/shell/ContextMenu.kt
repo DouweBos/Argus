@@ -31,9 +31,11 @@ fun ContextMenuBox(
   val density = LocalDensity.current
   Box(
     modifier.onSizeChanged { height = it.height }.onPointerEvent(PointerEventType.Press) { event ->
-      if (menu != null && event.buttons.isSecondaryPressed) {
+      // The innermost box's menu wins: a row's, not the list's around it.
+      if (menu != null && event.buttons.isSecondaryPressed && event.changes.none { it.isConsumed }) {
         val position = event.changes.firstOrNull()?.position ?: return@onPointerEvent
         at = with(density) { DpOffset(position.x.toDp(), position.y.toDp()) }
+        event.changes.forEach { it.consume() }
       }
     },
   ) {

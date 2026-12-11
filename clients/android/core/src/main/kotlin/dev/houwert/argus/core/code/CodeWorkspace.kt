@@ -28,6 +28,10 @@ class CodeWorkspace(val sessionId: String, private val backend: () -> HostBacken
   private val _documents = MutableStateFlow(emptyMap<String, Document>())
   val documents: StateFlow<Map<String, Document>> = _documents.asStateFlow()
 
+  private val _emptyFolders = MutableStateFlow(emptySet<String>())
+  /** Folders made from the tree with nothing in them yet, which git doesn't list. */
+  val emptyFolders: StateFlow<Set<String>> = _emptyFolders.asStateFlow()
+
   private val _error = MutableStateFlow<String?>(null)
   val error: StateFlow<String?> = _error.asStateFlow()
 
@@ -68,7 +72,11 @@ class CodeWorkspace(val sessionId: String, private val backend: () -> HostBacken
   }
 
   suspend fun loadFiles() {
-    call(Commands.ListSessionFiles, CommandsTypes.ListSessionFilesParams(sessionId))?.let { _files.value = it.sorted() }
+    call(Commands.ListSessionFiles, CommandsTypes.ListSessionFilesParams(sessionId))?.let { list ->
+      _files.value = list.sorted()
+      // A folder with a file in it shows on its own.
+      _emptyFolders.update { folders -> folders.filterTo(HashSet()) { f -> list.none { it.startsWith("$f/") } } }
+    }
   }
 
   /** Opens [path] in a tab (reading it the first time) and keeps the tab order stable. */
@@ -95,6 +103,94 @@ class CodeWorkspace(val sessionId: String, private val backend: () -> HostBacken
     _documents.update { it - path }
     val rest = _tabs.value
     return rest.getOrNull(index) ?: rest.getOrNull(index - 1)
+  }
+
+  // File actions: each answers null when it worked, else why not.
+
+  /** A new empty file at [path], refusing to replace anything. */
+  suspend fun createFile(path: String): String? = attempt {
+    if (exists(path)) return "\u201c${FileNames.name(path)}\u201d is already here."
+    request(Commands.WriteFileBytes, CommandsTypes.WriteFileBytesParams(sessionId, path, ""))
+  }
+
+  suspend fun createFolder(path: String): String? = attempt {
+    if (exists(path)) return "\u201c${FileNames.name(path)}\u201d is already here."
+    request(Commands.MakeDirectory, CommandsTypes.MakeDirectoryParams(sessionId, path))
+    _emptyFolders.update { it + path }
+  }
+
+  /** Moves [from] to [to] without replacing anything there; open tabs and their unsaved edits follow. */
+  suspend fun move(from: String, to: String): String? = attempt {
+    request(Commands.MovePath, CommandsTypes.MovePathParams(sessionId, from, to, exclusive = true))
+    followMove(from, to)
+  }
+
+  /** Recursive; the host refuses to replace anything. */
+  suspend fun copy(from: String, to: String): String? = attempt {
+    request(Commands.CopyPath, CommandsTypes.CopyPathParams(sessionId, from, to))
+    if (from in _emptyFolders.value) _emptyFolders.update { it + to }
+  }
+
+  /** Deletes [path] for good on the host; its tabs close. */
+  suspend fun remove(path: String): String? = attempt {
+    request(Commands.RemovePath, CommandsTypes.RemovePathParams(sessionId, path))
+    forget(path)
+  }
+
+  /** [path] went (deleted here or moved to the trash): its tabs close and the tree forgets it. */
+  fun forget(path: String) {
+    val closed = _tabs.value.filter { FileNames.isInside(it, path) }
+    _tabs.update { it - closed.toSet() }
+    _documents.update { it - closed.toSet() }
+    _emptyFolders.update { folders -> folders.filterTo(HashSet()) { !FileNames.isInside(it, path) } }
+  }
+
+  /** [from] moved to [to]: tabs keep their place, documents their unsaved edits. */
+  fun followMove(from: String, to: String) {
+    _tabs.update { tabs -> tabs.map { FileNames.moved(it, from, to) ?: it } }
+    _documents.update { documents ->
+      documents.entries.associate { (path, doc) ->
+        val moved = FileNames.moved(path, from, to) ?: return@associate path to doc
+        moved to doc.copy(path = moved)
+      }
+    }
+    _emptyFolders.update { folders -> folders.mapTo(HashSet()) { FileNames.moved(it, from, to) ?: it } }
+  }
+
+  private var worktree: String? = null
+
+  /** The worktree's absolute path on the host's machine. */
+  suspend fun worktreePath(): String? {
+    worktree?.let { return it }
+    return call(Commands.GetSession, CommandsTypes.GetSessionParams(sessionId))?.path?.takeIf { it.isNotEmpty() }
+      .also { worktree = it }
+  }
+
+  /** Names directly inside [folder], as the tree knows them. */
+  fun childNames(folder: String): Set<String> {
+    val prefix = if (folder.isEmpty()) "" else "$folder/"
+    return (_files.value.orEmpty() + _emptyFolders.value)
+      .filter { it.startsWith(prefix) && it.length > prefix.length }
+      .mapTo(HashSet()) { it.removePrefix(prefix).substringBefore('/') }
+  }
+
+  private suspend fun exists(path: String): Boolean =
+    request(Commands.StatPath, CommandsTypes.StatPathParams(sessionId, path)) != null
+
+  private suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P): R =
+    (backend() ?: throw IllegalStateException("Argus isn't connected.")).request(command, params)
+
+  /** Runs a file action, then reloads the file list; the failure's message, or null. */
+  private suspend inline fun attempt(action: () -> Unit): String? {
+    try {
+      action()
+    } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      return e.message ?: "The host couldn't do that."
+    }
+    loadFiles()
+    return null
   }
 
   companion object {

@@ -52,6 +52,27 @@ extension MacTelemetryEvent {
     case reload
   }
 
+  /// A Files tree (or Changes list) right-click action.
+  enum EditorFileAction: String {
+    case newFile = "new_file"
+    case newFolder = "new_folder"
+    case rename
+    case duplicate
+    case delete
+    case copy
+    case cut
+    case paste
+    case copyPath = "copy_path"
+    case copyRelativePath = "copy_relative_path"
+    case reveal
+    case openTerminal = "open_terminal"
+  }
+
+  enum EditorFileTarget: String {
+    case file
+    case folder
+  }
+
   enum EditorSearchScope: String {
     case file
     case worktree

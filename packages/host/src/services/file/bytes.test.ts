@@ -19,6 +19,7 @@ vi.mock("../session/git", () => ({ git: vi.fn(async () => "") }));
 
 const { appState } = await import("../../state");
 const {
+  copyPath,
   listDirectory,
   makeDirectory,
   movePath,
@@ -177,6 +178,80 @@ describe("remote git runner file primitives", () => {
       await expect(
         movePath("s1", path.join(outside, "secret"), "mine"),
       ).rejects.toMatch(/outside/);
+    });
+
+    it("moves exclusively only onto nothing, or onto itself in another case", async () => {
+      await fs.promises.writeFile(path.join(worktree, "a"), "a");
+      await fs.promises.writeFile(path.join(worktree, "b"), "b");
+      await expect(movePath("s1", "a", "b", true)).rejects.toMatch(
+        /already there/,
+      );
+      await expect(
+        fs.promises.readFile(path.join(worktree, "b"), "utf8"),
+      ).resolves.toBe("b");
+      await movePath("s1", "a", "c", true);
+      expect(fs.existsSync(path.join(worktree, "c"))).toBe(true);
+    });
+
+    it("refuses moving a folder into itself", async () => {
+      await fs.promises.mkdir(path.join(worktree, "dir"));
+      await expect(movePath("s1", "dir", "dir/inner")).rejects.toMatch(
+        /into itself/,
+      );
+    });
+  });
+
+  describe("copy_path", () => {
+    it("copies a folder recursively, keeping symlinks as links", async () => {
+      await fs.promises.mkdir(path.join(worktree, "src/deep"), {
+        recursive: true,
+      });
+      await fs.promises.writeFile(path.join(worktree, "src/deep/f"), "x");
+      await fs.promises.symlink(
+        path.join(outside, "secret"),
+        path.join(worktree, "src/link"),
+      );
+      await copyPath("s1", "src", "src copy");
+      await expect(
+        fs.promises.readFile(path.join(worktree, "src copy/deep/f"), "utf8"),
+      ).resolves.toBe("x");
+      const link = await fs.promises.lstat(
+        path.join(worktree, "src copy/link"),
+      );
+      expect(link.isSymbolicLink()).toBe(true);
+    });
+
+    it("never overwrites", async () => {
+      await fs.promises.writeFile(path.join(worktree, "a"), "a");
+      await fs.promises.writeFile(path.join(worktree, "b"), "b");
+      await expect(copyPath("s1", "a", "b")).rejects.toMatch(/already there/);
+      await expect(
+        fs.promises.readFile(path.join(worktree, "b"), "utf8"),
+      ).resolves.toBe("b");
+    });
+
+    it("refuses copying a folder into itself", async () => {
+      await fs.promises.mkdir(path.join(worktree, "dir"));
+      await expect(copyPath("s1", "dir", "dir/again")).rejects.toMatch(
+        /into itself/,
+      );
+    });
+
+    it("refuses copying in from or out to outside the roots", async () => {
+      await fs.promises.writeFile(path.join(worktree, "mine"), "m");
+      await expect(
+        copyPath("s1", path.join(outside, "secret"), "stolen"),
+      ).rejects.toMatch(/outside/);
+      await expect(copyPath("s1", "../x", "y")).rejects.toMatch(/outside/);
+      await expect(
+        copyPath("s1", "mine", path.join(outside, "leak")),
+      ).rejects.toMatch(/outside/);
+      expect(fs.existsSync(path.join(worktree, "stolen"))).toBe(false);
+      expect(fs.existsSync(path.join(outside, "leak"))).toBe(false);
+    });
+
+    it("never copies a session root", async () => {
+      await expect(copyPath("s1", worktree, "whole")).rejects.toBeDefined();
     });
   });
 });

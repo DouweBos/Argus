@@ -1,5 +1,6 @@
 import { defineTypedCommand } from "../services/command/registry";
 import {
+  copyPath,
   listDirectory,
   makeDirectory,
   movePath,
@@ -48,5 +49,8 @@ export function registerFileCommands(): void {
   defineTypedCommand("make_directory", (p) =>
     makeDirectory(p.id, p.relativePath),
   );
-  defineTypedCommand("move_path", (p) => movePath(p.id, p.from, p.to));
+  defineTypedCommand("move_path", (p) =>
+    movePath(p.id, p.from, p.to, p.exclusive),
+  );
+  defineTypedCommand("copy_path", (p) => copyPath(p.id, p.from, p.to));
 }

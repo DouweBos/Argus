@@ -88,6 +88,18 @@ export const FILE_COMMANDS = {
   make_directory: { tier: "admin", params: SessionFile, result: Void },
   move_path: {
     tier: "admin",
+    params: z.object({
+      id: z.string(),
+      from: z.string(),
+      to: z.string(),
+      /** Refuse when something is already at `to` (a case-only rename is fine). */
+      exclusive: z.boolean().optional(),
+    }),
+    result: Void,
+  },
+  /** Recursive; never overwrites, symlinks copied as links. Both ends confined like `move_path`. */
+  copy_path: {
+    tier: "admin",
     params: z.object({ id: z.string(), from: z.string(), to: z.string() }),
     result: Void,
   },

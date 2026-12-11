@@ -6,15 +6,15 @@ import Foundation
 /// Reading, saving and following files on disk: `code_read_file`,
 /// `code_write_file` with the hash it was read at, `code_watch_files`.
 extension CodeSession {
-  /// Makes the tab's buffer and starts reading it.
-  func open(_ path: String, source: MacTelemetryEvent.EditorOpenSource) -> CodeFile {
+  /// Makes the tab's buffer and starts reading it; no `source` when it isn't a user opening it (a rename).
+  func open(_ path: String, source: MacTelemetryEvent.EditorOpenSource?) -> CodeFile {
     let file = CodeFile(path: path)
     files[path] = file
     Task { await load(file, source: source) }
     return file
   }
 
-  private func load(_ file: CodeFile, source: MacTelemetryEvent.EditorOpenSource) async {
+  private func load(_ file: CodeFile, source: MacTelemetryEvent.EditorOpenSource?) async {
     guard let store else { return }
     if file.preview?.isBinary == true {
       await loadBinary(file, source: source)
@@ -28,10 +28,12 @@ extension CodeSession {
       let language = SyntaxLanguage.detect(path: file.path, firstLine: String(firstLine.prefix(200)))
       file.language = language
       file.eol = read.eol
-      MacTelemetry.capture(
-        .editorFileOpened(
-          source: source, language: MacTelemetryEvent.languageName(language),
-          sizeBucket: MacTelemetryEvent.fileSizeBucket(read.size), readOnly: read.readOnlyReason != nil))
+      if let source {
+        MacTelemetry.capture(
+          .editorFileOpened(
+            source: source, language: MacTelemetryEvent.languageName(language),
+            sizeBucket: MacTelemetryEvent.fileSizeBucket(read.size), readOnly: read.readOnlyReason != nil))
+      }
       if let reason = read.readOnlyReason {
         file.phase = readOnlyPhase(file, reason: reason, size: read.size)
         return
@@ -59,6 +61,7 @@ extension CodeSession {
       }
       store.languageSupport?.documentOpened(
         session: sessionId, path: file.path, document: document, language: language)
+      restoreUnsavedText(file, in: document)
       Task { await detectFormatter(file) }
       await watch(file.path)
       await refreshGitBase(file)

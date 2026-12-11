@@ -656,6 +656,13 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class CopyPathParams(
+    @SerialName("id") val id: String,
+    @SerialName("from") val from: String,
+    @SerialName("to") val to: String,
+  )
+
+  @Serializable
   data class CreateCheckpointParams(
     @SerialName("sessionId") val sessionId: String,
   )
@@ -2367,6 +2374,7 @@ object CommandsTypes {
     @SerialName("id") val id: String,
     @SerialName("from") val from: String,
     @SerialName("to") val to: String,
+    @SerialName("exclusive") val exclusive: Boolean? = null,
   )
 
   @Serializable
@@ -3782,6 +3790,8 @@ object Commands {
   object CodeWriteFile : RemoteCommand<CommandsTypes.CodeWriteFileParams, CodeWriteResult>("code_write_file", "admin", serializer(), serializer())
 
   object ContinueAgentOnRunner : RemoteCommand<CommandsTypes.ContinueAgentOnRunnerParams, AgentInfo>("continue_agent_on_runner", "admin", serializer(), serializer())
+
+  object CopyPath : RemoteCommand<CommandsTypes.CopyPathParams, IgnoredResult>("copy_path", "admin", serializer(), serializer())
 
   object CreateCheckpoint : RemoteCommand<CommandsTypes.CreateCheckpointParams, Checkpoint>("create_checkpoint", "admin", serializer(), serializer())
 

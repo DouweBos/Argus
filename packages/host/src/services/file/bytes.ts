@@ -138,16 +138,68 @@ export async function makeDirectory(
   await fs.promises.mkdir(target, { recursive: true });
 }
 
+/** Whether `to` names something other than `from` itself (a case-only rename on a case-insensitive disk). */
+async function occupied(from: string, to: string): Promise<boolean> {
+  const there = await fs.promises.lstat(to).catch(() => null);
+  if (!there) {
+    return false;
+  }
+  const source = await fs.promises.lstat(from).catch(() => null);
+
+  return !source || source.ino !== there.ino || source.dev !== there.dev;
+}
+
+function inside(parent: string, child: string): boolean {
+  return child === parent || child.startsWith(parent + path.sep);
+}
+
 export async function movePath(
+  id: string,
+  from: string,
+  to: string,
+  exclusive = false,
+): Promise<void> {
+  const source = await containedLeaf(id, from);
+  const destination = await containedLeaf(id, to);
+  if (exclusive && (await occupied(source, destination))) {
+    throw `Something named ${path.basename(destination)} is already there`;
+  }
+  if (source !== destination && inside(source, destination)) {
+    throw `Can't move ${from} into itself`;
+  }
+  try {
+    await fs.promises.rename(source, destination);
+  } catch (e) {
+    throw `Failed to move ${from}: ${String(e)}`;
+  }
+}
+
+/** Recursive and never over anything; a symlink is copied as the link it is. */
+export async function copyPath(
   id: string,
   from: string,
   to: string,
 ): Promise<void> {
   const source = await containedLeaf(id, from);
   const destination = await containedLeaf(id, to);
+  await fs.promises.lstat(source).catch(() => {
+    throw `No such file or directory: ${from}`;
+  });
+  if (await fs.promises.lstat(destination).catch(() => null)) {
+    throw `Something named ${path.basename(destination)} is already there`;
+  }
+  if (inside(source, destination)) {
+    throw `Can't copy ${from} into itself`;
+  }
   try {
-    await fs.promises.rename(source, destination);
+    await fs.promises.cp(source, destination, {
+      recursive: true,
+      errorOnExist: true,
+      force: false,
+      verbatimSymlinks: true,
+    });
   } catch (e) {
-    throw `Failed to move ${from}: ${String(e)}`;
+    await fs.promises.rm(destination, { recursive: true, force: true });
+    throw `Failed to copy ${from}: ${String(e)}`;
   }
 }

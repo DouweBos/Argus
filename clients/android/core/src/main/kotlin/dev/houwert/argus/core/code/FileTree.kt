@@ -29,8 +29,16 @@ class FileTree private constructor(private val root: Node) {
   }
 
   companion object {
-    fun of(paths: List<String>): FileTree {
+    /** [folders] adds folders with nothing in them yet (git lists files only). */
+    fun of(paths: List<String>, folders: Set<String> = emptySet()): FileTree {
       val root = Node("", "", true)
+      for (folder in folders) {
+        var node = root
+        for (part in folder.split('/').filter { it.isNotEmpty() }) {
+          val childPath = if (node.path.isEmpty()) part else node.path + "/" + part
+          node = node.children.getOrPut(part) { Node(part, childPath, isDirectory = true) }
+        }
+      }
       for (path in paths) {
         var node = root
         val parts = path.split('/').filter { it.isNotEmpty() }

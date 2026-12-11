@@ -41,6 +41,7 @@ import dev.houwert.argus.core.code.CodeWorkspace
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.desktop.git.rememberGitWorkspace
+import dev.houwert.argus.desktop.shell.ShellContext
 import dev.houwert.argus.ui.code.CodeEditor
 import dev.houwert.argus.ui.components.ConfirmDialog
 import dev.houwert.argus.kit.protocol.generated.CodeReadOnlyReason
@@ -65,7 +66,9 @@ import dev.houwert.argus.ui.theme.argusFont
  * the route. Opening a file anywhere (tree, tab, quick open, a diff's View file) is one navigation.
  */
 @Composable
-fun CodePanel(host: HostStore, route: ArgusRoute.SessionCode, navigate: (ArgusRoute) -> Unit, modifier: Modifier = Modifier) {
+fun CodePanel(context: ShellContext, route: ArgusRoute.SessionCode, modifier: Modifier = Modifier) {
+  val host = context.host
+  val navigate: (ArgusRoute) -> Unit = context::navigate
   val theme = ArgusTheme.colors
   val workspace = rememberCodeWorkspace(host, route.id)
   val git = rememberGitWorkspace(host, route.id)
@@ -109,7 +112,7 @@ fun CodePanel(host: HostStore, route: ArgusRoute.SessionCode, navigate: (ArgusRo
         if (showsTree) {
           Column(Modifier.width(240.dp).fillMaxHeight().background(theme.bgSecondary)) {
             TreeHeader { quickOpen = true }
-            FileTreeView(workspace, route.filePath, open)
+            FileTreeView(context, workspace, route.filePath, open, changed = (copy.staged + copy.unstaged).mapTo(HashSet()) { it.path })
           }
           Box(Modifier.width(1.dp).fillMaxHeight().background(theme.border))
         }

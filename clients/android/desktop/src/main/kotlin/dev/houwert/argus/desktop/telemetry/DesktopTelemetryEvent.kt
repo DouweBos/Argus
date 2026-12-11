@@ -158,6 +158,15 @@ sealed interface DesktopTelemetryEvent {
     override val properties get() = mapOf("outcome" to outcome)
   }
 
+  /**
+   * A file tree right-click action; [action] is `new_file`, `new_folder`, `rename`, `duplicate`, `delete`, `copy`, `cut`,
+   * `paste`, `copy_path`, `copy_relative_path`, `reveal` or `open_terminal`, [target] `file` or `folder`.
+   */
+  data class EditorFileAction(val action: String, val target: String, val success: Boolean) : DesktopTelemetryEvent {
+    override val name = "desktop_editor_file_action"
+    override val properties get() = mapOf("action" to action, "target" to target, "success" to success)
+  }
+
   /** Quick open closed; [opened] when a file was picked, [searched] when a query was typed. */
   data class QuickOpenUsed(val opened: Boolean, val searched: Boolean) : DesktopTelemetryEvent {
     override val name = "desktop_quick_open_used"

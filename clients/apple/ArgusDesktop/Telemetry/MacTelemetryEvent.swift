@@ -500,6 +500,8 @@ enum MacTelemetryEvent {
   case editorQuickOpenUsed(mode: EditorQuickOpenMode, result: EditorQuickOpenResult)
   /// The caret line's blame was clicked to show its commit in History.
   case editorBlameCommitOpened(source: EditorBlameSource)
+  /// A file or folder action from the code view's navigator; `success` false when the host refused it.
+  case editorFileAction(action: EditorFileAction, target: EditorFileTarget, success: Bool)
   /// A file showed rendered in the code view: Markdown's preview, a PDF, an image; once per tab.
   case previewOpened(kind: FilePreviewKind)
   /// A Mermaid diagram was drawn (or couldn't be), in a transcript or a preview; never a cached one.
@@ -639,6 +641,7 @@ enum MacTelemetryEvent {
     case .editorCommand: "mac_editor_command"
     case .editorQuickOpenUsed: "mac_editor_quick_open_used"
     case .editorBlameCommitOpened: "mac_editor_blame_commit_opened"
+    case .editorFileAction: "mac_editor_file_action"
     case .previewOpened: "mac_preview_opened"
     case .mermaidRendered: "mac_mermaid_rendered"
     case .codeCopied: "mac_code_copied"
@@ -903,6 +906,8 @@ enum MacTelemetryEvent {
       ["mode": mode.rawValue, "result": result.rawValue]
     case .editorBlameCommitOpened(let source):
       ["source": source.rawValue]
+    case .editorFileAction(let action, let target, let success):
+      ["action": action.rawValue, "target": target.rawValue, "success": success]
     case .previewOpened(let kind):
       ["kind": kind.rawValue]
     case .mermaidRendered(let failed):

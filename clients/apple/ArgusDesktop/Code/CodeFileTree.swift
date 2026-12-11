@@ -11,12 +11,26 @@ struct CodeTreeNode: Identifiable, Hashable {
   var id: String { path }
   var isFolder: Bool { children != nil }
 
-  static func tree(_ paths: [String]) -> [CodeTreeNode] {
+  /// `folders` adds folders with nothing in them yet (git lists files only).
+  static func tree(_ paths: [String], folders: Set<String> = []) -> [CodeTreeNode] {
     final class Folder {
       var folders: [String: Folder] = [:]
       var files: [String] = []
     }
     let root = Folder()
+    for folder in folders {
+      var current = root
+      for part in folder.split(separator: "/") {
+        let name = String(part)
+        if let next = current.folders[name] {
+          current = next
+        } else {
+          let next = Folder()
+          current.folders[name] = next
+          current = next
+        }
+      }
+    }
     for path in paths {
       var folder = root
       let parts = path.split(separator: "/")

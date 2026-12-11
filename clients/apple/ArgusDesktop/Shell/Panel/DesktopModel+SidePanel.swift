@@ -125,6 +125,15 @@ extension DesktopModel {
     showArtifact(link, session: session, via: .auto)
   }
 
+  /// A new shell in `subDir` of the session's worktree, in front in its panel.
+  func openTerminal(session id: String, subDir: String?) {
+    guard let session = session(id), session.status == .ready else { return }
+    panels.setOpen(true, session: id)
+    Task {
+      if let tab = await terminals.newShell(sessionId: id, subDir: subDir) { showTerminal(tab.id, session: id) }
+    }
+  }
+
   /// A run's output, or any one terminal, in front in its session's panel.
   func showTerminal(_ terminalId: String, session: String) {
     terminals.select(terminalId, in: session)

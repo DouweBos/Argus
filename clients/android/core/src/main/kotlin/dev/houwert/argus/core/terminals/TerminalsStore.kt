@@ -172,8 +172,10 @@ class TerminalsStore(
 
   // Actions
 
-  suspend fun newShell(sessionId: String): Tab? {
+  /** A shell in the worktree, or in [subDir] of it (named after that folder). */
+  suspend fun newShell(sessionId: String, subDir: String? = null): Tab? {
     opened += sessionId
+    if (!subDir.isNullOrEmpty()) return create(sessionId, subDir, subDir.substringAfterLast('/'))
     val count = _tabsBySession.value[sessionId].orEmpty().count { !it.isRun && it.title != SETUP_TITLE }
     return create(sessionId, null, "Shell ${count + 1}")
   }

@@ -57,4 +57,50 @@ class CodeWorkspaceTest {
     assertEquals("a", workspace.close("c"))
     assertEquals(null, workspace.close("a"))
   }
+
+  @Test
+  fun aRenamedFolderTakesItsTabsAndUnsavedEditsAlong() = runTest {
+    val fake = backend("x", "lf").apply { reply(Commands.ListSessionFiles, """["lib/a.kt","lib/b.kt","README.md"]""") }
+    val workspace = CodeWorkspace("s1") { fake }
+    for (p in listOf("README.md", "src/a.kt", "src/b.kt")) workspace.open(p)
+    workspace.edit("src/a.kt", "edited")
+    assertEquals(null, workspace.move("src", "lib"))
+    assertEquals(true, fake.params(Commands.MovePath)!!.bool("exclusive"))
+    assertEquals(listOf("README.md", "lib/a.kt", "lib/b.kt"), workspace.tabs.value)
+    val moved = workspace.documents.value["lib/a.kt"]!!
+    assertEquals("lib/a.kt", moved.path)
+    assertTrue(moved.isDirty)
+  }
+
+  @Test
+  fun aFailedMoveLeavesTabsAlone() = runTest {
+    val fake = backend("x", "lf").apply { fail(Commands.MovePath) }
+    val workspace = CodeWorkspace("s1") { fake }
+    workspace.open("a.kt")
+    assertEquals("scripted failure", workspace.move("a.kt", "b.kt"))
+    assertEquals(listOf("a.kt"), workspace.tabs.value)
+  }
+
+  @Test
+  fun deletingAFolderClosesItsTabs() = runTest {
+    val fake = backend("x", "lf").apply { reply(Commands.ListSessionFiles, """["srcs/c.kt"]""") }
+    val workspace = CodeWorkspace("s1") { fake }
+    for (p in listOf("src/a.kt", "srcs/c.kt")) workspace.open(p)
+    assertEquals(null, workspace.remove("src"))
+    assertEquals(listOf("srcs/c.kt"), workspace.tabs.value)
+    assertFalse("src/a.kt" in workspace.documents.value)
+  }
+
+  @Test
+  fun creatingRefusesWhatIsAlreadyThere() = runTest {
+    val fake = backend().apply { reply(Commands.StatPath, """{"kind":"file"}""") }
+    val workspace = CodeWorkspace("s1") { fake }
+    assertEquals("\u201ca.kt\u201d is already here.", workspace.createFile("src/a.kt"))
+    assertEquals(0, fake.count(Commands.WriteFileBytes))
+    fake.reply(Commands.StatPath, "null")
+    fake.reply(Commands.ListSessionFiles, "[]")
+    assertEquals(null, workspace.createFolder("src/empty"))
+    assertEquals(setOf("src/empty"), workspace.emptyFolders.value)
+    assertEquals(setOf("src"), workspace.childNames(""))
+  }
 }

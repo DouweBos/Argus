@@ -1,3 +1,4 @@
+import AppKit
 import ArgusUI
 import GroveKit
 import SwiftUI
@@ -92,7 +93,6 @@ struct NavigatorRowHighlight: ViewModifier {
 
 /// What the session changed, as the git panel's working copy has it.
 private struct CodeChangesList: View {
-  @Environment(DesktopModel.self) private var model
   let code: CodeSession
   let activePath: String?
 
@@ -103,17 +103,7 @@ private struct CodeChangesList: View {
         path: entry.path, selected: entry.path == activePath, status: Self.status(entry),
         open: { code.navigate(to: entry.path, source: .changes) }, pin: { code.pin(entry.path) }
       )
-      .contextMenu {
-        Button("Open File") { code.navigate(to: entry.path, source: .changes) }
-        Button("Show Diff in Git") {
-          if let workingCopy = model.git.workspace(code.sessionId)?.workingCopy {
-            Task { await workingCopy.select(entry) }
-          }
-          model.navigate(.sessionGit(id: code.sessionId, view: .working))
-        }
-        Divider()
-        Button("Copy Path") { Clipboard.copy(entry.path) }
-      }
+      .contextMenu { CodeFileMenu(code: code, target: .file(entry.path), inChanges: true, change: entry) }
     }
     .navigatorList()
     .overlay {
@@ -128,18 +118,30 @@ private struct CodeChangesList: View {
   }
 }
 
-/// Every file git sees in the worktree (tracked, plus untracked that aren't ignored).
+/// Every file git sees in the worktree (tracked, plus untracked that aren't ignored). Right-click for
+/// file actions; Return or F2 renames the row last clicked.
 private struct CodeFilesTree: View {
   let code: CodeSession
   let activePath: String?
+  @FocusState private var focused: Bool
 
   var body: some View {
     List {
-      CodeTreeRows(nodes: code.fileTree, code: code, activePath: activePath)
+      CodeTreeRows(nodes: code.fileTree, parent: "", code: code, activePath: activePath)
     }
     .navigatorList()
+    .contextMenu { CodeFileMenu(code: code, target: .root) }
+    .focusable()
+    .focusEffectDisabled()
+    .focused($focused)
+    .onKeyPress(keys: [.return, Self.f2]) { _ in
+      guard code.treeEdit == nil, let target = selectedTarget else { return .ignored }
+      code.beginRename(target)
+      return .handled
+    }
+    .onChange(of: activePath) { _, path in code.treeSelection = path }
     .overlay {
-      if code.fileTree.isEmpty {
+      if code.fileTree.isEmpty, code.treeEdit == nil {
         if code.fileListLoading {
           ProgressView().controlSize(.small)
         } else {
@@ -149,33 +151,61 @@ private struct CodeFilesTree: View {
     }
     .task { await code.loadFileList() }
   }
+
+  private static let f2 = KeyEquivalent(Character(UnicodeScalar(NSF2FunctionKey)!))
+
+  private var selectedTarget: CodeFileTarget? {
+    guard let path = code.treeSelection ?? activePath else { return nil }
+    return code.fileList.contains(path) ? .file(path) : .folder(path)
+  }
 }
 
 /// One level of the Files tree; folders remember whether they're open so their icon can follow.
+/// The inline name field for something new in `parent` leads its level.
 private struct CodeTreeRows: View {
   let nodes: [CodeTreeNode]
+  let parent: String
   @Bindable var code: CodeSession
   let activePath: String?
 
   var body: some View {
+    if case .create(parent, let folder) = code.treeEdit {
+      CodeTreeNameField(code: code, initial: "", isFolder: folder)
+    }
     ForEach(nodes) { node in
       if let children = node.children {
         DisclosureGroup(isExpanded: expanded(node.path)) {
-          CodeTreeRows(nodes: children, code: code, activePath: activePath)
+          CodeTreeRows(nodes: children, parent: node.path, code: code, activePath: activePath)
         } label: {
-          HStack(spacing: 6) {
-            FileTypeIcon(path: node.path, isDirectory: true, isExpanded: code.expandedFolders.contains(node.path))
-            Text(node.name).lineLimit(1)
-            Spacer(minLength: 0)
+          if code.treeEdit == .rename(path: node.path, folder: true) {
+            CodeTreeNameField(code: code, initial: node.name, isFolder: true)
+          } else {
+            HStack(spacing: 6) {
+              FileTypeIcon(path: node.path, isDirectory: true, isExpanded: code.expandedFolders.contains(node.path))
+              Text(node.name).lineLimit(1)
+              Spacer(minLength: 0)
+            }
+            .font(.scaled(size: 12))
+            .contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded { code.treeSelection = node.path })
+            .modifier(NavigatorRowHighlight(selected: code.treeSelection == node.path))
+            .contextMenu { CodeFileMenu(code: code, target: .folder(node.path)) }
           }
-          .font(.scaled(size: 12))
-          .contentShape(Rectangle())
-          .modifier(NavigatorRowHighlight(selected: false))
         }
+      } else if code.treeEdit == .rename(path: node.path, folder: false) {
+        CodeTreeNameField(code: code, initial: node.name, isFolder: false)
       } else {
         CodeFileRow(
-          path: node.path, selected: node.path == activePath, showsDirectory: false,
-          open: { code.navigate(to: node.path, source: .tree) }, pin: { code.pin(node.path) })
+          path: node.path, selected: node.path == (code.treeSelection ?? activePath), showsDirectory: false,
+          open: {
+            code.treeSelection = node.path
+            code.navigate(to: node.path, source: .tree)
+          },
+          pin: { code.pin(node.path) }
+        )
+        .contextMenu {
+          CodeFileMenu(code: code, target: .file(node.path), change: code.changedEntries.first { $0.path == node.path })
+        }
       }
     }
   }

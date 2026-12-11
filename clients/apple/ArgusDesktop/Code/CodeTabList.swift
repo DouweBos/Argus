@@ -63,6 +63,24 @@ struct CodeTabList: Equatable, Codable {
     guard let index = tabs.firstIndex(where: { $0.path == path }) else { return }
     tabs[index].path = newPath
   }
+
+  /// `from` (a file, or a folder and everything in it) moved to `to`: its tabs follow, in place.
+  /// Returns each moved tab's old and new path.
+  @discardableResult
+  mutating func move(from: String, to: String) -> [(old: String, new: String)] {
+    var moved: [(old: String, new: String)] = []
+    for index in tabs.indices {
+      guard let path = CodeFileNames.moved(tabs[index].path, from: from, to: to) else { continue }
+      moved.append((tabs[index].path, path))
+      tabs[index].path = path
+    }
+    return moved
+  }
+
+  /// Tabs on `path` or inside it (a deleted folder).
+  func paths(under path: String) -> [String] {
+    paths.filter { CodeFileNames.moved($0, from: path, to: path) != nil }
+  }
 }
 
 extension CodeTabList {

@@ -60,6 +60,12 @@ object DesktopShell {
     if (!revealed && os == Os.Linux) run(openCommand(file.parentFile?.path ?: file.path))
   }
 
+  /** Whether [moveToTrash] can work here; many Linux desktops give Java no trash. */
+  val canTrash: Boolean get() = supports(Desktop.Action.MOVE_TO_TRASH)
+
+  /** True once [path] is in the OS trash. */
+  fun moveToTrash(path: String): Boolean = canTrash && runCatching { Desktop.getDesktop().moveToTrash(File(path)) }.getOrDefault(false)
+
   private fun supports(action: Desktop.Action) = Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(action)
 
   private fun run(command: List<String>): Boolean = runCatching {

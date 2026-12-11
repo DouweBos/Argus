@@ -52,6 +52,8 @@ final class CodeFile {
   @ObservationIgnored var actions: CodeEditorActions?
   /// A line to reveal once the buffer exists.
   @ObservationIgnored var pendingLine: Int?
+  /// Unsaved edits carried over from the file's old path, applied once the buffer exists.
+  @ObservationIgnored var pendingText: String?
   /// `mac_editor_external_reload` is sampled: once per file per session.
   @ObservationIgnored var reportedExternalReload = false
 

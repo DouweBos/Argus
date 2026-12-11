@@ -1,6 +1,9 @@
 package dev.houwert.argus.desktop.code
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import dev.houwert.argus.desktop.git.rememberGitWorkspace
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.desktop.shell.CenterView
 import dev.houwert.argus.desktop.shell.DesktopSlots
@@ -17,7 +20,7 @@ fun DesktopSlots.registerCode() {
   register(
     CenterView("code", handles = { it is ArgusRoute.SessionCode }) { scope ->
       val route = scope.route as? ArgusRoute.SessionCode ?: return@CenterView
-      CodePanel(scope.context.host, route, scope.context::navigate)
+      CodePanel(scope.context, route)
     },
   )
   register(RuntimeTab(CodeTabs.FILES, "Files", Icon.folder, order = 20) { scope -> FilesTab(scope) })
@@ -29,8 +32,9 @@ private fun FilesTab(scope: RuntimeTabScope) {
   val sessionId = scope.sessionId ?: return
   val workspace = rememberCodeWorkspace(scope.context.host, sessionId)
   val selected = (scope.route as? ArgusRoute.SessionCode)?.filePath
-  FileTreeView(workspace, selected, { path ->
+  val copy by rememberGitWorkspace(scope.context.host, sessionId).copy.collectAsState()
+  FileTreeView(scope.context, workspace, selected, { path ->
     CodeWorkspaces.openSources[sessionId] = "tree"
     scope.context.navigate(ArgusRoute.SessionCode(sessionId, path))
-  })
+  }, changed = (copy.staged + copy.unstaged).mapTo(HashSet()) { it.path })
 }

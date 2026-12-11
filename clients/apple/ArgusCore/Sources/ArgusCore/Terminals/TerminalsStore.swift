@@ -200,8 +200,12 @@ public final class TerminalsStore {
 
   // MARK: Actions
 
+  /// A shell in the worktree, or in `subDir` of it (named after that folder).
   @discardableResult
-  public func newShell(sessionId: String) async -> Tab? {
+  public func newShell(sessionId: String, subDir: String? = nil) async -> Tab? {
+    if let subDir, !subDir.isEmpty {
+      return await create(sessionId: sessionId, subDir: subDir, title: (subDir as NSString).lastPathComponent)
+    }
     let count = (tabsBySession[sessionId] ?? []).filter { !$0.isRun && $0.title != Self.setupTitle }.count
     return await create(sessionId: sessionId, subDir: nil, title: "Shell \(count + 1)")
   }
