@@ -309,6 +309,13 @@ final class GitWorkspace: GitHostSending {
       naming: GitWorkspaces.naming)
   }
 
+  /// `commands` for checking out a layer of the session's own stack, which the host allows a worktree too.
+  var stackLayerCommands: HostGitCommands {
+    HostGitCommands(
+      sessionId: sessionId, features: GitFeatures.argus(isProjectRoot: true, isRemote: isRemote),
+      host: BannerGitHost(workspace: self), repository: repository, naming: GitWorkspaces.naming)
+  }
+
   /// Like `host`, for a dialog that shows the failure itself.
   func send<C: RemoteCommand>(
     _ command: sending C.Type, _ params: C.Params, label: String, track action: MacTelemetryEvent.GitAction?

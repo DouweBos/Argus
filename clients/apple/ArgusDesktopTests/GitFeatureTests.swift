@@ -5,7 +5,8 @@ import Testing
 @testable import Argus
 
 struct GitFeatureTests {
-  /// Every host command that calls `requireProjectScope`, by the feature that stands for it.
+  /// Every host command that calls `requireProjectScope` (or `requireCheckoutScope`, which lets a worktree check out
+  /// only its own stack's layers), by the feature that stands for it.
   private static let hostCommands: [String: GitFeature] = [
     "gitCreateBranch": .createBranch, "gitDeleteBranch": .editBranches, "gitRenameBranch": .editBranches,
     "gitSetUpstream": .editBranches, "gitCheckout": .checkout, "gitStashAndCheckout": .checkout,
@@ -57,7 +58,9 @@ struct GitFeatureTests {
         .components(separatedBy: "\n")
       {
         if let match = line.firstMatch(of: /^(?:export )?(?:async )?function (\w+)/) { current = String(match.1) }
-        guard line.contains("requireProjectScope("), !line.hasPrefix("function "), let current else { continue }
+        guard line.contains("requireProjectScope(") || line.contains("requireCheckoutScope("),
+          !line.hasPrefix("function "), !line.hasPrefix("async function "), let current, current != "requireCheckoutScope"
+        else { continue }
         found.insert(current)
       }
     }

@@ -171,7 +171,8 @@ public struct GitFailure: Equatable, Sendable {
     }
     if has(
       "your local changes .* would be overwritten", "please commit your changes or stash them",
-      "you have unstaged changes", "uncommitted changes would be overwritten")
+      "you have unstaged changes", "uncommitted changes would be overwritten",
+      "untracked working tree files would be (overwritten|removed)")
     {
       return failure(.dirtyWorkingTree, "Working tree has uncommitted changes", "stash-and-retry")
     }

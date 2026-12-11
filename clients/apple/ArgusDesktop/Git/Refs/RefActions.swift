@@ -44,9 +44,9 @@ struct RefActions {
 
   /// Runs a command; a failure, or a missing feature, is in the banner.
   @discardableResult
-  func run(_ command: GitCommand) async -> Bool {
+  func run(_ command: GitCommand, via commands: HostGitCommands? = nil) async -> Bool {
     do {
-      try await workspace.commands.perform(command)
+      try await (commands ?? workspace.commands).perform(command)
       return true
     } catch let error as GitFeatureError {
       workspace.showFailure(GitFailure(kind: .unknown, message: error.reason))
@@ -58,11 +58,13 @@ struct RefActions {
 
   // MARK: Branches
 
-  /// Checks out `branch`; a dirty tree that blocks it offers stash or discard.
-  func checkout(_ branch: String) async {
-    if await run(.checkout(branch)) { return }
-    // The host's message for this is unreliable; a dirty tree is what blocks a checkout.
-    guard workspace.workingCopy.changedCount > 0, workspace.hostError != nil else { return }
+  /// Checks out `branch`; a dirty tree that blocks it offers stash or discard. `stackLayer` is a layer of
+  /// the session's own stack, which the host checks out in a worktree session as well.
+  func checkout(_ branch: String, stackLayer: Bool = false) async {
+    let commands = stackLayer ? workspace.stackLayerCommands : nil
+    if await run(.checkout(branch), via: commands) { return }
+    // Anything else (a feature gate, a branch out elsewhere) stays in the banner: stash or discard can't fix it.
+    guard workspace.failure?.kind == .dirtyWorkingTree else { return }
     let choice = await GitDialogs.choose(
       "Uncommitted changes",
       message: "Your changes would be overwritten by checking out \(branch). Stash them and switch, or discard them?",
@@ -70,14 +72,14 @@ struct RefActions {
     workspace.hostError = nil
     switch choice {
     case 0:
-      await run(.stashAndCheckout(branch))
+      await run(.stashAndCheckout(branch), via: commands)
     case 1:
       guard
         await GitDialogs.confirm(
           "Discard all changes?", message: "Uncommitted changes are lost for good.", action: "Discard and Switch",
           destructive: true)
       else { return }
-      await run(.discardAndCheckout(branch))
+      await run(.discardAndCheckout(branch), via: commands)
     default:
       break
     }

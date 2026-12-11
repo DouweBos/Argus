@@ -22,7 +22,7 @@ struct BranchStackRows: View {
             Button {
               guard !layer.isCurrent else { return }
               MacTelemetry.capture(.contextCardUsed(action: .switchStackLayer))
-              Task { await model.switchBranch(session, to: layer.branch) }
+              Task { await model.switchBranch(session, to: layer.branch, stackLayer: true) }
             } label: {
               StackLayerRow(layer: layer, name: stack.shortName(layer))
                 .padding(.horizontal, 7)

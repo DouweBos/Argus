@@ -123,7 +123,7 @@ data class GitFailure(val kind: Kind, val message: String, val recovery: String?
       }
       if (has(
           "your local changes .* would be overwritten", "please commit your changes or stash them", "you have unstaged changes",
-          "uncommitted changes would be overwritten",
+          "uncommitted changes would be overwritten", "untracked working tree files would be (overwritten|removed)",
         )
       ) {
         return failure(Kind.DirtyWorkingTree, "Working tree has uncommitted changes", "stash-and-retry")

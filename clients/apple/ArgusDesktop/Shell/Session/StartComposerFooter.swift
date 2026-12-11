@@ -64,8 +64,13 @@ struct StartComposerFooter: View {
       }
       if workspace.kind == .worktree {
         baseMenu
-      } else {
+      } else if session.kind == .projectRoot {
         currentBranch
+      } else {
+        // A worktree session's branch moves only between its stack's layers, from the context card.
+        ComposerPillLabel(icon: Icon.branch, title: session.branch, chevron: false)
+          .fixedSize()
+          .help("The branch this worktree is on")
       }
     }
     .padding(.horizontal, 6)

@@ -33,6 +33,13 @@ struct GitFailureTests {
     #expect([race, stalled].allSatisfy { $0.actions(canRetry: true).first == .retry })
   }
 
+  @Test("untracked files in the way of a checkout are a dirty tree")
+  func untrackedInTheWay() {
+    let failure = GitFailure.classify(
+      "error: The following untracked working tree files would be overwritten by checkout:\n\ttwo.txt")
+    #expect(failure.kind == .dirtyWorkingTree)
+  }
+
   @Test("a branch named after a conflict isn't a conflict")
   func conflictWordInName() {
     #expect(GitFailure.classify("error: pathspec 'conflict-b' did not match").kind == .unknown)

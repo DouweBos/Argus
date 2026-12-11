@@ -98,6 +98,11 @@ class GitFailureTest {
     assertEquals(listOf(GitFailure.Action.PublishBranch), GitFailure.classify("fatal: The current branch topic has no upstream branch.").actions(canRetry = true))
   }
 
+  @Test fun untrackedFilesInTheWayOfACheckoutAreADirtyTree() {
+    val text = "error: The following untracked working tree files would be overwritten by checkout:\n\ttwo.txt"
+    assertEquals(GitFailure.Kind.DirtyWorkingTree, GitFailure.classify(text).kind)
+  }
+
   @Test fun aBranchNamedAfterAConflictIsntAConflict() {
     assertEquals(GitFailure.Kind.Unknown, GitFailure.classify("error: pathspec 'conflict-b' did not match").kind)
   }

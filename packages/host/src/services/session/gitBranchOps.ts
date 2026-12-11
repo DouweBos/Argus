@@ -7,14 +7,17 @@
  * the agent's work.
  *
  * Read-only listing endpoints (`gitListLocalBranches`,
- * `gitListRemoteBranches`) accept any session id; they don't mutate.
+ * `gitListRemoteBranches`) accept any session id; they don't mutate. A
+ * worktree session may only check out another layer of its own branch stack.
  */
 
 import { appState } from "../../state";
+import { refreshSessionBranch } from "./branchTracker";
 import { defaultBranchFirst, readDefaultBranch } from "./defaultBranch";
 import { git } from "./git";
 import { GitError } from "./gitError";
 import { withGitLock } from "./gitLock";
+import { readSessionStack } from "./stackDetect";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -40,6 +43,43 @@ function requireProjectScope(id: string): { path: string } {
   }
 
   return { path: ws.path };
+}
+
+/**
+ * Where `branch` may be checked out: anywhere in the project root, and in a
+ * worktree session only onto another layer of the stack it's on.
+ */
+async function requireCheckoutScope(
+  id: string,
+  branch: string,
+): Promise<{ path: string }> {
+  const ws = requireSession(id);
+  if (ws.kind !== "project_root") {
+    const stack = await readSessionStack(id);
+    if (!stack?.layers.some((layer) => layer.branch === branch)) {
+      return requireProjectScope(id);
+    }
+  }
+  await requireNotCheckedOutElsewhere(ws.path, branch);
+
+  return { path: ws.path };
+}
+
+/** Fail before touching the tree when another worktree already has `branch` out. */
+async function requireNotCheckedOutElsewhere(path: string, branch: string) {
+  const out = await git(path, ["worktree", "list", "--porcelain"]);
+  const top = (await git(path, ["rev-parse", "--show-toplevel"])).trim();
+  let worktree = "";
+  for (const line of out.split("\n")) {
+    if (line.startsWith("worktree ")) {
+      worktree = line.slice("worktree ".length);
+    } else if (line === `branch refs/heads/${branch}` && worktree !== top) {
+      throw new GitError(
+        "branch-checked-out",
+        `${branch} is already checked out in another worktree (${worktree})`,
+      );
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -309,7 +349,9 @@ export async function gitCheckout(
   id: string,
   opts: CheckoutOpts,
 ): Promise<void> {
-  const { path } = requireProjectScope(id);
+  const { path } = opts.create
+    ? requireProjectScope(id)
+    : await requireCheckoutScope(id, opts.branch);
   await withGitLock(path, async () => {
     if (opts.create) {
       await git(path, ["checkout", "-b", opts.branch]);
@@ -317,6 +359,7 @@ export async function gitCheckout(
       await git(path, ["checkout", opts.branch]);
     }
   });
+  await refreshSessionBranch(id);
 }
 
 export interface SetUpstreamOpts {
@@ -410,7 +453,7 @@ export async function gitStashAndCheckout(
   id: string,
   opts: StashAndCheckoutOpts,
 ): Promise<void> {
-  const { path } = requireProjectScope(id);
+  const { path } = await requireCheckoutScope(id, opts.branch);
   await withGitLock(path, async () => {
     await git(path, ["stash", "push", "--include-untracked"]);
     try {
@@ -421,19 +464,22 @@ export async function gitStashAndCheckout(
       throw checkoutErr;
     }
     await git(path, ["stash", "pop"]);
-  });
+  }).finally(() => refreshSessionBranch(id));
 }
 
 /**
- * Discard all uncommitted changes (`git checkout -- .`) then switch to `branch`.
+ * Discard all uncommitted changes — staged, unstaged and untracked (ignored
+ * files such as `node_modules` stay) — then switch to `branch`.
  */
 export async function gitDiscardAndCheckout(
   id: string,
   opts: StashAndCheckoutOpts,
 ): Promise<void> {
-  const { path } = requireProjectScope(id);
+  const { path } = await requireCheckoutScope(id, opts.branch);
   await withGitLock(path, async () => {
-    await git(path, ["checkout", "--", "."]);
+    await git(path, ["reset", "--hard", "HEAD"]);
+    await git(path, ["clean", "-fd"]);
     await git(path, ["checkout", opts.branch]);
   });
+  await refreshSessionBranch(id);
 }

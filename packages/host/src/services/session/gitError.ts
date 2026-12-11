@@ -224,6 +224,7 @@ export function classifyGitStderr(
   // Dirty working tree blocking the operation.
   if (
     /your local changes .* would be overwritten/i.test(s) ||
+    /untracked working tree files would be (?:overwritten|removed)/i.test(s) ||
     /please commit your changes or stash them/i.test(s) ||
     /you have unstaged changes/i.test(s) ||
     /cannot pull with rebase: you have unstaged changes/i.test(s)

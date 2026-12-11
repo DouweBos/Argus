@@ -100,7 +100,8 @@ struct SessionGitRows: View {
         ChromeMenuItem("Rename Branch", icon: .symbol(Icon.pencil)) { renamingBranch = true }
       }
       ChromeMenuItem("Copy Branch Name", icon: .symbol(Icon.copy)) { Clipboard.copy(branch) }
-      if localBranches.count > 1 {
+      // A worktree session switches only between its stack's layers, in the rows below.
+      if session.kind == .projectRoot, localBranches.count > 1 {
         ChromeMenuEntry.header("Switch Branch")
         for candidate in localBranches {
           ChromeMenuItem(candidate, checked: candidate == branch) {
