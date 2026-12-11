@@ -394,6 +394,31 @@ function parentMerged(
   );
 }
 
+/**
+ * Layers whose pull request merged at their current tip: they're on the trunk
+ * now (a squash merge never puts their commits there), so the stack drops them.
+ * The checked-out layer stays, or the stack would vanish from under it.
+ */
+function landedLayers(
+  resolutions: Map<string, Resolution>,
+  input: StackInput,
+  current: string,
+): Set<string> {
+  const landed = new Set<string>();
+  for (const name of resolutions.keys()) {
+    const pr = input.pullRequests.get(name);
+    if (
+      name !== current &&
+      pr?.state === "merged" &&
+      (!pr.head_sha || pr.head_sha === input.tips.get(name))
+    ) {
+      landed.add(name);
+    }
+  }
+
+  return landed;
+}
+
 /** The stack `current` belongs to: its whole tree of layers, or null under two layers. */
 export function assembleStack(
   resolutions: Map<string, Resolution>,
@@ -403,8 +428,13 @@ export function assembleStack(
   if (!resolutions.has(current)) {
     return null;
   }
+  const landed = landedLayers(resolutions, input, current);
+  // Layers built on a landed one sit on the nearest layer below it still open.
   const parentOf = (name: string) => {
-    const parent = resolutions.get(name)?.parent ?? null;
+    let parent = resolutions.get(name)?.parent ?? null;
+    while (parent !== null && landed.has(parent)) {
+      parent = resolutions.get(parent)?.parent ?? null;
+    }
 
     return parent !== null && resolutions.has(parent) ? parent : null;
   };
@@ -414,7 +444,7 @@ export function assembleStack(
   }
   const children = new Map<string, string[]>();
   for (const name of [...resolutions.keys()].sort()) {
-    const parent = parentOf(name);
+    const parent = landed.has(name) ? null : parentOf(name);
     if (parent !== null) {
       children.set(parent, [...(children.get(parent) ?? []), name]);
     }
@@ -434,7 +464,7 @@ export function assembleStack(
       branch: name,
       tip: input.tips.get(name) ?? "",
       base: r.base,
-      parent: r.parent,
+      parent: parentOf(name),
       commit_count: r.commits.length,
       pull_request: pr
         ? { number: pr.number, state: pr.state, url: pr.url }

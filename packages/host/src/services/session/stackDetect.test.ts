@@ -210,6 +210,51 @@ describe("stack detection", () => {
       expect(got?.find((l) => l.branch === "c")?.health).toEqual([]);
     });
 
+    it("drops a layer whose PR merged at its tip, and its children sit on the trunk", async () => {
+      linear();
+      prs.set("a", {
+        number: 1,
+        state: "merged",
+        url: "https://x/1",
+        base: "main",
+        head_sha: git(["rev-parse", "a"]),
+      });
+      const got = await layers("c");
+      expect(got?.map((l) => [l.branch, l.parent, l.health])).toEqual([
+        ["b", null, ["parent_merged"]],
+        ["c", "b", []],
+      ]);
+    });
+
+    it("keeps a merged layer that moved on after its PR merged, or is checked out", async () => {
+      linear();
+      prs.set("a", {
+        number: 1,
+        state: "merged",
+        url: "https://x/1",
+        base: "main",
+        head_sha: git(["rev-parse", "a~1"]),
+      });
+      expect((await layers("c"))?.map((l) => l.branch)).toEqual([
+        "a",
+        "b",
+        "c",
+      ]);
+      resetSessionStacks();
+      prs.set("a", {
+        number: 1,
+        state: "merged",
+        url: "https://x/1",
+        base: "main",
+        head_sha: git(["rev-parse", "a"]),
+      });
+      expect((await layers("a"))?.map((l) => l.branch)).toEqual([
+        "a",
+        "b",
+        "c",
+      ]);
+    });
+
     it("puts a branch just created on a layer's tip above it, whatever its name", async () => {
       linear();
       git(["branch", "0-next", "c"]);
