@@ -16,7 +16,13 @@ struct KeyboardSettingsTab: View {
     let keymap = prefs.shortcutKeymap
     let groups = Self.groups(matching: query, in: keymap)
     SettingsPage {
-      search
+      // In the page, not the toolbar: the settings window's toolbar has no room beside its title.
+      HStack(spacing: 8) {
+        search
+        Button("Reset All") { confirmingReset = true }
+          .disabled(!keymap.hasCustomizations)
+          .help("Put every shortcut back to Argus's default")
+      }
       if groups.isEmpty {
         Text("No commands match \u{201C}\(query)\u{201D}.")
           .font(.scaled(size: 12))
@@ -29,13 +35,6 @@ struct KeyboardSettingsTab: View {
             row(command, keymap)
           }
         }
-      }
-    }
-    .toolbar {
-      ToolbarItem(placement: .primaryAction) {
-        Button("Reset All") { confirmingReset = true }
-          .disabled(!keymap.hasCustomizations)
-          .help("Put every shortcut back to Argus's default")
       }
     }
     .confirmationDialog("Reset every shortcut to its default?", isPresented: $confirmingReset) {
