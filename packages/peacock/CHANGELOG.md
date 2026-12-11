@@ -1,5 +1,11 @@
 # @argus/peacock
 
+## 0.39.0
+
+### Minor Changes
+
+- 5d946d5: New `MessageQuote` and `ChangeDivider` components, a `quote` slot on `MessageBubble`, an `onReply` action on `MessageActions`, a `muted` mark on sidebar rows, and `BellOffIcon`, `ReplyIcon` and `SwapIcon`. <!-- platforms: mac, ios, android, windows, linux -->
+
 ## 0.38.0
 
 ### Minor Changes

@@ -1,5 +1,28 @@
 # argus
 
+## 0.93.0
+
+### Minor Changes
+
+- 87c119c: Claude accounts in Argus no longer share the login of the `claude` command line tool: sign in once in Settings → Accounts, and signing in or out there no longer affects Claude in your terminal.
+- a5b9a79: Right-click a file or folder in the code editor's file tree to create, rename, duplicate, delete, cut, copy and paste files, copy their path, show them in Finder or your file manager, or open a terminal there. Renaming keeps open tabs and their unsaved edits.
+- 0d85bcb: Paste files and folders copied in Finder, Explorer or your file manager into the code editor's file tree, and use Cmd/Ctrl+C, X and V there. A name that's already taken gets a copy name instead of being replaced.
+- 53f59e2: The transcript marks where the model, effort or runner changed between turns.
+- 5d946d5: Mute notifications for a session or a whole project from its menu. Banners, sounds and pushes stay quiet on every device, and the unread dot still shows.
+- cad4475: Automation proposals can now ask to delete files and folders, such as stale build output. Pressing the button shows each path with its current size, and Argus refuses anything outside your home folder, personal or credential folders, whole checkouts, or anything changed in the last day.
+- adb0aea: Reply to a specific message in a chat: pick Reply on it, and your message goes out with that message quoted, shown above your reply in the transcript.
+- 865bc54: Switch a chat to another runner or model from the composer's picker and keep going in the same chat. A reply in progress finishes first, and your approval setting carries over.
+
+### Patch Changes
+
+- 0b6fd1e: An automation working on your pull request's branch no longer pushes to it unless "push to existing branches" is on, and never force-pushes it.
+- d7398eb: Exported Figma assets and design comparison images no longer show up as uncommitted changes in a session.
+- b8617f0: A failed git command's banner in the Git panel is a compact inline banner again instead of tinting the whole header.
+- 59c03d8: Numbered lists in agent replies keep the numbers the agent wrote, so "point 4" still matches item 4 after a heading.
+- 9df9106: The Sign in with Apple button dims while another sign-in is running.
+- 1e7a307: Automation proposals about an existing pull request now continue in the session that has its branch, or on that branch, instead of stacking a new branch on top.
+- 94f4aac: Picking another layer of a branch stack in a worktree session's context card switches to it again, and "Discard and Switch" now also clears untracked files, so they no longer block the switch.
+
 ## 0.92.2
 
 ### Patch Changes
