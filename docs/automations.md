@@ -437,21 +437,49 @@ It also writes the proposal's **call to action** — the button you see in the
 inbox. Not everything a run finds is code to write, so the run says which of
 these it is:
 
-| `cta`                                                 | Button            | What pressing it does                         |
-| ----------------------------------------------------- | ----------------- | --------------------------------------------- |
-| `{ kind: "start_session", label: "Start" }`           | **Start**         | Creates the worktree and starts a run         |
-| `{ kind: "open_url", label: "…", url: "…" }`          | The run's wording | Opens the link in your browser                |
-| `{ kind: "delete_branch", branch: "…", force: true }` | The run's wording | Deletes that branch, after one more confirm   |
-| `{ kind: "delete_session", session_id: "…" }`         | The run's wording | Retires that worktree, after one more confirm |
-| omitted                                               | none              | Only **Mark as done** or **Dismiss**          |
+| `cta`                                                 | Button            | What pressing it does                                                          |
+| ----------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------ |
+| `{ kind: "start_session", label: "Start" }`           | **Start**         | Creates the worktree and starts a run                                          |
+| `{ kind: "open_url", label: "…", url: "…" }`          | The run's wording | Opens the link in your browser                                                 |
+| `{ kind: "delete_branch", branch: "…", force: true }` | The run's wording | Deletes that branch, after one more confirm                                    |
+| `{ kind: "delete_session", session_id: "…" }`         | The run's wording | Retires that worktree, after one more confirm                                  |
+| `{ kind: "delete_paths", paths: ["~/…"] }`            | The run's wording | Deletes those files and folders, after a confirm that lists each with its size |
+| omitted                                               | none              | Only **Mark as done** or **Dismiss**                                           |
 
-The two `delete_` kinds are how a run asks for cleanup without ever doing it: a
-run cannot delete a branch or a worktree at any autonomy level, so all it can do
-is make the case and hand you the button. Pressing one asks again — naming the
+The `delete_` kinds are how a run asks for cleanup without ever doing it: a
+run cannot delete a branch, a worktree or a file through them at any autonomy
+level, so all it can do is make the case and hand you the button. Pressing one asks again — naming the
 exact `git branch -d`/`-D`, or saying that the worktree and anything uncommitted
 in it go — and only then does Argus do it. `delete_session` never takes the
 branch with it; a branch worth deleting is its own proposal with its own
 evidence.
+
+`delete_paths` takes up to 50 absolute or `~/` paths. Pressing it opens a sheet
+that lists every path with its size, measured by Argus right then rather than
+taken from the run, and the total. Confirming deletes them for good rather than
+moving them to the Trash: what a run should name here is rebuildable output,
+and the Trash would keep the space in use until it is emptied. Argus checks
+every path again when you confirm, in code rather than in any prompt, and
+refuses the whole action, naming the path and the reason, if any path:
+
+- is outside your home folder, or resolves (through symlinks) outside it, or is
+  a symlink itself
+- contains `..`, is your home folder itself or one of its top-level folders
+- is under `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.kube`, `~/.claude`, `~/Desktop`,
+  `~/Documents`, `~/Pictures`, `~/Library/Keychains`, `~/Library/Messages`,
+  iCloud Drive (`~/Library/Mobile Documents`) or a Photos library
+- is under `~/.argus`, except build output inside a worktree slot
+  (`~/.argus/worktrees/<project>/<slot>/…`) and `~/.argus/automation-runs/…`
+- is a `.env*` file, is inside a `.git` folder, or is a whole checkout or
+  worktree (a `.git` at its root) — those go through `delete_session`
+- holds anything modified in the last 24 hours
+- would need `sudo`: something in it belongs to another user, or a folder in it
+  is read-only
+
+A path that is already gone is listed as such and skipped. Afterwards the
+proposal is accepted and shows what was freed and any path that could not be
+deleted; it counts towards the automation's acceptance rate like any other
+accepted proposal.
 
 A proposal that names no `cta` falls back to **Start** when it recommends
 `start_session` and has a project, to opening its source item when it has one,

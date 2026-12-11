@@ -35,6 +35,7 @@ function proposal(overrides: Partial<Proposal> = {}): Proposal {
       branch: null,
       force: false,
       session_id: null,
+      paths: null,
     },
     source_ref: {
       source_id: "github",
@@ -56,6 +57,7 @@ function proposal(overrides: Partial<Proposal> = {}): Proposal {
     cleared_reason: null,
     cleared_at: null,
     superseded_by: null,
+    cleanup_result: null,
     created_at: 1,
     ...overrides,
   };

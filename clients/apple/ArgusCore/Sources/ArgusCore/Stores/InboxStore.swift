@@ -148,7 +148,13 @@ public final class InboxStore {
     }
   }
 
-  /// A cleanup CTA: deletes a branch or a session. The caller confirms first.
+  /// What a `delete_paths` button would delete now, measured by the host.
+  public func previewCleanup(id: String) async throws -> ArgusProtocol.DeletePathsPreview {
+    guard let backend = host.backend else { throw Transport.TransportError.notReady }
+    return try await backend.request(ArgusProtocol.Commands.ProposalCleanupPreview.self, .init(id: id))
+  }
+
+  /// A cleanup CTA: deletes a branch, a session or paths. The caller confirms first.
   @discardableResult
   public func cleanup(id: String) async -> Bool {
     await act(id, .cleanup, "Couldn't run that cleanup") { backend in

@@ -416,6 +416,7 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "proposals.dismiss": DENIED,
   "proposals.resolve": DENIED,
   "proposals.perform_cleanup": DENIED,
+  "proposals.cleanup_preview": DENIED,
   "proposals.get": DENIED,
   "proposals.request_revision": DENIED,
 

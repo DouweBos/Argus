@@ -86,6 +86,7 @@ struct DecidableProposalCard: View {
           Task { await act { await proposals.dismiss(id: id, reason: reason) } }
         },
         cleanup: { Task { await act { await proposals.performCleanup(id: id) } } },
+        previewCleanup: { try await proposals.previewCleanup(id: id) },
         openRun: inRun
           ? nil
           : ProposalOrigin(automationId: proposal.automationId, runId: proposal.runId).map { origin in

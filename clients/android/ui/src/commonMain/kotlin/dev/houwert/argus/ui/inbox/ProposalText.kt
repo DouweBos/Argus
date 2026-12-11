@@ -1,5 +1,8 @@
 package dev.houwert.argus.ui.inbox
 
+import dev.houwert.argus.core.settings.WorktreeCleanupFormat
+import dev.houwert.argus.kit.protocol.generated.DeletePathsRefusal
+import dev.houwert.argus.kit.protocol.generated.ProposalCleanupResult
 import dev.houwert.argus.kit.protocol.generated.RemoteProposal
 
 /** The inbox's share of `AutomationText`: how a proposal's state reads. */
@@ -18,6 +21,7 @@ object ProposalText {
   fun decidedNote(proposal: RemoteProposal): String? {
     val automation = proposal.automationName
     val cleared = proposal.clearedReason?.let { ": $it" }
+    proposal.cleanupResult?.let { return cleanupOutcome(it) }
     return when (proposal.status.rawValue) {
       "pending" -> null
       "accepted" -> proposal.acceptedNote?.let { "You started this, with the note: $it" } ?: "You started this."
@@ -28,4 +32,14 @@ object ProposalText {
       else -> "$automation withdrew this${cleared ?: " — the signal behind it went away."}"
     }
   }
+
+  /** "Freed 35.7 GB.", plus each path that couldn't go and why. */
+  fun cleanupOutcome(result: ProposalCleanupResult): String {
+    val freed = "Freed ${WorktreeCleanupFormat.bytes(result.freedBytes)}."
+    return (listOf(freed) + result.failed.map { "Couldn't delete ${it.path}: ${it.error}" }).joinToString("\n")
+  }
+
+  /** One line per refusal; an empty path is about the whole proposal. */
+  fun refusals(refusals: List<DeletePathsRefusal>): String =
+    refusals.joinToString("\n") { if (it.path.isEmpty()) it.reason else "${it.path} — ${it.reason}" }
 }

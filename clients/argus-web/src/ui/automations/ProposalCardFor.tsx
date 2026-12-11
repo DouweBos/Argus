@@ -4,6 +4,7 @@
  * computer this browser only monitors shows the card read-only.
  */
 
+import { type ReactNode, useState } from "react";
 import type { RemoteProposal } from "@argus/remote-protocol";
 import {
   decidedNote,
@@ -16,10 +17,27 @@ import { appNavigate } from "../../routing/router";
 import { useConnectionStore } from "../../stores/connection";
 import { useProposalsStore } from "../../stores/proposals";
 import { capture } from "../../telemetry/telemetry";
+import { cleanupNote } from "./cleanupNote";
+import { DeletePathsConfirm } from "./DeletePathsConfirm";
 import { proposalRunScreen } from "./runRoute";
 
 function openExternal(url: string): void {
   window.open(url, "_blank", "noopener,noreferrer");
+}
+
+/** What happened to it; a cleanup that deleted files says what it freed. */
+function decidedContent(proposal: RemoteProposal): ReactNode {
+  const cleaned = proposal.cleanup_result;
+  if (!cleaned || proposal.status === "pending") {
+    return decidedNote(proposal, proposal.automation_name);
+  }
+
+  return cleanupNote(cleaned).map((line, i) => (
+    <span key={line}>
+      {i > 0 && <br />}
+      {line}
+    </span>
+  ));
 }
 
 export function ProposalCardFor({
@@ -40,11 +58,10 @@ export function ProposalCardFor({
   );
   const refusal = useProposalsStore((s) => s.requestErrors[proposal.id]);
   const store = useProposalsStore.getState;
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const pending = proposal.status === "pending";
-  const decided = showDecided
-    ? decidedNote(proposal, proposal.automation_name)
-    : null;
+  const decided = showDecided ? decidedContent(proposal) : null;
   const readOnly = !hasControl && pending;
   const { error, progress } = proposalStartState(proposal, {
     refusal,
@@ -76,6 +93,13 @@ export function ProposalCardFor({
       confirm: primarySpec.confirm,
       onClick: () => void store().performCleanup(proposal.id),
     };
+  } else if (primarySpec?.kind === "delete_paths") {
+    primary = {
+      kind: "destroy",
+      label: primarySpec.label,
+      confirmsItself: true,
+      onClick: () => setConfirmingDelete(true),
+    };
   } else if (primarySpec?.kind === "open") {
     const url = primarySpec.url;
     primary = {
@@ -87,7 +111,15 @@ export function ProposalCardFor({
   const canAct = hasControl && pending && !decided;
 
   return (
-    <ProposalCard
+    <>
+      {confirmingDelete && primarySpec && (
+        <DeletePathsConfirm
+          confirmLabel={primarySpec.label}
+          proposalId={proposal.id}
+          onClose={() => setConfirmingDelete(false)}
+        />
+      )}
+      <ProposalCard
       busy={busy}
       confidence={proposal.confidence}
       decided={
@@ -153,5 +185,6 @@ export function ProposalCardFor({
           : undefined
       }
     />
+    </>
   );
 }

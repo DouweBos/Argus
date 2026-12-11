@@ -1,6 +1,7 @@
 package dev.houwert.argus.core.stores
 
 import dev.houwert.argus.kit.net.TransportException
+import dev.houwert.argus.kit.protocol.generated.DeletePathsPreview
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationRun
@@ -226,16 +227,31 @@ class ProposalsStore(val host: HostStore) {
     }
   }
 
-  suspend fun performCleanup(id: String) {
-    val backend = host.backend ?: return
-    busyWhile(id) {
-      try {
+  /** What a `delete_paths` cleanup would remove, re-measured now; any refusal means the computer deletes none of it. */
+  suspend fun previewCleanup(id: String): Result<DeletePathsPreview> {
+    val backend = host.backend ?: return Result.failure(HostStore.offlineError)
+    return try {
+      Result.success(backend.request(Methods.ProposalsCleanupPreview, MethodsTypes.ProposalsCleanupPreviewParams(id)))
+    } catch (e: Exception) {
+      if (!HostStore.isQuiet(e)) report(e)
+      Result.failure(e)
+    }
+  }
+
+  /** Returns why it failed, null once done. [inline]: the caller shows the failure, so the inbox banner stays quiet. */
+  suspend fun performCleanup(id: String, inline: Boolean = false): String? {
+    val backend = host.backend ?: return HostStore.describe(HostStore.offlineError)
+    return busyWhile(id) {
+      val failure = try {
         backend.request(Methods.ProposalsPerformCleanup, MethodsTypes.ProposalsPerformCleanupParams(id))
         host.hooks.track(StoreEvent.ProposalHandled(StoreEvent.ProposalAction.Cleanup))
+        null
       } catch (e: Exception) {
-        fail("Couldn't run that cleanup", e)
+        if (inline) report(e) else fail("Couldn't run that cleanup", e)
+        HostStore.describe(e)
       }
       refresh()
+      failure
     }
   }
 

@@ -13,6 +13,7 @@
 
 import type { Proposal } from "../automation/proposals/models";
 import type {
+  DeletePathsPreview,
   RemoteProposal,
   RemoteProposalStatus,
 } from "@argus/remote-protocol";
@@ -59,6 +60,7 @@ export function toRemoteProposal(proposal: Proposal): RemoteProposal {
     cleared_reason: proposal.cleared_reason,
     cleared_at: proposal.cleared_at,
     superseded_by: proposal.superseded_by,
+    cleanup_result: proposal.cleanup_result,
   };
 }
 
@@ -159,6 +161,16 @@ export async function performRemoteProposalCleanup(
   return {
     proposal: toRemoteProposal(await performProposalCleanup(proposalId)),
   };
+}
+
+/** Measure a `delete_paths` button's paths for the phone's confirm sheet. */
+export async function previewRemoteProposalCleanup(
+  proposalId: string,
+): Promise<DeletePathsPreview> {
+  const { previewProposalCleanup } =
+    await import("../automation/proposals/cleanup");
+
+  return previewProposalCleanup(proposalId);
 }
 
 /**

@@ -73,6 +73,7 @@ export * from "./components/ToolInputFields/fields";
 export * from "./components/ToolInputFields/ToolInputFields";
 export * from "./components/ToolResultImage/ToolResultImage";
 export * from "./components/ConfirmDialog/ConfirmDialog";
+export * from "./components/DeletePathsDialog/DeletePathsDialog";
 export * from "./components/DestructiveConfirm/DestructiveConfirm";
 export * from "./components/ContextMenu/ContextMenu";
 export * from "./components/CopyField/CopyField";

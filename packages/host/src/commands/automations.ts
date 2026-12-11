@@ -27,7 +27,10 @@ import {
 } from "../services/automation/memory/service";
 import { calibrationFor } from "../services/automation/outcomes";
 import { acceptProposal } from "../services/automation/proposals/accept";
-import { performProposalCleanup } from "../services/automation/proposals/cleanup";
+import {
+  performProposalCleanup,
+  previewProposalCleanup,
+} from "../services/automation/proposals/cleanup";
 import {
   dismissProposal,
   getProposal,
@@ -143,6 +146,9 @@ export function registerAutomationCommands(): void {
   );
   defineTypedCommand("proposal_request_revision", (p) =>
     requestProposalRevision(p.id, p.note),
+  );
+  defineTypedCommand("proposal_cleanup_preview", (p) =>
+    previewProposalCleanup(p.id),
   );
   defineTypedCommand("proposal_perform_cleanup", (p) =>
     performProposalCleanup(p.id),

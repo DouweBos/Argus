@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import dev.houwert.argus.kit.protocol.generated.DeletePathsPreview
 import dev.houwert.argus.kit.protocol.generated.RemoteProposal
 import dev.houwert.argus.kit.protocol.generated.RemoteProposalStatus
 import dev.houwert.argus.kit.util.Labels
@@ -77,18 +78,25 @@ data class ProposalCardContent(
   sealed interface Cta {
     data class Start(val label: String) : Cta
     data class Cleanup(val label: String, val deletesSession: Boolean, val branch: String?, val force: Boolean) : Cta
+    /** Files and folders on the computer, deleted for good once their measured preview is confirmed. */
+    data class DeletePaths(val label: String, val paths: List<String>) : Cta
     data class Open(val label: String, val url: String) : Cta
   }
 
   data class Source(val label: String, val url: String)
 
-  /** "Delete this session?" or "Delete this branch?". */
+  /** "Delete this session?", "Delete this branch?" or "Delete these files?". */
   val cleanupTitle: String
-    get() = if ((cta as? Cta.Cleanup)?.deletesSession == true) "Delete this session?" else "Delete this branch?"
+    get() = when {
+      cta is Cta.DeletePaths -> "Delete these files?"
+      (cta as? Cta.Cleanup)?.deletesSession == true -> "Delete this session?"
+      else -> "Delete this branch?"
+    }
 
   /** Spell out exactly what will happen — these are the destructive ones. */
   val cleanupWarning: String
     get() {
+      if (cta is Cta.DeletePaths) return (cta.paths + "Deleted permanently, not moved to the Trash.").joinToString("\n")
       val cleanup = cta as? Cta.Cleanup ?: return ""
       if (cleanup.deletesSession) return "The worktree and anything uncommitted in it are deleted. The branch is left alone."
       return "${if (cleanup.force) "git branch -D" else "git branch -d"} ${cleanup.branch ?: ""} — commits only on this branch are gone for good."
@@ -104,7 +112,7 @@ data class ProposalCardContent(
       projectKey = projectKey,
       automationName = proposal.automationName,
       createdAt = proposal.createdAt,
-      cta = proposal.cta?.let { cta(it.kind.rawValue, it.label, it.url, it.branch, it.force) },
+      cta = proposal.cta?.let { cta(it.kind.rawValue, it.label, it.url, it.branch, it.force, it.paths.orEmpty()) },
       source = proposal.sourceUrl?.takeIf { it.isNotBlank() }?.let { Source(proposal.sourceLabel ?: "Source", it) },
       revisionRequest = proposal.revisionRequest,
       startStage = proposal.startStage?.rawValue,
@@ -112,8 +120,9 @@ data class ProposalCardContent(
       isPending = proposal.status == RemoteProposalStatus.pending,
     )
 
-    fun cta(kind: String, label: String, url: String?, branch: String?, force: Boolean): Cta? = when (kind) {
+    fun cta(kind: String, label: String, url: String?, branch: String?, force: Boolean, paths: List<String> = emptyList()): Cta? = when (kind) {
       "start_session" -> Cta.Start(label)
+      "delete_paths" -> Cta.DeletePaths(label, paths)
       "delete_branch" -> Cta.Cleanup(label, deletesSession = false, branch = branch, force = force)
       "delete_session" -> Cta.Cleanup(label, deletesSession = true, branch = branch, force = force)
       else -> url?.takeIf { it.isNotBlank() }?.let { Cta.Open(label, it) }
@@ -128,6 +137,10 @@ class ProposalCardActions(
   val resolve: (note: String?) -> Unit,
   val dismiss: (reason: String?) -> Unit,
   val cleanup: () -> Unit,
+  /** A `delete_paths` CTA's measured preview; null falls back to [cleanup]'s plain confirmation. */
+  val previewCleanup: (suspend () -> Result<DeletePathsPreview>)? = null,
+  /** Deletes the paths; returns why it failed, null once done. */
+  val deletePaths: (suspend () -> String?)? = null,
   /** Null when nobody said which run raised it. */
   val openRun: (() -> Unit)? = null,
   /** The proposal's own page; null when the card already is it. */
@@ -202,8 +215,13 @@ fun ProposalCard(
     }
   }
 
-  if (confirmingCleanup) {
-    val label = (content.cta as? ProposalCardContent.Cta.Cleanup)?.label ?: "Run cleanup"
+  val deletePaths = content.cta as? ProposalCardContent.Cta.DeletePaths
+  val preview = actions.previewCleanup
+  val delete = actions.deletePaths
+  if (confirmingCleanup && deletePaths != null && preview != null && delete != null) {
+    DeletePathsDialog(deletePaths.label, preview, delete, onDismiss = { confirmingCleanup = false })
+  } else if (confirmingCleanup) {
+    val label = deletePaths?.label ?: (content.cta as? ProposalCardContent.Cta.Cleanup)?.label ?: "Run cleanup"
     AlertDialog(
       onDismissRequest = { confirmingCleanup = false },
       title = { Text(content.cleanupTitle) },
@@ -274,6 +292,8 @@ private fun Decisions(
             icon = if (startFailure == null) Icon.play else Icon.refresh,
           ) { actions.start(null) }
         is ProposalCardContent.Cta.Cleanup -> Btn(cta.label, tone = ButtonTone.Danger, small = true, hugs = true, onClick = onCleanup)
+        is ProposalCardContent.Cta.DeletePaths ->
+          Btn(cta.label, tone = ButtonTone.Danger, small = true, hugs = true, icon = Icon.trash, onClick = onCleanup)
         is ProposalCardContent.Cta.Open -> Btn(cta.label, tone = ButtonTone.Secondary, small = true, hugs = true) { uri.openUri(cta.url) }
         null -> Unit
       }

@@ -200,6 +200,14 @@ extension GalleryFixtures {
       rationale: "Safe: nothing unmerged would be lost.", confidence: 0.97, project: "luma",
       cta: "delete_branch"),
     Proposal(
+      id: "p-paths", automation: "branches", title: "Delete stale build output in ~/Work checkouts (~35.7 GB)",
+      summary:
+        "Nobody has built these in over a month:\n\n- `~/Work/luma/ios/build` (18.2 GB)\n"
+        + "- `~/Library/Developer/Xcode/DerivedData/Luma-bxqfz` (12.9 GB)\n- `~/Work/grove/node_modules/.cache` (4.6 GB)\n\n"
+        + "**How it comes back:** the next build regenerates all of it.",
+      rationale: "Untouched for 34 days and not referenced by any open session.", confidence: 0.9,
+      cta: "delete_paths"),
+    Proposal(
       id: "p-started", automation: triageId, title: "Upgrade the terminal renderer to WebGL",
       summary: "Scrolling a long build log drops frames.", rationale: "Measurable win, low risk.",
       status: "auto_started", sessionId: "s-webgl"),
@@ -214,6 +222,11 @@ extension GalleryFixtures {
     case "open_url": ["kind": "open_url", "label": "Open in Linear", "url": p.source?.url ?? "", "force": false]
     case "delete_branch":
       ["kind": "delete_branch", "label": "Delete branches", "branch": "feature/old", "force": false]
+    case "delete_paths":
+      [
+        "kind": "delete_paths", "label": "Delete 35.7 GB", "force": false,
+        "paths": deletePathsPreview.entries.map(\.path),
+      ]
     default: ["kind": "start_session", "label": "Start a session", "force": false]
     }
   }
@@ -502,6 +515,26 @@ extension GalleryFixtures {
 }
 
 extension GalleryFixtures {
+  private static let gb = 1_000_000_000.0
+
+  /// The confirm sheet for `p-paths`: fresh sizes, and one path already gone.
+  public static let deletePathsPreview = ArgusProtocol.DeletePathsPreview(
+    entries: [
+      .init(path: "~/Work/luma/ios/build", bytes: 18.2 * gb),
+      .init(path: "~/Library/Developer/Xcode/DerivedData/Luma-bxqfzkqpgwhjcmdoyrsdwlnvtoxy", bytes: 12.9 * gb),
+      .init(path: "~/Work/grove/node_modules/.cache", bytes: 4.6 * gb),
+      .init(path: "~/.android/avd/old_phone.avd", bytes: nil),
+    ],
+    totalBytes: 35.7 * gb, refusals: [])
+
+  /// The same sheet when the host won't do it: one path changed since the run.
+  public static let deletePathsRefused = ArgusProtocol.DeletePathsPreview(
+    entries: Array(deletePathsPreview.entries.prefix(2)), totalBytes: 31.1 * gb,
+    refusals: [
+      .init(path: "~/Work/grove/node_modules/.cache", reason: "was modified 3h ago, so it may still be in use"),
+      .init(path: "~/Documents/exports", reason: "is under ~/Documents"),
+    ])
+
   /// What the notifications screens list: a repeated error and a warning.
   @MainActor public static func notifications(into log: NotificationsLog) {
     log.clear()

@@ -82,7 +82,11 @@ import {
   AssistantSurface,
   OpenedAssistant,
 } from "./models/assistant";
-import { AutomationCalibration, UpcomingRun } from "./models/automations";
+import {
+  AutomationCalibration,
+  DeletePathsPreview,
+  UpcomingRun,
+} from "./models/automations";
 import {
   Blueprint,
   BlueprintDraft,
@@ -1410,6 +1414,8 @@ export const MethodParams = {
   }),
   /** Carry out a cleanup proposal's button. Destructive, so `control`-gated. */
   "proposals.perform_cleanup": z.object({ proposal_id: z.string() }),
+  /** What a `delete_paths` button would delete now, measured. Deletes nothing. */
+  "proposals.cleanup_preview": z.object({ proposal_id: z.string() }),
   "proposals.dismiss": z.object({
     proposal_id: z.string(),
     /** Kept verbatim — it is what teaches the automation. */
@@ -2051,6 +2057,7 @@ export const MethodResult = {
   }),
   /** Carry out a cleanup proposal's button. Destructive, so `control`-gated. */
   "proposals.perform_cleanup": z.object({ proposal_id: z.string() }),
+  "proposals.cleanup_preview": DeletePathsPreview,
   "proposals.get": z.object({ proposal: RemoteProposal }),
   "proposals.request_revision": z.object({
     proposal: RemoteProposal,

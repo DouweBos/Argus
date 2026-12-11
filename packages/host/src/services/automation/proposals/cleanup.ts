@@ -8,11 +8,13 @@
  */
 
 import type { Proposal } from "./models";
+import type { DeletePathsPreview } from "@argus/remote-protocol";
 import { info } from "@argus/host/logger";
 import { appState } from "../../../state";
 import { gitDeleteBranch } from "../../session/gitBranchOps";
 import { deleteSession } from "../../session/manager";
 import { assertVolumeConnected } from "../../session/volumeAvailability";
+import { deletePaths, previewDeletePaths } from "./deletePaths";
 import { requireProposal, updateProposal } from "./manager";
 
 /**
@@ -67,9 +69,30 @@ export async function performProposalCleanup(
     // with its own evidence and its own button.
     await deleteSession(cta.session_id, false);
     info(`Proposal ${proposal.id}: deleted session ${cta.session_id}`);
+  } else if (cta.kind === "delete_paths") {
+    const result = await deletePaths(cta.paths ?? []);
+    info(`Proposal ${proposal.id}: deleted ${result.deleted.length} paths`);
+
+    // Accepted even with some failures: the run was right, and the result says what stuck.
+    return updateProposal(proposal.id, {
+      status: "accepted",
+      cleanup_result: result,
+    });
   } else {
     throw `A ${cta.kind} proposal is not a cleanup.`;
   }
 
   return updateProposal(proposal.id, { status: "accepted" });
+}
+
+/** What a `delete_paths` button would delete right now. Deletes nothing. */
+export async function previewProposalCleanup(
+  proposalId: string,
+): Promise<DeletePathsPreview> {
+  const cta = requireProposal(proposalId).cta;
+  if (cta?.kind !== "delete_paths") {
+    throw "This proposal does not delete files.";
+  }
+
+  return previewDeletePaths(cta.paths ?? []);
 }

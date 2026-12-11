@@ -186,6 +186,7 @@ struct InboxView: View {
         resolve: { note in Task { await proposals.resolve(id: proposal.id, note: note) } },
         dismiss: { reason in Task { await proposals.dismiss(id: proposal.id, reason: reason) } },
         cleanup: { Task { await proposals.performCleanup(id: proposal.id) } },
+        previewCleanup: { try await proposals.previewCleanup(id: proposal.id) },
         openRun: ProposalOrigin(automationId: proposal.automationId, runId: proposal.runId).map { origin in
           {
             Telemetry.capture(.proposalOpenedAsRun)
