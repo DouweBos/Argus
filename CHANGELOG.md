@@ -1,5 +1,21 @@
 # argus
 
+## 0.94.0
+
+### Minor Changes
+
+- ba99070: Put folders inside folders in the sidebar, up to four levels deep. Create a folder inside another, drag or move folders and projects between them, and collapse each one on its own. Deleting a folder moves its projects and subfolders up a level.
+- 569f223: Drag folders to sort them in the sidebar, the same way you sort projects. Every device attached to the computer sees the new order.
+
+### Patch Changes
+
+- b68cfae: Agents reading a Figma link to a page or section now get the frames on it to pick from, and failed Figma links say why: the node was deleted, the file isn't shared with you, the link is a FigJam board, or Figma is busy.
+- 3579714: Keyboard settings show Reset All beside the search field instead of in an oversized band under the window title.
+- 934d958: File writes and edits with very long lines now show their text instead of an empty card.
+- c2881f8: Pending agent updates in the sidebar no longer push the window's content past its top and bottom edges.
+- de25172: A session's stack drops layers whose pull request has merged, so it shrinks as you land it.
+- 2a3da52: A session in a branch stack no longer shows as merged while layers above the merged one still have open pull requests; it shows the lowest open one instead.
+
 ## 0.93.0
 
 ### Minor Changes

@@ -1,5 +1,12 @@
 # @argus/peacock
 
+## 0.40.0
+
+### Minor Changes
+
+- 569f223: `AppSidebarFolder` can be dragged by its header, dims while dragged, and shows an insertion line above or below it while a folder is dragged over it. <!-- platforms: mac, ios, android, windows, linux -->
+- ba99070: `AppSidebarFolder` nests: a folder passed as another's child renders inside it, one indent step further, and its count covers its subfolders. <!-- platforms: mac, ios, android, windows, linux -->
+
 ## 0.39.0
 
 ### Minor Changes
