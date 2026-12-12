@@ -110,10 +110,11 @@ struct RunnerUpdateRow: View {
     case .available where update.runningAgents > 0:
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Image(systemName: Icon.warning)
-        Text(runningWarning)
+        Text(runningWarning).lineLimit(2)
       }
         .font(.scaled(size: 11))
         .foregroundStyle(theme.warning)
+        // Capped: the window's minimum size measures this at almost no width.
         .fixedSize(horizontal: false, vertical: true)
     default:
       EmptyView()

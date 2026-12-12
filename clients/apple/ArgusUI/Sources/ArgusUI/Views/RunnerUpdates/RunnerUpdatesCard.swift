@@ -77,6 +77,8 @@ public struct RunnerUpdatesCard: View {
           Text("Newer versions bring bug fixes, new models and features.")
             .font(.scaled(size: 11))
             .foregroundStyle(theme.textMuted)
+            // Capped: the window's minimum size measures this at almost no width.
+            .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
