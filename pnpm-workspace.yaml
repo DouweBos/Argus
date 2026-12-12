@@ -36,6 +36,7 @@ overrides:
   glob@13: "^14.0.6"
   minimatch@10: "^11.0.8"
   katex: "^0.18.2"
+  css-what@6: "^8.1.0"
 
 # Security bumps taken inside pnpm's one-day release-age window; drop once they age out.
 minimumReleaseAgeExclude:
