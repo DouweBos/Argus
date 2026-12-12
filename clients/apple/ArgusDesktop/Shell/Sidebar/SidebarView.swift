@@ -76,6 +76,8 @@ struct SidebarView: View {
         }
         if !needsYou.isEmpty {
           NeedsYouSidebarSection(sessions: needsYou)
+          // Its sessions stay in their project too; the divider says where the projects start.
+          SidebarSectionHeader(title: "Projects")
         }
         ForEach(layout.folders) { group in
           ProjectFolderSection(
@@ -126,9 +128,9 @@ struct SidebarView: View {
         .help("New scratch pad")
       }
       if filter.isSearching {
-        SidebarSessionRows(sessions: triage.active + triage.folded)
+        SidebarSessionRows(sessions: triage.needsYou + triage.active + triage.folded)
       } else {
-        SidebarSessionRows(sessions: triage.active)
+        SidebarSessionRows(sessions: triage.needsYou + triage.active)
         FoldedSessions(triage: triage, expanded: folds.binding(Self.scratchPadFold, triage: triage))
       }
     }
@@ -149,11 +151,12 @@ struct SidebarView: View {
 
   /// In the order they're drawn: Needs you, then each project's root, active
   /// sessions and any unfolded done ones (none in a folded folder), then the scratch pads.
+  /// A needs-you session is listed twice; ↑ and ↓ step through its first row only.
   private var visibleSessionIds: [String] {
     func rows(_ sessions: [RemoteSession], fold: String) -> [RemoteSession] {
       let triage = SessionTriage(sessions) { agents(in: $0) }
       // Compare slots sit under their run's header, so step through them in that order.
-      return CompareGroup.displayOrder(triage.active)
+      return CompareGroup.displayOrder(triage.needsYou + triage.active)
         + (filter.isSearching || folds.isCollapsed(fold) ? CompareGroup.displayOrder(triage.folded) : [])
     }
     let drawn = layout.visible { !filter.isActive && folderCollapse.isCollapsed($0) }
@@ -165,7 +168,9 @@ struct SidebarView: View {
         collapsed: collapse.isCollapsed(project.repoRoot))
       return root + rows(worktrees, fold: project.repoRoot)
     }
-    return (CompareGroup.displayOrder(needsYou) + listed + rows(scratchPads, fold: Self.scratchPadFold)).filter { !$0.isDriveMissing }.map(\.id)
+    let ids = (CompareGroup.displayOrder(needsYou) + listed + rows(scratchPads, fold: Self.scratchPadFold)).filter { !$0.isDriveMissing }.map(\.id)
+    var seen = Set<String>()
+    return ids.filter { seen.insert($0).inserted }
   }
 
   /// Sessions waiting on you across the projects shown, folded shut (or in a folded folder) or not,

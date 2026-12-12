@@ -3,8 +3,8 @@ import ArgusUI
 import SwiftUI
 
 /// One project in the sidebar: a header that is also its root checkout, then
-/// its worktree sessions as flat rows, working ones first, done and snoozed ones folded.
-/// Those that need you sit in the sidebar's Needs you section instead.
+/// its worktree sessions as flat rows: those that need you (also listed in the sidebar's
+/// Needs you section), then working ones, done and snoozed ones folded.
 struct ProjectSidebarSection: View {
   @Environment(DesktopModel.self) private var model
   @Environment(HostStore.self) private var store
@@ -28,10 +28,10 @@ struct ProjectSidebarSection: View {
     VStack(alignment: .leading, spacing: 1) {
       header
       if shown != nil {
-        // A search shows every match where it sits, folded or not; Needs you stays on top.
-        SidebarSessionRows(sessions: triage.active + triage.folded)
+        // A search shows every match where it sits, folded or not.
+        SidebarSessionRows(sessions: triage.needsYou + triage.active + triage.folded)
       } else {
-        SidebarSessionRows(sessions: triage.active)
+        SidebarSessionRows(sessions: triage.needsYou + triage.active)
         FoldedSessions(triage: triage, expanded: folds.binding(project.repoRoot, triage: triage))
       }
     }

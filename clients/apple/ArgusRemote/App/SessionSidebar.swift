@@ -41,6 +41,8 @@ struct SessionSidebar: View {
             items(groups, in: project, caption: project.name)
           }
         }
+        // Its sessions stay in their project too; this header says where the projects start.
+        Section("Projects") { EmptyView() }
       }
 
       let layout = ProjectFolderLayout(projects: host.projects, folders: host.projectFolders)
@@ -88,7 +90,7 @@ struct SessionSidebar: View {
       if groups.isEmpty {
         Text("No sessions").font(.scaled(.footnote)).foregroundStyle(theme.textSecondary)
       }
-      items(triage.active, in: project)
+      items(triage.needsYou + triage.active, in: project)
       if !triage.folded.isEmpty {
         foldToggle(project, triage: triage)
         if router.unfoldedProjects.contains(project.repoRoot) {
