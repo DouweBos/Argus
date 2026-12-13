@@ -8,8 +8,10 @@ import type { Automation, AutomationRun } from "../automation/models";
 import type { ReportBlock } from "@argus/remote-protocol";
 import { addHostEventSink } from "@argus/host/bus";
 import { warn } from "@argus/host/logger";
+import { argusLink } from "../../lib/argusLink";
 import { appState } from "../../state";
 import { getAutomation } from "../automation/manager";
+import { getProposal } from "../automation/proposals/manager";
 import { reportPreview } from "../automation/reportPreview";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { findTeammate } from "./registry";
@@ -185,10 +187,31 @@ function blockText(block: ReportBlock): string {
     case "list":
       return block.items.map((i) => `- ${i.text}`).join("\n");
     case "proposals":
-      return `(${block.ids.length} proposal(s) in the report)`;
+      return block.ids.map(proposalLine).join("\n");
     case "sessions":
-      return `(${block.ids.length} session(s) in the report)`;
+      return block.ids.map(sessionLine).join("\n");
     default:
       return "";
   }
+}
+
+function proposalLine(id: string): string {
+  const proposal = getProposal(id);
+  if (!proposal) {
+    return "- (a proposal that no longer exists)";
+  }
+  const summary = proposal.summary ? ` — ${proposal.summary}` : "";
+
+  return `- [${proposal.title}](${argusLink.proposal(id)})${summary} (${proposal.status})`;
+}
+
+function sessionLine(id: string): string {
+  const session = appState.sessions.get(id);
+  if (!session) {
+    return "- (a session that no longer exists)";
+  }
+  const name = session.display_name || session.branch;
+  const summary = session.description ? ` — ${session.description}` : "";
+
+  return `- [${name}](${argusLink.session(id)})${summary} (${session.status})`;
 }
