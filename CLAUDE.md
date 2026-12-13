@@ -171,6 +171,20 @@ Android mirrors steps 4–7 (1–3 are shared):
 
 If the new setting needs UI primitives ArgusUI doesn't have, add them to ArgusUI first.
 
+## Reviewing
+
+Any review of a change, by an agent or a person, reads the spec diff in `spec/` before the code diff and blocks on:
+
+- **A UX change without its spec.** New or changed behaviour with no spec diff, or a spec diff the code doesn't do. Specs are written before the code and confirmed with the engineer; a spec that only appears after review didn't follow that.
+- **A missing backfill.** A touched feature or component that has no spec yet.
+- **Weak proof.** A tagged line whose cited story or test doesn't check it, or a `no coverage` a gallery story or test could easily cover.
+- **Unrecorded drift.** A follower platform behaving differently from its spec with no platform note, or a Conformance row the change made wrong.
+- **Silent re-decisions.** A change to a `confirmed by` line without new sign-off from the engineer.
+- **Missing platforms.** A desktop feature not on Windows/Linux, or a feature not on iPhone and Android, with no stated reason (see the parity rules above).
+- **The usual same-commit companions.** Changeset, telemetry events documented in `docs/telemetry-events.md`, gallery stories, docs and routes for what the change adds.
+
+A finding that will recur gets fixed at its source too: a rule into this file, a check into `pnpm lint`, a behaviour into its spec.
+
 ## Key technical decisions
 
 - `node-pty` for terminals (same as VSCode) — spawn at 80x24, resize

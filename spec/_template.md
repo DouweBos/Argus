@@ -2,16 +2,20 @@
 
 One or two sentences: what it is and where it appears.
 
-**Level:** component | composite
-**Leads:** Mac | iPhone | both
-**Uses:** [Other spec](../components/other.md)
+**Level:** component | composite<br>
+**Leads:** Mac | iPhone | both<br>
+**Uses:** [Other spec](../components/other.md)<br>
 **Used by:** [Other spec](../composites/other.md)
 
 ## Anatomy
 
+Status: observed
+
 What it's made of, top to bottom or leading to trailing.
 
 ## States
+
+Status: observed
 
 | State | What shows |
 | ----- | ---------- |
@@ -19,32 +23,40 @@ What it's made of, top to bottom or leading to trailing.
 
 ## Rules
 
-- Invariants that hold in every state.
+Status: observed
+
+- [Mac] [iPhone] Given …, when …, then …. story `gallery/id`
+- [Mac] Given …, when …, then …. test `SomethingTests.swift#theTestName`
+- [Mac] Given …, when …, then …. no coverage: why there is no test yet
 
 ## Interactions
 
-| Action                    | Result |
-| ------------------------- | ------ |
-| Click / tap               | …      |
-| Context menu / long press | …      |
-| Keyboard                  | …      |
+Status: observed
+
+- [Mac] Given …, when the user clicks …, then …. story `gallery/id`
 
 ## Platform notes
+
+Status: observed
 
 - **Platform:** the deliberate difference, and why.
 
 ## Conformance
 
-| Platform      | Status | Notes |
-| ------------- | ------ | ----- |
-| Mac           | Leads  |       |
-| iPhone        | Leads  |       |
-| iPad          |        |       |
-| Windows/Linux |        |       |
-| Android       |        |       |
-| Web           |        |       |
+Status: observed
 
-Status is one of: Leads, Matches, Drift (say what), Missing, Not applicable (say why).
+| Platform      | Status     | Notes |
+| ------------- | ---------- | ----- |
+| Mac           | Leads      |       |
+| iPhone        | Leads      |       |
+| iPad          | Unverified |       |
+| Windows/Linux | Unverified |       |
+| Android       | Unverified |       |
+| Web           | Unverified |       |
+
+## Open questions
+
+- The question. Owner: who can answer it.
 
 ## Implementations
 
