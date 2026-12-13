@@ -28,6 +28,8 @@ val EntityLink.Kind.icon: ImageVector
   get() = when (this) {
     EntityLink.Kind.Agent -> Icons.agent
     EntityLink.Kind.Session -> Icons.branch
+    EntityLink.Kind.Commit -> Icons.history
+    EntityLink.Kind.Branch -> Icons.branch
     EntityLink.Kind.Automation -> Icons.automations
     EntityLink.Kind.Run -> Icons.runStart
     EntityLink.Kind.Teammate -> Icons.teammates

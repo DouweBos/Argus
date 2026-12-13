@@ -189,6 +189,12 @@ sealed interface TelemetryEvent {
     override val properties get() = mapOf("source" to source.wire)
   }
 
+  /** A reference card under a chat message opened its screen; [kind] is `agent`, `session`, `proposal`, `pull_request`, `issue` or `run`. */
+  data class ReferenceCardOpened(val kind: String) : TelemetryEvent {
+    override val name = "android_reference_card_opened"
+    override val properties get() = mapOf("kind" to kind)
+  }
+
   /** A teammate's thread opened from its anchor in the timeline; [surface] is where it came from. */
   data class TeammateThreadOpened(val surface: String) : TelemetryEvent {
     override val name = "android_teammate_thread_opened"

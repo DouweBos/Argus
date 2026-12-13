@@ -4,7 +4,7 @@ import Foundation
 public struct EntityLink: Hashable, Sendable {
   public enum Kind: String, Sendable, CaseIterable {
     case agent, session, automation, run, teammate, assistant, pullRequest, issue, proposal
-    case blueprint, device, settings, usage, inbox, screen
+    case blueprint, device, settings, usage, inbox, screen, commit, branch
   }
 
   /// The routing doc's path, query included: what the app's navigate hook takes.
@@ -16,7 +16,7 @@ public struct EntityLink: Hashable, Sendable {
     guard url.scheme?.lowercased() == "argus" else { return nil }
     let path = ArgusRoute.path(ofDeepLink: url)
     if let route = ArgusRoute(path: path) {
-      self.init(path: path, kind: Self.kind(of: route))
+      self.init(path: path, kind: Self.gitKind(of: route, path: path) ?? Self.kind(of: route))
     } else if path == "/settings" || path.hasPrefix("/settings/") {
       self.init(path: path, kind: .settings)
     } else {
@@ -32,6 +32,15 @@ public struct EntityLink: Hashable, Sendable {
   init(path: String, kind: Kind) {
     self.path = path
     self.kind = kind
+  }
+
+  /// `/sessions/:s/git/history?commit=` and `/sessions/:s/git/branches/:b`.
+  static func gitKind(of route: ArgusRoute, path: String) -> Kind? {
+    switch route {
+    case .sessionGit(_, .branches(let name?)) where !name.isEmpty: .branch
+    case .sessionGit(_, .history): ArgusRoute.split(path).query["commit"]?.isEmpty == false ? .commit : nil
+    default: nil
+    }
   }
 
   public static func kind(of route: ArgusRoute) -> Kind {

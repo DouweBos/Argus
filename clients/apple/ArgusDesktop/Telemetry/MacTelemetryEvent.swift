@@ -366,6 +366,8 @@ enum MacTelemetryEvent {
   case imageViewerUsed(action: ImageViewerAction)
   /// A message's author badge opened the Slack message or Linear comment it came from.
   case messageSourceOpened(source: MessageSourceKind)
+  /// A reference card under an agent's message was opened.
+  case referenceCardOpened(kind: EntityReference.Kind)
   /// A teammate thread was opened from its anchor in the teammate's conversation.
   case teammateThreadOpened(surface: ArgusProtocol.TeammateThreadSurface)
   /// The first layer picked in a design viewer frame, on its render or in its layer list.
@@ -568,6 +570,7 @@ enum MacTelemetryEvent {
     case .transcriptWorkLogOpened: "mac_transcript_work_log_opened"
     case .imageViewerUsed: "mac_image_viewer_used"
     case .messageSourceOpened: "mac_message_source_opened"
+    case .referenceCardOpened: "mac_reference_card_opened"
     case .teammateThreadOpened: "mac_teammate_thread_opened"
     case .designLayerSelected: "mac_design_layer_selected"
     case .messageAction: "mac_message_action"
@@ -765,6 +768,8 @@ enum MacTelemetryEvent {
       ["action": action.rawValue]
     case .messageSourceOpened(let source):
       ["source": source.rawValue]
+    case .referenceCardOpened(let kind):
+      ["kind": kind.rawValue]
     case .teammateThreadOpened(let surface):
       ["surface": surface.rawValue]
     case .designLayerSelected(let source):

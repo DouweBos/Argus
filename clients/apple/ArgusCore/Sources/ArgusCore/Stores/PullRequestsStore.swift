@@ -46,8 +46,9 @@ public final class PullRequestsStore {
     loaded = true
   }
 
+  /// `quietly` for a card, whose own fallback says it's gone; the list's banner is for the PR screens.
   @discardableResult
-  public func loadDetail(repo: String, number: Int) async -> RemotePullRequestDetail? {
+  public func loadDetail(repo: String, number: Int, quietly: Bool = false) async -> RemotePullRequestDetail? {
     guard let backend = host.backend else { return nil }
     struct Params: Encodable {
       let repo: String
@@ -62,7 +63,7 @@ public final class PullRequestsStore {
 
       return detail
     } catch {
-      fail("Couldn't read that pull request", error)
+      if !quietly { fail("Couldn't read that pull request", error) }
 
       return nil
     }

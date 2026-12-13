@@ -38,6 +38,7 @@ import { Mermaid } from "../Mermaid";
 import { renderEntityLink } from "./entityLinks";
 import { ImageViewer } from "./ImageViewer";
 import { isCallPending } from "./pendingCalls";
+import { MessageReferenceCards } from "./ReferenceCardsFor";
 import { type ImageBlock, mcpLabel, toToolCallData } from "./toolCallData";
 
 // Deny messages mirror the desktop's ToolCallCard so the agent gets the same
@@ -325,6 +326,9 @@ export const TranscriptMessage = memo(function TranscriptMessage({
       images={images}
       actions={actions || undefined}
     />
+    {msg.role === "assistant" && (
+      <MessageReferenceCards agentId={agentId} msg={msg} />
+    )}
     {viewing && (
       <ImageViewer
         src={viewing.src}

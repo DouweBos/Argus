@@ -8,6 +8,8 @@ export type EntityLinkKind =
   | "assistant"
   | "automation"
   | "blueprint"
+  | "branch"
+  | "commit"
   | "device"
   | "inbox"
   | "issue"
@@ -88,7 +90,150 @@ export function parseEntityLink(url: string): EntityLink | null {
     .split("/")
     .filter(Boolean)
     .map((part) => decodeURIComponent(part));
-  const kind = kindOf(parts);
+  const kind = gitKind(parts, path) ?? kindOf(parts);
 
   return kind ? { path, kind } : null;
+}
+
+/** `/sessions/:s/git/history?commit=` and `/sessions/:s/git/branches/:b`. */
+function gitKind(parts: string[], path: string): EntityLinkKind | null {
+  if (parts[0] !== "sessions" || parts[2] !== "git") {
+    return null;
+  }
+  if (parts[3] === "branches" && parts[4]) {
+    return "branch";
+  }
+  const query = new URLSearchParams(path.split("?")[1]?.split("#")[0] ?? "");
+
+  return parts[3] === "history" && query.get("commit") ? "commit" : null;
+}
+
+/** Kinds that get a live card under the message, not just a pill. */
+export const REFERENCE_CARD_KINDS = [
+  "agent",
+  "session",
+  "proposal",
+  "pullRequest",
+  "issue",
+  "run",
+] as const satisfies readonly EntityLinkKind[];
+
+export type ReferenceCardKind = (typeof REFERENCE_CARD_KINDS)[number];
+
+/** What a card looks its entity up by. */
+export type EntityReference =
+  | {
+      kind: "pullRequest";
+      path: string;
+      /** `owner/repo`, or a GitLab project's group path. */
+      repo: string;
+      number: number;
+    }
+  | { kind: "agent"; path: string; sessionId: string; agentId: string }
+  | { kind: "issue"; path: string; identifier: string }
+  | { kind: "proposal"; path: string; proposalId: string }
+  | { kind: "run"; path: string; automationId: string; runId: string }
+  | { kind: "session"; path: string; sessionId: string };
+
+/** Most cards drawn under one message; the rest are counted. */
+export const MAX_REFERENCE_CARDS = 6;
+
+function segments(path: string): string[] {
+  return path
+    .split(/[?#]/, 1)[0]
+    .split("/")
+    .filter(Boolean)
+    .map((part) => decodeURIComponent(part));
+}
+
+/** The ids a card-kind link names; null for any other link. */
+export function entityReference(link: EntityLink): EntityReference | null {
+  const parts = segments(link.path);
+  const { path } = link;
+  switch (link.kind) {
+    case "agent":
+      return parts[0] === "sessions" && parts[1] && parts[3]
+        ? { kind: "agent", path, sessionId: parts[1], agentId: parts[3] }
+        : null;
+    case "session":
+      return parts[0] === "sessions" && parts[1]
+        ? { kind: "session", path, sessionId: parts[1] }
+        : null;
+    case "proposal":
+      return parts[2] ? { kind: "proposal", path, proposalId: parts[2] } : null;
+    case "pullRequest": {
+      const rest = parts.slice(1);
+      const guide = rest.at(-1) === "guide" ? 1 : 0;
+      const number = Number(rest[rest.length - 1 - guide]);
+      const repo = rest.slice(0, rest.length - 1 - guide);
+
+      return Number.isInteger(number) && number > 0 && repo.length >= 2
+        ? { kind: "pullRequest", path, repo: repo.join("/"), number }
+        : null;
+    }
+    case "issue": {
+      const identifier = parts.at(-1) ?? "";
+
+      return /^[A-Za-z][A-Za-z0-9]*-\d+$/.test(identifier)
+        ? { kind: "issue", path, identifier: identifier.toUpperCase() }
+        : null;
+    }
+    case "run":
+      return parts[1] && parts[3]
+        ? { kind: "run", path, automationId: parts[1], runId: parts[3] }
+        : null;
+    default:
+      return null;
+  }
+}
+
+/** A reference's identity: two links to the same thing make one card. */
+export function referenceKey(ref: EntityReference): string {
+  switch (ref.kind) {
+    case "agent":
+      return `agent:${ref.agentId}`;
+    case "session":
+      return `session:${ref.sessionId}`;
+    case "proposal":
+      return `proposal:${ref.proposalId}`;
+    case "pullRequest":
+      return `pullRequest:${ref.repo.toLowerCase()}#${ref.number}`;
+    case "issue":
+      return `issue:${ref.identifier}`;
+    case "run":
+      return `run:${ref.runId}`;
+  }
+}
+
+const CODE = /(^|\n)(```|~~~)[\s\S]*?(?:\n\2[^\n]*(?=\n|$)|$)|(`+)[^`]*?\3/g;
+const LINK = /(?<!!)\[[^\]\n]*\]\((argus:\/\/[^)\s]+)\)/gi;
+
+/**
+ * The card-kind `argus://` links in a message, each once, in the order they
+ * first appear. Links inside code don't count; `exclude` drops the one whose
+ * screen this message is already on.
+ */
+export function extractEntityLinks(
+  markdown: string,
+  exclude?: (ref: EntityReference) => boolean,
+): EntityReference[] {
+  const text = markdown.replace(CODE, (match, lead: string | undefined) =>
+    (lead ?? "").padEnd(match.length, " "),
+  );
+  const seen = new Set<string>();
+  const out: EntityReference[] = [];
+  for (const match of text.matchAll(LINK)) {
+    const link = parseEntityLink(match[1]);
+    const ref = link ? entityReference(link) : null;
+    if (!ref || exclude?.(ref)) {
+      continue;
+    }
+    const key = referenceKey(ref);
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(ref);
+    }
+  }
+
+  return out;
 }

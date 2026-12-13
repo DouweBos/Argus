@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.routing.EntityLink
+import dev.houwert.argus.core.routing.EntityReference
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.isOptimistic
 import dev.houwert.argus.core.teammates.ThreadAnchor
@@ -131,6 +133,7 @@ private fun MessageColumn(message: RemoteMessage, isUser: Boolean, modifier: Mod
         for (call in settledCalls) ToolCallCard(call)
       }
     }
+    if (!isUser && textBlocks.isNotEmpty() && !HostStore.isOptimistic(message.id)) MessageReferenceCards(textBlocks)
     // Directly under its bubble, so it never reads as the next message's.
     anchor?.let { ThreadAnchorReplies(it, env.openThread) }
     val source = message.source
@@ -159,6 +162,20 @@ private fun MessageColumn(message: RemoteMessage, isUser: Boolean, modifier: Mod
       }
     }
   }
+}
+
+/** What a finished reply links, as cards under it; never this transcript's own agent or its session. */
+@Composable
+private fun MessageReferenceCards(textBlocks: List<String>) {
+  if (LocalReferenceCards.current == null) return
+  val env = transcriptEnvironment
+  val references = remember(textBlocks, env.agentKey) {
+    val ownSession = env.host.statusByAgent.value[env.agentKey]?.sessionId
+    EntityLink.extractLabelled(textBlocks.joinToString("\n\n")) { ref ->
+      (ref is EntityReference.Agent && ref.agentId == env.agentKey) || (ref is EntityReference.Session && ref.sessionId == ownSession)
+    }
+  }
+  ReferenceCards(references)
 }
 
 /** Stands in for the timestamp until the computer has the message. */

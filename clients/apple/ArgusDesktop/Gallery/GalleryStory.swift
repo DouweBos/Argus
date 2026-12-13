@@ -76,6 +76,7 @@
       .environment(model.proposals)
       .environment(model.hosts)
       .environment(model.account)
+      .macReferenceCards(model)
       .themed()
     }
   }

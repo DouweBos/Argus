@@ -20,6 +20,11 @@ export interface ReportViewProps {
   resolveProposal?: (id: string) => ReportRef | null;
   /** Resolves a `sessions` id against current state. */
   resolveSession?: (id: string) => ReportRef | null;
+  /**
+   * Draws a `proposals` / `sessions` block as the app's reference cards;
+   * takes over from the resolvers when given.
+   */
+  renderRefs?: (kind: "proposal" | "session", ids: string[]) => ReactNode;
 }
 
 /**
@@ -31,6 +36,7 @@ export function ReportView({
   className,
   onOpenLink,
   renderMarkdown,
+  renderRefs,
   resolveProposal,
   resolveSession,
 }: ReportViewProps) {
@@ -41,6 +47,7 @@ export function ReportView({
           {renderBlock(block, {
             onOpenLink,
             renderMarkdown,
+            renderRefs,
             resolveProposal,
             resolveSession,
           })}
@@ -78,7 +85,9 @@ function renderBlock(block: ReportBlock, options: RenderOptions): ReactNode {
         />
       );
     case "proposals":
-      return (
+      return options.renderRefs ? (
+        options.renderRefs("proposal", block.ids)
+      ) : (
         <ReportRefList
           ids={block.ids}
           kind="proposal"
@@ -86,7 +95,9 @@ function renderBlock(block: ReportBlock, options: RenderOptions): ReactNode {
         />
       );
     case "sessions":
-      return (
+      return options.renderRefs ? (
+        options.renderRefs("session", block.ids)
+      ) : (
         <ReportRefList
           ids={block.ids}
           kind="session"

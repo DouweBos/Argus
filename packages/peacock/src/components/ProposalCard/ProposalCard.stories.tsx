@@ -31,6 +31,11 @@ type Story = StoryObj<typeof ProposalCard>;
 
 export const Confident: Story = {};
 
+/** Under a chat message: the title opens the proposal's own screen. */
+export const Openable: Story = {
+  args: { onOpen: () => undefined },
+};
+
 export const Unsure: Story = {
   args: {
     title: "Triage the flaky simulator boot",

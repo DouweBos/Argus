@@ -54,6 +54,7 @@ public struct TranscriptMessageView: View {
         // as part of the message body rather than something sent with it.
         images
         if hasBubbleContent { bubble }
+        if !isUser { ReferenceCards(references) }
         badges
         chips
         if HostStore.isOptimistic(id: message.id) {
@@ -69,6 +70,18 @@ public struct TranscriptMessageView: View {
       }
       // A reply fills the column, as on the Mac; only a sent message is inset.
       .frame(maxWidth: isUser ? nil : .infinity, alignment: .leading)
+    }
+  }
+
+  /// What the reply links to, less this chat's own agent and session.
+  private var references: [EntityReference] {
+    let session = host.statusByAgent[agentKey]?.sessionId
+    return EntityLink.extract(from: textBlocks.joined(separator: "\n\n")) { reference in
+      switch reference.target {
+      case .agent(_, let agent): agent == agentKey
+      case .session(let id): id == session
+      default: false
+      }
     }
   }
 

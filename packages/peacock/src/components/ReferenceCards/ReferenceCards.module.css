@@ -1,0 +1,129 @@
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Under a message bubble: in line with its text, at reading width. */
+.message {
+  padding: 0 20px 12px;
+  max-width: 680px;
+}
+
+.more {
+  align-self: flex-start;
+}
+
+.placeholder {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--border-radius-md);
+  background: var(--surface-1);
+  height: 52px;
+}
+
+.placeholder[data-kind="agent"] {
+  height: 48px;
+}
+
+.placeholder[data-kind="run"] {
+  height: 42px;
+}
+
+.placeholder[data-kind="pullRequest"] {
+  height: 56px;
+}
+
+.placeholder[data-kind="session"] {
+  height: 60px;
+}
+
+.placeholder[data-kind="issue"] {
+  height: 96px;
+}
+
+.placeholder[data-kind="proposal"] {
+  height: 120px;
+}
+
+.gone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--border-radius-md);
+  font: var(--type-ui);
+  color: var(--text-muted);
+}
+
+.goneIcon {
+  flex: none;
+}
+
+.goneLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goneNote {
+  flex: none;
+  margin-left: auto;
+  font: var(--type-caption);
+}
+
+.framed {
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius-md);
+  background: var(--surface-1);
+  cursor: pointer;
+}
+
+.framed:hover {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.framed:focus-visible {
+  outline: 1px solid var(--accent-border-strong);
+  outline-offset: 1px;
+}
+
+.pr {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+}
+
+.prBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.prTitle {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prNumber {
+  margin-right: 6px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.prMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

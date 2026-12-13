@@ -28,7 +28,10 @@ import dev.houwert.argus.core.automations.ReportBlockView
 import dev.houwert.argus.core.automations.ReportCell
 import dev.houwert.argus.core.automations.ReportStatItem
 import dev.houwert.argus.core.automations.formatReportNumber
+import dev.houwert.argus.core.routing.EntityReference
+import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.ui.components.MutedText
+import dev.houwert.argus.ui.transcript.ReferenceCards
 import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
 import dev.houwert.argus.ui.theme.ArgusMetrics
@@ -36,23 +39,16 @@ import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 import kotlin.math.max
 
-/**
- * A run's structured report. [proposals] renders the proposals block's cards by id: the app
- * owns them and their actions.
- */
+/** A run's structured report; its proposals and sessions are reference cards, the app resolving them. */
 @Composable
-fun ReportBlocksView(
-  blocks: List<ReportBlockView>,
-  modifier: Modifier = Modifier,
-  proposals: @Composable (List<String>) -> Unit,
-) {
+fun ReportBlocksView(blocks: List<ReportBlockView>, modifier: Modifier = Modifier) {
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    for (block in blocks) Block(block, proposals)
+    for (block in blocks) Block(block)
   }
 }
 
 @Composable
-private fun Block(block: ReportBlockView, proposals: @Composable (List<String>) -> Unit) {
+private fun Block(block: ReportBlockView) {
   val theme = ArgusTheme.colors
   when (block) {
     is ReportBlockView.Heading -> Text(block.text, color = theme.text, style = argusFont(16, FontWeight.Bold))
@@ -82,10 +78,16 @@ private fun Block(block: ReportBlockView, proposals: @Composable (List<String>) 
           if (block.ids.size == 1) "Proposal" else "${block.ids.size} proposals",
           color = theme.textSecondary, style = argusFont(13, FontWeight.SemiBold),
         )
-        proposals(block.ids)
+        ReferenceCards(block.ids.map { EntityReference.Proposal(ArgusRoute.Proposal(it).path, it) to "Proposal" })
       }
-    // A session id isn't an agent id, so there is nothing honest to open.
-    is ReportBlockView.Sessions -> MutedText("${AutomationText.plural(block.ids.size, "session")} touched")
+    is ReportBlockView.Sessions ->
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+          "${AutomationText.plural(block.ids.size, "session")} touched",
+          color = theme.textSecondary, style = argusFont(13, FontWeight.SemiBold),
+        )
+        ReferenceCards(block.ids.map { EntityReference.Session(ArgusRoute.Session(it).path, it) to "Session" })
+      }
   }
 }
 

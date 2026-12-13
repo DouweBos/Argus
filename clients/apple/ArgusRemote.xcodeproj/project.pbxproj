@@ -22,6 +22,7 @@
 		0DAAD89A3BF90D72CFF2E3A9 /* ArgusNotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4B819AF7F05F8000A0B5D08A /* ArgusNotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1346FB8C6E0119391A82DC4B /* NotificationRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E2171FDF4B199BD1A0795D6 /* NotificationRouter.swift */; };
 		13A4F4FA7A12EE9750CF8397 /* ProposalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 265F66754A83F20EA323B6C6 /* ProposalView.swift */; };
+		E89522C897EEB00779F5B62C /* PhoneReferenceCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FCB0209621C4DD35FB79B68 /* PhoneReferenceCards.swift */; };
 		18E1680F774BE67751984A6B /* InboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AA1C76CC7A23652BD96252A /* InboxView.swift */; };
 		2861E9669ED0132B42988497 /* DevicesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57ADDE446C44DCB7D8E5AA3C /* DevicesView.swift */; };
 		3C1C0796FCE5D8AA678463BF /* StoppedAgentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13099DE3A6A5F9047693B53C /* StoppedAgentView.swift */; };
@@ -230,6 +231,7 @@
 		21E6D65A1867F4CE9D6BE42E /* AutomationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationView.swift; sourceTree = "<group>"; };
 		22BC770CA5DFEDFB0344DB2D /* ArgusRemote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ArgusRemote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		265F66754A83F20EA323B6C6 /* ProposalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProposalView.swift; sourceTree = "<group>"; };
+		0FCB0209621C4DD35FB79B68 /* PhoneReferenceCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneReferenceCards.swift; sourceTree = "<group>"; };
 		2A25C129590BCC456E86F7A6 /* DevDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevDriver.swift; sourceTree = "<group>"; };
 		2AA1C76CC7A23652BD96252A /* InboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxView.swift; sourceTree = "<group>"; };
 		2D2B658D4E9F4BB13ED4CC29 /* WarningsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WarningsView.swift; sourceTree = "<group>"; };
@@ -572,6 +574,7 @@
 				5C111150000000000000F001 /* SkillsView.swift */,
 				AF2B8CCD2D8B1407D7C76D86 /* GenerateBlueprintView.swift */,
 				265F66754A83F20EA323B6C6 /* ProposalView.swift */,
+				0FCB0209621C4DD35FB79B68 /* PhoneReferenceCards.swift */,
 				74103E5844EC73EB127B8F8A /* PullRequestView.swift */,
 				DC876CC2111BA8BDFB115904 /* PullRequestsView.swift */,
 				A1F00D1E55E5A1C0DEC0FFEF /* IssuesView.swift */,
@@ -1174,6 +1177,7 @@
 				5C111150000000000000B001 /* SkillsView.swift in Sources */,
 				12472B2216FB98512214C5BE /* GenerateBlueprintView.swift in Sources */,
 				13A4F4FA7A12EE9750CF8397 /* ProposalView.swift in Sources */,
+				E89522C897EEB00779F5B62C /* PhoneReferenceCards.swift in Sources */,
 				97AF0DF41C25983BAD9692C1 /* PullRequestView.swift in Sources */,
 				EB002C96DC172A3D1C7BDEFF /* PullRequestsView.swift in Sources */,
 				A1F00D1E55E5A1C0DEC0FFEE /* IssuesView.swift in Sources */,

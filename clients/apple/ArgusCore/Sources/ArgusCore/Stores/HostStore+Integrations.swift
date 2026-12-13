@@ -46,6 +46,12 @@ extension HostStore {
     return (result.issue, result.states)
   }
 
+  /// An issue a chat links to, held for its card; a failed read leaves it unknown, to be asked again.
+  public func loadLinkedLinearIssue(ref: String) async {
+    guard let found = try? await linearIssue(ref: ref) else { return }
+    linkedLinearIssues[ref] = .some(found.issue.map { LinearIssue($0) })
+  }
+
   /// A team's whole workflow. Admin-tier, so only this Mac's own host answers; empty elsewhere.
   public func linearTeamStates(teamId: String) async throws -> [LinearWorkflowState] {
     guard let backend, backend.kind == .local else { return [] }

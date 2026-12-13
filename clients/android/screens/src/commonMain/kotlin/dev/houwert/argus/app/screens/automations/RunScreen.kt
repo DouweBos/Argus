@@ -35,7 +35,6 @@ import dev.houwert.argus.core.stores.openAgent
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationRun
 import dev.houwert.argus.kit.util.Labels
-import dev.houwert.argus.ui.automations.AutomationText
 import dev.houwert.argus.ui.automations.ConfirmDialog
 import dev.houwert.argus.ui.automations.ReportBlocksView
 import dev.houwert.argus.ui.automations.ReportMarkdown
@@ -47,8 +46,6 @@ import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.Card
 import dev.houwert.argus.ui.components.FlowRow
-import dev.houwert.argus.ui.components.ListRow
-import dev.houwert.argus.ui.components.ListSection
 import dev.houwert.argus.ui.components.LiveRefresh
 import dev.houwert.argus.ui.components.Loading
 import dev.houwert.argus.ui.components.MonoText
@@ -192,7 +189,7 @@ private fun Report(run: RemoteAutomationRun, detail: MethodsTypes.AutomationsRun
   Card {
     SectionHeader("Report")
     when {
-      blocks.isNotEmpty() -> ReportBlocksView(blocks) { ids -> RunProposals(ids) }
+      blocks.isNotEmpty() -> ReportBlocksView(blocks)
       !markdown.isNullOrEmpty() -> ReportMarkdown(markdown)
       run.isActive ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -200,33 +197,6 @@ private fun Report(run: RemoteAutomationRun, detail: MethodsTypes.AutomationsRun
           MutedText("The report appears when the run finishes.")
         }
       else -> MutedText("This run wrote no report.")
-    }
-  }
-}
-
-/** The proposals a run raised, each opening its own screen; ones since cleared from the computer are counted. */
-@Composable
-private fun RunProposals(ids: List<String>) {
-  val proposals = LocalAppStore.current.proposals
-  val router = LocalRouter.current
-  var looked by remember(ids) { mutableStateOf(false) }
-  LaunchedEffect(ids) {
-    for (id in ids) if (proposals.cached(id) == null) proposals.load(id)
-    looked = true
-  }
-  // Re-read after each load: the cache isn't observable on its own.
-  val found = remember(ids, looked) { ids.mapNotNull(proposals::cached) }
-  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    if (found.isNotEmpty()) {
-      ListSection {
-        for (p in found) ListRow(p.title, subtitle = p.summary, icon = Icon.proposal, onClick = { router.push(Route.Proposal(p.id)) })
-      }
-    }
-    val missing = ids.size - found.size
-    when {
-      missing > 0 && looked ->
-        MutedText("${AutomationText.plural(missing, "proposal")} from this run ${if (missing == 1) "is" else "are"} no longer on the computer.")
-      missing > 0 -> CircularProgressIndicator(Modifier.size(14.dp), color = ArgusTheme.colors.textMuted, strokeWidth = 2.dp)
     }
   }
 }

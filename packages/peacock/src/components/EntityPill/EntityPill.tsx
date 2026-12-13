@@ -1,4 +1,5 @@
 import type { ComponentType, KeyboardEvent, ReactNode } from "react";
+import { CommitIcon } from "../../icons/HomeIcons";
 import {
   AgentIcon,
   BranchIcon,
@@ -24,6 +25,8 @@ export type EntityPillKind =
   | "assistant"
   | "automation"
   | "blueprint"
+  | "branch"
+  | "commit"
   | "device"
   | "inbox"
   | "issue"
@@ -44,6 +47,8 @@ const ICONS: Record<
   assistant: SparklesIcon,
   automation: ClockIcon,
   blueprint: WrenchIcon,
+  branch: BranchIcon,
+  commit: CommitIcon,
   device: SimulatorIcon,
   inbox: InboxIcon,
   issue: BugIcon,
@@ -56,6 +61,21 @@ const ICONS: Record<
   teammate: GuestsIcon,
   usage: GaugeIcon,
 };
+
+/** A kind's icon, for rows that name the same thing a pill does. */
+export function EntityKindIcon({
+  kind,
+  size = 11,
+  className,
+}: {
+  kind: EntityPillKind;
+  size?: number;
+  className?: string;
+}) {
+  const Icon = ICONS[kind];
+
+  return <Icon size={size} className={className} />;
+}
 
 export interface EntityPillProps {
   kind: EntityPillKind;

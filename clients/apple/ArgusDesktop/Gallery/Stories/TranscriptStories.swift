@@ -16,6 +16,13 @@
             .environment(viewer)
         }
       } + [
+        // Tall enough for both replies' cards at once.
+        GalleryStory(
+          "transcript/references", size: CGSize(width: 960, height: 1400), fixtures: GalleryFixtures.transcript(.references)
+        ) {
+          AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+            .environment(viewer)
+        },
         GalleryStory("transcript/notes", size: CGSize(width: 640, height: 300)) {
           VStack(spacing: 12) {
             notes(width: 640)
