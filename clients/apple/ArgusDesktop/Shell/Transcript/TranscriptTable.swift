@@ -82,7 +82,8 @@ final class TranscriptHostingView: NSHostingView<AnyView> {
 
 /// Code blocks, tables and diffs scroll sideways in scroll views of their own,
 /// AppKit's or SwiftUI's, which swallow a vertical wheel and its momentum;
-/// `takeWheel` hands a vertical gesture over any row to the transcript, and a
+/// `takeWheel` hands a vertical gesture over any row to the transcript, unless
+/// it starts over a clamped box that can scroll that way (a plan), and a
 /// sideways one over a code block to that block.
 final class TranscriptScrollView: NSScrollView {
   /// A wheel toward older messages, which ends following the tail.
@@ -108,6 +109,8 @@ final class TranscriptScrollView: NSScrollView {
   /// Found by geometry rather than hit-testing: a block in a hosted row sits
   /// under SwiftUI, which doesn't reliably hand it the wheel.
   private weak var sideways: TranscriptCodeBlockView?
+  /// The clamped vertical box a gesture started over, latched the same way.
+  private weak var nested: NSScrollView?
 
   func takeWheel(_ event: NSEvent) -> Bool {
     guard let window, event.window == nil || event.window === window else { return false }
@@ -116,11 +119,13 @@ final class TranscriptScrollView: NSScrollView {
     if fresh {
       latched = nil
       sideways = nil
+      nested = nil
     }
     let moving = event.scrollingDeltaX != 0 || event.scrollingDeltaY != 0
     if latched == nil, moving {
       if abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX) {
-        latched = overRow(event, in: window)
+        nested = nestedScroll(at: event, in: window)
+        latched = nested == nil && overRow(event, in: window)
       } else {
         latched = false
         sideways = codeBlock(at: event, in: window)
@@ -128,14 +133,20 @@ final class TranscriptScrollView: NSScrollView {
     }
     let take = latched ?? false
     let block = sideways
+    let box = nested
     if event.momentumPhase.contains(.ended) || event.momentumPhase.contains(.cancelled)
       || (event.momentumPhase.isEmpty && event.phase.isEmpty)
     {
       latched = nil
       sideways = nil
+      nested = nil
     }
     if take {
       scrollWheel(with: event)
+      return true
+    }
+    if let box {
+      Self.scrollVertically(box, with: event)
       return true
     }
     if let block {
@@ -170,6 +181,49 @@ final class TranscriptScrollView: NSScrollView {
       let block = Self.codeBlock(in: table, at: point), block.overflows, block.canScrollSideways(event)
     else { return nil }
     return block
+  }
+
+  /// The innermost scroll view in a row under the event that overflows its
+  /// height and can still move the way the event pushes it.
+  private func nestedScroll(at event: NSEvent, in window: NSWindow) -> NSScrollView? {
+    let point = windowPoint(event, in: window)
+    guard let table = documentView, bounds.contains(convert(point, from: nil)) else { return nil }
+    return Self.nestedScroll(in: table, at: point) { Self.verticalRoom($0, for: event) > 0 }
+  }
+
+  static func nestedScroll(in view: NSView, at point: NSPoint, where fits: (NSScrollView) -> Bool) -> NSScrollView? {
+    for child in view.subviews.reversed() where !child.isHidden {
+      guard child.bounds.contains(child.convert(point, from: nil)) else { continue }
+      if let inner = nestedScroll(in: child, at: point, where: fits) { return inner }
+      if let scroll = child as? NSScrollView, fits(scroll) { return scroll }
+    }
+    return nil
+  }
+
+  /// How far `scroll` can still move the way `event` pushes it, in points.
+  private static func verticalRoom(_ scroll: NSScrollView, for event: NSEvent) -> CGFloat {
+    guard let document = scroll.documentView else { return 0 }
+    let clip = scroll.contentView
+    let limit = max(document.frame.height - clip.bounds.height, 0)
+    // From the top, whichever way the document is flipped.
+    let fromTop = document.isFlipped ? clip.bounds.minY : limit - clip.bounds.minY
+    return event.scrollingDeltaY > 0 ? fromTop : limit - fromTop
+  }
+
+  /// Moved here for the same reason as `TranscriptCodeBlockView.scrollSideways`.
+  static func scrollVertically(_ scroll: NSScrollView, with event: NSEvent) {
+    guard let document = scroll.documentView else { return }
+    let clip = scroll.contentView
+    // A notched wheel counts lines.
+    let delta = event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 10)
+    let limit = max(document.frame.height - clip.bounds.height, 0)
+    let y = min(max(clip.bounds.minY + (document.isFlipped ? -delta : delta), 0), limit)
+    guard y != clip.bounds.minY else { return }
+    if event.phase.contains(.began) || (event.phase.isEmpty && event.momentumPhase.isEmpty) {
+      scroll.flashScrollers()
+    }
+    clip.scroll(to: NSPoint(x: clip.bounds.minX, y: y))
+    scroll.reflectScrolledClipView(clip)
   }
 
   static func codeBlock(in view: NSView, at point: NSPoint) -> TranscriptCodeBlockView? {
