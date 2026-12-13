@@ -15,6 +15,18 @@ SPARKLE_PUBLIC_ED_KEY =
 // `Argus.local.xcconfig` (below) instead of editing the project.
 DEVELOPMENT_TEAM = CKZT75PN5T
 
+// Every target's bundle id starts with this. Bundle ids belong to one team, so
+// a contributor signing with their own team sets their own prefix.
+ARGUS_BUNDLE_ID_PREFIX = dev.houwert.argus
+
+// Sign in with Apple needs a paid team's provisioning profile. Without one, use
+// `ArgusDesktop/ArgusDesktop-NoTeam.entitlements` (everything else still works).
+ARGUS_MAC_DEBUG_ENTITLEMENTS = ArgusDesktop/ArgusDesktop.entitlements
+
+// The identity Debug Mac builds sign with. No Apple team at all? `-` signs to
+// run locally (with an empty DEVELOPMENT_TEAM and the NoTeam entitlements).
+ARGUS_MAC_SIGN_IDENTITY = Apple Development
+
 // A gitignored `Argus.local.xcconfig` beside this file wins — included last so
 // its values override the defaults above — so a contributor can use their own
 // team or PostHog project without touching git.

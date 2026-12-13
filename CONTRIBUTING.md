@@ -23,25 +23,35 @@ pnpm build:bridge   # native simulator bridge
 
 ### Building Argus for Mac without the maintainer's Apple team
 
-The Xcode project is signed with the maintainer's team, set in `clients/apple/Config/Argus.xcconfig`.
-To use your own, create the gitignored `clients/apple/Config/Argus.local.xcconfig`:
+The Xcode project signs with the maintainer's team and bundle ids by default
+(`clients/apple/Config/Argus.xcconfig`). Never edit the project for your machine: put your
+overrides in the gitignored `clients/apple/Config/Argus.local.xcconfig`, which Xcode and
+`xcodebuild` both pick up.
+
+With your own Apple team (bundle ids belong to one team, so pick your own prefix):
 
 ```
 DEVELOPMENT_TEAM = YOUR_TEAM_ID
+ARGUS_BUNDLE_ID_PREFIX = com.yourname.argus
 ```
 
-No Apple team at all? Build ad-hoc signed from the command line:
+No Apple team, or a free one (Sign in with Apple needs a paid team's profile):
 
-```sh
-xcodebuild -project clients/apple/ArgusRemote.xcodeproj -scheme ArgusDesktop \
-  -destination 'platform=macOS' \
-  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
-  PROVISIONING_PROFILE_SPECIFIER= CODE_SIGN_ENTITLEMENTS= \
-  build
+```
+DEVELOPMENT_TEAM =
+ARGUS_BUNDLE_ID_PREFIX = com.yourname.argus
+ARGUS_MAC_DEBUG_ENTITLEMENTS = ArgusDesktop/ArgusDesktop-NoTeam.entitlements
+ARGUS_MAC_SIGN_IDENTITY = -
 ```
 
-An ad-hoc build runs locally, without the features that need a provisioned entitlement (Sign in
-with Apple, push notifications). A Debug build ("Argus Dev") keeps its state in `~/.argus-mac-dev`, apart
+That signs to run locally, without the features that need a provisioned entitlement (Sign in with
+Apple, push notifications).
+
+Xcode doesn't load your shell profile, so its build phase finds `pnpm` through mise's shims. Using
+nvm, volta or fnm instead? Export a `PATH` that has `node` and `pnpm` in the gitignored
+`clients/apple/Config/xcode-env.local.sh`.
+
+A Debug build ("Argus Dev") keeps its state in `~/.argus-mac-dev`, apart
 from an installed Argus.
 
 The iOS simulator bridge uses Apple's private CoreSimulator and SimulatorKit frameworks, so it can

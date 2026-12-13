@@ -85,6 +85,7 @@ release-server
 
 # Local iOS build settings (PostHog key et al)
 clients/apple/Config/Argus.local.xcconfig
+clients/apple/Config/xcode-env.local.sh
 clients/argus-web/dist-hosted
 clients/argus-web/dist-docs
 clients/argus-web/.wrangler

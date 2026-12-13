@@ -1081,7 +1081,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/zsh;
-			shellScript = "# The bundled Node host: runtime, dist-host, node-pty and resources, signed\n# with the identity Xcode signs the app with (scripts/build-mac-host.ts).\n# `pnpm gallery` builds with ARGUS_SKIP_HOST_BUNDLE=YES: it never starts a host.\nif [ \"${ARGUS_SKIP_HOST_BUNDLE:-}\" = YES ]; then exit 0; fi\nexport PATH=\"$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncd \"$SRCROOT/../..\"\npnpm exec tsx scripts/build-mac-host.ts \\\n  --out \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/host\" \\\n  --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" \\\n  --app \"$TARGET_BUILD_DIR/$WRAPPER_NAME\"\n";
+			shellScript = "# The bundled Node host: runtime, dist-host, node-pty and resources, signed\n# with the identity Xcode signs the app with (scripts/build-mac-host.ts).\n# `pnpm gallery` builds with ARGUS_SKIP_HOST_BUNDLE=YES: it never starts a host.\nif [ \"${ARGUS_SKIP_HOST_BUNDLE:-}\" = YES ]; then exit 0; fi\n# Xcode runs without your shell profile: find node/pnpm through mise, or through\n# a gitignored Config/xcode-env.local.sh (nvm, volta, fnm, …) that exports PATH.\nexport PATH=\"${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims:/opt/homebrew/bin:/usr/local/bin:$PATH\"\nif [ -f \"$SRCROOT/Config/xcode-env.local.sh\" ]; then source \"$SRCROOT/Config/xcode-env.local.sh\"; fi\nif ! command -v pnpm >/dev/null; then echo \"error: pnpm not found; see CONTRIBUTING.md (Building Argus for Mac)\"; exit 1; fi\ncd \"$SRCROOT/../..\"\npnpm exec tsx scripts/build-mac-host.ts \\\n  --out \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/host\" \\\n  --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" \\\n  --app \"$TARGET_BUILD_DIR/$WRAPPER_NAME\"\n";
 		};
 		5E4E00000000000000000007 /* Stage Node Host */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -1100,7 +1100,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/zsh;
-			shellScript = "# The bundled Node host: runtime, dist-host, node-pty and resources, signed\n# with the identity Xcode signs the app with (scripts/build-mac-host.ts).\n# `pnpm gallery` builds with ARGUS_SKIP_HOST_BUNDLE=YES: it never starts a host.\nif [ \"${ARGUS_SKIP_HOST_BUNDLE:-}\" = YES ]; then exit 0; fi\nexport PATH=\"$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncd \"$SRCROOT/../..\"\npnpm exec tsx scripts/build-mac-host.ts \\\n  --out \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/host\" \\\n  --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" \\\n  --app \"$TARGET_BUILD_DIR/$WRAPPER_NAME\"\n";
+			shellScript = "# The bundled Node host: runtime, dist-host, node-pty and resources, signed\n# with the identity Xcode signs the app with (scripts/build-mac-host.ts).\n# `pnpm gallery` builds with ARGUS_SKIP_HOST_BUNDLE=YES: it never starts a host.\nif [ \"${ARGUS_SKIP_HOST_BUNDLE:-}\" = YES ]; then exit 0; fi\n# Xcode runs without your shell profile: find node/pnpm through mise, or through\n# a gitignored Config/xcode-env.local.sh (nvm, volta, fnm, …) that exports PATH.\nexport PATH=\"${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims:/opt/homebrew/bin:/usr/local/bin:$PATH\"\nif [ -f \"$SRCROOT/Config/xcode-env.local.sh\" ]; then source \"$SRCROOT/Config/xcode-env.local.sh\"; fi\nif ! command -v pnpm >/dev/null; then echo \"error: pnpm not found; see CONTRIBUTING.md (Building Argus for Mac)\"; exit 1; fi\ncd \"$SRCROOT/../..\"\npnpm exec tsx scripts/build-mac-host.ts \\\n  --out \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/host\" \\\n  --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" \\\n  --app \"$TARGET_BUILD_DIR/$WRAPPER_NAME\"\n";
 		};
 		5E4E00000000000000000013 /* Embed Login Agent */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -1401,7 +1401,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.remote;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).remote";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1417,7 +1417,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.remote.NotificationService;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).remote.NotificationService";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1435,7 +1435,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.remote;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).remote";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1451,7 +1451,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.remote.NotificationService;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).remote.NotificationService";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1526,7 +1526,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.mac.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).mac.tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = macosx;
@@ -1542,7 +1542,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.mac.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).mac.tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = macosx;
@@ -1557,8 +1557,8 @@
 				ARCHS = arm64;
 				ARGUS_URL_SCHEME = argus-mac-dev;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = ArgusDesktop/ArgusDesktop.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_ENTITLEMENTS = "$(ARGUS_MAC_DEBUG_ENTITLEMENTS)";
+				CODE_SIGN_IDENTITY = "$(ARGUS_MAC_SIGN_IDENTITY)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -1574,7 +1574,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.mac.dev;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).mac.dev";
 				PRODUCT_NAME = Argus;
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = macosx;
@@ -1606,7 +1606,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 0.1.0;
 				OTHER_CODE_SIGN_FLAGS = "--timestamp";
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX)";
 				PRODUCT_NAME = Argus;
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "match Direct dev.houwert.argus macos";
 				SDKROOT = macosx;
@@ -1621,7 +1621,7 @@
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = ArgusServer/ArgusServer.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_IDENTITY = "$(ARGUS_MAC_SIGN_IDENTITY)";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -1638,7 +1638,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.server.dev;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).server.dev";
 				PRODUCT_NAME = "Argus Server";
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = macosx;
@@ -1670,7 +1670,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 0.1.0;
 				OTHER_CODE_SIGN_FLAGS = "--timestamp";
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.server;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).server";
 				PRODUCT_NAME = "Argus Server";
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = macosx;
@@ -1683,11 +1683,11 @@
 			buildSettings = {
 				ARCHS = arm64;
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_IDENTITY = "$(ARGUS_MAC_SIGN_IDENTITY)";
 				CODE_SIGN_STYLE = Manual;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.server.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).server.tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = macosx;
@@ -1701,11 +1701,11 @@
 			buildSettings = {
 				ARCHS = arm64;
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_IDENTITY = "$(ARGUS_MAC_SIGN_IDENTITY)";
 				CODE_SIGN_STYLE = Manual;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.server.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).server.tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SUPPORTED_PLATFORMS = macosx;
@@ -1725,7 +1725,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.remote.Widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).remote.Widgets";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1742,7 +1742,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.remote.Widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).remote.Widgets";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1758,7 +1758,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.remote.ShareExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).remote.ShareExtension";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1774,7 +1774,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.houwert.argus.remote.ShareExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ARGUS_BUNDLE_ID_PREFIX).remote.ShareExtension";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
