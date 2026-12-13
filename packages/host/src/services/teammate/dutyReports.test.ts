@@ -1,5 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { appState } from "../../state";
 import { dutyReportPrompt, reportText } from "./dutyReports";
+
+vi.mock("../automation/proposals/manager", () => ({
+  getProposal: (id: string) =>
+    id === "p1"
+      ? {
+          id,
+          title: "Delete 4 GB of stale builds",
+          summary: "Old DerivedData",
+          status: "pending",
+        }
+      : null,
+}));
 
 const run = {
   error: null,
@@ -48,5 +61,33 @@ describe("reportText", () => {
     expect(text).toBe(
       "## Draft review\n\nBlocking comments: 3\n\n# | File\n1 | a.ts\n\n- Add a test",
     );
+  });
+});
+
+describe("reportText links", () => {
+  it("names and links the proposals and sessions a report holds", () => {
+    appState.sessions.set("s1", {
+      id: "s1",
+      branch: "argus/cleanup",
+      display_name: "Cleanup",
+      description: "",
+      status: "active",
+    } as never);
+    const text = reportText({
+      report_markdown: null,
+      report_blocks: [
+        { type: "proposals", ids: ["p1", "gone"] },
+        { type: "sessions", ids: ["s1"] },
+      ],
+    });
+    expect(text).toBe(
+      [
+        "- [Delete 4 GB of stale builds](argus://inbox/proposals/p1) — Old DerivedData (pending)",
+        "- (a proposal that no longer exists)",
+        "",
+        "- [Cleanup](argus://sessions/s1/agents) (active)",
+      ].join("\n"),
+    );
+    appState.sessions.delete("s1");
   });
 });
