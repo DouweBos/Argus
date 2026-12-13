@@ -17,6 +17,20 @@
             .inlineNavigationTitle()
         }
       } + [
+        GalleryStory("transcript/references", fixtures: GalleryFixtures.transcript(.references), settle: .seconds(3)) {
+          AgentView(agentId: GalleryFixtures.transcriptAgent, label: "Cap the iPad transcript")
+            .navigationTitle("Cap the iPad transcript")
+            .inlineNavigationTitle()
+        },
+        // The first reply alone, whose agent, PR and issue cards the screen story scrolls past.
+        GalleryStory(
+          "transcript/references-first", screen: false, chrome: false,
+          fixtures: GalleryFixtures.transcript(.references),
+          setup: { stage in await stage.host.loadTranscript(agentId: GalleryFixtures.transcriptAgent) },
+          settle: .seconds(3)
+        ) {
+          ReferencesFirstReply().padding(16)
+        },
         GalleryStory("transcript/notes", screen: false, chrome: false) {
           notes(width: 360)
         },
@@ -87,5 +101,16 @@
 
     private static let refused = FailedSend(
       id: "f1", body: "Can you split the cache into its own commit?", displayText: nil, images: [])
+  }
+
+  /// The orchestrator's first reply, as the agent screen draws it.
+  private struct ReferencesFirstReply: View {
+    @Environment(HostStore.self) private var host
+
+    var body: some View {
+      if let message = host.messagesByAgent[GalleryFixtures.transcriptAgent]?.first(where: { $0.id == "r1" }) {
+        TranscriptMessageView(agentKey: GalleryFixtures.transcriptAgent, message: message)
+      }
+    }
   }
 #endif

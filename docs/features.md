@@ -250,6 +250,15 @@ they missed. It only links a mention when it can tell for certain what it is:
 
 Code spans, code blocks and links that are already there stay as they are.
 
+Under the message, each agent, session, proposal, pull request, issue and run
+it links gets a live card, in the order they're mentioned: an agent's status
+and task, a session's branch and changes, a proposal with its Start and
+Dismiss, a pull request's state, checks and review, an issue's status, a run's
+outcome. Cards update as things change, and the thing whose chat you're in
+gets none. After six cards the rest fold into "N more". Commits, branches,
+teammates, automations and devices stay pills. Automation reports that list
+proposals or sessions use the same cards.
+
 ## Git workflow
 
 A real git workflow lives inside Argus:

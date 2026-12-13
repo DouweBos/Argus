@@ -1,6 +1,13 @@
 import type { ReportBlock } from "@argus/remote-protocol";
 import type { Meta, StoryObj } from "@storybook/react";
+import { BranchIcon } from "../../icons/Icons";
 import { Badge } from "../Badge/Badge";
+import { ProposalCard } from "../ProposalCard/ProposalCard";
+import {
+  ReferenceCards,
+  ReferenceGoneRow,
+} from "../ReferenceCards/ReferenceCards";
+import { SessionCard } from "../SessionCard/SessionCard";
 import { ReportView } from "./ReportView";
 
 const SESSIONS: Record<string, string> = {
@@ -138,5 +145,50 @@ export const UnresolvedRefs: Story = {
     blocks: [FULL[8], FULL[9]],
     resolveProposal: () => null,
     resolveSession: () => null,
+  },
+};
+
+/** As the apps draw them: the same reference cards a chat message gets. */
+export const AsReferenceCards: Story = {
+  args: {
+    blocks: [FULL[8], FULL[9]],
+    renderRefs: (kind, ids) => (
+      <ReferenceCards>
+        {ids.map((id) => {
+          if (kind === "proposal") {
+            return (
+              <ProposalCard
+                key={id}
+                confidence={0.82}
+                summary="The merge test times out on a cold simulator."
+                title={
+                  id === "p-1"
+                    ? "Fix the flaky merge test"
+                    : "Bump the release notes"
+                }
+                onDismiss={() => undefined}
+              />
+            );
+          }
+
+          return SESSIONS[id] ? (
+            <SessionCard
+              key={id}
+              framed
+              interactive
+              icon={<BranchIcon size={13} />}
+              title={SESSIONS[id]}
+              onSelect={() => undefined}
+            />
+          ) : (
+            <ReferenceGoneRow
+              key={id}
+              kind="session"
+              label="Old spike session"
+            />
+          );
+        })}
+      </ReferenceCards>
+    ),
   },
 };

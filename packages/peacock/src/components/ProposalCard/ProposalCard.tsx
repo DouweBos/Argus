@@ -44,6 +44,8 @@ export interface ProposalCardProps {
   /** Optional trailing chips — project, recommended action, automation. */
   meta?: ReactNode;
   onDismiss: (reason: string) => void;
+  /** Makes the title a link to the proposal's own screen. */
+  onOpen?: () => void;
   /** Absent when the proposal came from no external work item. */
   onOpenSource?: () => void;
   /** Open the run that raised it — where its report and feedback live. */
@@ -114,6 +116,7 @@ export function ProposalCard({
   error,
   meta,
   onDismiss,
+  onOpen,
   onOpenRun,
   onOpenSource,
   onRequestRevision,
@@ -182,7 +185,15 @@ export function ProposalCard({
   return (
     <article className={styles.card}>
       <header className={styles.head}>
-        <h3 className={styles.title}>{title}</h3>
+        <h3 className={styles.title}>
+          {onOpen ? (
+            <button type="button" className={styles.titleLink} onClick={onOpen}>
+              {title}
+            </button>
+          ) : (
+            title
+          )}
+        </h3>
         <ConfidenceMeter value={confidence} />
       </header>
 

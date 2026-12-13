@@ -46,6 +46,9 @@ extension GalleryFixtures {
     case woke
     /// The Argus assistant: settings changed (one undone) and a screen opened.
     case assistant
+    /// An orchestrator's replies linking agents, a PR, an issue, proposals and a session, drawn as cards;
+    /// see `GalleryFixtures+References`.
+    case references
     /// Replies quoting earlier messages, the chat moved to Codex and its model and effort changed;
     /// a reply waits in the composer. See `GalleryFixtures+Replies`.
     case replied
@@ -99,6 +102,7 @@ extension GalleryFixtures {
     // The Mac's file links ask which worktree the session is in and which editors there are.
     fixtures["get_session"] = "null"
     fixtures["list_editors"] = GalleryJSON.encode([["id": "vscode", "name": "Visual Studio Code", "available": true]])
+    if state == .references { fixtures.merge(referenceLookups) { _, new in new } }
     return fixtures
   }
 
@@ -127,7 +131,7 @@ extension GalleryFixtures {
     let status: String =
       switch state {
       case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport, .woke, .assistant,
-        .replied:
+        .replied, .references:
         "idle"
       case .working, .subagents, .streaming, .thinking: "running"
       case .permission, .question, .secret, .plan: "requires_action"
@@ -211,6 +215,7 @@ extension GalleryFixtures {
     case .artifact: return conversation + published
     case .assistant: return assistantChat
     case .replied: return replied
+    case .references: return referenceChat
     }
   }
 

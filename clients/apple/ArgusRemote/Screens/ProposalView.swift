@@ -110,28 +110,3 @@ struct DecidableProposalCard: View {
     await proposals.load(id: id)
   }
 }
-
-/// A run report's proposals, decidable where they were raised.
-struct RunProposalCards: View {
-  @Environment(ProposalsStore.self) private var proposals
-  let ids: [String]
-  @State private var looked = false
-
-  var body: some View {
-    let found = ids.compactMap(proposals.cached(id:))
-    VStack(alignment: .leading, spacing: 8) {
-      ForEach(found) { DecidableProposalCard(proposal: $0, inRun: true) }
-      if looked, found.count < ids.count {
-        MutedText(
-          "\(AutomationText.plural(ids.count - found.count, "proposal")) from this run "
-            + "\(ids.count - found.count == 1 ? "is" : "are") no longer on the computer.")
-      } else if !looked, found.count < ids.count {
-        ProgressView().controlSize(.small)
-      }
-    }
-    .task(id: ids) {
-      for id in ids where proposals.cached(id: id) == nil { await proposals.load(id: id) }
-      looked = true
-    }
-  }
-}

@@ -91,6 +91,7 @@
       .environment(proposals)
       .environment(pullRequests)
       .environment(imageViewer)
+      .phoneReferenceCards(host: app.host, automations: automations, proposals: proposals, pullRequests: pullRequests)
       .environment(\.theme, theme)
       .tint(theme.accent)
     }

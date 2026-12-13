@@ -15,6 +15,8 @@ export interface RunReportProps {
   renderMarkdown?: (text: string, className: string) => ReactNode;
   resolveProposal?: (id: string) => ReportRef | null;
   resolveSession?: (id: string) => ReportRef | null;
+  /** Draws `proposals` / `sessions` blocks as reference cards. */
+  renderRefs?: (kind: "proposal" | "session", ids: string[]) => ReactNode;
 }
 
 /**
@@ -27,6 +29,7 @@ export function RunReport({
   markdown,
   onOpenLink,
   renderMarkdown,
+  renderRefs,
   resolveProposal,
   resolveSession,
 }: RunReportProps) {
@@ -42,6 +45,7 @@ export function RunReport({
         blocks={blocks}
         className={styles.report}
         renderMarkdown={(text) => render(text, styles.markdown)}
+        renderRefs={renderRefs}
         resolveProposal={resolveProposal}
         resolveSession={resolveSession}
         onOpenLink={onOpenLink}

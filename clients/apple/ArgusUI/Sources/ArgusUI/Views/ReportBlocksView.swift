@@ -3,15 +3,13 @@ import SwiftUI
 
 /// A run's structured report. The computer validates these blocks, so anything
 /// that arrives is well-formed and can be rendered without defensive checks.
-public struct ReportBlocksView<Proposals: View>: View {
+/// Proposals and sessions are reference cards, from the app's `referenceCards`.
+public struct ReportBlocksView: View {
   @Environment(\.theme) private var theme
   let blocks: [RemoteReportBlock]
-  /// The proposals block's cards, by id; the app owns them and their actions.
-  let proposals: ([String]) -> Proposals
 
-  public init(blocks: [RemoteReportBlock], @ViewBuilder proposals: @escaping ([String]) -> Proposals) {
+  public init(blocks: [RemoteReportBlock]) {
     self.blocks = blocks
-    self.proposals = proposals
   }
 
   public var body: some View {
@@ -63,15 +61,18 @@ public struct ReportBlocksView<Proposals: View>: View {
       seriesView(labels: labels, values: values, label: label)
 
     case .proposals(let ids):
-      VStack(alignment: .leading, spacing: 8) {
-        Text(ids.count == 1 ? "Proposal" : "\(ids.count) proposals")
-          .font(.scaled(size: 13, weight: .semibold)).foregroundStyle(theme.textSecondary)
-        proposals(ids)
-      }
+      referenced(ids.count == 1 ? "Proposal" : "\(ids.count) proposals", ids.map { .proposal(id: $0) })
 
     case .sessions(let ids):
-      // A session id isn't an agent id, so there is nothing honest to open.
-      MutedText("\(ids.count) session\(ids.count == 1 ? "" : "s") touched")
+      referenced("\(ids.count) session\(ids.count == 1 ? "" : "s") touched", ids.map { .session(id: $0) })
+    }
+  }
+
+  private func referenced(_ title: String, _ targets: [EntityReference.Target]) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text(title).font(.scaled(size: 13, weight: .semibold)).foregroundStyle(theme.textSecondary)
+      ReferenceCards(targets.map { EntityReference($0, label: "") })
+        .environment(\.referenceCardsInRunReport, true)
     }
   }
 

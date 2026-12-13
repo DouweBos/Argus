@@ -20,6 +20,8 @@ extension EntityLink.Kind {
     case .usage: Icon.usage
     case .inbox: Icon.inbox
     case .screen: Icon.link
+    case .commit: "smallcircle.filled.circle"
+    case .branch: Icon.branch
     }
   }
 }

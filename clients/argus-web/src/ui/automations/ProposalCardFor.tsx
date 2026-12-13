@@ -42,11 +42,14 @@ function decidedContent(proposal: RemoteProposal): ReactNode {
 
 export function ProposalCardFor({
   afterDecide,
+  onOpen,
   proposal,
   showDecided = false,
 }: {
   /** Where to go once a dismissal or "done" lands (the proposal's own page leaves). */
   afterDecide?: () => void;
+  /** Makes the title open the proposal's own screen. */
+  onOpen?: () => void;
   proposal: RemoteProposal;
   /** Read what happened to a decided one, rather than hiding it. */
   showDecided?: boolean;
@@ -147,6 +150,7 @@ export function ProposalCardFor({
           .dismiss(proposal.id, reason)
           .then((ok) => ok && afterDecide?.());
       }}
+      onOpen={onOpen}
       onOpenRun={
         proposal.run_id
           ? () => {

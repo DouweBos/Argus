@@ -254,6 +254,17 @@ extension GalleryFixtures {
     return json
   }
 
+  /// `proposals.get` per id and the inbox's list, for cards that look proposals up one by one.
+  static func proposalLookups(_ ids: [String]) -> [String: String] {
+    let records = proposalRecords.filter { ids.contains($0.id) }
+    var fixtures = [ArgusProtocol.Commands.ProposalsList.name: GalleryJSON.encode(records.map(catalogProposal))]
+    for record in records {
+      fixtures["\(RemoteMethod.proposalsGet.rawValue)?proposal_id=\(record.id)"] =
+        GalleryJSON.encode(["proposal": gatewayProposal(record)])
+    }
+    return fixtures
+  }
+
   private static func catalogProposal(_ p: Proposal) -> [String: Any] {
     var json: [String: Any] = [
       "id": p.id, "automation_id": p.automation, "run_id": "r-triage-2", "title": p.title,

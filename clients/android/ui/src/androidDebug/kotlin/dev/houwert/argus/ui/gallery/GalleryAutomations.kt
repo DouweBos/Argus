@@ -218,7 +218,7 @@ internal fun AutomationsGalleryPage() {
   Story("Track record") { Card { CalibrationStats(calibration) } }
   Story("Report") {
     val blocks = remember { ReportBlockView.parseAll(ProtocolJson.json.parseToJsonElement(reportJson) as JsonArray) }
-    Card { ReportBlocksView(blocks) { ids -> MutedText("${ids.size} proposal cards") } }
+    Card { ReportBlocksView(blocks) }
   }
   Story("Markdown") {
     Card { ReportMarkdown("## Findings\n\nThe *flaky* test is `merge.spec.ts`. See [the run](https://example.com).\n\n1. Retry once\n2. Quarantine\n\n> It failed every morning.") }

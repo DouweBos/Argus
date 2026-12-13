@@ -41,7 +41,7 @@ enum TranscriptMarkdown {
       prose.append(render(block))
     }
     flush()
-    return TranscriptRendered(parts: parts)
+    return TranscriptRendered(parts: parts, references: EntityLink.extract(from: source))
   }
 
   /// What the user typed, verbatim: markdown in a prompt is usually literal.
@@ -317,12 +317,15 @@ final class TranscriptRendered {
   }
 
   let parts: [Part]
+  /// What a reply links to, drawn as live cards under it; a message with any is hosted, not plain text.
+  let references: [EntityReference]
   /// Where each part starts in `string`.
   let offsets: [Int]
   let string: String
 
-  init(parts: [Part]) {
+  init(parts: [Part], references: [EntityReference] = []) {
     self.parts = parts
+    self.references = references
     var offsets: [Int] = []
     var offset = 0
     for part in parts {

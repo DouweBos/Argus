@@ -281,8 +281,10 @@ it can:
 A markdown link to an `argus://` route in an agent's message, like
 `[Nightly disk sweep](argus://automations/a1/runs/r1)`, shows as a pill: an
 icon for what the route points at (an agent, session, automation, run,
-teammate, pull request, issue, proposal, blueprint, device, usage, the inbox
-or a Settings page), then the link's text. Clicking it opens the route in the
+teammate, pull request, issue, proposal, commit, branch, blueprint, device,
+usage, the inbox or a Settings page), then the link's text. Agents, sessions,
+proposals, pull requests, issues and runs also get a live card under the
+message (see [References in chat](./features.md#references-in-chat)). Clicking it opens the route in the
 app, through the same path as the assistant's `navigate`; `/settings[/:page]`
 opens Settings. Every client draws them: Argus for Mac, iPhone, Android,
 Windows/Linux and the web. A link to a path no client knows stays plain text.

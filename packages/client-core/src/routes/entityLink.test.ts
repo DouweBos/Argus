@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { parseEntityLink } from "./entityLink";
+import { extractEntityLinks, parseEntityLink } from "./entityLink";
 
 describe("parseEntityLink", () => {
   it.each([
     ["argus://sessions/s1/agents/a1", "agent"],
     ["argus://sessions/s1/agents", "session"],
     ["argus://sessions/s1/git/history", "session"],
+    ["argus://sessions/s1/git/history?commit=abc1234", "commit"],
+    ["argus://sessions/s1/git/branches/feat%2Fx", "branch"],
     ["argus://automations/a1", "automation"],
     ["argus://automations/a1/trigger", "automation"],
     ["argus://automations/a1/runs/r1", "run"],
@@ -37,5 +39,57 @@ describe("parseEntityLink", () => {
     "argus://nowhere/at/all",
   ])("ignores %s", (url) => {
     expect(parseEntityLink(url)).toBeNull();
+  });
+});
+
+describe("extractEntityLinks", () => {
+  it("lists each card-kind link once, in the order they first appear", () => {
+    const refs = extractEntityLinks(
+      [
+        "[Fix login](argus://sessions/s1/agents/a1) opened [#482](argus://pull-requests/acme/web/482)",
+        "for [ARG-311](argus://issues/arg-311); [Fix login](argus://sessions/s1/agents/a1) again.",
+        "[Sweep](argus://automations/au/runs/r1) [Nightly](argus://automations/au)",
+        "[Delete builds](argus://inbox/proposals/p1) [Checkout](argus://sessions/s2/agents)",
+        "[a1b2c3d](argus://sessions/s1/git/history?commit=a1b2c3d)",
+        "[group PR](argus://pull-requests/g/sub/proj/7/guide)",
+      ].join("\n"),
+    );
+    expect(refs).toEqual([
+      {
+        kind: "agent",
+        path: "/sessions/s1/agents/a1",
+        sessionId: "s1",
+        agentId: "a1",
+      },
+      {
+        kind: "pullRequest",
+        path: "/pull-requests/acme/web/482",
+        repo: "acme/web",
+        number: 482,
+      },
+      { kind: "issue", path: "/issues/arg-311", identifier: "ARG-311" },
+      {
+        kind: "run",
+        path: "/automations/au/runs/r1",
+        automationId: "au",
+        runId: "r1",
+      },
+      { kind: "proposal", path: "/inbox/proposals/p1", proposalId: "p1" },
+      { kind: "session", path: "/sessions/s2/agents", sessionId: "s2" },
+      {
+        kind: "pullRequest",
+        path: "/pull-requests/g/sub/proj/7/guide",
+        repo: "g/sub/proj",
+        number: 7,
+      },
+    ]);
+  });
+
+  it("skips links in code and the one excluded", () => {
+    const refs = extractEntityLinks(
+      "`[a](argus://inbox/proposals/p0)`\n```\n[b](argus://inbox/proposals/p1)\n```\n[c](argus://inbox/proposals/p2) [me](argus://sessions/s1/agents)",
+      (ref) => ref.kind === "session" && ref.sessionId === "s1",
+    );
+    expect(refs.map((r) => r.path)).toEqual(["/inbox/proposals/p2"]);
   });
 });

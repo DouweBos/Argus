@@ -82,8 +82,20 @@ struct TranscriptMessageRow: View, Equatable {
       ForEach(calls) { call in
         TranscriptToolCall(agentKey: agentKey, messageId: message.id, call: call)
       }
+      if !isUser, let references = model.text(for: message)?.references, !references.isEmpty {
+        ReferenceCards(references.filter { !isOwn($0) })
+      }
       badges
       chips
+    }
+  }
+
+  /// This chat's own agent and session get no card; their pills stay.
+  private func isOwn(_ reference: EntityReference) -> Bool {
+    switch reference.target {
+    case .agent(_, let agent): agent == agentKey
+    case .session(let id): id == host.statusByAgent[agentKey]?.sessionId
+    default: false
     }
   }
 

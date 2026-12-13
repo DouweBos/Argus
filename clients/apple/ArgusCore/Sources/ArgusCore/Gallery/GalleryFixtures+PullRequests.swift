@@ -93,7 +93,7 @@ extension GalleryFixtures {
     (try? JSONEncoder().encode(text)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
   }
 
-  private static var phoneDetail: [String: Any] {
+  static var phoneDetail: [String: Any] {
     [
       "number": 482, "title": "Pick a merge strategy per project", "repo": "acme/luma",
       "url": "https://github.com/acme/luma/pull/482", "author": "argus-agent", "body": pullRequestBody,

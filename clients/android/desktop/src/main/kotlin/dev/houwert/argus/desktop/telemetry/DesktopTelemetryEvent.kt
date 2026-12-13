@@ -64,6 +64,12 @@ sealed interface DesktopTelemetryEvent {
     override val properties get() = mapOf("kind" to kind)
   }
 
+  /** A reference card under a chat message opened its screen; [kind] is `agent`, `session`, `proposal`, `pull_request`, `issue` or `run`. */
+  data class ReferenceCardOpened(val kind: String) : DesktopTelemetryEvent {
+    override val name = "desktop_reference_card_opened"
+    override val properties get() = mapOf("kind" to kind)
+  }
+
   /** A runtime tab opened; [tab] is its kind (`terminal`, `browser`, `device`, `diff`, `files`, `pull_request`). */
   data class RuntimeTabOpened(val tab: String) : DesktopTelemetryEvent {
     override val name = "desktop_runtime_tab_opened"

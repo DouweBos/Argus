@@ -43,6 +43,9 @@ import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.ui.components.ProvideProjectIcons
 import dev.houwert.argus.ui.transcript.LocalMessageSourceOpened
 import dev.houwert.argus.ui.transcript.LocalOpenEntityLink
+import dev.houwert.argus.ui.transcript.LocalReferenceCardOpened
+import dev.houwert.argus.ui.transcript.LocalReferenceCards
+import dev.houwert.argus.app.screens.references.rememberReferenceCardResolver
 import dev.houwert.argus.app.platform.LaunchRouter
 import androidx.compose.ui.platform.LocalContext
 import dev.houwert.argus.ui.transcript.LocalTeammateThreadOpened
@@ -67,6 +70,8 @@ fun ArgusRoot(app: AppStore) {
       LocalMessageSourceOpened provides { Telemetry.capture(TelemetryEvent.MessageSourceOpened(it)) },
       LocalTeammateThreadOpened provides { Telemetry.capture(TelemetryEvent.TeammateThreadOpened(it.rawValue)) },
       LocalOpenEntityLink provides { launches.openAssistantRoute(it.path, LaunchRouter.Source.Chat) },
+      LocalReferenceCards provides rememberReferenceCardResolver(app),
+      LocalReferenceCardOpened provides { Telemetry.capture(TelemetryEvent.ReferenceCardOpened(it.wire)) },
     ) { ProvideProjectIcons(app.host) {
       val section by router.section.collectAsState()
       val tabs = rememberSaveableStateHolder()

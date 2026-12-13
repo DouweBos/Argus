@@ -78,10 +78,16 @@ fun ProposalScreen(id: String) {
 
 /**
  * One proposal's card with every decision wired up, decided ones included; its own page and the
- * run that raised it both show it. [inRun]: no link back to that run, and the title opens the proposal.
+ * run that raised it both show it. [inRun]: no link back to that run, and the title opens the proposal,
+ * through [onOpen] when set.
  */
 @Composable
-fun DecidableProposalCard(proposal: RemoteProposal, modifier: Modifier = Modifier, inRun: Boolean = false) {
+fun DecidableProposalCard(
+  proposal: RemoteProposal,
+  modifier: Modifier = Modifier,
+  inRun: Boolean = false,
+  onOpen: (() -> Unit)? = null,
+) {
   val app = LocalAppStore.current
   val router = LocalRouter.current
   val proposals = app.proposals
@@ -123,7 +129,7 @@ fun DecidableProposalCard(proposal: RemoteProposal, modifier: Modifier = Modifie
       previewCleanup = { proposals.previewCleanup(id) },
       deletePaths = { proposals.performCleanup(id, inline = true).also { proposals.load(id) } },
       openRun = if (inRun) null else origin?.let { link -> { router.push(link.route) } },
-      openDetails = if (inRun) ({ router.push(Route.Proposal(id)) }) else null,
+      openDetails = if (inRun) (onOpen ?: { router.push(Route.Proposal(id)) }) else null,
       openRunLabel = origin?.label ?: "View run",
     ),
   )

@@ -27,6 +27,9 @@ import dev.houwert.argus.desktop.project.ProjectSettingsSheet
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.transcript.LocalTeammateThreadOpened
 import dev.houwert.argus.ui.transcript.LocalOpenEntityLink
+import dev.houwert.argus.ui.transcript.LocalReferenceCardOpened
+import dev.houwert.argus.ui.transcript.LocalReferenceCards
+import dev.houwert.argus.app.screens.references.rememberReferenceCardResolver
 import dev.houwert.argus.core.routing.ArgusRoute
 
 /** The three panels: workspace sidebar, the route's center, and the session's runtime panel. */
@@ -50,6 +53,8 @@ fun MainShell(model: DesktopModel, status: @Composable () -> Unit) {
         model.navigate(it)
       }
     },
+    LocalReferenceCards provides rememberReferenceCardResolver(model.app),
+    LocalReferenceCardOpened provides { DesktopTelemetry.capture(DesktopTelemetryEvent.ReferenceCardOpened(it.wire)) },
   ) {
     Column(Modifier.fillMaxSize().background(theme.bg)) {
       BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

@@ -16,6 +16,8 @@ export const Default: Story = {};
 const KINDS: EntityPillKind[] = [
   "agent",
   "session",
+  "commit",
+  "branch",
   "automation",
   "run",
   "teammate",

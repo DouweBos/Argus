@@ -7,6 +7,8 @@ struct EntityLinkTests {
     ("argus://sessions/s1/agents/a1", EntityLink.Kind.agent),
     ("argus://sessions/s1/agents", .session),
     ("argus://sessions/s1/git/history", .session),
+    ("argus://sessions/s1/git/history?commit=abc1234", .commit),
+    ("argus://sessions/s1/git/branches/feat%2Fx", .branch),
     ("argus://automations/a1", .automation),
     ("argus://automations/a1/trigger", .automation),
     ("argus://automations/a1/runs/r1", .run),
@@ -37,5 +39,44 @@ struct EntityLinkTests {
   @Test(arguments: ["https://argus.houwert.dev/automations", "argus-file:///tmp/a.swift", "argus://nowhere/at/all", "mailto:a@b.c"])
   func ignoresOtherLinks(link: String) {
     #expect(EntityLink(string: link) == nil)
+  }
+
+  @Test func listsEachCardKindLinkOnceInOrder() {
+    let refs = EntityLink.extract(
+      from: [
+        "[Fix login](argus://sessions/s1/agents/a1) opened [#482](argus://pull-requests/acme/web/482)",
+        "for [ARG-311](argus://issues/arg-311); [Fix login](argus://sessions/s1/agents/a1) again.",
+        "[Sweep](argus://automations/au/runs/r1) [Nightly](argus://automations/au)",
+        "[Delete builds](argus://inbox/proposals/p1) [Checkout](argus://sessions/s2/agents)",
+        "[a1b2c3d](argus://sessions/s1/git/history?commit=a1b2c3d)",
+        "[group PR](argus://pull-requests/g/sub/proj/7/guide)",
+      ].joined(separator: "\n"))
+    #expect(refs.map(\.target) == [
+      .agent(sessionId: "s1", agentId: "a1"),
+      .pullRequest(repo: "acme/web", number: 482),
+      .issue(identifier: "ARG-311"),
+      .run(automationId: "au", runId: "r1"),
+      .proposal(id: "p1"),
+      .session(id: "s2"),
+      .pullRequest(repo: "g/sub/proj", number: 7),
+    ])
+    #expect(refs.map(\.path) == [
+      "/sessions/s1/agents/a1", "/pull-requests/acme/web/482", "/issues/arg-311", "/automations/au/runs/r1",
+      "/inbox/proposals/p1", "/sessions/s2/agents", "/pull-requests/g/sub/proj/7/guide",
+    ])
+    #expect(refs.first?.label == "Fix login")
+  }
+
+  @Test func skipsLinksInCodeAndTheOneExcluded() {
+    let refs = EntityLink.extract(
+      from: "`[a](argus://inbox/proposals/p0)`\n```\n[b](argus://inbox/proposals/p1)\n```\n"
+        + "[c](argus://inbox/proposals/p2) [me](argus://sessions/s1/agents)",
+      excluding: { $0.target == .session(id: "s1") })
+    #expect(refs.map(\.path) == ["/inbox/proposals/p2"])
+  }
+
+  @Test func referenceWithoutALinkOpensItsRoute() {
+    #expect(EntityReference(.proposal(id: "p1"), label: "").path == "/inbox/proposals/p1")
+    #expect(EntityReference(.session(id: "s1"), label: "").link.kind == .session)
   }
 }
