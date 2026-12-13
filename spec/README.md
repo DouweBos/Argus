@@ -88,6 +88,8 @@ Most of the app predates these specs. Close that gap continuously:
 
 ## Index
 
+- [Keyboard shortcuts](shortcuts.md) — every command's key on every platform, generated from the Mac's catalog and checked for collisions
+
 ### Composites
 
 - [Sidebar](composites/sidebar.md) — the desktop's left panel: navigation, Needs you, projects and their sessions, scratch pads

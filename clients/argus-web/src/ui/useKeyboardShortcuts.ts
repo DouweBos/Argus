@@ -18,52 +18,52 @@ interface Options {
   onSearchFiles?: () => void;
 }
 
-/** What `Cmd+/` lists — the same set this hook binds. */
+/** What `Cmd+/` lists — the same set this hook binds. Ids are the Mac catalog's (spec/shortcuts.md), or `web.*`. */
 export const WEB_SHORTCUTS: readonly ShortcutCheatsheetEntry[] = [
   {
-    id: "back",
+    id: "go.back",
     label: "Back",
     combo: "Cmd+[",
     contexts: ["global"],
     scopes: ["project", "session"],
   },
   {
-    id: "forward",
+    id: "go.forward",
     label: "Forward",
     combo: "Cmd+]",
     contexts: ["global"],
     scopes: ["project", "session"],
   },
   {
-    id: "toggle-sidebar",
+    id: "web.toggle-sidebar",
     label: "Toggle sidebar",
     combo: "Cmd+\\",
     contexts: ["global"],
     scopes: ["project", "session"],
   },
   {
-    id: "focus-composer",
+    id: "agent.focus-composer",
     label: "Focus the message box",
     combo: "Cmd+K",
     contexts: ["global"],
     scopes: ["session"],
   },
   {
-    id: "quick-open",
+    id: "code.go-to-file",
     label: "Open a file",
     combo: "Cmd+P",
     contexts: ["global"],
     scopes: ["session"],
   },
   {
-    id: "search-files",
+    id: "code.find-in-files",
     label: "Search in files",
     combo: "Cmd+Shift+F",
     contexts: ["global"],
     scopes: ["session"],
   },
   {
-    id: "shortcuts",
+    id: "web.shortcuts",
     label: "Show shortcuts",
     combo: "Cmd+/",
     contexts: ["global"],
