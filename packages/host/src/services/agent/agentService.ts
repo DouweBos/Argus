@@ -102,6 +102,7 @@ import { incrementCommandMetric } from "../session/commandMetrics";
 import { sessionRunnerId } from "../session/models";
 import { observeSimulatorCreation } from "../simulator/agentSimulators";
 import { simulatorPool } from "../simulator/pool";
+import { SLACK_REPLY_STYLE } from "../slack/replyStyle";
 import { noteSuccessfulTurn } from "../starPrompt/starPrompt";
 import {
   noteThreadMessage,
@@ -182,6 +183,7 @@ import {
   refreshPin,
 } from "./pins/pins";
 import { accountForSession } from "./projectAccount";
+import { REFERENCE_STYLE } from "./referenceStyle";
 import { withHistorySeed } from "./runnerHandoff/seed";
 import {
   buildRuntimeSection,
@@ -870,8 +872,13 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
     ? TEAMMATE_PROMPT
     : getSystemPromptForKind(argusSession.kind);
   const projectContext = `## Current Project\n\nYou are working in **${argusSession.repo_root}**; pass it as \`project_path\` to Argus MCP tools that take one. Your agent ID is \`${agentId}\`. Other agents only see what you send them with \`send_agent_message\`.`;
+  // A reply posted to Slack can't open `argus://` links.
+  const referenceStyle = appendSystemPrompt?.includes(SLACK_REPLY_STYLE)
+    ? null
+    : REFERENCE_STYLE;
   const combinedPrompt = [
     systemPrompt,
+    referenceStyle,
     projectContext,
     runtimeSection,
     integrationsSection,

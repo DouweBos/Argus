@@ -226,6 +226,30 @@ original image stays in the draft so they can be changed.
 
 ---
 
+## References in chat
+
+When an agent mentions something Argus knows about (another agent, a
+session, a proposal, a pull request, a Linear issue, an automation run, a
+commit or a teammate), it links it as `[name](argus://…)`. Every client draws
+the link as a pill that opens that thing's screen. Argus's tools hand agents
+these links (`spawn_agent`, `list_agents`, `list_sessions`, `emit_proposal`,
+`linear_search_issues`, `watch_pull_request` and others), and every agent is
+told to use them and to call agents by name, not by id. Replies posted to
+Slack are the exception, because Slack can't open `argus://` links.
+
+Agents still write bare ids sometimes, so when a turn ends Argus links what
+they missed. It only links a mention when it can tell for certain what it is:
+
+- an agent or session id, in full or its first 8 or more characters, that
+  matches one this computer runs; the link shows its name
+- a GitHub pull request URL or `owner/repo#123`, and a bare `#123` when the
+  session's project has exactly one GitHub remote
+- a Linear issue URL, or an identifier like `ARG-311` whose team is in your
+  connected Linear workspace
+- a commit SHA of 7 or more characters that exists in the session's checkout
+
+Code spans, code blocks and links that are already there stay as they are.
+
 ## Git workflow
 
 A real git workflow lives inside Argus:

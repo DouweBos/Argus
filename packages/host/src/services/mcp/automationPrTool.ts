@@ -12,6 +12,7 @@ import { z } from "zod";
 import { evaluatePush } from "../automation/guardrails";
 import { sessionChangedPaths } from "../automation/pushGuard";
 import { createPullRequest } from "../codeHost/pullRequests";
+import { pullRequestLink } from "../codeHost/remoteUrl";
 import { ownSessionBranch } from "../session/models";
 import { pushSessionBranch } from "../session/sessionOps";
 import {
@@ -100,7 +101,15 @@ export function registerAutomationPrTool(
         });
 
         return textResult(
-          JSON.stringify({ pr_url: pr.url, pr_number: pr.number }, null, 2),
+          JSON.stringify(
+            {
+              pr_url: pr.url,
+              pr_number: pr.number,
+              link: pullRequestLink(pr.url),
+            },
+            null,
+            2,
+          ),
         );
       } catch (e) {
         return textResult(typeof e === "string" ? e : String(e), true);

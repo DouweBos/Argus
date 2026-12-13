@@ -9,6 +9,7 @@
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { argusLink } from "../../lib/argusLink";
 import { proposalClearingBlock } from "../automation/feedbackGuard";
 import { getProposal, withdrawProposal } from "../automation/proposals/manager";
 import {
@@ -45,6 +46,7 @@ export function registerAutomationInboxTools(
       const proposals = outstandingProposals(context.automationId).map((p) => ({
         proposal_id: p.id,
         title: p.title,
+        link: argusLink.proposal(p.id),
         summary: p.summary,
         rationale: p.rationale,
         confidence: p.confidence,

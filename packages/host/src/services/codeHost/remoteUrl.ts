@@ -1,5 +1,6 @@
 /** Which code host a git remote points at, from its URL alone. */
 
+import { argusLink } from "../../lib/argusLink";
 import { githubSlugFromUrl } from "../github/slug";
 
 export type CodeHostKind = "github" | "gitlab";
@@ -80,6 +81,13 @@ export function pullRequestFromUrl(
   }
 
   return null;
+}
+
+/** The `argus://` link to a pull or merge request, from its web URL. */
+export function pullRequestLink(url: string): string | null {
+  const parsed = pullRequestFromUrl(url);
+
+  return parsed ? argusLink.pullRequest(parsed.ref.path, parsed.number) : null;
 }
 
 function encodeBranch(branch: string): string {

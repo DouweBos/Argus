@@ -615,6 +615,12 @@ export interface EventMap {
   eas_session_start_failed: { reason: EasFailure };
   eas_session_started: { wait_bucket: "<1m" | "<3m" | "<10m" | ">=10m" };
   follow_ups_suggested: { count: number; success: boolean };
+  chat_references_linked: {
+    surface: "assistant" | "automation" | "coding" | "teammate";
+    by_agent: number;
+    by_host: number;
+    kinds: ("agent" | "commit" | "issue" | "pullRequest" | "session")[];
+  };
   artifact_tool_used: {
     action: "open" | "other" | "publish" | "read";
     success: boolean;

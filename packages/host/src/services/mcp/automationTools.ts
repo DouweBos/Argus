@@ -12,6 +12,7 @@
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { argusLink } from "../../lib/argusLink";
 import { autoStartIfAllowed } from "../automation/autoStart";
 import { proposalClearingBlock } from "../automation/feedbackGuard";
 import {
@@ -231,6 +232,8 @@ export function registerAutomationTools(
             text: JSON.stringify(
               {
                 proposal_id: proposal.id,
+                title: proposal.title,
+                link: argusLink.proposal(proposal.id),
                 status: proposal.status,
                 cta: proposal.cta,
                 gate: decision.reason,

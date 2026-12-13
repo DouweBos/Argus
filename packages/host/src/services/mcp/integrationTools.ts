@@ -6,6 +6,7 @@
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { argusLink } from "../../lib/argusLink";
 import { appState } from "../../state";
 import {
   compareToDesign,
@@ -270,7 +271,10 @@ function registerLinearTools(server: McpServer): void {
 
         return {
           content: [
-            { type: "text" as const, text: result.context },
+            {
+              type: "text" as const,
+              text: `${result.context}\n\nLink it in chat as [${result.issue.identifier}](${argusLink.issue(result.issue.identifier)}).`,
+            },
             ...(frames ? [{ type: "text" as const, text: frames }] : []),
             ...result.images.map((image) => ({
               type: "image" as const,
@@ -306,6 +310,7 @@ function registerLinearTools(server: McpServer): void {
           assignee: i.assignee,
           labels: i.labels,
           url: i.url,
+          link: argusLink.issue(i.identifier),
         }));
 
         return text(

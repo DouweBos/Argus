@@ -59,8 +59,10 @@ starts a clean one; **Archive** stops one and takes it out of the list.
 When a duty finishes with a report — or fails — the teammate tells you about
 it in its newest conversation, in its own words: the verdict, what it found,
 what was missing and what it would do next, with **Open Report** for the full
-run. Reply right there; it has the report in front of it. Runs with nothing to
-report stay out of the conversation, and a paused teammate doesn't report.
+run. It sees the proposals and sessions in the report by title and links
+them, so you can open or accept one from its message. Reply right there; it
+has the report in front of it. Runs with nothing to report stay out of the
+conversation, and a paused teammate doesn't report.
 
 When a turn stops short, the conversation says why above the composer — a
 spent usage limit (with when it resets), an account that needs signing in, the

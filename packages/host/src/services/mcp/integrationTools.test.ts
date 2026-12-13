@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../integrations/service", () => ({
   linearApi: () => ({}),
   linearIssueContext: async () => ({
+    issue: { identifier: "ENG-1" },
     context: "# ENG-1 Checkout",
     images: [{ data: "shot", media_type: "image/png" }],
     designUrls: ["https://www.figma.com/design/FILE/App?node-id=5-6"],
@@ -36,6 +37,7 @@ describe("linear_get_issue", () => {
 
     const content = result.content as { type: string; text?: string }[];
     expect(content.map((c) => c.type)).toEqual(["text", "text", "image"]);
+    expect(content[0]!.text).toContain("[ENG-1](argus://issues/ENG-1)");
     expect(content[1]!.text).toContain("file `FILE`, node `5:6`");
   });
 });

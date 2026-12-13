@@ -93,6 +93,7 @@ import {
   notifyTeammateMessage,
 } from "./hostNotifications";
 import { placePinnedReply, unpinReply, withPinnedText } from "./pinnedReply";
+import { linkTurnReferences } from "./referenceLinks";
 
 const AWAITING_ANSWER_GRACE_MS = 750;
 const PERMISSION_RETRY_MS = 50;
@@ -397,6 +398,9 @@ function statusChanged(agentId: string, entry: Tracked, status: string): void {
   flushLastMessage(entry.sessionId);
   const finished = entry.finished;
   entry.finished = undefined;
+  if (finished) {
+    linkTurnReferences(agentId, entry);
+  }
   // A queued message's checkpoint marks this turn's end itself.
   if (listQueue(agentId).length === 0) {
     pinTurnEnd(agentId, entry);

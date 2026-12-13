@@ -4,6 +4,7 @@
  */
 
 import type { Automation, AutomationRun } from "../automation/models";
+import { argusLink } from "../../lib/argusLink";
 import { listAutomationRuns, listAutomations } from "../automation/manager";
 import { listMemories } from "../automation/memory/store";
 import { teammateDetail } from "../teammate/manager";
@@ -23,6 +24,7 @@ function runLine(run: AutomationRun) {
     finished_at: iso(run.finished_at),
     cost_usd: run.cost_usd,
     error: run.error,
+    link: argusLink.run(run.automation_id, run.id),
   };
 }
 
@@ -44,6 +46,7 @@ function automationLine(automation: Automation) {
   return {
     id: automation.id,
     name: automation.name,
+    link: argusLink.automation(automation.id),
     description: automation.description,
     enabled: automation.enabled,
     schedule: triggerLabel(automation.trigger),
@@ -95,6 +98,7 @@ export function teammateOverview() {
     return {
       id: teammate.id,
       name: teammate.name,
+      link: argusLink.teammate(teammate.id),
       handle: teammate.handle,
       tagline: teammate.tagline,
       enabled: teammate.enabled,
