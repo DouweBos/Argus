@@ -36,6 +36,21 @@ struct SessionsOutsideProjectsTests {
     #expect(store.repoRoot(forSessionId: "s-run") == Self.runDir)
   }
 
+  @Test("a scratch pad's change reloads the scratch pads, so opening one clears its unread")
+  func scratchPadChangeReloads() async throws {
+    let store = HostStore()
+    let backend = FakeBackend()
+    let pad = #"{"id":"p1","kind":"scratch_pad","branch":"","display_name":"Scratch pad 1","description":"","path":"/pads/p1","repo_root":"/pads/p1","status":"ready","unread":true}"#
+    backend.reply(.scratchPadsList, #"{"sessions":[\#(pad)]}"#)
+    await store.attach(backend)
+    await store.loadScratchPads()
+    #expect(store.scratchPads.first?.unread == true)
+
+    backend.reply(.scratchPadsList, #"{"sessions":[\#(pad.replacingOccurrences(of: "true}", with: "false}"))]}"#)
+    await store.reloadSessions(for: "/pads/p1")
+    #expect(store.scratchPads.first?.unread == false)
+  }
+
   @Test("a project's agents are still listed by repo")
   func projectAgentsByRepo() async throws {
     let store = HostStore()

@@ -139,8 +139,11 @@ suspend fun HostStore.refreshHeldLists() {
 suspend fun HostStore.reloadSessions(repoRoot: String?) {
   if (repoRoot == null) {
     for (known in _sessionsByRepo.value.keys.toList()) loadSessions(known)
+    loadScratchPads()
     return
   }
+  // A scratch pad is its own repo root, held in its own list.
+  if (_scratchPads.value.any { it.repoRoot == repoRoot }) loadScratchPads()
   // A repo this app never listed has nothing to refresh.
   if (repoRoot !in _sessionsByRepo.value) return
   loadSessions(repoRoot)

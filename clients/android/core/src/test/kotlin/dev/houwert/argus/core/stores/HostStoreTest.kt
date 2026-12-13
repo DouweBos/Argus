@@ -96,6 +96,21 @@ class HostStoreTest {
     assertEquals("/repo", store.repoRoot("s1"))
   }
 
+  @Test fun aScratchPadsChangeReloadsTheScratchPads() = runTest {
+    val store = HostStore(backgroundScope)
+    val backend = FakeBackend()
+    attach(store, backend)
+    val pad = """{"id":"p1","repo_root":"/pads/p1","kind":"scratch_pad","branch":"","status":"ready","unread":true}"""
+    backend.reply(Methods.ScratchPadsList, """{"sessions":[$pad]}""")
+    store.loadScratchPads()
+    assertEquals(true, store.scratchPads.value.first()?.unread)
+
+    backend.reply(Methods.ScratchPadsList, """{"sessions":[${pad.replace("true}", "false}")}]}""")
+    backend.emit("sessions.changed", payload = """{"repo_root":"/pads/p1"}""")
+    settle()
+    assertEquals(false, store.scratchPads.value.first()?.unread)
+  }
+
   @Test fun aBranchSwitchedOutsideArgusRereadsTheSessionsGitStatus() = runTest {
     val store = HostStore(backgroundScope)
     val backend = FakeBackend()

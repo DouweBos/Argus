@@ -126,8 +126,13 @@ extension HostStore {
       for known in sessionsByRepo.keys {
         await loadSessions(repoRoot: known)
       }
+      await loadScratchPads()
 
       return
+    }
+    // A scratch pad is its own repo root, held in its own list.
+    if scratchPads.contains(where: { $0.repoRoot == repoRoot }) {
+      await loadScratchPads()
     }
     // A repo this app has never listed has nothing to refresh.
     guard sessionsByRepo[repoRoot] != nil else { return }
