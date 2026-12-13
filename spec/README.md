@@ -92,7 +92,9 @@ Most of the app predates these specs. Close that gap continuously:
 
 - [Sidebar](composites/sidebar.md) — the desktop's left panel: navigation, Needs you, projects and their sessions, scratch pads
 - [Session triage](composites/session-triage.md) — how a list of sessions splits into needs you, active and folded
+- [Scratch pads](composites/scratch-pads.md) — one-off sessions outside any project, and how they leave Needs you once opened
 
 ### Components
 
 - [Session row](components/session-row.md) — one session in any list
+- [Plan approval](components/plan-approval.md) — the card for approving or refining an agent's plan, in the transcript

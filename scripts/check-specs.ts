@@ -77,6 +77,24 @@ function findTest(name: string): string | null {
   return null;
 }
 
+/** A literal id, or one built in code from a prefix and a name (`"transcript/\(name)"` with `("plan", …)`). */
+function storyExists(id: string): boolean {
+  if (galleryText.includes(`"${id}"`)) {
+    return true;
+  }
+  const cut = id.lastIndexOf("/");
+  if (cut === -1) {
+    return false;
+  }
+  const prefix = id.slice(0, cut + 1);
+
+  return (
+    (galleryText.includes(`"${prefix}\\(`) ||
+      galleryText.includes(`"${prefix}$`)) &&
+    galleryText.includes(`"${id.slice(cut + 1)}"`)
+  );
+}
+
 function checkSpec(file: string): string[] {
   const rel = path.relative(ROOT, file);
   const lines = readFileSync(file, "utf8").split("\n");
@@ -162,7 +180,7 @@ function checkSpec(file: string): string[] {
       );
     }
     for (const id of stories) {
-      if (!galleryText.includes(`"${id}"`)) {
+      if (!storyExists(id)) {
         report(i, `gallery story \`${id}\` not found`);
       }
     }

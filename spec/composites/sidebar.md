@@ -4,7 +4,7 @@ The desktop window's left panel: search and quick actions, the main destinations
 
 **Level:** composite<br>
 **Leads:** Mac<br>
-**Uses:** [Session row](../components/session-row.md), [Session triage](session-triage.md)
+**Uses:** [Session row](../components/session-row.md), [Session triage](session-triage.md), [Scratch pads](scratch-pads.md)
 
 ## Anatomy
 
@@ -18,7 +18,7 @@ Top to bottom:
 4. **Projects divider** — a section header "Projects", only when Needs you is shown.
 5. **Project folders** — each a collapsible folder row with its project count, holding projects and nested folders.
 6. **Top-level projects** — projects in no folder.
-7. **Scratch pads** — a section header "Scratch pads" with a + button, then the pads.
+7. **Scratch pads** — a section header "Scratch pads" with a + button, then the pads; see [Scratch pads](scratch-pads.md).
 8. **Archived** — a "3 archived" row opening the Archived screen.
 9. **Bottom bar** — Settings, other destinations, Notifications (badged when unseen).
 
@@ -75,7 +75,7 @@ Status: observed
 | Platform      | Status         | Notes                                                                                                                                        |
 | ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Mac           | Leads          |                                                                                                                                              |
-| iPad          | Matches        | See platform note                                                                                                                            |
+| iPad          | Drift          | No Scratch pads section; otherwise see the platform note                                                                                     |
 | Windows/Linux | Drift          | No Needs you section or Projects divider (needs-you sessions only sort first inside their project); no Scratch pads section; no Archived row |
 | iPhone        | Not applicable | No sidebar; a project screen lists its sessions as [Session triage](session-triage.md) describes                                             |
 | Android       | Not applicable | No sidebar; a project screen lists its sessions as [Session triage](session-triage.md) describes                                             |
@@ -83,7 +83,7 @@ Status: observed
 
 ## Open questions
 
-- Should the iPad sidebar also list scratch pads and their needs-you rows like the Mac? Owner: @DouweBos
+- Should the iPad sidebar also list scratch pads and their needs-you rows like the Mac (see [Scratch pads](scratch-pads.md))? Owner: @DouweBos
 
 ## Implementations
 
