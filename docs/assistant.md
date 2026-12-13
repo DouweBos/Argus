@@ -80,11 +80,12 @@ especially one it just made or started, it links to it. The link shows as a
 small pill in the chat with an icon for what it is, and clicking it opens
 that screen. The assistant doesn't move you to another screen on its own.
 
-Any agent can write these: a markdown link to an `argus://` route (see
-[Routing](./routing.md#deep-links)), like
+Every agent writes these: a markdown link to an `argus://` route (see
+[Routing](./routing.md#deep-links) and
+[References in chat](./features.md#references-in-chat)), like
 `[Nightly disk sweep](argus://automations/<id>/runs/<runId>)`. The tools that
-create a session, start an agent, run an automation or create a teammate
-return the `link` to paste.
+create, start or list a session, agent, automation, run, teammate, proposal or
+issue return the `link` to paste.
 
 ---
 

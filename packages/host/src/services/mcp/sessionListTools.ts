@@ -8,6 +8,7 @@ import type { SessionListTrigger } from "../../telemetryEvents";
 import type { Session } from "../session/models";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { argusLink } from "../../lib/argusLink";
 import { listSessions } from "../session/manager";
 
 type ResolveRepoRoot = (projectPath: string | undefined) => string;
@@ -29,6 +30,7 @@ export function sessionSummaries(sessions: Session[]) {
     path: ws.path,
     status: ws.status,
     base_branch: ws.base_branch,
+    link: argusLink.session(ws.id),
   }));
 }
 

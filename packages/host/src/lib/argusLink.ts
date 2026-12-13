@@ -16,8 +16,9 @@ export const argusLink = {
   teammate: (teammateId: string) => `argus://teammates/${seg(teammateId)}`,
   proposal: (proposalId: string) =>
     `argus://inbox/proposals/${seg(proposalId)}`,
-  pullRequest: (owner: string, repo: string, n: number) =>
-    `argus://pull-requests/${seg(owner)}/${seg(repo)}/${n}`,
+  /** `repoPath` is `owner/repo`, or a GitLab project's full group path. */
+  pullRequest: (repoPath: string, n: number) =>
+    `argus://pull-requests/${repoPath.split("/").map(seg).join("/")}/${n}`,
   issue: (identifier: string) => `argus://issues/${seg(identifier)}`,
   commit: (sessionId: string, sha: string) =>
     `argus://sessions/${seg(sessionId)}/git/history?commit=${seg(sha)}`,

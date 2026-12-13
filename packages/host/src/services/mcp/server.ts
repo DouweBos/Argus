@@ -26,6 +26,7 @@ import { createLogger, info } from "@argus/host/logger";
 import { argusLink } from "../../lib/argusLink";
 import { appState } from "../../state";
 import { resolveDeviceRefs } from "../agent/agentDevices";
+import { agentName, sessionName } from "../agent/agentName";
 import { resolveAttachments, mcpAttachmentSchema } from "../agent/attachments";
 import {
   startAgent,
@@ -873,6 +874,7 @@ export function createMcpServer(
             text: JSON.stringify(
               {
                 session_id: ws.id,
+                name: sessionName(ws),
                 branch: ws.branch,
                 path: ws.path,
                 status: ws.status,
@@ -1076,6 +1078,7 @@ export function createMcpServer(
             {
               agent_id: agentResult.agent_id,
               session_id: ws.id,
+              name: sessionName(ws),
               branch: ws.branch,
               status: agentResult.status,
               parent_agent_id: agentResult.parent_agent_id,
@@ -1403,11 +1406,13 @@ export function createMcpServer(
 
         return {
           agent_id: a.agent_id,
+          name: agentName(a.agent_id, a.session_id),
           session_id: a.session_id,
           branch: ws?.branch,
           display_name: ws?.display_name,
           status: a.status,
           parent_agent_id: a.parent_agent_id,
+          link: argusLink.agent(a.session_id, a.agent_id),
         };
       });
 
@@ -1455,11 +1460,13 @@ export function createMcpServer(
             text: JSON.stringify(
               {
                 agent_id: session.agentId,
+                name: agentName(session.agentId, session.sessionId),
                 session_id: session.sessionId,
                 branch: ws?.branch,
                 display_name: ws?.display_name,
                 status: session.status,
                 parent_agent_id: session.parentAgentId,
+                link: argusLink.agent(session.sessionId, session.agentId),
               },
               null,
               2,

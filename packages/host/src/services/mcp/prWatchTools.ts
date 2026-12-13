@@ -7,6 +7,7 @@ import type { Session } from "../session/models";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { appState } from "../../state";
+import { pullRequestLink } from "../codeHost/remoteUrl";
 import { POLL_MS } from "../github/prWatch/watched";
 
 type ResolveSession = (
@@ -90,7 +91,7 @@ export function registerPrWatchTools(
         });
         const { failing, passing, pending } = status.checks;
         const lines = [
-          `Watching PR #${status.pr_number} (${status.pr_url}).`,
+          `Watching PR #${status.pr_number} (${status.pr_url}).${prLink(status.pr_url, status.pr_number)}`,
           `Checks now: ${passing} passing, ${pending} pending, ${failing.length} failing${failing.length ? ` (${failing.join(", ")})` : ""}.`,
         ];
         if (failing.length > 0 || status.mergeable === "CONFLICTING") {
@@ -112,4 +113,11 @@ export function registerPrWatchTools(
       }
     },
   );
+}
+
+/** How to mention the PR in chat, as a sentence; empty when its URL isn't one we know. */
+function prLink(url: string, n: number): string {
+  const link = pullRequestLink(url);
+
+  return link ? ` Link it in chat as [#${n}](${link}).` : "";
 }

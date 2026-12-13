@@ -149,6 +149,7 @@ export function dutyReportPrompt(
     `[Argus] Your duty "${automation.name}" just finished. Its report is below; the user can open the full report from this conversation.`,
     "",
     "Tell the user what happened, in your own voice, like a message to a colleague: the outcome first, then what matters — the numbers, the problems you found, what was missing, what you'd improve or do next. A few sentences or short bullets. Don't paste the report back and don't use tools unless they ask for more.",
+    "Name the proposals and sessions you mention with their links from the report, as `[title](argus://…)`; the app shows each as a card under your message.",
     "",
     "<report>",
     report,
