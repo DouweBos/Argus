@@ -6,6 +6,8 @@
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     let preview: PlatformImage
+    /// The video and time a grabbed frame came from.
+    let source: String?
     let save: ([ImageMark]) -> Void
     @State private var marks: [ImageMark]
     @State private var tool: ImageMark.Kind
@@ -15,6 +17,7 @@
 
     public init(image: PendingImage, tool: ImageMark.Kind = .pin, save: @escaping ([ImageMark]) -> Void) {
       preview = image.preview
+      source = image.source
       self.save = save
       _marks = State(initialValue: image.marks)
       _tool = State(initialValue: tool)
@@ -23,9 +26,17 @@
     public var body: some View {
       VStack(spacing: 0) {
         HStack {
-          Text("Annotate Image")
+          Text(source == nil ? "Annotate Image" : "Annotate Frame")
             .font(.scaled(size: 14, weight: .semibold))
             .foregroundStyle(theme.text)
+          if let source {
+            Text(source)
+              .font(.scaled(size: 12))
+              .monospacedDigit()
+              .foregroundStyle(theme.textMuted)
+              .lineLimit(1)
+              .truncationMode(.middle)
+          }
           Spacer()
           Picker("Tool", selection: $tool) {
             Label("Pin", systemImage: Icon.markPin).tag(ImageMark.Kind.pin)
@@ -132,7 +143,10 @@
       ScrollView {
         VStack(alignment: .leading, spacing: 6) {
           if marks.isEmpty {
-            Text("Pins and boxes are numbered, and their notes go out with the image.")
+            Text(
+              source == nil
+                ? "Pins and boxes are numbered, and their notes go out with the image."
+                : "Pins and boxes are numbered, and their notes go out with the frame and its time.")
               .font(.scaled(size: 12))
               .foregroundStyle(theme.textMuted)
               .padding(4)

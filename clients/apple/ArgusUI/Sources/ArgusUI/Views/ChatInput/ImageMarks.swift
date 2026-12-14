@@ -41,17 +41,22 @@ public struct ImageMark: Identifiable, Hashable, Sendable, Codable {
 public enum ImageMarks {
   /// The draft file the composer keeps its images' marks in, one list per image, in order.
   static let draftKind = "image-marks"
+  /// The draft file the composer keeps its video frames' labels in, one per image, in order.
+  static let sourcesDraftKind = "image-sources"
 
   /// Pins and boxes in one colour that stands out on most screenshots, the same in both themes.
   static let rgb: (red: CGFloat, green: CGFloat, blue: CGFloat) = (1, 0.176, 0.333)
 
-  /// The numbered list that goes out after the message; `index` is the image's place among the attachments.
-  static func notes(_ marks: [ImageMark], index: Int) -> String {
+  /// The numbered list that goes out after the message; `index` is the image's place among the attachments,
+  /// `source` the video and time a grabbed frame came from.
+  static func notes(_ marks: [ImageMark], index: Int, source: String? = nil) -> String {
     let lines = marks.enumerated().map { offset, mark in
       let kind = mark.kind == .pin ? "Pin" : "Box"
       return mark.trimmedNote.isEmpty ? "\(offset + 1). \(kind)" : "\(offset + 1). \(kind): \(mark.trimmedNote)"
     }
-    return (["[Annotated image \(index): the numbers below are drawn on it]"] + lines).joined(separator: "\n")
+    let frame = source.map { ", a frame of \($0)" } ?? ""
+    guard !marks.isEmpty else { return "[Image \(index) is a frame of \(source ?? "a video")]" }
+    return (["[Annotated image \(index)\(frame): the numbers below are drawn on it]"] + lines).joined(separator: "\n")
   }
 
   /// The attachment with its marks drawn in; a JPEG stays a JPEG so a photo stays under the frame limit.

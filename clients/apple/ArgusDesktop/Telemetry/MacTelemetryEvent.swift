@@ -68,6 +68,8 @@ enum MacTelemetryEvent {
     case openPreview = "open_preview"
     case openApp = "open_app"
     case reveal
+    /// A video frame was grabbed, annotated and attached to the composer.
+    case annotateFrame = "annotate_frame"
   }
 
   enum PortForwardAction: String {

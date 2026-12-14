@@ -30,6 +30,8 @@ private struct AssistantConversation: View {
   @Environment(HostStore.self) private var store
   let agentId: String
   let sessionId: String
+  /// Where frames annotated in this window's video viewer reach the composer.
+  @State private var drops = ComposerDropInbox()
 
   private var isEmpty: Bool {
     store.visibleMessages(for: agentId).isEmpty && (store.queuedByAgent[agentId] ?? []).isEmpty
@@ -46,6 +48,8 @@ private struct AssistantConversation: View {
         MacTelemetry.capture(input: affordance)
       }
     }
+    .environment(\.composerDropInbox, drops)
+    .receivesPickedElements(sessionId: sessionId, into: drops)
     .task {
       await store.watchAgent(agentId, on: true)
       await store.loadTranscript(agentId: agentId)

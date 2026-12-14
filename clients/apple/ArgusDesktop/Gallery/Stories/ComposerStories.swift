@@ -43,6 +43,10 @@
         GalleryStory("composer/image-annotation", size: CGSize(width: 960, height: 640)) {
           ImageAnnotationSheet(image: annotatedImages[0], tool: .box) { _ in }.sheetSurface()
         },
+        // A frame grabbed from a linked video: titled for the frame, with its video and time.
+        GalleryStory("composer/video-frame-annotation", size: CGSize(width: 960, height: 640)) {
+          ImageAnnotationSheet(image: videoFrame, tool: .pin) { _ in }.sheetSurface()
+        },
         GalleryStory(
           "composer/start/runner", size: CGSize(width: 760, height: 0),
           fixtures: [RemoteMethod.automationsRunners.rawValue: runners],
@@ -258,6 +262,14 @@
 
     private static var deviceNoCrop: PickedElement {
       PickedElement(source: .device, title: "RCTViewComponentView", context: "", crop: nil)
+    }
+
+    private static var videoFrame: PendingImage {
+      guard let frame = screenshot() else { return annotatedImages[0] }
+      return PendingImage(
+        preview: frame.preview, attachment: frame.attachment,
+        marks: [ImageMark(kind: .pin, x: 0.5, y: 0.4, note: "The cards flicker white for a frame here")],
+        source: VideoFrame.label(name: "simulator-recording.mp4", seconds: 7.3))
     }
 
     private static var annotatedImages: [PendingImage] {

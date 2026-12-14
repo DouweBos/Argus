@@ -14,10 +14,20 @@ extension DesktopModel {
   func takePickedElements(sessionId: String) -> [PickedElement] {
     pickedElements.removeValue(forKey: sessionId) ?? []
   }
+
+  /// Hands a frame grabbed in the video viewer to the session's composer.
+  func attachFrame(_ frame: PendingImage, sessionId: String) {
+    pendingFrames[sessionId, default: []].append(frame)
+    composerFocusRequest += 1
+  }
+
+  func takeFrames(sessionId: String) -> [PendingImage] {
+    pendingFrames.removeValue(forKey: sessionId) ?? []
+  }
 }
 
-/// Drains the session's picked elements into the composer under it, on
-/// appear too: a pick made while another view showed waits for it.
+/// Drains the session's picked elements and grabbed frames into the composer
+/// under it, on appear too: a pick made while another view showed waits for it.
 private struct ReceivesPickedElements: ViewModifier {
   @Environment(DesktopModel.self) private var model
   let sessionId: String
@@ -27,10 +37,12 @@ private struct ReceivesPickedElements: ViewModifier {
     content
       .onAppear(perform: drain)
       .onChange(of: model.pickedElements[sessionId]?.count) { _, _ in drain() }
+      .onChange(of: model.pendingFrames[sessionId]?.count) { _, _ in drain() }
   }
 
   private func drain() {
     model.takePickedElements(sessionId: sessionId).forEach(drops.attach)
+    drops.attach(frames: model.takeFrames(sessionId: sessionId))
   }
 }
 

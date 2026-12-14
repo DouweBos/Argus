@@ -234,7 +234,9 @@
       if let annotate {
         Button(action: annotate) { thumbnail }
           .buttonStyle(.argusPlain)
-          .help(image.marks.isEmpty ? "Annotate" : "Edit annotations")
+          .help(
+            [image.source, image.marks.isEmpty ? "Annotate" : "Edit annotations"].compactMap(\.self)
+              .joined(separator: "\n"))
           .contextMenu { Button("Annotate", systemImage: Icon.annotate, action: annotate) }
           .accessibilityLabel(image.marks.isEmpty ? "Annotate image" : "Image with \(image.marks.count) marks")
       } else {

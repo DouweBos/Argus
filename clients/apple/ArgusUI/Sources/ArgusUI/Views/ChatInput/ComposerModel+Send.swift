@@ -40,10 +40,12 @@ extension ComposerModel {
       display = display.isEmpty ? mentions : "\(display)\n\n\(mentions)"
     }
     let crops = elements.compactMap(\.crop)
-    let marked = images.enumerated().filter { !$0.element.marks.isEmpty }
+    let marked = images.enumerated().filter { !$0.element.marks.isEmpty || $0.element.source != nil }
     if !marked.isEmpty {
-      onAffordance?(.imageAnnotated)
-      let notes = marked.map { ImageMarks.notes($0.element.marks, index: crops.count + $0.offset + 1) }
+      if marked.contains(where: { !$0.element.marks.isEmpty }) { onAffordance?(.imageAnnotated) }
+      let notes = marked.map {
+        ImageMarks.notes($0.element.marks, index: crops.count + $0.offset + 1, source: $0.element.source)
+      }
       display = ([display.isEmpty ? "(see the annotated image)" : display] + notes).joined(separator: "\n\n")
     }
     var message = display
@@ -121,6 +123,7 @@ extension ComposerModel {
     draftImages.remove(agentId: agentId)
     draftImages.remove(agentId: agentId, kind: PickedElement.draftKind)
     draftImages.remove(agentId: agentId, kind: ImageMarks.draftKind)
+    draftImages.remove(agentId: agentId, kind: ImageMarks.sourcesDraftKind)
     if style == .desktop { editor?.focus() }
   }
 
@@ -143,6 +146,10 @@ extension ComposerModel {
     // Matched by position; an image that failed to restore would shift them onto the wrong one.
     if marks.count == images.count {
       for index in images.indices { images[index].marks = marks[index] }
+    }
+    let sources = draftImages.load(String?.self, agentId: agentId, kind: ImageMarks.sourcesDraftKind)
+    if sources.count == images.count {
+      for index in images.indices { images[index].source = sources[index] }
     }
     elements = draftImages.load(PickedElement.self, agentId: agentId, kind: PickedElement.draftKind)
     linkedProjects = preferences.decode(PreferenceKey.linkedProjects(agentId: agentId), as: [String].self) ?? []
@@ -195,6 +202,8 @@ extension ComposerModel {
     draftImages.save(images.map(\.attachment), agentId: agentId)
     let marks = images.contains { !$0.marks.isEmpty } ? images.map(\.marks) : []
     draftImages.save(marks, agentId: agentId, kind: ImageMarks.draftKind)
+    let sources = images.contains { $0.source != nil } ? images.map(\.source) : []
+    draftImages.save(sources, agentId: agentId, kind: ImageMarks.sourcesDraftKind)
   }
 
   // MARK: Files
@@ -253,6 +262,8 @@ extension ComposerModel {
       attach(element)
     case .images(let pending, let pasted):
       attach(pending, via: pasted ? .imagePaste : .imageDrop)
+    case .frames(let frames):
+      attach(frames)
     case .files(let urls):
       attach(urls.filter(ImageAttachments.isImage).compactMap(ImageAttachments.pending(fromFile:)), via: .imageDrop)
       let others = urls.filter { !ImageAttachments.isImage($0) }

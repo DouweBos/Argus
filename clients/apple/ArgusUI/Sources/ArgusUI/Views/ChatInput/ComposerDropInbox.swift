@@ -33,6 +33,12 @@
       deliver(.element(element))
     }
 
+    /// Frames grabbed and annotated in the video viewer.
+    public func attach(frames: [PendingImage]) {
+      guard !frames.isEmpty else { return }
+      deliver(.frames(frames))
+    }
+
     func deliver(_ drop: ComposerDrop) {
       pending.append(drop)
       generation += 1

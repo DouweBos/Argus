@@ -766,7 +766,7 @@ Everything the host already sees (`agent_started`, `session_created`,
 | `mac_transcript_find_used` | Find in chat closed after a search | `matches_bucket` (`0`, `1-9`, `10-99`, `100+`), `navigated` (stepped between matches) |
 | `mac_transcript_copied` | Transcript text was copied with ⌘C or the context menu | `span` (`selection` within one message, `across_messages`) |
 | `mac_transcript_work_log_opened` | A turn's folded work ("Worked for 5m 29s") was opened in a transcript | `working` (the agent was still on that turn) |
-| `mac_image_viewer_used` | The image viewer was opened, paged, or an image was copied, saved or opened in Preview from it, or a linked image or video was opened in its app or revealed in Finder | `action` (`open`, `page`, `copy`, `save`, `open_preview`, `open_app`, `reveal`) |
+| `mac_image_viewer_used` | The image viewer was opened, paged, or an image was copied, saved or opened in Preview from it, a linked image or video was opened in its app or revealed in Finder, or a video frame was annotated and attached | `action` (`open`, `page`, `copy`, `save`, `open_preview`, `open_app`, `reveal`, `annotate_frame` — a video frame was grabbed, annotated and attached to the chat input) |
 | `mac_message_source_opened` | A message's author badge opened the Slack message or Linear comment it came from | `source` (`slack`, `linear`, `other`) |
 | `mac_teammate_thread_opened` | A teammate thread was opened from the reply line under the message that started it, in the teammate's conversation | `surface` (`slack`, `linear`, `handoff`, `direct`) |
 | `mac_design_layer_selected` | The first layer picked in a design viewer frame | `source` (`canvas` — clicked on the render, `tree` — picked in the layer list) |

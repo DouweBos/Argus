@@ -16,11 +16,16 @@ public struct PendingImage: Identifiable {
   public var attachment: RemoteImageAttachment
   /// Pins and boxes drawn in on send; `attachment` stays the original so they can be edited.
   public var marks: [ImageMark] = []
+  /// Where a grabbed video frame came from, e.g. `recording.mp4 @ 0:07.3`; nil for any other image.
+  public var source: String?
 
-  public init(preview: PlatformImage, attachment: RemoteImageAttachment, marks: [ImageMark] = []) {
+  public init(
+    preview: PlatformImage, attachment: RemoteImageAttachment, marks: [ImageMark] = [], source: String? = nil
+  ) {
     self.preview = preview
     self.attachment = attachment
     self.marks = marks
+    self.source = source
   }
 }
 

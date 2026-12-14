@@ -79,4 +79,6 @@ enum ComposerDrop {
   case images([PendingImage], pasted: Bool)
   case files([URL])
   case element(PickedElement)
+  /// Frames grabbed from a video in the viewer, marks and labels already on them.
+  case frames([PendingImage])
 }

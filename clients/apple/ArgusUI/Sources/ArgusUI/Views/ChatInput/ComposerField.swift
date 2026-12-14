@@ -300,7 +300,7 @@
           }
           onDrop?(drop)
           return
-        case .element:
+        case .element, .frames:
           onDrop?(drop)
           return
         // Finder copies carry the file's icon as an image; never attach that.

@@ -201,6 +201,37 @@ struct ComposerModelTests {
     #expect(afterSend.images.isEmpty)
   }
 
+  @Test("frames from one video ride one message, each labelled with its time; the labels survive a relaunch")
+  func videoFrames() async throws {
+    let composer = model()
+    var affordances: [ChatInputAffordance] = []
+    composer.onAffordance = { affordances.append($0) }
+    var first = try #require(ImageAttachments.pending(restoring: .pixel))
+    first.source = "recording.mp4 @ 0:07.3"
+    first.marks = [ImageMark(kind: .pin, x: 0.5, y: 0.5, note: "flicker")]
+    var second = try #require(ImageAttachments.pending(restoring: .pixel))
+    second.source = "recording.mp4 @ 0:12.0"
+    composer.receive(.frames([first]))
+    composer.receive(.frames([second]))
+    let reopened = model()
+    await reopened.load()
+    #expect(reopened.images.map(\.source) == ["recording.mp4 @ 0:07.3", "recording.mp4 @ 0:12.0"])
+    composer.submit()
+    await settle()
+    let sent = try #require(host.sent.first)
+    #expect(
+      sent.message == """
+        (see attached images)
+
+        [Annotated image 1, a frame of recording.mp4 @ 0:07.3: the numbers below are drawn on it]
+        1. Pin: flicker
+
+        [Image 2 is a frame of recording.mp4 @ 0:12.0]
+        """)
+    #expect(sent.images.count == 2)
+    #expect(affordances == [.imageAnnotated])
+  }
+
   @Test("/plan toggles plan mode and /model sets or opens the picker, never reaching the CLI")
   func localCommands() async {
     let composer = model()

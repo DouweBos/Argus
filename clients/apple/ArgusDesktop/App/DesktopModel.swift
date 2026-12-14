@@ -89,6 +89,8 @@ final class DesktopModel {
   var composerFocusRequest = 0
   /// Elements picked in the runtime panel, by session, until its composer takes them.
   var pickedElements: [String: [PickedElement]] = [:]
+  /// Frames grabbed in the video viewer, by session, until its composer takes them.
+  var pendingFrames: [String: [PendingImage]] = [:]
   /// The tab the Settings window shows.
   var settingsTab: SettingsTab = .general
   /// `openWindow(id:)` and `openSettings()`, handed over by the main window.

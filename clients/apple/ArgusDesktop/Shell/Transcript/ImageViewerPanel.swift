@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 import ArgusUI
 import SwiftUI
@@ -8,10 +9,15 @@ import SwiftUI
 struct ImageViewerPanel: View {
   @Environment(ImageViewerState.self) private var viewer
   @Environment(HostStore.self) private var host
+  /// Absent in gallery stories, which leaves out Annotate Frame.
+  @Environment(DesktopModel.self) private var desktop: DesktopModel?
   @Environment(\.theme) private var theme
   @FocusState private var focused: Bool
   /// The linked file's media once loaded, which sizes its card.
   @State private var fileContent: ViewerFileContent?
+  /// A video frame grabbed for the annotation sheet.
+  @State private var frame: PendingImage?
+  @State private var grabbing = false
 
   var body: some View {
     if viewer.isPresented, let current = viewer.current {
@@ -45,6 +51,9 @@ struct ImageViewerPanel: View {
         await host.loadImage(agentId: viewer.agentKey, imageId: current)
       }
       .onChange(of: viewer.file) { fileContent = nil }
+      .argusSheet(item: $frame) { grabbed in
+        ImageAnnotationSheet(image: grabbed) { marks in attach(grabbed, marks: marks) }
+      }
       .transition(.opacity)
     }
   }
@@ -121,6 +130,12 @@ struct ImageViewerPanel: View {
             MacTelemetry.capture(.imageViewerUsed(action: .copy))
           }
         }
+        if case .video(let player, let url, _) = fileContent, desktop != nil {
+          IconBtn(systemName: Icon.annotate, label: "Annotate Frame", size: 12) {
+            grabFrame(player: player, url: url, name: file.name)
+          }
+          .disabled(grabbing)
+        }
         IconBtn(systemName: Icon.openExternal, label: "Open in Default App", size: 12) {
           guard let url = fileContent?.url else { return }
           TranscriptSystem.open(url)
@@ -170,7 +185,7 @@ struct ImageViewerPanel: View {
     case .openPreview:
       guard let url = ImageFiles.temporary(data, name: image.fileName) else { return NSSound.beep() }
       TranscriptSystem.open(url, with: URL(fileURLWithPath: "/System/Applications/Preview.app"))
-    case .open, .page, .openApp, .reveal:
+    case .open, .page, .openApp, .reveal, .annotateFrame:
       break
     }
     MacTelemetry.capture(.imageViewerUsed(action: action))
@@ -178,6 +193,30 @@ struct ImageViewerPanel: View {
 
   private func close() {
     viewer.dismiss()
+  }
+
+  /// Pauses on the frame showing and opens it in the annotation sheet.
+  private func grabFrame(player: AVPlayer, url: URL, name: String) {
+    player.pause()
+    let time = player.currentTime()
+    grabbing = true
+    Task {
+      defer { grabbing = false }
+      do {
+        frame = try await VideoFrame.pending(url: url, name: name, at: time)
+      } catch {
+        NSSound.beep()
+      }
+    }
+  }
+
+  /// Done in the sheet: the frame joins the session's composer, the viewer stays for the next one.
+  private func attach(_ grabbed: PendingImage, marks: [ImageMark]) {
+    guard let desktop, let sessionId = viewer.file?.sessionId else { return }
+    var annotated = grabbed
+    annotated.marks = marks
+    desktop.attachFrame(annotated, sessionId: sessionId)
+    MacTelemetry.capture(.imageViewerUsed(action: .annotateFrame))
   }
 }
 
