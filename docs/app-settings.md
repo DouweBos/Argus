@@ -716,7 +716,9 @@ servers show no app yet.
 The app runs in a sandboxed web view with no access to your files and no
 stored data, and it can only reach the web addresses its server declared for
 it. It's display only: when it asks to call a tool, open a link or send a
-message, Argus refuses. For now apps show on the Mac.
+message, Argus refuses. Apps show on the Mac, iPhone, Android, Windows,
+Linux and the web; on Windows and Linux the setting is under Settings →
+Agents.
 
 ---
 

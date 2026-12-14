@@ -17,11 +17,7 @@ final class TranscriptSession {
     controller = TranscriptTableController(model: model)
     controller.followDrafts(in: store)
     links = TranscriptLinkHandler(store: store, sessionId: sessionId)
-    mcpApps = McpAppLoader { [weak store] tool in
-      let app = try? await store?.backend?.request(
-        ArgusProtocol.Commands.McpAppForTool.self, .init(sessionId: sessionId, toolName: tool))
-      return app ?? nil
-    }
+    mcpApps = McpAppLoader { [weak store] tool in await store?.mcpApp(sessionId: sessionId, toolName: tool) }
   }
 
   /// On screen somewhere: a table can only be in one window at a time.

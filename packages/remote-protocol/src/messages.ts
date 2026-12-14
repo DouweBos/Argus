@@ -127,6 +127,7 @@ import {
 } from "./models/integrations";
 import { RemoteLiveActivitySnapshot } from "./models/liveActivity";
 import { RunnerAccount } from "./models/llm";
+import { McpAppResource } from "./models/mcp";
 import { ProjectColor, ProjectFolderIcon } from "./models/projectLook";
 import { HostFeatures, NotificationPrefs } from "./models/remote";
 import {
@@ -652,6 +653,11 @@ export const MethodParams = {
   "sessions.files": z.object({ session_id: z.string() }),
   /** One file's contents, read-only: the phone views, it never writes. */
   "files.read": z.object({ session_id: z.string(), path: z.string() }),
+  /** The MCP Apps view of a tool an agent in this session called (`mcp__server__tool`). */
+  "mcp.app_for_tool": z.object({
+    session_id: z.string(),
+    tool_name: z.string(),
+  }),
   /** One file's bytes, for the PDF and image viewers; 8 MB at most. */
   "files.read_bytes": z.object({ session_id: z.string(), path: z.string() }),
   /** A page of a file too large for `files.read`, as `code_read_range`. */
@@ -1719,6 +1725,8 @@ export const MethodResult = {
   }),
   "sessions.files": z.object({ files: z.array(z.string()) }),
   "files.read": CodeFile,
+  /** Null when the tool ships no app or MCP Apps are off. */
+  "mcp.app_for_tool": McpAppResource.nullable(),
   "files.read_bytes": z.object({
     /** Base64. */
     data: z.string(),

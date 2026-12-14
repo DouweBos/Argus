@@ -50,6 +50,7 @@ import dev.houwert.argus.ui.theme.ArgusMetrics
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
 import dev.houwert.argus.ui.theme.argusFont
+import dev.houwert.argus.ui.transcript.mcpapps.McpAppSlot
 
 private const val RESULT_PREVIEW_CHARS = 500
 
@@ -63,12 +64,23 @@ fun ToolCallCard(call: RemoteToolCall, depth: Int = 0, modifier: Modifier = Modi
     ToolGroups.isPushNotification(call) -> PushNotificationCard(call)
     ToolGroups.isAssistantChange(call) -> {
       val change = remember(call) { AssistantChangeSummary.from(call) }
-      if (change != null) AssistantChangeCard(change) else ToolCard(call, depth, modifier)
+      if (change != null) AssistantChangeCard(change) else ToolCardWithApp(call, depth, modifier)
     }
     else -> {
       val artifact = remember(call) { ArtifactLink.from(call) }
-      if (artifact != null) ArtifactCard(artifact, call) else ToolCard(call, depth, modifier)
+      if (artifact != null) ArtifactCard(artifact, call) else ToolCardWithApp(call, depth, modifier)
     }
+  }
+}
+
+/** The card, and under it the app its MCP server ships, if any. */
+@Composable
+private fun ToolCardWithApp(call: RemoteToolCall, depth: Int, modifier: Modifier) {
+  val loader = transcriptEnvironment.mcpApps
+  if (loader == null || !call.name.startsWith("mcp__")) return ToolCard(call, depth, modifier)
+  Column(modifier.fillMaxWidth()) {
+    ToolCard(call, depth, Modifier)
+    McpAppSlot(loader, call, pending = LocalPending.current.isPending(call))
   }
 }
 

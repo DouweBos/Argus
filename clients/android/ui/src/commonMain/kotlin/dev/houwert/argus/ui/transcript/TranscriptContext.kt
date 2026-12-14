@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.houwert.argus.core.mcpapps.McpAppLoader
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.teammates.SlackPostRef
 import dev.houwert.argus.core.teammates.ThreadAnchor
@@ -44,6 +45,8 @@ class TranscriptEnvironment(
   val slackPosts: Map<String, SlackPostRef> = emptyMap(),
   /** Edit and delete for those posts; unset, they have no menu. */
   val slackPostActions: SlackPostActions? = null,
+  /** Reads the app an MCP tool ships, shown under its call; unset, calls never show one. */
+  val mcpApps: McpAppLoader? = null,
 )
 
 /** Changes a teammate's Slack post; each returns the host's sentence when Slack refuses, null when done. */

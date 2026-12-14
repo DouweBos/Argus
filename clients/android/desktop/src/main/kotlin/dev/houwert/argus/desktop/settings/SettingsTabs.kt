@@ -164,6 +164,12 @@ private fun AgentsPage(model: DesktopModel) {
         description = "Chats you had in a terminal show beside the ones started in Argus.",
       )
     }
+    SettingsGroup(title = "MCP Apps") {
+      SettingsToggleRow(
+        "Show apps from MCP tools", settings.mcpApps != false, { set(AppSettings(mcpApps = it)) },
+        description = "Some MCP tools ship an app, such as a diagram or a chart. It shows under the tool's call in the chat, display only.",
+      )
+    }
   }
 }
 

@@ -73,6 +73,8 @@ export * from "./components/ToolCall/helpers";
 export * from "./components/ToolCall/questions";
 export * from "./components/ToolInputFields/fields";
 export * from "./components/ToolInputFields/ToolInputFields";
+export * from "./components/McpAppFrame/McpAppFrame";
+export * from "./components/McpAppFrame/mcpAppBridge";
 export * from "./components/ToolResultImage/ToolResultImage";
 export * from "./components/ConfirmDialog/ConfirmDialog";
 export * from "./components/DeletePathsDialog/DeletePathsDialog";

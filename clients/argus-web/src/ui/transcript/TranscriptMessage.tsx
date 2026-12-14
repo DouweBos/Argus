@@ -3,7 +3,7 @@
  * wait on drawn inline, and the copy / edit / fork menu.
  */
 
-import { memo, type ReactNode, useState } from "react";
+import { Fragment, memo, type ReactNode, useState } from "react";
 import {
   displayBlocks,
   editableText,
@@ -40,6 +40,7 @@ import { AssistantChange } from "../assistant/AssistantChange";
 import { Mermaid } from "../Mermaid";
 import { renderEntityLink } from "./entityLinks";
 import { ImageViewer } from "./ImageViewer";
+import { McpAppSlot } from "./McpAppSlot";
 import { isCallPending } from "./pendingCalls";
 import { MessageReferenceCards } from "./ReferenceCardsFor";
 import { type ImageBlock, mcpLabel, toToolCallData } from "./toolCallData";
@@ -279,15 +280,21 @@ export const TranscriptMessage = memo(function TranscriptMessage({
             : {};
 
           return (
-            <ToolCall
-              key={tc.id}
-              // The live prompt drives pending rendering: the snapshot's own flag can lag it.
-              toolCall={{ ...toToolCallData(tc), pendingPermission: isPending }}
-              resolveImageSrc={resolveImageSrc}
-              renderMarkdown={renderMarkdown}
-              pendingForm={pendingForm}
-              permissionActions={permissionActions}
-            />
+            <Fragment key={tc.id}>
+              <ToolCall
+                // The live prompt drives pending rendering: the snapshot's own flag can lag it.
+                toolCall={{ ...toToolCallData(tc), pendingPermission: isPending }}
+                resolveImageSrc={resolveImageSrc}
+                renderMarkdown={renderMarkdown}
+                pendingForm={pendingForm}
+                permissionActions={permissionActions}
+              />
+              <McpAppSlot
+                agentId={agentId}
+                tc={tc}
+                pending={isPending || !!tc.pending_permission}
+              />
+            </Fragment>
           );
         })
       : undefined;

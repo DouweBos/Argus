@@ -6484,6 +6484,27 @@ extension ArgusProtocol {
       }
     }
 
+    public struct McpAppForToolParams: Codable, Sendable {
+      public var sessionId: String
+      public var toolName: String
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case toolName = "tool_name"
+      }
+
+      public init(sessionId: String, toolName: String) {
+        self.sessionId = sessionId
+        self.toolName = toolName
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(toolName, forKey: .toolName)
+      }
+    }
+
     public struct PermissionRespondParamsDecision: RawRepresentable, Codable, Hashable, Sendable {
       public var rawValue: String
       public init(rawValue: String) { self.rawValue = rawValue }
@@ -13056,6 +13077,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.LiveActivityUnregisterParams
       public typealias Result = ArgusProtocol.MethodsTypes.LiveActivityUnregisterResult
       public static let name = "live_activity.unregister"
+    }
+
+    public enum McpAppForTool: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.McpAppForToolParams
+      public typealias Result = ArgusProtocol.McpAppResource?
+      public static let name = "mcp.app_for_tool"
     }
 
     public enum PermissionRespond: RemoteCommand {

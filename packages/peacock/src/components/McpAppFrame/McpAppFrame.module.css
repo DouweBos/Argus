@@ -1,0 +1,14 @@
+.frame {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border: none;
+  border-radius: var(--border-radius-sm);
+  background: transparent;
+  /* Matching the view's own default scheme keeps the browser from painting an opaque backdrop behind it. */
+  color-scheme: light;
+}
+
+.bordered {
+  border: 1px solid var(--border-subtle);
+}

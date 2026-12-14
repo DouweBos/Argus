@@ -36,7 +36,7 @@ Status: observed
 
 - [Mac] [iPhone] Given a prompt that lapsed, when the transcript shows its call, then the card shows the not answered badge. story `transcript/question-expired-card`
 - [Mac] [iPhone] Given a call waiting on the user, when the transcript shows it, then the card stays open and can't be collapsed. story `transcript/permission`
-- [Mac] Given an MCP tool whose server ships an app, when the call shows, then its app sits under the card. story `transcript/mcp-app`
+- [Mac] [iPhone] Given an MCP tool whose server ships an app, when the call shows, then its app sits under the card. story `transcript/mcp-app`
 
 ## Interactions
 
@@ -54,14 +54,14 @@ Status: observed
 
 Status: observed
 
-| Platform      | Status     | Notes                     |
-| ------------- | ---------- | ------------------------- |
-| Mac           | Leads      |                           |
-| iPhone        | Leads      | No MCP app; see that spec |
-| iPad          | Matches    | Same view as the iPhone   |
-| Windows/Linux | Unverified |                           |
-| Android       | Unverified |                           |
-| Web           | Unverified |                           |
+| Platform      | Status     | Notes                   |
+| ------------- | ---------- | ----------------------- |
+| Mac           | Leads      |                         |
+| iPhone        | Leads      |                         |
+| iPad          | Matches    | Same view as the iPhone |
+| Windows/Linux | Unverified |                         |
+| Android       | Unverified |                         |
+| Web           | Unverified |                         |
 
 ## Open questions
 

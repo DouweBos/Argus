@@ -2034,6 +2034,12 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class McpAppForToolParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("tool_name") val toolName: String,
+  )
+
+  @Serializable
   @JvmInline
   value class PermissionRespondParamsDecision(val rawValue: String) {
     override fun toString(): String = rawValue
@@ -4086,6 +4092,8 @@ object Methods {
   object LiveActivitySnapshot : RemoteCommand<MethodsTypes.LiveActivitySnapshotParams, MethodsTypes.LiveActivitySnapshotResult>("live_activity.snapshot", "control", serializer(), serializer())
 
   object LiveActivityUnregister : RemoteCommand<MethodsTypes.LiveActivityUnregisterParams, MethodsTypes.LiveActivityUnregisterResult>("live_activity.unregister", "control", serializer(), serializer())
+
+  object McpAppForTool : RemoteCommand<MethodsTypes.McpAppForToolParams, McpAppResource?>("mcp.app_for_tool", "control", serializer(), serializer())
 
   object PermissionRespond : RemoteCommand<MethodsTypes.PermissionRespondParams, MethodsTypes.PermissionRespondResult>("permission.respond", "control", serializer(), serializer())
 

@@ -24,7 +24,9 @@ import androidx.compose.ui.text.AnnotatedString
 import dev.houwert.argus.app.LocalAppStore
 import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.app.navigation.Route
+import dev.houwert.argus.core.mcpapps.McpAppLoader
 import dev.houwert.argus.core.stores.loadAgentStatus
+import dev.houwert.argus.core.stores.mcpApp
 import dev.houwert.argus.core.stores.loadRunners
 import dev.houwert.argus.core.stores.reportViewing
 import dev.houwert.argus.core.stores.stopViewing
@@ -89,6 +91,7 @@ fun AgentView(
   val isGone = agentId in gone || host.isGone(agentId)
   val hasControl = "control" in capabilities
   var sheet by remember { mutableStateOf<MessageSheet?>(null) }
+  val mcpApps = remember(host, sessionId) { sessionId?.let { sid -> McpAppLoader(scope) { tool -> host.mcpApp(sid, tool) } } }
 
   LaunchedEffect(agentId) {
     host.loadRunners()
@@ -154,6 +157,7 @@ fun AgentView(
       slackPosts = slackPosts,
       slackPostActions = slackPostActions,
       senderName = senderName,
+      mcpApps = mcpApps,
     )
     aboveFooter?.invoke()
     when {

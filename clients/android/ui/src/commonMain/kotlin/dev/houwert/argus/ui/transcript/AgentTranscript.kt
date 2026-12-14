@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.mcpapps.McpAppLoader
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.StreamingDraft
 import dev.houwert.argus.core.stores.hasLoadedTranscript
@@ -133,6 +134,8 @@ fun AgentTranscript(
   slackPostActions: SlackPostActions? = null,
   /** Who the desktop's header lines name for the agent: a teammate's name, "Assistant"; the runner's by default. */
   senderName: String? = null,
+  /** Shows the app an MCP tool ships under its call; unset, none shows. */
+  mcpApps: McpAppLoader? = null,
 ) {
   key(agentKey) {
     var shownArtifact by remember { mutableStateOf<ArtifactLink?>(null) }
@@ -151,13 +154,14 @@ fun AgentTranscript(
     val latestOpenThread by rememberUpdatedState(openThread)
     val anchorsById = remember(threadAnchors) { threadAnchors.associateBy { it.messageId } }
     val postsById = remember(slackPosts) { slackPosts.associateBy { it.messageId } }
-    val env = remember(host, messageMenu, openFile, openArtifact, autoExpandImageReads, openDutyRun, anchorsById, openThread != null, postsById, slackPostActions) {
+    val env = remember(host, messageMenu, openFile, openArtifact, autoExpandImageReads, openDutyRun, anchorsById, openThread != null, postsById, slackPostActions, mcpApps) {
       TranscriptEnvironment(
         host, agentKey, openFile, artifacts, messageMenu, autoExpandImageReads, viewer, expansion, detached, openDutyRun,
         threadAnchors = anchorsById,
         openThread = if (openThread != null) { anchor -> latestOpenThread?.invoke(anchor) } else null,
         slackPosts = postsById,
         slackPostActions = slackPostActions,
+        mcpApps = mcpApps,
       )
     }
     val statuses by host.statusByAgent.collectAsState()

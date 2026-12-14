@@ -226,6 +226,7 @@ import {
 } from "../llm/acpRegistry/service";
 import { getRunnerById } from "../llm/registry";
 import { listRunnerAccounts } from "../llm/runnerAccounts";
+import { mcpAppForTool } from "../mcp/apps/mcpApps";
 import { collectAllProjects } from "../mcp/projectDiscovery";
 import { captureCategoryChanges } from "../notifications/categories";
 import {
@@ -2102,6 +2103,13 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const files = await control(() => listSessionFiles(session_id));
 
     return { files };
+  },
+
+  "mcp.app_for_tool": async (params) => {
+    const { session_id, tool_name } = parse("mcp.app_for_tool", params);
+    requireSession(session_id);
+
+    return mcpAppForTool(session_id, tool_name);
   },
 
   "files.read": async (params) => {

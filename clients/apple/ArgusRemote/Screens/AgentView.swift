@@ -16,6 +16,7 @@ struct AgentView: View {
   @State private var viewingToken: Int?
   @State private var messageSheet: MessageSheet?
   @State private var resuming = false
+  @State private var mcpApps: McpAppLoader?
 
   /// The edit or fork sheet a message's menu opened.
   struct MessageSheet: Identifiable {
@@ -49,6 +50,7 @@ struct AgentView: View {
       }
       .artifactSheet(account: host.expectedClaudeAccountId(agentId: agentId)) { Telemetry.capture(.artifactOpened(via: .chat)) }
       .environment(\.messageMenu, messageMenu)
+      .environment(\.mcpAppLoader, mcpApps)
       // A stopped agent the host still knows keeps its composer, with Resume above it.
       if host.hasControl, !host.goneAgents.contains(agentId) {
         ChatInputView(agentId: agentId, sessionId: sessionId) { affordance in
@@ -62,6 +64,11 @@ struct AgentView: View {
     .environment(\.openContinuedAgent, OpenContinuedAgentAction { open($0, label: Labels.agentName($0)) })
     .environment(\.startNewAgent, StartNewAgentAction { await startNewAgent(replacing: $0) })
     .task { await host.loadRunners() }
+    .task(id: sessionId) {
+      mcpApps = sessionId.map { session in
+        McpAppLoader { [host] tool in await host.mcpApp(sessionId: session, toolName: tool) }
+      }
+    }
     // Handoff: the Mac this agent runs on offers to take it back over.
     .userActivity(Handoff.activityType, isActive: handoff != nil) { activity in
       guard let handoff else { return }

@@ -41,6 +41,7 @@ public enum RemoteMethod: String, Codable, Sendable {
   case sessionsUploadAttachment = "sessions.upload_attachment"
   case filesRead = "files.read"
   case filesReadBytes = "files.read_bytes"
+  case mcpAppForTool = "mcp.app_for_tool"
   case filesReadRange = "files.read_range"
   case filesSearch = "files.search"
   case filesSearchCancel = "files.search_cancel"

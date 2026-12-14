@@ -1,7 +1,6 @@
 import { z } from "zod";
 import {
   InheritedMcpServer,
-  McpAppResource,
   McpOAuthStatus,
   McpTestResult,
 } from "../models/mcp";
@@ -38,15 +37,6 @@ export const MCP_COMMANDS = {
     tier: "admin",
     params: ServerUrl,
     result: McpOAuthStatus.nullable(),
-  },
-  /**
-   * The MCP Apps view of a tool an agent in this session called
-   * (`mcp__server__tool`); null when it has none or MCP Apps are off.
-   */
-  mcp_app_for_tool: {
-    tier: "admin",
-    params: z.object({ sessionId: z.string(), toolName: z.string() }),
-    result: McpAppResource.nullable(),
   },
   mcp_oauth_list_authorized: {
     tier: "admin",

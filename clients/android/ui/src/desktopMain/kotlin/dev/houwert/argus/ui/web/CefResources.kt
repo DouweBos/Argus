@@ -15,7 +15,12 @@ import org.cef.network.CefRequest
 import org.cef.network.CefResponse
 
 /** A response from memory: what a sandboxed page gets instead of the network. */
-class BytesResource(private val status: Int, private val mimeType: String, private val bytes: ByteArray) : CefResourceHandlerAdapter() {
+class BytesResource(
+  private val status: Int,
+  private val mimeType: String,
+  private val bytes: ByteArray,
+  private val headers: Map<String, String> = emptyMap(),
+) : CefResourceHandlerAdapter() {
   private var offset = 0
 
   override fun processRequest(request: CefRequest, callback: CefCallback): Boolean {
@@ -26,6 +31,7 @@ class BytesResource(private val status: Int, private val mimeType: String, priva
   override fun getResponseHeaders(response: CefResponse, length: IntRef, redirectUrl: StringRef) {
     response.status = status
     response.mimeType = mimeType
+    if (headers.isNotEmpty()) response.setHeaderMap(headers)
     length.set(bytes.size)
   }
 
