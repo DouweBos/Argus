@@ -1,5 +1,19 @@
 # @argus/peacock
 
+## 0.42.0
+
+### Minor Changes
+
+- efe2db8: In the browser, a GitHub or GitLab issue in a pull request shows as a pill with its open or closed state and opens on the code host; GitLab's `!123` shows as a merge request pill. <!-- platforms: mac, windows, linux -->
+- 198335e: In the browser, edit a pull request's description with Write and Preview, saved after a confirmation naming GitHub or GitLab. <!-- platforms: mac, windows, linux -->
+- 198335e: In the browser, a pull request's guide takes comments on its lines, answers questions about each stop and posts your review; Branch offers Check out in a session, `#123` pills show their state, and the merge box stacks on narrow screens. <!-- platforms: mac, windows, linux -->
+- 752800c: In the web client, a pull request now opens on an Overview: a merge box that says whether it can merge and what to do next, the full description with reactions, comments with an All, Unresolved and Mine filter, commits on the timeline, a New marker since your last look, and reviewers, linked issues and the stack beside it. Its review guide, commits, checks and files each have a tab. <!-- platforms: mac, windows, linux -->
+- 6a8cb85: In the web client, click an attached image to edit it before sending: rotate and crop it, black out what the agent shouldn't see, and mark it up with numbered pins, boxes and arrows with notes, or draw freehand. <!-- platforms: mac, windows, linux -->
+
+### Patch Changes
+
+- fd76228: Message actions — reply, copy, edit and fork — are in the message's right-click menu instead of a bar that appears on hover. <!-- platforms: mac, windows, linux -->
+
 ## 0.41.0
 
 ### Minor Changes

@@ -1,5 +1,55 @@
 # argus
 
+## 0.97.0
+
+### Minor Changes
+
+- 445bcea: Agents and automations can start a cross-project session spanning several repositories, or link another repository to their session mid-run, instead of opening a separate session per repo.
+- 646f008: See a session's GitHub Actions runs from its details: filter them, follow a run's jobs and steps live, read job logs, annotations and workflow files, download artifacts, and rerun, cancel or start a workflow with your own inputs.
+- a96c66f: An issue mentioned in a pull request's description or comments shows as a pill with its title and whether it is open or closed, and opens on GitHub or GitLab in the browser.
+- 646f008: The git panel has an Actions view next to Pull requests: the repository's GitHub Actions runs with their jobs, steps, annotations, logs and workflow files, artifacts to save, and rerun, cancel or start a workflow with your own inputs.
+- aa2670d: Edit a pull request's description from its Overview: Edit opens it in a Write / Preview editor, and Save replaces it on GitHub or GitLab after asking first.
+- a96c66f: A GitLab merge request's `!123` references to other merge requests show as pills that open them in Argus.
+- 36c9f62: Tap or click an attached image to edit it before it goes to the agent: rotate and crop it, black out what the agent shouldn't see, and mark spots with numbered pins, boxes and arrows, each with a note, or draw freehand.
+- ff97b6d: Edit an attached image before you send it: rotate and crop it, black out what the agent shouldn't see, draw freehand, and add numbered pins, boxes and arrows with a note each. Click or tap the image's thumbnail to open the editor; on iPhone, pinch to zoom.
+- 646f008: See a session's GitHub Actions runs from its details: filter by status, branch or workflow, follow a run's jobs and steps live, read a job's log and its workflow file, download artifacts, rerun or cancel a run, and start a workflow by hand with its inputs.
+- 57164d2: On iPad, the image editor opens as a sheet with the mark list beside the image, and supports keyboard shortcuts and the pointer. Pinch to zoom still works.
+- aa2670d: On an iPad 900 points wide or more, a pull request's Overview shows its details in a sidebar beside the conversation.
+- a96c66f: An issue mentioned in a pull request shows as a pill with its title and whether it's open or closed, and opens on GitHub or GitLab when tapped.
+- efe2db8: In the browser, a GitHub or GitLab issue in a pull request shows as a pill with its open or closed state and opens on the code host; GitLab's `!123` shows as a merge request pill.
+- 646f008: The git panel gains an Actions tab: your repository's GitHub Actions runs with their jobs, logs, annotations, graph and workflow file, artifacts to save, and rerun, cancel or run a workflow by hand.
+- aa2670d: Edit a pull request's description from its Overview, with a preview and a confirmation before it's saved on GitHub or GitLab.
+- 198335e: In the browser, edit a pull request's description with Write and Preview, saved after a confirmation naming GitHub or GitLab.
+- 198335e: In the browser, a pull request's guide takes comments on its lines, answers questions about each stop and posts your review; Branch offers Check out in a session, `#123` pills show their state, and the merge box stacks on narrow screens.
+- aa2670d: A pull request's Guide tab shows its review guide right there: the overview, each stop with its notes and diffs, and Ask.
+- 0e94895: A pull request now opens on an Overview: a merge box that says whether it can merge and what to do next, the full description with reactions, comments with an All, Unresolved and Mine filter, commits on the timeline, a New marker since your last look, and reviewers, linked issues and the stack beside it.
+- 0e94895: A pull request now opens on an Overview: a merge box that says whether it can merge and what to do next, the full description with reactions, comments with an All, Unresolved and Mine filter, commits on the timeline, a New marker since your last look, and reviewers, linked issues and the stack beside it.
+- 0e94895: A pull request now opens on an Overview: a merge box that says whether it can merge and what to do next, the full description with reactions, comments with an All, Unresolved and Mine filter, commits on the timeline, a New marker since your last look, and reviewers, linked issues and the stack beside it.
+- 752800c: In the web client, a pull request now opens on an Overview: a merge box that says whether it can merge and what to do next, the full description with reactions, comments with an All, Unresolved and Mine filter, commits on the timeline, a New marker since your last look, and reviewers, linked issues and the stack beside it. Its review guide, commits, checks and files each have a tab.
+- 6a8cb85: In the web client, click an attached image to edit it before sending: rotate and crop it, black out what the agent shouldn't see, and mark it up with numbered pins, boxes and arrows with notes, or draw freehand.
+
+### Patch Changes
+
+- a96c66f: Links to sessions, pull requests and issues in chat and pull request text show as outlined, rounded pills.
+- a96c66f: A pull request's merge box shows its status icon on a tinted circle.
+- a96c66f: The add-reaction button on a pull request now comes first in its row, as on iPhone.
+- a96c66f: Pills in a pull request's description and comments draw their outline, and an issue's open or closed icon sits level with its title.
+- 493c6cd: Opening the Argus Assistant in the main window now closes its floating panel.
+- aa2670d: A GitLab merge request's description and comments now say who last edited them and when.
+- aa2670d: On GitLab 17 and later, a merge request's reviewers show who requested changes and who reviewed, and the merge box says when changes are requested.
+- e22b0a9: An agent that was killed or crashed mid-conversation now offers Resume instead of saying it stopped before its conversation started.
+- fd76228: Message actions — reply, copy, edit and fork — are in the message's right-click menu instead of a bar that appears on hover.
+- aa2670d: Posting a comment on a pull request asks first, naming GitHub or GitLab and the pull request.
+- a96c66f: A pull request's title bar shows the repository's short name and number, picking its Guide tab can be undone with Back on Windows and Linux, and comment headers there are as compact as on the Mac.
+- aa2670d: A link to a pull request's review guide opens the pull request on its Guide tab.
+- a96c66f: Reactions on a pull request use the Mac's slimmer chips, and on Windows and Linux the add-reaction button leads the row without making it taller.
+- aa2670d: The header strips on a pull request's description and comments are a light tint again instead of a heavy grey.
+- c440d61: Automation and teammate pages no longer show a dark strip behind the toolbar beside their page list.
+- 7e5a807: A teammate's chat no longer shows its greeting on top of the loading spinner.
+- 445bcea: A teammate's job that leaves its runner, model, Claude account or guardrails at their defaults now follows the teammate's current settings on every run, so pinning a teammate to an account reaches jobs added before.
+- a96c66f: Issue and pull request links in chat show their open, closed or merged icon in its colour.
+- f83bb9d: Chats between you and an agent no longer repeat the agent's name above every reply; names show when guests or other agents join.
+
 ## 0.96.0
 
 ### Minor Changes
