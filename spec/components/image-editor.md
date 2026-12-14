@@ -94,8 +94,8 @@ Status: confirmed by @DouweBos in conversation, 2026-12-14
 | Mac           | Leads      |                                                                  |
 | iPhone        | Leads      |                                                                  |
 | iPad          | Unverified | Runs the iPhone's full-screen editor; not yet checked on an iPad |
-| Windows/Linux | Missing    |                                                                  |
-| Android       | Missing    |                                                                  |
+| Windows/Linux | Matches    | Ctrl+Y also redoes, as elsewhere on Windows                      |
+| Android       | Matches    | A long press on the thumbnail offers Edit Image and Remove       |
 | Web           | Missing    |                                                                  |
 
 ## Open questions
@@ -107,3 +107,4 @@ Status: confirmed by @DouweBos in conversation, 2026-12-14
 - Shared (Mac and iPhone): `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/ImageEdits.swift` (the data), `ImageMarks.swift` (applying it on send), `ImageEditorModel.swift` (tools, crop, undo), `ImageEditorCanvas.swift`, `ImageEditorMarkList.swift`
 - Mac: `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/ImageEditorSheet.swift`, `MacChatInputLists.swift` (the thumbnail)
 - iPhone: `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/PhoneImageEditor.swift`, `PhoneImageAttach.swift` (the thumbnail)
+- Android and Windows/Linux: the edits and notes in `clients/android/core/src/main/kotlin/dev/houwert/argus/core/images/ImageEdits.kt`; flattening, the canvas and the editor's state in `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/imageeditor/` (`ImageEditor.android.kt` full screen, `ImageEditor.desktop.kt` the dialog); the composer sends through `ComposerModelSend.kt`

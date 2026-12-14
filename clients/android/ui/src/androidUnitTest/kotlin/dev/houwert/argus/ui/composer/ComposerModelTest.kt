@@ -1,5 +1,9 @@
 package dev.houwert.argus.ui.composer
 
+import dev.houwert.argus.core.images.EditRect
+import dev.houwert.argus.core.images.ImageEdits
+import dev.houwert.argus.core.images.ImageMark
+import dev.houwert.argus.core.images.ImageMarkKind
 import dev.houwert.argus.core.sessions.ComposerStart
 import dev.houwert.argus.core.stores.MessageQuote
 import dev.houwert.argus.core.stores.ResumeVia
@@ -21,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -226,6 +231,47 @@ class ComposerModelTest {
     talk()
     assertTrue(composer.hasConversation)
     assertFalse(model(null, ComposerStarter("auto") { true }).hasConversation)
+  }
+
+  private fun awaitSent() = runBlocking { withTimeout(5_000) { while (host.sent.isEmpty()) delay(10) } }
+
+  @Test fun `numbered marks send their notes after the message`() {
+    val composer = model()
+    composer.attach(listOf(pixel, pixel.copy(id = "second")))
+    composer.setEdits(
+      "second",
+      ImageEdits(marks = listOf(ImageMark(ImageMarkKind.Pin, 0.5, 0.5, note = "too tight"), ImageMark(ImageMarkKind.Arrow, 0.1, 0.1, 0.2, 0.2))),
+    )
+    composer.setText("fix spacing")
+    composer.submit()
+    awaitSent()
+    val sent = host.sent.single()
+    assertEquals("fix spacing\n\n[Annotated image 2: the numbers below are drawn on it]\n1. Pin: too tight\n2. Arrow", sent.message)
+    // Bytes this JVM can't redraw go out as attached: they hold no redaction.
+    assertEquals(2, sent.images.size)
+  }
+
+  @Test fun `a crop or redaction alone sends no notes, and a redacted image that can't be redrawn stays behind`() {
+    val composer = model()
+    composer.attach(listOf(pixel))
+    composer.setEdits(pixel.id, ImageEdits(crop = EditRect(0.0, 0.0, 0.5, 0.5), redactions = listOf(EditRect.full)))
+    composer.setText("look")
+    composer.submit()
+    awaitSent()
+    val sent = host.sent.single()
+    assertEquals("look", sent.message)
+    assertTrue(sent.images.isEmpty())
+  }
+
+  @Test fun `an image's edits come back with the draft`() = runBlocking {
+    val edits = ImageEdits(rotation = 90, marks = listOf(ImageMark(ImageMarkKind.Box, 0.1, 0.1, 0.2, 0.2, "here")))
+    val first = model()
+    first.attach(listOf(pixel))
+    first.setEdits(pixel.id, edits)
+    val second = model()
+    second.load()
+    assertEquals(listOf(edits), second.images.value.map { it.edits })
+    assertEquals(listOf(pixel.attachment), second.images.value.map { it.attachment })
   }
 
   @Test fun `the draft's text, images and links come back on load`() = runBlocking {

@@ -8,11 +8,15 @@ import com.posthog.android.PostHogAndroid
 import com.posthog.android.PostHogAndroidConfig
 import dev.houwert.argus.app.BuildConfig
 import dev.houwert.argus.kit.storage.Preferences
+import dev.houwert.argus.ui.imageeditor.ImageEditorEvents
 import java.util.UUID
 
 /** The only file that touches the PostHog SDK; the privacy rules live in [Telemetry]. */
 object AndroidTelemetry {
   fun start(context: Context, preferences: Preferences) {
+    ImageEditorEvents.sink = {
+      Telemetry.capture(TelemetryEvent.ImageEdited(it.done, it.marksBucket, it.cropped, it.rotated, it.redacted, it.drew))
+    }
     Telemetry.start(
       preferences,
       connect = connect@{ distinctId ->

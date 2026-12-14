@@ -2,10 +2,16 @@ package dev.houwert.argus.ui.platform
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import dev.houwert.argus.ui.mermaid.MermaidRenderer
@@ -49,3 +55,28 @@ actual fun relativeTimeSpan(timeMillis: Long, nowMillis: Long, abbreviated: Bool
 
 @Composable
 actual fun is24HourClock(): Boolean = DateFormat.is24HourFormat(LocalContext.current)
+
+actual fun encodeImage(image: ImageBitmap, jpeg: Boolean): ByteArray? =
+  runCatching {
+    compress(
+      image.asAndroidBitmap(),
+      if (jpeg) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG,
+      if (jpeg) 90 else 100,
+    )
+  }.getOrNull()
+
+actual fun imagePixelSize(bytes: ByteArray): IntSize? {
+  val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+  runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds) }
+  return if (bounds.outWidth > 0 && bounds.outHeight > 0) IntSize(bounds.outWidth, bounds.outHeight) else null
+}
+
+actual fun drawCenteredLabel(canvas: Canvas, text: String, x: Float, y: Float, size: Float) {
+  val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = android.graphics.Color.WHITE
+    textSize = size
+    typeface = Typeface.DEFAULT_BOLD
+    textAlign = Paint.Align.CENTER
+  }
+  canvas.nativeCanvas.drawText(text, x, y - (paint.descent() + paint.ascent()) / 2, paint)
+}

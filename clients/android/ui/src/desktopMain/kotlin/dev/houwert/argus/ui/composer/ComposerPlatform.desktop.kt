@@ -1,6 +1,7 @@
 package dev.houwert.argus.ui.composer
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -17,6 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +41,9 @@ import androidx.compose.ui.draganddrop.DragData
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.ui.draganddrop.dragData
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,11 +60,12 @@ import dev.houwert.argus.ui.components.ReadingColumn
 import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
 import dev.houwert.argus.ui.icons.Icon
-import dev.houwert.argus.ui.platform.decodeImageBounded
+import dev.houwert.argus.ui.imageeditor.ImageEditor
 import dev.houwert.argus.ui.sessions.CrossProjectOffer
 import dev.houwert.argus.ui.starprompt.StarPromptBanner
 import dev.houwert.argus.ui.theme.ArgusMetrics
 import dev.houwert.argus.ui.theme.ArgusTheme
+import dev.houwert.argus.ui.theme.argusFont
 import kotlinx.coroutines.launch
 
 /**
@@ -159,6 +165,7 @@ private fun ComposerCard(
   val images = composer.images.value
   val files = composer.files.value
   var dropping by remember { mutableStateOf(false) }
+  var editing by remember { mutableStateOf<String?>(null) }
   val takesFiles = composer.offersImagesAndEffort.value && composer.isEnabled
   fun take(split: DesktopAttachments.Split, via: ChatInputAffordance) {
     if (split.images.isNotEmpty()) composer.attach(split.images, via)
@@ -184,7 +191,13 @@ private fun ComposerCard(
   ) {
     ComposerQuoteChip(composer, Modifier.padding(start = 12.dp, end = 6.dp, top = 8.dp))
     if (images.isNotEmpty() || files.isNotEmpty()) {
-      AttachmentStrip(images, files, { composer.removeImage(it) }, { composer.removeFile(it) }, Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp))
+      AttachmentStrip(
+        images, files, { composer.removeImage(it) }, { composer.removeFile(it) }, { editing = it },
+        Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp),
+      )
+    }
+    images.firstOrNull { it.id == editing }?.let { image ->
+      ImageEditor(image.attachment, image.edits, { composer.setEdits(image.id, it); editing = null }) { editing = null }
     }
     val field = @Composable { fieldModifier: Modifier ->
       key(composer) {
@@ -253,12 +266,13 @@ private fun AttachmentStrip(
   files: List<PendingFile>,
   onRemoveImage: (String) -> Unit,
   onRemoveFile: (String) -> Unit,
+  onEditImage: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   Row(modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp, end = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     for (image in images) {
       Box {
-        Thumbnail(image)
+        Thumbnail(image, { onEditImage(image.id) }) { onRemoveImage(image.id) }
         RemoveBadge("Remove image", Modifier.align(Alignment.TopEnd)) { onRemoveImage(image.id) }
       }
     }
@@ -271,16 +285,40 @@ private fun AttachmentStrip(
   }
 }
 
+/** Click to edit; its tooltip and right-click menu say Edit Image. */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun Thumbnail(image: PendingImage) {
+private fun Thumbnail(image: PendingImage, onEdit: () -> Unit, onRemove: () -> Unit) {
   val theme = ArgusTheme.colors
-  val bitmap = remember(image.id) { ImageAttachments.decode(image.attachment)?.let { decodeImageBounded(it, 160) } }
-  val shape = RoundedCornerShape(ArgusMetrics.radiusSmall)
-  if (bitmap != null) {
-    Image(bitmap, "Attached image", Modifier.size(56.dp).clip(shape), contentScale = ContentScale.Crop)
-  } else {
-    Box(Modifier.size(56.dp).clip(shape).background(theme.bgTertiary), contentAlignment = Alignment.Center) {
-      Icon(Icon.image, "Attached image", Modifier.size(20.dp), tint = theme.textMuted)
+  val interaction = rememberInteraction()
+  var menu by remember { mutableStateOf(false) }
+  TooltipArea(
+    tooltip = {
+      Text(
+        "Edit Image",
+        Modifier.background(theme.surface, RoundedCornerShape(6.dp)).border(1.dp, theme.border, RoundedCornerShape(6.dp))
+          .padding(horizontal = 8.dp, vertical = 4.dp),
+        color = theme.text, style = argusFont(12),
+      )
+    },
+    delayMillis = 500,
+  ) {
+    Box(
+      Modifier.onPointerEvent(PointerEventType.Press) { event ->
+        if (event.buttons.isSecondaryPressed) {
+          menu = true
+          event.changes.forEach { it.consume() }
+        }
+      },
+    ) {
+      PendingImageThumbnail(
+        image, 56.dp,
+        Modifier.argusClickable(interaction, shape = RoundedCornerShape(ArgusMetrics.radiusSmall), label = "Edit Image", onClick = onEdit),
+      )
+      DropdownMenu(menu, { menu = false }, containerColor = theme.surface) {
+        DropdownMenuItem({ Text("Edit Image") }, { menu = false; onEdit() })
+        DropdownMenuItem({ Text("Remove") }, { menu = false; onRemove() })
+      }
     }
   }
 }

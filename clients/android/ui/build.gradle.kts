@@ -74,6 +74,8 @@ kotlin {
     }
     val desktopTest by getting {
       dependencies {
+        // Skia's natives for this machine, so the image editor's drawing runs in tests.
+        implementation(compose.desktop.currentOs)
         implementation(libs.kotlin.test)
         implementation(libs.junit)
         implementation(libs.kotlinx.coroutines.test)

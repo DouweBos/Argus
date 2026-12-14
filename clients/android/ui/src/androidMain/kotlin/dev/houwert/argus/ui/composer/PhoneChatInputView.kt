@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import dev.houwert.argus.ui.imageeditor.ImageEditor
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
@@ -25,6 +26,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -158,13 +160,18 @@ private fun ComposerBox(
   val scope = rememberCoroutineScope()
   val images = composer.images.value
   val files = composer.files.value
+  var editing by rememberSaveable { mutableStateOf<String?>(null) }
   Column(Modifier.fillMaxWidth().clip(shape).background(theme.surface).border(1.dp, theme.border, shape)) {
     ComposerQuoteChip(composer, Modifier.padding(start = 12.dp, end = 6.dp, top = 8.dp))
     if (images.isNotEmpty() || files.isNotEmpty()) {
       PhoneAttachmentStrip(
         images, files, { composer.removeImage(it) }, { composer.removeFile(it) },
         Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp),
+        onEditImage = { editing = it },
       )
+    }
+    images.firstOrNull { it.id == editing }?.let { image ->
+      ImageEditor(image.attachment, image.edits, { composer.setEdits(image.id, it); editing = null }) { editing = null }
     }
     val field = @Composable { fieldModifier: Modifier ->
       key(composer) {

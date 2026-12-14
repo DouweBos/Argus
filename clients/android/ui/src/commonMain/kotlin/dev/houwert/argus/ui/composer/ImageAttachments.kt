@@ -1,11 +1,19 @@
 package dev.houwert.argus.ui.composer
 
+import dev.houwert.argus.core.images.ImageEdits
 import dev.houwert.argus.kit.protocol.generated.RemoteImageAttachment
 import java.util.Base64
 import java.util.UUID
 
-/** An image waiting to go out with the next message; the preview decodes from `attachment` where it's drawn. */
-data class PendingImage(val attachment: RemoteImageAttachment, val id: String = UUID.randomUUID().toString())
+/**
+ * An image waiting to go out with the next message; the preview decodes from `attachment` where
+ * it's drawn. `edits` stay apart from the bytes until it is sent.
+ */
+data class PendingImage(
+  val attachment: RemoteImageAttachment,
+  val id: String = UUID.randomUUID().toString(),
+  val edits: ImageEdits = ImageEdits(),
+)
 
 /**
  * Turns pasted, picked and shot images into the `{data, media_type}` attachment every client

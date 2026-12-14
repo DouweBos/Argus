@@ -5,7 +5,12 @@ import dev.houwert.argus.kit.protocol.generated.RemoteImageAttachment
 import dev.houwert.argus.kit.protocol.generated.RemotePermissionMode
 import dev.houwert.argus.kit.storage.PreferenceKey
 import dev.houwert.argus.kit.util.LinkedProjects
+import dev.houwert.argus.core.images.ImageEditNotes
+import dev.houwert.argus.core.images.ImageEdits
+import dev.houwert.argus.ui.imageeditor.ImageEditFlatten
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 
@@ -39,6 +44,10 @@ fun ComposerModel.submit(redirect: ComposerStarter? = null, afterTurn: Boolean =
 
   var display = if (typed.isEmpty() && images.isNotEmpty() && files.isEmpty()) "(see attached images)" else typed
   PendingFile.mentions(files)?.let { mentions -> display = if (display.isEmpty()) mentions else "$display\n\n$mentions" }
+  val crops = elements.mapNotNull { it.crop }
+  // Numbered after the picked elements' crops, which go out first.
+  val notes = images.mapIndexedNotNull { offset, image -> ImageEditNotes.notes(image.edits.marks, crops.size + offset + 1) }
+  if (notes.isNotEmpty()) display = (listOf(display.ifEmpty { "(see the annotated image)" }) + notes).joinToString("\n\n")
   var message = display
   if (elements.isNotEmpty()) {
     message = PickedElement.body(display, elements)
@@ -48,7 +57,7 @@ fun ComposerModel.submit(redirect: ComposerStarter? = null, afterTurn: Boolean =
   val body = if (message.isEmpty()) "" else LinkedProjects.buildPreamble(links, message)
   // Shown instead of the context blocks; the preamble stays, the transcript draws it as chips.
   val shown = if (elements.isEmpty()) null else LinkedProjects.buildPreamble(links, display)
-  val attachments = elements.mapNotNull { it.crop } + images.map { it.attachment }
+  val attachments: suspend () -> List<RemoteImageAttachment> = { crops + flattened(images) }
   sendTarget(redirect)?.let { target ->
     if (!canSend(redirect)) return
     return start(target, body, display, attachments)
@@ -63,13 +72,13 @@ fun ComposerModel.submit(redirect: ComposerStarter? = null, afterTurn: Boolean =
   scope.launch {
     // The bubble keeps the preamble: the transcript draws it as linked-project chips.
     // A plain send can still come back queued (a pending prompt, a paused agent); the store reloads the queue then.
-    if (queue) host.queueMessage(agentId, body, attachments, shown ?: body, quote)
-    else host.sendMessage(agentId, body, attachments, shown, quote)
+    if (queue) host.queueMessage(agentId, body, attachments(), shown ?: body, quote)
+    else host.sendMessage(agentId, body, attachments(), shown, quote)
   }
 }
 
 /** Starts the agent; the draft stays put until it has. */
-private fun ComposerModel.start(target: ComposerStarter, body: String, display: String, attachments: List<RemoteImageAttachment>) {
+private fun ComposerModel.start(target: ComposerStarter, body: String, display: String, attachments: suspend () -> List<RemoteImageAttachment>) {
   _starting.value = true
   // Redirected from a live agent, the new one takes this one's settings.
   val live = starter == null
@@ -77,7 +86,7 @@ private fun ComposerModel.start(target: ComposerStarter, body: String, display: 
   val request = ComposerStart(
     message = body,
     displayText = display,
-    images = if (withImages) attachments else emptyList(),
+    images = emptyList(),
     permissionMode = draftMode.value ?: if (live) permissionMode else null,
     model = draftModel.value ?: if (live) status?.model else null,
     effort = if (withImages) draftEffort.value ?: if (live) host.effortByAgent.value[agentId] else null else null,
@@ -86,7 +95,7 @@ private fun ComposerModel.start(target: ComposerStarter, body: String, display: 
   )
   scope.launch {
     val started = try {
-      target.start(request)
+      target.start(if (withImages) request.copy(images = attachments()) else request)
     } finally {
       _starting.value = false
     }
@@ -121,7 +130,8 @@ internal val linkedSerializer = ListSerializer(String.serializer())
 suspend fun ComposerModel.load() {
   val draft = preferences.string(PreferenceKey.draft(agentId)).orEmpty()
   setText(draft, draft.length)
-  _images.value = draftImages.load(agentId).map { PendingImage(it) }
+  val edits = draftImages.loadEdits(agentId)
+  _images.value = draftImages.load(agentId).mapIndexed { index, image -> PendingImage(image, edits = edits.getOrNull(index) ?: ImageEdits()) }
   _linkedProjects.value = preferences.decode(PreferenceKey.linkedProjects(agentId), linkedSerializer).orEmpty()
   // Files first: capabilities wait on the CLI's first turn.
   sessionId?.let { sessionId ->
@@ -158,8 +168,31 @@ fun ComposerModel.removeImage(id: String) {
   saveImages()
 }
 
-/** Images ride the draft as its text does, so a switch away or a relaunch keeps them. */
-private fun ComposerModel.saveImages() = draftImages.save(_images.value.map { it.attachment }, agentId)
+/** The image editor's Done: the edits replace the image's, nothing baked in until it is sent. */
+fun ComposerModel.setEdits(id: String, edits: ImageEdits) {
+  _images.value = _images.value.map { if (it.id == id) it.copy(edits = edits) else it }
+  saveImages()
+}
+
+/** Images ride the draft as its text does, so a switch away or a relaunch keeps them, edits and all. */
+private fun ComposerModel.saveImages() =
+  draftImages.save(_images.value.map { it.attachment }, agentId, _images.value.map { it.edits })
+
+/**
+ * The images as they go out, edits baked in off the main thread. A redacted image that can't be
+ * redrawn stays behind rather than going out unredacted.
+ */
+internal suspend fun flattened(images: List<PendingImage>): List<RemoteImageAttachment> {
+  if (images.all { it.edits.isEmpty }) return images.map { it.attachment }
+  return withContext(Dispatchers.Default) {
+    images.mapNotNull { image ->
+      when (val result = ImageEditFlatten.flatten(image.attachment, image.edits)) {
+        is ImageEditFlatten.Result.Sent -> result.attachment
+        ImageEditFlatten.Result.Withheld -> null
+      }
+    }
+  }
+}
 
 // Files
 

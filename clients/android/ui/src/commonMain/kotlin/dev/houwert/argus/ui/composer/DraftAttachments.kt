@@ -1,5 +1,6 @@
 package dev.houwert.argus.ui.composer
 
+import dev.houwert.argus.core.images.ImageEdits
 import dev.houwert.argus.kit.protocol.generated.RemoteImageAttachment
 import dev.houwert.argus.kit.storage.InMemoryKeyValueStore
 import dev.houwert.argus.kit.storage.Preferences
@@ -14,7 +15,9 @@ import kotlinx.serialization.json.Json
  */
 class DraftAttachments(private val directory: File? = null) {
   private val memory = ConcurrentHashMap<String, List<RemoteImageAttachment>>()
+  private val memoryEdits = ConcurrentHashMap<String, List<ImageEdits>>()
   private val serializer = ListSerializer(RemoteImageAttachment.serializer())
+  private val editsSerializer = ListSerializer(ImageEdits.serializer())
 
   fun load(agentId: String): List<RemoteImageAttachment> {
     val dir = directory ?: return memory[agentId].orEmpty()
@@ -23,27 +26,50 @@ class DraftAttachments(private val directory: File? = null) {
     return runCatching { Json.decodeFromString(serializer, file.readText()) }.getOrDefault(emptyList())
   }
 
+  /** Each image's edits, in the attachments' order; a draft saved before edits existed has none. */
+  fun loadEdits(agentId: String): List<ImageEdits> {
+    val dir = directory ?: return memoryEdits[agentId].orEmpty()
+    val file = file(dir, agentId, EDITS)
+    if (!file.exists()) return emptyList()
+    return runCatching { Json.decodeFromString(editsSerializer, file.readText()) }.getOrDefault(emptyList())
+  }
+
   /** No attachments removes the agent's entry. */
-  fun save(attachments: List<RemoteImageAttachment>, agentId: String) {
+  fun save(attachments: List<RemoteImageAttachment>, agentId: String, edits: List<ImageEdits> = emptyList()) {
     if (attachments.isEmpty()) return remove(agentId)
-    val dir = directory ?: run { memory[agentId] = attachments; return }
+    val edited = edits.takeIf { list -> list.any { !it.isEmpty } }
+    val dir = directory ?: run {
+      memory[agentId] = attachments
+      if (edited != null) memoryEdits[agentId] = edited else memoryEdits.remove(agentId)
+      return
+    }
     runCatching {
       dir.mkdirs()
-      val target = file(dir, agentId)
-      val temp = File(dir, target.name + ".tmp")
-      temp.writeText(Json.encodeToString(serializer, attachments))
-      temp.renameTo(target)
+      write(file(dir, agentId), Json.encodeToString(serializer, attachments))
+      if (edited != null) write(file(dir, agentId, EDITS), Json.encodeToString(editsSerializer, edited))
+      else file(dir, agentId, EDITS).delete()
     }
   }
 
   fun remove(agentId: String) {
-    val dir = directory ?: run { memory.remove(agentId); return }
+    val dir = directory ?: run { memory.remove(agentId); memoryEdits.remove(agentId); return }
     file(dir, agentId).delete()
+    file(dir, agentId, EDITS).delete()
+  }
+
+  private fun write(target: File, text: String) {
+    val temp = File(target.parentFile, target.name + ".tmp")
+    temp.writeText(text)
+    temp.renameTo(target)
   }
 
   /** Agent ids can carry slashes; the file name mustn't. */
-  private fun file(dir: File, agentId: String) =
-    File(dir, agentId.encodeToByteArray().joinToString("") { "%02x".format(it) } + ".json")
+  private fun file(dir: File, agentId: String, suffix: String = "") =
+    File(dir, agentId.encodeToByteArray().joinToString("") { "%02x".format(it) } + suffix + ".json")
+
+  private companion object {
+    const val EDITS = ".edits"
+  }
 }
 
 /** Process-wide draft stores, so a draft outlives the screen it was typed on. Pass the app's own to outlive a relaunch. */

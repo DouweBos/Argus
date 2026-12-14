@@ -32,6 +32,22 @@ sealed interface DesktopTelemetryEvent {
     override val properties get() = mapOf("event" to event, "restarts" to restarts)
   }
 
+  /** The image editor closed: [done] or cancelled, and what the kept edits hold. */
+  data class ImageEdited(
+    val done: Boolean,
+    val marksBucket: String,
+    val cropped: Boolean,
+    val rotated: Boolean,
+    val redacted: Boolean,
+    val drew: Boolean,
+  ) : DesktopTelemetryEvent {
+    override val name = "desktop_image_edited"
+    override val properties get() = mapOf(
+      "action" to if (done) "done" else "cancel", "marks" to marksBucket, "cropped" to cropped, "rotated" to rotated,
+      "redacted" to redacted, "drew" to drew,
+    )
+  }
+
   // Navigation
 
   /** A screen came up; [screen] is its route pattern, never its ids. */

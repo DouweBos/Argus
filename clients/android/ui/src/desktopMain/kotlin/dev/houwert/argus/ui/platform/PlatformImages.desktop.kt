@@ -1,7 +1,11 @@
 package dev.houwert.argus.ui.platform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import java.text.DateFormat
 import java.text.SimpleDateFormat
@@ -12,6 +16,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Font
+import org.jetbrains.skia.FontMgr
+import org.jetbrains.skia.FontStyle
+import org.jetbrains.skia.TextLine
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
@@ -68,3 +76,22 @@ actual fun relativeTimeSpan(timeMillis: Long, nowMillis: Long, abbreviated: Bool
 @Composable
 actual fun is24HourClock(): Boolean =
   (DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()) as? SimpleDateFormat)?.toPattern()?.contains('H') ?: true
+
+actual fun encodeImage(image: ImageBitmap, jpeg: Boolean): ByteArray? = runCatching {
+  Image.makeFromBitmap(image.asSkiaBitmap()).encodeToData(if (jpeg) EncodedImageFormat.JPEG else EncodedImageFormat.PNG, 90)?.bytes
+}.getOrNull()
+
+actual fun imagePixelSize(bytes: ByteArray): IntSize? = runCatching {
+  val image = Image.makeFromEncoded(bytes)
+  IntSize(image.width, image.height)
+}.getOrNull()?.takeIf { it.width > 0 && it.height > 0 }
+
+actual fun drawCenteredLabel(canvas: Canvas, text: String, x: Float, y: Float, size: Float) {
+  val font = Font(FontMgr.default.legacyMakeTypeface("", FontStyle.BOLD), size)
+  val line = TextLine.make(text, font)
+  val paint = org.jetbrains.skia.Paint().apply {
+    color = org.jetbrains.skia.Color.WHITE
+    isAntiAlias = true
+  }
+  canvas.nativeCanvas.drawTextLine(line, x - line.width / 2, y + line.capHeight / 2, paint)
+}

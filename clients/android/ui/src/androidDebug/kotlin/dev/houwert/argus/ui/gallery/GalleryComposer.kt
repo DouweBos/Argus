@@ -11,6 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.images.EditRect
+import dev.houwert.argus.core.images.ImageEdits
+import dev.houwert.argus.core.images.ImageMark
+import dev.houwert.argus.core.images.ImageMarkKind
 import dev.houwert.argus.core.stores.SideQuestion
 import dev.houwert.argus.kit.protocol.generated.AgentStopReason
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
@@ -49,6 +53,10 @@ internal fun ComposerGalleryPage() {
   Story("Two images and a file") {
     val images = remember(theme) { listOf(swatch(theme.accent.toArgb(), theme.success.toArgb()), swatch(theme.warning.toArgb(), theme.error.toArgb())) }
     ComposerStory(GalleryComposerHost(), draft = "Why does the header overflow here?", images = images, withFile = true)
+  }
+  Story("Edited image: tap it to open the editor") {
+    val images = remember { listOf(screenshot()) }
+    ComposerStory(GalleryComposerHost(), draft = "The totals don't line up", images = images, edits = listOf(galleryEdits))
   }
   Story("Replying to a message") {
     ComposerStory(GalleryComposerHost(), draft = "Why a mutex and not a channel?", quote = GalleryComposerHost.quoted)
@@ -130,6 +138,7 @@ private fun ComposerStory(
   linked: List<String> = emptyList(),
   withFile: Boolean = false,
   quote: RemoteMessage? = null,
+  edits: List<ImageEdits> = emptyList(),
 ) {
   val dictation = rememberRecognizerDictation()
   val composer = remember(host) {
@@ -139,7 +148,7 @@ private fun ComposerStory(
       preferences.encode(linked, ListSerializer(String.serializer()), PreferenceKey.linkedProjects(GalleryComposerHost.AGENT))
     }
     val drafts = DraftAttachments()
-    drafts.save(images.mapNotNull { ImageAttachments.pending(it)?.attachment }, GalleryComposerHost.AGENT)
+    drafts.save(images.mapNotNull { ImageAttachments.pending(it)?.attachment }, GalleryComposerHost.AGENT, edits)
     ComposerModel(GalleryComposerHost.AGENT, GalleryComposerHost.SESSION, host, ComposerScope, null, preferences, drafts, dictation)
   }
   if (quote != null) LaunchedEffect(composer) { composer.reply(quote) }
@@ -147,6 +156,42 @@ private fun ComposerStory(
     LaunchedEffect(composer) { composer.attachFiles(listOf(PickedFile("design-review.pdf", 482_000) { ByteArray(0) })) }
   }
   Column { ChatInputView(composer) }
+}
+
+/** Three numbered marks with notes and a redacted email. */
+private val galleryEdits = ImageEdits(
+  marks = listOf(
+    ImageMark(ImageMarkKind.Box, 0.06, 0.36, 0.42, 0.22, "This total is off by one row"),
+    ImageMark(ImageMarkKind.Arrow, 0.8, 0.82, -0.18, -0.2, "Should align with the card above"),
+    ImageMark(ImageMarkKind.Pin, 0.9, 0.08),
+  ),
+  redactions = listOf(EditRect(0.6, 0.04, 0.22, 0.08)),
+)
+
+/** A dashboard screenshot stand-in at a phone's width, as PNG bytes. */
+private fun screenshot(): ByteArray {
+  val bitmap = Bitmap.createBitmap(1080, 720, Bitmap.Config.ARGB_8888)
+  val canvas = Canvas(bitmap)
+  canvas.drawColor(0xFFF4F5F7.toInt())
+  val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+  paint.color = 0xFF1F2937.toInt()
+  canvas.drawRect(0f, 0f, 1080f, 110f, paint)
+  paint.color = 0xFFFFFFFF.toInt()
+  paint.textSize = 40f
+  canvas.drawText("Revenue", 40f, 70f, paint)
+  canvas.drawText("ops@example.com", 660f, 70f, paint)
+  for ((i, y) in listOf(150f, 450f).withIndex()) {
+    paint.color = 0xFFFFFFFF.toInt()
+    canvas.drawRoundRect(40f, y, 1040f, y + 240f, 24f, 24f, paint)
+    paint.color = if (i == 0) 0xFF2563EB.toInt() else 0xFF16A34A.toInt()
+    canvas.drawRect(80f, y + 140f, 80f + 600f - i * 180f, y + 180f, paint)
+    paint.color = 0xFF111827.toInt()
+    paint.textSize = 56f
+    canvas.drawText(if (i == 0) "$48,210" else "$12,904", 80f, y + 100f, paint)
+  }
+  val out = java.io.ByteArrayOutputStream()
+  bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+  return out.toByteArray()
 }
 
 /** A two-tone screenshot stand-in, as PNG bytes. */

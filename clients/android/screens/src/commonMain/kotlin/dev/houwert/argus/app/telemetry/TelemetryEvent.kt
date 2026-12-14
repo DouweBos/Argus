@@ -239,6 +239,22 @@ sealed interface TelemetryEvent {
     override val properties get() = mapOf("affordance" to affordance.wire)
   }
 
+  /** The image editor closed: [done] or cancelled, and what the kept edits hold. */
+  data class ImageEdited(
+    val done: Boolean,
+    val marksBucket: String,
+    val cropped: Boolean,
+    val rotated: Boolean,
+    val redacted: Boolean,
+    val drew: Boolean,
+  ) : TelemetryEvent {
+    override val name = "android_image_edited"
+    override val properties get() = mapOf(
+      "action" to if (done) "done" else "cancel", "marks" to marksBucket, "cropped" to cropped, "rotated" to rotated,
+      "redacted" to redacted, "drew" to drew,
+    )
+  }
+
   data class SettingChanged(val setting: Setting, val enabled: Boolean) : TelemetryEvent {
     override val name = "android_setting_changed"
     override val properties get() = mapOf("setting" to setting.wire, "enabled" to enabled)

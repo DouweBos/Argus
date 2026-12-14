@@ -14,6 +14,7 @@ import dev.houwert.argus.desktop.window.DesktopMenuBar
 import dev.houwert.argus.desktop.runtime.RuntimeSetup
 import dev.houwert.argus.desktop.window.DesktopWindowContent
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
+import dev.houwert.argus.ui.imageeditor.ImageEditorEvents
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
 import dev.houwert.argus.desktop.settings.AppSettingsModel
 import dev.houwert.argus.desktop.settings.SettingsWindow
@@ -62,6 +63,9 @@ private fun ApplicationScope.ArgusDesktop(scope: kotlinx.coroutines.CoroutineSco
   }
   LaunchedEffect(model) {
     model.updater.quit = { quit("update") }
+    ImageEditorEvents.sink = {
+      DesktopTelemetry.capture(DesktopTelemetryEvent.ImageEdited(it.done, it.marksBucket, it.cropped, it.rotated, it.redacted, it.drew))
+    }
     DesktopTelemetry.capture(DesktopTelemetryEvent.Launched(DesktopShell.os.name.lowercase(), DesktopConfig.install))
     model.start()
   }

@@ -2,14 +2,12 @@ package dev.houwert.argus.ui.composer
 
 import android.Manifest
 import android.content.ContentResolver
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.File
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -34,9 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.ui.components.argusClickable
@@ -49,7 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The images and files waiting to go out, each with a remove badge. */
+/** The images and files waiting to go out, each with a remove badge; a tap on an image edits it. */
 @Composable
 fun PhoneAttachmentStrip(
   images: List<PendingImage>,
@@ -57,6 +52,7 @@ fun PhoneAttachmentStrip(
   onRemoveImage: (String) -> Unit,
   onRemoveFile: (String) -> Unit,
   modifier: Modifier = Modifier,
+  onEditImage: ((String) -> Unit)? = null,
 ) {
   Row(
     modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp, end = 6.dp),
@@ -64,7 +60,7 @@ fun PhoneAttachmentStrip(
   ) {
     for (image in images) {
       Box {
-        ImageThumbnail(image, Modifier.size(56.dp))
+        EditableThumbnail(image, onEditImage, { onRemoveImage(image.id) })
         RemoveBadge("Remove image", Modifier.align(Alignment.TopEnd)) { onRemoveImage(image.id) }
       }
     }
@@ -77,22 +73,23 @@ fun PhoneAttachmentStrip(
   }
 }
 
-/** A pending image's preview, decoded once from the bytes that will be sent. */
+/** Tap to edit; a long press offers Edit Image and Remove. */
 @Composable
-internal fun ImageThumbnail(image: PendingImage, modifier: Modifier = Modifier) {
-  val theme = ArgusTheme.colors
-  val bitmap = remember(image.id) {
-    ImageAttachments.decode(image.attachment)?.let { bytes ->
-      val options = BitmapFactory.Options().apply { inSampleSize = 4 }
-      BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()
-    }
-  }
-  val shape = RoundedCornerShape(ArgusMetrics.radiusSmall)
-  if (bitmap != null) {
-    Image(bitmap, "Attached image", modifier.clip(shape), contentScale = ContentScale.Crop)
-  } else {
-    Box(modifier.clip(shape).background(theme.bgTertiary), contentAlignment = Alignment.Center) {
-      Icon(Icon.image, "Attached image", Modifier.size(20.dp), tint = theme.textMuted)
+private fun EditableThumbnail(image: PendingImage, onEdit: ((String) -> Unit)?, onRemove: () -> Unit) {
+  if (onEdit == null) return PendingImageThumbnail(image, 56.dp)
+  var menu by remember { mutableStateOf(false) }
+  val interaction = rememberInteraction()
+  Box {
+    PendingImageThumbnail(
+      image, 56.dp,
+      Modifier.argusClickable(
+        interaction, shape = RoundedCornerShape(ArgusMetrics.radiusSmall), label = "Edit Image",
+        longClickLabel = "More", onLongClick = { menu = true },
+      ) { onEdit(image.id) },
+    )
+    DropdownMenu(menu, { menu = false }, containerColor = ArgusTheme.colors.surface) {
+      DropdownMenuItem({ Text("Edit Image") }, { menu = false; onEdit(image.id) })
+      DropdownMenuItem({ Text("Remove") }, { menu = false; onRemove() })
     }
   }
 }

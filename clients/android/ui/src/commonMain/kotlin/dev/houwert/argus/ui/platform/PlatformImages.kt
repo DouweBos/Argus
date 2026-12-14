@@ -21,3 +21,12 @@ expect fun relativeTimeSpan(timeMillis: Long, nowMillis: Long, abbreviated: Bool
 /** Whether the user's clock shows 24-hour time. */
 @Composable
 expect fun is24HourClock(): Boolean
+
+/** A bitmap encoded as JPEG (quality 90) or PNG; null when it can't be. */
+expect fun encodeImage(image: androidx.compose.ui.graphics.ImageBitmap, jpeg: Boolean): ByteArray?
+
+/** The pixel size encoded bytes decode to, without decoding them; null when they aren't an image. */
+expect fun imagePixelSize(bytes: ByteArray): androidx.compose.ui.unit.IntSize?
+
+/** A short bold label in white, centred on `x, y`, about `size` tall: a mark's number. */
+expect fun drawCenteredLabel(canvas: androidx.compose.ui.graphics.Canvas, text: String, x: Float, y: Float, size: Float)
