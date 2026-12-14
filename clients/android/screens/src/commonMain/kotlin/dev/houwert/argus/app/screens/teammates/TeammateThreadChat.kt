@@ -174,6 +174,7 @@ private fun Conversation(
     openThread = extras.openThread,
     slackPosts = extras.slackPosts,
     slackPostActions = extras.slackPostActions,
+    senderName = name,
   ) { agent, label -> router.push(Route.Agent(agent.agentId, label)) }
 }
 
@@ -192,6 +193,7 @@ private fun ReadOnlyConversation(
       threadAnchors = extras.anchors,
       openThread = extras.openThread,
       slackPosts = extras.slackPosts,
+      senderName = name,
     ) { agent, label -> router.push(Route.Agent(agent.agentId, label)) }
     TranscriptFooterNote(READ_ONLY_NOTE)
   }

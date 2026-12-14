@@ -26,6 +26,10 @@ public struct AgentTranscriptView: View {
   @State private var landing = false
   @State private var rows = Rows()
   @State private var expandedLogs: Set<String> = []
+  /// Where each day's divider last stood, for the pinned day label.
+  @State private var dayTops: [TranscriptTime.Day: CGFloat] = [:]
+  /// Moved on at midnight, so the day labels follow the date.
+  @State private var now = Date()
   /// A turn's work log was opened; says whether the agent was still on it.
   var onWorkLogOpened: (Bool) -> Void = { _ in }
 
@@ -63,10 +67,15 @@ public struct AgentTranscriptView: View {
           if simple {
             simpleRows
           } else {
-            ForEach(items(messages)) { item in
+            let items = items(messages)
+            let days = TranscriptDays(
+              items.map { if case .message(let message) = $0 { TranscriptTime.item(message) } else { .activity } })
+            ForEach(items) { item in
               switch item {
               case .message(let message):
-                TranscriptMessageView(agentKey: agentKey, message: message)
+                DatedRow(day: days.day(message.id), now: now, tops: $dayTops) {
+                  TranscriptMessageView(agentKey: agentKey, message: message)
+                }
               case .run(let group):
                 ForEach(group) { TranscriptMessageView(agentKey: agentKey, message: $0) }
               case .work(let log):
@@ -137,7 +146,9 @@ public struct AgentTranscriptView: View {
         hasLandedAtBottom = false
         atBottom = true
         expandedLogs = []
+        dayTops = [:]
       }
+      .midnightClock($now)
       // Over the scroll view, not in it: only the pane can centre it.
       .overlay {
         if messages.isEmpty, let error = host.transcriptErrorByAgent[agentKey] {
@@ -155,6 +166,7 @@ public struct AgentTranscriptView: View {
           .allowsHitTesting(false)
         }
       }
+      .overlay(alignment: .top) { StickyDayOverlay(tops: dayTops, now: now) }
       .overlay(alignment: .bottomTrailing) {
         if overflows, !atBottom {
           Button {
@@ -210,10 +222,14 @@ public struct AgentTranscriptView: View {
     let items = SimpleTranscript.items(
       messages, agentRunning: host.statusByAgent[agentKey]?.status == .running
     ) { host.isToolCallPending(agentKey: agentKey, call: $0) }
+    let days = TranscriptDays(
+      items.map { if case .message(let message) = $0 { TranscriptTime.item(message) } else { .activity } })
     ForEach(items) { item in
       switch item {
       case .message(let message):
-        TranscriptMessageView(agentKey: agentKey, message: message)
+        DatedRow(day: days.day(message.id), now: now, tops: $dayTops) {
+          TranscriptMessageView(agentKey: agentKey, message: message)
+        }
       case .steps(_, let working, let labels):
         TranscriptStepsRow(working: working, labels: labels)
       case .image(_, let imageId):

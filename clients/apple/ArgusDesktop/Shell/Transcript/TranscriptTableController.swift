@@ -43,6 +43,14 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
   /// What the reading column keeps clear of: the pane's context card.
   var reserve: CGFloat { environment.readingColumnReserve }
   private(set) var environmentKey = ""
+  /// Who the agent's header lines name.
+  private(set) var senderName = "Agent"
+  /// Which messages start a day or a run, by message id.
+  var marks: [String: TranscriptTime.Mark] = [:]
+  var decorHeights: [String: CGFloat] = [:]
+  let decorSizer = NSHostingController(rootView: AnyView(EmptyView()))
+  let sticky = StickyDay()
+  nonisolated(unsafe) var midnight: Timer?
   var heights = TranscriptRowHeights()
   private var landed = false
   /// Our own scrolling, which says nothing about where the reader wants to be.
@@ -85,6 +93,7 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
     center.addObserver(self, selector: #selector(diagramRendered), name: MermaidRenderer.didRender, object: nil)
     observeFind()
     wireSelection()
+    scheduleMidnight()
     scrollView.onScrollUp = { [weak self] in self?.follow.atBottom = false }
     wheelMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
       // Delivered on the main thread, with the event being dispatched.
@@ -99,6 +108,7 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
 
   deinit {
     if let wheelMonitor { NSEvent.removeMonitor(wheelMonitor) }
+    midnight?.invalidate()
   }
 
   // MARK: Rows
@@ -148,16 +158,19 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
 
   func update(
     agentKey: String, messages: [RemoteMessage], top: TranscriptRow.TopState, footer: TranscriptRow.FooterState,
-    environment: EnvironmentValues
+    senderName: String, environment: EnvironmentValues
   ) {
     if agentKey != self.agentKey { reset(agentKey) }
     self.environment = environment
-    let key = Self.environmentKey(environment)
+    self.senderName = senderName
+    let key = Self.environmentKey(environment) + "|\(senderName)"
     let restyled = key != environmentKey
     environmentKey = key
     let regrouped = segments.update(messages)
     let change = segments.withWorkLogs(regrouped)
     if !change.isEmpty { messageOrder = nil }
+    // A message landing above another can take its day divider or header away.
+    let remarked = change.isEmpty ? [] : refreshMarks()
     let topChanged = top != self.top
     let footerChanged = footer != self.footer
     self.top = top
@@ -165,12 +178,15 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
     guard !change.isEmpty || topChanged || footerChanged || restyled else { return }
 
     TranscriptPerfLog.time("update +\(change.inserted.count) -\(change.removed.count) ~\(change.reloaded.count)") {
-      apply(change, topChanged: topChanged, footerChanged: footerChanged, restyled: restyled, empty: messages.isEmpty)
+      apply(
+        change, remarked: remarked, topChanged: topChanged, footerChanged: footerChanged, restyled: restyled,
+        empty: messages.isEmpty)
     }
   }
 
   private func apply(
-    _ change: TranscriptSegments.Change, topChanged: Bool, footerChanged: Bool, restyled: Bool, empty: Bool
+    _ change: TranscriptSegments.Change, remarked: Set<String>, topChanged: Bool, footerChanged: Bool, restyled: Bool,
+    empty: Bool
   ) {
     let wasEmpty = table.numberOfRows == 0
     // The first page lands hidden and shows on the next turn, so building its
@@ -202,11 +218,14 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
         table.endUpdates()
       }
       var changed = IndexSet(change.reloaded.map { $0 + 1 })
+      let inserting = IndexSet(integersIn: (change.inserted.lowerBound + 1)..<(change.inserted.upperBound + 1))
+      changed.formUnion(indices(of: remarked).subtracting(inserting))
       if topChanged { changed.insert(0) }
       if footerChanged { changed.insert(rowCount - 1) }
       for index in changed { revisions[id(index), default: 0] += 1 }
       if restyled {
         heights.forgetAll()
+        decorHeights = [:]
         forgetPrepared()
         changed = IndexSet(integersIn: 0..<rowCount)
       }
@@ -226,6 +245,7 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
       DispatchQueue.main.async { [weak self] in self?.syncDraft() }
     }
     measureAroundViewport()
+    updateSticky()
     loadOlderIfNeeded()
   }
 
@@ -240,6 +260,8 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
     landed = false
     follow.atBottom = true
     messageOrder = nil
+    marks = [:]
+    sticky.label = nil
     selection.clear()
     if table.numberOfRows > 0 { instantly { table.reloadData() } }
   }
@@ -286,7 +308,9 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
 
   func tableView(_ tableView: NSTableView, heightOfRow index: Int) -> CGFloat {
     let id = id(index)
-    let height = heights.guess(id, revision: revision(id), width: width, row: row(index))
+    var height = heights.guess(id, revision: revision(id), width: width, row: row(index))
+    // An estimate leaves out the divider and header; exact heights include them.
+    if heights.exact(id, revision: revision(id), width: width) == nil { height += decorHeight(index) }
     heights.report(id, height)
     return max(height, 1)
   }
@@ -309,7 +333,7 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
       let id = id(index)
       let revision = revision(id)
       if always || heights.exact(id, revision: revision, width: width) == nil {
-        let height: CGFloat
+        var height: CGFloat
         if isDraft(index), let draft {
           height = TranscriptTextCell.height(of: draft.rendered, width: width, reserve: reserve)
         } else if let (_, text) = plainText(index) {
@@ -324,6 +348,7 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
             return size.height.isFinite ? ceil(size.height) : 40
           }
         }
+        height += decorHeight(index)
         heights.store(id, revision: revision, width: width, height: height)
       }
       if heights.exact(id, revision: revision, width: width) != heights.reported[id] { moved.insert(index) }
@@ -492,6 +517,8 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
   }
 
   @objc private func boundsChanged() {
+    // Our own scrolling moves the day under the top too.
+    updateSticky()
     guard adjusting == 0 else { return }
     TranscriptPerfLog.time("boundsChanged") { boundsChangedNow() }
   }

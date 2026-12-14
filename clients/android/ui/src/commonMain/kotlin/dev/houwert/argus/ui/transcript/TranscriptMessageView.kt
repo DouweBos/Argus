@@ -27,6 +27,7 @@ import dev.houwert.argus.core.routing.EntityReference
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.isOptimistic
 import dev.houwert.argus.core.teammates.ThreadAnchor
+import dev.houwert.argus.core.transcript.TranscriptTime
 import dev.houwert.argus.core.transcript.bodyBlocks
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
@@ -38,12 +39,20 @@ import dev.houwert.argus.ui.theme.ArgusMetrics
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
 import dev.houwert.argus.ui.theme.argusFont
-import java.text.DateFormat
-import java.util.Date
 
-/** One message: its text, its images, its tool calls, and whatever decision it is waiting on. */
+/**
+ * One message: its text, its images, its tool calls, and whatever decision it is waiting on.
+ * [header] is its place in a run (see `TranscriptTime`); set on the desktop, it frames the message
+ * with a header line or a hover time in the leading gutter.
+ */
 @Composable
-fun TranscriptMessageView(message: RemoteMessage, modifier: Modifier = Modifier) {
+fun TranscriptMessageView(message: RemoteMessage, modifier: Modifier = Modifier, header: Boolean? = null) {
+  val clock = LocalTranscriptClock.current
+  val framed = header != null && clock.style == TranscriptTimeStyle.Header
+  if (framed) {
+    TimedMessage(message, header == true, modifier)
+    return
+  }
   val slackPost = transcriptEnvironment.slackPosts[message.id]
   if (slackPost != null) {
     SlackPostMessage(slackPost, modifier)
@@ -74,21 +83,52 @@ fun TranscriptMessageView(message: RemoteMessage, modifier: Modifier = Modifier)
     NoteDivider(note, message.textBlocks.firstOrNull().orEmpty(), modifier)
     return
   }
+  ChatMessage(message, modifier, showTime = true)
+}
+
+/** Desktop: markers keep the gutter's inset; messages get their header line or hover time. */
+@Composable
+private fun TimedMessage(message: RemoteMessage, header: Boolean, modifier: Modifier) {
+  val env = transcriptEnvironment
+  val isMarker = env.slackPosts[message.id] != null || message.handoff != null || message.change != null ||
+    message.dutyRun != null || message.wake != null || message.note != null
+  if (isMarker) {
+    TranscriptMessageView(message, modifier.padding(start = TimeGutter))
+    return
+  }
+  val isUser = message.role == RemoteMessageRole.user
+  val sending = HostStore.isOptimistic(message.id)
+  val sender = TranscriptTime.senderName(message, LocalTranscriptClock.current.agentName)
+  TimedMessageFrame(sender, message.timestamp, header, sending, isUser, modifier.fillMaxWidth()) {
+    // "Sending" goes in the header line when there is one, under the bubble otherwise.
+    ChatMessage(message, Modifier, showTime = false, showSending = sending && !(header && message.timestamp != null))
+  }
+}
+
+@Composable
+private fun ChatMessage(message: RemoteMessage, modifier: Modifier, showTime: Boolean, showSending: Boolean = showTime) {
   val isUser = message.role == RemoteMessageRole.user
   if (isUser) {
     val anchor = transcriptEnvironment.threadAnchors[message.id]
     // A sent message is inset from the leading edge; a reply fills the column, as on the Mac.
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
       Spacer(Modifier.width(40.dp))
-      MessageColumn(message, true, Modifier.weight(1f, fill = false), anchor)
+      MessageColumn(message, true, Modifier.weight(1f, fill = false), anchor, showTime, showSending)
     }
   } else {
-    MessageColumn(message, false, modifier.fillMaxWidth())
+    MessageColumn(message, false, modifier.fillMaxWidth(), showTime = showTime, showSending = showSending)
   }
 }
 
 @Composable
-private fun MessageColumn(message: RemoteMessage, isUser: Boolean, modifier: Modifier = Modifier, anchor: ThreadAnchor? = null) {
+private fun MessageColumn(
+  message: RemoteMessage,
+  isUser: Boolean,
+  modifier: Modifier = Modifier,
+  anchor: ThreadAnchor? = null,
+  showTime: Boolean = true,
+  showSending: Boolean = showTime,
+) {
   val theme = ArgusTheme.colors
   val env = transcriptEnvironment
   // A thread's anchor isn't this chat's message: nothing to copy, edit or fork from here.
@@ -152,11 +192,11 @@ private fun MessageColumn(message: RemoteMessage, isUser: Boolean, modifier: Mod
       }
     }
     if (HostStore.isOptimistic(message.id)) {
-      SendingLabel()
-    } else {
+      if (showSending) SendingLabel()
+    } else if (showTime) {
       message.timestamp?.let {
         Text(
-          DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it.toLong())),
+          LocalTranscriptClock.current.time(it),
           color = theme.textMuted.copy(alpha = theme.textMuted.alpha * 0.7f), style = argusFont(11),
         )
       }

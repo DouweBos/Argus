@@ -2,6 +2,7 @@ import type { ComponentType, MouseEvent, ReactNode, Ref } from "react";
 import { Avatar } from "../Avatar/Avatar";
 import { HoverActionBar } from "../HoverActionBar/HoverActionBar";
 import { Markdown } from "../Markdown/Markdown";
+import { MessageTime } from "../MessageTime/MessageTime";
 import styles from "./MessageBubble.module.css";
 
 export interface MessageImage {
@@ -39,6 +40,13 @@ export interface MessageBubbleProps {
    * huddle guest or a remote client. Omitted for the local user's own sends.
    */
   author?: string;
+  /**
+   * The sender-and-time line over the first message of a run, e.g. a
+   * `MessageHeader`. It names the sender, so the author row and the hover time go.
+   */
+  header?: ReactNode;
+  /** A later message in a run: no author row, its time in the leading gutter on hover. */
+  continuation?: boolean;
   /** Hover action buttons (desktop copy/edit/fork/restore). */
   actions?: ReactNode;
   /** Rendered tool calls (assistant). */
@@ -66,18 +74,8 @@ function TimestampGutter({ timestamp }: { timestamp?: number }) {
   if (timestamp == null) {
     return null;
   }
-  const d = new Date(timestamp);
-  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
-  return (
-    <time
-      className={styles.timestamp}
-      dateTime={d.toISOString()}
-      title={d.toLocaleString()}
-    >
-      {time}
-    </time>
-  );
+  return <MessageTime className={styles.timestamp} timestamp={timestamp} />;
 }
 
 function Attachments({
@@ -126,6 +124,8 @@ export function MessageBubble({
   content,
   mcp,
   author,
+  header,
+  continuation,
   actions,
   toolCalls,
   quote,
@@ -182,8 +182,12 @@ export function MessageBubble({
   if (role === "user") {
     return (
       <div className={styles.userMsg} data-message-id={messageId} ref={rootRef}>
-        <TimestampGutter timestamp={timestamp} />
-        {author && (
+        {header ? (
+          <div className={styles.userHeader}>{header}</div>
+        ) : (
+          <TimestampGutter timestamp={timestamp} />
+        )}
+        {author && !header && !continuation && (
           <div className={styles.userAuthor}>
             <Avatar name={author} size={16} />
             <span className={styles.userAuthorName}>{author}</span>
@@ -231,7 +235,11 @@ export function MessageBubble({
       data-unread={unread ? "" : undefined}
       ref={rootRef}
     >
-      <TimestampGutter timestamp={timestamp} />
+      {header ? (
+        <div className={styles.assistantHeader}>{header}</div>
+      ) : (
+        <TimestampGutter timestamp={timestamp} />
+      )}
       {!toolOnly && actions && (
         <HoverActionBar className={styles.actions} placement="top-right">
           {actions}

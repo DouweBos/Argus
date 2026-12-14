@@ -1,0 +1,30 @@
+.time {
+  font-size: var(--font-size-xs);
+  line-height: 14px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  user-select: none;
+}
+
+.trailing {
+  justify-content: flex-end;
+}
+
+.sender {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--text-secondary);
+}

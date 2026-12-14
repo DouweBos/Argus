@@ -10,3 +10,6 @@ actual fun rememberFileSizeFormatter(): (Long) -> String {
   val context = LocalContext.current
   return remember(context) { { bytes -> Formatter.formatShortFileSize(context, bytes) } }
 }
+
+@Composable
+actual fun rememberUses24HourClock(): Boolean? = android.text.format.DateFormat.is24HourFormat(LocalContext.current)

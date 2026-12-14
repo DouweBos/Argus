@@ -7,7 +7,10 @@
 import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   awaitsDecision,
+  type TimelineMark,
+  timelineItemOf,
   transcriptItems,
+  transcriptTimeline,
   type WorkLog,
   workLogCallCount,
   workLogIsWorking,
@@ -17,6 +20,7 @@ import { WorkLogRow } from "@argus/peacock";
 import type { RemoteMessage } from "../../lib/protocol";
 import { usePromptsStore } from "../../stores/prompts";
 import { capture } from "../../telemetry/telemetry";
+import { type DayRow, DayRows, type TimelineItemOf } from "./DayRows";
 
 /** The time, once a second while `active`. */
 function useNow(active: boolean): number {
@@ -82,29 +86,47 @@ export function TranscriptRows({
   messages,
   agentRunning,
   renderMessage,
+  timelineItem = timelineItemOf,
 }: {
   agentId: string;
   messages: RemoteMessage[];
   /** The agent is mid-turn: the newest work counts up. */
   agentRunning: boolean;
-  renderMessage: (msg: RemoteMessage) => ReactNode;
+  /** `mark` is the message's place in the day and run; work inside a log has none. */
+  renderMessage: (msg: RemoteMessage, mark?: TimelineMark) => ReactNode;
+  timelineItem?: TimelineItemOf;
 }) {
   const items = useMemo(() => transcriptItems(messages), [messages]);
+  // Folded work is activity: it never starts a day or a run.
+  const { marks } = useMemo(
+    () =>
+      transcriptTimeline(
+        items.map((item) =>
+          item.kind === "message"
+            ? timelineItem(item.message)
+            : { kind: "activity", id: item.id },
+        ),
+      ),
+    [items, timelineItem],
+  );
 
-  return (
-    <>
-      {items.map((item) => {
-        switch (item.kind) {
-          case "message":
-            return <Fragment key={item.id}>{renderMessage(item.message)}</Fragment>;
-          case "run":
-            return (
-              <Fragment key={item.id}>{item.messages.map((m) => <Fragment key={m.id}>{renderMessage(m)}</Fragment>)}</Fragment>
-            );
-          case "work":
-            return (
+  const rows = items.map((item): DayRow => {
+    switch (item.kind) {
+      case "message": {
+        const mark = marks.get(item.message.id);
+
+        return { key: item.id, day: mark?.day, node: renderMessage(item.message, mark) };
+      }
+      case "run":
+        return {
+          key: item.id,
+          node: item.messages.map((m) => <Fragment key={m.id}>{renderMessage(m)}</Fragment>),
+        };
+      case "work":
+        return {
+          key: item.id,
+          node: (
               <WorkLogItem
-                key={item.id}
                 agentId={agentId}
                 agentRunning={agentRunning}
                 log={item.log}
@@ -113,9 +135,10 @@ export function TranscriptRows({
                   <Fragment key={m.id}>{renderMessage(m)}</Fragment>
                 ))}
               </WorkLogItem>
-            );
-        }
-      })}
-    </>
-  );
+          ),
+        };
+    }
+  });
+
+  return <DayRows rows={rows} />;
 }

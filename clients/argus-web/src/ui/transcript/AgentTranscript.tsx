@@ -12,6 +12,11 @@ import {
   useState,
 } from "react";
 import {
+  type TimelineMark,
+  timelineItemOf,
+  transcriptTimeline,
+} from "@argus/client-core";
+import {
   EmptyState,
   Icons,
   LimitResumeBanner,
@@ -35,6 +40,7 @@ import { SubagentPrompts } from "./SubagentPrompts";
 import { TranscriptMessage } from "./TranscriptMessage";
 import { TranscriptRows } from "./TranscriptRows";
 import { useMessageMenu } from "./useMessageMenu";
+import { useRunnerName } from "./useRunnerName";
 import { useTranscriptScroll } from "./useTranscriptScroll";
 
 /** Follow the agent while it is on screen, with a gentle poll behind the events. */
@@ -90,8 +96,11 @@ export function AgentTranscript({
   simple = false,
   empty,
   interleave,
+  agentName,
 }: {
   agentId: string;
+  /** What headers call the agent: the teammate's name, "Assistant"; its runner's name when absent. */
+  agentName?: string;
   interleave?: TranscriptInterleave;
   /** What an agent with no messages yet shows in place of the generic empty state. */
   empty?: ReactNode;
@@ -115,6 +124,8 @@ export function AgentTranscript({
   const endRef = useRef<HTMLDivElement>(null);
   const [editingQueuedId, setEditingQueuedId] = useState<string | null>(null);
   const { menu, editFor, dialog } = useMessageMenu(agentId, messageMenu);
+  const runnerName = useRunnerName(status?.runner_id);
+  const sender = agentName ?? runnerName;
   useFollowAgent(agentId);
 
   // The snapshot plus not-yet-confirmed sends, so a message shows the moment it's sent.
@@ -128,6 +139,19 @@ export function AgentTranscript({
     return extra?.length ? interleaveByTime(own, extra, !olderUnloaded) : own;
   }, [serverMessages, optimistic, extra, olderUnloaded]);
   const extraIds = useMemo(() => new Set(extra?.map((m) => m.id)), [extra]);
+  // Slotted-in threads and posts draw their own author and time: dividers to the timeline.
+  const timelineItem = useCallback(
+    (msg: RemoteMessage) =>
+      extraIds.has(msg.id)
+        ? { kind: "marker" as const, id: msg.id, timestamp: msg.timestamp }
+        : timelineItemOf(msg),
+    [extraIds],
+  );
+  // Where the reply being written picks up; folded narration counting as a message here is close enough.
+  const timelineEnd = useMemo(
+    () => (messages ? transcriptTimeline(messages.map(timelineItem)).end : undefined),
+    [messages, timelineItem],
+  );
   const { isAtBottom, loadingOlder, scrollToBottom, pinToBottom } =
     useTranscriptScroll({
     endRef,
@@ -152,13 +176,15 @@ export function AgentTranscript({
     (imageId: string) => imageCache[imageKey(agentId, imageId)],
     [agentId, imageCache],
   );
-  const renderMessage = (msg: RemoteMessage) =>
+  const renderMessage = (msg: RemoteMessage, mark?: TimelineMark) =>
     interleave && extraIds.has(msg.id) ? (
       interleave.render(msg)
     ) : (
     <TranscriptMessage
       agentId={agentId}
+      agentName={sender}
       edit={editFor(msg)}
+      header={mark?.header}
       imageSrc={imageSrc}
       live
       menu={menu}
@@ -184,7 +210,7 @@ export function AgentTranscript({
             body="This agent hasn't produced any output yet. New messages stream in live."
           />
         )}
-        <DraftReply agentId={agentId} onGrow={pinToBottom} />
+        <DraftReply agentId={agentId} agentName={sender} onGrow={pinToBottom} />
         {!simple && <WorkingIndicator agentId={agentId} onGrow={pinToBottom} />}
         <div ref={endRef} />
       </div>
@@ -210,6 +236,7 @@ export function AgentTranscript({
           imageSrc={imageSrc}
           messages={messages}
           renderMessage={renderMessage}
+          timelineItem={timelineItem}
         />
       ) : (
         <TranscriptRows
@@ -217,10 +244,16 @@ export function AgentTranscript({
           agentRunning={status?.status === "running"}
           messages={messages}
           renderMessage={renderMessage}
+          timelineItem={timelineItem}
         />
       )}
       <SubagentPrompts agentId={agentId} imageSrc={imageSrc} messages={messages} />
-      <DraftReply agentId={agentId} onGrow={pinToBottom} />
+      <DraftReply
+        agentId={agentId}
+        agentName={sender}
+        timeline={timelineEnd}
+        onGrow={pinToBottom}
+      />
       {!simple && <WorkingIndicator agentId={agentId} onGrow={pinToBottom} />}
       {limitResumeAt !== null && (
         <LimitResumeBanner

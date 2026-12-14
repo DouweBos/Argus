@@ -34,6 +34,11 @@ export function TeammateChatPane({
   const agentStatus = useAgentsStore((s) => s.statusByAgent[agentId]?.status);
   const [resuming, setResuming] = useState(false);
   const store = useTeammatesStore.getState;
+  const name = useTeammatesStore(
+    (s) =>
+      s.summaries.find((t) => t.teammate.id === teammateId)?.teammate.name ??
+      s.detailById[teammateId]?.teammate.name,
+  );
 
   // A turn ending is when its failure lands on the thread.
   useEffect(() => {
@@ -60,7 +65,12 @@ export function TeammateChatPane({
   return (
     <>
       <div className={`aw-main ${styles.scroller}`}>
-        <AgentTranscript agentId={agentId} interleave={interleave} key={agentId} />
+        <AgentTranscript
+          agentId={agentId}
+          agentName={name}
+          interleave={interleave}
+          key={agentId}
+        />
       </div>
       {failure && (
         <Banner

@@ -25,7 +25,7 @@ Status: confirmed by @douwe in conversation on 2026-12-14
 | Sent today                          | Day divider labelled "Today".                                                                               |
 | Sent yesterday                      | "Yesterday".                                                                                                |
 | Sent earlier this year              | Weekday, month and day: "Saturday, December 5".                                                             |
-| Sent in an earlier year             | The year too: "Thursday, October 22, 2025".                                                                 |
+| Sent in an earlier year             | The year too: "Wednesday, October 22, 2025".                                                                |
 | Continuation within a run (desktop) | No header line; hovering the message shows its time in the leading gutter, as Slack does.                   |
 | Message still sending               | "Sending" where the time goes, then the time once the computer has it (today's behaviour on phones).        |
 | Message with no timestamp           | No time and no header line; it joins the run before it. It never starts a new day.                          |
@@ -36,20 +36,22 @@ Status: confirmed by @douwe in conversation on 2026-12-14
 
 Status: confirmed by @douwe in conversation on 2026-12-14
 
-- [Mac] [iPhone] Given messages sent on two days, when the transcript shows, then a day divider stands before the first message of each day. no coverage: not built yet
-- [Mac] Given an agent's reply 3 minutes after the one before it, when the transcript shows, then it has no header line of its own. no coverage: not built yet
-- [Mac] Given a reply more than 5 minutes after the one before it, when the transcript shows, then it starts a new run with its own header line. no coverage: not built yet
-- [Mac] [iPhone] Given a message from last year, when its day divider shows, then the label includes the year. no coverage: not built yet
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given messages sent on two days, when the transcript shows, then a day divider stands before the first message of each day. story `transcript/days`, test `TranscriptTimeTests.swift#dividerPerDay`, test `TranscriptTimeTest.kt#dividerBeforeTheFirstMessageOfEachDayOnly`, test `transcriptTime.test.ts#puts a divider before the first message of each day only`, test `TranscriptTime.test.tsx#puts a day divider before the first message of each day`
+- [Mac] [Windows/Linux] [Web] Given an agent's reply 3 minutes after the one before it, when the transcript shows, then it has no header line of its own. story `transcript/days`, test `TranscriptTimeTests.swift#continuesRun`, test `TranscriptTimeTest.kt#replyThreeMinutesLaterHasNoHeader`, test `transcriptTime.test.ts#continues a run for a reply 3 minutes after the one before it`
+- [Mac] [Windows/Linux] [Web] Given a reply more than 5 minutes after the one before it, when the transcript shows, then it starts a new run with its own header line. story `transcript/days`, test `TranscriptTimeTests.swift#newRunAfterGap`, test `TranscriptTimeTest.kt#replyFiveMinutesOrMoreLaterStartsARun`, test `transcriptTime.test.ts#starts a run for a reply 5 minutes or more after the one before it`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a message from last year, when its day divider shows, then the label includes the year. story `transcript/days`, test `TranscriptTimeTests.swift#labels`, test `TranscriptTimeTest.kt#labels`, test `transcriptTime.test.ts#names today, yesterday, this year's and last year's days`
 - Tool activity and work logs between messages never start a run, end one or get a time of their own; their tooltips stay as they are.
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an open transcript, when local midnight passes, then "Today" turns into "Yesterday" without a reload. test `TranscriptTimeTests.swift#rollover`, test `TranscriptTimeTest.kt#labelRollsOverAtMidnight`, test `TranscriptTime.test.tsx#turns Today into Yesterday at midnight without a reload`
 - Day dividers and times follow the system's locale, 12- or 24-hour clock and time zone.
+- A teammate's thread anchors and Slack replies draw their own author and time, so like other divider rows they can take a day divider but never a header line or a run.
 
 ## Interactions
 
 Status: confirmed by @douwe in conversation on 2026-12-14
 
-- [Mac] Given a message that continues a run, when the user hovers it, then its time shows in the leading gutter. no coverage: not built yet
-- [Mac] Given a message time, when the user hovers it, then a tooltip gives the full date and time. no coverage: not built yet
-- [Mac] [iPhone] Given a day divider, when the user scrolls past it, then its label sticks to the top of the transcript until the next day's divider pushes it away, as Slack's does. no coverage: not built yet
+- [Mac] [Windows/Linux] [Web] Given a message that continues a run, when the user hovers it, then its time shows in the leading gutter. no coverage: galleries render without a pointer to hover with
+- [Mac] [Windows/Linux] [Web] Given a message time, when the user hovers it, then a tooltip gives the full date and time. test `TranscriptTimeTests.swift#times`, test `TranscriptTimeTest.kt#timesFollowTheClock`, test `transcriptTime.test.ts#formats a message's time and its tooltip`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a day divider, when the user scrolls past it, then its label sticks to the top of the transcript until the next day's divider pushes it away, as Slack's does. story `transcript/days-sticky`, story `transcript/days`, test `TranscriptTimeTests.swift#sticky`
 
 ## Platform notes
 
@@ -61,14 +63,14 @@ Status: confirmed by @douwe in conversation on 2026-12-14
 
 Status: observed
 
-| Platform      | Status     | Notes                                                     |
-| ------------- | ---------- | --------------------------------------------------------- |
-| Mac           | Missing    | No day dividers; a message's time is only in its tooltip. |
-| iPhone        | Drift      | Time under each bubble, but no day dividers.              |
-| iPad          | Unverified |                                                           |
-| Windows/Linux | Unverified |                                                           |
-| Android       | Drift      | Time under each bubble, but no day dividers.              |
-| Web           | Unverified |                                                           |
+| Platform      | Status  | Notes                                                  |
+| ------------- | ------- | ------------------------------------------------------ |
+| Mac           | Matches |                                                        |
+| iPhone        | Matches |                                                        |
+| iPad          | Matches | Same transcript as the iPhone: time under each bubble. |
+| Windows/Linux | Matches |                                                        |
+| Android       | Matches |                                                        |
+| Web           | Matches |                                                        |
 
 ## Open questions
 
@@ -79,4 +81,6 @@ None.
 - Mac: `clients/apple/ArgusDesktop/Shell/Transcript/TranscriptRows.swift`
 - iPhone/iPad: `clients/apple/ArgusUI/Sources/ArgusUI/Views/TranscriptMessageView.swift`
 - Android: `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/transcript/TranscriptMessageView.kt`
-- Web: `clients/argus-web/src/ui/transcript/TranscriptMessage.tsx`
+- Web: `clients/argus-web/src/ui/transcript/TranscriptMessage.tsx`, `DayRows.tsx`; Peacock `DayDivider`, `MessageTime`
+- Grouping and labels: `clients/apple/ArgusCore/Sources/ArgusCore/Transcript/TranscriptTime.swift`, `clients/android/core/src/main/kotlin/dev/houwert/argus/core/transcript/TranscriptTime.kt`, `packages/client-core/src/transcript/transcriptTime.ts`
+- Mac table: `clients/apple/ArgusDesktop/Shell/Transcript/TranscriptTimeDecor.swift`; iPhone/iPad days: `clients/apple/ArgusUI/Sources/ArgusUI/Views/TranscriptDays.swift`

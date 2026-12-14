@@ -37,19 +37,23 @@ extension TranscriptTableController {
   func configure(_ cell: TranscriptCell, _ index: Int) {
     let id = id(index)
     let revision = revision(id)
+    let decor = decor(index)
+    let top = decorHeight(decor)
     let root = TranscriptRow.root(
       row(index), id: id, agentKey: agentKey, model: model, selection: selection, environment: environment,
       onLayout: { [weak self, weak cell] size in
         // A recycled cell may hear the row it showed before.
         guard let cell, cell.rowId == id, cell.revision == revision else { return }
         cell.laidOutSize = size
-        if !cell.measuring { self?.rowLaidOut(id, revision: revision, size: size) }
+        let row = CGSize(width: size.width, height: size.height + top)
+        if !cell.measuring { self?.rowLaidOut(id, revision: revision, size: row) }
       })
     cell.show(root, id: id, revision: revision, environmentKey: environmentKey)
+    apply(decor: decor, to: cell)
     cell.reserve = reserve
     cell.host.kind = kind(index)
     if case .segment(.single(let message)) = row(index) {
-      cell.tip = TranscriptMessageRow.timestamp(message)
+      cell.tip = message.timestamp.map { TranscriptTime.fullTime($0) }
       // Dividers, thread anchors and Slack replies have nothing to edit or fork, and the bar would cover their controls.
       let divider = message.dutyRun != nil || message.handoff != nil || message.wake != nil
         || message.note != nil || message.change != nil || message.threadAnchor != nil || message.slackPost != nil
@@ -65,7 +69,8 @@ extension TranscriptTableController {
     if cell.rowId != id || cell.revision != revision(id) || cell.environmentKey != environmentKey {
       cell.show(
         text, unit: message.id, id: id, revision: revision(id), environmentKey: environmentKey,
-        tip: TranscriptMessageRow.timestamp(message))
+        tip: message.timestamp.map { TranscriptTime.fullTime($0) } ?? "")
+      apply(decor: decor(index), to: cell)
     }
     cell.reserve = reserve
     if cell.text.links !== environment.transcriptLinks { cell.text.links = environment.transcriptLinks }

@@ -72,6 +72,8 @@ fun AgentView(
   /** A Slack thread's replies as posted there, and how to change them. */
   slackPosts: List<SlackPostRef> = emptyList(),
   slackPostActions: SlackPostActions? = null,
+  /** Who the transcript's header lines name for the agent (a teammate's name); the runner's otherwise. */
+  senderName: String? = null,
   open: (RemoteAgentStatus, String) -> Unit,
 ) {
   val host = LocalAppStore.current.host
@@ -151,6 +153,7 @@ fun AgentView(
       openThread = openThread,
       slackPosts = slackPosts,
       slackPostActions = slackPostActions,
+      senderName = senderName,
     )
     aboveFooter?.invoke()
     when {

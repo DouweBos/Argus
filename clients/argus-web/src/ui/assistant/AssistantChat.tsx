@@ -83,6 +83,7 @@ export function AssistantChat({
           <AgentTranscript
             key={opened.agent_id}
             agentId={opened.agent_id}
+            agentName="Assistant"
             empty={GREETING}
           />
         </div>

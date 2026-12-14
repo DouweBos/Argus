@@ -7,7 +7,9 @@ import { memo, type ReactNode, useState } from "react";
 import {
   displayBlocks,
   editableText,
+  isOptimisticMessage,
   messageMenuOptions,
+  messageSenderName,
   assistantChangeOf,
   settingsChangeLabel,
 } from "@argus/client-core";
@@ -19,6 +21,7 @@ import {
   MessageActions,
   MessageBubble,
   MessageEditForm,
+  MessageHeader,
   type MessageImage,
   MessageQuote,
   NoteDivider,
@@ -180,6 +183,10 @@ interface TranscriptMessageProps {
   live: boolean;
   menu?: MessageMenu;
   edit?: MessageEdit;
+  /** Starts a run (a sender-and-time line) or continues one (time on hover); absent outside the timeline. */
+  header?: boolean;
+  /** What a header calls the agent: its runner, the teammate, or the Assistant. */
+  agentName?: string;
 }
 
 export const TranscriptMessage = memo(function TranscriptMessage({
@@ -189,6 +196,8 @@ export const TranscriptMessage = memo(function TranscriptMessage({
   live,
   menu,
   edit,
+  header,
+  agentName = "Agent",
 }: TranscriptMessageProps) {
   const prompts = usePromptsStore((s) => s.prompts);
   const answered = usePromptsStore((s) => s.answered);
@@ -303,6 +312,16 @@ export const TranscriptMessage = memo(function TranscriptMessage({
       messageId={msg.id}
       mcp={mcpLabel(msg)}
       author={msg.author}
+      header={
+        header ? (
+          <MessageHeader
+            align={msg.role === "user" ? "trailing" : "leading"}
+            sender={messageSenderName(msg, agentName)}
+            timestamp={isOptimisticMessage(msg.id) ? undefined : msg.timestamp}
+          />
+        ) : undefined
+      }
+      continuation={header === false}
       tone={msg.is_error ? "error" : undefined}
       timestamp={msg.timestamp}
       toolOnly={blocks.length === 0 && !!toolCalls}

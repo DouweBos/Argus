@@ -5,10 +5,6 @@
   top: 0;
   left: 6px;
   padding: 0 16px 0 6px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 14px;
-  color: var(--text-muted);
   background: radial-gradient(
     ellipse 140% 160% at 15% 50%,
     var(--bg-primary-85) 0%,
@@ -49,11 +45,13 @@
   top: 12px;
 }
 
+/* Hoverable once shown, so its full date and time tooltip can appear. */
 .userMsg:hover .timestamp,
 .assistantMsg:hover .timestamp,
 .systemMsg:hover .timestamp,
 .mcpMsg:hover .timestamp {
   opacity: 1;
+  pointer-events: auto;
 }
 
 /* Reveal the hover action bar when the message is hovered. */
@@ -337,4 +335,14 @@
   font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--text-muted);
+}
+
+/* A run's sender-and-time line; the user's sits over their trailing bubble. */
+.userHeader {
+  align-self: stretch;
+  margin-bottom: 6px;
+}
+
+.assistantHeader {
+  margin-bottom: -6px;
 }

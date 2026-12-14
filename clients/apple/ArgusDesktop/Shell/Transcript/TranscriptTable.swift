@@ -10,6 +10,7 @@ struct TranscriptTable: NSViewRepresentable {
   let messages: [RemoteMessage]
   let top: TranscriptRow.TopState
   let footer: TranscriptRow.FooterState
+  let senderName: String
 
   func makeNSView(context: Context) -> NSScrollView {
     controller.scrollView
@@ -17,7 +18,8 @@ struct TranscriptTable: NSViewRepresentable {
 
   func updateNSView(_ view: NSScrollView, context: Context) {
     controller.update(
-      agentKey: agentKey, messages: messages, top: top, footer: footer, environment: context.environment)
+      agentKey: agentKey, messages: messages, top: top, footer: footer, senderName: senderName,
+      environment: context.environment)
   }
 
   /// Whatever it's offered. Otherwise each resize step asks Auto Layout to
@@ -63,7 +65,8 @@ final class TranscriptCell: TranscriptHoverCell {
 
   override func layout() {
     super.layout()
-    host.frame = bounds
+    host.frame = NSRect(x: 0, y: decorHeight, width: bounds.width, height: max(bounds.height - decorHeight, 0))
+    layOutDecor()
   }
 }
 
@@ -295,14 +298,16 @@ final class TranscriptTextCell: TranscriptHoverCell {
 
   override func layout() {
     super.layout()
-    text.frame = Self.textFrame(in: bounds, reserve: reserve)
+    text.frame = Self.textFrame(in: bounds, reserve: reserve, top: decorHeight)
+    layOutDecor()
   }
 
-  /// The hosted rows' column (`ReadingColumn`), with the space between rows below.
-  static func textFrame(in bounds: NSRect, reserve: CGFloat) -> NSRect {
+  /// The hosted rows' column (`ReadingColumn`), below the row's day divider and
+  /// header, with the space between rows below.
+  static func textFrame(in bounds: NSRect, reserve: CGFloat, top: CGFloat = 0) -> NSRect {
     let column = ReadingColumn.frame(in: bounds.width, reserve: reserve)
     let width = max((column.width * 2).rounded(.down) / 2, 1)
-    return NSRect(x: column.x, y: 0, width: width, height: max(bounds.height - TranscriptRow.spacing, 0))
+    return NSRect(x: column.x, y: top, width: width, height: max(bounds.height - top - TranscriptRow.spacing, 0))
   }
 
   static func height(of content: TranscriptRendered, width: CGFloat, reserve: CGFloat) -> CGFloat {
@@ -357,29 +362,92 @@ class TranscriptHoverCell: NSTableCellView {
     // The row spans the transcript; only its reading column counts as on it.
     let column = TranscriptTextCell.textFrame(in: bounds, reserve: reserve)
     let x = convert(event.locationInWindow, from: nil).x
-    guard (column.minX...column.maxX).contains(x),
+    // A continuation's time shows in the gutter before it, and stays while the pointer is on it.
+    let start = gutterTime == nil ? column.minX : max(0, column.minX - TranscriptGutterTime.width - 8)
+    guard (start...column.maxX).contains(x),
       window?.contentView?.superview?.hitTest(event.locationInWindow)?.isDescendant(of: self) == true
     else {
       return leave()
     }
     if toolTip != tip { toolTip = tip }
     showHoverBar()
+    showGutterTime()
   }
 
   private func leave() {
     toolTip = nil
     hoverBar.hide()
+    gutterLabel?.isHidden = true
   }
 
   override func prepareForReuse() {
     super.prepareForReuse()
     toolTip = nil
     hoverBar.hide()
+    gutterLabel?.isHidden = true
+  }
+
+  // MARK: Time
+
+  /// The day divider and header line above the message, if it has them.
+  var decor: TranscriptRowDecor? {
+    didSet {
+      guard decor != oldValue else { return }
+      gutterLabel?.isHidden = true
+      showDecor()
+    }
+  }
+  /// How tall `decor` draws, set with it by the controller.
+  var decorHeight: CGFloat = 0 {
+    didSet { if decorHeight != oldValue { needsLayout = true } }
+  }
+  /// The environment the decor's SwiftUI draws in.
+  var decorEnvironment = EnvironmentValues()
+  private var decorHost: NSHostingView<AnyView>?
+  private var gutterLabel: NSTextField?
+  private var gutterTime: TranscriptRowDecor.Stamp? { decor?.gutter }
+
+  private func showDecor() {
+    guard let decor, decor.header != nil || decor.day != nil else {
+      decorHost?.isHidden = true
+      return
+    }
+    let root = AnyView(TranscriptDecorView(decor: decor).environment(\.self, decorEnvironment))
+    let host = decorHost ?? NSHostingView(rootView: root)
+    host.rootView = root
+    host.sizingOptions = []
+    if host.superview !== self { addSubview(host) }
+    host.isHidden = false
+    decorHost = host
+    needsLayout = true
+  }
+
+  func layOutDecor() {
+    decorHost?.frame = NSRect(x: 0, y: 0, width: bounds.width, height: decorHeight)
+  }
+
+  /// Slack's continuation time: in the leading gutter, level with the first line.
+  private func showGutterTime() {
+    guard let stamp = gutterTime else { return }
+    let label = gutterLabel ?? TranscriptGutterTime.makeLabel()
+    if label.superview !== self { addSubview(label) }
+    label.stringValue = stamp.time
+    label.toolTip = stamp.full
+    var column = TranscriptTextCell.textFrame(in: bounds, reserve: reserve, top: decorHeight)
+    if stamp.trailing, let hover, let text = hover.model.text(for: hover.message) {
+      // Your own bubble hugs the trailing edge; its gutter is just before it.
+      column.origin.x = column.maxX - TranscriptMessageRow.bubbleWidth(of: text, in: column.width, quoted: hover.message.quote != nil)
+    }
+    let width = TranscriptGutterTime.width
+    label.frame = NSRect(
+      x: max(0, column.minX - width - 8), y: column.minY + (stamp.trailing ? 8 : 0) + 2, width: width, height: 16)
+    label.isHidden = false
+    gutterLabel = label
   }
 
   private func showHoverBar() {
     guard let hover else { return }
-    var frame = TranscriptTextCell.textFrame(in: bounds, reserve: reserve)
+    var frame = TranscriptTextCell.textFrame(in: bounds, reserve: reserve, top: decorHeight)
     frame.origin.y = max(frame.minY, visibleRect.minY + 4)
     // Your own message's bubble hugs the right edge; the bar sits beside it, not on it.
     if hover.message.role == .user, let text = hover.model.text(for: hover.message) {

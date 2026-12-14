@@ -116,6 +116,7 @@ internal fun TranscriptGalleryPage() {
   Story("Stopped footer") { TranscriptFooterNote("This agent has stopped, so it can't take new messages.") }
   Story("Streaming reply") { StreamingTranscript(GalleryTranscript.replyDraft) }
   Story("Streaming thinking") { StreamingTranscript(GalleryTranscript.thinkingDraft) }
+  TranscriptDaysStories()
   TeammateThreadsStories()
 }
 

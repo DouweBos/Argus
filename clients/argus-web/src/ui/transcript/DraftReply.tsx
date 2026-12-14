@@ -3,37 +3,67 @@
  * become. Subscribes on its own, so a batch re-renders this row alone.
  */
 
-import { useLayoutEffect } from "react";
-import { Markdown, MessageBubble } from "@argus/peacock";
+import { useLayoutEffect, useState } from "react";
+import {
+  dayLabel,
+  stepTimeline,
+  type TimelineEnd,
+  timelineStart,
+} from "@argus/client-core";
+import { DayDivider, Markdown, MessageBubble, MessageHeader } from "@argus/peacock";
 import { useDraftsStore } from "../../stores/drafts";
+import { useMidnight } from "./useMidnight";
 
 // No mermaid: a half-written diagram fails to parse on every batch.
 const renderDraftMarkdown = (text: string) => <Markdown text={text} />;
 
 export function DraftReply({
   agentId,
+  agentName,
+  timeline,
   onGrow,
 }: {
   agentId: string;
+  agentName: string;
+  /** Where the transcript's days and runs ended; the reply continues from there. */
+  timeline?: TimelineEnd;
   /** The row changed height; keeps the transcript pinned to the bottom. */
   onGrow: () => void;
 }) {
-  const text = useDraftsStore((s) => {
-    const draft = s.draftByAgent[agentId];
-
-    return draft?.kind === "text" ? draft.text.trim() : "";
-  });
+  const draft = useDraftsStore((s) => s.draftByAgent[agentId]);
+  const text = draft?.kind === "text" ? draft.text.trim() : "";
+  const draftId = text ? draft?.id : undefined;
+  // The host sends no start time, so the reply started when its first words arrived.
+  const [start, setStart] = useState<{ id: string; at: number } | null>(null);
+  useLayoutEffect(() => {
+    if (draftId !== undefined && start?.id !== draftId) {
+      setStart({ id: draftId, at: Date.now() });
+    }
+  }, [draftId, start]);
   useLayoutEffect(() => onGrow(), [text, onGrow]);
+  const now = useMidnight();
 
-  if (!text) {
+  if (!text || !start || start.id !== draftId) {
     return null;
   }
+  const mark = stepTimeline(
+    { ...(timeline ?? timelineStart()) },
+    { kind: "message", id: "draft", sender: "agent", timestamp: start.at },
+  );
 
   return (
-    <MessageBubble
-      role="assistant"
-      textBlocks={[text]}
-      renderMarkdown={renderDraftMarkdown}
-    />
+    <>
+      {mark?.day && <DayDivider label={dayLabel(mark.day, now)} />}
+      <MessageBubble
+        role="assistant"
+        timestamp={start.at}
+        header={
+          mark?.header ? <MessageHeader sender={agentName} timestamp={start.at} /> : undefined
+        }
+        continuation={!mark?.header}
+        textBlocks={[text]}
+        renderMarkdown={renderDraftMarkdown}
+      />
+    </>
   );
 }

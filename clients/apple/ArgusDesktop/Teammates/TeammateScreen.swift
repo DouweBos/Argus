@@ -240,7 +240,9 @@ private struct TeammateChat: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      TranscriptView(agentKey: agentId, sessionId: sessionId, showsEmptyState: false, interleaved: interleaved)
+      TranscriptView(
+        agentKey: agentId, sessionId: sessionId, showsEmptyState: false, interleaved: interleaved,
+        senderName: teammate.name)
         .overlay {
           if isEmpty { TeammateGreeting(teammate: teammate).allowsHitTesting(false) }
         }

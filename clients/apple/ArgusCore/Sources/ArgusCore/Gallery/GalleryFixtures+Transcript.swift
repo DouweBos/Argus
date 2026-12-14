@@ -52,6 +52,9 @@ extension GalleryFixtures {
     /// Replies quoting earlier messages, the chat moved to Codex and its model and effort changed;
     /// a reply waits in the composer. See `GalleryFixtures+Replies`.
     case replied
+    /// A teammate's chat over a year: day dividers, and runs of replies close together;
+    /// see `GalleryFixtures+TranscriptDays`.
+    case days
   }
 
   /// Every reply the agent screen asks for, in `state`. The agent runs as `account`;
@@ -131,7 +134,7 @@ extension GalleryFixtures {
     let status: String =
       switch state {
       case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport, .woke, .assistant,
-        .replied, .references:
+        .replied, .references, .days:
         "idle"
       case .working, .subagents, .streaming, .thinking: "running"
       case .permission, .question, .secret, .plan: "requires_action"
@@ -216,6 +219,7 @@ extension GalleryFixtures {
     case .assistant: return assistantChat
     case .replied: return replied
     case .references: return referenceChat
+    case .days: return daysChat
     }
   }
 

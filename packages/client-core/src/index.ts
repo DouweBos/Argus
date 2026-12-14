@@ -53,6 +53,7 @@ export * from "./transcript/messageText";
 export * from "./transcript/settingsChange";
 export * from "./transcript/simpleTranscript";
 export * from "./transcript/toolGroups";
+export * from "./transcript/transcriptTime";
 export * from "./transcript/workLog";
 export * from "./transcriptDelta";
 export * from "./claudeAccounts";

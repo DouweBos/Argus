@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { MessageQuote } from "../MessageQuote/MessageQuote";
+import { MessageHeader } from "../MessageTime/MessageTime";
 import { TeammateThreadReplies } from "../TeammateThreadReplies/TeammateThreadReplies";
 import { MessageBubble } from "./MessageBubble";
 
@@ -70,6 +71,64 @@ export const Assistant: Story = {
     timestamp: Date.parse("2026-07-12T10:01:00Z"),
     textBlocks: ["On it — here's the **plan** with a `code` snippet."],
   },
+};
+
+const runStart = Date.parse("2026-12-14T15:44:00Z");
+
+/** The first message of a run: its sender and time above it. */
+export const RunHeader: Story = {
+  args: {
+    role: "assistant",
+    timestamp: runStart,
+    header: <MessageHeader sender="Claude Code" timestamp={runStart} />,
+    textBlocks: [
+      "The snapshot test is flaky; I pinned the font and re-ran it.",
+    ],
+  },
+};
+
+/** Your own run's first message: the header sits over the trailing bubble. */
+export const UserRunHeader: Story = {
+  args: {
+    role: "user",
+    timestamp: runStart,
+    header: (
+      <MessageHeader align="trailing" sender="You" timestamp={runStart} />
+    ),
+    textBlocks: ["Can you look at why the nightly build failed?"],
+  },
+};
+
+/** A later message in the run: hover it for its time in the leading gutter, hover the time for the full date. */
+export const Continuation: Story = {
+  args: {
+    role: "assistant",
+    continuation: true,
+    timestamp: runStart + 3 * 60_000,
+    textBlocks: ["It passes now. Want me to open a PR?"],
+  },
+};
+
+/** A run: a header, then continuations whose time shows on hover. */
+export const Run: Story = {
+  render: () => (
+    <>
+      <MessageBubble
+        role="assistant"
+        timestamp={runStart}
+        header={<MessageHeader sender="Claude Code" timestamp={runStart} />}
+        textBlocks={[
+          "The snapshot test is flaky; I pinned the font and re-ran it.",
+        ]}
+      />
+      <MessageBubble
+        role="assistant"
+        continuation
+        timestamp={runStart + 3 * 60_000}
+        textBlocks={["It passes now. Want me to open a PR?"]}
+      />
+    </>
+  ),
 };
 
 export const System: Story = {

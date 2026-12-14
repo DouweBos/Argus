@@ -74,6 +74,7 @@ fun AssistantSheet(onDismiss: () -> Unit) {
             host = host,
             agentKey = current.agentId,
             modifier = Modifier.weight(1f),
+            senderName = "Assistant",
             emptyState = {
               EmptyState(Icon.assistant, "Ask Argus", body = "Change a setting, ask how something works, or find a screen.")
             },

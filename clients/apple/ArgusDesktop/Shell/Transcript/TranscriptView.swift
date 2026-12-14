@@ -19,6 +19,9 @@ struct TranscriptView: View {
   var showsEmptyState = true
   /// Placed among the host's messages by time: a teammate's thread anchors.
   var interleaved: [RemoteMessage] = []
+  /// Who the agent's header lines name: a teammate's or the Assistant's name;
+  /// a coding agent's runner otherwise.
+  var senderName: String?
 
   @State private var owner = TranscriptSessions.Owner()
   @State private var landed = false
@@ -47,7 +50,8 @@ struct TranscriptView: View {
     TranscriptTable(
       controller: controller, agentKey: agentKey, messages: messages,
       top: .init(hasOlder: hasOlder, loading: loadingOlder),
-      footer: footer(pending)
+      footer: footer(pending),
+      senderName: senderName ?? host.compareRunnerName(host.statusByAgent[agentKey]?.runnerId)
     )
     // Each agent has its own table; another agent's can't be updated into this one.
     .id(agentKey)
@@ -68,6 +72,7 @@ struct TranscriptView: View {
           .allowsHitTesting(false)
       }
     }
+    .overlay(alignment: .top) { StickyDayOverlay(sticky: controller.sticky) }
     .overlay(alignment: .top) {
       if model.findOpen {
         TranscriptFindBar().padding(.top, 8)

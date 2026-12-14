@@ -23,6 +23,20 @@
           AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
             .environment(viewer)
         },
+        // Day dividers and run headers, over a year of a teammate's chat.
+        GalleryStory(
+          "transcript/days", size: CGSize(width: 960, height: 1500), fixtures: GalleryFixtures.transcript(.days)
+        ) {
+          AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+            .environment(viewer)
+        },
+        // Landed at the bottom of a short window: yesterday's label pinned at the top.
+        GalleryStory(
+          "transcript/days-sticky", size: CGSize(width: 960, height: 640), fixtures: GalleryFixtures.transcript(.days)
+        ) {
+          AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+            .environment(viewer)
+        },
         GalleryStory("transcript/notes", size: CGSize(width: 640, height: 300)) {
           VStack(spacing: 12) {
             notes(width: 640)

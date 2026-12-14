@@ -6,6 +6,10 @@ import Observation
 struct TranscriptDraft {
   let source: String
   let rendered: TranscriptRendered
+  /// When the reply started, for its header line.
+  let startedAt: Double
+  /// Whether it starts a day or a run, settled when it starts.
+  let mark: TranscriptTime.Mark?
 }
 
 /// Streamed replies: a text cell above the foot that grows with each `agent.draft`
@@ -59,7 +63,9 @@ extension TranscriptTableController {
     guard draft?.source != next.text else { return }
     let inserting = draft == nil
     let rendered = TranscriptPerfLog.time("draft.render") { Self.render(next.text) }
-    draft = TranscriptDraft(source: next.text, rendered: rendered)
+    let startedAt = draft?.startedAt ?? Date().timeIntervalSince1970 * 1000
+    let mark = draft.map(\.mark) ?? markDraft(startedAt: startedAt)
+    draft = TranscriptDraft(source: next.text, rendered: rendered, startedAt: startedAt, mark: mark)
     revisions[Self.draftId, default: 0] += 1
     let index = rowCount - 2
     let moved = measure([index], always: true)
@@ -122,6 +128,7 @@ extension TranscriptTableController {
       cell.show(
         draft.rendered, unit: Self.draftId, id: Self.draftId, revision: revision, environmentKey: environmentKey,
         tip: "")
+      apply(decor: decor(rowCount - 2), to: cell)
     }
     cell.reserve = reserve
     if cell.text.links !== environment.transcriptLinks { cell.text.links = environment.transcriptLinks }

@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { copyText, describeError } from "@argus/client-core";
+import { copyText, describeError, type TimelineMark } from "@argus/client-core";
 import { Banner, Button, EmptyState, Icons, Spinner } from "@argus/peacock";
 import type { RemoteMessage } from "../../lib/protocol";
 import { openAgent } from "../../routing/open";
@@ -18,6 +18,7 @@ import {
   TranscriptMessage,
 } from "../transcript/TranscriptMessage";
 import { TranscriptRows } from "../transcript/TranscriptRows";
+import { useRunnerName } from "../transcript/useRunnerName";
 import { useHeldSession } from "./useHeldSession";
 
 const copyOnly: MessageMenu = {
@@ -87,9 +88,12 @@ export function SavedChat({
     (imageId: string) => images[`${key}:${imageId}`],
     [images, key],
   );
-  const renderMessage = (msg: RemoteMessage) => (
+  const runnerName = useRunnerName(chat?.runner_id);
+  const renderMessage = (msg: RemoteMessage, mark?: TimelineMark) => (
     <TranscriptMessage
       agentId={historyId}
+      agentName={runnerName}
+      header={mark?.header}
       imageSrc={imageSrc}
       live={false}
       menu={copyOnly}

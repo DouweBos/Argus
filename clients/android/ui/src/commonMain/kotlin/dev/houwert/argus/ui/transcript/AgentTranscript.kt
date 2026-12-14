@@ -38,6 +38,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
@@ -58,6 +61,7 @@ import dev.houwert.argus.core.transcript.PendingPrompts
 import dev.houwert.argus.core.transcript.SimpleTranscript
 import dev.houwert.argus.core.transcript.TranscriptItem
 import dev.houwert.argus.core.transcript.TranscriptItems
+import dev.houwert.argus.core.transcript.TranscriptTime
 import dev.houwert.argus.kit.net.Transport
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageDutyRun
@@ -91,6 +95,8 @@ private val detached = CoroutineScope(SupervisorJob() + Dispatchers.Main.immedia
 
 private const val BOTTOM_KEY = "transcript-bottom"
 private const val OLDER_KEY = "transcript-older"
+private const val STREAMING_KEY = "streaming-reply"
+private const val DEFAULT_RUNNER = "claude-code"
 
 /**
  * The transcript: structured messages with inline tool calls, permission forms, task lists, queued
@@ -125,6 +131,8 @@ fun AgentTranscript(
   /** A Slack thread's replies as Slack has them, each right after the reply it was posted from. */
   slackPosts: List<SlackPostRef> = emptyList(),
   slackPostActions: SlackPostActions? = null,
+  /** Who the desktop's header lines name for the agent: a teammate's name, "Assistant"; the runner's by default. */
+  senderName: String? = null,
 ) {
   key(agentKey) {
     var shownArtifact by remember { mutableStateOf<ArtifactLink?>(null) }
@@ -152,7 +160,12 @@ fun AgentTranscript(
         slackPostActions = slackPostActions,
       )
     }
-    CompositionLocalProvider(LocalTranscript provides env, LocalOpenFileLink provides openFile) {
+    val statuses by host.statusByAgent.collectAsState()
+    val runners by host.runners.collectAsState()
+    val runnerId = statuses[agentKey]?.let { it.runnerId ?: DEFAULT_RUNNER }
+    val agentName = senderName ?: runners.firstOrNull { it.id == runnerId }?.displayName ?: "Agent"
+    val clock = rememberTranscriptClock(agentName)
+    CompositionLocalProvider(LocalTranscript provides env, LocalOpenFileLink provides openFile, LocalTranscriptClock provides clock) {
       TranscriptList(host, agentKey, isLive, autoExpandImageReads, onWorkLogOpened, simple, modifier, emptyState, threadAnchors, slackPosts)
       ImageViewerOverlay(viewer, host, onImageViewerAction)
       shownArtifact?.let { ArtifactSheet(it) { shownArtifact = null } }
@@ -248,6 +261,18 @@ private fun TranscriptList(
   }
   val streaming by streamingFlow.collectAsState(host.draftsByAgent.value[agentKey].showsReply(lastReply))
 
+  // Days and runs; the desktop counts the reply being written as a message from when it started.
+  val env = transcriptEnvironment
+  val clock = LocalTranscriptClock.current
+  val framed = clock.style == TranscriptTimeStyle.Header
+  val streamStart = remember(streaming) { if (streaming) System.currentTimeMillis().toDouble() else null }
+  val days = remember(simple, rows, simpleRows, env, clock.zone, framed, streamStart) {
+    val entries = if (simple) simpleRows.map { it.timelineEntry(env) } else rows.map { it.timelineEntry(env) }
+    val streamingEntry = streamStart?.takeIf { framed }?.let { STREAMING_KEY to TranscriptTime.Item.Message(STREAMING_KEY, "agent", it) }
+    transcriptDays(entries + listOfNotNull(streamingEntry), clock.zone)
+  }
+  val dividerTops = remember { DayDividerTops() }
+
   // Scrolling the transcript by hand means you want to read it, not type.
   val keyboard = LocalSoftwareKeyboardController.current
   val dragged by list.interactionSource.collectIsDraggedAsState()
@@ -258,7 +283,7 @@ private fun TranscriptList(
   val overflows by remember { derivedStateOf { list.canScrollForward || list.canScrollBackward } }
 
   CompositionLocalProvider(LocalPending provides pending) {
-    Box(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize().clipToBounds().onGloballyPositioned { dividerTops.containerTop = it.positionInRoot().y }) {
       LazyColumn(
         Modifier.fillMaxSize(),
         state = list,
@@ -268,7 +293,10 @@ private fun TranscriptList(
         horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(ArgusMetrics.space),
       ) {
-        val column = Modifier.widthIn(max = ReadingColumn.MAX_WIDTH.dp).fillMaxWidth()
+        // The desktop's messages carry a leading gutter for their hover time; every other row is inset to match.
+        val gutter = if (framed) TimeGutter else 0.dp
+        val outer = Modifier.widthIn(max = ReadingColumn.MAX_WIDTH.dp + gutter).fillMaxWidth()
+        val column = outer.padding(start = gutter)
         // Bottom-up: the anchor, then what's waiting, then the turn's footer, then history newest first.
         item(BOTTOM_KEY) { Spacer(Modifier.height(1.dp)) }
         footer(agentKey, failed[agentKey].orEmpty(), outbox[agentKey].orEmpty(), queued[agentKey].orEmpty(), sending[agentKey].orEmpty(), column)
@@ -286,26 +314,38 @@ private fun TranscriptList(
           val thinking = drafts[agentKey]?.takeIf { it.kind == StreamingDraft.Kind.Thinking }?.text
           AgentWorkingIndicator(agentState, pendingTools[agentKey], hasPendingPermission, column, thinking)
         }
-        if (streaming) item("streaming-reply") { StreamingReplyRow(host, agentKey, column) }
+        if (streaming) item(STREAMING_KEY) {
+          if (framed) {
+            DatedRow(days.divider(STREAMING_KEY), dividerTops, column) {
+              TimedMessageFrame(clock.agentName, streamStart, days.header(STREAMING_KEY), false, false, outer) {
+                StreamingReplyRow(host, agentKey, Modifier)
+              }
+            }
+          } else {
+            StreamingReplyRow(host, agentKey, column)
+          }
+        }
         // Simple: the steps line stands in for the working indicator, the task lists and the prompts at the foot.
         if (simple) items(simpleRows.asReversed(), key = { it.id }, contentType = { it::class }) { row ->
-          when (row) {
-            is SimpleTranscript.Item.Message -> TranscriptMessageView(row.message, column)
-            is SimpleTranscript.Item.Steps -> SimpleStepsRow(row.working, row.labels, column)
-            is SimpleTranscript.Item.Image -> Box(column) { SimpleScreenshot(row.imageId) }
-            is SimpleTranscript.Item.Decision -> SimpleDecision(row, column)
+          DatedRow(days.divider(row.id), dividerTops, column) {
+            when (row) {
+              is SimpleTranscript.Item.Message -> TranscriptMessageView(row.message, outer, days.header(row.id))
+              is SimpleTranscript.Item.Steps -> SimpleStepsRow(row.working, row.labels, column)
+              is SimpleTranscript.Item.Image -> Box(column) { SimpleScreenshot(row.imageId) }
+              is SimpleTranscript.Item.Decision -> SimpleDecision(row, column)
+            }
           }
         }
         if (!simple) items(rows.asReversed(), key = { it.id }, contentType = { it::class }) { row ->
-          when (row) {
-            is TranscriptItem.Message -> TranscriptMessageView(row.message, column)
+          DatedRow(days.divider(row.id), dividerTops, column) { when (row) {
+            is TranscriptItem.Message -> TranscriptMessageView(row.message, outer, days.header(row.id))
             is TranscriptItem.Run -> androidx.compose.foundation.layout.Column(column, verticalArrangement = Arrangement.spacedBy(10.dp)) {
               for (message in row.messages) TranscriptMessageView(message)
             }
             is TranscriptItem.Work -> WorkLogRow(
               row.log, expandedLogs[row.log.id] == true, { expandedLogs[row.log.id] = it }, column, onOpen = onWorkLogOpened,
             )
-          }
+          } }
         }
         if (hasOlder) item(OLDER_KEY) { OlderMessagesSentinel(host, agentKey) }
       }
@@ -322,6 +362,8 @@ private fun TranscriptList(
           )
         }
       }
+
+      StickyDay(list, days, dividerTops)
 
       if (overflows && !atBottom) {
         Box(

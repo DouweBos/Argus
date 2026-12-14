@@ -40,7 +40,7 @@ private struct AssistantConversation: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      TranscriptView(agentKey: agentId, sessionId: sessionId, showsEmptyState: false)
+      TranscriptView(agentKey: agentId, sessionId: sessionId, showsEmptyState: false, senderName: "Assistant")
         .overlay {
           if isEmpty { AssistantGreeting().allowsHitTesting(false) }
         }

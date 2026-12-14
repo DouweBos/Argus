@@ -54,17 +54,17 @@ fun NoteDivider(note: RemoteMessageNote, label: String, modifier: Modifier = Mod
 
 /** A long label wraps, centred, with the rules shrinking to a stub beside its first line. */
 @Composable
-private fun MutedDivider(icon: ImageVector, label: String, modifier: Modifier) {
+internal fun MutedDivider(icon: ImageVector?, label: String, modifier: Modifier) {
   val theme = ArgusTheme.colors
   val style = argusFont(12, FontWeight.Medium)
   BoxWithConstraints(modifier.fillMaxWidth().padding(vertical = 4.dp)) {
     // Both rules keep a stub, the label takes the rest; spacing is 10dp around the icon and label.
-    val labelMax = (maxWidth - RuleMin * 2 - 30.dp - 13.dp).coerceAtLeast(0.dp)
+    val labelMax = (maxWidth - RuleMin * 2 - (if (icon != null) 30.dp + 13.dp else 20.dp)).coerceAtLeast(0.dp)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
       FirstLine(style, Modifier.weight(1f).widthIn(min = RuleMin)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(theme.border))
       }
-      FirstLine(style) { Icon(icon, null, Modifier.size(13.dp), tint = theme.textMuted) }
+      if (icon != null) FirstLine(style) { Icon(icon, null, Modifier.size(13.dp), tint = theme.textMuted) }
       Text(
         label, Modifier.widthIn(max = labelMax), color = theme.textMuted,
         style = style, textAlign = TextAlign.Center,

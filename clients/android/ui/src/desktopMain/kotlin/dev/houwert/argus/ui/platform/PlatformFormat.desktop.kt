@@ -15,3 +15,6 @@ internal fun shortFileSize(bytes: Long): String {
   }
   return "$bytes B"
 }
+
+@Composable
+actual fun rememberUses24HourClock(): Boolean? = null
