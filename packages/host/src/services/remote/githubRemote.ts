@@ -11,17 +11,26 @@
  * huddle guest reviews the agent it was handed, it does not speak on GitHub.
  */
 
+import type {
+  PullRequestDetail,
+  PullRequestLink,
+  PullRequestPerson,
+  PullRequestReaction,
+} from "../codeHost/prTypes";
 import type { MergeStrategy } from "../github/prActions";
-import type { PullRequestDetail } from "../github/prDetail";
 import type { PullRequestReview } from "../github/prReview";
 import type { InterestingPullRequest } from "../github/pullRequests";
 import type { ViewedFile } from "../github/viewedFiles";
 import type {
   RemotePullRequest,
   RemotePullRequestDetail,
+  RemotePullRequestLink,
+  RemotePullRequestPerson,
+  RemotePullRequestReaction,
 } from "@argus/remote-protocol";
 import { appState } from "../../state";
 import {
+  closePullRequest,
   commentOnPullRequest,
   reviewPullRequest,
   createPullRequest,
@@ -53,7 +62,30 @@ function toRemotePullRequest(pr: InterestingPullRequest): RemotePullRequest {
   };
 }
 
-function toRemotePullRequestDetail(
+function person(p: PullRequestPerson): RemotePullRequestPerson {
+  return { login: p.login, avatar_url: p.avatarUrl };
+}
+
+function reactions(list: PullRequestReaction[]): RemotePullRequestReaction[] {
+  return list.map((r) => ({
+    content: r.content,
+    count: r.count,
+    viewer_has_reacted: r.viewerHasReacted,
+  }));
+}
+
+function prLink(l: PullRequestLink): RemotePullRequestLink {
+  return {
+    number: l.number,
+    title: l.title,
+    state: l.state,
+    is_draft: l.isDraft,
+    url: l.url,
+    repo: l.repo,
+  };
+}
+
+export function toRemotePullRequestDetail(
   pr: PullRequestDetail,
 ): RemotePullRequestDetail {
   return {
@@ -77,9 +109,9 @@ function toRemotePullRequestDetail(
       name: check.name,
       status: check.status,
       conclusion: check.conclusion,
+      required: check.isRequired,
+      details_url: check.detailsUrl,
     })),
-    // Inline review threads are dropped: a phone reads the conversation, it
-    // does not review line by line.
     comments: pr.comments.map((comment) => ({
       id: comment.id,
       author: comment.author,
@@ -87,7 +119,58 @@ function toRemotePullRequestDetail(
       created_at: comment.createdAt,
       kind: comment.kind,
       review_state: comment.reviewState ?? null,
+      author_avatar_url: comment.authorAvatarUrl,
+      url: comment.url,
+      body_blocks: comment.bodyBlocks,
+      reactions: reactions(comment.reactions),
+      is_author: comment.isAuthor,
+      last_edited_by: comment.lastEditedBy,
+      inline_comments: (comment.inlineComments ?? []).map((inline) => ({
+        id: inline.id,
+        path: inline.path,
+        line: inline.line,
+        body: inline.body,
+        url: inline.url,
+        is_resolved: inline.isResolved,
+      })),
     })),
+    node_id: pr.nodeId || null,
+    author_avatar_url: pr.authorAvatarUrl,
+    created_at: pr.createdAt,
+    body_blocks: pr.bodyBlocks,
+    reactions: reactions(pr.reactions),
+    last_edited_by: pr.lastEditedBy,
+    last_edited_at: pr.lastEditedAt,
+    viewer_login: pr.viewerLogin,
+    review_decision: pr.reviewDecision,
+    reviewers: pr.reviewers.map((r) => ({ ...person(r), state: r.state })),
+    assignees: pr.assignees.map(person),
+    participants: pr.participants.map(person),
+    labels: pr.labels,
+    linked_issues: pr.linkedIssues.map((i) => ({
+      source: i.source,
+      identifier: i.identifier,
+      title: i.title,
+      url: i.url,
+      argus_url: i.argusUrl,
+    })),
+    stacked_on: pr.stackedOn.map(prLink),
+    stacked_by: pr.stackedBy.map(prLink),
+    commits: [...pr.commitList]
+      .sort((a, b) => (a.committedDate < b.committedDate ? -1 : 1))
+      .map((c) => ({
+        oid: c.oid,
+        short_oid: c.abbreviatedOid,
+        subject: c.message.split("\n")[0] ?? "",
+        author: c.author,
+        author_avatar_url: c.authorAvatarUrl,
+        date: c.committedDate,
+        url: c.url,
+      })),
+    unresolved_threads: pr.unresolvedThreads,
+    head_ref_exists: pr.headRefExists,
+    last_visited_at: pr.lastVisitedAt,
+    repo_root: pr.repoRoot,
   };
 }
 
@@ -249,4 +332,24 @@ export async function setRemotePullRequestFileViewed(params: {
   });
 
   return remotePullRequestViewedFiles(params.repo, params.number);
+}
+
+export async function closeRemotePullRequest(
+  repo: string,
+  number: number,
+): Promise<{ accepted: boolean }> {
+  const { owner, name } = splitRepo(repo);
+  await closePullRequest({ owner, repo: name, number });
+
+  return { accepted: true };
+}
+
+/** `owner`, `repo` and `number` for the detail actions, from the wire's `owner/repo`. */
+export function remoteTarget(
+  repo: string,
+  number: number,
+): { number: number; owner: string; repo: string } {
+  const { owner, name } = splitRepo(repo);
+
+  return { owner, repo: name, number };
 }

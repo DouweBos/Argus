@@ -1429,6 +1429,52 @@ export const MethodParams = {
     path: z.string().min(1),
     viewed: z.boolean(),
   }),
+  "github.close_pull_request": z.object({
+    repo: z.string(),
+    number: z.number().int().positive(),
+  }),
+  "github.reopen_pull_request": z.object({
+    repo: z.string(),
+    number: z.number().int().positive(),
+  }),
+  /** Out of draft. */
+  "github.ready_pull_request": z.object({
+    repo: z.string(),
+    number: z.number().int().positive(),
+  }),
+  /** The merged head branch, off the remote. */
+  "github.delete_pull_request_branch": z.object({
+    repo: z.string(),
+    number: z.number().int().positive(),
+  }),
+  /** Adds the `gh` user's reaction, or takes it away when `reacted`. */
+  "github.toggle_pull_request_reaction": z.object({
+    repo: z.string(),
+    number: z.number().int().positive(),
+    /** The pull request's `node_id`, or a comment's `id`. */
+    subject_id: z.string().min(1),
+    content: z.enum([
+      "THUMBS_UP",
+      "THUMBS_DOWN",
+      "LAUGH",
+      "HOORAY",
+      "CONFUSED",
+      "HEART",
+      "ROCKET",
+      "EYES",
+    ]),
+    reacted: z.boolean(),
+  }),
+  /** A session on the head branch, with an agent asked to merge the base in and resolve the conflicts. */
+  "github.resolve_pull_request_conflicts": z.object({
+    repo: z.string(),
+    number: z.number().int().positive(),
+  }),
+  /** Records a look, so the next one's `last_visited_at` marks what's new. */
+  "github.mark_pull_request_visited": z.object({
+    repo: z.string(),
+    number: z.number().int().positive(),
+  }),
   /** A review with inline comments, posted as one; `COMMENT` approves nothing. */
   "github.review_pull_request": z.object({
     repo: z.string(),
@@ -2101,6 +2147,13 @@ export const MethodResult = {
     files: z.array(RemoteViewedFile),
   }),
   "github.review_pull_request": z.object({ accepted: z.boolean() }),
+  "github.close_pull_request": z.object({ accepted: z.boolean() }),
+  "github.reopen_pull_request": z.object({ accepted: z.boolean() }),
+  "github.ready_pull_request": z.object({ accepted: z.boolean() }),
+  "github.delete_pull_request_branch": z.object({ accepted: z.boolean() }),
+  "github.toggle_pull_request_reaction": z.object({ accepted: z.boolean() }),
+  "github.resolve_pull_request_conflicts": z.object({ session_id: z.string() }),
+  "github.mark_pull_request_visited": z.object({ accepted: z.boolean() }),
   "review_guides.get": z.object({ guide: RemoteReviewGuideState }),
   "review_guides.generate": z.object({ guide: RemoteReviewGuideState }),
   "review_guides.ask": z.object({ answer: z.string() }),

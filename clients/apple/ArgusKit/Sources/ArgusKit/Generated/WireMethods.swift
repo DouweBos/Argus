@@ -5415,6 +5415,44 @@ extension ArgusProtocol {
       }
     }
 
+    public struct GithubClosePullRequestParams: Codable, Sendable {
+      public var repo: String
+      public var number: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repo = "repo"
+        case number = "number"
+      }
+
+      public init(repo: String, number: Int) {
+        self.repo = repo
+        self.number = number
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+      }
+    }
+
+    public struct GithubClosePullRequestResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct GithubCommentPullRequestParams: Codable, Sendable {
       public var repo: String
       public var number: Int
@@ -5507,6 +5545,44 @@ extension ArgusProtocol {
       }
     }
 
+    public struct GithubDeletePullRequestBranchParams: Codable, Sendable {
+      public var repo: String
+      public var number: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repo = "repo"
+        case number = "number"
+      }
+
+      public init(repo: String, number: Int) {
+        self.repo = repo
+        self.number = number
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+      }
+    }
+
+    public struct GithubDeletePullRequestBranchResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct GithubFillPullRequestParams: Codable, Sendable {
       public var sessionId: String
       public var title: String
@@ -5592,6 +5668,44 @@ extension ArgusProtocol {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(available, forKey: .available)
         try c.encode(issues, forKey: .issues)
+      }
+    }
+
+    public struct GithubMarkPullRequestVisitedParams: Codable, Sendable {
+      public var repo: String
+      public var number: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repo = "repo"
+        case number = "number"
+      }
+
+      public init(repo: String, number: Int) {
+        self.repo = repo
+        self.number = number
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+      }
+    }
+
+    public struct GithubMarkPullRequestVisitedResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
       }
     }
 
@@ -5835,6 +5949,120 @@ extension ArgusProtocol {
       }
     }
 
+    public struct GithubReadyPullRequestParams: Codable, Sendable {
+      public var repo: String
+      public var number: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repo = "repo"
+        case number = "number"
+      }
+
+      public init(repo: String, number: Int) {
+        self.repo = repo
+        self.number = number
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+      }
+    }
+
+    public struct GithubReadyPullRequestResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct GithubReopenPullRequestParams: Codable, Sendable {
+      public var repo: String
+      public var number: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repo = "repo"
+        case number = "number"
+      }
+
+      public init(repo: String, number: Int) {
+        self.repo = repo
+        self.number = number
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+      }
+    }
+
+    public struct GithubReopenPullRequestResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct GithubResolvePullRequestConflictsParams: Codable, Sendable {
+      public var repo: String
+      public var number: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repo = "repo"
+        case number = "number"
+      }
+
+      public init(repo: String, number: Int) {
+        self.repo = repo
+        self.number = number
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+      }
+    }
+
+    public struct GithubResolvePullRequestConflictsResult: Codable, Sendable {
+      public var sessionId: String
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+      }
+
+      public init(sessionId: String) {
+        self.sessionId = sessionId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+      }
+    }
+
     public struct GithubReviewPullRequestParamsEvent: RawRepresentable, Codable, Hashable, Sendable {
       public var rawValue: String
       public init(rawValue: String) { self.rawValue = rawValue }
@@ -5944,6 +6172,77 @@ extension ArgusProtocol {
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(files, forKey: .files)
+      }
+    }
+
+    public struct GithubTogglePullRequestReactionParamsContent: RawRepresentable, Codable, Hashable, Sendable {
+      public var rawValue: String
+      public init(rawValue: String) { self.rawValue = rawValue }
+      public init(from decoder: Decoder) throws {
+        rawValue = try decoder.singleValueContainer().decode(String.self)
+      }
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+      }
+
+      public static let tHUMBSUP = GithubTogglePullRequestReactionParamsContent(rawValue: "THUMBS_UP")
+      public static let tHUMBSDOWN = GithubTogglePullRequestReactionParamsContent(rawValue: "THUMBS_DOWN")
+      public static let lAUGH = GithubTogglePullRequestReactionParamsContent(rawValue: "LAUGH")
+      public static let hOORAY = GithubTogglePullRequestReactionParamsContent(rawValue: "HOORAY")
+      public static let cONFUSED = GithubTogglePullRequestReactionParamsContent(rawValue: "CONFUSED")
+      public static let hEART = GithubTogglePullRequestReactionParamsContent(rawValue: "HEART")
+      public static let rOCKET = GithubTogglePullRequestReactionParamsContent(rawValue: "ROCKET")
+      public static let eYES = GithubTogglePullRequestReactionParamsContent(rawValue: "EYES")
+    }
+
+    public struct GithubTogglePullRequestReactionParams: Codable, Sendable {
+      public var repo: String
+      public var number: Int
+      public var subjectId: String
+      public var content: GithubTogglePullRequestReactionParamsContent
+      public var reacted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case repo = "repo"
+        case number = "number"
+        case subjectId = "subject_id"
+        case content = "content"
+        case reacted = "reacted"
+      }
+
+      public init(repo: String, number: Int, subjectId: String, content: GithubTogglePullRequestReactionParamsContent, reacted: Bool) {
+        self.repo = repo
+        self.number = number
+        self.subjectId = subjectId
+        self.content = content
+        self.reacted = reacted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+        try c.encode(subjectId, forKey: .subjectId)
+        try c.encode(content, forKey: .content)
+        try c.encode(reacted, forKey: .reacted)
+      }
+    }
+
+    public struct GithubTogglePullRequestReactionResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
       }
     }
 
@@ -12935,6 +13234,12 @@ extension ArgusProtocol {
       public static let name = "files.search_cancel"
     }
 
+    public enum GithubClosePullRequest: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.GithubClosePullRequestParams
+      public typealias Result = ArgusProtocol.MethodsTypes.GithubClosePullRequestResult
+      public static let name = "github.close_pull_request"
+    }
+
     public enum GithubCommentPullRequest: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.GithubCommentPullRequestParams
       public typealias Result = ArgusProtocol.MethodsTypes.GithubCommentPullRequestResult
@@ -12947,6 +13252,12 @@ extension ArgusProtocol {
       public static let name = "github.create_pull_request"
     }
 
+    public enum GithubDeletePullRequestBranch: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.GithubDeletePullRequestBranchParams
+      public typealias Result = ArgusProtocol.MethodsTypes.GithubDeletePullRequestBranchResult
+      public static let name = "github.delete_pull_request_branch"
+    }
+
     public enum GithubFillPullRequest: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.GithubFillPullRequestParams
       public typealias Result = ArgusProtocol.MethodsTypes.GithubFillPullRequestResult
@@ -12957,6 +13268,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.GithubIssuesParams
       public typealias Result = ArgusProtocol.MethodsTypes.GithubIssuesResult
       public static let name = "github.issues"
+    }
+
+    public enum GithubMarkPullRequestVisited: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.GithubMarkPullRequestVisitedParams
+      public typealias Result = ArgusProtocol.MethodsTypes.GithubMarkPullRequestVisitedResult
+      public static let name = "github.mark_pull_request_visited"
     }
 
     public enum GithubMergePullRequest: RemoteCommand {
@@ -12995,6 +13312,24 @@ extension ArgusProtocol {
       public static let name = "github.pull_requests"
     }
 
+    public enum GithubReadyPullRequest: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.GithubReadyPullRequestParams
+      public typealias Result = ArgusProtocol.MethodsTypes.GithubReadyPullRequestResult
+      public static let name = "github.ready_pull_request"
+    }
+
+    public enum GithubReopenPullRequest: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.GithubReopenPullRequestParams
+      public typealias Result = ArgusProtocol.MethodsTypes.GithubReopenPullRequestResult
+      public static let name = "github.reopen_pull_request"
+    }
+
+    public enum GithubResolvePullRequestConflicts: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.GithubResolvePullRequestConflictsParams
+      public typealias Result = ArgusProtocol.MethodsTypes.GithubResolvePullRequestConflictsResult
+      public static let name = "github.resolve_pull_request_conflicts"
+    }
+
     public enum GithubReviewPullRequest: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.GithubReviewPullRequestParams
       public typealias Result = ArgusProtocol.MethodsTypes.GithubReviewPullRequestResult
@@ -13005,6 +13340,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.GithubSetPullRequestFileViewedParams
       public typealias Result = ArgusProtocol.MethodsTypes.GithubSetPullRequestFileViewedResult
       public static let name = "github.set_pull_request_file_viewed"
+    }
+
+    public enum GithubTogglePullRequestReaction: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.GithubTogglePullRequestReactionParams
+      public typealias Result = ArgusProtocol.MethodsTypes.GithubTogglePullRequestReactionResult
+      public static let name = "github.toggle_pull_request_reaction"
     }
 
     public enum HostEndpoints: RemoteCommand {

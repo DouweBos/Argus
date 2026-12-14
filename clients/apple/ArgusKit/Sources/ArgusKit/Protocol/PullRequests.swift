@@ -41,6 +41,9 @@ public struct RemotePullRequestCheck: Codable, Hashable, Sendable, Identifiable 
   public var name: String
   public var status: String?
   public var conclusion: String?
+  /// Branch protection requires it before merging.
+  public var required: Bool?
+  public var detailsUrl: String?
 
   public var id: String { name }
 
@@ -55,6 +58,11 @@ public struct RemotePullRequestCheck: Codable, Hashable, Sendable, Identifiable 
   }
 
   public enum Tone: Sendable { case success, danger, warning, muted }
+
+  enum CodingKeys: String, CodingKey {
+    case name, status, conclusion, required
+    case detailsUrl = "details_url"
+  }
 }
 
 public struct RemotePullRequestComment: Codable, Hashable, Sendable, Identifiable {
@@ -65,13 +73,26 @@ public struct RemotePullRequestComment: Codable, Hashable, Sendable, Identifiabl
   public var kind: Kind
   /// Review verdict for a `review` entry.
   public var reviewState: String?
+  public var authorAvatarUrl: String?
+  public var url: String?
+  public var bodyBlocks: [RemotePullRequestTextBlock]?
+  public var reactions: [RemotePullRequestReaction]?
+  /// The commenter opened the pull request.
+  public var isAuthor: Bool?
+  public var lastEditedBy: String?
+  public var inlineComments: [RemotePullRequestInlineComment]?
 
   public enum Kind: String, Codable, Sendable { case issue, review }
 
   enum CodingKeys: String, CodingKey {
-    case id, author, body, kind
+    case id, author, body, kind, url, reactions
     case createdAt = "created_at"
     case reviewState = "review_state"
+    case authorAvatarUrl = "author_avatar_url"
+    case bodyBlocks = "body_blocks"
+    case isAuthor = "is_author"
+    case lastEditedBy = "last_edited_by"
+    case inlineComments = "inline_comments"
   }
 }
 
@@ -96,6 +117,32 @@ public struct RemotePullRequestDetail: Codable, Hashable, Sendable, Identifiable
   public var changedFiles: Int
   public var checks: [RemotePullRequestCheck]
   public var comments: [RemotePullRequestComment]
+  /// What reactions on the description are addressed by.
+  public var nodeId: String?
+  public var authorAvatarUrl: String?
+  public var createdAt: String?
+  public var bodyBlocks: [RemotePullRequestTextBlock]?
+  public var reactions: [RemotePullRequestReaction]?
+  public var lastEditedBy: String?
+  public var lastEditedAt: String?
+  public var viewerLogin: String?
+  /// `APPROVED` | `CHANGES_REQUESTED` | `REVIEW_REQUIRED` | nil.
+  public var reviewDecision: String?
+  public var reviewers: [RemotePullRequestPerson]?
+  public var assignees: [RemotePullRequestPerson]?
+  public var participants: [RemotePullRequestPerson]?
+  public var labels: [String]?
+  public var linkedIssues: [RemotePullRequestLinkedIssue]?
+  public var stackedOn: [RemotePullRequestLink]?
+  public var stackedBy: [RemotePullRequestLink]?
+  /// Oldest first.
+  public var commits: [RemotePullRequestCommit]?
+  public var unresolvedThreads: Int?
+  public var headRefExists: Bool?
+  /// When the host last showed it, before this look.
+  public var lastVisitedAt: String?
+  /// The project holding the repo; resolving conflicts in a session needs one.
+  public var repoRoot: String?
 
   public var id: String { "\(repo)#\(number)" }
 
@@ -112,6 +159,23 @@ public struct RemotePullRequestDetail: Codable, Hashable, Sendable, Identifiable
     case headSha = "head_sha"
     case additions, deletions
     case changedFiles = "changed_files"
+    case nodeId = "node_id"
+    case authorAvatarUrl = "author_avatar_url"
+    case createdAt = "created_at"
+    case bodyBlocks = "body_blocks"
+    case reactions
+    case lastEditedBy = "last_edited_by"
+    case lastEditedAt = "last_edited_at"
+    case viewerLogin = "viewer_login"
+    case reviewDecision = "review_decision"
+    case reviewers, assignees, participants, labels, commits
+    case linkedIssues = "linked_issues"
+    case stackedOn = "stacked_on"
+    case stackedBy = "stacked_by"
+    case unresolvedThreads = "unresolved_threads"
+    case headRefExists = "head_ref_exists"
+    case lastVisitedAt = "last_visited_at"
+    case repoRoot = "repo_root"
   }
 }
 

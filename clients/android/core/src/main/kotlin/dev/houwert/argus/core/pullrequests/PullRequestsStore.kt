@@ -127,6 +127,72 @@ class PullRequestsStore(private val host: HostStore) {
     }
   }
 
+  /** Close it without merging. */
+  suspend fun close(repo: String, number: Int): Boolean = act(repo, number, "Couldn't close that pull request", StoreEvent.PullRequestAction.Close) {
+    it.request(Methods.GithubClosePullRequest, MethodsTypes.GithubClosePullRequestParams(repo, number.toLong()))
+  }
+
+  // The host captures reopen, ready, delete branch, react and resolve itself, so these track nothing.
+
+  suspend fun reopen(repo: String, number: Int): Boolean = act(repo, number, "Couldn't reopen that pull request") {
+    it.request(Methods.GithubReopenPullRequest, MethodsTypes.GithubReopenPullRequestParams(repo, number.toLong()))
+  }
+
+  suspend fun markReady(repo: String, number: Int): Boolean = act(repo, number, "Couldn't mark that pull request ready for review") {
+    it.request(Methods.GithubReadyPullRequest, MethodsTypes.GithubReadyPullRequestParams(repo, number.toLong()))
+  }
+
+  suspend fun deleteBranch(repo: String, number: Int): Boolean = act(repo, number, "Couldn't delete that branch") {
+    it.request(Methods.GithubDeletePullRequestBranch, MethodsTypes.GithubDeletePullRequestBranchParams(repo, number.toLong()))
+  }
+
+  /** [reacted]: the viewer has that reaction now, so it gets removed. [subjectId] is the PR's node id or a comment's id. */
+  suspend fun toggleReaction(repo: String, number: Int, subjectId: String, content: String, reacted: Boolean): Boolean =
+    act(repo, number, "Couldn't update that reaction") {
+      it.request(
+        Methods.GithubTogglePullRequestReaction,
+        MethodsTypes.GithubTogglePullRequestReactionParams(
+          repo, number.toLong(), subjectId, MethodsTypes.GithubTogglePullRequestReactionParamsContent(content), reacted,
+        ),
+      )
+    }
+
+  /** A session on the head branch with an agent asked to merge the base and resolve; its id. */
+  suspend fun resolveConflicts(repo: String, number: Int): String? {
+    val backend = host.backend ?: return null
+    return try {
+      backend.request(Methods.GithubResolvePullRequestConflicts, MethodsTypes.GithubResolvePullRequestConflictsParams(repo, number.toLong())).sessionId
+    } catch (e: Exception) {
+      fail("Couldn't start a session to resolve the conflicts", e)
+      null
+    }
+  }
+
+  /** Remember this visit, for the next one's "New" divider. Best effort: an older host lacks it. */
+  suspend fun markVisited(repo: String, number: Int) {
+    val backend = host.backend ?: return
+    runCatching { backend.request(Methods.GithubMarkPullRequestVisited, MethodsTypes.GithubMarkPullRequestVisitedParams(repo, number.toLong())) }
+  }
+
+  private suspend fun act(
+    repo: String,
+    number: Int,
+    failure: String,
+    event: StoreEvent.PullRequestAction? = null,
+    call: suspend (dev.houwert.argus.core.backend.HostBackend) -> Unit,
+  ): Boolean {
+    val backend = host.backend ?: return false
+    return try {
+      call(backend)
+      event?.let { host.hooks.track(StoreEvent.PullRequestActed(it)) }
+      loadDetail(repo, number)
+      true
+    } catch (e: Exception) {
+      fail(failure, e)
+      false
+    }
+  }
+
   /** Show it, and send it: a failure the user sees is one worth knowing about. */
   private fun fail(summary: String, error: Throwable) {
     if (HostStore.isQuiet(error)) return

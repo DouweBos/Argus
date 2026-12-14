@@ -15,7 +15,7 @@ public final class PullRequestsStore {
   public internal(set) var loaded = false
   public internal(set) var error: String?
 
-  private unowned let host: HostStore
+  unowned let host: HostStore
 
   public init(host: HostStore) {
     self.host = host
@@ -194,7 +194,7 @@ public final class PullRequestsStore {
 
   /// Show it, and send it — a failure the user sees is one worth knowing
   /// about, scrubbed of anything from their work.
-  private func fail(_ summary: String, _ error: Error) {
+  func fail(_ summary: String, _ error: Error) {
     guard !HostStore.isQuiet(error) else { return }
     self.error = "\(summary) — \(HostStore.describe(error))"
     host.hooks.errorReported(error, "pull_requests")

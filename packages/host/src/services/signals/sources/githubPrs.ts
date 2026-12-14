@@ -62,7 +62,9 @@ function unansweredComments(detail: PullRequestDetail): {
       { author: c.author ?? "someone", body: c.body, url: c.url },
       ...(c.inlineComments ?? []).map((i) => ({
         author: c.author ?? "someone",
-        body: i.body,
+        body: i.path
+          ? `${i.path}${i.line ? `:${i.line}` : ""}\n\n${i.body}`
+          : i.body,
         url: i.url,
       })),
     ])

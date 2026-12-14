@@ -9,6 +9,7 @@ function check(conclusion: PullRequestCheck["conclusion"]): PullRequestCheck {
     name: "ci",
     status: null,
     description: null,
+    isRequired: false,
   };
 }
 

@@ -50,5 +50,5 @@ private fun SessionPullRequestTab(scope: RuntimeTabScope) {
     return
   }
   val store = remember(scope.context.host) { PullRequestsStore(scope.context.host) }
-  PullRequestDetail(store, repo, pr.number.toInt(), scope.context::openExternal)
+  PullRequestDetail(store, scope.context.host, repo, pr.number.toInt())
 }

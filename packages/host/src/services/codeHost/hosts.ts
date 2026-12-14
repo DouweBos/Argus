@@ -5,10 +5,10 @@
  * `../github/sessionPullRequests.ts`, which group repos by host.
  */
 
+import type { PullRequestDetail, ReactionContent } from "./prTypes";
 import type { CodeHostKind, RepoRef } from "./remoteUrl";
 import type { GhIssue } from "../github/issues";
 import type { MergeStrategy } from "../github/prActions";
-import type { PullRequestDetail } from "../github/prDetail";
 import type { PullRequestReview } from "../github/prReview";
 import type { PrSnapshot } from "../github/prWatch/snapshot";
 import { execFile } from "node:child_process";
@@ -24,6 +24,12 @@ import {
   ghPrRetarget,
 } from "../github/prActions";
 import { getPullRequestDetail, getPullRequestDiff } from "../github/prDetail";
+import {
+  ghPrDeleteBranch,
+  ghPrReady,
+  ghPrReopen,
+  ghToggleReaction,
+} from "../github/prLifecycle";
 import { ghPrReview } from "../github/prReview";
 import { failedLogExcerpt, fetchPrSnapshot } from "../github/prWatch/fetch";
 import { gitlabJobLogExcerpt } from "../gitlab/jobs";
@@ -37,6 +43,12 @@ import {
   retargetMergeRequest,
 } from "../gitlab/mrActions";
 import { getMergeRequestDetail, getMergeRequestDiff } from "../gitlab/mrDetail";
+import {
+  deleteMergeRequestBranch,
+  readyMergeRequest,
+  reopenMergeRequest,
+  toggleMergeRequestAward,
+} from "../gitlab/mrLifecycle";
 import { reviewMergeRequest } from "../gitlab/mrReview";
 import { fetchMrSnapshot, gitlabBranchChecksClean } from "../gitlab/mrWatch";
 
@@ -79,6 +91,18 @@ export interface CodeHost {
     strategy: MergeStrategy,
   ) => Promise<void>;
   close: (ref: RepoRef, number: number) => Promise<void>;
+  reopen: (ref: RepoRef, number: number) => Promise<void>;
+  /** Out of draft. */
+  ready: (ref: RepoRef, number: number) => Promise<void>;
+  /** The head branch, off the remote it lives on. */
+  deleteBranch: (ref: RepoRef, number: number) => Promise<void>;
+  /** Adds the viewer's reaction to the PR or a comment, or removes it when `reacted`. */
+  react: (
+    ref: RepoRef,
+    subjectId: string,
+    content: ReactionContent,
+    reacted: boolean,
+  ) => Promise<void>;
   /** Point it at a different base branch; `cwd` is a checkout of `ref`. */
   retarget: (
     ref: RepoRef,
@@ -139,6 +163,23 @@ export const githubHost: CodeHost = {
   merge: (ref, number, strategy) =>
     ghPrMerge({ ...halves(ref), number, strategy }),
   close: (ref, number) => ghPrClose({ ...halves(ref), number }),
+  reopen: (ref, number) => {
+    const { owner, repo } = halves(ref);
+
+    return ghPrReopen(owner, repo, number);
+  },
+  ready: (ref, number) => {
+    const { owner, repo } = halves(ref);
+
+    return ghPrReady(owner, repo, number);
+  },
+  deleteBranch: (ref, number) => {
+    const { owner, repo } = halves(ref);
+
+    return ghPrDeleteBranch(owner, repo, number);
+  },
+  react: (_ref, subjectId, content, reacted) =>
+    ghToggleReaction(subjectId, content, reacted),
   retarget: (_ref, cwd, number, base) => ghPrRetarget(cwd, number, base),
   mergeInCheckout: (_ref, cwd, number, strategy) =>
     ghPrMergeInCheckout(cwd, number, strategy),
@@ -184,6 +225,10 @@ export const gitlabHost: CodeHost = {
   headRef: (number) => `merge-requests/${number}/head`,
   merge: mergeMergeRequest,
   close: closeMergeRequest,
+  reopen: reopenMergeRequest,
+  ready: readyMergeRequest,
+  deleteBranch: deleteMergeRequestBranch,
+  react: toggleMergeRequestAward,
   retarget: (ref, _cwd, number, base) =>
     retargetMergeRequest(ref, number, base),
   mergeInCheckout: (ref, _cwd, number, strategy) =>

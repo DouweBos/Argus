@@ -186,6 +186,14 @@ import {
   startClone,
 } from "../clone/jobs";
 import {
+  deletePullRequestBranch,
+  markPullRequestVisited,
+  readyPullRequest,
+  reopenPullRequest,
+  resolvePullRequestConflicts,
+  togglePullRequestReaction,
+} from "../codeHost/prDetailActions";
+import {
   CommandParamsError,
   getCommand,
   invokeCommand,
@@ -467,7 +475,9 @@ import {
   remotePullRequest,
   remotePullRequests,
   remotePullRequestViewedFiles,
+  remoteTarget,
   setRemotePullRequestFileViewed,
+  closeRemotePullRequest,
 } from "./githubRemote";
 import { hostFeatures } from "./hostFeatures";
 import { hostLabelForAgent } from "./huddle";
@@ -3619,6 +3629,59 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     await control(() =>
       reviewRemotePullRequest(repo, number, { event, body, comments }),
     );
+
+    return { accepted: true };
+  },
+  "github.close_pull_request": async (params) => {
+    const { repo, number } = parse("github.close_pull_request", params);
+
+    return await control(() => closeRemotePullRequest(repo, number));
+  },
+  "github.reopen_pull_request": async (params) => {
+    const { repo, number } = parse("github.reopen_pull_request", params);
+    await control(() => reopenPullRequest(remoteTarget(repo, number)));
+
+    return { accepted: true };
+  },
+  "github.ready_pull_request": async (params) => {
+    const { repo, number } = parse("github.ready_pull_request", params);
+    await control(() => readyPullRequest(remoteTarget(repo, number)));
+
+    return { accepted: true };
+  },
+  "github.delete_pull_request_branch": async (params) => {
+    const { repo, number } = parse("github.delete_pull_request_branch", params);
+    await control(() => deletePullRequestBranch(remoteTarget(repo, number)));
+
+    return { accepted: true };
+  },
+  "github.toggle_pull_request_reaction": async (params) => {
+    const p = parse("github.toggle_pull_request_reaction", params);
+    await control(() =>
+      togglePullRequestReaction({
+        ...remoteTarget(p.repo, p.number),
+        subjectId: p.subject_id,
+        content: p.content,
+        reacted: p.reacted,
+      }),
+    );
+
+    return { accepted: true };
+  },
+  "github.resolve_pull_request_conflicts": async (params) => {
+    const { repo, number } = parse(
+      "github.resolve_pull_request_conflicts",
+      params,
+    );
+    const { sessionId } = await control(() =>
+      resolvePullRequestConflicts(remoteTarget(repo, number)),
+    );
+
+    return { session_id: sessionId };
+  },
+  "github.mark_pull_request_visited": async (params) => {
+    const { repo, number } = parse("github.mark_pull_request_visited", params);
+    markPullRequestVisited(remoteTarget(repo, number));
 
     return { accepted: true };
   },

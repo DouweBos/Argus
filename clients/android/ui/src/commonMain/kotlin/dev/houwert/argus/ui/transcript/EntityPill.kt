@@ -16,6 +16,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.foundation.layout.fillMaxSize
 import dev.houwert.argus.core.routing.EntityLink
+import dev.houwert.argus.kit.protocol.generated.SessionPullRequestState
+import dev.houwert.argus.ui.components.color
+import dev.houwert.argus.ui.components.icon
 import dev.houwert.argus.ui.icons.Icon as Icons
 import dev.houwert.argus.ui.theme.ArgusColors
 import dev.houwert.argus.ui.theme.ArgusTheme
@@ -45,14 +48,24 @@ val EntityLink.Kind.icon: ImageVector
     EntityLink.Kind.Screen -> Icons.link
   }
 
-/** Pills' glyphs, for any `Text` showing inline markdown. */
+/** Pills' glyphs, for any `Text` showing inline markdown. A pull request with a `?state=` gets GitHub's state glyph. */
 val entityPillContent: Map<String, InlineTextContent> = EntityLink.Kind.entries.associate { kind ->
   pillId(kind) to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
     Icon(kind.icon, null, Modifier.fillMaxSize(), tint = ArgusTheme.colors.accent)
   }
+} + EntityLink.PULL_REQUEST_STATES.associate { raw ->
+  val state = SessionPullRequestState(raw)
+  pullRequestPillId(raw) to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
+    Icon(state.icon(), null, Modifier.fillMaxSize(), tint = state.color(ArgusTheme.colors))
+  }
 }
 
 private fun pillId(kind: EntityLink.Kind) = "argus-pill:${kind.name}"
+
+private fun pullRequestPillId(state: String) = "argus-pill:PullRequest:$state"
+
+/** The glyph a link's pill draws, by kind, and by state for a pull request. */
+internal fun pillId(link: EntityLink): String = link.pullRequestState?.let(::pullRequestPillId) ?: pillId(link.kind)
 
 private const val PAD = "\u202F"
 /** A pill's leading pad, glyph and pad; its trailing pad is one more. */
@@ -84,7 +97,7 @@ internal object EntityPills {
         if (i in trails) append(PAD)
         leads[i]?.let { link ->
           append(PAD)
-          appendInlineContent(pillId(link.kind), "\uFFFC")
+          appendInlineContent(pillId(link), "\uFFFC")
           append(PAD)
         }
         if (i < text.length) append(text[i])

@@ -17,9 +17,15 @@ data class EntityLink(
   /** The ids a card-kind link names; null for any other link. */
   val reference: EntityReference? get() = ArgusRoute.parse(path)?.let { EntityReference.of(path, it) }
 
+  /** A pull request link's `?state=` (`open`, `draft`, `merged`, `closed`), for its pill's icon; null otherwise. */
+  val pullRequestState: String?
+    get() = if (kind != Kind.PullRequest) null else splitPath(path).second["state"]?.lowercase()?.takeIf { it in PULL_REQUEST_STATES }
+
   companion object {
     /** Most cards drawn under one message; the rest are counted. */
     const val MAX_REFERENCE_CARDS = 6
+
+    val PULL_REQUEST_STATES = listOf("open", "draft", "merged", "closed")
 
     /** Null for anything but an `argus://` link to a route. */
     fun parse(url: String): EntityLink? {

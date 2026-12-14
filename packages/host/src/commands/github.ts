@@ -1,4 +1,12 @@
 import {
+  deletePullRequestBranch,
+  markPullRequestVisited,
+  readyPullRequest,
+  reopenPullRequest,
+  resolvePullRequestConflicts,
+  togglePullRequestReaction,
+} from "../services/codeHost/prDetailActions";
+import {
   closePullRequest,
   commentOnPullRequest,
   createPullRequest,
@@ -30,5 +38,17 @@ export function registerGithubCommands(): void {
   defineTypedCommand("gh_pr_comment", (p) => commentOnPullRequest(p));
   defineTypedCommand("gh_pr_merge", (p) => mergePullRequest(p));
   defineTypedCommand("gh_pr_close", (p) => closePullRequest(p));
+  defineTypedCommand("gh_pr_reopen", (p) => reopenPullRequest(p));
+  defineTypedCommand("gh_pr_ready", (p) => readyPullRequest(p));
+  defineTypedCommand("gh_pr_delete_branch", (p) => deletePullRequestBranch(p));
+  defineTypedCommand("gh_pr_toggle_reaction", (p) =>
+    togglePullRequestReaction(p),
+  );
+  defineTypedCommand("gh_pr_resolve_conflicts", (p) =>
+    resolvePullRequestConflicts(p),
+  );
+  defineTypedCommand("mark_pull_request_visited", (p) => {
+    markPullRequestVisited(p);
+  });
   defineTypedCommand("gh_list_issues", (p) => listIssues(p.repoRoot));
 }

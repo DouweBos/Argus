@@ -154,9 +154,11 @@ describe("mrDetail", () => {
       },
     ]);
     expect(comments.map((c) => c.kind)).toEqual(["issue", "review"]);
-    expect(comments[1]?.inlineComments?.[0]?.body).toBe(
-      "a.ts:4\n\nrename this",
-    );
+    expect(comments[1]?.inlineComments?.[0]).toMatchObject({
+      body: "rename this",
+      path: "a.ts",
+      line: 4,
+    });
   });
 
   it("rebuilds a git diff from GitLab's per-file hunks", () => {

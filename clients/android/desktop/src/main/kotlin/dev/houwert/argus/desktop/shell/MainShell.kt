@@ -1,5 +1,6 @@
 package dev.houwert.argus.desktop.shell
 
+import dev.houwert.argus.app.screens.git.LocalPullRequestDesktop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,7 @@ fun MainShell(model: DesktopModel, status: @Composable () -> Unit) {
   CompositionLocalProvider(
     LocalAppStore provides model.app,
     LocalRouter provides model.router,
+    LocalPullRequestDesktop provides true,
     LocalTeammateThreadOpened provides { DesktopTelemetry.capture(DesktopTelemetryEvent.TeammateThreadOpened(it.rawValue)) },
     LocalOpenEntityLink provides { link ->
       ArgusRoute.parse(link.path)?.let {

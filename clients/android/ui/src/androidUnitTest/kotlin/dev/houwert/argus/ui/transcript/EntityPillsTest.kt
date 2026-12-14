@@ -40,4 +40,15 @@ class EntityPillsTest {
     link.linkInteractionListener?.onClick(link)
     assertEquals(EntityLink.Kind.Teammate, opened.single().kind)
   }
+
+  @Test
+  fun pullRequestPillsDrawTheirStateGlyph() {
+    val merged = EntityLink.parse("argus://pull-requests/acme/web/12?state=merged")!!
+    assertEquals("argus-pill:PullRequest:merged", pillId(merged))
+    assertEquals(true, pillId(merged) in entityPillContent)
+    // No state: today's pull request glyph.
+    assertEquals("argus-pill:PullRequest", pillId(EntityLink.parse("argus://pull-requests/acme/web/12")!!))
+    val text = annotate("See [#12](argus://pull-requests/acme/web/12?state=draft)")!!
+    assertEquals("argus-pill:PullRequest:draft", text.getStringAnnotations(0, text.length).single { it.tag.startsWith("androidx.compose.foundation.text.inlineContent") }.item)
+  }
 }

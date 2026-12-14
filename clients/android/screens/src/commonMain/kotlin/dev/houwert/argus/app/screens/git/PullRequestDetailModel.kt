@@ -1,0 +1,165 @@
+package dev.houwert.argus.app.screens.git
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.platform.LocalUriHandler
+import dev.houwert.argus.core.pullrequests.PullRequestTimelineFilter
+import dev.houwert.argus.core.pullrequests.PullRequestsStore
+import dev.houwert.argus.core.pullrequests.RemoteMergeStrategy
+import dev.houwert.argus.core.routing.EntityLink
+import dev.houwert.argus.core.stores.HostStore
+import dev.houwert.argus.core.stores.createSession
+import dev.houwert.argus.kit.protocol.generated.RemotePullRequestDetail
+import dev.houwert.argus.ui.components.PullRequestLabels
+import dev.houwert.argus.ui.transcript.LocalOpenEntityLink
+import androidx.compose.foundation.ScrollState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** Set by Argus for Windows/Linux: two columns from 900dp, the compact chip row below, and Check out in a session. */
+val LocalPullRequestDesktop = staticCompositionLocalOf { false }
+
+enum class PullRequestTab(val label: String) { Overview("Overview"), Guide("Guide"), Commits("Commits"), Checks("Checks"), Files("Files") }
+
+/** A lifecycle action waiting on its confirmation, which names the code host. */
+sealed interface PullRequestPrompt {
+  data object Ready : PullRequestPrompt
+  data object Close : PullRequestPrompt
+  data object Reopen : PullRequestPrompt
+  data object DeleteBranch : PullRequestPrompt
+  data class Merge(val strategy: RemoteMergeStrategy) : PullRequestPrompt
+}
+
+/**
+ * One pull request screen's state and actions: the tab, the comment filter and draft, the pinned
+ * last visit, pending confirmations and where to scroll.
+ */
+class PullRequestDetailModel(
+  val store: PullRequestsStore,
+  private val host: HostStore,
+  val repo: String,
+  val number: Int,
+  private val scope: CoroutineScope,
+  private val openUrl: (String) -> Unit,
+) {
+  var tab by mutableStateOf(PullRequestTab.Overview)
+  var filter by mutableStateOf(PullRequestTimelineFilter.All)
+  var draft by mutableStateOf("")
+  var busy by mutableStateOf(false)
+  var prompt by mutableStateOf<PullRequestPrompt?>(null)
+
+  /** The `last_visited_at` of this screen's first load, kept for its life so refreshes never move the divider. */
+  var pinnedVisit by mutableStateOf<String?>(null)
+    private set
+  var pinned by mutableStateOf(false)
+    private set
+
+  /** Load; the first success pins the last visit and records this one. */
+  suspend fun load() {
+    val detail = store.loadDetail(repo, number) ?: return
+    if (pinned) return
+    pinnedVisit = detail.lastVisitedAt
+    pinned = true
+    store.markVisited(repo, number)
+  }
+
+  fun open(url: String) = openUrl(url)
+
+  fun openPullRequest(repo: String, number: Int) = openUrl("argus://pull-requests/$repo/$number")
+
+  fun quote(body: String) {
+    val quoted = body.trim().lines().joinToString("\n") { "> $it" }
+    draft = if (draft.isBlank()) "$quoted\n\n" else "${draft.trimEnd()}\n\n$quoted\n\n"
+  }
+
+  fun comment() = run {
+    if (store.comment(repo, number, draft.trim())) draft = ""
+  }
+
+  fun react(subjectId: String?, content: String, reacted: Boolean) {
+    subjectId ?: return
+    scope.launch { store.toggleReaction(repo, number, subjectId, content, reacted) }
+  }
+
+  fun confirm(prompt: PullRequestPrompt) = run {
+    when (prompt) {
+      PullRequestPrompt.Ready -> store.markReady(repo, number)
+      PullRequestPrompt.Close -> store.close(repo, number)
+      PullRequestPrompt.Reopen -> store.reopen(repo, number)
+      PullRequestPrompt.DeleteBranch -> store.deleteBranch(repo, number)
+      is PullRequestPrompt.Merge -> store.merge(repo, number, prompt.strategy)
+    }
+  }
+
+  /** Start a session on the head branch whose agent merges the base and resolves, and go to it. */
+  fun resolveConflicts() = run {
+    store.resolveConflicts(repo, number)?.let { openUrl("argus://sessions/$it") }
+  }
+
+  fun checkOut(detail: RemotePullRequestDetail) = run {
+    val root = detail.repoRoot ?: return@run
+    host.createSession(root, detail.headRef, detail.title, useExistingBranch = true)?.let { openUrl("argus://sessions/${it.id}") }
+  }
+
+  private fun run(block: suspend () -> Unit) {
+    if (busy) return
+    busy = true
+    scope.launch {
+      try {
+        block()
+      } finally {
+        busy = false
+      }
+    }
+  }
+
+  // Scrolling to the Comments header and the New divider.
+
+  private var content: LayoutCoordinates? = null
+  private val targets = mutableStateMapOf<String, LayoutCoordinates>()
+  var scroll: ScrollState? = null
+
+  fun placeContent(coordinates: LayoutCoordinates) {
+    content = coordinates
+  }
+
+  fun place(target: String, coordinates: LayoutCoordinates) {
+    targets[target] = coordinates
+  }
+
+  fun scrollTo(target: String) {
+    val root = content ?: return
+    val node = targets[target]?.takeIf { it.isAttached } ?: return
+    val y = root.localPositionOf(node, Offset.Zero).y.toInt()
+    scope.launch { scroll?.animateScrollTo(y.coerceAtLeast(0)) }
+  }
+
+  companion object {
+    const val COMMENTS = "comments"
+    const val NEW = "new"
+
+    /** "GitHub" or "GitLab", as confirmations name it. */
+    fun hostName(detail: RemotePullRequestDetail) = PullRequestLabels.host(detail.url)
+  }
+}
+
+@Composable
+fun rememberPullRequestDetailModel(store: PullRequestsStore, host: HostStore, repo: String, number: Int): PullRequestDetailModel {
+  val scope = rememberCoroutineScope()
+  val openEntity = LocalOpenEntityLink.current
+  val uri = LocalUriHandler.current
+  return remember(store, repo, number) {
+    PullRequestDetailModel(store, host, repo, number, scope) { url ->
+      val link = EntityLink.parse(url)
+      if (link != null && openEntity != null) openEntity(link) else runCatching { uri.openUri(url) }
+    }
+  }
+}

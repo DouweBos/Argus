@@ -951,6 +951,17 @@ export interface EventMap {
     paths_bucket: "0" | "1" | "2-5" | "6+";
     freed_bucket: "<1gb" | "0" | "1-10gb" | "10-100gb" | "100gb+";
   };
+  /** A lifecycle action from a pull request's screen, on any client: the host does the work. */
+  pull_request_detail_acted: {
+    action:
+      | "delete_branch"
+      | "react"
+      | "ready_for_review"
+      | "reopen"
+      | "resolve_in_session";
+    host: "github" | "gitlab";
+    success: boolean;
+  };
   pull_request_reviewed: {
     event: "approve" | "comment" | "request_changes";
     host: "github" | "gitlab";

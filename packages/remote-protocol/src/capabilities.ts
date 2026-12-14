@@ -500,6 +500,14 @@ export const REMOTE_METHODS = {
   /** Ticks GitHub's Viewed box as you. */
   "github.set_pull_request_file_viewed": "control",
   "github.review_pull_request": "control",
+  "github.close_pull_request": "control",
+  "github.reopen_pull_request": "control",
+  "github.ready_pull_request": "control",
+  "github.delete_pull_request_branch": "control",
+  "github.toggle_pull_request_reaction": "control",
+  "github.resolve_pull_request_conflicts": "control",
+  // Bookkeeping for the "New" divider: looking is what a monitor does.
+  "github.mark_pull_request_visited": "monitor",
   /** Review guides. Reading one is monitor; writing one or asking about a
    *  stop runs Claude on the computer's account. */
   "review_guides.get": "monitor",

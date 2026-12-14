@@ -1,4 +1,13 @@
 import type { Equal, Expect } from "./typeEquality";
+import type {
+  PullRequestLink as HostPullRequestLink,
+  PullRequestLinkedIssue as HostPullRequestLinkedIssue,
+  PullRequestPerson as HostPullRequestPerson,
+  PullRequestReaction as HostPullRequestReaction,
+  PullRequestReviewer as HostPullRequestReviewer,
+  PullRequestTextBlock as HostPullRequestTextBlock,
+  ReactionContent as HostReactionContent,
+} from "../services/codeHost/prTypes";
 import type { GhIssue as HostGhIssue } from "../services/github/issues";
 import type { MergeStrategy as HostMergeStrategy } from "../services/github/prActions";
 import type { ghPrCreate } from "../services/github/prActions";
@@ -30,6 +39,13 @@ import type {
   PullRequestFile,
   PullRequestMergeStrategy,
   PullRequestReason,
+  PullRequestLink,
+  PullRequestLinkedIssue,
+  PullRequestPerson,
+  PullRequestReaction,
+  PullRequestReviewer,
+  PullRequestTextBlock,
+  ReactionContent,
 } from "@argus/remote-protocol";
 
 export type GithubModelChecks = [
@@ -46,4 +62,11 @@ export type GithubModelChecks = [
   Expect<Equal<PullRequestMergeStrategy, HostMergeStrategy>>,
   Expect<Equal<CreatedPullRequest, Awaited<ReturnType<typeof ghPrCreate>>>>,
   Expect<Equal<GhIssue, HostGhIssue>>,
+  Expect<Equal<ReactionContent, HostReactionContent>>,
+  Expect<Equal<PullRequestReaction, HostPullRequestReaction>>,
+  Expect<Equal<PullRequestTextBlock, HostPullRequestTextBlock>>,
+  Expect<Equal<PullRequestPerson, HostPullRequestPerson>>,
+  Expect<Equal<PullRequestReviewer, HostPullRequestReviewer>>,
+  Expect<Equal<PullRequestLink, HostPullRequestLink>>,
+  Expect<Equal<PullRequestLinkedIssue, HostPullRequestLinkedIssue>>,
 ];

@@ -1,3 +1,4 @@
+import ArgusCore
 import ArgusUI
 import GroveKit
 import GroveUIKit
@@ -12,8 +13,8 @@ struct PullRequestDetailScreen: View {
   let number: Int
   /// In a side panel tab: the actions sit in the view, not the window's toolbar or title.
   var embedded = false
-  /// The gallery opens a tab other than the conversation.
-  var initialTab: PullRequestDetailTab = .conversation
+  /// The gallery opens a tab other than the Overview.
+  var initialTab: PullRequestDetailTab = .overview
   /// On `/pull-requests/…/guide`: the Guide tab is the route's, so back and deep links reach it.
   var showsGuide = false
   @State private var model: PullRequestDetailModel?
@@ -26,7 +27,7 @@ struct PullRequestDetailScreen: View {
         ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
-    .modifier(PullRequestLoadingTitle(number: number, embedded: embedded))
+    .modifier(PullRequestLoadingTitle(repo: repo, number: number, embedded: embedded))
     .task(id: "\(repo)#\(number)") {
       let model = PullRequestDetailModel(repo: repo, number: number, store: store, pullRequests: desktop.pullRequests)
       self.model = model
@@ -52,7 +53,7 @@ private struct PullRequestDetailContent: View {
   }
 
   /// The route decides the Guide tab; the rest are this view's own.
-  private var shown: PullRequestDetailTab { showsGuide ? .guide : tab == .guide && !embedded ? .conversation : tab }
+  private var shown: PullRequestDetailTab { showsGuide ? .guide : tab == .guide && !embedded ? .overview : tab }
 
   var body: some View {
     Group {
@@ -113,7 +114,7 @@ private struct PullRequestDetailContent: View {
     let passed = detail.checks.filter { PullRequestCheckTone($0) == .success }.count
     let failing = detail.checks.contains { PullRequestCheckTone($0) == .danger }
     let tabs = [
-      GitPillTab(id: PullRequestDetailTab.conversation, title: "Conversation", symbol: "bubble.left.and.bubble.right",
+      GitPillTab(id: PullRequestDetailTab.overview, title: "Overview", symbol: "text.alignleft",
                  badge: detail.comments.count),
       GitPillTab(id: .guide, title: "Guide", symbol: Icon.guide),
       GitPillTab(id: .commits, title: "Commits", symbol: "smallcircle.filled.circle", badge: Int(detail.commits)),
@@ -129,8 +130,10 @@ private struct PullRequestDetailContent: View {
   @ViewBuilder
   private func tabContent(_ detail: ArgusProtocol.PullRequestDetail) -> some View {
     switch shown {
-    case .conversation:
-      PullRequestConversation(detail: detail, model: model)
+    case .overview:
+      PullRequestOverviewTab(
+        detail: detail, model: model, openChecks: { select(.checks) }, merge: { merging = true },
+        close: { confirmingClose = true })
     case .guide:
       ReviewGuideScreen(
         target: .pullRequest(repo: model.repo, number: model.number, headSha: detail.commitList.last?.oid))
@@ -188,15 +191,16 @@ private struct PullRequestDetailContent: View {
   }
 }
 
-enum PullRequestDetailTab: Hashable { case conversation, guide, commits, checks, files }
+enum PullRequestDetailTab: Hashable { case overview, guide, commits, checks, files }
 
-/// "#123" in the window's title until the pull request loads, unless it's in a panel.
+/// "repo #123" in the window's title, unless it's in a panel; the title itself shows only in the header.
 private struct PullRequestLoadingTitle: ViewModifier {
+  let repo: String
   let number: Int
   let embedded: Bool
 
   func body(content: Content) -> some View {
-    if embedded { content } else { content.navigationTitle(PullRequestLabels.ref(number: number, url: nil)) }
+    if embedded { content } else { content.navigationTitle(PullRequestLabels.windowTitle(repo: repo, number: number, url: nil)) }
   }
 }
 
@@ -211,14 +215,14 @@ private struct PullRequestWindowChrome<Actions: View>: ViewModifier {
       content
     } else {
       content
-        .navigationTitle(detail.title)
-        .navigationSubtitle("\(detail.repoNameWithOwner) \(PullRequestLabels.ref(number: Int(detail.number), url: detail.url))")
+        .navigationTitle(
+          PullRequestLabels.windowTitle(repo: detail.repoNameWithOwner, number: Int(detail.number), url: detail.url))
         .toolbar { ToolbarItemGroup { actions() } }
     }
   }
 }
 
-/// Title, state, who, where, and the size of it.
+/// State and title, then one meta line: who, where, when, and the size of it.
 private struct PullRequestHeader: View {
   @Environment(\.theme) private var theme
   let detail: ArgusProtocol.PullRequestDetail
@@ -229,24 +233,19 @@ private struct PullRequestHeader: View {
         GitToneBadge(label: state.label, tone: state.tone, symbol: state.symbol)
         Text(detail.title).font(.scaled(.title3).weight(.semibold)).textSelection(.enabled)
       }
-      HStack(spacing: 8) {
-        Text(detail.author.map { "\($0) wants to merge" } ?? "Wants to merge").foregroundStyle(.secondary)
+      HStack(spacing: 6) {
+        let author = PullRequestOverview(detail).author
+        PersonAvatar(author, size: 16)
+        Text(author?.login ?? "Someone").fontWeight(.semibold)
         branch(detail.headRefName)
         Image(systemName: "arrow.right").foregroundStyle(.secondary).font(.scaled(.caption))
         branch(detail.baseRefName)
-        Text("· opened \(PullRequestLabels.relative(detail.createdAt))").foregroundStyle(.secondary)
+        Text("· opened \(PullRequestLabels.relative(detail.createdAt)) ·").foregroundStyle(.secondary)
+        DiffStatsLabel(stats: DiffStats(additions: Int(detail.additions), deletions: Int(detail.deletions)))
+        PullRequestSizeBar(additions: Int(detail.additions), deletions: Int(detail.deletions))
       }
       .font(.scaled(size: 12))
-      HStack(spacing: 10) {
-        DiffStatsLabel(stats: DiffStats(additions: Int(detail.additions), deletions: Int(detail.deletions)))
-        Text("\(Int(detail.changedFiles)) files · \(Int(detail.commits)) commits").font(.scaled(size: 11))
-          .foregroundStyle(.secondary)
-        ForEach(detail.labels, id: \.self) { GitToneBadge(label: $0, tone: .muted, symbol: "tag") }
-        if detail.mergeable == "CONFLICTING", !detail.merged {
-          Label("Conflicts with \(detail.baseRefName)", systemImage: "exclamationmark.triangle")
-            .font(.scaled(size: 11)).foregroundStyle(theme.warning)
-        }
-      }
+      .lineLimit(1)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, 16)
@@ -254,7 +253,7 @@ private struct PullRequestHeader: View {
   }
 
   private func branch(_ name: String) -> some View {
-    GitBranchLabel(name: name, kind: .remoteBranch, maxNameWidth: 260).help(name)
+    GitBranchLabel(name: name, kind: .remoteBranch, maxNameWidth: 220).help(name)
   }
 
   private var state: (label: String, tone: Tone, symbol: String) {

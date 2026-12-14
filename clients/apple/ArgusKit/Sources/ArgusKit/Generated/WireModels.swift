@@ -11369,6 +11369,9 @@ extension ArgusProtocol {
     public var bodyHtml: String
     public var createdAt: String
     public var id: String
+    public var path: String?
+    public var line: Double?
+    public var isResolved: Bool
     public var url: String
 
     enum CodingKeys: String, CodingKey {
@@ -11376,14 +11379,20 @@ extension ArgusProtocol {
       case bodyHtml = "bodyHtml"
       case createdAt = "createdAt"
       case id = "id"
+      case path = "path"
+      case line = "line"
+      case isResolved = "isResolved"
       case url = "url"
     }
 
-    public init(body: String, bodyHtml: String, createdAt: String, id: String, url: String) {
+    public init(body: String, bodyHtml: String, createdAt: String, id: String, path: String? = nil, line: Double? = nil, isResolved: Bool, url: String) {
       self.body = body
       self.bodyHtml = bodyHtml
       self.createdAt = createdAt
       self.id = id
+      self.path = path
+      self.line = line
+      self.isResolved = isResolved
       self.url = url
     }
 
@@ -11393,6 +11402,9 @@ extension ArgusProtocol {
       try c.encode(bodyHtml, forKey: .bodyHtml)
       try c.encode(createdAt, forKey: .createdAt)
       try c.encode(id, forKey: .id)
+      try c.encode(path, forKey: .path)
+      try c.encode(line, forKey: .line)
+      try c.encode(isResolved, forKey: .isResolved)
       try c.encode(url, forKey: .url)
     }
   }
@@ -15626,6 +15638,7 @@ extension ArgusProtocol {
     public var name: String
     public var status: CheckStatus?
     public var description: String?
+    public var isRequired: Bool
 
     enum CodingKeys: String, CodingKey {
       case conclusion = "conclusion"
@@ -15633,14 +15646,16 @@ extension ArgusProtocol {
       case name = "name"
       case status = "status"
       case description = "description"
+      case isRequired = "isRequired"
     }
 
-    public init(conclusion: CheckConclusion? = nil, detailsUrl: String? = nil, name: String, status: CheckStatus? = nil, description: String? = nil) {
+    public init(conclusion: CheckConclusion? = nil, detailsUrl: String? = nil, name: String, status: CheckStatus? = nil, description: String? = nil, isRequired: Bool) {
       self.conclusion = conclusion
       self.detailsUrl = detailsUrl
       self.name = name
       self.status = status
       self.description = description
+      self.isRequired = isRequired
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -15650,6 +15665,7 @@ extension ArgusProtocol {
       try c.encode(name, forKey: .name)
       try c.encode(status, forKey: .status)
       try c.encode(description, forKey: .description)
+      try c.encode(isRequired, forKey: .isRequired)
     }
   }
 
@@ -15679,6 +15695,11 @@ extension ArgusProtocol {
     public var kind: PullRequestCommentKind
     public var reviewState: String?
     public var url: String
+    public var bodyBlocks: [PullRequestTextBlock]
+    public var reactions: [PullRequestReaction]
+    public var isAuthor: Bool
+    public var lastEditedBy: String?
+    public var lastEditedAt: String?
 
     enum CodingKeys: String, CodingKey {
       case author = "author"
@@ -15691,9 +15712,14 @@ extension ArgusProtocol {
       case kind = "kind"
       case reviewState = "reviewState"
       case url = "url"
+      case bodyBlocks = "bodyBlocks"
+      case reactions = "reactions"
+      case isAuthor = "isAuthor"
+      case lastEditedBy = "lastEditedBy"
+      case lastEditedAt = "lastEditedAt"
     }
 
-    public init(author: String? = nil, authorAvatarUrl: String? = nil, body: String, bodyHtml: String, createdAt: String, id: String, inlineComments: [InlineReviewComment]? = nil, kind: PullRequestCommentKind, reviewState: String? = nil, url: String) {
+    public init(author: String? = nil, authorAvatarUrl: String? = nil, body: String, bodyHtml: String, createdAt: String, id: String, inlineComments: [InlineReviewComment]? = nil, kind: PullRequestCommentKind, reviewState: String? = nil, url: String, bodyBlocks: [PullRequestTextBlock], reactions: [PullRequestReaction], isAuthor: Bool, lastEditedBy: String? = nil, lastEditedAt: String? = nil) {
       self.author = author
       self.authorAvatarUrl = authorAvatarUrl
       self.body = body
@@ -15704,6 +15730,11 @@ extension ArgusProtocol {
       self.kind = kind
       self.reviewState = reviewState
       self.url = url
+      self.bodyBlocks = bodyBlocks
+      self.reactions = reactions
+      self.isAuthor = isAuthor
+      self.lastEditedBy = lastEditedBy
+      self.lastEditedAt = lastEditedAt
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -15718,6 +15749,11 @@ extension ArgusProtocol {
       try c.encode(kind, forKey: .kind)
       try c.encodeIfPresent(reviewState, forKey: .reviewState)
       try c.encode(url, forKey: .url)
+      try c.encode(bodyBlocks, forKey: .bodyBlocks)
+      try c.encode(reactions, forKey: .reactions)
+      try c.encode(isAuthor, forKey: .isAuthor)
+      try c.encode(lastEditedBy, forKey: .lastEditedBy)
+      try c.encode(lastEditedAt, forKey: .lastEditedAt)
     }
   }
 
@@ -15767,6 +15803,7 @@ extension ArgusProtocol {
   }
 
   public struct PullRequestDetail: Codable, Sendable {
+    public var nodeId: String
     public var additions: Double
     public var author: String?
     public var authorAvatarUrl: String?
@@ -15793,8 +15830,25 @@ extension ArgusProtocol {
     public var title: String
     public var updatedAt: String
     public var url: String
+    public var bodyBlocks: [PullRequestTextBlock]
+    public var reactions: [PullRequestReaction]
+    public var lastEditedBy: String?
+    public var lastEditedAt: String?
+    public var viewerLogin: String?
+    public var reviewDecision: String?
+    public var reviewers: [PullRequestReviewer]
+    public var assignees: [PullRequestPerson]
+    public var participants: [PullRequestPerson]
+    public var linkedIssues: [PullRequestLinkedIssue]
+    public var stackedOn: [PullRequestLink]
+    public var stackedBy: [PullRequestLink]
+    public var unresolvedThreads: Double
+    public var headRefExists: Bool
+    public var lastVisitedAt: String?
+    public var repoRoot: String?
 
     enum CodingKeys: String, CodingKey {
+      case nodeId = "nodeId"
       case additions = "additions"
       case author = "author"
       case authorAvatarUrl = "authorAvatarUrl"
@@ -15821,9 +15875,26 @@ extension ArgusProtocol {
       case title = "title"
       case updatedAt = "updatedAt"
       case url = "url"
+      case bodyBlocks = "bodyBlocks"
+      case reactions = "reactions"
+      case lastEditedBy = "lastEditedBy"
+      case lastEditedAt = "lastEditedAt"
+      case viewerLogin = "viewerLogin"
+      case reviewDecision = "reviewDecision"
+      case reviewers = "reviewers"
+      case assignees = "assignees"
+      case participants = "participants"
+      case linkedIssues = "linkedIssues"
+      case stackedOn = "stackedOn"
+      case stackedBy = "stackedBy"
+      case unresolvedThreads = "unresolvedThreads"
+      case headRefExists = "headRefExists"
+      case lastVisitedAt = "lastVisitedAt"
+      case repoRoot = "repoRoot"
     }
 
-    public init(additions: Double, author: String? = nil, authorAvatarUrl: String? = nil, baseRefName: String, body: String, bodyHtml: String, changedFiles: Double, checks: [PullRequestCheck], comments: [PullRequestComment], commitList: [PullRequestCommit], commits: Double, createdAt: String, deletions: Double, files: [PullRequestFile], headRefName: String, isDraft: Bool, labels: [String], merged: Bool, mergeable: String, number: Double, repoNameWithOwner: String, repoUrl: String, state: String, title: String, updatedAt: String, url: String) {
+    public init(nodeId: String, additions: Double, author: String? = nil, authorAvatarUrl: String? = nil, baseRefName: String, body: String, bodyHtml: String, changedFiles: Double, checks: [PullRequestCheck], comments: [PullRequestComment], commitList: [PullRequestCommit], commits: Double, createdAt: String, deletions: Double, files: [PullRequestFile], headRefName: String, isDraft: Bool, labels: [String], merged: Bool, mergeable: String, number: Double, repoNameWithOwner: String, repoUrl: String, state: String, title: String, updatedAt: String, url: String, bodyBlocks: [PullRequestTextBlock], reactions: [PullRequestReaction], lastEditedBy: String? = nil, lastEditedAt: String? = nil, viewerLogin: String? = nil, reviewDecision: String? = nil, reviewers: [PullRequestReviewer], assignees: [PullRequestPerson], participants: [PullRequestPerson], linkedIssues: [PullRequestLinkedIssue], stackedOn: [PullRequestLink], stackedBy: [PullRequestLink], unresolvedThreads: Double, headRefExists: Bool, lastVisitedAt: String? = nil, repoRoot: String? = nil) {
+      self.nodeId = nodeId
       self.additions = additions
       self.author = author
       self.authorAvatarUrl = authorAvatarUrl
@@ -15850,10 +15921,27 @@ extension ArgusProtocol {
       self.title = title
       self.updatedAt = updatedAt
       self.url = url
+      self.bodyBlocks = bodyBlocks
+      self.reactions = reactions
+      self.lastEditedBy = lastEditedBy
+      self.lastEditedAt = lastEditedAt
+      self.viewerLogin = viewerLogin
+      self.reviewDecision = reviewDecision
+      self.reviewers = reviewers
+      self.assignees = assignees
+      self.participants = participants
+      self.linkedIssues = linkedIssues
+      self.stackedOn = stackedOn
+      self.stackedBy = stackedBy
+      self.unresolvedThreads = unresolvedThreads
+      self.headRefExists = headRefExists
+      self.lastVisitedAt = lastVisitedAt
+      self.repoRoot = repoRoot
     }
 
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(nodeId, forKey: .nodeId)
       try c.encode(additions, forKey: .additions)
       try c.encode(author, forKey: .author)
       try c.encode(authorAvatarUrl, forKey: .authorAvatarUrl)
@@ -15880,6 +15968,22 @@ extension ArgusProtocol {
       try c.encode(title, forKey: .title)
       try c.encode(updatedAt, forKey: .updatedAt)
       try c.encode(url, forKey: .url)
+      try c.encode(bodyBlocks, forKey: .bodyBlocks)
+      try c.encode(reactions, forKey: .reactions)
+      try c.encode(lastEditedBy, forKey: .lastEditedBy)
+      try c.encode(lastEditedAt, forKey: .lastEditedAt)
+      try c.encode(viewerLogin, forKey: .viewerLogin)
+      try c.encode(reviewDecision, forKey: .reviewDecision)
+      try c.encode(reviewers, forKey: .reviewers)
+      try c.encode(assignees, forKey: .assignees)
+      try c.encode(participants, forKey: .participants)
+      try c.encode(linkedIssues, forKey: .linkedIssues)
+      try c.encode(stackedOn, forKey: .stackedOn)
+      try c.encode(stackedBy, forKey: .stackedBy)
+      try c.encode(unresolvedThreads, forKey: .unresolvedThreads)
+      try c.encode(headRefExists, forKey: .headRefExists)
+      try c.encode(lastVisitedAt, forKey: .lastVisitedAt)
+      try c.encode(repoRoot, forKey: .repoRoot)
     }
   }
 
@@ -15912,6 +16016,91 @@ extension ArgusProtocol {
     }
   }
 
+  public struct PullRequestLink: Codable, Sendable {
+    public var number: Double
+    public var title: String
+    public var state: String
+    public var isDraft: Bool
+    public var url: String
+    public var repo: String
+
+    enum CodingKeys: String, CodingKey {
+      case number = "number"
+      case title = "title"
+      case state = "state"
+      case isDraft = "isDraft"
+      case url = "url"
+      case repo = "repo"
+    }
+
+    public init(number: Double, title: String, state: String, isDraft: Bool, url: String, repo: String) {
+      self.number = number
+      self.title = title
+      self.state = state
+      self.isDraft = isDraft
+      self.url = url
+      self.repo = repo
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(number, forKey: .number)
+      try c.encode(title, forKey: .title)
+      try c.encode(state, forKey: .state)
+      try c.encode(isDraft, forKey: .isDraft)
+      try c.encode(url, forKey: .url)
+      try c.encode(repo, forKey: .repo)
+    }
+  }
+
+  public struct PullRequestLinkedIssueSource: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let github = PullRequestLinkedIssueSource(rawValue: "github")
+    public static let linear = PullRequestLinkedIssueSource(rawValue: "linear")
+  }
+
+  public struct PullRequestLinkedIssue: Codable, Sendable {
+    public var source: PullRequestLinkedIssueSource
+    public var identifier: String
+    public var title: String?
+    public var url: String
+    public var argusUrl: String?
+
+    enum CodingKeys: String, CodingKey {
+      case source = "source"
+      case identifier = "identifier"
+      case title = "title"
+      case url = "url"
+      case argusUrl = "argusUrl"
+    }
+
+    public init(source: PullRequestLinkedIssueSource, identifier: String, title: String? = nil, url: String, argusUrl: String? = nil) {
+      self.source = source
+      self.identifier = identifier
+      self.title = title
+      self.url = url
+      self.argusUrl = argusUrl
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(source, forKey: .source)
+      try c.encode(identifier, forKey: .identifier)
+      try c.encode(title, forKey: .title)
+      try c.encode(url, forKey: .url)
+      try c.encode(argusUrl, forKey: .argusUrl)
+    }
+  }
+
   public struct PullRequestMergeStrategy: RawRepresentable, Codable, Hashable, Sendable {
     public var rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -15926,6 +16115,52 @@ extension ArgusProtocol {
     public static let merge = PullRequestMergeStrategy(rawValue: "merge")
     public static let rebase = PullRequestMergeStrategy(rawValue: "rebase")
     public static let squash = PullRequestMergeStrategy(rawValue: "squash")
+  }
+
+  public struct PullRequestPerson: Codable, Sendable {
+    public var login: String
+    public var avatarUrl: String?
+
+    enum CodingKeys: String, CodingKey {
+      case login = "login"
+      case avatarUrl = "avatarUrl"
+    }
+
+    public init(login: String, avatarUrl: String? = nil) {
+      self.login = login
+      self.avatarUrl = avatarUrl
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(login, forKey: .login)
+      try c.encode(avatarUrl, forKey: .avatarUrl)
+    }
+  }
+
+  public struct PullRequestReaction: Codable, Sendable {
+    public var content: ReactionContent
+    public var count: Double
+    public var viewerHasReacted: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case content = "content"
+      case count = "count"
+      case viewerHasReacted = "viewerHasReacted"
+    }
+
+    public init(content: ReactionContent, count: Double, viewerHasReacted: Bool) {
+      self.content = content
+      self.count = count
+      self.viewerHasReacted = viewerHasReacted
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(content, forKey: .content)
+      try c.encode(count, forKey: .count)
+      try c.encode(viewerHasReacted, forKey: .viewerHasReacted)
+    }
   }
 
   public struct PullRequestReason: RawRepresentable, Codable, Hashable, Sendable {
@@ -15944,6 +16179,89 @@ extension ArgusProtocol {
     public static let mentioned = PullRequestReason(rawValue: "mentioned")
     public static let reviewer = PullRequestReason(rawValue: "reviewer")
     public static let team = PullRequestReason(rawValue: "team")
+  }
+
+  public struct PullRequestReviewer: Codable, Sendable {
+    public var login: String
+    public var avatarUrl: String?
+    public var state: PullRequestReviewerState
+
+    enum CodingKeys: String, CodingKey {
+      case login = "login"
+      case avatarUrl = "avatarUrl"
+      case state = "state"
+    }
+
+    public init(login: String, avatarUrl: String? = nil, state: PullRequestReviewerState) {
+      self.login = login
+      self.avatarUrl = avatarUrl
+      self.state = state
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(login, forKey: .login)
+      try c.encode(avatarUrl, forKey: .avatarUrl)
+      try c.encode(state, forKey: .state)
+    }
+  }
+
+  public struct PullRequestReviewerState: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let aPPROVED = PullRequestReviewerState(rawValue: "APPROVED")
+    public static let cHANGESREQUESTED = PullRequestReviewerState(rawValue: "CHANGES_REQUESTED")
+    public static let cOMMENTED = PullRequestReviewerState(rawValue: "COMMENTED")
+    public static let dISMISSED = PullRequestReviewerState(rawValue: "DISMISSED")
+    public static let rEQUESTED = PullRequestReviewerState(rawValue: "REQUESTED")
+  }
+
+  public struct PullRequestTextBlockKind: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let markdown = PullRequestTextBlockKind(rawValue: "markdown")
+    public static let details = PullRequestTextBlockKind(rawValue: "details")
+  }
+
+  public struct PullRequestTextBlock: Codable, Sendable {
+    public var kind: PullRequestTextBlockKind
+    public var summary: String?
+    public var markdown: String
+
+    enum CodingKeys: String, CodingKey {
+      case kind = "kind"
+      case summary = "summary"
+      case markdown = "markdown"
+    }
+
+    public init(kind: PullRequestTextBlockKind, summary: String? = nil, markdown: String) {
+      self.kind = kind
+      self.summary = summary
+      self.markdown = markdown
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(kind, forKey: .kind)
+      try c.encode(summary, forKey: .summary)
+      try c.encode(markdown, forKey: .markdown)
+    }
   }
 
   public struct PullV2OptsStrategy: RawRepresentable, Codable, Hashable, Sendable {
@@ -16120,6 +16438,27 @@ extension ArgusProtocol {
       try c.encodeIfPresent(quote, forKey: .quote)
       try c.encode(text, forKey: .text)
     }
+  }
+
+  public struct ReactionContent: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let tHUMBSUP = ReactionContent(rawValue: "THUMBS_UP")
+    public static let tHUMBSDOWN = ReactionContent(rawValue: "THUMBS_DOWN")
+    public static let lAUGH = ReactionContent(rawValue: "LAUGH")
+    public static let hOORAY = ReactionContent(rawValue: "HOORAY")
+    public static let cONFUSED = ReactionContent(rawValue: "CONFUSED")
+    public static let hEART = ReactionContent(rawValue: "HEART")
+    public static let rOCKET = ReactionContent(rawValue: "ROCKET")
+    public static let eYES = ReactionContent(rawValue: "EYES")
   }
 
   public struct RebaseAction: RawRepresentable, Codable, Hashable, Sendable {
@@ -19181,17 +19520,23 @@ extension ArgusProtocol {
     public var name: String
     public var status: String?
     public var conclusion: String?
+    public var required: Bool?
+    public var detailsUrl: String?
 
     enum CodingKeys: String, CodingKey {
       case name = "name"
       case status = "status"
       case conclusion = "conclusion"
+      case required = "required"
+      case detailsUrl = "details_url"
     }
 
-    public init(name: String, status: String? = nil, conclusion: String? = nil) {
+    public init(name: String, status: String? = nil, conclusion: String? = nil, required: Bool? = nil, detailsUrl: String? = nil) {
       self.name = name
       self.status = status
       self.conclusion = conclusion
+      self.required = required
+      self.detailsUrl = detailsUrl
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -19199,6 +19544,8 @@ extension ArgusProtocol {
       try c.encode(name, forKey: .name)
       try c.encode(status, forKey: .status)
       try c.encode(conclusion, forKey: .conclusion)
+      try c.encodeIfPresent(required, forKey: .required)
+      try c.encodeIfPresent(detailsUrl, forKey: .detailsUrl)
     }
   }
 
@@ -19224,6 +19571,13 @@ extension ArgusProtocol {
     public var createdAt: String
     public var kind: RemotePullRequestCommentKind
     public var reviewState: String?
+    public var authorAvatarUrl: String?
+    public var url: String?
+    public var bodyBlocks: [RemotePullRequestTextBlock]?
+    public var reactions: [RemotePullRequestReaction]?
+    public var isAuthor: Bool?
+    public var lastEditedBy: String?
+    public var inlineComments: [RemotePullRequestInlineComment]?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -19232,15 +19586,29 @@ extension ArgusProtocol {
       case createdAt = "created_at"
       case kind = "kind"
       case reviewState = "review_state"
+      case authorAvatarUrl = "author_avatar_url"
+      case url = "url"
+      case bodyBlocks = "body_blocks"
+      case reactions = "reactions"
+      case isAuthor = "is_author"
+      case lastEditedBy = "last_edited_by"
+      case inlineComments = "inline_comments"
     }
 
-    public init(id: String, author: String? = nil, body: String, createdAt: String, kind: RemotePullRequestCommentKind, reviewState: String? = nil) {
+    public init(id: String, author: String? = nil, body: String, createdAt: String, kind: RemotePullRequestCommentKind, reviewState: String? = nil, authorAvatarUrl: String? = nil, url: String? = nil, bodyBlocks: [RemotePullRequestTextBlock]? = nil, reactions: [RemotePullRequestReaction]? = nil, isAuthor: Bool? = nil, lastEditedBy: String? = nil, inlineComments: [RemotePullRequestInlineComment]? = nil) {
       self.id = id
       self.author = author
       self.body = body
       self.createdAt = createdAt
       self.kind = kind
       self.reviewState = reviewState
+      self.authorAvatarUrl = authorAvatarUrl
+      self.url = url
+      self.bodyBlocks = bodyBlocks
+      self.reactions = reactions
+      self.isAuthor = isAuthor
+      self.lastEditedBy = lastEditedBy
+      self.inlineComments = inlineComments
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -19251,6 +19619,54 @@ extension ArgusProtocol {
       try c.encode(createdAt, forKey: .createdAt)
       try c.encode(kind, forKey: .kind)
       try c.encode(reviewState, forKey: .reviewState)
+      try c.encodeIfPresent(authorAvatarUrl, forKey: .authorAvatarUrl)
+      try c.encodeIfPresent(url, forKey: .url)
+      try c.encodeIfPresent(bodyBlocks, forKey: .bodyBlocks)
+      try c.encodeIfPresent(reactions, forKey: .reactions)
+      try c.encodeIfPresent(isAuthor, forKey: .isAuthor)
+      try c.encodeIfPresent(lastEditedBy, forKey: .lastEditedBy)
+      try c.encodeIfPresent(inlineComments, forKey: .inlineComments)
+    }
+  }
+
+  public struct RemotePullRequestCommit: Codable, Sendable {
+    public var oid: String
+    public var shortOid: String
+    public var subject: String
+    public var author: String?
+    public var authorAvatarUrl: String?
+    public var date: String
+    public var url: String
+
+    enum CodingKeys: String, CodingKey {
+      case oid = "oid"
+      case shortOid = "short_oid"
+      case subject = "subject"
+      case author = "author"
+      case authorAvatarUrl = "author_avatar_url"
+      case date = "date"
+      case url = "url"
+    }
+
+    public init(oid: String, shortOid: String, subject: String, author: String? = nil, authorAvatarUrl: String? = nil, date: String, url: String) {
+      self.oid = oid
+      self.shortOid = shortOid
+      self.subject = subject
+      self.author = author
+      self.authorAvatarUrl = authorAvatarUrl
+      self.date = date
+      self.url = url
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(oid, forKey: .oid)
+      try c.encode(shortOid, forKey: .shortOid)
+      try c.encode(subject, forKey: .subject)
+      try c.encode(author, forKey: .author)
+      try c.encode(authorAvatarUrl, forKey: .authorAvatarUrl)
+      try c.encode(date, forKey: .date)
+      try c.encode(url, forKey: .url)
     }
   }
 
@@ -19273,6 +19689,27 @@ extension ArgusProtocol {
     public var changedFiles: Double
     public var checks: [RemotePullRequestCheck]
     public var comments: [RemotePullRequestComment]
+    public var nodeId: String?
+    public var authorAvatarUrl: String?
+    public var createdAt: String?
+    public var bodyBlocks: [RemotePullRequestTextBlock]?
+    public var reactions: [RemotePullRequestReaction]?
+    public var lastEditedBy: String?
+    public var lastEditedAt: String?
+    public var viewerLogin: String?
+    public var reviewDecision: String?
+    public var reviewers: [RemotePullRequestReviewer]?
+    public var assignees: [RemotePullRequestPerson]?
+    public var participants: [RemotePullRequestPerson]?
+    public var labels: [String]?
+    public var linkedIssues: [RemotePullRequestLinkedIssue]?
+    public var stackedOn: [RemotePullRequestLink]?
+    public var stackedBy: [RemotePullRequestLink]?
+    public var commits: [RemotePullRequestCommit]?
+    public var unresolvedThreads: Double?
+    public var headRefExists: Bool?
+    public var lastVisitedAt: String?
+    public var repoRoot: String?
 
     enum CodingKeys: String, CodingKey {
       case number = "number"
@@ -19293,9 +19730,30 @@ extension ArgusProtocol {
       case changedFiles = "changed_files"
       case checks = "checks"
       case comments = "comments"
+      case nodeId = "node_id"
+      case authorAvatarUrl = "author_avatar_url"
+      case createdAt = "created_at"
+      case bodyBlocks = "body_blocks"
+      case reactions = "reactions"
+      case lastEditedBy = "last_edited_by"
+      case lastEditedAt = "last_edited_at"
+      case viewerLogin = "viewer_login"
+      case reviewDecision = "review_decision"
+      case reviewers = "reviewers"
+      case assignees = "assignees"
+      case participants = "participants"
+      case labels = "labels"
+      case linkedIssues = "linked_issues"
+      case stackedOn = "stacked_on"
+      case stackedBy = "stacked_by"
+      case commits = "commits"
+      case unresolvedThreads = "unresolved_threads"
+      case headRefExists = "head_ref_exists"
+      case lastVisitedAt = "last_visited_at"
+      case repoRoot = "repo_root"
     }
 
-    public init(number: Double, title: String, repo: String, url: String, author: String? = nil, body: String, state: String, isDraft: Bool, merged: Bool, mergeable: String, headRef: String, baseRef: String, headSha: String? = nil, additions: Double, deletions: Double, changedFiles: Double, checks: [RemotePullRequestCheck], comments: [RemotePullRequestComment]) {
+    public init(number: Double, title: String, repo: String, url: String, author: String? = nil, body: String, state: String, isDraft: Bool, merged: Bool, mergeable: String, headRef: String, baseRef: String, headSha: String? = nil, additions: Double, deletions: Double, changedFiles: Double, checks: [RemotePullRequestCheck], comments: [RemotePullRequestComment], nodeId: String? = nil, authorAvatarUrl: String? = nil, createdAt: String? = nil, bodyBlocks: [RemotePullRequestTextBlock]? = nil, reactions: [RemotePullRequestReaction]? = nil, lastEditedBy: String? = nil, lastEditedAt: String? = nil, viewerLogin: String? = nil, reviewDecision: String? = nil, reviewers: [RemotePullRequestReviewer]? = nil, assignees: [RemotePullRequestPerson]? = nil, participants: [RemotePullRequestPerson]? = nil, labels: [String]? = nil, linkedIssues: [RemotePullRequestLinkedIssue]? = nil, stackedOn: [RemotePullRequestLink]? = nil, stackedBy: [RemotePullRequestLink]? = nil, commits: [RemotePullRequestCommit]? = nil, unresolvedThreads: Double? = nil, headRefExists: Bool? = nil, lastVisitedAt: String? = nil, repoRoot: String? = nil) {
       self.number = number
       self.title = title
       self.repo = repo
@@ -19314,6 +19772,27 @@ extension ArgusProtocol {
       self.changedFiles = changedFiles
       self.checks = checks
       self.comments = comments
+      self.nodeId = nodeId
+      self.authorAvatarUrl = authorAvatarUrl
+      self.createdAt = createdAt
+      self.bodyBlocks = bodyBlocks
+      self.reactions = reactions
+      self.lastEditedBy = lastEditedBy
+      self.lastEditedAt = lastEditedAt
+      self.viewerLogin = viewerLogin
+      self.reviewDecision = reviewDecision
+      self.reviewers = reviewers
+      self.assignees = assignees
+      self.participants = participants
+      self.labels = labels
+      self.linkedIssues = linkedIssues
+      self.stackedOn = stackedOn
+      self.stackedBy = stackedBy
+      self.commits = commits
+      self.unresolvedThreads = unresolvedThreads
+      self.headRefExists = headRefExists
+      self.lastVisitedAt = lastVisitedAt
+      self.repoRoot = repoRoot
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -19336,6 +19815,195 @@ extension ArgusProtocol {
       try c.encode(changedFiles, forKey: .changedFiles)
       try c.encode(checks, forKey: .checks)
       try c.encode(comments, forKey: .comments)
+      try c.encodeIfPresent(nodeId, forKey: .nodeId)
+      try c.encodeIfPresent(authorAvatarUrl, forKey: .authorAvatarUrl)
+      try c.encodeIfPresent(createdAt, forKey: .createdAt)
+      try c.encodeIfPresent(bodyBlocks, forKey: .bodyBlocks)
+      try c.encodeIfPresent(reactions, forKey: .reactions)
+      try c.encodeIfPresent(lastEditedBy, forKey: .lastEditedBy)
+      try c.encodeIfPresent(lastEditedAt, forKey: .lastEditedAt)
+      try c.encodeIfPresent(viewerLogin, forKey: .viewerLogin)
+      try c.encodeIfPresent(reviewDecision, forKey: .reviewDecision)
+      try c.encodeIfPresent(reviewers, forKey: .reviewers)
+      try c.encodeIfPresent(assignees, forKey: .assignees)
+      try c.encodeIfPresent(participants, forKey: .participants)
+      try c.encodeIfPresent(labels, forKey: .labels)
+      try c.encodeIfPresent(linkedIssues, forKey: .linkedIssues)
+      try c.encodeIfPresent(stackedOn, forKey: .stackedOn)
+      try c.encodeIfPresent(stackedBy, forKey: .stackedBy)
+      try c.encodeIfPresent(commits, forKey: .commits)
+      try c.encodeIfPresent(unresolvedThreads, forKey: .unresolvedThreads)
+      try c.encodeIfPresent(headRefExists, forKey: .headRefExists)
+      try c.encodeIfPresent(lastVisitedAt, forKey: .lastVisitedAt)
+      try c.encodeIfPresent(repoRoot, forKey: .repoRoot)
+    }
+  }
+
+  public struct RemotePullRequestInlineComment: Codable, Sendable {
+    public var id: String
+    public var path: String?
+    public var line: Double?
+    public var body: String
+    public var url: String
+    public var isResolved: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case path = "path"
+      case line = "line"
+      case body = "body"
+      case url = "url"
+      case isResolved = "is_resolved"
+    }
+
+    public init(id: String, path: String? = nil, line: Double? = nil, body: String, url: String, isResolved: Bool) {
+      self.id = id
+      self.path = path
+      self.line = line
+      self.body = body
+      self.url = url
+      self.isResolved = isResolved
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(path, forKey: .path)
+      try c.encode(line, forKey: .line)
+      try c.encode(body, forKey: .body)
+      try c.encode(url, forKey: .url)
+      try c.encode(isResolved, forKey: .isResolved)
+    }
+  }
+
+  public struct RemotePullRequestLink: Codable, Sendable {
+    public var number: Double
+    public var title: String
+    public var state: String
+    public var isDraft: Bool
+    public var url: String
+    public var repo: String
+
+    enum CodingKeys: String, CodingKey {
+      case number = "number"
+      case title = "title"
+      case state = "state"
+      case isDraft = "is_draft"
+      case url = "url"
+      case repo = "repo"
+    }
+
+    public init(number: Double, title: String, state: String, isDraft: Bool, url: String, repo: String) {
+      self.number = number
+      self.title = title
+      self.state = state
+      self.isDraft = isDraft
+      self.url = url
+      self.repo = repo
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(number, forKey: .number)
+      try c.encode(title, forKey: .title)
+      try c.encode(state, forKey: .state)
+      try c.encode(isDraft, forKey: .isDraft)
+      try c.encode(url, forKey: .url)
+      try c.encode(repo, forKey: .repo)
+    }
+  }
+
+  public struct RemotePullRequestLinkedIssueSource: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let github = RemotePullRequestLinkedIssueSource(rawValue: "github")
+    public static let linear = RemotePullRequestLinkedIssueSource(rawValue: "linear")
+  }
+
+  public struct RemotePullRequestLinkedIssue: Codable, Sendable {
+    public var source: RemotePullRequestLinkedIssueSource
+    public var identifier: String
+    public var title: String?
+    public var url: String
+    public var argusUrl: String?
+
+    enum CodingKeys: String, CodingKey {
+      case source = "source"
+      case identifier = "identifier"
+      case title = "title"
+      case url = "url"
+      case argusUrl = "argus_url"
+    }
+
+    public init(source: RemotePullRequestLinkedIssueSource, identifier: String, title: String? = nil, url: String, argusUrl: String? = nil) {
+      self.source = source
+      self.identifier = identifier
+      self.title = title
+      self.url = url
+      self.argusUrl = argusUrl
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(source, forKey: .source)
+      try c.encode(identifier, forKey: .identifier)
+      try c.encode(title, forKey: .title)
+      try c.encode(url, forKey: .url)
+      try c.encode(argusUrl, forKey: .argusUrl)
+    }
+  }
+
+  public struct RemotePullRequestPerson: Codable, Sendable {
+    public var login: String
+    public var avatarUrl: String?
+
+    enum CodingKeys: String, CodingKey {
+      case login = "login"
+      case avatarUrl = "avatar_url"
+    }
+
+    public init(login: String, avatarUrl: String? = nil) {
+      self.login = login
+      self.avatarUrl = avatarUrl
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(login, forKey: .login)
+      try c.encode(avatarUrl, forKey: .avatarUrl)
+    }
+  }
+
+  public struct RemotePullRequestReaction: Codable, Sendable {
+    public var content: String
+    public var count: Double
+    public var viewerHasReacted: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case content = "content"
+      case count = "count"
+      case viewerHasReacted = "viewer_has_reacted"
+    }
+
+    public init(content: String, count: Double, viewerHasReacted: Bool) {
+      self.content = content
+      self.count = count
+      self.viewerHasReacted = viewerHasReacted
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(content, forKey: .content)
+      try c.encode(count, forKey: .count)
+      try c.encode(viewerHasReacted, forKey: .viewerHasReacted)
     }
   }
 
@@ -19384,6 +20052,71 @@ extension ArgusProtocol {
       try c.encode(line, forKey: .line)
       try c.encodeIfPresent(startLine, forKey: .startLine)
       try c.encode(body, forKey: .body)
+    }
+  }
+
+  public struct RemotePullRequestReviewer: Codable, Sendable {
+    public var login: String
+    public var avatarUrl: String?
+    public var state: String
+
+    enum CodingKeys: String, CodingKey {
+      case login = "login"
+      case avatarUrl = "avatar_url"
+      case state = "state"
+    }
+
+    public init(login: String, avatarUrl: String? = nil, state: String) {
+      self.login = login
+      self.avatarUrl = avatarUrl
+      self.state = state
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(login, forKey: .login)
+      try c.encode(avatarUrl, forKey: .avatarUrl)
+      try c.encode(state, forKey: .state)
+    }
+  }
+
+  public struct RemotePullRequestTextBlockKind: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let markdown = RemotePullRequestTextBlockKind(rawValue: "markdown")
+    public static let details = RemotePullRequestTextBlockKind(rawValue: "details")
+  }
+
+  public struct RemotePullRequestTextBlock: Codable, Sendable {
+    public var kind: RemotePullRequestTextBlockKind
+    public var summary: String?
+    public var markdown: String
+
+    enum CodingKeys: String, CodingKey {
+      case kind = "kind"
+      case summary = "summary"
+      case markdown = "markdown"
+    }
+
+    public init(kind: RemotePullRequestTextBlockKind, summary: String? = nil, markdown: String) {
+      self.kind = kind
+      self.summary = summary
+      self.markdown = markdown
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(kind, forKey: .kind)
+      try c.encode(summary, forKey: .summary)
+      try c.encode(markdown, forKey: .markdown)
     }
   }
 

@@ -76,6 +76,12 @@
         GalleryStory("git/pull-request", fixtures: GalleryFixtures.pullRequests) {
           PullRequestView(repo: "acme/luma", number: 482, label: "Pick a merge strategy per project")
         },
+        GalleryStory("git/pull-request/approved", fixtures: GalleryFixtures.pullRequests(.approved)) {
+          PullRequestView(repo: "acme/luma", number: 479, label: "Debounce terminal resize events")
+        },
+        GalleryStory("git/pull-request/merged", fixtures: GalleryFixtures.pullRequests(.merged)) {
+          PullRequestView(repo: "acme/luma", number: 470, label: "Move the diff parser into its own module")
+        },
         GalleryStory("git/review-guide", fixtures: GalleryFixtures.reviewGuide(.ready), setup: sessions) {
           ReviewGuideView(target: .session(id: worktree), label: "Guide")
         },

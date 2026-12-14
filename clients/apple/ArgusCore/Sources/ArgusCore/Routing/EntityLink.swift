@@ -24,6 +24,11 @@ public struct EntityLink: Hashable, Sendable {
     }
   }
 
+  /// A pull request pill's `?state=` (open, draft, merged, closed), for its state icon.
+  public var pullRequestState: String? {
+    kind == .pullRequest ? ArgusRoute.split(path).query["state"] : nil
+  }
+
   public init?(string: String) {
     guard let url = URL(string: string) else { return nil }
     self.init(url: url)

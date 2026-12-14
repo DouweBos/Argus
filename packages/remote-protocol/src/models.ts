@@ -1061,10 +1061,93 @@ export const RemotePullRequest = z.object({
 });
 export type RemotePullRequest = z.infer<typeof RemotePullRequest>;
 
+export const RemotePullRequestReaction = z.object({
+  /** `THUMBS_UP`, `HEART`, `ROCKET`… as GitHub names them. */
+  content: z.string(),
+  count: z.number(),
+  viewer_has_reacted: z.boolean(),
+});
+export type RemotePullRequestReaction = z.infer<
+  typeof RemotePullRequestReaction
+>;
+
+export const RemotePullRequestTextBlock = z.object({
+  kind: z.enum(["markdown", "details"]),
+  summary: z.string().nullable(),
+  markdown: z.string(),
+});
+export type RemotePullRequestTextBlock = z.infer<
+  typeof RemotePullRequestTextBlock
+>;
+
+export const RemotePullRequestPerson = z.object({
+  login: z.string(),
+  avatar_url: z.string().nullable(),
+});
+export type RemotePullRequestPerson = z.infer<typeof RemotePullRequestPerson>;
+
+export const RemotePullRequestReviewer = RemotePullRequestPerson.extend({
+  /** `APPROVED`, `CHANGES_REQUESTED`, `COMMENTED`, `DISMISSED` or `REQUESTED`. */
+  state: z.string(),
+});
+export type RemotePullRequestReviewer = z.infer<
+  typeof RemotePullRequestReviewer
+>;
+
+export const RemotePullRequestLink = z.object({
+  number: z.number(),
+  title: z.string(),
+  state: z.string(),
+  is_draft: z.boolean(),
+  url: z.string(),
+  repo: z.string(),
+});
+export type RemotePullRequestLink = z.infer<typeof RemotePullRequestLink>;
+
+export const RemotePullRequestLinkedIssue = z.object({
+  source: z.enum(["github", "linear"]),
+  identifier: z.string(),
+  title: z.string().nullable(),
+  url: z.string(),
+  /** What opens it in Argus; null when Argus has no screen for it. */
+  argus_url: z.string().nullable(),
+});
+export type RemotePullRequestLinkedIssue = z.infer<
+  typeof RemotePullRequestLinkedIssue
+>;
+
+/** A commit, for a row on the conversation's timeline. */
+export const RemotePullRequestCommit = z.object({
+  oid: z.string(),
+  short_oid: z.string(),
+  subject: z.string(),
+  author: z.string().nullable(),
+  author_avatar_url: z.string().nullable(),
+  date: z.string(),
+  url: z.string(),
+});
+export type RemotePullRequestCommit = z.infer<typeof RemotePullRequestCommit>;
+
+/** A line comment from a review, as a compact row. */
+export const RemotePullRequestInlineComment = z.object({
+  id: z.string(),
+  path: z.string().nullable(),
+  line: z.number().nullable(),
+  body: z.string(),
+  url: z.string(),
+  is_resolved: z.boolean(),
+});
+export type RemotePullRequestInlineComment = z.infer<
+  typeof RemotePullRequestInlineComment
+>;
+
 export const RemotePullRequestCheck = z.object({
   name: z.string(),
   status: z.string().nullable(),
   conclusion: z.string().nullable(),
+  /** Branch protection requires it before merging. */
+  required: z.boolean().default(false),
+  details_url: z.string().nullable().default(null),
 });
 export type RemotePullRequestCheck = z.infer<typeof RemotePullRequestCheck>;
 
@@ -1076,6 +1159,15 @@ export const RemotePullRequestComment = z.object({
   kind: z.enum(["issue", "review"]),
   /** Review verdict for a `review` entry. */
   review_state: z.string().nullable(),
+  author_avatar_url: z.string().nullable().default(null),
+  url: z.string().nullable().default(null),
+  /** The body to draw: HTML comments gone, `<details>` as blocks, references as `argus://` pills. */
+  body_blocks: z.array(RemotePullRequestTextBlock).default([]),
+  reactions: z.array(RemotePullRequestReaction).default([]),
+  /** The commenter opened the pull request. */
+  is_author: z.boolean().default(false),
+  last_edited_by: z.string().nullable().default(null),
+  inline_comments: z.array(RemotePullRequestInlineComment).default([]),
 });
 export type RemotePullRequestComment = z.infer<typeof RemotePullRequestComment>;
 
@@ -1104,6 +1196,32 @@ export const RemotePullRequestDetail = z.object({
   changed_files: z.number(),
   checks: z.array(RemotePullRequestCheck),
   comments: z.array(RemotePullRequestComment),
+  /** What reactions on the description are addressed by. */
+  node_id: z.string().nullable().default(null),
+  author_avatar_url: z.string().nullable().default(null),
+  created_at: z.string().nullable().default(null),
+  body_blocks: z.array(RemotePullRequestTextBlock).default([]),
+  reactions: z.array(RemotePullRequestReaction).default([]),
+  last_edited_by: z.string().nullable().default(null),
+  last_edited_at: z.string().nullable().default(null),
+  viewer_login: z.string().nullable().default(null),
+  /** `APPROVED` | `CHANGES_REQUESTED` | `REVIEW_REQUIRED` | null. */
+  review_decision: z.string().nullable().default(null),
+  reviewers: z.array(RemotePullRequestReviewer).default([]),
+  assignees: z.array(RemotePullRequestPerson).default([]),
+  participants: z.array(RemotePullRequestPerson).default([]),
+  labels: z.array(z.string()).default([]),
+  linked_issues: z.array(RemotePullRequestLinkedIssue).default([]),
+  stacked_on: z.array(RemotePullRequestLink).default([]),
+  stacked_by: z.array(RemotePullRequestLink).default([]),
+  /** Oldest first, for the timeline. */
+  commits: z.array(RemotePullRequestCommit).default([]),
+  unresolved_threads: z.number().default(0),
+  head_ref_exists: z.boolean().default(true),
+  /** When the host last showed it, before this look. */
+  last_visited_at: z.string().nullable().default(null),
+  /** The Argus project holding the repo; resolving conflicts in a session needs one. */
+  repo_root: z.string().nullable().default(null),
 });
 export type RemotePullRequestDetail = z.infer<typeof RemotePullRequestDetail>;
 

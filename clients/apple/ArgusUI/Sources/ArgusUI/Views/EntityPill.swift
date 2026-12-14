@@ -61,9 +61,16 @@ enum EntityPillText {
       var label = AttributedString(attributed[range])
       label.foregroundColor = theme.text
       label.underlineStyle = nil
-      let icon = Text(Image(systemName: entity.kind.symbol))
-        .font(.scaled(size: size - 3, weight: .semibold))
-        .foregroundStyle(theme.accent)
+      let icon: Text =
+        if let state = entity.pullRequestState {
+          Text(Image(PullRequestGlyph.octicon(state: state, isDraft: false), bundle: .module))
+            .font(.scaled(size: size - 3, weight: .semibold))
+            .foregroundStyle(PullRequestGlyph.color(state: state, isDraft: false, theme: theme))
+        } else {
+          Text(Image(systemName: entity.kind.symbol))
+            .font(.scaled(size: size - 3, weight: .semibold))
+            .foregroundStyle(theme.accent)
+        }
       // No-break pads keep the glyph on its label's line; they carry the link so the whole pill is tappable.
       var pad = AttributedString("\u{202F}")
       pad.link = link

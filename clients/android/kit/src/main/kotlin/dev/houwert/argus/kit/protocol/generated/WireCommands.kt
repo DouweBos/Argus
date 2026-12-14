@@ -1165,11 +1165,54 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class GhPrDeleteBranchParams(
+    @SerialName("owner") val owner: String,
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Double,
+  )
+
+  @Serializable
   data class GhPrMergeParams(
     @SerialName("owner") val owner: String,
     @SerialName("repo") val repo: String,
     @SerialName("number") val number: Double,
     @SerialName("strategy") val strategy: PullRequestMergeStrategy,
+  )
+
+  @Serializable
+  data class GhPrReadyParams(
+    @SerialName("owner") val owner: String,
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Double,
+  )
+
+  @Serializable
+  data class GhPrReopenParams(
+    @SerialName("owner") val owner: String,
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Double,
+  )
+
+  @Serializable
+  data class GhPrResolveConflictsParams(
+    @SerialName("owner") val owner: String,
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Double,
+  )
+
+  @Serializable
+  data class GhPrResolveConflictsResult(
+    @SerialName("sessionId") val sessionId: String,
+  )
+
+  @Serializable
+  data class GhPrToggleReactionParams(
+    @SerialName("owner") val owner: String,
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Double,
+    @SerialName("subjectId") val subjectId: String,
+    @SerialName("content") val content: ReactionContent,
+    @SerialName("reacted") val reacted: Boolean,
   )
 
   @Serializable
@@ -2329,6 +2372,13 @@ object CommandsTypes {
   data class MakeDirectoryParams(
     @SerialName("id") val id: String,
     @SerialName("relativePath") val relativePath: String,
+  )
+
+  @Serializable
+  data class MarkPullRequestVisitedParams(
+    @SerialName("owner") val owner: String,
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Double,
   )
 
   @Serializable
@@ -3973,7 +4023,17 @@ object Commands {
 
   object GhPrCreate : RemoteCommand<CommandsTypes.GhPrCreateParams, CreatedPullRequest>("gh_pr_create", "admin", serializer(), serializer())
 
+  object GhPrDeleteBranch : RemoteCommand<CommandsTypes.GhPrDeleteBranchParams, IgnoredResult>("gh_pr_delete_branch", "admin", serializer(), serializer())
+
   object GhPrMerge : RemoteCommand<CommandsTypes.GhPrMergeParams, IgnoredResult>("gh_pr_merge", "admin", serializer(), serializer())
+
+  object GhPrReady : RemoteCommand<CommandsTypes.GhPrReadyParams, IgnoredResult>("gh_pr_ready", "admin", serializer(), serializer())
+
+  object GhPrReopen : RemoteCommand<CommandsTypes.GhPrReopenParams, IgnoredResult>("gh_pr_reopen", "admin", serializer(), serializer())
+
+  object GhPrResolveConflicts : RemoteCommand<CommandsTypes.GhPrResolveConflictsParams, CommandsTypes.GhPrResolveConflictsResult>("gh_pr_resolve_conflicts", "admin", serializer(), serializer())
+
+  object GhPrToggleReaction : RemoteCommand<CommandsTypes.GhPrToggleReactionParams, IgnoredResult>("gh_pr_toggle_reaction", "admin", serializer(), serializer())
 
   object GitAbortCherryPick : RemoteCommand<CommandsTypes.GitAbortCherryPickParams, IgnoredResult>("git_abort_cherry_pick", "admin", serializer(), serializer())
 
@@ -4354,6 +4414,8 @@ object Commands {
   object MakeCrossProjectSession : RemoteCommand<CommandsTypes.MakeCrossProjectSessionParams, CrossProjectResult>("make_cross_project_session", "admin", serializer(), serializer())
 
   object MakeDirectory : RemoteCommand<CommandsTypes.MakeDirectoryParams, IgnoredResult>("make_directory", "admin", serializer(), serializer())
+
+  object MarkPullRequestVisited : RemoteCommand<CommandsTypes.MarkPullRequestVisitedParams, IgnoredResult>("mark_pull_request_visited", "admin", serializer(), serializer())
 
   object McpOauthCancelSignIn : RemoteCommand<CommandsTypes.McpOauthCancelSignInParams, Boolean>("mcp_oauth_cancel_sign_in", "admin", serializer(), serializer())
 

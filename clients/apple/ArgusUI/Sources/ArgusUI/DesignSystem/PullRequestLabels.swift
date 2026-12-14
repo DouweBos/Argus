@@ -20,6 +20,11 @@ public enum PullRequestLabels {
     isGitLab(url) ? "!\(number)" : "#\(number)"
   }
 
+  /// A detail window's title: `repo #123`, never the pull request's own title, which the header shows.
+  public static func windowTitle(repo: String, number: Int, url: String?) -> String {
+    "\(repo.split(separator: "/").last.map(String.init) ?? repo) \(ref(number: number, url: url))"
+  }
+
   /// "Pull request", or "Merge request" on GitLab.
   public static func noun(_ url: String?) -> String { isGitLab(url) ? "Merge request" : "Pull request" }
 

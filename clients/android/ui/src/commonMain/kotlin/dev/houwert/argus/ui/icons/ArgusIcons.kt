@@ -1,6 +1,8 @@
 package dev.houwert.argus.ui.icons
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddReaction
+import androidx.compose.material.icons.outlined.Commit
 import dev.houwert.argus.kit.protocol.generated.ProjectFolderIcon
 import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material.icons.outlined.Science
@@ -285,6 +287,10 @@ object Icon {
   val eye = Icons.Outlined.Visibility
   val eyeSlash = Icons.Outlined.VisibilityOff
   val copy = Icons.Outlined.ContentCopy
+  /** Opens the reaction picker under a comment. */
+  val addReaction = Icons.Outlined.AddReaction
+  /** A commit on a pull request's timeline. */
+  val commit = Icons.Outlined.Commit
   val download = Icons.Outlined.FileDownload
   /** Clone Repository: a project from a git URL. */
   val cloneRepository = Icons.Outlined.CloudDownload

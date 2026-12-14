@@ -1,14 +1,21 @@
 /** One GitLab merge request's detail and diff, in the pull-request shapes the clients read. */
 
 import type { JobNode } from "./jobs";
-import type { RepoRef } from "../codeHost/remoteUrl";
 import type {
   PullRequestComment,
   PullRequestCommit,
   PullRequestDetail,
-} from "../github/prDetail";
+  PullRequestPerson,
+  PullRequestReviewer,
+} from "../codeHost/prTypes";
+import type { RepoRef } from "../codeHost/remoteUrl";
+import { finishDetail } from "../codeHost/prFinish";
 import { absoluteUrl, glabGraphql, glabRestAll, projectApiPath } from "./glab";
 import { JOB_FIELDS, jobCheck } from "./jobs";
+import { fetchMrExtras } from "./mrExtras";
+import { mrMergeable, mrState } from "./mrState";
+
+export { mrMergeable, mrState } from "./mrState";
 
 interface Person {
   avatarUrl?: string | null;
@@ -26,6 +33,8 @@ export interface NoteNode {
     newLine?: number | null;
     oldLine?: number | null;
   } | null;
+  resolvable?: boolean | null;
+  resolved?: boolean | null;
   system: boolean;
   url?: string | null;
 }
@@ -41,7 +50,13 @@ interface CommitNode {
 }
 
 export interface MrDetailNode {
+  approvedBy?: { nodes: Person[] } | null;
+  assignees?: { nodes: Person[] } | null;
   author: Person | null;
+  id?: string;
+  participants?: { nodes: Person[] } | null;
+  reviewers?: { nodes: Person[] } | null;
+  sourceBranchExists?: boolean | null;
   commitCount?: number | null;
   commits?: { nodes: CommitNode[] } | null;
   conflicts: boolean;
@@ -68,11 +83,16 @@ export interface MrDetailNode {
   webUrl: string;
 }
 
+const PEOPLE = "nodes { username avatarUrl }";
+
 const QUERY = `query($path: ID!, $iid: String!) {
+  currentUser { username }
   project(fullPath: $path) {
     fullPath webUrl
     mergeRequest(iid: $iid) {
-      iid title webUrl state draft createdAt updatedAt
+      id iid title webUrl state draft createdAt updatedAt sourceBranchExists
+      assignees { ${PEOPLE} } reviewers { ${PEOPLE} }
+      approvedBy { ${PEOPLE} } participants { ${PEOPLE} }
       description descriptionHtml
       sourceBranch targetBranch conflicts detailedMergeStatus
       author { username avatarUrl }
@@ -82,59 +102,35 @@ const QUERY = `query($path: ID!, $iid: String!) {
       commitCount
       commits(first: 100) { nodes { sha shortId message authoredDate webUrl authorName author { username avatarUrl } } }
       headPipeline { status jobs(first: 100) { nodes { ${JOB_FIELDS} } } }
-      notes(last: 100) { nodes { id body bodyHtml createdAt url system author { username avatarUrl } position { filePath newLine oldLine } } }
+      notes(last: 100) { nodes { id body bodyHtml createdAt url system resolvable resolved author { username avatarUrl } position { filePath newLine oldLine } } }
     }
   }
 }`;
-
-/** `opened` → `OPEN`, and so on; a locked MR is closed to discussion. */
-export function mrState(state: string): "CLOSED" | "MERGED" | "OPEN" {
-  if (state === "merged") {
-    return "MERGED";
-  }
-
-  return state === "opened" ? "OPEN" : "CLOSED";
-}
-
-export function mrMergeable(
-  node: Pick<MrDetailNode, "conflicts" | "detailedMergeStatus">,
-): "CONFLICTING" | "MERGEABLE" | "UNKNOWN" {
-  if (node.conflicts) {
-    return "CONFLICTING";
-  }
-
-  return node.detailedMergeStatus?.toUpperCase() === "MERGEABLE"
-    ? "MERGEABLE"
-    : "UNKNOWN";
-}
-
-function noteLocation(note: NoteNode): string | undefined {
-  const p = note.position;
-  if (!p?.filePath) {
-    return undefined;
-  }
-  const line = p.newLine ?? p.oldLine;
-
-  return `${p.filePath}${line ? `:${line}` : ""}`;
-}
 
 /** People's notes, oldest first: a diff note is a one-comment review, the rest are comments. */
 export function mapNotes(
   host: string,
   notes: NoteNode[],
+  prAuthor: string | null = null,
 ): PullRequestComment[] {
   return notes
     .filter((n) => !n.system)
     .map((n): PullRequestComment => {
+      const author = n.author?.username ?? null;
       const base = {
         id: n.id,
-        author: n.author?.username ?? null,
+        author,
         authorAvatarUrl: absoluteUrl(host, n.author?.avatarUrl),
         createdAt: n.createdAt ?? "",
         url: n.url ?? "",
+        bodyBlocks: [],
+        reactions: [],
+        isAuthor: author !== null && author === prAuthor,
+        lastEditedBy: null,
+        lastEditedAt: null,
       };
-      const location = noteLocation(n);
-      if (!location) {
+      const p = n.position;
+      if (!p?.filePath) {
         return {
           ...base,
           kind: "issue",
@@ -152,10 +148,13 @@ export function mapNotes(
         inlineComments: [
           {
             id: n.id,
-            body: `${location}\n\n${n.body}`,
+            body: n.body,
             bodyHtml: n.bodyHtml ?? "",
             createdAt: n.createdAt ?? "",
             url: n.url ?? "",
+            path: p.filePath,
+            line: p.newLine ?? p.oldLine ?? null,
+            isResolved: n.resolved ?? false,
           },
         ],
       };
@@ -163,10 +162,36 @@ export function mapNotes(
     .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
 }
 
+function people(
+  host: string,
+  nodes: Person[] | undefined,
+): PullRequestPerson[] {
+  return (nodes ?? [])
+    .filter((p) => p.username)
+    .map((p) => ({
+      login: p.username!,
+      avatarUrl: absoluteUrl(host, p.avatarUrl),
+    }));
+}
+
+/** Approvers, then reviewers still to approve; GitLab has no "changes requested" here. */
+function reviewers(host: string, mr: MrDetailNode): PullRequestReviewer[] {
+  const approved = people(host, mr.approvedBy?.nodes);
+  const approvedLogins = new Set(approved.map((p) => p.login));
+
+  return [
+    ...approved.map((p) => ({ ...p, state: "APPROVED" as const })),
+    ...people(host, mr.reviewers?.nodes)
+      .filter((p) => !approvedLogins.has(p.login))
+      .map((p) => ({ ...p, state: "REQUESTED" as const })),
+  ];
+}
+
 export function toPullRequestDetail(
   host: string,
   project: { fullPath: string; webUrl: string },
   mr: MrDetailNode,
+  viewer: string | null = null,
 ): PullRequestDetail {
   const state = mrState(mr.state);
   const pipelineStatus = mr.headPipeline?.status?.toLowerCase() ?? null;
@@ -216,7 +241,30 @@ export function toPullRequestDetail(
     labels: (mr.labels?.nodes ?? []).map((l) => l.title),
     files,
     checks: (mr.headPipeline?.jobs?.nodes ?? []).map((j) => jobCheck(host, j)),
-    comments: mapNotes(host, mr.notes?.nodes ?? []),
+    comments: mapNotes(
+      host,
+      mr.notes?.nodes ?? [],
+      mr.author?.username ?? null,
+    ),
+    nodeId: mr.id ?? "",
+    bodyBlocks: [],
+    reactions: [],
+    lastEditedBy: null,
+    lastEditedAt: null,
+    viewerLogin: viewer,
+    reviewDecision: null,
+    reviewers: reviewers(host, mr),
+    assignees: people(host, mr.assignees?.nodes),
+    participants: people(host, mr.participants?.nodes),
+    linkedIssues: [],
+    stackedOn: [],
+    stackedBy: [],
+    unresolvedThreads: (mr.notes?.nodes ?? []).filter(
+      (n) => n.resolvable && !n.resolved && n.position?.filePath,
+    ).length,
+    headRefExists: mr.sourceBranchExists ?? true,
+    lastVisitedAt: null,
+    repoRoot: null,
   };
 }
 
@@ -225,6 +273,7 @@ export async function getMergeRequestDetail(
   number: number,
 ): Promise<PullRequestDetail> {
   const data = await glabGraphql<{
+    currentUser?: { username?: string } | null;
     project: {
       fullPath: string;
       mergeRequest: MrDetailNode | null;
@@ -236,7 +285,14 @@ export async function getMergeRequestDetail(
     throw `Merge request ${ref.path}!${number} not found`;
   }
 
-  return toPullRequestDetail(ref.host, data.project, mr);
+  const viewer = data.currentUser?.username ?? null;
+  const detail = toPullRequestDetail(ref.host, data.project, mr, viewer);
+  const extras = await fetchMrExtras(ref, detail, viewer);
+
+  return finishDetail(
+    { ...detail, ...extras.detail },
+    { numbers: new Map(), closingIssues: [] },
+  );
 }
 
 export interface DiffEntry {

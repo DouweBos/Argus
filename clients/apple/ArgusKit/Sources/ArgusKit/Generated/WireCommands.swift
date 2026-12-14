@@ -3760,6 +3760,31 @@ extension ArgusProtocol {
       }
     }
 
+    public struct GhPrDeleteBranchParams: Codable, Sendable {
+      public var owner: String
+      public var repo: String
+      public var number: Double
+
+      enum CodingKeys: String, CodingKey {
+        case owner = "owner"
+        case repo = "repo"
+        case number = "number"
+      }
+
+      public init(owner: String, repo: String, number: Double) {
+        self.owner = owner
+        self.repo = repo
+        self.number = number
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(owner, forKey: .owner)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+      }
+    }
+
     public struct GhPrMergeParams: Codable, Sendable {
       public var owner: String
       public var repo: String
@@ -3786,6 +3811,135 @@ extension ArgusProtocol {
         try c.encode(repo, forKey: .repo)
         try c.encode(number, forKey: .number)
         try c.encode(strategy, forKey: .strategy)
+      }
+    }
+
+    public struct GhPrReadyParams: Codable, Sendable {
+      public var owner: String
+      public var repo: String
+      public var number: Double
+
+      enum CodingKeys: String, CodingKey {
+        case owner = "owner"
+        case repo = "repo"
+        case number = "number"
+      }
+
+      public init(owner: String, repo: String, number: Double) {
+        self.owner = owner
+        self.repo = repo
+        self.number = number
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(owner, forKey: .owner)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+      }
+    }
+
+    public struct GhPrReopenParams: Codable, Sendable {
+      public var owner: String
+      public var repo: String
+      public var number: Double
+
+      enum CodingKeys: String, CodingKey {
+        case owner = "owner"
+        case repo = "repo"
+        case number = "number"
+      }
+
+      public init(owner: String, repo: String, number: Double) {
+        self.owner = owner
+        self.repo = repo
+        self.number = number
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(owner, forKey: .owner)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+      }
+    }
+
+    public struct GhPrResolveConflictsParams: Codable, Sendable {
+      public var owner: String
+      public var repo: String
+      public var number: Double
+
+      enum CodingKeys: String, CodingKey {
+        case owner = "owner"
+        case repo = "repo"
+        case number = "number"
+      }
+
+      public init(owner: String, repo: String, number: Double) {
+        self.owner = owner
+        self.repo = repo
+        self.number = number
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(owner, forKey: .owner)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+      }
+    }
+
+    public struct GhPrResolveConflictsResult: Codable, Sendable {
+      public var sessionId: String
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "sessionId"
+      }
+
+      public init(sessionId: String) {
+        self.sessionId = sessionId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+      }
+    }
+
+    public struct GhPrToggleReactionParams: Codable, Sendable {
+      public var owner: String
+      public var repo: String
+      public var number: Double
+      public var subjectId: String
+      public var content: ReactionContent
+      public var reacted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case owner = "owner"
+        case repo = "repo"
+        case number = "number"
+        case subjectId = "subjectId"
+        case content = "content"
+        case reacted = "reacted"
+      }
+
+      public init(owner: String, repo: String, number: Double, subjectId: String, content: ReactionContent, reacted: Bool) {
+        self.owner = owner
+        self.repo = repo
+        self.number = number
+        self.subjectId = subjectId
+        self.content = content
+        self.reacted = reacted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(owner, forKey: .owner)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+        try c.encode(subjectId, forKey: .subjectId)
+        try c.encode(content, forKey: .content)
+        try c.encode(reacted, forKey: .reacted)
       }
     }
 
@@ -7690,6 +7844,31 @@ extension ArgusProtocol {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id)
         try c.encode(relativePath, forKey: .relativePath)
+      }
+    }
+
+    public struct MarkPullRequestVisitedParams: Codable, Sendable {
+      public var owner: String
+      public var repo: String
+      public var number: Double
+
+      enum CodingKeys: String, CodingKey {
+        case owner = "owner"
+        case repo = "repo"
+        case number = "number"
+      }
+
+      public init(owner: String, repo: String, number: Double) {
+        self.owner = owner
+        self.repo = repo
+        self.number = number
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(owner, forKey: .owner)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
       }
     }
 
@@ -13310,10 +13489,45 @@ extension ArgusProtocol {
       public static let tier = "admin"
     }
 
+    public enum GhPrDeleteBranch: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.GhPrDeleteBranchParams
+      public typealias Result = IgnoredResult
+      public static let name = "gh_pr_delete_branch"
+      public static let tier = "admin"
+    }
+
     public enum GhPrMerge: RemoteCommand {
       public typealias Params = ArgusProtocol.CommandsTypes.GhPrMergeParams
       public typealias Result = IgnoredResult
       public static let name = "gh_pr_merge"
+      public static let tier = "admin"
+    }
+
+    public enum GhPrReady: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.GhPrReadyParams
+      public typealias Result = IgnoredResult
+      public static let name = "gh_pr_ready"
+      public static let tier = "admin"
+    }
+
+    public enum GhPrReopen: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.GhPrReopenParams
+      public typealias Result = IgnoredResult
+      public static let name = "gh_pr_reopen"
+      public static let tier = "admin"
+    }
+
+    public enum GhPrResolveConflicts: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.GhPrResolveConflictsParams
+      public typealias Result = ArgusProtocol.CommandsTypes.GhPrResolveConflictsResult
+      public static let name = "gh_pr_resolve_conflicts"
+      public static let tier = "admin"
+    }
+
+    public enum GhPrToggleReaction: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.GhPrToggleReactionParams
+      public typealias Result = IgnoredResult
+      public static let name = "gh_pr_toggle_reaction"
       public static let tier = "admin"
     }
 
@@ -14644,6 +14858,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.MakeDirectoryParams
       public typealias Result = IgnoredResult
       public static let name = "make_directory"
+      public static let tier = "admin"
+    }
+
+    public enum MarkPullRequestVisited: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.MarkPullRequestVisitedParams
+      public typealias Result = IgnoredResult
+      public static let name = "mark_pull_request_visited"
       public static let tier = "admin"
     }
 

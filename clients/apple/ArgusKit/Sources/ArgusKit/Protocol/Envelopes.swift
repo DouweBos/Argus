@@ -166,6 +166,13 @@ public enum RemoteMethod: String, Codable, Sendable {
   case githubPullRequestViewedFiles = "github.pull_request_viewed_files"
   case githubSetPullRequestFileViewed = "github.set_pull_request_file_viewed"
   case githubReviewPullRequest = "github.review_pull_request"
+  case githubClosePullRequest = "github.close_pull_request"
+  case githubReopenPullRequest = "github.reopen_pull_request"
+  case githubReadyPullRequest = "github.ready_pull_request"
+  case githubDeletePullRequestBranch = "github.delete_pull_request_branch"
+  case githubTogglePullRequestReaction = "github.toggle_pull_request_reaction"
+  case githubResolvePullRequestConflicts = "github.resolve_pull_request_conflicts"
+  case githubMarkPullRequestVisited = "github.mark_pull_request_visited"
 
   case reviewGuidesGet = "review_guides.get"
   case reviewGuidesGenerate = "review_guides.generate"

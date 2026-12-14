@@ -40,7 +40,7 @@ extension GalleryFixtures {
     fixtures["\(RemoteMethod.agentsStatus.rawValue)?agent_id=ga-upload"] = GalleryJSON.encode([
       "agent": referenceAgent("ga-upload", session: "gs-upload", title: "Retry the flaky upload test", status: "error")
     ])
-    fixtures[RemoteMethod.githubPullRequest.rawValue] = GalleryJSON.encode(["pull_request": phoneDetail])
+    fixtures[RemoteMethod.githubPullRequest.rawValue] = GalleryJSON.encode(["pull_request": phoneDetail(.draftConflicts)])
     fixtures[RemoteMethod.githubPullRequests.rawValue] = GalleryJSON.encode(["pull_requests": pullRequestList])
     fixtures[ArgusProtocol.Methods.LinearIssue.name] = GalleryJSON.encode(["issue": referenceIssue, "states": []])
     let checkout = session(

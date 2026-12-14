@@ -42,6 +42,33 @@
         ) {
           PullRequestDetailScreen(repo: "acme/luma", number: 482)
         },
+        // Green, approved and waiting for the merge.
+        GalleryStory(
+          "git/pull-request/approved", size: screen, chrome: true, fixtures: GalleryFixtures.pullRequests(.approved),
+          setup: attach
+        ) {
+          PullRequestDetailScreen(repo: "acme/luma", number: 479)
+        },
+        GalleryStory(
+          "git/pull-request/merged", size: screen, chrome: true, fixtures: GalleryFixtures.pullRequests(.merged),
+          setup: attach
+        ) {
+          PullRequestDetailScreen(repo: "acme/luma", number: 470)
+        },
+        // Tall enough for the whole timeline: commits on the rail, the New divider, a line comment.
+        GalleryStory(
+          "git/pull-request/timeline", size: CGSize(width: 1180, height: 2700), chrome: true,
+          fixtures: GalleryFixtures.pullRequests, setup: attach
+        ) {
+          PullRequestDetailScreen(repo: "acme/luma", number: 482)
+        },
+        // Under 900pt: one column, the sidebar as chips under the merge box.
+        GalleryStory(
+          "git/pull-request/narrow", size: CGSize(width: 820, height: 900), chrome: true,
+          fixtures: GalleryFixtures.pullRequests, setup: attach
+        ) {
+          PullRequestDetailScreen(repo: "acme/luma", number: 482)
+        },
         GalleryStory(
           "git/pull-request-files", size: screen, chrome: true, fixtures: GalleryFixtures.pullRequests, setup: attach
         ) {

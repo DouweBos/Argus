@@ -56,6 +56,8 @@ export function jobCheck(host: string, job: JobNode): PullRequestCheck {
     conclusion,
     detailsUrl: job.webPath ? `https://${host}${job.webPath}` : null,
     description: null,
+    // An allowed failure can't block the merge; everything else can.
+    isRequired: !job.allowFailure,
   };
 }
 

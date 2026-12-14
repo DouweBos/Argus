@@ -4233,6 +4233,9 @@ data class InlineReviewComment(
   @SerialName("bodyHtml") val bodyHtml: String,
   @SerialName("createdAt") val createdAt: String,
   @SerialName("id") val id: String,
+  @SerialName("path") @EncodeDefault val path: String? = null,
+  @SerialName("line") @EncodeDefault val line: Double? = null,
+  @SerialName("isResolved") val isResolved: Boolean,
   @SerialName("url") val url: String,
 )
 
@@ -5816,6 +5819,7 @@ data class PullRequestCheck(
   @SerialName("name") val name: String,
   @SerialName("status") @EncodeDefault val status: CheckStatus? = null,
   @SerialName("description") @EncodeDefault val description: String? = null,
+  @SerialName("isRequired") val isRequired: Boolean,
 )
 
 @Serializable
@@ -5842,6 +5846,11 @@ data class PullRequestComment(
   @SerialName("kind") val kind: PullRequestCommentKind,
   @SerialName("reviewState") val reviewState: String? = null,
   @SerialName("url") val url: String,
+  @SerialName("bodyBlocks") val bodyBlocks: List<PullRequestTextBlock>,
+  @SerialName("reactions") val reactions: List<PullRequestReaction>,
+  @SerialName("isAuthor") val isAuthor: Boolean,
+  @SerialName("lastEditedBy") @EncodeDefault val lastEditedBy: String? = null,
+  @SerialName("lastEditedAt") @EncodeDefault val lastEditedAt: String? = null,
 )
 
 @Serializable
@@ -5858,6 +5867,7 @@ data class PullRequestCommit(
 
 @Serializable
 data class PullRequestDetail(
+  @SerialName("nodeId") val nodeId: String,
   @SerialName("additions") val additions: Double,
   @SerialName("author") @EncodeDefault val author: String? = null,
   @SerialName("authorAvatarUrl") @EncodeDefault val authorAvatarUrl: String? = null,
@@ -5884,6 +5894,22 @@ data class PullRequestDetail(
   @SerialName("title") val title: String,
   @SerialName("updatedAt") val updatedAt: String,
   @SerialName("url") val url: String,
+  @SerialName("bodyBlocks") val bodyBlocks: List<PullRequestTextBlock>,
+  @SerialName("reactions") val reactions: List<PullRequestReaction>,
+  @SerialName("lastEditedBy") @EncodeDefault val lastEditedBy: String? = null,
+  @SerialName("lastEditedAt") @EncodeDefault val lastEditedAt: String? = null,
+  @SerialName("viewerLogin") @EncodeDefault val viewerLogin: String? = null,
+  @SerialName("reviewDecision") @EncodeDefault val reviewDecision: String? = null,
+  @SerialName("reviewers") val reviewers: List<PullRequestReviewer>,
+  @SerialName("assignees") val assignees: List<PullRequestPerson>,
+  @SerialName("participants") val participants: List<PullRequestPerson>,
+  @SerialName("linkedIssues") val linkedIssues: List<PullRequestLinkedIssue>,
+  @SerialName("stackedOn") val stackedOn: List<PullRequestLink>,
+  @SerialName("stackedBy") val stackedBy: List<PullRequestLink>,
+  @SerialName("unresolvedThreads") val unresolvedThreads: Double,
+  @SerialName("headRefExists") val headRefExists: Boolean,
+  @SerialName("lastVisitedAt") @EncodeDefault val lastVisitedAt: String? = null,
+  @SerialName("repoRoot") @EncodeDefault val repoRoot: String? = null,
 )
 
 @Serializable
@@ -5892,6 +5918,37 @@ data class PullRequestFile(
   @SerialName("changeType") val changeType: String,
   @SerialName("deletions") val deletions: Double,
   @SerialName("path") val path: String,
+)
+
+@Serializable
+data class PullRequestLink(
+  @SerialName("number") val number: Double,
+  @SerialName("title") val title: String,
+  @SerialName("state") val state: String,
+  @SerialName("isDraft") val isDraft: Boolean,
+  @SerialName("url") val url: String,
+  @SerialName("repo") val repo: String,
+)
+
+@Serializable
+@JvmInline
+value class PullRequestLinkedIssueSource(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val github = PullRequestLinkedIssueSource("github")
+    val linear = PullRequestLinkedIssueSource("linear")
+    val entries: List<PullRequestLinkedIssueSource> = listOf(github, linear)
+  }
+}
+
+@Serializable
+data class PullRequestLinkedIssue(
+  @SerialName("source") val source: PullRequestLinkedIssueSource,
+  @SerialName("identifier") val identifier: String,
+  @SerialName("title") @EncodeDefault val title: String? = null,
+  @SerialName("url") val url: String,
+  @SerialName("argusUrl") @EncodeDefault val argusUrl: String? = null,
 )
 
 @Serializable
@@ -5908,6 +5965,19 @@ value class PullRequestMergeStrategy(val rawValue: String) {
 }
 
 @Serializable
+data class PullRequestPerson(
+  @SerialName("login") val login: String,
+  @SerialName("avatarUrl") @EncodeDefault val avatarUrl: String? = null,
+)
+
+@Serializable
+data class PullRequestReaction(
+  @SerialName("content") val content: ReactionContent,
+  @SerialName("count") val count: Double,
+  @SerialName("viewerHasReacted") val viewerHasReacted: Boolean,
+)
+
+@Serializable
 @JvmInline
 value class PullRequestReason(val rawValue: String) {
   override fun toString(): String = rawValue
@@ -5921,6 +5991,47 @@ value class PullRequestReason(val rawValue: String) {
     val entries: List<PullRequestReason> = listOf(author, commenter, mentioned, reviewer, team)
   }
 }
+
+@Serializable
+data class PullRequestReviewer(
+  @SerialName("login") val login: String,
+  @SerialName("avatarUrl") @EncodeDefault val avatarUrl: String? = null,
+  @SerialName("state") val state: PullRequestReviewerState,
+)
+
+@Serializable
+@JvmInline
+value class PullRequestReviewerState(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val aPPROVED = PullRequestReviewerState("APPROVED")
+    val cHANGESREQUESTED = PullRequestReviewerState("CHANGES_REQUESTED")
+    val cOMMENTED = PullRequestReviewerState("COMMENTED")
+    val dISMISSED = PullRequestReviewerState("DISMISSED")
+    val rEQUESTED = PullRequestReviewerState("REQUESTED")
+    val entries: List<PullRequestReviewerState> = listOf(aPPROVED, cHANGESREQUESTED, cOMMENTED, dISMISSED, rEQUESTED)
+  }
+}
+
+@Serializable
+@JvmInline
+value class PullRequestTextBlockKind(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val markdown = PullRequestTextBlockKind("markdown")
+    val details = PullRequestTextBlockKind("details")
+    val entries: List<PullRequestTextBlockKind> = listOf(markdown, details)
+  }
+}
+
+@Serializable
+data class PullRequestTextBlock(
+  @SerialName("kind") val kind: PullRequestTextBlockKind,
+  @SerialName("summary") @EncodeDefault val summary: String? = null,
+  @SerialName("markdown") val markdown: String,
+)
 
 @Serializable
 @JvmInline
@@ -5986,6 +6097,24 @@ data class QueuedMessage(
   @SerialName("quote") val quote: ConversationQuote? = null,
   @SerialName("text") val text: String,
 )
+
+@Serializable
+@JvmInline
+value class ReactionContent(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val tHUMBSUP = ReactionContent("THUMBS_UP")
+    val tHUMBSDOWN = ReactionContent("THUMBS_DOWN")
+    val lAUGH = ReactionContent("LAUGH")
+    val hOORAY = ReactionContent("HOORAY")
+    val cONFUSED = ReactionContent("CONFUSED")
+    val hEART = ReactionContent("HEART")
+    val rOCKET = ReactionContent("ROCKET")
+    val eYES = ReactionContent("EYES")
+    val entries: List<ReactionContent> = listOf(tHUMBSUP, tHUMBSDOWN, lAUGH, hOORAY, cONFUSED, hEART, rOCKET, eYES)
+  }
+}
 
 @Serializable
 @JvmInline
@@ -7139,6 +7268,8 @@ data class RemotePullRequestCheck(
   @SerialName("name") val name: String,
   @SerialName("status") @EncodeDefault val status: String? = null,
   @SerialName("conclusion") @EncodeDefault val conclusion: String? = null,
+  @SerialName("required") val required: Boolean? = null,
+  @SerialName("details_url") val detailsUrl: String? = null,
 )
 
 @Serializable
@@ -7161,6 +7292,24 @@ data class RemotePullRequestComment(
   @SerialName("created_at") val createdAt: String,
   @SerialName("kind") val kind: RemotePullRequestCommentKind,
   @SerialName("review_state") @EncodeDefault val reviewState: String? = null,
+  @SerialName("author_avatar_url") val authorAvatarUrl: String? = null,
+  @SerialName("url") val url: String? = null,
+  @SerialName("body_blocks") val bodyBlocks: List<RemotePullRequestTextBlock>? = null,
+  @SerialName("reactions") val reactions: List<RemotePullRequestReaction>? = null,
+  @SerialName("is_author") val isAuthor: Boolean? = null,
+  @SerialName("last_edited_by") val lastEditedBy: String? = null,
+  @SerialName("inline_comments") val inlineComments: List<RemotePullRequestInlineComment>? = null,
+)
+
+@Serializable
+data class RemotePullRequestCommit(
+  @SerialName("oid") val oid: String,
+  @SerialName("short_oid") val shortOid: String,
+  @SerialName("subject") val subject: String,
+  @SerialName("author") @EncodeDefault val author: String? = null,
+  @SerialName("author_avatar_url") @EncodeDefault val authorAvatarUrl: String? = null,
+  @SerialName("date") val date: String,
+  @SerialName("url") val url: String,
 )
 
 @Serializable
@@ -7183,6 +7332,81 @@ data class RemotePullRequestDetail(
   @SerialName("changed_files") val changedFiles: Double,
   @SerialName("checks") val checks: List<RemotePullRequestCheck>,
   @SerialName("comments") val comments: List<RemotePullRequestComment>,
+  @SerialName("node_id") val nodeId: String? = null,
+  @SerialName("author_avatar_url") val authorAvatarUrl: String? = null,
+  @SerialName("created_at") val createdAt: String? = null,
+  @SerialName("body_blocks") val bodyBlocks: List<RemotePullRequestTextBlock>? = null,
+  @SerialName("reactions") val reactions: List<RemotePullRequestReaction>? = null,
+  @SerialName("last_edited_by") val lastEditedBy: String? = null,
+  @SerialName("last_edited_at") val lastEditedAt: String? = null,
+  @SerialName("viewer_login") val viewerLogin: String? = null,
+  @SerialName("review_decision") val reviewDecision: String? = null,
+  @SerialName("reviewers") val reviewers: List<RemotePullRequestReviewer>? = null,
+  @SerialName("assignees") val assignees: List<RemotePullRequestPerson>? = null,
+  @SerialName("participants") val participants: List<RemotePullRequestPerson>? = null,
+  @SerialName("labels") val labels: List<String>? = null,
+  @SerialName("linked_issues") val linkedIssues: List<RemotePullRequestLinkedIssue>? = null,
+  @SerialName("stacked_on") val stackedOn: List<RemotePullRequestLink>? = null,
+  @SerialName("stacked_by") val stackedBy: List<RemotePullRequestLink>? = null,
+  @SerialName("commits") val commits: List<RemotePullRequestCommit>? = null,
+  @SerialName("unresolved_threads") val unresolvedThreads: Double? = null,
+  @SerialName("head_ref_exists") val headRefExists: Boolean? = null,
+  @SerialName("last_visited_at") val lastVisitedAt: String? = null,
+  @SerialName("repo_root") val repoRoot: String? = null,
+)
+
+@Serializable
+data class RemotePullRequestInlineComment(
+  @SerialName("id") val id: String,
+  @SerialName("path") @EncodeDefault val path: String? = null,
+  @SerialName("line") @EncodeDefault val line: Double? = null,
+  @SerialName("body") val body: String,
+  @SerialName("url") val url: String,
+  @SerialName("is_resolved") val isResolved: Boolean,
+)
+
+@Serializable
+data class RemotePullRequestLink(
+  @SerialName("number") val number: Double,
+  @SerialName("title") val title: String,
+  @SerialName("state") val state: String,
+  @SerialName("is_draft") val isDraft: Boolean,
+  @SerialName("url") val url: String,
+  @SerialName("repo") val repo: String,
+)
+
+@Serializable
+@JvmInline
+value class RemotePullRequestLinkedIssueSource(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val github = RemotePullRequestLinkedIssueSource("github")
+    val linear = RemotePullRequestLinkedIssueSource("linear")
+    val entries: List<RemotePullRequestLinkedIssueSource> = listOf(github, linear)
+  }
+}
+
+@Serializable
+data class RemotePullRequestLinkedIssue(
+  @SerialName("source") val source: RemotePullRequestLinkedIssueSource,
+  @SerialName("identifier") val identifier: String,
+  @SerialName("title") @EncodeDefault val title: String? = null,
+  @SerialName("url") val url: String,
+  @SerialName("argus_url") @EncodeDefault val argusUrl: String? = null,
+)
+
+@Serializable
+data class RemotePullRequestPerson(
+  @SerialName("login") val login: String,
+  @SerialName("avatar_url") @EncodeDefault val avatarUrl: String? = null,
+)
+
+@Serializable
+data class RemotePullRequestReaction(
+  @SerialName("content") val content: String,
+  @SerialName("count") val count: Double,
+  @SerialName("viewer_has_reacted") val viewerHasReacted: Boolean,
 )
 
 @Serializable
@@ -7204,6 +7428,32 @@ data class RemotePullRequestReviewComment(
   @SerialName("line") val line: Long,
   @SerialName("start_line") val startLine: Long? = null,
   @SerialName("body") val body: String,
+)
+
+@Serializable
+data class RemotePullRequestReviewer(
+  @SerialName("login") val login: String,
+  @SerialName("avatar_url") @EncodeDefault val avatarUrl: String? = null,
+  @SerialName("state") val state: String,
+)
+
+@Serializable
+@JvmInline
+value class RemotePullRequestTextBlockKind(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val markdown = RemotePullRequestTextBlockKind("markdown")
+    val details = RemotePullRequestTextBlockKind("details")
+    val entries: List<RemotePullRequestTextBlockKind> = listOf(markdown, details)
+  }
+}
+
+@Serializable
+data class RemotePullRequestTextBlock(
+  @SerialName("kind") val kind: RemotePullRequestTextBlockKind,
+  @SerialName("summary") @EncodeDefault val summary: String? = null,
+  @SerialName("markdown") val markdown: String,
 )
 
 @Serializable

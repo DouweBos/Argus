@@ -1694,6 +1694,17 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class GithubClosePullRequestParams(
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Long,
+  )
+
+  @Serializable
+  data class GithubClosePullRequestResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class GithubCommentPullRequestParams(
     @SerialName("repo") val repo: String,
     @SerialName("number") val number: Long,
@@ -1720,6 +1731,17 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class GithubDeletePullRequestBranchParams(
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Long,
+  )
+
+  @Serializable
+  data class GithubDeletePullRequestBranchResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class GithubFillPullRequestParams(
     @SerialName("session_id") val sessionId: String,
     @SerialName("title") val title: String,
@@ -1742,6 +1764,17 @@ object MethodsTypes {
   data class GithubIssuesResult(
     @SerialName("available") val available: Boolean,
     @SerialName("issues") val issues: List<GithubIssue>,
+  )
+
+  @Serializable
+  data class GithubMarkPullRequestVisitedParams(
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Long,
+  )
+
+  @Serializable
+  data class GithubMarkPullRequestVisitedResult(
+    @SerialName("accepted") val accepted: Boolean,
   )
 
   @Serializable
@@ -1823,6 +1856,39 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class GithubReadyPullRequestParams(
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Long,
+  )
+
+  @Serializable
+  data class GithubReadyPullRequestResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class GithubReopenPullRequestParams(
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Long,
+  )
+
+  @Serializable
+  data class GithubReopenPullRequestResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class GithubResolvePullRequestConflictsParams(
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Long,
+  )
+
+  @Serializable
+  data class GithubResolvePullRequestConflictsResult(
+    @SerialName("session_id") val sessionId: String,
+  )
+
+  @Serializable
   @JvmInline
   value class GithubReviewPullRequestParamsEvent(val rawValue: String) {
     override fun toString(): String = rawValue
@@ -1860,6 +1926,38 @@ object MethodsTypes {
   @Serializable
   data class GithubSetPullRequestFileViewedResult(
     @SerialName("files") val files: List<RemoteViewedFile>,
+  )
+
+  @Serializable
+  @JvmInline
+  value class GithubTogglePullRequestReactionParamsContent(val rawValue: String) {
+    override fun toString(): String = rawValue
+
+    companion object {
+      val tHUMBSUP = GithubTogglePullRequestReactionParamsContent("THUMBS_UP")
+      val tHUMBSDOWN = GithubTogglePullRequestReactionParamsContent("THUMBS_DOWN")
+      val lAUGH = GithubTogglePullRequestReactionParamsContent("LAUGH")
+      val hOORAY = GithubTogglePullRequestReactionParamsContent("HOORAY")
+      val cONFUSED = GithubTogglePullRequestReactionParamsContent("CONFUSED")
+      val hEART = GithubTogglePullRequestReactionParamsContent("HEART")
+      val rOCKET = GithubTogglePullRequestReactionParamsContent("ROCKET")
+      val eYES = GithubTogglePullRequestReactionParamsContent("EYES")
+      val entries: List<GithubTogglePullRequestReactionParamsContent> = listOf(tHUMBSUP, tHUMBSDOWN, lAUGH, hOORAY, cONFUSED, hEART, rOCKET, eYES)
+    }
+  }
+
+  @Serializable
+  data class GithubTogglePullRequestReactionParams(
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Long,
+    @SerialName("subject_id") val subjectId: String,
+    @SerialName("content") val content: GithubTogglePullRequestReactionParamsContent,
+    @SerialName("reacted") val reacted: Boolean,
+  )
+
+  @Serializable
+  data class GithubTogglePullRequestReactionResult(
+    @SerialName("accepted") val accepted: Boolean,
   )
 
   @Serializable
@@ -4045,13 +4143,19 @@ object Methods {
 
   object FilesSearchCancel : RemoteCommand<MethodsTypes.FilesSearchCancelParams, MethodsTypes.FilesSearchCancelResult>("files.search_cancel", "control", serializer(), serializer())
 
+  object GithubClosePullRequest : RemoteCommand<MethodsTypes.GithubClosePullRequestParams, MethodsTypes.GithubClosePullRequestResult>("github.close_pull_request", "control", serializer(), serializer())
+
   object GithubCommentPullRequest : RemoteCommand<MethodsTypes.GithubCommentPullRequestParams, MethodsTypes.GithubCommentPullRequestResult>("github.comment_pull_request", "control", serializer(), serializer())
 
   object GithubCreatePullRequest : RemoteCommand<MethodsTypes.GithubCreatePullRequestParams, MethodsTypes.GithubCreatePullRequestResult>("github.create_pull_request", "control", serializer(), serializer())
 
+  object GithubDeletePullRequestBranch : RemoteCommand<MethodsTypes.GithubDeletePullRequestBranchParams, MethodsTypes.GithubDeletePullRequestBranchResult>("github.delete_pull_request_branch", "control", serializer(), serializer())
+
   object GithubFillPullRequest : RemoteCommand<MethodsTypes.GithubFillPullRequestParams, MethodsTypes.GithubFillPullRequestResult>("github.fill_pull_request", "control", serializer(), serializer())
 
   object GithubIssues : RemoteCommand<MethodsTypes.GithubIssuesParams, MethodsTypes.GithubIssuesResult>("github.issues", "control", serializer(), serializer())
+
+  object GithubMarkPullRequestVisited : RemoteCommand<MethodsTypes.GithubMarkPullRequestVisitedParams, MethodsTypes.GithubMarkPullRequestVisitedResult>("github.mark_pull_request_visited", "control", serializer(), serializer())
 
   object GithubMergePullRequest : RemoteCommand<MethodsTypes.GithubMergePullRequestParams, MethodsTypes.GithubMergePullRequestResult>("github.merge_pull_request", "control", serializer(), serializer())
 
@@ -4065,9 +4169,17 @@ object Methods {
 
   object GithubPullRequests : RemoteCommand<MethodsTypes.GithubPullRequestsParams, MethodsTypes.GithubPullRequestsResult>("github.pull_requests", "control", serializer(), serializer())
 
+  object GithubReadyPullRequest : RemoteCommand<MethodsTypes.GithubReadyPullRequestParams, MethodsTypes.GithubReadyPullRequestResult>("github.ready_pull_request", "control", serializer(), serializer())
+
+  object GithubReopenPullRequest : RemoteCommand<MethodsTypes.GithubReopenPullRequestParams, MethodsTypes.GithubReopenPullRequestResult>("github.reopen_pull_request", "control", serializer(), serializer())
+
+  object GithubResolvePullRequestConflicts : RemoteCommand<MethodsTypes.GithubResolvePullRequestConflictsParams, MethodsTypes.GithubResolvePullRequestConflictsResult>("github.resolve_pull_request_conflicts", "control", serializer(), serializer())
+
   object GithubReviewPullRequest : RemoteCommand<MethodsTypes.GithubReviewPullRequestParams, MethodsTypes.GithubReviewPullRequestResult>("github.review_pull_request", "control", serializer(), serializer())
 
   object GithubSetPullRequestFileViewed : RemoteCommand<MethodsTypes.GithubSetPullRequestFileViewedParams, MethodsTypes.GithubSetPullRequestFileViewedResult>("github.set_pull_request_file_viewed", "control", serializer(), serializer())
+
+  object GithubTogglePullRequestReaction : RemoteCommand<MethodsTypes.GithubTogglePullRequestReactionParams, MethodsTypes.GithubTogglePullRequestReactionResult>("github.toggle_pull_request_reaction", "control", serializer(), serializer())
 
   object HostEndpoints : RemoteCommand<MethodsTypes.HostEndpointsParams, MethodsTypes.HostEndpointsResult>("host.endpoints", "control", serializer(), serializer())
 

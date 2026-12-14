@@ -5,6 +5,7 @@ import {
   InterestingPullRequest,
   PullRequestDetail,
   PullRequestMergeStrategy,
+  ReactionContent,
 } from "../models/github";
 import { type CommandSpec, Void } from "./spec";
 
@@ -70,6 +71,34 @@ export const GITHUB_COMMANDS = {
     result: Void,
   },
   gh_pr_close: { tier: "admin", params: PullRequestRef, result: Void },
+  gh_pr_reopen: { tier: "admin", params: PullRequestRef, result: Void },
+  /** Out of draft. */
+  gh_pr_ready: { tier: "admin", params: PullRequestRef, result: Void },
+  /** The head branch, off the remote, once merged. */
+  gh_pr_delete_branch: { tier: "admin", params: PullRequestRef, result: Void },
+  /** Adds the viewer's reaction, or takes it away when `reacted`. */
+  gh_pr_toggle_reaction: {
+    tier: "admin",
+    params: PullRequestRef.extend({
+      /** The PR's `nodeId`, or a comment's `id`. */
+      subjectId: z.string(),
+      content: ReactionContent,
+      reacted: z.boolean(),
+    }),
+    result: Void,
+  },
+  /** A session on the head branch, with an agent asked to merge the base and resolve the conflicts. */
+  gh_pr_resolve_conflicts: {
+    tier: "admin",
+    params: PullRequestRef,
+    result: z.object({ sessionId: z.string() }),
+  },
+  /** Records a look, so the next one's `lastVisitedAt` marks what's new since. */
+  mark_pull_request_visited: {
+    tier: "admin",
+    params: PullRequestRef,
+    result: Void,
+  },
   /** Empty when `gh` is missing or not authenticated. */
   gh_list_issues: {
     tier: "admin",

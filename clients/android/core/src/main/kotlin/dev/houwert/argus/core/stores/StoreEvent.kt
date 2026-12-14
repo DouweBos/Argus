@@ -27,7 +27,7 @@ sealed interface StoreEvent {
     Accept("accept"), Dismiss("dismiss"), Resolve("resolve"), Cleanup("cleanup"), RequestRevision("request_revision"),
   }
 
-  enum class PullRequestAction(val wire: String) { Open("open"), Merge("merge"), Comment("comment"), Fill("fill"), View("view") }
+  enum class PullRequestAction(val wire: String) { Open("open"), Merge("merge"), Comment("comment"), Fill("fill"), View("view"), Close("close") }
 
   enum class BranchAction(val wire: String) {
     Checkout("checkout"), Create("create"), Delete("delete"), Merge("merge"), Rebase("rebase"), Push("push"),

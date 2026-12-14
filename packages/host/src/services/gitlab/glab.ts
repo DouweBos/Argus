@@ -70,7 +70,7 @@ function fieldArgs(fields: Fields | undefined): string[] {
 export async function glabRest<T>(
   host: string,
   apiPath: string,
-  options: { fields?: Fields; method?: "GET" | "POST" | "PUT" } = {},
+  options: { fields?: Fields; method?: "DELETE" | "GET" | "POST" | "PUT" } = {},
 ): Promise<T> {
   const { stdout, failed } = await glab(host, [
     "--method",
@@ -82,7 +82,8 @@ export async function glabRest<T>(
     throw glabErrorMessage(failed);
   }
 
-  return JSON.parse(stdout) as T;
+  // A DELETE answers 204 with no body.
+  return (stdout.trim() ? JSON.parse(stdout) : undefined) as T;
 }
 
 /** A REST call whose body is plain text, e.g. a job log. */

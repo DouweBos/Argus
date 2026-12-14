@@ -36,6 +36,16 @@ class EntityLinkTest {
   }
 
   @Test
+  fun pullRequestPillsCarryTheirState() {
+    assertEquals("merged", EntityLink.parse("argus://pull-requests/acme/web/12?state=merged")?.pullRequestState)
+    assertEquals("draft", EntityLink.parse("argus://pull-requests/acme/web/12?state=DRAFT")?.pullRequestState)
+    assertNull(EntityLink.parse("argus://pull-requests/acme/web/12")?.pullRequestState)
+    assertNull(EntityLink.parse("argus://pull-requests/acme/web/12?state=weird")?.pullRequestState)
+    assertNull(EntityLink.parse("argus://issues/ENG-42?state=merged")?.pullRequestState)
+    assertEquals(Kind.PullRequest, EntityLink.parse("argus://pull-requests/acme/web/12?state=open")?.kind)
+  }
+
+  @Test
   fun wireNames() {
     assertEquals("pull_request", Kind.PullRequest.wire)
     assertEquals("run", Kind.Run.wire)

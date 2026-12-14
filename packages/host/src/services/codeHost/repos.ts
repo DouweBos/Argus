@@ -196,6 +196,20 @@ export async function resolveRepoSlug(slug: string): Promise<RepoRef> {
   return { kind: "github", host: "github.com", path: slug };
 }
 
+/** The open project whose remotes include `owner/repo`; null when none does. */
+export async function repoRootForSlug(slug: string): Promise<string | null> {
+  const want = slug.toLowerCase();
+  for (const root of [...appState.repoRoots]) {
+    for (const ref of await repoRefs(root)) {
+      if (ref.path.toLowerCase() === want) {
+        return root;
+      }
+    }
+  }
+
+  return null;
+}
+
 /** Test-only. */
 export function resetRepoRefCaches(): void {
   refsCache.clear();
