@@ -259,11 +259,7 @@ enum TranscriptMarkdown {
     _ entity: EntityLink, url: URL, font: NSFont, base: [NSAttributedString.Key: Any]
   ) -> NSAttributedString {
     let out = NSMutableAttributedString(attributedString: pillPad(url: url, base: base))
-    let config = NSImage.SymbolConfiguration(pointSize: font.pointSize - 2, weight: .semibold)
-      .applying(NSImage.SymbolConfiguration(paletteColors: [TranscriptStyle.accent]))
-    if let image = NSImage(systemSymbolName: entity.kind.symbol, accessibilityDescription: nil)?
-      .withSymbolConfiguration(config)
-    {
+    if let image = pillGlyph(EntityPillGlyph(entity), font: font) {
       let attachment = NSTextAttachment()
       attachment.image = image
       attachment.bounds = CGRect(
@@ -275,6 +271,26 @@ enum TranscriptMarkdown {
       out.append(pillPad(url: url, base: base))
     }
     return out
+  }
+
+  private static func pillGlyph(_ glyph: EntityPillGlyph, font: NSFont) -> NSImage? {
+    switch glyph {
+    case .symbol(let name):
+      let config = NSImage.SymbolConfiguration(pointSize: font.pointSize - 2, weight: .semibold)
+        .applying(NSImage.SymbolConfiguration(paletteColors: [TranscriptStyle.accent]))
+      return NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config)
+    case .octicon(let name, let tint):
+      guard let template = EntityPillGlyph.octiconImage(name) else { return nil }
+      let color = TranscriptStyle.pillTint(tint)
+      let side = font.pointSize - 1
+      // Drawn at draw time, so the dynamic tint follows the appearance.
+      return NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+        template.draw(in: rect)
+        color.set()
+        rect.fill(using: .sourceAtop)
+        return true
+      }
+    }
   }
 
   private static func pillPad(url: URL?, base: [NSAttributedString.Key: Any]) -> NSAttributedString {

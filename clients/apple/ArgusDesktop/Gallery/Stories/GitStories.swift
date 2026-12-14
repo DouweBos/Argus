@@ -69,6 +69,13 @@
         ) {
           PullRequestDetailScreen(repo: "acme/luma", number: 482)
         },
+        // No body: the muted line with Edit beside it, no card.
+        GalleryStory(
+          "git/pull-request/no-description", size: CGSize(width: 1180, height: 900), chrome: true,
+          fixtures: GalleryFixtures.pullRequests(.noDescription), setup: attach
+        ) {
+          PullRequestDetailScreen(repo: "acme/luma", number: 488)
+        },
         // The description's editor open on its markdown: Write / Preview, Save and Cancel.
         GalleryStory(
           "git/pull-request/editing", size: CGSize(width: 1180, height: 900), chrome: true,

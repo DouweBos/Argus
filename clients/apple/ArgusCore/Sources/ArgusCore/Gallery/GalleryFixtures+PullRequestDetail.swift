@@ -1,18 +1,19 @@
 import ArgusKit
 import Foundation
 
-/// One pull request in full, in three states, as the host bakes it: a draft with conflicts and
-/// pending checks, an approved green one, and a merged one. Serialised for both the Mac's
+/// One pull request in full, in four states, as the host bakes it: a draft with conflicts and
+/// pending checks, an approved green one, a merged one, and one with no description. Serialised for both the Mac's
 /// `get_pull_request_detail` (camelCase) and the phone's `github.pull_request` (snake_case).
 extension GalleryFixtures {
   public enum PullRequestScenario: String, CaseIterable, Sendable {
-    case draftConflicts, approved, merged
+    case draftConflicts, approved, merged, noDescription
 
     public var number: Int {
       switch self {
       case .draftConflicts: 482
       case .approved: 479
       case .merged: 470
+      case .noDescription: 488
       }
     }
   }
@@ -76,6 +77,11 @@ extension GalleryFixtures {
   private static func pill(_ number: Int, _ title: String, _ state: String) -> String {
     "[#\(number) \(title)](argus://pull-requests/acme/luma/\(number)?state=\(state))"
   }
+  /// A `#123` that is an issue on the code host, as the host links it: opens in the browser.
+  private static func issuePill(_ number: Int, _ title: String, _ state: String) -> String {
+    let url = "https%3A%2F%2Fgithub.com%2Facme%2Fluma%2Fissues%2F\(number)"
+    return "[#\(number) \(title)](argus://external/issue?url=\(url)&state=\(state))"
+  }
 
   private static func detail(_ scenario: PullRequestScenario) -> Detail {
     switch scenario {
@@ -85,7 +91,7 @@ extension GalleryFixtures {
         head: GalleryGit.branch, author: "maya-chen", createdDays: 6, lastVisitDays: 1.2, editedBy: "maya-chen",
         blocks: [
           markdown(
-            "Stacked on \(pill(478, "Move the merge flow into the session service", "open")). Fixes [LUM-212 Merge strategy per project](argus://issues/LUM-212)."),
+            "Stacked on \(pill(478, "Move the merge flow into the session service", "open")). Fixes [LUM-212 Merge strategy per project](argus://issues/LUM-212) and \(issuePill(463, "Merge sheet ignores the project's hooks", "open")). Ports [!57 Merge strategy setting](argus://pull-requests/acme/platform/luma-server/57?state=merged) from the server's GitLab."),
           markdown(
             "Sessions merge with the project's chosen strategy instead of always making a merge commit.\n\n- **Squash** by default, so a session lands as one commit\n- Rebase and merge commits stay available in Project Settings\n- Hooks still run before the merge, so a failing check stops it\n\n- [x] Strategy picker in Project Settings\n- [ ] Migrate projects that set `mergeCommit` by hand"),
           details(
@@ -112,7 +118,7 @@ extension GalleryFixtures {
             id: "c2", author: "jonas-weber", days: 3,
             blocks: [
               markdown(
-                "Squash as the default is right. One thing: the merge sheet still says *Merge commit* when the project picked squash.")
+                "Squash as the default is right, and it settles \(issuePill(455, "Squash drops co-authors", "closed")). One thing: the merge sheet still says *Merge commit* when the project picked squash.")
             ],
             review: "COMMENTED", reactions: [("EYES", 1, false)],
             inline: [("src/session/merge.ts", 42, "This falls back to a merge commit when the setting is missing; should it be squash?", false)]),
@@ -140,7 +146,7 @@ extension GalleryFixtures {
         author: "jonas-weber", createdDays: 2, lastVisitDays: 0.2, editedBy: nil,
         blocks: [
           markdown(
-            "Dragging the window resized every terminal on each frame, so long outputs flickered and reflowed.\n\nResizes now wait 80 ms after the last one. Closes [#471 Terminal flickers while resizing](https://github.com/acme/luma/issues/471).")
+            "Dragging the window resized every terminal on each frame, so long outputs flickered and reflowed.\n\nResizes now wait 80 ms after the last one. Closes \(issuePill(471, "Terminal flickers while resizing", "open")).")
         ],
         reactions: [("HEART", 1, false)], decision: "APPROVED",
         reviewers: [("maya-chen", "APPROVED"), ("sam-okafor", "APPROVED")],
@@ -174,6 +180,16 @@ extension GalleryFixtures {
         ],
         commits: [("0aa13f9", "Move the diff parser into packages/diff", "argus-agent", 8.5)],
         unresolved: 0, viewerCanEdit: false, additions: 640, deletions: 602)
+    case .noDescription:
+      Detail(
+        number: 488, title: "Bump the bundled Node to 24.4", head: "chore/node-24-4", author: "maya-chen",
+        createdDays: 0.3, lastVisitDays: nil, editedBy: nil, blocks: [], reactions: [], decision: "REVIEW_REQUIRED",
+        reviewers: [("jonas-weber", "REQUESTED")], assignees: ["maya-chen"], labels: ["dependencies"],
+        linked: [], stackedOn: [], stackedBy: [],
+        checks: [("build (macos-15)", "completed", "success", true), ("test (node 24)", "in_progress", nil, true)],
+        comments: [],
+        commits: [("7c2e0d4", "Bump the bundled Node to 24.4", "maya-chen", 0.3)],
+        unresolved: 0, additions: 3, deletions: 3)
     }
   }
 

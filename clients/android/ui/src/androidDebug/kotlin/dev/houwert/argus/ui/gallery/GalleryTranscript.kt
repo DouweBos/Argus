@@ -114,6 +114,13 @@ internal fun TranscriptGalleryPage() {
       "### Release notes\n\n> Short, present tense, no internals.\n\n1. **Dark mode** follows the system\n2. ~~Old toggle~~ removed\n\n---\n\nSee <https://houwert.dev/argus> for more.",
     )
   }
+  Story("Entity pills") {
+    MarkdownView(
+      "Merged [Fix the login redirect](argus://sessions/s1) after [#482 Pick a merge strategy](argus://pull-requests/acme/luma/482?state=merged) " +
+        "landed, and [Nightly tests](argus://automations/a1/runs/r1) passed. [Ada](argus://teammates/t1) is reviewing " +
+        "[#463 Merge sheet ignores the project's hooks](argus://external/issue?url=https%3A%2F%2Fgithub.com%2Facme%2Fluma%2Fissues%2F463&state=open).",
+    )
+  }
   Story("Stopped footer") { TranscriptFooterNote("This agent has stopped, so it can't take new messages.") }
   Story("Streaming reply") { StreamingTranscript(GalleryTranscript.replyDraft) }
   Story("Streaming thinking") { StreamingTranscript(GalleryTranscript.thinkingDraft) }

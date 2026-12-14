@@ -4,6 +4,22 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
@@ -46,9 +62,10 @@ val EntityLink.Kind.icon: ImageVector
     EntityLink.Kind.Usage -> Icons.usage
     EntityLink.Kind.Inbox -> Icons.inbox
     EntityLink.Kind.Screen -> Icons.link
+    EntityLink.Kind.ExternalIssue -> Icons.issueOpen
   }
 
-/** Pills' glyphs, for any `Text` showing inline markdown. A pull request with a `?state=` gets GitHub's state glyph. */
+/** Pills' glyphs, for any `Text` showing inline markdown. A pull request or issue with a `?state=` gets GitHub's state glyph. */
 val entityPillContent: Map<String, InlineTextContent> = EntityLink.Kind.entries.associate { kind ->
   pillId(kind) to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
     Icon(kind.icon, null, Modifier.fillMaxSize(), tint = ArgusTheme.colors.accent)
@@ -58,16 +75,27 @@ val entityPillContent: Map<String, InlineTextContent> = EntityLink.Kind.entries.
   pullRequestPillId(raw) to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
     Icon(state.icon(), null, Modifier.fillMaxSize(), tint = state.color(ArgusTheme.colors))
   }
+} + EntityLink.ISSUE_STATES.associate { raw ->
+  issuePillId(raw) to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
+    val closed = raw == "closed"
+    val colors = ArgusTheme.colors
+    Icon(if (closed) Icons.issueClosed else Icons.issueOpen, null, Modifier.fillMaxSize(), tint = if (closed) colors.prMerged else colors.prOpen)
+  }
 }
 
 private fun pillId(kind: EntityLink.Kind) = "argus-pill:${kind.name}"
 
 private fun pullRequestPillId(state: String) = "argus-pill:PullRequest:$state"
 
-/** The glyph a link's pill draws, by kind, and by state for a pull request. */
-internal fun pillId(link: EntityLink): String = link.pullRequestState?.let(::pullRequestPillId) ?: pillId(link.kind)
+private fun issuePillId(state: String) = "argus-pill:ExternalIssue:$state"
+
+/** The glyph a link's pill draws, by kind, and by state for a pull request or an issue. */
+internal fun pillId(link: EntityLink): String =
+  link.pullRequestState?.let(::pullRequestPillId) ?: link.issueState?.let(::issuePillId) ?: pillId(link.kind)
 
 private const val PAD = "\u202F"
+/** Marks a pill's run, so [PillText] can draw its capsule behind it. */
+internal const val PILL_TAG = "argus-pill-run"
 /** A pill's leading pad, glyph and pad; its trailing pad is one more. */
 private const val LEAD = 3
 
@@ -91,7 +119,7 @@ internal object EntityPills {
     fun start(i: Int) = i + pills.sumOf { (s, _) -> (if (s.start < i) LEAD else 0) + (if (s.end <= i) 1 else 0) }
     fun end(i: Int) = i + pills.sumOf { (s, _) -> (if (s.start < i) LEAD else 0) + (if (s.end < i) 1 else 0) }
     val text = parsed.text
-    val pillStyle = TextLinkStyles(SpanStyle(color = theme.text, background = theme.bgTertiary, fontWeight = FontWeight.Medium))
+    val pillStyle = TextLinkStyles(SpanStyle(color = theme.text, fontWeight = FontWeight.Medium))
     return AnnotatedString.Builder().apply {
       for (i in 0..text.length) {
         if (i in trails) append(PAD)
@@ -107,10 +135,44 @@ internal object EntityPills {
         if (pill != null) {
           val (link, url) = pill.second to (span.style as InlineMarkdown.Style.Link).url
           addLink(LinkAnnotation.Clickable(url, pillStyle) { open(link, url) }, start(span.start), end(span.end) + 1)
+          addStringAnnotation(PILL_TAG, url, start(span.start), end(span.end) + 1)
         } else {
           style(span, start(span.start), end(span.end))
         }
       }
     }.toAnnotatedString()
+  }
+}
+
+/** Inline markdown whose pills get the Mac's capsule: a tinted, hairline-outlined box behind each line of the run. */
+@Composable
+internal fun PillText(text: AnnotatedString, modifier: Modifier = Modifier, color: Color, style: TextStyle) {
+  val theme = ArgusTheme.colors
+  val pills = remember(text) { text.getStringAnnotations(PILL_TAG, 0, text.length) }
+  var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+  Text(
+    text,
+    if (pills.isEmpty()) modifier else modifier.drawBehind { layout?.let { drawPills(it, pills, theme.bgTertiary, theme.border) } },
+    color = color, style = style, inlineContent = entityPillContent, onTextLayout = { layout = it },
+  )
+}
+
+private fun DrawScope.drawPills(layout: TextLayoutResult, pills: List<AnnotatedString.Range<String>>, fill: Color, stroke: Color) {
+  val radius = CornerRadius(5.dp.toPx())
+  val inset = 1.dp.toPx()
+  val hairline = 0.5.dp.toPx()
+  for (pill in pills) {
+    if (pill.end <= pill.start || pill.end > layout.layoutInput.text.length) continue
+    val first = layout.getLineForOffset(pill.start)
+    val last = layout.getLineForOffset(pill.end - 1)
+    for (line in first..last) {
+      val left = if (line == first) layout.getBoundingBox(pill.start).left else layout.getLineLeft(line)
+      val right = if (line == last) layout.getBoundingBox(pill.end - 1).right else layout.getLineRight(line)
+      if (right <= left) continue
+      val topLeft = Offset(left, layout.getLineTop(line) + inset)
+      val size = Size(right - left, layout.getLineBottom(line) - layout.getLineTop(line) - 2 * inset)
+      drawRoundRect(fill, topLeft, size, radius)
+      drawRoundRect(stroke, topLeft, size, radius, style = Stroke(hairline))
+    }
   }
 }

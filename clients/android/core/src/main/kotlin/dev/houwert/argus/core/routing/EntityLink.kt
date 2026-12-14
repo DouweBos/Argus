@@ -1,14 +1,19 @@
 package dev.houwert.argus.core.routing
 
-/** An `argus://` link in chat, drawn as a pill naming what it points at; tapping it navigates in-app. */
+/**
+ * An `argus://` link in chat, drawn as a pill naming what it points at; tapping it navigates in-app,
+ * except an [Kind.ExternalIssue], which opens [externalUrl] in the browser.
+ */
 data class EntityLink(
   /** The routing doc's path, query included: what the app's assistant route opener takes. */
   val path: String,
   val kind: Kind,
+  /** A GitHub or GitLab issue's `http(s)` URL; set only on [Kind.ExternalIssue]. */
+  val externalUrl: String? = null,
 ) {
   enum class Kind {
     Agent, Session, Commit, Branch, Automation, Run, Teammate, Assistant, PullRequest, Issue, Proposal,
-    Blueprint, Device, Settings, Usage, Inbox, Screen;
+    Blueprint, Device, Settings, Usage, Inbox, Screen, ExternalIssue;
 
     /** `pull_request`, as telemetry spells it. */
     val wire: String get() = name.replace(Regex("([a-z])([A-Z])"), "$1_$2").lowercase()
@@ -21,17 +26,33 @@ data class EntityLink(
   val pullRequestState: String?
     get() = if (kind != Kind.PullRequest) null else splitPath(path).second["state"]?.lowercase()?.takeIf { it in PULL_REQUEST_STATES }
 
+  /** An external issue's `?state=` (`open`, `closed`), for its pill's icon; null otherwise. */
+  val issueState: String?
+    get() = if (kind != Kind.ExternalIssue) null else splitPath(path).second["state"]?.lowercase()?.takeIf { it in ISSUE_STATES }
+
   companion object {
     /** Most cards drawn under one message; the rest are counted. */
     const val MAX_REFERENCE_CARDS = 6
 
     val PULL_REQUEST_STATES = listOf("open", "draft", "merged", "closed")
+    val ISSUE_STATES = listOf("open", "closed")
 
-    /** Null for anything but an `argus://` link to a route. */
+    /** Null for anything but an `argus://` link to a route, or to an issue on GitHub or GitLab. */
     fun parse(url: String): EntityLink? {
       val path = ArgusRoute.pathOfDeepLink(url.trim()) ?: return null
+      if (path == EXTERNAL_ISSUE || path.startsWith("$EXTERNAL_ISSUE?")) return external(path)
       val route = ArgusRoute.parse(path) ?: return null
       return EntityLink(path, kindOf(route))
+    }
+
+    private const val EXTERNAL_ISSUE = "/external/issue"
+
+    // Only the web: a `file:` or `javascript:` URL in a PR body must never be opened.
+    private fun external(path: String): EntityLink? {
+      val url = splitPath(path).second["url"] ?: return null
+      val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return null
+      if (uri.scheme?.lowercase() !in setOf("http", "https") || uri.host.isNullOrEmpty()) return null
+      return EntityLink(path, Kind.ExternalIssue, url)
     }
 
     fun kindOf(route: ArgusRoute): Kind = when (route) {

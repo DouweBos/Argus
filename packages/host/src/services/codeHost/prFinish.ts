@@ -83,6 +83,7 @@ export async function finishDetail(
   const ctx: TextContext = {
     repo: detail.repoNameWithOwner,
     numbers: extras.numbers,
+    mergeRequests: extras.mergeRequests,
     linear: new Map([...linear].map(([id, issue]) => [id, issue.title])),
   };
   const linkedLinear: PullRequestLinkedIssue[] = [...linear].map(

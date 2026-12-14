@@ -1,8 +1,8 @@
 /**
  * A pull request body or comment as blocks a client can draw without an HTML
  * engine: HTML comments dropped, inline HTML turned into markdown, each
- * top-level `<details>` its own block, and `#123` / Linear ids turned into
- * `argus://` links, which every client draws as pills.
+ * top-level `<details>` its own block, and `#123`, GitLab's `!123` and Linear
+ * ids turned into `argus://` links, which every client draws as pills.
  */
 
 import type { NumberRef, PullRequestTextBlock } from "./prTypes";
@@ -10,7 +10,10 @@ import type { NumberRef, PullRequestTextBlock } from "./prTypes";
 export interface TextContext {
   /** `owner/repo` (or a GitLab path), which PR pills are addressed by. */
   repo: string;
+  /** `#123`: an issue or PR on GitHub, an issue on GitLab. */
   numbers: Map<number, NumberRef>;
+  /** GitLab's `!123` merge requests; absent on GitHub. */
+  mergeRequests?: Map<number, NumberRef>;
   /** Linear ids known to exist, with their title when Linear said. */
   linear: Map<string, string | null>;
 }
@@ -133,12 +136,24 @@ function prState(ref: NumberRef): string {
   return ref.isDraft ? "draft" : "open";
 }
 
-function numberLink(n: number, ref: NumberRef, repo: string): string {
-  const label = linkText(`#${n} ${ref.title}`);
+/** An issue has no screen in Argus: its pill opens the code host's page. */
+export function externalIssueUrl(url: string, state: string): string {
+  const open = state.toUpperCase() !== "CLOSED";
+
+  return `argus://external/issue?url=${encodeURIComponent(url)}&state=${open ? "open" : "closed"}`;
+}
+
+function numberLink(
+  n: number,
+  ref: NumberRef,
+  repo: string,
+  sigil = "#",
+): string {
+  const label = linkText(`${sigil}${n} ${ref.title}`);
   const url =
     ref.kind === "pull_request"
       ? `argus://pull-requests/${repo}/${n}?state=${prState(ref)}`
-      : ref.url;
+      : externalIssueUrl(ref.url, ref.state);
 
   return `[${label}](${url})`;
 }
@@ -147,7 +162,7 @@ function linearLink(id: string, title: string | null | undefined): string {
   return `[${linkText(title ? `${id} ${title}` : id)}](argus://issues/${id})`;
 }
 
-/** `#123`, Linear ids and links to either, as pills; the rest stays. */
+/** `#123`, `!123`, Linear ids and links to any of them, as pills; the rest stays. */
 export function linkReferences(
   text: string,
   ctx: TextContext,
@@ -155,7 +170,7 @@ export function linkReferences(
 ): string {
   const escapedRepo = ctx.repo.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
   const ownUrl = new RegExp(
-    `(^|[^(\\[<\\w/])https?://(?:www\\.)?(?:github\\.com|gitlab\\.[^/\\s]+)/${escapedRepo}/(?:-/)?(?:pull|merge_requests|issues)/(\\d+)(?![\\w/#])`,
+    `(^|[^(\\[<\\w/])https?://(?:www\\.)?(?:github\\.com|gitlab\\.[^/\\s]+)/${escapedRepo}/(?:-/)?(pull|merge_requests|issues)/(\\d+)(?![\\w/#])`,
     "gi",
   );
   const pill = (lead: string, link: string): string => `${lead}${keep(link)}`;
@@ -177,16 +192,26 @@ export function linkReferences(
             linearLink(id.toUpperCase(), ctx.linear.get(id.toUpperCase())),
           ),
       )
-      .replace(ownUrl, (whole, lead: string, n: string) => {
-        const ref = ctx.numbers.get(Number(n));
+      .replace(ownUrl, (whole, lead: string, kind: string, n: string) => {
+        const mr = kind === "merge_requests" && ctx.mergeRequests;
+        const ref = (mr ? ctx.mergeRequests : ctx.numbers)?.get(Number(n));
 
-        return ref ? pill(lead, numberLink(Number(n), ref, ctx.repo)) : whole;
+        return ref
+          ? pill(lead, numberLink(Number(n), ref, ctx.repo, mr ? "!" : "#"))
+          : whole;
       })
       .replace(/https?:\/\/[^\s<>)]+/g, (url) => keep(url))
       .replace(/(^|[\s(])#(\d+)\b/g, (whole, lead: string, n: string) => {
         const ref = ctx.numbers.get(Number(n));
 
         return ref ? pill(lead, numberLink(Number(n), ref, ctx.repo)) : whole;
+      })
+      .replace(/(^|[\s(])!(\d+)\b/g, (whole, lead: string, n: string) => {
+        const ref = ctx.mergeRequests?.get(Number(n));
+
+        return ref
+          ? pill(lead, numberLink(Number(n), ref, ctx.repo, "!"))
+          : whole;
       })
       .replace(
         /(^|[\s(,;:])([A-Z][A-Z0-9]{1,9}-\d{1,7})\b(?![-/\]])/g,
@@ -290,12 +315,13 @@ export function textBlocks(
   return blocks;
 }
 
-/** Every `#123` outside code, for the code host to resolve. */
-export function referencedNumbers(texts: string[]): number[] {
+/** Every `#123` (or, with `sigil` `!`, GitLab's `!123`) outside code, for the code host to resolve. */
+export function referencedNumbers(texts: string[], sigil = "#"): number[] {
   const out = new Set<number>();
+  const pattern = new RegExp(`(?:^|[\\s(])${sigil}(\\d{1,7})\\b`, "g");
   for (const raw of texts) {
     const { text } = protect(raw.replace(/<!--[\s\S]*?(?:-->|$)/g, ""));
-    for (const m of text.matchAll(/(?:^|[\s(])#(\d{1,7})\b/g)) {
+    for (const m of text.matchAll(pattern)) {
       out.add(Number(m[1]));
     }
   }

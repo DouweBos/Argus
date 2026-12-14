@@ -18,11 +18,11 @@ import dev.houwert.argus.kit.protocol.generated.RemotePullRequestTextBlock
 import dev.houwert.argus.kit.protocol.generated.RemotePullRequestTextBlockKind
 import java.time.Instant
 
-enum class PullRequestScenario(val number: Int) { DraftConflicts(482), Approved(479), Merged(470) }
+enum class PullRequestScenario(val number: Int) { DraftConflicts(482), Approved(479), Merged(470), NoDescription(488) }
 
 /**
  * One pull request in full, as the host bakes it for the phone: a draft with conflicts and pending
- * checks, an approved green one, and a merged one. A port of the Mac's `GalleryFixtures+PullRequestDetail`.
+ * checks, an approved green one, a merged one, and one with no description. A port of the Mac's `GalleryFixtures+PullRequestDetail`.
  */
 object PullRequestGalleryFixtures {
   const val REPO = "acme/luma"
@@ -40,7 +40,10 @@ object PullRequestGalleryFixtures {
       482, "Pick a merge strategy per project", draft = true, mergeable = "CONFLICTING",
       head = "argus/merge-strategy-per-project", author = VIEWER, createdDays = 6.0, lastVisitDays = 1.2, editedBy = VIEWER,
       blocks = listOf(
-        md("Stacked on ${pill(478, "Move the merge flow into the session service", "open")}. Fixes [LUM-212 Merge strategy per project](argus://issues/LUM-212)."),
+        md(
+          "Stacked on ${pill(478, "Move the merge flow into the session service", "open")}. Fixes [LUM-212 Merge strategy per project](argus://issues/LUM-212) " +
+            "and ${issuePill(463, "Merge sheet ignores the project's hooks", "open")}. Ports [!57 Merge strategy setting](argus://pull-requests/acme/platform/luma-server/57?state=merged) from the server's GitLab.",
+        ),
         md(
           "Sessions merge with the project's chosen strategy instead of always making a merge commit.\n\n" +
             "- **Squash** by default, so a session lands as one commit\n- Rebase and merge commits stay available in Project Settings\n" +
@@ -68,7 +71,7 @@ object PullRequestGalleryFixtures {
         comment(482, "c1", "linear", 5.9, "[LUM-212 Merge strategy per project](argus://issues/LUM-212)"),
         comment(
           482, "c2", "jonas-weber", 3.0,
-          "Squash as the default is right. One thing: the merge sheet still says *Merge commit* when the project picked squash.",
+          "Squash as the default is right, and it settles ${issuePill(455, "Squash drops co-authors", "closed")}. One thing: the merge sheet still says *Merge commit* when the project picked squash.",
           review = "COMMENTED", reactions = listOf(reaction("EYES", 1, false)),
           inline = listOf(Triple("src/session/merge.ts", 42, "This falls back to a merge commit when the setting is missing; should it be squash?")),
         ),
@@ -91,7 +94,7 @@ object PullRequestGalleryFixtures {
       blocks = listOf(
         md(
           "Dragging the window resized every terminal on each frame, so long outputs flickered and reflowed.\n\n" +
-            "Resizes now wait 80 ms after the last one. Closes [#471 Terminal flickers while resizing](https://github.com/acme/luma/issues/471).",
+            "Resizes now wait 80 ms after the last one. Closes ${issuePill(471, "Terminal flickers while resizing", "open")}.",
         ),
       ),
       reactions = listOf(reaction("HEART", 1, false)), decision = "APPROVED",
@@ -123,6 +126,14 @@ object PullRequestGalleryFixtures {
       comments = listOf(comment(470, "m1", VIEWER, 8.0, "Nice and contained.", review = "APPROVED")),
       commits = listOf(commit("0aa13f9", "Move the diff parser into packages/diff", "argus-agent", 8.5)),
       additions = 640, deletions = 602, viewerCanEdit = false,
+    )
+    PullRequestScenario.NoDescription -> pr(
+      488, "Bump the bundled Node to 24.4", head = "chore/node-24-4", author = VIEWER, createdDays = 0.3, lastVisitDays = null,
+      editedBy = null, blocks = emptyList(), decision = "REVIEW_REQUIRED", reviewers = listOf("jonas-weber" to "REQUESTED"),
+      assignees = listOf(VIEWER), labels = listOf("dependencies"),
+      checks = listOf(check("build (macos-15)", "completed", "success", true), check("test (node 24)", "in_progress", null, true)),
+      comments = emptyList(), commits = listOf(commit("7c2e0d4", "Bump the bundled Node to 24.4", VIEWER, 0.3)),
+      additions = 3, deletions = 3,
     )
   }
 
@@ -177,6 +188,10 @@ object PullRequestGalleryFixtures {
   private fun details(summary: String, text: String) = RemotePullRequestTextBlock(RemotePullRequestTextBlockKind.details, summary, text)
 
   private fun pill(number: Int, title: String, state: String) = "[#$number $title](argus://pull-requests/$REPO/$number?state=$state)"
+
+  /** A `#123` that is an issue on the code host, as the host links it: opens in the browser. */
+  private fun issuePill(number: Int, title: String, state: String) =
+    "[#$number $title](argus://external/issue?url=https%3A%2F%2Fgithub.com%2Facme%2Fluma%2Fissues%2F$number&state=$state)"
 
   private fun reaction(content: String, count: Int, mine: Boolean) = RemotePullRequestReaction(content, count.toDouble(), mine)
 

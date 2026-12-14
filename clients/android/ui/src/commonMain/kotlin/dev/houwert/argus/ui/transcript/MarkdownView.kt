@@ -71,7 +71,7 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier, baseSize: Int = 15
     for (block in blocks) {
       when (block) {
         is MarkdownBlock.Heading ->
-          Text(
+          PillText(
             inline(block.text),
             Modifier.padding(top = 2.dp).then(
               if (document == null) Modifier
@@ -81,11 +81,10 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier, baseSize: Int = 15
             ),
             color = theme.text,
             style = argusFont(headingSize(block.level), FontWeight.Bold),
-            inlineContent = entityPillContent,
           )
         is MarkdownBlock.Paragraph -> {
           val images = if (document != null) MarkdownImageLine.images(block.text) else null
-          if (images != null) MarkdownImages(images) else Text(inline(block.text), color = theme.text, style = argusFont(baseSize), inlineContent = entityPillContent)
+          if (images != null) MarkdownImages(images) else PillText(inline(block.text), color = theme.text, style = argusFont(baseSize))
         }
         // What a person typed stays as written; a diagram is something an agent or a file drew.
         is MarkdownBlock.Code ->
@@ -94,7 +93,7 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier, baseSize: Int = 15
         is MarkdownBlock.Quote ->
           Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.width(3.dp).fillMaxHeight().background(theme.borderStrong))
-            Text(inline(block.text), color = theme.text, style = argusFont(baseSize), inlineContent = entityPillContent)
+            PillText(inline(block.text), color = theme.text, style = argusFont(baseSize))
           }
         is MarkdownBlock.ListBlock ->
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -106,10 +105,10 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier, baseSize: Int = 15
                     if (task.checked) Icons.taskDone else Icons.taskOpen, if (task.checked) "Done" else "To do",
                     Modifier.padding(top = 2.dp).size(baseSize.dp + 2.dp), tint = if (task.checked) theme.accent else theme.textMuted,
                   )
-                  Text(inline(task.text), color = theme.text, style = argusFont(baseSize), inlineContent = entityPillContent)
+                  PillText(inline(task.text), color = theme.text, style = argusFont(baseSize))
                 } else {
                   Text(if (block.ordered) "${block.start + index}." else "•", color = theme.textMuted, style = argusFont(baseSize))
-                  Text(inline(item), color = theme.text, style = argusFont(baseSize), inlineContent = entityPillContent)
+                  PillText(inline(item), color = theme.text, style = argusFont(baseSize))
                 }
               }
             }
@@ -180,7 +179,10 @@ internal fun inlineAnnotated(
     }
   }
   if (document == null && !mentions) {
-    val open: (EntityLink, String) -> Unit = { link, url -> openEntity?.invoke(link) ?: runCatching { uri.openUri(url) } }
+    val open: (EntityLink, String) -> Unit = { link, url ->
+      val external = link.externalUrl
+      if (external != null) runCatching { uri.openUri(external) } else openEntity?.invoke(link) ?: runCatching { uri.openUri(url) }
+    }
     EntityPills.annotate(parsed, theme, open, style)?.let { return it }
   }
   return buildAnnotatedString {
@@ -251,12 +253,11 @@ private fun MarkdownTable(columns: List<String>, rows: List<List<String>>, inlin
     TableGrid(count, all.size, theme.borderSubtle) {
       all.forEachIndexed { rowIndex, cells ->
         for (column in 0 until count) {
-          Text(
+          PillText(
             inline(cells.getOrElse(column) { "" }),
             Modifier.widthIn(max = 240.dp).padding(horizontal = 8.dp, vertical = 5.dp),
             color = theme.text,
             style = argusFont(13, if (rowIndex == 0) FontWeight.SemiBold else FontWeight.Normal),
-            inlineContent = entityPillContent,
           )
         }
       }

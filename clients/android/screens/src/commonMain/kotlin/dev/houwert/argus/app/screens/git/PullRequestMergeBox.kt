@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -60,8 +61,10 @@ internal fun PullRequestMergeBox(model: PullRequestDetailModel, detail: RemotePu
     PullRequestVerdict.Tone.Accent -> Tone.Accent
   }
   Card {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-      Icon(verdict.icon.vector, null, Modifier.size(20.dp), tint = tone.color(theme))
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+      Box(Modifier.size(32.dp).background(tone.soft(theme), CircleShape), contentAlignment = Alignment.Center) {
+        Icon(verdict.icon.vector, null, Modifier.size(16.dp), tint = tone.color(theme))
+      }
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(verdict.headline, color = theme.text, style = argusFont(14, FontWeight.SemiBold))
         Text(verdict.reason, color = theme.textSecondary, style = argusFont(12))

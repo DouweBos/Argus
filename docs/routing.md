@@ -289,6 +289,12 @@ app, through the same path as the assistant's `navigate`; `/settings[/:page]`
 opens Settings. Every client draws them: Argus for Mac, iPhone, Android,
 Windows/Linux and the web. A link to a path no client knows stays plain text.
 
+One link is not a route: `argus://external/issue?url=<encoded url>&state=open|closed`
+is a GitHub or GitLab issue, which Argus has no screen for. It shows as an
+issue pill with an open or closed icon and opens `url` in the browser; only
+`http(s)` URLs are opened. A pull request's description and comments use it
+for a `#123` that is an issue.
+
 ## Invariants
 
 1. **Every screen change pushes exactly one history entry.** If you find

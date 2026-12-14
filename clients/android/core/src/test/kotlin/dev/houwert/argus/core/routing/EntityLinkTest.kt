@@ -46,6 +46,36 @@ class EntityLinkTest {
   }
 
   @Test
+  fun externalIssuesCarryTheirUrlAndState() {
+    val link = EntityLink.parse("argus://external/issue?url=https%3A%2F%2Fgithub.com%2Facme%2Fweb%2Fissues%2F12&state=closed")
+    assertEquals(Kind.ExternalIssue, link?.kind)
+    assertEquals("https://github.com/acme/web/issues/12", link?.externalUrl)
+    assertEquals("closed", link?.issueState)
+    assertNull(link?.reference)
+    val gitlab = EntityLink.parse("argus://external/issue?url=https%3A%2F%2Fgitlab.com%2Fg%2Fsub%2Fp%2F-%2Fissues%2F3&state=open")
+    assertEquals("https://gitlab.com/g/sub/p/-/issues/3", gitlab?.externalUrl)
+    assertEquals("open", gitlab?.issueState)
+    assertNull(EntityLink.parse("argus://external/issue?url=https%3A%2F%2Fgithub.com%2Fa%2Fb%2Fissues%2F1&state=merged")?.issueState)
+  }
+
+  @Test
+  fun externalIssuesOpenOnlyTheWeb() {
+    for (url in listOf("javascript%3Aalert(1)", "file%3A%2F%2F%2Fetc%2Fpasswd", "argus%3A%2F%2Fsessions%2Fs1", "https%3A%2F%2F", "")) {
+      assertNull(EntityLink.parse("argus://external/issue?url=$url&state=open"), url)
+    }
+    assertNull(EntityLink.parse("argus://external/issue?state=open"))
+    assertNull(EntityLink.parse("argus://external/other?url=https%3A%2F%2Fgithub.com"))
+  }
+
+  @Test
+  fun gitLabMergeRequestsInNestedGroupsParse() {
+    val link = EntityLink.parse("argus://pull-requests/group/sub/project/12?state=open")
+    assertEquals(Kind.PullRequest, link?.kind)
+    assertEquals("open", link?.pullRequestState)
+    assertEquals(Ref.PullRequest("/pull-requests/group/sub/project/12?state=open", "group/sub/project", 12), link?.reference)
+  }
+
+  @Test
   fun wireNames() {
     assertEquals("pull_request", Kind.PullRequest.wire)
     assertEquals("run", Kind.Run.wire)

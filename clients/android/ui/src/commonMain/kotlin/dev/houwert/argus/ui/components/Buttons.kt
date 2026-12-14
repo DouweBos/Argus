@@ -110,13 +110,14 @@ fun IconBtn(
   size: Dp = 20.dp,
   tint: Color? = null,
   enabled: Boolean = true,
+  compact: Boolean = false,
   onClick: () -> Unit,
 ) {
   val theme = ArgusTheme.colors
   val interaction = rememberInteraction()
   Box(
     modifier
-      .size(ArgusMetrics.minTouchTarget)
+      .size(if (compact) size + 6.dp else ArgusMetrics.minTouchTarget)
       .argusClickable(interaction, enabled, shape = RoundedCornerShape(50), label = label, onClick = onClick)
       .alpha(if (enabled) 1f else 0.4f),
     contentAlignment = Alignment.Center,

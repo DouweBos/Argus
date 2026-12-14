@@ -117,8 +117,9 @@ private fun DetailsDisclosure(summary: String, markdown: String, baseSize: Int) 
 }
 
 /**
- * Reactions under a description or comment: each with its count, highlighted when it includes yours,
- * then the smiley that opens the picker. [onToggle] is null without control.
+ * Reactions under a description or comment: the smiley that opens the picker, then each with its count,
+ * highlighted when it includes yours. [onToggle] is null without control. The smiley is chip-sized; Compose
+ * widens a small clickable's hit area to the minimum touch target, so the row stays as low as the Mac's.
  */
 @Composable
 fun ReactionsRow(reactions: List<RemotePullRequestReaction>, onToggle: ((content: String, reacted: Boolean) -> Unit)?, modifier: Modifier = Modifier) {
@@ -126,6 +127,7 @@ fun ReactionsRow(reactions: List<RemotePullRequestReaction>, onToggle: ((content
   val shown = reactions.filter { it.count > 0 }
   if (shown.isEmpty() && onToggle == null) return
   FlowRow(modifier, spacing = 6.dp, rowSpacing = 6.dp, packed = true) {
+    if (onToggle != null) ReactionPicker(shown) { content, reacted -> onToggle(content, reacted) }
     for (reaction in shown) {
       val emoji = PullRequestReactions.emoji(reaction.content) ?: continue
       val interaction = rememberInteraction()
@@ -137,30 +139,38 @@ fun ReactionsRow(reactions: List<RemotePullRequestReaction>, onToggle: ((content
               onToggle(reaction.content, reaction.viewerHasReacted)
             } else Modifier,
           )
-          .background(if (reaction.viewerHasReacted) theme.accentSoft else theme.bgTertiary)
+          .background(if (reaction.viewerHasReacted) theme.accentSoft else Color.Transparent)
           .border(1.dp, if (reaction.viewerHasReacted) theme.accentBorder else theme.border, shape)
-          .padding(horizontal = 8.dp, vertical = 3.dp)
+          .height(ReactionChipHeight)
+          .padding(horizontal = 8.dp)
           .semantics(mergeDescendants = true) { contentDescription = "${reaction.content.lowercase()}, ${reaction.count.toInt()}" },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(emoji, style = argusFont(13))
+        Text(emoji, style = argusFont(12))
         Text(
           "${reaction.count.toInt()}", color = if (reaction.viewerHasReacted) theme.accent else theme.textSecondary,
-          style = argusFont(12, FontWeight.Medium),
+          style = argusFont(11, FontWeight.Medium),
         )
       }
     }
-    if (onToggle != null) ReactionPicker(shown) { content, reacted -> onToggle(content, reacted) }
   }
 }
+
+private val ReactionChipHeight = 22.dp
 
 @Composable
 private fun ReactionPicker(current: List<RemotePullRequestReaction>, onPick: (String, Boolean) -> Unit) {
   val theme = ArgusTheme.colors
   var open by rememberSaveable { mutableStateOf(false) }
   Box {
-    IconBtn(Icons.addReaction, "Add reaction", size = 16.dp, tint = theme.textMuted) { open = true }
+    val interaction = rememberInteraction()
+    Box(
+      Modifier.size(26.dp, ReactionChipHeight)
+        .argusClickable(interaction, shape = CircleShape, label = "Add reaction") { open = true }
+        .border(1.dp, theme.border, CircleShape),
+      contentAlignment = Alignment.Center,
+    ) { Icon(Icons.addReaction, null, Modifier.size(13.dp), tint = theme.textSecondary) }
     DropdownMenu(open, { open = false }, containerColor = theme.surface) {
       Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         for ((content, emoji) in PullRequestReactions.all) {

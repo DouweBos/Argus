@@ -5,17 +5,23 @@ public struct EntityLink: Hashable, Sendable {
   public enum Kind: String, Sendable, CaseIterable {
     case agent, session, automation, run, teammate, assistant, pullRequest, issue, proposal
     case blueprint, device, settings, usage, inbox, screen, commit, branch
+    /// A GitHub or GitLab issue, which Argus has no screen for: opens `externalURL` in the browser.
+    case externalIssue
   }
 
   /// The routing doc's path, query included: what the app's navigate hook takes.
   public let path: String
   public let kind: Kind
 
-  /// Nil for anything but an `argus://` link to a route, or to `/settings[/:page]`.
+  /// Nil for anything but an `argus://` link to a route, to `/settings[/:page]`, or to
+  /// `/external/issue?url=<http(s) url>&state=`.
   public init?(url: URL) {
     guard url.scheme?.lowercased() == "argus" else { return nil }
     let path = ArgusRoute.path(ofDeepLink: url)
-    if let route = ArgusRoute(path: path) {
+    if ArgusRoute.split(path).path == "/external/issue" {
+      guard Self.external(path) != nil else { return nil }
+      self.init(path: path, kind: .externalIssue)
+    } else if let route = ArgusRoute(path: path) {
       self.init(path: path, kind: Self.gitKind(of: route, path: path) ?? Self.kind(of: route))
     } else if path == "/settings" || path.hasPrefix("/settings/") {
       self.init(path: path, kind: .settings)
@@ -27,6 +33,23 @@ public struct EntityLink: Hashable, Sendable {
   /// A pull request pill's `?state=` (open, draft, merged, closed), for its state icon.
   public var pullRequestState: String? {
     kind == .pullRequest ? ArgusRoute.split(path).query["state"] : nil
+  }
+
+  /// Where an external link opens, in the browser rather than in-app; nil for in-app links.
+  public var externalURL: URL? {
+    kind == .externalIssue ? Self.external(path) : nil
+  }
+
+  /// An external issue pill's `?state=` (open, closed), for its icon.
+  public var issueState: String? {
+    kind == .externalIssue ? ArgusRoute.split(path).query["state"] : nil
+  }
+
+  private static func external(_ path: String) -> URL? {
+    guard let raw = ArgusRoute.split(path).query["url"], let url = URL(string: raw),
+      let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https", url.host?.isEmpty == false
+    else { return nil }
+    return url
   }
 
   public init?(string: String) {

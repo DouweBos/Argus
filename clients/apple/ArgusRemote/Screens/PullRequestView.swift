@@ -289,6 +289,7 @@ extension PullRequestView {
 
   private func open(_ link: String) {
     guard let entity = EntityLink(string: link) else { return }
+    if let external = entity.externalURL { return UIApplication.shared.open(external) }
     openEntityLink?(entity)
   }
 

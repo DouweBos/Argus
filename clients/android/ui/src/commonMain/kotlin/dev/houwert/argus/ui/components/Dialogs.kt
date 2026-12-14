@@ -88,13 +88,16 @@ fun TextPromptDialog(
 /** One entry in an [OverflowMenu]. */
 data class MenuAction(val label: String, val icon: ImageVector? = null, val destructive: Boolean = false, val onClick: () -> Unit)
 
-/** A row's trailing "more" button opening its actions (the iOS ellipsis menu); [icon] for a toolbar's "+" menu. */
+/**
+ * A row's trailing "more" button opening its actions (the iOS ellipsis menu); [icon] for a toolbar's "+" menu.
+ * [compact] drops the touch target for a pointer, so a desktop strip stays as low as the Mac's.
+ */
 @Composable
-fun OverflowMenu(label: String, actions: List<MenuAction>, modifier: Modifier = Modifier, icon: ImageVector = ArgusIcon.ellipsis) {
+fun OverflowMenu(label: String, actions: List<MenuAction>, modifier: Modifier = Modifier, icon: ImageVector = ArgusIcon.ellipsis, compact: Boolean = false) {
   val theme = ArgusTheme.colors
   var open by remember { mutableStateOf(false) }
   Box(modifier) {
-    IconBtn(icon, label, size = 18.dp) { open = true }
+    IconBtn(icon, label, size = if (compact) 16.dp else 18.dp, compact = compact) { open = true }
     DropdownMenu(open, { open = false }, containerColor = theme.surface) {
       for (action in actions) {
         val tint = if (action.destructive) theme.error else theme.text

@@ -31,6 +31,8 @@ fun galleryScreens(): List<GalleryScreenStory> = listOf(
   pullRequestStory("git/pull-request", "Pull request", PullRequestScenario.DraftConflicts),
   pullRequestStory("git/pull-request/approved", "Approved", PullRequestScenario.Approved),
   pullRequestStory("git/pull-request/merged", "Merged", PullRequestScenario.Merged),
+  // No body: the muted line with Edit beside it, no card.
+  pullRequestStory("git/pull-request/no-description", "No description", PullRequestScenario.NoDescription),
   pullRequestStory("git/pull-request/editing", "Editing", PullRequestScenario.DraftConflicts, editing = true),
 )
 

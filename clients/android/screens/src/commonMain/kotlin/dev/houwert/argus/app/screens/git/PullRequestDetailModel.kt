@@ -28,7 +28,32 @@ import kotlinx.coroutines.launch
 /** Set by Argus for Windows/Linux: two columns from 900dp, the compact chip row below, and Check out in a session. */
 val LocalPullRequestDesktop = staticCompositionLocalOf { false }
 
-enum class PullRequestTab(val label: String) { Overview("Overview"), Guide("Guide"), Commits("Commits"), Checks("Checks"), Files("Files") }
+enum class PullRequestTab(val label: String) {
+  Overview("Overview"), Guide("Guide"), Commits("Commits"), Checks("Checks"), Files("Files");
+
+  companion object {
+    /** What a detail shows; [routeGuide] is null when it has no route of its own (a side panel), else the route owns Guide. */
+    fun shown(picked: PullRequestTab, routeGuide: Boolean?): PullRequestTab = when {
+      routeGuide == null -> picked
+      routeGuide -> Guide
+      picked == Guide -> Overview
+      else -> picked
+    }
+
+    /** Whether picking [tab] moves to the guide route (true) or off it (false); null when the route stays. */
+    fun routeChange(tab: PullRequestTab, routeGuide: Boolean?): Boolean? =
+      if (routeGuide == null || (tab == Guide) == routeGuide) null else tab == Guide
+  }
+}
+
+/** The tab picked on the guide route, for the plain route's screen that replaces it to open on. */
+internal object PullRequestTabHandoff {
+  private val picked = HashMap<String, PullRequestTab>()
+
+  fun put(key: String, tab: PullRequestTab) { picked[key] = tab }
+
+  fun take(key: String): PullRequestTab? = picked.remove(key)
+}
 
 /** A lifecycle action waiting on its confirmation, which names the code host. */
 sealed interface PullRequestPrompt {
@@ -212,7 +237,13 @@ fun rememberPullRequestDetailModel(
   return remember(store, repo, number) {
     PullRequestDetailModel(store, host, repo, number, scope) { url ->
       val link = EntityLink.parse(url)
-      if (link != null && openEntity != null) openEntity(link) else runCatching { uri.openUri(url) }
+      // An issue has no screen in Argus: it opens on the code host.
+      val external = link?.externalUrl
+      when {
+        external != null -> runCatching { uri.openUri(external) }
+        link != null && openEntity != null -> openEntity(link)
+        else -> runCatching { uri.openUri(url) }
+      }
     }.apply { tab = initialTab }
   }
 }

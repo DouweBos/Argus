@@ -27,6 +27,9 @@ class EntityPillsTest {
     val link = text.getLinkAnnotations(0, text.length).single()
     assertEquals("argus://automations/a1/runs/r1", (link.item as LinkAnnotation.Clickable).tag)
     assertEquals(8 to 19, link.start to link.end)
+    // The capsule is drawn over the same run the tap covers.
+    val run = text.getStringAnnotations(PILL_TAG, 0, text.length).single()
+    assertEquals(8 to 19, run.start to run.end)
     // Spans after the pill move past what it added.
     val bold = text.spanStyles.single { it.item.fontWeight == FontWeight.Bold }
     assertEquals(20 to 23, bold.start to bold.end)

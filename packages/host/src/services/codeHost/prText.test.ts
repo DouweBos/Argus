@@ -59,6 +59,45 @@ describe("textBlocks", () => {
     );
   });
 
+  it("turns a GitHub issue into an external pill that opens on GitHub", () => {
+    const issue: NumberRef = {
+      kind: "issue",
+      title: "Invite list is empty",
+      state: "CLOSED",
+      isDraft: false,
+      url: "https://github.com/plexinc/luma/issues/12",
+    };
+    const [block] = textBlocks(
+      "Fixes #12.",
+      ctx({ numbers: new Map([[12, issue]]) }),
+    );
+    expect(block?.markdown).toBe(
+      "Fixes [#12 Invite list is empty](argus://external/issue?url=https%3A%2F%2Fgithub.com%2Fplexinc%2Fluma%2Fissues%2F12&state=closed).",
+    );
+  });
+
+  it("turns GitLab's !123 into a merge request pill and #123 into an issue pill", () => {
+    const mr: NumberRef = { ...stacked, isDraft: false, state: "MERGED" };
+    const issue: NumberRef = {
+      kind: "issue",
+      title: "Crash on launch",
+      state: "OPEN",
+      isDraft: false,
+      url: "https://gitlab.com/acme/apps/luma/-/issues/7",
+    };
+    const [block] = textBlocks(
+      "After !4435, fixes #7. See https://gitlab.com/acme/apps/luma/-/merge_requests/4435",
+      ctx({
+        repo: "acme/apps/luma",
+        numbers: new Map([[7, issue]]),
+        mergeRequests: new Map([[4435, mr]]),
+      }),
+    );
+    expect(block?.markdown).toBe(
+      "After [!4435 feat(watch-together): Serve the invite list](argus://pull-requests/acme/apps/luma/4435?state=merged), fixes [#7 Crash on launch](argus://external/issue?url=https%3A%2F%2Fgitlab.com%2Facme%2Fapps%2Fluma%2F-%2Fissues%2F7&state=open). See [!4435 feat(watch-together): Serve the invite list](argus://pull-requests/acme/apps/luma/4435?state=merged)",
+    );
+  });
+
   it("leaves unknown numbers, ids and existing links alone", () => {
     const [block] = textBlocks(
       "Fixes #9 in UTF-8; [#4435](https://example.test) stays.",
@@ -114,6 +153,10 @@ describe("references", () => {
     expect(
       referencedNumbers(["#1 and (#2) `#3` <!-- #4 --> a#5"]).sort(),
     ).toEqual([1, 2]);
+  });
+
+  it("finds GitLab's !numbers apart from #numbers", () => {
+    expect(referencedNumbers(["!3 and #4, a!5"], "!")).toEqual([3]);
   });
 
   it("finds Linear ids in URLs, text and the branch", () => {

@@ -22,11 +22,51 @@ extension EntityLink.Kind {
     case .screen: Icon.link
     case .commit: "smallcircle.filled.circle"
     case .branch: Icon.branch
+    case .externalIssue: "circle.circle"
     }
   }
 }
 
+/// What a pill leads with: GitHub's octicon in its state's hue for a pull request or an external
+/// issue that carries a `?state=`, else the kind's SF Symbol in the accent. The Mac transcript draws the same.
+public enum EntityPillGlyph: Equatable, Sendable {
+  case symbol(String)
+  case octicon(String, Tint)
+
+  public enum Tint: Equatable, Sendable {
+    case prOpen, prDraft, prMerged, prClosed
+
+    public func color(in theme: Theme) -> Color {
+      switch self {
+      case .prOpen: theme.prOpen
+      case .prDraft: theme.prDraft
+      case .prMerged: theme.prMerged
+      case .prClosed: theme.prClosed
+      }
+    }
+  }
+
+  public init(_ link: EntityLink) {
+    if let state = link.pullRequestState {
+      self = .octicon(
+        PullRequestGlyph.octicon(state: state, isDraft: false), PullRequestGlyph.tint(state: state, isDraft: false))
+    } else if let state = link.issueState {
+      self = state == "closed" ? .octicon("octicon-issue-closed", .prMerged) : .octicon("octicon-issue-opened", .prOpen)
+    } else {
+      self = .symbol(link.kind.symbol)
+    }
+  }
+
+  #if os(macOS)
+    /// An octicon from ArgusUI's catalog, as a template image for AppKit to tint.
+    public static func octiconImage(_ name: String) -> NSImage? {
+      Bundle.module.image(forResource: name)
+    }
+  #endif
+}
+
 /// Opens an `argus://` link tapped in rendered text, in-app. Unset, it opens like any other URL.
+/// External links (`EntityLink.externalURL`) never reach it: they open in the browser.
 public struct OpenEntityLinkAction {
   let handler: @MainActor (EntityLink) -> Void
 
@@ -61,13 +101,15 @@ enum EntityPillText {
       var label = AttributedString(attributed[range])
       label.foregroundColor = theme.text
       label.underlineStyle = nil
+      let glyph = EntityPillGlyph(entity)
       let icon: Text =
-        if let state = entity.pullRequestState {
-          Text(Image(PullRequestGlyph.octicon(state: state, isDraft: false), bundle: .module))
+        switch glyph {
+        case .octicon(let name, let tint):
+          Text(Image(name, bundle: .module))
             .font(.scaled(size: size - 3, weight: .semibold))
-            .foregroundStyle(PullRequestGlyph.color(state: state, isDraft: false, theme: theme))
-        } else {
-          Text(Image(systemName: entity.kind.symbol))
+            .foregroundStyle(tint.color(in: theme))
+        case .symbol(let name):
+          Text(Image(systemName: name))
             .font(.scaled(size: size - 3, weight: .semibold))
             .foregroundStyle(theme.accent)
         }
@@ -120,7 +162,8 @@ extension View {
   MarkdownView(text: """
     Started [Nightly disk sweep](argus://automations/a1/runs/r1) and handed the fix to \
     [Fix login crash](argus://sessions/s1/agents/a2). [Ada](argus://teammates/t1) owns it now; \
-    shortcuts are in [Keyboard settings](argus://settings/keyboard).
+    shortcuts are in [Keyboard settings](argus://settings/keyboard). Fixes \
+    [#31 Crash on launch](argus://external/issue?url=https%3A%2F%2Fgithub.com%2Facme%2Fweb%2Fissues%2F31&state=closed).
     """)
     .padding()
     .frame(width: 360)

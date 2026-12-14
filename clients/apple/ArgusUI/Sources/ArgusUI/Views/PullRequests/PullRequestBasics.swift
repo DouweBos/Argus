@@ -95,11 +95,15 @@ public struct PullRequestGlyph: View {
   }
 
   static func color(state: String, isDraft: Bool, theme: Theme) -> Color {
+    tint(state: state, isDraft: isDraft).color(in: theme)
+  }
+
+  static func tint(state: String, isDraft: Bool) -> EntityPillGlyph.Tint {
     switch state.uppercased() {
-    case "MERGED": theme.prMerged
-    case "CLOSED": theme.prClosed
-    case "DRAFT": theme.prDraft
-    default: isDraft ? theme.prDraft : theme.prOpen
+    case "MERGED": .prMerged
+    case "CLOSED": .prClosed
+    case "DRAFT": .prDraft
+    default: isDraft ? .prDraft : .prOpen
     }
   }
 }

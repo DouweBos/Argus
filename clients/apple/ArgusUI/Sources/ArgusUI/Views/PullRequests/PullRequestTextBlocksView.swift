@@ -19,7 +19,7 @@ public struct PullRequestTextBlocksView: View {
         if block.isDetails {
           DetailsBlock(block: block, baseSize: baseSize)
         } else {
-          MarkdownView(text: block.markdown, baseSize: baseSize).textSelection(.enabled)
+          MarkdownView(text: block.markdown, baseSize: baseSize).selectableWithoutPills(block.markdown)
         }
       }
     }
@@ -53,9 +53,16 @@ private struct DetailsBlock: View {
       .accessibilityValue(expanded ? "Expanded" : "Collapsed")
       if expanded, !block.markdown.isEmpty {
         MarkdownView(text: block.markdown, baseSize: baseSize)
-          .textSelection(.enabled)
+          .selectableWithoutPills(block.markdown)
           .padding(.leading, baseSize + 2)
       }
     }
+  }
+}
+
+extension View {
+  /// Selectable text drops `EntityPillRenderer`'s capsules, so a block with pills keeps its pills instead.
+  @ViewBuilder fileprivate func selectableWithoutPills(_ markdown: String) -> some View {
+    if markdown.contains("argus://") { self } else { textSelection(.enabled) }
   }
 }

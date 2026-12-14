@@ -23,6 +23,9 @@ object PullRequestLabels {
   /** `#123` on GitHub, `!123` on GitLab. */
   fun ref(number: Int, url: String?): String = if (isGitLab(url)) "!$number" else "#$number"
 
+  /** The detail's title: the repo's short name and number (`luma #482`), as the Mac's window reads. */
+  fun windowTitle(repo: String, number: Int, url: String?): String = "${repo.substringAfterLast('/')} ${ref(number, url)}"
+
   /** "Pull request #123 · Merged", or "Merge request !123" on GitLab. */
   fun state(pr: SessionPullRequest): String {
     val state = when (pr.state) {

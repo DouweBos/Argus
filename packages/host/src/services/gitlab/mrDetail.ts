@@ -10,9 +10,11 @@ import type {
 } from "../codeHost/prTypes";
 import type { RepoRef } from "../codeHost/remoteUrl";
 import { finishDetail } from "../codeHost/prFinish";
+import { referencedNumbers } from "../codeHost/prText";
 import { absoluteUrl, glabGraphql, glabRestAll, projectApiPath } from "./glab";
 import { JOB_FIELDS, jobCheck } from "./jobs";
 import { fetchMrExtras } from "./mrExtras";
+import { fetchMrReferences } from "./mrReferences";
 import { mrMergeable, mrState } from "./mrState";
 
 export { mrMergeable, mrState } from "./mrState";
@@ -290,11 +292,19 @@ export async function getMergeRequestDetail(
 
   const viewer = data.currentUser?.username ?? null;
   const detail = toPullRequestDetail(ref.host, data.project, mr, viewer);
-  const extras = await fetchMrExtras(ref, detail, viewer);
+  const texts = [detail.body, ...detail.comments.map((c) => c.body)];
+  const [extras, references] = await Promise.all([
+    fetchMrExtras(ref, detail, viewer),
+    fetchMrReferences(
+      ref,
+      referencedNumbers(texts),
+      referencedNumbers(texts, "!"),
+    ),
+  ]);
 
   return finishDetail(
     { ...detail, ...extras.detail },
-    { numbers: new Map(), closingIssues: [] },
+    { ...references, closingIssues: [] },
   );
 }
 

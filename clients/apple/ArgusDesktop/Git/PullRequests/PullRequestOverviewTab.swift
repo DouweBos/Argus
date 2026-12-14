@@ -75,8 +75,9 @@ struct PullRequestOverviewTab: View {
       open: { model.openOnGitHub($0) },
       openPullRequest: { desktop.navigate(.pullRequest(repo: $0.repo, number: $0.number)) },
       openIssue: { issue in
-        if let path = issue.argusURL.flatMap(EntityLink.init(string:))?.path {
-          desktop.open(path: path)
+        let link = issue.argusURL.flatMap(EntityLink.init(string:))
+        if let link, link.externalURL == nil {
+          desktop.open(path: link.path)
         } else {
           model.openOnGitHub(issue.url)
         }

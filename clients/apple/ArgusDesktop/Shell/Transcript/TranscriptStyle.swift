@@ -48,6 +48,11 @@ enum TranscriptStyle {
     accent.opacity(muted ? 0.4 : scheme == .light ? 0.6 : 0.65)
   }
 
+  /// A pill's octicon in its state's hue, as ArgusUI's pill tints it.
+  static func pillTint(_ tint: EntityPillGlyph.Tint) -> NSColor {
+    dynamic(light: tint.color(in: Theme.light), dark: tint.color(in: Theme.dark))
+  }
+
   /// The picked colour theme's accent, resolved at draw time.
   private static func themed(_ make: @escaping @Sendable (Color, ColorScheme, Bool) -> Color) -> NSColor {
     NSColor(name: nil) { appearance in

@@ -66,6 +66,8 @@ fun PullRequestDetailView(
   number: Int,
   modifier: Modifier = Modifier,
   model: PullRequestDetailModel = rememberPullRequestDetailModel(store, host, repo, number),
+  routeGuide: Boolean? = null,
+  onRouteGuide: (toGuide: Boolean, picked: PullRequestTab) -> Unit = { _, _ -> },
 ) {
   val theme = ArgusTheme.colors
   val connection by host.connection.collectAsState()
@@ -108,8 +110,12 @@ fun PullRequestDetailView(
         return@Column
       }
       PullRequestHeader(detail)
-      PullRequestTabs(model, detail, files?.size)
-      when (model.tab) {
+      val shown = PullRequestTab.shown(model.tab, routeGuide)
+      PullRequestTabs(shown, detail, files?.size) { tab ->
+        model.tab = tab
+        PullRequestTab.routeChange(tab, routeGuide)?.let { onRouteGuide(it, tab) }
+      }
+      when (shown) {
         PullRequestTab.Overview -> PullRequestOverview(model, detail, wide)
         PullRequestTab.Guide -> PullRequestGuideTab(repo, number, detail)
         PullRequestTab.Commits -> PullRequestCommitsTab(model, detail)
@@ -167,7 +173,7 @@ internal fun BranchChip(name: String) {
 }
 
 @Composable
-private fun PullRequestTabs(model: PullRequestDetailModel, detail: RemotePullRequestDetail, fileCount: Int?) {
+private fun PullRequestTabs(shown: PullRequestTab, detail: RemotePullRequestDetail, fileCount: Int?, pick: (PullRequestTab) -> Unit) {
   val tabs = PullRequestTab.entries.filter { it != PullRequestTab.Guide || detail.changedFiles > 0 }
   Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -178,7 +184,7 @@ private fun PullRequestTabs(model: PullRequestDetailModel, detail: RemotePullReq
           PullRequestTab.Files -> fileCount ?: detail.changedFiles.toInt()
           else -> null
         }
-        QuietTab(if (count != null) "${tab.label} $count" else tab.label, model.tab == tab) { model.tab = tab }
+        QuietTab(if (count != null) "${tab.label} $count" else tab.label, shown == tab) { pick(tab) }
       }
     }
     Hairline()

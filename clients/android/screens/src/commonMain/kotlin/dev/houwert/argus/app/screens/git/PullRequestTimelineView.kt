@@ -93,6 +93,7 @@ private fun CommentCard(model: PullRequestDetailModel, detail: RemotePullRequest
         MenuAction("Quote reply", Icons.reply) { model.quote(comment.body) },
         MenuAction(PullRequestLabels.openOn(detail.url), Icons.openExternal) { model.open(link) },
       ).filter { control || it.icon != Icons.reply },
+      compact = LocalPullRequestDesktop.current,
     )
   }) {
     if (comment.bodyBlocks.isNullOrEmpty() && comment.body.isBlank()) MutedText("No comment.")
@@ -113,7 +114,10 @@ private fun CommentCard(model: PullRequestDetailModel, detail: RemotePullRequest
         Text("View", color = theme.accent, style = argusFont(12, FontWeight.Medium))
       }
     }
-    ReactionsRow(comment.reactions.orEmpty(), if (control) { content, reacted -> model.react(comment.id, content, reacted) } else null)
+    ReactionsRow(
+      comment.reactions.orEmpty(),
+      if (control) { content, reacted -> model.react(comment.id, content, reacted) } else null,
+    )
   }
 }
 
@@ -145,6 +149,6 @@ private fun CommitRailRow(model: PullRequestDetailModel, commit: RemotePullReque
     )
     Text(PullRequestLabels.relative(commit.date), color = theme.textMuted, style = argusFont(11), maxLines = 1)
     Text(commit.shortOid, color = theme.textSecondary, style = argusFont(11, mono = true))
-    IconBtn(Icons.copy, "Copy ${commit.shortOid}", size = 14.dp, tint = theme.textMuted) { clipboard.setText(AnnotatedString(commit.oid)) }
+    IconBtn(Icons.copy, "Copy ${commit.shortOid}", size = 14.dp, tint = theme.textMuted, compact = LocalPullRequestDesktop.current) { clipboard.setText(AnnotatedString(commit.oid)) }
   }
 }

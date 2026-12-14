@@ -1,8 +1,9 @@
 import ArgusKit
 import Foundation
 
-/// An orchestrator's chat whose replies link two agents (one running, one failed), a PR and an issue,
-/// then three proposals and a session: every reference card, shared by the Mac and iOS stories.
+/// An orchestrator's chat whose replies link two agents (one running, one failed), a PR, an issue, an open
+/// and a closed GitHub issue (pills, no card), then three proposals and a session: every reference card,
+/// shared by the Mac and iOS stories.
 extension GalleryFixtures {
   static var referenceChat: [[String: Any]] {
     [
@@ -14,7 +15,9 @@ extension GalleryFixtures {
           Two agents are on it. [Fix the login redirect loop](argus://sessions/gs-login/agents/ga-login) is still \
           working and has [#482](argus://pull-requests/acme/luma/482) up for review, which closes \
           [ARG-311](argus://issues/ARG-311). [Retry the flaky upload test](argus://sessions/gs-upload/agents/ga-upload) \
-          failed: the simulator wouldn't boot, so I'll restart it once the login fix lands.
+          failed: the simulator wouldn't boot, so I'll restart it once the login fix lands. It also covers \
+          [#1204 Redirect loop on Safari](argus://external/issue?url=https%3A%2F%2Fgithub.com%2Facme%2Fluma%2Fissues%2F1204&state=open), \
+          reported again after [#1187 Login loops forever](argus://external/issue?url=https%3A%2F%2Fgithub.com%2Facme%2Fluma%2Fissues%2F1187&state=closed).
           """
         ]),
       user("r2", 20, "Anything from the nightly sweep?"),

@@ -131,11 +131,22 @@ private fun PullRequestRow(pr: RemotePullRequest, onOpen: () -> Unit) {
 
 /** One pull request; the title shows in its header, so the bar carries only `repo #number`. */
 @Composable
-fun PullRequestScreen(repo: String, number: Int, @Suppress("UNUSED_PARAMETER") label: String, guide: Boolean = false) {
+fun PullRequestScreen(repo: String, number: Int, label: String, guide: Boolean = false) {
   val app = LocalAppStore.current
-  val url = app.pullRequests.detailById.collectAsState().value["$repo#$number"]?.url
-  GitScaffold("$repo ${PullRequestLabels.ref(number, url)}") {
-    val model = rememberPullRequestDetailModel(app.pullRequests, app.host, repo, number, if (guide) PullRequestTab.Guide else PullRequestTab.Overview)
-    PullRequestDetailView(app.pullRequests, app.host, repo, number, model = model)
+  val router = LocalRouter.current
+  // The desktop's window route owns the Guide tab, so back and deep links reach it; the phone's tabs are its own.
+  val routed = LocalPullRequestDesktop.current
+  val key = "$repo#$number"
+  val url = app.pullRequests.detailById.collectAsState().value[key]?.url
+  GitScaffold(PullRequestLabels.windowTitle(repo, number, url)) {
+    val initial = remember(key, guide) { if (guide) PullRequestTab.Guide else PullRequestTabHandoff.take(key) ?: PullRequestTab.Overview }
+    val model = rememberPullRequestDetailModel(app.pullRequests, app.host, repo, number, initial)
+    PullRequestDetailView(
+      app.pullRequests, app.host, repo, number, model = model, routeGuide = guide.takeIf { routed },
+      onRouteGuide = { toGuide, picked ->
+        if (!toGuide) PullRequestTabHandoff.put(key, picked)
+        router.push(Route.PullRequest(repo, number, label, guide = toGuide))
+      },
+    )
   }
 }

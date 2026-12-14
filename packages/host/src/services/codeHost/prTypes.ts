@@ -201,6 +201,8 @@ export interface NumberRef {
 export interface DetailExtras {
   /** The `#123`s mentioned, as resolved in the PR's repo. */
   numbers: Map<number, NumberRef>;
+  /** GitLab's `!123`s mentioned. */
+  mergeRequests?: Map<number, NumberRef>;
   /** GitHub issues the PR closes. */
   closingIssues: PullRequestLinkedIssue[];
 }

@@ -87,6 +87,16 @@
         GalleryStory("git/pull-request/merged", fixtures: GalleryFixtures.pullRequests(.merged)) {
           PullRequestView(repo: "acme/luma", number: 470, label: "Move the diff parser into its own module")
         },
+        // An iPad split narrower than 900pt: one column, as in Slide Over.
+        GalleryStory("git/pull-request/narrow", fixtures: GalleryFixtures.pullRequests) {
+          NarrowSplit(width: 600) {
+            PullRequestView(repo: "acme/luma", number: 482, label: "Pick a merge strategy per project")
+          }
+        },
+        // No body: the muted line with Edit beside it, no card.
+        GalleryStory("git/pull-request/no-description", fixtures: GalleryFixtures.pullRequests(.noDescription)) {
+          PullRequestView(repo: "acme/luma", number: 488, label: "Bump the bundled Node to 24.4")
+        },
         GalleryStory("git/review-guide", fixtures: GalleryFixtures.reviewGuide(.ready), setup: sessions) {
           ReviewGuideView(target: .session(id: worktree), label: "Guide")
         },
@@ -132,6 +142,23 @@
       let list = try? ProtocolCodec.decoder.decode(List.self, from: Data(json.utf8))
       // The fixture is ours; a missing branch is a bug in it.
       return list!.branches.first { $0.name == GalleryGit.branch }!
+    }
+  }
+
+  /// The screen at most `width` wide, against the leading edge as in an iPad split; a phone keeps its own width.
+  private struct NarrowSplit<Content: View>: View {
+    @Environment(\.theme) private var theme
+    let width: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+      GeometryReader { proxy in
+        HStack(spacing: 0) {
+          content.frame(width: min(width, proxy.size.width))
+          Rectangle().fill(theme.border).frame(width: 1)
+          theme.bgSecondary.ignoresSafeArea()
+        }
+      }
     }
   }
 #endif

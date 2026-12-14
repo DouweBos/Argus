@@ -215,6 +215,9 @@ object Icon {
   val restack = Icons.Outlined.Sync
   val landStack = Icons.Outlined.Layers
   val pullRequest = BrandIcons.pullRequest
+  /** A GitHub or GitLab issue, by state. */
+  val issueOpen = BrandIcons.issueOpened
+  val issueClosed = BrandIcons.issueClosed
   val push = Icons.Outlined.ArrowUpward
   val repo = Icons.Outlined.Inventory2
   val agent = Icons.Outlined.AutoAwesome

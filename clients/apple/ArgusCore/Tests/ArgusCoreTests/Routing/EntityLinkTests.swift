@@ -41,6 +41,38 @@ struct EntityLinkTests {
     #expect(EntityLink(string: link) == nil)
   }
 
+  @Test func externalIssueCarriesItsURLAndState() throws {
+    let link = try #require(EntityLink(
+      string: "argus://external/issue?url=https%3A%2F%2Fgitlab.com%2Facme%2Fapps%2Fluma%2F-%2Fissues%2F31&state=closed"))
+    #expect(link.kind == .externalIssue)
+    #expect(link.externalURL == URL(string: "https://gitlab.com/acme/apps/luma/-/issues/31"))
+    #expect(link.issueState == "closed")
+    #expect(link.pullRequestState == nil)
+    #expect(EntityReference(link: link) == nil)
+  }
+
+  @Test(arguments: [
+    "argus://external/issue?url=javascript%3Aalert(1)&state=open",
+    "argus://external/issue?url=file%3A%2F%2F%2Fetc%2Fpasswd&state=open",
+    "argus://external/issue?url=argus%3A%2F%2Fsettings&state=open",
+    "argus://external/issue?state=open",
+    "argus://external/issue?url=&state=open",
+  ])
+  func externalIssueRejectsAnythingButHTTP(link: String) {
+    #expect(EntityLink(string: link) == nil)
+  }
+
+  @Test func inAppLinksHaveNoExternalURL() throws {
+    #expect(try #require(EntityLink(string: "argus://pull-requests/acme/web/12")).externalURL == nil)
+  }
+
+  @Test func nestedGitLabMergeRequestIsAPullRequest() throws {
+    let link = try #require(EntityLink(string: "argus://pull-requests/acme/apps/luma/12?state=merged"))
+    #expect(link.kind == .pullRequest)
+    #expect(link.pullRequestState == "merged")
+    #expect(EntityReference(link: link)?.target == .pullRequest(repo: "acme/apps/luma", number: 12))
+  }
+
   @Test func listsEachCardKindLinkOnceInOrder() {
     let refs = EntityLink.extract(
       from: [
