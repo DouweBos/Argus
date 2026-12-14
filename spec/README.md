@@ -103,3 +103,5 @@ Most of the app predates these specs. Close that gap continuously:
 - [Session row](components/session-row.md) — one session in any list
 - [Plan approval](components/plan-approval.md) — the card for approving or refining an agent's plan, in the transcript
 - [Video frame annotation](components/video-frame-annotation.md) — grabbing a frame of a linked video, marking it up and sending it with its time
+- [Tool call card](components/tool-call-card.md) — one tool call in the transcript, collapsed to a line until opened
+- [MCP app](components/mcp-app.md) — the app an MCP tool ships, under its call

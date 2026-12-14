@@ -47,7 +47,7 @@ function extractMcpServers(obj: unknown): McpServers {
  * MCP servers from `~/.claude.json` — both top-level and the per-project
  * entry keyed by the worktree path (if present).
  */
-function collectFromUserClaudeJson(worktreePath: string): McpServers {
+function collectFromUserClaudeJson(worktreePath: string | null): McpServers {
   const data = readJson<{
     mcpServers?: McpServers;
     projects?: Record<string, { mcpServers?: McpServers }>;
@@ -56,7 +56,7 @@ function collectFromUserClaudeJson(worktreePath: string): McpServers {
     return {};
   }
   const merged: McpServers = { ...(data.mcpServers ?? {}) };
-  const projectEntry = data.projects?.[worktreePath];
+  const projectEntry = worktreePath ? data.projects?.[worktreePath] : null;
   if (projectEntry?.mcpServers) {
     Object.assign(merged, projectEntry.mcpServers);
   }
@@ -65,7 +65,10 @@ function collectFromUserClaudeJson(worktreePath: string): McpServers {
 }
 
 /** Project-level `.mcp.json` checked into the worktree. */
-function collectFromWorktree(worktreePath: string): McpServers {
+function collectFromWorktree(worktreePath: string | null): McpServers {
+  if (!worktreePath) {
+    return {};
+  }
   const data = readJson<{ mcpServers?: McpServers }>(
     path.join(worktreePath, ".mcp.json"),
   );
@@ -184,10 +187,10 @@ async function injectStoredTokens(servers: McpServers): Promise<McpServers> {
  * < app settings (~/.argus/app-settings.json) < explicit overrides (e.g. the Argus MCP server itself).
  *
  * Async because we transparently inject any OAuth bearer tokens the user
- * has stored via the Argus auth flow.
+ * has stored via the Argus auth flow. A null worktree skips the project-scoped sources.
  */
 export async function buildMergedMcpServers(
-  worktreePath: string,
+  worktreePath: string | null,
   overrides: McpServers = {},
 ): Promise<McpServers> {
   const merged: McpServers = {

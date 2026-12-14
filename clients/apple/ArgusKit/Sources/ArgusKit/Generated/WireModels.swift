@@ -1905,6 +1905,7 @@ extension ArgusProtocol {
     public var diskCleanupEnabled: Bool?
     public var defaultLlm: AppSettingsDefaultLlm?
     public var mcpServers: [String: [String: JSONValue]]?
+    public var mcpApps: Bool?
     public var updaterChannel: AppSettingsUpdaterChannel?
     public var serverAutoInstallUpdates: Bool?
     public var automationsEnabled: Bool?
@@ -1976,6 +1977,7 @@ extension ArgusProtocol {
       case diskCleanupEnabled = "disk_cleanup_enabled"
       case defaultLlm = "default_llm"
       case mcpServers = "mcp_servers"
+      case mcpApps = "mcp_apps"
       case updaterChannel = "updater_channel"
       case serverAutoInstallUpdates = "server_auto_install_updates"
       case automationsEnabled = "automations_enabled"
@@ -2034,7 +2036,7 @@ extension ArgusProtocol {
       case runnerUpdatesDismissed = "runner_updates_dismissed"
     }
 
-    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, autoPauseIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, simulatorMatchKeyboardLayout: Bool? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil, starPrompt: Bool? = nil, starPromptProgress: StarPromptProgress? = nil, runnerUpdateMode: RunnerUpdateMode? = nil, runnerUpdatesDismissed: [String: String]? = nil) {
+    public init(worktreesBaseDir: String? = nil, automationWorktreesBaseDir: String? = nil, cloneParentDir: String? = nil, worktreeCleanupEnabled: Bool? = nil, worktreeCleanupLandedDays: Int? = nil, worktreeCleanupIdleDays: Int? = nil, worktreeCleanupMaxGb: Double? = nil, worktreePoolMaxFree: Int? = nil, worktreePoolIdleDays: Int? = nil, autoPauseIdleDays: Int? = nil, diskCleanupEnabled: Bool? = nil, defaultLlm: AppSettingsDefaultLlm? = nil, mcpServers: [String: [String: JSONValue]]? = nil, mcpApps: Bool? = nil, updaterChannel: AppSettingsUpdaterChannel? = nil, serverAutoInstallUpdates: Bool? = nil, automationsEnabled: Bool? = nil, teammatesEnabled: Bool? = nil, assistantModel: String? = nil, teammateThreadRolloverTurns: Int? = nil, newAgentWorkspace: NewAgentWorkspace? = nil, followUpSuggestions: Bool? = nil, claudeArtifacts: Bool? = nil, streamAgentReplies: Bool? = nil, commitMessageStyle: AppSettingsCommitMessageStyle? = nil, commitMessageInstructions: String? = nil, warmAgents: Int? = nil, agentIdleTimeoutMinutes: Int? = nil, usageModelFilter: UsageModelFilter? = nil, launchRoute: AppSettingsLaunchRoute? = nil, linearMarkStarted: Bool? = nil, linearReport: AppSettingsLinearReport? = nil, defaultAutonomy: AutonomyLevel? = nil, maxConcurrentAutomationSessions: Double? = nil, automationDailyBudgetUsd: Double? = nil, automationAllowedCommands: [String]? = nil, automationAllowedTools: [String]? = nil, remoteEnabled: Bool? = nil, remoteProvider: AppSettingsRemoteProvider? = nil, remoteTailscaleEnabled: Bool? = nil, remoteCloudflareEnabled: Bool? = nil, remoteTunnelMode: AppSettingsRemoteTunnelMode? = nil, remoteTunnelToken: String? = nil, remotePublicUrl: String? = nil, remoteNotifyWhenFocused: Bool? = nil, notifyNeedsYou: Bool? = nil, notifyFinished: Bool? = nil, notifyTeammateMessages: Bool? = nil, usageWarningPercent: Int? = nil, remoteLanWebClient: Bool? = nil, remoteKeepAwake: Bool? = nil, remoteMcpEnabled: Bool? = nil, theme: AppSettingsTheme? = nil, colorTheme: ColorTheme? = nil, simulatorMatchKeyboardLayout: Bool? = nil, importCliChats: Bool? = nil, saveChatHistory: Bool? = nil, quitWithAgentsRunning: AppSettingsQuitWithAgentsRunning? = nil, uiScale: AppSettingsUiScale? = nil, defaultPermissionMode: AppSettingsDefaultPermissionMode? = nil, customEditors: [AppSettingsCustomEditorsItem]? = nil, huddleDisplayName: String? = nil, telemetryMode: AppSettingsTelemetryMode? = nil, gitFileView: AppSettingsGitFileView? = nil, gitDiffLayout: AppSettingsGitDiffLayout? = nil, gitIgnoreWhitespace: Bool? = nil, starPrompt: Bool? = nil, starPromptProgress: StarPromptProgress? = nil, runnerUpdateMode: RunnerUpdateMode? = nil, runnerUpdatesDismissed: [String: String]? = nil) {
       self.worktreesBaseDir = worktreesBaseDir
       self.automationWorktreesBaseDir = automationWorktreesBaseDir
       self.cloneParentDir = cloneParentDir
@@ -2048,6 +2050,7 @@ extension ArgusProtocol {
       self.diskCleanupEnabled = diskCleanupEnabled
       self.defaultLlm = defaultLlm
       self.mcpServers = mcpServers
+      self.mcpApps = mcpApps
       self.updaterChannel = updaterChannel
       self.serverAutoInstallUpdates = serverAutoInstallUpdates
       self.automationsEnabled = automationsEnabled
@@ -2121,6 +2124,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(diskCleanupEnabled, forKey: .diskCleanupEnabled)
       try c.encodeIfPresent(defaultLlm, forKey: .defaultLlm)
       try c.encodeIfPresent(mcpServers, forKey: .mcpServers)
+      try c.encodeIfPresent(mcpApps, forKey: .mcpApps)
       try c.encodeIfPresent(updaterChannel, forKey: .updaterChannel)
       try c.encodeIfPresent(serverAutoInstallUpdates, forKey: .serverAutoInstallUpdates)
       try c.encodeIfPresent(automationsEnabled, forKey: .automationsEnabled)
@@ -13917,6 +13921,39 @@ extension ArgusProtocol {
       try c.encode(matchCode, forKey: .matchCode)
       try c.encode(redirectHost, forKey: .redirectHost)
       try c.encode(createdAt, forKey: .createdAt)
+    }
+  }
+
+  public struct McpAppResource: Codable, Sendable {
+    public var uri: String
+    public var html: String
+    public var connectDomains: [String]
+    public var resourceDomains: [String]
+    public var prefersBorder: Bool?
+
+    enum CodingKeys: String, CodingKey {
+      case uri = "uri"
+      case html = "html"
+      case connectDomains = "connectDomains"
+      case resourceDomains = "resourceDomains"
+      case prefersBorder = "prefersBorder"
+    }
+
+    public init(uri: String, html: String, connectDomains: [String], resourceDomains: [String], prefersBorder: Bool? = nil) {
+      self.uri = uri
+      self.html = html
+      self.connectDomains = connectDomains
+      self.resourceDomains = resourceDomains
+      self.prefersBorder = prefersBorder
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(uri, forKey: .uri)
+      try c.encode(html, forKey: .html)
+      try c.encode(connectDomains, forKey: .connectDomains)
+      try c.encode(resourceDomains, forKey: .resourceDomains)
+      try c.encodeIfPresent(prefersBorder, forKey: .prefersBorder)
     }
   }
 

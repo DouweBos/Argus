@@ -101,6 +101,9 @@ struct TranscriptView: View {
     .environment(model)
     .environment(\.transcriptLinks, links)
     .environment(\.toolTextRenderer, toolTextRenderer)
+    .transformEnvironment(\.mcpAppLoader) { [session, fixture] in
+      if fixture == nil { $0 = session.mcpApps }
+    }
     .task(id: agentKey) {
       landed = false
       controller.onNeedOlder = { loadOlder() }

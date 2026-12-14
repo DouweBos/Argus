@@ -2332,6 +2332,12 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class McpAppForToolParams(
+    @SerialName("sessionId") val sessionId: String,
+    @SerialName("toolName") val toolName: String,
+  )
+
+  @Serializable
   data class McpOauthCancelSignInParams(
     @SerialName("serverUrl") val serverUrl: String,
   )
@@ -4354,6 +4360,8 @@ object Commands {
   object MakeCrossProjectSession : RemoteCommand<CommandsTypes.MakeCrossProjectSessionParams, CrossProjectResult>("make_cross_project_session", "admin", serializer(), serializer())
 
   object MakeDirectory : RemoteCommand<CommandsTypes.MakeDirectoryParams, IgnoredResult>("make_directory", "admin", serializer(), serializer())
+
+  object McpAppForTool : RemoteCommand<CommandsTypes.McpAppForToolParams, McpAppResource?>("mcp_app_for_tool", "admin", serializer(), serializer())
 
   object McpOauthCancelSignIn : RemoteCommand<CommandsTypes.McpOauthCancelSignInParams, Boolean>("mcp_oauth_cancel_sign_in", "admin", serializer(), serializer())
 

@@ -51,3 +51,18 @@ export const McpOAuthStatus = z.object({
   scope: z.string().nullable(),
 });
 export type McpOAuthStatus = z.infer<typeof McpOAuthStatus>;
+
+/**
+ * The view an MCP Apps tool ships (`_meta.ui.resourceUri`), read from its
+ * server so clients can show it under the tool call.
+ */
+export const McpAppResource = z.object({
+  uri: z.string(),
+  html: z.string(),
+  /** Origins the view may fetch from, from the resource's `_meta.ui.csp`. */
+  connectDomains: z.array(z.string()),
+  /** Origins the view may load scripts, styles, images and fonts from. */
+  resourceDomains: z.array(z.string()),
+  prefersBorder: z.boolean().optional(),
+});
+export type McpAppResource = z.infer<typeof McpAppResource>;

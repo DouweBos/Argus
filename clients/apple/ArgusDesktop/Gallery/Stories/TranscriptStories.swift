@@ -53,6 +53,14 @@
             .frame(maxHeight: .infinity, alignment: .top)
         },
         GalleryStory(
+          "transcript/mcp-app", size: CGSize(width: 640, height: 260), fixtures: GalleryFixtures.transcript(.idle)
+        ) {
+          ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.mcpAppCall, depth: 0)
+            .environment(\.mcpAppLoader, McpAppLoader { _ in GalleryFixtures.mcpAppResource })
+            .padding(16)
+            .frame(maxHeight: .infinity, alignment: .top)
+        },
+        GalleryStory(
           "agent/mcp-servers", size: CGSize(width: 320, height: 420), fixtures: GalleryFixtures.transcript(.idle)
         ) {
           AgentMcpServersView(agentId: GalleryFixtures.transcriptAgent)

@@ -784,6 +784,7 @@ data class AppSettings(
   @SerialName("disk_cleanup_enabled") val diskCleanupEnabled: Boolean? = null,
   @SerialName("default_llm") val defaultLlm: AppSettingsDefaultLlm? = null,
   @SerialName("mcp_servers") val mcpServers: Map<String, Map<String, JsonElement>>? = null,
+  @SerialName("mcp_apps") val mcpApps: Boolean? = null,
   @SerialName("updater_channel") val updaterChannel: AppSettingsUpdaterChannel? = null,
   @SerialName("server_auto_install_updates") val serverAutoInstallUpdates: Boolean? = null,
   @SerialName("automations_enabled") val automationsEnabled: Boolean? = null,
@@ -5127,6 +5128,15 @@ data class McpAccessRequest(
   @SerialName("matchCode") val matchCode: String,
   @SerialName("redirectHost") val redirectHost: String,
   @SerialName("createdAt") val createdAt: Double,
+)
+
+@Serializable
+data class McpAppResource(
+  @SerialName("uri") val uri: String,
+  @SerialName("html") val html: String,
+  @SerialName("connectDomains") val connectDomains: List<String>,
+  @SerialName("resourceDomains") val resourceDomains: List<String>,
+  @SerialName("prefersBorder") val prefersBorder: Boolean? = null,
 )
 
 @Serializable

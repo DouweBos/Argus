@@ -269,8 +269,9 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
   /// What a hosted row looks like depends on these beyond the row itself.
   private static func environmentKey(_ environment: EnvironmentValues) -> String {
     let links = environment.transcriptLinks.map { "\(ObjectIdentifier($0))" } ?? "-"
+    let apps = environment.mcpAppLoader.map { "\(ObjectIdentifier($0))" } ?? "-"
     return
-      "\(environment.colorScheme)|\(environment.dynamicTypeSize)|\(TextScale.shared.factor)|\(links)|\(environment.readingColumnReserve)"
+      "\(environment.colorScheme)|\(environment.dynamicTypeSize)|\(TextScale.shared.factor)|\(links)|\(apps)|\(environment.readingColumnReserve)"
   }
 
   // MARK: Selection

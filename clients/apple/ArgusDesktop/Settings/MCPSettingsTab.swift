@@ -35,6 +35,18 @@ struct MCPSettingsTab: View {
       }
 
       SettingsGroup(
+        "MCP Apps",
+        footer: "Some MCP tools ship an app, such as a diagram or a chart. It shows under the tool's call in the chat, "
+          + "display only: it can't call tools or open links."
+      ) {
+        if let settings = host.settings {
+          Toggle("Show apps from MCP tools", isOn: mcpApps(settings))
+        } else {
+          SettingsLoading()
+        }
+      }
+
+      SettingsGroup(
         "Inherited",
         footer: "Argus already passes these servers through to every agent — listed for reference, not editable here."
       ) {
@@ -59,6 +71,14 @@ struct MCPSettingsTab: View {
       inherited =
         await host.run(ArgusProtocol.Commands.ListInheritedMcpServers.self, .init()) ?? []
     }
+  }
+
+  private func mcpApps(_ settings: ArgusProtocol.AppSettings) -> Binding<Bool> {
+    Binding(
+      get: { settings.mcpApps != false },
+      set: { next in
+        Task { await host.save(.mcpApps, ["mcp_apps": .bool(next)]) { $0.mcpApps = next } }
+      })
   }
 
   private func save() {

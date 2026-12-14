@@ -36,6 +36,7 @@ enum SettingsField: String {
   case newAgentWorkspace = "new_agent_workspace"
   case followUpSuggestions = "follow_up_suggestions"
   case claudeArtifacts = "claude_artifacts"
+  case mcpApps = "mcp_apps"
   case streamAgentReplies = "stream_agent_replies"
   case warmAgents = "warm_agents"
   case agentIdleTimeoutMinutes = "agent_idle_timeout_minutes"
@@ -100,7 +101,7 @@ enum SettingsField: String {
       .refusalDismissed, .usageModelFilter:
       .agents
     case .runner, .llmModel, .assistantModel, .customRunnerSaved, .customAcpAgentSaved, .customRunnerDeleted: .llm
-    case .mcpServers, .mcpTested, .mcpSignedIn, .mcpSignedOut: .mcp
+    case .mcpServers, .mcpApps, .mcpTested, .mcpSignedIn, .mcpSignedOut: .mcp
     case .toolToggled, .prereqFixed, .conductorVersion, .simulatorMatchKeyboardLayout: .tools
     case .updateChannel: .advanced
     case .linearMarkStarted, .linearReport: .integrations

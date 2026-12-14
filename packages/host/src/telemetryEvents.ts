@@ -864,6 +864,11 @@ export interface EventMap {
     created: boolean;
     install: "downloaded" | "managed" | "override" | "path";
   };
+  /** A tool's MCP Apps view was read from its server for the chat (cache hits send nothing). */
+  mcp_app_loaded: {
+    outcome: "failed" | "shown";
+    transport: "http" | "stdio";
+  };
   mcp_access_changed: {
     access: "admin" | "control" | "monitor";
     action: "approved" | "changed" | "denied" | "requested" | "revoked";

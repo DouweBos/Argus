@@ -61,7 +61,10 @@ public struct ToolCallCard: View {
     } else if let link = ArtifactLink.from(call) {
       ArtifactCard(link: link, call: call)
     } else {
-      card
+      VStack(alignment: .leading, spacing: 6) {
+        card
+        McpAppSlot(call: call)
+      }
     }
   }
 

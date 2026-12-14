@@ -112,6 +112,8 @@ export interface AppSettings {
    * claude.ai. Defaults to true; the CLI leaves them off for `--print` runs.
    */
   claude_artifacts?: boolean;
+  /** Show the app an MCP tool ships under its call in the chat. Defaults to true. */
+  mcp_apps?: boolean;
   /**
    * Stream an agent's reply to clients as it is written. Defaults to true;
    * off, Claude Code runs without `--include-partial-messages`.

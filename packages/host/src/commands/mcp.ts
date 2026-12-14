@@ -1,4 +1,5 @@
 import { defineTypedCommand } from "../services/command/registry";
+import { mcpAppForTool } from "../services/mcp/apps/mcpApps";
 import { testMcpServer } from "../services/mcp/connectivity";
 import { cancelAuthentication, signOut } from "../services/mcp/oauth";
 import { mcpOAuthStatus, signInToMcpServer } from "../services/mcp/oauthStatus";
@@ -18,5 +19,8 @@ export function registerMcpCommands(): void {
     cancelAuthentication(p.serverUrl),
   );
   defineTypedCommand("mcp_oauth_status", (p) => mcpOAuthStatus(p.serverUrl));
+  defineTypedCommand("mcp_app_for_tool", (p) =>
+    mcpAppForTool(p.sessionId, p.toolName),
+  );
   defineTypedCommand("mcp_oauth_list_authorized", () => listAuthorized());
 }

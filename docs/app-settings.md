@@ -700,6 +700,24 @@ Merge order (later wins): enabled Claude plugins, `~/.claude.json`, the
 worktree's `.mcp.json`, these app-level servers, and finally Argus's
 built-in MCP server.
 
+### MCP Apps
+
+| Setting                      | Default | Description                                                                             |
+| ---------------------------- | ------- | --------------------------------------------------------------------------------------- |
+| **Show apps from MCP tools** | On      | Show the app an MCP tool ships, such as a diagram or chart, under its call in the chat. |
+
+Some MCP servers ship an app with a tool ([MCP Apps](https://github.com/modelcontextprotocol/ext-apps)).
+When an agent calls such a tool, Argus asks the server for the app over a
+short connection of its own and shows it under the tool call, with the
+tool's input and result. It works for servers set up here, in
+`~/.claude.json` and in the project's `.mcp.json`. Plugin servers and SSE
+servers show no app yet.
+
+The app runs in a sandboxed web view with no access to your files and no
+stored data, and it can only reach the web addresses its server declared for
+it. It's display only: when it asks to call a tool, open a link or send a
+message, Argus refuses. For now apps show on the Mac.
+
 ---
 
 ## Usage

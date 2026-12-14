@@ -41,6 +41,14 @@
           ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.expiredQuestionCall, depth: 0)
             .padding(16)
         },
+        GalleryStory(
+          "transcript/mcp-app", screen: false, chrome: false, fixtures: GalleryFixtures.transcript(.idle),
+          settle: .seconds(4)
+        ) {
+          ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.mcpAppCall, depth: 0)
+            .environment(\.mcpAppLoader, McpAppLoader { _ in GalleryFixtures.mcpAppResource })
+            .padding(16)
+        },
         GalleryStory("agent/mcp-servers", fixtures: GalleryFixtures.transcript(.idle)) {
           AgentMcpServersView(agentId: GalleryFixtures.transcriptAgent)
             .frame(maxHeight: .infinity, alignment: .top)

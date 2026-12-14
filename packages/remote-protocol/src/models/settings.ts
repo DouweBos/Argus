@@ -106,6 +106,12 @@ export const AppSettings = z.object({
     .record(z.string(), z.record(z.string(), z.unknown()))
     .optional()
     .describe("User-defined MCP servers merged into every spawned agent."),
+  mcp_apps: z
+    .boolean()
+    .optional()
+    .describe(
+      "Show the app an MCP tool ships under its call in the chat. Defaults to true.",
+    ),
   updater_channel: z
     .enum(["beta", "latest"])
     .optional()
