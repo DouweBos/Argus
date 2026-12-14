@@ -2508,3 +2508,24 @@ export function PaintbrushIcon(props: IconProps) {
     </StrokeIcon>
   );
 }
+
+/** A smiling face: add a reaction. */
+export function SmileIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M5.5 9.5s.9 1.5 2.5 1.5 2.5-1.5 2.5-1.5" />
+      <path d="M6 6.25h.01M10 6.25h.01" />
+    </StrokeIcon>
+  );
+}
+
+/** A commit on a line: one commit in a history or timeline. */
+export function CommitIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <circle cx="8" cy="8" r="2.5" />
+      <path d="M1.75 8h3.75M10.5 8h3.75" />
+    </StrokeIcon>
+  );
+}

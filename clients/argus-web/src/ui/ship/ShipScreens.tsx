@@ -8,7 +8,7 @@ import { BranchesScreen } from "./BranchesScreen";
 import { BranchScreen } from "./BranchScreen";
 import { CommitScreen } from "./CommitScreen";
 import { CompareScreen } from "./CompareScreen";
-import { PullRequestScreen } from "./PullRequestScreen";
+import { PullRequestScreen } from "./pullRequest/PullRequestScreen";
 import { PullRequestsScreen } from "./PullRequestsScreen";
 import { StashesScreen } from "./StashesScreen";
 import "./ship.css";
@@ -46,6 +46,7 @@ export default function ShipScreenBody({ screen }: { screen: ShipScreen }) {
           owner={screen.owner}
           repo={screen.repo}
           number={screen.number}
+          guide={screen.guide ?? false}
         />
       );
   }

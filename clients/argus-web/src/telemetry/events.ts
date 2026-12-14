@@ -208,7 +208,23 @@ export interface EventMap {
     signed: boolean;
   };
   web_branch_acted: { action: BranchActedAction };
-  web_pull_request_acted: { action: "comment" | "fill" | "merge" | "open" };
+  web_pull_request_acted: {
+    action: "close" | "comment" | "fill" | "merge" | "open";
+  };
+  web_pull_request_tab_opened: {
+    tab: "checks" | "commits" | "files" | "guide" | "overview";
+  };
+  web_pull_request_overview_used: {
+    action:
+      | "copy_branch"
+      | "copy_link"
+      | "filter_all"
+      | "filter_mine"
+      | "filter_unresolved"
+      | "open_cell"
+      | "quote_reply"
+      | "show_new";
+  };
   web_context_card_used: { action: ContextCardAction };
   web_sidebar_filtered: undefined;
   web_sidebar_folder_toggled: { collapsed: boolean };

@@ -399,6 +399,10 @@ describe("shipping screens", () => {
       "/pull-requests/o/r/12",
       { name: "pullRequest", owner: "o", repo: "r", number: 12 },
     ],
+    [
+      "/pull-requests/g/sub/p/7/guide",
+      { name: "pullRequest", owner: "g/sub", repo: "p", number: 7, guide: true },
+    ],
   ])("round-trips %s", (path, screen) => {
     expect(screenFromPath(path)).toEqual(screen);
     expect(pathForScreen(screen as Screen)).toBe(path);

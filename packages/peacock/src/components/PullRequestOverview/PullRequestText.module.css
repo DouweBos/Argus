@@ -1,0 +1,117 @@
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.details {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--border-radius-sm);
+  padding: 6px 10px;
+}
+
+.summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.summary > * {
+  display: inline;
+}
+
+.detailsBody {
+  margin-top: 8px;
+}
+
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.picker,
+.reaction {
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius-pill);
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.picker {
+  width: 28px;
+  justify-content: center;
+}
+
+.reaction {
+  padding: 0 8px;
+}
+
+.reaction:disabled {
+  cursor: default;
+}
+
+.picker:hover,
+.reaction:not(:disabled):hover {
+  border-color: var(--border-strong);
+}
+
+.mine {
+  background: var(--accent-overlay-sm);
+  border-color: var(--accent-border-soft);
+}
+
+.count {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.mine .count {
+  color: var(--accent);
+}
+
+.menuEmoji {
+  font-size: 14px;
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius-md);
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-tertiary);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.stripText {
+  flex: 1;
+  min-width: 0;
+}
+
+.body {
+  padding: 12px 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  padding: 0 14px 12px;
+}

@@ -67,9 +67,9 @@ Status: confirmed by @douwe in conversation
 - The description is always shown in full, however long. (confirmed by @douwe)
 - Overview shows no file list; changed files live on the Files tab only. (confirmed by @douwe)
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a PR body or comment with HTML comments or `<details>`, when it shows, then the comments are hidden and `<details>` is a collapsed disclosure, never raw markup. story `git/pull-request`, test `prText.test.ts#textBlocks`
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given commits pushed between comments, when the timeline shows, then they are compact rows on the rail at their time, not cards. story `git/pull-request/timeline`, test `PullRequestOverviewTests.swift#commitsAreRowsAtTheirTime`, test `PullRequestTimelineTest.kt#commitsAreRowsAtTheirTime`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given commits pushed between comments, when the timeline shows, then they are compact rows on the rail at their time, not cards. story `git/pull-request/timeline`, test `PullRequestOverviewTests.swift#commitsAreRowsAtTheirTime`, test `PullRequestTimelineTest.kt#commitsAreRowsAtTheirTime`, test `prOverview.test.ts#commitsAreRowsAtTheirTime`
 - [Mac] [iPad] [Windows/Linux] [Web] Given a window 900pt or wider, when Overview shows, then the sidebar sits right of the main column. story `git/pull-request`, story `git/pull-request/narrow`
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given conflicts, failing checks and a draft at once, when the merge box shows, then the headline is the conflicts and the reason lists the rest. story `git/pull-request`, test `PullRequestOverviewTests.swift#conflictsWinAndReasonListsTheRest`, test `PullRequestVerdictTest.kt#conflictsWinAndReasonListsTheRest`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given conflicts, failing checks and a draft at once, when the merge box shows, then the headline is the conflicts and the reason lists the rest. story `git/pull-request`, test `PullRequestOverviewTests.swift#conflictsWinAndReasonListsTheRest`, test `PullRequestVerdictTest.kt#conflictsWinAndReasonListsTheRest`, test `prOverview.test.ts#conflictsWinAndReasonListsTheRest`
 - [Mac] [Windows/Linux] [Web] Given the detail is its own screen, when it shows, then the window title is `repo #number` and the title appears only in the header. story `git/pull-request`
 
 ## Interactions
@@ -78,8 +78,8 @@ Status: confirmed by @douwe in conversation
 
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the merge box, when the user clicks the Checks cell, then the Checks tab opens. no coverage: a click, which the gallery's still renders can't make
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a `#number` or Linear pill in the description, when clicked, then that PR or issue opens in Argus. test `EntityLinkTest.kt#pullRequestPillsCarryTheirState`; the click itself has no coverage
-- [Mac] [Windows/Linux] Given conflicts, when the user clicks Resolve in a session, then a session on the head branch starts with an agent asked to merge the base and resolve. no coverage: needs a live code host and a session
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a comment or the description, when the user picks a reaction, then it is added (or removed if already theirs) on GitHub and the count updates. test `PullRequestOverviewTests.swift#reactionsToggleTheViewersOwn`; the write to the code host has no coverage
+- [Mac] [Windows/Linux] [Web] Given conflicts, when the user clicks Resolve in a session, then a session on the head branch starts with an agent asked to merge the base and resolve. no coverage: needs a live code host and a session
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a comment or the description, when the user picks a reaction, then it is added (or removed if already theirs) on GitHub and the count updates. test `PullRequestOverviewTests.swift#reactionsToggleTheViewersOwn`, test `prOverview.test.ts#reactionsToggleTheViewersOwn`; the write to the code host has no coverage
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a draft, when the user clicks Ready for review, then it is marked ready after a confirmation naming the host. no coverage: needs a live code host
 
 ## Platform notes
@@ -87,20 +87,21 @@ Status: confirmed by @douwe in conversation
 Status: confirmed by @douwe in conversation
 
 - **iPhone, Android:** single column always; the merge box sits under the header and the sidebar is a "Details" section after the description. Resolve in a session is offered only when the host has the repo.
+- **Web:** two columns once the screen itself is 900px wide (not the browser window), chips below that. The window title is the browser tab's title. Resolve in a session is offered only when the computer has the repo as a project, as on the phone.
 - **All:** Activity reads "First visit" when there is no earlier visit to compare against. A `#123` that is a GitHub issue opens on GitHub, since Argus has no GitHub issue screen. On GitLab, reviewers never show "changes requested", "Last edited by" is absent, and reactions and the stack are best-effort. A merged pull request whose branch is gone offers no action.
 
 ## Conformance
 
 Status: confirmed by @douwe in conversation
 
-| Platform      | Status         | Notes                                                                                                                                     |
-| ------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Mac           | Leads          | Window title is the repo's short name and number (`luma #482`); no Edit on the description (no protocol method to edit a body)            |
-| iPhone        | Leads          | One scrolling screen, no tabs: Guide link, Overview, then Checks and Files; Checks cell scrolls to the checks; no Edit on the description |
-| iPad          | Drift          | Uses the iPhone screen (single column); the two-column sidebar is not built                                                               |
-| Windows/Linux | Drift          | No Edit on the description (no protocol method); posting a comment isn't confirmed; Guide tab is a link card                              |
-| Android       | Drift          | No Edit on the description; posting a comment isn't confirmed; no gallery story (`:ui`'s gallery can't reach `:screens`)                  |
-| Web           | Not applicable | The web client has no pull request detail screen                                                                                          |
+| Platform      | Status | Notes                                                                                                                                                                                                                                                                                                                                    |
+| ------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mac           | Leads  | Window title is the repo's short name and number (`luma #482`); no Edit on the description (no protocol method to edit a body)                                                                                                                                                                                                           |
+| iPhone        | Leads  | One scrolling screen, no tabs: Guide link, Overview, then Checks and Files; Checks cell scrolls to the checks; no Edit on the description                                                                                                                                                                                                |
+| iPad          | Drift  | Uses the iPhone screen (single column); the two-column sidebar is not built                                                                                                                                                                                                                                                              |
+| Windows/Linux | Drift  | No Edit on the description (no protocol method); posting a comment isn't confirmed; Guide tab is a link card                                                                                                                                                                                                                             |
+| Android       | Drift  | No Edit on the description; posting a comment isn't confirmed; no gallery story (`:ui`'s gallery can't reach `:screens`)                                                                                                                                                                                                                 |
+| Web           | Drift  | No Edit on the description (no protocol method; the header strip keeps its place); no Check out in a session under Branch; a `#123` pill shows no state icon; the Guide tab reads and writes the guide but can't comment on lines, ask about a stop or post a review; no gallery story (Peacock's `PullRequestOverview` stories instead) |
 
 ## Open questions
 
@@ -111,3 +112,4 @@ None.
 - Mac: `clients/apple/ArgusDesktop/Git/PullRequests/`
 - iPhone: `clients/apple/ArgusRemote/Screens/PullRequestView.swift`
 - Windows/Linux: `clients/android/desktop/src/main/kotlin/dev/houwert/argus/desktop/git/PullRequestsView.kt`
+- Web: `clients/argus-web/src/ui/ship/pullRequest/`

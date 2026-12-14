@@ -4,6 +4,8 @@
  * `docs/routing.md` paths the Mac and the phone use.
  */
 
+import { pullRequestPath } from "@argus/client-core";
+
 export type ShipScreen =
   | { name: "branches"; sessionId: string }
   /** `ref` is what git resolves: `origin/x` for a remote-only branch. */
@@ -13,7 +15,14 @@ export type ShipScreen =
   /** `/git/history?commit=`: one commit's diff. */
   | { name: "commit"; sessionId: string; hash: string }
   | { name: "pullRequests" }
-  | { name: "pullRequest"; owner: string; repo: string; number: number };
+  /** `owner` keeps a GitLab project's groups (`group/sub`); `guide` is `/guide`. */
+  | {
+      name: "pullRequest";
+      owner: string;
+      repo: string;
+      number: number;
+      guide?: boolean;
+    };
 
 export type ShipScreenName = ShipScreen["name"];
 
@@ -40,9 +49,17 @@ export function shipScreenFromParts(
     if (parts.length === 1) {
       return { name: "pullRequests" };
     }
-    const number = Number(parts[3]);
-    if (parts.length === 4 && Number.isInteger(number) && number > 0) {
-      return { name: "pullRequest", owner: parts[1], repo: parts[2], number };
+    const guide = parts[parts.length - 1] === "guide";
+    const rest = guide ? parts.slice(1, -1) : parts.slice(1);
+    const number = Number(rest[rest.length - 1]);
+    if (rest.length >= 3 && Number.isInteger(number) && number > 0) {
+      return {
+        name: "pullRequest",
+        owner: rest.slice(0, -2).join("/"),
+        repo: rest[rest.length - 2],
+        number,
+        ...(guide ? { guide } : {}),
+      };
     }
 
     return { name: "pullRequests" };
@@ -99,7 +116,7 @@ export function shipPath(screen: ShipScreen): string {
     case "pullRequests":
       return "/pull-requests";
     case "pullRequest":
-      return `/pull-requests/${encodeURIComponent(screen.owner)}/${encodeURIComponent(screen.repo)}/${screen.number}`;
+      return pullRequestPath(screen);
   }
 }
 
@@ -119,7 +136,9 @@ export function shipPattern(screen: ShipScreen): string {
     case "pullRequests":
       return "/pull-requests";
     case "pullRequest":
-      return "/pull-requests/:owner/:repo/:number";
+      return screen.guide
+        ? "/pull-requests/:owner/:repo/:number/guide"
+        : "/pull-requests/:owner/:repo/:number";
   }
 }
 

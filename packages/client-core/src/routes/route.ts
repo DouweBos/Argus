@@ -105,8 +105,11 @@ export type TeammatePage = "chat" | "duties" | "memory" | "profile";
 
 export interface PullRequestRef {
   number: number;
+  /** Every group above the project on GitLab (`group/sub`); the account on GitHub. */
   owner: string;
   repo: string;
+  /** `/guide`: the Guide tab, the one tab with a route of its own. */
+  guide?: boolean;
 }
 
 export interface ParsedRoute extends DesignRouteFields {
@@ -358,21 +361,18 @@ function parsePathname(pathname: string): Omit<ParsedRoute, NonPathFields> {
     };
   }
 
-  if (
-    segments[0] === "pull-requests" &&
-    segments.length >= 4 &&
-    segments[1] &&
-    segments[2] &&
-    segments[3]
-  ) {
-    const number = Number.parseInt(segments[3], 10);
-    if (Number.isFinite(number)) {
+  if (segments[0] === "pull-requests" && segments.length >= 4) {
+    const guide = segments[segments.length - 1] === "guide";
+    const parts = guide ? segments.slice(1, -1) : segments.slice(1);
+    const number = Number(parts[parts.length - 1]);
+    if (parts.length >= 3 && Number.isInteger(number) && number > 0) {
       return {
         ...emptyRoute("pull-request-detail"),
         pr: {
-          owner: decodeURIComponent(segments[1]),
-          repo: decodeURIComponent(segments[2]),
+          owner: parts.slice(0, -2).map(decodeSegment).join("/"),
+          repo: decodeSegment(parts[parts.length - 2]),
           number,
+          ...(guide ? { guide } : {}),
         },
       };
     }
@@ -516,7 +516,9 @@ export function routePattern(pathname: string): string {
         ? "/sessions/:sessionId"
         : `/sessions/:sessionId/${route.panel}`;
     case "pull-request-detail":
-      return "/pull-requests/:owner/:repo/:number";
+      return route.pr?.guide
+        ? "/pull-requests/:owner/:repo/:number/guide"
+        : "/pull-requests/:owner/:repo/:number";
   }
 }
 
@@ -592,9 +594,7 @@ function routePathname(route: Partial<ParsedRoute>): string {
       : base;
   }
   if (route.view === "pull-request-detail" && route.pr) {
-    const { owner, repo, number } = route.pr;
-
-    return `/pull-requests/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${number}`;
+    return pullRequestPath(route.pr);
   }
   if (route.view === "teammates") {
     return teammatePathname(route);
@@ -674,4 +674,12 @@ function teammatePathname(route: Partial<ParsedRoute>): string {
 /** The default tab keeps the bare `/usage` URL; the rest get a segment. */
 function usagePathname(tab: UsageTab | null | undefined): string {
   return !tab || tab === "limits" ? "/usage" : `/usage/${tab}`;
+}
+
+/** `/pull-requests/group/sub/project/12[/guide]`: a nested owner keeps its slashes. */
+export function pullRequestPath(pr: PullRequestRef): string {
+  const owner = pr.owner.split("/").map(encodeURIComponent).join("/");
+  const base = `/pull-requests/${owner}/${encodeURIComponent(pr.repo)}/${pr.number}`;
+
+  return pr.guide ? `${base}/guide` : base;
 }

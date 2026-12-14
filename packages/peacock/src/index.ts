@@ -318,4 +318,8 @@ export * from "./components/CommitRow/CommitRow";
 export * from "./components/LandWorkCard/LandWorkCard";
 export * from "./components/OpenPullRequestDialog/OpenPullRequestDialog";
 export * from "./components/PullRequestDetail/PullRequestDetail";
+export * from "./components/PullRequestOverview/PullRequestConversation";
+export * from "./components/PullRequestOverview/PullRequestMergeBox";
+export * from "./components/PullRequestOverview/PullRequestSidebar";
+export * from "./components/PullRequestOverview/PullRequestText";
 export * from "./components/PullRequestList/PullRequestList";

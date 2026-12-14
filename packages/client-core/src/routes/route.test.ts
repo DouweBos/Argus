@@ -60,6 +60,18 @@ describe("parseRoute", () => {
       repo: "argus",
       number: 42,
     });
+    expect(parseRoute("/pull-requests/g/sub/proj/7/guide").pr).toEqual({
+      owner: "g/sub",
+      repo: "proj",
+      number: 7,
+      guide: true,
+    });
+    expect(routeToPath(parseRoute("/pull-requests/g/sub/proj/7/guide"))).toBe(
+      "/pull-requests/g/sub/proj/7/guide",
+    );
+    expect(routePattern("/pull-requests/o/r/1/guide")).toBe(
+      "/pull-requests/:owner/:repo/:number/guide",
+    );
     expect(parseRoute("/automations/a1/runs/r1")).toMatchObject({
       automationId: "a1",
       automationRunId: "r1",

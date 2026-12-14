@@ -50,9 +50,15 @@ function rowModel(pr: RemotePullRequest): PullRequestRowModel {
 }
 
 export function openPullRequest(pr: Pick<RemotePullRequest, "number" | "repo">) {
-  const [owner, repo] = pr.repo.split("/");
-  if (owner && repo) {
-    appNavigate({ name: "pullRequest", owner, repo, number: pr.number });
+  // Split at the last slash: a GitLab project's groups all go in `owner`.
+  const at = pr.repo.lastIndexOf("/");
+  if (at > 0) {
+    appNavigate({
+      name: "pullRequest",
+      owner: pr.repo.slice(0, at),
+      repo: pr.repo.slice(at + 1),
+      number: pr.number,
+    });
   }
 }
 
