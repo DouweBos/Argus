@@ -1442,6 +1442,12 @@ export const MethodParams = {
     repo: z.string(),
     number: z.number().int().positive(),
   }),
+  /** Replaces the description with `body` (markdown). */
+  "github.edit_pull_request_body": z.object({
+    repo: z.string(),
+    number: z.number().int().positive(),
+    body: z.string(),
+  }),
   /** The merged head branch, off the remote. */
   "github.delete_pull_request_branch": z.object({
     repo: z.string(),
@@ -2150,6 +2156,7 @@ export const MethodResult = {
   "github.close_pull_request": z.object({ accepted: z.boolean() }),
   "github.reopen_pull_request": z.object({ accepted: z.boolean() }),
   "github.ready_pull_request": z.object({ accepted: z.boolean() }),
+  "github.edit_pull_request_body": z.object({ accepted: z.boolean() }),
   "github.delete_pull_request_branch": z.object({ accepted: z.boolean() }),
   "github.toggle_pull_request_reaction": z.object({ accepted: z.boolean() }),
   "github.resolve_pull_request_conflicts": z.object({ session_id: z.string() }),

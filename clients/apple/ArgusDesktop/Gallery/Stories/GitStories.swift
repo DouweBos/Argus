@@ -69,6 +69,13 @@
         ) {
           PullRequestDetailScreen(repo: "acme/luma", number: 482)
         },
+        // The description's editor open on its markdown: Write / Preview, Save and Cancel.
+        GalleryStory(
+          "git/pull-request/editing", size: CGSize(width: 1180, height: 900), chrome: true,
+          fixtures: GalleryFixtures.pullRequests, setup: attach
+        ) {
+          PullRequestDetailScreen(repo: "acme/luma", number: 482, editingDescription: true)
+        },
         GalleryStory(
           "git/pull-request-files", size: screen, chrome: true, fixtures: GalleryFixtures.pullRequests, setup: attach
         ) {

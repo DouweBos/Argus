@@ -5,13 +5,13 @@ import Testing
 private func pr(
   mergeable: String = "MERGEABLE", draft: Bool = false, state: String = "OPEN", merged: Bool = false,
   decision: String? = nil, checks: [PullRequestOverview.Check] = [], headRefExists: Bool = true,
-  comments: [PullRequestOverview.Comment] = [], commits: [PullRequestOverview.Commit] = []
+  comments: [PullRequestOverview.Comment] = [], commits: [PullRequestOverview.Commit] = [], canEdit: Bool = true
 ) -> PullRequestOverview {
   PullRequestOverview(
     repo: "acme/luma", number: 4367, title: "Build the Home row", url: "https://github.com/acme/luma/pull/4367",
     nodeId: "PR_1", state: state, isDraft: draft, merged: merged, mergeable: mergeable, headRef: "feat/row",
     baseRef: "main", author: .init(login: "douwe"), createdAt: nil, body: "", bodyBlocks: [], reactions: [],
-    lastEditedBy: nil, lastEditedAt: nil, viewerLogin: "douwe", reviewDecision: decision, reviewers: [],
+    lastEditedBy: nil, lastEditedAt: nil, viewerLogin: "douwe", canEdit: canEdit, reviewDecision: decision, reviewers: [],
     assignees: [], participants: [], labels: [], linkedIssues: [], stackedOn: [], stackedBy: [], checks: checks,
     comments: comments, commits: commits, unresolvedThreads: 0, headRefExists: headRefExists, lastVisitedAt: nil,
     repoRoot: nil, additions: 1, deletions: 1)
@@ -116,5 +116,41 @@ struct PullRequestTimelineTests {
     let start = [Reaction(content: .rocket, count: 1, mine: true)]
     #expect(Reaction.toggled(start, .rocket).isEmpty)
     #expect(Reaction.toggled(start, .thumbsUp).map(\.content) == [.thumbsUp, .rocket])
+  }
+
+  @Test func editNeedsPermission() {
+    #expect(!pr(canEdit: false).offersEdit(control: true))
+    #expect(!pr(canEdit: true).offersEdit(control: false))
+    #expect(pr(canEdit: true).offersEdit(control: true))
+  }
+}
+
+@MainActor
+struct PullRequestDescriptionEditTests {
+  @Test func savingSendsTheBodyAndReloads() async {
+    let backend = RecordingBackend(kind: .gateway)
+    backend.reply("github.edit_pull_request_body", #"{"accepted":true}"#)
+    let host = HostStore()
+    await host.attach(backend)
+    let store = PullRequestsStore(host: host)
+
+    let failure = await store.editDescription(repo: "acme/luma", number: 482, body: "New body")
+    #expect(failure == nil)
+    let call = backend.calls("github.edit_pull_request_body").first
+    #expect(call?.params["repo"] == .string("acme/luma"))
+    #expect(call?.params["body"] == .string("New body"))
+    #expect(!backend.calls("github.pull_request").isEmpty)
+  }
+
+  @Test func aFailedSaveComesBackForTheEditorNotTheBanner() async {
+    let backend = RecordingBackend(kind: .gateway)
+    backend.fail("github.edit_pull_request_body")
+    let host = HostStore()
+    await host.attach(backend)
+    let store = PullRequestsStore(host: host)
+
+    let failure = await store.editDescription(repo: "acme/luma", number: 482, body: "New body")
+    #expect(failure?.hasPrefix("Couldn't save the description") == true)
+    #expect(store.error == nil)
   }
 }

@@ -143,6 +143,8 @@ public struct PullRequestOverview: Equatable, Sendable {
   public var lastEditedBy: String?
   public var lastEditedAt: Date?
   public var viewerLogin: String?
+  /// The code host lets the viewer edit the description: its author or a maintainer.
+  public var canEdit: Bool
   public var reviewDecision: String?
   public var reviewers: [Reviewer]
   public var assignees: [Person]
@@ -163,6 +165,9 @@ public struct PullRequestOverview: Equatable, Sendable {
   public var deletions: Int
 
   public var isOpen: Bool { state == "OPEN" && !merged }
+
+  /// Edit shows on the description only when the code host allows it and this device may write.
+  public func offersEdit(control: Bool) -> Bool { canEdit && control }
   public var isGitLab: Bool {
     url.contains("/-/merge_requests/") || (URL(string: url)?.host?.contains("gitlab") ?? false)
   }

@@ -417,6 +417,7 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "github.close_pull_request": DENIED,
   "github.reopen_pull_request": DENIED,
   "github.ready_pull_request": DENIED,
+  "github.edit_pull_request_body": DENIED,
   "github.delete_pull_request_branch": DENIED,
   "github.toggle_pull_request_reaction": DENIED,
   "github.resolve_pull_request_conflicts": DENIED,

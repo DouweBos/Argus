@@ -2,8 +2,8 @@ import ArgusCore
 import ArgusUI
 import SwiftUI
 
-/// One pull request in one column: the Overview (merge box, description, Details,
-/// comments), then its checks and files. Writes need `control`.
+/// One pull request: the Overview (merge box, description, Details, comments), then its
+/// checks and files. One column, or two on an iPad 900pt and wider. Writes need `control`.
 struct PullRequestView: View {
   @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var host
@@ -13,8 +13,12 @@ struct PullRequestView: View {
   let repo: String
   let number: Int
   let label: String
+  /// The gallery opens the description's editor.
+  var startsEditing = false
 
   @State private var comment = ""
+  @State private var descriptionEdit = DescriptionEdit()
+  @State private var width: CGFloat = 0
   @State private var busy = false
   @AppStorage(RemoteMergeStrategy.preferenceKey) private var strategy: RemoteMergeStrategy = .squash
   @State private var confirmingMerge = false
@@ -29,7 +33,7 @@ struct PullRequestView: View {
 
   var body: some View {
     ScrollViewReader { proxy in
-      Screen {
+      Screen(fullWidth: wide) {
         if let error = store.error {
           Banner(text: PullRequestLabels.explain(error), tone: .danger)
         }
@@ -43,15 +47,16 @@ struct PullRequestView: View {
             }
           }
           PullRequestOverviewView(
-            pr, lastVisit: lastVisit, layout: .phone, actions: actions(pr, proxy: proxy),
+            pr, lastVisit: lastVisit, layout: wide ? .wide : .phone, actions: actions(pr, proxy: proxy),
             canComment: host.hasControl, canReact: host.hasControl, busy: busy, draft: $comment,
-            post: postComment, proxy: proxy)
+            post: postComment, descriptionEditor: descriptionEditor(pr), proxy: proxy)
           if !detail.checks.isEmpty { checks(detail).id(Self.checksAnchor) }
           filesSection
         } else {
           Loading(label: "Reading the pull request")
         }
       }
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
     .navigationTitle(PullRequestLabels.windowTitle(repo: repo, number: number, url: detail?.url))
     .navigationBarTitleDisplayMode(.inline)
@@ -66,12 +71,22 @@ struct PullRequestView: View {
       Text("On \(hostName). This can't be undone from here.")
     }
     .confirmationDialog(
+      "Save the description on \(hostName)?", isPresented: $descriptionEdit.confirming, titleVisibility: .visible
+    ) {
+      Button("Save") { saveDescription() }
+    } message: {
+      Text(verbatim: "It replaces the description of \(repo) \(ref), as you.")
+    }
+    .confirmationDialog(
       confirming.map(title) ?? "", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
       titleVisibility: .visible, presenting: confirming
     ) { action in
       Button(button(action), role: action == .close || action == .deleteBranch ? .destructive : nil) { perform(action) }
     } message: { action in
       Text(message(action))
+    }
+    .onChange(of: detail?.body, initial: true) { _, body in
+      if startsEditing, !descriptionEdit.editing, let body { descriptionEdit = DescriptionEdit(editing: true, draft: body) }
     }
     .task(id: number) {
       let marks = ViewedFiles(scope: .pullRequest(repo: repo, number: number), host: host)
@@ -94,6 +109,8 @@ struct PullRequestView: View {
   }
 
   static let checksAnchor = "pull-request-checks"
+  /// An iPad from 900pt wide takes the Mac's two columns; Slide Over and narrow splits stay one.
+  private var wide: Bool { width >= 900 }
   var ref: String { PullRequestLabels.ref(number: number, url: detail?.url) }
   var hostName: String { PullRequestLabels.host(detail?.url) }
 
@@ -197,6 +214,27 @@ struct PullRequestView: View {
     }
   }
 
+  private func descriptionEditor(_ pr: PullRequestOverview) -> PullRequestDescriptionEditor? {
+    guard pr.offersEdit(control: host.hasControl) else { return nil }
+    return PullRequestDescriptionEditor(
+      draft: $descriptionEdit.draft, isEditing: descriptionEdit.editing, saving: descriptionEdit.saving,
+      error: descriptionEdit.error, begin: { descriptionEdit = DescriptionEdit(editing: true, draft: pr.body) },
+      save: { descriptionEdit.confirming = true }, cancel: { descriptionEdit = DescriptionEdit() })
+  }
+
+  private func saveDescription() {
+    descriptionEdit.saving = true
+    descriptionEdit.error = nil
+    Task {
+      if let error = await store.editDescription(repo: repo, number: number, body: descriptionEdit.draft) {
+        descriptionEdit.error = error
+        descriptionEdit.saving = false
+      } else {
+        descriptionEdit = DescriptionEdit()
+      }
+    }
+  }
+
   private func merge() {
     busy = true
     Task {
@@ -204,6 +242,15 @@ struct PullRequestView: View {
       busy = false
     }
   }
+}
+
+/// The description's editor: open, its draft, a save under way or failed.
+private struct DescriptionEdit {
+  var editing = false
+  var draft = ""
+  var saving = false
+  var error: String?
+  var confirming = false
 }
 
 /// The Overview's actions on the phone: writes go through the store, each confirmed naming the code host.

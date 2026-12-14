@@ -21,6 +21,13 @@
         ) {
           PullRequestDetailScreen(repo: "acme/luma", number: 482, showsGuide: true)
         },
+        // The pull request detail's Guide tab holds the guide itself: stops, notes, Ask.
+        GalleryStory(
+          "git/pull-request/guide", size: screen, chrome: true, fixtures: GalleryFixtures.reviewGuide(.ready),
+          setup: seed
+        ) {
+          PullRequestDetailScreen(repo: "acme/luma", number: 482, showsGuide: true)
+        },
         GalleryStory(
           "git/review-guide/generating", size: screen, fixtures: GalleryFixtures.reviewGuide(.generating), setup: attach
         ) {

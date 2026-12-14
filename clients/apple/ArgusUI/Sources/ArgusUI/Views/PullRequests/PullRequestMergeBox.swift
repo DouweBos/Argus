@@ -85,6 +85,8 @@ public struct PullRequestMergeBox: View {
       divider
       cell(title: "Comments", detail: PullRequestCells.comments(pr), action: showComments) { EmptyView() }
     }
+    // The dividers take any height offered; a flexible editor below would stretch the cells.
+    .fixedSize(horizontal: false, vertical: true)
   }
 
   @ViewBuilder private var divider: some View {

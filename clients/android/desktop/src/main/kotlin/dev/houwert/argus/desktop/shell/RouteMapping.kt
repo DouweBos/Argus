@@ -49,7 +49,7 @@ object DesktopRoutes {
       Route.Inbox -> window(ArgusRoute.Inbox())
       is Route.Proposal -> window(ArgusRoute.Proposal(route.id))
       Route.PullRequests -> window(ArgusRoute.PullRequests)
-      is Route.PullRequest -> window(ArgusRoute.PullRequest(route.repo, route.number))
+      is Route.PullRequest -> window(if (route.guide) ArgusRoute.PullRequestGuide(route.repo, route.number) else ArgusRoute.PullRequest(route.repo, route.number))
       Route.Issues -> window(ArgusRoute.Issues())
       is Route.Issue -> window(ArgusRoute.Issues(issue = route.ref))
       is Route.Design -> window(ArgusRoute.Design(route.url, route.sessionId))
@@ -98,7 +98,7 @@ object DesktopRoutes {
     is ArgusRoute.Proposal -> Route.Proposal(route.id)
     ArgusRoute.PullRequests -> Route.PullRequests
     is ArgusRoute.PullRequest -> Route.PullRequest(route.repo, route.number, "#${route.number}")
-    is ArgusRoute.PullRequestGuide -> Route.PullRequest(route.repo, route.number, "#${route.number}")
+    is ArgusRoute.PullRequestGuide -> Route.PullRequest(route.repo, route.number, "#${route.number}", guide = true)
     is ArgusRoute.Issues -> route.issue?.let { Route.Issue(it) } ?: Route.Issues
     is ArgusRoute.Design -> Route.Design(route.url, route.session)
     ArgusRoute.Automations -> Route.Automations

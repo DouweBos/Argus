@@ -172,6 +172,8 @@ export interface PullRequestDetail {
   lastEditedBy: string | null;
   lastEditedAt: string | null;
   viewerLogin: string | null;
+  /** Whether the signed-in user may edit the title and description. */
+  viewerCanEdit: boolean;
   reviewDecision: string | null;
   reviewers: PullRequestReviewer[];
   assignees: PullRequestPerson[];

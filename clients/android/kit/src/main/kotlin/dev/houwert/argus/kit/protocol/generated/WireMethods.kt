@@ -1742,6 +1742,18 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class GithubEditPullRequestBodyParams(
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Long,
+    @SerialName("body") val body: String,
+  )
+
+  @Serializable
+  data class GithubEditPullRequestBodyResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
   data class GithubFillPullRequestParams(
     @SerialName("session_id") val sessionId: String,
     @SerialName("title") val title: String,
@@ -4150,6 +4162,8 @@ object Methods {
   object GithubCreatePullRequest : RemoteCommand<MethodsTypes.GithubCreatePullRequestParams, MethodsTypes.GithubCreatePullRequestResult>("github.create_pull_request", "control", serializer(), serializer())
 
   object GithubDeletePullRequestBranch : RemoteCommand<MethodsTypes.GithubDeletePullRequestBranchParams, MethodsTypes.GithubDeletePullRequestBranchResult>("github.delete_pull_request_branch", "control", serializer(), serializer())
+
+  object GithubEditPullRequestBody : RemoteCommand<MethodsTypes.GithubEditPullRequestBodyParams, MethodsTypes.GithubEditPullRequestBodyResult>("github.edit_pull_request_body", "control", serializer(), serializer())
 
   object GithubFillPullRequest : RemoteCommand<MethodsTypes.GithubFillPullRequestParams, MethodsTypes.GithubFillPullRequestResult>("github.fill_pull_request", "control", serializer(), serializer())
 

@@ -1,4 +1,4 @@
-/** Reopening, readying, reacting on a merge request and deleting its merged branch, through `glab`. */
+/** Reopening, readying, editing, reacting on a merge request and deleting its merged branch, through `glab`. */
 
 import type { ReactionContent } from "../codeHost/prTypes";
 import type { RepoRef } from "../codeHost/remoteUrl";
@@ -30,6 +30,17 @@ export async function readyMergeRequest(
   if (errors.length > 0) {
     throw errors.join("; ");
   }
+}
+
+export async function editMergeRequestDescription(
+  ref: RepoRef,
+  number: number,
+  body: string,
+): Promise<void> {
+  await glabRest(ref.host, mrPath(ref, number), {
+    method: "PUT",
+    fields: { description: body },
+  });
 }
 
 export async function deleteMergeRequestBranch(

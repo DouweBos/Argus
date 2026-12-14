@@ -5,6 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import dev.houwert.argus.app.LocalAppStore
+import dev.houwert.argus.ui.components.Btn
+import dev.houwert.argus.ui.components.ButtonTone
+import dev.houwert.argus.ui.icons.Icon as Icons
+import dev.houwert.argus.ui.theme.ArgusMetrics
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -39,9 +48,22 @@ import dev.houwert.argus.ui.theme.Tone
 import dev.houwert.argus.ui.theme.argusFont
 import kotlinx.coroutines.launch
 
+/** The review guide itself on the desktop, as on the Mac; on a phone, the way into its screen. */
 @Composable
 internal fun PullRequestGuideTab(repo: String, number: Int, detail: RemotePullRequestDetail) {
-  Card { ReviewGuideLink(ReviewGuideTarget.PullRequest(repo, number, detail.headSha), "#$number guide") }
+  val target = ReviewGuideTarget.PullRequest(repo, number, detail.headSha)
+  if (!LocalPullRequestDesktop.current) {
+    Card { ReviewGuideLink(target, "#$number guide") }
+    return
+  }
+  val host = LocalAppStore.current.host
+  val states by host.reviewGuides.states.collectAsState()
+  var selected by rememberSaveable(target.key) { mutableStateOf<String?>(null) }
+  Column(Modifier.widthIn(max = ArgusMetrics.maxReadingWidth).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ArgusMetrics.space)) {
+    if (selected != null) Btn("All stops", tone = ButtonTone.Ghost, small = true, hugs = true, icon = Icons.menu) { selected = null }
+    ReviewGuideContent(target, selected) { selected = it }
+    if (hasControl() && states[target.key]?.guide != null) PullRequestReviewBar(repo, number)
+  }
 }
 
 /** Every commit, newest first; a row opens it on the code host. */
@@ -132,6 +154,8 @@ internal fun PullRequestFilesTab(files: List<DiffFile>?, failure: String?, viewe
   }
 }
 
+private fun number(detail: RemotePullRequestDetail) = detail.number.toInt()
+
 /** The confirmation a lifecycle action waits on, naming the code host. */
 @Composable
 internal fun PullRequestPromptDialog(model: PullRequestDetailModel, detail: RemotePullRequestDetail?) {
@@ -151,5 +175,15 @@ internal fun PullRequestPromptDialog(model: PullRequestDetailModel, detail: Remo
       ConfirmDialog("Delete ${detail.headRef} on $host?", "The merged branch is removed from the remote.", "Delete branch", destructive = true, onDismiss = dismiss, onConfirm = confirm)
     is PullRequestPrompt.Merge ->
       ConfirmDialog("Merge this pull request?", "${prompt.strategy.label} on $host. This can't be undone from here.", "Merge", onDismiss = dismiss, onConfirm = confirm)
+    PullRequestPrompt.Comment ->
+      ConfirmDialog(
+        "Post this comment on $host?", "It's posted as you, on ${detail.repo} ${PullRequestLabels.ref(number(detail), detail.url)}.", "Comment",
+        onDismiss = dismiss, onConfirm = confirm,
+      )
+    PullRequestPrompt.SaveBody ->
+      ConfirmDialog(
+        "Save the description on $host?", "It replaces the description of ${detail.repo} ${PullRequestLabels.ref(number(detail), detail.url)}, as you.", "Save",
+        onDismiss = dismiss, onConfirm = confirm,
+      )
   }
 }

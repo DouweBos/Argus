@@ -18,8 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.pullrequests.PullRequestDescription
 import dev.houwert.argus.core.pullrequests.PullRequestTimelineFilter
 import dev.houwert.argus.kit.protocol.generated.RemotePullRequestDetail
+import dev.houwert.argus.ui.components.Banner
 import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.Card
@@ -33,6 +35,7 @@ import dev.houwert.argus.ui.components.SegmentedControl
 import dev.houwert.argus.ui.components.StripCard
 import dev.houwert.argus.ui.components.ThemedTextField
 import dev.houwert.argus.ui.theme.ArgusTheme
+import dev.houwert.argus.ui.theme.Tone
 import dev.houwert.argus.ui.theme.argusFont
 import dev.houwert.argus.ui.transcript.MarkdownView
 
@@ -74,12 +77,21 @@ private fun MainColumn(model: PullRequestDetailModel, detail: RemotePullRequestD
   }
 }
 
-/** The body in full, never folded, under a strip saying who last edited it; reactions under it. */
+/**
+ * The body in full, never folded, under a strip saying who last edited it, with Edit on its trailing
+ * edge while the viewer may; editing swaps the body for the composer. Reactions under it.
+ */
 @Composable
 private fun Description(model: PullRequestDetailModel, detail: RemotePullRequestDetail, control: Boolean) {
   val theme = ArgusTheme.colors
-  if (detail.bodyBlocks.isNullOrEmpty() && detail.body.isBlank()) {
-    MutedText("No description provided.")
+  val canEdit = PullRequestDescription.canEdit(detail, control)
+  val draft = model.bodyDraft
+  val edit = { model.editBody(detail) }
+  if (draft == null && detail.bodyBlocks.isNullOrEmpty() && detail.body.isBlank()) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+      MutedText("No description provided.", Modifier.weight(1f, fill = false))
+      if (canEdit) Btn("Edit", tone = ButtonTone.Ghost, small = true, hugs = true, onClick = edit)
+    }
     return
   }
   val editedBy = detail.lastEditedBy
@@ -90,8 +102,20 @@ private fun Description(model: PullRequestDetailModel, detail: RemotePullRequest
       if (editedBy != null && editedAt != null) "Last edited by $editedBy ${PullRequestLabels.relative(editedAt)}" else "${detail.author ?: "Someone"} opened this",
       Modifier.weight(1f), color = theme.textSecondary, style = argusFont(12),
     )
+    if (canEdit && draft == null) Btn("Edit", tone = ButtonTone.Ghost, small = true, hugs = true, onClick = edit)
   }) {
-    PullRequestBody(detail.bodyBlocks, detail.body)
+    if (draft != null) {
+      model.bodyError?.let { Banner(it, tone = Tone.Danger) }
+      MarkdownComposerField(draft, { model.bodyDraft = it }, "Describe this pull request", lines = 6..24, enabled = !model.savingBody)
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+        Btn("Cancel", tone = ButtonTone.Secondary, small = true, hugs = true, enabled = !model.savingBody) { model.cancelEditBody() }
+        Btn(if (model.savingBody) "Saving" else "Save", small = true, hugs = true, busy = model.savingBody, enabled = !model.savingBody) {
+          model.prompt = PullRequestPrompt.SaveBody
+        }
+      }
+    } else {
+      PullRequestBody(detail.bodyBlocks, detail.body)
+    }
     ReactionsRow(
       detail.reactions.orEmpty(),
       if (control && detail.nodeId != null) { content, reacted -> model.react(detail.nodeId, content, reacted) } else null,
@@ -114,23 +138,29 @@ private fun CommentsHeader(model: PullRequestDetailModel) {
 /** Above the timeline, as on GitHub: Write / Preview, then Comment and, while open, Close beside it. */
 @Composable
 private fun Composer(model: PullRequestDetailModel, detail: RemotePullRequestDetail) {
-  var preview by rememberSaveable { mutableStateOf(false) }
   val open = !detail.merged && !detail.state.equals("CLOSED", ignoreCase = true)
   Card {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-      QuietTab("Write", !preview) { preview = false }
-      QuietTab("Preview", preview) { preview = true }
-    }
-    if (preview) {
-      if (model.draft.isBlank()) MutedText("Nothing to preview.") else MarkdownView(model.draft, baseSize = 14)
-    } else {
-      ThemedTextField(model.draft, { model.draft = it }, "Leave a comment", multiline = true, lines = 3..10)
-    }
+    MarkdownComposerField(model.draft, { model.draft = it }, "Leave a comment")
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
       if (open) {
         Btn("Close pull request", tone = ButtonTone.Secondary, small = true, hugs = true, enabled = !model.busy) { model.prompt = PullRequestPrompt.Close }
       }
-      Btn(if (model.busy) "Working" else "Comment", small = true, hugs = true, enabled = !model.busy && model.draft.isNotBlank()) { model.comment() }
+      Btn(if (model.busy) "Working" else "Comment", small = true, hugs = true, enabled = !model.busy && model.draft.isNotBlank()) { model.prompt = PullRequestPrompt.Comment }
     }
+  }
+}
+
+/** Write / Preview over one markdown field: the comment composer's, which the description editor reuses. */
+@Composable
+private fun MarkdownComposerField(text: String, onChange: (String) -> Unit, placeholder: String, lines: IntRange = 3..10, enabled: Boolean = true) {
+  var preview by rememberSaveable { mutableStateOf(false) }
+  Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    QuietTab("Write", !preview) { preview = false }
+    QuietTab("Preview", preview) { preview = true }
+  }
+  if (preview) {
+    if (text.isBlank()) MutedText("Nothing to preview.") else MarkdownView(text, baseSize = 14)
+  } else {
+    ThemedTextField(text, onChange, placeholder, multiline = true, lines = lines, enabled = enabled)
   }
 }

@@ -1,4 +1,4 @@
-/** Reopening, readying, reacting on a pull request and deleting its merged branch, through `gh`. */
+/** Reopening, readying, editing, reacting on a pull request and deleting its merged branch, through `gh`. */
 
 import type { ReactionContent } from "../codeHost/prTypes";
 import { execFile } from "node:child_process";
@@ -83,5 +83,21 @@ export async function ghToggleReaction(
     `id=${subjectId}`,
     "-f",
     `content=${content}`,
+  ]);
+}
+
+export async function ghPrEditBody(
+  owner: string,
+  repo: string,
+  number: number,
+  body: string,
+): Promise<void> {
+  await gh([
+    "api",
+    "-X",
+    "PATCH",
+    `repos/${owner}/${repo}/pulls/${number}`,
+    "-f",
+    `body=${body}`,
   ]);
 }

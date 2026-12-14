@@ -80,6 +80,7 @@ export interface MrDetailNode {
   targetBranch: string;
   title: string;
   updatedAt: string;
+  userPermissions?: { updateMergeRequest?: boolean | null } | null;
   webUrl: string;
 }
 
@@ -91,6 +92,7 @@ const QUERY = `query($path: ID!, $iid: String!) {
     fullPath webUrl
     mergeRequest(iid: $iid) {
       id iid title webUrl state draft createdAt updatedAt sourceBranchExists
+      userPermissions { updateMergeRequest }
       assignees { ${PEOPLE} } reviewers { ${PEOPLE} }
       approvedBy { ${PEOPLE} } participants { ${PEOPLE} }
       description descriptionHtml
@@ -174,7 +176,7 @@ function people(
     }));
 }
 
-/** Approvers, then reviewers still to approve; GitLab has no "changes requested" here. */
+/** Approvers, then reviewers still to approve; `fetchMrExtras` adds other verdicts. */
 function reviewers(host: string, mr: MrDetailNode): PullRequestReviewer[] {
   const approved = people(host, mr.approvedBy?.nodes);
   const approvedLogins = new Set(approved.map((p) => p.login));
@@ -252,6 +254,7 @@ export function toPullRequestDetail(
     lastEditedBy: null,
     lastEditedAt: null,
     viewerLogin: viewer,
+    viewerCanEdit: mr.userPermissions?.updateMergeRequest ?? false,
     reviewDecision: null,
     reviewers: reviewers(host, mr),
     assignees: people(host, mr.assignees?.nodes),

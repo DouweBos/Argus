@@ -225,7 +225,7 @@ fun StripCard(
   val theme = ArgusTheme.colors
   Column(modifier.fillMaxWidth().cardSurface()) {
     Row(
-      Modifier.fillMaxWidth().background(theme.bgTertiary.copy(alpha = 0.5f)).padding(horizontal = 12.dp, vertical = 6.dp),
+      Modifier.fillMaxWidth().background(theme.bgTertiary.copy(alpha = theme.bgTertiary.alpha * 0.5f)).padding(horizontal = 12.dp, vertical = 6.dp),
       horizontalArrangement = Arrangement.spacedBy(6.dp),
       verticalAlignment = Alignment.CenterVertically,
       content = header,

@@ -76,6 +76,11 @@
         GalleryStory("git/pull-request", fixtures: GalleryFixtures.pullRequests) {
           PullRequestView(repo: "acme/luma", number: 482, label: "Pick a merge strategy per project")
         },
+        // The description's editor open on its markdown: Write / Preview, Save and Cancel.
+        GalleryStory("git/pull-request/editing", fixtures: GalleryFixtures.pullRequests) {
+          PullRequestView(
+            repo: "acme/luma", number: 482, label: "Pick a merge strategy per project", startsEditing: true)
+        },
         GalleryStory("git/pull-request/approved", fixtures: GalleryFixtures.pullRequests(.approved)) {
           PullRequestView(repo: "acme/luma", number: 479, label: "Debounce terminal resize events")
         },

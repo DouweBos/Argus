@@ -74,6 +74,12 @@ export const GITHUB_COMMANDS = {
   gh_pr_reopen: { tier: "admin", params: PullRequestRef, result: Void },
   /** Out of draft. */
   gh_pr_ready: { tier: "admin", params: PullRequestRef, result: Void },
+  /** Replaces the description with `body` (markdown). */
+  gh_pr_edit_body: {
+    tier: "admin",
+    params: PullRequestRef.extend({ body: z.string() }),
+    result: Void,
+  },
   /** The head branch, off the remote, once merged. */
   gh_pr_delete_branch: { tier: "admin", params: PullRequestRef, result: Void },
   /** Adds the viewer's reaction, or takes it away when `reacted`. */

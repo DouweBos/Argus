@@ -59,9 +59,15 @@ import kotlinx.coroutines.launch
  * merge box, description, comments and sidebar. Shared by Android and Argus for Windows/Linux.
  */
 @Composable
-fun PullRequestDetailView(store: PullRequestsStore, host: HostStore, repo: String, number: Int, modifier: Modifier = Modifier) {
+fun PullRequestDetailView(
+  store: PullRequestsStore,
+  host: HostStore,
+  repo: String,
+  number: Int,
+  modifier: Modifier = Modifier,
+  model: PullRequestDetailModel = rememberPullRequestDetailModel(store, host, repo, number),
+) {
   val theme = ArgusTheme.colors
-  val model = rememberPullRequestDetailModel(store, host, repo, number)
   val connection by host.connection.collectAsState()
   val details by store.detailById.collectAsState()
   val error by store.error.collectAsState()

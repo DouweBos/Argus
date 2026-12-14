@@ -26,6 +26,7 @@ import {
 import { getPullRequestDetail, getPullRequestDiff } from "../github/prDetail";
 import {
   ghPrDeleteBranch,
+  ghPrEditBody,
   ghPrReady,
   ghPrReopen,
   ghToggleReaction,
@@ -45,6 +46,7 @@ import {
 import { getMergeRequestDetail, getMergeRequestDiff } from "../gitlab/mrDetail";
 import {
   deleteMergeRequestBranch,
+  editMergeRequestDescription,
   readyMergeRequest,
   reopenMergeRequest,
   toggleMergeRequestAward,
@@ -94,6 +96,8 @@ export interface CodeHost {
   reopen: (ref: RepoRef, number: number) => Promise<void>;
   /** Out of draft. */
   ready: (ref: RepoRef, number: number) => Promise<void>;
+  /** Replaces the description. */
+  editBody: (ref: RepoRef, number: number, body: string) => Promise<void>;
   /** The head branch, off the remote it lives on. */
   deleteBranch: (ref: RepoRef, number: number) => Promise<void>;
   /** Adds the viewer's reaction to the PR or a comment, or removes it when `reacted`. */
@@ -173,6 +177,11 @@ export const githubHost: CodeHost = {
 
     return ghPrReady(owner, repo, number);
   },
+  editBody: (ref, number, body) => {
+    const { owner, repo } = halves(ref);
+
+    return ghPrEditBody(owner, repo, number, body);
+  },
   deleteBranch: (ref, number) => {
     const { owner, repo } = halves(ref);
 
@@ -227,6 +236,7 @@ export const gitlabHost: CodeHost = {
   close: closeMergeRequest,
   reopen: reopenMergeRequest,
   ready: readyMergeRequest,
+  editBody: editMergeRequestDescription,
   deleteBranch: deleteMergeRequestBranch,
   react: toggleMergeRequestAward,
   retarget: (ref, _cwd, number, base) =>

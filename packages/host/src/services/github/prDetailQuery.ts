@@ -130,6 +130,7 @@ export interface PullRequestNode {
   title: string;
   updatedAt: string;
   url: string;
+  viewerCanUpdate?: boolean | null;
 }
 
 export interface PrDetailGraphQL {
@@ -148,7 +149,7 @@ export const PR_DETAIL_QUERY = `
     repository(owner: $owner, name: $repo) {
       pullRequest(number: $number) {
         id number title url state isDraft merged mergeable reviewDecision
-        createdAt updatedAt lastEditedAt editor { login }
+        createdAt updatedAt lastEditedAt editor { login } viewerCanUpdate
         additions deletions changedFiles
         headRefName baseRefName
         headRef { id }

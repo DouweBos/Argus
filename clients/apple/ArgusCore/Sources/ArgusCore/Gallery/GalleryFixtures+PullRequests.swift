@@ -56,6 +56,8 @@ extension GalleryFixtures {
       RemoteMethod.githubPullRequestDiff.rawValue: GalleryJSON.encode(["diff": GalleryGit.workingDiff]),
       RemoteMethod.githubPullRequestViewedFiles.rawValue: GalleryJSON.encode(["files": viewedFiles]),
       RemoteMethod.githubMarkPullRequestVisited.rawValue: GalleryJSON.encode([:] as [String: Any]),
+      RemoteMethod.githubEditPullRequestBody.rawValue: GalleryJSON.encode(["accepted": true]),
+      ArgusProtocol.Commands.GhPrEditBody.name: "null",
     ]
   }
 

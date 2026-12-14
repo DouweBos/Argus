@@ -126,6 +126,8 @@ public struct RemotePullRequestDetail: Codable, Hashable, Sendable, Identifiable
   public var lastEditedBy: String?
   public var lastEditedAt: String?
   public var viewerLogin: String?
+  /// The viewer may edit the description; nil from a host that predates editing.
+  public var viewerCanEdit: Bool?
   /// `APPROVED` | `CHANGES_REQUESTED` | `REVIEW_REQUIRED` | nil.
   public var reviewDecision: String?
   public var reviewers: [RemotePullRequestPerson]?
@@ -167,6 +169,7 @@ public struct RemotePullRequestDetail: Codable, Hashable, Sendable, Identifiable
     case lastEditedBy = "last_edited_by"
     case lastEditedAt = "last_edited_at"
     case viewerLogin = "viewer_login"
+    case viewerCanEdit = "viewer_can_edit"
     case reviewDecision = "review_decision"
     case reviewers, assignees, participants, labels, commits
     case linkedIssues = "linked_issues"

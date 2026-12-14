@@ -131,10 +131,11 @@ private fun PullRequestRow(pr: RemotePullRequest, onOpen: () -> Unit) {
 
 /** One pull request; the title shows in its header, so the bar carries only `repo #number`. */
 @Composable
-fun PullRequestScreen(repo: String, number: Int, @Suppress("UNUSED_PARAMETER") label: String) {
+fun PullRequestScreen(repo: String, number: Int, @Suppress("UNUSED_PARAMETER") label: String, guide: Boolean = false) {
   val app = LocalAppStore.current
   val url = app.pullRequests.detailById.collectAsState().value["$repo#$number"]?.url
   GitScaffold("$repo ${PullRequestLabels.ref(number, url)}") {
-    PullRequestDetailView(app.pullRequests, app.host, repo, number)
+    val model = rememberPullRequestDetailModel(app.pullRequests, app.host, repo, number, if (guide) PullRequestTab.Guide else PullRequestTab.Overview)
+    PullRequestDetailView(app.pullRequests, app.host, repo, number, model = model)
   }
 }

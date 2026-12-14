@@ -1,6 +1,6 @@
 /**
  * What a pull request's screen does beyond commenting and merging: reopen,
- * ready for review, react, delete the merged branch, hand its conflicts to a
+ * ready for review, edit the description, react, delete the merged branch, hand its conflicts to a
  * session, and remember the look. Every client calls these, so the host
  * counts them.
  */
@@ -63,6 +63,14 @@ export async function readyPullRequest(p: PullRequestTarget): Promise<void> {
     host.ready(ref, p.number),
   );
   sessionPullRequestMayHaveChanged();
+}
+
+export async function editPullRequestBody(
+  p: PullRequestTarget & { body: string },
+): Promise<void> {
+  await acted(p.owner, p.repo, "edit_description", (host, ref) =>
+    host.editBody(ref, p.number, p.body),
+  );
 }
 
 export async function deletePullRequestBranch(

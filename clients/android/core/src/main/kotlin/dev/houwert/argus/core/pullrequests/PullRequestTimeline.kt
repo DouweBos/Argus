@@ -85,6 +85,11 @@ data class PullRequestTimeline(val entries: List<Entry>, val newIndex: Int?) {
   }
 }
 
+/** Edit on the description: the code host says the viewer may (its author or a maintainer), and a phone needs control. */
+object PullRequestDescription {
+  fun canEdit(detail: RemotePullRequestDetail, control: Boolean): Boolean = control && detail.viewerCanEdit == true
+}
+
 /** GitHub's eight reactions, in its picker's order. */
 object PullRequestReactions {
   val all: List<Pair<String, String>> = listOf(

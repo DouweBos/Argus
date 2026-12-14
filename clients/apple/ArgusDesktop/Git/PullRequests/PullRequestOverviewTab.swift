@@ -13,7 +13,10 @@ struct PullRequestOverviewTab: View {
   let openChecks: () -> Void
   let merge: () -> Void
   let close: () -> Void
+  /// The gallery opens it with the description's editor open.
+  var startsEditing = false
   @State private var draft = ""
+  @State private var descriptionEdit = DescriptionEdit()
   @State private var confirmingComment = false
   @State private var confirming: Confirm?
 
@@ -30,7 +33,7 @@ struct PullRequestOverviewTab: View {
           PullRequestOverviewView(
             pr, lastVisit: model.lastVisit, layout: geo.size.width >= 900 ? .wide : .narrow,
             actions: actions(pr), canComment: true, canReact: true, busy: model.busy != nil, draft: $draft,
-            post: { confirmingComment = true }, proxy: proxy)
+            post: { confirmingComment = true }, descriptionEditor: descriptionEditor(pr), proxy: proxy)
           .padding(16)
           .frame(maxWidth: .infinity)
         }
@@ -43,6 +46,14 @@ struct PullRequestOverviewTab: View {
     } message: {
       Text(verbatim: "It's posted as you, on \(detail.repoNameWithOwner) \(ref).")
     }
+    .confirmationDialog(
+      "Save the description on \(hostName)?", isPresented: $descriptionEdit.confirming
+    ) {
+      Button("Save") { saveDescription() }
+    } message: {
+      Text(verbatim: "It replaces the description of \(detail.repoNameWithOwner) \(ref), as you.")
+    }
+    .onAppear { if startsEditing { beginEditing() } }
     .confirmationDialog(
       confirming.map(title) ?? "", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
       presenting: confirming
@@ -100,6 +111,31 @@ struct PullRequestOverviewTab: View {
     }
   }
 
+  private func descriptionEditor(_ pr: PullRequestOverview) -> PullRequestDescriptionEditor? {
+    guard pr.offersEdit(control: true) else { return nil }
+    return PullRequestDescriptionEditor(
+      draft: $descriptionEdit.draft, isEditing: descriptionEdit.editing, saving: descriptionEdit.saving,
+      error: descriptionEdit.error, begin: beginEditing, save: { descriptionEdit.confirming = true },
+      cancel: { descriptionEdit = DescriptionEdit() })
+  }
+
+  private func beginEditing() {
+    descriptionEdit = DescriptionEdit(editing: true, draft: detail.body)
+  }
+
+  private func saveDescription() {
+    descriptionEdit.saving = true
+    descriptionEdit.error = nil
+    Task {
+      if let error = await model.editDescription(descriptionEdit.draft) {
+        descriptionEdit.error = error
+        descriptionEdit.saving = false
+      } else {
+        descriptionEdit = DescriptionEdit()
+      }
+    }
+  }
+
   private func post() {
     let body = draft.trimmingCharacters(in: .whitespacesAndNewlines)
     Task { if await model.comment(body) { draft = "" } }
@@ -138,4 +174,13 @@ struct PullRequestOverviewTab: View {
       }
     }
   }
+}
+
+/// The description's editor on the Mac: open, its draft, a save under way or failed.
+private struct DescriptionEdit {
+  var editing = false
+  var draft = ""
+  var saving = false
+  var error: String?
+  var confirming = false
 }

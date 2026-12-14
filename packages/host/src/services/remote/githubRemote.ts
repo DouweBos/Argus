@@ -142,6 +142,7 @@ export function toRemotePullRequestDetail(
     last_edited_by: pr.lastEditedBy,
     last_edited_at: pr.lastEditedAt,
     viewer_login: pr.viewerLogin,
+    viewer_can_edit: pr.viewerCanEdit,
     review_decision: pr.reviewDecision,
     reviewers: pr.reviewers.map((r) => ({ ...person(r), state: r.state })),
     assignees: pr.assignees.map(person),

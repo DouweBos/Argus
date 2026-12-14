@@ -5583,6 +5583,48 @@ extension ArgusProtocol {
       }
     }
 
+    public struct GithubEditPullRequestBodyParams: Codable, Sendable {
+      public var repo: String
+      public var number: Int
+      public var body: String
+
+      enum CodingKeys: String, CodingKey {
+        case repo = "repo"
+        case number = "number"
+        case body = "body"
+      }
+
+      public init(repo: String, number: Int, body: String) {
+        self.repo = repo
+        self.number = number
+        self.body = body
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+        try c.encode(body, forKey: .body)
+      }
+    }
+
+    public struct GithubEditPullRequestBodyResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
     public struct GithubFillPullRequestParams: Codable, Sendable {
       public var sessionId: String
       public var title: String
@@ -13256,6 +13298,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.GithubDeletePullRequestBranchParams
       public typealias Result = ArgusProtocol.MethodsTypes.GithubDeletePullRequestBranchResult
       public static let name = "github.delete_pull_request_branch"
+    }
+
+    public enum GithubEditPullRequestBody: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.GithubEditPullRequestBodyParams
+      public typealias Result = ArgusProtocol.MethodsTypes.GithubEditPullRequestBodyResult
+      public static let name = "github.edit_pull_request_body"
     }
 
     public enum GithubFillPullRequest: RemoteCommand {

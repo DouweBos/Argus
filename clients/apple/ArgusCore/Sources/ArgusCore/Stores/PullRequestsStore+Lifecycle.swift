@@ -46,6 +46,26 @@ extension PullRequestsStore {
     await act(.githubDeletePullRequestBranch, repo: repo, number: number, failure: "Couldn't delete the branch")
   }
 
+  /// Replaces the description and reloads the detail. The failure comes back rather than
+  /// going to the banner, so the editor can show it and stay open.
+  public func editDescription(repo: String, number: Int, body: String) async -> String? {
+    guard let backend = host.backend else { return "Not connected to the host" }
+    struct Params: Encodable {
+      let repo: String
+      let number: Int
+      let body: String
+    }
+    do {
+      try await backend.request(
+        .githubEditPullRequestBody, Params(repo: repo, number: number, body: body), as: IgnoredResult.self)
+      await loadDetail(repo: repo, number: number)
+      return nil
+    } catch {
+      if !HostStore.isQuiet(error) { host.hooks.errorReported(error, "pull_requests") }
+      return "Couldn't save the description — \(HostStore.describe(error))"
+    }
+  }
+
   /// `reacted`: the viewer has it now, so it comes off.
   @discardableResult
   public func toggleReaction(

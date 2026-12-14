@@ -17,12 +17,16 @@ struct PullRequestDetailScreen: View {
   var initialTab: PullRequestDetailTab = .overview
   /// On `/pull-requests/…/guide`: the Guide tab is the route's, so back and deep links reach it.
   var showsGuide = false
+  /// The gallery opens the description's editor.
+  var editingDescription = false
   @State private var model: PullRequestDetailModel?
 
   var body: some View {
     Group {
       if let model {
-        PullRequestDetailContent(model: model, embedded: embedded, showsGuide: showsGuide, tab: initialTab)
+        PullRequestDetailContent(
+          model: model, embedded: embedded, showsGuide: showsGuide, editingDescription: editingDescription,
+          tab: initialTab)
       } else {
         ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -42,6 +46,7 @@ private struct PullRequestDetailContent: View {
   let model: PullRequestDetailModel
   let embedded: Bool
   let showsGuide: Bool
+  let editingDescription: Bool
   @State var tab: PullRequestDetailTab
   @State private var merging = false
   @State private var confirmingClose = false
@@ -133,7 +138,7 @@ private struct PullRequestDetailContent: View {
     case .overview:
       PullRequestOverviewTab(
         detail: detail, model: model, openChecks: { select(.checks) }, merge: { merging = true },
-        close: { confirmingClose = true })
+        close: { confirmingClose = true }, startsEditing: editingDescription)
     case .guide:
       ReviewGuideScreen(
         target: .pullRequest(repo: model.repo, number: model.number, headSha: detail.commitList.last?.oid))

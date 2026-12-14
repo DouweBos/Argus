@@ -113,6 +113,22 @@ final class PullRequestDetailModel {
     await load()
   }
 
+  /// Replaces the description; the failure comes back for the editor, nil when saved.
+  func editDescription(_ body: String) async -> String? {
+    guard let backend = store.backend else { return "Not connected to the host" }
+    busy = "Saving description"
+    defer { busy = nil }
+    do {
+      try await backend.request(
+        ArgusProtocol.Commands.GhPrEditBody.self, .init(owner: owner, repo: name, number: Double(number), body: body))
+    } catch {
+      store.report(error, scope: "pull_requests")
+      return "Couldn't save the description — \(HostStore.describe(error))"
+    }
+    await load()
+    return nil
+  }
+
   var overview: PullRequestOverview? { detail.map(PullRequestOverview.init) }
 
   /// One lifecycle write through the store, then a reload; its failure goes to the banner.

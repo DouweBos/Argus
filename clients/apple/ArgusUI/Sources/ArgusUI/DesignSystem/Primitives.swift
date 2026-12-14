@@ -91,10 +91,13 @@ public struct Screen<Content: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
   #endif
   var scroll = true
+  /// Content that lays itself out in columns takes the full width instead of the reading width.
+  var fullWidth = false
   @ViewBuilder var content: Content
 
-  public init(scroll: Bool = true, @ViewBuilder content: () -> Content) {
+  public init(scroll: Bool = true, fullWidth: Bool = false, @ViewBuilder content: () -> Content) {
     self.scroll = scroll
+    self.fullWidth = fullWidth
     self.content = content()
   }
 
@@ -123,7 +126,7 @@ public struct Screen<Content: View>: View {
   /// An iPad detail column is ~1000pt; cards and forms that wide stop reading as one.
   private var maxWidth: CGFloat? {
     #if os(iOS)
-      sizeClass == .regular ? Layout.maxReadingWidth : nil
+      sizeClass == .regular && !fullWidth ? Layout.maxReadingWidth : nil
     #else
       nil
     #endif

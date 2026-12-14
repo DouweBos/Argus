@@ -63,6 +63,8 @@ extension GalleryFixtures {
     var commits: [(String, String, String, Double)]
     var unresolved: Int
     var headExists = true
+    /// The merged one was someone else's: no Edit.
+    var viewerCanEdit = true
     var additions: Int
     var deletions: Int
   }
@@ -171,7 +173,7 @@ extension GalleryFixtures {
           Comment(id: "m1", author: "maya-chen", days: 8, blocks: [markdown("Nice and contained.")], review: "APPROVED")
         ],
         commits: [("0aa13f9", "Move the diff parser into packages/diff", "argus-agent", 8.5)],
-        unresolved: 0, additions: 640, deletions: 602)
+        unresolved: 0, viewerCanEdit: false, additions: 640, deletions: 602)
     }
   }
 
@@ -223,7 +225,7 @@ extension GalleryFixtures {
       "commits": d.commits.count, "labels": d.labels, "createdAt": iso(daysAgo: d.createdDays),
       "updatedAt": iso(daysAgo: 0.05), "lastEditedBy": d.editedBy,
       "lastEditedAt": d.editedBy == nil ? nil : iso(daysAgo: 0.7), "viewerLogin": "maya-chen",
-      "reviewDecision": d.decision,
+      "viewerCanEdit": d.viewerCanEdit, "reviewDecision": d.decision,
       "reviewers": d.reviewers.map { ["login": $0.0, "avatarUrl": nil, "state": $0.1] as [String: Any?] },
       "assignees": people(d.assignees, snake: false), "participants": people(participants(d), snake: false),
       "linkedIssues": d.linked.map { linkedIssue($0, snake: false) },
@@ -277,7 +279,7 @@ extension GalleryFixtures {
       "additions": d.additions, "deletions": d.deletions, "changed_files": 4,
       "created_at": iso(daysAgo: d.createdDays), "last_edited_by": d.editedBy,
       "last_edited_at": d.editedBy == nil ? nil : iso(daysAgo: 0.7), "viewer_login": "maya-chen",
-      "review_decision": d.decision,
+      "viewer_can_edit": d.viewerCanEdit, "review_decision": d.decision,
       "reviewers": d.reviewers.map { ["login": $0.0, "avatar_url": nil, "state": $0.1] as [String: Any?] },
       "assignees": people(d.assignees, snake: true), "participants": people(participants(d), snake: true),
       "labels": d.labels, "linked_issues": d.linked.map { linkedIssue($0, snake: true) },

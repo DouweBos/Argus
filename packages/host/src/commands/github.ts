@@ -1,5 +1,6 @@
 import {
   deletePullRequestBranch,
+  editPullRequestBody,
   markPullRequestVisited,
   readyPullRequest,
   reopenPullRequest,
@@ -40,6 +41,7 @@ export function registerGithubCommands(): void {
   defineTypedCommand("gh_pr_close", (p) => closePullRequest(p));
   defineTypedCommand("gh_pr_reopen", (p) => reopenPullRequest(p));
   defineTypedCommand("gh_pr_ready", (p) => readyPullRequest(p));
+  defineTypedCommand("gh_pr_edit_body", (p) => editPullRequestBody(p));
   defineTypedCommand("gh_pr_delete_branch", (p) => deletePullRequestBranch(p));
   defineTypedCommand("gh_pr_toggle_reaction", (p) =>
     togglePullRequestReaction(p),

@@ -304,6 +304,7 @@ export function mapPullRequest(
     lastEditedBy: pr.lastEditedAt ? (pr.editor?.login ?? null) : null,
     lastEditedAt: pr.lastEditedAt ?? null,
     viewerLogin: viewer,
+    viewerCanEdit: pr.viewerCanUpdate ?? false,
     reviewDecision: pr.reviewDecision ?? null,
     reviewers: mapReviewers(pr),
     assignees: (pr.assignees?.nodes ?? [])

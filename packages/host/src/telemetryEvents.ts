@@ -955,6 +955,7 @@ export interface EventMap {
   pull_request_detail_acted: {
     action:
       | "delete_branch"
+      | "edit_description"
       | "react"
       | "ready_for_review"
       | "reopen"

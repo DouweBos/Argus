@@ -3785,6 +3785,35 @@ extension ArgusProtocol {
       }
     }
 
+    public struct GhPrEditBodyParams: Codable, Sendable {
+      public var owner: String
+      public var repo: String
+      public var number: Double
+      public var body: String
+
+      enum CodingKeys: String, CodingKey {
+        case owner = "owner"
+        case repo = "repo"
+        case number = "number"
+        case body = "body"
+      }
+
+      public init(owner: String, repo: String, number: Double, body: String) {
+        self.owner = owner
+        self.repo = repo
+        self.number = number
+        self.body = body
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(owner, forKey: .owner)
+        try c.encode(repo, forKey: .repo)
+        try c.encode(number, forKey: .number)
+        try c.encode(body, forKey: .body)
+      }
+    }
+
     public struct GhPrMergeParams: Codable, Sendable {
       public var owner: String
       public var repo: String
@@ -13493,6 +13522,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.GhPrDeleteBranchParams
       public typealias Result = IgnoredResult
       public static let name = "gh_pr_delete_branch"
+      public static let tier = "admin"
+    }
+
+    public enum GhPrEditBody: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.GhPrEditBodyParams
+      public typealias Result = IgnoredResult
+      public static let name = "gh_pr_edit_body"
       public static let tier = "admin"
     }
 

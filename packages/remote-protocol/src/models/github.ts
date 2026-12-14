@@ -240,6 +240,8 @@ export const PullRequestDetail = z.object({
   lastEditedAt: z.string().nullable(),
   /** The code host's signed-in user, for "Mine" and whose reactions are whose. */
   viewerLogin: z.string().nullable(),
+  /** Whether the signed-in user may edit the description. */
+  viewerCanEdit: z.boolean().default(false),
   /** `APPROVED` | `CHANGES_REQUESTED` | `REVIEW_REQUIRED` | null. */
   reviewDecision: z.string().nullable(),
   reviewers: z.array(PullRequestReviewer),

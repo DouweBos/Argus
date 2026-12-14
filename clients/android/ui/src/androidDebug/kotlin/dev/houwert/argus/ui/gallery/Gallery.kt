@@ -52,17 +52,32 @@ enum class GalleryPage(val title: String) {
   Integrations("Integrations"),
   Git("Git"),
   Icons("Icons"),
+  /** Whole screens, from modules above `:ui`; only shown when the host app registers some. */
+  Screens("Screens"),
 }
+
+/**
+ * A whole screen, given the gallery's full height. `:ui` can't see `:screens`, so the app's debug
+ * source set builds these against fixtures and hands them to [ArgusGallery].
+ */
+class GalleryScreenStory(val id: String, val title: String, val content: @Composable () -> Unit)
 
 /**
  * Every component in the design system, page by page, in either scheme and any colour theme:
  * the Android twin of the iOS gallery stories. Debug only; `GalleryActivity` hosts it.
  */
 @Composable
-fun ArgusGallery(initialDark: Boolean = false, initialPage: GalleryPage = GalleryPage.Tokens, initialStory: String? = null) {
+fun ArgusGallery(
+  initialDark: Boolean = false,
+  initialPage: GalleryPage = GalleryPage.Tokens,
+  initialStory: String? = null,
+  screens: List<GalleryScreenStory> = emptyList(),
+) {
   var dark by rememberSaveable { mutableStateOf(initialDark) }
   var colorTheme by rememberSaveable { mutableStateOf(ColorTheme.Default) }
   var page by rememberSaveable { mutableStateOf(initialPage) }
+  var screen by rememberSaveable { mutableStateOf(screens.firstOrNull { it.id == initialStory }?.id ?: screens.firstOrNull()?.id) }
+  val pages = GalleryPage.entries.filter { it != GalleryPage.Screens || screens.isNotEmpty() }
   ArgusTheme(dark = dark, colorTheme = colorTheme) {
     val theme = ArgusTheme.colors
     Column(Modifier.fillMaxSize().background(theme.bg).statusBarsPadding()) {
@@ -80,13 +95,14 @@ fun ArgusGallery(initialDark: Boolean = false, initialPage: GalleryPage = Galler
       }
       Box(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp)) {
         PillTabBar(
-          GalleryPage.entries.map { PillTab(it, it.title, pageIcon(it)) }, page, { page = it }, compact = true,
+          pages.map { PillTab(it, it.title, pageIcon(it)) }, page, { page = it }, compact = true,
         )
       }
       Box(Modifier.weight(1f)) {
         when (page) {
           GalleryPage.Icons -> IconsPage()
           GalleryPage.Usage -> UsagePage(UsageStory.entries.firstOrNull { it.name == initialStory } ?: UsageStory.Limits)
+          GalleryPage.Screens -> ScreensPage(screens, screen) { screen = it }
           else ->
             Column(
               Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -107,7 +123,7 @@ fun ArgusGallery(initialDark: Boolean = false, initialPage: GalleryPage = Galler
                 GalleryPage.Automations -> AutomationsGalleryPage()
                 GalleryPage.Integrations -> IntegrationsGalleryPage()
                 GalleryPage.Git -> GitPage()
-                GalleryPage.Icons, GalleryPage.Usage -> Unit
+                GalleryPage.Icons, GalleryPage.Usage, GalleryPage.Screens -> Unit
               }
             }
         }
@@ -134,7 +150,20 @@ private fun pageIcon(page: GalleryPage) =
     GalleryPage.Integrations -> Icon.link
     GalleryPage.Git -> Icon.branch
     GalleryPage.Icons -> Icon.image
+    GalleryPage.Screens -> Icon.sidePanel
   }
+
+/** One registered screen at a time, picked from a row of its ids. */
+@Composable
+private fun ScreensPage(screens: List<GalleryScreenStory>, selected: String?, onSelect: (String) -> Unit) {
+  val story = screens.firstOrNull { it.id == selected } ?: screens.firstOrNull() ?: return
+  Column(Modifier.fillMaxSize()) {
+    Box(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp)) {
+      PillTabBar(screens.map { PillTab(it.id, it.title, Icon.details) }, story.id, onSelect, compact = true)
+    }
+    Box(Modifier.weight(1f)) { story.content() }
+  }
+}
 
 /** A titled block of the gallery. */
 @Composable

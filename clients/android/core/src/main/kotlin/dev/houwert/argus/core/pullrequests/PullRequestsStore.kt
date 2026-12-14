@@ -127,6 +127,18 @@ class PullRequestsStore(private val host: HostStore) {
     }
   }
 
+  /** Replace the description. Throws for the editor to show: a failure keeps it open. The host tracks it. */
+  suspend fun editBody(repo: String, number: Int, body: String) {
+    val backend = host.backend ?: error("Not connected to the computer")
+    try {
+      backend.request(Methods.GithubEditPullRequestBody, MethodsTypes.GithubEditPullRequestBodyParams(repo, number.toLong(), body))
+    } catch (e: Exception) {
+      if (!HostStore.isQuiet(e)) host.hooks.errorReported(e, "pull_requests")
+      throw e
+    }
+    loadDetail(repo, number)
+  }
+
   /** Close it without merging. */
   suspend fun close(repo: String, number: Int): Boolean = act(repo, number, "Couldn't close that pull request", StoreEvent.PullRequestAction.Close) {
     it.request(Methods.GithubClosePullRequest, MethodsTypes.GithubClosePullRequestParams(repo, number.toLong()))

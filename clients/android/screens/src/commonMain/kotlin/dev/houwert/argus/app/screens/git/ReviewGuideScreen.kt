@@ -77,6 +77,38 @@ fun ReviewGuideScreen(target: ReviewGuideTarget, label: String) {
   val scope = rememberCoroutineScope()
   val control = hasControl()
   val states by host.reviewGuides.states.collectAsState()
+  val state = states[target.key]
+  val guide = state?.guide
+  val generating = state?.status == RemoteReviewGuideStateStatus.generating
+  var selected by rememberSaveable { mutableStateOf<String?>(null) }
+  // Back from a stop returns to the list before it leaves the screen.
+  BackHandler(selected != null) { selected = null }
+
+  val actions = when {
+    selected != null -> listOf(BarAction("All stops", Icons.menu) { selected = null })
+    control && guide != null && !generating -> listOf(BarAction("Rewrite guide", Icons.refresh) { scope.launch { host.generateReviewGuide(target, true) } })
+    else -> emptyList()
+  }
+  GitScaffold(label, actions, bottomBar = {
+    when (target) {
+      is ReviewGuideTarget.Session -> SessionReviewBar(target.id)
+      is ReviewGuideTarget.PullRequest -> if (control && guide != null) PullRequestReviewBar(target.repo, target.number)
+    }
+  }) {
+    Screen { ReviewGuideContent(target, selected) { selected = it } }
+  }
+}
+
+/**
+ * The guide itself: its overview and stops, or the [selected] stop. The review guide screen's body,
+ * and the pull request's Guide tab on Windows/Linux. Loads it, and polls while one is being written.
+ */
+@Composable
+fun ReviewGuideContent(target: ReviewGuideTarget, selected: String?, onSelect: (String?) -> Unit) {
+  val host = LocalAppStore.current.host
+  val scope = rememberCoroutineScope()
+  val control = hasControl()
+  val states by host.reviewGuides.states.collectAsState()
   val errors by host.reviewGuides.errors.collectAsState()
   val visitedAll by host.reviewGuides.visited.collectAsState()
   val drafts by host.reviews.bySession.collectAsState()
@@ -84,9 +116,7 @@ fun ReviewGuideScreen(target: ReviewGuideTarget, label: String) {
   val error = errors[target.key]
   val guide = state?.guide
   val generating = state?.status == RemoteReviewGuideStateStatus.generating
-  var selected by rememberSaveable { mutableStateOf<String?>(null) }
 
-  // Loads it, then polls while one is being written.
   LaunchedEffect(target) {
     host.loadReviewGuide(target)
     if (host.reviewGuides.state(target)?.guide != null) host.trackReviewGuideOpened(target)
@@ -97,50 +127,36 @@ fun ReviewGuideScreen(target: ReviewGuideTarget, label: String) {
       host.loadReviewGuide(target)
     }
   }
-  // Back from a stop returns to the list before it leaves the screen.
-  BackHandler(selected != null) { selected = null }
 
   fun write(force: Boolean) {
     scope.launch { host.generateReviewGuide(target, force) }
   }
 
-  val actions = when {
-    selected != null -> listOf(BarAction("All stops", Icons.menu) { selected = null })
-    control && guide != null && !generating -> listOf(BarAction("Rewrite guide", Icons.refresh) { write(true) })
-    else -> emptyList()
-  }
-  GitScaffold(label, actions, bottomBar = {
-    when (target) {
-      is ReviewGuideTarget.Session -> SessionReviewBar(target.id)
-      is ReviewGuideTarget.PullRequest -> if (control && guide != null) PullRequestReviewBar(target.repo, target.number)
+  Column(verticalArrangement = Arrangement.spacedBy(ArgusMetrics.space)) {
+    if (error != null && guide != null) Banner(error, tone = dev.houwert.argus.ui.theme.Tone.Danger)
+    if (guide == null) {
+      ReviewGuidePlaceholder(state, error, control) { write(false) }
+      return@Column
     }
-  }) {
-    Screen {
-      if (error != null && guide != null) Banner(error, tone = dev.houwert.argus.ui.theme.Tone.Danger)
-      if (guide == null) {
-        ReviewGuidePlaceholder(state, error, control) { write(false) }
-        return@Screen
+    val index = guide.stops.indexOfFirst { it.id == selected }
+    if (index >= 0) {
+      StopView(target, guide, index, onSelect = onSelect)
+    } else {
+      val visited = visitedAll[target.key].orEmpty()
+      Card {
+        ReviewGuideHeader(guide, stale = state.stale, visited = visited.size, canRewrite = control, overview = { SelectionContainer { MarkdownView(it, baseSize = 13) } }) { write(true) }
       }
-      val index = guide.stops.indexOfFirst { it.id == selected }
-      if (index >= 0) {
-        StopView(target, guide, index, onSelect = { selected = it })
-      } else {
-        val visited = visitedAll[target.key].orEmpty()
-        Card {
-          ReviewGuideHeader(guide, stale = state.stale, visited = visited.size, canRewrite = control, overview = { SelectionContainer { MarkdownView(it, baseSize = 13) } }) { write(true) }
-        }
-        if (generating) MutedText("Rewriting the guide")
-        Card {
-          DividedColumn {
-            guide.stops.forEachIndexed { i, stop ->
-              val interaction = rememberInteraction()
-              val comments = stop.paths.sumOf { path -> drafts[target.key].orEmpty().count { it.path == path } }
-              ReviewGuideStopRow(
-                i, stop, stop.id in visited,
-                Modifier.argusClickable(interaction, label = "Open stop ${i + 1}") { selected = stop.id }.padding(vertical = 8.dp),
-                comments = comments,
-              )
-            }
+      if (generating) MutedText("Rewriting the guide")
+      Card {
+        DividedColumn {
+          guide.stops.forEachIndexed { i, stop ->
+            val interaction = rememberInteraction()
+            val comments = stop.paths.sumOf { path -> drafts[target.key].orEmpty().count { it.path == path } }
+            ReviewGuideStopRow(
+              i, stop, stop.id in visited,
+              Modifier.argusClickable(interaction, label = "Open stop ${i + 1}") { onSelect(stop.id) }.padding(vertical = 8.dp),
+              comments = comments,
+            )
           }
         }
       }

@@ -187,6 +187,7 @@ import {
 } from "../clone/jobs";
 import {
   deletePullRequestBranch,
+  editPullRequestBody,
   markPullRequestVisited,
   readyPullRequest,
   reopenPullRequest,
@@ -3646,6 +3647,17 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   "github.ready_pull_request": async (params) => {
     const { repo, number } = parse("github.ready_pull_request", params);
     await control(() => readyPullRequest(remoteTarget(repo, number)));
+
+    return { accepted: true };
+  },
+  "github.edit_pull_request_body": async (params) => {
+    const { repo, number, body } = parse(
+      "github.edit_pull_request_body",
+      params,
+    );
+    await control(() =>
+      editPullRequestBody({ ...remoteTarget(repo, number), body }),
+    );
 
     return { accepted: true };
   },

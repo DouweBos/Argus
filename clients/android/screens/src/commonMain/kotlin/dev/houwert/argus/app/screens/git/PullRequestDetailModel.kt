@@ -21,6 +21,7 @@ import dev.houwert.argus.kit.protocol.generated.RemotePullRequestDetail
 import dev.houwert.argus.ui.components.PullRequestLabels
 import dev.houwert.argus.ui.transcript.LocalOpenEntityLink
 import androidx.compose.foundation.ScrollState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -36,6 +37,8 @@ sealed interface PullRequestPrompt {
   data object Reopen : PullRequestPrompt
   data object DeleteBranch : PullRequestPrompt
   data class Merge(val strategy: RemoteMergeStrategy) : PullRequestPrompt
+  data object SaveBody : PullRequestPrompt
+  data object Comment : PullRequestPrompt
 }
 
 /**
@@ -55,6 +58,13 @@ class PullRequestDetailModel(
   var draft by mutableStateOf("")
   var busy by mutableStateOf(false)
   var prompt by mutableStateOf<PullRequestPrompt?>(null)
+
+  /** The description's markdown while it's being edited; null otherwise. */
+  var bodyDraft by mutableStateOf<String?>(null)
+  var savingBody by mutableStateOf(false)
+    private set
+  var bodyError by mutableStateOf<String?>(null)
+    private set
 
   /** The `last_visited_at` of this screen's first load, kept for its life so refreshes never move the divider. */
   var pinnedVisit by mutableStateOf<String?>(null)
@@ -80,8 +90,38 @@ class PullRequestDetailModel(
     draft = if (draft.isBlank()) "$quoted\n\n" else "${draft.trimEnd()}\n\n$quoted\n\n"
   }
 
-  fun comment() = run {
+  private suspend fun comment() {
     if (store.comment(repo, number, draft.trim())) draft = ""
+  }
+
+  fun editBody(detail: RemotePullRequestDetail) {
+    bodyDraft = detail.body
+    bodyError = null
+  }
+
+  fun cancelEditBody() {
+    bodyDraft = null
+    bodyError = null
+  }
+
+  /** After its confirmation: a failure keeps the editor open with the error. */
+  private fun saveBody() {
+    val body = bodyDraft ?: return
+    if (savingBody) return
+    savingBody = true
+    bodyError = null
+    scope.launch {
+      try {
+        store.editBody(repo, number, body)
+        bodyDraft = null
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        bodyError = "Couldn't save the description — ${HostStore.describe(e)}"
+      } finally {
+        savingBody = false
+      }
+    }
   }
 
   fun react(subjectId: String?, content: String, reacted: Boolean) {
@@ -89,13 +129,20 @@ class PullRequestDetailModel(
     scope.launch { store.toggleReaction(repo, number, subjectId, content, reacted) }
   }
 
-  fun confirm(prompt: PullRequestPrompt) = run {
+  fun confirm(prompt: PullRequestPrompt) {
+    if (prompt == PullRequestPrompt.SaveBody) return saveBody()
+    run { perform(prompt) }
+  }
+
+  private suspend fun perform(prompt: PullRequestPrompt) {
     when (prompt) {
       PullRequestPrompt.Ready -> store.markReady(repo, number)
       PullRequestPrompt.Close -> store.close(repo, number)
       PullRequestPrompt.Reopen -> store.reopen(repo, number)
       PullRequestPrompt.DeleteBranch -> store.deleteBranch(repo, number)
       is PullRequestPrompt.Merge -> store.merge(repo, number, prompt.strategy)
+      PullRequestPrompt.Comment -> comment()
+      PullRequestPrompt.SaveBody -> Unit
     }
   }
 
@@ -152,7 +199,13 @@ class PullRequestDetailModel(
 }
 
 @Composable
-fun rememberPullRequestDetailModel(store: PullRequestsStore, host: HostStore, repo: String, number: Int): PullRequestDetailModel {
+fun rememberPullRequestDetailModel(
+  store: PullRequestsStore,
+  host: HostStore,
+  repo: String,
+  number: Int,
+  initialTab: PullRequestTab = PullRequestTab.Overview,
+): PullRequestDetailModel {
   val scope = rememberCoroutineScope()
   val openEntity = LocalOpenEntityLink.current
   val uri = LocalUriHandler.current
@@ -160,6 +213,6 @@ fun rememberPullRequestDetailModel(store: PullRequestsStore, host: HostStore, re
     PullRequestDetailModel(store, host, repo, number, scope) { url ->
       val link = EntityLink.parse(url)
       if (link != null && openEntity != null) openEntity(link) else runCatching { uri.openUri(url) }
-    }
+    }.apply { tab = initialTab }
   }
 }

@@ -26,7 +26,7 @@ public struct PullRequestOverviewView: View {
   let busy: Bool
   @Binding var draft: String
   let post: () -> Void
-  let editDescription: (() -> Void)?
+  let descriptionEditor: PullRequestDescriptionEditor?
   let proxy: ScrollViewProxy?
   @State private var filter: PullRequestTimeline.Filter = .all
 
@@ -35,7 +35,7 @@ public struct PullRequestOverviewView: View {
   public init(
     _ pr: PullRequestOverview, lastVisit: Date?, layout: Layout, actions: PullRequestOverviewActions,
     canComment: Bool, canReact: Bool, busy: Bool, draft: Binding<String>, post: @escaping () -> Void,
-    editDescription: (() -> Void)? = nil, proxy: ScrollViewProxy?
+    descriptionEditor: PullRequestDescriptionEditor? = nil, proxy: ScrollViewProxy?
   ) {
     self.pr = pr
     self.lastVisit = lastVisit
@@ -46,7 +46,7 @@ public struct PullRequestOverviewView: View {
     self.busy = busy
     _draft = draft
     self.post = post
-    self.editDescription = editDescription
+    self.descriptionEditor = descriptionEditor
     self.proxy = proxy
   }
 
@@ -77,7 +77,7 @@ public struct PullRequestOverviewView: View {
         PullRequestSidebarChips(pr, activity: activity, actions: actions, showNew: showNew)
       }
       PullRequestDescriptionCard(
-        pr, canReact: canReact, react: { actions.react(pr.nodeId, $0, $1) }, edit: editDescription)
+        pr, canReact: canReact, react: { actions.react(pr.nodeId, $0, $1) }, editor: descriptionEditor)
       if layout == .phone {
         VStack(alignment: .leading, spacing: 6) {
           Text("Details").font(.scaled(size: 15, weight: .semibold)).foregroundStyle(theme.text)

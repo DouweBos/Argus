@@ -2,6 +2,8 @@ package dev.houwert.argus.core.pullrequests
 
 import dev.houwert.argus.core.pullrequests.PullRequestTimeline.Entry
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertNull
 import org.junit.Test
 
@@ -53,6 +55,15 @@ class PullRequestTimelineTest {
     assertEquals("1 new comment · 1 new commit", PullRequestTimeline.activity(detail, "2026-01-02T12:00:00Z"))
     assertEquals("2 new comments · 3 new commits", PullRequestTimeline.activity(prDetail(comments = detail.comments, commits = detail.commits, viewer = "x"), "2026-01-01T12:00:00Z"))
     assertEquals("No new activity", PullRequestTimeline.activity(detail, "2026-02-01T00:00:00Z"))
+  }
+
+  @Test fun editNeedsPermission() {
+    assertTrue(PullRequestDescription.canEdit(prDetail(viewerCanEdit = true), control = true))
+    // Not its author or a maintainer, or a host too old to say.
+    assertFalse(PullRequestDescription.canEdit(prDetail(viewerCanEdit = false), control = true))
+    assertFalse(PullRequestDescription.canEdit(prDetail(viewerCanEdit = null), control = true))
+    // A phone without control.
+    assertFalse(PullRequestDescription.canEdit(prDetail(viewerCanEdit = true), control = false))
   }
 
   @Test fun reactionsAndSizeBar() {

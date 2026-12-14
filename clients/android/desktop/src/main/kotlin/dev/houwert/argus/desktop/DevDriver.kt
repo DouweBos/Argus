@@ -7,7 +7,7 @@ import dev.houwert.argus.desktop.shell.PanelTabRef
  * Dev builds only: puts the window in a state from the environment, to look at it without
  * clicking. `ARGUS_DEV_PROJECT` registers a repository, `ARGUS_DEV_ROUTE` opens a path (`first-session`
  * for the first project's first session), `ARGUS_DEV_PANEL` opens a runtime tab, `ARGUS_DEV_PALETTE` the palette, `ARGUS_DEV_SETTINGS` a
- * Settings page and `ARGUS_DEV_THEME` sets the theme (on the dev home only).
+ * Settings page, `ARGUS_DEV_THEME` sets the theme (on the dev home only) and `ARGUS_DEV_HIDE_PANEL=1` hides the side panel.
  */
 object DevDriver {
   suspend fun connected(model: DesktopModel, env: Map<String, String> = System.getenv()) {
@@ -22,6 +22,7 @@ object DevDriver {
     }
     env["ARGUS_DEV_PANEL"]?.let { model.panels.open(model.panelSession, PanelTabRef(it)) }
     if (env["ARGUS_DEV_PALETTE"] == "1") model.paletteShown.value = true
+    if (env["ARGUS_DEV_HIDE_PANEL"] == "1" && model.panels.state(model.panelSession).open) model.togglePanel()
     env["ARGUS_DEV_THEME"]?.let { model.appSettings.update(dev.houwert.argus.kit.protocol.generated.AppSettings(theme = dev.houwert.argus.kit.protocol.generated.AppSettingsTheme(it))) }
     env["ARGUS_DEV_PROJECT_SETTINGS"]?.let { model.host.projects.value.firstOrNull()?.let { p -> model.navigate(ArgusRoute.ProjectSettings(p.repoRoot)) } }
     env["ARGUS_DEV_SETTINGS"]?.let { model.navigate(ArgusRoute.Settings(it.ifEmpty { null })) }

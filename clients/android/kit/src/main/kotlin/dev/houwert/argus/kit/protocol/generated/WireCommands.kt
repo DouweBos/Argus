@@ -1172,6 +1172,14 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class GhPrEditBodyParams(
+    @SerialName("owner") val owner: String,
+    @SerialName("repo") val repo: String,
+    @SerialName("number") val number: Double,
+    @SerialName("body") val body: String,
+  )
+
+  @Serializable
   data class GhPrMergeParams(
     @SerialName("owner") val owner: String,
     @SerialName("repo") val repo: String,
@@ -4024,6 +4032,8 @@ object Commands {
   object GhPrCreate : RemoteCommand<CommandsTypes.GhPrCreateParams, CreatedPullRequest>("gh_pr_create", "admin", serializer(), serializer())
 
   object GhPrDeleteBranch : RemoteCommand<CommandsTypes.GhPrDeleteBranchParams, IgnoredResult>("gh_pr_delete_branch", "admin", serializer(), serializer())
+
+  object GhPrEditBody : RemoteCommand<CommandsTypes.GhPrEditBodyParams, IgnoredResult>("gh_pr_edit_body", "admin", serializer(), serializer())
 
   object GhPrMerge : RemoteCommand<CommandsTypes.GhPrMergeParams, IgnoredResult>("gh_pr_merge", "admin", serializer(), serializer())
 

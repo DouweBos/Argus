@@ -1205,6 +1205,8 @@ export const RemotePullRequestDetail = z.object({
   last_edited_by: z.string().nullable().default(null),
   last_edited_at: z.string().nullable().default(null),
   viewer_login: z.string().nullable().default(null),
+  /** Whether the code host's user may edit the description. */
+  viewer_can_edit: z.boolean().default(false),
   /** `APPROVED` | `CHANGES_REQUESTED` | `REVIEW_REQUIRED` | null. */
   review_decision: z.string().nullable().default(null),
   reviewers: z.array(RemotePullRequestReviewer).default([]),

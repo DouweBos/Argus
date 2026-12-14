@@ -503,6 +503,7 @@ export const REMOTE_METHODS = {
   "github.close_pull_request": "control",
   "github.reopen_pull_request": "control",
   "github.ready_pull_request": "control",
+  "github.edit_pull_request_body": "control",
   "github.delete_pull_request_branch": "control",
   "github.toggle_pull_request_reaction": "control",
   "github.resolve_pull_request_conflicts": "control",
