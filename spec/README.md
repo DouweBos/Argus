@@ -96,6 +96,7 @@ Most of the app predates these specs. Close that gap continuously:
 - [Session triage](composites/session-triage.md) — how a list of sessions splits into needs you, active and folded
 - [Scratch pads](composites/scratch-pads.md) — one-off sessions outside any project, and how they leave Needs you once opened
 - [Reference cards](composites/reference-cards.md) — live cards under an agent's message for the agents, sessions, proposals, pull requests, issues and runs it links
+- [Transcript time](composites/transcript-time.md) — day dividers and when each message was sent, in every transcript
 
 ### Components
 
