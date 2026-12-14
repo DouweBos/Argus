@@ -17,9 +17,10 @@ struct SourceListSplit<List: View, Detail: View>: View {
           .padding(.vertical, 10)
       }
       .frame(width: TextScale.shared(244))
-      .background(theme.sidebar)
       Rectangle().fill(theme.border).frame(width: 1)
+      // One canvas under the transparent toolbar: a tinted column or form behind it reads as a stray bar.
       detail.frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+        .scrollContentBackground(.hidden)
     }
   }
 }
