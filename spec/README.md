@@ -108,3 +108,4 @@ Most of the app predates these specs. Close that gap continuously:
 - [Tool call card](components/tool-call-card.md) — one tool call in the transcript, collapsed to a line until opened
 - [MCP app](components/mcp-app.md) — the app an MCP tool ships, under its call
 - [Message actions](components/message-actions.md) — reply, copy, edit and fork from a message: right-click on the desktop, long press on a phone
+- [Stopped agent notice](components/stopped-agent-notice.md) — the card above a stopped agent's composer: why it stopped, and Resume or Start New Agent
