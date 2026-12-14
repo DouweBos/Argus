@@ -3,12 +3,14 @@ package dev.houwert.argus.core.transcript
 import dev.houwert.argus.core.transcript.TranscriptTime.Item
 import dev.houwert.argus.core.transcript.TranscriptTime.Mark
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageSource
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 // Same cases as client-core's transcriptTime.test.ts and ArgusCore's TranscriptTimeTests (plan/transcript-time.md).
@@ -111,5 +113,20 @@ class TranscriptTimeTest {
     assertEquals(Item.Message("a", "user:", 1.0), TranscriptTime.item(textMessage("a", RemoteMessageRole.user, listOf("hi"), 1.0)))
     assertEquals(Item.Activity, TranscriptTime.item(textMessage("b", timestamp = 1.0)))
     assertEquals(Item.Marker("c", 1.0), TranscriptTime.item(textMessage("c", RemoteMessageRole.user, listOf("hi"), 1.0), isThreadAnchor = true))
+  }
+
+  @Test fun namesHiddenWithOnlyEngineerAndAgent() {
+    val spawn = textMessage("c", RemoteMessageRole.system, listOf("go"), 3.0)
+      .copy(source = RemoteMessageSource("mcp", "spawn_agent", parentAgentId = "p"))
+    assertFalse(TranscriptTime.hasThirdParty(listOf(textMessage("a", RemoteMessageRole.user, listOf("yo"), 1.0), textMessage("b", text = listOf("hi"), timestamp = 2.0), spawn)))
+  }
+
+  @Test fun namesShownOnceAGuestOrAgentWrites() {
+    val reply = textMessage("a", text = listOf("hi"), timestamp = 1.0)
+    val guest = textMessage("b", RemoteMessageRole.user, listOf("yo"), 2.0).copy(author = "Sam")
+    val agent = textMessage("c", RemoteMessageRole.system, listOf("go"), 3.0)
+      .copy(source = RemoteMessageSource("mcp", "send_agent_message", parentLabel = "Fix login"))
+    assertTrue(TranscriptTime.hasThirdParty(listOf(reply, guest)))
+    assertTrue(TranscriptTime.hasThirdParty(listOf(reply, agent)))
   }
 }

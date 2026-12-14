@@ -9,11 +9,12 @@ When each message in a transcript was sent, and which day it belongs to. Appears
 
 ## Anatomy
 
-Status: confirmed by @douwe in conversation on 2026-12-14
+Status: confirmed by @douwe in conversation on 2026-12-14 (sender names only with a third party: 2026-12-14)
 
 1. **Day divider**: a hairline across the transcript column with a label in the middle, the same divider an automation's "Nightly disk sweep finished" marker uses. It goes before the first message of each calendar day in the user's time zone.
 2. **Message time**: the time a message was sent (`10:44 PM`, or `22:44` with the system's 24-hour clock), in the caption style and tertiary colour.
-   - Mac, Windows/Linux and web: on the first message of each run, as a header line above the message: the sender (`You`, or the agent's or teammate's name), then the time. A run is the messages from one sender with less than 5 minutes between them, and a day divider always ends one.
+   - Mac, Windows/Linux and web: on the first message of each run, as a header line above the message: the sender, then the time. A run is the messages from one sender with less than 5 minutes between them, and a day divider always ends one.
+   - The sender (`You`, or the agent's, teammate's or guest's name) shows only in a transcript that someone other than the engineer and its agent has written in: a huddle guest, a Slack or Linear reply, another agent through MCP. In a plain chat between the engineer and the agent the header line is the time alone, since the bubble side already tells who wrote it.
    - iPhone and Android: under each message bubble (today's behaviour).
 
 ## States
@@ -30,6 +31,7 @@ Status: confirmed by @douwe in conversation on 2026-12-14
 | Message still sending               | "Sending" where the time goes, then the time once the computer has it (today's behaviour on phones).        |
 | Message with no timestamp           | No time and no header line; it joins the run before it. It never starts a new day.                          |
 | Streaming reply                     | The header line shows the moment the reply starts, with its start time.                                     |
+| Third party joins (desktop)         | Once any message from another author is in the transcript, every header line names its sender.              |
 | Transcript open across midnight     | "Today" turns into "Yesterday" and a new "Today" divider appears before the next message, without a reload. |
 
 ## Rules
@@ -43,6 +45,9 @@ Status: confirmed by @douwe in conversation on 2026-12-14
 - Tool activity and work logs between messages never start a run, end one or get a time of their own; their tooltips stay as they are.
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an open transcript, when local midnight passes, then "Today" turns into "Yesterday" without a reload. test `TranscriptTimeTests.swift#rollover`, test `TranscriptTimeTest.kt#labelRollsOverAtMidnight`, test `TranscriptTime.test.tsx#turns Today into Yesterday at midnight without a reload`
 - Day dividers and times follow the system's locale, 12- or 24-hour clock and time zone.
+- [Mac] [Windows/Linux] [Web] Given a transcript with only the engineer and the agent, when a run starts, then its header line shows the time without a name. test `TranscriptTimeTests.swift#namesHidden`, test `TranscriptTimeTest.kt#namesHiddenWithOnlyEngineerAndAgent`, test `TranscriptTime.test.tsx#heads each run with its time alone between you and the agent`, story `transcript/days`
+- [Mac] [Windows/Linux] [Web] Given a transcript with a message from a huddle guest or another agent, when a run starts, then its header line names the sender. test `TranscriptTimeTests.swift#namesShown`, test `TranscriptTimeTest.kt#namesShownOnceAGuestOrAgentWrites`, test `TranscriptTime.test.tsx#names each run's sender once a guest has written`, story `transcript/days-guest`
+- A message another agent sends through MCP carries that agent's name as its author.
 - A teammate's thread anchors and Slack replies draw their own author and time, so like other divider rows they can take a day divider but never a header line or a run.
 
 ## Interactions
@@ -74,7 +79,7 @@ Status: observed
 
 ## Open questions
 
-None.
+- A message another agent sends through MCP is a system-role card whose badge already names that agent (`source.parent_label`), not a user message with an `author`; clients count a `send_agent_message` card with a known sender as a third party. Should the host also set `author` on it, and should a parent's `spawn_agent` prompt count as a third party too?
 
 ## Implementations
 

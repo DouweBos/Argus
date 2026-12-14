@@ -40,22 +40,24 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 private const val DAYS_AGENT = "gallery-days-agent"
+private const val DAYS_GUEST_AGENT = "gallery-days-guest-agent"
 
 /** A chat spanning last year, earlier this year, yesterday and today: day dividers, runs and the sticky day. */
 @Composable
 internal fun TranscriptDaysStories() {
   Story("Transcript days (phone)") { DaysTranscript(TranscriptTimeStyle.Bubble) }
   Story("Transcript days (desktop)") { DaysTranscript(TranscriptTimeStyle.Header) }
+  Story("Transcript days with a guest (desktop)") { DaysTranscript(TranscriptTimeStyle.Header, guest = true) }
 }
 
 @Composable
-private fun DaysTranscript(style: TranscriptTimeStyle) {
+private fun DaysTranscript(style: TranscriptTimeStyle, guest: Boolean = false) {
   val scope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
   val host = remember {
     HostStore(scope).apply {
       setCapabilities(listOf("monitor", "control"))
-      attach(DaysBackend)
-      scope.launch { loadAgentStatus(DAYS_AGENT) }
+      attach(DaysBackend(guest))
+      scope.launch { loadAgentStatus(if (guest) DAYS_GUEST_AGENT else DAYS_AGENT) }
     }
   }
   DisposableEffect(Unit) { onDispose { scope.cancel() } }
@@ -64,22 +66,22 @@ private fun DaysTranscript(style: TranscriptTimeStyle) {
       Modifier.fillMaxWidth().height(520.dp)
         .border(0.5.dp, ArgusTheme.colors.border, RoundedCornerShape(ArgusMetrics.radius)),
     ) {
-      AgentTranscript(host, DAYS_AGENT, Modifier.fillMaxWidth(), isLive = false, senderName = "Claude Code")
+      AgentTranscript(host, if (guest) DAYS_GUEST_AGENT else DAYS_AGENT, Modifier.fillMaxWidth(), isLive = false, senderName = "Claude Code")
     }
   }
 }
 
-private object DaysBackend : HostBackend {
+private class DaysBackend(private val guest: Boolean) : HostBackend {
   override val kind = HostBackendKind.Gateway
 
   override fun events(): Flow<HostEvent> = emptyFlow()
 
   @Suppress("UNCHECKED_CAST")
   override suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P): R = when (command) {
-    Methods.AgentsTranscript -> MethodsTypes.AgentsTranscriptResult(messages = DaysFixture.messages)
+    Methods.AgentsTranscript -> MethodsTypes.AgentsTranscriptResult(messages = if (guest) DaysFixture.withGuest else DaysFixture.messages)
     Methods.AgentsQueueList -> MethodsTypes.AgentsQueueListResult(emptyList())
     Methods.AgentsStatus -> MethodsTypes.AgentsStatusResult(
-      RemoteAgentStatus(DAYS_AGENT, "gallery-session", status = RemoteAgentStatusStatus.idle, title = "Release notes"),
+      RemoteAgentStatus(if (guest) DAYS_GUEST_AGENT else DAYS_AGENT, "gallery-session", status = RemoteAgentStatusStatus.idle, title = "Release notes"),
     )
     else -> error("Not in the gallery")
   } as R
@@ -115,5 +117,11 @@ private object DaysFixture {
     agent("d8", "Will do. I'll open the pull request first thing.", at(yesterday, 22, 41)),
     agent("d9", "The pull request is open and the checks are green.", at(today, 8, 3)),
     user("d10", "Thanks, merging.", at(today, 8, 5)),
+  )
+
+  /** A guest wrote in: the desktop's header lines name their senders. */
+  val withGuest = messages + listOf(
+    user("d11", "Can you link the notes in the Slack post too?", at(today, 8, 20)).copy(author = "Sam Rivera"),
+    agent("d12", "Linked, Sam.", at(today, 8, 21)),
   )
 }

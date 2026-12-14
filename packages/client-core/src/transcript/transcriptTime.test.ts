@@ -2,6 +2,7 @@ import type { RemoteMessage } from "@argus/remote-protocol";
 import { describe, expect, it } from "vitest";
 import {
   dayLabel,
+  hasThirdParty,
   localDayOf,
   messageSenderName,
   messageTimeLabel,
@@ -173,5 +174,40 @@ describe("timelineItemOf", () => {
       messageSenderName(msg({ role: "user", author: "Sam" }), "Disk Janitor"),
     ).toBe("Sam");
     expect(messageSenderName(msg({}), "Disk Janitor")).toBe("Disk Janitor");
+  });
+
+  it("hides names with only the engineer and the agent", () => {
+    expect(hasThirdParty([msg({ role: "user" }), msg({})])).toBe(false);
+    // A spawn prompt or an MCP send with no known agent behind it isn't someone else.
+    expect(
+      hasThirdParty([
+        msg({
+          role: "system",
+          source: { kind: "mcp", tool: "spawn_agent", parent_agent_id: "p" },
+        }),
+        msg({
+          role: "system",
+          source: { kind: "mcp", tool: "send_agent_message" },
+        }),
+      ]),
+    ).toBe(false);
+  });
+
+  it("shows names once a guest or another agent has written", () => {
+    expect(hasThirdParty([msg({}), msg({ role: "user", author: "Sam" })])).toBe(
+      true,
+    );
+    expect(
+      hasThirdParty([
+        msg({
+          role: "system",
+          source: {
+            kind: "mcp",
+            tool: "send_agent_message",
+            parent_label: "Fix login",
+          },
+        }),
+      ]),
+    ).toBe(true);
   });
 });

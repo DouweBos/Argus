@@ -20,11 +20,14 @@ const renderDraftMarkdown = (text: string) => <Markdown text={text} />;
 export function DraftReply({
   agentId,
   agentName,
+  namesSenders = false,
   timeline,
   onGrow,
 }: {
   agentId: string;
   agentName: string;
+  /** Name the agent in the header: someone besides you and it has written. */
+  namesSenders?: boolean;
   /** Where the transcript's days and runs ended; the reply continues from there. */
   timeline?: TimelineEnd;
   /** The row changed height; keeps the transcript pinned to the bottom. */
@@ -58,7 +61,10 @@ export function DraftReply({
         role="assistant"
         timestamp={start.at}
         header={
-          mark?.header ? <MessageHeader sender={agentName} timestamp={start.at} /> : undefined
+          mark?.header ? <MessageHeader
+              sender={namesSenders ? agentName : undefined}
+              timestamp={start.at}
+            /> : undefined
         }
         continuation={!mark?.header}
         textBlocks={[text]}

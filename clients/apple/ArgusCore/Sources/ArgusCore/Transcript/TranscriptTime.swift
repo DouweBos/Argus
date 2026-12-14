@@ -125,6 +125,17 @@ public enum TranscriptTime {
     message.role == .user ? (message.author ?? "You") : agent
   }
 
+  /// Someone besides the engineer and the agent wrote here: only then do header lines name senders.
+  public static func hasThirdParty(_ messages: some Sequence<RemoteMessage>) -> Bool {
+    messages.contains { ($0.role == .user && !($0.author ?? "").isEmpty) || isAgentSent($0) }
+  }
+
+  /// Another agent's send_agent_message; it names its sender on its own badge.
+  static func isAgentSent(_ message: RemoteMessage) -> Bool {
+    guard let source = message.source, source.tool == "send_agent_message" else { return false }
+    return !(source.parentAgentId ?? "").isEmpty || !(source.parentLabel ?? "").isEmpty
+  }
+
   // MARK: Labels
 
   /// "Today", "Yesterday", "Saturday, December 5", or with the year for an earlier year.

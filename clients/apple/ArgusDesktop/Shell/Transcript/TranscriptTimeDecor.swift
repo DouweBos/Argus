@@ -12,7 +12,8 @@ struct TranscriptRowDecor: Equatable {
   var gutter: Stamp?
 
   struct Header: Equatable {
-    var name: String
+    /// Nil in a chat between you and the agent alone.
+    var name: String?
     var stamp: Stamp
   }
 
@@ -25,7 +26,7 @@ struct TranscriptRowDecor: Equatable {
   }
 
   /// Which of its parts take height; the gutter floats.
-  var shape: String { "\(day != nil)|\(header != nil)" }
+  var shape: String { "\(day != nil)|\(header != nil)|\(header?.name != nil)" }
 
   var isEmpty: Bool { day == nil && header == nil && gutter == nil }
 }
@@ -42,9 +43,11 @@ struct TranscriptDecorView: View {
       }
       if let header = decor.header {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-          Text(header.name)
-            .font(.scaled(size: 12, weight: .semibold))
-            .foregroundStyle(theme.text)
+          if let name = header.name {
+            Text(name)
+              .font(.scaled(size: 12, weight: .semibold))
+              .foregroundStyle(theme.text)
+          }
           Text(header.stamp.time)
             .font(.scaled(size: 11))
             .foregroundStyle(theme.textMuted)
@@ -123,6 +126,11 @@ extension TranscriptTableController {
     var changed = Set<String>()
     for (id, mark) in next where marks[id].map({ $0 != mark }) ?? false { changed.insert(id) }
     marks = next
+    let names = TranscriptTime.hasThirdParty(segments.messages)
+    if names != namesSenders {
+      namesSenders = names
+      changed.formUnion(next.filter(\.value.header).keys)
+    }
     return changed
   }
 
@@ -140,7 +148,7 @@ extension TranscriptTableController {
     let mark: TranscriptTime.Mark?
     let timestamp: Double?
     var trailing = false
-    var name = senderName
+    var name: String? = senderName
     var continues = true
     if isDraft(index), let draft {
       mark = draft.mark
@@ -161,7 +169,7 @@ extension TranscriptTableController {
       let stamp = TranscriptRowDecor.Stamp(
         time: TranscriptTime.time(timestamp), full: TranscriptTime.fullTime(timestamp), trailing: trailing)
       if mark.header {
-        decor.header = .init(name: name, stamp: stamp)
+        decor.header = .init(name: namesSenders ? name : nil, stamp: stamp)
       } else if continues, mark.day == nil {
         decor.gutter = stamp
       }

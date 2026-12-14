@@ -689,6 +689,13 @@ public struct RemoteMessageSource: Codable, Hashable, Sendable {
   public var parentAgentId: String?
   public var parentLabel: String?
 
+  public init(kind: String, tool: String, parentAgentId: String? = nil, parentLabel: String? = nil) {
+    self.kind = kind
+    self.tool = tool
+    self.parentAgentId = parentAgentId
+    self.parentLabel = parentLabel
+  }
+
   enum CodingKeys: String, CodingKey {
     case kind, tool
     case parentAgentId = "parent_agent_id"

@@ -104,6 +104,16 @@ object TranscriptTime {
   fun senderName(message: RemoteMessage, agent: String): String =
     if (message.role == RemoteMessageRole.user) message.author ?: "You" else agent
 
+  /** Someone besides the engineer and the agent wrote here: only then do header lines name senders. */
+  fun hasThirdParty(messages: Iterable<RemoteMessage>): Boolean =
+    messages.any { (it.role == RemoteMessageRole.user && !it.author.isNullOrEmpty()) || isAgentSent(it) }
+
+  /** Another agent's send_agent_message; it names its sender on its own badge. */
+  private fun isAgentSent(message: RemoteMessage): Boolean {
+    val source = message.source ?: return false
+    return source.tool == "send_agent_message" && (!source.parentAgentId.isNullOrEmpty() || !source.parentLabel.isNullOrEmpty())
+  }
+
   fun day(timestamp: Double, zone: ZoneId): LocalDate = Instant.ofEpochMilli(timestamp.toLong()).atZone(zone).toLocalDate()
 
   // Labels

@@ -135,6 +135,27 @@ struct TranscriptTimeTests {
     #expect(TranscriptTime.senderName(reply, agent: "Disk Janitor") == "Disk Janitor")
   }
 
+  @Test("names are hidden with only the engineer and the agent")
+  func namesHidden() {
+    let mine = RemoteMessage(id: "a", role: .user, textBlocks: ["yo"], timestamp: 1)
+    let reply = RemoteMessage(id: "b", role: .assistant, textBlocks: ["hi"], timestamp: 2)
+    let spawn = RemoteMessage(
+      id: "c", role: .system, textBlocks: ["go"],
+      source: RemoteMessageSource(kind: "mcp", tool: "spawn_agent", parentAgentId: "p"), timestamp: 3)
+    #expect(!TranscriptTime.hasThirdParty([mine, reply, spawn]))
+  }
+
+  @Test("names show once a guest or another agent has written")
+  func namesShown() {
+    let reply = RemoteMessage(id: "a", role: .assistant, textBlocks: ["hi"], timestamp: 1)
+    let guest = RemoteMessage(id: "b", role: .user, textBlocks: ["yo"], author: "Sam", timestamp: 2)
+    let agent = RemoteMessage(
+      id: "c", role: .system, textBlocks: ["go"],
+      source: RemoteMessageSource(kind: "mcp", tool: "send_agent_message", parentLabel: "Fix login"), timestamp: 3)
+    #expect(TranscriptTime.hasThirdParty([reply, guest]))
+    #expect(TranscriptTime.hasThirdParty([reply, agent]))
+  }
+
   @Test("the sticky day is the latest one scrolled past, pushed up by the next divider")
   func sticky() {
     let a = TranscriptTime.Day(year: 2026, month: 12, day: 5)

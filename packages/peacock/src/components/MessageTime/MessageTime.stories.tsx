@@ -22,6 +22,11 @@ export const UserHeader: Story = {
   args: { sender: "You", timestamp: at, align: "trailing" },
 };
 
+/** A chat between you and the agent alone: the bubble's side says who, so only the time shows. */
+export const Unnamed: Story = {
+  args: { timestamp: at },
+};
+
 /** A guest's message in a huddle names them. */
 export const GuestHeader: Story = {
   args: { sender: "Sam Rivera", timestamp: at, align: "trailing" },

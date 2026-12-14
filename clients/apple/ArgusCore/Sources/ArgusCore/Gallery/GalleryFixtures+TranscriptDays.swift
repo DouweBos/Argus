@@ -45,4 +45,13 @@ extension GalleryFixtures {
       said("n3", "assistant", day(0, 10, 6), "That's back above where the first sweep started."),
     ]
   }
+
+  static var daysGuestChat: [[String: Any]] {
+    var guest = said("g0", "user", day(0, 10, 20), "Can the sweep skip my Downloads folder?")
+    guest["author"] = "Sam Rivera"
+    return daysChat + [
+      guest,
+      said("g1", "assistant", day(0, 10, 21), "Yes, Sam. Downloads is off the sweep from tonight."),
+    ]
+  }
 }

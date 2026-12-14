@@ -49,13 +49,28 @@ describe("transcript time", () => {
     expect(dividers()).toEqual(["Yesterday", "Today"]);
   });
 
-  it("heads each run with its sender and continues it within 5 minutes", () => {
+  it("heads each run with its time alone between you and the agent", () => {
+    render(<AgentTranscript agentId="a1" agentName="Disk Janitor" messageMenu={false} />);
+    expect(headerOf("asked today")?.textContent).toMatch(/^10:00/);
+    expect(headerOf("first reply")?.textContent).toMatch(/^10:01/);
+    expect(screen.queryAllByText("Disk Janitor")).toHaveLength(0);
+    expect(screen.queryAllByText("You")).toHaveLength(0);
+  });
+
+  it("names each run's sender once a guest has written", () => {
+    const messages = useTranscriptsStore.getState().messagesByAgent.a1 ?? [];
+    useTranscriptsStore.setState({
+      messagesByAgent: {
+        a1: [...messages, { ...msg("guest note", "user", at(14, 10, 20)), author: "Sam" }],
+      },
+    });
     render(<AgentTranscript agentId="a1" agentName="Disk Janitor" messageMenu={false} />);
     expect(headerOf("asked today")?.textContent).toMatch(/^You/);
     expect(headerOf("first reply")?.textContent).toMatch(/^Disk Janitor/);
     // A continuation's only time is the gutter's, not inside a header.
     expect(screen.getAllByText("Disk Janitor")).toHaveLength(3);
     expect(headerOf("late reply")?.textContent).toMatch(/^Disk Janitor/);
+    expect(headerOf("guest note")?.textContent).toMatch(/^Sam/);
   });
 
   it("turns Today into Yesterday at midnight without a reload", () => {

@@ -59,6 +59,8 @@ data class TranscriptClockContext(
   val style: TranscriptTimeStyle = TranscriptTimeStyle.Bubble,
   /** Who a header line names for the agent's messages. */
   val agentName: String = "Agent",
+  /** Header lines name their sender only once someone besides you and the agent has written. */
+  val namesSenders: Boolean = false,
 ) {
   fun dayLabel(day: LocalDate): String = TranscriptTime.label(day, today, locale)
   fun time(timestamp: Double): String = TranscriptTime.time(timestamp, zone, locale, hour24)
@@ -110,19 +112,21 @@ internal fun MessageTime(timestamp: Double, modifier: Modifier = Modifier) {
   }
 }
 
-/** Desktop: the sender then the time above a run's first message, on the message's side. */
+/** Desktop: the sender (with a third party in the chat) then the time above a run's first message, on the message's side. */
 @Composable
-internal fun MessageHeaderLine(sender: String, timestamp: Double?, sending: Boolean, isUser: Boolean) {
+internal fun MessageHeaderLine(sender: String?, timestamp: Double?, sending: Boolean, isUser: Boolean) {
   val theme = ArgusTheme.colors
   Row(
     Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(6.dp, if (isUser) Alignment.End else Alignment.Start),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Text(
-      sender, Modifier.weight(1f, fill = false), color = theme.textSecondary,
-      style = argusFont(12, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
-    )
+    if (sender != null) {
+      Text(
+        sender, Modifier.weight(1f, fill = false), color = theme.textSecondary,
+        style = argusFont(12, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+      )
+    }
     when {
       sending -> SendingLabel()
       timestamp != null -> MessageTime(timestamp)
@@ -136,7 +140,8 @@ internal fun MessageHeaderLine(sender: String, timestamp: Double?, sending: Bool
  */
 @Composable
 internal fun TimedMessageFrame(
-  sender: String,
+  /** Null in a chat between you and the agent alone. */
+  sender: String?,
   timestamp: Double?,
   header: Boolean,
   sending: Boolean,

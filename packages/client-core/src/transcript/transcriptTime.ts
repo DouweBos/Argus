@@ -161,6 +161,21 @@ export function messageSenderName(
   return message.role === "user" ? (message.author ?? "You") : agent;
 }
 
+/** Someone besides the engineer and the agent wrote here: only then do header lines name senders. */
+export function hasThirdParty(messages: readonly RemoteMessage[]): boolean {
+  return messages.some(
+    (m) => (m.role === "user" && !!m.author) || isAgentSent(m),
+  );
+}
+
+/** Another agent's send_agent_message; it names its sender on its own badge. */
+function isAgentSent(m: RemoteMessage): boolean {
+  return (
+    m.source?.tool === "send_agent_message" &&
+    !!(m.source.parent_agent_id || m.source.parent_label)
+  );
+}
+
 /** A message's part in the timeline. */
 export function timelineItemOf(message: RemoteMessage): TimelineItem {
   if (

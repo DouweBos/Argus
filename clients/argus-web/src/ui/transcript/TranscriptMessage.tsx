@@ -188,6 +188,8 @@ interface TranscriptMessageProps {
   header?: boolean;
   /** What a header calls the agent: its runner, the teammate, or the Assistant. */
   agentName?: string;
+  /** Headers name their sender only once someone besides you and the agent has written. */
+  namesSenders?: boolean;
 }
 
 export const TranscriptMessage = memo(function TranscriptMessage({
@@ -199,6 +201,7 @@ export const TranscriptMessage = memo(function TranscriptMessage({
   edit,
   header,
   agentName = "Agent",
+  namesSenders = false,
 }: TranscriptMessageProps) {
   const prompts = usePromptsStore((s) => s.prompts);
   const answered = usePromptsStore((s) => s.answered);
@@ -323,7 +326,9 @@ export const TranscriptMessage = memo(function TranscriptMessage({
         header ? (
           <MessageHeader
             align={msg.role === "user" ? "trailing" : "leading"}
-            sender={messageSenderName(msg, agentName)}
+            sender={
+              namesSenders ? messageSenderName(msg, agentName) : undefined
+            }
             timestamp={isOptimisticMessage(msg.id) ? undefined : msg.timestamp}
           />
         ) : undefined

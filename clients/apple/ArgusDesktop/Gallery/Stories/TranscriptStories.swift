@@ -30,6 +30,13 @@
           AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
             .environment(viewer)
         },
+        // A guest has written: every header line names its sender.
+        GalleryStory(
+          "transcript/days-guest", size: CGSize(width: 960, height: 820), fixtures: GalleryFixtures.transcript(.daysGuest)
+        ) {
+          AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+            .environment(viewer)
+        },
         // Landed at the bottom of a short window: yesterday's label pinned at the top.
         GalleryStory(
           "transcript/days-sticky", size: CGSize(width: 960, height: 640), fixtures: GalleryFixtures.transcript(.days)

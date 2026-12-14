@@ -23,8 +23,8 @@ export function MessageTime({ timestamp, className }: MessageTimeProps) {
 }
 
 export interface MessageHeaderProps {
-  /** "You", a guest's name, or the agent's. */
-  sender: string;
+  /** "You", a guest's name, or the agent's; absent in a chat between you and the agent alone. */
+  sender?: string;
   /** Absent while the message is still sending. */
   timestamp?: number;
   /** User bubbles sit at the trailing edge, so their header does too. */
@@ -32,7 +32,7 @@ export interface MessageHeaderProps {
   className?: string;
 }
 
-/** The line above the first message of a run: who sent it, then when. */
+/** The line above the first message of a run: who sent it (when named), then when. */
 export function MessageHeader({
   sender,
   timestamp,
@@ -49,7 +49,7 @@ export function MessageHeader({
         .filter(Boolean)
         .join(" ")}
     >
-      <span className={styles.sender}>{sender}</span>
+      {sender && <span className={styles.sender}>{sender}</span>}
       {timestamp == null ? (
         <span className={styles.time}>Sending</span>
       ) : (

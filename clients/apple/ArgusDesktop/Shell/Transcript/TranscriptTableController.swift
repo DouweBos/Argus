@@ -47,6 +47,8 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
   private(set) var senderName = "Agent"
   /// Which messages start a day or a run, by message id.
   var marks: [String: TranscriptTime.Mark] = [:]
+  /// Header lines name their sender only once someone besides you and the agent has written.
+  var namesSenders = false
   var decorHeights: [String: CGFloat] = [:]
   let decorSizer = NSHostingController(rootView: AnyView(EmptyView()))
   let sticky = StickyDay()
@@ -261,6 +263,7 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
     follow.atBottom = true
     messageOrder = nil
     marks = [:]
+    namesSenders = false
     sticky.label = nil
     selection.clear()
     if table.numberOfRows > 0 { instantly { table.reloadData() } }

@@ -13,6 +13,7 @@ import {
 } from "react";
 import {
   type TimelineMark,
+  hasThirdParty,
   timelineItemOf,
   transcriptTimeline,
 } from "@argus/client-core";
@@ -139,6 +140,10 @@ export function AgentTranscript({
     return extra?.length ? interleaveByTime(own, extra, !olderUnloaded) : own;
   }, [serverMessages, optimistic, extra, olderUnloaded]);
   const extraIds = useMemo(() => new Set(extra?.map((m) => m.id)), [extra]);
+  const namesSenders = useMemo(
+    () => (messages ? hasThirdParty(messages) : false),
+    [messages],
+  );
   // Slotted-in threads and posts draw their own author and time: dividers to the timeline.
   const timelineItem = useCallback(
     (msg: RemoteMessage) =>
@@ -187,6 +192,7 @@ export function AgentTranscript({
       header={mark?.header}
       imageSrc={imageSrc}
       live
+      namesSenders={namesSenders}
       menu={menu}
       msg={msg}
     />
@@ -251,6 +257,7 @@ export function AgentTranscript({
       <DraftReply
         agentId={agentId}
         agentName={sender}
+        namesSenders={namesSenders}
         timeline={timelineEnd}
         onGrow={pinToBottom}
       />

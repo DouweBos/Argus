@@ -98,7 +98,8 @@ private fun TimedMessage(message: RemoteMessage, header: Boolean, modifier: Modi
   }
   val isUser = message.role == RemoteMessageRole.user
   val sending = HostStore.isOptimistic(message.id)
-  val sender = TranscriptTime.senderName(message, LocalTranscriptClock.current.agentName)
+  val clock = LocalTranscriptClock.current
+  val sender = if (clock.namesSenders) TranscriptTime.senderName(message, clock.agentName) else null
   TimedMessageFrame(sender, message.timestamp, header, sending, isUser, modifier.fillMaxWidth()) {
     // "Sending" goes in the header line when there is one, under the bubble otherwise.
     ChatMessage(message, Modifier, showTime = false, showSending = sending && !(header && message.timestamp != null))

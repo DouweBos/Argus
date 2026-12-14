@@ -55,6 +55,8 @@ extension GalleryFixtures {
     /// A teammate's chat over a year: day dividers, and runs of replies close together;
     /// see `GalleryFixtures+TranscriptDays`.
     case days
+    /// The same chat once a guest has written in it: the desktop's header lines name their senders.
+    case daysGuest
   }
 
   /// Every reply the agent screen asks for, in `state`. The agent runs as `account`;
@@ -134,7 +136,7 @@ extension GalleryFixtures {
     let status: String =
       switch state {
       case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport, .woke, .assistant,
-        .replied, .references, .days:
+        .replied, .references, .days, .daysGuest:
         "idle"
       case .working, .subagents, .streaming, .thinking: "running"
       case .permission, .question, .secret, .plan: "requires_action"
@@ -220,6 +222,7 @@ extension GalleryFixtures {
     case .replied: return replied
     case .references: return referenceChat
     case .days: return daysChat
+    case .daysGuest: return daysGuestChat
     }
   }
 

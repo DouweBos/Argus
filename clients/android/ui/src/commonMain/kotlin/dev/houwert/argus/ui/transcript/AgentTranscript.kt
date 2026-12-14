@@ -267,7 +267,9 @@ private fun TranscriptList(
 
   // Days and runs; the desktop counts the reply being written as a message from when it started.
   val env = transcriptEnvironment
-  val clock = LocalTranscriptClock.current
+  val namesSenders = remember(shownMessages) { TranscriptTime.hasThirdParty(shownMessages) }
+  val outerClock = LocalTranscriptClock.current
+  val clock = remember(outerClock, namesSenders) { outerClock.copy(namesSenders = namesSenders) }
   val framed = clock.style == TranscriptTimeStyle.Header
   val streamStart = remember(streaming) { if (streaming) System.currentTimeMillis().toDouble() else null }
   val days = remember(simple, rows, simpleRows, env, clock.zone, framed, streamStart) {
@@ -286,7 +288,7 @@ private fun TranscriptList(
   val atBottom by remember { derivedStateOf { list.firstVisibleItemIndex == 0 || (list.firstVisibleItemIndex == 1 && list.firstVisibleItemScrollOffset < slack) } }
   val overflows by remember { derivedStateOf { list.canScrollForward || list.canScrollBackward } }
 
-  CompositionLocalProvider(LocalPending provides pending) {
+  CompositionLocalProvider(LocalPending provides pending, LocalTranscriptClock provides clock) {
     Box(modifier.fillMaxSize().clipToBounds().onGloballyPositioned { dividerTops.containerTop = it.positionInRoot().y }) {
       LazyColumn(
         Modifier.fillMaxSize(),
@@ -321,7 +323,7 @@ private fun TranscriptList(
         if (streaming) item(STREAMING_KEY) {
           if (framed) {
             DatedRow(days.divider(STREAMING_KEY), dividerTops, column) {
-              TimedMessageFrame(clock.agentName, streamStart, days.header(STREAMING_KEY), false, false, outer) {
+              TimedMessageFrame(clock.agentName.takeIf { clock.namesSenders }, streamStart, days.header(STREAMING_KEY), false, false, outer) {
                 StreamingReplyRow(host, agentKey, Modifier)
               }
             }
