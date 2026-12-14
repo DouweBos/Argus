@@ -182,7 +182,13 @@ describe("listSessions — while a worktree is being checked out", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.mocked(git).mockImplementation(async () => "");
-    fs.rmSync(home, { recursive: true, force: true });
+    // Windows holds the session's files open briefly after its background setup settles.
+    fs.rmSync(home, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 100,
+    });
   });
 
   it("does not adopt the half-created worktree as a second session", async () => {
@@ -237,7 +243,13 @@ describe("createSession — on a branch that already exists", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.mocked(git).mockImplementation(async () => "");
-    fs.rmSync(home, { recursive: true, force: true });
+    // Windows holds the session's files open briefly after its background setup settles.
+    fs.rmSync(home, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 100,
+    });
   });
 
   it("marks the branch as not its own, across a restart", async () => {
@@ -368,7 +380,13 @@ describe("listSessions — a worktree made outside Argus", () => {
     vi.unstubAllEnvs();
     vi.mocked(git).mockImplementation(async () => "");
     argusConfig.commands = [];
-    fs.rmSync(home, { recursive: true, force: true });
+    // Windows holds the session's files open briefly after its background setup settles.
+    fs.rmSync(home, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 100,
+    });
   });
 
   it("names it from its branch, like a new session", async () => {
