@@ -1,5 +1,18 @@
 # argus
 
+## 0.95.0
+
+### Minor Changes
+
+- dc3184d: Agents now link the agents, sessions, pull requests, issues and proposals they mention, with a live card under the message.
+- f44d555: Sessions that need you stay in their project in the sidebar as well as under Needs you, with a Projects divider below that section.
+
+### Patch Changes
+
+- 3f5aeec: Teammates now see the proposals and sessions in a duty report they tell you about, so they can name them instead of just counting them.
+- 0a23242: A long plan waiting for approval now scrolls in place in the transcript, without opening it full screen.
+- 2796cfc: Opening a scratch pad now clears it from Needs you instead of leaving it there.
+
 ## 0.94.0
 
 ### Minor Changes
