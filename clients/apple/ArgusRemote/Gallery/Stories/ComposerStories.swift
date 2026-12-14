@@ -22,7 +22,7 @@
       return tools.map { id, tool, edits, showsMarks in
         GalleryStory(id, chrome: false) {
           if let image = ImageEditorFixtures.edited(edits) {
-            PhoneImageEditor(image: image, tool: tool, showsMarks: showsMarks) { _ in }
+            EditorStory(image: image, tool: tool, showsMarks: showsMarks)
           }
         }
       } + [
@@ -31,10 +31,26 @@
             ImageEdits(marks: [ImageMark(kind: .pin, x: 0.5, y: 0.4, note: "The cards flicker white for a frame here")]),
             source: VideoFrame.label(name: "simulator-recording.mp4", seconds: 7.3))
           {
-            PhoneImageEditor(image: frame, showsMarks: true) { _ in }
+            EditorStory(image: frame, tool: .pin, showsMarks: true)
           }
         }
       ]
+    }
+
+    /// The iPad's sheet in a regular-width window, the iPhone's full-screen editor otherwise.
+    private struct EditorStory: View {
+      @Environment(\.horizontalSizeClass) private var sizeClass
+      let image: PendingImage
+      let tool: ImageEditorModel.Tool
+      let showsMarks: Bool
+
+      var body: some View {
+        if sizeClass == .regular {
+          ImageEditorSheet(image: image, tool: tool) { _ in }
+        } else {
+          PhoneImageEditor(image: image, tool: tool, showsMarks: showsMarks) { _ in }
+        }
+      }
     }
 
     private static var editedImages: [PendingImage] {

@@ -12,8 +12,6 @@
     @State private var model: ImageEditorModel
     @State private var picture: ImageEditorPicture
     @State private var showsMarks: Bool
-    @State private var zoom: CGFloat = 1
-    @State private var pan: CGSize = .zero
     @FocusState private var focused: UUID?
 
     public init(
@@ -56,24 +54,14 @@
         guard id != nil else { return }
         showsMarks = true
       }
-      .onChange(of: model.tool) { _, _ in resetZoom() }
     }
 
     private var canvas: some View {
-      GeometryReader { geometry in
-        ImageEditorCanvas(
-          model: model, image: picture.rotated, naturalSize: picture.naturalSize(rotation: model.edits.rotation),
-          focused: focused, zoom: zoom, pan: pan
-        )
-        .gesture(
-          PinchPanGesture(center: CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)) { phase in
-            pinched(phase)
-          })
-      }
-      .padding(12)
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(theme.bgTertiary)
-      .clipped()
+      ZoomingImageEditorCanvas(model: model, picture: picture, focused: focused)
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(theme.bgTertiary)
+        .clipped()
     }
 
     /// The hint or the cut-marks warning, then rotate, undo, redo and Clear All; the aspect menu in Crop.
@@ -186,73 +174,6 @@
       .buttonStyle(.argusPlain)
       .foregroundStyle(theme.text)
       .accessibilityLabel(label)
-    }
-
-    // MARK: Zoom
-
-    @State private var pinchStart: (zoom: CGFloat, pan: CGSize, centroid: CGPoint)?
-
-    private func pinched(_ phase: PinchPanGesture.Phase) {
-      switch phase {
-      case .began(let centroid):
-        model.cancelDrag()
-        pinchStart = (zoom, pan, centroid)
-      case .changed(let scale, let centroid, let center):
-        guard let start = pinchStart else { return }
-        let next = min(max(start.zoom * scale, 1), 8)
-        // The point under the fingers at the start stays under them.
-        let local = CGPoint(
-          x: (start.centroid.x - center.x - start.pan.width) / start.zoom,
-          y: (start.centroid.y - center.y - start.pan.height) / start.zoom)
-        zoom = next
-        pan = CGSize(width: centroid.x - center.x - next * local.x, height: centroid.y - center.y - next * local.y)
-      case .ended:
-        pinchStart = nil
-        if zoom <= 1.01 { withAnimation(.easeOut(duration: 0.2)) { resetZoom() } }
-      }
-    }
-
-    private func resetZoom() {
-      zoom = 1
-      pan = .zero
-    }
-  }
-
-  /// A two-finger pinch that also pans by the fingers' centre, alongside the canvas's one-finger drag.
-  struct PinchPanGesture: UIGestureRecognizerRepresentable {
-    enum Phase {
-      case began(CGPoint)
-      case changed(scale: CGFloat, centroid: CGPoint, center: CGPoint)
-      case ended
-    }
-
-    let center: CGPoint
-    let action: (Phase) -> Void
-
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
-
-    func makeUIGestureRecognizer(context: Context) -> UIPinchGestureRecognizer {
-      let recognizer = UIPinchGestureRecognizer()
-      recognizer.delegate = context.coordinator
-      return recognizer
-    }
-
-    func handleUIGestureRecognizerAction(_ recognizer: UIPinchGestureRecognizer, context: Context) {
-      let centroid = context.converter.localLocation
-      switch recognizer.state {
-      case .began: action(.began(centroid))
-      case .changed:
-        guard recognizer.numberOfTouches >= 2 else { return }
-        action(.changed(scale: recognizer.scale, centroid: centroid, center: center))
-      default: action(.ended)
-      }
-    }
-
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-      func gestureRecognizer(
-        _ gestureRecognizer: UIGestureRecognizer,
-        shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
-      ) -> Bool { true }
     }
   }
 

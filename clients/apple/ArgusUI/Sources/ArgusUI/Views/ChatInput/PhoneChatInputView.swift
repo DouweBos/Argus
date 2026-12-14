@@ -237,13 +237,11 @@
         images: composer.images, files: composer.files, onRemoveImage: composer.removeImage,
         onRemoveFile: composer.removeFile, onEditImage: { editingImage = $0 }
       )
-      .fullScreenCover(
+      .imageEditor(
         item: Binding(
           get: { editingImage.flatMap { id in composer.images.first { $0.id == id } } },
           set: { editingImage = $0?.id })
-      ) { image in
-        PhoneImageEditor(image: image) { composer.setEdits($0, forImage: image.id) }
-      }
+      ) { composer.setEdits($0, forImage: $1) }
     }
 
     /// "Message" while empty; otherwise a command's argument hint or the rest of a follow-up, as ghost text.
