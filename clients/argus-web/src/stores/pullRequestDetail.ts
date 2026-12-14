@@ -6,6 +6,8 @@
  */
 
 import type {
+  RemotePullRequestDetail,
+  RemotePullRequestReviewComment,
   RemoteReviewGuideState,
   RemoteViewedFile,
 } from "@argus/remote-protocol";
@@ -19,6 +21,7 @@ import { RemoteError, type Transport } from "@argus/remote-client";
 import { request } from "../lib/request";
 import { capture } from "../telemetry/telemetry";
 import { currentTransport } from "./connection";
+import { useProjectsStore } from "./projects";
 import { usePullRequestsStore } from "./pullRequests";
 
 function transport(): Transport {
@@ -206,4 +209,104 @@ export async function generatePullRequestGuide(
   } catch (err) {
     fail(err);
   }
+}
+
+/** A read-only agent's answer to a question about one stop of the guide. */
+export async function askAboutGuideStop(
+  repo: string,
+  number: number,
+  headSha: string | null,
+  stopId: string,
+  question: string,
+): Promise<string> {
+  try {
+    const { answer } = await request(transport(), "review_guides.ask", {
+      repo,
+      number,
+      stop_id: stopId,
+      question,
+      ...(headSha ? { head_sha: headSha } : {}),
+    });
+
+    return answer;
+  } catch (err) {
+    fail(err);
+  }
+}
+
+/** The drafted line comments and a verdict, posted as one review. */
+export async function postPullRequestReview(
+  repo: string,
+  number: number,
+  event: "APPROVE" | "COMMENT" | "REQUEST_CHANGES",
+  body: string,
+  comments: RemotePullRequestReviewComment[],
+): Promise<void> {
+  try {
+    const { accepted } = await request(
+      transport(),
+      "github.review_pull_request",
+      { repo, number, event, body, comments },
+    );
+    if (!accepted) {
+      throw new Error("GitHub didn't take the review.");
+    }
+  } catch (err) {
+    fail(err);
+  }
+  reload(repo, number);
+}
+
+/** The head branch's session, made when there's none; null without a project. */
+export async function sessionOnHead(
+  detail: RemotePullRequestDetail,
+): Promise<string | null> {
+  const root = detail.repo_root;
+  if (!root) {
+    return null;
+  }
+  const projects = useProjectsStore.getState();
+  const existing = projects.sessionsByRepo[root]?.find(
+    (s) => s.kind !== "project_root" && s.branch === detail.head_ref,
+  );
+  if (existing) {
+    return existing.id;
+  }
+  try {
+    const session = await projects.createSession({
+      repoRoot: root,
+      branch: detail.head_ref,
+      description: `PR #${detail.number}: ${detail.title}\n\n${detail.url}`,
+      useExistingBranch: true,
+      baseBranch: detail.base_ref,
+    });
+    await projects.loadSessions(root).catch(() => {});
+
+    return session.id;
+  } catch (err) {
+    throw new Error(describeError(err));
+  }
+}
+
+/** Replaces the description; the failure is worded for the editor, which stays open. */
+export async function editPullRequestBody(
+  repo: string,
+  number: number,
+  body: string,
+): Promise<void> {
+  try {
+    const { accepted } = await request(
+      transport(),
+      "github.edit_pull_request_body",
+      { repo, number, body },
+    );
+    if (!accepted) {
+      throw new Error("the host didn't take it");
+    }
+  } catch (err) {
+    throw new Error(
+      `Couldn't save the description — ${explainPullRequestError(describeError(err))}`,
+    );
+  }
+  reload(repo, number);
 }

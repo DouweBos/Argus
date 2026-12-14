@@ -536,3 +536,11 @@ export function sizeBarSegments(
 
   return { added, removed: filled - added };
 }
+
+/** Edit on the description: its author or a maintainer, from a client that controls the host. */
+export function offersEdit(
+  pr: { viewer_can_edit: boolean },
+  hasControl: boolean,
+): boolean {
+  return pr.viewer_can_edit && hasControl;
+}

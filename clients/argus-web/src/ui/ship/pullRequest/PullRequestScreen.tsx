@@ -11,67 +11,45 @@ import type {
 import { useCallback, useEffect, useState } from "react";
 import {
   checksSummary,
-  codeHostName,
-  describeError,
   parseEntityLink,
-  parsePrMergeStrategy,
   PR_MERGE_STRATEGIES,
-  PR_MERGE_STRATEGY_KEY,
-  type PrMergeStrategy,
   prMergeStrategyLabel,
-  prStateLabel,
   pullRequestWindowTitle,
   quoteReply,
-  relativeTime,
-  sizeBarSegments,
-  type VerdictAction,
 } from "@argus/client-core";
 import {
   Banner,
-  Button,
   ConfirmDialog,
   EmptyState,
   Icons,
   MergeSplitButton,
   PullRequestTabs,
-  PullRequestTitleHeader,
   Spinner,
 } from "@argus/peacock";
 import { appNavigate } from "../../../routing/router";
 import { screenFromPath } from "../../../routing/screens";
 import { useConnectionStore } from "../../../stores/connection";
 import {
-  closePullRequest,
-  deletePullRequestBranch,
-  markPullRequestReady,
   markPullRequestVisited,
-  reopenPullRequest,
-  resolvePullRequestConflicts,
   togglePullRequestReaction,
 } from "../../../stores/pullRequestDetail";
 import { pullRequestKey, usePullRequestsStore } from "../../../stores/pullRequests";
 import { capture } from "../../../telemetry/telemetry";
 import { useLiveRefresh } from "../../useLiveRefresh";
-import { type PrConfirm, confirmCopy } from "./confirmations";
-import { editDescriptionAction } from "./editDescription";
+import { confirmCopy } from "./confirmations";
+import { useDescriptionEditor } from "./editDescription";
 import { PrGuideTab } from "./PrGuideTab";
+import { PrHeader } from "./PrHeader";
 import { PrOverviewTab } from "./PrOverviewTab";
 import { PrChecksTab, PrCommitsTab, PrFilesTab } from "./PrTabs";
 import { copyText } from "./prParts";
 import styles from "./PullRequestDetail.module.css";
+import { usePullRequestActions } from "./usePullRequestActions";
 
 type Tab = "checks" | "commits" | "files" | "guide" | "overview";
 
 function openUrl(url: string): void {
   window.open(url, "_blank", "noopener,noreferrer");
-}
-
-function rememberedStrategy(): PrMergeStrategy {
-  try {
-    return parsePrMergeStrategy(localStorage.getItem(PR_MERGE_STRATEGY_KEY));
-  } catch {
-    return "squash";
-  }
 }
 
 /** Another PR or an issue: in Argus when it has a screen, on the code host otherwise. */
@@ -105,10 +83,28 @@ export function PullRequestScreen({
   const tab: Tab = guide ? "guide" : localTab;
   const [lastVisit, setLastVisit] = useState<string | null | undefined>();
   const [draft, setDraft] = useState("");
-  const [strategy, setStrategy] = useState<PrMergeStrategy>(rememberedStrategy);
-  const [confirming, setConfirming] = useState<PrConfirm | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const pickTab = (next: Tab) => {
+    capture("web_pull_request_tab_opened", { tab: next });
+    if (next === "guide") {
+      appNavigate({ name: "pullRequest", owner, repo, number, guide: true });
+
+      return;
+    }
+    setLocalTab(next);
+    if (guide) {
+      appNavigate({ name: "pullRequest", owner, repo, number });
+    }
+  };
+  const actions = usePullRequestActions(
+    slug,
+    number,
+    () => pickTab("checks"),
+    () => setDraft(""),
+  );
+  const { busy, confirming, setConfirming } = actions;
+  const description = useDescriptionEditor(detail, hasControl, () =>
+    setConfirming({ kind: "description" }),
+  );
 
   const refresh = useCallback(() => {
     void usePullRequestsStore
@@ -152,124 +148,15 @@ export function PullRequestScreen({
 
   const open = !detail.merged && detail.state === "OPEN";
   const summary = checksSummary(detail.checks);
-  const host = codeHostName(detail.url);
-
-  const run = async (write: () => Promise<unknown>) => {
-    setBusy(true);
-    setActionError(null);
-    try {
-      await write();
-    } catch (err) {
-      setActionError(describeError(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const pickTab = (next: Tab) => {
-    capture("web_pull_request_tab_opened", { tab: next });
-    if (next === "guide") {
-      appNavigate({ name: "pullRequest", owner, repo, number, guide: true });
-
-      return;
-    }
-    setLocalTab(next);
-    if (guide) {
-      appNavigate({ name: "pullRequest", owner, repo, number });
-    }
-  };
-
-  const onVerdict = (action: VerdictAction) => {
-    switch (action) {
-      case "merge":
-        setConfirming({ kind: "merge", strategy });
-        break;
-      case "view_checks":
-        pickTab("checks");
-        break;
-      case "ready_for_review":
-        setConfirming({ kind: "ready" });
-        break;
-      case "delete_branch":
-        setConfirming({ kind: "delete_branch" });
-        break;
-      case "reopen":
-        setConfirming({ kind: "reopen" });
-        break;
-      case "resolve_in_session":
-        void run(async () => {
-          const sessionId = await resolvePullRequestConflicts(slug, number);
-          appNavigate({ name: "session", sessionId });
-        });
-        break;
-    }
-  };
-
-  const perform = async (c: PrConfirm) => {
-    switch (c.kind) {
-      case "comment":
-        await usePullRequestsStore.getState().comment(slug, number, c.body);
-        setDraft("");
-        return;
-      case "merge":
-        await usePullRequestsStore.getState().merge(slug, number, c.strategy);
-        return;
-      case "ready":
-        return markPullRequestReady(slug, number);
-      case "reopen":
-        return reopenPullRequest(slug, number);
-      case "close":
-        return closePullRequest(slug, number);
-      case "delete_branch":
-        return deletePullRequestBranch(slug, number);
-    }
-  };
-
-  const pickStrategy = (next: PrMergeStrategy) => {
-    setStrategy(next);
-    try {
-      localStorage.setItem(PR_MERGE_STRATEGY_KEY, next);
-    } catch {
-      // Private mode: remembered for this screen only.
-    }
-  };
 
   const copy = confirming ? confirmCopy(confirming, detail) : null;
-  // Resolving needs the repo on the computer to start a session in.
-  const canResolve = !!detail.repo_root;
 
   return (
     <div className={styles.screen}>
-      <PullRequestTitleHeader
-        state={prStateLabel({
-          merged: detail.merged,
-          state: detail.state,
-          isDraft: detail.is_draft,
-        })}
-        title={detail.title}
-        author={detail.author}
-        avatarUrl={detail.author_avatar_url}
-        headRef={detail.head_ref}
-        baseRef={detail.base_ref}
-        opened={detail.created_at ? relativeTime(detail.created_at) : null}
-        additions={detail.additions}
-        deletions={detail.deletions}
-        size={sizeBarSegments(detail.additions, detail.deletions)}
-        actions={
-          <Button
-            variant="ghost"
-            size="sm"
-            title={`Open on ${host}`}
-            aria-label={`Open on ${host}`}
-            onClick={() => openUrl(detail.url)}
-          >
-            <Icons.WebIcon size={14} />
-          </Button>
-        }
-      />
-      {actionError && (
-        <Banner tone="error" onDismiss={() => setActionError(null)}>
-          {actionError}
+      <PrHeader detail={detail} />
+      {actions.actionError && (
+        <Banner tone="error" onDismiss={actions.clearError}>
+          {actions.actionError}
         </Banner>
       )}
       {error && <Banner tone="warning">{error}</Banner>}
@@ -300,30 +187,24 @@ export function PullRequestScreen({
           draft={draft}
           onDraftChange={setDraft}
           onPost={() => setConfirming({ kind: "comment", body: draft.trim() })}
-          onVerdict={(action) =>
-            action !== "resolve_in_session" || canResolve
-              ? onVerdict(action)
-              : setActionError(
-                  "Resolving needs this repository open as a project on the computer.",
-                )
-          }
+          onVerdict={(action) => actions.onVerdict(action, detail)}
           mergeAction={
             open && hasControl ? (
               <MergeSplitButton
-                strategy={strategy}
+                strategy={actions.strategy}
                 options={PR_MERGE_STRATEGIES.map((s) => ({
                   value: s,
                   label: prMergeStrategyLabel(s),
                 }))}
-                onStrategyChange={pickStrategy}
-                onMerge={() => onVerdict("merge")}
+                onStrategyChange={actions.pickStrategy}
+                onMerge={() => actions.onVerdict("merge", detail)}
                 merging={busy}
               />
             ) : undefined
           }
           onOpenChecks={() => pickTab("checks")}
           onReact={(subjectId, content, reacted) =>
-            void run(() =>
+            void actions.run(() =>
               togglePullRequestReaction(slug, number, subjectId, content, reacted),
             )
           }
@@ -338,13 +219,18 @@ export function PullRequestScreen({
             copyText(detail.head_ref);
             capture("web_pull_request_overview_used", { action: "copy_branch" });
           }}
+          onCheckOut={
+            hasControl && open && detail.repo_root
+              ? () => actions.checkOut(detail)
+              : undefined
+          }
           onMarkReady={
             hasControl && open && detail.is_draft
               ? () => setConfirming({ kind: "ready" })
               : undefined
           }
           onClose={hasControl && open ? () => setConfirming({ kind: "close" }) : undefined}
-          descriptionAction={editDescriptionAction(detail, hasControl)}
+          description={description}
         />
       )}
       {tab === "guide" && (
@@ -374,9 +260,12 @@ export function PullRequestScreen({
           destructive={copy.destructive}
           onCancel={() => setConfirming(null)}
           onConfirm={() => {
-            const c = confirming;
-            setConfirming(null);
-            void run(() => perform(c));
+            if (confirming.kind === "description") {
+              setConfirming(null);
+              description.save();
+            } else {
+              actions.confirm();
+            }
           }}
         >
           {copy.body}

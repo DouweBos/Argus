@@ -40,6 +40,7 @@ import { capture } from "../../../telemetry/telemetry";
 import { PR_NEW_ANCHOR, PrTimeline } from "./PrTimeline";
 import { PrSidebar, type PrSidebarActions, PrSidebarChips } from "./PrSidebar";
 import { PrReactions, renderPrMarkdown } from "./prParts";
+import type { DescriptionEditor } from "./editDescription";
 import styles from "./PullRequestDetail.module.css";
 
 const COMMENTS_ANCHOR = "pr-comments";
@@ -66,12 +67,13 @@ export interface PrOverviewProps {
   onOpenPullRequest: (link: RemotePullRequestLink) => void;
   onOpenIssue: (issue: RemotePullRequestLinkedIssue) => void;
   onCopyBranch: () => void;
+  onCheckOut?: () => void;
   onMarkReady?: () => void;
   onClose?: () => void;
   /** Merge with the remembered strategy, for the Ready verdict. */
   mergeAction?: ReactNode;
-  /** The description's Edit, once the host can edit a body. */
-  descriptionAction?: ReactNode;
+  /** The description's Edit, and its editor while editing. */
+  description: DescriptionEditor;
 }
 
 function describedBy(detail: RemotePullRequestDetail): string {
@@ -114,6 +116,7 @@ export function PrOverviewTab(props: PrOverviewProps) {
     openPullRequest: props.onOpenPullRequest,
     openIssue: props.onOpenIssue,
     copyBranch: props.onCopyBranch,
+    checkOut: props.onCheckOut,
     markReady: props.onMarkReady,
     close: props.onClose,
   };
@@ -176,10 +179,10 @@ export function PrOverviewTab(props: PrOverviewProps) {
           actions={sidebarActions}
         />
       </PullRequestNarrowOnly>
-      {detail.body.trim() ? (
+      {props.description.editor || detail.body.trim() ? (
         <PullRequestDescriptionCard
           meta={describedBy(detail)}
-          trailing={props.descriptionAction}
+          trailing={props.description.action}
           footer={
             <PrReactions
               reactions={detail.reactions}
@@ -192,19 +195,20 @@ export function PrOverviewTab(props: PrOverviewProps) {
             />
           }
         >
-          {detail.body_blocks.length > 0 ? (
+          {props.description.editor ??
+            (detail.body_blocks.length > 0 ? (
             <PullRequestTextBlocks
               blocks={detail.body_blocks}
               renderMarkdown={renderPrMarkdown}
             />
-          ) : (
-            renderPrMarkdown(detail.body)
-          )}
+            ) : (
+              renderPrMarkdown(detail.body)
+            ))}
         </PullRequestDescriptionCard>
       ) : (
         <div className={styles.emptyDescription}>
           <PullRequestEmptyLine>No description provided.</PullRequestEmptyLine>
-          {props.descriptionAction}
+          {props.description.action}
         </div>
       )}
       <div id={COMMENTS_ANCHOR} className={styles.commentsHeader}>

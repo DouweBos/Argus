@@ -74,6 +74,7 @@ export * from "./git/landWork";
 export * from "./pullRequests/bucket";
 export * from "./pullRequests/labels";
 export * from "./pullRequests/prOverview";
+export * from "./pullRequests/reviewGuide";
 export * from "./imageEdits/imageEdits";
 export * from "./imageEdits/cropGeometry";
 export * from "./imageEdits/editHistory";

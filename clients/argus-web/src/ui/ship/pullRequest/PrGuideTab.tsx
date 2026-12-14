@@ -5,22 +5,24 @@
  */
 
 import type { RemoteReviewGuideState } from "@argus/remote-protocol";
-import { useCallback, useEffect, useState } from "react";
-import { describeError } from "@argus/client-core";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { describeError, type ReviewDraft } from "@argus/client-core";
 import {
   Banner,
   Button,
   Card,
-  Chip,
   EmptyState,
   Icons,
-  PullRequestChipRow,
+  parseDiff,
+  PullRequestReviewBar,
   Spinner,
 } from "@argus/peacock";
 import {
   generatePullRequestGuide,
   pullRequestGuide,
 } from "../../../stores/pullRequestDetail";
+import { type DraftAt, PrGuideStop } from "./PrGuideStop";
+import { PrReviewDialog } from "./PrReviewDialog";
 import { renderPrMarkdown } from "./prParts";
 import styles from "./PullRequestDetail.module.css";
 
@@ -39,6 +41,12 @@ export function PrGuideTab({
 }) {
   const [state, setState] = useState<RemoteReviewGuideState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<ReviewDraft[]>([]);
+  const [composing, setComposing] = useState<DraftAt | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const [posted, setPosted] = useState(false);
+  const patch = state?.patch ?? null;
+  const files = useMemo(() => (patch ? parseDiff(patch) : []), [patch]);
 
   const read = useCallback(() => {
     pullRequestGuide(repo, number, headSha)
@@ -126,42 +134,51 @@ export function PrGuideTab({
         </Banner>
       )}
       <Card>{renderPrMarkdown(guide.overview)}</Card>
+      {posted && <Banner tone="success">Review posted.</Banner>}
       {stops.map((stop, i) => (
-        <Card key={stop.id}>
-          <div className={styles.stopHead}>
-            <strong>
-              {i + 1}. {stop.title}
-            </strong>
-            {stop.mechanical && <Chip muted>Skim</Chip>}
-          </div>
-          {renderPrMarkdown(stop.summary)}
-          {stop.look_closely.length > 0 && (
-            <ul className={styles.flags}>
-              {stop.look_closely.map((flag, j) => (
-                <li key={j}>
-                  <Icons.EyeIcon size={12} />
-                  <span>
-                    {flag.path && (
-                      <code>
-                        {flag.path}
-                        {flag.line != null ? `:${flag.line}` : ""}
-                      </code>
-                    )}{" "}
-                    {flag.note}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <PullRequestChipRow>
-            {stop.paths.map((path) => (
-              <Chip key={path} mono muted>
-                {path}
-              </Chip>
-            ))}
-          </PullRequestChipRow>
-        </Card>
+        <PrGuideStop
+          key={stop.id}
+          index={i + 1}
+          stop={stop}
+          files={files}
+          target={{ repo, number, headSha }}
+          drafts={drafts}
+          composing={composing}
+          onCompose={setComposing}
+          onAdd={(at, body) => {
+            setDrafts((d) => [
+              ...d,
+              { ...at, id: crypto.randomUUID(), end: at.start, body },
+            ]);
+            setComposing(null);
+            setPosted(false);
+          }}
+          onRemove={(id) => setDrafts((d) => d.filter((x) => x.id !== id))}
+          hasControl={hasControl}
+          onError={setError}
+        />
       ))}
+      {hasControl && (
+        <PullRequestReviewBar
+          comments={drafts.length}
+          files={new Set(drafts.map((d) => d.path)).size}
+          onDiscard={() => setDrafts([])}
+          onFinish={() => setFinishing(true)}
+        />
+      )}
+      {finishing && (
+        <PrReviewDialog
+          repo={repo}
+          number={number}
+          drafts={drafts}
+          onClose={() => setFinishing(false)}
+          onPosted={() => {
+            setFinishing(false);
+            setDrafts([]);
+            setPosted(true);
+          }}
+        />
+      )}
     </div>
   );
 }

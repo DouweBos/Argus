@@ -1,5 +1,5 @@
 .container {
-  container-type: inline-size;
+  container: pr-overview / inline-size;
 }
 
 .layout {
@@ -27,7 +27,7 @@
   display: block;
 }
 
-@container (min-width: 900px) {
+@container pr-overview (min-width: 900px) {
   .sidebar {
     display: block;
   }

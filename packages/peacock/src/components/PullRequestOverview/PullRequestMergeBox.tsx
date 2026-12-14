@@ -157,7 +157,10 @@ export interface PullRequestMergeBoxProps {
   action?: ReactNode;
   /** Checks, Reviews, Comments. */
   cells: PullRequestMergeCell[];
-  /** Narrow: the action drops under the headline and the cells stack. */
+  /**
+   * Narrow: the action drops under the headline and the cells stack. Inside
+   * `PullRequestOverviewLayout` this follows the layout's width on its own.
+   */
   compact?: boolean;
 }
 

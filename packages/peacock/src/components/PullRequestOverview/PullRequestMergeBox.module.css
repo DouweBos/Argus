@@ -234,3 +234,24 @@
 .fill_danger {
   background: var(--error);
 }
+
+/* Inside a narrow Overview the box goes compact on its own, as `compact` does. */
+@container pr-overview (max-width: 899px) {
+  .verdict {
+    flex-wrap: wrap;
+  }
+
+  .verdictAction {
+    flex-basis: 100%;
+    padding-left: 44px;
+  }
+
+  .cells {
+    flex-direction: column;
+  }
+
+  .cell + .cell {
+    border-left: none;
+    border-top: 1px solid var(--border-subtle);
+  }
+}

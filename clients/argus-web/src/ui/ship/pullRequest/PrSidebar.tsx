@@ -29,6 +29,8 @@ export interface PrSidebarActions {
   openPullRequest: (link: RemotePullRequestLink) => void;
   openIssue: (issue: RemotePullRequestLinkedIssue) => void;
   copyBranch: () => void;
+  /** Absent without a project for the repo, control, or an open PR. */
+  checkOut?: () => void;
   markReady?: () => void;
   close?: () => void;
 }
@@ -153,6 +155,11 @@ export function PrSidebar({
             {detail.head_ref}
           </Chip>
         </PullRequestChipRow>
+        {actions.checkOut && (
+          <Button variant="ghost" size="sm" onClick={actions.checkOut}>
+            Check out in a session
+          </Button>
+        )}
       </PullRequestSidebarSection>
       <PullRequestSidebarSection
         title="Participants"
@@ -237,6 +244,15 @@ export function PrSidebarChips({
       >
         {detail.head_ref}
       </Chip>
+      {actions.checkOut && (
+        <Chip
+          interactive
+          leading={<Icons.TerminalIcon size={11} />}
+          onClick={actions.checkOut}
+        >
+          Check out in a session
+        </Chip>
+      )}
       {detail.participants.length > 0 && (
         <Chip leading={<Icons.GuestsIcon size={11} />}>
           {detail.participants.length} participants

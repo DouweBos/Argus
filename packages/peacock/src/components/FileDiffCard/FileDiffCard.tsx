@@ -1,6 +1,6 @@
-import type { DiffFile, DiffHunk } from "../../lib/diff";
-import type { HTMLAttributes, ReactNode } from "react";
-import { FileIcon } from "../../icons/Icons";
+import type { DiffFile, DiffHunk, DiffLine } from "../../lib/diff";
+import { Fragment, type HTMLAttributes, type ReactNode } from "react";
+import { FileIcon, PlusIcon } from "../../icons/Icons";
 import { DiffStat } from "../DiffStat/DiffStat";
 import styles from "./FileDiffCard.module.css";
 
@@ -17,6 +17,10 @@ export interface FileDiffCardProps extends HTMLAttributes<HTMLElement> {
   headerActions?: ReactNode;
   /** Optional per-hunk action node (stage chunk, discard chunk, …). */
   renderHunkActions?: (hunk: DiffHunk, index: number) => ReactNode;
+  /** Makes each line's gutter a "Comment on this line" button. */
+  onLineClick?: (line: DiffLine, hunk: DiffHunk) => void;
+  /** Drawn under a line: its draft comments, or the form for one. */
+  renderAfterLine?: (line: DiffLine, hunk: DiffHunk) => ReactNode;
 }
 
 /**
@@ -36,6 +40,8 @@ export function FileDiffCard({
   file,
   headerActions,
   renderHunkActions,
+  onLineClick,
+  renderAfterLine,
   className,
   ...rest
 }: FileDiffCardProps) {
@@ -81,6 +87,8 @@ export function FileDiffCard({
               key={i}
               hunk={hunk}
               actions={renderHunkActions?.(hunk, i)}
+              onLineClick={onLineClick}
+              renderAfterLine={renderAfterLine}
             />
           ))}
         </div>
@@ -92,9 +100,16 @@ export function FileDiffCard({
 interface HunkBlockProps {
   actions?: ReactNode;
   hunk: DiffHunk;
+  onLineClick?: (line: DiffLine, hunk: DiffHunk) => void;
+  renderAfterLine?: (line: DiffLine, hunk: DiffHunk) => ReactNode;
 }
 
-function HunkBlock({ hunk, actions }: HunkBlockProps) {
+function HunkBlock({
+  hunk,
+  actions,
+  onLineClick,
+  renderAfterLine,
+}: HunkBlockProps) {
   return (
     <section className={styles.hunk}>
       <div className={styles.hunkHead}>
@@ -124,17 +139,37 @@ function HunkBlock({ hunk, actions }: HunkBlockProps) {
           prefix = "-";
         }
 
+        const numbers = (
+          <>
+            <span className={styles.num}>{line.oldNum ?? ""}</span>
+            <span className={styles.num}>{line.newNum ?? ""}</span>
+          </>
+        );
+
         return (
-          <div key={li} className={cls}>
-            <span className={styles.gutter}>
-              <span className={styles.num}>{line.oldNum ?? ""}</span>
-              <span className={styles.num}>{line.newNum ?? ""}</span>
-            </span>
-            <span className={styles.text}>
-              {prefix}
-              {line.content || " "}
-            </span>
-          </div>
+          <Fragment key={li}>
+            <div className={cls}>
+              {onLineClick ? (
+                <button
+                  type="button"
+                  className={`${styles.gutter} ${styles.gutterButton}`}
+                  title="Comment on this line"
+                  aria-label={`Comment on line ${line.newNum ?? line.oldNum ?? ""}`}
+                  onClick={() => onLineClick(line, hunk)}
+                >
+                  <PlusIcon size={10} className={styles.commentMark} />
+                  {numbers}
+                </button>
+              ) : (
+                <span className={styles.gutter}>{numbers}</span>
+              )}
+              <span className={styles.text}>
+                {prefix}
+                {line.content || " "}
+              </span>
+            </div>
+            {renderAfterLine?.(line, hunk)}
+          </Fragment>
         );
       })}
     </section>

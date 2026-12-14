@@ -83,10 +83,18 @@ export interface EntityPillProps {
   onOpen: () => void;
   /** The link, shown as the tooltip. */
   title?: string;
+  /** Replaces the kind's icon: a pull request's state icon. */
+  icon?: ReactNode;
 }
 
 /** An inline link to something in Argus, drawn as a pill: an icon for its kind, then its name. */
-export function EntityPill({ kind, children, onOpen, title }: EntityPillProps) {
+export function EntityPill({
+  kind,
+  children,
+  onOpen,
+  title,
+  icon,
+}: EntityPillProps) {
   const Icon = ICONS[kind];
 
   return (
@@ -107,7 +115,11 @@ export function EntityPill({ kind, children, onOpen, title }: EntityPillProps) {
         }
       }}
     >
-      <Icon size={11} className={styles.icon} />
+      {icon ? (
+        <span className={styles.icon}>{icon}</span>
+      ) : (
+        <Icon size={11} className={styles.icon} />
+      )}
       <span className={styles.label}>{children}</span>
     </span>
   );

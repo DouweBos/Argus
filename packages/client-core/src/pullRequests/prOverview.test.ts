@@ -13,6 +13,7 @@ import {
   sizeBarSegments,
   toggledReactions,
   type VerdictInput,
+  offersEdit,
 } from "./prOverview";
 
 // Vectors shared with ArgusCore's `PullRequestOverviewTests`.
@@ -239,5 +240,13 @@ describe("reactions and composer", () => {
     expect(sizeBarSegments(0, 0)).toEqual({ added: 0, removed: 0 });
     expect(sizeBarSegments(3567, 208)).toEqual({ added: 5, removed: 0 });
     expect(sizeBarSegments(30, 30)).toEqual({ added: 2, removed: 1 });
+  });
+});
+
+describe("description edit", () => {
+  it("editNeedsPermission", () => {
+    expect(offersEdit({ viewer_can_edit: true }, true)).toBe(true);
+    expect(offersEdit({ viewer_can_edit: false }, true)).toBe(false);
+    expect(offersEdit({ viewer_can_edit: true }, false)).toBe(false);
   });
 });

@@ -178,3 +178,31 @@
 .noNewline .text {
   padding-left: 6px;
 }
+
+.gutterButton {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.commentMark {
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--accent);
+  opacity: 0;
+}
+
+.gutterButton:hover .commentMark,
+.gutterButton:focus-visible .commentMark {
+  opacity: 1;
+}
+
+.gutterButton:hover .num {
+  color: var(--accent);
+}

@@ -1,0 +1,126 @@
+.stop {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius-md);
+  background: var(--bg-secondary);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.index {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent-overlay-md);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.summary {
+  min-width: 0;
+}
+
+.flags {
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--border-radius-sm);
+  background: var(--warning-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.flags li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.flags li > svg {
+  flex-shrink: 0;
+  color: var(--warning);
+  align-self: center;
+}
+
+.files {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--accent);
+  background: var(--bg-tertiary);
+  border-radius: var(--border-radius-xs);
+}
+
+.question {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ask {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.ask > :first-child {
+  flex: 1;
+}
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius-md);
+  background: var(--bg-secondary);
+}
+
+.barText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.barText strong {
+  font-size: 13px;
+  color: var(--text-primary);
+}

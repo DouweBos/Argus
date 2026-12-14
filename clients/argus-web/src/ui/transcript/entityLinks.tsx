@@ -4,8 +4,9 @@ import {
   type EntityLink,
   entityReference,
   parseEntityLink,
+  pullRequestPillState,
 } from "@argus/client-core";
-import { EntityPill } from "@argus/peacock";
+import { EntityPill, PullRequestState } from "@argus/peacock";
 import { appNavigate } from "../../routing/router";
 import { screenFromPath, screenPattern } from "../../routing/screens";
 import { useIssuesStore } from "../../stores/issues";
@@ -57,11 +58,18 @@ function useKnownTitle(link: EntityLink, label: string): string | undefined {
 
 function EntityLinkPill({ link, label }: { link: EntityLink; label: string }) {
   const title = useKnownTitle(link, label);
+  const state = pullRequestPillState(link);
+  const ref = state ? entityReference(link) : null;
 
   return (
     <EntityPill
       kind={link.kind}
       title={link.path}
+      icon={
+        state && ref?.kind === "pullRequest" ? (
+          <PullRequestState number={ref.number} state={state} size={11} />
+        ) : undefined
+      }
       onOpen={() => openEntityLink(link.path)}
     >
       {title ? `${label} ${title}` : label}

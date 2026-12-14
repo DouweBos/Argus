@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { extractEntityLinks, parseEntityLink } from "./entityLink";
+import {
+  extractEntityLinks,
+  parseEntityLink,
+  pullRequestPillState,
+} from "./entityLink";
 
 describe("parseEntityLink", () => {
   it.each([
@@ -91,5 +95,18 @@ describe("extractEntityLinks", () => {
       (ref) => ref.kind === "session" && ref.sessionId === "s1",
     );
     expect(refs.map((r) => r.path)).toEqual(["/inbox/proposals/p2"]);
+  });
+});
+
+describe("pullRequestPillState", () => {
+  it("pullRequestPillsCarryTheirState", () => {
+    const pr = parseEntityLink(
+      "argus://pull-requests/acme/web/12?state=merged",
+    );
+    expect(pr && pullRequestPillState(pr)).toBe("merged");
+    const bare = parseEntityLink("argus://pull-requests/acme/web/12");
+    expect(bare && pullRequestPillState(bare)).toBeNull();
+    const session = parseEntityLink("argus://sessions/s1?state=open");
+    expect(session && pullRequestPillState(session)).toBeNull();
   });
 });

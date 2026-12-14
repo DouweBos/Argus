@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { Markdown } from "../Markdown/Markdown";
+import { PullRequestState } from "../PullRequestState/PullRequestState";
 import { EntityPill, type EntityPillKind } from "./EntityPill";
 
 const meta: Meta<typeof EntityPill> = {
@@ -67,4 +68,13 @@ export const InProse: Story = {
       }
     />
   ),
+};
+
+/** A `#123` pill in a pull request's body carries the linked PR's state icon. */
+export const PullRequestWithState: Story = {
+  args: {
+    kind: "pullRequest",
+    children: "#38736 Fix Server Component matching",
+    icon: <PullRequestState number={38736} state="merged" size={11} />,
+  },
 };

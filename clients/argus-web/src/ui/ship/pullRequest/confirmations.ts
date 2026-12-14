@@ -12,6 +12,7 @@ export type PrConfirm =
   | { kind: "close" }
   | { kind: "comment"; body: string }
   | { kind: "delete_branch" }
+  | { kind: "description" }
   | { kind: "merge"; strategy: PrMergeStrategy }
   | { kind: "ready" }
   | { kind: "reopen" };
@@ -35,6 +36,13 @@ export function confirmCopy(
         title: `Post this comment on ${host}?`,
         body: `It's posted as you, on ${pr.repo} ${ref}.`,
         confirm: "Comment",
+        destructive: false,
+      };
+    case "description":
+      return {
+        title: `Save the description on ${host}?`,
+        body: `It replaces the description of ${pr.repo} ${ref}, as you.`,
+        confirm: "Save",
         destructive: false,
       };
     case "merge":

@@ -237,3 +237,24 @@ export function extractEntityLinks(
 
   return out;
 }
+
+export type PullRequestPillState = "closed" | "draft" | "merged" | "open";
+
+/** A pull request pill's `?state=`, for its state icon; null for any other link. */
+export function pullRequestPillState(
+  link: EntityLink,
+): PullRequestPillState | null {
+  if (link.kind !== "pullRequest") {
+    return null;
+  }
+  const state = new URLSearchParams(
+    link.path.split("?")[1]?.split("#")[0] ?? "",
+  ).get("state");
+
+  return state === "open" ||
+    state === "draft" ||
+    state === "merged" ||
+    state === "closed"
+    ? state
+    : null;
+}

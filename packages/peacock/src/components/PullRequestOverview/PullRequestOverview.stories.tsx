@@ -438,3 +438,32 @@ export const MergeBoxStates: Story = {
     </div>
   ),
 };
+
+function EditingDescription() {
+  const [draft, setDraft] = useState(
+    "Moves the watch history into the Home row.\n\n- [x] Filter hidden items",
+  );
+
+  return (
+    <div style={{ padding: 24, maxWidth: 760 }}>
+      <PullRequestDescriptionCard meta="maya opened this 2 weeks ago · Last edited by maya 3 days ago">
+        <PullRequestComposer
+          draft={draft}
+          onDraftChange={setDraft}
+          renderPreview={md}
+          onComment={() => {}}
+          submitLabel="Save"
+          busyLabel="Saving"
+          placeholder="Describe this pull request"
+          allowEmpty
+          closeLabel="Cancel"
+          onClose={() => {}}
+        />
+      </PullRequestDescriptionCard>
+    </div>
+  );
+}
+
+export const DescriptionEditing: Story = {
+  render: () => <EditingDescription />,
+};

@@ -230,10 +230,17 @@ export interface PullRequestComposerProps {
   /** Draws the Preview tab. */
   renderPreview: (markdown: string) => ReactNode;
   onComment: () => void;
-  /** "Close pull request" beside Comment, while it's open. */
+  /** The secondary action beside it: "Close pull request" while open, or Cancel. */
   closeLabel?: string;
   onClose?: () => void;
   busy?: boolean;
+  /** "Comment" by default; "Save" when it edits the description. */
+  submitLabel?: string;
+  busyLabel?: string;
+  placeholder?: string;
+  /** A description may be saved empty; a comment can't. */
+  allowEmpty?: boolean;
+  rows?: number;
 }
 
 /** Write / Preview, a markdown field, then Comment and, while open, Close. */
@@ -245,9 +252,15 @@ export function PullRequestComposer({
   closeLabel,
   onClose,
   busy = false,
+  submitLabel = "Comment",
+  busyLabel = "Posting",
+  placeholder = "Leave a comment",
+  allowEmpty = false,
+  rows = 4,
 }: PullRequestComposerProps) {
   const [mode, setMode] = useState<"preview" | "write">("write");
   const empty = !draft.trim();
+  const blocked = empty && !allowEmpty;
 
   return (
     <div className={styles.composer}>
@@ -263,12 +276,12 @@ export function PullRequestComposer({
       {mode === "write" ? (
         <TextArea
           value={draft}
-          rows={4}
-          placeholder="Leave a comment"
+          rows={rows}
+          placeholder={placeholder}
           disabled={busy}
           onChange={(e) => onDraftChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !empty) {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !blocked) {
               e.preventDefault();
               onComment();
             }
@@ -297,10 +310,10 @@ export function PullRequestComposer({
         <Button
           variant="primary"
           size="sm"
-          disabled={busy || empty}
+          disabled={busy || blocked}
           onClick={onComment}
         >
-          {busy ? "Posting" : "Comment"}
+          {busy ? busyLabel : submitLabel}
         </Button>
       </div>
     </div>
