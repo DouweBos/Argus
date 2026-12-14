@@ -1,5 +1,17 @@
 # argus
 
+## 0.96.0
+
+### Minor Changes
+
+- 03f22ae: Pause a video linked in a chat reply, click Annotate Frame to pin or box what's wrong, and the frame goes to the agent with the video's name and the time you paused on.
+- daba40d: When an agent calls an MCP tool that ships its own app, such as a diagram or a chart, the app now shows under the tool call in the chat. Turn it off in Settings.
+- 8f8f4da: Transcripts show a divider for each day, with the day you're reading pinned to the top as you scroll. On the desktop, each run of messages starts with who sent it and when, and hovering a message shows its time.
+
+### Patch Changes
+
+- bb43866: Reopening the side panel right after closing it no longer closes it again.
+
 ## 0.95.0
 
 ### Minor Changes

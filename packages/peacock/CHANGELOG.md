@@ -1,5 +1,11 @@
 # @argus/peacock
 
+## 0.41.0
+
+### Minor Changes
+
+- daba40d: When an agent calls an MCP tool that ships its own app, such as a diagram or a chart, the app now shows under the tool call in the chat. Turn it off in Settings. <!-- platforms: mac, ios, android, windows, linux -->
+
 ## 0.40.0
 
 ### Minor Changes
