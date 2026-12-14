@@ -4844,6 +4844,484 @@ extension ArgusProtocol {
     public static let waiting = CheckStatus(rawValue: "waiting")
   }
 
+  public struct CiAnnotation: Codable, Sendable {
+    public var level: CiAnnotationLevel
+    public var title: String?
+    public var message: String
+    public var path: String?
+    public var line: Double?
+
+    enum CodingKeys: String, CodingKey {
+      case level = "level"
+      case title = "title"
+      case message = "message"
+      case path = "path"
+      case line = "line"
+    }
+
+    public init(level: CiAnnotationLevel, title: String? = nil, message: String, path: String? = nil, line: Double? = nil) {
+      self.level = level
+      self.title = title
+      self.message = message
+      self.path = path
+      self.line = line
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(level, forKey: .level)
+      try c.encode(title, forKey: .title)
+      try c.encode(message, forKey: .message)
+      try c.encode(path, forKey: .path)
+      try c.encode(line, forKey: .line)
+    }
+  }
+
+  public struct CiAnnotationLevel: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let failure = CiAnnotationLevel(rawValue: "failure")
+    public static let warning = CiAnnotationLevel(rawValue: "warning")
+    public static let notice = CiAnnotationLevel(rawValue: "notice")
+  }
+
+  public struct CiArtifact: Codable, Sendable {
+    public var id: Double
+    public var name: String
+    public var sizeInBytes: Double
+    public var expired: Bool
+    public var createdAt: String
+    public var expiresAt: String?
+    public var digest: String?
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case name = "name"
+      case sizeInBytes = "sizeInBytes"
+      case expired = "expired"
+      case createdAt = "createdAt"
+      case expiresAt = "expiresAt"
+      case digest = "digest"
+    }
+
+    public init(id: Double, name: String, sizeInBytes: Double, expired: Bool, createdAt: String, expiresAt: String? = nil, digest: String? = nil) {
+      self.id = id
+      self.name = name
+      self.sizeInBytes = sizeInBytes
+      self.expired = expired
+      self.createdAt = createdAt
+      self.expiresAt = expiresAt
+      self.digest = digest
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(name, forKey: .name)
+      try c.encode(sizeInBytes, forKey: .sizeInBytes)
+      try c.encode(expired, forKey: .expired)
+      try c.encode(createdAt, forKey: .createdAt)
+      try c.encode(expiresAt, forKey: .expiresAt)
+      try c.encode(digest, forKey: .digest)
+    }
+  }
+
+  public struct CiArtifactFile: Codable, Sendable {
+    public var name: String
+    public var data: String
+    public var size: Double
+
+    enum CodingKeys: String, CodingKey {
+      case name = "name"
+      case data = "data"
+      case size = "size"
+    }
+
+    public init(name: String, data: String, size: Double) {
+      self.name = name
+      self.data = data
+      self.size = size
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(name, forKey: .name)
+      try c.encode(data, forKey: .data)
+      try c.encode(size, forKey: .size)
+    }
+  }
+
+  public struct CiDispatchForm: Codable, Sendable {
+    public var dispatchable: Bool
+    public var inputs: [CiDispatchInput]
+    public var unreadable: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case dispatchable = "dispatchable"
+      case inputs = "inputs"
+      case unreadable = "unreadable"
+    }
+
+    public init(dispatchable: Bool, inputs: [CiDispatchInput], unreadable: Bool) {
+      self.dispatchable = dispatchable
+      self.inputs = inputs
+      self.unreadable = unreadable
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(dispatchable, forKey: .dispatchable)
+      try c.encode(inputs, forKey: .inputs)
+      try c.encode(unreadable, forKey: .unreadable)
+    }
+  }
+
+  public struct CiDispatchInput: Codable, Sendable {
+    public var name: String
+    public var description: String
+    public var required: Bool
+    public var `default`: String
+    public var type: CiDispatchInputType
+    public var options: [String]
+
+    enum CodingKeys: String, CodingKey {
+      case name = "name"
+      case description = "description"
+      case required = "required"
+      case `default` = "default"
+      case type = "type"
+      case options = "options"
+    }
+
+    public init(name: String, description: String, required: Bool, default default_: String, type: CiDispatchInputType, options: [String]) {
+      self.name = name
+      self.description = description
+      self.required = required
+      self.`default` = default_
+      self.type = type
+      self.options = options
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(name, forKey: .name)
+      try c.encode(description, forKey: .description)
+      try c.encode(required, forKey: .required)
+      try c.encode(`default`, forKey: .default)
+      try c.encode(type, forKey: .type)
+      try c.encode(options, forKey: .options)
+    }
+  }
+
+  public struct CiDispatchInputType: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let string = CiDispatchInputType(rawValue: "string")
+    public static let boolean = CiDispatchInputType(rawValue: "boolean")
+    public static let number = CiDispatchInputType(rawValue: "number")
+    public static let environment = CiDispatchInputType(rawValue: "environment")
+    public static let choice = CiDispatchInputType(rawValue: "choice")
+  }
+
+  public struct CiJob: Codable, Sendable {
+    public var id: Double
+    public var runId: Double
+    public var name: String
+    public var status: CiStatus
+    public var startedAt: String?
+    public var completedAt: String?
+    public var steps: [CiStep]
+    public var url: String
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case runId = "runId"
+      case name = "name"
+      case status = "status"
+      case startedAt = "startedAt"
+      case completedAt = "completedAt"
+      case steps = "steps"
+      case url = "url"
+    }
+
+    public init(id: Double, runId: Double, name: String, status: CiStatus, startedAt: String? = nil, completedAt: String? = nil, steps: [CiStep], url: String) {
+      self.id = id
+      self.runId = runId
+      self.name = name
+      self.status = status
+      self.startedAt = startedAt
+      self.completedAt = completedAt
+      self.steps = steps
+      self.url = url
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(runId, forKey: .runId)
+      try c.encode(name, forKey: .name)
+      try c.encode(status, forKey: .status)
+      try c.encode(startedAt, forKey: .startedAt)
+      try c.encode(completedAt, forKey: .completedAt)
+      try c.encode(steps, forKey: .steps)
+      try c.encode(url, forKey: .url)
+    }
+  }
+
+  public struct CiJobLog: Codable, Sendable {
+    public var text: String
+    public var truncated: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case text = "text"
+      case truncated = "truncated"
+    }
+
+    public init(text: String, truncated: Bool) {
+      self.text = text
+      self.truncated = truncated
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(text, forKey: .text)
+      try c.encode(truncated, forKey: .truncated)
+    }
+  }
+
+  public struct CiRun: Codable, Sendable {
+    public var id: Double
+    public var number: Double
+    public var attempt: Double
+    public var title: String
+    public var workflowId: Double
+    public var workflowName: String
+    public var workflowPath: String
+    public var event: String
+    public var branch: String?
+    public var headSha: String
+    public var status: CiStatus
+    public var actor: String
+    public var createdAt: String
+    public var updatedAt: String
+    public var startedAt: String?
+    public var url: String
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case number = "number"
+      case attempt = "attempt"
+      case title = "title"
+      case workflowId = "workflowId"
+      case workflowName = "workflowName"
+      case workflowPath = "workflowPath"
+      case event = "event"
+      case branch = "branch"
+      case headSha = "headSha"
+      case status = "status"
+      case actor = "actor"
+      case createdAt = "createdAt"
+      case updatedAt = "updatedAt"
+      case startedAt = "startedAt"
+      case url = "url"
+    }
+
+    public init(id: Double, number: Double, attempt: Double, title: String, workflowId: Double, workflowName: String, workflowPath: String, event: String, branch: String? = nil, headSha: String, status: CiStatus, actor: String, createdAt: String, updatedAt: String, startedAt: String? = nil, url: String) {
+      self.id = id
+      self.number = number
+      self.attempt = attempt
+      self.title = title
+      self.workflowId = workflowId
+      self.workflowName = workflowName
+      self.workflowPath = workflowPath
+      self.event = event
+      self.branch = branch
+      self.headSha = headSha
+      self.status = status
+      self.actor = actor
+      self.createdAt = createdAt
+      self.updatedAt = updatedAt
+      self.startedAt = startedAt
+      self.url = url
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(number, forKey: .number)
+      try c.encode(attempt, forKey: .attempt)
+      try c.encode(title, forKey: .title)
+      try c.encode(workflowId, forKey: .workflowId)
+      try c.encode(workflowName, forKey: .workflowName)
+      try c.encode(workflowPath, forKey: .workflowPath)
+      try c.encode(event, forKey: .event)
+      try c.encode(branch, forKey: .branch)
+      try c.encode(headSha, forKey: .headSha)
+      try c.encode(status, forKey: .status)
+      try c.encode(actor, forKey: .actor)
+      try c.encode(createdAt, forKey: .createdAt)
+      try c.encode(updatedAt, forKey: .updatedAt)
+      try c.encode(startedAt, forKey: .startedAt)
+      try c.encode(url, forKey: .url)
+    }
+  }
+
+  public struct CiRunPage: Codable, Sendable {
+    public var runs: [CiRun]
+    public var totalCount: Double
+
+    enum CodingKeys: String, CodingKey {
+      case runs = "runs"
+      case totalCount = "totalCount"
+    }
+
+    public init(runs: [CiRun], totalCount: Double) {
+      self.runs = runs
+      self.totalCount = totalCount
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(runs, forKey: .runs)
+      try c.encode(totalCount, forKey: .totalCount)
+    }
+  }
+
+  public struct CiRunQuery: Codable, Sendable {
+    public var workflowId: Int?
+    public var branch: String?
+    public var status: CiStatus?
+    public var event: String?
+    public var limit: Int?
+    public var page: Int?
+
+    enum CodingKeys: String, CodingKey {
+      case workflowId = "workflowId"
+      case branch = "branch"
+      case status = "status"
+      case event = "event"
+      case limit = "limit"
+      case page = "page"
+    }
+
+    public init(workflowId: Int? = nil, branch: String? = nil, status: CiStatus? = nil, event: String? = nil, limit: Int? = nil, page: Int? = nil) {
+      self.workflowId = workflowId
+      self.branch = branch
+      self.status = status
+      self.event = event
+      self.limit = limit
+      self.page = page
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encodeIfPresent(workflowId, forKey: .workflowId)
+      try c.encodeIfPresent(branch, forKey: .branch)
+      try c.encodeIfPresent(status, forKey: .status)
+      try c.encodeIfPresent(event, forKey: .event)
+      try c.encodeIfPresent(limit, forKey: .limit)
+      try c.encodeIfPresent(page, forKey: .page)
+    }
+  }
+
+  public struct CiStatus: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let queued = CiStatus(rawValue: "queued")
+    public static let inProgress = CiStatus(rawValue: "in_progress")
+    public static let success = CiStatus(rawValue: "success")
+    public static let failure = CiStatus(rawValue: "failure")
+    public static let cancelled = CiStatus(rawValue: "cancelled")
+    public static let skipped = CiStatus(rawValue: "skipped")
+    public static let neutral = CiStatus(rawValue: "neutral")
+  }
+
+  public struct CiStep: Codable, Sendable {
+    public var number: Double
+    public var name: String
+    public var status: CiStatus
+    public var startedAt: String?
+    public var completedAt: String?
+
+    enum CodingKeys: String, CodingKey {
+      case number = "number"
+      case name = "name"
+      case status = "status"
+      case startedAt = "startedAt"
+      case completedAt = "completedAt"
+    }
+
+    public init(number: Double, name: String, status: CiStatus, startedAt: String? = nil, completedAt: String? = nil) {
+      self.number = number
+      self.name = name
+      self.status = status
+      self.startedAt = startedAt
+      self.completedAt = completedAt
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(number, forKey: .number)
+      try c.encode(name, forKey: .name)
+      try c.encode(status, forKey: .status)
+      try c.encode(startedAt, forKey: .startedAt)
+      try c.encode(completedAt, forKey: .completedAt)
+    }
+  }
+
+  public struct CiWorkflow: Codable, Sendable {
+    public var id: Double
+    public var name: String
+    public var path: String
+    public var enabled: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case name = "name"
+      case path = "path"
+      case enabled = "enabled"
+    }
+
+    public init(id: Double, name: String, path: String, enabled: Bool) {
+      self.id = id
+      self.name = name
+      self.path = path
+      self.enabled = enabled
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(name, forKey: .name)
+      try c.encode(path, forKey: .path)
+      try c.encode(enabled, forKey: .enabled)
+    }
+  }
+
   public struct ClaudeAccountAccountType: RawRepresentable, Codable, Hashable, Sendable {
     public var rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }

@@ -493,6 +493,7 @@
       case "quickOpen": self = .quickOpen(sessionId: arg(1), label: arg(2))
       case "fileSearch": self = .fileSearch(sessionId: arg(1), label: arg(2))
       case "stashes": self = .stashes(sessionId: arg(1), label: arg(2))
+      case "actions": self = .actions(sessionId: arg(1), label: arg(2))
       case "inbox": self = .inbox
       case "proposal": self = .proposal(id: arg(1))
       case "describeAutomation": self = .describeAutomation

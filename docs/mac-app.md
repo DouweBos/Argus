@@ -80,7 +80,10 @@ developed, and an existing install updates into Argus for Mac by itself (see
   reword, squash, drop, interactive rebase); branches, tags, remotes and
   worktrees; stashes, the reflog, blame, file history, comparing two refs,
   conflict resolution for merges, rebases and cherry-picks, branches review,
-  submodules, bisect, hooks and git settings. Fetch, pull, push, new branch,
+  submodules, bisect, hooks and git settings. **Actions** shows the
+  repository's GitHub Actions runs (jobs, logs, annotations, the job graph,
+  artifacts and the workflow file) with rerun, cancel and Run Workflow,
+  through the host's `gh`. Fetch, pull, push, new branch,
   stash and tag are in the toolbar, with undo for the last git action.
   Commit templates, gitmoji, saved identities, Git LFS tracking, creating and
   applying patches and an All Files list are in the working copy; when a git

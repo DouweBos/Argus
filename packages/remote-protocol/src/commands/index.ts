@@ -54,6 +54,7 @@ export * from "../models/browser";
 export * from "../models/remote";
 export * from "../models/mcp";
 export * from "../models/github";
+export * from "../models/ci";
 export * from "../models/gitRunner";
 export * from "../models/code";
 export * from "../models/lsp";

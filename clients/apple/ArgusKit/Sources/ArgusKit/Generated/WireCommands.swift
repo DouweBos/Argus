@@ -1513,6 +1513,404 @@ extension ArgusProtocol {
       }
     }
 
+    public struct CiCancelParams: Codable, Sendable {
+      public var repoRoot: String
+      public var runId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case runId = "runId"
+      }
+
+      public init(repoRoot: String, runId: Int) {
+        self.repoRoot = repoRoot
+        self.runId = runId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(runId, forKey: .runId)
+      }
+    }
+
+    public struct CiDispatchParams: Codable, Sendable {
+      public var repoRoot: String
+      public var workflowId: Int
+      public var ref: String
+      public var inputs: [String: String]?
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case workflowId = "workflowId"
+        case ref = "ref"
+        case inputs = "inputs"
+      }
+
+      public init(repoRoot: String, workflowId: Int, ref: String, inputs: [String: String]? = nil) {
+        self.repoRoot = repoRoot
+        self.workflowId = workflowId
+        self.ref = ref
+        self.inputs = inputs
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(workflowId, forKey: .workflowId)
+        try c.encode(ref, forKey: .ref)
+        try c.encodeIfPresent(inputs, forKey: .inputs)
+      }
+    }
+
+    public struct CiDispatchFormParams: Codable, Sendable {
+      public var repoRoot: String
+      public var path: String
+      public var ref: String
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case path = "path"
+        case ref = "ref"
+      }
+
+      public init(repoRoot: String, path: String, ref: String) {
+        self.repoRoot = repoRoot
+        self.path = path
+        self.ref = ref
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(path, forKey: .path)
+        try c.encode(ref, forKey: .ref)
+      }
+    }
+
+    public struct CiDownloadArtifactParams: Codable, Sendable {
+      public var repoRoot: String
+      public var artifactId: Int
+      public var destination: String
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case artifactId = "artifactId"
+        case destination = "destination"
+      }
+
+      public init(repoRoot: String, artifactId: Int, destination: String) {
+        self.repoRoot = repoRoot
+        self.artifactId = artifactId
+        self.destination = destination
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(artifactId, forKey: .artifactId)
+        try c.encode(destination, forKey: .destination)
+      }
+    }
+
+    public struct CiGetRunParams: Codable, Sendable {
+      public var repoRoot: String
+      public var runId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case runId = "runId"
+      }
+
+      public init(repoRoot: String, runId: Int) {
+        self.repoRoot = repoRoot
+        self.runId = runId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(runId, forKey: .runId)
+      }
+    }
+
+    public struct CiJobAnnotationsParams: Codable, Sendable {
+      public var repoRoot: String
+      public var jobId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case jobId = "jobId"
+      }
+
+      public init(repoRoot: String, jobId: Int) {
+        self.repoRoot = repoRoot
+        self.jobId = jobId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(jobId, forKey: .jobId)
+      }
+    }
+
+    public struct CiJobLogParams: Codable, Sendable {
+      public var repoRoot: String
+      public var jobId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case jobId = "jobId"
+      }
+
+      public init(repoRoot: String, jobId: Int) {
+        self.repoRoot = repoRoot
+        self.jobId = jobId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(jobId, forKey: .jobId)
+      }
+    }
+
+    public struct CiListArtifactsParams: Codable, Sendable {
+      public var repoRoot: String
+      public var runId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case runId = "runId"
+      }
+
+      public init(repoRoot: String, runId: Int) {
+        self.repoRoot = repoRoot
+        self.runId = runId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(runId, forKey: .runId)
+      }
+    }
+
+    public struct CiListJobsParams: Codable, Sendable {
+      public var repoRoot: String
+      public var runId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case runId = "runId"
+      }
+
+      public init(repoRoot: String, runId: Int) {
+        self.repoRoot = repoRoot
+        self.runId = runId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(runId, forKey: .runId)
+      }
+    }
+
+    public struct CiListRunsParams: Codable, Sendable {
+      public var repoRoot: String
+      public var query: CiRunQuery
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case query = "query"
+      }
+
+      public init(repoRoot: String, query: CiRunQuery) {
+        self.repoRoot = repoRoot
+        self.query = query
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(query, forKey: .query)
+      }
+    }
+
+    public struct CiListWorkflowsParams: Codable, Sendable {
+      public var repoRoot: String
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+      }
+
+      public init(repoRoot: String) {
+        self.repoRoot = repoRoot
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+      }
+    }
+
+    public struct CiReadStagedArtifactParams: Codable, Sendable {
+      public var token: String
+      public var offset: Int
+      public var length: Int
+
+      enum CodingKeys: String, CodingKey {
+        case token = "token"
+        case offset = "offset"
+        case length = "length"
+      }
+
+      public init(token: String, offset: Int, length: Int) {
+        self.token = token
+        self.offset = offset
+        self.length = length
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(token, forKey: .token)
+        try c.encode(offset, forKey: .offset)
+        try c.encode(length, forKey: .length)
+      }
+    }
+
+    public struct CiReadStagedArtifactResult: Codable, Sendable {
+      public var data: String
+      public var eof: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case data = "data"
+        case eof = "eof"
+      }
+
+      public init(data: String, eof: Bool) {
+        self.data = data
+        self.eof = eof
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(data, forKey: .data)
+        try c.encode(eof, forKey: .eof)
+      }
+    }
+
+    public struct CiReleaseStagedArtifactParams: Codable, Sendable {
+      public var token: String
+
+      enum CodingKeys: String, CodingKey {
+        case token = "token"
+      }
+
+      public init(token: String) {
+        self.token = token
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(token, forKey: .token)
+      }
+    }
+
+    public struct CiRerunParams: Codable, Sendable {
+      public var repoRoot: String
+      public var runId: Int
+      public var failedOnly: Bool?
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case runId = "runId"
+        case failedOnly = "failedOnly"
+      }
+
+      public init(repoRoot: String, runId: Int, failedOnly: Bool? = nil) {
+        self.repoRoot = repoRoot
+        self.runId = runId
+        self.failedOnly = failedOnly
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(runId, forKey: .runId)
+        try c.encodeIfPresent(failedOnly, forKey: .failedOnly)
+      }
+    }
+
+    public struct CiStageArtifactParams: Codable, Sendable {
+      public var repoRoot: String
+      public var artifactId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case artifactId = "artifactId"
+      }
+
+      public init(repoRoot: String, artifactId: Int) {
+        self.repoRoot = repoRoot
+        self.artifactId = artifactId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(artifactId, forKey: .artifactId)
+      }
+    }
+
+    public struct CiStageArtifactResult: Codable, Sendable {
+      public var token: String
+      public var size: Double
+
+      enum CodingKeys: String, CodingKey {
+        case token = "token"
+        case size = "size"
+      }
+
+      public init(token: String, size: Double) {
+        self.token = token
+        self.size = size
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(token, forKey: .token)
+        try c.encode(size, forKey: .size)
+      }
+    }
+
+    public struct CiWorkflowFileParams: Codable, Sendable {
+      public var repoRoot: String
+      public var path: String
+      public var ref: String
+
+      enum CodingKeys: String, CodingKey {
+        case repoRoot = "repoRoot"
+        case path = "path"
+        case ref = "ref"
+      }
+
+      public init(repoRoot: String, path: String, ref: String) {
+        self.repoRoot = repoRoot
+        self.path = path
+        self.ref = ref
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(repoRoot, forKey: .repoRoot)
+        try c.encode(path, forKey: .path)
+        try c.encode(ref, forKey: .ref)
+      }
+    }
+
     public struct ClaudeAccountsAddParams: Codable, Sendable {
       public var useConsole: Bool?
 
@@ -12703,6 +13101,118 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.CheckoutBranchParams
       public typealias Result = IgnoredResult
       public static let name = "checkout_branch"
+      public static let tier = "admin"
+    }
+
+    public enum CiCancel: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiCancelParams
+      public typealias Result = IgnoredResult
+      public static let name = "ci_cancel"
+      public static let tier = "admin"
+    }
+
+    public enum CiDispatch: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiDispatchParams
+      public typealias Result = IgnoredResult
+      public static let name = "ci_dispatch"
+      public static let tier = "admin"
+    }
+
+    public enum CiDispatchForm: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiDispatchFormParams
+      public typealias Result = ArgusProtocol.CiDispatchForm
+      public static let name = "ci_dispatch_form"
+      public static let tier = "admin"
+    }
+
+    public enum CiDownloadArtifact: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiDownloadArtifactParams
+      public typealias Result = IgnoredResult
+      public static let name = "ci_download_artifact"
+      public static let tier = "admin"
+    }
+
+    public enum CiGetRun: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiGetRunParams
+      public typealias Result = ArgusProtocol.CiRun
+      public static let name = "ci_get_run"
+      public static let tier = "admin"
+    }
+
+    public enum CiJobAnnotations: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiJobAnnotationsParams
+      public typealias Result = [ArgusProtocol.CiAnnotation]
+      public static let name = "ci_job_annotations"
+      public static let tier = "admin"
+    }
+
+    public enum CiJobLog: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiJobLogParams
+      public typealias Result = ArgusProtocol.CiJobLog
+      public static let name = "ci_job_log"
+      public static let tier = "admin"
+    }
+
+    public enum CiListArtifacts: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiListArtifactsParams
+      public typealias Result = [ArgusProtocol.CiArtifact]
+      public static let name = "ci_list_artifacts"
+      public static let tier = "admin"
+    }
+
+    public enum CiListJobs: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiListJobsParams
+      public typealias Result = [ArgusProtocol.CiJob]
+      public static let name = "ci_list_jobs"
+      public static let tier = "admin"
+    }
+
+    public enum CiListRuns: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiListRunsParams
+      public typealias Result = ArgusProtocol.CiRunPage
+      public static let name = "ci_list_runs"
+      public static let tier = "admin"
+    }
+
+    public enum CiListWorkflows: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiListWorkflowsParams
+      public typealias Result = [ArgusProtocol.CiWorkflow]
+      public static let name = "ci_list_workflows"
+      public static let tier = "admin"
+    }
+
+    public enum CiReadStagedArtifact: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiReadStagedArtifactParams
+      public typealias Result = ArgusProtocol.CommandsTypes.CiReadStagedArtifactResult
+      public static let name = "ci_read_staged_artifact"
+      public static let tier = "admin"
+    }
+
+    public enum CiReleaseStagedArtifact: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiReleaseStagedArtifactParams
+      public typealias Result = IgnoredResult
+      public static let name = "ci_release_staged_artifact"
+      public static let tier = "admin"
+    }
+
+    public enum CiRerun: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiRerunParams
+      public typealias Result = IgnoredResult
+      public static let name = "ci_rerun"
+      public static let tier = "admin"
+    }
+
+    public enum CiStageArtifact: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiStageArtifactParams
+      public typealias Result = ArgusProtocol.CommandsTypes.CiStageArtifactResult
+      public static let name = "ci_stage_artifact"
+      public static let tier = "admin"
+    }
+
+    public enum CiWorkflowFile: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.CiWorkflowFileParams
+      public typealias Result = String
+      public static let name = "ci_workflow_file"
       public static let tier = "admin"
     }
 

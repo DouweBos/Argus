@@ -47,6 +47,14 @@ enum Route: Hashable {
   case branch(sessionId: String, repoRoot: String, branch: RemoteGitBranch)
   case commit(sessionId: String, hash: String, subject: String)
   case branchCompare(sessionId: String, left: String, right: String)
+  /// The repository's GitHub Actions runs, as the desktop's `/git/actions`.
+  case actions(sessionId: String, label: String)
+  /// One run's jobs and steps: `/git/actions?run=`.
+  case actionsRun(sessionId: String, runId: Int, label: String)
+  /// One job's log: `/git/actions?run=&job=`.
+  case actionsJob(sessionId: String, runId: Int, jobId: Int, label: String)
+  /// A workflow's definition at a commit or branch, read-only.
+  case workflowFile(sessionId: String, path: String, ref: String, label: String)
   case devices
   case device(id: String, platform: RemotePlatform, name: String, isTv: Bool)
   case inbox
@@ -139,6 +147,12 @@ enum Route: Hashable {
     case .branch(let id, _, let branch): ArgusRoute.sessionGit(id: id, view: .branches(branch.name)).pattern
     case .branchCompare(let id, let left, let right):
       ArgusRoute.sessionGit(id: id, view: .compare(left: left, right: right)).pattern
+    case .actions(let id, _): ArgusRoute.sessionGit(id: id, view: .actions(run: nil, job: nil)).pattern
+    case .actionsRun(let id, let run, _): ArgusRoute.sessionGit(id: id, view: .actions(run: run, job: nil)).pattern
+    case .actionsJob(let id, let run, let job, _):
+      ArgusRoute.sessionGit(id: id, view: .actions(run: run, job: job)).pattern
+    case .workflowFile(let id, let path, let ref, _):
+      ArgusRoute.sessionGit(id: id, view: .actionsWorkflowFile(path: path, ref: ref)).pattern
     case .file(let id, let path, let line, _): ArgusRoute.sessionCode(id: id, path: path, line: line).pattern
     case .devices: ArgusRoute.devices.pattern
     case .device(let id, let platform, _, _): ArgusRoute.device(platform: platform.rawValue, deviceKey: id).pattern

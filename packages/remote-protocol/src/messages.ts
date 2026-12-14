@@ -97,6 +97,17 @@ import {
   UpdateBlueprintInput,
 } from "./models/blueprints";
 import {
+  CiAnnotation,
+  CiArtifact,
+  CiArtifactFile,
+  CiDispatchForm,
+  CiJob,
+  CiJobLog,
+  CiRun,
+  CiRunQuery,
+  CiWorkflow,
+} from "./models/ci";
+import {
   CloneDefaults,
   CloneJob,
   ClonePreview,
@@ -1489,6 +1500,64 @@ export const MethodParams = {
     body: z.string(),
     comments: z.array(RemotePullRequestReviewComment),
   }),
+  /** GitHub Actions of the session's repo (its `origin` on GitHub). */
+  "actions.workflows": z.object({ session_id: z.string() }),
+  "actions.runs": z.object({ session_id: z.string(), query: CiRunQuery }),
+  "actions.run": z.object({
+    session_id: z.string(),
+    run_id: z.number().int().positive(),
+  }),
+  /** The latest attempt's jobs, steps included. */
+  "actions.jobs": z.object({
+    session_id: z.string(),
+    run_id: z.number().int().positive(),
+  }),
+  "actions.annotations": z.object({
+    session_id: z.string(),
+    job_id: z.number().int().positive(),
+  }),
+  /** Plain text, capped to its tail; only there once the job has finished. */
+  "actions.job_log": z.object({
+    session_id: z.string(),
+    job_id: z.number().int().positive(),
+  }),
+  "actions.artifacts": z.object({
+    session_id: z.string(),
+    run_id: z.number().int().positive(),
+  }),
+  /** An artifact's zip, 8 MB at most; bigger ones are opened on GitHub. */
+  "actions.artifact_download": z.object({
+    session_id: z.string(),
+    artifact_id: z.number().int().positive(),
+  }),
+  /** The `workflow_dispatch` inputs a workflow asks for at `ref`. */
+  "actions.dispatch_form": z.object({
+    session_id: z.string(),
+    path: z.string().min(1).max(500),
+    ref: z.string().min(1).max(255),
+  }),
+  "actions.rerun": z.object({
+    session_id: z.string(),
+    run_id: z.number().int().positive(),
+    /** Only the failed jobs and those depending on them. */
+    failed_only: z.boolean().optional(),
+  }),
+  "actions.cancel": z.object({
+    session_id: z.string(),
+    run_id: z.number().int().positive(),
+  }),
+  /** A workflow's definition at `ref`, to read the inputs it asks for. */
+  "actions.workflow_file": z.object({
+    session_id: z.string(),
+    path: z.string().min(1).max(500),
+    ref: z.string().min(1).max(255),
+  }),
+  "actions.dispatch": z.object({
+    session_id: z.string(),
+    workflow_id: z.number().int().positive(),
+    ref: z.string().min(1).max(255),
+    inputs: z.record(z.string(), z.string()).optional(),
+  }),
   /** A session's guide (its branch plus uncommitted work), or a pull request's. */
   "review_guides.get": ReviewGuideTarget,
   /** Starts writing one in the background; `get` follows it. A no-op while one is being written. */
@@ -2153,6 +2222,23 @@ export const MethodResult = {
     files: z.array(RemoteViewedFile),
   }),
   "github.review_pull_request": z.object({ accepted: z.boolean() }),
+  "actions.workflows": z.object({ workflows: z.array(CiWorkflow) }),
+  "actions.runs": z.object({
+    runs: z.array(CiRun),
+    total_count: z.number(),
+  }),
+  "actions.run": z.object({ run: CiRun }),
+  "actions.jobs": z.object({ jobs: z.array(CiJob) }),
+  "actions.annotations": z.object({ annotations: z.array(CiAnnotation) }),
+  "actions.job_log": z.object({ log: CiJobLog }),
+  "actions.artifacts": z.object({ artifacts: z.array(CiArtifact) }),
+  "actions.artifact_download": z.object({ file: CiArtifactFile }),
+  "actions.dispatch_form": z.object({ form: CiDispatchForm }),
+  "actions.rerun": z.object({ accepted: z.boolean() }),
+  "actions.cancel": z.object({ accepted: z.boolean() }),
+  "actions.workflow_file": z.object({ text: z.string() }),
+  /** GitHub doesn't say which run a dispatch became. */
+  "actions.dispatch": z.object({ accepted: z.boolean() }),
   "github.close_pull_request": z.object({ accepted: z.boolean() }),
   "github.reopen_pull_request": z.object({ accepted: z.boolean() }),
   "github.ready_pull_request": z.object({ accepted: z.boolean() }),

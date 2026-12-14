@@ -155,6 +155,12 @@ class ArgusRouteTest {
       "/sessions/s1/git/history?commit=abc123" to GitRoute.Commit("abc123"),
       "/sessions/s1/git/conflicts?path=a.ts" to GitRoute.ConflictFile("a.ts"),
       "/sessions/s1/git/pull-requests?number=42" to GitRoute.PullRequest(42),
+      "/sessions/s1/git/actions" to GitRoute.Actions(),
+      "/sessions/s1/git/actions?run=12345678901" to GitRoute.Actions(12345678901),
+      "/sessions/s1/git/actions?run=7&job=9" to GitRoute.Actions(7, 9),
+      "/sessions/s1/git/actions?job=9" to GitRoute.Actions(),
+      "/sessions/s1/git/actions/workflow-file?path=.github%2Fworkflows%2Fci.yml&ref=abc123" to GitRoute.ActionsWorkflowFile(".github/workflows/ci.yml", "abc123"),
+      "/sessions/s1/git/actions/workflow-file?path=ci.yml" to GitRoute.Actions(),
       "/sessions/s1/git/timeline?turn=cp-1" to GitRoute.Timeline("cp-1"),
     )
     for ((path, view) in cases) assertEquals(SessionGit("s1", view), ArgusRoute.parse(path), path)
@@ -163,7 +169,7 @@ class ArgusRouteTest {
   @Test
   fun rejectsUnknownPaths() {
     val paths = listOf(
-      "/nope", "/sessions", "/sessions/s1/git/nope", "/devices/ios", "/devices/ios/a/b", "/pull-requests/a/b/notanumber",
+      "/nope", "/sessions", "/sessions/s1/git/nope", "/sessions/s1/git/actions/nope", "/devices/ios", "/devices/ios/a/b", "/pull-requests/a/b/notanumber",
       "/agents/extra", "/issues/created/ENG-1/extra", "/design", "/design?url=", "/design/extra?url=x",
       "/teammates/t1/nope", "/teammates/t1/threads", "/automations/a1/nope", "/teammates/t1/nope/x", "/teammates/t1/threads/a/b",
     )
@@ -205,8 +211,15 @@ class ArgusRouteTest {
       SessionGit("s", GitRoute.Timeline(null)), SessionGit("s", GitRoute.Timeline("cp 1")),
       SessionGit("s", GitRoute.WorkingFile("a b/c&d.ts", staged = true)), SessionGit("s", GitRoute.Commit("abc")),
       SessionGit("s", GitRoute.ConflictFile("x?.kt")), SessionGit("s", GitRoute.PullRequest(7)),
+      SessionGit("s", GitRoute.Actions()), SessionGit("s", GitRoute.Actions(42)), SessionGit("s", GitRoute.Actions(42, 43)),
+      SessionGit("s", GitRoute.ActionsWorkflowFile(".github/workflows/release & deploy.yml", "feature/a+b")),
     )
     for (route in routes) assertEquals(route, ArgusRoute.parse(route.path), route.path)
+  }
+
+  @Test
+  fun workflowFilePatternLeavesThePathOut() {
+    assertEquals("/sessions/:sessionId/git/actions/workflow-file", SessionGit("s", GitRoute.ActionsWorkflowFile("a.yml", "main")).pattern)
   }
 
   @Test

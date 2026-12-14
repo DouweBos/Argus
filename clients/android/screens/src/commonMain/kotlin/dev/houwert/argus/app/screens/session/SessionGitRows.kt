@@ -82,7 +82,10 @@ fun SessionGitRows(host: HostStore, session: RemoteSession, label: String, contr
       },
     )
   }
-  if (ready) ChangesRow(git, onClick = { open(Route.Changes(session.id, label)) })
+  if (ready) {
+    ChangesRow(git, onClick = { open(Route.Changes(session.id, label)) })
+    ListRow("Actions", icon = Glyph.actions, onClick = { open(Route.Actions(session.id, label)) })
+  }
 }
 
 /** The project's badge before a cross-project repository's section header. */

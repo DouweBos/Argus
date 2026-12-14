@@ -298,6 +298,8 @@ enum TelemetryEvent {
   case diffScoped(scope: StoreEvent.DiffScopeKind)
   /// A session's timeline was opened; `turns` is how many it lists.
   case timelineOpened(turns: Int)
+  /// A session's GitHub Actions runs were opened; `available` is false when the computer couldn't read them.
+  case actionsOpened(available: Bool)
   /// A diff showed who wrote its lines; `files` is how many of the session's files carry marks.
   case lineAttributionShown(files: Int)
   case reviewGuideUsed(action: StoreEvent.ReviewGuideAction, stops: Int)
@@ -446,6 +448,7 @@ enum TelemetryEvent {
     case .diffReviewed: "ios_diff_reviewed"
     case .diffScoped: "ios_diff_scope_changed"
     case .timelineOpened: "ios_timeline_opened"
+    case .actionsOpened: "ios_actions_opened"
     case .lineAttributionShown: "ios_line_attribution_shown"
     case .reviewGuideUsed: "ios_review_guide_used"
     case .savedShown: "ios_saved_shown"
@@ -597,6 +600,8 @@ enum TelemetryEvent {
       ["scope": scope.rawValue]
     case .timelineOpened(let turns):
       ["turn_count": turns]
+    case .actionsOpened(let available):
+      ["available": available]
     case .lineAttributionShown(let files):
       ["files_bucket": LineAttribution.filesBucket(files)]
     case .reviewGuideUsed(let action, let stops):

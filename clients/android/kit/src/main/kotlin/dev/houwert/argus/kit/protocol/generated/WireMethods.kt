@@ -52,6 +52,154 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class ActionsAnnotationsParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("job_id") val jobId: Long,
+  )
+
+  @Serializable
+  data class ActionsAnnotationsResult(
+    @SerialName("annotations") val annotations: List<CiAnnotation>,
+  )
+
+  @Serializable
+  data class ActionsArtifactDownloadParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("artifact_id") val artifactId: Long,
+  )
+
+  @Serializable
+  data class ActionsArtifactDownloadResult(
+    @SerialName("file") val file: CiArtifactFile,
+  )
+
+  @Serializable
+  data class ActionsArtifactsParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("run_id") val runId: Long,
+  )
+
+  @Serializable
+  data class ActionsArtifactsResult(
+    @SerialName("artifacts") val artifacts: List<CiArtifact>,
+  )
+
+  @Serializable
+  data class ActionsCancelParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("run_id") val runId: Long,
+  )
+
+  @Serializable
+  data class ActionsCancelResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class ActionsDispatchParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("workflow_id") val workflowId: Long,
+    @SerialName("ref") val ref: String,
+    @SerialName("inputs") val inputs: Map<String, String>? = null,
+  )
+
+  @Serializable
+  data class ActionsDispatchResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class ActionsDispatchFormParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("path") val path: String,
+    @SerialName("ref") val ref: String,
+  )
+
+  @Serializable
+  data class ActionsDispatchFormResult(
+    @SerialName("form") val form: CiDispatchForm,
+  )
+
+  @Serializable
+  data class ActionsJobLogParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("job_id") val jobId: Long,
+  )
+
+  @Serializable
+  data class ActionsJobLogResult(
+    @SerialName("log") val log: CiJobLog,
+  )
+
+  @Serializable
+  data class ActionsJobsParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("run_id") val runId: Long,
+  )
+
+  @Serializable
+  data class ActionsJobsResult(
+    @SerialName("jobs") val jobs: List<CiJob>,
+  )
+
+  @Serializable
+  data class ActionsRerunParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("run_id") val runId: Long,
+    @SerialName("failed_only") val failedOnly: Boolean? = null,
+  )
+
+  @Serializable
+  data class ActionsRerunResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class ActionsRunParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("run_id") val runId: Long,
+  )
+
+  @Serializable
+  data class ActionsRunResult(
+    @SerialName("run") val run: CiRun,
+  )
+
+  @Serializable
+  data class ActionsRunsParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("query") val query: CiRunQuery,
+  )
+
+  @Serializable
+  data class ActionsRunsResult(
+    @SerialName("runs") val runs: List<CiRun>,
+    @SerialName("total_count") val totalCount: Double,
+  )
+
+  @Serializable
+  data class ActionsWorkflowFileParams(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("path") val path: String,
+    @SerialName("ref") val ref: String,
+  )
+
+  @Serializable
+  data class ActionsWorkflowFileResult(
+    @SerialName("text") val text: String,
+  )
+
+  @Serializable
+  data class ActionsWorkflowsParams(
+    @SerialName("session_id") val sessionId: String,
+  )
+
+  @Serializable
+  data class ActionsWorkflowsResult(
+    @SerialName("workflows") val workflows: List<CiWorkflow>,
+  )
+
+  @Serializable
   data class AgentsAskSideParams(
     @SerialName("agent_id") val agentId: String,
     @SerialName("question") val question: String,
@@ -3892,6 +4040,32 @@ object Methods {
   object AccountStatus : RemoteCommand<MethodsTypes.AccountStatusParams, MethodsTypes.AccountStatusResult>("account.status", "control", serializer(), serializer())
 
   object AccountSync : RemoteCommand<MethodsTypes.AccountSyncParams, MethodsTypes.AccountSyncResult>("account.sync", "control", serializer(), serializer())
+
+  object ActionsAnnotations : RemoteCommand<MethodsTypes.ActionsAnnotationsParams, MethodsTypes.ActionsAnnotationsResult>("actions.annotations", "control", serializer(), serializer())
+
+  object ActionsArtifactDownload : RemoteCommand<MethodsTypes.ActionsArtifactDownloadParams, MethodsTypes.ActionsArtifactDownloadResult>("actions.artifact_download", "control", serializer(), serializer())
+
+  object ActionsArtifacts : RemoteCommand<MethodsTypes.ActionsArtifactsParams, MethodsTypes.ActionsArtifactsResult>("actions.artifacts", "control", serializer(), serializer())
+
+  object ActionsCancel : RemoteCommand<MethodsTypes.ActionsCancelParams, MethodsTypes.ActionsCancelResult>("actions.cancel", "control", serializer(), serializer())
+
+  object ActionsDispatch : RemoteCommand<MethodsTypes.ActionsDispatchParams, MethodsTypes.ActionsDispatchResult>("actions.dispatch", "control", serializer(), serializer())
+
+  object ActionsDispatchForm : RemoteCommand<MethodsTypes.ActionsDispatchFormParams, MethodsTypes.ActionsDispatchFormResult>("actions.dispatch_form", "control", serializer(), serializer())
+
+  object ActionsJobLog : RemoteCommand<MethodsTypes.ActionsJobLogParams, MethodsTypes.ActionsJobLogResult>("actions.job_log", "control", serializer(), serializer())
+
+  object ActionsJobs : RemoteCommand<MethodsTypes.ActionsJobsParams, MethodsTypes.ActionsJobsResult>("actions.jobs", "control", serializer(), serializer())
+
+  object ActionsRerun : RemoteCommand<MethodsTypes.ActionsRerunParams, MethodsTypes.ActionsRerunResult>("actions.rerun", "control", serializer(), serializer())
+
+  object ActionsRun : RemoteCommand<MethodsTypes.ActionsRunParams, MethodsTypes.ActionsRunResult>("actions.run", "control", serializer(), serializer())
+
+  object ActionsRuns : RemoteCommand<MethodsTypes.ActionsRunsParams, MethodsTypes.ActionsRunsResult>("actions.runs", "control", serializer(), serializer())
+
+  object ActionsWorkflowFile : RemoteCommand<MethodsTypes.ActionsWorkflowFileParams, MethodsTypes.ActionsWorkflowFileResult>("actions.workflow_file", "control", serializer(), serializer())
+
+  object ActionsWorkflows : RemoteCommand<MethodsTypes.ActionsWorkflowsParams, MethodsTypes.ActionsWorkflowsResult>("actions.workflows", "control", serializer(), serializer())
 
   object AgentsAskSide : RemoteCommand<MethodsTypes.AgentsAskSideParams, MethodsTypes.AgentsAskSideResult>("agents.ask_side", "control", serializer(), serializer())
 

@@ -21,6 +21,10 @@ public enum GitRoute: Hashable, Sendable {
   case blame(path: String?, ref: String?)
   case settings
   case pullRequests
+  /// The repository's GitHub Actions runs; `run` has one open, `job` that job's log.
+  case actions(run: Int?, job: Int?)
+  /// A workflow's definition at `ref` (a branch, tag or commit), read-only.
+  case actionsWorkflowFile(path: String, ref: String)
   case branchesReview
   case interactiveRebase(from: String)
   /// The review guide: an agent-written tour of the branch's changes.
@@ -46,6 +50,8 @@ public enum GitRoute: Hashable, Sendable {
     case .blame: "blame"
     case .settings: "settings"
     case .pullRequests: "pull-requests"
+    case .actions: "actions"
+    case .actionsWorkflowFile: "actions/workflow-file"
     case .branchesReview: "branches-review"
     case .interactiveRebase: "interactive-rebase"
     case .guide: "guide"
@@ -74,7 +80,7 @@ public enum GitRoute: Hashable, Sendable {
   public var isProjectScope: Bool {
     switch self {
     case .history, .branches, .tags, .submodules, .bisect, .hooks, .settings, .pullRequests,
-      .branchesReview:
+      .actions, .actionsWorkflowFile, .branchesReview:
       true
     default: false
     }

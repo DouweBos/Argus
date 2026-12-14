@@ -63,15 +63,18 @@ const galleryText = GALLERY_DIRS.flatMap((dir) =>
 
 function findTest(name: string): string | null {
   const [file, testName] = name.split("#");
-  const match = tracked.find((p) => path.basename(p) === file);
-  if (!match) {
+  // Two test files can share a name (`actions.test.ts`); any of them may hold the test.
+  const matches = tracked.filter((p) => path.basename(p) === file);
+  if (matches.length === 0) {
     return `test file \`${file}\` not found`;
   }
   if (
     testName &&
-    !readFileSync(path.join(ROOT, match), "utf8").includes(testName)
+    !matches.some((m) =>
+      readFileSync(path.join(ROOT, m), "utf8").includes(testName),
+    )
   ) {
-    return `test \`${testName}\` not found in ${match}`;
+    return `test \`${testName}\` not found in ${matches.join(", ")}`;
   }
 
   return null;

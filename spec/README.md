@@ -98,6 +98,7 @@ Most of the app predates these specs. Close that gap continuously:
 - [Reference cards](composites/reference-cards.md) — live cards under an agent's message for the agents, sessions, proposals, pull requests, issues and runs it links
 - [Transcript time](composites/transcript-time.md) — day dividers and when each message was sent, in every transcript
 - [Pull request detail](composites/pull-request-detail.md) — one pull request: merge box, description, timeline, sidebar and its actions
+- [GitHub Actions](composites/github-actions.md) — a project's workflow runs, their jobs, logs and artifacts, and rerunning, cancelling or starting one
 
 ### Components
 

@@ -1,5 +1,16 @@
 import { z } from "zod";
 import {
+  CiAnnotation,
+  CiDispatchForm,
+  CiArtifact,
+  CiJob,
+  CiJobLog,
+  CiRun,
+  CiRunPage,
+  CiRunQuery,
+  CiWorkflow,
+} from "../models/ci";
+import {
   CreatedPullRequest,
   GhIssue,
   InterestingPullRequest,
@@ -15,6 +26,13 @@ const PullRequestRef = z.object({
   number: z.number(),
 });
 const RepoRoot = z.object({ repoRoot: z.string() });
+const CiRunRef = RepoRoot.extend({ runId: z.number().int().positive() });
+const CiJobRef = RepoRoot.extend({ jobId: z.number().int().positive() });
+export const CiDispatch = RepoRoot.extend({
+  workflowId: z.number().int().positive(),
+  ref: z.string().min(1),
+  inputs: z.record(z.string(), z.string()).default({}),
+});
 
 export const GITHUB_COMMANDS = {
   list_interesting_pull_requests: {
@@ -110,5 +128,94 @@ export const GITHUB_COMMANDS = {
     tier: "admin",
     params: RepoRoot,
     result: z.array(GhIssue),
+  },
+  /** GitHub Actions: every `ci_*` command throws when `gh` is missing or the repo isn't on GitHub. */
+  ci_list_workflows: {
+    tier: "admin",
+    params: RepoRoot,
+    result: z.array(CiWorkflow),
+  },
+  ci_list_runs: {
+    tier: "admin",
+    params: RepoRoot.extend({ query: CiRunQuery }),
+    result: CiRunPage,
+  },
+  ci_get_run: { tier: "admin", params: CiRunRef, result: CiRun },
+  /** The latest attempt's jobs, steps included. */
+  ci_list_jobs: { tier: "admin", params: CiRunRef, result: z.array(CiJob) },
+  ci_job_annotations: {
+    tier: "admin",
+    params: CiJobRef,
+    result: z.array(CiAnnotation),
+  },
+  /** Plain text, capped to its tail; only there once the job has finished. */
+  ci_job_log: { tier: "admin", params: CiJobRef, result: CiJobLog },
+  ci_list_artifacts: {
+    tier: "admin",
+    params: CiRunRef,
+    result: z.array(CiArtifact),
+  },
+  /** Saves the artifact's zip at `destination` on the host's disk. */
+  ci_download_artifact: {
+    tier: "admin",
+    params: RepoRoot.extend({
+      artifactId: z.number().int().positive(),
+      destination: z.string().min(1),
+    }),
+    result: Void,
+  },
+  /**
+   * Downloads the zip next to the host for a client on another machine to
+   * pull with `ci_read_staged_artifact` and save on its own disk.
+   */
+  ci_stage_artifact: {
+    tier: "admin",
+    params: RepoRoot.extend({ artifactId: z.number().int().positive() }),
+    result: z.object({ token: z.string(), size: z.number() }),
+  },
+  /** Base64, at most 4 MB per chunk. */
+  ci_read_staged_artifact: {
+    tier: "admin",
+    params: z.object({
+      token: z.string(),
+      offset: z.number().int().nonnegative(),
+      length: z.number().int().positive(),
+    }),
+    result: z.object({ data: z.string(), eof: z.boolean() }),
+  },
+  ci_release_staged_artifact: {
+    tier: "admin",
+    params: z.object({ token: z.string() }),
+    result: Void,
+  },
+  ci_rerun: {
+    tier: "admin",
+    params: CiRunRef.extend({ failedOnly: z.boolean().default(false) }),
+    result: Void,
+  },
+  ci_cancel: { tier: "admin", params: CiRunRef, result: Void },
+  /** The workflow's definition at `ref`, to read the inputs it asks for. */
+  ci_workflow_file: {
+    tier: "admin",
+    params: RepoRoot.extend({
+      path: z.string().min(1),
+      ref: z.string().min(1),
+    }),
+    result: z.string(),
+  },
+  /** The `workflow_dispatch` inputs the workflow asks for at `ref`. */
+  ci_dispatch_form: {
+    tier: "admin",
+    params: RepoRoot.extend({
+      path: z.string().min(1),
+      ref: z.string().min(1),
+    }),
+    result: CiDispatchForm,
+  },
+  /** GitHub doesn't say which run a dispatch became. */
+  ci_dispatch: {
+    tier: "admin",
+    params: CiDispatch,
+    result: Void,
   },
 } as const satisfies Record<string, CommandSpec>;

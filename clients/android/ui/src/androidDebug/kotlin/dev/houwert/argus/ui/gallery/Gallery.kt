@@ -51,6 +51,7 @@ enum class GalleryPage(val title: String) {
   Automations("Automations"),
   Integrations("Integrations"),
   Git("Git"),
+  Actions("Actions"),
   Icons("Icons"),
   /** Whole screens, from modules above `:ui`; only shown when the host app registers some. */
   Screens("Screens"),
@@ -123,6 +124,7 @@ fun ArgusGallery(
                 GalleryPage.Automations -> AutomationsGalleryPage()
                 GalleryPage.Integrations -> IntegrationsGalleryPage()
                 GalleryPage.Git -> GitPage()
+                GalleryPage.Actions -> ActionsGalleryPage()
                 GalleryPage.Icons, GalleryPage.Usage, GalleryPage.Screens -> Unit
               }
             }
@@ -149,6 +151,7 @@ private fun pageIcon(page: GalleryPage) =
     GalleryPage.Automations -> Icon.automations
     GalleryPage.Integrations -> Icon.link
     GalleryPage.Git -> Icon.branch
+    GalleryPage.Actions -> Icon.actions
     GalleryPage.Icons -> Icon.image
     GalleryPage.Screens -> Icon.sidePanel
   }

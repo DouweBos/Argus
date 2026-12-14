@@ -482,6 +482,119 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class CiCancelParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("runId") val runId: Long,
+  )
+
+  @Serializable
+  data class CiDispatchParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("workflowId") val workflowId: Long,
+    @SerialName("ref") val ref: String,
+    @SerialName("inputs") val inputs: Map<String, String>? = null,
+  )
+
+  @Serializable
+  data class CiDispatchFormParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("path") val path: String,
+    @SerialName("ref") val ref: String,
+  )
+
+  @Serializable
+  data class CiDownloadArtifactParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("artifactId") val artifactId: Long,
+    @SerialName("destination") val destination: String,
+  )
+
+  @Serializable
+  data class CiGetRunParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("runId") val runId: Long,
+  )
+
+  @Serializable
+  data class CiJobAnnotationsParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("jobId") val jobId: Long,
+  )
+
+  @Serializable
+  data class CiJobLogParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("jobId") val jobId: Long,
+  )
+
+  @Serializable
+  data class CiListArtifactsParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("runId") val runId: Long,
+  )
+
+  @Serializable
+  data class CiListJobsParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("runId") val runId: Long,
+  )
+
+  @Serializable
+  data class CiListRunsParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("query") val query: CiRunQuery,
+  )
+
+  @Serializable
+  data class CiListWorkflowsParams(
+    @SerialName("repoRoot") val repoRoot: String,
+  )
+
+  @Serializable
+  data class CiReadStagedArtifactParams(
+    @SerialName("token") val token: String,
+    @SerialName("offset") val offset: Long,
+    @SerialName("length") val length: Long,
+  )
+
+  @Serializable
+  data class CiReadStagedArtifactResult(
+    @SerialName("data") val data: String,
+    @SerialName("eof") val eof: Boolean,
+  )
+
+  @Serializable
+  data class CiReleaseStagedArtifactParams(
+    @SerialName("token") val token: String,
+  )
+
+  @Serializable
+  data class CiRerunParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("runId") val runId: Long,
+    @SerialName("failedOnly") val failedOnly: Boolean? = null,
+  )
+
+  @Serializable
+  data class CiStageArtifactParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("artifactId") val artifactId: Long,
+  )
+
+  @Serializable
+  data class CiStageArtifactResult(
+    @SerialName("token") val token: String,
+    @SerialName("size") val size: Double,
+  )
+
+  @Serializable
+  data class CiWorkflowFileParams(
+    @SerialName("repoRoot") val repoRoot: String,
+    @SerialName("path") val path: String,
+    @SerialName("ref") val ref: String,
+  )
+
+  @Serializable
   data class ClaudeAccountsAddParams(
     @SerialName("useConsole") val useConsole: Boolean? = null,
   )
@@ -3798,6 +3911,38 @@ object Commands {
   object CheckSshKeys : RemoteCommand<EmptyParams, CommandsTypes.CheckSshKeysResult>("check_ssh_keys", "admin", serializer(), serializer())
 
   object CheckoutBranch : RemoteCommand<CommandsTypes.CheckoutBranchParams, IgnoredResult>("checkout_branch", "admin", serializer(), serializer())
+
+  object CiCancel : RemoteCommand<CommandsTypes.CiCancelParams, IgnoredResult>("ci_cancel", "admin", serializer(), serializer())
+
+  object CiDispatch : RemoteCommand<CommandsTypes.CiDispatchParams, IgnoredResult>("ci_dispatch", "admin", serializer(), serializer())
+
+  object CiDispatchForm : RemoteCommand<CommandsTypes.CiDispatchFormParams, dev.houwert.argus.kit.protocol.generated.CiDispatchForm>("ci_dispatch_form", "admin", serializer(), serializer())
+
+  object CiDownloadArtifact : RemoteCommand<CommandsTypes.CiDownloadArtifactParams, IgnoredResult>("ci_download_artifact", "admin", serializer(), serializer())
+
+  object CiGetRun : RemoteCommand<CommandsTypes.CiGetRunParams, CiRun>("ci_get_run", "admin", serializer(), serializer())
+
+  object CiJobAnnotations : RemoteCommand<CommandsTypes.CiJobAnnotationsParams, List<CiAnnotation>>("ci_job_annotations", "admin", serializer(), serializer())
+
+  object CiJobLog : RemoteCommand<CommandsTypes.CiJobLogParams, dev.houwert.argus.kit.protocol.generated.CiJobLog>("ci_job_log", "admin", serializer(), serializer())
+
+  object CiListArtifacts : RemoteCommand<CommandsTypes.CiListArtifactsParams, List<CiArtifact>>("ci_list_artifacts", "admin", serializer(), serializer())
+
+  object CiListJobs : RemoteCommand<CommandsTypes.CiListJobsParams, List<CiJob>>("ci_list_jobs", "admin", serializer(), serializer())
+
+  object CiListRuns : RemoteCommand<CommandsTypes.CiListRunsParams, CiRunPage>("ci_list_runs", "admin", serializer(), serializer())
+
+  object CiListWorkflows : RemoteCommand<CommandsTypes.CiListWorkflowsParams, List<CiWorkflow>>("ci_list_workflows", "admin", serializer(), serializer())
+
+  object CiReadStagedArtifact : RemoteCommand<CommandsTypes.CiReadStagedArtifactParams, CommandsTypes.CiReadStagedArtifactResult>("ci_read_staged_artifact", "admin", serializer(), serializer())
+
+  object CiReleaseStagedArtifact : RemoteCommand<CommandsTypes.CiReleaseStagedArtifactParams, IgnoredResult>("ci_release_staged_artifact", "admin", serializer(), serializer())
+
+  object CiRerun : RemoteCommand<CommandsTypes.CiRerunParams, IgnoredResult>("ci_rerun", "admin", serializer(), serializer())
+
+  object CiStageArtifact : RemoteCommand<CommandsTypes.CiStageArtifactParams, CommandsTypes.CiStageArtifactResult>("ci_stage_artifact", "admin", serializer(), serializer())
+
+  object CiWorkflowFile : RemoteCommand<CommandsTypes.CiWorkflowFileParams, String>("ci_workflow_file", "admin", serializer(), serializer())
 
   object ClaudeAccountsAdd : RemoteCommand<CommandsTypes.ClaudeAccountsAddParams, ClaudeLoginUrl>("claude_accounts_add", "admin", serializer(), serializer())
 

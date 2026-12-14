@@ -3,7 +3,7 @@ import Foundation
 
 /// A `HostBackend` answering from wire-format JSON fixtures keyed by method or
 /// command name, for the Mac and iOS galleries. `name?param=value` answers just
-/// the requests with that string param (`sessions.list?repo_root=/…`), ahead of `name`. Anything unanswered fails and is
+/// the requests with that string or number param (`sessions.list?repo_root=/…`), ahead of `name`. Anything unanswered fails and is
 /// remembered, so a story's missing data shows up in the gallery's manifest
 /// instead of as a blank screen.
 public final class GalleryBackend: HostBackend, @unchecked Sendable {
@@ -47,7 +47,7 @@ public final class GalleryBackend: HostBackend, @unchecked Sendable {
     let fields = (try? ProtocolCodec.encoder.encode(params))
       .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
     let keyed = fields.sorted { $0.key < $1.key }.compactMap { key, value in
-      (value as? String).flatMap { replies["\(name)?\(key)=\($0)"] }
+      ((value as? String) ?? (value as? NSNumber)?.stringValue).flatMap { replies["\(name)?\(key)=\($0)"] }
     }
     guard let json = keyed.first ?? replies[name] else {
       _ = lock.withLock { misses.insert(name) }

@@ -126,6 +126,12 @@ extension PhoneDestination {
     case .compare(let left, let right) where !left.isEmpty && !right.isEmpty:
       return .branchCompare(sessionId: session.id, left: left, right: right)
     case .guide: return .reviewGuide(target: .session(id: session.id), label: "Guide")
+    case .actions(nil, _): return .actions(sessionId: session.id, label: label)
+    case .actions(let run?, nil): return .actionsRun(sessionId: session.id, runId: run, label: "Run")
+    case .actions(let run?, let job?): return .actionsJob(sessionId: session.id, runId: run, jobId: job, label: "Log")
+    case .actionsWorkflowFile(let path, let ref) where !path.isEmpty && !ref.isEmpty:
+      return .workflowFile(
+        sessionId: session.id, path: path, ref: ref, label: URL(fileURLWithPath: path).lastPathComponent)
     case .timeline(let turn?): return .turnChanges(sessionId: session.id, label: label, checkpointId: turn)
     case .timeline(nil): return .timeline(sessionId: session.id, label: label)
     default: return .changes(sessionId: session.id, label: label)

@@ -18,6 +18,26 @@ import {
   mergePullRequest,
 } from "../services/codeHost/pullRequests";
 import { defineTypedCommand } from "../services/command/registry";
+import {
+  cancelCiRun,
+  dispatchCiWorkflow,
+  downloadCiArtifact,
+  getCiJobLog,
+  getCiRun,
+  getCiDispatchForm,
+  getCiWorkflowFile,
+  listCiArtifacts,
+  listCiJobAnnotations,
+  listCiJobs,
+  listCiRuns,
+  listCiWorkflows,
+  rerunCiRun,
+} from "../services/github/actions";
+import {
+  readStagedCiArtifact,
+  releaseCiArtifact,
+  stageCiArtifact,
+} from "../services/github/actionsStaging";
 import { autofillPullRequestBody } from "../services/session/prAutofill";
 import { readPullRequestTemplate } from "../services/session/pullRequest";
 
@@ -53,4 +73,40 @@ export function registerGithubCommands(): void {
     markPullRequestVisited(p);
   });
   defineTypedCommand("gh_list_issues", (p) => listIssues(p.repoRoot));
+  defineTypedCommand("ci_list_workflows", (p) => listCiWorkflows(p.repoRoot));
+  defineTypedCommand("ci_list_runs", (p) => listCiRuns(p.repoRoot, p.query));
+  defineTypedCommand("ci_get_run", (p) => getCiRun(p.repoRoot, p.runId));
+  defineTypedCommand("ci_list_jobs", (p) => listCiJobs(p.repoRoot, p.runId));
+  defineTypedCommand("ci_job_annotations", (p) =>
+    listCiJobAnnotations(p.repoRoot, p.jobId),
+  );
+  defineTypedCommand("ci_job_log", (p) => getCiJobLog(p.repoRoot, p.jobId));
+  defineTypedCommand("ci_list_artifacts", (p) =>
+    listCiArtifacts(p.repoRoot, p.runId),
+  );
+  defineTypedCommand("ci_download_artifact", (p) =>
+    downloadCiArtifact(p.repoRoot, p.artifactId, p.destination),
+  );
+  defineTypedCommand("ci_stage_artifact", (p) =>
+    stageCiArtifact(p.repoRoot, p.artifactId),
+  );
+  defineTypedCommand("ci_read_staged_artifact", (p) =>
+    readStagedCiArtifact(p.token, p.offset, p.length),
+  );
+  defineTypedCommand("ci_release_staged_artifact", (p) =>
+    releaseCiArtifact(p.token),
+  );
+  defineTypedCommand("ci_rerun", (p) =>
+    rerunCiRun(p.repoRoot, p.runId, p.failedOnly),
+  );
+  defineTypedCommand("ci_cancel", (p) => cancelCiRun(p.repoRoot, p.runId));
+  defineTypedCommand("ci_workflow_file", (p) =>
+    getCiWorkflowFile(p.repoRoot, p.path, p.ref),
+  );
+  defineTypedCommand("ci_dispatch_form", (p) =>
+    getCiDispatchForm(p.repoRoot, p.path, p.ref),
+  );
+  defineTypedCommand("ci_dispatch", (p) =>
+    dispatchCiWorkflow(p.repoRoot, p.workflowId, p.ref, p.inputs),
+  );
 }

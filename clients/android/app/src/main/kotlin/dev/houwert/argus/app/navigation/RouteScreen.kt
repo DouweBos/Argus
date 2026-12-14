@@ -20,6 +20,11 @@ import dev.houwert.argus.app.screens.inbox.ProposalScreen
 import dev.houwert.argus.app.screens.issues.IssueScreen
 import dev.houwert.argus.app.screens.issues.IssuesScreen
 import dev.houwert.argus.app.screens.MoreScreen
+import dev.houwert.argus.app.screens.git.ActionJobScreen
+import dev.houwert.argus.app.screens.git.ActionRunScreen
+import dev.houwert.argus.app.screens.git.ActionWorkflowFileScreen
+import dev.houwert.argus.app.platform.rememberAndroidArtifactSaver
+import dev.houwert.argus.app.screens.git.ActionsScreen
 import dev.houwert.argus.app.screens.git.BranchCompareScreen
 import dev.houwert.argus.app.screens.git.BranchScreen
 import dev.houwert.argus.app.screens.git.BranchesScreen
@@ -98,6 +103,10 @@ fun RouteScreen(route: Route) {
     is Route.TurnChanges -> ChangesScreen(route.sessionId, route.label, "turn:${route.checkpointId}")
     is Route.FileDiff -> FileDiffScreen(route.sessionId, route.path, route.mode)
     is Route.Stashes -> StashesScreen(route.sessionId, route.label)
+    is Route.Actions -> ActionsScreen(route.sessionId, route.label)
+    is Route.ActionRun -> ActionRunScreen(route.sessionId, route.runId, route.label, rememberAndroidArtifactSaver())
+    is Route.ActionWorkflowFile -> ActionWorkflowFileScreen(route.sessionId, route.path, route.ref)
+    is Route.ActionJob -> ActionJobScreen(route.sessionId, route.runId, route.jobId, route.label)
     is Route.Branches -> BranchesScreen(route.sessionId, route.repoRoot, route.label)
     is Route.Branch -> BranchScreen(route.sessionId, route.repoRoot, route.branch)
     is Route.Commit -> CommitScreen(route.sessionId, route.hash, route.subject)

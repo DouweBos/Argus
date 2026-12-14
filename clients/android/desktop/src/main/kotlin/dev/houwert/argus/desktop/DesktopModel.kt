@@ -1,6 +1,8 @@
 package dev.houwert.argus.desktop
 
 import dev.houwert.argus.app.navigation.Route
+import dev.houwert.argus.kit.protocol.generated.Methods
+import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.app.screens.session.sessionNav
 import dev.houwert.argus.app.stores.AppStore
 import dev.houwert.argus.core.backend.LocalBackend
@@ -229,6 +231,9 @@ class DesktopModel(
     host.attach(live)
     scope.launch {
       live.transport.state.first { it == Transport.State.Ready }
+      // The host's word for this connection's tiers, over the console default above.
+      runCatching { live.request(Methods.DeviceCapabilities, MethodsTypes.DeviceCapabilitiesParams()) }
+        .onSuccess { host.setCapabilities(it.capabilities) }
       bridge.attach(live)
       DesktopTelemetry.attach(live, scope)
       host.refreshProjects()

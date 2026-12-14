@@ -23,6 +23,8 @@ extension GitRoute {
     case "blame": self = .blame(path: arg, ref: arg2)
     case "settings": self = .settings
     case "pull-requests": self = .pullRequests
+    case "actions": self = .actions(run: arg.flatMap { Int($0) }, job: arg2.flatMap { Int($0) })
+    case "workflow-file": self = .actionsWorkflowFile(path: arg ?? "", ref: arg2 ?? "")
     case "branches-review": self = .branchesReview
     case "interactive-rebase": self = .interactiveRebase(from: arg ?? "")
     default: return nil

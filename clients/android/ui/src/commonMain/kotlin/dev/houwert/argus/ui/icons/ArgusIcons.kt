@@ -3,6 +3,9 @@ package dev.houwert.argus.ui.icons
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddReaction
 import androidx.compose.material.icons.outlined.Commit
+import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import androidx.compose.material.icons.outlined.Block
 import dev.houwert.argus.kit.protocol.generated.ProjectFolderIcon
 import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material.icons.outlined.Science
@@ -384,6 +387,13 @@ object Icon {
   val more = Icons.Outlined.MoreHoriz
   /** A session's uncommitted changes. */
   val changes = Icons.Outlined.Exposure
+  /** GitHub Actions, and a workflow run's outcome. */
+  val actions = runStart
+  val ciSuccess = Icons.Filled.CheckCircle
+  val ciFailure = Icons.Filled.Cancel
+  val ciCancelled = Icons.Outlined.Block
+  val ciSkipped = Icons.Outlined.SkipNext
+  val ciNeutral = Icons.Outlined.RemoveCircleOutline
 }
 
 /**

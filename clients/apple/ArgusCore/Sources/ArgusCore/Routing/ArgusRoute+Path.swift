@@ -257,6 +257,12 @@ extension GitRoute {
     case "blame": self = .blame(path: query["path"].flatMap(\.nonEmpty), ref: query["ref"].flatMap(\.nonEmpty))
     case "settings": self = .settings
     case "pull-requests": self = .pullRequests
+    case "actions" where segments.dropFirst().first == "workflow-file":
+      self = .actionsWorkflowFile(path: query["path"] ?? "", ref: query["ref"] ?? "")
+    case "actions":
+      // A job is only open inside its run.
+      let run = query["run"].flatMap { Int($0) }
+      self = .actions(run: run, job: run == nil ? nil : query["job"].flatMap { Int($0) })
     case "branches-review": self = .branchesReview
     case "interactive-rebase": self = .interactiveRebase(from: query["from"] ?? "")
     case "guide": self = .guide
@@ -275,6 +281,10 @@ extension GitRoute {
     case .blame(let path, let ref): return "blame" + query([("path", path), ("ref", ref)])
     case .interactiveRebase(let from): return "interactive-rebase" + query([("from", from)])
     case .timeline(let turn): return "timeline" + query([("turn", turn)])
+    case .actions(let run, let job):
+      return "actions" + query([("run", run.map(String.init)), ("job", run == nil ? nil : job.map(String.init))])
+    case .actionsWorkflowFile(let path, let ref):
+      return "actions/workflow-file" + query([("path", path), ("ref", ref)])
     default: return segment
     }
   }

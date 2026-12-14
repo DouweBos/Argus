@@ -111,6 +111,16 @@ struct ArgusRouteTests {
     ("/sessions/s1/git/blame", .blame(path: nil, ref: nil)),
     ("/sessions/s1/git/settings", .settings),
     ("/sessions/s1/git/pull-requests", .pullRequests),
+    ("/sessions/s1/git/actions", .actions(run: nil, job: nil)),
+    ("/sessions/s1/git/actions?run=42", .actions(run: 42, job: nil)),
+    ("/sessions/s1/git/actions?run=42&job=7", .actions(run: 42, job: 7)),
+    ("/sessions/s1/git/actions?job=7", .actions(run: nil, job: nil)),
+    ("/sessions/s1/git/actions?run=x", .actions(run: nil, job: nil)),
+    (
+      "/sessions/s1/git/actions/workflow-file?path=.github/workflows/ci.yml&ref=feature%2Fx",
+      .actionsWorkflowFile(path: ".github/workflows/ci.yml", ref: "feature/x")
+    ),
+    ("/sessions/s1/git/actions/workflow-file", .actionsWorkflowFile(path: "", ref: "")),
     ("/sessions/s1/git/branches-review", .branchesReview),
     ("/sessions/s1/git/interactive-rebase?from=abc123", .interactiveRebase(from: "abc123")),
     ("/sessions/s1/git/timeline", .timeline(turn: nil)),
@@ -154,6 +164,9 @@ struct ArgusRouteTests {
     .sessionGit(id: "s", view: .interactiveRebase(from: "abc")),
     .sessionGit(id: "s", view: .branchesReview),
     .sessionGit(id: "s", view: .timeline(turn: nil)), .sessionGit(id: "s", view: .timeline(turn: "cp 1")),
+    .sessionGit(id: "s", view: .actions(run: nil, job: nil)), .sessionGit(id: "s", view: .actions(run: 9, job: nil)),
+    .sessionGit(id: "s", view: .actions(run: 9, job: 3)),
+    .sessionGit(id: "s", view: .actionsWorkflowFile(path: ".github/workflows/a b.yml", ref: "feature/x&y")),
   ])
   func pathsRoundTrip(route: ArgusRoute) {
     #expect(ArgusRoute(path: route.path) == route, "\(route.path)")
@@ -161,6 +174,18 @@ struct ArgusRouteTests {
 
   @Test func designPatternLeavesTheLinkOut() {
     #expect(ArgusRoute.design(url: "https://figma.com/design/k", sessionId: "s").pattern == "/design")
+  }
+
+  @Test func actionsPatternLeavesTheRunOut() {
+    #expect(ArgusRoute.sessionGit(id: "s", view: .actions(run: 9, job: 3)).pattern == "/sessions/:sessionId/git/actions")
+    #expect(GitRoute.actions(run: nil, job: nil).isProjectScope)
+  }
+
+  @Test func workflowFilePatternLeavesThePathOut() {
+    #expect(
+      ArgusRoute.sessionGit(id: "s", view: .actionsWorkflowFile(path: ".github/workflows/ci.yml", ref: "main")).pattern
+        == "/sessions/:sessionId/git/actions/workflow-file")
+    #expect(GitRoute.actionsWorkflowFile(path: "", ref: "").isProjectScope)
   }
 
   @Test func usageTabsAreTheirOwnPatterns() {

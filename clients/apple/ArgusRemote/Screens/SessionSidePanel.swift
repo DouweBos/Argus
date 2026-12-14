@@ -131,6 +131,8 @@ struct SidePanelColumn: View {
     case .fileSearch: "Search"
     case .terminal(_, let label): label
     case .stashes: "Stashes & Tags"
+    case .actions: "Actions"
+    case .actionsRun(_, _, let label), .actionsJob(_, _, _, let label), .workflowFile(_, _, _, let label): label
     case .branches: "Branches"
     case .branch(_, _, let branch): branch.name
     case .commit(_, let hash, _): String(hash.prefix(8))

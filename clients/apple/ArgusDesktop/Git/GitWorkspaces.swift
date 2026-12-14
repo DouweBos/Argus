@@ -63,7 +63,9 @@ final class GitWorkspaces {
     }
     do {
       let runner = LocalGitRunner()
-      let repository = try await GitRepository(path: URL(fileURLWithPath: path), runner: runner, naming: Self.naming)
+      let hosting = ArgusRepositoryHosting(repoRoot: session.repoRoot, backend: backend)
+      let repository = try await GitRepository(
+        path: URL(fileURLWithPath: path), runner: runner, hosting: hosting, naming: Self.naming)
       let workspace = GitWorkspace(session: session, repository: repository, runner: runner, host: host)
       Task { await GitPreferences.apply(to: workspace.workingCopy) }
       slots[session.id] = .open(workspace)
@@ -89,7 +91,8 @@ final class GitWorkspaces {
           return { stop() }
         }
       }
-      let repository = try await GitRepository(path: worktree, runner: runner, naming: Self.naming)
+      let hosting = ArgusRepositoryHosting(repoRoot: session.repoRoot, backend: router, hostId: hostId)
+      let repository = try await GitRepository(path: worktree, runner: runner, hosting: hosting, naming: Self.naming)
       let workspace = GitWorkspace(
         session: session, repository: repository, runner: runner, host: host, isRemote: true)
       Task { await GitPreferences.apply(to: workspace.workingCopy) }

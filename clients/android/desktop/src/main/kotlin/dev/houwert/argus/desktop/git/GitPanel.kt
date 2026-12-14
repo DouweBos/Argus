@@ -43,12 +43,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** The git panel's top-level views; the lit one is read from the route. */
-internal enum class GitTab(val title: String) { Changes("Changes"), History("History"), PullRequests("Pull requests"), Conflicts("Conflicts") }
+internal enum class GitTab(val title: String) { Changes("Changes"), History("History"), PullRequests("Pull requests"), Actions("Actions"), Conflicts("Conflicts") }
 
 internal val GitRoute.tab: GitTab
   get() = when (this) {
     GitRoute.Conflicts, is GitRoute.ConflictFile -> GitTab.Conflicts
     GitRoute.PullRequests, is GitRoute.PullRequest -> GitTab.PullRequests
+    is GitRoute.Actions, is GitRoute.ActionsWorkflowFile -> GitTab.Actions
     GitRoute.History, is GitRoute.Commit, is GitRoute.Branches, is GitRoute.Tags -> GitTab.History
     else -> GitTab.Changes
   }
@@ -58,6 +59,7 @@ private val GitTab.route: GitRoute
     GitTab.Changes -> GitRoute.Working
     GitTab.History -> GitRoute.History
     GitTab.PullRequests -> GitRoute.PullRequests
+    GitTab.Actions -> GitRoute.Actions()
     GitTab.Conflicts -> GitRoute.Conflicts
   }
 
@@ -83,6 +85,7 @@ fun GitPanel(
     PillTab(GitTab.Changes, "Changes", Icon.changes, badge = (copy.staged.size + copy.unstaged.size).takeIf { it > 0 }),
     PillTab(GitTab.History, "History", Icon.history),
     PillTab(GitTab.PullRequests, "Pull requests", Icon.pullRequests),
+    PillTab(GitTab.Actions, "Actions", Icon.actions),
     PillTab(GitTab.Conflicts, "Conflicts", Icon.warning, badge = copy.conflicted.size)
       .takeIf { copy.conflicted.isNotEmpty() || status?.inProgress != null || view.tab == GitTab.Conflicts },
   )
@@ -122,6 +125,7 @@ fun GitPanel(
             host, session?.repoRoot ?: "", view as? GitRoute.PullRequest, go, openExternal,
             sessionPullRequest = session?.pullRequest?.let { pr -> pullRequestRepo(pr.url)?.let { it to pr.number.toInt() } },
           )
+          GitTab.Actions -> ActionsView(host, sessionId, view, go, openExternal)
           GitTab.Conflicts -> ConflictsView(workspace, view as? GitRoute.ConflictFile, go)
         }
       }

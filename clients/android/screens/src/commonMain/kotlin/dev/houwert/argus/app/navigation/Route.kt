@@ -46,6 +46,13 @@ sealed interface Route {
   @Serializable data class Terminal(val id: String, val label: String) : Route
   @Serializable data class McpServers(val agentId: String) : Route
   @Serializable data class Stashes(val sessionId: String, val label: String) : Route
+  /** The session's repository's GitHub Actions runs. */
+  @Serializable data class Actions(val sessionId: String, val label: String) : Route
+  @Serializable data class ActionRun(val sessionId: String, val runId: Long, val label: String) : Route
+  /** One job's log; [label] is the job's name. */
+  /** A workflow file at [ref], a run's head commit. */
+  @Serializable data class ActionWorkflowFile(val sessionId: String, val path: String, val ref: String) : Route
+  @Serializable data class ActionJob(val sessionId: String, val runId: Long, val jobId: Long, val label: String) : Route
   @Serializable data class Branches(val sessionId: String, val repoRoot: String, val label: String) : Route
   @Serializable data class Branch(val sessionId: String, val repoRoot: String, val branch: RemoteGitBranch) : Route
   @Serializable data class Commit(val sessionId: String, val hash: String, val subject: String) : Route

@@ -110,6 +110,520 @@ extension ArgusProtocol {
       }
     }
 
+    public struct ActionsAnnotationsParams: Codable, Sendable {
+      public var sessionId: String
+      public var jobId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case jobId = "job_id"
+      }
+
+      public init(sessionId: String, jobId: Int) {
+        self.sessionId = sessionId
+        self.jobId = jobId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(jobId, forKey: .jobId)
+      }
+    }
+
+    public struct ActionsAnnotationsResult: Codable, Sendable {
+      public var annotations: [CiAnnotation]
+
+      enum CodingKeys: String, CodingKey {
+        case annotations = "annotations"
+      }
+
+      public init(annotations: [CiAnnotation]) {
+        self.annotations = annotations
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(annotations, forKey: .annotations)
+      }
+    }
+
+    public struct ActionsArtifactDownloadParams: Codable, Sendable {
+      public var sessionId: String
+      public var artifactId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case artifactId = "artifact_id"
+      }
+
+      public init(sessionId: String, artifactId: Int) {
+        self.sessionId = sessionId
+        self.artifactId = artifactId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(artifactId, forKey: .artifactId)
+      }
+    }
+
+    public struct ActionsArtifactDownloadResult: Codable, Sendable {
+      public var file: CiArtifactFile
+
+      enum CodingKeys: String, CodingKey {
+        case file = "file"
+      }
+
+      public init(file: CiArtifactFile) {
+        self.file = file
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(file, forKey: .file)
+      }
+    }
+
+    public struct ActionsArtifactsParams: Codable, Sendable {
+      public var sessionId: String
+      public var runId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case runId = "run_id"
+      }
+
+      public init(sessionId: String, runId: Int) {
+        self.sessionId = sessionId
+        self.runId = runId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(runId, forKey: .runId)
+      }
+    }
+
+    public struct ActionsArtifactsResult: Codable, Sendable {
+      public var artifacts: [CiArtifact]
+
+      enum CodingKeys: String, CodingKey {
+        case artifacts = "artifacts"
+      }
+
+      public init(artifacts: [CiArtifact]) {
+        self.artifacts = artifacts
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(artifacts, forKey: .artifacts)
+      }
+    }
+
+    public struct ActionsCancelParams: Codable, Sendable {
+      public var sessionId: String
+      public var runId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case runId = "run_id"
+      }
+
+      public init(sessionId: String, runId: Int) {
+        self.sessionId = sessionId
+        self.runId = runId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(runId, forKey: .runId)
+      }
+    }
+
+    public struct ActionsCancelResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct ActionsDispatchParams: Codable, Sendable {
+      public var sessionId: String
+      public var workflowId: Int
+      public var ref: String
+      public var inputs: [String: String]?
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case workflowId = "workflow_id"
+        case ref = "ref"
+        case inputs = "inputs"
+      }
+
+      public init(sessionId: String, workflowId: Int, ref: String, inputs: [String: String]? = nil) {
+        self.sessionId = sessionId
+        self.workflowId = workflowId
+        self.ref = ref
+        self.inputs = inputs
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(workflowId, forKey: .workflowId)
+        try c.encode(ref, forKey: .ref)
+        try c.encodeIfPresent(inputs, forKey: .inputs)
+      }
+    }
+
+    public struct ActionsDispatchResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct ActionsDispatchFormParams: Codable, Sendable {
+      public var sessionId: String
+      public var path: String
+      public var ref: String
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case path = "path"
+        case ref = "ref"
+      }
+
+      public init(sessionId: String, path: String, ref: String) {
+        self.sessionId = sessionId
+        self.path = path
+        self.ref = ref
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(path, forKey: .path)
+        try c.encode(ref, forKey: .ref)
+      }
+    }
+
+    public struct ActionsDispatchFormResult: Codable, Sendable {
+      public var form: CiDispatchForm
+
+      enum CodingKeys: String, CodingKey {
+        case form = "form"
+      }
+
+      public init(form: CiDispatchForm) {
+        self.form = form
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(form, forKey: .form)
+      }
+    }
+
+    public struct ActionsJobLogParams: Codable, Sendable {
+      public var sessionId: String
+      public var jobId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case jobId = "job_id"
+      }
+
+      public init(sessionId: String, jobId: Int) {
+        self.sessionId = sessionId
+        self.jobId = jobId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(jobId, forKey: .jobId)
+      }
+    }
+
+    public struct ActionsJobLogResult: Codable, Sendable {
+      public var log: CiJobLog
+
+      enum CodingKeys: String, CodingKey {
+        case log = "log"
+      }
+
+      public init(log: CiJobLog) {
+        self.log = log
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(log, forKey: .log)
+      }
+    }
+
+    public struct ActionsJobsParams: Codable, Sendable {
+      public var sessionId: String
+      public var runId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case runId = "run_id"
+      }
+
+      public init(sessionId: String, runId: Int) {
+        self.sessionId = sessionId
+        self.runId = runId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(runId, forKey: .runId)
+      }
+    }
+
+    public struct ActionsJobsResult: Codable, Sendable {
+      public var jobs: [CiJob]
+
+      enum CodingKeys: String, CodingKey {
+        case jobs = "jobs"
+      }
+
+      public init(jobs: [CiJob]) {
+        self.jobs = jobs
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(jobs, forKey: .jobs)
+      }
+    }
+
+    public struct ActionsRerunParams: Codable, Sendable {
+      public var sessionId: String
+      public var runId: Int
+      public var failedOnly: Bool?
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case runId = "run_id"
+        case failedOnly = "failed_only"
+      }
+
+      public init(sessionId: String, runId: Int, failedOnly: Bool? = nil) {
+        self.sessionId = sessionId
+        self.runId = runId
+        self.failedOnly = failedOnly
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(runId, forKey: .runId)
+        try c.encodeIfPresent(failedOnly, forKey: .failedOnly)
+      }
+    }
+
+    public struct ActionsRerunResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct ActionsRunParams: Codable, Sendable {
+      public var sessionId: String
+      public var runId: Int
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case runId = "run_id"
+      }
+
+      public init(sessionId: String, runId: Int) {
+        self.sessionId = sessionId
+        self.runId = runId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(runId, forKey: .runId)
+      }
+    }
+
+    public struct ActionsRunResult: Codable, Sendable {
+      public var run: CiRun
+
+      enum CodingKeys: String, CodingKey {
+        case run = "run"
+      }
+
+      public init(run: CiRun) {
+        self.run = run
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(run, forKey: .run)
+      }
+    }
+
+    public struct ActionsRunsParams: Codable, Sendable {
+      public var sessionId: String
+      public var query: CiRunQuery
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case query = "query"
+      }
+
+      public init(sessionId: String, query: CiRunQuery) {
+        self.sessionId = sessionId
+        self.query = query
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(query, forKey: .query)
+      }
+    }
+
+    public struct ActionsRunsResult: Codable, Sendable {
+      public var runs: [CiRun]
+      public var totalCount: Double
+
+      enum CodingKeys: String, CodingKey {
+        case runs = "runs"
+        case totalCount = "total_count"
+      }
+
+      public init(runs: [CiRun], totalCount: Double) {
+        self.runs = runs
+        self.totalCount = totalCount
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(runs, forKey: .runs)
+        try c.encode(totalCount, forKey: .totalCount)
+      }
+    }
+
+    public struct ActionsWorkflowFileParams: Codable, Sendable {
+      public var sessionId: String
+      public var path: String
+      public var ref: String
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case path = "path"
+        case ref = "ref"
+      }
+
+      public init(sessionId: String, path: String, ref: String) {
+        self.sessionId = sessionId
+        self.path = path
+        self.ref = ref
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+        try c.encode(path, forKey: .path)
+        try c.encode(ref, forKey: .ref)
+      }
+    }
+
+    public struct ActionsWorkflowFileResult: Codable, Sendable {
+      public var text: String
+
+      enum CodingKeys: String, CodingKey {
+        case text = "text"
+      }
+
+      public init(text: String) {
+        self.text = text
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(text, forKey: .text)
+      }
+    }
+
+    public struct ActionsWorkflowsParams: Codable, Sendable {
+      public var sessionId: String
+
+      enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+      }
+
+      public init(sessionId: String) {
+        self.sessionId = sessionId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(sessionId, forKey: .sessionId)
+      }
+    }
+
+    public struct ActionsWorkflowsResult: Codable, Sendable {
+      public var workflows: [CiWorkflow]
+
+      enum CodingKeys: String, CodingKey {
+        case workflows = "workflows"
+      }
+
+      public init(workflows: [CiWorkflow]) {
+        self.workflows = workflows
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(workflows, forKey: .workflows)
+      }
+    }
+
     public struct AgentsAskSideParams: Codable, Sendable {
       public var agentId: String
       public var question: String
@@ -12488,6 +13002,84 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.AccountSyncParams
       public typealias Result = ArgusProtocol.MethodsTypes.AccountSyncResult
       public static let name = "account.sync"
+    }
+
+    public enum ActionsAnnotations: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsAnnotationsParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsAnnotationsResult
+      public static let name = "actions.annotations"
+    }
+
+    public enum ActionsArtifactDownload: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsArtifactDownloadParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsArtifactDownloadResult
+      public static let name = "actions.artifact_download"
+    }
+
+    public enum ActionsArtifacts: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsArtifactsParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsArtifactsResult
+      public static let name = "actions.artifacts"
+    }
+
+    public enum ActionsCancel: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsCancelParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsCancelResult
+      public static let name = "actions.cancel"
+    }
+
+    public enum ActionsDispatch: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsDispatchParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsDispatchResult
+      public static let name = "actions.dispatch"
+    }
+
+    public enum ActionsDispatchForm: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsDispatchFormParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsDispatchFormResult
+      public static let name = "actions.dispatch_form"
+    }
+
+    public enum ActionsJobLog: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsJobLogParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsJobLogResult
+      public static let name = "actions.job_log"
+    }
+
+    public enum ActionsJobs: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsJobsParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsJobsResult
+      public static let name = "actions.jobs"
+    }
+
+    public enum ActionsRerun: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsRerunParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsRerunResult
+      public static let name = "actions.rerun"
+    }
+
+    public enum ActionsRun: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsRunParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsRunResult
+      public static let name = "actions.run"
+    }
+
+    public enum ActionsRuns: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsRunsParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsRunsResult
+      public static let name = "actions.runs"
+    }
+
+    public enum ActionsWorkflowFile: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsWorkflowFileParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsWorkflowFileResult
+      public static let name = "actions.workflow_file"
+    }
+
+    public enum ActionsWorkflows: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsWorkflowsParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsWorkflowsResult
+      public static let name = "actions.workflows"
     }
 
     public enum AgentsAskSide: RemoteCommand {

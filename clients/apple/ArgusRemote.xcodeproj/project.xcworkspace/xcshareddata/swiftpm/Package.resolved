@@ -1,5 +1,5 @@
 {
-  "originHash" : "9650672bb66057b7b8c74c97a8560a57eedb101c0189b268cf208044bbffc7d9",
+  "originHash" : "b91ec0adc129e94eded36be9e67dab49448bedc7c1d9e0d471a84eab071767b7",
   "pins" : [
     {
       "identity" : "clerk-ios",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/DouweBos/Grove.git",
       "state" : {
-        "revision" : "b8b5d83e8dd14b9e2b78e721c95fb3b3b9c10cdb",
-        "version" : "0.11.1"
+        "revision" : "c19e98d99fc9b15cce6b83932952b412479663af",
+        "version" : "0.12.0"
       }
     },
     {

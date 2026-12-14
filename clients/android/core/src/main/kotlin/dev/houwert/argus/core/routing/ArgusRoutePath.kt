@@ -181,6 +181,16 @@ internal fun parseGitRoute(segments: List<String>, query: Map<String, String>): 
     "blame" -> GitRoute.Blame(query["path"].nonEmpty(), query["ref"].nonEmpty())
     "settings" -> GitRoute.Settings
     "pull-requests" -> query["number"]?.toIntOrNull()?.let { GitRoute.PullRequest(it) } ?: GitRoute.PullRequests
+    "actions" -> when (segments.getOrNull(1)) {
+      null -> query["run"]?.toLongOrNull().let { run -> GitRoute.Actions(run, run?.let { query["job"]?.toLongOrNull() }) }
+      // Without both it has nothing to show; the runs do.
+      "workflow-file" -> {
+        val path = query["path"].nonEmpty()
+        val ref = query["ref"].nonEmpty()
+        if (path != null && ref != null) GitRoute.ActionsWorkflowFile(path, ref) else GitRoute.Actions()
+      }
+      else -> null
+    }
     "branches-review" -> GitRoute.BranchesReview
     "interactive-rebase" -> GitRoute.InteractiveRebase(query["from"] ?: "")
     "guide" -> GitRoute.Guide
@@ -200,6 +210,8 @@ internal fun gitPathSuffix(route: GitRoute): String = when (route) {
   is GitRoute.Commit -> "history" + ArgusRoute.query("commit" to route.hash)
   is GitRoute.ConflictFile -> "conflicts" + ArgusRoute.query("path" to route.path)
   is GitRoute.PullRequest -> "pull-requests" + ArgusRoute.query("number" to route.number.toString())
+  is GitRoute.ActionsWorkflowFile -> "actions/workflow-file" + ArgusRoute.query("path" to route.path, "ref" to route.ref)
+  is GitRoute.Actions -> "actions" + ArgusRoute.query("run" to route.run?.toString(), "job" to route.job?.toString())
   else -> route.segment
 }
 

@@ -5,7 +5,7 @@ import Foundation
 /// A git panel view as its pill bar shows it, Grove's `RepositoryTab`. Each
 /// maps onto a `GitRoute`; the bar only navigates.
 enum GitTab: Hashable {
-  case changes, branch, history, stashes, pullRequests, branchesReview, conflicts
+  case changes, branch, history, stashes, pullRequests, actions, branchesReview, conflicts
   case reflog, blame, bisect, hooks, submodules, settings, guide, timeline
   /// Opened from a ref's or commit's menu, never from the bar; a tab while open.
   case compare, interactiveRebase
@@ -13,7 +13,7 @@ enum GitTab: Hashable {
   /// Always shown; the rest live in the More menu and get a tab only while open.
   static func primary(isProject: Bool) -> [GitTab] {
     isProject
-      ? [.changes, .history, .stashes, .pullRequests, .branchesReview]
+      ? [.changes, .history, .stashes, .pullRequests, .actions, .branchesReview]
       : [.changes, .branch, .timeline, .guide, .stashes]
   }
 
@@ -29,6 +29,7 @@ enum GitTab: Hashable {
     case .history, .branches, .tags: self = .history
     case .stashes: self = .stashes
     case .pullRequests: self = .pullRequests
+    case .actions, .actionsWorkflowFile: self = .actions
     case .branchesReview: self = .branchesReview
     case .conflicts: self = .conflicts
     case .reflog: self = .reflog
@@ -52,6 +53,7 @@ enum GitTab: Hashable {
     case .history: .history
     case .stashes: .stashes
     case .pullRequests: .pullRequests
+    case .actions: .actions(run: nil, job: nil)
     case .branchesReview: .branchesReview
     case .conflicts: .conflicts
     case .reflog: .reflog
@@ -73,6 +75,7 @@ enum GitTab: Hashable {
     case .history: "History"
     case .stashes: "Stashes"
     case .pullRequests: "Pull Requests"
+    case .actions: "Actions"
     case .branchesReview: "Branches Review"
     case .conflicts: "Conflicts"
     case .reflog: "Reflog"
@@ -95,6 +98,7 @@ enum GitTab: Hashable {
     case .history: "clock"
     case .stashes: "tray.2"
     case .pullRequests: "arrow.triangle.pull"
+    case .actions: "play.circle"
     case .branchesReview: "checklist"
     case .conflicts: "exclamationmark.triangle"
     case .reflog: "clock.arrow.circlepath"

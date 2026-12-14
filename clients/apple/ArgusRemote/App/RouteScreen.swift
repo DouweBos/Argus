@@ -197,6 +197,14 @@ struct RouteScreen: View {
       CommitView(sessionId: sessionId, hash: hash, subject: subject)
     case .branchCompare(let sessionId, let left, let right):
       BranchCompareView(sessionId: sessionId, left: left, right: right)
+    case .actions(let sessionId, let label):
+      ActionsView(sessionId: sessionId, label: label)
+    case .actionsRun(let sessionId, let runId, let label):
+      ActionsRunView(sessionId: sessionId, runId: runId, label: label).id(runId)
+    case .actionsJob(let sessionId, let runId, let jobId, let label):
+      ActionsJobLogView(sessionId: sessionId, runId: runId, jobId: jobId, label: label).id(jobId)
+    case .workflowFile(let sessionId, let path, let ref, let label):
+      WorkflowFileView(sessionId: sessionId, path: path, ref: ref, label: label).id("\(path)@\(ref)")
     case .devices:
       DevicesView()
     case .device(let id, let platform, let name, let isTv):

@@ -945,6 +945,16 @@ export interface EventMap {
   proposal_start_failed: {
     stage: "creating_worktree" | "setting_up" | "starting_agent";
   };
+  /** A GitHub Actions run was rerun, cancelled, dispatched or had an artifact saved, from any client. */
+  ci_run_acted: {
+    action:
+      | "cancel"
+      | "dispatch"
+      | "download_artifact"
+      | "rerun_failed"
+      | "rerun";
+    success: boolean;
+  };
   /** A `delete_paths` proposal's button was pressed and confirmed. */
   proposal_paths_deleted: {
     outcome: "deleted" | "failed" | "partial" | "refused";

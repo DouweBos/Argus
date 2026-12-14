@@ -208,6 +208,21 @@ import { listDeviceHosts } from "../deviceHosts/registry";
 import { diskUsage, reclaimDisk, setDiskPolicy } from "../diskCleanup/service";
 import { listSessionFiles, resolveMentionPath } from "../file/operations";
 import { saveSessionAttachment } from "../file/sessionAttachments";
+import {
+  cancelCiRun,
+  dispatchCiWorkflow,
+  getCiJobLog,
+  getCiRun,
+  getCiDispatchForm,
+  getCiWorkflowFile,
+  listCiArtifacts,
+  listCiJobAnnotations,
+  listCiJobs,
+  listCiRuns,
+  listCiWorkflows,
+  readCiArtifact,
+  rerunCiRun,
+} from "../github/actions";
 import { searchGithubIssues } from "../github/issueContext";
 import { isPullRequestWatched } from "../github/prWatch/watched";
 import { sessionDisplayPullRequest } from "../github/sessionPullRequests";
@@ -956,6 +971,11 @@ function requireSession(id: string): void {
   if (!appState.sessions.has(id)) {
     throw new GatewayError("not_found", `no session ${id}`);
   }
+}
+
+/** The repo root behind a session, whose worktree shares its remotes. */
+function sessionRepoRoot(id: string): string {
+  return appState.sessions.get(id)!.repo_root;
 }
 
 /**
@@ -3692,6 +3712,139 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   "github.mark_pull_request_visited": async (params) => {
     const { repo, number } = parse("github.mark_pull_request_visited", params);
     markPullRequestVisited(remoteTarget(repo, number));
+
+    return { accepted: true };
+  },
+  "actions.workflows": async (params) => {
+    const { session_id } = parse("actions.workflows", params);
+    requireSession(session_id);
+
+    return {
+      workflows: await control(() =>
+        listCiWorkflows(sessionRepoRoot(session_id)),
+      ),
+    };
+  },
+  "actions.runs": async (params) => {
+    const { session_id, query } = parse("actions.runs", params);
+    requireSession(session_id);
+    const page = await control(() =>
+      listCiRuns(sessionRepoRoot(session_id), query),
+    );
+
+    return { runs: page.runs, total_count: page.totalCount };
+  },
+  "actions.run": async (params) => {
+    const { session_id, run_id } = parse("actions.run", params);
+    requireSession(session_id);
+
+    return {
+      run: await control(() => getCiRun(sessionRepoRoot(session_id), run_id)),
+    };
+  },
+  "actions.jobs": async (params) => {
+    const { session_id, run_id } = parse("actions.jobs", params);
+    requireSession(session_id);
+
+    return {
+      jobs: await control(() =>
+        listCiJobs(sessionRepoRoot(session_id), run_id),
+      ),
+    };
+  },
+  "actions.annotations": async (params) => {
+    const { session_id, job_id } = parse("actions.annotations", params);
+    requireSession(session_id);
+
+    return {
+      annotations: await control(() =>
+        listCiJobAnnotations(sessionRepoRoot(session_id), job_id),
+      ),
+    };
+  },
+  "actions.job_log": async (params) => {
+    const { session_id, job_id } = parse("actions.job_log", params);
+    requireSession(session_id);
+
+    return {
+      log: await control(() =>
+        getCiJobLog(sessionRepoRoot(session_id), job_id),
+      ),
+    };
+  },
+  "actions.artifacts": async (params) => {
+    const { session_id, run_id } = parse("actions.artifacts", params);
+    requireSession(session_id);
+
+    return {
+      artifacts: await control(() =>
+        listCiArtifacts(sessionRepoRoot(session_id), run_id),
+      ),
+    };
+  },
+  "actions.artifact_download": async (params) => {
+    const { session_id, artifact_id } = parse(
+      "actions.artifact_download",
+      params,
+    );
+    requireSession(session_id);
+
+    return {
+      file: await control(() =>
+        readCiArtifact(sessionRepoRoot(session_id), artifact_id),
+      ),
+    };
+  },
+  "actions.dispatch_form": async (params) => {
+    const { session_id, path, ref } = parse("actions.dispatch_form", params);
+    requireSession(session_id);
+
+    return {
+      form: await control(() =>
+        getCiDispatchForm(sessionRepoRoot(session_id), path, ref),
+      ),
+    };
+  },
+  "actions.rerun": async (params) => {
+    const { session_id, run_id, failed_only } = parse("actions.rerun", params);
+    requireSession(session_id);
+    await control(() =>
+      rerunCiRun(sessionRepoRoot(session_id), run_id, failed_only ?? false),
+    );
+
+    return { accepted: true };
+  },
+  "actions.cancel": async (params) => {
+    const { session_id, run_id } = parse("actions.cancel", params);
+    requireSession(session_id);
+    await control(() => cancelCiRun(sessionRepoRoot(session_id), run_id));
+
+    return { accepted: true };
+  },
+  "actions.workflow_file": async (params) => {
+    const { session_id, path, ref } = parse("actions.workflow_file", params);
+    requireSession(session_id);
+
+    return {
+      text: await control(() =>
+        getCiWorkflowFile(sessionRepoRoot(session_id), path, ref),
+      ),
+    };
+  },
+  "actions.dispatch": async (params) => {
+    const { session_id, workflow_id, ref, inputs } = parse(
+      "actions.dispatch",
+      params,
+    );
+    requireSession(session_id);
+    await control(() =>
+      dispatchCiWorkflow(
+        sessionRepoRoot(session_id),
+        workflow_id,
+        ref,
+        inputs ?? {},
+      ),
+    );
 
     return { accepted: true };
   },

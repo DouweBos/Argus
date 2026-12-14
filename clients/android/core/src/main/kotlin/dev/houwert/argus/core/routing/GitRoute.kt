@@ -30,6 +30,10 @@ sealed interface GitRoute {
   data object PullRequests : GitRoute
   /** `pull-requests?number=`: one of the repository's pull requests open. */
   data class PullRequest(val number: Int) : GitRoute
+  /** `actions?run=&job=`: the repository's GitHub Actions runs, one run open, and that run's job log. */
+  data class Actions(val run: Long? = null, val job: Long? = null) : GitRoute
+  /** `actions/workflow-file?path=&ref=`: a workflow file as it is at a ref, read-only. */
+  data class ActionsWorkflowFile(val path: String, val ref: String) : GitRoute
   data object BranchesReview : GitRoute
   data class InteractiveRebase(val from: String) : GitRoute
   /** The review guide: an agent-written tour of the branch's changes. */
@@ -55,6 +59,8 @@ sealed interface GitRoute {
       is Blame -> "blame"
       Settings -> "settings"
       PullRequests, is PullRequest -> "pull-requests"
+      is Actions -> "actions"
+      is ActionsWorkflowFile -> "actions/workflow-file"
       BranchesReview -> "branches-review"
       is InteractiveRebase -> "interactive-rebase"
       Guide -> "guide"
@@ -75,7 +81,7 @@ sealed interface GitRoute {
   /** Views that only make sense on the project-root session. */
   val isProjectScope: Boolean
     get() = when (this) {
-      History, is Commit, is Branches, is Tags, Submodules, Bisect, Hooks, Settings, PullRequests, is PullRequest, BranchesReview -> true
+      History, is Commit, is Branches, is Tags, Submodules, Bisect, Hooks, Settings, PullRequests, is PullRequest, is Actions, is ActionsWorkflowFile, BranchesReview -> true
       else -> false
     }
 

@@ -129,6 +129,10 @@ struct GitWorkspaceView: View {
       GitSettingsView(workspace: workspace)
     case .pullRequests:
       ProjectPullRequestsView(repoRoot: session.repoRoot)
+    case .actions(let run, let job):
+      ActionsTab(workspace: workspace, session: session, run: run, job: job)
+    case .actionsWorkflowFile(let path, let ref):
+      ActionsTab(workspace: workspace, session: session, workflowFile: (path, ref))
     case .guide:
       ReviewGuideScreen(target: .session(id: session.id)).gitPanel().gitPanelPadding()
     case .timeline(let turn):

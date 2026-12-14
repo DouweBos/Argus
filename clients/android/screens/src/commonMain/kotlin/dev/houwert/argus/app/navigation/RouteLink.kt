@@ -107,6 +107,16 @@ object RouteLink {
       GitRoute.History, is GitRoute.Branches -> Route.Branches(session.id, session.repoRoot, label)
       is GitRoute.Compare ->
         if (view.left.isNotEmpty() && view.right.isNotEmpty()) Route.BranchCompare(session.id, view.left, view.right) else Route.Changes(session.id, label)
+      is GitRoute.ActionsWorkflowFile -> Route.ActionWorkflowFile(session.id, view.path, view.ref)
+      is GitRoute.Actions -> {
+        val run = view.run
+        val job = view.job
+        when {
+          run != null && job != null -> Route.ActionJob(session.id, run, job, "Job")
+          run != null -> Route.ActionRun(session.id, run, "Run")
+          else -> Route.Actions(session.id, label)
+        }
+      }
       is GitRoute.Timeline -> view.turn?.let { Route.TurnChanges(session.id, label, it) } ?: Route.Timeline(session.id, label)
       else -> Route.Changes(session.id, label)
     }

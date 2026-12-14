@@ -1816,6 +1816,166 @@ value class CheckStatus(val rawValue: String) {
 }
 
 @Serializable
+data class CiAnnotation(
+  @SerialName("level") val level: CiAnnotationLevel,
+  @SerialName("title") @EncodeDefault val title: String? = null,
+  @SerialName("message") val message: String,
+  @SerialName("path") @EncodeDefault val path: String? = null,
+  @SerialName("line") @EncodeDefault val line: Double? = null,
+)
+
+@Serializable
+@JvmInline
+value class CiAnnotationLevel(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val failure = CiAnnotationLevel("failure")
+    val warning = CiAnnotationLevel("warning")
+    val notice = CiAnnotationLevel("notice")
+    val entries: List<CiAnnotationLevel> = listOf(failure, warning, notice)
+  }
+}
+
+@Serializable
+data class CiArtifact(
+  @SerialName("id") val id: Double,
+  @SerialName("name") val name: String,
+  @SerialName("sizeInBytes") val sizeInBytes: Double,
+  @SerialName("expired") val expired: Boolean,
+  @SerialName("createdAt") val createdAt: String,
+  @SerialName("expiresAt") @EncodeDefault val expiresAt: String? = null,
+  @SerialName("digest") @EncodeDefault val digest: String? = null,
+)
+
+@Serializable
+data class CiArtifactFile(
+  @SerialName("name") val name: String,
+  @SerialName("data") val data: String,
+  @SerialName("size") val size: Double,
+)
+
+@Serializable
+data class CiDispatchForm(
+  @SerialName("dispatchable") val dispatchable: Boolean,
+  @SerialName("inputs") val inputs: List<CiDispatchInput>,
+  @SerialName("unreadable") val unreadable: Boolean,
+)
+
+@Serializable
+data class CiDispatchInput(
+  @SerialName("name") val name: String,
+  @SerialName("description") val description: String,
+  @SerialName("required") val required: Boolean,
+  @SerialName("default") val default: String,
+  @SerialName("type") val type: CiDispatchInputType,
+  @SerialName("options") val options: List<String>,
+)
+
+@Serializable
+@JvmInline
+value class CiDispatchInputType(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val string = CiDispatchInputType("string")
+    val boolean = CiDispatchInputType("boolean")
+    val number = CiDispatchInputType("number")
+    val environment = CiDispatchInputType("environment")
+    val choice = CiDispatchInputType("choice")
+    val entries: List<CiDispatchInputType> = listOf(string, boolean, number, environment, choice)
+  }
+}
+
+@Serializable
+data class CiJob(
+  @SerialName("id") val id: Double,
+  @SerialName("runId") val runId: Double,
+  @SerialName("name") val name: String,
+  @SerialName("status") val status: CiStatus,
+  @SerialName("startedAt") @EncodeDefault val startedAt: String? = null,
+  @SerialName("completedAt") @EncodeDefault val completedAt: String? = null,
+  @SerialName("steps") val steps: List<CiStep>,
+  @SerialName("url") val url: String,
+)
+
+@Serializable
+data class CiJobLog(
+  @SerialName("text") val text: String,
+  @SerialName("truncated") val truncated: Boolean,
+)
+
+@Serializable
+data class CiRun(
+  @SerialName("id") val id: Double,
+  @SerialName("number") val number: Double,
+  @SerialName("attempt") val attempt: Double,
+  @SerialName("title") val title: String,
+  @SerialName("workflowId") val workflowId: Double,
+  @SerialName("workflowName") val workflowName: String,
+  @SerialName("workflowPath") val workflowPath: String,
+  @SerialName("event") val event: String,
+  @SerialName("branch") @EncodeDefault val branch: String? = null,
+  @SerialName("headSha") val headSha: String,
+  @SerialName("status") val status: CiStatus,
+  @SerialName("actor") val actor: String,
+  @SerialName("createdAt") val createdAt: String,
+  @SerialName("updatedAt") val updatedAt: String,
+  @SerialName("startedAt") @EncodeDefault val startedAt: String? = null,
+  @SerialName("url") val url: String,
+)
+
+@Serializable
+data class CiRunPage(
+  @SerialName("runs") val runs: List<CiRun>,
+  @SerialName("totalCount") val totalCount: Double,
+)
+
+@Serializable
+data class CiRunQuery(
+  @SerialName("workflowId") val workflowId: Long? = null,
+  @SerialName("branch") val branch: String? = null,
+  @SerialName("status") val status: CiStatus? = null,
+  @SerialName("event") val event: String? = null,
+  @SerialName("limit") val limit: Long? = null,
+  @SerialName("page") val page: Long? = null,
+)
+
+@Serializable
+@JvmInline
+value class CiStatus(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val queued = CiStatus("queued")
+    val inProgress = CiStatus("in_progress")
+    val success = CiStatus("success")
+    val failure = CiStatus("failure")
+    val cancelled = CiStatus("cancelled")
+    val skipped = CiStatus("skipped")
+    val neutral = CiStatus("neutral")
+    val entries: List<CiStatus> = listOf(queued, inProgress, success, failure, cancelled, skipped, neutral)
+  }
+}
+
+@Serializable
+data class CiStep(
+  @SerialName("number") val number: Double,
+  @SerialName("name") val name: String,
+  @SerialName("status") val status: CiStatus,
+  @SerialName("startedAt") @EncodeDefault val startedAt: String? = null,
+  @SerialName("completedAt") @EncodeDefault val completedAt: String? = null,
+)
+
+@Serializable
+data class CiWorkflow(
+  @SerialName("id") val id: Double,
+  @SerialName("name") val name: String,
+  @SerialName("path") val path: String,
+  @SerialName("enabled") val enabled: Boolean,
+)
+
+@Serializable
 @JvmInline
 value class ClaudeAccountAccountType(val rawValue: String) {
   override fun toString(): String = rawValue

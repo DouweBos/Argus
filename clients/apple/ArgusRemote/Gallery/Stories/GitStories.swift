@@ -70,6 +70,35 @@
         GalleryStory("git/stashes", fixtures: fixtures(root), setup: sessions) {
           StashesView(sessionId: root, label: "luma")
         },
+        // A dozen runs across workflows and branches: one running, one queued, two failed.
+        GalleryStory("git/actions", fixtures: actions(.running), setup: sessions) {
+          ActionsView(sessionId: root, label: "luma")
+        },
+        // CI on the session's branch with its tests still going.
+        GalleryStory("git/actions/run", fixtures: actions(.running), setup: sessions) {
+          ActionsRunView(sessionId: root, runId: GalleryFixtures.actionsRunningId, label: "CI #1482")
+        },
+        // A failed attempt 2 with its test failure and a deprecation warning.
+        GalleryStory("git/actions/run/failed", fixtures: actions(.failed), setup: sessions) {
+          ActionsRunView(sessionId: root, runId: GalleryFixtures.actionsFailedId, label: "CI #1481")
+        },
+        // Every kind of input a workflow_dispatch form asks for, defaults filled in.
+        GalleryStory("git/actions/dispatch", chrome: false, fixtures: actions(.running), setup: sessions) {
+          ActionsDispatchSheet(sessionId: root, branch: "main", workflows: GalleryFixtures.actionsWorkflows) {}
+        },
+        // A finished run's uploads: one to download, one too big for a phone, one expired.
+        GalleryStory("git/actions/artifacts", fixtures: actions(.failed)) {
+          Screen { ActionsArtifactsSection(sessionId: root, run: GalleryFixtures.actionsFailedRun) }
+            .navigationTitle("CI #1481")
+        },
+        GalleryStory("git/actions/workflow-file", fixtures: actions(.failed), setup: sessions) {
+          WorkflowFileView(sessionId: root, path: ".github/workflows/ci.yml", ref: "1f962d1", label: "CI")
+        },
+        GalleryStory("git/actions/log", fixtures: actions(.failed), setup: sessions) {
+          ActionsJobLogView(
+            sessionId: root, runId: GalleryFixtures.actionsFailedId, jobId: GalleryFixtures.actionsFailedJobId,
+            label: "Unit tests (node 24)")
+        },
         GalleryStory("git/pull-requests", fixtures: GalleryFixtures.pullRequests) {
           PullRequestsView()
         },
@@ -110,6 +139,10 @@
           ReviewGuideView(target: .session(id: worktree), label: "Guide")
         },
       ]
+    }
+
+    private static func actions(_ open: GalleryFixtures.ActionsRun) -> [String: String] {
+      fixtures(root).merging(GalleryFixtures.actions(open)) { _, ci in ci }
     }
 
     private static func fixtures(_ sessionId: String) -> [String: String] {

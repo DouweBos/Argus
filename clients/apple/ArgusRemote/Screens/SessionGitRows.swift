@@ -57,6 +57,11 @@ struct SessionGitRows: View {
           SessionChangeCounts(git: git)
         }
       }
+      if !session.isOutsideProjects {
+        DetailsRowButton(title: "Actions", icon: Icon.play, chevron: true) {
+          open(.actions(sessionId: session.id, label: label))
+        }
+      }
     }
     .task(id: session.id) {
       if session.isLinkedRepo, ready { await host.loadGitStatus(sessionId: session.id) }
