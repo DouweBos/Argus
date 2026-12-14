@@ -44,11 +44,7 @@ import {
   recheckFlaggedAccounts,
   getUsageLimits,
 } from "@argus/claude-accounts";
-import {
-  liveConversation,
-  liveCursor,
-  readConversation,
-} from "@argus/conversation/live";
+import { liveCursor, readConversation } from "@argus/conversation/live";
 import {
   findImage,
   type RawConversation,
@@ -140,6 +136,7 @@ import {
   setHistoryPinned,
 } from "../agent/pins/pins";
 import { projectDefaultAccount } from "../agent/projectAccount";
+import { resumeRefOf } from "../agent/resumeRef";
 import { pinSessionAccount } from "../agent/sessionAccountPin";
 import { getStartOptions } from "../agent/startOptions";
 import {
@@ -800,7 +797,8 @@ function awaitingForTool(name: string | undefined): "plan" | "question" | null {
 }
 
 export function toRemoteAgentStatus(a: AgentSession): RemoteAgentStatus {
-  const runnerSessionId = liveConversation(a.agentId)?.sessionId;
+  // The live conversation is dropped once the agent stops; resumeRef outlives it.
+  const runnerSessionId = resumeRefOf(a);
 
   return {
     agent_id: a.agentId,

@@ -56,3 +56,25 @@ describe("toRemoteAgentStatus", () => {
     expect(status.session_label).toBe("PR Reviewer");
   });
 });
+
+describe("toRemoteAgentStatus runner_session_id", () => {
+  afterEach(() => appState.sessions.clear());
+
+  it("keeps the runner's session once the agent stopped", () => {
+    const agent = agentIn({ kind: "worktree", repo_root: "/work/storefront" });
+    agent.status = "error";
+    agent.resumeRef = "runner-session-1";
+
+    expect(toRemoteAgentStatus(agent).runner_session_id).toBe(
+      "runner-session-1",
+    );
+  });
+
+  it("has none before the runner named one", () => {
+    const agent = agentIn({ kind: "worktree", repo_root: "/work/storefront" });
+    agent.status = "error";
+    agent.resumeRef = null;
+
+    expect(toRemoteAgentStatus(agent).runner_session_id).toBeUndefined();
+  });
+});
