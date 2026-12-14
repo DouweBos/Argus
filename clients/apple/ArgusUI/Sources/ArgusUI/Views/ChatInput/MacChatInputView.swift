@@ -120,7 +120,7 @@
           get: { annotating.flatMap { id in composer.images.first { $0.id == id } } },
           set: { annotating = $0?.id })
       ) { image in
-        ImageAnnotationSheet(image: image) { composer.setMarks($0, forImage: image.id) }
+        ImageEditorSheet(image: image) { composer.setEdits($0, forImage: image.id) }
       }
       .onChange(of: composer.text) { _, value in
         if value.isEmpty { height = ComposerField.minHeight }

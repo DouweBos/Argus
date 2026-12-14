@@ -21,6 +21,7 @@
     @State private var picker: PhoneComposerPicker?
     @State private var showingAttachMenu = false
     @State private var inputHeight = PastingTextView.collapsedHeight
+    @State private var editingImage: UUID?
 
     init(host: HostStore, agentId: String, sessionId: String?, onAffordance: ((ChatInputAffordance) -> Void)?) {
       let controller = PastingTextController()
@@ -234,7 +235,15 @@
     private var attachmentStrip: some View {
       PhoneAttachmentStrip(
         images: composer.images, files: composer.files, onRemoveImage: composer.removeImage,
-        onRemoveFile: composer.removeFile)
+        onRemoveFile: composer.removeFile, onEditImage: { editingImage = $0 }
+      )
+      .fullScreenCover(
+        item: Binding(
+          get: { editingImage.flatMap { id in composer.images.first { $0.id == id } } },
+          set: { editingImage = $0?.id })
+      ) { image in
+        PhoneImageEditor(image: image) { composer.setEdits($0, forImage: image.id) }
+      }
     }
 
     /// "Message" while empty; otherwise a command's argument hint or the rest of a follow-up, as ghost text.

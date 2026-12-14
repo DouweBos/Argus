@@ -19,7 +19,7 @@ Status: confirmed by @DouweBos in conversation, 2026-12-14
 
 On iPhone and Android the editor is a full-screen sheet: tools in a bottom bar, the mark list in a collapsible drawer under the canvas, Cancel and Done in the navigation bar.
 
-## Tools
+### Tools
 
 Status: confirmed by @DouweBos in conversation, 2026-12-14
 
@@ -50,30 +50,30 @@ Status: confirmed by @DouweBos in conversation, 2026-12-14
 
 Status: confirmed by @DouweBos in conversation, 2026-12-14
 
-- [all] Given edits, when the message is sent, then they apply in this order: rotate, redact, crop, then strokes and marks are drawn; the agent gets the result at full resolution, a JPEG staying a JPEG.
-- [all] Given a redaction, when the message is sent, then the pixels under it never leave the device: the sent image has them painted black, and the original bytes are not sent alongside.
-- [all] Given an edited image, when the editor reopens, then the original image is there with its rotation, crop, marks, strokes and redactions as left: nothing is baked in before send.
-- [all] Given numbered marks, when the message is sent, then their notes go out after the message as today, `Pin`, `Box` or `Arrow` per line; an image with only a crop, rotation, strokes or redactions sends no notes.
-- [all] Given an edited image in the composer, when its thumbnail shows, then it shows the edited image (rotated, cropped, redacted) with its mark count.
-- [all] Given a crop smaller than 16 px on a side, when the user lets go, then the frame snaps back to its last valid size.
-- [all] Given a box, arrow, stroke or redaction shorter than 6 px, when the user lets go, then nothing is added (a slip, not a mark).
-- [Mac, iPhone] Given an edited image in the composer's draft, when the app relaunches, then its edits survive with the draft.
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given edits, when the message is sent, then they apply in this order: rotate, redact, crop, then strokes and marks are drawn; the agent gets the result at full resolution, a JPEG staying a JPEG. test `ImageEditsTests.swift#flattenOrder`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a redaction, when the message is sent, then the pixels under it never leave the device: the sent image has them painted black, and the original bytes are not sent alongside. test `ImageEditsTests.swift#redaction`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an edited image, when the editor reopens, then the original image is there with its rotation, crop, marks, strokes and redactions as left: nothing is baked in before send. test `ComposerModelTests.swift#annotatedImage`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given numbered marks, when the message is sent, then their notes go out after the message as today, `Pin`, `Box` or `Arrow` per line; an image with only a crop, rotation, strokes or redactions sends no notes. test `ComposerModelTests.swift#croppedAndRedacted`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an edited image in the composer, when its thumbnail shows, then it shows the edited image (rotated, cropped, redacted) with its mark count. story `composer/attachments/annotated`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a crop smaller than 16 px on a side, when the user lets go, then the frame snaps back to its last valid size. test `ImageEditsTests.swift#cropMinimum`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a box, arrow, stroke or redaction shorter than 6 px, when the user lets go, then nothing is added (a slip, not a mark). test `ImageEditsTests.swift#slips`
+- [Mac] [iPhone] Given an edited image in the composer's draft, when the app relaunches, then its edits survive with the draft, drafts saved before the editor included. test `ComposerModelTests.swift#oldDraftMarks`
+
+### Data
+
+Status: confirmed by @DouweBos in conversation, 2026-12-14
+
+All coordinates are fractions (0…1, top-left origin) of the rotated, uncropped image, so the crop can change without moving anything. One image's edits: `rotation` (0, 90, 180, 270, counter-clockwise), `crop` (a rect, or none), `marks` (pin, box, arrow: `x`, `y`, `width`, `height`, `note`; an arrow's tail is `x, y` and its head `x + width, y + height`), `strokes` (point lists), `redactions` (rects). Rotating remaps every coordinate. The badge size and line width scale with the sent image's shorter side as today.
 
 ## Interactions
 
 Status: confirmed by @DouweBos in conversation, 2026-12-14
 
-- [all] Given an image in the composer, when the user clicks/taps its thumbnail, then the editor opens; its tooltip and context menu say Edit Image.
-- [desktop, web] Given the editor, when the user presses C, P, B, A, D or R outside a note, then that tool is selected; ⌘Z / ⇧⌘Z (Ctrl on Windows/Linux) undo and redo the last edit, while a focused note keeps its own text undo.
-- [desktop, web] Given the Crop tool, when the user presses Return, then the crop is applied and the Pin tool is selected.
-- [all] Given the editor, when the user clicks Done (⌘Return on desktop), then the edits are kept; Cancel or Esc drops them.
-- [iPhone, Android] Given the canvas, when the user pinches, then it zooms and pans with two fingers; one finger always draws with the current tool.
-
-## Data
-
-Status: confirmed by @DouweBos in conversation, 2026-12-14
-
-All coordinates are fractions (0…1, top-left origin) of the rotated, uncropped image, so the crop can change without moving anything. One image's edits: `rotation` (0, 90, 180, 270, counter-clockwise), `crop` (a rect, or none), `marks` (pin, box, arrow: `x`, `y`, `width`, `height`, `note`; an arrow's tail is `x, y` and its head `x + width, y + height`), `strokes` (point lists), `redactions` (rects). Rotating remaps every coordinate. The badge size and line width scale with the sent image's shorter side as today.
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an image in the composer, when the user clicks/taps its thumbnail, then the editor opens; its tooltip and context menu say Edit Image. story `composer/attachments/annotated`
+- [Mac] [Windows/Linux] [Web] Given the editor, when the user presses C, P, B, A, D or R outside a note, then that tool is selected; ⌘Z / ⇧⌘Z (Ctrl on Windows/Linux) undo and redo the last edit, while a focused note keeps its own text undo. no coverage: the sheet's keys aren't tested (undo itself is, in `ImageEditsTests.swift#undoRedo`)
+- [Mac] [Windows/Linux] [Web] Given the Crop tool, when the user presses Return, then the crop is applied and the Pin tool is selected. no coverage: the sheet's key handling isn't tested
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the editor, when the user clicks Done (⌘Return on desktop), then the edits are kept; Cancel or Esc drops them. test `ImageEditsTests.swift#marksOutsideCrop`
+- [iPhone] [iPad] [Android] Given the canvas, when the user pinches, then it zooms and pans with two fingers; one finger always draws with the current tool. no coverage: gestures aren't tested on a device
 
 ## Platform notes
 
@@ -82,20 +82,28 @@ Status: confirmed by @DouweBos in conversation, 2026-12-14
 - **Mac and Windows/Linux:** a sheet with the mark list in a right column.
 - **Web:** a Peacock `Dialog`, laid out as on the Mac; the canvas draws with Peacock components (no inline SVG in the app).
 - **iPhone, Android:** full screen, as in Anatomy. Draft persistence of edits follows each platform's existing composer draft.
+- **iPhone:** Rotate Left, Undo, Redo and Clear All sit in a row above the mark drawer, with the tool's hint, or in Crop the aspect menu (with Reset); the cut-marks warning gets its own line above it; a grabbed frame's label is the navigation bar's subtitle. (observed)
+- **Mac:** in Crop, the aspect menu and Reset join the header beside the tools. (observed)
 
 ## Conformance
 
 Status: confirmed by @DouweBos in conversation, 2026-12-14
 
-| Platform      | Status  | Notes                                   |
-| ------------- | ------- | --------------------------------------- |
-| Mac           | Leads   |                                         |
-| iPhone        | Leads   |                                         |
-| iPad          | Missing | Follows the iPhone's full-screen editor |
-| Windows/Linux | Missing |                                         |
-| Android       | Missing |                                         |
-| Web           | Missing |                                         |
+| Platform      | Status     | Notes                                                            |
+| ------------- | ---------- | ---------------------------------------------------------------- |
+| Mac           | Leads      |                                                                  |
+| iPhone        | Leads      |                                                                  |
+| iPad          | Unverified | Runs the iPhone's full-screen editor; not yet checked on an iPad |
+| Windows/Linux | Missing    |                                                                  |
+| Android       | Missing    |                                                                  |
+| Web           | Missing    |                                                                  |
+
+## Open questions
+
+- Should the iPad get the Mac's sheet, with the mark list in a right column, rather than the iPhone's full-screen editor? Owner: @DouweBos
 
 ## Implementations
 
-- Mac: `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/ImageAnnotationSheet.swift` (to become the image editor), `ImageMarks.swift`
+- Shared (Mac and iPhone): `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/ImageEdits.swift` (the data), `ImageMarks.swift` (applying it on send), `ImageEditorModel.swift` (tools, crop, undo), `ImageEditorCanvas.swift`, `ImageEditorMarkList.swift`
+- Mac: `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/ImageEditorSheet.swift`, `MacChatInputLists.swift` (the thumbnail)
+- iPhone: `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/PhoneImageEditor.swift`, `PhoneImageAttach.swift` (the thumbnail)

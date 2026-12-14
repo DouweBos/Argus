@@ -35,18 +35,11 @@
           )
           .padding(12)
         },
-        // One image marked up (its count in the corner), one waiting to be annotated.
+        // One image marked up (its count in the corner), one rotated and cropped, one not edited yet.
         GalleryStory("composer/attachments/annotated", size: CGSize(width: 520, height: 0)) {
           AttachmentStrip(images: annotatedImages, annotate: { _ in }, remove: { _ in }).padding(12)
         },
-        // The Annotate sheet: two noted pins and a box still waiting for its note.
-        GalleryStory("composer/image-annotation", size: CGSize(width: 960, height: 640)) {
-          ImageAnnotationSheet(image: annotatedImages[0], tool: .box) { _ in }.sheetSurface()
-        },
-        // A frame grabbed from a linked video: titled for the frame, with its video and time.
-        GalleryStory("composer/video-frame-annotation", size: CGSize(width: 960, height: 640)) {
-          ImageAnnotationSheet(image: videoFrame, tool: .pin) { _ in }.sheetSurface()
-        },
+      ] + editorStories + [
         GalleryStory(
           "composer/start/runner", size: CGSize(width: 760, height: 0),
           fixtures: [RemoteMethod.automationsRunners.rawValue: runners],
@@ -264,53 +257,46 @@
       PickedElement(source: .device, title: "RCTViewComponentView", context: "", crop: nil)
     }
 
-    private static var videoFrame: PendingImage {
-      guard let frame = screenshot() else { return annotatedImages[0] }
-      return PendingImage(
-        preview: frame.preview, attachment: frame.attachment,
-        marks: [ImageMark(kind: .pin, x: 0.5, y: 0.4, note: "The cards flicker white for a frame here")],
+    /// The image editor in each tool, cropped, with marks the crop cut off, and on a grabbed video frame.
+    private static var editorStories: [GalleryStory] {
+      let size = CGSize(width: 1000, height: 660)
+      let tools: [(String, ImageEditorModel.Tool, ImageEdits)] = [
+        ("composer/image-editor", .pin, ImageEditorFixtures.everything),
+        ("composer/image-editor/empty", .pin, ImageEdits()),
+        ("composer/image-editor/box", .box, ImageEditorFixtures.everything),
+        ("composer/image-editor/arrow", .arrow, ImageEditorFixtures.everything),
+        ("composer/image-editor/draw", .draw, ImageEditorFixtures.everything),
+        ("composer/image-editor/redact", .redact, ImageEditorFixtures.everything),
+        ("composer/image-editor/crop", .crop, ImageEditorFixtures.cropped),
+        ("composer/image-editor/cropped", .pin, ImageEditorFixtures.cropped),
+        ("composer/image-editor/cut-marks", .crop, ImageEditorFixtures.cutMarks),
+      ]
+      return tools.map { id, tool, edits in
+        GalleryStory(id, size: size) {
+          if let image = ImageEditorFixtures.edited(edits) {
+            ImageEditorSheet(image: image, tool: tool) { _ in }.sheetSurface()
+          }
+        }
+      } + [
+        // A frame grabbed from a linked video: titled for the frame, with its video and time.
+        GalleryStory("composer/image-editor/video-frame", size: size) {
+          if let frame = videoFrame { ImageEditorSheet(image: frame, tool: .pin) { _ in }.sheetSurface() }
+        }
+      ]
+    }
+
+    private static var videoFrame: PendingImage? {
+      ImageEditorFixtures.edited(
+        ImageEdits(marks: [ImageMark(kind: .pin, x: 0.5, y: 0.4, note: "The cards flicker white for a frame here")]),
         source: VideoFrame.label(name: "simulator-recording.mp4", seconds: 7.3))
     }
 
     private static var annotatedImages: [PendingImage] {
-      guard let marked = screenshot(), let plain = screenshot() else { return [] }
+      var turned = ImageEditorFixtures.cropped
+      turned.rotateLeft()
       return [
-        PendingImage(
-          preview: marked.preview, attachment: marked.attachment,
-          marks: [
-            ImageMark(kind: .pin, x: 0.18, y: 0.09, note: "The title wraps on small windows"),
-            ImageMark(
-              kind: .box, x: 0.06, y: 0.3, width: 0.56, height: 0.26, note: "Cards need more space between them"),
-            ImageMark(kind: .box, x: 0.68, y: 0.78, width: 0.26, height: 0.13),
-          ]),
-        plain,
-      ]
-    }
-
-    /// A made-up app screen standing in for a pasted screenshot.
-    private static func screenshot() -> PendingImage? {
-      let image = NSImage(size: NSSize(width: 1200, height: 800), flipped: true) { rect in
-        NSColor(white: 0.96, alpha: 1).setFill()
-        rect.fill()
-        NSColor.white.setFill()
-        NSRect(x: 0, y: 0, width: rect.width, height: 120).fill()
-        NSColor.systemIndigo.setFill()
-        NSBezierPath(roundedRect: NSRect(x: 60, y: 40, width: 320, height: 40), xRadius: 8, yRadius: 8).fill()
-        for index in 0..<3 {
-          NSColor.white.setFill()
-          NSBezierPath(
-            roundedRect: NSRect(x: 80 + index * 230, y: 250, width: 210, height: 190), xRadius: 14, yRadius: 14
-          ).fill()
-          NSColor.systemTeal.withAlphaComponent(0.5).setFill()
-          NSBezierPath(
-            roundedRect: NSRect(x: 100 + index * 230, y: 270, width: 170, height: 90), xRadius: 8, yRadius: 8
-          ).fill()
-        }
-        NSColor.systemIndigo.setFill()
-        NSBezierPath(roundedRect: NSRect(x: 840, y: 640, width: 280, height: 80), xRadius: 40, yRadius: 40).fill()
-        return true
-      }
-      return ImageAttachments.pending(image: image)
+        ImageEditorFixtures.edited(), ImageEditorFixtures.edited(turned), ImageEditorFixtures.screenshot(),
+      ].compactMap(\.self)
     }
 
     /// A flat placeholder picture standing in for a screenshot crop.

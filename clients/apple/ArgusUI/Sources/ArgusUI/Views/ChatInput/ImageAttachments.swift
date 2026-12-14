@@ -14,18 +14,39 @@ public struct PendingImage: Identifiable {
   public let id = UUID()
   public var preview: PlatformImage
   public var attachment: RemoteImageAttachment
-  /// Pins and boxes drawn in on send; `attachment` stays the original so they can be edited.
-  public var marks: [ImageMark] = []
+  /// Applied on send; `attachment` stays the original so they can be edited.
+  public var edits = ImageEdits() {
+    didSet { if edits != oldValue { edited = Self.render(attachment, edits) } }
+  }
   /// Where a grabbed video frame came from, e.g. `recording.mp4 @ 0:07.3`; nil for any other image.
   public var source: String?
+  /// The composer's thumbnail: rotated, redacted and cropped, without its numbered marks.
+  public private(set) var edited: PlatformImage?
 
   public init(
-    preview: PlatformImage, attachment: RemoteImageAttachment, marks: [ImageMark] = [], source: String? = nil
+    preview: PlatformImage, attachment: RemoteImageAttachment, edits: ImageEdits = ImageEdits(), source: String? = nil
   ) {
     self.preview = preview
     self.attachment = attachment
-    self.marks = marks
+    self.edits = edits
     self.source = source
+    edited = Self.render(attachment, edits)
+  }
+
+  /// What the thumbnail shows.
+  public var thumbnail: PlatformImage { edited ?? preview }
+
+  private static func render(_ attachment: RemoteImageAttachment, _ edits: ImageEdits) -> PlatformImage? {
+    guard edits.rotation != 0 || edits.crop != nil || !edits.redactions.isEmpty || !edits.strokes.isEmpty,
+      let data = Data(base64Encoded: attachment.data),
+      let image = ImageMarks.decode(data, maxSide: 512),
+      let drawn = ImageMarks.render(edits, on: image, marks: false)
+    else { return nil }
+    #if canImport(UIKit)
+      return UIImage(cgImage: drawn)
+    #else
+      return NSImage(cgImage: drawn, size: NSSize(width: drawn.width, height: drawn.height))
+    #endif
   }
 }
 

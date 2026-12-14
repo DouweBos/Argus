@@ -86,6 +86,12 @@ public enum Icon {
   public static let annotate = "pencil.tip.crop.circle"
   public static let markPin = "mappin"
   public static let markBox = "rectangle"
+  public static let markArrow = "arrow.up.right"
+  public static let markDraw = "scribble"
+  public static let markRedact = "rectangle.fill"
+  public static let crop = "crop"
+  public static let rotateLeft = "rotate.left"
+  public static let redo = "arrow.uturn.forward"
   public static let web = "globe"
   public static let artifact = "doc.richtext"
   /// Pick an element on screen to attach to the chat.

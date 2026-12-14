@@ -218,11 +218,13 @@ sheet as tab-separated rows. Up to five documents of 25 MB each per message,
 and 100,000 characters from each; the transcript still shows your message as
 you wrote it.
 
-**Annotated images.** On the Mac, click an attached or pasted image in the
-composer to annotate it: click to drop numbered pins, drag to draw boxes, and
-give each one a note. The agent gets the image with the marks drawn in and the
-notes as a numbered list. Marks stay with the draft until it's sent, and the
-original image stays in the draft so they can be changed.
+**Image editor.** On the Mac and iPhone, click or tap an attached or pasted
+image in the composer to edit it before it goes out: rotate it, crop it (free
+or to a fixed aspect), black out what the agent shouldn't see, draw freehand,
+and drop numbered pins, boxes and arrows, each with a note. The agent gets the
+image with the edits applied (redacted pixels never leave your device) and the
+notes as a numbered list. Edits stay with the draft until it's sent, and the
+original image stays in the draft so they can be changed or undone.
 
 ---
 

@@ -412,6 +412,8 @@ enum MacTelemetryEvent {
   case elementPicked(source: ElementPickSource, success: Bool)
   /// A message carrying picked elements was sent; `hasNote` when any of them had a note.
   case pickedElementsSent(hasNote: Bool)
+  /// An image went out edited in the image editor: which kinds of edit, never where or what.
+  case imageEdited(edits: ImageEdits, isFrame: Bool)
   /// A git action from the git panel; `scope` is `session` or `project`,
   /// `remote` when the session is on a paired host.
   case gitUsed(action: GitAction, scope: String, remote: Bool, success: Bool)
@@ -596,6 +598,7 @@ enum MacTelemetryEvent {
     case .inspectionUsed: "mac_inspection_used"
     case .elementPicked: "mac_element_picked"
     case .pickedElementsSent: "mac_picked_elements_sent"
+    case .imageEdited: "mac_image_edited"
     case .gitUsed: "mac_git_used"
     case .gitRecoveryUsed: "mac_git_recovery_used"
     case .gitDialogClosed: "mac_git_dialog_closed"
@@ -818,6 +821,12 @@ enum MacTelemetryEvent {
       ["source": source.rawValue, "success": success]
     case .pickedElementsSent(let hasNote):
       ["has_note": hasNote]
+    case .imageEdited(let edits, let isFrame):
+      [
+        "rotated": edits.kinds.contains(.rotate), "cropped": edits.kinds.contains(.crop),
+        "pins": edits.kinds.contains(.pin), "boxes": edits.kinds.contains(.box), "arrows": edits.kinds.contains(.arrow),
+        "strokes": edits.kinds.contains(.stroke), "redactions": edits.kinds.contains(.redact), "frame": isFrame,
+      ]
     case .gitUsed(let action, let scope, let remote, let success):
       ["action": action.rawValue, "scope": scope, "remote": remote, "success": success]
     case .gitRecoveryUsed(let kind, let action):

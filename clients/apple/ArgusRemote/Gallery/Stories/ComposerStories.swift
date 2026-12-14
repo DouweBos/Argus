@@ -4,7 +4,48 @@
   import SwiftUI
 
   enum ComposerStories {
-    static var all: [GalleryStory] {
+    static var all: [GalleryStory] { stories + editorStories }
+
+    /// The image editor in each tool, cropped, with marks the crop cut off, and on a grabbed video frame.
+    private static var editorStories: [GalleryStory] {
+      let tools: [(String, ImageEditorModel.Tool, ImageEdits, Bool)] = [
+        ("composer/image-editor", .pin, ImageEditorFixtures.everything, true),
+        ("composer/image-editor/empty", .pin, ImageEdits(), false),
+        ("composer/image-editor/box", .box, ImageEditorFixtures.everything, false),
+        ("composer/image-editor/arrow", .arrow, ImageEditorFixtures.everything, false),
+        ("composer/image-editor/draw", .draw, ImageEditorFixtures.everything, false),
+        ("composer/image-editor/redact", .redact, ImageEditorFixtures.everything, false),
+        ("composer/image-editor/crop", .crop, ImageEditorFixtures.cropped, false),
+        ("composer/image-editor/cropped", .pin, ImageEditorFixtures.cropped, true),
+        ("composer/image-editor/cut-marks", .crop, ImageEditorFixtures.cutMarks, false),
+      ]
+      return tools.map { id, tool, edits, showsMarks in
+        GalleryStory(id, chrome: false) {
+          if let image = ImageEditorFixtures.edited(edits) {
+            PhoneImageEditor(image: image, tool: tool, showsMarks: showsMarks) { _ in }
+          }
+        }
+      } + [
+        GalleryStory("composer/image-editor/video-frame", chrome: false) {
+          if let frame = ImageEditorFixtures.edited(
+            ImageEdits(marks: [ImageMark(kind: .pin, x: 0.5, y: 0.4, note: "The cards flicker white for a frame here")]),
+            source: VideoFrame.label(name: "simulator-recording.mp4", seconds: 7.3))
+          {
+            PhoneImageEditor(image: frame, showsMarks: true) { _ in }
+          }
+        }
+      ]
+    }
+
+    private static var editedImages: [PendingImage] {
+      var turned = ImageEditorFixtures.cropped
+      turned.rotateLeft()
+      return [
+        ImageEditorFixtures.edited(), ImageEditorFixtures.edited(turned), ImageEditorFixtures.screenshot(),
+      ].compactMap(\.self)
+    }
+
+    private static var stories: [GalleryStory] {
       [
         GalleryStory("composer/start", fixtures: GalleryFixtures.composer) {
           AgentStartPane(
@@ -75,6 +116,13 @@
             StarPromptCard(phase: .starring, onStar: {}, onDismiss: {})
             StarPromptCard(phase: .thanked, onStar: {}, onDismiss: {})
           }
+          .padding(16)
+        },
+        // One image marked up (its count in the corner), one rotated and cropped, one not edited yet.
+        GalleryStory("composer/attachments/annotated", screen: false) {
+          PhoneAttachmentStrip(
+            images: editedImages, files: [], onRemoveImage: { _ in }, onRemoveFile: { _ in }, onEditImage: { _ in }
+          )
           .padding(16)
         },
         // Two files on the computer and one still uploading.

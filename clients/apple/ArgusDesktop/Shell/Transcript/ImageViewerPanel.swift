@@ -9,13 +9,13 @@ import SwiftUI
 struct ImageViewerPanel: View {
   @Environment(ImageViewerState.self) private var viewer
   @Environment(HostStore.self) private var host
-  /// Absent in gallery stories, which leaves out Annotate Frame.
+  /// Absent in gallery stories, which leaves out Edit Frame.
   @Environment(DesktopModel.self) private var desktop: DesktopModel?
   @Environment(\.theme) private var theme
   @FocusState private var focused: Bool
   /// The linked file's media once loaded, which sizes its card.
   @State private var fileContent: ViewerFileContent?
-  /// A video frame grabbed for the annotation sheet.
+  /// A video frame grabbed for the image editor.
   @State private var frame: PendingImage?
   @State private var grabbing = false
 
@@ -52,7 +52,7 @@ struct ImageViewerPanel: View {
       }
       .onChange(of: viewer.file) { fileContent = nil }
       .argusSheet(item: $frame) { grabbed in
-        ImageAnnotationSheet(image: grabbed) { marks in attach(grabbed, marks: marks) }
+        ImageEditorSheet(image: grabbed) { edits in attach(grabbed, edits: edits) }
       }
       .transition(.opacity)
     }
@@ -131,7 +131,7 @@ struct ImageViewerPanel: View {
           }
         }
         if case .video(let player, let url, _) = fileContent, desktop != nil {
-          IconBtn(systemName: Icon.annotate, label: "Annotate Frame", size: 12) {
+          IconBtn(systemName: Icon.annotate, label: "Edit Frame", size: 12) {
             grabFrame(player: player, url: url, name: file.name)
           }
           .disabled(grabbing)
@@ -195,7 +195,7 @@ struct ImageViewerPanel: View {
     viewer.dismiss()
   }
 
-  /// Pauses on the frame showing and opens it in the annotation sheet.
+  /// Pauses on the frame showing and opens it in the image editor.
   private func grabFrame(player: AVPlayer, url: URL, name: String) {
     player.pause()
     let time = player.currentTime()
@@ -211,11 +211,11 @@ struct ImageViewerPanel: View {
   }
 
   /// Done in the sheet: the frame joins the session's composer, the viewer stays for the next one.
-  private func attach(_ grabbed: PendingImage, marks: [ImageMark]) {
+  private func attach(_ grabbed: PendingImage, edits: ImageEdits) {
     guard let desktop, let sessionId = viewer.file?.sessionId else { return }
-    var annotated = grabbed
-    annotated.marks = marks
-    desktop.attachFrame(annotated, sessionId: sessionId)
+    var edited = grabbed
+    edited.edits = edits
+    desktop.attachFrame(edited, sessionId: sessionId)
     MacTelemetry.capture(.imageViewerUsed(action: .annotateFrame))
   }
 }

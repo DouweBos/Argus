@@ -173,7 +173,7 @@ struct ComposerModelTests {
     #expect(affordances == [.pickedElementsNoted])
   }
 
-  @Test("an image's marks ride the draft, are drawn in on send and their notes go out numbered")
+  @Test("an image's edits ride the draft, are drawn in on send and their notes go out numbered")
   func annotatedImage() async throws {
     let composer = model()
     var affordances: [ChatInputAffordance] = []
@@ -182,10 +182,10 @@ struct ComposerModelTests {
     let marks = [
       ImageMark(kind: .pin, x: 0.5, y: 0.5, note: "too tight"), ImageMark(kind: .box, x: 0, y: 0, width: 1, height: 1),
     ]
-    composer.setMarks(marks, forImage: try #require(composer.images.first?.id))
+    composer.setEdits(ImageEdits(marks: marks), forImage: try #require(composer.images.first?.id))
     let reopened = model()
     await reopened.load()
-    #expect(reopened.images.first?.marks == marks)
+    #expect(reopened.images.first?.edits.marks == marks)
     #expect(reopened.images.first?.attachment == .pixel)
     composer.text = "fix spacing"
     composer.submit()
@@ -201,6 +201,46 @@ struct ComposerModelTests {
     #expect(afterSend.images.isEmpty)
   }
 
+  @Test("a draft saved before the editor, a bare list of marks per image, still opens with its marks")
+  func oldDraftMarks() async throws {
+    let marks = [ImageMark(kind: .pin, x: 0.5, y: 0.5, note: "old")]
+    drafts.save([RemoteImageAttachment.pixel], agentId: "a1")
+    drafts.save([marks], agentId: "a1", kind: ImageMarks.draftKind)
+    let composer = model()
+    await composer.load()
+    #expect(composer.images.first?.edits == ImageEdits(marks: marks))
+  }
+
+  @Test("marks the crop cut off send no notes; a crop or redaction alone sends none; the original never goes out")
+  func croppedAndRedacted() async throws {
+    let composer = model()
+    var sent: [(ImageEdits, Bool)] = []
+    ImageEditor.onSend = { sent.append(($0, $1)) }
+    defer { ImageEditor.onSend = nil }
+    composer.attach([
+      try #require(ImageAttachments.pending(restoring: .pixel)),
+      try #require(ImageAttachments.pending(restoring: .pixel)),
+    ])
+    let crop = CGRect(x: 0, y: 0, width: 0.5, height: 0.5)
+    composer.setEdits(
+      ImageEdits(
+        crop: crop,
+        marks: [
+          ImageMark(kind: .pin, x: 0.9, y: 0.9, note: "cut off"), ImageMark(kind: .arrow, x: 0.1, y: 0.1, width: 0.2),
+        ]), forImage: composer.images[0].id)
+    composer.setEdits(ImageEdits(redactions: [CGRect(x: 0, y: 0, width: 1, height: 1)]), forImage: composer.images[1].id)
+    composer.text = "look"
+    composer.submit()
+    await settle()
+    let message = try #require(host.sent.first)
+    #expect(message.message == "look\n\n[Annotated image 1: the numbers below are drawn on it]\n1. Arrow")
+    #expect(message.images.count == 2)
+    #expect(!message.images.contains(.pixel))
+    // The hook is shared: other suites' sends may land in it too.
+    #expect(sent.contains { $0.0.kinds == [.crop, .pin, .arrow] && !$0.1 })
+    #expect(sent.contains { $0.0.kinds == [.redact] })
+  }
+
   @Test("frames from one video ride one message, each labelled with its time; the labels survive a relaunch")
   func videoFrames() async throws {
     let composer = model()
@@ -208,7 +248,7 @@ struct ComposerModelTests {
     composer.onAffordance = { affordances.append($0) }
     var first = try #require(ImageAttachments.pending(restoring: .pixel))
     first.source = "recording.mp4 @ 0:07.3"
-    first.marks = [ImageMark(kind: .pin, x: 0.5, y: 0.5, note: "flicker")]
+    first.edits.marks = [ImageMark(kind: .pin, x: 0.5, y: 0.5, note: "flicker")]
     var second = try #require(ImageAttachments.pending(restoring: .pixel))
     second.source = "recording.mp4 @ 0:12.0"
     composer.receive(.frames([first]))

@@ -22,6 +22,7 @@ enum MacTelemetry {
   static func attach(_ backend: LocalBackend, applyMode: Bool = true) async {
     MermaidRenderer.shared.onRender = { capture(.mermaidRendered(failed: $0)) }
     CodeCopyButton.onCopy = { capture(.codeCopied(surface: $0)) }
+    ImageEditor.onSend = { capture(.imageEdited(edits: $0, isFrame: $1)) }
     await client.attach(backend, mode: applyMode ? ArgusProtocol.TelemetryMode(rawValue: mode) : nil)
   }
 

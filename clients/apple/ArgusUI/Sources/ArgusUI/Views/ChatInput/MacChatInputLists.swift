@@ -214,14 +214,14 @@
     }
   }
 
-  /// An attached image; clicking it opens Annotate, and its mark count shows in the corner.
+  /// An attached image, as edited; clicking it opens the image editor, and its mark count shows in the corner.
   struct ImageThumbnail: View {
     @Environment(\.theme) private var theme
     let image: PendingImage
     var annotate: (() -> Void)?
 
     var body: some View {
-      let thumbnail = Image(platformImage: image.preview)
+      let thumbnail = Image(platformImage: image.thumbnail)
         .resizable()
         .scaledToFill()
         .frame(width: 56, height: 56)
@@ -235,18 +235,19 @@
         Button(action: annotate) { thumbnail }
           .buttonStyle(.argusPlain)
           .help(
-            [image.source, image.marks.isEmpty ? "Annotate" : "Edit annotations"].compactMap(\.self)
-              .joined(separator: "\n"))
-          .contextMenu { Button("Annotate", systemImage: Icon.annotate, action: annotate) }
-          .accessibilityLabel(image.marks.isEmpty ? "Annotate image" : "Image with \(image.marks.count) marks")
+            [image.source, "Edit Image"].compactMap(\.self).joined(separator: "\n"))
+          .contextMenu { Button("Edit Image", systemImage: Icon.annotate, action: annotate) }
+          .accessibilityLabel(marks == 0 ? "Edit image" : "Image with \(marks) marks")
       } else {
         thumbnail
       }
     }
 
+    private var marks: Int { image.edits.visibleMarks.count }
+
     @ViewBuilder private var badge: some View {
-      if !image.marks.isEmpty {
-        NumberBadge(number: image.marks.count, radius: 8)
+      if marks > 0 {
+        NumberBadge(number: marks, radius: 8)
       } else if annotate != nil {
         Image(systemName: Icon.annotate)
           .font(.scaled(size: 10, weight: .semibold))

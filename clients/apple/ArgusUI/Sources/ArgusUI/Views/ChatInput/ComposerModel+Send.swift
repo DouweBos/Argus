@@ -40,11 +40,11 @@ extension ComposerModel {
       display = display.isEmpty ? mentions : "\(display)\n\n\(mentions)"
     }
     let crops = elements.compactMap(\.crop)
-    let marked = images.enumerated().filter { !$0.element.marks.isEmpty || $0.element.source != nil }
+    let marked = images.enumerated().filter { !$0.element.edits.visibleMarks.isEmpty || $0.element.source != nil }
     if !marked.isEmpty {
-      if marked.contains(where: { !$0.element.marks.isEmpty }) { onAffordance?(.imageAnnotated) }
+      if marked.contains(where: { !$0.element.edits.visibleMarks.isEmpty }) { onAffordance?(.imageAnnotated) }
       let notes = marked.map {
-        ImageMarks.notes($0.element.marks, index: crops.count + $0.offset + 1, source: $0.element.source)
+        ImageMarks.notes($0.element.edits.visibleMarks, index: crops.count + $0.offset + 1, source: $0.element.source)
       }
       display = ([display.isEmpty ? "(see the annotated image)" : display] + notes).joined(separator: "\n\n")
     }
@@ -57,8 +57,14 @@ extension ComposerModel {
     let body = message.isEmpty ? "" : LinkedProjects.buildPreamble(paths: linkedProjects, message: message)
     // Shown instead of the context blocks; the preamble stays, the transcript draws it as chips.
     let shown = elements.isEmpty ? nil : LinkedProjects.buildPreamble(paths: linkedProjects, message: display)
-    // An image that can't be redrawn goes out as attached; its notes still name the spots.
-    let attachments = crops + images.map { ImageMarks.flatten($0.attachment, marks: $0.marks) ?? $0.attachment }
+    for image in images where !image.edits.isEmpty { ImageEditor.onSend?(image.edits, image.source != nil) }
+    // An image that can't be redrawn goes out as attached, its notes still naming the spots;
+    // never one with a redaction, whose hidden pixels would go with it.
+    let attachments =
+      crops
+      + images.compactMap {
+        ImageMarks.flatten($0.attachment, edits: $0.edits) ?? ($0.edits.redactions.isEmpty ? $0.attachment : nil)
+      }
     if let target = sendTarget(redirect: redirect) {
       guard canSend(redirect: redirect) else { return }
       return start(with: target, body: body, display: display, images: attachments)
@@ -142,10 +148,10 @@ extension ComposerModel {
     text = preferences.string(PreferenceKey.draft(agentId: agentId)) ?? ""
     caret = text.utf16.count
     images = draftImages.load(agentId: agentId).compactMap(ImageAttachments.pending(restoring:))
-    let marks = draftImages.load([ImageMark].self, agentId: agentId, kind: ImageMarks.draftKind)
+    let edits = draftImages.load(ImageEdits.self, agentId: agentId, kind: ImageMarks.draftKind)
     // Matched by position; an image that failed to restore would shift them onto the wrong one.
-    if marks.count == images.count {
-      for index in images.indices { images[index].marks = marks[index] }
+    if edits.count == images.count {
+      for index in images.indices { images[index].edits = edits[index] }
     }
     let sources = draftImages.load(String?.self, agentId: agentId, kind: ImageMarks.sourcesDraftKind)
     if sources.count == images.count {
@@ -191,17 +197,17 @@ extension ComposerModel {
     saveImages()
   }
 
-  public func setMarks(_ marks: [ImageMark], forImage id: UUID) {
-    guard let index = images.firstIndex(where: { $0.id == id }), images[index].marks != marks else { return }
-    images[index].marks = marks
+  public func setEdits(_ edits: ImageEdits, forImage id: UUID) {
+    guard let index = images.firstIndex(where: { $0.id == id }), images[index].edits != edits else { return }
+    images[index].edits = edits
     saveImages()
   }
 
-  /// Images ride the draft as its text does, so a switch away or a relaunch keeps them, marks included.
+  /// Images ride the draft as its text does, so a switch away or a relaunch keeps them, edits included.
   private func saveImages() {
     draftImages.save(images.map(\.attachment), agentId: agentId)
-    let marks = images.contains { !$0.marks.isEmpty } ? images.map(\.marks) : []
-    draftImages.save(marks, agentId: agentId, kind: ImageMarks.draftKind)
+    let edits = images.contains { !$0.edits.isEmpty } ? images.map(\.edits) : []
+    draftImages.save(edits, agentId: agentId, kind: ImageMarks.draftKind)
     let sources = images.contains { $0.source != nil } ? images.map(\.source) : []
     draftImages.save(sources, agentId: agentId, kind: ImageMarks.sourcesDraftKind)
   }

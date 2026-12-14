@@ -50,6 +50,7 @@ enum Telemetry {
     guard client == nil else { return }
     MermaidRenderer.shared.onRender = { capture(.mermaidRendered(failed: $0)) }
     CodeCopyButton.onCopy = { capture(.codeCopied(surface: $0)) }
+    ImageEditor.onSend = { capture(.imageEdited(edits: $0, isFrame: $1)) }
     distinctId = anonymousId()
     mode = TelemetryMode(rawValue: preferences.string(PreferenceKey.telemetryMode) ?? "")
       ?? .presence

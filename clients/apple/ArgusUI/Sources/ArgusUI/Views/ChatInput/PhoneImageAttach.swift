@@ -3,33 +3,32 @@
   import PhotosUI
   import SwiftUI
 
-  /// The images and files waiting to go out, each with a remove badge.
+  /// The images and files waiting to go out, each with a remove badge; tapping an image opens the image editor.
   public struct PhoneAttachmentStrip: View {
     @Environment(\.theme) private var theme
     let images: [PendingImage]
     let files: [PendingFile]
     let onRemoveImage: (UUID) -> Void
     let onRemoveFile: (UUID) -> Void
+    /// Nil: images can't be edited here.
+    let onEditImage: ((UUID) -> Void)?
 
     public init(
       images: [PendingImage], files: [PendingFile], onRemoveImage: @escaping (UUID) -> Void,
-      onRemoveFile: @escaping (UUID) -> Void
+      onRemoveFile: @escaping (UUID) -> Void, onEditImage: ((UUID) -> Void)? = nil
     ) {
       self.images = images
       self.files = files
       self.onRemoveImage = onRemoveImage
       self.onRemoveFile = onRemoveFile
+      self.onEditImage = onEditImage
     }
 
     public var body: some View {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 6) {
           ForEach(images) { pending in
-            Image(platformImage: pending.preview)
-              .resizable()
-              .scaledToFill()
-              .frame(width: 56, height: 56)
-              .clipShape(RoundedRectangle(cornerRadius: theme.radiusSmall))
+            thumbnail(pending)
               .overlay(alignment: .topTrailing) { removeBadge(label: "Remove image") { onRemoveImage(pending.id) } }
           }
           ForEach(files) { file in
@@ -39,6 +38,27 @@
         }
         .padding(.top, 6)
         .padding(.trailing, 6)
+      }
+    }
+
+    @ViewBuilder private func thumbnail(_ pending: PendingImage) -> some View {
+      let marks = pending.edits.visibleMarks.count
+      let image = Image(platformImage: pending.thumbnail)
+        .resizable()
+        .scaledToFill()
+        .frame(width: 56, height: 56)
+        .clipShape(RoundedRectangle(cornerRadius: theme.radiusSmall))
+        .overlay(alignment: .bottomLeading) {
+          if marks > 0 { NumberBadge(number: marks, radius: 8).padding(3) }
+        }
+      if let onEditImage {
+        Button { onEditImage(pending.id) } label: { image }
+          .buttonStyle(.argusPlain)
+          .contextMenu { Button("Edit Image", systemImage: Icon.annotate) { onEditImage(pending.id) } }
+          .accessibilityLabel(marks == 0 ? "Edit image" : "Image with \(marks) marks")
+          .accessibilityHint("Edit Image")
+      } else {
+        image
       }
     }
 

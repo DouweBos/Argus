@@ -270,6 +270,8 @@ enum TelemetryEvent {
   case deviceWatched(durationMs: Int, interacted: Bool)
   /// The image on screen in the viewer was copied or its share sheet opened.
   case imageViewerUsed(action: ImageViewerOverlay.Action)
+  /// An image went out edited in the image editor: which kinds of edit, never where or what.
+  case imageEdited(edits: ImageEdits, isFrame: Bool)
   /// A message's author badge opened the Slack message or Linear comment it came from.
   case messageSourceOpened(source: MessageSourceKind)
   /// A reference card under an agent's message was opened.
@@ -426,6 +428,7 @@ enum TelemetryEvent {
     case .commitComposed: "ios_commit_composed"
     case .deviceWatched: "ios_device_watched"
     case .imageViewerUsed: "ios_image_viewer_used"
+    case .imageEdited: "ios_image_edited"
     case .messageSourceOpened: "ios_message_source_opened"
     case .referenceCardOpened: "ios_reference_card_opened"
     case .teammateThreadOpened: "ios_teammate_thread_opened"
@@ -554,6 +557,12 @@ enum TelemetryEvent {
       ["has_description": hasDescription, "sign_off": signOff, "signed": signed]
     case .deviceWatched(let durationMs, let interacted):
       ["duration_ms": durationMs, "interacted": interacted]
+    case .imageEdited(let edits, let isFrame):
+      [
+        "rotated": edits.kinds.contains(.rotate), "cropped": edits.kinds.contains(.crop),
+        "pins": edits.kinds.contains(.pin), "boxes": edits.kinds.contains(.box), "arrows": edits.kinds.contains(.arrow),
+        "strokes": edits.kinds.contains(.stroke), "redactions": edits.kinds.contains(.redact), "frame": isFrame,
+      ]
     case .imageViewerUsed(let action):
       ["action": action.rawValue]
     case .messageSourceOpened(let source):

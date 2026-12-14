@@ -14,15 +14,17 @@ struct ImageMarksTests {
       [
         ImageMark(kind: .box, x: 0, y: 0, width: 0.5, height: 0.5, note: " wrong color "),
         ImageMark(kind: .pin, x: 1, y: 1),
+        ImageMark(kind: .arrow, x: 0, y: 0, width: 0.2, height: 0.2, note: "this one"),
       ],
       index: 3)
-    #expect(text == "[Annotated image 3: the numbers below are drawn on it]\n1. Box: wrong color\n2. Pin")
+    #expect(
+      text == "[Annotated image 3: the numbers below are drawn on it]\n1. Box: wrong color\n2. Pin\n3. Arrow: this one")
   }
 
   @Test("a pin is drawn where it was dropped; a JPEG stays a JPEG")
   func flatten() throws {
     let white = try #require(Self.image(width: 200, height: 100, jpeg: true))
-    let flattened = try #require(ImageMarks.flatten(white, marks: [ImageMark(kind: .pin, x: 0.25, y: 0.5)]))
+    let flattened = try #require(ImageMarks.flatten(white, edits: ImageEdits(marks: [ImageMark(kind: .pin, x: 0.25, y: 0.5)])))
     #expect(flattened.mediaType == "image/jpeg")
     let image = try #require(Self.decode(flattened))
     #expect(image.width == 200 && image.height == 100)
@@ -37,7 +39,7 @@ struct ImageMarksTests {
   func box() throws {
     let white = try #require(Self.image(width: 100, height: 100, jpeg: false))
     let flattened = try #require(
-      ImageMarks.flatten(white, marks: [ImageMark(kind: .box, x: 0.4, y: 0.4, width: 0.5, height: 0.5)]))
+      ImageMarks.flatten(white, edits: ImageEdits(marks: [ImageMark(kind: .box, x: 0.4, y: 0.4, width: 0.5, height: 0.5)])))
     #expect(flattened.mediaType == "image/png")
     let image = try #require(Self.decode(flattened))
     let edge = Self.pixel(image, x: 90 - 1, y: 70)
@@ -49,10 +51,10 @@ struct ImageMarksTests {
   @Test("no marks sends the original untouched")
   func untouched() throws {
     let white = try #require(Self.image(width: 10, height: 10, jpeg: false))
-    #expect(ImageMarks.flatten(white, marks: []) == white)
+    #expect(ImageMarks.flatten(white, edits: ImageEdits()) == white)
   }
 
-  private static func image(width: Int, height: Int, jpeg: Bool) -> RemoteImageAttachment? {
+  static func image(width: Int, height: Int, jpeg: Bool) -> RemoteImageAttachment? {
     guard
       let context = CGContext(
         data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -70,14 +72,14 @@ struct ImageMarksTests {
       data: (out as Data).base64EncodedString(), mediaType: jpeg ? "image/jpeg" : "image/png")
   }
 
-  private static func decode(_ attachment: RemoteImageAttachment) -> CGImage? {
+  static func decode(_ attachment: RemoteImageAttachment) -> CGImage? {
     Data(base64Encoded: attachment.data)
       .flatMap { CGImageSourceCreateWithData($0 as CFData, nil) }
       .flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
   }
 
   /// RGB at a top-left-origin point.
-  private static func pixel(_ image: CGImage, x: Int, y: Int) -> (red: Int, green: Int, blue: Int) {
+  static func pixel(_ image: CGImage, x: Int, y: Int) -> (red: Int, green: Int, blue: Int) {
     var bytes = [UInt8](repeating: 0, count: 4)
     let context = CGContext(
       data: &bytes, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
