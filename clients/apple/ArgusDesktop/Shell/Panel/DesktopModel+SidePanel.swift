@@ -14,8 +14,13 @@ extension DesktopModel {
   }
 
   func toggleSidePanel(via: PanelSource) {
+    setSidePanel(!sidePanelVisible, via: via)
+  }
+
+  /// A no-op when it's already so: the toolbar toggle can report one click twice.
+  func setSidePanel(_ shown: Bool, via: PanelSource) {
     let session = route.sessionId
-    let shown = !panels.isOpen(session)
+    guard panels.isOpen(session) != shown else { return }
     panels.setOpen(shown, session: session)
     MacTelemetry.capture(.panelToggled(shown: shown, via: via))
   }

@@ -44,7 +44,7 @@ struct SessionToolbar: ToolbarContent {
   /// A native toggle, so the toolbar's glass draws its hover, press and on state.
   private var sidePanelToggle: some View {
     Toggle(
-      isOn: Binding(get: { model.sidePanelVisible }, set: { _ in model.toggleSidePanel(via: .button) })
+      isOn: Binding(get: { model.sidePanelVisible }, set: { model.setSidePanel($0, via: .button) })
     ) {
       Label("Side Panel", systemImage: panelDock.symbol)
     }
