@@ -1,0 +1,112 @@
+# Pull request detail
+
+One pull request (or GitLab merge request): where it stands, what it says, who said what, and merging it. Opens from the Pull Requests list, a reference card, a pill, or a session's side panel.
+
+**Level:** composite<br>
+**Leads:** both<br>
+**Uses:** [Reference cards](reference-cards.md)
+
+## Anatomy
+
+Status: confirmed by @douwe in conversation
+
+1. **Header** — state badge (Open, Draft, Merged, Closed), title, then one meta line: avatar + author, `head → base` branch chips, "opened 3 weeks ago", `+3,567 −208` with a 5-segment size bar. The window title carries only `repo #number`, so the title is never shown twice.
+2. **Tabs** — Overview, Guide, Commits, Checks, Files (renamed from Conversation; badges as today).
+3. **Overview**, two columns from 900pt wide, one below:
+   - **Main column** (max 760pt readable width):
+     1. **Merge box** — one card that answers "can this merge?": a verdict row (icon, headline, one-line reason) with the primary action on its trailing edge, then three cells: Checks (`3 required pending` + progress bar), Reviews (`1 approval · 1 change requested` or `No reviews`), Comments (`2 unresolved`). Each cell opens its tab or scrolls to its entries.
+     2. **Description card** — a header strip ("Last edited by X 2 weeks ago", Edit on the trailing edge), then the PR body rendered as GitHub renders it (autolinks, task lists, `<details>` collapsed, HTML comments hidden). `#4435` and Linear ids become pills with their title, like reference cards' pills; a linked PR's pill shows its state icon. Always shown in full. Reactions under it.
+     3. **Comments header** — "Comments" and a segmented filter: All, Unresolved, Mine.
+     4. **Composer** — above the timeline, as on GitHub: Write / Preview tabs, a markdown field, then Comment (primary) and, while open, Close pull request beside it.
+     5. **Timeline** — oldest first, on a thin vertical rail that runs between the cards:
+        - **Comment / review**: a card whose header strip has avatar, author, time, an "Author" badge when the commenter opened the PR, the review verdict badge, and a ⋯ menu (Copy link, Quote reply, View on GitHub). Body, then reactions: each emoji with its count, highlighted when it includes yours, and a smiley button that opens the reaction picker. Inline review comments as compact rows (file:line, first line, "View").
+        - **Commits**: rows on the rail itself, not cards — commit icon, avatar, subject, time, short SHA and Copy on the trailing edge. Consecutive commits stay together.
+        - **New since you last looked**: a "New" divider above the first entry newer than your last visit.
+   - **Sidebar** (260pt), sections divided by hairlines: Activity since your last visit ("No new activity" or "3 new comments", which scrolls to the New divider), Reviewers (avatar, name, verdict icon or "requested"), Assignees, Labels, Linked issues (Linear / GitHub, as issue pills), Stacked on / Stacked by (PR pills), Branch (`head`, with Copy and Check out in a session), Participants (avatars). At the bottom, the lifecycle actions: Mark ready for review, Close pull request (danger).
+   - Dropped from GitHub's sidebar: Projects, Milestone, Deployments, Archive, Lock — rarely set in practice; reachable through "Open on GitHub".
+
+## States
+
+Status: confirmed by @douwe in conversation
+
+### Merge box verdict
+
+| State                   | Icon / tone  | Headline             | Primary action                       |
+| ----------------------- | ------------ | -------------------- | ------------------------------------ |
+| Conflicts               | ✕ danger     | Merge conflicts      | Resolve in a session                 |
+| Checks failing          | ✕ danger     | N checks failing     | View checks                          |
+| Changes requested       | ✕ danger     | Changes requested    | —                                    |
+| Checks pending          | ◔ warning    | N required pending   | —                                    |
+| Review required         | ◔ warning    | Review required      | —                                    |
+| Draft (otherwise green) | pencil muted | Draft                | Ready for review                     |
+| Ready                   | ✓ success    | Ready to merge       | Merge                                |
+| Merged                  | merge accent | Merged into `base`   | Delete branch (when it still exists) |
+| Closed                  | ✕ muted      | Closed without merge | Reopen                               |
+
+The worst state wins; the reason line lists the rest ("Also: draft, 3 checks pending").
+
+### Description
+
+| State      | What shows                                 |
+| ---------- | ------------------------------------------ |
+| Empty      | "No description provided." muted, no card. |
+| Any length | The full body, never folded.               |
+
+### Sidebar sections
+
+| State         | What shows                                                                        |
+| ------------- | --------------------------------------------------------------------------------- |
+| Empty section | Its title and "None" muted (not hidden, so the layout doesn't shift between PRs). |
+| Narrow window | Sidebar sections move under the merge box as one compact row of chips.            |
+
+## Rules
+
+Status: confirmed by @douwe in conversation
+
+- Every comment shows in full, bots and repeated ones included: the timeline never folds or collapses comments. (confirmed by @douwe)
+- The description is always shown in full, however long. (confirmed by @douwe)
+- Overview shows no file list; changed files live on the Files tab only. (confirmed by @douwe)
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a PR body or comment with HTML comments or `<details>`, when it shows, then the comments are hidden and `<details>` is a collapsed disclosure, never raw markup. no coverage: to add with the build
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given commits pushed between comments, when the timeline shows, then they are compact rows on the rail at their time, not cards. no coverage: to add with the build
+- [Mac] [iPad] [Windows/Linux] [Web] Given a window 900pt or wider, when Overview shows, then the sidebar sits right of the main column. no coverage: to add with the build
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given conflicts, failing checks and a draft at once, when the merge box shows, then the headline is the conflicts and the reason lists the rest. no coverage: to add with the build
+- [Mac] [Windows/Linux] [Web] Given the detail is its own screen, when it shows, then the window title is `repo #number` and the title appears only in the header. no coverage: to add with the build
+
+## Interactions
+
+Status: confirmed by @douwe in conversation
+
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the merge box, when the user clicks the Checks cell, then the Checks tab opens. no coverage: to add with the build
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a `#number` or Linear pill in the description, when clicked, then that PR or issue opens in Argus. no coverage: to add with the build
+- [Mac] [Windows/Linux] Given conflicts, when the user clicks Resolve in a session, then a session on the head branch starts with an agent asked to merge the base and resolve. no coverage: to add with the build
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a comment or the description, when the user picks a reaction, then it is added (or removed if already theirs) on GitHub and the count updates. no coverage: to add with the build
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a draft, when the user clicks Ready for review, then it is marked ready after a confirmation naming the host. no coverage: to add with the build
+
+## Platform notes
+
+Status: confirmed by @douwe in conversation
+
+- **iPhone, Android:** single column always; the merge box sits under the header and the sidebar is a "Details" section after the description. Resolve in a session is offered only when the host has the repo.
+
+## Conformance
+
+Status: confirmed by @douwe in conversation
+
+| Platform      | Status  | Notes                                              |
+| ------------- | ------- | -------------------------------------------------- |
+| Mac           | Missing | Today: header + tabs + one column of comment cards |
+| iPhone        | Missing |                                                    |
+| iPad          | Missing |                                                    |
+| Windows/Linux | Missing |                                                    |
+| Android       | Missing |                                                    |
+| Web           | Missing |                                                    |
+
+## Open questions
+
+None.
+
+## Implementations
+
+- Mac: `clients/apple/ArgusDesktop/Git/PullRequests/`
+- iPhone: `clients/apple/ArgusRemote/Screens/PullRequestView.swift`
+- Windows/Linux: `clients/android/desktop/src/main/kotlin/dev/houwert/argus/desktop/git/PullRequestsView.kt`
