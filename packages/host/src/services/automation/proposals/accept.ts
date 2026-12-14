@@ -27,6 +27,7 @@ import { waitForSessionReady } from "../../session/waitForReady";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";
 import { accountPinState } from "../accountPin";
 import { resolvePolicy } from "../autonomy";
+import { effectiveRunSettings } from "../effectiveSettings";
 import { getAutomation } from "../manager";
 import {
   adoptAutomationSession,
@@ -79,6 +80,7 @@ export async function acceptProposal(
   // The work was thought up by an agent on the automation's runner, so it is
   // carried on here too — for the human-Accept path as much as the gated one.
   const automation = getAutomation(proposal.automation_id);
+  const settings = automation ? effectiveRunSettings(automation) : null;
 
   let stage: ProposalStartStage = "creating_worktree";
   updateProposal(proposal.id, { start_stage: stage, start_error: null });
@@ -107,7 +109,7 @@ export async function acceptProposal(
       proposal.summary,
       existingBranch !== null,
       undefined,
-      { runner: automation?.runner ?? null, model: automation?.model ?? null },
+      { runner: settings?.runner ?? null, model: settings?.model ?? null },
       {
         awaitWorktreeReady: true,
         // A human clicking Accept started this session themselves, so it
@@ -118,7 +120,7 @@ export async function acceptProposal(
     );
     emitSessionCreated(session);
     // The proposal's work likely needs the same account-only MCPs as its run.
-    const pin = automation?.claude_account_id ?? null;
+    const pin = settings?.claude_account_id ?? null;
     if (
       pin &&
       sessionRunnerId(session) === DEFAULT_RUNNER_ID &&

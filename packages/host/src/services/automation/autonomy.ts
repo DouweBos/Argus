@@ -9,15 +9,13 @@
  */
 
 import type { Automation, AutomationGuardrails, AutonomyLevel } from "./models";
+import { appState } from "../../state";
 import { loadAppSettings } from "../appSettings/store";
 import { loadArgusConfig } from "../session/argusConfig";
 import { isOnMissingVolume } from "../session/volumeAvailability";
 import { findTeammate, teammateAutonomyIn } from "../teammate/registry";
-import {
-  isAutonomyLevel,
-  minAutonomy,
-  normalizeGuardrails,
-} from "./guardrails";
+import { effectiveGuardrails } from "./effectiveSettings";
+import { isAutonomyLevel, minAutonomy } from "./guardrails";
 import { liveOwnedSessions } from "./ownedSessions";
 import { listProposals } from "./proposals/manager";
 
@@ -74,7 +72,7 @@ export function resolvePolicy(
   repoRoot: string | null,
 ): AutomationPolicy {
   const project = projectAutomationConfig(repoRoot);
-  const guardrails = normalizeGuardrails(automation.guardrails);
+  const guardrails = effectiveGuardrails(automation);
 
   // A project on a disconnected drive reads as "no config", which would drop
   // whatever ceiling and denylist it declares. We cannot know what it asked
@@ -186,7 +184,10 @@ export interface ActiveSessionCounts {
 export function countActiveAutomationSessions(
   automationId: string,
 ): ActiveSessionCounts {
-  const live = liveOwnedSessions();
+  // A cross-project session's linked repos share its primary's slot.
+  const live = liveOwnedSessions().filter(
+    (s) => !appState.sessions.get(s.session_id)?.cross_project_of,
+  );
   let forAutomation = live.filter(
     (s) => s.automation_id === automationId,
   ).length;

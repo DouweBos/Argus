@@ -1341,6 +1341,14 @@ export const RemoteAutomationDetail = z.object({
   precheck_timeout_seconds: z.number().optional(),
   /** Pick up the previous run's conversation. Missing from older hosts. */
   continue_conversation: z.boolean().optional(),
+  /** A teammate's job: what an unset runner, model or account follows. Missing for a standalone automation and from older hosts. */
+  teammate_defaults: z
+    .object({
+      runner: z.string().nullable(),
+      model: z.string().nullable(),
+      claude_account_id: z.string().nullable(),
+    })
+    .nullish(),
 });
 export type RemoteAutomationDetail = z.infer<typeof RemoteAutomationDetail>;
 

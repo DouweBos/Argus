@@ -1117,6 +1117,8 @@ export interface EventMap {
     extended: boolean;
     /** At least one repository's worktree couldn't be made. */
     failed: boolean;
+    /** A person in a client, or an agent through the Argus MCP tools. */
+    source: "agent" | "user";
   };
   session_prompt_dispatched: { success: boolean };
   secret_requested: {

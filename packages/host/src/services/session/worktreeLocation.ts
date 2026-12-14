@@ -141,3 +141,19 @@ export function adoptedWorktreeOrigin(
     ? "claude_code"
     : "other";
 }
+
+/**
+ * Whether a worktree sits in the automation location. The second test matters
+ * when no automation base is set: both roots are then the same path.
+ */
+export function worktreePurposeOfPath(
+  repoRoot: string,
+  worktreePath: string,
+): WorktreePurpose {
+  return isInsideRoot(
+    resolveWorktreeRoot(repoRoot, "automation").root,
+    worktreePath,
+  ) && !isInsideRoot(resolveWorktreeRoot(repoRoot, "user").root, worktreePath)
+    ? "automation"
+    : "user";
+}

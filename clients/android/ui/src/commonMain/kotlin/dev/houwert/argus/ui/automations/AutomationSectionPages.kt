@@ -177,8 +177,14 @@ private fun PlaybookPage(
 private fun ModelPage(draft: RemoteAutomationDetail, onChange: (RemoteAutomationDetail) -> Unit, context: AutomationFieldsContext) {
   val runner = draft.runner?.let { id -> context.runners.firstOrNull { it.id == id } }
   val declaredModels = runner?.models.orEmpty()
-  val offersAccount = AutomationAccountPin.appliesToRunner(draft.runner) && AutomationAccountPin.offered(context.accounts, draft.claudeAccountId)
-  SettingsGroup(footer = if (offersAccount && draft.claudeAccountId != null) AutomationAccountPin.PINNED_CAPTION else null) {
+  val teammatePin = draft.teammateDefaults?.claudeAccountId
+  val offersAccount = AutomationAccountPin.appliesToRunner(draft.runner ?: draft.teammateDefaults?.runner) &&
+    AutomationAccountPin.offered(context.accounts, draft.claudeAccountId, teammatePin)
+  val footer = listOfNotNull(
+    AutomationAccountPin.PINNED_CAPTION.takeIf { offersAccount && (draft.claudeAccountId ?: teammatePin) != null },
+    AutomationAccountPin.TEAMMATE_CAPTION.takeIf { draft.teammateDefaults != null },
+  ).joinToString(" ").ifEmpty { null }
+  SettingsGroup(footer = footer) {
     if (context.runners.isNotEmpty()) {
       SettingsRow("Runner", description = "The agent its runs start.") {
         MenuChip("Runner", draft.runner ?: "", AutomationFieldsText.runnerOptions(context.runners), { onChange(AutomationFieldsText.withRunner(draft, it)) }, icon = Icon.terminal)
@@ -188,7 +194,7 @@ private fun ModelPage(draft: RemoteAutomationDetail, onChange: (RemoteAutomation
       SettingsRow("Account") {
         MenuChip(
           "Account", draft.claudeAccountId ?: "",
-          AutomationAccountPin.options(context.accounts, context.activeAccountId, draft.claudeAccountId).map {
+          AutomationAccountPin.options(context.accounts, context.activeAccountId, draft.claudeAccountId, teammatePin).map {
             PickerOption(it.value, it.name, it.hint)
           },
           { onChange(draft.copy(claudeAccountId = it.ifEmpty { null })) }, icon = Icon.person,

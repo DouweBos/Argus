@@ -5,6 +5,7 @@
 
 import type { Automation, AutomationRun } from "../automation/models";
 import { argusLink } from "../../lib/argusLink";
+import { effectiveRunSettings } from "../automation/effectiveSettings";
 import { listAutomationRuns, listAutomations } from "../automation/manager";
 import { listMemories } from "../automation/memory/store";
 import { teammateDetail } from "../teammate/manager";
@@ -80,6 +81,9 @@ export function automationDetail(id: string, runs = 10) {
     guardrails: automation.guardrails,
     model: automation.model,
     runner: automation.runner,
+    claude_account_id: automation.claude_account_id,
+    // What runs use: unset fields of a teammate's job follow the teammate.
+    effective: effectiveRunSettings(automation),
     source_ids: automation.source_ids,
     memory_count: listMemories(owner).length,
     recent_runs: listAutomationRuns(id)

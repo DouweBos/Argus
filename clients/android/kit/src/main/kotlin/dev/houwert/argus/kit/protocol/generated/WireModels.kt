@@ -6268,6 +6268,13 @@ value class RemoteAutomationDetailAutonomy(val rawValue: String) {
 }
 
 @Serializable
+data class RemoteAutomationDetailTeammateDefaults(
+  @SerialName("runner") @EncodeDefault val runner: String? = null,
+  @SerialName("model") @EncodeDefault val model: String? = null,
+  @SerialName("claude_account_id") @EncodeDefault val claudeAccountId: String? = null,
+)
+
+@Serializable
 data class RemoteAutomationDetail(
   @SerialName("id") val id: String,
   @SerialName("name") val name: String,
@@ -6296,6 +6303,7 @@ data class RemoteAutomationDetail(
   @SerialName("precheck_command") val precheckCommand: String? = null,
   @SerialName("precheck_timeout_seconds") val precheckTimeoutSeconds: Double? = null,
   @SerialName("continue_conversation") val continueConversation: Boolean? = null,
+  @SerialName("teammate_defaults") val teammateDefaults: RemoteAutomationDetailTeammateDefaults? = null,
 )
 
 @Serializable

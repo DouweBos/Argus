@@ -37,6 +37,7 @@ export const OUTSIDE_TOOL_ACCESS: Record<string, McpAccess | null> = {
   merge_status: "monitor",
 
   create_session: "control",
+  link_session_project: "control",
   spawn_agent: "control",
   send_agent_message: "control",
   stop_agent: "control",
@@ -95,8 +96,14 @@ export function supervisedBlock(
   tool: string,
   args: Record<string, unknown>,
 ): string | null {
-  const project = args.project_path;
-  if (typeof project === "string" && !appState.repoRoots.has(project)) {
+  const projects = [
+    args.project_path,
+    ...((args.linked_projects as unknown[] | undefined) ?? []),
+    ...((args.projects as unknown[] | undefined) ?? []),
+  ];
+  if (
+    projects.some((p) => typeof p === "string" && !appState.repoRoots.has(p))
+  ) {
     return "Supervised access only reaches projects already open in Argus.";
   }
   const attachments = args.attachments as { path?: unknown }[] | undefined;

@@ -53,6 +53,15 @@ class AutomationAccountPinTest {
     assertTrue(AutomationAccountPin.offered(listOf(accounts[0]), pinned = "w"))
     assertFalse(AutomationAccountPin.offered(listOf(accounts[0]), pinned = null))
   }
+
+  @Test
+  fun aPinnedTeammatesJobFollowsTheTeammate() {
+    val accounts = listOf(account("w", "Work"), account("h", "Home"))
+    val options = AutomationAccountPin.options(accounts, activeId = "h", pinned = null, teammatePin = "w")
+    assertEquals("Teammate's account", options.first().name)
+    assertEquals("From teammate: Work", options.first().hint)
+    assertTrue(AutomationAccountPin.offered(listOf(accounts[0]), pinned = null, teammatePin = "w"))
+  }
 }
 
 class RunnerSetupFlowTest {

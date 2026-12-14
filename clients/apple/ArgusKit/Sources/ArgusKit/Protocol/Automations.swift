@@ -408,6 +408,26 @@ public struct RemoteAutomationDetail: Codable, Hashable, Sendable, Identifiable 
   public var precheckTimeoutSeconds: Double?
   /// Pick up the previous run's conversation. Nil from a computer too old to.
   public var continueConversation: Bool?
+  /// A teammate's job: what an unset runner, model or account follows. Nil for
+  /// a standalone automation and from older computers.
+  public var teammateDefaults: TeammateDefaults?
+
+  public struct TeammateDefaults: Codable, Hashable, Sendable {
+    public var runner: String?
+    public var model: String?
+    public var claudeAccountId: String?
+
+    public init(runner: String? = nil, model: String? = nil, claudeAccountId: String? = nil) {
+      self.runner = runner
+      self.model = model
+      self.claudeAccountId = claudeAccountId
+    }
+
+    enum CodingKeys: String, CodingKey {
+      case runner, model
+      case claudeAccountId = "claude_account_id"
+    }
+  }
 
   public init(
     id: String = "", name: String = "", description: String = "",
@@ -423,8 +443,9 @@ public struct RemoteAutomationDetail: Codable, Hashable, Sendable, Identifiable 
     slackChannel: RemoteSlackChannel? = nil, slackMatch: ArgusProtocol.SlackTriggerMatch? = nil,
     slackText: String? = nil, reportSlackChannel: RemoteSlackChannel? = nil,
     precheckCommand: String? = nil, precheckTimeoutSeconds: Double? = nil,
-    continueConversation: Bool? = nil
+    continueConversation: Bool? = nil, teammateDefaults: TeammateDefaults? = nil
   ) {
+    self.teammateDefaults = teammateDefaults
     self.continueConversation = continueConversation
     self.precheckCommand = precheckCommand
     self.precheckTimeoutSeconds = precheckTimeoutSeconds
@@ -471,6 +492,7 @@ public struct RemoteAutomationDetail: Codable, Hashable, Sendable, Identifiable 
     case precheckCommand = "precheck_command"
     case precheckTimeoutSeconds = "precheck_timeout_seconds"
     case continueConversation = "continue_conversation"
+    case teammateDefaults = "teammate_defaults"
   }
 }
 

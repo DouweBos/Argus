@@ -332,9 +332,7 @@ export function addDuty(
     ...input,
     scope: input.scope ?? teammate.scope,
     source_ids: input.source_ids ?? teammate.source_ids,
-    runner: input.runner ?? teammate.runner,
-    model: input.model ?? teammate.model,
-    claude_account_id: input.claude_account_id ?? teammate.claude_account_id,
+    // Runner, model and account left unset follow the teammate at run time.
     teammate_id: teammateId,
   });
 }

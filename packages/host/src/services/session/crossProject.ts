@@ -22,6 +22,7 @@ import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { setLinkedRepos } from "./crossProjectState";
 import { git } from "./git";
 import { addRepoRoot, createSession, deleteSession } from "./manager";
+import { worktreePurposeOfPath } from "./worktreeLocation";
 
 export interface CrossProjectFailure {
   repo_root: string;
@@ -81,6 +82,8 @@ async function addLinkedRepo(
         awaitWorktreeReady: true,
         crossProjectOf: primary.id,
         exactBranch: true,
+        // An automation's session keeps all its worktrees on the automation drive.
+        worktreePurpose: worktreePurposeOfPath(primary.repo_root, primary.path),
       },
     );
   } catch (e) {
@@ -134,6 +137,7 @@ function reopenAgents(sessionId: string): void {
 export async function makeCrossProjectSession(
   id: string,
   repoRoots: string[],
+  source: "agent" | "user" = "user",
 ): Promise<CrossProjectResult> {
   const primary = appState.sessions.get(id);
   if (!primary) {
@@ -177,6 +181,7 @@ export async function makeCrossProjectSession(
     repos_bucket: reposBucket(1 + linked.length + added.length),
     extended: linked.length > 0,
     failed: failed.length > 0,
+    source,
   });
   if (!current) {
     for (const r of added) {

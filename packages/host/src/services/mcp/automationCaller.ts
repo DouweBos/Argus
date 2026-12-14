@@ -11,8 +11,7 @@ import type { WorktreePurpose } from "../session/worktreeLocationCore";
 import { appState } from "../../state";
 import { getAutomation, listAutomationRuns } from "../automation/manager";
 import { memoryOwnerForAutomation } from "../automation/memory/owner";
-import { worktreesRoot } from "../session/git";
-import { isInsideRoot } from "../session/worktreeLocation";
+import { worktreePurposeOfPath } from "../session/worktreeLocation";
 import { chatAutomationId, threadRunId } from "../teammate/chatPolicy";
 import { teammateThreadForSession } from "../teammate/threadSessions";
 
@@ -107,12 +106,5 @@ export function worktreePurposeForCaller(
     return "user";
   }
 
-  // The second test matters when no automation base is set: the two roots are
-  // then the same path, and every session would look like automation traffic.
-  return isInsideRoot(
-    worktreesRoot(session.repo_root, "automation"),
-    session.path,
-  ) && !isInsideRoot(worktreesRoot(session.repo_root, "user"), session.path)
-    ? "automation"
-    : "user";
+  return worktreePurposeOfPath(session.repo_root, session.path);
 }

@@ -16,21 +16,30 @@ public enum AutomationAccountPin {
   }
 
   /// With one account there's nothing to pick, but a set pin stays so it can be cleared.
-  public static func offered(accounts: [RemoteClaudeAccount], pinned: String?) -> Bool {
-    accounts.count > 1 || pinned != nil
+  public static func offered(
+    accounts: [RemoteClaudeAccount], pinned: String?, teammatePin: String? = nil
+  ) -> Bool {
+    accounts.count > 1 || pinned != nil || teammatePin != nil
   }
 
   /// "Default account" first, then every account, then a pin to one since signed out.
+  /// A teammate's job with a pinned teammate follows that pin instead of the computer.
   public static func options(
-    accounts: [RemoteClaudeAccount], activeId: String?, pinned: String?
+    accounts: [RemoteClaudeAccount], activeId: String?, pinned: String?,
+    teammatePin: String? = nil
   ) -> [Option] {
     let active = accounts.first { $0.id == activeId }
-    var options = [
-      Option(
+    let fallback: Option
+    if let teammatePin {
+      let name = accounts.first { $0.id == teammatePin }?.displayName ?? "a signed-out account"
+      fallback = Option(value: "", name: "Teammate's account", hint: "From teammate: \(name)")
+    } else {
+      fallback = Option(
         value: "", name: "Default account",
         hint: active.map { "Follows the computer: \($0.displayName)" }
           ?? "Follows the computer's active account")
-    ]
+    }
+    var options = [fallback]
     options += accounts.map {
       Option(value: $0.id, name: $0.displayName, hint: $0.subtitle.isEmpty ? nil : $0.subtitle)
     }
@@ -40,6 +49,9 @@ public enum AutomationAccountPin {
     }
     return options
   }
+
+  public static let teammateCaption =
+    "Runner, model and account left at their defaults follow the teammate's."
 
   public static let pinnedCaption =
     "Runs only on this account, and never move to another one when its plan limit is reached."

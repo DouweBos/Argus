@@ -16846,6 +16846,31 @@ extension ArgusProtocol {
     public static let propose = RemoteAutomationDetailAutonomy(rawValue: "propose")
   }
 
+  public struct RemoteAutomationDetailTeammateDefaults: Codable, Sendable {
+    public var runner: String?
+    public var model: String?
+    public var claudeAccountId: String?
+
+    enum CodingKeys: String, CodingKey {
+      case runner = "runner"
+      case model = "model"
+      case claudeAccountId = "claude_account_id"
+    }
+
+    public init(runner: String? = nil, model: String? = nil, claudeAccountId: String? = nil) {
+      self.runner = runner
+      self.model = model
+      self.claudeAccountId = claudeAccountId
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(runner, forKey: .runner)
+      try c.encode(model, forKey: .model)
+      try c.encode(claudeAccountId, forKey: .claudeAccountId)
+    }
+  }
+
   public struct RemoteAutomationDetail: Codable, Sendable {
     public var id: String
     public var name: String
@@ -16874,6 +16899,7 @@ extension ArgusProtocol {
     public var precheckCommand: String?
     public var precheckTimeoutSeconds: Double?
     public var continueConversation: Bool?
+    public var teammateDefaults: RemoteAutomationDetailTeammateDefaults?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -16903,9 +16929,10 @@ extension ArgusProtocol {
       case precheckCommand = "precheck_command"
       case precheckTimeoutSeconds = "precheck_timeout_seconds"
       case continueConversation = "continue_conversation"
+      case teammateDefaults = "teammate_defaults"
     }
 
-    public init(id: String, name: String, description: String, enabled: Bool, triggerKind: RemoteAutomationTriggerKind, slackChannel: SlackChannelRef? = nil, slackMatch: SlackTriggerMatch? = nil, slackText: String? = nil, reportSlackChannel: SlackChannelRef? = nil, cron: String? = nil, runAt: String? = nil, timezone: String? = nil, catchUp: Bool, signal: RemoteSignalTrigger? = nil, webhook: RemoteWebhookTrigger? = nil, repoRoots: [String], sourceIds: [String], playbook: String, extraInstructions: String, autonomy: RemoteAutomationDetailAutonomy? = nil, model: String? = nil, runner: String? = nil, claudeAccountId: String? = nil, guardrails: RemoteAutomationGuardrails, precheckCommand: String? = nil, precheckTimeoutSeconds: Double? = nil, continueConversation: Bool? = nil) {
+    public init(id: String, name: String, description: String, enabled: Bool, triggerKind: RemoteAutomationTriggerKind, slackChannel: SlackChannelRef? = nil, slackMatch: SlackTriggerMatch? = nil, slackText: String? = nil, reportSlackChannel: SlackChannelRef? = nil, cron: String? = nil, runAt: String? = nil, timezone: String? = nil, catchUp: Bool, signal: RemoteSignalTrigger? = nil, webhook: RemoteWebhookTrigger? = nil, repoRoots: [String], sourceIds: [String], playbook: String, extraInstructions: String, autonomy: RemoteAutomationDetailAutonomy? = nil, model: String? = nil, runner: String? = nil, claudeAccountId: String? = nil, guardrails: RemoteAutomationGuardrails, precheckCommand: String? = nil, precheckTimeoutSeconds: Double? = nil, continueConversation: Bool? = nil, teammateDefaults: RemoteAutomationDetailTeammateDefaults? = nil) {
       self.id = id
       self.name = name
       self.description = description
@@ -16933,6 +16960,7 @@ extension ArgusProtocol {
       self.precheckCommand = precheckCommand
       self.precheckTimeoutSeconds = precheckTimeoutSeconds
       self.continueConversation = continueConversation
+      self.teammateDefaults = teammateDefaults
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -16964,6 +16992,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(precheckCommand, forKey: .precheckCommand)
       try c.encodeIfPresent(precheckTimeoutSeconds, forKey: .precheckTimeoutSeconds)
       try c.encodeIfPresent(continueConversation, forKey: .continueConversation)
+      try c.encodeIfPresent(teammateDefaults, forKey: .teammateDefaults)
     }
   }
 

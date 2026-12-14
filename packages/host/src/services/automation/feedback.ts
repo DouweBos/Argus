@@ -21,8 +21,8 @@ import { getRunnerById } from "../llm/registry";
 import { ensureRepoRegistered } from "../mcp/projects";
 import { sessionRunnerId } from "../session/models";
 import { resolveHostAutonomy } from "./autonomy";
+import { effectiveRunSettings } from "./effectiveSettings";
 import { beginFeedbackTurn, endFeedbackTurn } from "./feedbackGuard";
-import { normalizeGuardrails } from "./guardrails";
 import { getAutomation, getAutomationRun, updateRun } from "./manager";
 import { scopeAvailability } from "./scopeAvailability";
 import { dailyBudgetBlock } from "./spend";
@@ -104,11 +104,12 @@ export async function submitRunFeedback(
   const { driveRunAgent, finishRun } = await import("./runner");
 
   const autonomy = resolveHostAutonomy(automation);
-  const guardrails = normalizeGuardrails(automation.guardrails);
+  const settings = effectiveRunSettings(automation);
+  const { guardrails } = settings;
   const permissionMode = autonomy === "propose" ? "plan" : "auto";
   const agentInfo = await startAgent(
     session.id,
-    automation.model ?? undefined,
+    settings.model ?? undefined,
     permissionMode,
     resumeRef,
   );

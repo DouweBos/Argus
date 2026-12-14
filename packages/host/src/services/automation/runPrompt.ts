@@ -14,7 +14,7 @@ import type { GatheredSignals } from "../signals/registry";
 import { fenceUntrusted } from "../signals/injectionScan";
 import { serializeWorkItems } from "../signals/registry";
 import { perProjectAutonomyLines } from "./autonomy";
-import { normalizeGuardrails } from "./guardrails";
+import { effectiveGuardrails } from "./effectiveSettings";
 import { memoryOwnerForAutomation } from "./memory/owner";
 import {
   MAX_MEMORIES,
@@ -151,7 +151,7 @@ function autonomySection(
   automation: Automation,
   autonomy: AutonomyLevel,
 ): string[] {
-  const guardrails = normalizeGuardrails(automation.guardrails);
+  const guardrails = effectiveGuardrails(automation);
   const allowed = {
     propose:
       "You may only emit proposals. Any attempt to create a session, spawn an agent or merge anything will be refused. Plan mode is on to keep this run from writing, but `emit_report`, `emit_proposal`, `withdraw_proposal`, `save_memory` and `delete_memory` are still yours to call; skip the plan file and `ExitPlanMode`. The shell refuses `gh api` and `gh run download`; read GitHub through `github_get` and `search_github_artifact` instead.",

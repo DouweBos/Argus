@@ -35,6 +35,9 @@ const { loadMetadata, normalizeMetaKey, projectDataDir, saveMetadata } =
 const { deleteSession, listSessions } = await import("./manager");
 const { makeCrossProjectSession } = await import("./crossProject");
 const { mergeSessionIntoBase } = await import("./sessionOps");
+const { loadAppSettings, saveAppSettings } =
+  await import("../appSettings/store");
+const { invalidateWorktreeLocationCache } = await import("./worktreeRootCache");
 const { crossProjectContext, buildCrossProjectSection } =
   await import("../agent/contextPrompt");
 
@@ -179,6 +182,7 @@ describe("cross-project sessions (integration)", { timeout: 30000 }, () => {
       repos_bucket: "2",
       extended: false,
       failed: false,
+      source: "user",
     });
 
     const repos = crossProjectContext(session);
@@ -187,6 +191,37 @@ describe("cross-project sessions (integration)", { timeout: 30000 }, () => {
       [api, false],
     ]);
     expect(buildCrossProjectSection(repos)).toContain(linked.worktree_path);
+  });
+
+  it("puts an automation session's linked worktrees on the automation drive", async () => {
+    const autoBase = path.join(tmp, "auto");
+    saveAppSettings({
+      ...loadAppSettings(),
+      automation_worktrees_base_dir: autoBase,
+    });
+    invalidateWorktreeLocationCache();
+    const primary = addPrimary();
+    const wt = path.join(autoBase, "web-argus-worktrees/feat_auto");
+    git(web, ["worktree", "add", "-q", "-b", "feat/auto", wt, "main"]);
+    appState.sessions.set(primary.id, {
+      ...primary,
+      path: wt,
+      branch: "feat/auto",
+    });
+
+    const { session } = await makeCrossProjectSession(
+      "primary",
+      [api],
+      "agent",
+    );
+
+    const [linked] = session.linked_repos ?? [];
+    expect(linked.worktree_path.startsWith(autoBase)).toBe(true);
+    expect(capture).toHaveBeenCalledWith(
+      "cross_project_session_created",
+      expect.objectContaining({ source: "agent" }),
+    );
+    invalidateWorktreeLocationCache();
   });
 
   it("refuses a project the host doesn't know of", async () => {

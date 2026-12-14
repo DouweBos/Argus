@@ -66,6 +66,7 @@ import {
 } from "../automation/webhook";
 import { listRunners, runnerAvailability, runnerIcon } from "../llm/registry";
 import { describeSignalSources } from "../signals/registry";
+import { findTeammate } from "../teammate/registry";
 
 /** How many runs a client gets when it doesn't say. */
 const DEFAULT_RUN_LIMIT = 30;
@@ -145,7 +146,22 @@ function toRemoteAutomationDetail(
     precheck_command: automation.precheck_command,
     precheck_timeout_seconds: automation.precheck_timeout_seconds,
     continue_conversation: automation.continue_conversation,
+    teammate_defaults: teammateDefaults(automation.teammate_id),
   };
+}
+
+function teammateDefaults(
+  teammateId: string | null,
+): RemoteAutomationDetail["teammate_defaults"] {
+  const teammate = findTeammate(teammateId);
+
+  return teammate
+    ? {
+        runner: teammate.runner,
+        model: teammate.model,
+        claude_account_id: teammate.claude_account_id,
+      }
+    : null;
 }
 
 /** The union, flattened into the wire's trigger fields. */

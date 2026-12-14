@@ -389,6 +389,11 @@ related project is added to the sidebar, since it now holds a session.
   when asked, its branch) goes with the session. Deleting one linked
   repository's worktree on its own unlinks just that one.
 
+Agents make them too: `create_session` takes `linked_projects` to start one
+spanning several repositories, set up before its agent starts, and
+`link_session_project` links another repository to a running session — what
+an agent reaches for when a ticket turns out to touch a related project.
+
 Single-repo sessions are unchanged on disk and on the wire; an older app sees
 a cross-project session as its first repository, and each linked repository
 as a session of its own project.
@@ -817,6 +822,10 @@ An orchestrator can hand a child agent its own devices for the run —
 (simulator UDIDs or names, Android serials — a device host's too), so one child can test on an
 iPhone and an iPad at once. The child's system prompt lists every device it
 holds, and no other agent is given them until it ends.
+
+A change that spans repositories gets one session, not one per repo:
+`create_session` with `linked_projects`, or `link_session_project` on an
+existing session, makes it a [cross-project session](#cross-project-sessions).
 
 ### Setting a session's status
 

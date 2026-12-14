@@ -111,6 +111,8 @@ export function buildRelatedProjectsSection(
     "",
     'Start a related project\'s run commands with `trigger_run` (its `project_path`, `session: "root"` or a worktree branch, and the `title`), never as a Bash background process, and watch them with `wait_for_terminal` / `read_terminal`.',
     "",
+    "When your change also needs edits in a related project, link it to your session with `link_session_project` (or `create_session`'s `linked_projects`) so one cross-project session spans both, rather than starting a separate session there.",
+    "",
   ];
   for (const p of projects) {
     lines.push(`- **${p.description}** — \`${p.path}\``);

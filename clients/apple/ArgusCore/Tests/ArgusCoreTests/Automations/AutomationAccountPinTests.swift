@@ -27,4 +27,14 @@ struct AutomationAccountPinTests {
     #expect(AutomationAccountPin.offered(accounts: [accounts[0]], pinned: "w"))
     #expect(!AutomationAccountPin.offered(accounts: [accounts[0]], pinned: nil))
   }
+
+  @Test("a pinned teammate's job follows the teammate, not the computer")
+  func teammatePin() throws {
+    let accounts = [try account("w", label: "Work"), try account("h", label: "Home")]
+    let options = AutomationAccountPin.options(
+      accounts: accounts, activeId: "h", pinned: nil, teammatePin: "w")
+    #expect(options.first?.name == "Teammate's account")
+    #expect(options.first?.hint == "From teammate: Work")
+    #expect(AutomationAccountPin.offered(accounts: [accounts[0]], pinned: nil, teammatePin: "w"))
+  }
 }

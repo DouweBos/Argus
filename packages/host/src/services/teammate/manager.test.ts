@@ -19,6 +19,8 @@ const { markTeammateReportsRead, teammateSummaries } =
 const { listMemories, saveMemory } = await import("../automation/memory/store");
 const { listAutomationMemories } = await import("../automation/memory/service");
 const { resolvePolicy } = await import("../automation/autonomy");
+const { effectiveRunSettings } =
+  await import("../automation/effectiveSettings");
 const { enqueueAutomationEvents } = await import("../automation/eventDispatch");
 const {
   addDuty,
@@ -111,6 +113,26 @@ describe("teammates", () => {
 
     expect(teammateSummaries()[0]?.has_unread_report).toBe(false);
     expect(getAutomationRun(theirs.id)?.report_read).toBe(false);
+  });
+
+  it("has a job follow settings its teammate gets after the job was added", () => {
+    const teammate = createTeammate({ name: "RN Implementer" });
+    const duty = addDuty(teammate.id, {
+      name: "Implement",
+      playbook: "# Build",
+      trigger: { kind: "manual" },
+      scope: { repo_roots: [repoRoot] },
+    });
+    expect(getAutomation(duty.id)?.model).toBeNull();
+
+    updateTeammate(teammate.id, {
+      model: "opus",
+      guardrails: { ...teammate.guardrails, max_run_minutes: 90 },
+    });
+
+    const job = getAutomation(duty.id)!;
+    expect(effectiveRunSettings(job).model).toBe("opus");
+    expect(resolvePolicy(job, repoRoot).guardrails.max_run_minutes).toBe(90);
   });
 
   it("gives every teammate a unique handle", () => {

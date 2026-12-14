@@ -15,6 +15,7 @@ import { loadAppSettings } from "../appSettings/store";
 import { teammateCache } from "../teammate/registry";
 import { teammatesActive } from "../teammate/settings";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
+import { effectiveRunSettings } from "./effectiveSettings";
 import { listAutomationRuns, listAutomations, nextRunFor } from "./manager";
 
 /** Why the next run may not start on time. */
@@ -114,10 +115,11 @@ export function computeUpcoming(inputs: UpcomingInputs): UpcomingRun[] {
 function accountLimit(
   automation: Automation,
 ): { resetsAt: number | null } | null {
-  if (automation.runner && automation.runner !== "claude-code") {
+  const settings = effectiveRunSettings(automation);
+  if (settings.runner && settings.runner !== "claude-code") {
     return null;
   }
-  const id = automation.claude_account_id ?? getActiveAccountId();
+  const id = settings.claude_account_id ?? getActiveAccountId();
   if (!getClaudeAccount(id)?.rate_limited) {
     return null;
   }

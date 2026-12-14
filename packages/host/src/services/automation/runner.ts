@@ -40,7 +40,7 @@ import {
 } from "./accountPin";
 import { resolveHostAutonomy } from "./autonomy";
 import { CONTINUED_PREAMBLE, continuationFor } from "./continuation";
-import { normalizeGuardrails } from "./guardrails";
+import { effectiveRunSettings } from "./effectiveSettings";
 import {
   createAutomationHostSession,
   disposeAutomationHostSession,
@@ -209,18 +209,19 @@ async function execute(
           repoRoots: scope.available,
         });
 
+  const settings = effectiveRunSettings(automation);
   const session = createAutomationHostSession({
     automationId: automation.id,
     runId,
     displayName: automation.name,
-    runner: automation.runner,
-    model: automation.model,
-    claudeAccountId: automation.claude_account_id,
+    runner: settings.runner,
+    model: settings.model,
+    claudeAccountId: settings.claude_account_id,
   });
 
   // Custom runners bring their own credentials, so a pin means nothing there.
   const defaultRunner = sessionRunnerId(session) === DEFAULT_RUNNER_ID;
-  const pinnedId = defaultRunner ? automation.claude_account_id : null;
+  const pinnedId = defaultRunner ? settings.claude_account_id : null;
   telemetryCapture("automation_run_started", {
     account_pin: accountPinState(pinnedId),
   });
@@ -240,7 +241,7 @@ async function execute(
   }
 
   const autonomy = resolveHostAutonomy(automation);
-  const guardrails = normalizeGuardrails(automation.guardrails);
+  const { guardrails } = settings;
   const permissionMode = permissionModeFor(autonomy);
   const playbookPrompt = buildPrompt(
     automation,
@@ -270,7 +271,7 @@ async function execute(
 
     const agentInfo = await startAgent(
       session.id,
-      automation.model ?? undefined,
+      settings.model ?? undefined,
       permissionMode,
       continuation.resumeRef,
     );

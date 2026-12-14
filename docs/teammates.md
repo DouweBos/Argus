@@ -149,6 +149,17 @@ Hand-offs are bounded: at most three teammates deep, never back round to a
 teammate already in the chain, and not once the day's automation budget is
 spent. The one asked works at its own autonomy — asking never raises it.
 
+### What a duty inherits
+
+A duty that leaves its **runner**, **model** or **Claude account** at
+**Default** follows its teammate's, read on every run, so pinning the teammate
+to an account later reaches duties added before. A pinned run stays on that
+account and never moves to another when its limit is hit. A duty guardrail
+still at its default (run time, retrying other accounts, and so on) follows the
+teammate's too, and the teammate's protected paths add to the duty's. Setting
+one on the duty overrides the teammate; its editor shows what comes from the
+teammate.
+
 ---
 
 ## How far it may go

@@ -11,6 +11,7 @@
  * to `appState` and all service functions. No proxy layer or IPC needed.
  */
 
+import type { CrossProjectFailure } from "../session/crossProject";
 import type { Session } from "../session/models";
 import type { ToolId } from "../tools/types";
 import { agentMcpEndpoint, noteMcpListening } from "@argus/agent-runner";
@@ -84,6 +85,13 @@ import {
   recordAutomationSessionForCaller,
 } from "./automationGuards";
 import { registerAutomationTools } from "./automationTools";
+import {
+  linkedProjectsArg,
+  linkedReposPayload,
+  linkProjectsBlock,
+  linkProjectsForCaller,
+  registerCrossProjectTools,
+} from "./crossProjectTools";
 import { removeEndpointFile, writeEndpointFile } from "./endpointFile";
 import { registerIntegrationTools } from "./integrationTools";
 import { trackOpenCalls } from "./openCalls";
@@ -704,7 +712,7 @@ export function createMcpServer(
 
   server.tool(
     "create_session",
-    "Create a new isolated git worktree session. Returns the session ID and branch name. Only needed when work must be isolated from the user's checkout — to run an agent on the current branch, skip this and call `spawn_agent` with `session: \"root\"`. The session is initialized with the project's setup pipeline (dependency installs, symlinks, etc.) in the background. Pass `prompt` to also spawn an agent with that prompt as soon as setup completes — equivalent to a follow-up `spawn_agent` call but lets you do it in one round-trip. Requires project_path — use the path from your system prompt for the current project, or a path from list_projects for another project. The project will be auto-registered if needed.",
+    "Create a new isolated git worktree session. Returns the session ID and branch name. Only needed when work must be isolated from the user's checkout — to run an agent on the current branch, skip this and call `spawn_agent` with `session: \"root\"`. The session is initialized with the project's setup pipeline (dependency installs, symlinks, etc.) in the background. Pass `prompt` to also spawn an agent with that prompt as soon as setup completes — equivalent to a follow-up `spawn_agent` call but lets you do it in one round-trip. Requires project_path — use the path from your system prompt for the current project, or a path from list_projects for another project. The project will be auto-registered if needed. When the change spans several repositories (e.g. an app and its related project), pass `linked_projects` for one cross-project session instead of creating a separate session per repo; `link_session_project` adds a repo to an existing session later.",
     {
       name: z
         .string()
@@ -750,6 +758,7 @@ export function createMcpServer(
         .describe(
           "Runtime platforms for the spawned agent. Ignored when `prompt` is omitted. See spawn_agent.",
         ),
+      linked_projects: linkedProjectsArg,
       devices: devicesArg,
       tools: toolsArg,
       parent_agent_id: z
@@ -778,12 +787,20 @@ export function createMcpServer(
       tools,
       parent_agent_id,
       attachments,
+      linked_projects,
     }) => {
       const repoRoot = project_path;
+      const linkedRoots = [...new Set(linked_projects ?? [])].filter(
+        (root) => root !== repoRoot,
+      );
 
       // An automation run below `draft` may not create work, whatever its
       // playbook says. Same check as `emit_proposal`, different door.
-      const blocked = automationWorkBlock(callerAgentId, repoRoot);
+      const blocked =
+        automationWorkBlock(callerAgentId, repoRoot) ??
+        (linkedRoots.length > 0
+          ? linkProjectsBlock(callerAgentId, linkedRoots)
+          : null);
       if (blocked) {
         return {
           content: [{ type: "text" as const, text: blocked }],
@@ -813,6 +830,8 @@ export function createMcpServer(
         {
           source: "agent",
           worktreePurpose: worktreePurposeForCaller(callerAgentId),
+          // Linking needs the worktree and branch before the agent starts.
+          ...(linkedRoots.length > 0 ? { awaitWorktreeReady: true } : {}),
         },
       );
 
@@ -833,6 +852,24 @@ export function createMcpServer(
         status: ws.status,
         base_branch: ws.base_branch,
       });
+
+      let linkedSession: Session | undefined;
+      let linkFailed: CrossProjectFailure[] = [];
+      if (linkedRoots.length > 0) {
+        try {
+          const linked = await linkProjectsForCaller(
+            callerAgentId,
+            ws.id,
+            linkedRoots,
+          );
+          linkedSession = linked.session;
+          linkFailed = linked.failed;
+        } catch (e) {
+          linkFailed = [
+            { repo_root: linkedRoots.join(", "), error: String(e) },
+          ];
+        }
+      }
 
       let agentResult:
         | { agent_id: string; status: string; parent_agent_id?: string }
@@ -879,6 +916,12 @@ export function createMcpServer(
                 path: ws.path,
                 status: ws.status,
                 base_branch: ws.base_branch,
+                ...(linkedSession
+                  ? { linked_projects: linkedReposPayload(linkedSession) }
+                  : {}),
+                ...(linkFailed.length > 0
+                  ? { linked_projects_failed: linkFailed }
+                  : {}),
                 ...(agentResult
                   ? {
                       agent_id: agentResult.agent_id,
@@ -3169,6 +3212,7 @@ export function createMcpServer(
   registerSecretTools(server, callerAgentId);
   registerPrWatchTools(server, callerAgentId, resolveSession);
   registerSessionStatusTools(server, callerAgentId, resolveSession);
+  registerCrossProjectTools(server, callerAgentId, resolveSession);
   registerStackTools(server, callerAgentId, resolveSession);
   registerIntegrationTools(server, callerAgentId);
 

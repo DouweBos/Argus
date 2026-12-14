@@ -25,6 +25,7 @@ import { chatAutomationFor, teammateIdOfChat } from "../teammate/chatPolicy";
 import { findTeammate } from "../teammate/registry";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { computeNextRun, isValidCron, onceInstant } from "./cron";
+import { effectiveRunSettings } from "./effectiveSettings";
 import { migrateSpendCeiling, normalizeGuardrails } from "./guardrails";
 import {
   disposeAutomationHostSession,
@@ -298,12 +299,21 @@ export function initAutomations(): void {
         automationId: run.automation_id,
         runId: run.id,
         displayName: automation.name,
-        runner: automation.runner,
-        claudeAccountId: automation.claude_account_id,
-        model: automation.model,
+        ...hostSessionSettings(automation),
       });
     }
   }
+}
+
+/** The runner, model and account a run's host session is made with. */
+function hostSessionSettings(automation: Automation) {
+  const settings = effectiveRunSettings(automation);
+
+  return {
+    runner: settings.runner,
+    claudeAccountId: settings.claude_account_id,
+    model: settings.model,
+  };
 }
 
 // ---------------------------------------------------------------------------

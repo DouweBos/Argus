@@ -83,11 +83,11 @@ you approve each one on this Mac.
    six-digit code. In Argus, the same request shows up under **MCP clients**
    with that code: pick what it may do and click **Approve**.
 
-| Access      | What the client can do                                                                                                                                                       |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Read only   | List projects, sessions and agents, read diffs, transcripts, terminals and results, wait on agents                                                                           |
-| Supervised  | Also start, message, interrupt and stop agents, and run a project's run commands. Agents it starts ask you before every tool use, and only in projects already open in Argus |
-| Full access | Also merge, delete sessions, write files and start agents in any permission mode                                                                                             |
+| Access      | What the client can do                                                                                                                                                                                     |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read only   | List projects, sessions and agents, read diffs, transcripts, terminals and results, wait on agents                                                                                                         |
+| Supervised  | Also start, message, interrupt and stop agents, link projects into a session, and run a project's run commands. Agents it starts ask you before every tool use, and only in projects already open in Argus |
+| Full access | Also merge, delete sessions, write files and start agents in any permission mode                                                                                                                           |
 
 No client gets the tools that act on your Linear, Figma or GitHub sign-ins,
 or on automations. The endpoint is only served over this Mac's tunnel (https),

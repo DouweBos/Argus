@@ -54,7 +54,7 @@ struct AutomationSectionPage: View {
           ForEach(
             AutomationAccountPin.options(
               accounts: host.claudeAccounts ?? [], activeId: host.activeClaudeAccountId,
-              pinned: draft.claudeAccountId),
+              pinned: draft.claudeAccountId, teammatePin: teammatePin),
             id: \.value
           ) { Text($0.name).tag($0.value) }
         }
@@ -62,15 +62,19 @@ struct AutomationSectionPage: View {
     } header: {
       Text("Runner and model")
     } footer: {
-      if offersAccount, draft.claudeAccountId != nil { Text(AutomationAccountPin.pinnedCaption) }
+      if offersAccount, (draft.claudeAccountId ?? teammatePin) != nil { Text(AutomationAccountPin.pinnedCaption) }
+      if draft.teammateDefaults != nil { Text(AutomationAccountPin.teammateCaption) }
     }
     .task { if host.claudeAccounts == nil { await host.refreshClaudeAccounts() } }
   }
 
   private var offersAccount: Bool {
-    AutomationAccountPin.applies(toRunner: draft.runner)
-      && AutomationAccountPin.offered(accounts: host.claudeAccounts ?? [], pinned: draft.claudeAccountId)
+    AutomationAccountPin.applies(toRunner: draft.runner ?? draft.teammateDefaults?.runner)
+      && AutomationAccountPin.offered(
+        accounts: host.claudeAccounts ?? [], pinned: draft.claudeAccountId, teammatePin: teammatePin)
   }
+
+  private var teammatePin: String? { draft.teammateDefaults?.claudeAccountId }
 
   private var accountBinding: Binding<String> {
     Binding(

@@ -321,7 +321,10 @@ Node:
    project where it is at `propose` is refused, told why, and pointed back at
    `emit_proposal`. A playbook that explicitly instructs the agent to start work
    anyway still produces a proposal that waits for you. Merging and opening PRs
-   are checked here too, per project.
+   are checked here too, per project. A run that links projects into a
+   cross-project session (`linked_projects`, `link_session_project`) is checked
+   against each of them; their worktrees go in the automation worktree
+   location and share the session's concurrency slot.
 2. **The shell.** Every agent Argus starts on an automation's behalf — the run's
    own agent and each session it started — has its publishing commands checked
    on the permission request itself. Below `pr`, `git push` and `gh pr create`
@@ -870,6 +873,8 @@ An automation can belong to a [teammate](./teammates.md): a named agent that
 owns several automations as its duties. A duty runs exactly like any other
 automation, with two differences — it reads and writes its teammate's memory
 instead of its own, and it never goes further than its teammate's autonomy.
+Its runner, model, Claude account and guardrails left at their defaults follow
+the teammate's at run time ([what a duty inherits](./teammates.md#what-a-duty-inherits)).
 **Move to Teammate** on an automation's screen makes it one; its memories move
 with it. Duties, and their runs, are listed on their teammate's page rather than
 in the Automations list.

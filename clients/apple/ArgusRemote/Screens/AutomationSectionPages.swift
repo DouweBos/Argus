@@ -65,9 +65,12 @@ struct AutomationModelPage: View {
   }
 
   private var offersAccount: Bool {
-    AutomationAccountPin.applies(toRunner: draft.runner)
-      && AutomationAccountPin.offered(accounts: host.claudeAccounts ?? [], pinned: draft.claudeAccountId)
+    AutomationAccountPin.applies(toRunner: draft.runner ?? draft.teammateDefaults?.runner)
+      && AutomationAccountPin.offered(
+        accounts: host.claudeAccounts ?? [], pinned: draft.claudeAccountId, teammatePin: teammatePin)
   }
+
+  private var teammatePin: String? { draft.teammateDefaults?.claudeAccountId }
 
   var body: some View {
     SettingsPage {
@@ -110,7 +113,10 @@ struct AutomationModelPage: View {
         }
       }
       if offersAccount {
-        SettingsGroup("Claude account", footer: draft.claudeAccountId == nil ? nil : AutomationAccountPin.pinnedCaption) {
+        SettingsGroup(
+          "Claude account",
+          footer: (draft.claudeAccountId ?? teammatePin) == nil ? nil : AutomationAccountPin.pinnedCaption
+        ) {
           ForEach(accountOptions, id: \.value) { option in
             PhoneChoiceRow(option.name, caption: option.hint, selected: (draft.claudeAccountId ?? "") == option.value) {
               draft.claudeAccountId = option.value.isEmpty ? nil : option.value
@@ -124,7 +130,8 @@ struct AutomationModelPage: View {
 
   private var accountOptions: [AutomationAccountPin.Option] {
     AutomationAccountPin.options(
-      accounts: host.claudeAccounts ?? [], activeId: host.activeClaudeAccountId, pinned: draft.claudeAccountId)
+      accounts: host.claudeAccounts ?? [], activeId: host.activeClaudeAccountId, pinned: draft.claudeAccountId,
+      teammatePin: teammatePin)
   }
 
   /// Model ids don't carry across runners, and a custom runner brings its own credentials.
