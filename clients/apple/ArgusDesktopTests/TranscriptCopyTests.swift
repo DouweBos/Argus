@@ -43,6 +43,20 @@ extension WindowDrivingTests {
       #expect(Self.copy(view) == "ABC-123")
     }
 
+    /// A right-click on a message leads with its own actions, then the text's, with no hover bar.
+    @Test func rightClickLeadsWithTheMessageActions() async throws {
+      let (window, view) = try await Self.transcript()
+      defer { window.orderOut(nil) }
+      let (start, _) = try Self.ends(of: "ABC-123", in: view)
+      let menu = try #require(view.menu(for: Self.mouse(.rightMouseDown, at: start, in: window, clicks: 1)))
+      let titles = menu.items.map { $0.isSeparatorItem ? "-" : $0.title }
+      let split = try #require(titles.firstIndex(of: "-"))
+      let actions = Set(["Reply", "Copy Message", "Edit Message", "Fork from Here"])
+      #expect(titles.first == "Copy Message")
+      #expect(titles[..<split].allSatisfy(actions.contains))
+      #expect(titles[split...].contains("Copy"))
+    }
+
     // MARK: Helpers
 
     private static let agent = "copy"

@@ -175,14 +175,15 @@
             ] as [String: Any]
           }
         ]
-      case "hoverBars":
+      case "messageMenus":
+        // Each visible message row's own right-click actions, top to bottom.
         func cells(_ view: NSView) -> [TranscriptHoverCell] {
           (view as? TranscriptHoverCell).map { [$0] } ?? view.subviews.flatMap(cells)
         }
         return [
-          "bars": (window.contentView.map(cells) ?? []).compactMap { cell in
-            cell.hoverBar.shownFrame.map { topLeft($0, in: window) }.map { [$0.minX, $0.minY, $0.width, $0.height] }
-          }
+          "menus": (window.contentView.map(cells) ?? []).filter { $0.visibleRect.height > 0 && $0.shown != nil }
+            .sorted { $0.convert($0.bounds, to: nil).maxY > $1.convert($1.bounds, to: nil).maxY }
+            .map { cell in ["id": cell.shown?.message.id ?? "", "items": cell.messageMenuItems().map(\.title)] as [String: Any] }
         ]
       case "pasteboard":
         let board = TranscriptSystem.pasteboard

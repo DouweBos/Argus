@@ -41,7 +41,7 @@ struct TranscriptMessageRow: View, Equatable {
   static func bubbleWidth(of text: TranscriptRendered, in width: CGFloat, quoted: Bool = false) -> CGFloat {
     let inset = bubblePadding.leading + bubblePadding.trailing
     let room = (width * bubbleFraction).rounded(.down) - inset
-    // A quote may be wider than the reply; the bar keeps clear of the widest bubble it could make.
+    // A quote may be wider than the reply; the gutter time keeps clear of the widest bubble it could make.
     if quoted { return room + inset }
     let fitted = TranscriptMessageTextView.size(of: text, forWidth: room, fills: false)
     return fitted.width + inset
@@ -65,10 +65,15 @@ struct TranscriptMessageRow: View, Equatable {
       NoteDivider(note: note, label: message.textBlocks.first ?? "")
     } else if isUser {
       // A sent message: a quiet bubble at the trailing edge, at most 70% of the column.
-      TrailingFractionLayout(fraction: Self.bubbleFraction) { content }
+      TrailingFractionLayout(fraction: Self.bubbleFraction) { content.transcriptMessageMenu(message) }
     } else {
-      content.frame(maxWidth: .infinity, alignment: .leading)
+      content.transcriptMessageMenu(message).frame(maxWidth: .infinity, alignment: .leading)
     }
+  }
+
+  /// The message's actions, for its text's own right-click menu.
+  private var menuItems: @MainActor () -> [NSMenuItem] {
+    { [message, model] in TranscriptMessageMenu.items(TranscriptMessageMenu.entries(for: message, model: model)) }
   }
 
   private var content: some View {
@@ -122,7 +127,7 @@ struct TranscriptMessageRow: View, Equatable {
       rendered: text, unit: message.id, highlights: model.hitsByUnit[unit] ?? [], current: current,
       revealToken: current == nil ? 0 : model.pendingReveal, fills: fills,
       diagramsDrawn: text.hasDiagram ? MermaidRenders.shared.count : 0,
-      onRevealed: { model.revealedToken = $0 }
+      onRevealed: { model.revealedToken = $0 }, messageMenu: menuItems
     )
   }
 

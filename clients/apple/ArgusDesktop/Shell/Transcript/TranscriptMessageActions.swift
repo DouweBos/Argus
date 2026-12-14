@@ -2,7 +2,7 @@ import AppKit
 import ArgusUI
 import SwiftUI
 
-/// What a message's hover bar opens: the edit or fork sheet for it.
+/// What a message's menu opens: the edit or fork sheet for it.
 enum TranscriptMessageAction: Identifiable {
   case edit(RemoteMessage)
   case fork(RemoteMessage)
@@ -15,91 +15,77 @@ enum TranscriptMessageAction: Identifiable {
   }
 }
 
-extension EnvironmentValues {
-  /// Edit and fork act on a live conversation; a saved chat only copies.
-  @Entry var transcriptActionsEnabled = false
-  /// Quotes a message in the composer; nil where there's no live chat to reply in.
-  @Entry var transcriptReply: ((RemoteMessage) -> Void)? = nil
-}
+/// A message's own actions, at the top of its right-click menu: reply where
+/// the chat takes one, copy, then edit (your own) and fork while it's live.
+@MainActor
+enum TranscriptMessageMenu {
+  struct Entry {
+    let title: String
+    let symbol: String
+    let perform: @MainActor () -> Void
+  }
 
-/// The buttons a message shows on hover, as on the desktop: copy for every
-/// message, edit for your own, fork for both while the agent is live.
-struct MessageHoverBar: View {
-  @Environment(\.theme) private var theme
-  @Environment(TranscriptModel.self) private var model
-  @Environment(\.transcriptActionsEnabled) private var actionsEnabled
-  @Environment(\.transcriptReply) private var reply
-
-  let message: RemoteMessage
-
-  private var role: MacTelemetryEvent.MessageRole { message.role == .user ? .user : .assistant }
-
-  var body: some View {
-    HStack(spacing: 2) {
-      IconBtn(systemName: Icon.copy, label: "Copy message", size: 11) { copy() }
-      if let reply, HostStore.canReply(to: message) {
-        IconBtn(systemName: Icon.reply, label: "Reply to this message", size: 11) { reply(message) }
-      }
-      if actionsEnabled {
-        if message.role == .user {
-          IconBtn(systemName: Icon.pencil, label: "Edit message", size: 11) { model.messageAction = .edit(message) }
-        }
-        IconBtn(systemName: Icon.branch, label: "Fork workspace and chat from here", size: 11) {
-          model.messageAction = .fork(message)
-        }
-      }
+  static func entries(for message: RemoteMessage, model: TranscriptModel) -> [Entry] {
+    // Nothing shown, nothing to act on: a message of tool calls alone.
+    guard !message.displayBlocks.isEmpty else { return [] }
+    var entries: [Entry] = []
+    if let reply = model.reply, HostStore.canReply(to: message) {
+      entries.append(Entry(title: "Reply", symbol: Icon.reply) { reply(message) })
     }
-    .padding(.horizontal, 3)
-    .padding(.vertical, 2)
-    .background(theme.bgSecondary, in: RoundedRectangle(cornerRadius: theme.radiusSmall))
-    .overlay(RoundedRectangle(cornerRadius: theme.radiusSmall).stroke(theme.border, lineWidth: 1))
+    if message.copyText != nil {
+      entries.append(Entry(title: "Copy Message", symbol: Icon.copy) { copy(message) })
+    }
+    if model.actionsEnabled {
+      if message.role == .user {
+        entries.append(Entry(title: "Edit Message", symbol: Icon.pencil) { model.messageAction = .edit(message) })
+      }
+      entries.append(Entry(title: "Fork from Here", symbol: Icon.branch) { model.messageAction = .fork(message) })
+    }
+    return entries
+  }
+
+  static func items(_ entries: [Entry]) -> [NSMenuItem] {
+    entries.map { entry in
+      let item = ActionMenuItem(entry.title) { MainActor.assumeIsolated { entry.perform() } }
+      item.image = NSImage(systemSymbolName: entry.symbol, accessibilityDescription: nil)
+      return item
+    }
   }
 
   /// The message's own words, blocks a blank line apart, without the linked-projects preamble.
-  private func copy() {
+  private static func copy(_ message: RemoteMessage) {
     guard let text = message.copyText else { return NSSound.beep() }
     TranscriptSystem.copy(text)
+    let role: MacTelemetryEvent.MessageRole = message.role == .user ? .user : .assistant
     MacTelemetry.capture(.messageAction(action: .copy, role: role, success: true))
   }
 }
 
-/// A row's hover bar: a small hosting view the cell shows while the pointer
-/// is on it, the same for plain text and hosted rows.
-final class TranscriptHoverBarHost {
-  private var host: NSHostingView<AnyView>?
-  private weak var cell: NSView?
+/// The same actions on a hosted row's parts outside its text (images, the
+/// bubble's padding); the text's own menu carries them too.
+private struct TranscriptMessageMenuModifier: ViewModifier {
+  @Environment(TranscriptModel.self) private var model
 
-  init(cell: NSView) {
-    self.cell = cell
-  }
+  let message: RemoteMessage
 
-  @MainActor
-  func show(_ message: RemoteMessage, model: TranscriptModel, environment: EnvironmentValues, in frame: NSRect) {
-    guard let cell else { return }
-    let root = AnyView(
-      MessageHoverBar(message: message)
-        .environment(model)
-        .environment(\.self, environment)
-        .fixedSize())
-    let host = self.host ?? NSHostingView(rootView: root)
-    host.rootView = root
-    if host.superview !== cell { cell.addSubview(host) }
-    let size = host.fittingSize
-    host.frame = NSRect(x: frame.maxX - size.width, y: frame.minY, width: size.width, height: size.height)
-    host.isHidden = false
-    self.host = host
-  }
-
-  @MainActor
-  func hide() {
-    host?.isHidden = true
-  }
-
-  #if DEBUG
-    /// Where the bar is in window coordinates, when it's showing.
-    @MainActor var shownFrame: NSRect? {
-      guard let host, !host.isHidden, host.superview != nil else { return nil }
-      return host.convert(host.bounds, to: nil)
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if message.displayBlocks.isEmpty {
+      content
+    } else {
+      // Built when the menu opens: what it offers changes with the chat, not the row.
+      content.contextMenu {
+        let entries = TranscriptMessageMenu.entries(for: message, model: model)
+        ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
+          Button(entry.title, systemImage: entry.symbol) { entry.perform() }
+        }
+      }
     }
-  #endif
+  }
+}
+
+extension View {
+  func transcriptMessageMenu(_ message: RemoteMessage) -> some View {
+    modifier(TranscriptMessageMenuModifier(message: message))
+  }
 }

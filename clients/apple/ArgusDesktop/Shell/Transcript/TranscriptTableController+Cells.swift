@@ -54,13 +54,13 @@ extension TranscriptTableController {
     cell.host.kind = kind(index)
     if case .segment(.single(let message)) = row(index) {
       cell.tip = message.timestamp.map { TranscriptTime.fullTime($0) }
-      // Dividers, thread anchors and Slack replies have nothing to edit or fork, and the bar would cover their controls.
+      // Dividers, thread anchors and Slack replies have nothing to edit or fork.
       let divider = message.dutyRun != nil || message.handoff != nil || message.wake != nil
         || message.note != nil || message.change != nil || message.threadAnchor != nil || message.slackPost != nil
-      cell.hover = message.displayBlocks.isEmpty || divider ? nil : (message, model, environment)
+      cell.shown = message.displayBlocks.isEmpty || divider ? nil : (message, model)
     } else {
       cell.tip = nil
-      cell.hover = nil
+      cell.shown = nil
     }
   }
 
@@ -75,7 +75,7 @@ extension TranscriptTableController {
     cell.reserve = reserve
     if cell.text.links !== environment.transcriptLinks { cell.text.links = environment.transcriptLinks }
     if cell.text.selection !== selection { cell.text.selection = selection }
-    cell.hover = (message, model, environment)
+    cell.shown = (message, model)
     applyFind(cell)
   }
 

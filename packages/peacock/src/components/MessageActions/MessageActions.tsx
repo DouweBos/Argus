@@ -1,3 +1,4 @@
+import type { ContextMenuItem } from "../ContextMenu/ContextMenu";
 import {
   type CSSProperties,
   type ReactNode,
@@ -29,7 +30,67 @@ export interface MessageActionsProps {
   onDelete?: () => void;
 }
 
-/** Copy / reply / edit / restore / fork / delete, for a {@link MessageBubble}'s `actions` slot. Null when none apply. */
+/**
+ * A message's actions as `ContextMenu` rows, in the order every desktop's
+ * right-click menu lists them: reply, copy, edit, restore, fork, delete.
+ */
+export function messageMenuItems({
+  onCopy,
+  onReply,
+  onEdit,
+  onRestore,
+  onFork,
+  onDelete,
+}: MessageActionsProps): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [];
+  if (onReply) {
+    items.push({
+      icon: <ReplyIcon size={12} />,
+      label: "Reply",
+      onClick: onReply,
+    });
+  }
+  if (onCopy) {
+    items.push({
+      icon: <CopyIcon size={12} />,
+      label: "Copy Message",
+      onClick: onCopy,
+    });
+  }
+  if (onEdit) {
+    items.push({
+      icon: <PencilIcon size={12} />,
+      label: "Edit Message",
+      onClick: onEdit,
+    });
+  }
+  if (onRestore) {
+    items.push({
+      icon: <HistoryIcon size={12} />,
+      label: "Restore to Here",
+      onClick: onRestore,
+    });
+  }
+  if (onFork) {
+    items.push({
+      icon: <BranchIcon size={12} />,
+      label: "Fork from Here",
+      onClick: onFork,
+    });
+  }
+  if (onDelete) {
+    items.push({
+      icon: <TrashIcon size={12} />,
+      label: "Delete Message",
+      onClick: onDelete,
+      danger: true,
+    });
+  }
+
+  return items;
+}
+
+/** The same actions as hover buttons, for a {@link MessageBubble}'s `actions` slot (a Slack post's edit and delete). Null when none apply. */
 export function MessageActions({
   onCopy,
   onReply,

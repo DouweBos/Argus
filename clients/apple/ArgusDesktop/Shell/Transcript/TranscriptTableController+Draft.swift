@@ -134,7 +134,7 @@ extension TranscriptTableController {
     if cell.text.links !== environment.transcriptLinks { cell.text.links = environment.transcriptLinks }
     if cell.text.selection !== selection { cell.text.selection = selection }
     // Nothing to edit, fork or copy a link to until it's a message.
-    cell.hover = nil
+    cell.shown = nil
   }
 
   /// Markdown as a finished reply renders it, but a diagram stays its source:

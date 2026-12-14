@@ -162,12 +162,14 @@ private fun MessageColumn(
         horizontalAlignment = align,
         verticalArrangement = Arrangement.spacedBy(6.dp),
       ) {
-        message.command?.let { CommandChip(it, Modifier.messageMenu(menu, message), size = 13) }
+        message.command?.let { MessageMenuArea(menu, message) { CommandChip(it, size = 13) } }
         if (textBlocks.isNotEmpty()) {
-          // On the text alone: a long press on a tool card or its prompt isn't about the message.
-          Column(Modifier.messageMenu(menu, message), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            CompositionLocalProvider(LocalCodeCopySurface provides CodeCopySurface.Chat) {
-              for (block in textBlocks) MarkdownView(block, baseSize = 15, mentions = isUser)
+          // On the text alone: a long press or right-click on a tool card or its prompt isn't about the message.
+          MessageMenuArea(menu, message) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+              CompositionLocalProvider(LocalCodeCopySurface provides CodeCopySurface.Chat) {
+                for (block in textBlocks) MarkdownView(block, baseSize = 15, mentions = isUser)
+              }
             }
           }
         }

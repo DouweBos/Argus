@@ -357,11 +357,23 @@ final class TranscriptNSTextView: NSTextView, NSTextViewDelegate {
     // Copy and friends act on the first responder.
     if window?.firstResponder !== self { window?.makeFirstResponder(self) }
     let menu = super.menu(for: event) ?? NSMenu()
-    guard let url = link(atWindowPoint: event.locationInWindow), let items = links?.menuItems(for: url), !items.isEmpty
-    else { return menu }
-    for item in items.reversed() { menu.insertItem(item, at: 0) }
-    menu.insertItem(.separator(), at: items.count)
+    // The message's own actions first, then the link's, then the text's.
+    let linkItems = link(atWindowPoint: event.locationInWindow).flatMap { links?.menuItems(for: $0) } ?? []
+    let messageItems = enclosing(TranscriptMessageTextView.self)?.messageMenu?() ?? []
+    for group in [linkItems, messageItems] where !group.isEmpty {
+      if menu.numberOfItems > 0 { menu.insertItem(.separator(), at: 0) }
+      for item in group.reversed() { menu.insertItem(item, at: 0) }
+    }
     return menu
+  }
+
+  private func enclosing<View: NSView>(_ type: View.Type) -> View? {
+    var view = superview
+    while let current = view {
+      if let match = current as? View { return match }
+      view = current.superview
+    }
+    return nil
   }
 
   override var writablePasteboardTypes: [NSPasteboard.PasteboardType] { [.string] }

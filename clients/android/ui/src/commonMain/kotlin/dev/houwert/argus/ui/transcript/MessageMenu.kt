@@ -1,8 +1,5 @@
 package dev.houwert.argus.ui.transcript
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,12 +22,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -59,7 +53,7 @@ import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 import kotlinx.coroutines.launch
 
-/** What a message's long-press menu offers. */
+/** What a message's menu offers: a long press on a phone, a right-click on the desktop. */
 enum class MessageMenuAction { Copy, Reply, Edit, Fork }
 
 /**
@@ -83,7 +77,7 @@ internal fun menuActions(menu: MessageMenu?, message: RemoteMessage): List<Messa
   }
 }
 
-private val MessageMenuAction.label: String
+internal val MessageMenuAction.label: String
   get() = when (this) {
     MessageMenuAction.Copy -> "Copy"
     MessageMenuAction.Reply -> "Reply"
@@ -91,7 +85,7 @@ private val MessageMenuAction.label: String
     MessageMenuAction.Fork -> "Fork from Here"
   }
 
-private val MessageMenuAction.icon: ImageVector
+internal val MessageMenuAction.icon: ImageVector
   get() = when (this) {
     MessageMenuAction.Copy -> Icon.copy
     MessageMenuAction.Reply -> Icon.reply
@@ -99,36 +93,43 @@ private val MessageMenuAction.icon: ImageVector
     MessageMenuAction.Fork -> Icon.branch
   }
 
-/**
- * Long-press opens the message's actions in a sheet; TalkBack gets them as named actions too, since
- * a long-press alone is out of its reach.
- */
-@OptIn(ExperimentalFoundationApi::class)
-internal fun Modifier.messageMenu(menu: MessageMenu?, message: RemoteMessage): Modifier = composed {
-  val actions = remember(menu, message) { menuActions(menu, message) }
-  if (actions.isEmpty() || menu == null) return@composed this
-  var open by remember { mutableStateOf(false) }
-  val haptics = LocalHapticFeedback.current
-  if (open) MessageActionsSheet(actions, onPick = { menu.perform(it, message) }, onDismiss = { open = false })
-  this
-    .semantics {
-      customActions = actions.map { action -> CustomAccessibilityAction(action.label) { menu.perform(action, message); true } }
+/** The desktop's right-click menu, as the Mac's lists it: reply first, and copy and edit name the message beside the text's own Copy. */
+internal fun desktopMenuEntries(actions: List<MessageMenuAction>): List<Pair<MessageMenuAction, String>> =
+  listOf(MessageMenuAction.Reply, MessageMenuAction.Copy, MessageMenuAction.Edit, MessageMenuAction.Fork)
+    .filter { it in actions }
+    .map {
+      it to when (it) {
+        MessageMenuAction.Copy -> "Copy Message"
+        MessageMenuAction.Edit -> "Edit Message"
+        else -> it.label
+      }
     }
-    .combinedClickable(
-      interactionSource = remember { MutableInteractionSource() },
-      indication = null,
-      onClick = {},
-      onLongClickLabel = "Message actions",
-      onLongClick = {
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        open = true
-      },
-    )
+
+/**
+ * [content] with the message's actions: a long press and a sheet on a phone, a right-click menu on
+ * the desktop. Assistive tech gets them as named actions too, out of reach of either gesture.
+ */
+@Composable
+internal fun MessageMenuArea(menu: MessageMenu?, message: RemoteMessage, content: @Composable () -> Unit) {
+  val actions = remember(menu, message) { menuActions(menu, message) }
+  if (actions.isEmpty() || menu == null) return content()
+  val modifier = Modifier.semantics {
+    customActions = actions.map { action -> CustomAccessibilityAction(action.label) { menu.perform(action, message); true } }
+  }
+  PlatformMessageMenuArea(actions, { menu.perform(it, message) }, modifier, content)
 }
+
+@Composable
+internal expect fun PlatformMessageMenuArea(
+  actions: List<MessageMenuAction>,
+  onPick: (MessageMenuAction) -> Unit,
+  modifier: Modifier,
+  content: @Composable () -> Unit,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MessageActionsSheet(actions: List<MessageMenuAction>, onPick: (MessageMenuAction) -> Unit, onDismiss: () -> Unit) {
+internal fun MessageActionsSheet(actions: List<MessageMenuAction>, onPick: (MessageMenuAction) -> Unit, onDismiss: () -> Unit) {
   val theme = ArgusTheme.colors
   val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val scope = rememberCoroutineScope()

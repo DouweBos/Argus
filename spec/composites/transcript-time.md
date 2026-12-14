@@ -4,7 +4,7 @@ When each message in a transcript was sent, and which day it belongs to. Appears
 
 **Level:** composite<br>
 **Leads:** both<br>
-**Uses:** day divider, message time<br>
+**Uses:** day divider, message time, [Message actions](../components/message-actions.md)<br>
 **Used by:** [Reference cards](reference-cards.md)
 
 ## Anatomy
@@ -21,18 +21,18 @@ Status: confirmed by @douwe in conversation on 2026-12-14 (sender names only wit
 
 Status: confirmed by @douwe in conversation on 2026-12-14
 
-| State                               | What shows                                                                                                  |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Sent today                          | Day divider labelled "Today".                                                                               |
-| Sent yesterday                      | "Yesterday".                                                                                                |
-| Sent earlier this year              | Weekday, month and day: "Saturday, December 5".                                                             |
-| Sent in an earlier year             | The year too: "Wednesday, October 22, 2025".                                                                |
-| Continuation within a run (desktop) | No header line; hovering the message shows its time in the leading gutter, as Slack does.                   |
-| Message still sending               | "Sending" where the time goes, then the time once the computer has it (today's behaviour on phones).        |
-| Message with no timestamp           | No time and no header line; it joins the run before it. It never starts a new day.                          |
-| Streaming reply                     | The header line shows the moment the reply starts, with its start time.                                     |
-| Third party joins (desktop)         | Once any message from another author is in the transcript, every header line names its sender.              |
-| Transcript open across midnight     | "Today" turns into "Yesterday" and a new "Today" divider appears before the next message, without a reload. |
+| State                               | What shows                                                                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sent today                          | Day divider labelled "Today".                                                                                                                                                                          |
+| Sent yesterday                      | "Yesterday".                                                                                                                                                                                           |
+| Sent earlier this year              | Weekday, month and day: "Saturday, December 5".                                                                                                                                                        |
+| Sent in an earlier year             | The year too: "Wednesday, October 22, 2025".                                                                                                                                                           |
+| Continuation within a run (desktop) | No header line; hovering the message shows its time in the leading gutter, as Slack does. Its actions are in its right-click menu ([Message actions](../components/message-actions.md)), not on hover. |
+| Message still sending               | "Sending" where the time goes, then the time once the computer has it (today's behaviour on phones).                                                                                                   |
+| Message with no timestamp           | No time and no header line; it joins the run before it. It never starts a new day.                                                                                                                     |
+| Streaming reply                     | The header line shows the moment the reply starts, with its start time.                                                                                                                                |
+| Third party joins (desktop)         | Once any message from another author is in the transcript, every header line names its sender.                                                                                                         |
+| Transcript open across midnight     | "Today" turns into "Yesterday" and a new "Today" divider appears before the next message, without a reload.                                                                                            |
 
 ## Rules
 

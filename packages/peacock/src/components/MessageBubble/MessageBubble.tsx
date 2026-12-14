@@ -47,8 +47,10 @@ export interface MessageBubbleProps {
   header?: ReactNode;
   /** A later message in a run: no author row, its time in the leading gutter on hover. */
   continuation?: boolean;
-  /** Hover action buttons (desktop copy/edit/fork/restore). */
+  /** Hover action buttons, e.g. a Slack post's edit and delete. A message's own actions go in its context menu. */
   actions?: ReactNode;
+  /** Right-click on the message, e.g. to open a `ContextMenu` of `messageMenuItems`. */
+  onContextMenu?: (e: MouseEvent<HTMLDivElement>) => void;
   /** Rendered tool calls (assistant). */
   toolCalls?: ReactNode;
   /** Above a user message: the earlier message it replies to, e.g. a `MessageQuote`. */
@@ -127,6 +129,7 @@ export function MessageBubble({
   header,
   continuation,
   actions,
+  onContextMenu,
   toolCalls,
   quote,
   chips,
@@ -143,7 +146,11 @@ export function MessageBubble({
   if (role === "system") {
     if (mcp) {
       return (
-        <div className={styles.mcpMsg} ref={rootRef}>
+        <div
+          className={styles.mcpMsg}
+          ref={rootRef}
+          onContextMenu={onContextMenu}
+        >
           <TimestampGutter timestamp={timestamp} />
           <div className={styles.mcpHeader}>
             <span className={styles.mcpBadge}>MCP</span>
@@ -181,7 +188,12 @@ export function MessageBubble({
 
   if (role === "user") {
     return (
-      <div className={styles.userMsg} data-message-id={messageId} ref={rootRef}>
+      <div
+        className={styles.userMsg}
+        data-message-id={messageId}
+        ref={rootRef}
+        onContextMenu={onContextMenu}
+      >
         {header ? (
           <div className={styles.userHeader}>{header}</div>
         ) : (
@@ -234,6 +246,7 @@ export function MessageBubble({
       data-message-id={messageId}
       data-unread={unread ? "" : undefined}
       ref={rootRef}
+      onContextMenu={onContextMenu}
     >
       {header ? (
         <div className={styles.assistantHeader}>{header}</div>

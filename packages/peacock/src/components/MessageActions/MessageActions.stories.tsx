@@ -1,7 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
+import { ContextMenu } from "../ContextMenu/ContextMenu";
 import { MessageBubble } from "../MessageBubble/MessageBubble";
-import { MessageActions, MessageEditForm } from "./MessageActions";
+import {
+  MessageActions,
+  MessageEditForm,
+  messageMenuItems,
+} from "./MessageActions";
 
 const meta: Meta<typeof MessageActions> = {
   title: "Components/MessageActions",
@@ -12,7 +17,7 @@ const meta: Meta<typeof MessageActions> = {
     docs: {
       description: {
         component:
-          "A message's copy / edit / restore / fork buttons, for MessageBubble's `actions` slot (revealed on hover), and the in-place editor an edit opens.",
+          "A message's reply / copy / edit / fork actions as rows of its right-click `ContextMenu` (`messageMenuItems`), the same actions as hover buttons for a Slack post's `actions` slot, and the in-place editor an edit opens.",
       },
     },
   },
@@ -24,57 +29,83 @@ type Story = StoryObj<typeof MessageActions>;
 
 const noop = () => {};
 
+/** A message whose right-click opens its actions, as the transcript wires it. */
+function WithMenu({
+  role,
+  text,
+  actions,
+  open = false,
+}: {
+  role: "assistant" | "user";
+  text: string;
+  actions: Parameters<typeof messageMenuItems>[0];
+  open?: boolean;
+}) {
+  const [at, setAt] = useState<{ x: number; y: number } | null>(
+    open ? { x: 160, y: 80 } : null,
+  );
+
+  return (
+    <>
+      <MessageBubble
+        role={role}
+        textBlocks={[text]}
+        timestamp={Date.now()}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          setAt({ x: e.clientX, y: e.clientY });
+        }}
+      />
+      {at && (
+        <ContextMenu
+          items={messageMenuItems(actions)}
+          position={at}
+          onClose={() => setAt(null)}
+        />
+      )}
+    </>
+  );
+}
+
 export const OnYourMessage: Story = {
   render: () => (
-    <MessageBubble
-      actions={
-        <MessageActions
-          onCopy={noop}
-          onReply={noop}
-          onEdit={noop}
-          onFork={noop}
-        />
-      }
+    <WithMenu
+      open
+      actions={{ onCopy: noop, onReply: noop, onEdit: noop, onFork: noop }}
       role="user"
-      textBlocks={["Make the login form validate on blur."]}
-      timestamp={Date.now()}
+      text="Make the login form validate on blur."
     />
   ),
 };
 
 export const OnAReply: Story = {
   render: () => (
-    <MessageBubble
-      actions={<MessageActions onCopy={noop} onReply={noop} onFork={noop} />}
+    <WithMenu
+      open
+      actions={{ onCopy: noop, onReply: noop, onFork: noop }}
       role="assistant"
-      textBlocks={["Done — validation now runs when the field loses focus."]}
+      text="Done — validation now runs when the field loses focus."
     />
   ),
 };
 
 export const CopyOnly: Story = {
   render: () => (
-    <MessageBubble
-      actions={<MessageActions onCopy={noop} />}
+    <WithMenu
+      open
+      actions={{ onCopy: noop }}
       role="assistant"
-      textBlocks={["A finished chat can still be copied from."]}
+      text="A finished chat can still be copied from."
     />
   ),
 };
 
-export const WithRestore: Story = {
+export const RightClickToOpen: Story = {
   render: () => (
-    <MessageBubble
-      actions={
-        <MessageActions
-          onCopy={noop}
-          onEdit={noop}
-          onFork={noop}
-          onRestore={noop}
-        />
-      }
+    <WithMenu
+      actions={{ onCopy: noop, onReply: noop, onEdit: noop, onFork: noop }}
       role="user"
-      textBlocks={["Undo everything after this."]}
+      text="Right-click this message for its actions."
     />
   ),
 };
@@ -129,10 +160,10 @@ export const EditThenSave: StoryObj<typeof MessageEditForm> = {
         }}
       />
     ) : (
-      <MessageBubble
-        actions={<MessageActions onEdit={() => setEditing(true)} />}
+      <WithMenu
+        actions={{ onEdit: () => setEditing(true) }}
         role="user"
-        textBlocks={[text]}
+        text={text}
       />
     );
   },

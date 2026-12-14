@@ -1,6 +1,6 @@
 /**
  * One transcript message: its bubble, its tool calls with any decision they
- * wait on drawn inline, and the copy / edit / fork menu.
+ * wait on drawn inline, and its right-click menu (reply, copy, edit, fork).
  */
 
 import { Fragment, memo, type ReactNode, useState } from "react";
@@ -18,12 +18,12 @@ import {
   ChangeDivider,
   CommandMessage,
   Markdown,
-  MessageActions,
   MessageBubble,
   MessageEditForm,
   MessageHeader,
   type MessageImage,
   MessageQuote,
+  messageMenuItems,
   NoteDivider,
   parseQuestions,
   PlanApproval,
@@ -41,6 +41,7 @@ import { Mermaid } from "../Mermaid";
 import { renderEntityLink } from "./entityLinks";
 import { ImageViewer } from "./ImageViewer";
 import { McpAppSlot } from "./McpAppSlot";
+import { useMessageContextMenu } from "./messageContextMenu";
 import { isCallPending } from "./pendingCalls";
 import { MessageReferenceCards } from "./ReferenceCardsFor";
 import { type ImageBlock, mcpLabel, toToolCallData } from "./toolCallData";
@@ -212,6 +213,22 @@ export const TranscriptMessage = memo(function TranscriptMessage({
   const [viewing, setViewing] = useState<{ src: string; alt: string } | null>(
     null,
   );
+  const blocks = displayBlocks(msg).map((t) => t.trim());
+  // A message of tool calls alone has nothing of its own to act on.
+  const options =
+    menu && blocks.length > 0
+      ? messageMenuOptions(msg, menu.canChange, menu.canReply)
+      : null;
+  const contextMenu = useMessageContextMenu(
+    options && menu
+      ? messageMenuItems({
+          onCopy: options.copy ? () => menu.onCopy(msg) : undefined,
+          onReply: options.reply ? () => menu.onReply(msg) : undefined,
+          onEdit: options.edit ? () => menu.onEdit(msg) : undefined,
+          onFork: options.fork ? () => menu.onFork(msg) : undefined,
+        })
+      : [],
+  );
 
   if (msg.wake) {
     return (
@@ -255,7 +272,6 @@ export const TranscriptMessage = memo(function TranscriptMessage({
 
   const resolveImageSrc = (block: ImageBlock) =>
     block.imageId ? imageSrc(block.imageId) : undefined;
-  const blocks = displayBlocks(msg).map((t) => t.trim());
   const images: MessageImage[] = (msg.images ?? [])
     .map((img, i): MessageImage | null => {
       const src = imageSrc(img.image_id);
@@ -303,17 +319,6 @@ export const TranscriptMessage = memo(function TranscriptMessage({
       : undefined;
 
   const quoted = msg.quote;
-  const options = menu
-    ? messageMenuOptions(msg, menu.canChange, menu.canReply)
-    : null;
-  const actions = options && menu && (
-    <MessageActions
-      onCopy={options.copy ? () => menu.onCopy(msg) : undefined}
-      onReply={options.reply ? () => menu.onReply(msg) : undefined}
-      onEdit={options.edit ? () => menu.onEdit(msg) : undefined}
-      onFork={options.fork ? () => menu.onFork(msg) : undefined}
-    />
-  );
 
   return (
     <>
@@ -355,11 +360,12 @@ export const TranscriptMessage = memo(function TranscriptMessage({
       renderMarkdown={renderMarkdown}
       toolCalls={toolCalls}
       images={images}
-      actions={actions || undefined}
+      onContextMenu={contextMenu.onContextMenu}
     />
     {msg.role === "assistant" && (
       <MessageReferenceCards agentId={agentId} msg={msg} />
     )}
+    {contextMenu.element}
     {viewing && (
       <ImageViewer
         src={viewing.src}

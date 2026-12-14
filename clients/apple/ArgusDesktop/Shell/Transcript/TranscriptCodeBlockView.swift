@@ -165,7 +165,7 @@ final class TranscriptCodeBlockView: NSView {
 }
 
 /// A code block's copy button, drawn over the block's top trailing corner as
-/// the message hover bar draws its buttons; a check stands in for the icon
+/// a small bordered icon button; a check stands in for the icon
 /// for a moment after a copy. Out of sight it is transparent rather than
 /// hidden, so VoiceOver can still find and press it.
 final class TranscriptCodeCopyButton: NSView {

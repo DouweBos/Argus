@@ -94,10 +94,10 @@ struct TranscriptView: View {
       case .fork(let message): ForkMessageSheet(agentKey: agentKey, message: message)
       }
     }
-    .environment(
-      \.transcriptActionsEnabled,
-      HostStore.parseStoppedKey(agentKey) == nil && host.supportsTranscriptFork(agentId: agentKey))
-    .environment(\.transcriptReply, replyAction)
+    .onChange(of: menuState, initial: true) { _, state in
+      model.actionsEnabled = state.actions
+      model.reply = state.reply ? { [host, agentKey] in host.reply(to: $0, agentId: agentKey) } : nil
+    }
     .environment(model)
     .environment(\.transcriptLinks, links)
     .environment(\.toolTextRenderer, toolTextRenderer)
@@ -190,12 +190,14 @@ struct TranscriptView: View {
       ])
   }
 
-  /// A live agent's messages quote into its composer; a saved or stopped chat takes no reply.
-  private var replyAction: ((RemoteMessage) -> Void)? {
-    guard fixture == nil, HostStore.parseStoppedKey(agentKey) == nil, !host.goneAgents.contains(agentKey),
-      host.statusByAgent[agentKey]?.status != .stopped
-    else { return nil }
-    return { [host, agentKey] in host.reply(to: $0, agentId: agentKey) }
+  /// What a message's menu offers: a live agent's messages quote into its composer, a saved or
+  /// stopped chat takes no reply. On the model, so rows needn't read a closure from the environment.
+  private var menuState: TranscriptModel.MenuState {
+    TranscriptModel.MenuState(
+      agentKey: agentKey,
+      actions: HostStore.parseStoppedKey(agentKey) == nil && host.supportsTranscriptFork(agentId: agentKey),
+      reply: fixture == nil && HostStore.parseStoppedKey(agentKey) == nil && !host.goneAgents.contains(agentKey)
+        && host.statusByAgent[agentKey]?.status != .stopped)
   }
 
   private var toolTextRenderer: ToolTextRenderer {

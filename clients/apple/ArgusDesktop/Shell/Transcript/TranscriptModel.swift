@@ -30,8 +30,18 @@ final class TranscriptModel {
   // MARK: Rows
 
   var expandedGroups: Set<String> = []
-  /// The edit or fork sheet a message's hover bar opened.
+  /// The edit or fork sheet a message's menu opened.
   var messageAction: TranscriptMessageAction?
+  /// Edit and fork act on a live conversation; a saved chat only copies.
+  @ObservationIgnored var actionsEnabled = false
+  /// Quotes a message in the composer; nil where there's no live chat to reply in.
+  @ObservationIgnored var reply: ((RemoteMessage) -> Void)?
+
+  struct MenuState: Equatable {
+    var agentKey: String
+    var actions: Bool
+    var reply: Bool
+  }
   /// Tool outputs opened past their first lines, by `outputKey`.
   var expandedOutputs: Set<String> = []
   /// Tool cards opened or closed; the table recycles rows, so this can't be row state.

@@ -279,6 +279,7 @@ final class TranscriptTextCell: TranscriptHoverCell {
     super.init(frame: .zero)
     identifier = Self.identifier
     addSubview(text)
+    text.messageMenu = { [weak self] in self?.messageMenuItems() ?? [] }
   }
 
   required init?(coder: NSCoder) { fatalError() }
@@ -316,18 +317,15 @@ final class TranscriptTextCell: TranscriptHoverCell {
   }
 }
 
-/// A row that shows its message's hover bar while the pointer is on it, at
-/// the top of the part on screen: a long message's top is often far above.
+/// A row that shows its message's time while the pointer is on it, and its
+/// message's actions on a right-click.
 class TranscriptHoverCell: NSTableCellView {
   /// What the reading column keeps clear of at the trailing edge.
   var reserve: CGFloat = 0 {
     didSet { if reserve != oldValue { needsLayout = true } }
   }
-  /// What the bar acts on, when the row is one message with text.
-  var hover: (message: RemoteMessage, model: TranscriptModel, environment: EnvironmentValues)? {
-    didSet { if hover == nil { hoverBar.hide() } }
-  }
-  private(set) lazy var hoverBar = TranscriptHoverBarHost(cell: self)
+  /// What the menu acts on, when the row is one message with text.
+  var shown: (message: RemoteMessage, model: TranscriptModel)?
   /// Shown as the tooltip while the pointer is on the row only: AppKit
   /// re-evaluates every view's tooltip on each scrolled frame.
   var tip: String? {
@@ -357,7 +355,7 @@ class TranscriptHoverCell: NSTableCellView {
   }
 
   /// Tracking areas fire under whatever covers the row (the sidebar, the
-  /// palette), so the tip and bar only show while the row is what's under the pointer.
+  /// palette), so the tip and time only show while the row is what's under the pointer.
   private func follow(_ event: NSEvent) {
     // The row spans the transcript; only its reading column counts as on it.
     let column = TranscriptTextCell.textFrame(in: bounds, reserve: reserve)
@@ -370,21 +368,34 @@ class TranscriptHoverCell: NSTableCellView {
       return leave()
     }
     if toolTip != tip { toolTip = tip }
-    showHoverBar()
     showGutterTime()
   }
 
   private func leave() {
     toolTip = nil
-    hoverBar.hide()
     gutterLabel?.isHidden = true
   }
 
   override func prepareForReuse() {
     super.prepareForReuse()
     toolTip = nil
-    hoverBar.hide()
     gutterLabel?.isHidden = true
+  }
+
+  // MARK: Menu
+
+  func messageMenuItems() -> [NSMenuItem] {
+    guard let shown else { return [] }
+    return TranscriptMessageMenu.items(TranscriptMessageMenu.entries(for: shown.message, model: shown.model))
+  }
+
+  /// Outside the message's text (its margins), the menu is the message's actions alone.
+  override func menu(for event: NSEvent) -> NSMenu? {
+    let items = messageMenuItems()
+    guard !items.isEmpty else { return super.menu(for: event) }
+    let menu = NSMenu()
+    for item in items { menu.addItem(item) }
+    return menu
   }
 
   // MARK: Time
@@ -434,26 +445,14 @@ class TranscriptHoverCell: NSTableCellView {
     label.stringValue = stamp.time
     label.toolTip = stamp.full
     var column = TranscriptTextCell.textFrame(in: bounds, reserve: reserve, top: decorHeight)
-    if stamp.trailing, let hover, let text = hover.model.text(for: hover.message) {
+    if stamp.trailing, let shown, let text = shown.model.text(for: shown.message) {
       // Your own bubble hugs the trailing edge; its gutter is just before it.
-      column.origin.x = column.maxX - TranscriptMessageRow.bubbleWidth(of: text, in: column.width, quoted: hover.message.quote != nil)
+      column.origin.x = column.maxX - TranscriptMessageRow.bubbleWidth(of: text, in: column.width, quoted: shown.message.quote != nil)
     }
     let width = TranscriptGutterTime.width
     label.frame = NSRect(
       x: max(0, column.minX - width - 8), y: column.minY + (stamp.trailing ? 8 : 0) + 2, width: width, height: 16)
     label.isHidden = false
     gutterLabel = label
-  }
-
-  private func showHoverBar() {
-    guard let hover else { return }
-    var frame = TranscriptTextCell.textFrame(in: bounds, reserve: reserve, top: decorHeight)
-    frame.origin.y = max(frame.minY, visibleRect.minY + 4)
-    // Your own message's bubble hugs the right edge; the bar sits beside it, not on it.
-    if hover.message.role == .user, let text = hover.model.text(for: hover.message) {
-      frame.size.width -=
-        TranscriptMessageRow.bubbleWidth(of: text, in: frame.width, quoted: hover.message.quote != nil) + 6
-    }
-    hoverBar.show(hover.message, model: hover.model, environment: hover.environment, in: frame)
   }
 }

@@ -16,6 +16,9 @@ final class TranscriptMessageTextView: NSView {
     didSet { for view in textViews { view.selection = selection } }
   }
 
+  /// The message's own actions, which its text's right-click menu leads with.
+  var messageMenu: (@MainActor () -> [NSMenuItem])?
+
   private(set) var rendered: TranscriptRendered?
   private var unit: String?
   private var proseViews: [TranscriptProseView] = []
@@ -227,6 +230,7 @@ struct TranscriptMessageText: NSViewRepresentable {
   /// Diagrams drawn so far, for a message holding one: a change asks SwiftUI for the size again.
   var diagramsDrawn = 0
   var onRevealed: (Int) -> Void = { _ in }
+  var messageMenu: (@MainActor () -> [NSMenuItem])?
 
   @Environment(\.transcriptLinks) private var links
   @Environment(\.transcriptSelection) private var selection
@@ -238,6 +242,7 @@ struct TranscriptMessageText: NSViewRepresentable {
   func updateNSView(_ view: TranscriptMessageTextView, context: Context) {
     if view.links !== links { view.links = links }
     if view.selection !== selection { view.selection = selection }
+    view.messageMenu = messageMenu
     view.setContent(rendered, unit: unit)
     view.setHighlights(highlights, current: current)
     if revealToken != 0, revealToken != view.lastReveal, let current {

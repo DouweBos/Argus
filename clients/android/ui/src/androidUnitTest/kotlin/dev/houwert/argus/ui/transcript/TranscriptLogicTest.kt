@@ -214,6 +214,16 @@ class MessageMenuTest {
   }
 
   @Test
+  fun theDesktopMenuLeadsWithReplyAndNamesTheMessage() {
+    val actions = listOf(MessageMenuAction.Copy, MessageMenuAction.Reply, MessageMenuAction.Edit, MessageMenuAction.Fork)
+    assertEquals(
+      listOf("Reply", "Copy Message", "Edit Message", "Fork from Here"),
+      desktopMenuEntries(actions).map { it.second },
+    )
+    assertEquals(listOf("Copy Message"), desktopMenuEntries(listOf(MessageMenuAction.Copy)).map { it.second })
+  }
+
+  @Test
   fun aQuoteReadsAsOneLineWithItsAuthor() {
     assertEquals("Use a mutex here. Then retry.", quoteExcerpt("  Use a mutex here.\n\n  Then retry. "))
     assertEquals("You", quoteAuthor(RemoteMessageQuoteRole.user))

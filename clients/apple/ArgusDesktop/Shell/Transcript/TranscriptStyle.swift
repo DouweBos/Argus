@@ -31,7 +31,7 @@ enum TranscriptStyle {
   /// A fenced block: a scrim under the text and a hairline round it, as on the desktop.
   static let codeBlockBackground = dynamic(light: Theme.light.mediaBg.opacity(0.045), dark: Theme.dark.mediaBg.opacity(0.32))
   static let codeBlockBorder = NSColor.separatorColor
-  /// A code block's copy button, opaque over the code, as the message hover bar.
+  /// A code block's copy button, opaque over the code.
   static let codeCopyBackground = dynamic(light: Theme.light.bgSecondary, dark: Theme.dark.bgSecondary)
   /// Fenced code's colours, the shared syntax palette per appearance.
   static let syntax: [SyntaxCapture: NSColor] = Dictionary(
