@@ -60,13 +60,15 @@ extension WindowDrivingTests {
       if promptParagraphs == 0 { #expect(scrollView.contentView.bounds.minY <= 0.5) }
       if promptParagraphs > 0 {
         #expect(table.numberOfRows == 3)
-        // The prompt's bubble sits right above the indicator, as tall as it draws.
+        // The prompt's bubble sits right above the indicator, as tall as it and its day divider draw.
         let bubble = table.rect(ofRow: 1)
         #expect(bubble.maxY > scrollView.contentView.bounds.minY, "prompt scrolled out of view")
         if let cell = table.view(atColumn: 0, row: 1, makeIfNecessary: false) as? TranscriptCell,
           let drawn = cell.laidOutHeight
         {
-          #expect(abs(bubble.height - ceil(drawn)) <= 1, "prompt \(bubble.height) for \(drawn) of content")
+          #expect(
+            abs(bubble.height - ceil(drawn) - cell.decorHeight) <= 1,
+            "prompt \(bubble.height) for \(drawn) of content and \(cell.decorHeight) of decor")
         }
       }
     }
