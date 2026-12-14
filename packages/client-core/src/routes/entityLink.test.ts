@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  externalIssueState,
+  externalIssueUrl,
   extractEntityLinks,
   parseEntityLink,
   pullRequestPillState,
@@ -108,5 +110,41 @@ describe("pullRequestPillState", () => {
     expect(bare && pullRequestPillState(bare)).toBeNull();
     const session = parseEntityLink("argus://sessions/s1?state=open");
     expect(session && pullRequestPillState(session)).toBeNull();
+  });
+});
+
+describe("external issue links", () => {
+  it("externalIssuesOpenTheirUrl", () => {
+    const url = encodeURIComponent("https://github.com/acme/web/issues/12");
+    const open = parseEntityLink(
+      `argus://external/issue?url=${url}&state=closed`,
+    );
+    expect(open?.kind).toBe("externalIssue");
+    expect(open && externalIssueUrl(open)).toBe(
+      "https://github.com/acme/web/issues/12",
+    );
+    expect(open && externalIssueState(open)).toBe("closed");
+  });
+
+  it("onlyHttpUrlsOpen", () => {
+    for (const bad of [
+      ["java", "script:alert(1)"].join(""),
+      "file:///etc/passwd",
+      "",
+    ]) {
+      expect(
+        parseEntityLink(
+          `argus://external/issue?url=${encodeURIComponent(bad)}&state=open`,
+        ),
+      ).toBeNull();
+    }
+  });
+
+  it("gitLabMergeRequestsArePullRequestPills", () => {
+    const mr = parseEntityLink(
+      "argus://pull-requests/group/sub/project/12?state=open",
+    );
+    expect(mr?.kind).toBe("pullRequest");
+    expect(mr && pullRequestPillState(mr)).toBe("open");
   });
 });

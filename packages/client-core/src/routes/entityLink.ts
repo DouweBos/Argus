@@ -11,6 +11,8 @@ export type EntityLinkKind =
   | "branch"
   | "commit"
   | "device"
+  /** A GitHub or GitLab issue, which Argus has no screen for: opens in the browser. */
+  | "externalIssue"
   | "inbox"
   | "issue"
   | "proposal"
@@ -90,6 +92,9 @@ export function parseEntityLink(url: string): EntityLink | null {
     .split("/")
     .filter(Boolean)
     .map((part) => decodeURIComponent(part));
+  if (parts.join("/") === "external/issue") {
+    return externalUrlOf(path) ? { path, kind: "externalIssue" } : null;
+  }
   const kind = gitKind(parts, path) ?? kindOf(parts);
 
   return kind ? { path, kind } : null;
@@ -257,4 +262,40 @@ export function pullRequestPillState(
     state === "closed"
     ? state
     : null;
+}
+
+function queryOf(path: string): URLSearchParams {
+  return new URLSearchParams(path.split("?")[1]?.split("#")[0] ?? "");
+}
+
+function externalUrlOf(path: string): string | null {
+  const raw = queryOf(path).get("url");
+  if (!raw) {
+    return null;
+  }
+  try {
+    const url = new URL(raw);
+
+    return (url.protocol === "http:" || url.protocol === "https:") &&
+      url.hostname
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Where an external issue pill opens: its http(s) `?url=`; null for in-app links. */
+export function externalIssueUrl(link: EntityLink): string | null {
+  return link.kind === "externalIssue" ? externalUrlOf(link.path) : null;
+}
+
+/** An external issue pill's `?state=`, for its icon; null for any other link. */
+export function externalIssueState(link: EntityLink): "closed" | "open" | null {
+  if (link.kind !== "externalIssue") {
+    return null;
+  }
+  const state = queryOf(link.path).get("state");
+
+  return state === "open" || state === "closed" ? state : null;
 }

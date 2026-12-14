@@ -55,7 +55,7 @@ function openUrl(url: string): void {
 /** Another PR or an issue: in Argus when it has a screen, on the code host otherwise. */
 function openLink(argusUrl: string | null, url: string): void {
   const link = argusUrl ? parseEntityLink(argusUrl) : null;
-  if (link) {
+  if (link && link.kind !== "externalIssue") {
     appNavigate(screenFromPath(link.path));
   } else {
     openUrl(url);

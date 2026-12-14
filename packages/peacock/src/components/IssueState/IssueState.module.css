@@ -1,0 +1,14 @@
+.root {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.open {
+  color: var(--pr-open);
+}
+
+/* Closed is done, as GitHub colours it. */
+.closed {
+  color: var(--pr-merged);
+}

@@ -3,10 +3,12 @@
 import {
   type EntityLink,
   entityReference,
+  externalIssueState,
+  externalIssueUrl,
   parseEntityLink,
   pullRequestPillState,
 } from "@argus/client-core";
-import { EntityPill, PullRequestState } from "@argus/peacock";
+import { EntityPill, IssueState, PullRequestState } from "@argus/peacock";
 import { appNavigate } from "../../routing/router";
 import { screenFromPath, screenPattern } from "../../routing/screens";
 import { useIssuesStore } from "../../stores/issues";
@@ -56,6 +58,32 @@ function useKnownTitle(link: EntityLink, label: string): string | undefined {
   return prTitle ?? issueTitle;
 }
 
+/** A GitHub or GitLab issue: opens on the code host, in a new tab. */
+function ExternalIssuePill({ link, label }: { link: EntityLink; label: string }) {
+  const url = externalIssueUrl(link);
+  const state = externalIssueState(link);
+
+  return (
+    <EntityPill
+      kind="externalIssue"
+      title={url ?? undefined}
+      icon={state ? <IssueState state={state} size={11} /> : undefined}
+      onOpen={() => {
+        if (url) {
+          capture("web_link_opened", {
+            screen: "/external/issue",
+            via: "chat",
+            fallback: false,
+          });
+          window.open(url, "_blank", "noopener,noreferrer");
+        }
+      }}
+    >
+      {label}
+    </EntityPill>
+  );
+}
+
 function EntityLinkPill({ link, label }: { link: EntityLink; label: string }) {
   const title = useKnownTitle(link, label);
   const state = pullRequestPillState(link);
@@ -87,5 +115,9 @@ export function renderEntityLink(
     return null;
   }
 
-  return <EntityLinkPill label={label} link={link} />;
+  return link.kind === "externalIssue" ? (
+    <ExternalIssuePill label={label} link={link} />
+  ) : (
+    <EntityLinkPill label={label} link={link} />
+  );
 }

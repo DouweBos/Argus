@@ -25,6 +25,7 @@ const KINDS: EntityPillKind[] = [
   "assistant",
   "pullRequest",
   "issue",
+  "externalIssue",
   "proposal",
   "blueprint",
   "device",

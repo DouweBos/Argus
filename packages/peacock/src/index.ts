@@ -258,6 +258,7 @@ export * from "./components/ContextMeter/ContextMeter";
 export * from "./components/QueuedMessage/QueuedMessage";
 export * from "./components/SessionCard/SessionCard";
 export * from "./components/PullRequestState/PullRequestState";
+export * from "./components/IssueState/IssueState";
 export * from "./components/SettingsScreen/SettingsScreen";
 export * from "./components/SetupBlocker/SetupBlocker";
 export * from "./components/SettingsDialogShell/SettingsDialogShell";

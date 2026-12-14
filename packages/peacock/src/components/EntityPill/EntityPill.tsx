@@ -7,6 +7,7 @@ import {
   GaugeIcon,
   GearIcon,
   InboxIcon,
+  IssueOpenedIcon,
   LinkIcon,
   PlayIcon,
   PullRequestIcon,
@@ -28,6 +29,8 @@ export type EntityPillKind =
   | "branch"
   | "commit"
   | "device"
+  /** A GitHub or GitLab issue, opened on the code host. */
+  | "externalIssue"
   | "inbox"
   | "issue"
   | "proposal"
@@ -50,6 +53,7 @@ const ICONS: Record<
   branch: BranchIcon,
   commit: CommitIcon,
   device: SimulatorIcon,
+  externalIssue: IssueOpenedIcon,
   inbox: InboxIcon,
   issue: BugIcon,
   proposal: StarIcon,
@@ -83,7 +87,7 @@ export interface EntityPillProps {
   onOpen: () => void;
   /** The link, shown as the tooltip. */
   title?: string;
-  /** Replaces the kind's icon: a pull request's state icon. */
+  /** Replaces the kind's icon: a pull request's or issue's state icon. */
   icon?: ReactNode;
 }
 
