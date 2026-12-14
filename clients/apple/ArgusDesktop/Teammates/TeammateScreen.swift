@@ -233,8 +233,9 @@ private struct TeammateChat: View {
     teammates.thread(teammateId: teammate.id, threadId: threadId)?.failure
   }
 
+  // Waits for the first page, so the greeting never sits under "Reading chat".
   private var isEmpty: Bool {
-    interleaved.isEmpty && store.visibleMessages(for: agentId).isEmpty && (store.queuedByAgent[agentId] ?? []).isEmpty
+    store.hasLoadedTranscript(for: agentId) && interleaved.isEmpty && store.visibleMessages(for: agentId).isEmpty && (store.queuedByAgent[agentId] ?? []).isEmpty
       && store.transcriptErrorByAgent[agentId] == nil
   }
 
