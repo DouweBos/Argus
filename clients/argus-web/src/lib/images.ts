@@ -3,14 +3,31 @@
  * base64 `RemoteImageAttachment`s (plus an object-URL preview) for `agents.send`.
  */
 
+import type { ImageEdits } from "@argus/client-core";
 import type { RemoteImageAttachment } from "./protocol";
 
 export const ACCEPTED_IMAGE_TYPES = "image/png,image/jpeg,image/gif,image/webp";
 
 export interface PendingImage {
   name: string;
+  /** The original image; the editor always reopens on it. */
   previewUrl: string;
   attachment: RemoteImageAttachment;
+  edits?: ImageEdits;
+  /** The edits baked in: what's sent, and what the thumbnail shows. Set together with `edits`. */
+  edited?: { attachment: RemoteImageAttachment; previewUrl: string };
+}
+
+/** What goes out for an image: the edited bytes when there are any, never the original beside them. */
+export function sentAttachment(image: PendingImage): RemoteImageAttachment {
+  return image.edited?.attachment ?? image.attachment;
+}
+
+export function revokePendingImage(image: PendingImage): void {
+  URL.revokeObjectURL(image.previewUrl);
+  if (image.edited) {
+    URL.revokeObjectURL(image.edited.previewUrl);
+  }
 }
 
 function fileToAttachment(file: File): Promise<PendingImage> {

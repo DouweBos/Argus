@@ -11,10 +11,16 @@ import {
   describeError,
   type StartDraft,
   type StartWorkspace,
+  withImageNotes,
   workspaceOptions,
 } from "@argus/client-core";
 import { defaultPermissionMode } from "../../lib/agentDefaults";
-import { filesToPendingImages, type PendingImage } from "../../lib/images";
+import {
+  filesToPendingImages,
+  type PendingImage,
+  revokePendingImage,
+  sentAttachment,
+} from "../../lib/images";
 import type {
   RemotePermissionMode,
   RemoteSession,
@@ -102,14 +108,15 @@ export function useStartComposer(
     models.find((m) => m.value === model)?.supportedEffortLevels ?? [];
 
   const text = prompt.trim();
+  const shown = withImageNotes(
+    text || (images.length > 0 ? IMAGES_ONLY_PROMPT : ""),
+    images,
+  );
   const draft: StartDraft = {
     workspace,
-    message: buildLinkedProjectsPreamble(
-      linked,
-      text || (images.length > 0 ? IMAGES_ONLY_PROMPT : ""),
-    ),
-    displayText: text || (images.length > 0 ? IMAGES_ONLY_PROMPT : ""),
-    images: images.map((i) => i.attachment),
+    message: buildLinkedProjectsPreamble(linked, shown),
+    displayText: shown,
+    images: images.map(sentAttachment),
     model,
     permissionMode: mode,
     effort: effortLevels.includes(effort ?? "") ? effort : null,
@@ -149,7 +156,7 @@ export function useStartComposer(
       .start(context, draft)
       .then((started) => {
         setPrompt("");
-        images.forEach((i) => URL.revokeObjectURL(i.previewUrl));
+        images.forEach(revokePendingImage);
         setImages([]);
         onStarted(started);
       })

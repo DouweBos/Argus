@@ -1746,6 +1746,28 @@ export function FoldIcon({ size = 13, className, ...rest }: IconProps) {
   );
 }
 
+/** Rotate 90° counter-clockwise: an image frame under a turning arrow. */
+export function RotateLeftIcon({ size = 13, className, ...rest }: IconProps) {
+  return (
+    <svg
+      className={className}
+      {...rest}
+      fill="none"
+      height={size}
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.6"
+      viewBox="0 0 16 16"
+      width={size}
+    >
+      <rect height="6.5" rx="1" width="6.5" x="7" y="7" />
+      <path d="M3 9.5V7a4 4 0 0 1 4-4h2.5" />
+      <path d="M1.5 8 3 9.5 4.5 8" />
+    </svg>
+  );
+}
+
 export function UndoIcon({ size = 13, className, ...rest }: IconProps) {
   return (
     <svg

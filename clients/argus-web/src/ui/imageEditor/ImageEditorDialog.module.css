@@ -1,0 +1,95 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-8);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.aspect {
+  width: 120px;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.canvas {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-8);
+  background: var(--bg-tertiary);
+}
+
+.markList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 280px;
+  flex-shrink: 0;
+  padding: var(--space-6);
+  overflow-y: auto;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.emptyHint {
+  margin: 0;
+  padding: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+}
+
+.markRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--border-radius-sm);
+  background: var(--glass-bg);
+}
+
+.markRowFocused {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.markBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.markKind {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.note {
+  resize: vertical;
+  min-height: 28px;
+}
+
+.hint {
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+}
+
+.warning {
+  font-size: var(--font-size-sm);
+  color: var(--warning);
+}

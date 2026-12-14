@@ -263,6 +263,36 @@ export const Colors: Story = {
         </div>
       </section>
       <section>
+        <h3 className="eyebrow">Image marks</h3>
+        <p
+          style={{
+            margin: "0 0 12px",
+            fontSize: 11,
+            color: "var(--text-muted)",
+          }}
+        >
+          What the image editor draws into a sent image. The same in both
+          themes, so marks stand out on any screenshot.
+        </p>
+        <div style={row}>
+          <Token
+            name="--image-mark"
+            value="#ff2d55"
+            preview={<div style={swatch("var(--image-mark)")} />}
+          />
+          <Token
+            name="--image-mark-on"
+            value="#ffffff"
+            preview={<div style={swatch("var(--image-mark-on)")} />}
+          />
+          <Token
+            name="--image-redaction"
+            value="#000000"
+            preview={<div style={swatch("var(--image-redaction)")} />}
+          />
+        </div>
+      </section>
+      <section>
         <h3 className="eyebrow">Chart</h3>
         <p
           style={{

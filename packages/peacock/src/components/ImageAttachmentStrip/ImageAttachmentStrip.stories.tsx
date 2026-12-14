@@ -57,3 +57,14 @@ export const Scrolling: Story = {
     ),
   ],
 };
+
+/** The composer's strip: a click edits the image, an edited one shows its mark count. */
+export const Editable: Story = {
+  args: {
+    items: [{ ...sampleItems[0], markCount: 3 }, sampleItems[1]],
+    previewLabel: "Edit Image",
+    menuItems: () => [{ label: "Edit Image", onClick: () => {} }],
+    onRemove: () => {},
+    onPreview: () => {},
+  },
+};

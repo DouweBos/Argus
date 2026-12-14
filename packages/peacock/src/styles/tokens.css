@@ -183,6 +183,13 @@ html[data-theme="dark"] {
   --traffic-yellow: #febc2e;
   --traffic-green: #28c840;
 
+  /* ─── Image marks ─── pins, boxes, arrows and strokes drawn on an attached
+     image, and its redactions. Same in both themes: they're drawn into the
+     sent image, so they must stand out on any screenshot. */
+  --image-mark: #ff2d55;
+  --image-mark-on: #ffffff;
+  --image-redaction: #000000;
+
   /* ─── Folder icon palette ─── tan/beige macOS-style folder fills.
      Same hue in both themes (iconography identity). */
   --folder-icon-fill: #dcb67a;

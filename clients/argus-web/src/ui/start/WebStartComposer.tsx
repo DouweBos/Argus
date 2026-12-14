@@ -25,6 +25,7 @@ import type { RemoteSession } from "../../lib/protocol";
 import { useProjectsStore } from "../../stores/projects";
 import { runnerOption } from "../../stores/runnerSupport";
 import type { Started } from "../../stores/start";
+import { useAttachmentEditor } from "../imageEditor/useAttachmentEditor";
 import { useStartComposer } from "./useStartComposer";
 
 const MODE_LABELS: Record<string, string> = {
@@ -46,6 +47,7 @@ export function WebStartComposer({
   onStarted: (started: Started) => void;
 }) {
   const c = useStartComposer(session, projectRootBranch, onStarted);
+  const imageEditor = useAttachmentEditor(c.images, c.setImages);
   const projects = useProjectsStore((s) => s.projects);
   const refreshProjects = useProjectsStore((s) => s.refreshProjects);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -65,19 +67,7 @@ export function WebStartComposer({
     <>
       <StartComposer
         attachments={
-          <ImageAttachmentStrip
-            items={c.images}
-            onRemove={(i) =>
-              c.setImages((prev) => {
-                const removed = prev[i];
-                if (removed) {
-                  URL.revokeObjectURL(removed.previewUrl);
-                }
-
-                return prev.filter((_, idx) => idx !== i);
-              })
-            }
-          />
+          <ImageAttachmentStrip {...imageEditor.strip} />
         }
         canSubmit={c.startable}
         chips={
@@ -274,6 +264,7 @@ export function WebStartComposer({
         />
       </StartComposer>
       {c.error && <Banner tone="error">{c.error}</Banner>}
+      {imageEditor.dialog}
     </>
   );
 }

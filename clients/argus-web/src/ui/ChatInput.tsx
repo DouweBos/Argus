@@ -37,9 +37,15 @@ import {
   extractImageFilesFromClipboard,
   filesToPendingImages,
   type PendingImage,
+  revokePendingImage,
+  sentAttachment,
 } from "../lib/images";
+import { useAttachmentEditor } from "./imageEditor/useAttachmentEditor";
 import { hasHardwareKeyboard } from "../lib/keyboard";
-import { buildLinkedProjectsPreamble } from "@argus/client-core";
+import {
+  buildLinkedProjectsPreamble,
+  withImageNotes,
+} from "@argus/client-core";
 import type {
   RemoteImageAttachment,
   RemoteModelInfo,
@@ -217,6 +223,7 @@ export function ChatInput({
   const effortChipRef = useRef<HTMLDivElement>(null);
   const projectChipRef = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState<PendingImage[]>([]);
+  const imageEditor = useAttachmentEditor(pending, setPending);
   const [suggestions, setSuggestions] = useState<RemoteSlashCommand[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [openPicker, setOpenPicker] = useState<
@@ -381,8 +388,8 @@ export function ChatInput({
     }
     usageLimits.close();
     const plain: ComposedSend = {
-      images: pending.length > 0 ? pending.map((p) => p.attachment) : undefined,
-      displayText: value || "(see attached images)",
+      images: pending.length > 0 ? pending.map(sentAttachment) : undefined,
+      displayText: withImageNotes(value || "(see attached images)", pending),
       message: "",
     };
     plain.message = buildLinkedProjectsPreamble(linked, plain.displayText);
@@ -410,7 +417,7 @@ export function ChatInput({
     localStorage.removeItem(draftKey(agentId));
     localStorage.removeItem(linkedKey(agentId));
     setLinked([]);
-    pending.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+    pending.forEach(revokePendingImage);
     setPending([]);
     setSuggestions([]);
     dismissMention();
@@ -686,20 +693,8 @@ export function ChatInput({
       {accessory}
       <RunnerSwitchHint agentId={agentId} />
       <ComposerQuoteChip agentId={agentId} />
-      <ImageAttachmentStrip
-        scroll
-        items={pending}
-        onRemove={(i) => {
-          setPending((prev) => {
-            const removed = prev[i];
-            if (removed) {
-              URL.revokeObjectURL(removed.previewUrl);
-            }
-
-            return prev.filter((_, idx) => idx !== i);
-          });
-        }}
-      />
+      <ImageAttachmentStrip scroll {...imageEditor.strip} />
+      {imageEditor.dialog}
     </>
   );
 

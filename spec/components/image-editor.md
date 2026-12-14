@@ -50,13 +50,13 @@ Status: confirmed by @DouweBos in conversation, 2026-12-14
 
 Status: confirmed by @DouweBos in conversation, 2026-12-14
 
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given edits, when the message is sent, then they apply in this order: rotate, redact, crop, then strokes and marks are drawn; the agent gets the result at full resolution, a JPEG staying a JPEG. test `ImageEditsTests.swift#flattenOrder`
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a redaction, when the message is sent, then the pixels under it never leave the device: the sent image has them painted black, and the original bytes are not sent alongside. test `ImageEditsTests.swift#redaction`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given edits, when the message is sent, then they apply in this order: rotate, redact, crop, then strokes and marks are drawn; the agent gets the result at full resolution, a JPEG staying a JPEG. test `ImageEditsTests.swift#flattenOrder`, test `flatten.test.ts#rotates, redacts, crops, then draws`, test `flatten.test.ts#keeps a JPEG a JPEG`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a redaction, when the message is sent, then the pixels under it never leave the device: the sent image has them painted black, and the original bytes are not sent alongside. test `ImageEditsTests.swift#redaction`, test `flatten.test.ts#rotates, redacts, crops, then draws`
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an edited image, when the editor reopens, then the original image is there with its rotation, crop, marks, strokes and redactions as left: nothing is baked in before send. test `ComposerModelTests.swift#annotatedImage`
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given numbered marks, when the message is sent, then their notes go out after the message as today, `Pin`, `Box` or `Arrow` per line; an image with only a crop, rotation, strokes or redactions sends no notes. test `ComposerModelTests.swift#croppedAndRedacted`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given numbered marks, when the message is sent, then their notes go out after the message as today, `Pin`, `Box` or `Arrow` per line; an image with only a crop, rotation, strokes or redactions sends no notes. test `ComposerModelTests.swift#croppedAndRedacted`, test `imageEdits.test.ts#matches the Mac's format`, test `imageEdits.test.ts#leaves a crop or redaction alone`
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an edited image in the composer, when its thumbnail shows, then it shows the edited image (rotated, cropped, redacted) with its mark count. story `composer/attachments/annotated`
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a crop smaller than 16 px on a side, when the user lets go, then the frame snaps back to its last valid size. test `ImageEditsTests.swift#cropMinimum`
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a box, arrow, stroke or redaction shorter than 6 px, when the user lets go, then nothing is added (a slip, not a mark). test `ImageEditsTests.swift#slips`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a crop smaller than 16 px on a side, when the user lets go, then the frame snaps back to its last valid size. test `ImageEditsTests.swift#cropMinimum`, test `imageEdits.test.ts#keeps the last valid frame below 16 px`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a box, arrow, stroke or redaction shorter than 6 px, when the user lets go, then nothing is added (a slip, not a mark). test `ImageEditsTests.swift#slips`, test `imageEdits.test.ts#treats short drags as slips`
 - [Mac] [iPhone] Given an edited image in the composer's draft, when the app relaunches, then its edits survive with the draft, drafts saved before the editor included. test `ComposerModelTests.swift#oldDraftMarks`
 
 ### Data
@@ -89,14 +89,14 @@ Status: confirmed by @DouweBos in conversation, 2026-12-14
 
 Status: confirmed by @DouweBos in conversation, 2026-12-14
 
-| Platform      | Status     | Notes                                                            |
-| ------------- | ---------- | ---------------------------------------------------------------- |
-| Mac           | Leads      |                                                                  |
-| iPhone        | Leads      |                                                                  |
-| iPad          | Unverified | Runs the iPhone's full-screen editor; not yet checked on an iPad |
-| Windows/Linux | Matches    | Ctrl+Y also redoes, as elsewhere on Windows                      |
-| Android       | Matches    | A long press on the thumbnail offers Edit Image and Remove       |
-| Web           | Missing    |                                                                  |
+| Platform      | Status     | Notes                                                                                                      |
+| ------------- | ---------- | ---------------------------------------------------------------------------------------------------------- |
+| Mac           | Leads      |                                                                                                            |
+| iPhone        | Leads      |                                                                                                            |
+| iPad          | Unverified | Runs the iPhone's full-screen editor; not yet checked on an iPad                                           |
+| Windows/Linux | Matches    | Ctrl+Y also redoes, as elsewhere on Windows                                                                |
+| Android       | Matches    | A long press on the thumbnail offers Edit Image and Remove                                                 |
+| Web           | Matches    | Also opens from the start composer; no draft persistence, as the web composer keeps no images in its draft |
 
 ## Open questions
 
@@ -108,3 +108,5 @@ Status: confirmed by @DouweBos in conversation, 2026-12-14
 - Mac: `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/ImageEditorSheet.swift`, `MacChatInputLists.swift` (the thumbnail)
 - iPhone: `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/PhoneImageEditor.swift`, `PhoneImageAttach.swift` (the thumbnail)
 - Android and Windows/Linux: the edits and notes in `clients/android/core/src/main/kotlin/dev/houwert/argus/core/images/ImageEdits.kt`; flattening, the canvas and the editor's state in `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/imageeditor/` (`ImageEditor.android.kt` full screen, `ImageEditor.desktop.kt` the dialog); the composer sends through `ComposerModelSend.kt`
+- Shared model (web): `packages/client-core/src/imageEdits/` — edits, rotation, crop geometry, undo history, notes text
+- Web: `clients/argus-web/src/ui/imageEditor/ImageEditorDialog.tsx`, flattening in `clients/argus-web/src/lib/imageEditor/flatten.ts`; canvas `packages/peacock/src/components/ImageEditorCanvas/`

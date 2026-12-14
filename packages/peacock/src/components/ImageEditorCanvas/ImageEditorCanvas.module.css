@@ -1,0 +1,143 @@
+.box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.viewport {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  touch-action: none;
+  user-select: none;
+}
+
+/* The frame's handles sit on the image's edges; nothing outside it to hide. */
+.cropping {
+  overflow: visible;
+}
+
+.drawing {
+  cursor: crosshair;
+}
+
+.stage {
+  position: absolute;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dimmed {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.stroke {
+  fill: none;
+  stroke: var(--image-mark);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fill {
+  fill: var(--image-mark);
+}
+
+.redaction {
+  fill: var(--image-redaction);
+}
+
+.draftBox {
+  fill: none;
+  stroke: var(--image-mark);
+  stroke-dasharray: 6 4;
+}
+
+.badge {
+  fill: var(--image-mark);
+  stroke: var(--image-mark-on);
+  transition: r var(--transition-base);
+}
+
+.badgeText {
+  fill: var(--image-mark-on);
+  font-family: var(--font-ui);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.cropShade {
+  fill: color-mix(in srgb, var(--image-redaction) 55%, transparent);
+  pointer-events: none;
+}
+
+.cropFrame {
+  fill: none;
+  stroke: var(--image-mark-on);
+  pointer-events: none;
+}
+
+.cropMove {
+  fill: transparent;
+  cursor: move;
+}
+
+.handle {
+  fill: var(--image-mark-on);
+  stroke: var(--image-redaction);
+}
+
+.handle_nw,
+.handle_se {
+  cursor: nwse-resize;
+}
+
+.handle_ne,
+.handle_sw {
+  cursor: nesw-resize;
+}
+
+.handle_n,
+.handle_s {
+  cursor: ns-resize;
+}
+
+.handle_e,
+.handle_w {
+  cursor: ew-resize;
+}
+
+.listBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--image-mark);
+  border: 1.5px solid var(--image-mark-on);
+  color: var(--image-mark-on);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

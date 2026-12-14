@@ -155,6 +155,7 @@ export * from "./components/HuddleChat/HuddleChat";
 export * from "./components/HuddleJoin/HuddleJoin";
 export * from "./components/IconBadge/IconBadge";
 export * from "./components/ImageAttachmentStrip/ImageAttachmentStrip";
+export * from "./components/ImageEditorCanvas/ImageEditorCanvas";
 export * from "./components/IntegrationStatusList/IntegrationStatusList";
 export * from "./components/ImageDiff/ImageDiff";
 export * from "./components/ZoomPanImage/ZoomPanImage";

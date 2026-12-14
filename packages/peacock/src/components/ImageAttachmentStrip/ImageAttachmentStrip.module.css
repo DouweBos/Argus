@@ -61,3 +61,24 @@
   color: var(--error);
   border-color: var(--error);
 }
+
+.previewEdit {
+  cursor: pointer;
+}
+
+.markCount {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--image-mark);
+  color: var(--image-mark-on);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  pointer-events: none;
+}
