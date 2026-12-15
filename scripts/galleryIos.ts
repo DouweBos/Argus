@@ -1,8 +1,8 @@
 /**
  * The iOS half of `pnpm gallery --ios`: builds the Debug iOS app for the
- * simulator, boots a throwaway simulator of its own through conductor (never
- * one of the user's, deleted when the run ends), launches the app in gallery
- * mode and waits for `index.json`. Stories live in
+ * simulator, boots this checkout's own gallery simulator through conductor
+ * (never one of the user's), launches the app in gallery mode and waits for
+ * `index.json`. Stories live in
  * `clients/apple/ArgusRemote/Gallery/`, with the same ids as the Mac's.
  */
 
@@ -99,25 +99,28 @@ async function deleteDevice(udid: string): Promise<void> {
   await conductor(["delete-device", udid, "--platform", "ios"]);
 }
 
-/** Created minutes ago: another run may not have booted it yet. */
-function isFresh(udid: string): boolean {
-  const dir = path.join(
+const UNUSED_FOR = 7 * 24 * 60 * 60_000;
+
+/** CoreSimulator rewrites `device.plist` on every boot and shutdown. */
+function isUnused(udid: string): boolean {
+  const plist = path.join(
     os.homedir(),
     "Library/Developer/CoreSimulator/Devices",
     udid,
+    "device.plist",
   );
   try {
-    return Date.now() - fs.statSync(dir).birthtimeMs < 10 * 60_000;
+    return Date.now() - fs.statSync(plist).mtimeMs > UNUSED_FOR;
   } catch {
     return false;
   }
 }
 
-/** Leftovers from older runs; Booted ones may belong to a run in progress, so they stay. */
+/** Simulators of checkouts that stopped rendering, such as removed worktrees. Booted ones stay. */
 async function sweepLeftovers(): Promise<void> {
   const stale = (await listDevices()).filter(
     (d) =>
-      d.name.startsWith(PREFIX) && d.state === "Shutdown" && !isFresh(d.udid),
+      d.name.startsWith(PREFIX) && d.state === "Shutdown" && isUnused(d.udid),
   );
   let removed = 0;
   for (const device of stale) {
@@ -133,8 +136,12 @@ async function sweepLeftovers(): Promise<void> {
   }
 }
 
-/** A throwaway simulator for this run, deleted when it ends. */
-async function createSimulator(
+/**
+ * This checkout's simulator for the device type, created on first use and kept:
+ * a brand-new iOS 27 simulator crashes PosterBoard on its first boot, which
+ * macOS reports in a dialog every run.
+ */
+async function gallerySimulator(
   deviceType: string,
   root: string,
 ): Promise<{ id: string; name: string }> {
@@ -142,8 +149,13 @@ async function createSimulator(
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/-$/, "");
-  const random = crypto.randomBytes(3).toString("hex");
-  const name = `${PREFIX}${type}-${checkoutTag(root)}-${random}`;
+  const name = `${PREFIX}${type}-${checkoutTag(root)}`;
+  const existing = (await listDevices()).find(
+    (d) => d.name === name && d.isAvailable,
+  );
+  if (existing) {
+    return { id: existing.udid, name };
+  }
   const created = await run("xcrun", ["simctl", "create", name, deviceType]);
 
   return { id: created.stdout.trim(), name };
@@ -160,13 +172,13 @@ export async function renderIos(options: IosOptions): Promise<void> {
     throw new Error("no iOS gallery build yet — drop --no-build");
   }
   await sweepLeftovers();
-  const sim = await createSimulator(options.device, options.root);
+  const sim = await gallerySimulator(options.device, options.root);
   let cleanup: Promise<void> | undefined;
   const cleanUp = (): Promise<void> =>
-    (cleanup ??= conductor(["stop-device", sim.id])
-      .catch(() => undefined)
-      .then(() => deleteDevice(sim.id))
-      .catch(() => undefined));
+    (cleanup ??= conductor(["stop-device", sim.id]).then(
+      () => undefined,
+      () => undefined,
+    ));
   const onSignal = async (signal: NodeJS.Signals): Promise<void> => {
     await cleanUp();
     process.exit(signal === "SIGINT" ? 130 : 143);
@@ -181,6 +193,10 @@ export async function renderIos(options: IosOptions): Promise<void> {
       "--device-name",
       sim.name,
     ]);
+    // The simulator outlives the run; the app's data shouldn't.
+    await run("xcrun", ["simctl", "uninstall", sim.id, BUNDLE_ID]).catch(
+      () => undefined,
+    );
     await conductor(["install-app", app, "--device", sim.id]);
     fs.rmSync(options.out, { recursive: true, force: true });
     fs.mkdirSync(options.out, { recursive: true });
