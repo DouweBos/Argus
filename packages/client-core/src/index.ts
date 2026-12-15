@@ -61,6 +61,7 @@ export * from "./transcriptDelta";
 export * from "./claudeAccounts";
 export * from "./notifications/notificationsLog";
 export * from "./telemetry/scrub";
+export * from "./text/plainText";
 export * from "./usage/summaryMetric";
 export * from "./usage/usageFormat";
 export * from "./usage/usageRunners";

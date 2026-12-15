@@ -9,6 +9,7 @@
 import type { TeammateThreadFailure } from "./failure";
 import type { Teammate } from "./models";
 import type { Session } from "../session/models";
+import { markdownToPlainText } from "@argus/client-core";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -48,6 +49,7 @@ import {
 const SCHEMA_VERSION = 1;
 /** Threads kept per teammate; the oldest archived ones go first. */
 export const MAX_THREADS_PER_TEAMMATE = 200;
+const THREAD_TITLE_MAX_CHARS = 80;
 
 export type ThreadSurface = ThreadSessionRef["surface"];
 
@@ -100,6 +102,7 @@ function toWire(thread: StoredThread): TeammateThread {
 
   return {
     ...wire,
+    title: threadTitle(thread.title),
     main: thread.id === mainThread(thread.teammate_id)?.id,
     anchor: thread.anchor ?? legacyAnchor(thread),
     reply_count: thread.reply_count ?? 0,
@@ -480,8 +483,13 @@ export function titleThread(threadId: string, text: string): void {
   if (!thread || thread.title) {
     return;
   }
-  thread.title = text.replace(/\s+/g, " ").trim().slice(0, 80);
+  thread.title = threadTitle(text);
   persist();
+}
+
+/** Plain text, so every client's preview reads the same; also cleans titles stored before this. */
+export function threadTitle(text: string): string {
+  return markdownToPlainText(text).slice(0, THREAD_TITLE_MAX_CHARS).trimEnd();
 }
 
 export async function archiveThread(threadId: string): Promise<void> {

@@ -3,7 +3,7 @@ import type { TeammateSummary, TeammateThread } from "@argus/remote-protocol";
 /** The inbox row's second line: what it is doing, else the conversation touched last, else who it is. */
 export function teammatePreview(summary: TeammateSummary): string {
   if (summary.working) {
-    return "Working on a duty";
+    return `Working on ${summary.working_duty?.trim() || "a duty"}`;
   }
   const title = summary.latest_thread?.title.trim();
   if (title) {

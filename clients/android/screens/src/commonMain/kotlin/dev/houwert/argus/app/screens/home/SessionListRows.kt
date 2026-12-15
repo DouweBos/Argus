@@ -1,7 +1,9 @@
 package dev.houwert.argus.app.screens.home
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,11 +43,15 @@ fun PressableRow(
   label: String,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
+  /** For a caller that draws its own hover state. */
+  interactionSource: MutableInteractionSource? = null,
   onClick: () -> Unit,
   menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
   content: @Composable () -> Unit,
 ) {
   var open by remember { mutableStateOf(false) }
+  val own = remember { MutableInteractionSource() }
+  val source = interactionSource ?: own
   Box(
     Modifier.fillMaxWidth()
       .pointingHand(enabled)
@@ -63,6 +69,7 @@ fun PressableRow(
         }
       }
       .combinedClickable(
+        interactionSource = source, indication = LocalIndication.current,
         enabled = enabled, onClickLabel = label, onLongClickLabel = if (menu != null) "More actions" else null,
         onLongClick = if (menu != null) ({ open = true }) else null, onClick = onClick,
       )

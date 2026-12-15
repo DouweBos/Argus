@@ -184,6 +184,7 @@ export interface EventMap {
   web_memory_edited: { action: "delete" | "save" };
   web_teammate_edited: { action: TeammateAction };
   web_teammate_thread_opened: { surface: TeammateThreadSurface };
+  web_teammates_now_opened: { part: "reports" | "upcoming" | "working" };
   web_app_error: { scope: string; message: string };
   web_host_feature_unsupported: { method: string };
   web_notifications_opened: { count: number };

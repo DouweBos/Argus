@@ -17,6 +17,8 @@ export interface TeammateSummary {
   latest_thread?: TeammateThread | null;
   /** A duty run is queued or in flight. */
   working?: boolean;
+  /** The duty that run belongs to, by name. */
+  working_duty?: string | null;
 }
 
 /** When it last did anything: a duty ran or someone said something to it. */
@@ -29,16 +31,24 @@ function lastActivityAt(summary: TeammateSummary): number {
   );
 }
 
-/** Most recently active first, like a chat app's conversation list. */
+/** Working first, then most recently active, like a chat app's conversation list. */
 export function teammateSummaries(): TeammateSummary[] {
   return listTeammates()
     .map((teammate) => summarize(teammate))
-    .sort((a, b) => lastActivityAt(b) - lastActivityAt(a));
+    .sort(
+      (a, b) =>
+        Number(b.working ?? false) - Number(a.working ?? false) ||
+        lastActivityAt(b) - lastActivityAt(a),
+    );
 }
 
 function summarize(teammate: Teammate): TeammateSummary {
-  const dutyIds = new Set(dutiesOf(teammate.id).map((d) => d.id));
+  const duties = dutiesOf(teammate.id);
+  const dutyIds = new Set(duties.map((d) => d.id));
   const runs = listAutomationRuns().filter((r) => dutyIds.has(r.automation_id));
+  const active = runs.find(
+    (r) => r.status === "running" || r.status === "queued",
+  );
 
   return {
     teammate,
@@ -50,7 +60,10 @@ function summarize(teammate: Teammate): TeammateSummary {
     ),
     has_unread_report: runs.some(hasUnreadReport),
     latest_thread: listThreads(teammate.id)[0] ?? null,
-    working: runs.some((r) => r.status === "running" || r.status === "queued"),
+    working: active !== undefined,
+    working_duty: active
+      ? (duties.find((d) => d.id === active.automation_id)?.name ?? null)
+      : null,
   };
 }
 

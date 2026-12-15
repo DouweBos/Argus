@@ -27,6 +27,7 @@ import dev.houwert.argus.desktop.palette.CommandPalette
 import dev.houwert.argus.desktop.project.ProjectSettingsSheet
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.transcript.LocalTeammateThreadOpened
+import dev.houwert.argus.app.screens.teammates.LocalTeammatesNowOpened
 import dev.houwert.argus.ui.transcript.LocalTranscriptTimeStyle
 import dev.houwert.argus.ui.transcript.TranscriptTimeStyle
 import dev.houwert.argus.ui.transcript.LocalCiWatchCard
@@ -54,6 +55,7 @@ fun MainShell(model: DesktopModel, status: @Composable () -> Unit) {
     LocalRouter provides model.router,
     LocalPullRequestDesktop provides true,
     LocalTeammateThreadOpened provides { DesktopTelemetry.capture(DesktopTelemetryEvent.TeammateThreadOpened(it.rawValue)) },
+    LocalTeammatesNowOpened provides { DesktopTelemetry.capture(DesktopTelemetryEvent.TeammatesNowOpened(it.wire)) },
     LocalOpenEntityLink provides rememberEntityLinkOpener(model.app) { link ->
       ArgusRoute.parse(link.path)?.let {
         DesktopTelemetry.capture(DesktopTelemetryEvent.EntityLinkOpened(link.kind.wire))

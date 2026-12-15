@@ -12,12 +12,20 @@
     static var all: [GalleryStory] {
       [
         GalleryStory(
-          "teammates/list", size: CGSize(width: 1100, height: 640), chrome: true, fixtures: fixtures,
+          "teammates/list", size: CGSize(width: 1180, height: 1480), chrome: true, fixtures: fixtures,
           setup: attach
+        ) { TeammatesScreen() },
+        GalleryStory(
+          "teammates/list/quiet", size: CGSize(width: 1180, height: 1480), chrome: true,
+          fixtures: GalleryFixtures.teammates(quiet: true), setup: attach
         ) { TeammatesScreen() },
         GalleryStory(
           "teammates/list/empty", size: CGSize(width: 1000, height: 560), chrome: true,
           fixtures: GalleryFixtures.teammates(empty: true), setup: attach
+        ) { TeammatesScreen() },
+        GalleryStory(
+          "teammates/list/first", size: CGSize(width: 1000, height: 640), chrome: true,
+          fixtures: GalleryFixtures.firstTeammate, setup: attach
         ) { TeammatesScreen() },
         GalleryStory(
           "teammates/list/few", size: CGSize(width: 1000, height: 560), chrome: true,

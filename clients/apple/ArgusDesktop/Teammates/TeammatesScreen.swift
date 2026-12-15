@@ -2,17 +2,17 @@ import ArgusCore
 import ArgusUI
 import SwiftUI
 
-/// `/teammates`: the named agents on this host, listed like conversations —
-/// what you last talked about, whether one is busy, and when — then the way
-/// to the background automations no teammate runs.
+/// `/teammates`: the team page. What each teammate is doing, what it last said
+/// and when it runs next, as cards on the canvas; then the background
+/// automations no teammate runs. See `spec/composites/teammates-list.md`.
 struct TeammatesScreen: View {
   @Environment(DesktopModel.self) private var model
   @Environment(TeammatesStore.self) private var store
   @Environment(AutomationsStore.self) private var automations
 
   var body: some View {
-    // Background automations alone still get the list, so their row stays reachable.
-    let phase = store.phase == .empty && !automations.standaloneAutomations.isEmpty ? .content : store.phase
+    // Background automations alone still get the page, under a prompt for the first teammate.
+    let phase = store.phase == .empty && !background.isEmpty ? .content : store.phase
     Group {
       switch phase {
       case .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -21,12 +21,7 @@ struct TeammatesScreen: View {
           Button("Try Again") { Task { await store.refresh() } }
         }
       case .empty: empty
-      case .content: table
-      }
-    }
-    .safeAreaInset(edge: .top) {
-      if phase.showsContent, let error = store.error {
-        Banner(text: error, tone: .danger).padding([.horizontal, .top])
+      case .content: page
       }
     }
     .navigationTitle("Teammates")
@@ -46,6 +41,8 @@ struct TeammatesScreen: View {
     }
   }
 
+  private var background: [RemoteAutomation] { TeammatesOverview.background(automations.automations) }
+
   private var empty: some View {
     EmptyState(
       icon: Icon.teammates, title: "No teammates yet",
@@ -58,26 +55,42 @@ struct TeammatesScreen: View {
     }
   }
 
-  /// Read like a list of conversations: open one to talk, pause from its menu.
-  private var table: some View {
-    List {
-      ForEach(store.summaries) { summary in
-        Button { open(summary.teammate.id) } label: {
-          TeammateRow(summary: summary).padding(.vertical, 4).contentShape(.rect)
+  private var page: some View {
+    let now = TeammatesOverview.now(store.summaries, automations: automations.automations)
+    let background = background
+    return ScrollView {
+      VStack(alignment: .leading, spacing: 20) {
+        if let error = store.error { Banner(text: error, tone: .danger) }
+        if !now.isEmpty {
+          TeammatesNowStrip(now: now, style: .line) { open($0, now: now) }
         }
-        .buttonStyle(.argusPlain)
-        .accessibilityLabel("\(summary.teammate.name), @\(summary.teammate.handle)")
-        .contextMenu { menu(summary.teammate) }
-      }
-      Section {
-        Button { model.navigate(.automations) } label: {
-          BackgroundAutomationsRow(subtitle: automations.backgroundSummary).padding(.vertical, 4).contentShape(.rect)
+        if store.summaries.isEmpty {
+          Button { model.navigate(.teammateGallery) } label: { FirstTeammateCard() }
+            .buttonStyle(.argusPlain)
+        } else {
+          CardGrid {
+            ForEach(store.summaries) { summary in
+              Button { open(summary.teammate.id) } label: {
+                TeammateCard(summary: summary, footer: TeammatesOverview.footer(summary, automations: automations.automations))
+              }
+              .buttonStyle(.argusPlain)
+              .accessibilityLabel("\(summary.teammate.name), @\(summary.teammate.handle)")
+              .contextMenu { menu(summary.teammate) }
+            }
+          }
         }
-        .buttonStyle(.argusPlain)
+        if !background.isEmpty {
+          BackgroundAutomationsSection(
+            automations: Array(background.prefix(TeammatesOverview.backgroundLimit)), total: background.count,
+            lastRun: { automations.runs(for: $0).first },
+            open: { model.navigate(.automation(id: $0.id, runId: nil)) },
+            showAll: { model.navigate(.automations) })
+        }
       }
+      .padding(24)
+      .frame(maxWidth: TeammatesLayout.maxWidth, alignment: .leading)
+      .frame(maxWidth: .infinity)
     }
-    .listStyle(.inset)
-    .alternatingRowBackgrounds(.disabled)
   }
 
   @ViewBuilder
@@ -96,27 +109,13 @@ struct TeammatesScreen: View {
   private func open(_ id: String) {
     model.navigate(.teammate(id: id))
   }
-}
 
-/// The Teammates list's last row: the automations no teammate runs, one step deeper.
-private struct BackgroundAutomationsRow: View {
-  @Environment(\.theme) private var theme
-  let subtitle: String
-
-  var body: some View {
-    HStack(spacing: 12) {
-      Image(systemName: Icon.automations)
-        .font(.system(size: 17, weight: .medium))
-        .foregroundStyle(.secondary)
-        .frame(width: 40, height: 40)
-        .background(theme.surface, in: .circle)
-        .overlay(Circle().strokeBorder(theme.border))
-      VStack(alignment: .leading, spacing: 2) {
-        Text("Background Automations").fontWeight(.medium)
-        Text(subtitle).font(.scaled(.caption)).foregroundStyle(.secondary).lineLimit(1)
-      }
-      Spacer(minLength: 0)
-      Image(systemName: "chevron.right").font(.scaled(.caption)).foregroundStyle(.tertiary)
+  private func open(_ part: TeammatesOverview.NowPart, now: TeammatesOverview.Now) {
+    MacTelemetry.capture(.teammatesNowOpened(part: part))
+    switch part {
+    case .working: if let id = now.working.first { open(id) }
+    case .reports: model.navigate(.inbox(.all))
+    case .upcoming: model.navigate(.upcomingRuns)
     }
   }
 }

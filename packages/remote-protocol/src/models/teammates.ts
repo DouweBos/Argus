@@ -198,6 +198,8 @@ export const TeammateSummary = z.object({
   latest_thread: TeammateThread.nullish(),
   /** A duty run is queued or in flight. Absent from older hosts. */
   working: z.boolean().optional(),
+  /** The duty that run belongs to, by name. Absent from older hosts. */
+  working_duty: z.string().nullish(),
 });
 export type TeammateSummary = z.infer<typeof TeammateSummary>;
 

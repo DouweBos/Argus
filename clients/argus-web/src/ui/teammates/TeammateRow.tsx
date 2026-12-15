@@ -1,4 +1,4 @@
-/** A teammate as one inbox line — who, what it is on, when — shared by the list and Home. */
+/** A teammate as one inbox line — who, what it is on, when — for Home. */
 
 import type { ReactNode } from "react";
 import type { TeammateSummary } from "@argus/remote-protocol";

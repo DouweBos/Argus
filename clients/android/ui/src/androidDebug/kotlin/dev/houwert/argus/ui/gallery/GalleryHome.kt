@@ -116,6 +116,7 @@ internal fun HomePage() {
     SidebarSectionHeader("Teammates · 4 unread")
     unreadTeammates.forEach { TeammateRow(it, onClick = {}) }
   }
+  TeammatesListStories()
   Story("Session rows") {
     SidebarSectionHeader("Needs you")
     SessionRow(session("s1", "fix-merge", "Fix the flaky merge test"), listOf(agent("s1", RemoteAgentStatusStatus.requiresAction, 3)), git = git, detailed = true)

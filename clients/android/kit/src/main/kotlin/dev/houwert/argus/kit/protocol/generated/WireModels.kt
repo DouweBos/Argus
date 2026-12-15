@@ -9860,6 +9860,7 @@ data class TeammateSummary(
   @SerialName("has_unread_report") val hasUnreadReport: Boolean,
   @SerialName("latest_thread") val latestThread: TeammateThread? = null,
   @SerialName("working") val working: Boolean? = null,
+  @SerialName("working_duty") val workingDuty: String? = null,
 )
 
 @Serializable

@@ -12,7 +12,13 @@
       let id = GalleryFixtures.ciFixerId
       return [
         GalleryStory("teammates/list", fixtures: fixtures, setup: refreshList) { TeammatesView() },
+        GalleryStory("teammates/list/quiet", fixtures: GalleryFixtures.teammates(quiet: true), setup: refreshList) {
+          TeammatesView()
+        },
         GalleryStory("teammates/list/empty", fixtures: GalleryFixtures.teammates(empty: true), setup: refreshList) {
+          TeammatesView()
+        },
+        GalleryStory("teammates/list/first", fixtures: GalleryFixtures.firstTeammate, setup: refreshList) {
           TeammatesView()
         },
         GalleryStory("teammates/list/few", fixtures: few, setup: refreshList) { TeammatesView() },

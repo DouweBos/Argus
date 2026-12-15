@@ -481,6 +481,8 @@ enum MacTelemetryEvent {
   case proposalHandled(action: StoreEvent.ProposalAction)
   /// The inbox was narrowed to one automation or project, or cleared.
   case inboxFiltered(by: InboxFilterField)
+  /// A part of `/teammates`' Now strip opened what it counts.
+  case teammatesNowOpened(part: TeammatesOverview.NowPart)
   case memoryEdited(action: StoreEvent.MemoryAction)
   /// A diff review comment was added or deleted, the review sent or discarded, or an agent asked to review.
   case diffReviewed(action: StoreEvent.DiffReviewAction, comments: Int)
@@ -635,6 +637,7 @@ enum MacTelemetryEvent {
     case .runActed: "mac_run_acted"
     case .proposalHandled: "mac_proposal_handled"
     case .inboxFiltered: "mac_inbox_filtered"
+    case .teammatesNowOpened: "mac_teammates_now_opened"
     case .memoryEdited: "mac_memory_edited"
     case .diffReviewed: "mac_diff_reviewed"
     case .diffScoped: "mac_diff_scope_changed"
@@ -891,6 +894,8 @@ enum MacTelemetryEvent {
       ["action": action.rawValue]
     case .inboxFiltered(let field):
       ["by": field.rawValue]
+    case .teammatesNowOpened(let part):
+      ["part": part.rawValue]
     case .memoryEdited(let action):
       ["action": action.rawValue]
     case .diffReviewed(let action, let comments):

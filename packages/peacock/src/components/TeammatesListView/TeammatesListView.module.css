@@ -1,0 +1,23 @@
+.canvas {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  background: var(--bg-primary);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 1040px;
+  min-width: 0;
+  padding: 8px 0 24px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}

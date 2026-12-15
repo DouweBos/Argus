@@ -26315,6 +26315,7 @@ extension ArgusProtocol {
     public var hasUnreadReport: Bool
     public var latestThread: TeammateThread?
     public var working: Bool?
+    public var workingDuty: String?
 
     enum CodingKeys: String, CodingKey {
       case teammate = "teammate"
@@ -26323,15 +26324,17 @@ extension ArgusProtocol {
       case hasUnreadReport = "has_unread_report"
       case latestThread = "latest_thread"
       case working = "working"
+      case workingDuty = "working_duty"
     }
 
-    public init(teammate: Teammate, dutyCount: Double, lastRunAt: Double? = nil, hasUnreadReport: Bool, latestThread: TeammateThread? = nil, working: Bool? = nil) {
+    public init(teammate: Teammate, dutyCount: Double, lastRunAt: Double? = nil, hasUnreadReport: Bool, latestThread: TeammateThread? = nil, working: Bool? = nil, workingDuty: String? = nil) {
       self.teammate = teammate
       self.dutyCount = dutyCount
       self.lastRunAt = lastRunAt
       self.hasUnreadReport = hasUnreadReport
       self.latestThread = latestThread
       self.working = working
+      self.workingDuty = workingDuty
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -26342,6 +26345,7 @@ extension ArgusProtocol {
       try c.encode(hasUnreadReport, forKey: .hasUnreadReport)
       try c.encodeIfPresent(latestThread, forKey: .latestThread)
       try c.encodeIfPresent(working, forKey: .working)
+      try c.encodeIfPresent(workingDuty, forKey: .workingDuty)
     }
   }
 

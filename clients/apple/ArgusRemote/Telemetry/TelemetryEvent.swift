@@ -278,6 +278,8 @@ enum TelemetryEvent {
   case referenceCardOpened(kind: EntityReference.Kind)
   /// A teammate thread was opened from its anchor in the teammate's conversation.
   case teammateThreadOpened(surface: ArgusProtocol.TeammateThreadSurface)
+  /// A part of the Teammates tab's Now strip opened what it counts.
+  case teammatesNowOpened(part: TeammatesOverview.NowPart)
   case claudeAccountChanged(action: AccountAction)
   case automationEdited(action: AutomationAction)
   case runActed(action: RunAction)
@@ -434,6 +436,7 @@ enum TelemetryEvent {
     case .messageSourceOpened: "ios_message_source_opened"
     case .referenceCardOpened: "ios_reference_card_opened"
     case .teammateThreadOpened: "ios_teammate_thread_opened"
+    case .teammatesNowOpened: "ios_teammates_now_opened"
     case .claudeAccountChanged: "ios_claude_account_changed"
     case .automationEdited: "ios_automation_edited"
     case .runActed: "ios_run_acted"
@@ -574,6 +577,8 @@ enum TelemetryEvent {
       ["kind": kind.rawValue]
     case .teammateThreadOpened(let surface):
       ["surface": surface.rawValue]
+    case .teammatesNowOpened(let part):
+      ["part": part.rawValue]
     case .claudeAccountChanged(let action):
       ["action": action.rawValue]
     case .automationEdited(let action):
