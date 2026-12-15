@@ -1,0 +1,108 @@
+# Teammates list
+
+`/teammates`: the team page. Who is on the team, what each one is doing right now, what it last said and when it runs next; then the background automations no teammate runs.
+
+**Level:** composite<br>
+**Leads:** both<br>
+**Used by:** [Automation detail](automation-detail.md)
+
+## Anatomy
+
+Status: confirmed by @douwe in conversation
+
+On the window canvas, never a grey grouped list or form. A readable column, at most 1040pt wide, centred.
+
+1. **Now strip**: one line above the cards, only when it has something to say: "2 working now · 3 new reports · next duty at 9:00 tomorrow". Each part opens what it counts: the working teammate, the inbox or Upcoming.
+2. **Teammate cards** in an adaptive grid (at least 300pt each, 1 to 3 columns). Each card on `surface` with a hairline border:
+   1. **Identity row**: avatar (48pt) with the working dot on its corner, name, `@handle` under it, and a status chip on the trailing edge: Working (accent, pulsing dot), Paused (muted) or nothing when idle.
+   2. **Tagline**: one line, muted. Hidden when empty.
+   3. **Last message**: the surface icon (Slack, Linear, handoff, or none for the app), up to two lines of what was last said, and the time on the trailing edge. Markdown becomes plain text: emphasis markers dropped, a link shows its text, a code span its contents.
+   4. **Footer** above a hairline: "3 duties · next 9:00 tomorrow" (or "3 duties · on a trigger", "No duties"), and the unread report dot on the trailing edge.
+3. **Background automations** section: a header "Background automations" with its count and Show All on the trailing edge, then up to five compact rows (status dot of the last run, name, trigger summary, next or last run time), soonest next run first.
+
+Toolbar: Upcoming, New Teammate (unchanged).
+
+## States
+
+Status: confirmed by @douwe in conversation
+
+### The list
+
+| State                                     | What shows                                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Loading                                   | A spinner centred on the canvas.                                                                   |
+| Failed                                    | Empty state "Teammates unavailable" with the error and Try Again.                                  |
+| No teammates, no background automations   | Empty state "No teammates yet" with New Teammate and Background Automations.                       |
+| No teammates, some background automations | A one-card prompt "Add your first teammate" where the grid would be, then the automations section. |
+| Teammates                                 | Now strip (when it has a part), cards, automations section (when there are any).                   |
+
+### A card's last message
+
+| State                          | What shows                                |
+| ------------------------------ | ----------------------------------------- |
+| Working on a duty              | "Working on <duty name>", accent          |
+| Has a conversation             | Its last message, plain text, two lines   |
+| No conversation, has a tagline | Nothing (the tagline already shows)       |
+| No conversation, no tagline    | "No conversations yet", muted             |
+| Last turn failed               | "Couldn't finish: <reason>", warning tone |
+
+### A card's footer
+
+| State                 | What shows                |
+| --------------------- | ------------------------- |
+| A scheduled duty      | "N duties · next <when>"  |
+| Only triggered duties | "N duties · on a trigger" |
+| No duties             | "No duties"               |
+| Paused                | "N duties · paused"       |
+| An unread report      | The accent dot, trailing  |
+
+## Rules
+
+Status: confirmed by @douwe in conversation
+
+- [Mac] [iPad] [Windows/Linux] [Web] Given teammates, when the list shows, then it sits on the window canvas with cards on `surface`, and no grouped-list background shows behind it. no coverage: story to add, `teammates/list`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a last message with Markdown or an `argus://` link, when its card shows, then the preview is plain text with the link's text only. The host strips it once, so every client gets the same text. no coverage: test to add for the host's thread title
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a teammate running a duty, when the list shows, then its card says which duty and shows the Working chip. no coverage: story to add, `teammates/list`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given several teammates, when the list shows, then cards are ordered working first, then by last activity, newest first. no coverage: test to add
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given nothing is working, unread or scheduled, when the list shows, then the Now strip is hidden. no coverage: story to add, `teammates/list/quiet`
+
+## Interactions
+
+Status: confirmed by @douwe in conversation
+
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a card, when the user clicks or taps it, then the teammate's conversation opens. no coverage: story to add
+- [Mac] [iPad] [Windows/Linux] [Web] Given a card, when the user right-clicks it, then the menu offers Open Conversation, Profile, Duties, Memory, and Pause or Resume. no coverage: menus aren't rendered by the gallery
+- [iPhone] [Android] Given a card, when the user long-presses it, then the same menu shows. no coverage: menus aren't rendered by the gallery
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an automation row, when the user opens it, then its Overview opens; Show All opens Background automations. no coverage: story to add
+
+## Platform notes
+
+Status: confirmed by @douwe in conversation
+
+- **Windows/Linux:** follows the Mac (grid, hover, right-click), not Android, though it shares Android's screens today.
+- **iPhone, Android:** one column of cards at full width, the Now strip as a horizontally scrolling row of chips. The grid makes no sense under 600pt.
+
+## Conformance
+
+Status: confirmed by @douwe in conversation
+
+| Platform      | Status  | Notes                                                      |
+| ------------- | ------- | ---------------------------------------------------------- |
+| Mac           | Missing | Today a grey inset chat list with raw Markdown previews.   |
+| iPhone        | Missing | Chat-list rows, raw Markdown previews.                     |
+| iPad          | Missing | As the iPhone.                                             |
+| Windows/Linux | Missing | Shares Android's screen in a phone-style stack.            |
+| Android       | Missing | Chat-list rows, raw Markdown previews.                     |
+| Web           | Missing | Inbox-style rows without the `@handle` or the working dot. |
+
+## Open questions
+
+- Should a card show the teammate's projects (as project icons) in its footer? Owner: @douwe
+
+## Implementations
+
+- Mac: `clients/apple/ArgusDesktop/Teammates/TeammatesScreen.swift`
+- iPhone/iPad: `clients/apple/ArgusRemote/Screens/Teammates/TeammatesView.swift`
+- Windows/Linux and Android: `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/teammates/TeammatesScreen.kt`
+- Web: `clients/argus-web/src/ui/teammates/TeammatesScreen.tsx`
+- Host (preview text): `packages/host/src/services/teammate/threads.ts`, `packages/client-core/src/automations/reportPreview.ts`

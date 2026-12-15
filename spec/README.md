@@ -99,6 +99,8 @@ Most of the app predates these specs. Close that gap continuously:
 - [Transcript time](composites/transcript-time.md) — day dividers and when each message was sent, in every transcript
 - [Pull request detail](composites/pull-request-detail.md) — one pull request: merge box, description, timeline, sidebar and its actions
 - [GitHub Actions](composites/github-actions.md) — a project's workflow runs, their jobs, logs and artifacts, and rerunning, cancelling or starting one
+- [Teammates list](composites/teammates-list.md) — the team page: a card per teammate with what it's doing, last said and runs next, then background automations
+- [Automation detail](composites/automation-detail.md) — one automation's Overview (what it does, whether it's working, its runs) and its five settings pages
 - [Following in signal triggers](composites/signal-following.md) — threads, channels, PRs and Linear issues or projects a signal trigger follows, kept up to date by its teammate
 
 ### Components
