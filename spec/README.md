@@ -99,6 +99,7 @@ Most of the app predates these specs. Close that gap continuously:
 - [Transcript time](composites/transcript-time.md) — day dividers and when each message was sent, in every transcript
 - [Pull request detail](composites/pull-request-detail.md) — one pull request: merge box, description, timeline, sidebar and its actions
 - [GitHub Actions](composites/github-actions.md) — a project's workflow runs, their jobs, logs and artifacts, and rerunning, cancelling or starting one
+- [Following in signal triggers](composites/signal-following.md) — threads, channels, PRs and Linear issues or projects a signal trigger follows, kept up to date by its teammate
 
 ### Components
 
