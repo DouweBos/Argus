@@ -1,5 +1,19 @@
 # @argus/peacock
 
+## 0.43.0
+
+### Minor Changes
+
+- 40fed7b: In the web client, a signal automation lists what it follows, with Add for a pasted link and Extend or Stop following on each item, picks Following's events by source, and can run once a day at a set time. A teammate's changes to itself show as one line with Undo. <!-- platforms: mac, windows, linux -->
+- e9340b8: An automation can now hand you a command to run yourself, such as deleting a simulator or pruning a package store: its proposal shows the command and a button that copies it. <!-- platforms: mac, ios, android, windows, linux -->
+- 3708a20: The day label pinned to the top of a chat now shows only while you scroll and fades out two seconds after you stop. <!-- platforms: mac, ios, android, windows, linux -->
+- 52cd1f8: The Teammates page shows each teammate as a card with what it is doing, what it last said and when its next duty runs, under a strip of who is working, new reports and the next duty, followed by your background automations. <!-- platforms: mac, ios, android, windows, linux -->
+- 2be6966: In the web app, a GitHub Actions run an agent links or watches shows as a live card with its jobs and progress, and a pull request card lists its pending or failing checks. <!-- platforms: mac, windows, linux -->
+
+### Patch Changes
+
+- a3586e2: In the web app, an Actions run card's expanded jobs fold again with Show fewer. <!-- platforms: mac, windows, linux -->
+
 ## 0.42.0
 
 ### Minor Changes

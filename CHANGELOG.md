@@ -1,5 +1,42 @@
 # argus
 
+## 0.98.0
+
+### Minor Changes
+
+- 2be6966: Agents link the GitHub Actions runs they start, watch or report on, and a bare run URL in an agent's reply becomes a link to the run.
+- 2be6966: A GitHub Actions run an agent links or watches shows as a live card in the chat, with its jobs and progress, and a pull request card lists its checks while they run or fail.
+- ae19a67: An automation's Overview now says in one sentence what it does, shows whether it's working with a strip of its recent runs, and lists each run with what triggered it and how it ended. Its settings are grouped into five pages, and Save only appears when something changed.
+- 8ab9879: Update the bundled conductor CLI to v0.36.0.
+- 2be6966: A GitHub Actions run an agent links or watches shows as a live card in the chat, with its jobs and progress, and a pull request card lists its checks while they run or fail.
+- 40fed7b: The teammate gallery has a Feedback Watcher, which follows feedback on what you ship and summarises it once a day, with fixes in the Inbox.
+- 40fed7b: A signal automation's trigger shows what it follows, with Add, Extend and Stop following, the new Slack, GitHub and Linear events, and a once-a-day run at a set time. A teammate's changes to itself show as one line with Undo in its conversation.
+- 40fed7b: A signal trigger's settings now list what it follows, with Add, Extend and Stop following, offer the events from followed Slack threads, pull requests and Linear items, and can run once a day at a set time. A teammate's changes to itself show as one line in its conversation, with Undo.
+- 40fed7b: In the web client, a signal automation lists what it follows, with Add for a pasted link and Extend or Stop following on each item, picks Following's events by source, and can run once a day at a set time. A teammate's changes to itself show as one line with Undo.
+- 53076c4: Asking Argus in Slack to keep an eye on a thread, pull request or Linear issue now passes the request to the teammate already following related items, which follows it and confirms in the thread. When it can't tell which teammate, you pick one from a message only you see.
+- 2be6966: A GitHub Actions run an agent links or watches now shows as a live card in the chat, with its jobs, progress and time, and opens in the session's Actions screen. A pull request card lists its checks live while they're pending or failing.
+- 2be6966: A GitHub Actions run an agent links or watches now shows as a live card in the chat, with its jobs, progress and time, and opens in the session's Actions view. A pull request card lists its checks live while they're pending or failing.
+- e9340b8: An automation can now hand you a command to run yourself, such as deleting a simulator or pruning a package store: its proposal shows the command and a button that copies it.
+- 1ac6fad: An unsent message now follows you between devices: start it on the Mac, add photos from your phone, and send it from either. Sending clears it everywhere.
+- 40fed7b: Signal triggers can follow a Slack thread or channel, a pull request, or a Linear issue or project, and run on new replies, comments and issues there. They can also run once a day at a set time, and a run started by something they follow keeps its work inside Argus.
+- 40fed7b: Teammates follow the threads, pull requests and issues you send them, and edit their own duties and soul when you ask, each change with Undo. Requests from anyone else wait for your yes.
+- 52cd1f8: The Teammates page shows each teammate as a card with what it is doing, what it last said and when its next duty runs, under a strip of who is working, new reports and the next duty, followed by your background automations.
+- 2be6966: In the web app, a GitHub Actions run an agent links or watches shows as a live card with its jobs and progress, and a pull request card lists its pending or failing checks.
+
+### Patch Changes
+
+- a3586e2: Expanded job and check rows on an Actions run or pull request card fold back with Show fewer, tapping a pull request card with running or failing checks opens its Checks tab, and a pairing that can't read Actions shows only the link.
+- a3586e2: In the web app, an Actions run card's expanded jobs fold again with Show fewer.
+- a3586e2: Expanded job and check rows on an Actions run or pull request card fold back with Show fewer, and tapping a pull request card with running or failing checks opens its Checks tab.
+- a1d4db8: Opening the assistant no longer crashes when its chat has images, and tapping an image there opens it full screen.
+- a3586e2: Actions run cards stay in sight under a folded turn and show only the link when this device can't read Actions. A pull request card with pending or failing checks opens scrolled to its checks, and a run link opens in this chat's session.
+- a3586e2: Actions run cards stop refreshing while their window is minimised or hidden, stay in sight under a folded turn, and show only the link for a device that can't read Actions. A pull request card with pending or failing checks opens on its Checks tab.
+- abd9dbf: A pull request an agent names as `repo#123`, without its owner, now becomes a link with a live card when the repo belongs to one of your projects.
+- 3708a20: The day label pinned to the top of a chat now shows only while you scroll and fades out two seconds after you stop.
+- 52cd1f8: Teammate previews show plain text instead of raw Markdown, and teammates at work list first.
+- a3586e2: In the web app, an Actions run card that hits GitHub's rate limit says so and keeps retrying instead of loading forever, and a device whose access can't read Actions shows just the link.
+- a3586e2: In the web app, a pull request's tab is part of its link, so Back returns to the previous tab, and a pull request card with pending or failing checks opens on the Checks tab.
+
 ## 0.97.0
 
 ### Minor Changes
