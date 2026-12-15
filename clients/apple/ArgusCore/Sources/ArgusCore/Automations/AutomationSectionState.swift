@@ -10,10 +10,7 @@ extension AutomationSection {
       draft.name != saved.name || draft.description != saved.description || draft.playbook != saved.playbook
         || draft.extraInstructions != saved.extraInstructions
     case .schedule:
-      draft.triggerKind != saved.triggerKind || draft.cron != saved.cron || draft.runAt != saved.runAt
-        || draft.timezone != saved.timezone || draft.catchUp != saved.catchUp || draft.signal != saved.signal
-        || draft.webhook != saved.webhook || draft.slackChannel != saved.slackChannel
-        || draft.slackMatch != saved.slackMatch || draft.slackText != saved.slackText
+      draft.triggerKind != saved.triggerKind || Self.triggerFields(draft) != Self.triggerFields(saved)
         || draft.precheckCommand != saved.precheckCommand
         || draft.precheckTimeoutSeconds != saved.precheckTimeoutSeconds
         || draft.continueConversation != saved.continueConversation
@@ -25,6 +22,23 @@ extension AutomationSection {
         || draft.reportSlackChannel != saved.reportSlackChannel
     case .memory:
       false
+    }
+  }
+
+  /// True when any page has unsaved changes: what Save Changes appears for.
+  public static func anyChanged(draft: RemoteAutomationDetail, saved: RemoteAutomationDetail) -> Bool {
+    allCases.contains { $0.changed(draft: draft, saved: saved) }
+  }
+
+  /// Only what the chosen trigger saves, so picking another kind and back leaves Schedule unchanged.
+  private static func triggerFields(_ d: RemoteAutomationDetail) -> [AnyHashable?] {
+    switch d.triggerKind {
+    case .schedule: [d.cron, d.timezone, d.catchUp]
+    case .once: [d.runAt, d.timezone, d.catchUp]
+    case .signal: [d.signal]
+    case .webhook: [d.webhook?.fire, d.webhook?.maxRunsPerHour]
+    case .slack: [d.slackChannel, d.slackMatch, d.slackText]
+    case .manual: []
     }
   }
 

@@ -20,7 +20,7 @@ struct AutomationSectionView: View {
 
   private var changed: Bool {
     guard let draft, let saved else { return false }
-    return draft != saved
+    return AutomationSection.anyChanged(draft: draft, saved: saved)
   }
 
   private var invalid: Bool {

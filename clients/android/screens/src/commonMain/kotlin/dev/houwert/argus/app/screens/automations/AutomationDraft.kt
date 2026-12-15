@@ -38,7 +38,7 @@ class AutomationDraft {
     if (untouched) draft = detail
   }
 
-  val hasChanges: Boolean get() = draft != null && draft != saved
+  val hasChanges: Boolean get() = AutomationSection.entries.any(::changed)
 
   fun changed(section: AutomationSection): Boolean = AutomationSections.changed(section, saved, draft)
 

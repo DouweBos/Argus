@@ -1,6 +1,7 @@
 package dev.houwert.argus.core.automations
 
 import dev.houwert.argus.core.routing.AutomationSection
+import dev.houwert.argus.kit.protocol.generated.RemoteAutomationTriggerKind
 import dev.houwert.argus.kit.protocol.generated.SlackChannelRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,6 +41,13 @@ class AutomationSectionsTest {
     assertTrue(AutomationSections.invalid(AutomationSection.Instructions, draft))
     assertFalse(AutomationSections.invalid(AutomationSection.Scope, draft))
     assertTrue(AutomationSections.invalid(AutomationSection.Schedule, draft.copy(cron = "nope")))
+  }
+
+  @Test
+  fun pickingAnotherTriggerAndBackLeavesScheduleUnchanged() {
+    val tried = detail.copy(triggerKind = RemoteAutomationTriggerKind.once, runAt = "2026-12-15T19:00")
+    assertTrue(AutomationSections.changed(AutomationSection.Schedule, detail, tried))
+    assertFalse(AutomationSections.changed(AutomationSection.Schedule, detail, tried.copy(triggerKind = detail.triggerKind)))
   }
 
   @Test

@@ -28,6 +28,22 @@ const SAVED: RemoteAutomationDetail = {
 };
 
 describe("automation pages", () => {
+  it("leaves Schedule unchanged after picking another trigger and back", () => {
+    const tried = {
+      ...SAVED,
+      trigger_kind: "once" as const,
+      run_at: "2026-12-15T19:00",
+    };
+    expect(automationPageChanged("schedule", tried, SAVED)).toBe(true);
+    expect(
+      automationPageChanged(
+        "schedule",
+        { ...tried, trigger_kind: "schedule" },
+        SAVED,
+      ),
+    ).toBe(false);
+  });
+
   it("summarises each page", () => {
     expect(automationPageSummary("instructions", SAVED)).toBe("Triage issues");
     expect(automationPageSummary("schedule", SAVED)).toBe("09:00 weekdays");

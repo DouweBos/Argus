@@ -13,6 +13,15 @@ struct AutomationSectionStateTests {
     #expect(changed == [.scope])
   }
 
+  @Test func pickingAnotherTriggerAndBackLeavesScheduleUnchanged() {
+    var draft = Self.saved
+    draft.triggerKind = .once
+    draft.runAt = "2026-12-15T19:00"
+    #expect(AutomationSection.anyChanged(draft: draft, saved: Self.saved))
+    draft.triggerKind = Self.saved.triggerKind
+    #expect(!AutomationSection.anyChanged(draft: draft, saved: Self.saved))
+  }
+
   @Test func precheckBelongsToSchedule() {
     var draft = Self.saved
     draft.precheckCommand = "true"

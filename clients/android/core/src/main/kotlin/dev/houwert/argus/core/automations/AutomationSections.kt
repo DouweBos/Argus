@@ -49,13 +49,21 @@ object AutomationSections {
 
   private fun fields(section: AutomationSection, d: RemoteAutomationDetail): List<Any?> = when (section) {
     AutomationSection.Instructions -> listOf(d.name, d.description, d.playbook, d.extraInstructions)
-    AutomationSection.Schedule -> listOf(
-      d.triggerKind, d.slackChannel, d.slackMatch, d.slackText, d.cron, d.runAt, d.timezone, d.catchUp, d.signal, d.webhook,
-      d.precheckCommand, d.precheckTimeoutSeconds, d.continueConversation,
-    )
+    AutomationSection.Schedule -> listOf(d.triggerKind, d.precheckCommand, d.precheckTimeoutSeconds, d.continueConversation) +
+      triggerFields(d)
     AutomationSection.Scope -> listOf(d.repoRoots, d.sourceIds)
     AutomationSection.Behaviour -> listOf(d.autonomy, d.guardrails, d.model, d.runner, d.claudeAccountId, d.reportSlackChannel)
     AutomationSection.Memory -> emptyList()
+  }
+
+  /** Only what the chosen trigger saves, so picking another kind and back leaves the page unchanged. */
+  private fun triggerFields(d: RemoteAutomationDetail): List<Any?> = when (d.triggerKind) {
+    RemoteAutomationTriggerKind.schedule -> listOf(d.cron, d.timezone, d.catchUp)
+    RemoteAutomationTriggerKind.once -> listOf(d.runAt, d.timezone, d.catchUp)
+    RemoteAutomationTriggerKind.signal -> listOf(d.signal)
+    RemoteAutomationTriggerKind.webhook -> listOf(d.webhook?.fire, d.webhook?.maxRunsPerHour)
+    RemoteAutomationTriggerKind.slack -> listOf(d.slackChannel, d.slackMatch, d.slackText)
+    else -> emptyList()
   }
 
   fun trigger(detail: RemoteAutomationDetail): String = when (detail.triggerKind) {

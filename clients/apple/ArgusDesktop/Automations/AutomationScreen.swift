@@ -146,7 +146,7 @@ private struct AutomationDetail: View {
       }
       .clickable()
       .help("Duplicate, move to a teammate or delete")
-      if let saved, saved != draft {
+      if let saved, AutomationSection.anyChanged(draft: draft, saved: saved) {
         Button(saving ? "Saving" : "Save Changes") { save() }
           .buttonStyle(.borderedProminent)
           .keyboardShortcut("s", modifiers: .command)
