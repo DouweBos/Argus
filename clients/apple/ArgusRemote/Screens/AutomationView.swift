@@ -1,9 +1,9 @@
 import ArgusUI
 import SwiftUI
 
-/// One automation at a glance: what it is and whether it's on, its track
-/// record, a row per settings page, and every time it has run. Each row opens
-/// a page that edits just that part.
+/// An automation's Overview: what it does and whether it's working — the
+/// header sentence, its status, the run strip, track record, memory and runs —
+/// then its settings pages as rows at the bottom.
 ///
 /// Running, editing and moving it need control: firing one starts an agent on
 /// the computer. Without the grant those are absent rather than disabled.
@@ -17,26 +17,28 @@ struct AutomationView: View {
   let automationId: String
   let label: String
 
+  @State private var drafts = AutomationDrafts.shared
+  @State private var opened = false
   @State private var duplicating = false
   @State private var moving = false
   @State private var confirmingDelete = false
+  @State private var showingDismissals = false
 
-  private var automation: RemoteAutomation? {
-    store.automations.first { $0.id == automationId }
-  }
-
+  private var automation: RemoteAutomation? { store.automations.first { $0.id == automationId } }
   private var detail: RemoteAutomationDetail? { store.detailById[automationId] }
+  private var runs: [RemoteAutomationRun] { store.runs(for: automationId) }
+  private var teammate: ArgusProtocol.Teammate? { automation?.teammateId.flatMap(teammates.teammate) }
 
   var body: some View {
     Group {
       if let automation {
-        SettingsPage {
-          if let error = store.error { Banner(text: error, tone: .danger) }
-          header(automation)
-          teammate(automation)
-          settings(automation)
-          trackRecord
-          runs(automation)
+        SettingsPage { overview(automation) }
+      } else if store.loaded {
+        EmptyState(icon: Icon.automations, title: "Automation not found") {
+          Button("Back to Teammates") {
+            router.show(.teammates)
+            router.popToRoot()
+          }
         }
       } else {
         Loading(label: "Reading the automation")
@@ -45,15 +47,19 @@ struct AutomationView: View {
     .navigationTitle(automation?.name ?? label)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      if host.hasControl, let automation {
-        ToolbarItem(placement: .topBarTrailing) { moreMenu(automation) }
-      }
+      if host.hasControl, let automation { toolbar(automation) }
     }
     .alert("Delete this automation?", isPresented: $confirmingDelete) {
       Button("Cancel", role: .cancel) {}
       Button("Delete", role: .destructive) { delete() }
     } message: {
       Text("Its past runs and reports stay on the computer.")
+    }
+    .sheet(isPresented: $showingDismissals) { dismissalsSheet }
+    .onAppear {
+      // A fresh visit starts from what's saved; coming back from a page keeps its edits.
+      if !opened { drafts.discard(automationId) }
+      opened = true
     }
     .liveRefresh(enabled: host.connection == .ready) {
       await store.refresh()
@@ -62,92 +68,66 @@ struct AutomationView: View {
       await store.loadCalibrationOverGateway(automationId: automationId)
     }
     .task {
+      if automation?.teammateId != nil, !teammates.loaded { await teammates.refresh() }
       await store.loadSources()
       await store.loadRunners()
     }
   }
 
-  // MARK: Header
+  @ViewBuilder
+  private func overview(_ automation: RemoteAutomation) -> some View {
+    if let error = store.error { Banner(text: error, tone: .danger) }
+    AutomationOverviewHeader(
+      automation: automation, teammate: teammate, sentence: detail.map { sentence($0, tense: .present) },
+      open: { openPage($0, from: .sentenceLink) })
+    AutomationStatusLineView(
+      line: AutomationStatusLine(automation: automation, detail: detail, runs: runs),
+      act: statusActionIfAllowed)
+    if !store.loaded || detail == nil {
+      Loading(label: "Reading its runs")
+    } else if runs.isEmpty, let detail {
+      AutomationFirstRunCard(
+        detail: detail, sentence: sentence(detail, tense: .firstRun),
+        running: store.triggering.contains(automationId),
+        runNow: firstRunIfAllowed,
+        open: { openPage($0, from: .sentenceLink) })
+    } else {
+      history(automation)
+    }
+    settings(automation)
+  }
 
-  private func header(_ automation: RemoteAutomation) -> some View {
-    SettingsGroup {
-      VStack(alignment: .leading, spacing: 6) {
-        Text(automation.name)
-          .font(.scaled(size: 20, weight: .semibold))
-          .foregroundStyle(theme.text)
-        if !automation.description.isEmpty {
-          Text(automation.description)
-            .font(.scaled(size: 14))
-            .foregroundStyle(theme.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
+  /// The strip, track record and memory when they have something, then every run.
+  @ViewBuilder
+  private func history(_ automation: RemoteAutomation) -> some View {
+    AutomationRunStrip(runs: runs) { id in
+      Telemetry.capture(.automationOverviewUsed(action: .stripRun, page: nil))
+      router.push(.run(id: id, label: automation.name))
+    }
+    if let funnel = TrackRecordFunnel(store.calibrationById[automationId]) {
+      SettingsGroup("Track Record") {
+        TrackRecordFunnelView(funnel) {
+          Telemetry.capture(.automationOverviewUsed(action: .showAll, page: nil))
+          showingDismissals = true
         }
       }
-      .padding(.vertical, 4)
-      enabledRow(automation)
-      if host.hasControl { runRow }
     }
-  }
-
-  @ViewBuilder
-  private func enabledRow(_ automation: RemoteAutomation) -> some View {
-    let next = automation.enabled ? Labels.until(automation.nextRunAt).map { "Next run \($0)" } : nil
-    if host.hasControl {
-      // The one dial worth flipping without opening a page.
-      SettingsToggleRow(
-        "Enabled", description: next ?? (automation.enabled ? nil : "Paused: it only runs when started by hand."),
-        isOn: Binding(
-          get: { automation.enabled },
-          set: { enabled in Task { await store.setEnabled(id: automationId, enabled: enabled) } }))
-    } else {
-      SettingsRow("Status", description: next) {
-        Badge(label: automation.enabled ? "Enabled" : "Paused", tone: automation.enabled ? .success : .muted)
+    if let memories = store.memoriesById[automationId], !memories.isEmpty {
+      AutomationMemoryPreview(memories: memories) {
+        Telemetry.capture(.automationOverviewUsed(action: .showAll, page: nil))
+        router.push(.automationSection(id: automationId, section: .memory))
       }
     }
+    AutomationRunsSection(runs: runs, label: automation.name)
   }
 
-  @ViewBuilder
-  private var runRow: some View {
-    if let active = store.runs(for: automationId).first(where: \.isActive) {
-      PhoneActionRow("Cancel Run", systemImage: Icon.stop, destructive: true) {
-        Task { await store.cancelRun(id: active.id) }
-      }
-    } else {
-      let triggering = store.triggering.contains(automationId)
-      PhoneActionRow(triggering ? "Starting" : "Run Now", systemImage: Icon.play) {
-        Task { await store.runNow(automationId: automationId) }
-      }
-      .disabled(triggering || host.connection != .ready)
-    }
-  }
-
-  /// A duty links to its teammate.
-  @ViewBuilder
-  private func teammate(_ automation: RemoteAutomation) -> some View {
-    if let teammateId = automation.teammateId {
-      let mate = teammates.teammate(teammateId)
-      SettingsGroup {
-        NavigationLink(value: Route.teammate(id: teammateId, page: .duties)) {
-          SettingsLinkRow(mate?.name ?? "A teammate", value: "Duty") {
-            if let mate {
-              TeammateAvatar(teammate: mate, size: 24)
-            } else {
-              SettingsRowIcon(Icon.person)
-            }
-          }
-        }
-        .buttonStyle(.settingsRow)
-        .settingsRowFlush()
-      }
-      .task { if mate == nil { await teammates.refresh() } }
-    }
-  }
-
-  /// How often its proposals were kept versus dismissed: whether to trust it with more autonomy.
-  @ViewBuilder
-  private var trackRecord: some View {
-    if let record = store.calibrationById[automationId], record.sample > 0 {
-      SettingsGroup("Track record") { CalibrationStats(record) }
-    }
+  private func sentence(_ detail: RemoteAutomationDetail, tense: AutomationSentence.Tense) -> AutomationSentence {
+    AutomationSentence(
+      detail, tense: tense,
+      projectName: { root in
+        host.projects.first { $0.repoRoot == root }?.name ?? URL(fileURLWithPath: root).lastPathComponent
+      },
+      sourceLabel: { id in store.sources.first { $0.id == id }?.label ?? id })
   }
 
   // MARK: Settings
@@ -155,95 +135,85 @@ struct AutomationView: View {
   @ViewBuilder
   private func settings(_ automation: RemoteAutomation) -> some View {
     if let detail {
-      let context = PhoneAutomationSection.Context(
-        automation: automation, projects: host.projects, sources: store.sources, runners: store.runners,
+      AutomationSettingsRows(
+        automation: automation, saved: detail, draft: drafts.byId[automationId] ?? detail,
         memoryCount: store.memoriesById[automationId]?.count)
-      let sections = AutomationSection.allCases.filter {
-        PhoneAutomationSection.applies($0, detail, sources: store.sources)
-      }
-      SettingsGroup("Settings") {
-        ForEach(sections, id: \.self) { section in
-          NavigationLink(value: Route.automationSection(id: automationId, section: section)) {
-            SettingsLinkRow(
-              PhoneAutomationSection.title(section), systemImage: PhoneAutomationSection.symbol(section),
-              value: PhoneAutomationSection.summary(section, detail, context))
-          }
-          .buttonStyle(.settingsRow)
-          .settingsRowFlush()
-        }
-      }
-    } else {
-      SettingsGroup("Settings") { Loading(label: "Reading its settings") }
-    }
-  }
-
-  // MARK: Runs
-
-  @ViewBuilder
-  private func runs(_ automation: RemoteAutomation) -> some View {
-    let items = store.runs(for: automationId)
-    SettingsGroup(items.isEmpty ? "Runs" : "Runs (\(items.count))") {
-      if items.isEmpty {
-        PhoneEmptyRow(
-          "Never run",
-          message: host.hasControl
-            ? "Press Run Now to see what it does." : "This device can watch automations but not start them.")
-      }
-      ForEach(items) { run in
-        NavigationLink(value: Route.run(id: run.id, label: automation.name)) {
-          HStack(spacing: 8) {
-            RunRow(run: run)
-            Image(systemName: "chevron.right")
-              .font(.scaled(size: 12, weight: .semibold))
-              .foregroundStyle(theme.textMuted)
-          }
-          .padding(SettingsLayout.rowPadding)
-          .contentShape(.rect)
-        }
-        .buttonStyle(.settingsRow)
-        .settingsRowFlush()
-      }
     }
   }
 
   // MARK: Actions
 
-  private func moreMenu(_ automation: RemoteAutomation) -> some View {
-    Menu {
-      Button {
-        duplicate()
-      } label: {
-        Label("Duplicate", systemImage: Icon.copy)
-      }
-      .disabled(duplicating || host.connection != .ready)
-      // A standalone automation becomes a teammate's duty; its memories move with it.
-      if automation.teammateId == nil {
-        Menu {
-          Button {
-            move(into: nil)
-          } label: {
-            Label("New Teammate", systemImage: Icon.plus)
-          }
-          Section("Teammates") {
-            ForEach(teammates.summaries) { summary in
-              Button(summary.teammate.name) { move(into: summary.teammate.id) }
-            }
-          }
-        } label: {
-          Label("Move to Teammate", systemImage: Icon.person)
-        }
-        .disabled(moving || host.connection != .ready)
-      }
-      Divider()
-      Button(role: .destructive) {
-        confirmingDelete = true
-      } label: {
-        Label("Delete", systemImage: Icon.trash)
-      }
-    } label: {
-      Label("More", systemImage: Icon.ellipsis)
+  private func openPage(_ section: AutomationSection, from action: TelemetryEvent.AutomationOverviewAction) {
+    Telemetry.capture(.automationOverviewUsed(action: action, page: section))
+    router.push(.automationSection(id: automationId, section: section))
+  }
+
+  private var statusActionIfAllowed: ((AutomationStatusLine.Action) -> Void)? {
+    guard host.hasControl else { return nil }
+    return { statusAction($0) }
+  }
+
+  private var firstRunIfAllowed: (() -> Void)? {
+    guard host.hasControl else { return nil }
+    return { runNow(.firstRun) }
+  }
+
+  private func statusAction(_ action: AutomationStatusLine.Action) {
+    Telemetry.capture(.automationOverviewUsed(action: .statusAction, page: nil))
+    switch action {
+    case .open(let runId), .openRun(let runId):
+      router.push(.run(id: runId, label: automation?.name ?? label))
+    case .turnOn:
+      Task { await store.setEnabled(id: automationId, enabled: true) }
     }
-    .task { if !teammates.loaded { await teammates.refresh() } }
+  }
+
+  private func runNow(_ action: TelemetryEvent.AutomationOverviewAction? = nil) {
+    if let action { Telemetry.capture(.automationOverviewUsed(action: action, page: nil)) }
+    Task { await store.runNow(automationId: automationId) }
+  }
+
+  @ToolbarContentBuilder
+  private func toolbar(_ automation: RemoteAutomation) -> some ToolbarContent {
+    ToolbarItem(placement: .topBarTrailing) {
+      Toggle(
+        "Enabled",
+        isOn: Binding(
+          get: { automation.enabled },
+          set: { enabled in Task { await store.setEnabled(id: automationId, enabled: enabled) } })
+      )
+      .labelsHidden()
+      .toggleStyle(.argusSwitch)
+      .accessibilityLabel(automation.enabled ? "On" : "Paused")
+    }
+    ToolbarItem(placement: .topBarTrailing) {
+      Button {
+        runNow()
+      } label: {
+        Label("Run Now", systemImage: Icon.play)
+      }
+      .disabled(store.triggering.contains(automationId) || host.connection != .ready)
+    }
+    ToolbarItem(placement: .topBarTrailing) {
+      AutomationMoreMenu(
+        automation: automation, teammate: teammate, busy: duplicating || moving,
+        duplicate: duplicate, move: move(into:), delete: { confirmingDelete = true })
+    }
+  }
+
+  private var dismissalsSheet: some View {
+    NavigationStack {
+      SettingsPage {
+        if let record = store.calibrationById[automationId] {
+          SettingsGroup { CalibrationStats(record) }
+        }
+      }
+      .navigationTitle("Track Record")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) { Button("Done") { showingDismissals = false } }
+      }
+    }
   }
 
   /// Nil makes a teammate named after it.

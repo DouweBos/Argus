@@ -7,9 +7,9 @@ struct AutomationProjectsPage: View {
   @Binding var draft: RemoteAutomationDetail
 
   var body: some View {
-    SettingsPage {
+    VStack(alignment: .leading, spacing: 26) {
       PhoneScopeGroup(
-        footer: "Repos its runs may read. New issues and pull requests are only watched here.",
+        "Projects", footer: "Repos its runs may read. New issues and pull requests are only watched here.",
         noun: "Projects", items: ScopeItems.projects(host.projects, picked: draft.repoRoots),
         selection: $draft.repoRoots, editable: host.hasControl,
         emptyMessage: "Add the projects its runs should work in.")
@@ -24,9 +24,9 @@ struct AutomationSourcesPage: View {
   @Binding var draft: RemoteAutomationDetail
 
   var body: some View {
-    SettingsPage {
+    VStack(alignment: .leading, spacing: 26) {
       PhoneScopeGroup(
-        footer: "Signals each run reads when it starts.",
+        "Signal Sources", footer: "Signals each run reads when it starts.",
         noun: "Sources", items: ScopeItems.sources(store.sources, picked: draft.sourceIds),
         selection: $draft.sourceIds, editable: host.hasControl,
         emptyMessage: "Add a source to hand its runs issues and alerts.")
@@ -39,7 +39,7 @@ struct AutomationAutonomyPage: View {
   @Binding var draft: RemoteAutomationDetail
 
   var body: some View {
-    SettingsPage {
+    VStack(alignment: .leading, spacing: 26) {
       AutonomyRungsGroup(
         selection: $draft.autonomy,
         footer: "A ceiling: the computer takes the lowest of this, its own default and the project's cap.")

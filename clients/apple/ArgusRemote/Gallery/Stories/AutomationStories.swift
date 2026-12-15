@@ -18,24 +18,34 @@
         GalleryStory("automations/detail/monitor", fixtures: fixtures, setup: monitorSessions) {
           AutomationView(automationId: GalleryFixtures.triageId, label: "Triage new GitHub issues")
         },
+        GalleryStory(
+          "automations/detail/never-run",
+          fixtures: fixtures.merging(GalleryFixtures.automations(detailId: GalleryFixtures.neverRunId)) { _, new in new },
+          setup: loadSessions
+        ) {
+          AutomationView(automationId: GalleryFixtures.neverRunId, label: "Review requested pull requests")
+        },
+        GalleryStory("automations/detail/settings", screen: false, chrome: false, fixtures: fixtures) {
+          SettingsRowsStory()
+        },
+        GalleryStory("automations/detail/not-found", fixtures: fixtures) {
+          AutomationView(automationId: "gone", label: "Automation")
+        },
         GalleryStory("automations/editor", fixtures: fixtures) { AutomationEditorView(automationId: nil) },
-        section("general", .general),
-        section("trigger", .trigger),
-        section("trigger/signal", .trigger, detailId: GalleryFixtures.redCiId),
-        section("trigger/webhook", .trigger, detailId: GalleryFixtures.deployHookId),
-        section("playbook", .playbook),
-        section("projects", .projects),
-        GalleryStory("automations/settings/projects/add", fixtures: fixtures, setup: loadProjects) {
+        section("instructions", .instructions),
+        section("schedule", .schedule),
+        section("schedule/signal", .schedule, detailId: GalleryFixtures.redCiId),
+        section("schedule/webhook", .schedule, detailId: GalleryFixtures.deployHookId),
+        section("scope", .scope),
+        GalleryStory("automations/projects/add", fixtures: fixtures, setup: loadProjects) {
           AddProjectsStory(picked: GalleryFixtures.triageRoots)
         },
-        section("sources", .sources),
-        section("autonomy", .autonomy),
-        section("model", .model),
-        section("start", .start),
+        section("behaviour", .behaviour),
         section("memory", .memory),
-        GalleryStory("automations/settings/monitor", fixtures: fixtures, setup: monitor) {
-          AutomationSectionView(automationId: GalleryFixtures.triageId, section: .trigger)
+        GalleryStory("automations/schedule/monitor", fixtures: fixtures, setup: monitor) {
+          AutomationSectionView(automationId: GalleryFixtures.triageId, section: .schedule)
         },
+        GalleryStory("automations/run-history-row", screen: false, chrome: false, fixtures: fixtures) { RunRowsStory() },
         GalleryStory("automations/run", fixtures: fixtures, setup: loadSessions) {
           RunView(runId: "r-deps-1", label: "Weekly dependency digest")
         },
@@ -103,7 +113,7 @@
       _ id: String, _ section: AutomationSection, detailId: String = GalleryFixtures.triageId
     ) -> GalleryStory {
       let fixtures = GalleryFixtures.teammates().merging(GalleryFixtures.automations(detailId: detailId)) { _, new in new }
-      return GalleryStory("automations/settings/\(id)", fixtures: fixtures, setup: loadProjects) {
+      return GalleryStory("automations/\(id)", fixtures: fixtures, setup: loadProjects) {
         AutomationSectionView(automationId: detailId, section: section)
       }
     }
@@ -132,6 +142,59 @@
     @MainActor
     private static func loadSessions(_ stage: GalleryStage) async {
       for project in stage.host.projects { await stage.host.loadSessions(repoRoot: project.repoRoot) }
+    }
+  }
+
+  /// A run of each outcome as the Overview lists them: running with Cancel, a pill for the issue it was for.
+  struct RunRowsStory: View {
+    @Environment(AutomationsStore.self) private var store
+
+    var body: some View {
+      VStack {
+        AutomationRunsSection(runs: Self.pick(store.runs), label: "Triage new GitHub issues")
+      }
+      .padding(16)
+      .task { await store.refresh() }
+    }
+
+    /// One of each status, and the run fired by a pull request or issue.
+    static func pick(_ runs: [RemoteAutomationRun]) -> [RemoteAutomationRun] {
+      var seen = Set<RemoteAutomationRunStatus>()
+      var picked = runs.filter { seen.insert($0.status).inserted }
+      if let item = runs.first(where: { $0.triggerItem != nil }), !picked.contains(where: { $0.id == item.id }) {
+        picked.append(item)
+      }
+      return picked
+    }
+  }
+
+  /// The Overview's Settings rows with unsaved edits: Scope changed, Instructions left without a playbook.
+  struct SettingsRowsStory: View {
+    @Environment(AutomationsStore.self) private var store
+
+    var body: some View {
+      VStack {
+        if let automation = store.automations.first(where: { $0.id == GalleryFixtures.triageId }),
+          let saved = store.detailById[GalleryFixtures.triageId]
+        {
+          AutomationSettingsRows(
+            automation: automation, saved: saved, draft: Self.edited(saved),
+            memoryCount: store.memoriesById[GalleryFixtures.triageId]?.count)
+        }
+      }
+      .padding(16)
+      .task {
+        await store.refresh()
+        await store.loadDetail(id: GalleryFixtures.triageId)
+        await store.loadMemories(automationId: GalleryFixtures.triageId)
+      }
+    }
+
+    static func edited(_ saved: RemoteAutomationDetail) -> RemoteAutomationDetail {
+      var draft = saved
+      draft.playbook = ""
+      draft.repoRoots = Array(saved.repoRoots.prefix(1))
+      return draft
     }
   }
 
