@@ -19,6 +19,8 @@ struct RootView: View {
   @State private var proposals: ProposalsStore?
   @State private var pullRequests: PullRequestsStore?
   @State private var imageViewer = ImageViewerState()
+  /// The assistant sheet's own, so a tapped image opens over the sheet, not behind it.
+  @State private var assistantImageViewer = ImageViewerState()
   @State private var sidebar = SidebarFit.State(shown: true, autoHidden: false)
   @State private var splitWidth: CGFloat = 0
 
@@ -95,8 +97,11 @@ struct RootView: View {
     .sheet(isPresented: $askingConsent) { TelemetryConsentSheet() }
     .sheet(isPresented: $router.assistantShown) {
       PhoneAssistantSheet { affordance in Telemetry.capture(.composerInput(affordance)) }
+        .overlay { ImageViewerOverlay { Telemetry.capture(.imageViewerUsed(action: $0)) } }
         .projectIcons(from: app.host)
         .environment(app.host)
+        .environment(assistantImageViewer)
+        .environment(\.autoExpandImageReads, app.autoExpandImageReads)
         .environment(\.openEntityLink, openEntityLink)
         .environment(\.theme, theme)
     }
