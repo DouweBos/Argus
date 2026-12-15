@@ -110,6 +110,22 @@ export interface PullRequestRef {
   repo: string;
   /** `/guide`: the Guide tab, the one tab with a route of its own. */
   guide?: boolean;
+  /** `?tab=`: the Commits, Checks or Files tab; absent is the Overview. */
+  tab?: PullRequestTab;
+}
+
+/** A pull request screen's tabs besides the Overview and the Guide. */
+export type PullRequestTab = "checks" | "commits" | "files";
+
+const PULL_REQUEST_TABS: readonly PullRequestTab[] = [
+  "checks",
+  "commits",
+  "files",
+];
+
+/** `?tab=`'s value, when it names a tab. */
+export function pullRequestTab(raw: string | null): PullRequestTab | null {
+  return PULL_REQUEST_TABS.find((t) => t === raw) ?? null;
 }
 
 export interface ParsedRoute extends DesignRouteFields {
@@ -225,7 +241,12 @@ export function parseRoute(url: string): ParsedRoute {
   const search = queryAt === -1 ? "" : url.slice(queryAt + 1);
   const params = new URLSearchParams(search);
   const hostId = params.get("host");
-  const route = parsePathname(pathname);
+  const parsed = parsePathname(pathname);
+  const tab = pullRequestTab(params.get("tab"));
+  const route =
+    parsed.pr && !parsed.pr.guide && tab
+      ? { ...parsed, pr: { ...parsed.pr, tab } }
+      : parsed;
 
   return {
     ...route,
@@ -681,5 +702,9 @@ export function pullRequestPath(pr: PullRequestRef): string {
   const owner = pr.owner.split("/").map(encodeURIComponent).join("/");
   const base = `/pull-requests/${owner}/${encodeURIComponent(pr.repo)}/${pr.number}`;
 
-  return pr.guide ? `${base}/guide` : base;
+  if (pr.guide) {
+    return `${base}/guide`;
+  }
+
+  return pr.tab ? `${base}?tab=${pr.tab}` : base;
 }

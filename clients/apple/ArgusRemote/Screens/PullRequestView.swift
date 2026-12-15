@@ -13,6 +13,8 @@ struct PullRequestView: View {
   let repo: String
   let number: Int
   let label: String
+  /// `?tab=checks`: opens scrolled to the checks.
+  var tab: PullRequestTab? = nil
   /// The gallery opens the description's editor.
   var startsEditing = false
 
@@ -57,6 +59,12 @@ struct PullRequestView: View {
         }
       }
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+      .task(id: detail == nil) {
+        guard tab == .checks, detail?.checks.isEmpty == false else { return }
+        // Once the sections have laid out.
+        try? await Task.sleep(for: .milliseconds(150))
+        proxy.scrollTo(Self.checksAnchor, anchor: .top)
+      }
     }
     .navigationTitle(PullRequestLabels.windowTitle(repo: repo, number: number, url: detail?.url))
     .navigationBarTitleDisplayMode(.inline)

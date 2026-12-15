@@ -65,10 +65,18 @@ struct ReferenceCardSlot: View {
   let resolver: ReferenceCardResolver
   @State private var looked = false
 
+  /// A pull request card listing live checks opens on its Checks tab.
+  private var opening: EntityReference {
+    guard case .pullRequest(let repo, let number) = reference.target,
+      HostStore.ciChecksRowsShowing(repo: repo, number: number)
+    else { return reference }
+    return reference.opening(.checks)
+  }
+
   var body: some View {
     Group {
       if let card = resolver.card(reference) {
-        ReferenceCardChrome(reference: reference, open: { resolver.open(reference) }) { card }
+        ReferenceCardChrome(reference: reference, open: { resolver.open(opening) }) { card }
       } else if looked {
         ReferenceGoneRow(reference: reference)
       } else {

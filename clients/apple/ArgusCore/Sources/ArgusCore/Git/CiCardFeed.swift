@@ -15,6 +15,8 @@ public final class CiCardFeed<Card: Sendable> {
   public private(set) var stale = false
   /// Nothing was ever read and the host couldn't say why.
   public private(set) var failed = false
+  /// This device may not read Actions (a scoped grant): no card, and no more reads.
+  public private(set) var denied = false
 
   private let key: String
 
@@ -24,6 +26,7 @@ public final class CiCardFeed<Card: Sendable> {
       self.card = card
       lastRead = cached.read
     }
+    denied = CiCardCache.shared.denied.contains(key)
   }
 
   /// Reads until the card is done or the task is cancelled.
@@ -35,6 +38,7 @@ public final class CiCardFeed<Card: Sendable> {
     interval: Duration = CiCards.refreshInterval, maxBackoff: Duration = CiCards.maxBackoff
   ) async {
     // A finished card read earlier in this launch costs nothing.
+    if denied { return }
     if let card, !isActive(card), !stale { return }
     var wait = interval
     while !Task.isCancelled {
@@ -51,6 +55,11 @@ public final class CiCardFeed<Card: Sendable> {
         return
       } catch {
         if Task.isCancelled { return }
+        if CiCards.hidesCard(after: error) {
+          denied = true
+          CiCardCache.shared.denied.insert(key)
+          return
+        }
         stale = card != nil
         failed = card == nil
         wait = min(wait * 2, maxBackoff)
@@ -76,11 +85,20 @@ public final class CiCardFeed<Card: Sendable> {
 final class CiCardCache {
   static let shared = CiCardCache()
   var entries: [String: (card: any Sendable, read: Date)] = [:]
+  /// Cards this device may not read, so a card scrolled back in doesn't ask again.
+  var denied: Set<String> = []
 }
 
 extension HostStore {
   /// The key a run's card is cached under: one run, one card, however it was linked.
   public static func ciRunCardKey(runId: Int) -> String { "run:\(runId)" }
+
+  /// A pull request card is listing live check rows (some pending or failing), so it opens on Checks.
+  public static func ciChecksRowsShowing(repo: String, number: Int) -> Bool {
+    let key = ciChecksCardKey(repo: repo, number: number, sessionId: nil)
+    guard let card = CiCardCache.shared.entries[key]?.card as? ArgusProtocol.CiChecksCard else { return false }
+    return card.unavailable == nil && CiCards.needsRows(card.rows)
+  }
 
   public static func ciChecksCardKey(repo: String?, number: Int?, sessionId: String?) -> String {
     "checks:\(repo?.lowercased() ?? sessionId ?? "")#\(number.map(String.init) ?? "branch")"

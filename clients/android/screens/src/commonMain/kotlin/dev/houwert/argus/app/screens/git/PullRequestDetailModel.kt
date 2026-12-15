@@ -11,6 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalUriHandler
+import dev.houwert.argus.core.routing.PullRequestRouteTab
 import dev.houwert.argus.core.pullrequests.PullRequestTimelineFilter
 import dev.houwert.argus.core.pullrequests.PullRequestsStore
 import dev.houwert.argus.core.pullrequests.RemoteMergeStrategy
@@ -32,6 +33,14 @@ enum class PullRequestTab(val label: String) {
   Overview("Overview"), Guide("Guide"), Commits("Commits"), Checks("Checks"), Files("Files");
 
   companion object {
+    /** The tab a route's `?tab=` opens on; null for the overview. */
+    fun ofRoute(tab: PullRequestRouteTab?): PullRequestTab? = when (tab) {
+      PullRequestRouteTab.Checks -> Checks
+      PullRequestRouteTab.Commits -> Commits
+      PullRequestRouteTab.Files -> Files
+      null -> null
+    }
+
     /** What a detail shows; [routeGuide] is null when it has no route of its own (a side panel), else the route owns Guide. */
     fun shown(picked: PullRequestTab, routeGuide: Boolean?): PullRequestTab = when {
       routeGuide == null -> picked

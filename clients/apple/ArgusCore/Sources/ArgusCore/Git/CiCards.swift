@@ -127,6 +127,18 @@ public enum CiCards {
     return minutes == 0 ? "\(seconds / 3600)h" : "\(seconds / 3600)h \(minutes)m"
   }
 
+  /// A scoped grant can't read Actions: the link stays a pill, with no card and no retry.
+  public static func hidesCard(after error: Error) -> Bool {
+    if case .gateway(let payload) = error as? Transport.TransportError { return payload.isCapabilityDenied }
+    return (error as? GatewayErrorPayload)?.isCapabilityDenied == true
+  }
+
+  /// Whether a card on screen reads now: not off screen, not in a backgrounded app, and not in a
+  /// minimised or fully covered Mac window. `windowVisible` nil: no window to ask (the gallery's).
+  public static func reads(onScreen: Bool, inBackground: Bool, windowVisible: Bool?) -> Bool {
+    onScreen && !inBackground && windowVisible != false
+  }
+
   /// The run, or one of its jobs, on GitHub.
   public static func githubURL(repo: String, runId: Int, jobId: Int? = nil) -> URL? {
     URL(string: "https://github.com/\(repo)/actions/runs/\(runId)" + (jobId.map { "/job/\($0)" } ?? ""))

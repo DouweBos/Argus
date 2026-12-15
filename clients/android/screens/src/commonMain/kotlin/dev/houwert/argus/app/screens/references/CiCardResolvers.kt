@@ -76,11 +76,13 @@ internal fun rememberCiOpen(): (CiTarget?) -> Unit {
 internal fun ciRun(app: AppStore, ref: EntityReference.CiRun, label: String): ReferenceCardState {
   val store = app.ciCards
   val entry = store.runs.collectAsState().value[ref.runId]
+  val denied = CiCardStore.runKey(ref.runId) in store.denied.collectAsState().value
   val sessionId = ref.sessionId ?: transcriptSessionId()
   val source = LocalCiCardSource.current
-  PollCard(app, CiCards.needsRead(entry) { with(CiCards) { it.isActive } }) {
+  PollCard(app, CiCards.needsRead(entry, denied) { with(CiCards) { it.isActive } }) {
     if (store.runNeedsRead(ref.runId)) store.readRun(ref.repo, ref.runId, sessionId, source)
   }
+  if (denied) return ReferenceCardState.None
   val found = entry ?: return ReferenceCardState.Loading
   val opened = LocalReferenceCardOpened.current
   val go = rememberCiOpen()
@@ -109,10 +111,11 @@ internal fun rememberPullRequestChecks(app: AppStore, repo: String, number: Int,
   val store = app.ciCards
   val key = CiCardStore.checksKey(repo, number, null)
   val entry = store.checks.collectAsState().value[key]
+  val denied = key in store.denied.collectAsState().value
   val sessionId = transcriptSessionId()
   val source = LocalCiCardSource.current
   // Pending by the pull request's own (slower) refresh keeps reading even after a settled read.
-  val needs = (pending || failing) && (pending || CiCards.needsRead(entry) { with(CiCards) { it.isActive } })
+  val needs = !denied && (pending || failing) && (pending || CiCards.needsRead(entry) { with(CiCards) { it.isActive } })
   PollCard(app, needs) { store.readChecks(key, repo, number, sessionId, source) }
   if (!(pending || failing) || entry == null) return null
   val go = rememberCiOpen()
@@ -151,6 +154,7 @@ private fun WatchedChecks(app: AppStore, watched: WatchedCi.Checks, sessionId: S
   val store = app.ciCards
   val key = CiCardStore.checksKey(repo, number, sessionId)
   val entry = store.checks.collectAsState().value[key]
+  if (key in store.denied.collectAsState().value) return
   val connection by app.host.connection.collectAsState()
   // Until it answers, to learn which pull request; its own card reads the checks from then on.
   LaunchedEffect(key, connection == Transport.State.Ready, entry == null) {

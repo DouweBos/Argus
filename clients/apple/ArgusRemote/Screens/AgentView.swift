@@ -51,6 +51,12 @@ struct AgentView: View {
       .artifactSheet(account: host.expectedClaudeAccountId(agentId: agentId)) { Telemetry.capture(.artifactOpened(via: .chat)) }
       .environment(\.messageMenu, messageMenu)
       .environment(\.mcpAppLoader, mcpApps)
+      // A run pill asks the host for the run's session from this chat's, as its card does.
+      .environment(
+        \.openEntityLink,
+        OpenEntityLinkAction { [sessionId] link in
+          NotificationRouter.shared.openAssistantRoute(link.path, via: .chat, sessionId: sessionId)
+        })
       // A stopped agent the host still knows keeps its composer, with Resume above it.
       if host.hasControl, !host.goneAgents.contains(agentId) {
         ChatInputView(agentId: agentId, sessionId: sessionId) { affordance in

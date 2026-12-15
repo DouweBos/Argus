@@ -52,7 +52,10 @@ extension ArgusRoute {
     case ("pull-requests", 4...):
       // A GitLab project can sit in nested groups: `/pull-requests/group/sub/project/12`.
       guard let last = parts.last, let number = Int(last) else { return nil }
-      self = .pullRequest(repo: parts.dropFirst().dropLast().joined(separator: "/"), number: number)
+      // An unknown tab is the Overview.
+      self = .pullRequest(
+        repo: parts.dropFirst().dropLast().joined(separator: "/"), number: number,
+        tab: query["tab"].flatMap(PullRequestTab.init(rawValue:)))
     case ("projects", 2) where parts[1] == "clone": self = .cloneRepository
     case ("skills", 1): self = .skills
     case ("skills", 2) where parts[1] == "install": self = .installSkill(url: query["url"].flatMap(\.nonEmpty))
@@ -129,7 +132,7 @@ extension ArgusRoute {
     case .usageModels: "/usage/models"
     case .compareRun(let groupId): "/compare/\(Self.encode(groupId))"
     case .pullRequests: "/pull-requests"
-    case .pullRequest(let repo, let number): "/pull-requests/\(repo)/\(number)"
+    case .pullRequest(let repo, let number, let tab): "/pull-requests/\(repo)/\(number)" + Self.query([("tab", tab?.rawValue)])
     case .pullRequestGuide(let repo, let number): "/pull-requests/\(repo)/\(number)/guide"
     case .issues(let scope, let issue, let query):
       Self.issuesBase(scope: scope, query: query) + (issue.map { "/\(Self.encode($0))" } ?? "")

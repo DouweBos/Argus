@@ -67,7 +67,14 @@ sealed interface Route {
   @Serializable data class Issue(val ref: String) : Route
   @Serializable data class Design(val url: String, val sessionId: String? = null) : Route
   /** [guide]: opened on its Guide tab (`/pull-requests/…/guide` on the desktop). */
-  @Serializable data class PullRequest(val repo: String, val number: Int, val label: String, val guide: Boolean = false) : Route
+  @Serializable data class PullRequest(
+    val repo: String,
+    val number: Int,
+    val label: String,
+    val guide: Boolean = false,
+    /** The tab it opens on, as the route's `?tab=` says; null is the overview. */
+    val tab: String? = null,
+  ) : Route
   /** A session's or pull request's review guide. */
   @Serializable data class ReviewGuide(val target: ReviewGuideTarget, val label: String) : Route
   /** Background automations: the ones no teammate owns; under the Teammates tab. */

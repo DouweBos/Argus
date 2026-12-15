@@ -70,7 +70,7 @@ public struct EntityReference: Hashable, Sendable, Identifiable {
     case (.session, .session(let id, _)), (.session, .sessionGit(let id, _)), (.session, .sessionCode(let id, _, _)):
       target = .session(id: id)
     case (.proposal, .proposal(let id)): target = .proposal(id: id)
-    case (.pullRequest, .pullRequest(let repo, let number)), (.pullRequest, .pullRequestGuide(let repo, let number)):
+    case (.pullRequest, .pullRequest(let repo, let number, _)), (.pullRequest, .pullRequestGuide(let repo, let number)):
       guard number > 0, repo.split(separator: "/").count >= 2 else { return nil }
       target = .pullRequest(repo: repo, number: number)
     case (.issue, .issues(_, let issue?, _)):
@@ -112,6 +112,12 @@ public struct EntityReference: Hashable, Sendable, Identifiable {
   }
 
   public var id: String { key }
+
+  /// A pull request's reference opening on one of its tabs (`?tab=`); any other reference as it is.
+  public func opening(_ tab: PullRequestTab) -> EntityReference {
+    guard case .pullRequest(let repo, let number) = target else { return self }
+    return EntityReference(target, path: ArgusRoute.pullRequest(repo: repo, number: number, tab: tab).path, label: label)
+  }
 
   /// What its pill opens; the card opens the same.
   public var link: EntityLink {

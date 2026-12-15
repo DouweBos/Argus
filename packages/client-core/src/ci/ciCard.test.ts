@@ -1,6 +1,8 @@
 import type { CiCardRow, CiRun, CiStatus } from "@argus/remote-protocol";
 import { describe, expect, it } from "vitest";
 import {
+  ciCardPhase,
+  ciChecksFold,
   ciProgressLabel,
   ciRowDetail,
   ciRowDuration,
@@ -10,6 +12,7 @@ import {
   ciRunGitHubUrl,
   ciUpdatedLabel,
   formatCiElapsed,
+  isCapabilityDenied,
   isChecksCardActive,
   isRunCardActive,
   shouldReadCiCard,
@@ -223,5 +226,44 @@ describe("ciUpdatedLabel", () => {
     expect(ciUpdatedLabel(T0, T0 + 20_000)).toBe("Updated just now");
     expect(ciUpdatedLabel(T0, T0 + 190_000)).toBe("Updated 3m ago");
     expect(ciUpdatedLabel(T0, T0 + 2 * 3_600_000)).toBe("Updated 2h ago");
+  });
+});
+
+describe("ciCardPhase", () => {
+  it("shows the retry row when rate-limited before any read", () => {
+    expect(ciCardPhase(false, "rate_limited")).toBe("retrying");
+    expect(ciCardPhase(false, null)).toBe("loading");
+    expect(ciCardPhase(false, "error")).toBe("loading");
+  });
+
+  it("turns into the card once a read lands", () => {
+    expect(ciCardPhase(true, "rate_limited")).toBe("card");
+    expect(ciCardPhase(true, null)).toBe("card");
+  });
+
+  it("hides the card for a scoped grant", () => {
+    expect(ciCardPhase(false, "denied")).toBe("hidden");
+    expect(ciCardPhase(true, "denied")).toBe("hidden");
+  });
+});
+
+describe("isCapabilityDenied", () => {
+  it("matches only the gateway's capability_denied code", () => {
+    expect(isCapabilityDenied({ code: "capability_denied" })).toBe(true);
+    expect(isCapabilityDenied({ code: "timeout" })).toBe(false);
+    expect(isCapabilityDenied(new Error("capability_denied"))).toBe(false);
+    expect(isCapabilityDenied(null)).toBe(false);
+  });
+});
+
+describe("ciChecksFold", () => {
+  it("shows failing and pending checks and folds away once all pass", () => {
+    expect(ciChecksFold([row("success"), row("failure")])).toEqual({
+      shown: 1,
+    });
+    expect(ciChecksFold([row("success"), row("queued")])).toEqual({
+      shown: 5,
+    });
+    expect(ciChecksFold([row("success"), row("skipped")])).toBeNull();
   });
 });

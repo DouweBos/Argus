@@ -21,6 +21,11 @@ public struct WorkLog: Equatable, Identifiable, Sendable {
     self.ended = ended
     self.stillRunning = stillRunning
   }
+
+  /// Its shell calls that watch CI, whose cards stay in sight while the log is folded.
+  public var ciWatches: [RemoteToolCall] {
+    messages.flatMap(\.toolCalls).filter { WatchedCi(call: $0) != nil }
+  }
 }
 
 /// A transcript row between the strips above and below the history: a message,

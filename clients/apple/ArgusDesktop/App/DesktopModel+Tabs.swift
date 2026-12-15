@@ -91,7 +91,7 @@ extension DesktopModel {
     case .devices, .device: screen = "Devices"
     case .compareRun(let groupId): screen = CompareGroup(id: groupId, sessions: store.compareSessions(groupId: groupId)).title
     case .pullRequests: screen = "Pull Requests"
-    case .pullRequest(let repo, let number), .pullRequestGuide(let repo, let number): screen = "\(repo)#\(number)"
+    case .pullRequest(let repo, let number, _), .pullRequestGuide(let repo, let number): screen = "\(repo)#\(number)"
     case .issues: screen = "Issues"
     case .design: screen = "Design"
     case .automations, .automation, .automationSection, .quickRun, .describeAutomation, .upcomingRuns: screen = "Background Automations"

@@ -53,6 +53,39 @@ describe("parseRoute", () => {
     );
   });
 
+  it("reads and builds a pull request's tab", () => {
+    expect(parseRoute("/pull-requests/o/r/12?tab=checks").pr).toEqual({
+      owner: "o",
+      repo: "r",
+      number: 12,
+      tab: "checks",
+    });
+    expect(
+      parseRoute("/pull-requests/o/r/12?tab=bogus").pr?.tab,
+    ).toBeUndefined();
+    expect(
+      parseRoute("/pull-requests/o/r/12/guide?tab=files").pr?.tab,
+    ).toBeUndefined();
+    for (const tab of ["checks", "commits", "files"] as const) {
+      expect(
+        routeToPath({
+          view: "pull-request-detail",
+          pr: { owner: "o", repo: "r", number: 12, tab },
+        }),
+      ).toBe(`/pull-requests/o/r/12?tab=${tab}`);
+    }
+    expect(
+      routeToPath({
+        view: "pull-request-detail",
+        pr: { owner: "o", repo: "r", number: 12, tab: "checks" },
+        hostId: "h2",
+      }),
+    ).toBe("/pull-requests/o/r/12?tab=checks&host=h2");
+    expect(routePattern("/pull-requests/o/r/12?tab=checks")).toBe(
+      "/pull-requests/:owner/:repo/:number",
+    );
+  });
+
   it("reads devices, proposals, PRs and automation runs", () => {
     expect(parseRoute("/inbox/proposals/p1").proposalId).toBe("p1");
     expect(parseRoute("/pull-requests/houwert/argus/42").pr).toEqual({

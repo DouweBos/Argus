@@ -4,7 +4,11 @@
  * `docs/routing.md` paths the Mac and the phone use.
  */
 
-import { pullRequestPath } from "@argus/client-core";
+import {
+  pullRequestPath,
+  type PullRequestTab,
+  pullRequestTab,
+} from "@argus/client-core";
 
 export type ShipScreen =
   | { name: "branches"; sessionId: string }
@@ -15,13 +19,14 @@ export type ShipScreen =
   /** `/git/history?commit=`: one commit's diff. */
   | { name: "commit"; sessionId: string; hash: string }
   | { name: "pullRequests" }
-  /** `owner` keeps a GitLab project's groups (`group/sub`); `guide` is `/guide`. */
+  /** `owner` keeps a GitLab project's groups (`group/sub`); `guide` is `/guide`, `tab` is `?tab=`. */
   | {
       name: "pullRequest";
       owner: string;
       repo: string;
       number: number;
       guide?: boolean;
+      tab?: PullRequestTab;
     };
 
 export type ShipScreenName = ShipScreen["name"];
@@ -53,12 +58,15 @@ export function shipScreenFromParts(
     const rest = guide ? parts.slice(1, -1) : parts.slice(1);
     const number = Number(rest[rest.length - 1]);
     if (rest.length >= 3 && Number.isInteger(number) && number > 0) {
+      const tab = guide ? null : pullRequestTab(query.get("tab"));
+
       return {
         name: "pullRequest",
         owner: rest.slice(0, -2).join("/"),
         repo: rest[rest.length - 2],
         number,
         ...(guide ? { guide } : {}),
+        ...(tab ? { tab } : {}),
       };
     }
 

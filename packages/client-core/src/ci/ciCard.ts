@@ -192,3 +192,45 @@ export function ciUpdatedLabel(readAt: number, now: number): string {
     ? `Updated ${min}m ago`
     : `Updated ${Math.floor(min / 60)}h ago`;
 }
+
+/** Why a card's last read failed: a transient error, GitHub's rate limit, or a scoped grant that can't read Actions. */
+export type CiReadFailure = "denied" | "error" | "rate_limited";
+
+/** A scoped grant's refusal: the gateway's `capability_denied`. */
+export function isCapabilityDenied(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: unknown }).code === "capability_denied"
+  );
+}
+
+/**
+ * What a card shows: nothing for a scoped grant (the pill stays), the card
+ * once a read lands, "Can't read this run right now" while rate-limited
+ * before any read, and a placeholder until then.
+ */
+export function ciCardPhase(
+  hasCard: boolean,
+  failure: CiReadFailure | null,
+): "card" | "hidden" | "loading" | "retrying" {
+  if (failure === "denied") {
+    return "hidden";
+  }
+  if (hasCard) {
+    return "card";
+  }
+
+  return failure === "rate_limited" ? "retrying" : "loading";
+}
+
+/** How a pull request's checks fold: failing first, pending with the bar, none once all pass. */
+export function ciChecksFold(rows: readonly CiCardRow[]): CiRowsFold | null {
+  if (rows.some((r) => r.status === "failure")) {
+    return ciRowsFold("failure", rows, "check");
+  }
+
+  return rows.some((r) => isCiActive(r.status))
+    ? ciRowsFold("in_progress", rows, "check")
+    : null;
+}

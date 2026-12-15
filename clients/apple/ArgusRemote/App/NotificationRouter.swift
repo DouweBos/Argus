@@ -112,7 +112,8 @@ final class NotificationRouter: NSObject {
   }
 
   /// A screen the assistant asked for: a route, or `/settings[/:page]`, which only the phone has.
-  func openAssistantRoute(_ path: String, via: TelemetryEvent.LinkSource = .link) {
+  /// `sessionId`: the chat the link was tapped in, which a run link asks the host about.
+  func openAssistantRoute(_ path: String, via: TelemetryEvent.LinkSource = .link, sessionId: String? = nil) {
     guard let router else { return }
     let parts = path.split(separator: "/").map(String.init)
     if parts.first == "settings" {
@@ -123,7 +124,7 @@ final class NotificationRouter: NSObject {
     }
     if let run = EntityLink.actionsRun(path), let app {
       // A run by repository is no route: the host says which session's Actions view has it.
-      Task { openCiRun(await app.host.ciRunTarget(repo: run.repo, sessionId: nil, runId: run.runId), via: via) }
+      Task { openCiRun(await app.host.ciRunTarget(repo: run.repo, sessionId: sessionId, runId: run.runId), via: via) }
       return
     }
     guard let location = ArgusLocation(path: path) else { return }

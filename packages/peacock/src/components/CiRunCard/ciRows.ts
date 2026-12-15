@@ -1,13 +1,16 @@
-/** Which of a card's job rows show: the first `shown` until expanded, the rest counted. */
+/**
+ * Which of a card's job rows show: the first `shown` until expanded, the rest
+ * counted; once expanded, `foldable` when folding would hide any.
+ */
 export function foldCiRows(
   total: number,
   shown: number,
   expanded: boolean,
-): { visible: number; hidden: number } {
+): { visible: number; hidden: number; foldable: boolean } {
+  const capped = Math.min(total, Math.max(0, shown));
   if (expanded) {
-    return { visible: total, hidden: 0 };
+    return { visible: total, hidden: 0, foldable: capped < total };
   }
-  const visible = Math.min(total, Math.max(0, shown));
 
-  return { visible, hidden: total - visible };
+  return { visible: capped, hidden: total - capped, foldable: false };
 }

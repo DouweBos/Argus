@@ -77,6 +77,7 @@
       .environment(model.hosts)
       .environment(model.account)
       .macReferenceCards(model)
+      .environment(\.ciCardsIgnoreWindow, true)
       .themed()
     }
   }

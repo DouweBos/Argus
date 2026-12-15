@@ -8,6 +8,8 @@ import dev.houwert.argus.kit.protocol.generated.CiChecksCard
 import dev.houwert.argus.kit.protocol.generated.CiRun
 import dev.houwert.argus.kit.protocol.generated.CiRunCard
 import dev.houwert.argus.kit.protocol.generated.CiStatus
+import dev.houwert.argus.kit.net.TransportException
+import dev.houwert.argus.kit.protocol.GatewayErrorPayload
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -147,5 +149,31 @@ class CiCardsTest {
     assertNull(CiCards.target(null, null, 91))
     assertEquals(CiTarget.Web("https://example.com/2"), CiCards.target(row(2, CiStatus.success, job = false), "s1", "acme/web"))
     assertEquals(CiTarget.Route("/sessions/s1/git/actions?run=91&job=3"), CiCards.target(row(3, CiStatus.failure), "s1", "acme/web"))
+  }
+
+  @Test
+  fun expandedRowsFoldBackWithShowFewer() {
+    assertFalse(CiCards.showsFewer(7, folded = false, expanded = false))
+    assertTrue(CiCards.showsFewer(7, folded = false, expanded = true))
+    assertFalse(CiCards.showsFewer(4, folded = false, expanded = true))
+    assertTrue(CiCards.showsFewer(4, folded = true, expanded = true))
+    assertFalse(CiCards.showsFewer(4, folded = true, expanded = false))
+  }
+
+  @Test
+  fun aScopedGrantHidesTheCardAndNeverReadsAgain() {
+    assertTrue(CiCards.isDenied(TransportException.Gateway(GatewayErrorPayload("capability_denied", "no"))))
+    assertTrue(CiCards.isDenied(GatewayErrorPayload("capability_denied", "no")))
+    assertFalse(CiCards.isDenied(TransportException.Gateway(GatewayErrorPayload("internal", "boom"))))
+    assertFalse(CiCards.isDenied(TransportException.TimedOut()))
+    assertFalse(CiCards.needsRead<CiRunCard>(null, denied = true) { it.isActive })
+    assertFalse(CiCards.needsRead(CiCardEntry(card(CiStatus.inProgress), now, stale = true), denied = true) { it.isActive })
+  }
+
+  @Test
+  fun rateLimitedBeforeAnyReadShowsAndKeepsRetrying() {
+    val limited = CiCards.merge(null, CiRunCard("acme/web", null, emptyList(), CiCardUnavailable.rateLimited, null), { it.unavailable }, now)!!
+    assertTrue(limited.stale)
+    assertTrue(CiCards.needsRead(limited) { it.isActive })
   }
 }

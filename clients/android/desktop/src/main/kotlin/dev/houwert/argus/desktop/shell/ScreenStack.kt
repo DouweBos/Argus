@@ -99,7 +99,7 @@ fun SharedScreen(route: Route) {
     is Route.FileDiff -> FileDiffScreen(route.sessionId, route.path, route.mode)
     is Route.Commit -> CommitScreen(route.sessionId, route.hash, route.subject)
     Route.PullRequests -> PullRequestsScreen()
-    is Route.PullRequest -> PullRequestScreen(route.repo, route.number, route.label, route.guide)
+    is Route.PullRequest -> PullRequestScreen(route.repo, route.number, route.label, route.guide, route.tab)
     is Route.ReviewGuide -> ReviewGuideScreen(route.target, route.label)
     Route.Notifications -> WarningsScreen()
     Route.Computers -> ComputersScreen()

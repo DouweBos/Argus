@@ -22,33 +22,91 @@ extension EnvironmentValues {
   @Entry var ciCardSource: ArgusProtocol.CiCardSource = .message
 }
 
-/// Reads while the card is on screen and the app is in front: off screen or backgrounded, it stops,
-/// and it reads at once when it's back.
+/// Reads while the card is on screen and the app is in front: off screen, backgrounded, or in a
+/// minimised or covered Mac window, it stops, and it reads at once when it's back.
 private struct CiCardVisibility: ViewModifier {
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.ciCardsIgnoreWindow) private var ignoreWindow
   @State private var visible = false
+  @State private var windowVisible: Bool?
   let follow: @MainActor () async -> Void
+
+  private var reads: Bool {
+    #if os(iOS)
+      CiCards.reads(onScreen: visible, inBackground: scenePhase == .background, windowVisible: nil)
+    #else
+      // A window outside any scene reports `.background`; the window itself says whether it's seen.
+      CiCards.reads(onScreen: visible, inBackground: false, windowVisible: ignoreWindow ? nil : windowVisible)
+    #endif
+  }
 
   func body(content: Content) -> some View {
     content
       .onAppear { visible = true }
       .onDisappear { visible = false }
-      .task(id: visible && inFront) {
-        guard visible, inFront else { return }
+      #if os(macOS)
+        .background(WindowVisibilityProbe { windowVisible = $0 })
+      #endif
+      .task(id: reads) {
+        guard reads else { return }
         await follow()
       }
   }
-
-  /// A backgrounded phone stops reading. On the Mac a closed window takes its cards off screen; a window
-  /// outside any scene (the gallery's) reports `.background`, so the phase isn't asked there.
-  private var inFront: Bool {
-    #if os(iOS)
-      scenePhase != .background
-    #else
-      true
-    #endif
-  }
 }
+
+extension EnvironmentValues {
+  /// The gallery's windows sit below the desktop, so their cards read whatever the window says.
+  @Entry public var ciCardsIgnoreWindow = false
+}
+
+#if os(macOS)
+  /// Reports whether the hosting window can be seen: not minimised and not fully covered; nil without a window.
+  private struct WindowVisibilityProbe: NSViewRepresentable {
+    let onChange: @MainActor (Bool?) -> Void
+
+    func makeNSView(context: Context) -> Probe {
+      let probe = Probe()
+      probe.onChange = onChange
+      return probe
+    }
+
+    func updateNSView(_ view: Probe, context: Context) {
+      view.onChange = onChange
+    }
+
+    final class Probe: NSView {
+      var onChange: (@MainActor (Bool?) -> Void)?
+      private var observers: [NSObjectProtocol] = []
+
+      override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+        if let window {
+          let names = [
+            NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification,
+            NSWindow.didDeminiaturizeNotification,
+          ]
+          observers = names.map { name in
+            NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+              MainActor.assumeIsolated { self?.report() }
+            }
+          }
+        }
+        report()
+      }
+
+      private func report() {
+        let seen = window.map { !$0.isMiniaturized && $0.occlusionState.contains(.visible) }
+        let onChange = onChange
+        // Not during the view update that moved it.
+        DispatchQueue.main.async { onChange?(seen) }
+      }
+
+      // Leaving the window (also on teardown) removes the observers.
+    }
+  }
+#endif
 
 extension View {
   fileprivate func followingWhileVisible(_ follow: @escaping @MainActor () async -> Void) -> some View {
@@ -100,7 +158,10 @@ public struct CiRunLiveCard: View {
 
   @ViewBuilder
   private var content: some View {
-    if let card = feed.card {
+    if feed.denied {
+      // A scoped grant can't read Actions: the pill alone. A stack keeps the visibility modifier attached.
+      VStack {}
+    } else if let card = feed.card {
       CiRunCardView(
         card: card, runId: runId, label: label, fallbackRepo: repo, staleSince: feed.stale ? feed.lastRead : nil,
         lastRead: feed.lastRead)
@@ -244,17 +305,19 @@ struct CiChecksLiveRows: View {
 
 /// Under a shell call that watches CI (`gh run watch`, `gh pr checks --watch`): the run's card, or the
 /// pull request's card with its live checks, from the moment the call starts.
-struct WatchedCiSlot: View {
+public struct WatchedCiSlot: View {
   @Environment(HostStore.self) private var host
   let agentKey: String
   let call: RemoteToolCall
 
-  private var watched: WatchedCi? {
-    guard call.name == "Bash", let command = call.input["command"]?.stringValue else { return nil }
-    return WatchedCi(command: command)
+  private var watched: WatchedCi? { WatchedCi(call: call) }
+
+  public init(agentKey: String, call: RemoteToolCall) {
+    self.agentKey = agentKey
+    self.call = call
   }
 
-  var body: some View {
+  public var body: some View {
     if let watched {
       let session = host.statusByAgent[agentKey]?.sessionId
       Group {

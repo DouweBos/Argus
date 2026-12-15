@@ -6,6 +6,7 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import {
   CI_CARD_POLL_MS,
+  ciCardPhase,
   ciUpdatedLabel,
   isChecksCardActive,
   isRunCardActive,
@@ -77,6 +78,8 @@ export interface LiveCiCard<C> {
   /** Attach to the card's outermost element, so it reads only while on screen. */
   ref: RefObject<HTMLDivElement | null>;
   card?: C;
+  /** What to draw: nothing for a scoped grant, the retry row while rate-limited before any read. */
+  phase: ReturnType<typeof ciCardPhase>;
   active: boolean;
   /** "Updated 3m ago" while the last read failed. */
   stale?: string;
@@ -95,9 +98,11 @@ function usePolled<C>(
   const pageVisible = usePageVisible();
   const ready = useConnectionStore((s) => s.connection === "ready");
   const card = entry?.card;
-  // Keep trying a card that has never read; stop once it settles.
-  const active = card ? isActive(card) : true;
+  const denied = entry?.failure === "denied";
+  // Keep trying a card that has never read; stop once it settles or is refused.
+  const active = denied ? false : card ? isActive(card) : true;
   const hasCard = !!card;
+  const settled = hasCard || denied;
   const readRef = useRef(read);
   useEffect(() => {
     readRef.current = read;
@@ -106,7 +111,7 @@ function usePolled<C>(
   useEffect(() => {
     if (
       !ready ||
-      !shouldReadCiCard({ read: hasCard, active, onScreen, pageVisible })
+      !shouldReadCiCard({ read: settled, active, onScreen, pageVisible })
     ) {
       return;
     }
@@ -114,14 +119,15 @@ function usePolled<C>(
     const id = setInterval(() => readRef.current(), CI_CARD_POLL_MS);
 
     return () => clearInterval(id);
-  }, [key, ready, hasCard, active, onScreen, pageVisible]);
+  }, [key, ready, settled, active, onScreen, pageVisible]);
 
-  const readAt = entry?.failed ? entry.readAt : undefined;
+  const readAt = entry?.failure ? entry.readAt : undefined;
   const ticking = useNow(hasCard && (active || readAt !== undefined));
 
   return {
     ref,
     card,
+    phase: ciCardPhase(hasCard, entry?.failure ?? null),
     active: hasCard && active,
     stale: readAt === undefined ? undefined : ciUpdatedLabel(readAt, ticking),
     // Elapsed times stop at the last good read until another lands.

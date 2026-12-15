@@ -9,6 +9,7 @@ import type {
   CiChecksCard,
   CiRunCard,
 } from "@argus/remote-protocol";
+import { type CiReadFailure, isCapabilityDenied } from "@argus/client-core";
 import { create } from "zustand";
 import { request } from "../lib/request";
 import { currentTransport } from "./connection";
@@ -17,8 +18,8 @@ export interface CiCardEntry<C> {
   card?: C;
   /** When `card` was read. */
   readAt?: number;
-  /** The last read failed or was rate-limited. */
-  failed: boolean;
+  /** Why the last read failed; null when it landed. */
+  failure: CiReadFailure | null;
 }
 
 export interface RunCardParams {
@@ -68,21 +69,33 @@ function claim(key: string): boolean {
   return true;
 }
 
+type Settled<C> = { card: C } | { failure: CiReadFailure };
+
 /** Rate-limited reads, like errors, keep what came before. */
 function nextEntry<C extends { unavailable: string | null }>(
   prev: CiCardEntry<C> | undefined,
-  card: C | null,
+  read: Settled<C>,
 ): CiCardEntry<C> {
-  return card && card.unavailable !== "rate_limited"
-    ? { card, readAt: Date.now(), failed: false }
-    : { card: prev?.card, readAt: prev?.readAt, failed: true };
+  if ("card" in read && read.card.unavailable !== "rate_limited") {
+    return { card: read.card, readAt: Date.now(), failure: null };
+  }
+
+  return {
+    card: prev?.card,
+    readAt: prev?.readAt,
+    failure: "failure" in read ? read.failure : "rate_limited",
+  };
 }
 
-async function settle<C>(fetch: () => Promise<C>, key: string) {
+async function settle<C>(
+  fetch: () => Promise<C>,
+  key: string,
+): Promise<Settled<C>> {
   try {
-    return await fetch();
-  } catch {
-    return null;
+    return { card: await fetch() };
+  } catch (error) {
+    // A scoped grant can't read Actions: the pill stays, with no card.
+    return { failure: isCapabilityDenied(error) ? "denied" : "error" };
   } finally {
     inFlight.delete(key);
   }
@@ -92,7 +105,7 @@ export const useCiCardsStore = create<CiCardsState>()((set) => {
   async function read<C>(
     key: string,
     fetch: () => Promise<C>,
-    store: (card: C | null) => void,
+    store: (read: Settled<C>) => void,
   ): Promise<void> {
     if (claim(key)) {
       store(await settle(fetch, key));

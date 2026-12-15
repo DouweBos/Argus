@@ -5,7 +5,7 @@
  */
 
 import {
-  type CiRowsFold,
+  ciChecksFold,
   ciProgressLabel,
   ciRowDetail,
   ciRowDuration,
@@ -61,11 +61,23 @@ export function CiRunReference({
   /** The link's own text, for a run the card can't read. */
   label: string;
 }) {
-  const { ref, card, stale, now } = useRunCard(params);
+  const { ref, card, phase, stale, now } = useRunCard(params);
   const run = card?.run;
   const url = ciRunGitHubUrl(card?.repo ?? params.repo, params.runId, run);
 
+  if (phase === "hidden") {
+    return null;
+  }
   const body = (() => {
+    if (phase === "retrying") {
+      return (
+        <CiUnavailableRow
+          label={label}
+          note="Can't read this run right now"
+          onOpen={url ? () => openCard(url) : undefined}
+        />
+      );
+    }
     if (!card) {
       return <ReferenceCardPlaceholder kind="ciRun" />;
     }
@@ -122,17 +134,6 @@ export function CiRunReference({
   return <div ref={ref}>{body}</div>;
 }
 
-/** How a pull request's checks fold: failing first, pending with the bar, and gone once all pass. */
-function checksFold(rows: readonly CiCardRow[]): CiRowsFold | null {
-  if (rows.some((r) => r.status === "failure")) {
-    return ciRowsFold("failure", rows, "check");
-  }
-
-  return rows.some((r) => isCiActive(r.status))
-    ? ciRowsFold("in_progress", rows, "check")
-    : null;
-}
-
 /** A pull request's live checks, inside its reference card. */
 export function PullRequestChecks({
   params,
@@ -141,7 +142,7 @@ export function PullRequestChecks({
 }) {
   const { ref, card, now } = useChecksCard(params);
   const rows = card?.rows ?? [];
-  const fold = checksFold(rows);
+  const fold = ciChecksFold(rows);
 
   return (
     <div ref={ref}>

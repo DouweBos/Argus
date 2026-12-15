@@ -2,10 +2,12 @@
 
 import {
   checksSummary,
+  ciChecksFold,
   formatCost,
   formatRunDuration,
   formatTimestamp,
   issueCardData,
+  pullRequestPath,
   reviewDecisionLabel,
 } from "@argus/client-core";
 import type { LinearIssue } from "@argus/remote-protocol";
@@ -19,7 +21,11 @@ import {
   RunStatusBadge,
 } from "@argus/peacock";
 import { useAutomationsStore } from "../../stores/automations";
-import type { ChecksCardParams } from "../../stores/ciCards";
+import {
+  type ChecksCardParams,
+  checksCardKey,
+  useCiCardsStore,
+} from "../../stores/ciCards";
 import { loadIssue, useIssuesStore } from "../../stores/issues";
 import { PullRequestChecks } from "./CiReferenceCards";
 import { pullRequestKey, usePullRequestsStore } from "../../stores/pullRequests";
@@ -52,6 +58,18 @@ export function usePullRequest(repo: string, number: number) {
   return { key, detail, listed };
 }
 
+/** `/pull-requests/:owner/:repo/:number?tab=checks`; a nested owner keeps its groups. */
+function pullRequestChecksPath(slug: string, number: number): string {
+  const parts = slug.split("/");
+
+  return pullRequestPath({
+    owner: parts.slice(0, -1).join("/"),
+    repo: parts[parts.length - 1] ?? "",
+    number,
+    tab: "checks",
+  });
+}
+
 function prState(pr: {
   isDraft: boolean;
   merged: boolean;
@@ -80,6 +98,15 @@ export function PullRequestReference({
     reference.number,
   );
   const tried = useLoadOnce(!detail, key, loadPullRequest);
+  const messageChecks: ChecksCardParams = {
+    repo: reference.repo,
+    number: reference.number,
+    sessionId: null,
+    source: "message",
+  };
+  const checksRows = useCiCardsStore(
+    (s) => s.checks[checksCardKey(watched ?? messageChecks)]?.card?.rows,
+  );
 
   if (!detail && !listed) {
     return tried ? (
@@ -96,15 +123,10 @@ export function PullRequestReference({
   const checks = detail ? checksSummary(detail.checks) : null;
   const review = reviewDecisionLabel(listed?.review_decision);
   const liveChecks =
-    watched ??
-    (checks && checks.tone !== "success"
-      ? {
-          repo: reference.repo,
-          number: reference.number,
-          sessionId: null,
-          source: "message" as const,
-        }
-      : null);
+    watched ?? (checks && checks.tone !== "success" ? messageChecks : null);
+  // With its check rows showing, the card opens straight onto the Checks tab.
+  const checksShowing =
+    !!liveChecks && !!checksRows && ciChecksFold(checksRows) !== null;
 
   return (
     <ReferencePullRequestCard
@@ -113,7 +135,13 @@ export function PullRequestReference({
       review={review}
       state={state}
       title={detail?.title ?? listed?.title ?? label}
-      onOpen={() => openReference(reference)}
+      onOpen={() =>
+        openReference(
+          checksShowing
+            ? { ...reference, path: pullRequestChecksPath(reference.repo, reference.number) }
+            : reference,
+        )
+      }
     >
       {liveChecks && <PullRequestChecks params={liveChecks} />}
     </ReferencePullRequestCard>

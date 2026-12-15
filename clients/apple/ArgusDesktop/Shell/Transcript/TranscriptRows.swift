@@ -263,6 +263,11 @@ struct TranscriptWorkLog: View, Equatable {
         ForEach(log.messages) { message in
           TranscriptMessageRow(agentKey: agentKey, message: message, tip: true)
         }
+      } else {
+        // A watched run stays in sight while its turn is folded, as on the phone.
+        ForEach(log.ciWatches, id: \.id) { call in
+          WatchedCiSlot(agentKey: agentKey, call: call)
+        }
       }
       Rectangle().fill(theme.borderSubtle).frame(height: 1)
     }

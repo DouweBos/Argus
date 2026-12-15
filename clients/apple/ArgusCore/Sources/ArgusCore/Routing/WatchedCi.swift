@@ -60,5 +60,11 @@ public enum WatchedCi: Hashable, Sendable {
     }
   }
 
+  /// A shell tool call's command, when it watches CI.
+  public init?(call: RemoteToolCall) {
+    guard call.name == "Bash", let command = call.input["command"]?.stringValue else { return nil }
+    self.init(command: command)
+  }
+
   private static func isNumber(_ word: String) -> Bool { word.wholeMatch(of: /[0-9]+/) != nil }
 }

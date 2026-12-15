@@ -63,14 +63,14 @@ class CiCardActions(
  * can't read its run is one compact row. [label] is the link's text, for those rows.
  */
 @Composable
-fun CiRunCardView(entry: CiCardEntry<CiRunCard>, label: String, actions: CiCardActions, modifier: Modifier = Modifier) {
+fun CiRunCardView(entry: CiCardEntry<CiRunCard>, label: String, actions: CiCardActions, modifier: Modifier = Modifier, initiallyExpanded: Boolean = false) {
   val card = entry.card
   val run = card.run
   val unavailable = card.unavailable.takeIf { it != CiCardUnavailable.rateLimited || run == null }
   if (run == null || unavailable != null) return UnavailableRow(unavailable, label, run?.status, actions.openOnGitHub, modifier)
   val now = rememberTick(card.isActive && !entry.stale, entry.readAt)
   val rows = remember(card) { CiCards.rows(card) }
-  var expanded by rememberSaveable(run.id) { mutableStateOf(false) }
+  var expanded by rememberSaveable(run.id) { mutableStateOf(initiallyExpanded) }
   val folded = CiCards.folds(run) && rows.isNotEmpty()
   Card(modifier, onClick = actions.open) {
     Header(CiStatusIconFor(run.status), "${run.workflowName} #${run.number.toInt()}", CiCards.elapsed(run, now), entry)
@@ -82,20 +82,20 @@ fun CiRunCardView(entry: CiCardEntry<CiRunCard>, label: String, actions: CiCardA
     when {
       run.status == CiStatus.queued && rows.isEmpty() -> Note("Waiting for a runner")
       folded && !expanded -> ToggleRow(CiCards.foldedLabel(run, rows.size), expanded = false) { expanded = true }
-      else -> CiCardRows(rows, now, expanded, "job", actions.openRow) { expanded = it }
+      else -> CiCardRows(rows, now, expanded, "job", actions.openRow, folded) { expanded = it }
     }
   }
 }
 
 /** The pull request card's live checks: the same rows and bar as a run's jobs, under its own line. */
 @Composable
-fun CiCheckRowsView(entry: CiCardEntry<CiChecksCard>, openRow: (CiCardRow) -> Unit) {
+fun CiCheckRowsView(entry: CiCardEntry<CiChecksCard>, initiallyExpanded: Boolean = false, openRow: (CiCardRow) -> Unit) {
   val card = entry.card
   if (card.unavailable != null && card.unavailable != CiCardUnavailable.rateLimited) return
   // All passing: the pull request's own line already says "Checks passed".
   if (card.rows.none { it.status.isActive || it.status == CiStatus.failure }) return
   val now = rememberTick(card.isActive && !entry.stale, entry.readAt)
-  var expanded by rememberSaveable(card.repo, card.number) { mutableStateOf(false) }
+  var expanded by rememberSaveable(card.repo, card.number) { mutableStateOf(initiallyExpanded) }
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     if (card.isActive || entry.stale) {
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -157,12 +157,14 @@ private fun CiCardRows(
   expanded: Boolean,
   noun: String,
   openRow: (CiCardRow) -> Unit,
+  folded: Boolean = false,
   setExpanded: (Boolean) -> Unit,
 ) {
   val (shown, hidden) = CiCards.shown(rows, expanded)
   Column {
     for (row in shown) JobRow(row, now) { openRow(row) }
     if (hidden > 0) ToggleRow(CiCards.moreLabel(hidden, noun), expanded = false) { setExpanded(true) }
+    if (CiCards.showsFewer(rows.size, folded, expanded)) ToggleRow("Show fewer", expanded = true) { setExpanded(false) }
   }
 }
 
@@ -188,7 +190,7 @@ private fun JobRow(row: CiCardRow, now: Instant, onClick: () -> Unit) {
   }
 }
 
-/** "N more jobs" or "7 jobs passed": expands the rows in place, never opens the run. */
+/** "N more jobs", "7 jobs passed" or "Show fewer": expands or folds the rows in place, never opens the run. */
 @Composable
 private fun ToggleRow(label: String, expanded: Boolean, onClick: () -> Unit) {
   val theme = ArgusTheme.colors
@@ -198,7 +200,7 @@ private fun ToggleRow(label: String, expanded: Boolean, onClick: () -> Unit) {
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Text(label, color = theme.accent, style = argusFont(12))
-    Icon(if (expanded) Icons.chevronDown else Icons.chevronRight, null, Modifier.size(12.dp), tint = theme.accent)
+    Icon(if (expanded) Icons.chevronUp else Icons.chevronRight, null, Modifier.size(12.dp), tint = theme.accent)
   }
 }
 

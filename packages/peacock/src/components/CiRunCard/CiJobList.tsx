@@ -2,6 +2,7 @@ import { type KeyboardEvent, type MouseEvent, useState } from "react";
 import {
   CheckIcon,
   ChevronDownIcon,
+  ChevronUpIcon,
   ClockIcon,
   CloseIcon,
   MinusIcon,
@@ -161,6 +162,8 @@ export interface CiJobListProps {
   noun?: "check" | "job";
   /** Said when there are no rows yet: "Waiting for a runner". */
   emptyNote?: string;
+  /** Starts with every row showing and "Show fewer". */
+  defaultExpanded?: boolean;
 }
 
 /** A run's job rows, or a pull request's checks: capped, with the rest expanding in place. */
@@ -170,15 +173,20 @@ export function CiJobList({
   summary,
   noun = "job",
   emptyNote,
+  defaultExpanded = false,
 }: CiJobListProps) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   if (rows.length === 0) {
     return emptyNote ? <div className={styles.note}>{emptyNote}</div> : null;
   }
-  const { visible, hidden } = foldCiRows(rows.length, shown, expanded);
-  const expand = (e: MouseEvent) => {
+  const { visible, hidden, foldable } = foldCiRows(
+    rows.length,
+    shown,
+    expanded,
+  );
+  const toggle = (e: MouseEvent) => {
     stop(e);
-    setExpanded(true);
+    setExpanded(!expanded);
   };
 
   return (
@@ -190,13 +198,24 @@ export function CiJobList({
         <button
           className={styles.more}
           type="button"
-          onClick={expand}
+          onClick={toggle}
           onKeyDown={stop}
         >
           {visible === 0 && summary
             ? summary
             : `${hidden} more ${noun}${hidden === 1 ? "" : "s"}`}
           <ChevronDownIcon size={10} />
+        </button>
+      )}
+      {foldable && (
+        <button
+          className={styles.more}
+          type="button"
+          onClick={toggle}
+          onKeyDown={stop}
+        >
+          Show fewer
+          <ChevronUpIcon size={10} />
         </button>
       )}
     </div>

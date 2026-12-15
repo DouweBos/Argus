@@ -132,7 +132,7 @@ extension MainWindow {
         } else if model.route == .pullRequests {
           PullRequestsScreen()
         } else if let (repo, number, guide) = model.route.pullRequestDetail {
-          PullRequestDetailScreen(repo: repo, number: number, showsGuide: guide)
+          PullRequestDetailScreen(repo: repo, number: number, showsGuide: guide, routeTab: model.route.pullRequestTab)
             .id("\(repo)#\(number)")
         } else if RouteScreen.handles(model.route) {
           RouteScreen(route: model.route)

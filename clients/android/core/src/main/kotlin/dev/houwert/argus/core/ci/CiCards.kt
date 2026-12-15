@@ -8,6 +8,8 @@ import dev.houwert.argus.kit.protocol.generated.CiChecksCard
 import dev.houwert.argus.kit.protocol.generated.CiRun
 import dev.houwert.argus.kit.protocol.generated.CiRunCard
 import dev.houwert.argus.kit.protocol.generated.CiStatus
+import dev.houwert.argus.kit.net.TransportException
+import dev.houwert.argus.kit.protocol.GatewayErrorPayload
 import java.time.Duration
 import java.time.Instant
 
@@ -33,8 +35,18 @@ object CiCards {
    * Whether a card on screen reads (again): never read, its last read failed, or still going. A
    * finished card read once stays put, so a transcript reopened later costs one read per run.
    */
-  fun <T> needsRead(entry: CiCardEntry<T>?, active: (T) -> Boolean): Boolean =
-    entry == null || entry.stale || active(entry.card)
+  fun <T> needsRead(entry: CiCardEntry<T>?, denied: Boolean = false, active: (T) -> Boolean): Boolean =
+    !denied && (entry == null || entry.stale || active(entry.card))
+
+  /** A scoped grant can't read Actions: the card shows nothing, only the pill, and never asks again. */
+  fun isDenied(error: Throwable): Boolean = when (error) {
+    is TransportException.Gateway -> error.payload.isCapabilityDenied
+    is GatewayErrorPayload -> error.isCapabilityDenied
+    else -> false
+  }
+
+  /** An expanded list ("N more jobs", or a folded run's "7 jobs passed") ends in "Show fewer", which folds it back. */
+  fun showsFewer(rows: Int, folded: Boolean, expanded: Boolean, cap: Int = ROW_CAP): Boolean = expanded && (folded || rows > cap)
 
   /**
    * A read's result over the last one: a rate-limited answer or a failed read ([card] null) keeps

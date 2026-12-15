@@ -39,6 +39,8 @@ export interface CiRunCardProps {
   summary?: string;
   /** "Waiting for a runner" while GitHub lists no jobs yet. */
   emptyNote?: string;
+  /** Starts with every job showing and "Show fewer". */
+  defaultExpanded?: boolean;
   onOpen: () => void;
 }
 
@@ -55,6 +57,7 @@ export function CiRunCard({
   shown,
   summary,
   emptyNote,
+  defaultExpanded,
   onOpen,
 }: CiRunCardProps) {
   return (
@@ -87,6 +90,7 @@ export function CiRunCard({
         <CiProgress label={progress.label} statuses={progress.statuses} />
       )}
       <CiJobList
+        defaultExpanded={defaultExpanded}
         emptyNote={emptyNote}
         rows={rows}
         shown={shown}

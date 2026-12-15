@@ -34,6 +34,11 @@ struct WorkLogRow: View {
         ForEach(log.messages) { message in
           TranscriptMessageView(agentKey: agentKey, message: message)
         }
+      } else {
+        // A watched run stays in sight while its turn is folded.
+        ForEach(log.ciWatches, id: \.id) { call in
+          WatchedCiSlot(agentKey: agentKey, call: call)
+        }
       }
       Rectangle().fill(theme.borderSubtle).frame(height: 1)
     }

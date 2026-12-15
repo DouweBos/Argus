@@ -43,7 +43,7 @@ internal fun parseRoute(raw: String): ArgusRoute? {
     "onboarding" -> if (count == 1) ArgusRoute.Onboarding else null
     "usage" -> parseUsage(parts, query)
     "compare" -> if (count == 2) ArgusRoute.CompareRun(parts[1]) else null
-    "pull-requests" -> parsePullRequest(parts)
+    "pull-requests" -> parsePullRequest(parts, query)
     "issues" -> if (count in 1..3) parseIssues(parts, query) else null
     "design" -> {
       val url = query["url"].nonEmpty()
@@ -115,7 +115,7 @@ private fun parseUsage(parts: List<String>, query: Map<String, String>): ArgusRo
   else -> null
 }
 
-private fun parsePullRequest(parts: List<String>): ArgusRoute? {
+private fun parsePullRequest(parts: List<String>, query: Map<String, String>): ArgusRoute? {
   val count = parts.size
   if (count == 1) return ArgusRoute.PullRequests
   // A GitLab project can sit in nested groups: `/pull-requests/group/sub/project/12[/guide]`.
@@ -125,7 +125,7 @@ private fun parsePullRequest(parts: List<String>): ArgusRoute? {
   }
   if (count >= 4) {
     val number = parts.last().toIntOrNull() ?: return null
-    return ArgusRoute.PullRequest(parts.subList(1, count - 1).joinToString("/"), number)
+    return ArgusRoute.PullRequest(parts.subList(1, count - 1).joinToString("/"), number, PullRequestRouteTab.fromRaw(query["tab"]))
   }
   return null
 }
@@ -237,7 +237,7 @@ internal fun routePath(route: ArgusRoute): String {
     ArgusRoute.RunnerRegistry -> "/settings/accounts/registry"
     is ArgusRoute.CompareRun -> "/compare/${e(route.groupId)}"
     ArgusRoute.PullRequests -> "/pull-requests"
-    is ArgusRoute.PullRequest -> "/pull-requests/${route.repo}/${route.number}"
+    is ArgusRoute.PullRequest -> "/pull-requests/${route.repo}/${route.number}" + ArgusRoute.query("tab" to route.tab?.rawValue)
     is ArgusRoute.PullRequestGuide -> "/pull-requests/${route.repo}/${route.number}/guide"
     is ArgusRoute.Issues ->
       issuesBase(route.scope, route.query) + (route.issue?.let { "/${e(it)}" } ?: "") + q("q" to route.query)

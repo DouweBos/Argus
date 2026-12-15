@@ -42,11 +42,18 @@ import dev.houwert.argus.ui.theme.argusFont
 sealed interface ReferenceCardState {
   data object Loading : ReferenceCardState
   data object Gone : ReferenceCardState
+  /** Nothing to draw, not even a row: the pill says it all (a scoped grant that can't read Actions). */
+  data object None : ReferenceCardState
   /**
    * The card's body, handed the reference's opener. [framed] wraps it in a tappable card; a card
    * with its own chrome and actions (a proposal's) draws its own and opens through [content]'s opener.
+   * [openPath] opens somewhere more specific than the link (a pull request's Checks tab).
    */
-  class Loaded(val framed: Boolean = true, val content: @Composable (open: () -> Unit) -> Unit) : ReferenceCardState
+  class Loaded(
+    val framed: Boolean = true,
+    val openPath: String? = null,
+    val content: @Composable (open: () -> Unit) -> Unit,
+  ) : ReferenceCardState
 }
 
 /** Looks a reference's entity up by id; the app provides it from its stores. Handed the link's text too. */
@@ -90,14 +97,16 @@ fun ReferenceCards(references: List<Pair<EntityReference, String>>, modifier: Mo
 private fun ReferenceCard(resolver: ReferenceCardResolver, ref: EntityReference, label: String) {
   val openLink = LocalOpenEntityLink.current
   val opened = LocalReferenceCardOpened.current
+  val state = resolver.resolve(ref, label)
   val open = {
     opened(ref.kind)
-    openLink?.invoke(EntityLink(ref.path, ref.kind))
+    openLink?.invoke(EntityLink((state as? ReferenceCardState.Loaded)?.openPath ?: ref.path, ref.kind))
     Unit
   }
-  when (val state = resolver.resolve(ref, label)) {
+  when (state) {
     ReferenceCardState.Loading -> Placeholder(ReferenceCardText.placeholderHeight(ref))
     ReferenceCardState.Gone -> GoneRow(ref.kind, label)
+    ReferenceCardState.None -> Unit
     is ReferenceCardState.Loaded ->
       if (state.framed) {
         Card(onClick = open) { state.content(open) }

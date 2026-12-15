@@ -17,6 +17,8 @@ struct PullRequestDetailScreen: View {
   var initialTab: PullRequestDetailTab = .overview
   /// On `/pull-requests/…/guide`: the Guide tab is the route's, so back and deep links reach it.
   var showsGuide = false
+  /// `?tab=`: Checks, Commits or Files; nil keeps `initialTab`.
+  var routeTab: PullRequestTab? = nil
   /// The gallery opens the description's editor.
   var editingDescription = false
   @State private var model: PullRequestDetailModel?
@@ -25,8 +27,8 @@ struct PullRequestDetailScreen: View {
     Group {
       if let model {
         PullRequestDetailContent(
-          model: model, embedded: embedded, showsGuide: showsGuide, editingDescription: editingDescription,
-          tab: initialTab)
+          model: model, embedded: embedded, showsGuide: showsGuide, routeTab: routeTab,
+          editingDescription: editingDescription, tab: routeTab.map(PullRequestDetailTab.init) ?? initialTab)
       } else {
         ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -46,6 +48,7 @@ private struct PullRequestDetailContent: View {
   let model: PullRequestDetailModel
   let embedded: Bool
   let showsGuide: Bool
+  let routeTab: PullRequestTab?
   let editingDescription: Bool
   @State var tab: PullRequestDetailTab
   @State private var merging = false
@@ -113,6 +116,10 @@ private struct PullRequestDetailContent: View {
       Text("It can be reopened on \(PullRequestLabels.host(model.detail?.url)). The branch is kept.")
     }
     .liveRefresh(enabled: store.connection == .ready, every: .seconds(60)) { await model.load() }
+    // Back, forward and `?tab=` links move the tab.
+    .onChange(of: routeTab) { _, next in
+      if !showsGuide, !embedded { tab = next.map(PullRequestDetailTab.init) ?? .overview }
+    }
   }
 
   private func tabs(_ detail: ArgusProtocol.PullRequestDetail) -> some View {
@@ -171,11 +178,12 @@ private struct PullRequestDetailContent: View {
   /// A side panel has no route of its own to put the guide on, so there it's a plain tab.
   private func select(_ item: PullRequestDetailTab) {
     tab = item
-    guard !embedded, (item == .guide) != showsGuide else { return }
-    desktop.navigate(
+    guard !embedded else { return }
+    let next: ArgusRoute =
       item == .guide
-        ? .pullRequestGuide(repo: model.repo, number: model.number)
-        : .pullRequest(repo: model.repo, number: model.number))
+      ? .pullRequestGuide(repo: model.repo, number: model.number)
+      : .pullRequest(repo: model.repo, number: model.number, tab: item.routeTab)
+    if next != desktop.route { desktop.navigate(next) }
   }
 
   @ViewBuilder
@@ -196,7 +204,27 @@ private struct PullRequestDetailContent: View {
   }
 }
 
-enum PullRequestDetailTab: Hashable { case overview, guide, commits, checks, files }
+enum PullRequestDetailTab: Hashable {
+  case overview, guide, commits, checks, files
+
+  init(_ tab: PullRequestTab) {
+    switch tab {
+    case .checks: self = .checks
+    case .commits: self = .commits
+    case .files: self = .files
+    }
+  }
+
+  /// The route's `?tab=`; the Overview and the Guide have none.
+  var routeTab: PullRequestTab? {
+    switch self {
+    case .checks: .checks
+    case .commits: .commits
+    case .files: .files
+    case .overview, .guide: nil
+    }
+  }
+}
 
 /// "repo #123" in the window's title, unless it's in a panel; the title itself shows only in the header.
 private struct PullRequestLoadingTitle: ViewModifier {

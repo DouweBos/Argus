@@ -400,6 +400,10 @@ describe("shipping screens", () => {
       { name: "pullRequest", owner: "o", repo: "r", number: 12 },
     ],
     [
+      "/pull-requests/o/r/12?tab=checks",
+      { name: "pullRequest", owner: "o", repo: "r", number: 12, tab: "checks" },
+    ],
+    [
       "/pull-requests/g/sub/p/7/guide",
       { name: "pullRequest", owner: "g/sub", repo: "p", number: 7, guide: true },
     ],

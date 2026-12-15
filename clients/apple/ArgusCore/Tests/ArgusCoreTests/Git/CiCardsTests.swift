@@ -97,6 +97,33 @@ struct CiCardsTests {
     #expect(CiCards.subtitle(Self.run(.queued, attempt: 2)) == "feat/login · pull request · attempt 2")
   }
 
+  @Test func aScopedGrantHidesTheCard() {
+    let denied = GatewayErrorPayload(code: "capability_denied", message: "no")
+    #expect(CiCards.hidesCard(after: Transport.TransportError.gateway(denied)))
+    #expect(CiCards.hidesCard(after: denied))
+    #expect(!CiCards.hidesCard(after: Transport.TransportError.gateway(.init(code: "not_found", message: "no"))))
+    #expect(!CiCards.hidesCard(after: CancellationError()))
+  }
+
+  @Test func readsOnlyWhileSeen() {
+    #expect(CiCards.reads(onScreen: true, inBackground: false, windowVisible: true))
+    #expect(CiCards.reads(onScreen: true, inBackground: false, windowVisible: nil))
+    #expect(!CiCards.reads(onScreen: true, inBackground: false, windowVisible: false))
+    #expect(!CiCards.reads(onScreen: false, inBackground: false, windowVisible: true))
+    #expect(!CiCards.reads(onScreen: true, inBackground: true, windowVisible: true))
+  }
+
+  @Test func foldedTurnKeepsItsCiWatches() throws {
+    func call(_ id: String, _ command: String) throws -> RemoteToolCall {
+      let json = #"{"id":"\#(id)","name":"Bash","input":{"command":"\#(command)"},"result_blocks":[],"status":"done"}"#
+      return try JSONDecoder().decode(RemoteToolCall.self, from: Data(json.utf8))
+    }
+    let message = RemoteMessage(
+      id: "m1", role: .assistant, textBlocks: [],
+      toolCalls: [try call("c1", "gh run watch 91"), try call("c2", "ls"), try call("c3", "gh pr checks --watch")])
+    #expect(WorkLog(id: "w", messages: [message]).ciWatches.map(\.id) == ["c1", "c3"])
+  }
+
   @Test func opensInTheSessionOrOnGitHub() {
     #expect(
       CiRunTarget(sessionId: "s1", repo: "acme/web", runId: 91, jobId: 7).destination
@@ -155,6 +182,20 @@ struct CiCardFeedTests {
     #expect(before.map(\.stale) == [false, false, true, true])
     #expect(feed.card == 2)
     #expect(!feed.stale)
+  }
+
+  @Test func aDeniedReadHidesTheCardAndStops() async {
+    let reads = Reads([.failure(Transport.TransportError.gateway(.init(code: "capability_denied", message: "no")))])
+    let key = "test:\(UUID())"
+    let feed = CiCardFeed<Int>(key: key)
+    await feed.follow(read: { try reads.next() }, isActive: { _ in true }, interval: .milliseconds(1))
+    #expect(feed.denied)
+    #expect(reads.count == 1)
+    // Back on screen: still hidden, no read.
+    let again = CiCardFeed<Int>(key: key)
+    await again.follow(read: { try reads.next() }, isActive: { _ in true }, interval: .milliseconds(1))
+    #expect(again.denied)
+    #expect(reads.count == 1)
   }
 
   @Test func showsACachedCardAtOnce() async {

@@ -42,8 +42,11 @@ sealed interface ArgusRoute {
   ) : ArgusRoute
   /** `/design?url=&session=`: a Figma frame in the design viewer, for [session] when it has one. */
   data class Design(val url: String, val session: String? = null) : ArgusRoute
-  /** `/pull-requests/:owner/:repo/:number`; [repo] is `owner/repo` (or a nested GitLab path). */
-  data class PullRequest(val repo: String, val number: Int) : ArgusRoute
+  /**
+   * `/pull-requests/:owner/:repo/:number[?tab=checks|commits|files]`; [repo] is `owner/repo` (or a
+   * nested GitLab path), [tab] null is the overview.
+   */
+  data class PullRequest(val repo: String, val number: Int, val tab: PullRequestRouteTab? = null) : ArgusRoute
   /** `/pull-requests/:owner/:repo/:number/guide`: the pull request's review guide. */
   data class PullRequestGuide(val repo: String, val number: Int) : ArgusRoute
   /** `/automations`: every automation on this host. */
@@ -319,5 +322,14 @@ class ArgusLocation(val route: ArgusRoute, host: String? = null) {
     }
 
     fun fromDeepLink(url: String): ArgusLocation? = ArgusRoute.pathOfDeepLink(url)?.let(::parse)
+  }
+}
+
+/** A pull request route's `?tab=`, the screen's tab it opens on; the overview has none. */
+enum class PullRequestRouteTab(val rawValue: String) {
+  Checks("checks"), Commits("commits"), Files("files");
+
+  companion object {
+    fun fromRaw(raw: String?): PullRequestRouteTab? = entries.firstOrNull { it.rawValue == raw }
   }
 }

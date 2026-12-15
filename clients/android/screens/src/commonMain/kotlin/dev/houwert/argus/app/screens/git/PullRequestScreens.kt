@@ -1,5 +1,6 @@
 package dev.houwert.argus.app.screens.git
 
+import dev.houwert.argus.core.routing.PullRequestRouteTab
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -131,7 +132,7 @@ private fun PullRequestRow(pr: RemotePullRequest, onOpen: () -> Unit) {
 
 /** One pull request; the title shows in its header, so the bar carries only `repo #number`. */
 @Composable
-fun PullRequestScreen(repo: String, number: Int, label: String, guide: Boolean = false) {
+fun PullRequestScreen(repo: String, number: Int, label: String, guide: Boolean = false, tab: String? = null) {
   val app = LocalAppStore.current
   val router = LocalRouter.current
   // The desktop's window route owns the Guide tab, so back and deep links reach it; the phone's tabs are its own.
@@ -139,7 +140,9 @@ fun PullRequestScreen(repo: String, number: Int, label: String, guide: Boolean =
   val key = "$repo#$number"
   val url = app.pullRequests.detailById.collectAsState().value[key]?.url
   GitScaffold(PullRequestLabels.windowTitle(repo, number, url)) {
-    val initial = remember(key, guide) { if (guide) PullRequestTab.Guide else PullRequestTabHandoff.take(key) ?: PullRequestTab.Overview }
+    val initial = remember(key, guide, tab) {
+      if (guide) PullRequestTab.Guide else PullRequestTab.ofRoute(PullRequestRouteTab.fromRaw(tab)) ?: PullRequestTabHandoff.take(key) ?: PullRequestTab.Overview
+    }
     val model = rememberPullRequestDetailModel(app.pullRequests, app.host, repo, number, initial)
     PullRequestDetailView(
       app.pullRequests, app.host, repo, number, model = model, routeGuide = guide.takeIf { routed },

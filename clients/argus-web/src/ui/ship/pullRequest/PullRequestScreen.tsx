@@ -14,6 +14,7 @@ import {
   parseEntityLink,
   PR_MERGE_STRATEGIES,
   prMergeStrategyLabel,
+  type PullRequestTab,
   pullRequestWindowTitle,
   quoteReply,
 } from "@argus/client-core";
@@ -67,11 +68,14 @@ export function PullRequestScreen({
   repo,
   number,
   guide,
+  tab: routeTab,
 }: {
   owner: string;
   repo: string;
   number: number;
   guide: boolean;
+  /** `?tab=`; null is the Overview. */
+  tab: PullRequestTab | null;
 }) {
   const slug = `${owner}/${repo}`;
   const key = pullRequestKey(slug, number);
@@ -79,21 +83,22 @@ export function PullRequestScreen({
   const hasControl = useConnectionStore((s) => s.hasControl());
   const detail = usePullRequestsStore((s) => s.detailById[key]);
   const error = usePullRequestsStore((s) => s.detailErrorById[key]);
-  const [localTab, setLocalTab] = useState<Exclude<Tab, "guide">>("overview");
-  const tab: Tab = guide ? "guide" : localTab;
+  const tab: Tab = guide ? "guide" : (routeTab ?? "overview");
   const [lastVisit, setLastVisit] = useState<string | null | undefined>();
   const [draft, setDraft] = useState("");
   const pickTab = (next: Tab) => {
     capture("web_pull_request_tab_opened", { tab: next });
-    if (next === "guide") {
-      appNavigate({ name: "pullRequest", owner, repo, number, guide: true });
-
+    if (next === tab) {
       return;
     }
-    setLocalTab(next);
-    if (guide) {
-      appNavigate({ name: "pullRequest", owner, repo, number });
-    }
+    appNavigate({
+      name: "pullRequest",
+      owner,
+      repo,
+      number,
+      ...(next === "guide" ? { guide: true } : {}),
+      ...(next === "guide" || next === "overview" ? {} : { tab: next }),
+    });
   };
   const actions = usePullRequestActions(
     slug,

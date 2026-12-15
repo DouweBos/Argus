@@ -25,17 +25,22 @@ class CiCardStore(private val host: HostStore, private val clock: () -> Instant 
   private val _checks = MutableStateFlow(emptyMap<String, CiCardEntry<CiChecksCard>>())
   val checks: StateFlow<Map<String, CiCardEntry<CiChecksCard>>> = _checks.asStateFlow()
 
-  fun runNeedsRead(runId: Long): Boolean = CiCards.needsRead(_runs.value[runId]) { it.isActive }
+  /** Runs and checks a scoped grant can't read: no card, and no more asking. */
+  private val _denied = MutableStateFlow(emptySet<String>())
+  val denied: StateFlow<Set<String>> = _denied.asStateFlow()
 
-  fun checksNeedRead(key: String): Boolean = CiCards.needsRead(_checks.value[key]) { it.isActive }
+  fun runNeedsRead(runId: Long): Boolean = CiCards.needsRead(_runs.value[runId], runKey(runId) in _denied.value) { it.isActive }
+
+  fun checksNeedRead(key: String): Boolean = CiCards.needsRead(_checks.value[key], key in _denied.value) { it.isActive }
 
   suspend fun readRun(repo: String?, runId: Long, sessionId: String?, source: CiCardSource) {
     val backend = host.backend ?: return
-    if (justRead(_runs.value[runId])) return
+    if (justRead(_runs.value[runId]) || runKey(runId) in _denied.value) return
     val card = try {
       backend.request(Methods.ActionsRunCard, MethodsTypes.ActionsRunCardParams(repo, runId, sessionId, source)).card
     } catch (e: Exception) {
       if (HostStore.isCancellation(e)) throw e
+      if (CiCards.isDenied(e)) _denied.update { it + runKey(runId) }
       null
     }
     _runs.update { map -> CiCards.merge(map[runId], card, { it.unavailable }, clock())?.let { map + (runId to it) } ?: map }
@@ -47,11 +52,12 @@ class CiCardStore(private val host: HostStore, private val clock: () -> Instant 
    */
   suspend fun readChecks(key: String, repo: String?, number: Int?, sessionId: String?, source: CiCardSource) {
     val backend = host.backend ?: return
-    if (justRead(_checks.value[key])) return
+    if (justRead(_checks.value[key]) || key in _denied.value) return
     val card = try {
       backend.request(Methods.ActionsChecksCard, MethodsTypes.ActionsChecksCardParams(repo, number?.toLong(), sessionId, source)).card
     } catch (e: Exception) {
       if (HostStore.isCancellation(e)) throw e
+      if (CiCards.isDenied(e)) _denied.update { it + key }
       null
     }
     _checks.update { map -> CiCards.merge(map[key], card, { it.unavailable }, clock())?.let { map + (key to it) } ?: map }
@@ -63,9 +69,12 @@ class CiCardStore(private val host: HostStore, private val clock: () -> Instant 
   fun clear() {
     _runs.value = emptyMap()
     _checks.value = emptyMap()
+    _denied.value = emptySet()
   }
 
   companion object {
+    fun runKey(runId: Long) = "run:$runId"
+
     /** `acme/web#482`, or the session's branch when the command named no pull request. */
     fun checksKey(repo: String?, number: Int?, sessionId: String?): String =
       if (repo != null && number != null) "${repo.lowercase()}#$number" else "session:$sessionId:${repo.orEmpty()}#${number ?: ""}"

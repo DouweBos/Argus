@@ -159,6 +159,11 @@ export const MoreJobs: Story = {
   },
 };
 
+/** "N more jobs" expanded in place, with "Show fewer" to fold them again. */
+export const MoreJobsExpanded: Story = {
+  args: { ...MoreJobs.args, defaultExpanded: true },
+};
+
 /** The last read failed: the state before it stays, and the time stops. */
 export const Stale: Story = {
   args: {
@@ -183,6 +188,17 @@ export const NotFound: Story = {
       muted
       label="CI run #812"
       note="Can't read this run"
+      onOpen={open}
+    />
+  ),
+};
+
+/** GitHub's rate limit before any read: retried every 10 s, the card once a read lands. */
+export const RateLimited: Story = {
+  render: () => (
+    <CiUnavailableRow
+      label="CI run #812"
+      note="Can't read this run right now"
       onOpen={open}
     />
   ),

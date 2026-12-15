@@ -239,4 +239,32 @@ struct ArgusRouteTests {
     #expect(route.isDevices && ArgusRoute.devices.isDevices && !ArgusRoute.agents.isDevices)
     #expect(route.pattern == "/devices/:platform/:deviceKey")
   }
+
+  @Test(arguments: [
+    ("/pull-requests/acme/web/12?tab=checks", PullRequestTab?.some(.checks)),
+    ("/pull-requests/acme/web/12?tab=commits", .commits),
+    ("/pull-requests/acme/web/12?tab=files", .files),
+    ("/pull-requests/acme/web/12", nil),
+    ("/pull-requests/acme/web/12?tab=overview", nil),
+    ("/pull-requests/g/sub/proj/7?tab=checks", .checks),
+  ])
+  func readsThePullRequestTab(path: String, tab: PullRequestTab?) throws {
+    let route = try #require(ArgusRoute(path: path))
+    #expect(route.pullRequestTab == tab)
+    #expect(route.pattern == "/pull-requests/:owner/:repo/:number")
+    #expect(ArgusRoute(path: route.path) == route)
+  }
+
+  @Test func pullRequestPathNamesItsTabOnlyWhenSet() {
+    #expect(ArgusRoute.pullRequest(repo: "acme/web", number: 12).path == "/pull-requests/acme/web/12")
+    #expect(ArgusRoute.pullRequest(repo: "acme/web", number: 12, tab: .checks).path == "/pull-requests/acme/web/12?tab=checks")
+  }
+
+  @Test func pullRequestReferenceOpensOnChecks() {
+    let reference = EntityReference(.pullRequest(repo: "acme/web", number: 12), path: "/pull-requests/acme/web/12?state=open", label: "#12")
+    #expect(reference.opening(.checks).path == "/pull-requests/acme/web/12?tab=checks")
+    #expect(reference.opening(.checks).key == reference.key)
+    let session = EntityReference(.session(id: "s1"), label: "")
+    #expect(session.opening(.checks).path == session.path)
+  }
 }

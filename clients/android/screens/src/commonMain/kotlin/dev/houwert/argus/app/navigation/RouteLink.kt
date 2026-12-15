@@ -31,7 +31,7 @@ object RouteLink {
     is ArgusRoute.Inbox -> PhoneDestination(AppSection.Inbox)
     is ArgusRoute.Proposal -> PhoneDestination(AppSection.Inbox, Route.Proposal(route.id))
     ArgusRoute.PullRequests -> PhoneDestination(AppSection.PullRequests)
-    is ArgusRoute.PullRequest -> PhoneDestination(AppSection.PullRequests, Route.PullRequest(route.repo, route.number, "#${route.number}"))
+    is ArgusRoute.PullRequest -> PhoneDestination(AppSection.PullRequests, Route.PullRequest(route.repo, route.number, "#${route.number}", tab = route.tab?.rawValue))
     is ArgusRoute.PullRequestGuide ->
       PhoneDestination(AppSection.PullRequests, Route.PullRequest(route.repo, route.number, "#${route.number}"), isFallback = true)
     is ArgusRoute.Issues -> PhoneDestination(AppSection.Issues, route.issue?.let { Route.Issue(it) })

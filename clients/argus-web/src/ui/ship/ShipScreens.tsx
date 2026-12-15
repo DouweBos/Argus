@@ -47,6 +47,7 @@ export default function ShipScreenBody({ screen }: { screen: ShipScreen }) {
           repo={screen.repo}
           number={screen.number}
           guide={screen.guide ?? false}
+          tab={screen.tab ?? null}
         />
       );
   }

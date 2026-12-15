@@ -14,7 +14,9 @@ import dev.houwert.argus.core.automations.isActive
 import dev.houwert.argus.core.pullrequests.CheckTone
 import dev.houwert.argus.core.pullrequests.id
 import dev.houwert.argus.core.pullrequests.tone
+import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.core.routing.EntityReference
+import dev.houwert.argus.core.routing.PullRequestRouteTab
 import dev.houwert.argus.core.stores.adoptSession
 import dev.houwert.argus.core.stores.integrations
 import dev.houwert.argus.core.stores.linearConnected
@@ -139,7 +141,9 @@ private fun pullRequest(app: AppStore, ref: EntityReference.PullRequest): Refere
   val card = detail?.let { reference(it, summary) } ?: summary?.let { reference(it) }
   val tones = detail?.takeIf { it.state.lowercase() == "open" }?.checks.orEmpty().map { it.tone }
   val checks = rememberPullRequestChecks(app, ref.repo, ref.number, pending = CheckTone.Warning in tones, failing = CheckTone.Danger in tones)
-  return settle(card, looked) { found -> ReferenceCardState.Loaded { PullRequestReferenceBody(found, checks) } }
+  // Its check rows showing, the card opens the pull request on its Checks tab.
+  val openPath = checks?.let { ArgusRoute.PullRequest(ref.repo, ref.number, PullRequestRouteTab.Checks).path }
+  return settle(card, looked) { found -> ReferenceCardState.Loaded(openPath = openPath) { PullRequestReferenceBody(found, checks) } }
 }
 
 private fun RemotePullRequestDetail.matches(ref: EntityReference.PullRequest) =

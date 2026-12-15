@@ -11,7 +11,10 @@ import { PullRequestReference } from "./ReferenceItemCards";
 import { useChecksCard } from "./useCiCard";
 
 function WatchedChecks({ params }: { params: ChecksCardParams }) {
-  const { ref, card } = useChecksCard(params);
+  const { ref, card, phase } = useChecksCard(params);
+  if (phase === "hidden") {
+    return null;
+  }
   const repo = card?.repo ?? params.repo;
   const number = card?.number ?? params.number;
 

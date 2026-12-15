@@ -127,10 +127,15 @@ private fun RunCardStates() {
     CiRunCardView(f.entry(f.card(CiStatus.queued, f.running.map { it.copy(status = CiStatus.queued, startedAt = null, step = null) }, attempt = 2)), "CI run", f.actions)
     CiRunCardView(f.entry(f.card(CiStatus.inProgress, f.running)), "CI run", f.actions)
     CiRunCardView(f.entry(f.card(CiStatus.success, f.passed)), "CI run", f.actions)
+    // Folded "7 jobs passed", opened: the rows and "Show fewer".
+    CiRunCardView(f.entry(f.card(CiStatus.success, f.passed)), "CI run", f.actions, initiallyExpanded = true)
     CiRunCardView(f.entry(f.card(CiStatus.failure, f.failed)), "CI run", f.actions)
+    CiRunCardView(f.entry(f.card(CiStatus.failure, f.failed)), "CI run", f.actions, initiallyExpanded = true)
     CiRunCardView(f.entry(f.card(CiStatus.cancelled, f.cancelled)), "CI run", f.actions)
     CiRunCardView(f.entry(f.card(CiStatus.inProgress, emptyList(), unavailable = CiCardUnavailable.noGh)), "CI #482", f.actions)
     CiRunCardView(f.entry(CiRunCard("acme/luma", null, emptyList(), CiCardUnavailable.notFound, null)), "Nightly release", f.actions)
+    // Rate-limited before any read: retried every 10 s.
+    CiRunCardView(f.entry(CiRunCard("acme/luma", null, emptyList(), CiCardUnavailable.rateLimited, null), stale = true), "Deploy #311", f.actions)
     CiRunCardView(f.entry(f.card(CiStatus.inProgress, f.running), stale = true), "CI run", f.actions)
   }
 }
@@ -140,6 +145,7 @@ private fun ChecksCards() {
   val f = CiCardFixtures
   Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Card(onClick = {}) { PullRequestReferenceBody(f.pullRequest) { CiCheckRowsView(f.checksEntry(f.checks)) { } } }
+    Card(onClick = {}) { PullRequestReferenceBody(f.pullRequest) { CiCheckRowsView(f.checksEntry(f.checks), initiallyExpanded = true) { } } }
     Card(onClick = {}) { PullRequestReferenceBody(f.passing) { CiCheckRowsView(f.checksEntry(f.passed)) { } } }
   }
 }
