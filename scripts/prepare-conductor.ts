@@ -39,7 +39,7 @@ import {
 // Configuration — bump this when upgrading conductor
 // ---------------------------------------------------------------------------
 
-const CONDUCTOR_VERSION = "0.35.0";
+const CONDUCTOR_VERSION = "0.36.0";
 
 // ---------------------------------------------------------------------------
 // Paths
