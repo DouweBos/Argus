@@ -13,6 +13,7 @@ import {
   listSessions,
   withBranchSuffix,
 } from "./manager";
+import { runSetupPipeline } from "./setup";
 import { adoptedStackHolder } from "./stackDetect";
 import { resolveWorktreeRoot } from "./worktreeLocation";
 
@@ -44,6 +45,19 @@ vi.mock("./stackDetect", () => ({
   ),
   sessionStackLayerCount: () => 0,
   adoptedStackHolder: vi.fn(async () => stackHolder.adoptedHolder),
+}));
+
+// A session's background setup must not spawn a shell or `claude` in its
+// worktree: on Windows they hold the temp dir open past the test.
+vi.mock("../terminal/multiplexer", async (importActual) => ({
+  ...(await importActual<typeof import("../terminal/multiplexer")>()),
+  createTerminal: vi.fn(() => {
+    throw "no terminals in tests";
+  }),
+}));
+vi.mock("../llm/titleGenerator", async (importActual) => ({
+  ...(await importActual<typeof import("../llm/titleGenerator")>()),
+  generateSessionTitle: vi.fn(async () => null),
 }));
 
 vi.mock("./setup", () => ({
@@ -286,6 +300,9 @@ describe("createSession — on a branch that already exists", () => {
     expect(listed.map((s) => [s.id, s.existing_branch])).toEqual([
       [session.id, "their-pr"],
     ]);
+    // The setup pipeline is the last of the background work; let it start
+    // before afterEach removes `home`.
+    await vi.waitFor(() => expect(runSetupPipeline).toHaveBeenCalled());
   });
 });
 
