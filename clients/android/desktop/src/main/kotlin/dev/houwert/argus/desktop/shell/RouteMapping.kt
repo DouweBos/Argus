@@ -61,7 +61,7 @@ object DesktopRoutes {
       Route.Automations -> window(ArgusRoute.Automations)
       is Route.Automation -> window(ArgusRoute.Automation(route.id))
       is Route.AutomationSection ->
-        AutomationSection.fromRaw(route.section)?.let { window(ArgusRoute.AutomationSettings(route.id, it)) } ?: DesktopDestination.Stack
+        AutomationSection.fromSegment(route.section)?.let { window(ArgusRoute.AutomationSettings(route.id, it)) } ?: DesktopDestination.Stack
       Route.QuickRun -> window(ArgusRoute.QuickRun())
       Route.DescribeAutomation -> window(ArgusRoute.DescribeAutomation)
       Route.DescribeTeammate -> window(ArgusRoute.DescribeTeammate)

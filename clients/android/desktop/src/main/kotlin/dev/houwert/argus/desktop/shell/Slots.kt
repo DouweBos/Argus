@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.core.stores.HostStore
+import dev.houwert.argus.desktop.automations.registerAutomations
 import dev.houwert.argus.desktop.code.registerCode
 import dev.houwert.argus.desktop.git.registerGit
 import dev.houwert.argus.desktop.runtime.registerRuntime
@@ -112,6 +113,7 @@ class DesktopSlots {
       registerRuntime()
       registerGit()
       registerCode()
+      registerAutomations()
     }
   }
 }

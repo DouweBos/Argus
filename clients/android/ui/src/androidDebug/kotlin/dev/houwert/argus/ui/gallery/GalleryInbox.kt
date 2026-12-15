@@ -257,9 +257,9 @@ private object InboxFixtures {
   )
 
   fun runs(now: Double) = listOf(
-    RemoteAutomationRun("r1", "a-flaky", "Flaky tests", false, RemoteAutomationRunStatus.failed, "schedule", now - HOUR, error = "The runner timed out after 30 minutes.", unreadReport = false),
-    RemoteAutomationRun("r2", "a-deps", "Dependency audit", false, RemoteAutomationRunStatus.succeeded, "schedule", now - 2 * HOUR, unreadReport = true, reportPreview = "Three packages are a major version behind."),
-    RemoteAutomationRun("r3", "a-triage", "Issue triage", false, RemoteAutomationRunStatus.running, "manual", now - 0.1 * HOUR, unreadReport = false),
+    RemoteAutomationRun("r1", "a-flaky", "Flaky tests", false, RemoteAutomationRunStatus.failed, "schedule", startedAt = now - HOUR, error = "The runner timed out after 30 minutes.", unreadReport = false),
+    RemoteAutomationRun("r2", "a-deps", "Dependency audit", false, RemoteAutomationRunStatus.succeeded, "schedule", startedAt = now - 2 * HOUR, unreadReport = true, reportPreview = "Three packages are a major version behind."),
+    RemoteAutomationRun("r3", "a-triage", "Issue triage", false, RemoteAutomationRunStatus.running, "manual", startedAt = now - 0.1 * HOUR, unreadReport = false),
   )
 
   private fun blueprint(id: String, name: String, summary: String, refs: List<String>, template: String? = null, now: Double) = Blueprint(

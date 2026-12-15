@@ -25,7 +25,8 @@ class ShellModelTest {
     assertEquals(DesktopDestination.RuntimeTab("terminal", "t1"), destination(Route.Terminal("t1", "zsh")))
     assertEquals(DesktopDestination.NewSession("/r"), destination(Route.NewSession("/r")))
     assertEquals(
-      DesktopDestination.Window(ArgusRoute.AutomationSettings("a", AutomationSection.Trigger)),
+      // An old section opens the page now holding it.
+      DesktopDestination.Window(ArgusRoute.AutomationSettings("a", AutomationSection.Schedule)),
       destination(Route.AutomationSection("a", "A", "trigger")),
     )
     assertEquals(DesktopDestination.Window(ArgusRoute.Teammate("t", TeammatePage.Memory)), destination(Route.TeammateMemory("t", "T")))

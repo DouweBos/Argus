@@ -160,6 +160,15 @@ sealed interface DesktopTelemetryEvent {
     override val properties get() = mapOf("action" to action)
   }
 
+  /**
+   * Something on an automation's Overview was used: [action] is `sentence_link`, `strip_run`, `status_action`,
+   * `first_run` or `show_all`; [page] only for a sentence link, the settings page it opened.
+   */
+  data class AutomationOverviewUsed(val action: String, val page: String? = null) : DesktopTelemetryEvent {
+    override val name = "desktop_automation_overview_used"
+    override val properties get() = listOfNotNull("action" to action, page?.let { "page" to it }).toMap()
+  }
+
   // Git and code
 
   /** Staged, unstaged or discarded part of a file; [scope] is `hunk` or `lines`, the host only sees a patch. */

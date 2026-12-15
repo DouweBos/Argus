@@ -3,53 +3,59 @@ package dev.houwert.argus.core.automations
 import dev.houwert.argus.core.routing.AutomationSection
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationDetail
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationTriggerKind
-import dev.houwert.argus.kit.protocol.generated.RemoteRunner
-import dev.houwert.argus.kit.protocol.generated.RemoteSignalSource
 import dev.houwert.argus.kit.util.Labels
 
-/** The settings pages an automation lists on its overview, and the one-line value each row shows. */
+/** An automation's five settings pages: their titles, the value each row shows, and whether a draft changed or broke one. */
 object AutomationSections {
   fun title(section: AutomationSection): String = when (section) {
-    AutomationSection.General -> "General"
-    AutomationSection.Trigger -> "Trigger"
-    AutomationSection.Playbook -> "Playbook"
-    AutomationSection.Projects -> "Projects"
-    AutomationSection.Sources -> "Sources"
-    AutomationSection.Autonomy -> "Autonomy"
-    AutomationSection.Model -> "Model"
-    AutomationSection.Reporting -> "Reporting"
-    AutomationSection.Start -> "Before Each Run"
+    AutomationSection.Instructions -> "Instructions"
+    AutomationSection.Schedule -> "Schedule"
+    AutomationSection.Scope -> "Scope"
+    AutomationSection.Behaviour -> "Behaviour"
     AutomationSection.Memory -> "Memory"
   }
 
-  /** Reporting only when it posts somewhere; the run-start page only on a computer that has it. */
-  fun visible(detail: RemoteAutomationDetail): List<AutomationSection> = AutomationSection.entries.filter { section ->
-    when (section) {
-      AutomationSection.Reporting -> detail.reportSlackChannel != null
-      AutomationSection.Start -> detail.precheckCommand != null || detail.continueConversation != null
-      else -> true
-    }
-  }
+  /** Schedule's Before Each Run group, only on a computer that has it. */
+  fun showsBeforeEachRun(detail: RemoteAutomationDetail): Boolean =
+    detail.precheckCommand != null || detail.continueConversation != null
 
-  /** What the overview row says about [section]; null leaves the row with just its title. */
+  /** Behaviour's Reporting group, only when it posts somewhere. */
+  fun showsReporting(detail: RemoteAutomationDetail): Boolean = detail.reportSlackChannel != null
+
+  /** What the page's row says it is set to now; null while Memory's count isn't known. */
   fun summary(
     section: AutomationSection,
     detail: RemoteAutomationDetail,
     projectNames: Map<String, String> = emptyMap(),
-    sources: List<RemoteSignalSource> = emptyList(),
-    runners: List<RemoteRunner> = emptyList(),
     memoryCount: Int? = null,
   ): String? = when (section) {
-    AutomationSection.General -> null
-    AutomationSection.Trigger -> trigger(detail)
-    AutomationSection.Playbook -> if (detail.playbook.isBlank()) "Empty" else lineCount(detail.playbook)
-    AutomationSection.Projects -> names(detail.repoRoots.map { projectNames[it] ?: it.substringAfterLast('/') })
-    AutomationSection.Sources -> names(detail.sourceIds.map { id -> sources.firstOrNull { it.id == id }?.label ?: id })
-    AutomationSection.Autonomy -> detail.autonomyRung?.label ?: "Inherit"
-    AutomationSection.Model -> model(detail, runners)
-    AutomationSection.Reporting -> detail.reportSlackChannel?.let { Labels.slackChannel(it.name) }
-    AutomationSection.Start -> start(detail)
-    AutomationSection.Memory -> memoryCount?.let { if (it == 0) "None" else "$it" }
+    AutomationSection.Instructions -> firstLine(detail.playbook) ?: "Empty"
+    AutomationSection.Schedule -> trigger(detail)
+    AutomationSection.Scope -> names(detail.repoRoots.map { projectNames[it] ?: it.trimEnd('/').substringAfterLast('/') })
+    AutomationSection.Behaviour -> detail.autonomyRung?.label ?: "Inherit"
+    AutomationSection.Memory -> memoryCount?.let { if (it == 1) "1 memory" else "$it memories" }
+  }
+
+  /** The page holds an edit not yet saved. Memory saves each memory on its own, so never. */
+  fun changed(section: AutomationSection, saved: RemoteAutomationDetail?, draft: RemoteAutomationDetail?): Boolean =
+    saved != null && draft != null && fields(section, saved) != fields(section, draft)
+
+  /** The page can't be saved as it is: an empty name or playbook, or no valid trigger. */
+  fun invalid(section: AutomationSection, draft: RemoteAutomationDetail): Boolean = when (section) {
+    AutomationSection.Instructions -> draft.name.isBlank() || draft.playbook.isBlank()
+    AutomationSection.Schedule -> !draft.hasValidTrigger
+    else -> false
+  }
+
+  private fun fields(section: AutomationSection, d: RemoteAutomationDetail): List<Any?> = when (section) {
+    AutomationSection.Instructions -> listOf(d.name, d.description, d.playbook, d.extraInstructions)
+    AutomationSection.Schedule -> listOf(
+      d.triggerKind, d.slackChannel, d.slackMatch, d.slackText, d.cron, d.runAt, d.timezone, d.catchUp, d.signal, d.webhook,
+      d.precheckCommand, d.precheckTimeoutSeconds, d.continueConversation,
+    )
+    AutomationSection.Scope -> listOf(d.repoRoots, d.sourceIds)
+    AutomationSection.Behaviour -> listOf(d.autonomy, d.guardrails, d.model, d.runner, d.claudeAccountId, d.reportSlackChannel)
+    AutomationSection.Memory -> emptyList()
   }
 
   fun trigger(detail: RemoteAutomationDetail): String = when (detail.triggerKind) {
@@ -68,25 +74,6 @@ object AutomationSections {
     else -> names.take(shown).joinToString(", ") + " +${names.size - shown}"
   }
 
-  private fun model(detail: RemoteAutomationDetail, runners: List<RemoteRunner>): String {
-    val runner = detail.runner?.let { id -> runners.firstOrNull { it.id == id } }
-    val model = detail.model?.let { id -> runner?.models?.firstOrNull { it.value == id }?.displayName ?: id }
-    return model ?: runner?.displayName ?: "Default"
-  }
-
-  private fun start(detail: RemoteAutomationDetail): String {
-    val precheck = !detail.precheckCommand.isNullOrBlank()
-    val continues = detail.continueConversation == true
-    return when {
-      precheck && continues -> "Precheck, continues"
-      precheck -> "Precheck"
-      continues -> "Continues"
-      else -> "Off"
-    }
-  }
-
-  private fun lineCount(text: String): String {
-    val lines = text.trim().lines().size
-    return if (lines == 1) "1 line" else "$lines lines"
-  }
+  /** The first line with words in it, without markdown heading marks. */
+  fun firstLine(text: String): String? = text.lines().map { it.trim { c -> c in "#>-* \t" } }.firstOrNull { it.isNotEmpty() }
 }

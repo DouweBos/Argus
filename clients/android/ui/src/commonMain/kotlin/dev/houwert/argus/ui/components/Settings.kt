@@ -278,7 +278,15 @@ fun SettingsToggleRow(
 
 /** A section in a settings list: icon and label, a quiet fill when selected. */
 @Composable
-fun SettingsNavItem(title: String, icon: ImageVector, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun SettingsNavItem(
+  title: String,
+  icon: ImageVector,
+  selected: Boolean,
+  modifier: Modifier = Modifier,
+  value: String? = null,
+  trailing: (@Composable () -> Unit)? = null,
+  onClick: () -> Unit,
+) {
   val theme = ArgusTheme.colors
   val interaction = rememberInteraction()
   val shape = RoundedCornerShape(6.dp)
@@ -301,6 +309,15 @@ fun SettingsNavItem(title: String, icon: ImageVector, selected: Boolean, modifie
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Icon(icon, null, Modifier.size(18.dp), tint = tint)
-    Text(title, color = tint, style = argusFont(15))
+    if (value == null) {
+      Text(title, Modifier.weight(1f), color = tint, style = argusFont(15))
+    } else {
+      // A page list's row: what the page is set to now, under its title.
+      Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+        Text(title, color = tint, style = argusFont(15), maxLines = 1)
+        Text(value, color = theme.textMuted, style = argusFont(12), maxLines = 1, overflow = TextOverflow.Ellipsis)
+      }
+    }
+    trailing?.invoke()
   }
 }
