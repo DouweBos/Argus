@@ -25,6 +25,8 @@ export interface LinkContext {
   entity: (idOrPrefix: string) => LinkTarget | null;
   /** `owner/repo` of the session's project's GitHub remotes. */
   repos: string[];
+  /** `owner/repo` of every project's GitHub remotes, for a bare `repo#12`. */
+  knownRepos: string[];
   /** Keys of the connected Linear workspace's teams, upper case. */
   linearTeams: ReadonlySet<string>;
   /** A commit that exists in the session's worktree, by the SHA as written. */
@@ -46,6 +48,7 @@ const MENTION = new RegExp(
     String.raw`(?<url>https?:\/\/[^\s<>()\[\]]+)`,
     String.raw`(?<![\w-])(?<uuid>${UUID})(?![\w-])`,
     String.raw`(?<![\w./-])(?<slug>[A-Za-z0-9][\w.-]*\/[\w.-]+)#(?<slugNum>\d+)\b`,
+    String.raw`(?<![\w./-])(?<repo>[A-Za-z][\w.-]*)#(?<repoNum>\d+)\b`,
     String.raw`(?<![\w-])(?<issue>[A-Z][A-Z0-9]{0,9}-\d+)(?![\w-])`,
     String.raw`(?<![\w-])(?<hex>[0-9a-f]{7,40})(?![\w-])`,
     String.raw`(?<![\w&#/])#(?<num>\d+)\b`,
@@ -100,7 +103,18 @@ export function linkReferences(text: string, ctx: LinkContext): LinkResult {
 }
 
 type Groups = Partial<
-  Record<"hex" | "issue" | "num" | "slug" | "slugNum" | "url" | "uuid", string>
+  Record<
+    | "hex"
+    | "issue"
+    | "num"
+    | "repo"
+    | "repoNum"
+    | "slug"
+    | "slugNum"
+    | "url"
+    | "uuid",
+    string
+  >
 >;
 
 function eachMention(
@@ -183,6 +197,11 @@ function resolve(
   if (g.slug && g.slugNum) {
     return one(pullRequest(g.slug, Number(g.slugNum), match));
   }
+  if (g.repo && g.repoNum) {
+    const slug = repoNamed(g.repo, ctx);
+
+    return slug ? one(pullRequest(slug, Number(g.repoNum), match)) : null;
+  }
   if (g.issue) {
     const id = g.issue.toUpperCase();
     const team = id.slice(0, id.lastIndexOf("-"));
@@ -204,6 +223,26 @@ function resolve(
   }
   if (g.num && ctx.repos.length === 1) {
     return one(pullRequest(ctx.repos[0]!, Number(g.num), match));
+  }
+
+  return null;
+}
+
+/** The one known `owner/repo` named `repo`; the session's own remotes win. */
+function repoNamed(repo: string, ctx: LinkContext): string | null {
+  const name = repo.toLowerCase();
+  for (const list of [ctx.repos, ctx.knownRepos]) {
+    const hits = [
+      ...new Set(
+        list.filter((s) => s.split("/").pop()?.toLowerCase() === name),
+      ),
+    ];
+    if (hits.length === 1) {
+      return hits[0]!;
+    }
+    if (hits.length > 1) {
+      return null;
+    }
   }
 
   return null;
