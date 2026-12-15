@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RemoteMessage } from "../../lib/protocol";
 import { useAgentsStore } from "../../stores/agents";
@@ -79,5 +79,43 @@ describe("transcript time", () => {
       vi.advanceTimersByTime(15 * 60_000);
     });
     expect(dividers()).toEqual(["Sunday, December 13", "Yesterday"]);
+  });
+
+  it("shows the pinned day label only while the user scrolls", () => {
+    // Yesterday's rule is scrolled above the top, so its label is pinned there.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const top = this.getAttribute("aria-label") === "Yesterday" && this.role === "separator" ? -200 : 0;
+
+      return { top } as DOMRect;
+    });
+    const { container } = render(
+      <div style={{ overflowY: "auto" }}>
+        <AgentTranscript agentId="a1" agentName="Disk Janitor" messageMenu={false} />
+      </div>,
+    );
+    const scroller = container.firstElementChild as HTMLElement;
+    const hidden = () =>
+      screen
+        .getAllByRole("separator")
+        .filter((d) => d.nextElementSibling?.hasAttribute("data-pinned-hidden"))
+        .map((d) => d.getAttribute("aria-label"));
+
+    expect(hidden()).toEqual(["Yesterday"]);
+    fireEvent.wheel(scroller);
+    expect(hidden()).toEqual([]);
+    act(() => {
+      vi.advanceTimersByTime(1999);
+    });
+    expect(hidden()).toEqual([]);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(hidden()).toEqual(["Yesterday"]);
+    // Following a reply scrolls without the user: the label stays hidden.
+    fireEvent.scroll(scroller);
+    expect(hidden()).toEqual(["Yesterday"]);
+    vi.restoreAllMocks();
   });
 });

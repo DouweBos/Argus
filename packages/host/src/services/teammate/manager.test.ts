@@ -115,6 +115,32 @@ describe("teammates", () => {
     expect(getAutomationRun(theirs.id)?.report_read).toBe(false);
   });
 
+  it("lists working teammates first, naming the duty, then the most recently active", () => {
+    const busy = createTeammate({ name: "Busy" });
+    const recent = createTeammate({ name: "Recent" });
+    const shepherd = addDuty(busy.id, {
+      name: "Shepherd",
+      playbook: "# Watch",
+      trigger: { kind: "manual" },
+    });
+    const triage = addDuty(recent.id, {
+      name: "Triage",
+      playbook: "# Sort",
+      trigger: { kind: "manual" },
+    });
+    const working = createRun(shepherd.id, "running", "manual");
+    const done = createRun(triage.id, "succeeded", "manual");
+    updateRun(working.id, { started_at: 1_000 });
+    updateRun(done.id, { started_at: 2_000 });
+
+    const [first, second] = teammateSummaries();
+
+    expect(first?.teammate.id).toBe(busy.id);
+    expect(first?.working_duty).toBe("Shepherd");
+    expect(second?.teammate.id).toBe(recent.id);
+    expect(second?.working_duty).toBeNull();
+  });
+
   it("has a job follow settings its teammate gets after the job was added", () => {
     const teammate = createTeammate({ name: "RN Implementer" });
     const duty = addDuty(teammate.id, {

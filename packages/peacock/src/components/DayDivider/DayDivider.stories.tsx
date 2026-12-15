@@ -29,9 +29,8 @@ const days = [
   { label: "Today", at: Date.UTC(2026, 11, 14, 8) },
 ];
 
-/** Scroll it: each day's label pins to the top until the next day pushes it away. */
-export const Sticky: Story = {
-  render: () => (
+function StickyDays({ hidePinned }: { hidePinned?: boolean }) {
+  return (
     <div
       style={{
         height: 320,
@@ -40,7 +39,7 @@ export const Sticky: Story = {
       }}
     >
       {days.map((day) => (
-        <DayDivider key={day.label} label={day.label}>
+        <DayDivider key={day.label} label={day.label} hidePinned={hidePinned}>
           {[0, 1, 2].map((i) => (
             <MessageBubble
               key={i}
@@ -56,5 +55,11 @@ export const Sticky: Story = {
         </DayDivider>
       ))}
     </div>
-  ),
-};
+  );
+}
+
+/** Scroll it: each day's label pins to the top until the next day pushes it away. */
+export const Sticky: Story = { render: () => <StickyDays /> };
+
+/** As when nobody is scrolling: a pinned label fades out, the inline ones stay. */
+export const PinnedHidden: Story = { render: () => <StickyDays hidePinned /> };

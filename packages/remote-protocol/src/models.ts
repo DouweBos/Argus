@@ -6,6 +6,7 @@
  */
 
 import { z } from "zod";
+import { SignalFollow } from "./models/automations/follows";
 import { ProposalCleanupResult } from "./models/automations/proposals";
 import { DesignRef, LinkedIssue } from "./models/integrations";
 import { RunnerIcon } from "./models/llm";
@@ -968,11 +969,17 @@ export type RemoteAutomationTriggerKind = z.infer<
 
 export const RemoteSignalEventKind = z.enum([
   "assigned",
+  "channel_message",
   "ci_failed",
+  "feature_mentioned",
+  "issue_comment",
   "mentioned",
   "new_issue",
   "new_pr",
+  "pr_comment",
+  "project_issue",
   "review_requested",
+  "thread_reply",
 ]);
 export type RemoteSignalEventKind = z.infer<typeof RemoteSignalEventKind>;
 
@@ -982,9 +989,11 @@ export const RemoteSignalTrigger = z.object({
   on: z.array(RemoteSignalEventKind),
   /** Optional any-of label filter on top of `on`; empty matches every item. */
   labels: z.array(z.string()),
-  /** `each`: one run per event. `batch`: one run for everything waiting. */
-  fire: z.enum(["batch", "each"]),
+  /** `each`: one run per event. `batch`: one run for everything waiting. `daily`: one run at `daily_at`. */
+  fire: z.enum(["batch", "daily", "each"]),
   max_runs_per_hour: z.number(),
+  /** Local `HH:mm` for `daily`; the automation's `timezone` reads it. */
+  daily_at: z.string().nullish(),
 });
 export type RemoteSignalTrigger = z.infer<typeof RemoteSignalTrigger>;
 
@@ -1469,6 +1478,8 @@ export const RemoteAutomationDetail = z.object({
       claude_account_id: z.string().nullable(),
     })
     .nullish(),
+  /** What a signal trigger follows, ended ones included. Missing from older hosts. */
+  follows: z.array(SignalFollow).optional(),
 });
 export type RemoteAutomationDetail = z.infer<typeof RemoteAutomationDetail>;
 
@@ -1535,6 +1546,7 @@ export type RemoteRunFeedback = z.infer<typeof RemoteRunFeedback>;
 /** The one action a proposal asks for. The `delete_` kinds are destructive. */
 export const RemoteProposalCta = z.object({
   kind: z.enum([
+    "copy_command",
     "delete_branch",
     "delete_paths",
     "delete_session",
@@ -1553,6 +1565,8 @@ export const RemoteProposalCta = z.object({
   session_id: z.string().nullable(),
   /** What a `delete_paths` removes. Optional so an older host's CTAs parse. */
   paths: z.array(z.string()).nullable().optional(),
+  /** What a `copy_command` copies. Optional so an older host's CTAs parse. */
+  command: z.string().nullable().optional(),
 });
 export type RemoteProposalCta = z.infer<typeof RemoteProposalCta>;
 

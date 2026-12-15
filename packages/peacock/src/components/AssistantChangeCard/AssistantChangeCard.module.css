@@ -115,3 +115,38 @@
   color: var(--text-muted);
   text-decoration: line-through;
 }
+
+/* A teammate's self-change: one line in its conversation. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px 4px 2px 10px;
+  border-left: 2px solid var(--accent);
+  font-size: var(--font-size-sm);
+  color: var(--accent);
+}
+
+.lineText {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.undoneLabel {
+  flex-shrink: 0;
+  padding-right: 6px;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.undone .lineText {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}

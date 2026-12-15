@@ -1,22 +1,34 @@
 import { z } from "zod";
 import { ReportBlock } from "../report";
+import { SignalFollow } from "./automations/follows";
 import { SlackChannelRef, SlackTriggerMatch } from "./slack";
 
+export * from "./automations/follows";
 export * from "./automations/proposals";
 
 /** Something that happened to an issue or PR, as a signal trigger reacts to it. */
 export const SignalEventKind = z.enum([
   "assigned",
+  "channel_message",
   "ci_failed",
+  "feature_mentioned",
+  "issue_comment",
   "mentioned",
   "new_issue",
   "new_pr",
+  "pr_comment",
+  "project_issue",
   "review_requested",
+  "thread_reply",
 ]);
 export type SignalEventKind = z.infer<typeof SignalEventKind>;
 
 export const SignalFireMode = z.enum(["batch", "each"]);
 export type SignalFireMode = z.infer<typeof SignalFireMode>;
+
+/** A signal trigger's pacing; `daily` holds events for one run at `daily_at`. */
+export const SignalTriggerFire = z.enum(["batch", "daily", "each"]);
+export type SignalTriggerFire = z.infer<typeof SignalTriggerFire>;
 
 /** What causes an automation to fire. */
 export const AutomationTrigger = z.discriminatedUnion("kind", [
@@ -49,10 +61,14 @@ export const AutomationTrigger = z.discriminatedUnion("kind", [
     on: z.array(SignalEventKind),
     /** Optional any-of label filter on top of `on`; empty matches all. */
     labels: z.array(z.string()),
-    /** `each`: one run per event. `batch`: one run for everything waiting. */
-    fire: SignalFireMode,
+    /** `each`: one run per event. `batch`: one run for everything waiting. `daily`: one run at `daily_at`. */
+    fire: SignalTriggerFire,
     /** Cap on runs this trigger starts in any rolling hour. */
     max_runs_per_hour: z.number(),
+    /** Local `HH:mm` a `daily` trigger runs at. */
+    daily_at: z.string().optional(),
+    /** IANA zone `daily_at` is read in. */
+    timezone: z.string().optional(),
   }),
   z.object({
     /** Fires on a signed POST to the automation's URL on the gateway. */
@@ -164,6 +180,8 @@ export const Automation = z.object({
    * back to a fresh one when it is gone.
    */
   continue_conversation: z.boolean(),
+  /** What a signal trigger follows. Host-owned: changed only through the follow commands. */
+  follows: z.array(SignalFollow).optional(),
 });
 export type Automation = z.infer<typeof Automation>;
 
@@ -244,6 +262,8 @@ export const AutomationRun = z.object({
    * or started fresh because the previous one was gone. Null otherwise.
    */
   conversation: z.enum(["continued", "fell_back"]).nullable(),
+  /** Fired by something the trigger follows: kept inside Argus, whatever its autonomy. */
+  followed: z.boolean().optional(),
 });
 export type AutomationRun = z.infer<typeof AutomationRun>;
 
@@ -277,6 +297,7 @@ export type CreateAutomationInput = z.infer<typeof CreateAutomationInput>;
  */
 export const UpdateAutomationInput = Automation.omit({
   created_at: true,
+  follows: true,
   id: true,
   seeded_playbook_hash: true,
   teammate_id: true,

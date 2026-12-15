@@ -26,6 +26,8 @@ data class AssistantChangeSummary(
   val subject: String?,
   val undoable: Boolean,
   val rows: List<Row>,
+  /** A teammate's own change in one line ("Now following #checkout-feedback until 29 Dec"), shown in place of the card. */
+  val line: String? = null,
 ) {
   /** [before] is null for an automation/teammate value that had none, e.g. a new automation's schedule. */
   data class Row(val key: String, val label: String, val before: String?, val after: String)
@@ -39,6 +41,8 @@ data class AssistantChangeSummary(
         "disable" -> "Paused automation"
         "run" -> "Started a run"
         "move" -> "Moved to a teammate"
+        "follow" -> "Following"
+        "unfollow" -> "Stopped following"
         else -> "Edited automation"
       }
       "teammate" -> when (action) {
@@ -48,6 +52,8 @@ data class AssistantChangeSummary(
         "disable" -> "Paused teammate"
         "add_job" -> "Added a job"
         "remove_job" -> "Removed a job"
+        "follow" -> "Following"
+        "unfollow" -> "Stopped following"
         else -> "Edited teammate"
       }
       else -> when (scope) {
@@ -83,6 +89,7 @@ data class AssistantChangeSummary(
         subject = result.string("subject"),
         undoable = (result["undoable"] as? JsonPrimitive)?.booleanOrNull ?: true,
         rows = rows,
+        line = result.string("line")?.takeIf { it.isNotBlank() },
       )
     }.getOrNull()
 

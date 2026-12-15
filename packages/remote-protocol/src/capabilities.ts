@@ -411,6 +411,9 @@ export const REMOTE_METHODS = {
   "assistant.undo": "control",
   "automations.delete_memory": "control",
   "automations.set_enabled": "control",
+  "automations.follow_add": "control",
+  "automations.follow_extend": "control",
+  "automations.follow_remove": "control",
   /** Hands out a credential that starts runs. */
   "automations.rotate_webhook": "control",
   "automations.run_now": "control",

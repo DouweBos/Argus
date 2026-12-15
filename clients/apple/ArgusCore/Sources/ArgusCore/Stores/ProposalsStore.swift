@@ -289,6 +289,11 @@ public final class ProposalsStore {
     await refresh()
   }
 
+  /// A `copy_command` copied on this device: nothing to ask the host, and the proposal stays pending.
+  public func copiedCommand() {
+    host.hooks.track(.proposalHandled(action: .copyCommand))
+  }
+
   /// Show it, and send it — a failure the user sees is one worth knowing
   /// about, scrubbed of anything from their work.
   private func fail(_ summary: String, _ error: Error) {

@@ -58,7 +58,10 @@ public struct AutomationSentence: Hashable, Sendable {
     case .manual: return "When you run it"
     case .webhook: return "When its webhook is called"
     case .slack: return detail.slackChannel.map { "When a message arrives in #\($0.name)" } ?? "When a Slack message arrives"
-    case .signal: return "When " + events(detail.signal?.on ?? [])
+    case .signal:
+      let on = events(detail.signal?.on ?? [])
+      guard detail.signal?.fire == .daily, let at = detail.signal?.dailyAt else { return "When " + on }
+      return "At \(at.hasPrefix("0") && at.count == 5 ? String(at.dropFirst()) : at) every day, after " + on
     }
   }
 
@@ -67,7 +70,11 @@ public struct AutomationSentence: Hashable, Sendable {
     switch detail.triggerKind {
     case .manual: nil
     case .schedule, .once: "or wait for its first scheduled run"
-    default: "or wait until " + lowercasedFirst(String(trigger(detail).dropFirst("When ".count)))
+    default:
+      // A daily signal run reads "At 9:00 every day, after …": it waits for that time.
+      trigger(detail).hasPrefix("When ")
+        ? "or wait until " + lowercasedFirst(String(trigger(detail).dropFirst("When ".count)))
+        : "or wait for its first scheduled run"
     }
   }
 
@@ -93,6 +100,12 @@ public struct AutomationSentence: Hashable, Sendable {
     case .reviewRequested: "your review is requested"
     case .ciFailed: "your CI fails"
     case .mentioned: "you're mentioned"
+    case .threadReply: "a followed thread gets a reply"
+    case .channelMessage: "a followed channel gets a message"
+    case .featureMentioned: "a followed feature is mentioned"
+    case .prComment: "a followed pull request gets a comment"
+    case .projectIssue: "an issue is opened in a followed project"
+    case .issueComment: "a followed issue gets a comment"
     default: "a \(event.label.lowercased()) event arrives"
     }
   }

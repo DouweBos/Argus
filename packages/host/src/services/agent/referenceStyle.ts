@@ -8,5 +8,6 @@ Link every agent, session, proposal, pull request, Linear issue, automation run,
 
 - Refer to an agent by its name, never by its id.
 - Don't repeat what the card already shows: status, size, checks, review state.
+- Link a pull request you found with \`gh\` or a URL as \`[luma#4635](argus://pull-requests/<owner>/<repo>/<number>)\`, always with its owner, also for a PR you only mention.
 - Link a GitHub Actions run you start, watch or report on (\`gh run watch\`, \`gh run list\`, a release) as \`[CI #1482](argus://actions/<owner>/<repo>/runs/<run id>)\`: the app shows it live until it finishes. A pull request's link already shows its checks live.
 - Never print raw ids or URLs for these; link them instead.`;

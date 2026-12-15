@@ -37,8 +37,11 @@ struct DatedRow<Content: View>: View {
 
 /// The pinned label over the top of the transcript.
 struct StickyDayOverlay: View {
+  @Environment(\.stickyDayAlwaysShown) private var alwaysShown
   let tops: [TranscriptTime.Day: CGFloat]
   let now: Date
+  /// The reader is scrolling, or stopped less than `StickyDayLabel.idleDelay` ago.
+  let scrolling: Bool
 
   static let height: CGFloat = 32
 
@@ -47,8 +50,10 @@ struct StickyDayOverlay: View {
       StickyDayLabel(label: TranscriptTime.label(sticky.day, now: now))
         .padding(.top, 6)
         .offset(y: sticky.offset)
-        .allowsHitTesting(false)
         .transaction { $0.animation = nil }
+        .opacity(scrolling || alwaysShown ? 1 : 0)
+        .animation(StickyDayLabel.fade, value: scrolling)
+        .allowsHitTesting(false)
     }
   }
 }

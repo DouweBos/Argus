@@ -32,6 +32,7 @@ import { accountForSession } from "../agent/projectAccount";
 import { ensureRepoRegistered } from "../mcp/projects";
 import { DEFAULT_RUNNER_ID, sessionRunnerId } from "../session/models";
 import { gatherSignals, screenWorkItems } from "../signals/registry";
+import { FOLLOW_EVENT_ORIGIN } from "../signals/types";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import {
   accountPinError,
@@ -142,7 +143,11 @@ export function startAutomationRun(
     );
   }
 
-  const run = createRun(automationId, "running", triggerReason);
+  const created = createRun(automationId, "running", triggerReason);
+  // Anything a follow fired stays inside Argus (see `followedRun.ts`).
+  const run = events?.some((e) => e.origin === FOLLOW_EVENT_ORIGIN)
+    ? updateRun(created.id, { followed: true })
+    : created;
   markAutomationFired(automationId, run.started_at);
   executeRun({ ...automation }, run.id, events);
 
@@ -240,7 +245,10 @@ async function execute(
     updateRun(runId, { conversation: continuation.conversation });
   }
 
-  const autonomy = resolveHostAutonomy(automation);
+  // A run Following fired only reads, reports and proposes, whatever its rung.
+  const autonomy = getAutomationRun(runId)?.followed
+    ? "propose"
+    : resolveHostAutonomy(automation);
   const { guardrails } = settings;
   const permissionMode = permissionModeFor(autonomy);
   const playbookPrompt = buildPrompt(

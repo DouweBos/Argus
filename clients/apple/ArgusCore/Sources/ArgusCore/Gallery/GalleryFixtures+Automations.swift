@@ -250,6 +250,14 @@ extension GalleryFixtures {
       rationale: "Untouched for 34 days and not referenced by any open session.", confidence: 0.9,
       cta: "delete_paths"),
     Proposal(
+      id: copyCommandProposalId, automation: "branches",
+      title: "Delete the engage-run-5-iphone simulator (6.4 GB): its session is gone",
+      summary:
+        "The simulator was made for a session deleted 12 days ago and hasn't booted since. "
+        + "Argus doesn't delete simulators itself, so run this in a terminal.",
+      rationale: "Its session no longer exists and nothing else references the device.", confidence: 0.88,
+      cta: "copy_command"),
+    Proposal(
       id: "p-started", automation: triageId, title: "Upgrade the terminal renderer to WebGL",
       summary: "Scrolling a long build log drops frames.", rationale: "Measurable win, low risk.",
       status: "auto_started", sessionId: "s-webgl"),
@@ -259,8 +267,16 @@ extension GalleryFixtures {
       status: "superseded", clearedReason: "A later run found the same regression with a profile attached."),
   ]
 
+  /// A pending proposal whose action is a command to copy.
+  public static let copyCommandProposalId = "p-simulator"
+
   private static func ctaJSON(_ p: Proposal) -> [String: Any] {
     switch p.cta {
+    case "copy_command":
+      [
+        "kind": "copy_command", "label": "Copy Command", "force": false,
+        "command": "xcrun simctl delete 0D0D815E-89B6-44B4-BAC5-BCB1747FDD2E",
+      ]
     case "open_url": ["kind": "open_url", "label": "Open in Linear", "url": p.source?.url ?? "", "force": false]
     case "delete_branch":
       ["kind": "delete_branch", "label": "Delete branches", "branch": "feature/old", "force": false]
@@ -549,9 +565,22 @@ extension GalleryFixtures {
   /// Everything the automation, run, quick-run and inbox screens read.
   /// `empty` answers every list with nothing.
   /// `detailId` picks which automation `automations.get` answers with, `runId` which run `automations.run` does.
+  /// `follows` gives that automation a Following list.
   public static func automations(
-    empty: Bool = false, detailId: String = triageId, runId: String = "r-deps-1"
+    empty: Bool = false, detailId: String = triageId, runId: String = "r-deps-1",
+    follows: [[String: Any]]? = nil
   ) -> [String: String] {
+    var opened = detail(detailId)
+    if let follows {
+      opened["follows"] = follows
+      if var signal = opened["signal"] as? [String: Any] {
+        signal["on"] = ["ci_failed", "thread_reply", "channel_message", "feature_mentioned", "pr_comment", "issue_comment"]
+        signal["fire"] = "daily"
+        signal["daily_at"] = "09:00"
+        opened["signal"] = signal
+        opened["timezone"] = "Europe/Amsterdam"
+      }
+    }
     let runs = empty ? [] : runRecords
     let proposals = empty ? [] : proposalRecords
     let automations = empty ? [] : automationRecords
@@ -564,13 +593,16 @@ extension GalleryFixtures {
         "runs": runs.filter(\.quick).map(gatewayRun)
       ]),
       RemoteMethod.automationsRun.rawValue: GalleryJSON.encode(runDetail(runId)),
-      RemoteMethod.automationsGet.rawValue: GalleryJSON.encode(["automation": detail(detailId)]),
+      RemoteMethod.automationsGet.rawValue: GalleryJSON.encode(["automation": opened]),
       RemoteMethod.automationsSources.rawValue: GalleryJSON.encode(["sources": sources]),
       RemoteMethod.automationsMemories.rawValue: GalleryJSON.encode(["memories": empty ? [] : memories]),
       RemoteMethod.automationsCalibration.rawValue: GalleryJSON.encode(calibration),
       RemoteMethod.automationsMarkRunRead.rawValue: GalleryJSON.encode([:]),
       RemoteMethod.proposalsList.rawValue: GalleryJSON.encode(["proposals": proposals.map(gatewayProposal)]),
       RemoteMethod.proposalsGet.rawValue: GalleryJSON.encode(["proposal": gatewayProposal(proposalRecords[0])]),
+      "\(RemoteMethod.proposalsGet.rawValue)?proposal_id=\(copyCommandProposalId)": GalleryJSON.encode([
+        "proposal": gatewayProposal(proposalRecords.first { $0.id == copyCommandProposalId }!)
+      ]),
       ArgusProtocol.Commands.ProposalsList.name: GalleryJSON.encode(proposals.map(catalogProposal)),
       ArgusProtocol.Commands.AutomationRunsList.name: GalleryJSON.encode(runs.map(catalogRun)),
       ArgusProtocol.Commands.AutomationCalibration.name: GalleryJSON.encode(calibration),
@@ -618,4 +650,53 @@ extension GalleryFixtures {
 extension GalleryFixtures {
   /// The projects the triage automation reads, as its detail lists them.
   public static var triageRoots: [String] { [root("Argus"), root("conductor")] }
+}
+
+extension GalleryFixtures {
+  private static func inDays(_ days: Double) -> Double { (Date().timeIntervalSince1970 + days * 86_400) * 1000 }
+
+  /// A Following list: a pull request with feature terms and the Linear issue and
+  /// project it brought along, a Slack thread ending tomorrow, a channel Argus
+  /// isn't in, and one that ended.
+  public static var signalFollows: [[String: Any]] {
+    let pr = "f-pr"
+    func follow(
+      _ id: String, _ kind: String, _ title: String, reason: String, url: String, added: Double, ends: Double?,
+      ended: Double? = nil, parent: String? = nil, terms: [String] = [], unreachable: String? = nil,
+      ref: [String: Any] = [:]
+    ) -> [String: Any] {
+      [
+        "id": id, "kind": kind, "url": url, "title": title, "reason": reason, "feature_terms": terms,
+        "parent_id": parent ?? NSNull(), "via": parent == nil ? NSNull() : "#1234", "added_at": inDays(added),
+        "ends_at": ends.map(inDays) ?? NSNull(), "ended_at": ended.map(inDays) ?? NSNull(),
+        "unreachable": unreachable ?? NSNull(), "ref": ref,
+      ]
+    }
+    return [
+      follow(
+        pr, "pull_request", "Redesign the checkout flow", reason: "feedback on the new checkout flow",
+        url: "https://github.com/acme/shop/pull/1234", added: -1, ends: 13,
+        terms: ["one-tap checkout", "express pay", "saved cards"], ref: ["repo": "acme/shop", "number": 1234]),
+      follow(
+        "f-issue", "linear_issue", "SHOP-88 One-tap checkout for returning customers", reason: "",
+        url: "https://linear.app/acme/issue/SHOP-88", added: -1, ends: 13, parent: pr,
+        ref: ["identifier": "SHOP-88"]),
+      follow(
+        "f-project", "linear_project", "Checkout 2.0", reason: "", url: "https://linear.app/acme/project/checkout-2",
+        added: -1, ends: 13, parent: pr, ref: ["project_id": "p-checkout"]),
+      follow(
+        "f-android", "slack_thread", "Anyone tried the new checkout on Android yet?", reason: "beta testers' reports",
+        url: "https://acme.slack.com/archives/C0BETA/p1765800000000100", added: -13, ends: 1,
+        ref: ["channel": "C0BETA", "thread_ts": "1765800000.000100"]),
+      follow(
+        "f-channel", "slack_channel", "#checkout-feedback", reason: "customer feedback on checkout",
+        url: "https://acme.slack.com/archives/C0CHECKOUT", added: -3, ends: nil,
+        unreachable: "Argus isn't in #checkout-feedback. Invite @Argus to it.",
+        ref: ["channel": "C0CHECKOUT", "channel_name": "checkout-feedback"]),
+      follow(
+        "f-ended", "linear_issue", "SHOP-71 Apple Pay button misaligned", reason: "Added by you",
+        url: "https://linear.app/acme/issue/SHOP-71", added: -20, ends: -6, ended: -6,
+        ref: ["identifier": "SHOP-71"]),
+    ]
+  }
 }

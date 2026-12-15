@@ -7,23 +7,29 @@
  */
 
 import type { Automation, AutomationEvent } from "./models";
-import type { SignalTrigger, SignalWatchState } from "./signalTrigger";
+import type { SignalTrigger } from "./signalTrigger";
 import type { SignalEvent } from "../signals/types";
-import fs from "node:fs";
 import { warn } from "@argus/host/logger";
+import { FOLLOW_EVENT_FOR, pollFollow } from "../signals/follows/events";
 import { collectSignalEvents, enrichSignalEvent } from "../signals/registry";
+import { FOLLOW_EVENT_ORIGIN } from "../signals/types";
 import {
   drainAutomationEvents,
   enqueueAutomationEvents,
 } from "./eventDispatch";
-import { writeJson } from "./jsonFile";
+import { activeFollows } from "./followList";
+import { expireFollows, noteFollowReach } from "./follows";
 import { listAutomations } from "./manager";
-import { signalWatchFilePath } from "./paths";
 import {
   decideSignalEvents,
   matchingEvents,
   signalStateKey,
 } from "./signalTrigger";
+import {
+  loadState,
+  resetSignalWatchState,
+  saveState,
+} from "./signalWatchState";
 
 /** How often a signal trigger looks; `gh search` allows 30 calls a minute. */
 export const SIGNAL_POLL_MS = 2 * 60_000;
@@ -32,39 +38,9 @@ const MAX_ENRICHED = 5;
 
 const lastPoll = new Map<string, number>();
 const inFlight = new Set<string>();
-let cache: Record<string, SignalWatchState> | null = null;
-
-function loadState(): Record<string, SignalWatchState> {
-  if (cache) {
-    return cache;
-  }
-  try {
-    const parsed: unknown = JSON.parse(
-      fs.readFileSync(signalWatchFilePath(), "utf8"),
-    );
-    cache =
-      parsed && typeof parsed === "object"
-        ? (parsed as Record<string, SignalWatchState>)
-        : {};
-  } catch {
-    cache = {};
-  }
-
-  return cache;
-}
-
-function saveState(state: Record<string, SignalWatchState>): void {
-  cache = state;
-  try {
-    writeJson(signalWatchFilePath(), state);
-  } catch (e) {
-    warn(`signal watch: could not save state: ${String(e)}`);
-  }
-}
-
 /** Test hook: forget everything held in memory. */
 export function resetSignalWatch(): void {
-  cache = null;
+  resetSignalWatchState();
   lastPoll.clear();
   inFlight.clear();
 }
@@ -74,6 +50,7 @@ export function resetSignalWatch(): void {
  * have settled, so tests can await it; the scheduler doesn't.
  */
 export async function pollSignalTriggers(now: number): Promise<void> {
+  expireFollows(now);
   const state = loadState();
   const live = new Set<string>();
   const polls: Promise<void>[] = [];
@@ -119,19 +96,26 @@ async function pollOne(
   now: number,
 ): Promise<void> {
   const repoRoots = automation.scope.repo_roots;
-  const { events } = await collectSignalEvents({
-    kinds: trigger.on,
-    repoRoots,
-  });
+  const [{ events }, followed] = await Promise.all([
+    collectSignalEvents({ kinds: trigger.on, repoRoots }),
+    pollFollows(automation, trigger, now),
+  ]);
+  const previous = loadState()[automation.id] ?? null;
   const decision = decideSignalEvents({
     key: signalStateKey(trigger, repoRoots),
-    previous: loadState()[automation.id] ?? null,
+    previous,
     matching: matchingEvents(events, trigger, repoRoots),
     now,
   });
-  saveState({ ...loadState(), [automation.id]: decision.state });
+  saveState({
+    ...loadState(),
+    [automation.id]: {
+      ...decision.state,
+      cursors: { ...loadState()[automation.id]?.cursors, ...followed.cursors },
+    },
+  });
 
-  if (decision.fresh.length === 0) {
+  if (decision.fresh.length === 0 && followed.events.length === 0) {
     return;
   }
   const fired = await Promise.all(
@@ -142,8 +126,49 @@ async function pollOne(
       ),
     ),
   );
-  enqueueAutomationEvents(automation.id, fired);
+  enqueueAutomationEvents(automation.id, [
+    ...fired,
+    ...followed.events.map((e) => toAutomationEvent(e, now)),
+  ]);
   drainAutomationEvents(now);
+}
+
+/**
+ * New events on everything the trigger follows, whatever its projects and
+ * labels. A follow without a cursor starts from now, so nothing that already
+ * happened there fires.
+ */
+async function pollFollows(
+  automation: Automation,
+  trigger: SignalTrigger,
+  now: number,
+): Promise<{ events: SignalEvent[]; cursors: Record<string, number> }> {
+  const known = loadState()[automation.id]?.cursors ?? {};
+  const watched = activeFollows(automation).filter((f) =>
+    trigger.on.includes(FOLLOW_EVENT_FOR[f.kind]),
+  );
+  const cursors: Record<string, number> = {};
+  const reach = new Map<string, string | null>();
+  const events: SignalEvent[] = [];
+  await Promise.all(
+    watched.map(async (follow) => {
+      const cursor = known[follow.id];
+      if (cursor === undefined) {
+        cursors[follow.id] = now;
+
+        return;
+      }
+      const poll = await pollFollow(follow, cursor);
+      cursors[follow.id] = poll.cursor;
+      reach.set(follow.id, poll.unreachable);
+      events.push(...poll.events);
+    }),
+  );
+  if (reach.size > 0) {
+    noteFollowReach(automation.id, reach);
+  }
+
+  return { events, cursors };
 }
 
 export function toAutomationEvent(
@@ -151,7 +176,7 @@ export function toAutomationEvent(
   now: number,
 ): AutomationEvent {
   return {
-    origin: "signal",
+    origin: event.detail.follow_id ? FOLLOW_EVENT_ORIGIN : "signal",
     kind: event.kind,
     summary: `${event.kind} ${event.item.external_id}`,
     items: [event.item],

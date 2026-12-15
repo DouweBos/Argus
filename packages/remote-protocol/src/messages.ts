@@ -1265,6 +1265,24 @@ export const MethodParams = {
     automation_id: z.string(),
     enabled: z.boolean(),
   }),
+  /** Follow a pasted Slack thread or channel, pull request, Linear issue or project. */
+  "automations.follow_add": z.object({
+    automation_id: z.string(),
+    url: z.string().trim().min(1),
+    /** Defaults to "Added by you". */
+    reason: z.string().optional(),
+  }),
+  /** A new end for a follow; null means no end. Brings an ended follow back. */
+  "automations.follow_extend": z.object({
+    automation_id: z.string(),
+    follow_id: z.string(),
+    ends_at: z.number().nullable(),
+  }),
+  /** Stop following an item and whatever was derived from it. */
+  "automations.follow_remove": z.object({
+    automation_id: z.string(),
+    follow_id: z.string(),
+  }),
   /** A new webhook secret, replacing the old one. */
   "automations.rotate_webhook": z.object({ automation_id: z.string() }),
   "automations.run_now": z.object({ automation_id: z.string() }),
@@ -2131,6 +2149,13 @@ export const MethodResult = {
   "assistant.undo": z.object({ change: AssistantChange }),
   "assistant.changes": z.object({ changes: z.array(AssistantChange) }),
   "automations.set_enabled": z.object({ automation: RemoteAutomation }),
+  "automations.follow_add": z.object({ automation: RemoteAutomationDetail }),
+  "automations.follow_extend": z.object({
+    automation: RemoteAutomationDetail,
+  }),
+  "automations.follow_remove": z.object({
+    automation: RemoteAutomationDetail,
+  }),
   /** The only time the secret is shown. */
   "automations.rotate_webhook": z.object({
     url: z.string().nullable(),

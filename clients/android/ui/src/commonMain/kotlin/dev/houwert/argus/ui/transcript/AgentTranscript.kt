@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -278,6 +279,7 @@ private fun TranscriptList(
     transcriptDays(entries + listOfNotNull(streamingEntry), clock.zone)
   }
   val dividerTops = remember { DayDividerTops() }
+  val userScroll = remember { UserScrollTracker() }
 
   // Scrolling the transcript by hand means you want to read it, not type.
   val keyboard = LocalSoftwareKeyboardController.current
@@ -291,7 +293,7 @@ private fun TranscriptList(
   CompositionLocalProvider(LocalPending provides pending, LocalTranscriptClock provides clock) {
     Box(modifier.fillMaxSize().clipToBounds().onGloballyPositioned { dividerTops.containerTop = it.positionInRoot().y }) {
       LazyColumn(
-        Modifier.fillMaxSize(),
+        Modifier.fillMaxSize().nestedScroll(userScroll),
         state = list,
         reverseLayout = true,
         // A chat shorter than the pane starts at the top, as a scroll view does.
@@ -369,7 +371,7 @@ private fun TranscriptList(
         }
       }
 
-      StickyDay(list, days, dividerTops)
+      StickyDay(list, days, dividerTops, userScroll)
 
       if (overflows && !atBottom) {
         Box(

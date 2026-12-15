@@ -91,7 +91,7 @@ public struct AutomationFields: View {
 
       if draft.triggerKind == .signal {
         SignalTriggerFields(
-          signal: Binding(get: { draft.signal ?? .init() }, set: { draft.signal = $0 }))
+          signal: Binding(get: { draft.signal ?? .init() }, set: { draft.signal = $0 }), timezone: draft.timezone)
         if let error = draft.signalError {
           Text(error).font(.scaled(size: 13)).foregroundStyle(theme.error)
         }

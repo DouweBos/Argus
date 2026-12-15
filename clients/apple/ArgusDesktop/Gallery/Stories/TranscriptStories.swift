@@ -37,12 +37,13 @@
           AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
             .environment(viewer)
         },
-        // Landed at the bottom of a short window: yesterday's label pinned at the top.
+        // Mid-scroll at the bottom of a short window: yesterday's label pinned at the top.
         GalleryStory(
           "transcript/days-sticky", size: CGSize(width: 960, height: 640), fixtures: GalleryFixtures.transcript(.days)
         ) {
           AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
             .environment(viewer)
+            .environment(\.stickyDayAlwaysShown, true)
         },
         GalleryStory("transcript/notes", size: CGSize(width: 640, height: 300)) {
           VStack(spacing: 12) {

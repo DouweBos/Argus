@@ -583,6 +583,77 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AutomationFollowAddParams: Codable, Sendable {
+      public var id: String
+      public var url: String
+      public var reason: String?
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+        case url = "url"
+        case reason = "reason"
+      }
+
+      public init(id: String, url: String, reason: String? = nil) {
+        self.id = id
+        self.url = url
+        self.reason = reason
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(url, forKey: .url)
+        try c.encodeIfPresent(reason, forKey: .reason)
+      }
+    }
+
+    public struct AutomationFollowExtendParams: Codable, Sendable {
+      public var id: String
+      public var followId: String
+      public var endsAt: Double?
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+        case followId = "followId"
+        case endsAt = "endsAt"
+      }
+
+      public init(id: String, followId: String, endsAt: Double? = nil) {
+        self.id = id
+        self.followId = followId
+        self.endsAt = endsAt
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(followId, forKey: .followId)
+        try c.encode(endsAt, forKey: .endsAt)
+      }
+    }
+
+    public struct AutomationFollowRemoveParams: Codable, Sendable {
+      public var id: String
+      public var followId: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+        case followId = "followId"
+      }
+
+      public init(id: String, followId: String) {
+        self.id = id
+        self.followId = followId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(followId, forKey: .followId)
+      }
+    }
+
     public struct AutomationGateLogDismissParams: Codable, Sendable {
       public var id: String
 
@@ -12730,6 +12801,27 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.AutomationDraftParams
       public typealias Result = ArgusProtocol.AutomationDraft
       public static let name = "automation_draft"
+      public static let tier = "admin"
+    }
+
+    public enum AutomationFollowAdd: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.AutomationFollowAddParams
+      public typealias Result = ArgusProtocol.Automation
+      public static let name = "automation_follow_add"
+      public static let tier = "admin"
+    }
+
+    public enum AutomationFollowExtend: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.AutomationFollowExtendParams
+      public typealias Result = ArgusProtocol.Automation
+      public static let name = "automation_follow_extend"
+      public static let tier = "admin"
+    }
+
+    public enum AutomationFollowRemove: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.AutomationFollowRemoveParams
+      public typealias Result = ArgusProtocol.Automation
+      public static let name = "automation_follow_remove"
       public static let tier = "admin"
     }
 

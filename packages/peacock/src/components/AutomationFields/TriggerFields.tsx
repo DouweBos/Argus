@@ -9,7 +9,7 @@ import {
   nextFireTimes,
 } from "@argus/client-core";
 import type { RemoteAutomationDetail } from "@argus/remote-protocol";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { CronSchedulePreview } from "../CronSchedulePreview/CronSchedulePreview";
 import { FormField } from "../FormField/FormField";
 import { Input } from "../Input/Input";
@@ -54,11 +54,14 @@ function slackTriggerLabel(draft: TriggerDraft): string {
 export function TriggerFields({
   disabled,
   draft,
+  following,
   onChange,
   onRotateWebhookSecret,
 }: {
   disabled?: boolean;
   draft: TriggerDraft;
+  /** A signal trigger's Following section; only a saved automation has one. */
+  following?: ReactNode;
   onChange: (value: Partial<RemoteAutomationDetail>) => void;
   onRotateWebhookSecret?: () => Promise<{ url: string | null; secret: string }>;
 }) {
@@ -128,7 +131,9 @@ export function TriggerFields({
       {draft.trigger_kind === "signal" && (
         <SignalTriggerFields
           disabled={disabled}
+          following={following}
           signal={draft.signal ?? DEFAULT_SIGNAL_TRIGGER}
+          timezone={timezone}
           onChange={(signal) => onChange({ signal })}
         />
       )}

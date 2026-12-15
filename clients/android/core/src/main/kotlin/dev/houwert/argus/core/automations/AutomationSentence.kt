@@ -4,6 +4,7 @@ import dev.houwert.argus.core.routing.AutomationSection
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationDetail
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationTriggerKind
 import dev.houwert.argus.kit.protocol.generated.RemoteSignalEventKind
+import dev.houwert.argus.kit.protocol.generated.RemoteSignalTriggerFire
 import dev.houwert.argus.kit.util.Labels
 
 /**
@@ -60,7 +61,11 @@ data class AutomationSentence(val parts: List<Part>) {
       RemoteAutomationTriggerKind.webhook -> "When its webhook is called"
       RemoteAutomationTriggerKind.slack ->
         detail.slackChannel?.let { "When a message arrives in ${Labels.slackChannel(it.name)}" } ?: "When a Slack message arrives"
-      RemoteAutomationTriggerKind.signal -> "When " + events(detail.signal?.on.orEmpty())
+      RemoteAutomationTriggerKind.signal -> {
+        val on = events(detail.signal?.on.orEmpty())
+        val at = detail.signal?.takeIf { it.fire == RemoteSignalTriggerFire.daily }?.dailyAt
+        if (at == null) "When $on" else "At ${if (at.length == 5 && at.startsWith("0")) at.drop(1) else at} every day, after $on"
+      }
       else -> "When you run it"
     }
 
@@ -68,7 +73,8 @@ data class AutomationSentence(val parts: List<Part>) {
     fun waitFor(detail: RemoteAutomationDetail): String? = when (detail.triggerKind) {
       RemoteAutomationTriggerKind.schedule, RemoteAutomationTriggerKind.once -> "or wait for its first scheduled run"
       RemoteAutomationTriggerKind.signal, RemoteAutomationTriggerKind.webhook, RemoteAutomationTriggerKind.slack ->
-        "or wait until " + lowercasedFirst(trigger(detail).removePrefix("When "))
+        // A daily signal run reads "At 9:00 every day, after …": it waits for that time.
+        trigger(detail).let { if (it.startsWith("When ")) "or wait until " + lowercasedFirst(it.removePrefix("When ")) else "or wait for its first scheduled run" }
       else -> null
     }
 
@@ -95,6 +101,12 @@ data class AutomationSentence(val parts: List<Part>) {
       RemoteSignalEventKind.reviewRequested -> "your review is requested"
       RemoteSignalEventKind.ciFailed -> "your CI fails"
       RemoteSignalEventKind.mentioned -> "you're mentioned"
+      RemoteSignalEventKind.threadReply -> "a followed thread gets a reply"
+      RemoteSignalEventKind.channelMessage -> "a followed channel gets a message"
+      RemoteSignalEventKind.featureMentioned -> "a followed feature is mentioned"
+      RemoteSignalEventKind.prComment -> "a followed pull request gets a comment"
+      RemoteSignalEventKind.projectIssue -> "an issue is opened in a followed project"
+      RemoteSignalEventKind.issueComment -> "a followed issue gets a comment"
       else -> "a ${event.rawValue.replace('_', ' ')} event arrives"
     }
 

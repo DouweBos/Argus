@@ -455,6 +455,7 @@ export interface EventMap {
     event_kind:
       | "assigned"
       | "ci_failed"
+      | "followed"
       | "mentioned"
       | "mixed"
       | "new_issue"
@@ -464,6 +465,26 @@ export interface EventMap {
       | "slack_message"
       | "webhook";
     outcome: "dropped" | "ran" | "rate_capped";
+  };
+  /** Following in a signal trigger changed. */
+  signal_follow_changed: {
+    action: "add" | "ended" | "extend" | "remove";
+    kind:
+      | "linear_issue"
+      | "linear_project"
+      | "pull_request"
+      | "slack_channel"
+      | "slack_thread";
+    by: "teammate" | "user";
+    derived_count: number;
+    reachable: boolean;
+  };
+  /** A run fired by Following tried something that would leave Argus and was refused. */
+  followed_run_refused: { tool: "ask_teammate" | "mcp" | "shell" };
+  /** A teammate changed its own follows, duties or soul, or was asked to by someone else. */
+  teammate_self_change: {
+    action: "add_duty" | "follow" | "soul" | "unfollow" | "update_duty";
+    outcome: "accepted" | "applied" | "asked_owner" | "refused";
   };
   automation_conversation_continued: { outcome: "continued" | "fell_back" };
   automation_precheck_ran: { outcome: "failed" | "passed" | "timed_out" };
@@ -702,9 +723,11 @@ export interface EventMap {
       | "delete"
       | "disable"
       | "enable"
+      | "follow"
       | "move"
       | "remove_job"
       | "run"
+      | "unfollow"
       | "update";
     /** `none` for anything but a setting. */
     scope: "app" | "mac" | "none" | "project" | "user_project";
@@ -719,9 +742,11 @@ export interface EventMap {
       | "delete"
       | "disable"
       | "enable"
+      | "follow"
       | "move"
       | "remove_job"
       | "run"
+      | "unfollow"
       | "update";
     scope: "app" | "mac" | "none" | "project" | "user_project";
   };

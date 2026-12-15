@@ -26,6 +26,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
 import dev.houwert.argus.ui.theme.ArgusMetrics
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.transcript.AgentTranscript
+import dev.houwert.argus.ui.transcript.LocalStickyDayAlwaysShown
 import dev.houwert.argus.ui.transcript.LocalTranscriptTimeStyle
 import dev.houwert.argus.ui.transcript.TranscriptTimeStyle
 import java.time.LocalDate
@@ -61,7 +62,8 @@ private fun DaysTranscript(style: TranscriptTimeStyle, guest: Boolean = false) {
     }
   }
   DisposableEffect(Unit) { onDispose { scope.cancel() } }
-  CompositionLocalProvider(LocalTranscriptTimeStyle provides style) {
+  // A still screenshot never scrolls, so the sticky day would never show.
+  CompositionLocalProvider(LocalTranscriptTimeStyle provides style, LocalStickyDayAlwaysShown provides true) {
     Box(
       Modifier.fillMaxWidth().height(520.dp)
         .border(0.5.dp, ArgusTheme.colors.border, RoundedCornerShape(ArgusMetrics.radius)),

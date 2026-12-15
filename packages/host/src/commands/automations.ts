@@ -4,6 +4,11 @@ import {
 } from "../services/automation/authoring";
 import { submitRunFeedback } from "../services/automation/feedback";
 import {
+  addFollow,
+  extendFollow,
+  removeFollow,
+} from "../services/automation/follows";
+import {
   clearGateLog,
   dismissGateLogEntry,
   listGateLog,
@@ -67,6 +72,20 @@ export function registerAutomationCommands(): void {
   defineTypedCommand("automation_delete", (p) => deleteAutomation(p.id));
   defineTypedCommand("automation_set_enabled", (p) =>
     setAutomationEnabled(p.id, p.enabled),
+  );
+  defineTypedCommand(
+    "automation_follow_add",
+    async (p) =>
+      (await addFollow(p.id, p.url, { reason: p.reason, by: "user" }))
+        .automation,
+  );
+  defineTypedCommand(
+    "automation_follow_extend",
+    (p) => extendFollow(p.id, p.followId, p.endsAt, "user").automation,
+  );
+  defineTypedCommand(
+    "automation_follow_remove",
+    (p) => removeFollow(p.id, p.followId, "user").automation,
   );
   defineTypedCommand("automation_webhook_info", (p) => ({
     url: webhookUrl(p.id),

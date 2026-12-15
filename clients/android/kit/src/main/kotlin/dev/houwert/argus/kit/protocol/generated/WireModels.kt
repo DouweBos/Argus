@@ -922,6 +922,7 @@ data class AssistantChange(
   @SerialName("repo_root") @EncodeDefault val repoRoot: String? = null,
   @SerialName("subject") @EncodeDefault val subject: String? = null,
   @SerialName("deltas") val deltas: List<AssistantChangeDelta>,
+  @SerialName("line") val line: String? = null,
   @SerialName("undoable") val undoable: Boolean,
   @SerialName("undone") val undone: Boolean,
   @SerialName("at") val at: Double,
@@ -938,11 +939,13 @@ value class AssistantChangeAction(val rawValue: String) {
     val delete = AssistantChangeAction("delete")
     val disable = AssistantChangeAction("disable")
     val enable = AssistantChangeAction("enable")
+    val follow = AssistantChangeAction("follow")
     val move = AssistantChangeAction("move")
     val removeJob = AssistantChangeAction("remove_job")
     val run = AssistantChangeAction("run")
+    val unfollow = AssistantChangeAction("unfollow")
     val update = AssistantChangeAction("update")
-    val entries: List<AssistantChangeAction> = listOf(addJob, create, delete, disable, enable, move, removeJob, run, update)
+    val entries: List<AssistantChangeAction> = listOf(addJob, create, delete, disable, enable, follow, move, removeJob, run, unfollow, update)
   }
 }
 
@@ -1064,6 +1067,7 @@ data class Automation(
   @SerialName("precheck_command") val precheckCommand: String,
   @SerialName("precheck_timeout_seconds") val precheckTimeoutSeconds: Double,
   @SerialName("continue_conversation") val continueConversation: Boolean,
+  @SerialName("follows") val follows: List<SignalFollow>? = null,
 )
 
 @Serializable
@@ -1219,6 +1223,7 @@ data class AutomationRun(
   @SerialName("report_read") val reportRead: Boolean,
   @SerialName("feedback") val feedback: List<AutomationRunFeedback>,
   @SerialName("conversation") @EncodeDefault val conversation: AutomationRunConversation? = null,
+  @SerialName("followed") val followed: Boolean? = null,
 )
 
 @Serializable
@@ -1286,8 +1291,10 @@ data class AutomationTriggerSignal(
   @SerialName("kind") val kind: String,
   @SerialName("on") val on: List<SignalEventKind>,
   @SerialName("labels") val labels: List<String>,
-  @SerialName("fire") val fire: SignalFireMode,
+  @SerialName("fire") val fire: SignalTriggerFire,
   @SerialName("max_runs_per_hour") val maxRunsPerHour: Double,
+  @SerialName("daily_at") val dailyAt: String? = null,
+  @SerialName("timezone") val timezone: String? = null,
 )
 
 @Serializable
@@ -5983,6 +5990,7 @@ data class ProposalCta(
   @SerialName("force") val force: Boolean,
   @SerialName("session_id") @EncodeDefault val sessionId: String? = null,
   @SerialName("paths") @EncodeDefault val paths: List<String>? = null,
+  @SerialName("command") val command: String? = null,
 )
 
 @Serializable
@@ -5991,12 +5999,13 @@ value class ProposalCtaKind(val rawValue: String) {
   override fun toString(): String = rawValue
 
   companion object {
+    val copyCommand = ProposalCtaKind("copy_command")
     val deleteBranch = ProposalCtaKind("delete_branch")
     val deletePaths = ProposalCtaKind("delete_paths")
     val deleteSession = ProposalCtaKind("delete_session")
     val openUrl = ProposalCtaKind("open_url")
     val startSession = ProposalCtaKind("start_session")
-    val entries: List<ProposalCtaKind> = listOf(deleteBranch, deletePaths, deleteSession, openUrl, startSession)
+    val entries: List<ProposalCtaKind> = listOf(copyCommand, deleteBranch, deletePaths, deleteSession, openUrl, startSession)
   }
 }
 
@@ -6659,6 +6668,7 @@ data class RemoteAutomationDetail(
   @SerialName("precheck_timeout_seconds") val precheckTimeoutSeconds: Double? = null,
   @SerialName("continue_conversation") val continueConversation: Boolean? = null,
   @SerialName("teammate_defaults") val teammateDefaults: RemoteAutomationDetailTeammateDefaults? = null,
+  @SerialName("follows") val follows: List<SignalFollow>? = null,
 )
 
 @Serializable
@@ -7438,12 +7448,13 @@ value class RemoteProposalCtaKind(val rawValue: String) {
   override fun toString(): String = rawValue
 
   companion object {
+    val copyCommand = RemoteProposalCtaKind("copy_command")
     val deleteBranch = RemoteProposalCtaKind("delete_branch")
     val deletePaths = RemoteProposalCtaKind("delete_paths")
     val deleteSession = RemoteProposalCtaKind("delete_session")
     val openUrl = RemoteProposalCtaKind("open_url")
     val startSession = RemoteProposalCtaKind("start_session")
-    val entries: List<RemoteProposalCtaKind> = listOf(deleteBranch, deletePaths, deleteSession, openUrl, startSession)
+    val entries: List<RemoteProposalCtaKind> = listOf(copyCommand, deleteBranch, deletePaths, deleteSession, openUrl, startSession)
   }
 }
 
@@ -7456,6 +7467,7 @@ data class RemoteProposalCta(
   @SerialName("force") val force: Boolean,
   @SerialName("session_id") @EncodeDefault val sessionId: String? = null,
   @SerialName("paths") val paths: List<String>? = null,
+  @SerialName("command") val command: String? = null,
 )
 
 @Serializable
@@ -8015,12 +8027,18 @@ value class RemoteSignalEventKind(val rawValue: String) {
 
   companion object {
     val assigned = RemoteSignalEventKind("assigned")
+    val channelMessage = RemoteSignalEventKind("channel_message")
     val ciFailed = RemoteSignalEventKind("ci_failed")
+    val featureMentioned = RemoteSignalEventKind("feature_mentioned")
+    val issueComment = RemoteSignalEventKind("issue_comment")
     val mentioned = RemoteSignalEventKind("mentioned")
     val newIssue = RemoteSignalEventKind("new_issue")
     val newPr = RemoteSignalEventKind("new_pr")
+    val prComment = RemoteSignalEventKind("pr_comment")
+    val projectIssue = RemoteSignalEventKind("project_issue")
     val reviewRequested = RemoteSignalEventKind("review_requested")
-    val entries: List<RemoteSignalEventKind> = listOf(assigned, ciFailed, mentioned, newIssue, newPr, reviewRequested)
+    val threadReply = RemoteSignalEventKind("thread_reply")
+    val entries: List<RemoteSignalEventKind> = listOf(assigned, channelMessage, ciFailed, featureMentioned, issueComment, mentioned, newIssue, newPr, prComment, projectIssue, reviewRequested, threadReply)
   }
 }
 
@@ -8051,8 +8069,9 @@ value class RemoteSignalTriggerFire(val rawValue: String) {
 
   companion object {
     val batch = RemoteSignalTriggerFire("batch")
+    val daily = RemoteSignalTriggerFire("daily")
     val each = RemoteSignalTriggerFire("each")
-    val entries: List<RemoteSignalTriggerFire> = listOf(batch, each)
+    val entries: List<RemoteSignalTriggerFire> = listOf(batch, daily, each)
   }
 }
 
@@ -8062,6 +8081,7 @@ data class RemoteSignalTrigger(
   @SerialName("labels") val labels: List<String>,
   @SerialName("fire") val fire: RemoteSignalTriggerFire,
   @SerialName("max_runs_per_hour") val maxRunsPerHour: Double,
+  @SerialName("daily_at") val dailyAt: String? = null,
 )
 
 @Serializable
@@ -9151,12 +9171,18 @@ value class SignalEventKind(val rawValue: String) {
 
   companion object {
     val assigned = SignalEventKind("assigned")
+    val channelMessage = SignalEventKind("channel_message")
     val ciFailed = SignalEventKind("ci_failed")
+    val featureMentioned = SignalEventKind("feature_mentioned")
+    val issueComment = SignalEventKind("issue_comment")
     val mentioned = SignalEventKind("mentioned")
     val newIssue = SignalEventKind("new_issue")
     val newPr = SignalEventKind("new_pr")
+    val prComment = SignalEventKind("pr_comment")
+    val projectIssue = SignalEventKind("project_issue")
     val reviewRequested = SignalEventKind("review_requested")
-    val entries: List<SignalEventKind> = listOf(assigned, ciFailed, mentioned, newIssue, newPr, reviewRequested)
+    val threadReply = SignalEventKind("thread_reply")
+    val entries: List<SignalEventKind> = listOf(assigned, channelMessage, ciFailed, featureMentioned, issueComment, mentioned, newIssue, newPr, prComment, projectIssue, reviewRequested, threadReply)
   }
 }
 
@@ -9171,6 +9197,50 @@ value class SignalFireMode(val rawValue: String) {
     val entries: List<SignalFireMode> = listOf(batch, each)
   }
 }
+
+@Serializable
+data class SignalFollow(
+  @SerialName("id") val id: String,
+  @SerialName("kind") val kind: SignalFollowKind,
+  @SerialName("url") val url: String,
+  @SerialName("title") val title: String,
+  @SerialName("reason") val reason: String,
+  @SerialName("feature_terms") val featureTerms: List<String>,
+  @SerialName("parent_id") @EncodeDefault val parentId: String? = null,
+  @SerialName("via") @EncodeDefault val via: String? = null,
+  @SerialName("added_at") val addedAt: Double,
+  @SerialName("ends_at") @EncodeDefault val endsAt: Double? = null,
+  @SerialName("ended_at") @EncodeDefault val endedAt: Double? = null,
+  @SerialName("unreachable") @EncodeDefault val unreachable: String? = null,
+  @SerialName("ref") val ref: SignalFollowRef,
+)
+
+@Serializable
+@JvmInline
+value class SignalFollowKind(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val linearIssue = SignalFollowKind("linear_issue")
+    val linearProject = SignalFollowKind("linear_project")
+    val pullRequest = SignalFollowKind("pull_request")
+    val slackChannel = SignalFollowKind("slack_channel")
+    val slackThread = SignalFollowKind("slack_thread")
+    val entries: List<SignalFollowKind> = listOf(linearIssue, linearProject, pullRequest, slackChannel, slackThread)
+  }
+}
+
+@Serializable
+data class SignalFollowRef(
+  @SerialName("team_id") val teamId: String? = null,
+  @SerialName("channel") val channel: String? = null,
+  @SerialName("channel_name") val channelName: String? = null,
+  @SerialName("thread_ts") val threadTs: String? = null,
+  @SerialName("repo") val repo: String? = null,
+  @SerialName("number") val number: Double? = null,
+  @SerialName("identifier") val identifier: String? = null,
+  @SerialName("project_id") val projectId: String? = null,
+)
 
 @Serializable
 @JvmInline
@@ -9191,6 +9261,19 @@ data class SignalSourceInfo(
   @SerialName("mode") val mode: SignalSourceInfoMode,
   @SerialName("available") val available: Boolean,
 )
+
+@Serializable
+@JvmInline
+value class SignalTriggerFire(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val batch = SignalTriggerFire("batch")
+    val daily = SignalTriggerFire("daily")
+    val each = SignalTriggerFire("each")
+    val entries: List<SignalTriggerFire> = listOf(batch, daily, each)
+  }
+}
 
 @Serializable
 data class SimulatorDeeplinkConfig(
@@ -9779,6 +9862,7 @@ data class TeammateSummary(
   @SerialName("has_unread_report") val hasUnreadReport: Boolean,
   @SerialName("latest_thread") val latestThread: TeammateThread? = null,
   @SerialName("working") val working: Boolean? = null,
+  @SerialName("working_duty") val workingDuty: String? = null,
 )
 
 @Serializable

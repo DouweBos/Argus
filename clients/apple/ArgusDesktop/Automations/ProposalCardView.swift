@@ -41,7 +41,8 @@ struct ProposalCardView: View {
         openRun: linksRun
           ? { AutomationActions.openRun(model, automationId: proposal.automationId, runId: proposal.runId) }
           : nil,
-        openDetails: openable ? { model.navigate(.proposal(id: proposal.id)) } : nil))
+        openDetails: openable ? { model.navigate(.proposal(id: proposal.id)) } : nil,
+        copied: { inbox.copiedCommand() }))
   }
 
   /// The host builds the session and starts the agent; all that's left is to

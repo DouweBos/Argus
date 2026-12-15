@@ -1,6 +1,8 @@
 package dev.houwert.argus.ui.inbox
 
+import dev.houwert.argus.ui.transcript.CodeBlockView
 import dev.houwert.argus.ui.transcript.MarkdownView
+import kotlinx.coroutines.delay
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +85,8 @@ data class ProposalCardContent(
     /** Files and folders on the computer, deleted for good once their measured preview is confirmed. */
     data class DeletePaths(val label: String, val paths: List<String>) : Cta
     data class Open(val label: String, val url: String) : Cta
+    /** A command for you to run yourself; Argus only copies it. */
+    data class CopyCommand(val label: String, val command: String) : Cta
   }
 
   data class Source(val label: String, val url: String)
@@ -112,7 +118,7 @@ data class ProposalCardContent(
       projectKey = projectKey,
       automationName = proposal.automationName,
       createdAt = proposal.createdAt,
-      cta = proposal.cta?.let { cta(it.kind.rawValue, it.label, it.url, it.branch, it.force, it.paths.orEmpty()) },
+      cta = proposal.cta?.let { cta(it.kind.rawValue, it.label, it.url, it.branch, it.force, it.paths.orEmpty(), it.command) },
       source = proposal.sourceUrl?.takeIf { it.isNotBlank() }?.let { Source(proposal.sourceLabel ?: "Source", it) },
       revisionRequest = proposal.revisionRequest,
       startStage = proposal.startStage?.rawValue,
@@ -120,9 +126,12 @@ data class ProposalCardContent(
       isPending = proposal.status == RemoteProposalStatus.pending,
     )
 
-    fun cta(kind: String, label: String, url: String?, branch: String?, force: Boolean, paths: List<String> = emptyList()): Cta? = when (kind) {
+    fun cta(
+      kind: String, label: String, url: String?, branch: String?, force: Boolean, paths: List<String> = emptyList(), command: String? = null,
+    ): Cta? = when (kind) {
       "start_session" -> Cta.Start(label)
       "delete_paths" -> Cta.DeletePaths(label, paths)
+      "copy_command" -> command?.takeIf { it.isNotBlank() }?.let { Cta.CopyCommand(label, it) }
       "delete_branch" -> Cta.Cleanup(label, deletesSession = false, branch = branch, force = force)
       "delete_session" -> Cta.Cleanup(label, deletesSession = true, branch = branch, force = force)
       else -> url?.takeIf { it.isNotBlank() }?.let { Cta.Open(label, it) }
@@ -141,6 +150,8 @@ class ProposalCardActions(
   val previewCleanup: (suspend () -> Result<DeletePathsPreview>)? = null,
   /** Deletes the paths; returns why it failed, null once done. */
   val deletePaths: (suspend () -> String?)? = null,
+  /** A `copy_command` landed on the clipboard; the proposal stays pending. */
+  val commandCopied: () -> Unit = {},
   /** Null when nobody said which run raised it. */
   val openRun: (() -> Unit)? = null,
   /** The proposal's own page; null when the card already is it. */
@@ -186,6 +197,7 @@ fun ProposalCard(
     ProposalHeader(content, actions.openDetails)
     SelectionContainer { MarkdownView(content.summary, baseSize = 14) }
     if (content.rationale.isNotEmpty()) MutedText(content.rationale)
+    (content.cta as? ProposalCardContent.Cta.CopyCommand)?.let { SelectionContainer { CodeBlockView(it.command, copyButton = false) } }
     content.revisionRequest?.takeIf { it.isNotEmpty() }?.let { Banner(it, tone = Tone.Accent, title = "You asked for a revision") }
     if (decided != null) Banner(decided, tone = Tone.Muted)
     when {
@@ -295,6 +307,7 @@ private fun Decisions(
         is ProposalCardContent.Cta.DeletePaths ->
           Btn(cta.label, tone = ButtonTone.Danger, small = true, hugs = true, icon = Icon.trash, onClick = onCleanup)
         is ProposalCardContent.Cta.Open -> Btn(cta.label, tone = ButtonTone.Secondary, small = true, hugs = true) { uri.openUri(cta.url) }
+        is ProposalCardContent.Cta.CopyCommand -> CopyCommandButton(cta, actions.commandCopied)
         null -> Unit
       }
       Btn(
@@ -327,6 +340,24 @@ private fun Decisions(
         )
       }
     }
+  }
+}
+
+/** Copies without asking, as copying runs nothing; reads "Copied" for two seconds after. */
+@Composable
+private fun CopyCommandButton(cta: ProposalCardContent.Cta.CopyCommand, onCopied: () -> Unit) {
+  val clipboard = LocalClipboardManager.current
+  var copied by remember { mutableStateOf(false) }
+  LaunchedEffect(copied) {
+    if (copied) {
+      delay(2_000)
+      copied = false
+    }
+  }
+  Btn(if (copied) "Copied" else cta.label, small = true, hugs = true, icon = if (copied) Icon.check else Icon.copy) {
+    clipboard.setText(AnnotatedString(cta.command))
+    copied = true
+    onCopied()
   }
 }
 

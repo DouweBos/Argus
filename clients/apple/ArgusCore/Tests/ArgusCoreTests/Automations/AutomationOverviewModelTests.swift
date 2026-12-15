@@ -51,6 +51,15 @@ struct AutomationOverviewModelTests {
     #expect(AutomationSentence(detail).text.hasPrefix("When an issue is assigned to you, with no project, follows its playbook"))
   }
 
+  @Test func dailySignalTriggersReadAsATimeAfterFollowedEvents() {
+    let detail = RemoteAutomationDetail(
+      triggerKind: .signal, signal: .init(on: [.threadReply, .prComment], fire: .daily, dailyAt: "09:00"))
+    #expect(
+      AutomationSentence.trigger(detail)
+        == "At 9:00 every day, after a followed thread gets a reply or a followed pull request gets a comment")
+    #expect(AutomationSentence.waitFor(detail) == "or wait for its first scheduled run")
+  }
+
   @Test(arguments: [
     ("*/15 * * * *", "Every 15 minutes"), ("0 9 * * *", "At 9:00 every day"), ("30 14 * * 1", "At 14:30 on Mondays"),
     ("0 8 3 * *", "At 8:00 on the 3rd of each month"),

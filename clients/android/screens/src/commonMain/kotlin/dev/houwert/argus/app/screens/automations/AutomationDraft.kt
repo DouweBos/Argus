@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.houwert.argus.app.LocalAppStore
 import dev.houwert.argus.core.automations.AutomationSections
+import dev.houwert.argus.core.automations.withFollowsFrom
 import dev.houwert.argus.core.routing.AutomationSection
 import dev.houwert.argus.core.stores.AutomationsStore
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationDetail
@@ -39,6 +40,12 @@ class AutomationDraft {
   }
 
   val hasChanges: Boolean get() = AutomationSection.entries.any(::changed)
+
+  /** A follow change saves on the host at once; fold it into both copies so unsaved edits stay. */
+  fun followsChanged(result: RemoteAutomationDetail) {
+    saved = saved?.withFollowsFrom(result)
+    draft = draft?.withFollowsFrom(result)
+  }
 
   fun changed(section: AutomationSection): Boolean = AutomationSections.changed(section, saved, draft)
 
@@ -87,6 +94,9 @@ fun AutomationSectionBody(id: String, page: AutomationSection, edit: AutomationD
     }
   }
 
+  val following = rememberFollowingContext(id.takeIf { page == AutomationSection.Schedule }, access.hasControl) { result ->
+    edit.followsChanged(result)
+  }
   val current = edit.draft
   when {
     current == null -> Loading("Reading ${label.ifBlank { "the automation" }}")
@@ -98,6 +108,7 @@ fun AutomationSectionBody(id: String, page: AutomationSection, edit: AutomationD
         accounts = hostAccounts ?: fetched?.first.orEmpty(),
         activeAccountId = if (hostAccounts != null) activeAccountId else fetched?.second,
         hasControl = true, rotateWebhook = { store.rotateWebhook(id) },
+        following = following,
       ),
       reviseError = error,
       revise = { instruction -> store.revisePlaybook(current.playbook, instruction, current.name.ifBlank { null }) },

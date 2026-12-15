@@ -10,11 +10,13 @@
  * `max_runs_per_hour` — a new event-driven trigger kind only needs those two.
  */
 
-import type { Automation, AutomationEvent, SignalFireMode } from "./models";
+import type { Automation, AutomationEvent, SignalTriggerFire } from "./models";
 import fs from "node:fs";
 import { warn } from "@argus/host/logger";
+import { FOLLOW_EVENT_ORIGIN } from "../signals/types";
 import { teammatesActive } from "../teammate/settings";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
+import { computeNextRun } from "./cron";
 import { writeJson } from "./jsonFile";
 import { getAutomation, hasActiveRun } from "./manager";
 import { automationEventQueueFilePath } from "./paths";
@@ -68,21 +70,63 @@ export function resetEventDispatch(): void {
 }
 
 export interface EventPolicy {
-  fire: SignalFireMode;
+  fire: SignalTriggerFire;
   max_runs_per_hour: number;
+  /** `daily` only: local `HH:mm` and its zone. */
+  daily_at?: string;
+  timezone?: string;
 }
 
 /** How an automation takes events, or null when its trigger doesn't. */
 export function eventPolicy(automation: Automation): EventPolicy | null {
   const trigger = automation.trigger as Partial<EventPolicy>;
-  if (
-    (trigger.fire === "each" || trigger.fire === "batch") &&
-    typeof trigger.max_runs_per_hour === "number"
-  ) {
+  if (typeof trigger.max_runs_per_hour !== "number") {
+    return null;
+  }
+  if (trigger.fire === "each" || trigger.fire === "batch") {
     return { fire: trigger.fire, max_runs_per_hour: trigger.max_runs_per_hour };
+  }
+  if (trigger.fire === "daily" && automation.trigger.kind === "signal") {
+    return {
+      fire: "daily",
+      max_runs_per_hour: trigger.max_runs_per_hour,
+      daily_at: trigger.daily_at ?? "09:00",
+      timezone: trigger.timezone,
+    };
   }
 
   return null;
+}
+
+/** The latest `HH:mm` in `timezone` at or before `now`. */
+export function lastDailyBoundary(
+  at: string,
+  timezone: string | undefined,
+  now: number,
+): number {
+  const [h, m] = at.split(":").map(Number);
+  const cron = `${m} ${h} * * *`;
+  const zone = timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  let previous = now - 2 * 24 * 60 * 60_000;
+  let next = computeNextRun(cron, zone, previous);
+  while (next !== null && next <= now) {
+    previous = next;
+    next = computeNextRun(cron, zone, next);
+  }
+
+  return previous;
+}
+
+/** A `daily` trigger runs once its time has come round since the oldest event waiting. */
+function dailyDue(policy: EventPolicy, pending: Pending, now: number): boolean {
+  const oldest = Math.min(...pending.queue.map((e) => e.received_at));
+  const boundary = lastDailyBoundary(
+    policy.daily_at ?? "09:00",
+    policy.timezone,
+    now,
+  );
+
+  return boundary >= oldest;
 }
 
 export type FireResult =
@@ -171,6 +215,9 @@ export function drainAutomationEvents(now: number = Date.now()): void {
     if (pending.queue.length === 0 || hasActiveRun(id)) {
       continue;
     }
+    if (policy.fire === "daily" && !dailyDue(policy, pending, now)) {
+      continue;
+    }
     if (fired.length >= policy.max_runs_per_hour) {
       if (!capped.has(id)) {
         capped.add(id);
@@ -212,6 +259,7 @@ export function eventsReason(events: AutomationEvent[]): string {
 type TelemetryEventKind =
   | "assigned"
   | "ci_failed"
+  | "followed"
   | "mentioned"
   | "mixed"
   | "new_issue"
@@ -224,6 +272,7 @@ type TelemetryEventKind =
 const KNOWN_KINDS: TelemetryEventKind[] = [
   "assigned",
   "ci_failed",
+  "followed",
   "mentioned",
   "new_issue",
   "new_pr",
@@ -233,7 +282,9 @@ const KNOWN_KINDS: TelemetryEventKind[] = [
 ];
 
 function telemetryEventKind(events: AutomationEvent[]): TelemetryEventKind {
-  const kinds = new Set(events.map((e) => e.kind));
+  const kinds = new Set(
+    events.map((e) => (e.origin === FOLLOW_EVENT_ORIGIN ? "followed" : e.kind)),
+  );
   if (kinds.size > 1) {
     return "mixed";
   }

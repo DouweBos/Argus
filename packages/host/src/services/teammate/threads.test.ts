@@ -49,6 +49,7 @@ const {
   listThreads,
   openThread,
   resetThreadCache,
+  titleThread,
 } = await import("./threads");
 const { noteThreadMessage, teammateThreadForSession } =
   await import("./threadSessions");
@@ -103,6 +104,29 @@ describe("teammate conversations", () => {
     expect(fresh.thread.id).not.toBe(first.thread.id);
     expect(listThreads(teammate.id)).toHaveLength(2);
     expect(startAgent).toHaveBeenCalledTimes(2);
+  });
+
+  it("titles a thread in plain text, cleaning one stored before", async () => {
+    const teammate = createTeammate({ name: "Fixer" });
+    const { thread } = await openThread(teammate.id);
+    titleThread(
+      thread.id,
+      "**Filed** [ENGAGE-405](argus://issues/ENGAGE-405) for `pnpm lint`",
+    );
+
+    expect(listThreads(teammate.id)[0]?.title).toBe(
+      "Filed ENGAGE-405 for pnpm lint",
+    );
+
+    const file = path.join(home, "teammate-threads.json");
+    const raw = fs.readFileSync(file, "utf8");
+    fs.writeFileSync(
+      file,
+      raw.replace("Filed ENGAGE-405 for pnpm lint", "**Old** _title_"),
+    );
+    resetThreadCache();
+
+    expect(listThreads(teammate.id)[0]?.title).toBe("Old title");
   });
 
   it("starts the agent once when the conversation is opened twice at once", async () => {

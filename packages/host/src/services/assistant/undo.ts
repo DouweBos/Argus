@@ -104,6 +104,7 @@ export function changeResult(
     scope: change.scope,
     repo_root: change.repo_root,
     deltas: change.deltas,
+    ...(change.line && { line: change.line }),
     undoable: change.undoable,
     ...extra,
   });

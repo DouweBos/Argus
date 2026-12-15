@@ -29,18 +29,55 @@ public struct AssistantChangeCard: View {
   }
 
   public var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      header
-      ForEach(change.rows) { row in
-        rowView(row)
+    Group {
+      if let line = change.line {
+        compact(line)
+      } else {
+        VStack(alignment: .leading, spacing: 8) {
+          header
+          ForEach(change.rows) { row in
+            rowView(row)
+          }
+        }
+        .padding(11)
       }
     }
-    .padding(11)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(theme.accentSoft)
     .clipShape(RoundedRectangle(cornerRadius: theme.radiusSmall))
     .overlay(
       RoundedRectangle(cornerRadius: theme.radiusSmall).stroke(theme.accentBorder, lineWidth: 1))
+  }
+
+  /// A teammate's change to itself, in the one line its reply carries.
+  private func compact(_ line: String) -> some View {
+    HStack(spacing: 8) {
+      Image(systemName: icon)
+        .font(.scaled(size: 11, weight: .semibold))
+        .foregroundStyle(theme.accent)
+      Text(line)
+        .font(.scaled(size: 13))
+        .foregroundStyle(undone ? theme.textMuted : theme.text)
+        .strikethrough(undone, color: theme.textMuted)
+        .lineLimit(2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      if undone {
+        Text("Undone")
+          .font(.scaled(size: 12, weight: .medium))
+          .foregroundStyle(theme.textMuted)
+      } else if undoable {
+        Button {
+          Task { await host.undoAssistantChange(id: change.id) }
+        } label: {
+          Label("Undo", systemImage: Icon.undo)
+        }
+        .buttonStyle(.secondary)
+        .disabled(undoing)
+      }
+    }
+    .padding(.horizontal, 11)
+    .padding(.vertical, 7)
+    .accessibilityElement(children: .combine)
   }
 
   private var header: some View {

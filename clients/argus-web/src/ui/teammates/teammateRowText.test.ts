@@ -20,6 +20,9 @@ describe("teammatePreview", () => {
   it("prefers work, then the latest conversation, then the tagline", () => {
     const talked = { ...summary, latest_thread: thread("Flaky login", 5) };
     expect(teammatePreview({ ...talked, working: true })).toBe("Working on a duty");
+    expect(teammatePreview({ ...talked, working: true, working_duty: "Nightly sweep" })).toBe(
+      "Working on Nightly sweep",
+    );
     expect(teammatePreview(talked)).toBe("Flaky login");
     expect(teammatePreview({ ...summary, latest_thread: thread(" ", 5) })).toBe("Fixes CI");
     expect(

@@ -30,6 +30,12 @@ function ctx(repos: string[] = ["acme/web"]): LinkContext {
       return null;
     },
     repos,
+    knownRepos: [
+      "plexinc/luma",
+      "plexinc/react-native-client",
+      "a/dup",
+      "b/dup",
+    ],
     linearTeams: new Set(["ARG"]),
     commit: (sha) =>
       "a1b2c3d4e5f6".startsWith(sha)
@@ -132,6 +138,21 @@ describe("linkReferences", () => {
     ["color #482a and &#39; stay", "color #482a and &#39; stay"],
   ])("%s", (input, expected) => {
     expect(link(input)).toBe(expected);
+  });
+
+  it("links a bare repo#n against every project's remotes", () => {
+    expect(link("reviewed **luma#4635** today")).toBe(
+      "reviewed **[luma#4635](argus://pull-requests/plexinc/luma/4635)** today",
+    );
+    expect(link("against react-native-client#7637,")).toBe(
+      "against [react-native-client#7637](argus://pull-requests/plexinc/react-native-client/7637),",
+    );
+    expect(link("web#3 is ours")).toBe(
+      "[web#3](argus://pull-requests/acme/web/3) is ours",
+    );
+    expect(link("dup#1 and other#2 and C#7 stay")).toBe(
+      "dup#1 and other#2 and C#7 stay",
+    );
   });
 
   it("links a bare #n only when the project has exactly one GitHub remote", () => {

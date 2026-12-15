@@ -52,11 +52,12 @@ Status: confirmed by @douwe in conversation on 2026-12-14
 
 ## Interactions
 
-Status: confirmed by @douwe in conversation on 2026-12-14
+Status: confirmed by @douwe in conversation on 2026-12-14 (sticky label only while scrolling: 2026-12-15)
 
 - [Mac] [Windows/Linux] [Web] Given a message that continues a run, when the user hovers it, then its time shows in the leading gutter. no coverage: galleries render without a pointer to hover with
 - [Mac] [Windows/Linux] [Web] Given a message time, when the user hovers it, then a tooltip gives the full date and time. test `TranscriptTimeTests.swift#times`, test `TranscriptTimeTest.kt#timesFollowTheClock`, test `transcriptTime.test.ts#formats a message's time and its tooltip`
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a day divider, when the user scrolls past it, then its label sticks to the top of the transcript until the next day's divider pushes it away, as Slack's does. story `transcript/days-sticky`, story `transcript/days`, test `TranscriptTimeTests.swift#sticky`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a day divider above the top of the transcript, when the user scrolls, then its label sticks to the top of the transcript until the next day's divider pushes it away, as Slack's does. story `transcript/days-sticky`, story `transcript/days`, test `TranscriptTimeTests.swift#sticky`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the sticky day label, when the user stops scrolling for two seconds, then it fades out and only the inline dividers between messages show; it fades back in on the next scroll. The transcript moving on its own (following a reply, jumping to the bottom) never shows it. test `TranscriptTime.test.tsx#shows the pinned day label only while the user scrolls`
 
 ## Platform notes
 

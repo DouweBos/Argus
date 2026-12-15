@@ -11,9 +11,12 @@
 import type { SignalEventKind, WorkItem } from "../signals/types";
 import type {
   ReportBlock,
+  SignalFollow,
   SlackChannelRef,
   SlackTriggerMatch,
 } from "@argus/remote-protocol";
+
+export type { SignalFollow };
 
 /** What causes an automation to fire. */
 export type AutomationTrigger =
@@ -51,9 +54,14 @@ export type AutomationTrigger =
       on: SignalEventKind[];
       /** Optional any-of label filter on top of `on`; empty matches all. */
       labels: string[];
-      fire: SignalFireMode;
+      /** `daily`: events wait for one run at {@link daily_at}. */
+      fire: SignalTriggerFire;
       /** Cap on runs this trigger starts in any rolling hour. */
       max_runs_per_hour: number;
+      /** Local `HH:mm` a `daily` trigger runs at. */
+      daily_at?: string;
+      /** IANA zone {@link daily_at} is read in. */
+      timezone?: string;
     }
   | {
       kind: "schedule";
@@ -71,6 +79,8 @@ export type AutomationTrigger =
 
 /** `each`: one run per event. `batch`: one run for everything waiting. */
 export type SignalFireMode = "batch" | "each";
+
+export type SignalTriggerFire = SignalFireMode | "daily";
 
 /**
  * Something that should start a run, from whatever noticed it: the signal
@@ -187,6 +197,8 @@ export interface Automation {
    * back to a fresh one when it is gone.
    */
   continue_conversation: boolean;
+  /** What a signal trigger follows. Changed only through `follows.ts`. */
+  follows?: SignalFollow[];
 }
 
 /**
@@ -275,6 +287,8 @@ export interface AutomationRun {
    * or started fresh because the previous one was gone. Null otherwise.
    */
   conversation: RunConversation | null;
+  /** Fired by something the trigger follows: held inside Argus, whatever its autonomy. */
+  followed?: boolean;
 }
 
 export type RunConversation = "continued" | "fell_back";
@@ -311,7 +325,12 @@ export interface CreateAutomationInput {
 export type UpdateAutomationInput = Partial<
   Omit<
     Automation,
-    "created_at" | "id" | "seeded_playbook_hash" | "teammate_id" | "updated_at"
+    | "created_at"
+    | "follows"
+    | "id"
+    | "seeded_playbook_hash"
+    | "teammate_id"
+    | "updated_at"
   >
 >;
 

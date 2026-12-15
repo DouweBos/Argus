@@ -25,6 +25,12 @@ function openExternal(url: string): void {
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
+/** Argus never runs it: you paste it into a terminal, then mark it done. */
+function copyCommand(command: string): void {
+  capture("web_proposal_handled", { action: "copy_command" });
+  void navigator.clipboard.writeText(command).catch(() => undefined);
+}
+
 /** What happened to it; a cleanup that deleted files says what it freed. */
 function decidedContent(proposal: RemoteProposal): ReactNode {
   const cleaned = proposal.cleanup_result;
@@ -103,6 +109,13 @@ export function ProposalCardFor({
       confirmsItself: true,
       onClick: () => setConfirmingDelete(true),
     };
+  } else if (primarySpec?.kind === "copy_command") {
+    const command = primarySpec.command;
+    primary = {
+      kind: "copy",
+      label: primarySpec.label,
+      onClick: () => copyCommand(command),
+    };
   } else if (primarySpec?.kind === "open") {
     const url = primarySpec.url;
     primary = {
@@ -124,6 +137,9 @@ export function ProposalCardFor({
       )}
       <ProposalCard
       busy={busy}
+      command={
+        primarySpec?.kind === "copy_command" ? primarySpec.command : undefined
+      }
       confidence={proposal.confidence}
       decided={
         decided ??

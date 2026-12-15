@@ -25,6 +25,7 @@ function cta(
     force: false,
     session_id: null,
     paths: null,
+    command: null,
     ...patch,
   };
 }
@@ -70,6 +71,11 @@ export function resolveCta(
       return paths.length > 0
         ? cta({ kind: input.kind, label, paths: [...new Set(paths)] })
         : null;
+    }
+    case "copy_command": {
+      const command = input.command?.trim();
+
+      return command ? cta({ kind: input.kind, label, command }) : null;
     }
     case "open_url": {
       const url = input.url?.trim() || context.source_ref?.url;

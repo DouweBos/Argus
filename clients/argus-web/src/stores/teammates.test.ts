@@ -41,3 +41,18 @@ describe("teammates unread", () => {
     ).toEqual(["b"]);
   });
 });
+
+describe("teammates order", () => {
+  it("keeps the host's order: working first, then last activity", async () => {
+    const teammates = [summary("working", false), summary("recent", false), summary("old", true)];
+    const request = vi.fn(async () => ({ teammates }));
+    useConnectionStore.setState({
+      transport: { request } as unknown as Transport,
+      connection: "ready",
+    });
+    await useTeammatesStore.getState().refresh();
+    expect(
+      useTeammatesStore.getState().summaries.map((t) => t.teammate.id),
+    ).toEqual(["working", "recent", "old"]);
+  });
+});

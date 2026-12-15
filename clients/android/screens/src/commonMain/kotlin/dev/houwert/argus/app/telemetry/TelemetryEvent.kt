@@ -208,6 +208,12 @@ sealed interface TelemetryEvent {
     override val properties get() = mapOf("surface" to surface)
   }
 
+  /** A part of the teammates list's Now strip opened what it counts; [part] is `working`, `reports` or `upcoming`. */
+  data class TeammatesNowOpened(val part: String) : TelemetryEvent {
+    override val name = "android_teammates_now_opened"
+    override val properties get() = mapOf("part" to part)
+  }
+
   /** A project's folded Done and Snoozed sessions were shown or hidden. */
   data class SessionsFoldToggled(val expanded: Boolean, val done: Int, val snoozed: Int) : TelemetryEvent {
     override val name = "android_sessions_fold_toggled"

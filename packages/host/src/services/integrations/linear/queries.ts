@@ -130,6 +130,23 @@ export const MY_RECENT_COMMENTS = `query ArgusMyRecentComments($since: DateTimeO
   }
 }`;
 
+/** Comments on one issue since `since`, for a followed issue. */
+export const ISSUE_COMMENTS_SINCE = `query ArgusIssueCommentsSince($id: String!, $since: DateTimeOrDuration!) {
+  issue(id: $id) {
+    comments(first: 50, filter: { createdAt: { gt: $since } }) {
+      nodes { id body url createdAt user { displayName } }
+    }
+  }
+}`;
+
+/** A project's name and link, and its issues opened since `since`. */
+export const PROJECT_ISSUES_SINCE = `query ArgusProjectIssuesSince($id: String!, $since: DateTimeOrDuration!) {
+  project(id: $id) {
+    id name url
+    issues(first: 50, filter: { createdAt: { gt: $since } }) { nodes { ${ISSUE_FIELDS} } }
+  }
+}`;
+
 export const FILE_UPLOAD = `mutation ArgusFileUpload($contentType: String!, $filename: String!, $size: Int!) {
   fileUpload(contentType: $contentType, filename: $filename, size: $size) {
     uploadFile { uploadUrl assetUrl headers { key value } }

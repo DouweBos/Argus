@@ -188,6 +188,26 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class AutomationFollowAddParams(
+    @SerialName("id") val id: String,
+    @SerialName("url") val url: String,
+    @SerialName("reason") val reason: String? = null,
+  )
+
+  @Serializable
+  data class AutomationFollowExtendParams(
+    @SerialName("id") val id: String,
+    @SerialName("followId") val followId: String,
+    @SerialName("endsAt") @EncodeDefault val endsAt: Double? = null,
+  )
+
+  @Serializable
+  data class AutomationFollowRemoveParams(
+    @SerialName("id") val id: String,
+    @SerialName("followId") val followId: String,
+  )
+
+  @Serializable
   data class AutomationGateLogDismissParams(
     @SerialName("id") val id: String,
   )
@@ -3805,6 +3825,12 @@ object Commands {
   object AutomationDelete : RemoteCommand<CommandsTypes.AutomationDeleteParams, IgnoredResult>("automation_delete", "admin", serializer(), serializer())
 
   object AutomationDraft : RemoteCommand<CommandsTypes.AutomationDraftParams, dev.houwert.argus.kit.protocol.generated.AutomationDraft>("automation_draft", "admin", serializer(), serializer())
+
+  object AutomationFollowAdd : RemoteCommand<CommandsTypes.AutomationFollowAddParams, Automation>("automation_follow_add", "admin", serializer(), serializer())
+
+  object AutomationFollowExtend : RemoteCommand<CommandsTypes.AutomationFollowExtendParams, Automation>("automation_follow_extend", "admin", serializer(), serializer())
+
+  object AutomationFollowRemove : RemoteCommand<CommandsTypes.AutomationFollowRemoveParams, Automation>("automation_follow_remove", "admin", serializer(), serializer())
 
   object AutomationGateLogClear : RemoteCommand<EmptyParams, IgnoredResult>("automation_gate_log_clear", "admin", serializer(), serializer())
 

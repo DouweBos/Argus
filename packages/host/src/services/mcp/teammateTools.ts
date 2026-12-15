@@ -10,7 +10,7 @@
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { getAutomation } from "../automation/manager";
+import { getAutomation, getAutomationRun } from "../automation/manager";
 import { dailyBudgetBlock } from "../automation/spend";
 import { teammateCache } from "../teammate/registry";
 import { teammatesActive } from "../teammate/settings";
@@ -87,6 +87,15 @@ export function registerTeammateTools(
       const caller = callerOf(callerAgentId);
       if (!caller) {
         return text("ask_teammate is only available to teammates.", true);
+      }
+      const run = automationRunForAgent(callerAgentId);
+      if (run && getAutomationRun(run.runId)?.followed) {
+        telemetryCapture("followed_run_refused", { tool: "ask_teammate" });
+
+        return text(
+          "Refused: a run started by something you follow keeps its work inside Argus. Report it, or emit a proposal.",
+          true,
+        );
       }
       if (!teammatesActive()) {
         return text("Refused: teammates are turned off in Settings.", true);

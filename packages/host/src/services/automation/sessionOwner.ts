@@ -65,7 +65,10 @@ export function automationSessionAutonomy(
     if (automation) {
       return {
         automation,
-        autonomy: resolveHostAutonomy(automation),
+        // Following's runs stay inside Argus: see `runner.ts`.
+        autonomy: hostRun.followed
+          ? "propose"
+          : resolveHostAutonomy(automation),
         kind: "host",
         runId: hostRun.id,
       };

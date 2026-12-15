@@ -23,6 +23,9 @@ import dev.houwert.argus.kit.protocol.generated.RemoteSignalTrigger
 import dev.houwert.argus.kit.protocol.generated.RemoteSignalTriggerFire
 import dev.houwert.argus.kit.protocol.generated.RemoteWebhookTrigger
 import dev.houwert.argus.kit.protocol.generated.RemoteWebhookTriggerFire
+import dev.houwert.argus.kit.protocol.generated.SignalFollow
+import dev.houwert.argus.kit.protocol.generated.SignalFollowKind
+import dev.houwert.argus.kit.protocol.generated.SignalFollowRef
 import dev.houwert.argus.kit.protocol.generated.SlackChannelRef
 import dev.houwert.argus.kit.protocol.generated.RemoteClaudeAccount
 import dev.houwert.argus.kit.protocol.generated.RemoteClaudeAccountAccountType
@@ -37,6 +40,9 @@ import dev.houwert.argus.ui.automations.AutomationFields
 import dev.houwert.argus.ui.automations.AutomationFieldsContext
 import dev.houwert.argus.ui.automations.AutomationRow
 import dev.houwert.argus.ui.automations.CalibrationStats
+import dev.houwert.argus.ui.automations.FollowingActions
+import dev.houwert.argus.ui.automations.FollowingContext
+import dev.houwert.argus.ui.automations.FollowingSection
 import dev.houwert.argus.ui.automations.FormSheetBody
 import dev.houwert.argus.ui.automations.MemoryFields
 import dev.houwert.argus.ui.automations.ReportBlocksView
@@ -100,6 +106,54 @@ private val signalDraft = newAutomationDetail(
   signal = RemoteSignalTrigger(
     on = listOf(RemoteSignalEventKind.ciFailed), labels = emptyList(), fire = RemoteSignalTriggerFire.each, maxRunsPerHour = 4.0,
   ),
+)
+
+private const val DAY = 24 * HOUR
+
+private fun followed(
+  id: String,
+  kind: SignalFollowKind,
+  title: String,
+  reason: String = "feedback on the new checkout flow",
+  terms: List<String> = emptyList(),
+  parentId: String? = null,
+  endsIn: Double? = 14 * DAY,
+  endedAgo: Double? = null,
+  unreachable: String? = null,
+  ref: SignalFollowRef = SignalFollowRef(),
+) = SignalFollow(
+  id, kind, "https://example.com/$id", title, reason, terms, parentId, via = parentId?.let { "#1234" }, addedAt = now - 2 * DAY,
+  endsAt = endsIn?.let { now + it }, endedAt = endedAgo?.let { now - it }, unreachable = unreachable, ref = ref,
+)
+
+private val galleryFollows = listOf(
+  followed(
+    "f1", SignalFollowKind.pullRequest, "One-page checkout", terms = listOf("one-page checkout", "express pay", "order summary"),
+    ref = SignalFollowRef(repo = "houwert/argus", number = 1234.0),
+  ),
+  followed("f2", SignalFollowKind.linearIssue, "ARG-212 Collapse the checkout steps", parentId = "f1"),
+  followed("f3", SignalFollowKind.linearProject, "Checkout revamp", parentId = "f1"),
+  followed("f4", SignalFollowKind.slackThread, "Anyone else seeing the pay button jump on iOS?", reason = "bug reports from support", endsIn = null),
+  followed(
+    "f5", SignalFollowKind.slackChannel, "#checkout-feedback", reason = "Added by you",
+    unreachable = "Argus isn't in #checkout-feedback. Invite @Argus to it.",
+  ),
+  followed("f6", SignalFollowKind.slackThread, "Beta feedback round 2", reason = "beta testers' notes", endsIn = 20 * HOUR),
+  followed("f7", SignalFollowKind.pullRequest, "Saved cards", reason = "Added by you", endsIn = null, endedAgo = 3 * DAY),
+)
+
+private val followingActions = FollowingActions(add = { true }, extend = { _, _ -> true }, remove = { true }, open = {})
+
+private val dailySignalDraft = newAutomationDetail(
+  name = "Feedback watcher", triggerKind = RemoteAutomationTriggerKind.signal, cron = null,
+  playbook = "# Feedback watcher\n\nSummarise feedback per feature and propose fixes.",
+).copy(
+  id = "a15",
+  signal = RemoteSignalTrigger(
+    on = listOf(RemoteSignalEventKind.threadReply, RemoteSignalEventKind.channelMessage, RemoteSignalEventKind.prComment),
+    labels = emptyList(), fire = RemoteSignalTriggerFire.daily, maxRunsPerHour = 4.0, dailyAt = "09:00",
+  ),
+  follows = galleryFollows,
 )
 
 private val webhookDraft = newAutomationDetail(
@@ -247,6 +301,14 @@ internal fun AutomationsGalleryPage() {
     var draft by remember { mutableStateOf(signalDraft) }
     AutomationFields(draft, { draft = it }, fieldsContext)
   }
+  Story("Signal trigger, daily with Following") {
+    var draft by remember { mutableStateOf(dailySignalDraft) }
+    AutomationFields(draft, { draft = it }, fieldsContext.copy(following = FollowingContext("scout", followingActions)))
+  }
+  Story("Following") { FollowingSection(galleryFollows, FollowingContext("scout", followingActions), now) }
+  Story("Following, empty for a teammate") { FollowingSection(emptyList(), FollowingContext("scout", followingActions), now) }
+  Story("Following, empty for an automation") { FollowingSection(emptyList(), FollowingContext(null, followingActions), now) }
+  Story("Following, monitor-only") { FollowingSection(galleryFollows, FollowingContext("scout", null), now) }
   Story("Webhook trigger fields") {
     var draft by remember { mutableStateOf(webhookDraft) }
     AutomationFields(

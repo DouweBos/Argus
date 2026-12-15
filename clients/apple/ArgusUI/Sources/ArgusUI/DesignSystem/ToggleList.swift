@@ -47,6 +47,7 @@ public struct ToggleList: View {
           HStack(spacing: 10) {
             if let icon = option.icon {
               Image(systemName: icon).font(.scaled(size: 15)).foregroundStyle(theme.textSecondary)
+                .frame(width: TextScale.shared(22))
             }
             VStack(alignment: .leading, spacing: 1) {
               Text(option.label).font(.scaled(size: 15)).lineLimit(1)

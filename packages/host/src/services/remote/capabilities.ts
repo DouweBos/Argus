@@ -443,6 +443,9 @@ import {
   saveRemoteScratchRun,
   startRemoteScratchRun,
   rotateRemoteWebhook,
+  addRemoteFollow,
+  extendRemoteFollow,
+  removeRemoteFollow,
   setRemoteAutomationEnabled,
   toRemoteAutomationRun,
   updateRemoteAutomation,
@@ -3319,6 +3322,21 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return await control(() =>
       setRemoteAutomationEnabled(automation_id, enabled),
     );
+  },
+  "automations.follow_add": async (params) => {
+    const input = parse("automations.follow_add", params);
+
+    return await control(() => addRemoteFollow(input));
+  },
+  "automations.follow_extend": async (params) => {
+    const input = parse("automations.follow_extend", params);
+
+    return await control(() => extendRemoteFollow(input));
+  },
+  "automations.follow_remove": async (params) => {
+    const input = parse("automations.follow_remove", params);
+
+    return await control(() => removeRemoteFollow(input));
   },
   "automations.rotate_webhook": async (params) => {
     const { automation_id } = parse("automations.rotate_webhook", params);

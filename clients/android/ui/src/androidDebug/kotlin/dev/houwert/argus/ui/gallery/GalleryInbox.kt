@@ -113,6 +113,10 @@ internal fun InboxGalleryStories() {
       ProposalCardContent.from(proposals.first { it.id == "p13" }), busy = false, starting = false, canDecide = true,
       actions = InboxFixtures.noActions,
     )
+    ProposalCard(
+      ProposalCardContent.from(proposals.first { it.id == "p15" }), busy = false, starting = false, canDecide = true,
+      actions = InboxFixtures.noActions,
+    )
     val freed = proposals.first { it.id == "p14" }
     ProposalCard(
       ProposalCardContent.from(freed), busy = false, starting = false, canDecide = true, actions = InboxFixtures.noActions,
@@ -228,6 +232,15 @@ private object InboxFixtures {
         ),
       )
     },
+    proposal(
+      "p15", "Delete the engage-run-5-iphone simulator (6.4 GB): its session is gone", disk, null, RemoteProposalStatus.pending,
+      now - 11 * HOUR,
+      RemoteProposalCta(
+        RemoteProposalCtaKind.copyCommand, "Copy Command", force = false,
+        command = "xcrun simctl delete 0D0D815E-89B6-44B4-BAC5-BCB1747FDD2E",
+      ),
+      0.9,
+    ),
   )
 
   private val disk = "a-disk" to "Disk space"

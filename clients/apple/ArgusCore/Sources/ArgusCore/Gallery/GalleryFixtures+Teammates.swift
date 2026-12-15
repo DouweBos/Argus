@@ -24,6 +24,10 @@ extension GalleryFixtures {
     /// Where `lastTalk` happened; the list shows Slack's and Linear's icon.
     var lastTalkSurface = "direct"
     var working = false
+    /// The duty it is running, when `working`.
+    var workingDuty: String? = nil
+    /// Why its last turn stopped.
+    var failure: String? = nil
     var projects = ["Argus"]
     var projectAutonomy: [String: String] = [:]
   }
@@ -37,7 +41,7 @@ extension GalleryFixtures {
     Mate(
       id: reviewerId, name: "PR Reviewer", handle: "reviewer",
       tagline: "Drafts the review when someone asks for yours.", color: "purple", symbol: "eye",
-      lastRunMinutes: 45, working: true, projects: ["Argus", "conductor", "luma", "houwert.dev"],
+      lastRunMinutes: 45, working: true, workingDuty: "Review requested pull requests", projects: ["Argus", "conductor", "luma", "houwert.dev"],
       projectAutonomy: ["Argus": "auto_merge"]),
     Mate(
       id: "triager", name: "Issue Triager", handle: "triager",
@@ -55,7 +59,8 @@ extension GalleryFixtures {
     Mate(
       id: "flaky", name: "Flaky Test Hunter", handle: "flaky-hunter",
       tagline: "Finds the tests that fail and pass on the same commit.", color: "yellow", symbol: "ant",
-      lastRunMinutes: 600),
+      lastRunMinutes: 600, lastTalk: ("Rerun the upload suite until it flakes", 140),
+      failure: "Hit the usage limit on every signed-in account."),
     Mate(
       id: "standup", name: "Standup Prep", handle: "standup",
       tagline: "What landed, what is in flight and what stalled.", color: "teal", symbol: "calendar",
@@ -74,7 +79,8 @@ extension GalleryFixtures {
     Mate(
       id: "perf", name: "Perf Watcher", handle: "perf",
       tagline: "Flags bundle size and startup regressions on every merge.", color: "orange", symbol: "bolt",
-      duties: 3, lastRunMinutes: 30, autonomy: "pr"),
+      duties: 3, lastRunMinutes: 30, autonomy: "pr",
+      lastTalk: ("ENG-418 Bundle grew 40 KB after the charts merge", 50), lastTalkSurface: "linear"),
     Mate(
       id: "a11y", name: "Accessibility Auditor With A Very Long Name", handle: "a11y",
       tagline: "Walks every screen with VoiceOver labels and contrast checks, weekly.", color: "blue",
@@ -109,25 +115,73 @@ extension GalleryFixtures {
     ]
   }
 
-  private static func summaryJSON(_ m: Mate) -> [String: Any] {
-    [
+  /// `quiet`: nothing working and no unread report.
+  private static func summaryJSON(_ m: Mate, quiet: Bool = false) -> [String: Any] {
+    var latest = m.lastTalk.map {
+      thread("\(m.id)-latest", $0.0, minutes: $0.1, surface: m.lastTalkSurface, teammate: m.id)
+    }
+    if let failure = m.failure, let at = m.lastTalk?.1 {
+      latest?["failure"] = ["kind": "limit", "reason": failure, "at": ago(at)]
+    }
+    let working = m.working && !quiet
+    return [
       "teammate": teammateJSON(m), "duty_count": m.duties,
-      "last_run_at": m.lastRunMinutes.map(ago) as Any, "has_unread_report": m.unread,
-      "latest_thread": m.lastTalk.map {
-        thread("\(m.id)-latest", $0.0, minutes: $0.1, surface: m.lastTalkSurface, teammate: m.id)
-      } as Any,
-      "working": m.working,
+      "last_run_at": m.lastRunMinutes.map(ago) as Any, "has_unread_report": m.unread && !quiet,
+      "latest_thread": latest as Any, "working": working,
+      "working_duty": working ? m.workingDuty as Any : NSNull(),
     ]
   }
 
+  /// As the host orders them: working first, then by last activity, newest first.
+  private static func listed(_ mates: [Mate], quiet: Bool) -> [[String: Any]] {
+    func idle(_ m: Mate) -> Double { [m.lastRunMinutes, m.lastTalk?.1].compactMap { $0 }.min() ?? .infinity }
+    return mates.enumerated().sorted { a, b in
+      let (wa, wb) = (a.element.working && !quiet, b.element.working && !quiet)
+      if wa != wb { return wa }
+      if idle(a.element) != idle(b.element) { return idle(a.element) < idle(b.element) }
+      return a.offset < b.offset
+    }.map { summaryJSON($0.element, quiet: quiet) }
+  }
+
+  /// Every teammate's duties, as `automations.list` carries them; `quiet` keeps only the triggered ones'
+  /// next runs off, so nothing is scheduled.
+  private static func dutyAutomations(quiet: Bool) -> [[String: Any]] {
+    let duties: [(String, String, String, String?, Double?)] = [
+      (ciFixerId, "Fix my red CI", "signal", nil, nil),
+      (ciFixerId, "PR shepherd", "schedule", "*/30 * * * *", 30),
+      (reviewerId, "Review requested pull requests", "signal", nil, nil),
+      ("triager", "Triage new issues", "schedule", "0 9 * * 1-5", 60 * 14),
+      ("triager", "Label new Linear issues", "signal", nil, nil),
+      ("deps", "Weekly dependency digest", "schedule", "0 8 * * 1", 60 * 24 * 3),
+      ("notes", "Draft release notes", "schedule", "0 16 * * 5", 60 * 24 * 2),
+      ("flaky", "Hunt flaky tests", "signal", nil, nil),
+      ("standup", "Prepare the standup", "schedule", "30 8 * * 1-5", 60 * 13),
+      ("janitor", "Clean up merged branches", "schedule", "0 18 * * 5", 60 * 24 * 2),
+      ("docs", "Check the docs against the code", "schedule", "0 10 * * 1", 60 * 24 * 4),
+      ("perf", "Measure every merge", "signal", nil, nil),
+      ("perf", "Weekly bundle report", "schedule", "0 9 * * 1", 60 * 24 * 3),
+      ("perf", "Startup time after releases", "webhook", nil, nil),
+      ("a11y", "Weekly VoiceOver audit", "schedule", "0 10 * * 3", 60 * 24 * 5),
+    ]
+    return duties.enumerated().map { index, d in
+      let (teammate, name, trigger, cron, nextIn) = d
+      let mate = mates.first { $0.id == teammate }
+      var json = duty(id: "duty-\(index)", name: name, trigger: trigger, cron: cron, teammate: teammate)
+      json["enabled"] = mate?.enabled ?? true
+      json["next_run_at"] = (quiet ? nil : nextIn.map { ago(-$0) }) as Any
+      return json
+    }
+  }
+
   private static func duty(
-    id: String, name: String, trigger: String, cron: String? = nil, running: Bool = false
+    id: String, name: String, trigger: String, cron: String? = nil, running: Bool = false,
+    teammate: String = ciFixerId
   ) -> [String: Any] {
     [
       "id": id, "name": name, "description": "", "enabled": true, "trigger_kind": trigger,
       "cron": cron as Any, "timezone": cron == nil ? NSNull() : "Europe/Amsterdam" as Any,
       "autonomy": "draft", "projects": ["Argus"], "last_run_at": ago(12),
-      "next_run_at": cron == nil ? NSNull() : ago(-30) as Any, "running": running, "teammate_id": ciFixerId,
+      "next_run_at": cron == nil ? NSNull() : ago(-30) as Any, "running": running, "teammate_id": teammate,
     ]
   }
 
@@ -229,23 +283,34 @@ extension GalleryFixtures {
 
   /// Just the teammates list, for screens that badge unread messages beside other fixtures.
   public static var teammatesList: [String: String] {
-    [ArgusProtocol.Methods.TeammatesList.name: GalleryJSON.encode(["teammates": mates.map(summaryJSON)])]
+    [ArgusProtocol.Methods.TeammatesList.name: GalleryJSON.encode(["teammates": listed(mates, quiet: false)])]
   }
 
   /// `failed`: the open conversation stopped at a usage limit.
   /// `limit` keeps the first few teammates, so what follows the list shows above the fold.
-  public static func teammates(empty: Bool = false, failed: Bool = false, limit: Int? = nil) -> [String: String] {
+  /// `quiet`: nothing working, unread or scheduled, so the list's Now strip has nothing to say.
+  public static func teammates(
+    empty: Bool = false, failed: Bool = false, limit: Int? = nil, quiet: Bool = false
+  ) -> [String: String] {
     let threads = threads(failed: failed)
-    return
-      automations(empty: empty).merging(transcript(.dutyReport)) { old, _ in old }.merging([
+    var base = automations(empty: empty).merging(transcript(.dutyReport)) { old, _ in old }
+    let list = RemoteMethod.automationsList.rawValue
+    if !empty, let data = base[list]?.data(using: .utf8),
+      let decoded = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+      let standalone = decoded["automations"] as? [[String: Any]]
+    {
+      base[list] = GalleryJSON.encode(["automations": standalone + dutyAutomations(quiet: quiet)])
+    }
+    return base.merging([
       ArgusProtocol.Methods.TeammatesList.name: GalleryJSON.encode([
-        "teammates": empty ? [] : mates.prefix(limit ?? mates.count).map(summaryJSON)
+        "teammates": empty ? [] : listed(Array(mates.prefix(limit ?? mates.count)), quiet: quiet)
       ]),
       ArgusProtocol.Methods.TeammatesGet.name: GalleryJSON.encode(ciFixerDetail),
       "\(ArgusProtocol.Methods.TeammatesGet.name)?teammate_id=\(reviewerId)": GalleryJSON.encode(reviewerDetail),
       ArgusProtocol.Methods.TeammatesThreads.name: GalleryJSON.encode(["threads": threads]),
       ArgusProtocol.Methods.TeammatesMemories.name: GalleryJSON.encode(["memories": teammateMemories]),
       ArgusProtocol.Methods.TeammatesTemplates.name: GalleryJSON.encode(["templates": templates]),
+      ArgusProtocol.Methods.AssistantChanges.name: GalleryJSON.encode(teammateSelfChanges),
       ArgusProtocol.Methods.TeammatesOpenThread.name: GalleryJSON.encode([
         "thread": threads[0], "agent_id": "teammate-th1", "session_id": "teammate-thread-th1",
       ]),
@@ -322,6 +387,14 @@ extension GalleryFixtures {
   }
 
   public static let pausedTeammateId = "notes"
+
+  /// No teammates yet, but background automations: the list's "Add your first teammate" prompt.
+  public static var firstTeammate: [String: String] {
+    let list = RemoteMethod.automationsList.rawValue
+    var fixtures = teammates(empty: true)
+    fixtures[list] = automations()[list]
+    return fixtures
+  }
 }
 
 extension GalleryFixtures {

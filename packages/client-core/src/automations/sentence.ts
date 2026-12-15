@@ -125,8 +125,15 @@ export function automationTrigger(
       return detail.slack_channel
         ? `When a message arrives in #${detail.slack_channel.name}`
         : "When a Slack message arrives";
-    case "signal":
-      return `When ${events(detail.signal?.on ?? [])}`;
+    case "signal": {
+      const on = events(detail.signal?.on ?? []);
+      const at =
+        detail.signal?.fire === "daily" ? detail.signal.daily_at : null;
+
+      return at
+        ? `At ${at.replace(/^0(?=\d:)/, "")} every day, after ${on}`
+        : `When ${on}`;
+    }
   }
 }
 
@@ -140,8 +147,14 @@ export function automationWaitFor(
     case "schedule":
     case "once":
       return "or wait for its first scheduled run";
-    default:
-      return `or wait until ${lowercasedFirst(automationTrigger(detail).slice("When ".length))}`;
+    default: {
+      // A daily signal run reads "At 9:00 every day, after …": it waits for that time.
+      const trigger = automationTrigger(detail);
+
+      return trigger.startsWith("When ")
+        ? `or wait until ${lowercasedFirst(trigger.slice("When ".length))}`
+        : "or wait for its first scheduled run";
+    }
   }
 }
 
@@ -174,6 +187,12 @@ const EVENT_PHRASES: Record<RemoteSignalEventKind, string> = {
   review_requested: "your review is requested",
   ci_failed: "your CI fails",
   mentioned: "you're mentioned",
+  thread_reply: "a followed thread gets a reply",
+  channel_message: "a followed channel gets a message",
+  feature_mentioned: "a followed feature is mentioned",
+  pr_comment: "a followed pull request gets a comment",
+  project_issue: "an issue is opened in a followed project",
+  issue_comment: "a followed issue gets a comment",
 };
 
 function event(kind: RemoteSignalEventKind): string {

@@ -26,9 +26,11 @@ import type { SessionAutonomy } from "./sessionOwner";
 import type { PermissionPreHook } from "@argus/agent-runner";
 import { appState } from "../../state";
 import { loadAppSettings } from "../appSettings/store";
+import { teammateThreadForSession } from "../teammate/threadSessions";
+import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { recordGateRefusal } from "./gateLog";
 import { atLeastAutonomy } from "./guardrails";
-import { listAutomationRuns } from "./manager";
+import { getAutomationRun, listAutomationRuns } from "./manager";
 import { automationPushBlock, gitPushes } from "./pushGuard";
 import { automationSessionAutonomy } from "./sessionOwner";
 import {
@@ -813,6 +815,17 @@ const RUN_REPORTING_TOOLS = new Set([
   "mcp__argus__withdraw_proposal",
 ]);
 
+/** A teammate's tools for changing itself, which only apply on its owner's turn. */
+const SELF_CHANGE_TOOLS = new Set([
+  "mcp__argus__add_own_duty",
+  "mcp__argus__apply_pending_change",
+  "mcp__argus__follow",
+  "mcp__argus__list_following",
+  "mcp__argus__rewrite_soul",
+  "mcp__argus__unfollow",
+  "mcp__argus__update_own_duty",
+]);
+
 /**
  * Tools that check the caller's autonomy in the repo they act on (in
  * `services/mcp`), so the host session's own level — the lowest across its
@@ -867,6 +880,16 @@ export function automationPermissionPreHook(
   return (req) => {
     const owner = automationSessionAutonomy(sessionId);
 
+    // They decide in code whether the turn is the owner's; see `selfChange.ts`.
+    if (
+      SELF_CHANGE_TOOLS.has(req.toolName) &&
+      teammateThreadForSession(sessionId)
+    ) {
+      controlResponse(req, { behavior: "allow", updatedInput: req.input });
+
+      return { kind: "handled" };
+    }
+
     if (owner && REPO_GATED_TOOLS.has(req.toolName)) {
       controlResponse(req, { behavior: "allow", updatedInput: req.input });
 
@@ -893,6 +916,11 @@ export function automationPermissionPreHook(
         req.toolName === "Bash" && typeof req.input?.command === "string"
           ? req.input.command
           : null;
+      if (owner.runId && getAutomationRun(owner.runId)?.followed) {
+        telemetryCapture("followed_run_refused", {
+          tool: req.toolName === "Bash" ? "shell" : "mcp",
+        });
+      }
       // Recorded so the refusal becomes a decision you can make later, rather
       // than a line in a report nobody reads.
       recordGateRefusal({

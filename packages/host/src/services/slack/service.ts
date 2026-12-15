@@ -15,6 +15,7 @@ import { info, warn } from "@argus/host/logger";
 import { respondToPermission } from "../agent/agentService";
 import { fireAutomationFromEvent } from "../automation/eventDispatch";
 import { getAutomation, listAutomations } from "../automation/manager";
+import { featureMentionEvents } from "../signals/follows/featureMentions";
 import { ensureFrontDesk } from "../teammate/frontDesk";
 import { findTeammate } from "../teammate/registry";
 import { capture } from "../telemetry/telemetry";
@@ -83,6 +84,13 @@ function fireAutomations(message: ChannelMessage): void {
   });
   if (fired.length) {
     capture("slack_automation_fired", { count: fired.length });
+  }
+  for (const { automationId, event } of featureMentionEvents(
+    message,
+    listAutomations(),
+    Date.now(),
+  )) {
+    fireAutomationFromEvent(automationId, event);
   }
 }
 

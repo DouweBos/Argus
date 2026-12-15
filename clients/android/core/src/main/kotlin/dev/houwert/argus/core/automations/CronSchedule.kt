@@ -2,6 +2,7 @@ package dev.houwert.argus.core.automations
 
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationDetail
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationTriggerKind
+import dev.houwert.argus.kit.protocol.generated.RemoteSignalTriggerFire
 import dev.houwert.argus.kit.util.Labels
 import dev.houwert.argus.kit.util.OnceTime
 import java.time.DayOfWeek
@@ -186,7 +187,12 @@ val RemoteAutomationDetail.onceError: String?
 
 /** Why a signal trigger can't be saved; null for other kinds or one with events picked. */
 val RemoteAutomationDetail.signalError: String?
-  get() = if (triggerKind == RemoteAutomationTriggerKind.signal && signal?.on.isNullOrEmpty()) "Pick at least one event to react to." else null
+  get() = when {
+    triggerKind != RemoteAutomationTriggerKind.signal -> null
+    signal?.on.isNullOrEmpty() -> "Pick at least one event to react to."
+    signal?.fire == RemoteSignalTriggerFire.daily && !isDailyTime(signal?.dailyAt) -> "Pick the time of day the daily run happens."
+    else -> null
+  }
 
 /** Whether the trigger can be saved: manual, a webhook, a schedule that fires, a run-once time, or a signal with events. */
 val RemoteAutomationDetail.hasValidTrigger: Boolean

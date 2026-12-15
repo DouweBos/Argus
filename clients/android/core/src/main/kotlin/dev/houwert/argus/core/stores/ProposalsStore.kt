@@ -227,6 +227,11 @@ class ProposalsStore(val host: HostStore) {
     }
   }
 
+  /** A `copy_command` was copied; the host never sees it, and the proposal stays pending until marked done. */
+  fun commandCopied() {
+    host.hooks.track(StoreEvent.ProposalHandled(StoreEvent.ProposalAction.CopyCommand))
+  }
+
   /** What a `delete_paths` cleanup would remove, re-measured now; any refusal means the computer deletes none of it. */
   suspend fun previewCleanup(id: String): Result<DeletePathsPreview> {
     val backend = host.backend ?: return Result.failure(HostStore.offlineError)

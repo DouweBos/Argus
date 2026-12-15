@@ -211,6 +211,22 @@ struct InboxStoreTests {
     #expect(tracked == [.proposalHandled(action: .dismiss)])
   }
 
+  @Test("copying a command reports it and leaves the proposal pending on the host")
+  func copiedCommand() async throws {
+    let host = HostStore()
+    let backend = FakeBackend()
+    var tracked: [StoreEvent] = []
+    host.hooks.track = { tracked.append($0) }
+    await host.attach(backend)
+    let inbox = InboxStore(host: host)
+    let before = backend.requested
+
+    inbox.copiedCommand()
+    #expect(tracked == [.proposalHandled(action: .copyCommand)])
+    #expect(backend.requested == before)
+    #expect(inbox.busy.isEmpty)
+  }
+
   @Test("deleting a run drops it and its report")
   func deleteRun() async throws {
     let host = HostStore()

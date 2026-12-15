@@ -74,6 +74,12 @@ sealed interface DesktopTelemetryEvent {
     override val properties get() = mapOf("surface" to surface)
   }
 
+  /** A part of the teammates list's Now strip opened what it counts; [part] is `working`, `reports` or `upcoming`. */
+  data class TeammatesNowOpened(val part: String) : DesktopTelemetryEvent {
+    override val name = "desktop_teammates_now_opened"
+    override val properties get() = mapOf("part" to part)
+  }
+
   /** An `argus://` pill in a chat message opened its screen; [kind] is what it points at (`agent`, `run`, `settings`…). */
   data class EntityLinkOpened(val kind: String) : DesktopTelemetryEvent {
     override val name = "desktop_entity_link_opened"

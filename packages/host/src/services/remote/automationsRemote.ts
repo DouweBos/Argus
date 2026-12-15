@@ -35,7 +35,9 @@ import type {
 import path from "node:path";
 import { lastKnownModels } from "../agent/startOptions";
 import { draftAutomation } from "../automation/authoring";
+import { localTimezone } from "../automation/authoring";
 import { submitRunFeedback } from "../automation/feedback";
+import { addFollow, extendFollow, removeFollow } from "../automation/follows";
 import { normalizeGuardrails } from "../automation/guardrails";
 import {
   createAutomation,
@@ -152,6 +154,7 @@ function toRemoteAutomationDetail(
     precheck_timeout_seconds: automation.precheck_timeout_seconds,
     continue_conversation: automation.continue_conversation,
     teammate_defaults: teammateDefaults(automation.teammate_id),
+    follows: automation.follows ?? [],
   };
 }
 
@@ -193,7 +196,9 @@ function wireTrigger(
     trigger_kind: trigger.kind,
     cron: trigger.kind === "schedule" ? trigger.cron : null,
     run_at: trigger.kind === "once" ? trigger.at : null,
-    timezone: clock?.timezone ?? null,
+    timezone:
+      clock?.timezone ??
+      (trigger.kind === "signal" ? (trigger.timezone ?? null) : null),
     catch_up: clock?.catch_up ?? true,
     signal:
       trigger.kind === "signal"
@@ -202,6 +207,7 @@ function wireTrigger(
             labels: trigger.labels,
             fire: trigger.fire,
             max_runs_per_hour: trigger.max_runs_per_hour,
+            daily_at: trigger.daily_at ?? null,
           }
         : null,
     webhook:
@@ -245,15 +251,27 @@ function toTrigger(
       };
     case "manual":
       return { kind: "manual" };
-    case "signal":
+    case "signal": {
+      const fire = input.signal?.fire ?? "each";
+      // A client from before `daily` sends the mode back without its time.
+      const dailyAt =
+        input.signal?.daily_at ??
+        (current?.kind === "signal" ? current.daily_at : undefined) ??
+        "09:00";
+
       return {
         kind: "signal",
         on: input.signal?.on ?? [],
         labels: input.signal?.labels ?? [],
-        fire: input.signal?.fire ?? "each",
+        fire,
         max_runs_per_hour:
           input.signal?.max_runs_per_hour ?? DEFAULT_RUNS_PER_HOUR,
+        ...(fire === "daily" && {
+          daily_at: dailyAt,
+          timezone: input.timezone || localTimezone(),
+        }),
       };
+    }
     case "webhook":
       return {
         kind: "webhook",
@@ -477,6 +495,47 @@ export function deleteRemoteAutomation(id: string): { accepted: boolean } {
   deleteAutomation(id);
 
   return { accepted: true };
+}
+
+export async function addRemoteFollow(params: {
+  automation_id: string;
+  url: string;
+  reason?: string;
+}): Promise<{ automation: RemoteAutomationDetail }> {
+  const { automation } = await addFollow(params.automation_id, params.url, {
+    reason: params.reason,
+    by: "user",
+  });
+
+  return { automation: toRemoteAutomationDetail(automation) };
+}
+
+export function extendRemoteFollow(params: {
+  automation_id: string;
+  follow_id: string;
+  ends_at: number | null;
+}): { automation: RemoteAutomationDetail } {
+  const { automation } = extendFollow(
+    params.automation_id,
+    params.follow_id,
+    params.ends_at,
+    "user",
+  );
+
+  return { automation: toRemoteAutomationDetail(automation) };
+}
+
+export function removeRemoteFollow(params: {
+  automation_id: string;
+  follow_id: string;
+}): { automation: RemoteAutomationDetail } {
+  const { automation } = removeFollow(
+    params.automation_id,
+    params.follow_id,
+    "user",
+  );
+
+  return { automation: toRemoteAutomationDetail(automation) };
 }
 
 export function setRemoteAutomationEnabled(

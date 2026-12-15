@@ -36,6 +36,10 @@
         section("schedule", .schedule),
         section("schedule/signal", .schedule, detailId: GalleryFixtures.redCiId),
         section("schedule/webhook", .schedule, detailId: GalleryFixtures.deployHookId),
+        following("automations/following", GalleryFixtures.signalFollows),
+        following("automations/following/empty", []),
+        following("automations/following/monitor", GalleryFixtures.signalFollows, setup: monitor),
+        GalleryStory("automations/following/events", fixtures: fixtures) { FollowEventsStory() },
         section("scope", .scope),
         GalleryStory("automations/projects/add", fixtures: fixtures, setup: loadProjects) {
           AddProjectsStory(picked: GalleryFixtures.triageRoots)
@@ -70,6 +74,9 @@
         GalleryStory("inbox/empty", fixtures: empty) { InboxView() },
         GalleryStory("inbox/proposal", fixtures: fixtures, setup: loadSessions) {
           ProposalView(proposalId: "p-crash")
+        },
+        GalleryStory("inbox/proposal-copy-command", fixtures: fixtures, setup: loadSessions) {
+          ProposalView(proposalId: GalleryFixtures.copyCommandProposalId)
         },
         GalleryStory("inbox/delete-paths") {
           DeletePathsSheet(label: "Delete 35.7 GB", preview: GalleryFixtures.deletePathsPreview, load: {
@@ -115,6 +122,22 @@
       let fixtures = GalleryFixtures.teammates().merging(GalleryFixtures.automations(detailId: detailId)) { _, new in new }
       return GalleryStory("automations/\(id)", fixtures: fixtures, setup: loadProjects) {
         AutomationSectionView(automationId: detailId, section: section)
+      }
+    }
+
+    /// The Schedule page's Following group, as the Mac's `automations/following`; on the
+    /// phone it sits below the events, so the story shows it on its own.
+    private static func following(
+      _ id: String, _ follows: [[String: Any]], setup: @escaping @MainActor (GalleryStage) async -> Void = loadProjects
+    ) -> GalleryStory {
+      let decoded = try! ProtocolCodec.decoder.decode(
+        [RemoteSignalFollow].self, from: Data(GalleryJSON.encode(follows).utf8))
+      return GalleryStory(id, fixtures: fixtures, setup: setup) {
+        SettingsPage {
+          AutomationFollowingGroup(automationId: GalleryFixtures.redCiId, follows: decoded) { _ in }
+        }
+        .navigationTitle("Schedule")
+        .navigationBarTitleDisplayMode(.inline)
       }
     }
 
@@ -195,6 +218,22 @@
       draft.playbook = ""
       draft.repoRoots = Array(saved.repoRoots.prefix(1))
       return draft
+    }
+  }
+
+  /// A signal trigger's events, the ones from Following by source, and a daily run.
+  struct FollowEventsStory: View {
+    @State private var signal = RemoteAutomationSignal(
+      on: [.ciFailed, .threadReply, .channelMessage, .prComment], fire: .daily, dailyAt: "09:00")
+
+    var body: some View {
+      SettingsPage {
+        SettingsGroup("Events", footer: AutomationTriggerText.signalCaption) {
+          SignalTriggerFields(signal: $signal, timezone: "Europe/Amsterdam")
+        }
+      }
+      .navigationTitle("Schedule")
+      .navigationBarTitleDisplayMode(.inline)
     }
   }
 

@@ -26,6 +26,8 @@ export interface AssistantChangeCardProps {
   /** The automation's or teammate's name. */
   subject?: string | null;
   rows: AssistantChangeCardRow[];
+  /** A teammate's change to itself, as one line ("Now following #checkout until 29 Dec"): shown compact, in place of the card. */
+  line?: string | null;
   undone?: boolean;
   /** Absent when the change can't be undone (a run, or the computer restarted since). */
   onUndo?: () => void;
@@ -49,12 +51,43 @@ export function AssistantChangeCard({
   title,
   subject,
   rows,
+  line,
   undone = false,
   onUndo,
   undoing = false,
   className,
 }: AssistantChangeCardProps) {
   const Icon = ICONS[kind];
+
+  if (line) {
+    return (
+      <div
+        className={[styles.line, undone ? styles.undone : "", className ?? ""]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        <Icon className={styles.icon} size={12} />
+        <span className={styles.lineText} title={line}>
+          {line}
+        </span>
+        {undone ? (
+          <span className={styles.undoneLabel}>Undone</span>
+        ) : (
+          onUndo && (
+            <Button
+              disabled={undoing}
+              leading={<UndoIcon size={12} />}
+              size="sm"
+              variant="ghost"
+              onClick={onUndo}
+            >
+              Undo
+            </Button>
+          )
+        )}
+      </div>
+    );
+  }
 
   return (
     <div

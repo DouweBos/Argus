@@ -6,8 +6,11 @@ import SwiftUI
 /// picked kind's own fields.
 struct AutomationTriggerPage: View {
   @Environment(HostStore.self) private var host
+  @Environment(AutomationsStore.self) private var store
   @Binding var draft: RemoteAutomationDetail
   let rotateWebhook: () async -> RemoteWebhookSecret?
+  /// The automation as the host holds it after a follow change.
+  var followsChanged: (RemoteAutomationDetail) -> Void = { _ in }
 
   private var kinds: [RemoteAutomation.TriggerKind] {
     var kinds = RemoteAutomationDetail.triggerOptions.map(\.0)
@@ -30,6 +33,10 @@ struct AutomationTriggerPage: View {
     if draft.triggerKind != .manual { fields }
     if draft.triggerKind == .signal {
       SignalEventsSection(signal: signal, error: draft.signalError)
+      // Only a saved signal trigger can follow: the host refuses the rest.
+      if !draft.id.isEmpty, store.detailById[draft.id]?.triggerKind == .signal {
+        SignalFollowingSection(automationId: draft.id, follows: draft.follows ?? [], changed: followsChanged)
+      }
     }
   }
 
@@ -51,7 +58,12 @@ struct AutomationTriggerPage: View {
         timeRows
       case .signal:
         SignalLabelsRow(labels: signal.labels)
-        FireRows(fire: signal.fire, maxRunsPerHour: signal.maxRunsPerHour)
+        FireRows(
+          fire: Binding(get: { signal.wrappedValue.fire }, set: { signal.wrappedValue.setFire($0) }),
+          maxRunsPerHour: signal.maxRunsPerHour, options: RemoteSignalFire.allCases)
+        if signal.wrappedValue.fire == .daily {
+          DailyTimeRow(dailyAt: signal.dailyAt, timezone: draft.timezone)
+        }
       case .webhook:
         WebhookRows(webhook: webhook, rotate: rotateWebhook)
         FireRows(fire: webhook.fire, maxRunsPerHour: webhook.maxRunsPerHour)

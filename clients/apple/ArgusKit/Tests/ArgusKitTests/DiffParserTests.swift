@@ -200,6 +200,25 @@ struct ProposalDecodingTests {
     #expect(try decode(proposal(cta: "null")).cta == nil)
   }
 
+  @Test("a copy_command cta carries its command")
+  func copyCommand() throws {
+    let parsed = try decode(
+      proposal(
+        cta: """
+          {"kind":"copy_command","label":"Copy Command","command":"xcrun simctl delete X"}
+          """))
+    #expect(parsed.cta?.kind == .copyCommand)
+    #expect(parsed.cta?.command == "xcrun simctl delete X")
+  }
+
+  @Test("a cta kind from a newer computer decodes as unknown instead of failing the proposal")
+  func unknownKind() throws {
+    let parsed = try decode(
+      proposal(cta: #"{"kind":"launch_rocket","label":"Launch","url":"https://example.com"}"#))
+    #expect(parsed.cta?.kind == .unknown)
+    #expect(parsed.title == "Delete merged branch")
+  }
+
   @Test("a computer older than the start fields leaves them unset")
   func noStartFields() throws {
     let parsed = try decode(proposal(cta: "null"))

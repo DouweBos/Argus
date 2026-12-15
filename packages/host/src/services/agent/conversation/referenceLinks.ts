@@ -28,6 +28,7 @@ const TEAMS_TTL_MS = 10 * 60_000;
 const MAX_COMMITS = 20;
 
 let teams: { keys: Set<string>; at: number } | null = null;
+let projectRepos: { slugs: string[]; at: number } | null = null;
 
 /** Link the assistant messages of the turn that just ended. */
 export function linkTurnReferences(agentId: string, entry: Tracked): void {
@@ -121,10 +122,11 @@ async function contextFor(
   text: string,
 ): Promise<LinkContext> {
   const session = appState.sessions.get(sessionId);
-  const [repos, linearTeams, commits] = await Promise.all([
+  const [repos, knownRepos, linearTeams, commits] = await Promise.all([
     session && /#\d/.test(text)
       ? getGithubSlugs(session.repo_root).catch(() => [])
       : Promise.resolve([]),
+    /\w#\d/.test(text) ? allProjectRepos() : Promise.resolve([]),
     /[A-Z]-\d/.test(text)
       ? linearTeamKeys()
       : Promise.resolve(new Set<string>()),
@@ -136,6 +138,7 @@ async function contextFor(
   return {
     entity: entityLookup,
     repos,
+    knownRepos,
     linearTeams,
     commit: (sha) => commits.get(sha) ?? null,
   };
@@ -167,6 +170,19 @@ function entityLookup(idOrPrefix: string): LinkTarget | null {
     label: sessionName(session) ?? session.id,
     link: argusLink.session(session.id),
   };
+}
+
+/** GitHub `owner/repo` of every project on this host. */
+async function allProjectRepos(): Promise<string[]> {
+  if (projectRepos && Date.now() - projectRepos.at < TEAMS_TTL_MS) {
+    return projectRepos.slugs;
+  }
+  const lists = await Promise.all(
+    [...appState.repoRoots].map((root) => getGithubSlugs(root).catch(() => [])),
+  );
+  projectRepos = { slugs: [...new Set(lists.flat())], at: Date.now() };
+
+  return projectRepos.slugs;
 }
 
 async function linearTeamKeys(): Promise<Set<string>> {

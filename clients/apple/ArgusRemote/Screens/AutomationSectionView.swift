@@ -72,7 +72,14 @@ struct AutomationSectionView: View {
       AutomationGeneralPage(draft: draft).disabled(!host.hasControl)
       AutomationPlaybookPage(draft: draft).disabled(!host.hasControl)
     case .schedule:
-      AutomationTriggerPage(draft: draft, rotateWebhook: rotateWebhook).disabled(!host.hasControl)
+      let before = saved
+      AutomationTriggerPage(draft: draft, rotateWebhook: rotateWebhook) { fresh in
+        // Following is saved already; only unsaved edits keep Save lit.
+        if let pending = drafts.byId[automationId] {
+          drafts.update(automationId, pending.withFollows(from: fresh, saved: before))
+        }
+      }
+      .disabled(!host.hasControl)
       if PhoneAutomationSection.hasStart(detail) {
         AutomationStartPage(draft: draft).disabled(!host.hasControl)
       }

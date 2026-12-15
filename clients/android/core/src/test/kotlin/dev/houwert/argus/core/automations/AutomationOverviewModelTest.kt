@@ -6,6 +6,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteAutomationRun
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationRunStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationTriggerKind
 import dev.houwert.argus.kit.protocol.generated.RemoteSignalEventKind
+import dev.houwert.argus.kit.protocol.generated.RemoteSignalTriggerFire
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,6 +55,21 @@ class AutomationOverviewModelTest {
     assertEquals("Runs when an issue is assigned to you", AutomationSentence.runsWhen(detail))
     assertEquals("or wait until an issue is assigned to you", AutomationSentence.waitFor(detail))
     assertTrue(AutomationSentence.of(detail).text.startsWith("When an issue is assigned to you, with no project, follows its playbook"))
+  }
+
+  @Test
+  fun dailySignalTriggersReadAsATimeAfterFollowedEvents() {
+    val detail = newAutomationDetail(triggerKind = RemoteAutomationTriggerKind.signal).copy(
+      signal = defaultSignalTrigger.copy(
+        on = listOf(RemoteSignalEventKind.threadReply, RemoteSignalEventKind.prComment),
+        fire = RemoteSignalTriggerFire.daily, dailyAt = "09:00",
+      ),
+    )
+    assertEquals(
+      "At 9:00 every day, after a followed thread gets a reply or a followed pull request gets a comment",
+      AutomationSentence.trigger(detail),
+    )
+    assertEquals("or wait for its first scheduled run", AutomationSentence.waitFor(detail))
   }
 
   @Test

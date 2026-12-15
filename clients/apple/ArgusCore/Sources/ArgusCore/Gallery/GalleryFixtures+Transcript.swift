@@ -252,7 +252,38 @@ extension GalleryFixtures {
           """
         ]),
       user("d2", 14, "Post them, but make the snapshot one a suggestion."),
+      user("d3", 16, "Also keep an eye on #checkout-feedback for the new checkout, and drop the Android beta thread."),
+      assistant(
+        "d4", 17,
+        calls: [
+          call(
+            "d4a", "mcp__argus__follow", ["url": "https://acme.slack.com/archives/C0CHECKOUT"],
+            output: selfChange("tc1", "follow", "Now following #checkout-feedback until 29 Dec")),
+          call(
+            "d4b", "mcp__argus__unfollow", ["follow_id": "f-android"],
+            output: selfChange("tc2", "unfollow", "Stopped following Anyone tried the new checkout on Android yet?")),
+        ]),
+      assistant("d5", 17, text: ["Done. I'll summarise what people say about checkout in tomorrow's 09:00 report."]),
     ]
+  }
+
+  /// A teammate's own follow change, as its tool returns it: the line its reply shows with Undo.
+  private static func selfChange(_ id: String, _ action: String, _ line: String) -> String {
+    GalleryJSON.encode([
+      "change_id": id, "kind": "teammate", "action": action, "subject": "CI Fixer", "scope": NSNull(),
+      "repo_root": NSNull(), "deltas": [["key": "following", "after": line]], "line": line, "undoable": true,
+    ])
+  }
+
+  /// What the host remembers of those changes: the unfollow already undone.
+  public static var teammateSelfChanges: [String: Any] {
+    let change = { (id: String, action: String, undone: Bool) -> [String: Any] in
+      [
+        "id": id, "kind": "teammate", "action": action, "scope": NSNull(), "repo_root": NSNull(),
+        "subject": "CI Fixer", "deltas": [], "undoable": true, "undone": undone, "at": 0,
+      ]
+    }
+    return ["changes": [change("tc1", "follow", false), change("tc2", "unfollow", true)]]
   }
 
   private static var woke: [[String: Any]] {

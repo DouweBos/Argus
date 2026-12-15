@@ -39,6 +39,22 @@ class AssistantChangeSummaryTest {
     )
   }
 
+  @Test fun readsATeammatesSelfChangeLine() {
+    val change = AssistantChangeSummary.from(
+      call(
+        "mcp__argus__follow",
+        """{"change_id":"c9","kind":"teammate","action":"follow","subject":"Feedback Watcher","undoable":true,
+          |"deltas":[{"key":"following","after":"#checkout-feedback"}],"line":"Now following #checkout-feedback until 29 Dec"}""".trimMargin(),
+      ),
+    )!!
+    assertEquals("Now following #checkout-feedback until 29 Dec", change.line)
+    assertEquals("Following", change.title)
+    assertTrue(change.undoable)
+    // Without a line it stays a full card.
+    assertNull(AssistantChangeSummary.parse("""{"change_id":"c1","kind":"teammate","action":"update","deltas":[]}""")!!.line)
+    assertNull(AssistantChangeSummary.parse("""{"change_id":"c1","kind":"teammate","action":"unfollow","line":" ","deltas":[]}""")!!.line)
+  }
+
   @Test fun readsAnAutomationChange() {
     val change = AssistantChangeSummary.from(
       call(

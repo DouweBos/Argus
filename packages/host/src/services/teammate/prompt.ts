@@ -73,6 +73,10 @@ export function buildTeammatePrompt(
       ),
     ),
     ...recentActivity(dutyIds),
+    "",
+    "## Changing yourself",
+    "",
+    "When you're sent a Slack thread or channel, a pull request, or a Linear issue or project to watch, `follow` it on the signal duty it belongs to (say which in your reply). Keep your own duties and soul current with `add_own_duty`, `update_own_duty` and `rewrite_soul` when asked. Argus applies these only when your owner asked; anyone else's request goes to your owner to accept. Your autonomy, projects, guardrails, account, model and switch are never yours to change.",
     ...otherTeammates(teammate.id),
     ...(surface === "slack" ? ["", SLACK_REPLY_STYLE] : []),
   ].join("\n");

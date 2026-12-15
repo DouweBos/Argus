@@ -163,6 +163,11 @@ public final class InboxStore {
     }
   }
 
+  /// A `copy_command` copied on this device: nothing to ask the host, and the proposal stays pending.
+  public func copiedCommand() {
+    host.hooks.track(.proposalHandled(action: .copyCommand))
+  }
+
   // MARK: Runs
 
   /// Dismissing a failure or a report is reading it; neither asks for a reason.

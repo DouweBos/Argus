@@ -132,6 +132,8 @@ public final class TeammatesStore {
         .init(teammateId: teammateId, threadId: threadId, fresh: fresh ? true : nil))
       openedByThread[opened.thread.id] = opened
       await loadThreads(teammateId: teammateId)
+      // Its self-change lines read their Undo state from the same list as the assistant's.
+      await host.loadAssistantChanges()
       return opened
     } catch {
       fail("Couldn't open the conversation", error)

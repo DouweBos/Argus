@@ -4,18 +4,29 @@ import SwiftUI
 /// A signal trigger's fields: which events, which labels, and how often it may run.
 public struct SignalTriggerFields: View {
   @Binding var signal: RemoteAutomationSignal
+  /// The automation's zone, which a daily run's time is read in.
+  let timezone: String?
 
-  public init(signal: Binding<RemoteAutomationSignal>) {
+  public init(signal: Binding<RemoteAutomationSignal>, timezone: String? = nil) {
     self._signal = signal
+    self.timezone = timezone
   }
 
   public var body: some View {
     ToggleList(
       title: "Events",
       options: Self.eventOptions(picked: signal.on).map { .init(id: $0.rawValue, label: $0.label) },
-      selection: Binding(
-        get: { signal.on.map(\.rawValue) },
-        set: { signal.on = $0.map(RemoteSignalEvent.init(rawValue:)) }))
+      selection: selection)
+    ToggleList(
+      title: "In what it follows",
+      options: RemoteSignalEvent.followGroups.flatMap { group in
+        group.events.map {
+          ToggleList.Option(
+            id: $0.rawValue, label: $0.label, hint: "\(group.source) · \($0.followHint ?? "")",
+            icon: SignalEventPicker.sourceSymbol(group.source))
+        }
+      },
+      selection: selection)
     VStack(alignment: .leading, spacing: 4) {
       MutedText("Labels — \(AutomationTriggerText.labelsCaption)")
       ThemedTextField(
@@ -25,12 +36,33 @@ public struct SignalTriggerFields: View {
           set: { signal.labels = AutomationTriggerText.labels($0) }),
         mono: true, input: .code)
     }
-    FireFields(fire: $signal.fire, maxRunsPerHour: $signal.maxRunsPerHour)
+    FireFields(
+      fire: Binding(get: { signal.fire }, set: { signal.setFire($0) }), maxRunsPerHour: $signal.maxRunsPerHour,
+      options: RemoteSignalFire.allCases)
+    if signal.fire == .daily {
+      SettingsRow("Time", description: "Every day, in \(DailyTime.zone(timezone).identifier).") {
+        DatePicker(
+          "Time",
+          selection: Binding(
+            get: { DailyTime.date(signal.dailyAt, timezone: timezone) },
+            set: { signal.dailyAt = DailyTime.string($0, timezone: timezone) }),
+          displayedComponents: .hourAndMinute
+        )
+        .environment(\.timeZone, DailyTime.zone(timezone))
+      }
+    }
   }
 
-  /// The known events, plus any a newer computer set that this build can't name.
+  /// Both lists write the same `on`, each switching only its own kinds.
+  private var selection: Binding<[String]> {
+    Binding(
+      get: { signal.on.map(\.rawValue) },
+      set: { signal.on = $0.map(RemoteSignalEvent.init(rawValue:)) })
+  }
+
+  /// The project events, plus any a newer computer set that this build can't name.
   public static func eventOptions(picked: [RemoteSignalEvent]) -> [RemoteSignalEvent] {
-    RemoteSignalEvent.all + picked.filter { !RemoteSignalEvent.all.contains($0) }
+    SignalEventPicker.options(picked: picked)
   }
 }
 
@@ -85,7 +117,8 @@ public struct WebhookTriggerFields: View {
         }
       }
     }
-    FireFields(fire: $webhook.fire, maxRunsPerHour: $webhook.maxRunsPerHour)
+    FireFields(
+      fire: $webhook.fire, maxRunsPerHour: $webhook.maxRunsPerHour, options: RemoteSignalFire.webhookCases)
   }
 
   private func copyRow(_ value: String, label: String) -> some View {
@@ -105,24 +138,34 @@ public struct WebhookTriggerFields: View {
   }
 }
 
-/// One run per event or one for the lot, and the hourly cap both event triggers keep.
+/// One run per event, one for the lot or one a day, and the hourly cap the
+/// per-event modes keep.
 struct FireFields: View {
   @Binding var fire: RemoteSignalFire
   @Binding var maxRunsPerHour: Double
+  let options: [RemoteSignalFire]
 
   var body: some View {
-    SegmentedControl(value: $fire, options: RemoteSignalFire.allCases.map { ($0, $0.label) })
-    VStack(alignment: .leading, spacing: 4) {
-      MutedText("Runs per hour — \(AutomationTriggerText.capCaption)")
-      ThemedTextField(
-        placeholder: String(Int(RemoteAutomationSignal.defaultRunsPerHour)),
-        text: Binding(
-          get: { String(Int(maxRunsPerHour)) },
-          set: { typed in
-            guard let value = Double(typed) else { return }
-            maxRunsPerHour = AutomationTriggerText.clampRuns(value)
-          }),
-        keyboard: .decimalPad, mono: true, input: .code)
+    SettingsRow("Runs") {
+      Picker("Runs", selection: $fire) {
+        ForEach(options, id: \.self) { Text($0.label).tag($0) }
+      }
+      .pickerStyle(.menu)
+      .clickable()
+    }
+    if fire != .daily {
+      VStack(alignment: .leading, spacing: 4) {
+        MutedText("Runs per hour — \(AutomationTriggerText.capCaption)")
+        ThemedTextField(
+          placeholder: String(Int(RemoteAutomationSignal.defaultRunsPerHour)),
+          text: Binding(
+            get: { String(Int(maxRunsPerHour)) },
+            set: { typed in
+              guard let value = Double(typed) else { return }
+              maxRunsPerHour = AutomationTriggerText.clampRuns(value)
+            }),
+          keyboard: .decimalPad, mono: true, input: .code)
+      }
     }
   }
 }

@@ -12,6 +12,8 @@ struct AutomationSectionPage: View {
   @Binding var draft: RemoteAutomationDetail
   /// Makes a new webhook secret for the saved automation.
   var rotateWebhook: () async -> RemoteWebhookSecret? = { nil }
+  /// The automation as the host holds it after a follow change.
+  var followsChanged: (RemoteAutomationDetail) -> Void = { _ in }
   @State private var revising = false
 
   var body: some View {
@@ -20,7 +22,7 @@ struct AutomationSectionPage: View {
       general
       playbook
     case .schedule:
-      AutomationTriggerPage(draft: $draft, rotateWebhook: rotateWebhook)
+      AutomationTriggerPage(draft: $draft, rotateWebhook: rotateWebhook, followsChanged: followsChanged)
       if draft.precheckCommand != nil || draft.continueConversation != nil { RunStartSection(draft: $draft) }
     case .scope:
       ProjectScopeSection(

@@ -36,6 +36,16 @@
   height: 24px;
   margin: -24px 0 8px;
   pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+/* Pinned while nobody is scrolling: only the inline dividers show. */
+.hidden {
+  opacity: 0;
+}
+
+.hidden .pill {
+  pointer-events: none;
 }
 
 .pill {

@@ -166,11 +166,27 @@ public struct RemoteSignalEvent: RawRepresentable, Codable, Hashable, Sendable {
   public static let reviewRequested = RemoteSignalEvent(rawValue: "review_requested")
   public static let ciFailed = RemoteSignalEvent(rawValue: "ci_failed")
   public static let mentioned = RemoteSignalEvent(rawValue: "mentioned")
+  // Only fire from the trigger's Following list.
+  public static let threadReply = RemoteSignalEvent(rawValue: "thread_reply")
+  public static let channelMessage = RemoteSignalEvent(rawValue: "channel_message")
+  public static let featureMentioned = RemoteSignalEvent(rawValue: "feature_mentioned")
+  public static let prComment = RemoteSignalEvent(rawValue: "pr_comment")
+  public static let projectIssue = RemoteSignalEvent(rawValue: "project_issue")
+  public static let issueComment = RemoteSignalEvent(rawValue: "issue_comment")
 
   /// The picker's order.
   public static let all: [RemoteSignalEvent] = [
     .newIssue, .newPr, .assigned, .reviewRequested, .ciFailed, .mentioned,
   ]
+
+  /// Events from followed items, by where they come from, in the picker's order.
+  public static let followGroups: [(source: String, events: [RemoteSignalEvent])] = [
+    ("Slack", [.threadReply, .channelMessage, .featureMentioned]),
+    ("GitHub", [.prComment]),
+    ("Linear", [.projectIssue, .issueComment]),
+  ]
+
+  public static var followEvents: [RemoteSignalEvent] { followGroups.flatMap(\.events) }
 
   public var label: String {
     switch self {
@@ -180,7 +196,25 @@ public struct RemoteSignalEvent: RawRepresentable, Codable, Hashable, Sendable {
     case .reviewRequested: "Review requested"
     case .ciFailed: "My CI failed"
     case .mentioned: "Mentioned"
+    case .threadReply: "New reply"
+    case .channelMessage: "New message"
+    case .featureMentioned: "Mentions a feature"
+    case .prComment, .issueComment: "New comment"
+    case .projectIssue: "New issue"
     default: rawValue.replacingOccurrences(of: "_", with: " ").capitalized
+    }
+  }
+
+  /// When a follow-only event fires; nil for the rest.
+  public var followHint: String? {
+    switch self {
+    case .threadReply: "A followed thread gets a reply"
+    case .channelMessage: "A followed channel gets a message"
+    case .featureMentioned: "A message names a followed PR's feature"
+    case .prComment: "A followed PR gets a comment or review"
+    case .projectIssue: "An issue is opened in a followed project"
+    case .issueComment: "A followed issue gets a comment"
+    default: nil
     }
   }
 }
@@ -188,6 +222,11 @@ public struct RemoteSignalEvent: RawRepresentable, Codable, Hashable, Sendable {
 /// Whether an event-driven trigger starts a run per event or one for the lot.
 public enum RemoteSignalFire: String, Codable, Hashable, Sendable, CaseIterable {
   case each, batch
+  /// Signal triggers only: events wait for one run at `dailyAt`.
+  case daily
+
+  /// What a webhook offers; a daily run is a signal trigger's alone.
+  public static let webhookCases: [RemoteSignalFire] = [.each, .batch]
 
   public init(from decoder: Decoder) throws {
     let raw = try decoder.singleValueContainer().decode(String.self)
@@ -198,6 +237,7 @@ public enum RemoteSignalFire: String, Codable, Hashable, Sendable, CaseIterable 
     switch self {
     case .each: "One per event"
     case .batch: "One for everything new"
+    case .daily: "Once a day at a set time"
     }
   }
 }
@@ -212,20 +252,142 @@ public struct RemoteAutomationSignal: Codable, Hashable, Sendable {
   public var labels: [String]
   public var fire: RemoteSignalFire
   public var maxRunsPerHour: Double
+  /// Local `HH:mm` a `.daily` trigger runs at, in the automation's timezone.
+  public var dailyAt: String?
+
+  public static let defaultDailyAt = "09:00"
 
   public init(
     on: [RemoteSignalEvent] = [.newIssue], labels: [String] = [], fire: RemoteSignalFire = .each,
-    maxRunsPerHour: Double = RemoteAutomationSignal.defaultRunsPerHour
+    maxRunsPerHour: Double = RemoteAutomationSignal.defaultRunsPerHour, dailyAt: String? = nil
   ) {
     self.on = on
     self.labels = labels
     self.fire = fire
     self.maxRunsPerHour = maxRunsPerHour
+    self.dailyAt = dailyAt
   }
 
   enum CodingKeys: String, CodingKey {
     case on, labels, fire
     case maxRunsPerHour = "max_runs_per_hour"
+    case dailyAt = "daily_at"
+  }
+}
+
+/// One item a signal trigger follows. The host owns the list: editors read it
+/// and change it through the follow methods, never by saving.
+public struct RemoteSignalFollow: Codable, Hashable, Sendable, Identifiable {
+  public enum Kind: String, Codable, Hashable, Sendable {
+    case slackThread = "slack_thread"
+    case slackChannel = "slack_channel"
+    case pullRequest = "pull_request"
+    case linearIssue = "linear_issue"
+    case linearProject = "linear_project"
+    case unknown
+
+    public init(from decoder: Decoder) throws {
+      let raw = try decoder.singleValueContainer().decode(String.self)
+      self = Kind(rawValue: raw) ?? .unknown
+    }
+  }
+
+  public struct Ref: Codable, Hashable, Sendable {
+    public var channel: String?
+    public var channelName: String?
+    public var threadTs: String?
+    /// GitHub `owner/name`.
+    public var repo: String?
+    public var number: Int?
+    /// Linear issue key, e.g. `ENG-123`.
+    public var identifier: String?
+    public var projectId: String?
+
+    public init(
+      channel: String? = nil, channelName: String? = nil, threadTs: String? = nil, repo: String? = nil,
+      number: Int? = nil, identifier: String? = nil, projectId: String? = nil
+    ) {
+      self.channel = channel
+      self.channelName = channelName
+      self.threadTs = threadTs
+      self.repo = repo
+      self.number = number
+      self.identifier = identifier
+      self.projectId = projectId
+    }
+
+    enum CodingKeys: String, CodingKey {
+      case channel, repo, number, identifier
+      case channelName = "channel_name"
+      case threadTs = "thread_ts"
+      case projectId = "project_id"
+    }
+  }
+
+  public var id: String
+  public var kind: Kind
+  public var url: String
+  public var title: String
+  public var reason: String
+  public var featureTerms: [String]
+  /// The follow this one was derived from; it ends with it.
+  public var parentId: String?
+  /// What it was derived from, e.g. "#1234".
+  public var via: String?
+  /// Milliseconds since 1970.
+  public var addedAt: Double
+  /// Nil follows with no end.
+  public var endsAt: Double?
+  /// Set once it ended.
+  public var endedAt: Double?
+  /// Why Argus can't see it right now.
+  public var unreachable: String?
+  public var ref: Ref
+
+  public init(
+    id: String, kind: Kind, url: String, title: String, reason: String = "", featureTerms: [String] = [],
+    parentId: String? = nil, via: String? = nil, addedAt: Double, endsAt: Double? = nil, endedAt: Double? = nil,
+    unreachable: String? = nil, ref: Ref = .init()
+  ) {
+    self.id = id
+    self.kind = kind
+    self.url = url
+    self.title = title
+    self.reason = reason
+    self.featureTerms = featureTerms
+    self.parentId = parentId
+    self.via = via
+    self.addedAt = addedAt
+    self.endsAt = endsAt
+    self.endedAt = endedAt
+    self.unreachable = unreachable
+    self.ref = ref
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    id = try c.decode(String.self, forKey: .id)
+    kind = try c.decode(Kind.self, forKey: .kind)
+    url = try c.decode(String.self, forKey: .url)
+    title = try c.decode(String.self, forKey: .title)
+    reason = try c.decodeIfPresent(String.self, forKey: .reason) ?? ""
+    featureTerms = try c.decodeIfPresent([String].self, forKey: .featureTerms) ?? []
+    parentId = try c.decodeIfPresent(String.self, forKey: .parentId)
+    via = try c.decodeIfPresent(String.self, forKey: .via)
+    addedAt = try c.decodeIfPresent(Double.self, forKey: .addedAt) ?? 0
+    endsAt = try c.decodeIfPresent(Double.self, forKey: .endsAt)
+    endedAt = try c.decodeIfPresent(Double.self, forKey: .endedAt)
+    unreachable = try c.decodeIfPresent(String.self, forKey: .unreachable)
+    ref = try c.decodeIfPresent(Ref.self, forKey: .ref) ?? .init()
+  }
+
+  enum CodingKeys: String, CodingKey {
+    case id, kind, url, title, reason, via, unreachable, ref
+    case featureTerms = "feature_terms"
+    case parentId = "parent_id"
+    case addedAt = "added_at"
+    case endsAt = "ends_at"
+    case endedAt = "ended_at"
   }
 }
 
@@ -411,6 +573,8 @@ public struct RemoteAutomationDetail: Codable, Hashable, Sendable, Identifiable 
   /// A teammate's job: what an unset runner, model or account follows. Nil for
   /// a standalone automation and from older computers.
   public var teammateDefaults: TeammateDefaults?
+  /// A signal trigger's Following list. Host-owned: never sent back on save.
+  public var follows: [RemoteSignalFollow]?
 
   public struct TeammateDefaults: Codable, Hashable, Sendable {
     public var runner: String?
@@ -443,8 +607,10 @@ public struct RemoteAutomationDetail: Codable, Hashable, Sendable, Identifiable 
     slackChannel: RemoteSlackChannel? = nil, slackMatch: ArgusProtocol.SlackTriggerMatch? = nil,
     slackText: String? = nil, reportSlackChannel: RemoteSlackChannel? = nil,
     precheckCommand: String? = nil, precheckTimeoutSeconds: Double? = nil,
-    continueConversation: Bool? = nil, teammateDefaults: TeammateDefaults? = nil
+    continueConversation: Bool? = nil, teammateDefaults: TeammateDefaults? = nil,
+    follows: [RemoteSignalFollow]? = nil
   ) {
+    self.follows = follows
     self.teammateDefaults = teammateDefaults
     self.continueConversation = continueConversation
     self.precheckCommand = precheckCommand
@@ -493,6 +659,7 @@ public struct RemoteAutomationDetail: Codable, Hashable, Sendable, Identifiable 
     case precheckTimeoutSeconds = "precheck_timeout_seconds"
     case continueConversation = "continue_conversation"
     case teammateDefaults = "teammate_defaults"
+    case follows
   }
 }
 
@@ -863,11 +1030,18 @@ public struct RemoteAutomationRunDetail: Codable, Sendable {
 
 public struct RemoteProposalCta: Codable, Hashable, Sendable {
   public enum Kind: String, Codable, Sendable {
+    case copyCommand = "copy_command"
     case deleteBranch = "delete_branch"
     case deletePaths = "delete_paths"
     case deleteSession = "delete_session"
     case openUrl = "open_url"
     case startSession = "start_session"
+    /// A kind from a newer computer: renders no button instead of failing the whole inbox.
+    case unknown
+
+    public init(from decoder: Decoder) throws {
+      self = Kind(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+    }
   }
 
   public var kind: Kind
@@ -884,11 +1058,13 @@ public struct RemoteProposalCta: Codable, Hashable, Sendable {
   public var sessionId: String?
   /// What a `delete_paths` removes, as the run wrote them.
   public var paths: [String]?
+  /// What a `copy_command` puts on the clipboard; Argus never runs it.
+  public var command: String?
 
   public var force: Bool { forceFlag ?? false }
 
   enum CodingKeys: String, CodingKey {
-    case kind, label, url, branch, paths
+    case kind, label, url, branch, paths, command
     case forceFlag = "force"
     case sessionId = "session_id"
   }

@@ -10,7 +10,7 @@
 
 import type { AutomationTrigger } from "./models";
 import type { SignalEvent, SignalEventKind } from "../signals/types";
-import { SIGNAL_EVENT_KINDS } from "../signals/types";
+import { isFollowEventKind, SIGNAL_EVENT_KINDS } from "../signals/types";
 
 export type SignalTrigger = Extract<AutomationTrigger, { kind: "signal" }>;
 export type EventTrigger = Extract<
@@ -29,6 +29,8 @@ export interface SignalWatchState {
   key: string;
   /** Event key → when it was last reported. */
   seen: Record<string, number>;
+  /** Follow id → epoch ms of the newest thing seen there. Missing = start from now. */
+  cursors?: Record<string, number>;
 }
 
 export function assertValidEventTrigger(trigger: EventTrigger): void {
@@ -36,11 +38,19 @@ export function assertValidEventTrigger(trigger: EventTrigger): void {
   if (!Number.isInteger(cap) || cap < 1 || cap > MAX_RUNS_PER_HOUR) {
     throw `Runs per hour must be a whole number from 1 to ${MAX_RUNS_PER_HOUR}.`;
   }
-  if (trigger.fire !== "each" && trigger.fire !== "batch") {
-    throw `Unknown fire mode: ${String(trigger.fire)}`;
+  const fire: string = trigger.fire;
+  if (
+    fire !== "each" &&
+    fire !== "batch" &&
+    !(fire === "daily" && trigger.kind === "signal")
+  ) {
+    throw `Unknown fire mode: ${fire}`;
   }
   if (trigger.kind !== "signal") {
     return;
+  }
+  if (trigger.fire === "daily" && !isDailyTime(trigger.daily_at)) {
+    throw "Pick the time of day the daily run happens, as HH:mm.";
   }
   if (trigger.on.length === 0) {
     throw "Pick at least one event for the signal trigger to react to.";
@@ -49,6 +59,13 @@ export function assertValidEventTrigger(trigger: EventTrigger): void {
   if (unknown.length > 0) {
     throw `Unknown signal event: ${unknown.join(", ")}`;
   }
+}
+
+/** `09:00`, `17:30`. */
+export function isDailyTime(value: string | undefined): value is string {
+  const m = /^(\d{2}):(\d{2})$/.exec(value ?? "");
+
+  return Boolean(m && Number(m[1]) < 24 && Number(m[2]) < 60);
 }
 
 /** Trimmed, de-duplicated, case-preserving labels. */
@@ -97,7 +114,7 @@ export function matchingEvents(
   );
 
   return events.filter(({ kind, item }) => {
-    if (!trigger.on.includes(kind)) {
+    if (!trigger.on.includes(kind) || isFollowEventKind(kind)) {
       return false;
     }
     if (

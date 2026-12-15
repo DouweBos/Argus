@@ -12,6 +12,7 @@ import dev.houwert.argus.app.LocalAppStore
 import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.core.automations.hasValidTrigger
 import dev.houwert.argus.core.automations.newAutomationDetail
+import dev.houwert.argus.core.automations.withFollowsFrom
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
@@ -50,6 +51,7 @@ fun AutomationEditorScreen(id: String?, label: String) {
   var saving by remember { mutableStateOf(false) }
   var confirmingDelete by remember { mutableStateOf(false) }
   val isNew = id == null
+  val following = rememberFollowingContext(id, access.hasControl) { draft = draft.withFollowsFrom(it) }
   val canSave = draft.name.isNotBlank() && draft.playbook.isNotBlank() && draft.hasValidTrigger && !saving
 
   LaunchedEffect(id) {
@@ -87,6 +89,7 @@ fun AutomationEditorScreen(id: String?, label: String) {
             activeAccountId = if (hostAccounts != null) activeAccountId else fetched?.second,
             hasControl = access.hasControl,
             rotateWebhook = id?.let { { store.rotateWebhook(it) } },
+            following = following,
           ),
           reviseError = error,
           revise = { instruction -> store.revisePlaybook(draft.playbook, instruction, draft.name.ifBlank { null }) },

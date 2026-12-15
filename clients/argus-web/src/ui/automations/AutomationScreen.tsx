@@ -33,10 +33,26 @@ import { useClaudeAccountsStore } from "../../stores/claudeAccounts";
 import { useConnectionStore } from "../../stores/connection";
 import { useProjectsStore } from "../../stores/projects";
 import { useLiveRefresh } from "../useLiveRefresh";
+import { AutomationFollowing } from "./AutomationFollowing";
 import { AutomationOverviewPage } from "./AutomationOverviewPage";
 import { AutomationToolbar } from "./AutomationToolbar";
 import { INBOX_REFRESH_MS } from "./useInbox";
 import { useAutomationLoad } from "./useAutomationLoad";
+
+/** Keeps the edits in progress, with the events an Add switched on. */
+function withFollowEvents(
+  draft: RemoteAutomationDetail | null,
+  fresh: RemoteAutomationDetail,
+): RemoteAutomationDetail | null {
+  if (!draft?.signal || !fresh.signal) {
+    return draft;
+  }
+  const added = fresh.signal.on.filter((k) => !draft.signal?.on.includes(k));
+
+  return added.length === 0
+    ? draft
+    : { ...draft, signal: { ...draft.signal, on: [...draft.signal.on, ...added] } };
+}
 
 export function AutomationScreen({
   automationId,
@@ -193,6 +209,16 @@ export function AutomationScreen({
         activeAccountId={activeAccountId}
         disabled={!hasControl}
         draft={draft}
+        following={
+          saved?.trigger_kind === "signal" &&
+          draft.trigger_kind === "signal" ? (
+            <AutomationFollowing
+              automationId={automationId}
+              teammateId={automation?.teammate_id ?? null}
+              onAdded={(fresh) => setDraft((d) => withFollowEvents(d, fresh))}
+            />
+          ) : undefined
+        }
         page={section}
         projects={automationProjectOptions(projects, draft.repo_roots)}
         runners={runners}

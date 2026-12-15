@@ -92,7 +92,8 @@ struct DecidableProposalCard: View {
           : ProposalOrigin(automationId: proposal.automationId, runId: proposal.runId).map { origin in
             { router.push(Route(origin, label: proposal.automationName)) }
           },
-        openDetails: inRun ? { router.push(.proposal(id: id)) } : nil))
+        openDetails: inRun ? { router.push(.proposal(id: id)) } : nil,
+        copied: { proposals.copiedCommand() }))
   }
 
   private func accept(note: String?) {

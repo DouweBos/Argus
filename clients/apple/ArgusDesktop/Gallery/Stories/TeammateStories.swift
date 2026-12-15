@@ -12,12 +12,20 @@
     static var all: [GalleryStory] {
       [
         GalleryStory(
-          "teammates/list", size: CGSize(width: 1100, height: 640), chrome: true, fixtures: fixtures,
+          "teammates/list", size: CGSize(width: 1180, height: 1480), chrome: true, fixtures: fixtures,
           setup: attach
+        ) { TeammatesScreen() },
+        GalleryStory(
+          "teammates/list/quiet", size: CGSize(width: 1180, height: 1480), chrome: true,
+          fixtures: GalleryFixtures.teammates(quiet: true), setup: attach
         ) { TeammatesScreen() },
         GalleryStory(
           "teammates/list/empty", size: CGSize(width: 1000, height: 560), chrome: true,
           fixtures: GalleryFixtures.teammates(empty: true), setup: attach
+        ) { TeammatesScreen() },
+        GalleryStory(
+          "teammates/list/first", size: CGSize(width: 1000, height: 640), chrome: true,
+          fixtures: GalleryFixtures.firstTeammate, setup: attach
         ) { TeammatesScreen() },
         GalleryStory(
           "teammates/list/few", size: CGSize(width: 1000, height: 560), chrome: true,
@@ -29,25 +37,25 @@
         ) { TeammateGalleryScreen() },
         GalleryStory(
           "teammates/chat", size: screen, chrome: true, fixtures: fixtures, setup: attach
-        ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: nil)) },
+        ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: nil)).environment(viewer) },
         GalleryStory(
           "teammates/chat/thread", size: screen, chrome: true, fixtures: fixtures, setup: attach
-        ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: "th2")) },
+        ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: "th2")).environment(viewer) },
         GalleryStory(
           "teammates/chat/thread/editing", size: screen, chrome: true, fixtures: fixtures,
           setup: { stage in
             await attach(stage)
             await editSlackPost(stage.teammates)
           }
-        ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: "th2")) },
+        ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: "th2")).environment(viewer) },
         GalleryStory(
           "teammates/front-desk", size: screen, chrome: true,
           fixtures: fixtures.merging(GalleryFixtures.frontDesk) { _, new in new }, setup: attach
-        ) { TeammateScreen(teammateId: GalleryFixtures.frontDeskId, page: .chat(threadId: nil)) },
+        ) { TeammateScreen(teammateId: GalleryFixtures.frontDeskId, page: .chat(threadId: nil)).environment(viewer) },
         GalleryStory(
           "teammates/chat/failed", size: screen, chrome: true, fixtures: GalleryFixtures.teammates(failed: true),
           setup: attach
-        ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: nil)) },
+        ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .chat(threadId: nil)).environment(viewer) },
         GalleryStory(
           "teammates/profile", size: settings, chrome: true, fixtures: fixtures, setup: attach
         ) { TeammateScreen(teammateId: GalleryFixtures.ciFixerId, page: .profile) },
@@ -77,6 +85,9 @@
     }
 
     private static var fixtures: [String: String] { GalleryFixtures.teammates() }
+
+    /// A tool call's card reads the window's image viewer, as `MainWindow` provides it.
+    @MainActor private static let viewer = ImageViewerState()
 
     /// Opens the edited Slack reply in its inline editor.
     @MainActor

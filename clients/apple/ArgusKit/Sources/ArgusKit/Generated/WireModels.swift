@@ -2451,6 +2451,7 @@ extension ArgusProtocol {
     public var repoRoot: String?
     public var subject: String?
     public var deltas: [AssistantChangeDelta]
+    public var line: String?
     public var undoable: Bool
     public var undone: Bool
     public var at: Double
@@ -2463,12 +2464,13 @@ extension ArgusProtocol {
       case repoRoot = "repo_root"
       case subject = "subject"
       case deltas = "deltas"
+      case line = "line"
       case undoable = "undoable"
       case undone = "undone"
       case at = "at"
     }
 
-    public init(id: String, kind: AssistantChangeKind, action: AssistantChangeAction, scope: AssistantSettingScope? = nil, repoRoot: String? = nil, subject: String? = nil, deltas: [AssistantChangeDelta], undoable: Bool, undone: Bool, at: Double) {
+    public init(id: String, kind: AssistantChangeKind, action: AssistantChangeAction, scope: AssistantSettingScope? = nil, repoRoot: String? = nil, subject: String? = nil, deltas: [AssistantChangeDelta], line: String? = nil, undoable: Bool, undone: Bool, at: Double) {
       self.id = id
       self.kind = kind
       self.action = action
@@ -2476,6 +2478,7 @@ extension ArgusProtocol {
       self.repoRoot = repoRoot
       self.subject = subject
       self.deltas = deltas
+      self.line = line
       self.undoable = undoable
       self.undone = undone
       self.at = at
@@ -2490,6 +2493,7 @@ extension ArgusProtocol {
       try c.encode(repoRoot, forKey: .repoRoot)
       try c.encode(subject, forKey: .subject)
       try c.encode(deltas, forKey: .deltas)
+      try c.encodeIfPresent(line, forKey: .line)
       try c.encode(undoable, forKey: .undoable)
       try c.encode(undone, forKey: .undone)
       try c.encode(at, forKey: .at)
@@ -2512,9 +2516,11 @@ extension ArgusProtocol {
     public static let delete = AssistantChangeAction(rawValue: "delete")
     public static let disable = AssistantChangeAction(rawValue: "disable")
     public static let enable = AssistantChangeAction(rawValue: "enable")
+    public static let follow = AssistantChangeAction(rawValue: "follow")
     public static let move = AssistantChangeAction(rawValue: "move")
     public static let removeJob = AssistantChangeAction(rawValue: "remove_job")
     public static let run = AssistantChangeAction(rawValue: "run")
+    public static let unfollow = AssistantChangeAction(rawValue: "unfollow")
     public static let update = AssistantChangeAction(rawValue: "update")
   }
 
@@ -2713,6 +2719,7 @@ extension ArgusProtocol {
     public var precheckCommand: String
     public var precheckTimeoutSeconds: Double
     public var continueConversation: Bool
+    public var follows: [SignalFollow]?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -2740,9 +2747,10 @@ extension ArgusProtocol {
       case precheckCommand = "precheck_command"
       case precheckTimeoutSeconds = "precheck_timeout_seconds"
       case continueConversation = "continue_conversation"
+      case follows = "follows"
     }
 
-    public init(id: String, name: String, description: String, enabled: Bool, trigger: AutomationTrigger, scope: AutomationScope, sourceIds: [String], playbook: String, extraInstructions: String, autonomy: AutonomyLevel? = nil, guardrails: AutomationGuardrails, model: String? = nil, runner: String? = nil, claudeAccountId: String? = nil, templateId: String? = nil, teammateId: String? = nil, seededPlaybookHash: String? = nil, createdAt: Double, updatedAt: Double, lastRunAt: Double? = nil, nextRunAt: Double? = nil, reportSlackChannel: SlackChannelRef? = nil, precheckCommand: String, precheckTimeoutSeconds: Double, continueConversation: Bool) {
+    public init(id: String, name: String, description: String, enabled: Bool, trigger: AutomationTrigger, scope: AutomationScope, sourceIds: [String], playbook: String, extraInstructions: String, autonomy: AutonomyLevel? = nil, guardrails: AutomationGuardrails, model: String? = nil, runner: String? = nil, claudeAccountId: String? = nil, templateId: String? = nil, teammateId: String? = nil, seededPlaybookHash: String? = nil, createdAt: Double, updatedAt: Double, lastRunAt: Double? = nil, nextRunAt: Double? = nil, reportSlackChannel: SlackChannelRef? = nil, precheckCommand: String, precheckTimeoutSeconds: Double, continueConversation: Bool, follows: [SignalFollow]? = nil) {
       self.id = id
       self.name = name
       self.description = description
@@ -2768,6 +2776,7 @@ extension ArgusProtocol {
       self.precheckCommand = precheckCommand
       self.precheckTimeoutSeconds = precheckTimeoutSeconds
       self.continueConversation = continueConversation
+      self.follows = follows
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -2797,6 +2806,7 @@ extension ArgusProtocol {
       try c.encode(precheckCommand, forKey: .precheckCommand)
       try c.encode(precheckTimeoutSeconds, forKey: .precheckTimeoutSeconds)
       try c.encode(continueConversation, forKey: .continueConversation)
+      try c.encodeIfPresent(follows, forKey: .follows)
     }
   }
 
@@ -3222,6 +3232,7 @@ extension ArgusProtocol {
     public var reportRead: Bool
     public var feedback: [AutomationRunFeedback]
     public var conversation: AutomationRunConversation?
+    public var followed: Bool?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -3240,9 +3251,10 @@ extension ArgusProtocol {
       case reportRead = "report_read"
       case feedback = "feedback"
       case conversation = "conversation"
+      case followed = "followed"
     }
 
-    public init(id: String, automationId: String, scratch: AutomationScratchSpec? = nil, status: AutomationRunStatus, triggerReason: String, startedAt: Double, finishedAt: Double? = nil, hostSessionId: String? = nil, hostAgentId: String? = nil, costUsd: Double? = nil, reportMarkdown: String? = nil, reportBlocks: [ReportBlock]? = nil, error: String? = nil, reportRead: Bool, feedback: [AutomationRunFeedback], conversation: AutomationRunConversation? = nil) {
+    public init(id: String, automationId: String, scratch: AutomationScratchSpec? = nil, status: AutomationRunStatus, triggerReason: String, startedAt: Double, finishedAt: Double? = nil, hostSessionId: String? = nil, hostAgentId: String? = nil, costUsd: Double? = nil, reportMarkdown: String? = nil, reportBlocks: [ReportBlock]? = nil, error: String? = nil, reportRead: Bool, feedback: [AutomationRunFeedback], conversation: AutomationRunConversation? = nil, followed: Bool? = nil) {
       self.id = id
       self.automationId = automationId
       self.scratch = scratch
@@ -3259,6 +3271,7 @@ extension ArgusProtocol {
       self.reportRead = reportRead
       self.feedback = feedback
       self.conversation = conversation
+      self.followed = followed
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -3279,6 +3292,7 @@ extension ArgusProtocol {
       try c.encode(reportRead, forKey: .reportRead)
       try c.encode(feedback, forKey: .feedback)
       try c.encode(conversation, forKey: .conversation)
+      try c.encodeIfPresent(followed, forKey: .followed)
     }
   }
 
@@ -3463,8 +3477,10 @@ extension ArgusProtocol {
     public var kind: String
     public var on: [SignalEventKind]
     public var labels: [String]
-    public var fire: SignalFireMode
+    public var fire: SignalTriggerFire
     public var maxRunsPerHour: Double
+    public var dailyAt: String?
+    public var timezone: String?
 
     enum CodingKeys: String, CodingKey {
       case kind = "kind"
@@ -3472,14 +3488,18 @@ extension ArgusProtocol {
       case labels = "labels"
       case fire = "fire"
       case maxRunsPerHour = "max_runs_per_hour"
+      case dailyAt = "daily_at"
+      case timezone = "timezone"
     }
 
-    public init(kind: String, on: [SignalEventKind], labels: [String], fire: SignalFireMode, maxRunsPerHour: Double) {
+    public init(kind: String, on: [SignalEventKind], labels: [String], fire: SignalTriggerFire, maxRunsPerHour: Double, dailyAt: String? = nil, timezone: String? = nil) {
       self.kind = kind
       self.on = on
       self.labels = labels
       self.fire = fire
       self.maxRunsPerHour = maxRunsPerHour
+      self.dailyAt = dailyAt
+      self.timezone = timezone
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -3489,6 +3509,8 @@ extension ArgusProtocol {
       try c.encode(labels, forKey: .labels)
       try c.encode(fire, forKey: .fire)
       try c.encode(maxRunsPerHour, forKey: .maxRunsPerHour)
+      try c.encodeIfPresent(dailyAt, forKey: .dailyAt)
+      try c.encodeIfPresent(timezone, forKey: .timezone)
     }
   }
 
@@ -16177,6 +16199,7 @@ extension ArgusProtocol {
     public var force: Bool
     public var sessionId: String?
     public var paths: [String]?
+    public var command: String?
 
     enum CodingKeys: String, CodingKey {
       case kind = "kind"
@@ -16186,9 +16209,10 @@ extension ArgusProtocol {
       case force = "force"
       case sessionId = "session_id"
       case paths = "paths"
+      case command = "command"
     }
 
-    public init(kind: ProposalCtaKind, label: String, url: String? = nil, branch: String? = nil, force: Bool, sessionId: String? = nil, paths: [String]? = nil) {
+    public init(kind: ProposalCtaKind, label: String, url: String? = nil, branch: String? = nil, force: Bool, sessionId: String? = nil, paths: [String]? = nil, command: String? = nil) {
       self.kind = kind
       self.label = label
       self.url = url
@@ -16196,6 +16220,7 @@ extension ArgusProtocol {
       self.force = force
       self.sessionId = sessionId
       self.paths = paths
+      self.command = command
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -16207,6 +16232,7 @@ extension ArgusProtocol {
       try c.encode(force, forKey: .force)
       try c.encode(sessionId, forKey: .sessionId)
       try c.encode(paths, forKey: .paths)
+      try c.encodeIfPresent(command, forKey: .command)
     }
   }
 
@@ -16221,6 +16247,7 @@ extension ArgusProtocol {
       try c.encode(rawValue)
     }
 
+    public static let copyCommand = ProposalCtaKind(rawValue: "copy_command")
     public static let deleteBranch = ProposalCtaKind(rawValue: "delete_branch")
     public static let deletePaths = ProposalCtaKind(rawValue: "delete_paths")
     public static let deleteSession = ProposalCtaKind(rawValue: "delete_session")
@@ -17900,6 +17927,7 @@ extension ArgusProtocol {
     public var precheckTimeoutSeconds: Double?
     public var continueConversation: Bool?
     public var teammateDefaults: RemoteAutomationDetailTeammateDefaults?
+    public var follows: [SignalFollow]?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -17930,9 +17958,10 @@ extension ArgusProtocol {
       case precheckTimeoutSeconds = "precheck_timeout_seconds"
       case continueConversation = "continue_conversation"
       case teammateDefaults = "teammate_defaults"
+      case follows = "follows"
     }
 
-    public init(id: String, name: String, description: String, enabled: Bool, triggerKind: RemoteAutomationTriggerKind, slackChannel: SlackChannelRef? = nil, slackMatch: SlackTriggerMatch? = nil, slackText: String? = nil, reportSlackChannel: SlackChannelRef? = nil, cron: String? = nil, runAt: String? = nil, timezone: String? = nil, catchUp: Bool, signal: RemoteSignalTrigger? = nil, webhook: RemoteWebhookTrigger? = nil, repoRoots: [String], sourceIds: [String], playbook: String, extraInstructions: String, autonomy: RemoteAutomationDetailAutonomy? = nil, model: String? = nil, runner: String? = nil, claudeAccountId: String? = nil, guardrails: RemoteAutomationGuardrails, precheckCommand: String? = nil, precheckTimeoutSeconds: Double? = nil, continueConversation: Bool? = nil, teammateDefaults: RemoteAutomationDetailTeammateDefaults? = nil) {
+    public init(id: String, name: String, description: String, enabled: Bool, triggerKind: RemoteAutomationTriggerKind, slackChannel: SlackChannelRef? = nil, slackMatch: SlackTriggerMatch? = nil, slackText: String? = nil, reportSlackChannel: SlackChannelRef? = nil, cron: String? = nil, runAt: String? = nil, timezone: String? = nil, catchUp: Bool, signal: RemoteSignalTrigger? = nil, webhook: RemoteWebhookTrigger? = nil, repoRoots: [String], sourceIds: [String], playbook: String, extraInstructions: String, autonomy: RemoteAutomationDetailAutonomy? = nil, model: String? = nil, runner: String? = nil, claudeAccountId: String? = nil, guardrails: RemoteAutomationGuardrails, precheckCommand: String? = nil, precheckTimeoutSeconds: Double? = nil, continueConversation: Bool? = nil, teammateDefaults: RemoteAutomationDetailTeammateDefaults? = nil, follows: [SignalFollow]? = nil) {
       self.id = id
       self.name = name
       self.description = description
@@ -17961,6 +17990,7 @@ extension ArgusProtocol {
       self.precheckTimeoutSeconds = precheckTimeoutSeconds
       self.continueConversation = continueConversation
       self.teammateDefaults = teammateDefaults
+      self.follows = follows
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -17993,6 +18023,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(precheckTimeoutSeconds, forKey: .precheckTimeoutSeconds)
       try c.encodeIfPresent(continueConversation, forKey: .continueConversation)
       try c.encodeIfPresent(teammateDefaults, forKey: .teammateDefaults)
+      try c.encodeIfPresent(follows, forKey: .follows)
     }
   }
 
@@ -20056,6 +20087,7 @@ extension ArgusProtocol {
       try c.encode(rawValue)
     }
 
+    public static let copyCommand = RemoteProposalCtaKind(rawValue: "copy_command")
     public static let deleteBranch = RemoteProposalCtaKind(rawValue: "delete_branch")
     public static let deletePaths = RemoteProposalCtaKind(rawValue: "delete_paths")
     public static let deleteSession = RemoteProposalCtaKind(rawValue: "delete_session")
@@ -20071,6 +20103,7 @@ extension ArgusProtocol {
     public var force: Bool
     public var sessionId: String?
     public var paths: [String]?
+    public var command: String?
 
     enum CodingKeys: String, CodingKey {
       case kind = "kind"
@@ -20080,9 +20113,10 @@ extension ArgusProtocol {
       case force = "force"
       case sessionId = "session_id"
       case paths = "paths"
+      case command = "command"
     }
 
-    public init(kind: RemoteProposalCtaKind, label: String, url: String? = nil, branch: String? = nil, force: Bool, sessionId: String? = nil, paths: [String]? = nil) {
+    public init(kind: RemoteProposalCtaKind, label: String, url: String? = nil, branch: String? = nil, force: Bool, sessionId: String? = nil, paths: [String]? = nil, command: String? = nil) {
       self.kind = kind
       self.label = label
       self.url = url
@@ -20090,6 +20124,7 @@ extension ArgusProtocol {
       self.force = force
       self.sessionId = sessionId
       self.paths = paths
+      self.command = command
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -20101,6 +20136,7 @@ extension ArgusProtocol {
       try c.encode(force, forKey: .force)
       try c.encode(sessionId, forKey: .sessionId)
       try c.encodeIfPresent(paths, forKey: .paths)
+      try c.encodeIfPresent(command, forKey: .command)
     }
   }
 
@@ -21686,11 +21722,17 @@ extension ArgusProtocol {
     }
 
     public static let assigned = RemoteSignalEventKind(rawValue: "assigned")
+    public static let channelMessage = RemoteSignalEventKind(rawValue: "channel_message")
     public static let ciFailed = RemoteSignalEventKind(rawValue: "ci_failed")
+    public static let featureMentioned = RemoteSignalEventKind(rawValue: "feature_mentioned")
+    public static let issueComment = RemoteSignalEventKind(rawValue: "issue_comment")
     public static let mentioned = RemoteSignalEventKind(rawValue: "mentioned")
     public static let newIssue = RemoteSignalEventKind(rawValue: "new_issue")
     public static let newPr = RemoteSignalEventKind(rawValue: "new_pr")
+    public static let prComment = RemoteSignalEventKind(rawValue: "pr_comment")
+    public static let projectIssue = RemoteSignalEventKind(rawValue: "project_issue")
     public static let reviewRequested = RemoteSignalEventKind(rawValue: "review_requested")
+    public static let threadReply = RemoteSignalEventKind(rawValue: "thread_reply")
   }
 
   public struct RemoteSignalSourceMode: RawRepresentable, Codable, Hashable, Sendable {
@@ -21749,6 +21791,7 @@ extension ArgusProtocol {
     }
 
     public static let batch = RemoteSignalTriggerFire(rawValue: "batch")
+    public static let daily = RemoteSignalTriggerFire(rawValue: "daily")
     public static let each = RemoteSignalTriggerFire(rawValue: "each")
   }
 
@@ -21757,19 +21800,22 @@ extension ArgusProtocol {
     public var labels: [String]
     public var fire: RemoteSignalTriggerFire
     public var maxRunsPerHour: Double
+    public var dailyAt: String?
 
     enum CodingKeys: String, CodingKey {
       case on = "on"
       case labels = "labels"
       case fire = "fire"
       case maxRunsPerHour = "max_runs_per_hour"
+      case dailyAt = "daily_at"
     }
 
-    public init(on: [RemoteSignalEventKind], labels: [String], fire: RemoteSignalTriggerFire, maxRunsPerHour: Double) {
+    public init(on: [RemoteSignalEventKind], labels: [String], fire: RemoteSignalTriggerFire, maxRunsPerHour: Double, dailyAt: String? = nil) {
       self.on = on
       self.labels = labels
       self.fire = fire
       self.maxRunsPerHour = maxRunsPerHour
+      self.dailyAt = dailyAt
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -21778,6 +21824,7 @@ extension ArgusProtocol {
       try c.encode(labels, forKey: .labels)
       try c.encode(fire, forKey: .fire)
       try c.encode(maxRunsPerHour, forKey: .maxRunsPerHour)
+      try c.encodeIfPresent(dailyAt, forKey: .dailyAt)
     }
   }
 
@@ -24597,11 +24644,17 @@ extension ArgusProtocol {
     }
 
     public static let assigned = SignalEventKind(rawValue: "assigned")
+    public static let channelMessage = SignalEventKind(rawValue: "channel_message")
     public static let ciFailed = SignalEventKind(rawValue: "ci_failed")
+    public static let featureMentioned = SignalEventKind(rawValue: "feature_mentioned")
+    public static let issueComment = SignalEventKind(rawValue: "issue_comment")
     public static let mentioned = SignalEventKind(rawValue: "mentioned")
     public static let newIssue = SignalEventKind(rawValue: "new_issue")
     public static let newPr = SignalEventKind(rawValue: "new_pr")
+    public static let prComment = SignalEventKind(rawValue: "pr_comment")
+    public static let projectIssue = SignalEventKind(rawValue: "project_issue")
     public static let reviewRequested = SignalEventKind(rawValue: "review_requested")
+    public static let threadReply = SignalEventKind(rawValue: "thread_reply")
   }
 
   public struct SignalFireMode: RawRepresentable, Codable, Hashable, Sendable {
@@ -24617,6 +24670,134 @@ extension ArgusProtocol {
 
     public static let batch = SignalFireMode(rawValue: "batch")
     public static let each = SignalFireMode(rawValue: "each")
+  }
+
+  public struct SignalFollow: Codable, Sendable {
+    public var id: String
+    public var kind: SignalFollowKind
+    public var url: String
+    public var title: String
+    public var reason: String
+    public var featureTerms: [String]
+    public var parentId: String?
+    public var via: String?
+    public var addedAt: Double
+    public var endsAt: Double?
+    public var endedAt: Double?
+    public var unreachable: String?
+    public var ref: SignalFollowRef
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case kind = "kind"
+      case url = "url"
+      case title = "title"
+      case reason = "reason"
+      case featureTerms = "feature_terms"
+      case parentId = "parent_id"
+      case via = "via"
+      case addedAt = "added_at"
+      case endsAt = "ends_at"
+      case endedAt = "ended_at"
+      case unreachable = "unreachable"
+      case ref = "ref"
+    }
+
+    public init(id: String, kind: SignalFollowKind, url: String, title: String, reason: String, featureTerms: [String], parentId: String? = nil, via: String? = nil, addedAt: Double, endsAt: Double? = nil, endedAt: Double? = nil, unreachable: String? = nil, ref: SignalFollowRef) {
+      self.id = id
+      self.kind = kind
+      self.url = url
+      self.title = title
+      self.reason = reason
+      self.featureTerms = featureTerms
+      self.parentId = parentId
+      self.via = via
+      self.addedAt = addedAt
+      self.endsAt = endsAt
+      self.endedAt = endedAt
+      self.unreachable = unreachable
+      self.ref = ref
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(kind, forKey: .kind)
+      try c.encode(url, forKey: .url)
+      try c.encode(title, forKey: .title)
+      try c.encode(reason, forKey: .reason)
+      try c.encode(featureTerms, forKey: .featureTerms)
+      try c.encode(parentId, forKey: .parentId)
+      try c.encode(via, forKey: .via)
+      try c.encode(addedAt, forKey: .addedAt)
+      try c.encode(endsAt, forKey: .endsAt)
+      try c.encode(endedAt, forKey: .endedAt)
+      try c.encode(unreachable, forKey: .unreachable)
+      try c.encode(ref, forKey: .ref)
+    }
+  }
+
+  public struct SignalFollowKind: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let linearIssue = SignalFollowKind(rawValue: "linear_issue")
+    public static let linearProject = SignalFollowKind(rawValue: "linear_project")
+    public static let pullRequest = SignalFollowKind(rawValue: "pull_request")
+    public static let slackChannel = SignalFollowKind(rawValue: "slack_channel")
+    public static let slackThread = SignalFollowKind(rawValue: "slack_thread")
+  }
+
+  public struct SignalFollowRef: Codable, Sendable {
+    public var teamId: String?
+    public var channel: String?
+    public var channelName: String?
+    public var threadTs: String?
+    public var repo: String?
+    public var number: Double?
+    public var identifier: String?
+    public var projectId: String?
+
+    enum CodingKeys: String, CodingKey {
+      case teamId = "team_id"
+      case channel = "channel"
+      case channelName = "channel_name"
+      case threadTs = "thread_ts"
+      case repo = "repo"
+      case number = "number"
+      case identifier = "identifier"
+      case projectId = "project_id"
+    }
+
+    public init(teamId: String? = nil, channel: String? = nil, channelName: String? = nil, threadTs: String? = nil, repo: String? = nil, number: Double? = nil, identifier: String? = nil, projectId: String? = nil) {
+      self.teamId = teamId
+      self.channel = channel
+      self.channelName = channelName
+      self.threadTs = threadTs
+      self.repo = repo
+      self.number = number
+      self.identifier = identifier
+      self.projectId = projectId
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encodeIfPresent(teamId, forKey: .teamId)
+      try c.encodeIfPresent(channel, forKey: .channel)
+      try c.encodeIfPresent(channelName, forKey: .channelName)
+      try c.encodeIfPresent(threadTs, forKey: .threadTs)
+      try c.encodeIfPresent(repo, forKey: .repo)
+      try c.encodeIfPresent(number, forKey: .number)
+      try c.encodeIfPresent(identifier, forKey: .identifier)
+      try c.encodeIfPresent(projectId, forKey: .projectId)
+    }
   }
 
   public struct SignalSourceInfoMode: RawRepresentable, Codable, Hashable, Sendable {
@@ -24661,6 +24842,22 @@ extension ArgusProtocol {
       try c.encode(mode, forKey: .mode)
       try c.encode(available, forKey: .available)
     }
+  }
+
+  public struct SignalTriggerFire: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let batch = SignalTriggerFire(rawValue: "batch")
+    public static let daily = SignalTriggerFire(rawValue: "daily")
+    public static let each = SignalTriggerFire(rawValue: "each")
   }
 
   public struct SimulatorDeeplinkConfig: Codable, Sendable {
@@ -26126,6 +26323,7 @@ extension ArgusProtocol {
     public var hasUnreadReport: Bool
     public var latestThread: TeammateThread?
     public var working: Bool?
+    public var workingDuty: String?
 
     enum CodingKeys: String, CodingKey {
       case teammate = "teammate"
@@ -26134,15 +26332,17 @@ extension ArgusProtocol {
       case hasUnreadReport = "has_unread_report"
       case latestThread = "latest_thread"
       case working = "working"
+      case workingDuty = "working_duty"
     }
 
-    public init(teammate: Teammate, dutyCount: Double, lastRunAt: Double? = nil, hasUnreadReport: Bool, latestThread: TeammateThread? = nil, working: Bool? = nil) {
+    public init(teammate: Teammate, dutyCount: Double, lastRunAt: Double? = nil, hasUnreadReport: Bool, latestThread: TeammateThread? = nil, working: Bool? = nil, workingDuty: String? = nil) {
       self.teammate = teammate
       self.dutyCount = dutyCount
       self.lastRunAt = lastRunAt
       self.hasUnreadReport = hasUnreadReport
       self.latestThread = latestThread
       self.working = working
+      self.workingDuty = workingDuty
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -26153,6 +26353,7 @@ extension ArgusProtocol {
       try c.encode(hasUnreadReport, forKey: .hasUnreadReport)
       try c.encodeIfPresent(latestThread, forKey: .latestThread)
       try c.encodeIfPresent(working, forKey: .working)
+      try c.encodeIfPresent(workingDuty, forKey: .workingDuty)
     }
   }
 

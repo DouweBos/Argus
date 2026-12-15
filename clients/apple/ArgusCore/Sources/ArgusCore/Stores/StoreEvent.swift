@@ -77,6 +77,7 @@ public enum StoreEvent: Sendable, Equatable {
     case resolve
     case cleanup
     case requestRevision = "request_revision"
+    case copyCommand = "copy_command"
   }
 
   /// What was done to a pull request.

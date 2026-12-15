@@ -130,6 +130,25 @@ describe("automationSentence", () => {
     );
   });
 
+  it("reads a daily signal trigger as a time after its followed events", () => {
+    const daily = detail({
+      trigger_kind: "signal",
+      signal: {
+        on: ["thread_reply", "pr_comment"],
+        labels: [],
+        fire: "daily",
+        daily_at: "09:00",
+        max_runs_per_hour: 6,
+      },
+    });
+    expect(automationRunsWhen(daily)).toBe(
+      "Runs at 9:00 every day, after a followed thread gets a reply or a followed pull request gets a comment",
+    );
+    expect(automationWaitFor(daily)).toBe(
+      "or wait for its first scheduled run",
+    );
+  });
+
   it.each([
     ["*/15 * * * *", "Every 15 minutes"],
     ["0 9 * * *", "At 9:00 every day"],

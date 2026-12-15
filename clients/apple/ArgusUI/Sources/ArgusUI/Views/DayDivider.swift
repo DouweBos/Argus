@@ -35,6 +35,10 @@ public struct DayDivider: View {
 /// The day being scrolled through, pinned to the top of the transcript: the
 /// divider's label on its own, over whatever scrolls beneath it.
 public struct StickyDayLabel: View {
+  /// Shown only while the reader scrolls; fades this long after they stop.
+  public static let idleDelay: Duration = .seconds(2)
+  public static let fade = Animation.easeOut(duration: 0.2)
+
   @Environment(\.theme) private var theme
   let label: String
 
@@ -53,4 +57,9 @@ public struct StickyDayLabel: View {
       .overlay(Capsule().strokeBorder(theme.border, lineWidth: 1))
       .accessibilityHidden(true)
   }
+}
+
+extension EnvironmentValues {
+  /// Galleries render a still frame with no scrolling, so they pin the label on.
+  @Entry public var stickyDayAlwaysShown = false
 }
