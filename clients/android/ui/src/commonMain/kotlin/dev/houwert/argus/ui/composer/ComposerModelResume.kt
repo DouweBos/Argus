@@ -32,7 +32,8 @@ fun ComposerModel.startNewAgent() {
 internal fun ComposerModel.resumeThenSend(body: String, attachments: suspend () -> List<RemoteImageAttachment>, shown: String?, quote: MessageQuote?) {
   scope.launch {
     val agent = resume(ResumeVia.Send) ?: return@launch
-    clearComposer()
+    // Resumed under a new id, the host clears that agent's draft, not this one's.
+    clearComposer(sent = agent.agentId == agentId)
     clearLinks()
     clearQuote()
     // A resumed agent under a new id has a new transcript, so the quoted message isn't there.

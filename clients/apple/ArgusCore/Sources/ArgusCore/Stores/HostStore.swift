@@ -226,6 +226,8 @@ public final class HostStore {
   /// Git status reads in flight, and those asked for again meanwhile; see `refreshGitStatus`.
   @ObservationIgnored var gitStatusLoading: Set<String> = []
   @ObservationIgnored var gitStatusStale: Set<String> = []
+  /// Open composers sharing their draft; see `observeComposerDrafts`.
+  @ObservationIgnored var composerDraftObservers: [ComposerDraftObserver] = []
   /// Views listening to raw `ipc` channels; see `observeIpc`.
   @ObservationIgnored var ipcObservers: [UUID: @MainActor (String, [JSONValue], Int) -> Void] = [:]
   /// Streaming terminal readers, by terminal id; see `followTerminal`.
@@ -400,6 +402,7 @@ public final class HostStore {
         Task { await loadRunnerUpdates() }
         // The host forgot what a dropped connection was looking at.
         Task { await sendViewing() }
+        notifyComposerDrafts(.reconnected)
       }
     case .media(let bytes):
       guard let message = MediaMessage.parse(bytes) else { return }
@@ -461,6 +464,9 @@ public final class HostStore {
       guard let delta = try? ProtocolCodec.convert(envelope.payload, to: TranscriptDelta.self)
       else { return }
       receive(delta)
+
+    case .agentComposerDraft:
+      receiveComposerDraft(envelope)
 
     case .agentDraft:
       guard let payload = try? ProtocolCodec.convert(envelope.payload, to: ArgusProtocol.Events.AgentDraft.self)

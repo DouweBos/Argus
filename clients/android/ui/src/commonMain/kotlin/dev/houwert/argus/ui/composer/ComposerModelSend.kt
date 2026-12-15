@@ -30,7 +30,7 @@ fun ComposerModel.submit(redirect: ComposerStarter? = null, afterTurn: Boolean =
   if (images.isEmpty() && elements.isEmpty() && files.isEmpty() && linkedProjects.value.isEmpty() && local != null &&
     local != SlashCommandMenu.Local.ShowUsageLimits
   ) {
-    clearComposer()
+    clearComposer(sent = false)
     when (local) {
       SlashCommandMenu.Local.TogglePlan ->
         setPermissionMode(if (permissionMode == RemotePermissionMode.plan) RemotePermissionMode.auto else RemotePermissionMode.plan)
@@ -100,7 +100,8 @@ private fun ComposerModel.start(target: ComposerStarter, body: String, display: 
       _starting.value = false
     }
     if (!started) return@launch
-    clearComposer()
+    // The message went to a new agent: this one's shared draft is cleared by hand.
+    clearComposer(sent = false)
     clearLinks()
     draftMode.value = null
     draftModel.value = null
@@ -109,13 +110,15 @@ private fun ComposerModel.start(target: ComposerStarter, body: String, display: 
   }
 }
 
-internal fun ComposerModel.clearComposer() {
-  setText("", 0)
+/** `sent`: the host took the message for this agent and clears its shared draft itself. */
+internal fun ComposerModel.clearComposer(sent: Boolean = true) {
+  replaceText("", 0, typed = false)
   _images.value = emptyList()
   _elements.value = emptyList()
   _files.value = emptyList()
   preferences.remove(PreferenceKey.draft(agentId))
   draftImages.remove(agentId)
+  draftCleared(sent)
 }
 
 /** A link rides one message, not every one after it. */
@@ -128,10 +131,7 @@ internal val linkedSerializer = ListSerializer(String.serializer())
 
 /** Restores the draft, then fetches what the menus and pickers offer. */
 suspend fun ComposerModel.load() {
-  val draft = preferences.string(PreferenceKey.draft(agentId)).orEmpty()
-  setText(draft, draft.length)
-  val edits = draftImages.loadEdits(agentId)
-  _images.value = draftImages.load(agentId).mapIndexed { index, image -> PendingImage(image, edits = edits.getOrNull(index) ?: ImageEdits()) }
+  restoreDraft()
   _linkedProjects.value = preferences.decode(PreferenceKey.linkedProjects(agentId), linkedSerializer).orEmpty()
   // Files first: capabilities wait on the CLI's first turn.
   sessionId?.let { sessionId ->
@@ -161,22 +161,27 @@ fun ComposerModel.attach(pending: List<PendingImage>, via: ChatInputAffordance? 
   via?.let { onAffordance?.invoke(it) }
   _images.value = _images.value + pending
   saveImages()
+  pushAddedImages(pending)
 }
 
 fun ComposerModel.removeImage(id: String) {
   _images.value = _images.value.filterNot { it.id == id }
   saveImages()
+  pushRemovedImage(id)
 }
 
 /** The image editor's Done: the edits replace the image's, nothing baked in until it is sent. */
 fun ComposerModel.setEdits(id: String, edits: ImageEdits) {
   _images.value = _images.value.map { if (it.id == id) it.copy(edits = edits) else it }
   saveImages()
+  pushImageEdits(id)
 }
 
 /** Images ride the draft as its text does, so a switch away or a relaunch keeps them, edits and all. */
-private fun ComposerModel.saveImages() =
+internal fun ComposerModel.saveImages() {
   draftImages.save(_images.value.map { it.attachment }, agentId, _images.value.map { it.edits })
+  updateShareCache { it }
+}
 
 /**
  * The images as they go out, edits baked in off the main thread. A redacted image that can't be
@@ -224,8 +229,10 @@ fun ComposerModel.removeFile(id: String) {
 
 fun ComposerModel.attach(element: PickedElement) {
   _elements.value = _elements.value + element
+  pushElements()
 }
 
 fun ComposerModel.removeElement(id: String) {
   _elements.value = _elements.value.filterNot { it.id == id }
+  pushElements()
 }

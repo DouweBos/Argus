@@ -24,6 +24,16 @@ type SessionKind =
   | "scratch_pad"
   | "worktree";
 type MergePhase = "attempt" | "continue";
+/** Mirrors `ComposerDraftClient` in `@argus/remote-protocol`, plus `unknown`. */
+type ComposerDraftClientKind =
+  | "android"
+  | "ios"
+  | "ipad"
+  | "linux"
+  | "mac"
+  | "unknown"
+  | "web"
+  | "windows";
 /** Mirrors `ProjectColor` in `@argus/remote-protocol`. */
 type ProjectColor =
   | "amber"
@@ -1240,6 +1250,14 @@ export interface EventMap {
       | "runtime_missing"
       | "timeout"
       | "unknown";
+  };
+  composer_draft_handoff: {
+    from_client: ComposerDraftClientKind;
+    to_client: ComposerDraftClientKind;
+    via: "edit" | "send";
+    has_text: boolean;
+    has_images: boolean;
+    has_elements: boolean;
   };
   star_prompt: {
     action: "dismissed" | "opened_repo" | "shown" | "starred";

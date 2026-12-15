@@ -281,6 +281,94 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class AgentsDraftAddImagesParams(
+    @SerialName("agent_id") val agentId: String,
+    @SerialName("images") val images: List<ComposerDraftImage>,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("client") val client: ComposerDraftClient? = null,
+  )
+
+  @Serializable
+  data class AgentsDraftAddImagesResult(
+    @SerialName("draft") val draft: ComposerDraft,
+  )
+
+  @Serializable
+  data class AgentsDraftClearParams(
+    @SerialName("agent_id") val agentId: String,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("client") val client: ComposerDraftClient? = null,
+  )
+
+  @Serializable
+  data class AgentsDraftClearResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  data class AgentsDraftGetParams(
+    @SerialName("agent_id") val agentId: String,
+  )
+
+  @Serializable
+  data class AgentsDraftGetResult(
+    @SerialName("draft") val draft: ComposerDraft,
+  )
+
+  @Serializable
+  data class AgentsDraftRemoveImageParams(
+    @SerialName("agent_id") val agentId: String,
+    @SerialName("image_id") val imageId: String,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("client") val client: ComposerDraftClient? = null,
+  )
+
+  @Serializable
+  data class AgentsDraftRemoveImageResult(
+    @SerialName("draft") val draft: ComposerDraft,
+  )
+
+  @Serializable
+  data class AgentsDraftSetElementsParams(
+    @SerialName("agent_id") val agentId: String,
+    @SerialName("picked_elements") val pickedElements: List<ComposerDraftElement>,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("client") val client: ComposerDraftClient? = null,
+  )
+
+  @Serializable
+  data class AgentsDraftSetElementsResult(
+    @SerialName("draft") val draft: ComposerDraft,
+  )
+
+  @Serializable
+  data class AgentsDraftSetImageEditsParams(
+    @SerialName("agent_id") val agentId: String,
+    @SerialName("image_id") val imageId: String,
+    @SerialName("edits") @EncodeDefault val edits: ComposerDraftImageEdits? = null,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("client") val client: ComposerDraftClient? = null,
+  )
+
+  @Serializable
+  data class AgentsDraftSetImageEditsResult(
+    @SerialName("draft") val draft: ComposerDraft,
+  )
+
+  @Serializable
+  data class AgentsDraftSetTextParams(
+    @SerialName("agent_id") val agentId: String,
+    @SerialName("text") val text: String,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("client") val client: ComposerDraftClient? = null,
+  )
+
+  @Serializable
+  data class AgentsDraftSetTextResult(
+    @SerialName("draft") val draft: ComposerDraft,
+  )
+
+  @Serializable
   @JvmInline
   value class AgentsForkParamsInto(val rawValue: String) {
     override fun toString(): String = rawValue
@@ -4139,6 +4227,20 @@ object Methods {
   object AgentsContinueOnRunner : RemoteCommand<MethodsTypes.AgentsContinueOnRunnerParams, MethodsTypes.AgentsContinueOnRunnerResult>("agents.continue_on_runner", "control", serializer(), serializer())
 
   object AgentsDismissLimitResume : RemoteCommand<MethodsTypes.AgentsDismissLimitResumeParams, MethodsTypes.AgentsDismissLimitResumeResult>("agents.dismiss_limit_resume", "control", serializer(), serializer())
+
+  object AgentsDraftAddImages : RemoteCommand<MethodsTypes.AgentsDraftAddImagesParams, MethodsTypes.AgentsDraftAddImagesResult>("agents.draft_add_images", "control", serializer(), serializer())
+
+  object AgentsDraftClear : RemoteCommand<MethodsTypes.AgentsDraftClearParams, MethodsTypes.AgentsDraftClearResult>("agents.draft_clear", "control", serializer(), serializer())
+
+  object AgentsDraftGet : RemoteCommand<MethodsTypes.AgentsDraftGetParams, MethodsTypes.AgentsDraftGetResult>("agents.draft_get", "control", serializer(), serializer())
+
+  object AgentsDraftRemoveImage : RemoteCommand<MethodsTypes.AgentsDraftRemoveImageParams, MethodsTypes.AgentsDraftRemoveImageResult>("agents.draft_remove_image", "control", serializer(), serializer())
+
+  object AgentsDraftSetElements : RemoteCommand<MethodsTypes.AgentsDraftSetElementsParams, MethodsTypes.AgentsDraftSetElementsResult>("agents.draft_set_elements", "control", serializer(), serializer())
+
+  object AgentsDraftSetImageEdits : RemoteCommand<MethodsTypes.AgentsDraftSetImageEditsParams, MethodsTypes.AgentsDraftSetImageEditsResult>("agents.draft_set_image_edits", "control", serializer(), serializer())
+
+  object AgentsDraftSetText : RemoteCommand<MethodsTypes.AgentsDraftSetTextParams, MethodsTypes.AgentsDraftSetTextResult>("agents.draft_set_text", "control", serializer(), serializer())
 
   object AgentsFork : RemoteCommand<MethodsTypes.AgentsForkParams, MethodsTypes.AgentsForkResult>("agents.fork", "control", serializer(), serializer())
 

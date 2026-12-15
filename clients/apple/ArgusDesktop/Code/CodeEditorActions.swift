@@ -1,6 +1,7 @@
 import ArgusCore
 import ArgusEditor
 import ArgusSyntax
+import ArgusUI
 import Foundation
 
 /// What a buffer asks of the app: hand code to the session's agent, revert a
@@ -79,6 +80,7 @@ final class CodeEditorActions: EditorActions {
       let key = PreferenceKey.draft(agentId: agentId)
       let draft = preferences.string(key) ?? ""
       preferences.set(draft.isEmpty ? text : draft + "\n\n" + text, for: key)
+      ComposerModel.noteDraftTextWritten(agentId: agentId)
       if started {
         model.open(spawned: agentId, session: sessionId)
       } else {

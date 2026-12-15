@@ -11,7 +11,8 @@ import UniformTypeIdentifiers
 
 /// An image waiting to go out with the next message.
 public struct PendingImage: Identifiable {
-  public let id = UUID()
+  /// Its id in the shared draft, too, so every device names it alike.
+  public var id: UUID
   public var preview: PlatformImage
   public var attachment: RemoteImageAttachment
   /// Applied on send; `attachment` stays the original so they can be edited.
@@ -24,8 +25,10 @@ public struct PendingImage: Identifiable {
   public private(set) var edited: PlatformImage?
 
   public init(
-    preview: PlatformImage, attachment: RemoteImageAttachment, edits: ImageEdits = ImageEdits(), source: String? = nil
+    id: UUID = UUID(), preview: PlatformImage, attachment: RemoteImageAttachment, edits: ImageEdits = ImageEdits(),
+    source: String? = nil
   ) {
+    self.id = id
     self.preview = preview
     self.attachment = attachment
     self.edits = edits

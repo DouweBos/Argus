@@ -106,8 +106,15 @@
       context.coordinator.isUpdating = true
       defer { context.coordinator.isUpdating = false }
       if view.string != text {
+        let selection = view.selectedRange()
         view.string = text
-        // A restored draft puts the caret at the end; menus read it from there.
+        // Text from another device (or a restored draft) lands where the model put the caret,
+        // keeping a selection that still fits; undo can't step back across it.
+        let length = (text as NSString).length
+        let location = min(caret, length)
+        let kept = selection.location == location ? min(selection.length, length - location) : 0
+        view.setSelectedRange(NSRange(location: location, length: kept))
+        view.undoManager?.removeAllActions()
         let caret = view.selectedRange().location
         Task { @MainActor in if self.caret != caret { self.caret = caret } }
       }

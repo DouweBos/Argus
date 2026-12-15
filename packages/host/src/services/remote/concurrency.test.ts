@@ -293,6 +293,37 @@ describe("two attached clients — message queue", () => {
   });
 });
 
+describe("two attached clients — composer draft", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetClaims();
+  });
+
+  it("gives every subscribed client a draft change", async () => {
+    const a = connect();
+    const b = connect({ device_id: "dev-2", label: "Mac mini" });
+    for (const c of [a, b]) {
+      await c.send({ type: "sub", action: "subscribe", agent_id: "ag1" });
+    }
+    const change = {
+      agent_id: "ag1",
+      kind: "text",
+      origin: "o1",
+      updated_at: 1,
+      text: "hi",
+      text_rev: 1,
+    };
+    for (const c of [a, b]) {
+      c.conn.handleBroadcast("agent:composer-draft:ag1", [change]);
+    }
+    for (const c of [a, b]) {
+      expect(events(c.fromGateway, "agent.composer_draft")).toEqual([
+        expect.objectContaining({ payload: change }),
+      ]);
+    }
+  });
+});
+
 describe("device claim", () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -879,6 +879,316 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AgentsDraftAddImagesParams: Codable, Sendable {
+      public var agentId: String
+      public var images: [ComposerDraftImage]
+      public var origin: String?
+      public var client: ComposerDraftClient?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case images = "images"
+        case origin = "origin"
+        case client = "client"
+      }
+
+      public init(agentId: String, images: [ComposerDraftImage], origin: String? = nil, client: ComposerDraftClient? = nil) {
+        self.agentId = agentId
+        self.images = images
+        self.origin = origin
+        self.client = client
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encode(images, forKey: .images)
+        try c.encodeIfPresent(origin, forKey: .origin)
+        try c.encodeIfPresent(client, forKey: .client)
+      }
+    }
+
+    public struct AgentsDraftAddImagesResult: Codable, Sendable {
+      public var draft: ComposerDraft
+
+      enum CodingKeys: String, CodingKey {
+        case draft = "draft"
+      }
+
+      public init(draft: ComposerDraft) {
+        self.draft = draft
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(draft, forKey: .draft)
+      }
+    }
+
+    public struct AgentsDraftClearParams: Codable, Sendable {
+      public var agentId: String
+      public var origin: String?
+      public var client: ComposerDraftClient?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case origin = "origin"
+        case client = "client"
+      }
+
+      public init(agentId: String, origin: String? = nil, client: ComposerDraftClient? = nil) {
+        self.agentId = agentId
+        self.origin = origin
+        self.client = client
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encodeIfPresent(origin, forKey: .origin)
+        try c.encodeIfPresent(client, forKey: .client)
+      }
+    }
+
+    public struct AgentsDraftClearResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct AgentsDraftGetParams: Codable, Sendable {
+      public var agentId: String
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+      }
+
+      public init(agentId: String) {
+        self.agentId = agentId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+      }
+    }
+
+    public struct AgentsDraftGetResult: Codable, Sendable {
+      public var draft: ComposerDraft
+
+      enum CodingKeys: String, CodingKey {
+        case draft = "draft"
+      }
+
+      public init(draft: ComposerDraft) {
+        self.draft = draft
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(draft, forKey: .draft)
+      }
+    }
+
+    public struct AgentsDraftRemoveImageParams: Codable, Sendable {
+      public var agentId: String
+      public var imageId: String
+      public var origin: String?
+      public var client: ComposerDraftClient?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case imageId = "image_id"
+        case origin = "origin"
+        case client = "client"
+      }
+
+      public init(agentId: String, imageId: String, origin: String? = nil, client: ComposerDraftClient? = nil) {
+        self.agentId = agentId
+        self.imageId = imageId
+        self.origin = origin
+        self.client = client
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encode(imageId, forKey: .imageId)
+        try c.encodeIfPresent(origin, forKey: .origin)
+        try c.encodeIfPresent(client, forKey: .client)
+      }
+    }
+
+    public struct AgentsDraftRemoveImageResult: Codable, Sendable {
+      public var draft: ComposerDraft
+
+      enum CodingKeys: String, CodingKey {
+        case draft = "draft"
+      }
+
+      public init(draft: ComposerDraft) {
+        self.draft = draft
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(draft, forKey: .draft)
+      }
+    }
+
+    public struct AgentsDraftSetElementsParams: Codable, Sendable {
+      public var agentId: String
+      public var pickedElements: [ComposerDraftElement]
+      public var origin: String?
+      public var client: ComposerDraftClient?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case pickedElements = "picked_elements"
+        case origin = "origin"
+        case client = "client"
+      }
+
+      public init(agentId: String, pickedElements: [ComposerDraftElement], origin: String? = nil, client: ComposerDraftClient? = nil) {
+        self.agentId = agentId
+        self.pickedElements = pickedElements
+        self.origin = origin
+        self.client = client
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encode(pickedElements, forKey: .pickedElements)
+        try c.encodeIfPresent(origin, forKey: .origin)
+        try c.encodeIfPresent(client, forKey: .client)
+      }
+    }
+
+    public struct AgentsDraftSetElementsResult: Codable, Sendable {
+      public var draft: ComposerDraft
+
+      enum CodingKeys: String, CodingKey {
+        case draft = "draft"
+      }
+
+      public init(draft: ComposerDraft) {
+        self.draft = draft
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(draft, forKey: .draft)
+      }
+    }
+
+    public struct AgentsDraftSetImageEditsParams: Codable, Sendable {
+      public var agentId: String
+      public var imageId: String
+      public var edits: ComposerDraftImageEdits?
+      public var origin: String?
+      public var client: ComposerDraftClient?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case imageId = "image_id"
+        case edits = "edits"
+        case origin = "origin"
+        case client = "client"
+      }
+
+      public init(agentId: String, imageId: String, edits: ComposerDraftImageEdits? = nil, origin: String? = nil, client: ComposerDraftClient? = nil) {
+        self.agentId = agentId
+        self.imageId = imageId
+        self.edits = edits
+        self.origin = origin
+        self.client = client
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encode(imageId, forKey: .imageId)
+        try c.encode(edits, forKey: .edits)
+        try c.encodeIfPresent(origin, forKey: .origin)
+        try c.encodeIfPresent(client, forKey: .client)
+      }
+    }
+
+    public struct AgentsDraftSetImageEditsResult: Codable, Sendable {
+      public var draft: ComposerDraft
+
+      enum CodingKeys: String, CodingKey {
+        case draft = "draft"
+      }
+
+      public init(draft: ComposerDraft) {
+        self.draft = draft
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(draft, forKey: .draft)
+      }
+    }
+
+    public struct AgentsDraftSetTextParams: Codable, Sendable {
+      public var agentId: String
+      public var text: String
+      public var origin: String?
+      public var client: ComposerDraftClient?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case text = "text"
+        case origin = "origin"
+        case client = "client"
+      }
+
+      public init(agentId: String, text: String, origin: String? = nil, client: ComposerDraftClient? = nil) {
+        self.agentId = agentId
+        self.text = text
+        self.origin = origin
+        self.client = client
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encode(text, forKey: .text)
+        try c.encodeIfPresent(origin, forKey: .origin)
+        try c.encodeIfPresent(client, forKey: .client)
+      }
+    }
+
+    public struct AgentsDraftSetTextResult: Codable, Sendable {
+      public var draft: ComposerDraft
+
+      enum CodingKeys: String, CodingKey {
+        case draft = "draft"
+      }
+
+      public init(draft: ComposerDraft) {
+        self.draft = draft
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(draft, forKey: .draft)
+      }
+    }
+
     public struct AgentsForkParamsInto: RawRepresentable, Codable, Hashable, Sendable {
       public var rawValue: String
       public init(rawValue: String) { self.rawValue = rawValue }
@@ -13330,6 +13640,48 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.AgentsDismissLimitResumeParams
       public typealias Result = ArgusProtocol.MethodsTypes.AgentsDismissLimitResumeResult
       public static let name = "agents.dismiss_limit_resume"
+    }
+
+    public enum AgentsDraftAddImages: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsDraftAddImagesParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AgentsDraftAddImagesResult
+      public static let name = "agents.draft_add_images"
+    }
+
+    public enum AgentsDraftClear: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsDraftClearParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AgentsDraftClearResult
+      public static let name = "agents.draft_clear"
+    }
+
+    public enum AgentsDraftGet: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsDraftGetParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AgentsDraftGetResult
+      public static let name = "agents.draft_get"
+    }
+
+    public enum AgentsDraftRemoveImage: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsDraftRemoveImageParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AgentsDraftRemoveImageResult
+      public static let name = "agents.draft_remove_image"
+    }
+
+    public enum AgentsDraftSetElements: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsDraftSetElementsParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AgentsDraftSetElementsResult
+      public static let name = "agents.draft_set_elements"
+    }
+
+    public enum AgentsDraftSetImageEdits: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsDraftSetImageEditsParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AgentsDraftSetImageEditsResult
+      public static let name = "agents.draft_set_image_edits"
+    }
+
+    public enum AgentsDraftSetText: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsDraftSetTextParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AgentsDraftSetTextResult
+      public static let name = "agents.draft_set_text"
     }
 
     public enum AgentsFork: RemoteCommand {

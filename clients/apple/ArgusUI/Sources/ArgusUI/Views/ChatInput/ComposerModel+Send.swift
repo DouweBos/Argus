@@ -15,7 +15,8 @@ extension ComposerModel {
     if images.isEmpty, elements.isEmpty, files.isEmpty, linkedProjects.isEmpty, let local = SlashCommandMenu.local(typed),
       local != .showUsageLimits || !usageLimitGroups.isEmpty
     {
-      clearComposer()
+      // Never sent, so the host won't clear the shared draft on its own.
+      clearComposer(hostClears: false)
       switch local {
       case .togglePlan:
         setPermissionMode(permissionMode == .plan ? .auto : .plan)
@@ -108,7 +109,8 @@ extension ComposerModel {
       let started = await target.start(request)
       starting = false
       guard started else { return }
-      clearComposer()
+      // Went to a new agent, so the host won't clear this one's shared draft on its own.
+      clearComposer(hostClears: false)
       clearLinks()
       draftMode = nil
       draftModel = nil
@@ -118,10 +120,13 @@ extension ComposerModel {
     }
   }
 
-  func clearComposer() {
+  /// `hostClears`: a send the host accepts empties the shared draft itself and tells the other devices.
+  func clearComposer(hostClears: Bool = true) {
+    shared.quiet = true
     editor?.reset()
     text = ""
     caret = 0
+    shared.quiet = false
     images = []
     elements = []
     files = []
@@ -130,6 +135,8 @@ extension ComposerModel {
     draftImages.remove(agentId: agentId, kind: PickedElement.draftKind)
     draftImages.remove(agentId: agentId, kind: ImageMarks.draftKind)
     draftImages.remove(agentId: agentId, kind: ImageMarks.sourcesDraftKind)
+    draftImages.remove(agentId: agentId, kind: SharedDraftCache.imageIdsKind)
+    sharedDraftCleared(hostClears: hostClears)
     if style == .desktop { editor?.focus() }
   }
 
@@ -141,12 +148,15 @@ extension ComposerModel {
 
   // MARK: Draft
 
-  /// Restores the draft, then fetches what the menus and pickers offer.
+  /// Restores this device's copy of the draft at once, merges the host's, then fetches what
+  /// the menus and pickers offer.
   public func load() async {
     // A quote picked in another chat doesn't follow you here.
     host.clearReplyQuote(except: starter == nil ? agentId : nil)
+    shared.quiet = true
     text = preferences.string(PreferenceKey.draft(agentId: agentId)) ?? ""
     caret = text.utf16.count
+    shared.quiet = false
     images = draftImages.load(agentId: agentId).compactMap(ImageAttachments.pending(restoring:))
     let edits = draftImages.load(ImageEdits.self, agentId: agentId, kind: ImageMarks.draftKind)
     // Matched by position; an image that failed to restore would shift them onto the wrong one.
@@ -157,9 +167,15 @@ extension ComposerModel {
     if sources.count == images.count {
       for index in images.indices { images[index].source = sources[index] }
     }
+    let ids = draftImages.load(UUID.self, agentId: agentId, kind: SharedDraftCache.imageIdsKind)
+    if ids.count == images.count {
+      for index in images.indices { images[index].id = ids[index] }
+    }
     elements = draftImages.load(PickedElement.self, agentId: agentId, kind: PickedElement.draftKind)
     linkedProjects = preferences.decode(PreferenceKey.linkedProjects(agentId: agentId), as: [String].self) ?? []
     if style == .desktop { editor?.focus() }
+    loadSharedCache()
+    await startSharing()
     // Files first: capabilities wait on the CLI's first turn.
     if let sessionId {
       mentionFiles = await host.listFiles(sessionId: sessionId)
@@ -190,22 +206,26 @@ extension ComposerModel {
     if let affordance { onAffordance?(affordance) }
     images.append(contentsOf: pending)
     saveImages()
+    sharedImagesAdded(pending)
   }
 
   public func removeImage(_ id: UUID) {
     images.removeAll { $0.id == id }
     saveImages()
+    sharedImageRemoved(id)
   }
 
   public func setEdits(_ edits: ImageEdits, forImage id: UUID) {
     guard let index = images.firstIndex(where: { $0.id == id }), images[index].edits != edits else { return }
     images[index].edits = edits
     saveImages()
+    sharedEditsChanged(edits, forImage: id)
   }
 
   /// Images ride the draft as its text does, so a switch away or a relaunch keeps them, edits included.
-  private func saveImages() {
+  func saveImages() {
     draftImages.save(images.map(\.attachment), agentId: agentId)
+    draftImages.save(images.map(\.id), agentId: agentId, kind: SharedDraftCache.imageIdsKind)
     let edits = images.contains { !$0.edits.isEmpty } ? images.map(\.edits) : []
     draftImages.save(edits, agentId: agentId, kind: ImageMarks.draftKind)
     let sources = images.contains { $0.source != nil } ? images.map(\.source) : []
@@ -243,20 +263,23 @@ extension ComposerModel {
   public func attach(_ element: PickedElement) {
     elements.append(element)
     saveElements()
+    sharedElementsChanged()
   }
 
   public func removeElement(_ id: UUID) {
     elements.removeAll { $0.id == id }
     saveElements()
+    sharedElementsChanged()
   }
 
   public func setNote(_ note: String, forElement id: UUID) {
     guard let index = elements.firstIndex(where: { $0.id == id }), elements[index].note != note else { return }
     elements[index].note = note
     saveElements()
+    sharedElementsChanged()
   }
 
-  private func saveElements() {
+  func saveElements() {
     draftImages.save(elements, agentId: agentId, kind: PickedElement.draftKind)
   }
 

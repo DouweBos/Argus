@@ -16,6 +16,7 @@ export * from "./automations/upcoming";
 export * from "./automations/teammateOrigin";
 export * from "./baseBranch";
 export * from "./chatHistory";
+export * from "./composerDraftSync";
 export * from "./design/designViewer";
 export * from "./devices/deviceHosts";
 export * from "./devices/deviceTools";

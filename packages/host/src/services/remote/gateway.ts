@@ -253,6 +253,7 @@ export interface DeviceConnectionOptions {
 const TYPED_AGENT_KINDS = new Set([
   "account",
   "capabilities",
+  "composer-draft",
   "event",
   "limit-resume",
   "limit-stall",
@@ -1085,6 +1086,12 @@ export class DeviceConnection
       case "model-changed":
       case "effort-changed":
         this.pushAgentStatus(agentId);
+        break;
+      // The owner's unsent message; a guest has a composer of their own.
+      case "composer-draft":
+        if (!this.scope) {
+          this.pushEvent("agent.composer_draft", agentId, args[0]);
+        }
         break;
       case "queue":
         this.pushEvent("agent.queue", agentId, {

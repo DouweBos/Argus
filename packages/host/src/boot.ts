@@ -51,6 +51,7 @@ import {
 import { webBrowserPool } from "./services/browser/pool";
 import { writeCliShim } from "./services/cli/argus/shim";
 import { initCodeService, stopCodeService } from "./services/code/lifecycle";
+import { initComposerDrafts } from "./services/composerDrafts/store";
 import { stopAllDebugStreams } from "./services/conductor/debug";
 import { initConductorOverride } from "./services/conductor/override";
 import {
@@ -277,6 +278,8 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
   // The code editor's watches, searches and language servers end with their session.
   initCodeService();
   initLanguageServers();
+  // A deleted session's composer drafts go with it.
+  initComposerDrafts();
 
   // node-pty spawn-helpers and claude subprocesses from prior runs that never
   // got to clean up reparent to launchd and pile up across restarts.

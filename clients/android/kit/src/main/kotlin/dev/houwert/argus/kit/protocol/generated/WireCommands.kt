@@ -75,6 +75,14 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class AddComposerDraftImagesParams(
+    @SerialName("agentId") val agentId: String,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("client") val client: ComposerDraftClient? = null,
+    @SerialName("images") val images: List<ComposerDraftImage>,
+  )
+
+  @Serializable
   data class AddRepoRootParams(
     @SerialName("path") val path: String,
   )
@@ -667,6 +675,13 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class ClearComposerDraftParams(
+    @SerialName("agentId") val agentId: String,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("client") val client: ComposerDraftClient? = null,
+  )
+
+  @Serializable
   data class ClearQueuedMessagesParams(
     @SerialName("agentId") val agentId: String,
   )
@@ -1135,6 +1150,11 @@ object CommandsTypes {
   @Serializable
   data class GetCommandMetricsParams(
     @SerialName("repoRoot") val repoRoot: String,
+  )
+
+  @Serializable
+  data class GetComposerDraftParams(
+    @SerialName("agentId") val agentId: String,
   )
 
   @Serializable
@@ -2867,6 +2887,14 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class RemoveComposerDraftImageParams(
+    @SerialName("agentId") val agentId: String,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("client") val client: ComposerDraftClient? = null,
+    @SerialName("imageId") val imageId: String,
+  )
+
+  @Serializable
   data class RemoveDeviceHostParams(
     @SerialName("id") val id: String,
   )
@@ -3129,6 +3157,31 @@ object CommandsTypes {
   @Serializable
   data class SetAppSettingsParams(
     @SerialName("settings") val settings: AppSettings,
+  )
+
+  @Serializable
+  data class SetComposerDraftElementsParams(
+    @SerialName("agentId") val agentId: String,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("client") val client: ComposerDraftClient? = null,
+    @SerialName("elements") val elements: List<ComposerDraftElement>,
+  )
+
+  @Serializable
+  data class SetComposerDraftImageEditsParams(
+    @SerialName("agentId") val agentId: String,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("client") val client: ComposerDraftClient? = null,
+    @SerialName("imageId") val imageId: String,
+    @SerialName("edits") @EncodeDefault val edits: ComposerDraftImageEdits? = null,
+  )
+
+  @Serializable
+  data class SetComposerDraftTextParams(
+    @SerialName("agentId") val agentId: String,
+    @SerialName("origin") val origin: String? = null,
+    @SerialName("client") val client: ComposerDraftClient? = null,
+    @SerialName("text") val text: String,
   )
 
   @Serializable
@@ -3784,6 +3837,8 @@ object Commands {
 
   object ActiveSimulator : RemoteCommand<EmptyParams, String?>("active_simulator", "admin", serializer(), serializer())
 
+  object AddComposerDraftImages : RemoteCommand<CommandsTypes.AddComposerDraftImagesParams, ComposerDraft>("add_composer_draft_images", "admin", serializer(), serializer())
+
   object AddDeviceHost : RemoteCommand<DeviceHostInput, DeviceHost>("add_device_host", "admin", serializer(), serializer())
 
   object AddEasDeviceHost : RemoteCommand<EasDeviceHostInput, EasDeviceHost>("add_eas_device_host", "admin", serializer(), serializer())
@@ -3994,6 +4049,8 @@ object Commands {
 
   object ClearAgentTranscript : RemoteCommand<CommandsTypes.ClearAgentTranscriptParams, IgnoredResult>("clear_agent_transcript", "admin", serializer(), serializer())
 
+  object ClearComposerDraft : RemoteCommand<CommandsTypes.ClearComposerDraftParams, IgnoredResult>("clear_composer_draft", "admin", serializer(), serializer())
+
   object ClearQueuedMessages : RemoteCommand<CommandsTypes.ClearQueuedMessagesParams, IgnoredResult>("clear_queued_messages", "admin", serializer(), serializer())
 
   object ClearSessionSetupError : RemoteCommand<CommandsTypes.ClearSessionSetupErrorParams, IgnoredResult>("clear_session_setup_error", "admin", serializer(), serializer())
@@ -4133,6 +4190,8 @@ object Commands {
   object GetClaudeUsageSummary : RemoteCommand<CommandsTypes.GetClaudeUsageSummaryParams, ClaudeUsageSummary>("get_claude_usage_summary", "admin", serializer(), serializer())
 
   object GetCommandMetrics : RemoteCommand<CommandsTypes.GetCommandMetricsParams, Map<String, Double>>("get_command_metrics", "admin", serializer(), serializer())
+
+  object GetComposerDraft : RemoteCommand<CommandsTypes.GetComposerDraftParams, ComposerDraft>("get_composer_draft", "admin", serializer(), serializer())
 
   object GetConductorStatus : RemoteCommand<EmptyParams, ConductorStatus>("get_conductor_status", "admin", serializer(), serializer())
 
@@ -4736,6 +4795,8 @@ object Commands {
 
   object RemoteTestPush : RemoteCommand<CommandsTypes.RemoteTestPushParams, RemotePushTestResult>("remote_test_push", "admin", serializer(), serializer())
 
+  object RemoveComposerDraftImage : RemoteCommand<CommandsTypes.RemoveComposerDraftImageParams, ComposerDraft>("remove_composer_draft_image", "admin", serializer(), serializer())
+
   object RemoveDeviceHost : RemoteCommand<CommandsTypes.RemoveDeviceHostParams, IgnoredResult>("remove_device_host", "admin", serializer(), serializer())
 
   object RemoveEasDeviceHost : RemoteCommand<CommandsTypes.RemoveEasDeviceHostParams, IgnoredResult>("remove_eas_device_host", "admin", serializer(), serializer())
@@ -4817,6 +4878,12 @@ object Commands {
   object SetAgentTitle : RemoteCommand<CommandsTypes.SetAgentTitleParams, IgnoredResult>("set_agent_title", "admin", serializer(), serializer())
 
   object SetAppSettings : RemoteCommand<CommandsTypes.SetAppSettingsParams, AppSettings>("set_app_settings", "admin", serializer(), serializer())
+
+  object SetComposerDraftElements : RemoteCommand<CommandsTypes.SetComposerDraftElementsParams, ComposerDraft>("set_composer_draft_elements", "admin", serializer(), serializer())
+
+  object SetComposerDraftImageEdits : RemoteCommand<CommandsTypes.SetComposerDraftImageEditsParams, ComposerDraft>("set_composer_draft_image_edits", "admin", serializer(), serializer())
+
+  object SetComposerDraftText : RemoteCommand<CommandsTypes.SetComposerDraftTextParams, ComposerDraft>("set_composer_draft_text", "admin", serializer(), serializer())
 
   object SetConductorVersion : RemoteCommand<CommandsTypes.SetConductorVersionParams, ConductorStatus>("set_conductor_version", "admin", serializer(), serializer())
 

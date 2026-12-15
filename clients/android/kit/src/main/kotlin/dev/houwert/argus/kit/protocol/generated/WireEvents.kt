@@ -173,6 +173,9 @@ object Events {
   /** `agent.capabilities` */
   val AgentCapabilities = EventSpec<RemoteAgentCapabilities>("agent.capabilities", serializer())
 
+  /** `agent.composer_draft` */
+  val AgentComposerDraft = EventSpec<ComposerDraftChange>("agent.composer_draft", serializer())
+
   /** `agent.draft` */
   val AgentDraft = EventSpec<EventsTypes.AgentDraftPayload>("agent.draft", serializer())
 

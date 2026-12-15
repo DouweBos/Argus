@@ -176,6 +176,14 @@ export const REMOTE_METHODS = {
   "agents.queue_update": "control",
   /** Delivers a queued message first, into a busy agent's running turn. */
   "agents.queue_send_now": "control",
+  /** The unsent composer message, shared by every client: reading is monitor, writing control. */
+  "agents.draft_get": "monitor",
+  "agents.draft_set_text": "control",
+  "agents.draft_add_images": "control",
+  "agents.draft_remove_image": "control",
+  "agents.draft_set_image_edits": "control",
+  "agents.draft_set_elements": "control",
+  "agents.draft_clear": "control",
   /** Edit a sent message: the conversation rewinds to it and resends. */
   "agents.rewind": "control",
   /** Fork the chat at a message into a new agent, here or in a new session. */
@@ -628,6 +636,8 @@ export const REMOTE_EVENTS = [
   "agent.capabilities",
   /** The reply an agent is still writing; null clears it. Never stored. */
   "agent.draft",
+  /** The agent's unsent composer message changed (from any client, or a send). */
+  "agent.composer_draft",
   "permission.request",
   "permission.cancel",
   /** Device interaction claim changed (taken, released or stolen). */

@@ -37,6 +37,7 @@ export * from "../models/disk";
 export * from "../models/sessions";
 export * from "../models/agents";
 export * from "../models/conversation";
+export * from "../models/composerDrafts";
 export * from "../models/terminals";
 export * from "../models/automations";
 export * from "../models/blueprints";

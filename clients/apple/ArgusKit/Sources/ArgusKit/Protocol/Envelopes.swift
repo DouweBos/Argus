@@ -132,6 +132,14 @@ public enum RemoteMethod: String, Codable, Sendable {
   case agentsQueueRemove = "agents.queue_remove"
   case agentsQueueUpdate = "agents.queue_update"
   case agentsQueueSendNow = "agents.queue_send_now"
+  /// The agent's unsent composer draft, shared by every device.
+  case agentsDraftGet = "agents.draft_get"
+  case agentsDraftSetText = "agents.draft_set_text"
+  case agentsDraftAddImages = "agents.draft_add_images"
+  case agentsDraftRemoveImage = "agents.draft_remove_image"
+  case agentsDraftSetImageEdits = "agents.draft_set_image_edits"
+  case agentsDraftSetElements = "agents.draft_set_elements"
+  case agentsDraftClear = "agents.draft_clear"
   case agentsRewind = "agents.rewind"
   case agentsFork = "agents.fork"
   case agentsContinueOnRunner = "agents.continue_on_runner"
@@ -310,6 +318,8 @@ public enum RemoteEventName: String, Sendable {
   /// The block a subscribed agent is writing right now; never stored.
   case agentDraft = "agent.draft"
   case agentQueue = "agent.queue"
+  /// Another device changed an agent's unsent composer draft.
+  case agentComposerDraft = "agent.composer_draft"
   case agentCapabilities = "agent.capabilities"
   case permissionRequest = "permission.request"
   case permissionCancel = "permission.cancel"

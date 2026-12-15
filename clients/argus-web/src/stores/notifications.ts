@@ -56,6 +56,13 @@ const QUIET_METHODS = new Set<GatewayMethod>([
   "device.capabilities",
   "agents.limit_handoff",
   "claude_accounts.login_status",
+  // A shared draft that can't be written stays in this tab and goes again later.
+  "agents.draft_get",
+  "agents.draft_set_text",
+  "agents.draft_add_images",
+  "agents.draft_remove_image",
+  "agents.draft_set_image_edits",
+  "agents.draft_set_elements",
 ]);
 
 /** The method an older computer lacked, if that's why it failed. */

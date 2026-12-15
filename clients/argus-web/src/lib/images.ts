@@ -9,6 +9,8 @@ import type { RemoteImageAttachment } from "./protocol";
 export const ACCEPTED_IMAGE_TYPES = "image/png,image/jpeg,image/gif,image/webp";
 
 export interface PendingImage {
+  /** Lower-case UUID: the image's id in the agent's shared draft. */
+  id: string;
   name: string;
   /** The original image; the editor always reopens on it. */
   previewUrl: string;
@@ -39,6 +41,7 @@ function fileToAttachment(file: File): Promise<PendingImage> {
       // Strip the `data:<type>;base64,` prefix — the wire wants raw base64.
       const data = result.slice(result.indexOf(",") + 1);
       resolve({
+        id: crypto.randomUUID(),
         name: file.name || "image",
         previewUrl: URL.createObjectURL(file),
         attachment: { data, media_type: file.type || "image/png" },

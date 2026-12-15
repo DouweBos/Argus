@@ -19,7 +19,8 @@ extension ComposerModel {
       guard let agent = await resume(via: .send) else { return }
       // A new agent in its place has a transcript of its own, without the quoted message.
       let quote = agent.agentId == agentId ? quote : nil
-      clearComposer()
+      // A new agent in its place gets the message, so the host won't clear this one's draft.
+      clearComposer(hostClears: agent.agentId == agentId)
       clearLinks()
       clearQuote()
       await host.sendMessage(

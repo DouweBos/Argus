@@ -28,6 +28,7 @@ public final class ComposerModel {
   @ObservationIgnored let editor: (any ComposerEditor)?
   @ObservationIgnored let preferences: Preferences
   @ObservationIgnored let draftImages: DraftAttachments
+  @ObservationIgnored let shared: SharedDraftState
   @ObservationIgnored public var onAffordance: ((ChatInputAffordance) -> Void)?
 
   public var text = "" {
@@ -101,7 +102,7 @@ public final class ComposerModel {
   public init(
     agentId: String, sessionId: String?, host: any ComposerHost, starter: ComposerStarter? = nil,
     style: Style, editor: (any ComposerEditor)? = nil, preferences: Preferences = Preferences(),
-    draftImages: DraftAttachments = DraftAttachments(),
+    draftImages: DraftAttachments = DraftAttachments(), draftClock: SharedDraftClock = .live,
     dictationEngine: @escaping @MainActor (_ handsFree: Bool) -> any DictationEngine = DictationEngines.live,
     voice: VoiceEnvironment = .live
   ) {
@@ -114,6 +115,7 @@ public final class ComposerModel {
     self.editor = editor
     self.preferences = preferences
     self.draftImages = draftImages
+    shared = SharedDraftState(clock: draftClock)
     self.makeDictationEngine = dictationEngine
     self.voice = voice
     voiceMode = starter == nil && VoiceSettings.isModeOn(preferences)
@@ -221,6 +223,7 @@ public final class ComposerModel {
 
   private func textChanged() {
     preferences.set(text, for: PreferenceKey.draft(agentId: agentId))
+    sharedTextChanged()
     if dismissedText != text { dismissedText = nil }
     menuIndex = 0
     mentionMayHaveMoved()

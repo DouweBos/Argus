@@ -58,8 +58,14 @@
       context.coordinator.isUpdating = true
       defer { context.coordinator.isUpdating = false }
       if view.text != text {
+        let selection = view.selectedRange
         view.text = text
-        // A restored draft puts the caret at the end; the menus read it from there.
+        // Text from another device (or a restored draft) lands where the model put the caret,
+        // keeping a selection that still fits.
+        let length = (text as NSString).length
+        let target = min(caret, length)
+        let kept = selection.location == target ? min(selection.length, length - target) : 0
+        view.selectedRange = NSRange(location: target, length: kept)
         let location = view.selectedRange.location
         Task { @MainActor in if caret != location { caret = location } }
         if let layout = view.textLayoutManager {

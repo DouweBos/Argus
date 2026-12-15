@@ -14,6 +14,13 @@ import {
   SavedConversation,
   StartOptions,
 } from "../models/agents";
+import {
+  ComposerDraft,
+  ComposerDraftClient,
+  ComposerDraftElement,
+  ComposerDraftImage,
+  ComposerDraftImageEdits,
+} from "../models/composerDrafts";
 import { AgentForkPoint, AgentTranscriptPage } from "../models/conversation";
 import { ForkChatResult } from "../models/sessions";
 import { LimitHandoffAccount } from "../models/usage";
@@ -25,6 +32,11 @@ const CheckpointRef = SessionId.extend({ checkpointId: z.string() });
 const RepoRoot = z.object({ repoRoot: z.string() });
 const HistoryRef = RepoRoot.extend({ historyId: z.string() });
 const QueuedRef = AgentId.extend({ id: z.string() });
+/** `origin` comes back on the change event so the writer can skip its echo. */
+const DraftWrite = AgentId.extend({
+  origin: z.string().optional(),
+  client: ComposerDraftClient.optional(),
+});
 
 export const AGENT_COMMANDS = {
   /** The installed Claude CLI's version string. */
@@ -290,6 +302,39 @@ export const AGENT_COMMANDS = {
     params: AgentId,
     result: QueuedMessage.nullable(),
   },
+  /** The agent's unsent composer message, shared by every client. */
+  get_composer_draft: { tier: "admin", params: AgentId, result: ComposerDraft },
+  /** Last writer wins. */
+  set_composer_draft_text: {
+    tier: "admin",
+    params: DraftWrite.extend({ text: z.string() }),
+    result: ComposerDraft,
+  },
+  /** Images whose id the draft already holds are skipped. */
+  add_composer_draft_images: {
+    tier: "admin",
+    params: DraftWrite.extend({ images: z.array(ComposerDraftImage) }),
+    result: ComposerDraft,
+  },
+  remove_composer_draft_image: {
+    tier: "admin",
+    params: DraftWrite.extend({ imageId: z.string() }),
+    result: ComposerDraft,
+  },
+  set_composer_draft_image_edits: {
+    tier: "admin",
+    params: DraftWrite.extend({
+      imageId: z.string(),
+      edits: ComposerDraftImageEdits.nullable(),
+    }),
+    result: ComposerDraft,
+  },
+  set_composer_draft_elements: {
+    tier: "admin",
+    params: DraftWrite.extend({ elements: z.array(ComposerDraftElement) }),
+    result: ComposerDraft,
+  },
+  clear_composer_draft: { tier: "admin", params: DraftWrite, result: Void },
   /**
    * A page of the conversation the host folds for an agent: the newest, or the
    * one ending at `before`. Follow it with `agent:transcript:<agentId>` deltas.

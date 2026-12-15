@@ -15,6 +15,8 @@ data class PickedElement(
   val context: String,
   val crop: RemoteImageAttachment?,
   val id: String = UUID.randomUUID().toString(),
+  /** What the user wrote about it; set by another client, kept as the shared draft carries it. */
+  val note: String? = null,
 ) {
   enum class Source { Browser, Device }
 

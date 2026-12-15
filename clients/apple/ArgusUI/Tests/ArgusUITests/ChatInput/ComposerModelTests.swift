@@ -695,7 +695,7 @@ struct ComposerModelTests {
 
 extension RemoteImageAttachment {
   /// A 1×1 PNG.
-  fileprivate static let pixel = RemoteImageAttachment(
+  static let pixel = RemoteImageAttachment(
     data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
     mediaType: "image/png")
 }
@@ -858,5 +858,61 @@ final class FakeComposerHost: ComposerHost {
   func hostPath(forAttachment name: String, size: Int, source: AttachmentSource, sessionId: String?) async -> String? {
     if holdsAttachments { await withCheckedContinuation { attachmentGate = $0 } }
     return failingAttachments.contains(name) ? nil : ".argus/attachments/x/\(name)"
+  }
+
+  // MARK: Shared draft
+
+  /// The host's copy of agent a1's draft, as `agents.draft_*` leaves it.
+  var draft = ArgusProtocol.ComposerDraft(
+    agentId: "a1", text: "", textRev: 0, updatedAt: 0, images: [], pickedElements: [])
+  /// An older host: every draft method is unknown.
+  var draftUnsupported = false
+  /// Unreachable: writes fail and leave the device's copy dirty.
+  var draftOffline = false
+  private(set) var draftAttempts = 0
+  private(set) var draftRequests: [ComposerDraftRequest] = []
+  private var draftObservers: [@MainActor (ComposerDraftSignal) -> Void] = []
+  var observesDrafts: Bool { !draftObservers.isEmpty }
+
+  /// The writes that reached the host, without the reads.
+  var draftWrites: [ComposerDraftRequest] {
+    draftRequests.filter { if case .get = $0.action { false } else { true } }
+  }
+
+  func composerDraft(_ request: ComposerDraftRequest) async throws -> ArgusProtocol.ComposerDraft? {
+    draftAttempts += 1
+    if draftUnsupported { throw Transport.TransportError.unsupported(method: "agents.draft_get", hostVersion: nil) }
+    if draftOffline { throw Transport.TransportError.notReady }
+    draftRequests.append(request)
+    switch request.action {
+    case .get:
+      break
+    case .setText(let text):
+      draft.text = text
+      draft.textRev += 1
+    case .addImages(let images):
+      draft.images += images.filter { image in !draft.images.contains { $0.id == image.id } }
+    case .removeImage(let id):
+      draft.images.removeAll { $0.id == id }
+    case .setImageEdits(let id, let edits):
+      if let index = draft.images.firstIndex(where: { $0.id == id }) { draft.images[index].edits = edits }
+    case .setElements(let elements):
+      draft.pickedElements = elements
+    case .clear:
+      draft.text = ""
+      draft.textRev += 1
+      draft.images = []
+      draft.pickedElements = []
+      return nil
+    }
+    return draft
+  }
+
+  func observeComposerDrafts(owner: AnyObject, _ handler: @escaping @MainActor (ComposerDraftSignal) -> Void) {
+    draftObservers.append(handler)
+  }
+
+  func emitDraft(_ signal: ComposerDraftSignal) {
+    for observer in draftObservers { observer(signal) }
   }
 }

@@ -1,5 +1,6 @@
 package dev.houwert.argus.ui.composer
 
+import dev.houwert.argus.core.drafts.DraftSyncCache
 import dev.houwert.argus.core.images.ImageEdits
 import dev.houwert.argus.kit.protocol.generated.RemoteImageAttachment
 import dev.houwert.argus.kit.storage.InMemoryKeyValueStore
@@ -18,6 +19,8 @@ class DraftAttachments(private val directory: File? = null) {
   private val memoryEdits = ConcurrentHashMap<String, List<ImageEdits>>()
   private val serializer = ListSerializer(RemoteImageAttachment.serializer())
   private val editsSerializer = ListSerializer(ImageEdits.serializer())
+  private val memorySync = ConcurrentHashMap<String, DraftSyncCache>()
+  private val json = Json { ignoreUnknownKeys = true }
 
   fun load(agentId: String): List<RemoteImageAttachment> {
     val dir = directory ?: return memory[agentId].orEmpty()
@@ -51,6 +54,24 @@ class DraftAttachments(private val directory: File? = null) {
     }
   }
 
+  fun loadSync(agentId: String): DraftSyncCache {
+    val dir = directory ?: return memorySync[agentId] ?: DraftSyncCache()
+    val file = file(dir, agentId, SYNC)
+    if (!file.exists()) return DraftSyncCache()
+    return runCatching { json.decodeFromString(DraftSyncCache.serializer(), file.readText()) }.getOrDefault(DraftSyncCache())
+  }
+
+  /** An empty cache removes the agent's entry. */
+  fun saveSync(cache: DraftSyncCache, agentId: String) {
+    val empty = cache == DraftSyncCache()
+    val dir = directory ?: run { if (empty) memorySync.remove(agentId) else memorySync[agentId] = cache; return }
+    runCatching {
+      if (empty) return@runCatching file(dir, agentId, SYNC).delete()
+      dir.mkdirs()
+      write(file(dir, agentId, SYNC), json.encodeToString(DraftSyncCache.serializer(), cache))
+    }
+  }
+
   fun remove(agentId: String) {
     val dir = directory ?: run { memory.remove(agentId); memoryEdits.remove(agentId); return }
     file(dir, agentId).delete()
@@ -69,6 +90,7 @@ class DraftAttachments(private val directory: File? = null) {
 
   private companion object {
     const val EDITS = ".edits"
+    const val SYNC = ".sync"
   }
 }
 

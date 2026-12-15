@@ -2,6 +2,14 @@ package dev.houwert.argus.ui.composer
 
 import dev.houwert.argus.core.starprompt.respondStarPrompt
 import dev.houwert.argus.core.stores.ContinueSource
+import dev.houwert.argus.core.stores.DraftWriter
+import dev.houwert.argus.core.stores.addComposerDraftImages
+import dev.houwert.argus.core.stores.clearComposerDraft
+import dev.houwert.argus.core.stores.getComposerDraft
+import dev.houwert.argus.core.stores.removeComposerDraftImage
+import dev.houwert.argus.core.stores.setComposerDraftElements
+import dev.houwert.argus.core.stores.setComposerDraftImageEdits
+import dev.houwert.argus.core.stores.setComposerDraftText
 import dev.houwert.argus.core.stores.CrossProjectFailure
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.MessageQuote
@@ -39,6 +47,11 @@ import dev.houwert.argus.core.stores.setPermissionMode
 import dev.houwert.argus.core.stores.supportsSideQuestion
 import dev.houwert.argus.core.stores.visibleMessages
 import dev.houwert.argus.core.transcript.PendingPrompts
+import dev.houwert.argus.kit.protocol.generated.ComposerDraft
+import dev.houwert.argus.kit.protocol.generated.ComposerDraftChange
+import dev.houwert.argus.kit.protocol.generated.ComposerDraftElement
+import dev.houwert.argus.kit.protocol.generated.ComposerDraftImage
+import dev.houwert.argus.kit.protocol.generated.ComposerDraftImageEdits
 import dev.houwert.argus.kit.protocol.generated.LimitHandoffAccount
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
@@ -58,7 +71,9 @@ import dev.houwert.argus.kit.protocol.generated.StarPromptAction
 import dev.houwert.argus.kit.protocol.generated.StarPromptResponse
 import java.util.Base64
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
@@ -143,11 +158,35 @@ interface ComposerHost {
   /** Null when the host couldn't be reached. */
   suspend fun respondStarPrompt(action: StarPromptAction): StarPromptResponse? = null
 
+  // Shared drafts (spec/composites/shared-drafts.md): each call answers with the host's draft and
+  // throws on failure. A host without them throws what [isUnsupported] recognises; so does a fake.
+
+  /** `agent.composer_draft` changes for every agent. */
+  val composerDraftChanges: Flow<ComposerDraftChange> get() = emptyFlow()
+  /** The connection came back (or first came up). */
+  val reconnects: Flow<Unit> get() = emptyFlow()
+  /** The host runs an Argus without shared drafts: the composer stays local, quietly. */
+  fun isUnsupported(error: Throwable): Boolean = error is ComposerDraftsUnsupported
+  suspend fun draftGet(agentId: String): ComposerDraft = throw ComposerDraftsUnsupported()
+  suspend fun draftSetText(agentId: String, text: String, origin: String): ComposerDraft = throw ComposerDraftsUnsupported()
+  suspend fun draftAddImages(agentId: String, images: List<ComposerDraftImage>, origin: String): ComposerDraft =
+    throw ComposerDraftsUnsupported()
+  suspend fun draftRemoveImage(agentId: String, imageId: String, origin: String): ComposerDraft = throw ComposerDraftsUnsupported()
+  suspend fun draftSetImageEdits(agentId: String, imageId: String, edits: ComposerDraftImageEdits?, origin: String): ComposerDraft =
+    throw ComposerDraftsUnsupported()
+  suspend fun draftSetElements(agentId: String, elements: List<ComposerDraftElement>, origin: String): ComposerDraft =
+    throw ComposerDraftsUnsupported()
+  /** Not on a send: the host clears the draft itself when it accepts the message. */
+  suspend fun draftClear(agentId: String, origin: String): Unit = throw ComposerDraftsUnsupported()
+
   companion object {
     /** One gateway frame carries the upload: `MAX_BASE64_UPLOAD_BYTES` on the host. */
     const val MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024
   }
 }
+
+/** A host (or fake) with no shared drafts. */
+class ComposerDraftsUnsupported : Exception("Shared drafts aren't supported by this host.")
 
 fun HostStore.asComposerHost(): ComposerHost = HostComposerHost(this)
 
@@ -274,4 +313,20 @@ private class HostComposerHost(private val host: HostStore) : ComposerHost {
   override suspend fun askSide(agentId: String, question: String) = host.askSide(agentId, question)
   override suspend fun sendSideToAgent(agentId: String, id: String) = host.sendSideToAgent(agentId, id)
   override fun clearSideQuestions(agentId: String) = host.clearSideQuestions(agentId)
+
+  override val composerDraftChanges get() = host.composerDraftChanges
+  override val reconnects get() = host.reconnects
+  override fun isUnsupported(error: Throwable) = HostStore.unsupportedMethod(error) != null || error is ComposerDraftsUnsupported
+  private fun writer(origin: String) = DraftWriter(origin, composerDraftClient)
+  override suspend fun draftGet(agentId: String) = host.getComposerDraft(agentId)
+  override suspend fun draftSetText(agentId: String, text: String, origin: String) = host.setComposerDraftText(agentId, text, writer(origin))
+  override suspend fun draftAddImages(agentId: String, images: List<ComposerDraftImage>, origin: String) =
+    host.addComposerDraftImages(agentId, images, writer(origin))
+  override suspend fun draftRemoveImage(agentId: String, imageId: String, origin: String) =
+    host.removeComposerDraftImage(agentId, imageId, writer(origin))
+  override suspend fun draftSetImageEdits(agentId: String, imageId: String, edits: ComposerDraftImageEdits?, origin: String) =
+    host.setComposerDraftImageEdits(agentId, imageId, edits, writer(origin))
+  override suspend fun draftSetElements(agentId: String, elements: List<ComposerDraftElement>, origin: String) =
+    host.setComposerDraftElements(agentId, elements, writer(origin))
+  override suspend fun draftClear(agentId: String, origin: String) = host.clearComposerDraft(agentId, writer(origin))
 }

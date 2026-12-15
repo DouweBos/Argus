@@ -21,6 +21,11 @@ import {
 } from "./agents";
 import { resetAssistant } from "./assistant";
 import { resetComposerQuote } from "./composerQuote";
+import {
+  receiveComposerDraft,
+  resetComposerDrafts,
+  resyncComposerDrafts,
+} from "./composerDrafts";
 import { resetAutomations } from "./automations";
 import { installConnectionHooks, watchLiveness } from "./connection";
 import { resetDeviceHosts } from "./deviceHosts";
@@ -133,6 +138,8 @@ const HANDLERS: Partial<Record<RemoteEventType, Handler>> = {
   },
   "agent.transcript": (ev) => receiveDelta(payload<"agent.transcript">(ev)),
   "agent.draft": (ev) => receiveDraft(payload<"agent.draft">(ev)),
+  "agent.composer_draft": (ev) =>
+    receiveComposerDraft(payload<"agent.composer_draft">(ev)),
   // An older host sends no deltas: refetch the structured transcript.
   "agent.event": (ev) => {
     if (ev.agent_id) {
@@ -199,6 +206,7 @@ export function resetHostStores(): void {
   resetSideQuestions();
   resetAssistant();
   resetComposerQuote();
+  resetComposerDrafts();
   resetRunnerSwitch();
 }
 
@@ -213,6 +221,7 @@ let installed = false;
 export function resyncAfterReconnect(): void {
   resyncTranscripts();
   resyncQueues();
+  resyncComposerDrafts();
   resyncAgentStatuses();
   resyncTerminals();
   resendViewing();

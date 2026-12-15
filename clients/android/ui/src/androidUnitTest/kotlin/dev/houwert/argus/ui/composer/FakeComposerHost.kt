@@ -18,7 +18,13 @@ import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.kit.protocol.generated.RemoteRunner
 import dev.houwert.argus.kit.protocol.generated.RemoteSession
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
+import dev.houwert.argus.kit.protocol.generated.ComposerDraftChange
+import dev.houwert.argus.kit.protocol.generated.ComposerDraftElement
+import dev.houwert.argus.kit.protocol.generated.ComposerDraftImage
+import dev.houwert.argus.kit.protocol.generated.ComposerDraftImageEdits
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -131,4 +137,18 @@ class FakeComposerHost : ComposerHost {
   override suspend fun askSide(agentId: String, question: String) = Unit
   override suspend fun sendSideToAgent(agentId: String, id: String) = Unit
   override fun clearSideQuestions(agentId: String) = Unit
+
+  /** Null: a host from before shared drafts. */
+  var drafts: FakeDraftServer? = null
+  private fun server() = drafts ?: throw ComposerDraftsUnsupported()
+  override val composerDraftChanges: Flow<ComposerDraftChange> get() = drafts?.changes ?: emptyFlow()
+  override val reconnects: Flow<Unit> get() = drafts?.reconnects ?: emptyFlow()
+  override suspend fun draftGet(agentId: String) = server().get()
+  override suspend fun draftSetText(agentId: String, text: String, origin: String) = server().setText(text)
+  override suspend fun draftAddImages(agentId: String, images: List<ComposerDraftImage>, origin: String) = server().addImages(images)
+  override suspend fun draftRemoveImage(agentId: String, imageId: String, origin: String) = server().removeImage(imageId)
+  override suspend fun draftSetImageEdits(agentId: String, imageId: String, edits: ComposerDraftImageEdits?, origin: String) =
+    server().setEdits(imageId, edits)
+  override suspend fun draftSetElements(agentId: String, elements: List<ComposerDraftElement>, origin: String) = server().setElements(elements)
+  override suspend fun draftClear(agentId: String, origin: String) = server().clear()
 }

@@ -102,6 +102,7 @@ Most of the app predates these specs. Close that gap continuously:
 - [Teammates list](composites/teammates-list.md) — the team page: a card per teammate with what it's doing, last said and runs next, then background automations
 - [Automation detail](composites/automation-detail.md) — one automation's Overview (what it does, whether it's working, its runs) and its five settings pages
 - [Following in signal triggers](composites/signal-following.md) — threads, channels, PRs and Linear issues or projects a signal trigger follows, kept up to date by its teammate
+- [Shared drafts](composites/shared-drafts.md) — an agent's unsent message kept on the host, so it follows you between devices
 
 ### Components
 

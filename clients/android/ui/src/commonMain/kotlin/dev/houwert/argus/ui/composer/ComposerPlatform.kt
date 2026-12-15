@@ -2,6 +2,7 @@ package dev.houwert.argus.ui.composer
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.houwert.argus.kit.protocol.generated.ComposerDraftClient
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 
 /**
@@ -29,3 +30,6 @@ expect fun rememberPlatformDictation(): ((handsFree: Boolean) -> DictationEngine
 /** Speech and foreground state for voice mode; null where the platform has no speech. */
 @Composable
 expect fun rememberPlatformVoice(): VoiceEnvironment?
+
+/** Names this device in a shared draft write: `android`, or `windows`/`linux` on the desktop app. */
+internal expect val composerDraftClient: ComposerDraftClient

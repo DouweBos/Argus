@@ -39,6 +39,8 @@ class ComposerModel(
   var onAffordance: ((ChatInputAffordance) -> Unit)? = null,
   /** Null: no voice mode here. */
   internal val voice: VoiceEnvironment? = null,
+  /** Epoch ms; the shared draft's hold and debounce read it. */
+  internal val clock: () -> Long = System::currentTimeMillis,
 ) {
   init {
     require(agentId != null || starter != null) { "A composer without an agent needs a starter" }
@@ -126,6 +128,8 @@ class ComposerModel(
   var onReplaced: ((RemoteAgentStatus) -> Unit)? = null
   /** Set when the host has forgotten the agent: it reads as stopped whatever its last status said. */
   var isGone = false
+  /** This composer's side of the agent's shared draft; see `ComposerDraftSharing.kt`. */
+  internal val share = DraftShare()
 
   /** Everything the getters read, the host's and the model's own. */
   val observed: List<StateFlow<*>> = host.observed + listOf(
@@ -224,7 +228,10 @@ class ComposerModel(
     get() = SlashCommandMenu.argumentHint(_text.value, commands) ?: FollowUps.completion(_text.value, followUps)
 
   /** The field's edit: the draft is saved with each change, and a moved caret may open the `@` menu. */
-  fun setText(value: String, caret: Int = value.length) {
+  fun setText(value: String, caret: Int = value.length) = replaceText(value, caret, typed = true)
+
+  /** `typed`: a local edit, which goes to the shared draft; a restore or a send's clear doesn't. */
+  internal fun replaceText(value: String, caret: Int, typed: Boolean) {
     val changed = value != _text.value
     _text.value = value
     _caret.value = caret.coerceIn(0, value.length)
@@ -232,6 +239,7 @@ class ComposerModel(
       if (value.isEmpty()) preferences.remove(PreferenceKey.draft(agentId)) else preferences.set(value, PreferenceKey.draft(agentId))
       if (dismissedText.value != value) dismissedText.value = null
       _menuIndex.value = 0
+      if (typed) noteDraftTyped()
     }
     mentionMayHaveMoved()
   }

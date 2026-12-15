@@ -437,6 +437,9 @@ extension ArgusProtocol {
     /// `agent.capabilities`
     public typealias AgentCapabilities = ArgusProtocol.RemoteAgentCapabilities
 
+    /// `agent.composer_draft`
+    public typealias AgentComposerDraft = ArgusProtocol.ComposerDraftChange
+
     /// `agent.draft`
     public typealias AgentDraft = ArgusProtocol.EventsTypes.AgentDraftPayload
 

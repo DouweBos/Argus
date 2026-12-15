@@ -118,6 +118,14 @@ import {
   StartCloneInput,
 } from "./models/clone";
 import { CodeFile, CodeFileRange, CodeSearchEvent } from "./models/code";
+import {
+  ComposerDraft,
+  ComposerDraftChange,
+  ComposerDraftClient,
+  ComposerDraftElement,
+  ComposerDraftImage,
+  ComposerDraftImageEdits,
+} from "./models/composerDrafts";
 import { DeviceToolRequest, DeviceToolState } from "./models/deviceTools";
 import { AndroidWirelessDiscovery } from "./models/devices";
 import {
@@ -521,6 +529,47 @@ export const MethodParams = {
     message: z.string().max(MAX_PROMPT),
   }),
   "agents.queue_send_now": z.object({ agent_id: z.string(), id: z.string() }),
+  /** The agent's unsent composer message, shared by every client. */
+  "agents.draft_get": z.object({ agent_id: z.string() }),
+  /** Last writer wins. `origin` comes back on `agent.composer_draft` so the writer can skip its echo. */
+  "agents.draft_set_text": z.object({
+    agent_id: z.string(),
+    text: z.string(),
+    origin: z.string().optional(),
+    client: ComposerDraftClient.optional(),
+  }),
+  /** Images whose id the draft already holds are skipped, so a retry adds nothing twice. */
+  "agents.draft_add_images": z.object({
+    agent_id: z.string(),
+    images: z.array(ComposerDraftImage),
+    origin: z.string().optional(),
+    client: ComposerDraftClient.optional(),
+  }),
+  "agents.draft_remove_image": z.object({
+    agent_id: z.string(),
+    image_id: z.string(),
+    origin: z.string().optional(),
+    client: ComposerDraftClient.optional(),
+  }),
+  /** Null clears the image's edits. */
+  "agents.draft_set_image_edits": z.object({
+    agent_id: z.string(),
+    image_id: z.string(),
+    edits: ComposerDraftImageEdits.nullable(),
+    origin: z.string().optional(),
+    client: ComposerDraftClient.optional(),
+  }),
+  "agents.draft_set_elements": z.object({
+    agent_id: z.string(),
+    picked_elements: z.array(ComposerDraftElement),
+    origin: z.string().optional(),
+    client: ComposerDraftClient.optional(),
+  }),
+  "agents.draft_clear": z.object({
+    agent_id: z.string(),
+    origin: z.string().optional(),
+    client: ComposerDraftClient.optional(),
+  }),
   /** Rewind to just before a user message and send `text` in its place. */
   "agents.rewind": z.object({
     agent_id: z.string(),
@@ -1859,6 +1908,13 @@ export const MethodResult = {
   "agents.queue_update": z.object({ accepted: z.boolean() }),
   /** `mid_turn`: the agent was busy, so the message joined its running turn. */
   "agents.queue_send_now": z.object({ mid_turn: z.boolean() }),
+  "agents.draft_get": z.object({ draft: ComposerDraft }),
+  "agents.draft_set_text": z.object({ draft: ComposerDraft }),
+  "agents.draft_add_images": z.object({ draft: ComposerDraft }),
+  "agents.draft_remove_image": z.object({ draft: ComposerDraft }),
+  "agents.draft_set_image_edits": z.object({ draft: ComposerDraft }),
+  "agents.draft_set_elements": z.object({ draft: ComposerDraft }),
+  "agents.draft_clear": z.object({ accepted: z.boolean() }),
   "agents.rewind": z.object({ accepted: z.boolean() }),
   "agents.fork": z.object({ session_id: z.string(), agent: RemoteAgentStatus }),
   "agents.resume": z.object({ agent: RemoteAgentStatus }),
@@ -2540,6 +2596,8 @@ export const EventPayloads = {
     messages: z.array(RemoteQueuedMessage),
   }),
   "agent.capabilities": RemoteAgentCapabilities,
+  /** The agent's unsent composer message changed, from any client or a send. */
+  "agent.composer_draft": ComposerDraftChange,
   /**
    * The block an agent is still writing: apply `text` after the first `offset`
    * characters of the draft held under `id`; a new id starts at offset 0, a

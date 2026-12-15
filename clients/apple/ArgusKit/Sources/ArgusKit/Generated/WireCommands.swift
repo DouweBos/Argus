@@ -188,6 +188,35 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AddComposerDraftImagesParams: Codable, Sendable {
+      public var agentId: String
+      public var origin: String?
+      public var client: ComposerDraftClient?
+      public var images: [ComposerDraftImage]
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agentId"
+        case origin = "origin"
+        case client = "client"
+        case images = "images"
+      }
+
+      public init(agentId: String, origin: String? = nil, client: ComposerDraftClient? = nil, images: [ComposerDraftImage]) {
+        self.agentId = agentId
+        self.origin = origin
+        self.client = client
+        self.images = images
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encodeIfPresent(origin, forKey: .origin)
+        try c.encodeIfPresent(client, forKey: .client)
+        try c.encode(images, forKey: .images)
+      }
+    }
+
     public struct AddRepoRootParams: Codable, Sendable {
       public var path: String
 
@@ -2160,6 +2189,31 @@ extension ArgusProtocol {
       }
     }
 
+    public struct ClearComposerDraftParams: Codable, Sendable {
+      public var agentId: String
+      public var origin: String?
+      public var client: ComposerDraftClient?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agentId"
+        case origin = "origin"
+        case client = "client"
+      }
+
+      public init(agentId: String, origin: String? = nil, client: ComposerDraftClient? = nil) {
+        self.agentId = agentId
+        self.origin = origin
+        self.client = client
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encodeIfPresent(origin, forKey: .origin)
+        try c.encodeIfPresent(client, forKey: .client)
+      }
+    }
+
     public struct ClearQueuedMessagesParams: Codable, Sendable {
       public var agentId: String
 
@@ -3672,6 +3726,23 @@ extension ArgusProtocol {
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(repoRoot, forKey: .repoRoot)
+      }
+    }
+
+    public struct GetComposerDraftParams: Codable, Sendable {
+      public var agentId: String
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agentId"
+      }
+
+      public init(agentId: String) {
+        self.agentId = agentId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
       }
     }
 
@@ -9509,6 +9580,35 @@ extension ArgusProtocol {
       }
     }
 
+    public struct RemoveComposerDraftImageParams: Codable, Sendable {
+      public var agentId: String
+      public var origin: String?
+      public var client: ComposerDraftClient?
+      public var imageId: String
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agentId"
+        case origin = "origin"
+        case client = "client"
+        case imageId = "imageId"
+      }
+
+      public init(agentId: String, origin: String? = nil, client: ComposerDraftClient? = nil, imageId: String) {
+        self.agentId = agentId
+        self.origin = origin
+        self.client = client
+        self.imageId = imageId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encodeIfPresent(origin, forKey: .origin)
+        try c.encodeIfPresent(client, forKey: .client)
+        try c.encode(imageId, forKey: .imageId)
+      }
+    }
+
     public struct RemoveDeviceHostParams: Codable, Sendable {
       public var id: String
 
@@ -10404,6 +10504,97 @@ extension ArgusProtocol {
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(settings, forKey: .settings)
+      }
+    }
+
+    public struct SetComposerDraftElementsParams: Codable, Sendable {
+      public var agentId: String
+      public var origin: String?
+      public var client: ComposerDraftClient?
+      public var elements: [ComposerDraftElement]
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agentId"
+        case origin = "origin"
+        case client = "client"
+        case elements = "elements"
+      }
+
+      public init(agentId: String, origin: String? = nil, client: ComposerDraftClient? = nil, elements: [ComposerDraftElement]) {
+        self.agentId = agentId
+        self.origin = origin
+        self.client = client
+        self.elements = elements
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encodeIfPresent(origin, forKey: .origin)
+        try c.encodeIfPresent(client, forKey: .client)
+        try c.encode(elements, forKey: .elements)
+      }
+    }
+
+    public struct SetComposerDraftImageEditsParams: Codable, Sendable {
+      public var agentId: String
+      public var origin: String?
+      public var client: ComposerDraftClient?
+      public var imageId: String
+      public var edits: ComposerDraftImageEdits?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agentId"
+        case origin = "origin"
+        case client = "client"
+        case imageId = "imageId"
+        case edits = "edits"
+      }
+
+      public init(agentId: String, origin: String? = nil, client: ComposerDraftClient? = nil, imageId: String, edits: ComposerDraftImageEdits? = nil) {
+        self.agentId = agentId
+        self.origin = origin
+        self.client = client
+        self.imageId = imageId
+        self.edits = edits
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encodeIfPresent(origin, forKey: .origin)
+        try c.encodeIfPresent(client, forKey: .client)
+        try c.encode(imageId, forKey: .imageId)
+        try c.encode(edits, forKey: .edits)
+      }
+    }
+
+    public struct SetComposerDraftTextParams: Codable, Sendable {
+      public var agentId: String
+      public var origin: String?
+      public var client: ComposerDraftClient?
+      public var text: String
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agentId"
+        case origin = "origin"
+        case client = "client"
+        case text = "text"
+      }
+
+      public init(agentId: String, origin: String? = nil, client: ComposerDraftClient? = nil, text: String) {
+        self.agentId = agentId
+        self.origin = origin
+        self.client = client
+        self.text = text
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encodeIfPresent(origin, forKey: .origin)
+        try c.encodeIfPresent(client, forKey: .client)
+        try c.encode(text, forKey: .text)
       }
     }
 
@@ -12657,6 +12848,13 @@ extension ArgusProtocol {
       public static let tier = "admin"
     }
 
+    public enum AddComposerDraftImages: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.AddComposerDraftImagesParams
+      public typealias Result = ArgusProtocol.ComposerDraft
+      public static let name = "add_composer_draft_images"
+      public static let tier = "admin"
+    }
+
     public enum AddDeviceHost: RemoteCommand {
       public typealias Params = ArgusProtocol.DeviceHostInput
       public typealias Result = ArgusProtocol.DeviceHost
@@ -13392,6 +13590,13 @@ extension ArgusProtocol {
       public static let tier = "admin"
     }
 
+    public enum ClearComposerDraft: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.ClearComposerDraftParams
+      public typealias Result = IgnoredResult
+      public static let name = "clear_composer_draft"
+      public static let tier = "admin"
+    }
+
     public enum ClearQueuedMessages: RemoteCommand {
       public typealias Params = ArgusProtocol.CommandsTypes.ClearQueuedMessagesParams
       public typealias Result = IgnoredResult
@@ -13879,6 +14084,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.GetCommandMetricsParams
       public typealias Result = [String: Double]
       public static let name = "get_command_metrics"
+      public static let tier = "admin"
+    }
+
+    public enum GetComposerDraft: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.GetComposerDraftParams
+      public typealias Result = ArgusProtocol.ComposerDraft
+      public static let name = "get_composer_draft"
       public static let tier = "admin"
     }
 
@@ -15989,6 +16201,13 @@ extension ArgusProtocol {
       public static let tier = "admin"
     }
 
+    public enum RemoveComposerDraftImage: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.RemoveComposerDraftImageParams
+      public typealias Result = ArgusProtocol.ComposerDraft
+      public static let name = "remove_composer_draft_image"
+      public static let tier = "admin"
+    }
+
     public enum RemoveDeviceHost: RemoteCommand {
       public typealias Params = ArgusProtocol.CommandsTypes.RemoveDeviceHostParams
       public typealias Result = IgnoredResult
@@ -16273,6 +16492,27 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.SetAppSettingsParams
       public typealias Result = ArgusProtocol.AppSettings
       public static let name = "set_app_settings"
+      public static let tier = "admin"
+    }
+
+    public enum SetComposerDraftElements: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.SetComposerDraftElementsParams
+      public typealias Result = ArgusProtocol.ComposerDraft
+      public static let name = "set_composer_draft_elements"
+      public static let tier = "admin"
+    }
+
+    public enum SetComposerDraftImageEdits: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.SetComposerDraftImageEditsParams
+      public typealias Result = ArgusProtocol.ComposerDraft
+      public static let name = "set_composer_draft_image_edits"
+      public static let tier = "admin"
+    }
+
+    public enum SetComposerDraftText: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.SetComposerDraftTextParams
+      public typealias Result = ArgusProtocol.ComposerDraft
+      public static let name = "set_composer_draft_text"
       public static let tier = "admin"
     }
 

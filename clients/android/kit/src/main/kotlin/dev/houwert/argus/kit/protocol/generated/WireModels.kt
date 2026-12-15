@@ -2499,6 +2499,153 @@ value class ColorTheme(val rawValue: String) {
 }
 
 @Serializable
+data class ComposerDraft(
+  @SerialName("agent_id") val agentId: String,
+  @SerialName("text") val text: String,
+  @SerialName("text_rev") val textRev: Long,
+  @SerialName("updated_at") val updatedAt: Double,
+  @SerialName("images") val images: List<ComposerDraftImage>,
+  @SerialName("picked_elements") val pickedElements: List<ComposerDraftElement>,
+)
+
+@Serializable
+@JvmInline
+value class ComposerDraftChangeKind(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val cleared = ComposerDraftChangeKind("cleared")
+    val elements = ComposerDraftChangeKind("elements")
+    val imageEdits = ComposerDraftChangeKind("image_edits")
+    val imagesAdded = ComposerDraftChangeKind("images_added")
+    val imageRemoved = ComposerDraftChangeKind("image_removed")
+    val text = ComposerDraftChangeKind("text")
+    val entries: List<ComposerDraftChangeKind> = listOf(cleared, elements, imageEdits, imagesAdded, imageRemoved, text)
+  }
+}
+
+@Serializable
+data class ComposerDraftChange(
+  @SerialName("agent_id") val agentId: String,
+  @SerialName("kind") val kind: ComposerDraftChangeKind,
+  @SerialName("origin") val origin: String? = null,
+  @SerialName("updated_at") val updatedAt: Double,
+  @SerialName("text") val text: String? = null,
+  @SerialName("text_rev") val textRev: Long? = null,
+  @SerialName("images") val images: List<ComposerDraftImage>? = null,
+  @SerialName("image_id") val imageId: String? = null,
+  @SerialName("edits") val edits: ComposerDraftImageEdits? = null,
+  @SerialName("picked_elements") val pickedElements: List<ComposerDraftElement>? = null,
+)
+
+@Serializable
+@JvmInline
+value class ComposerDraftClient(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val android = ComposerDraftClient("android")
+    val ios = ComposerDraftClient("ios")
+    val ipad = ComposerDraftClient("ipad")
+    val linux = ComposerDraftClient("linux")
+    val mac = ComposerDraftClient("mac")
+    val web = ComposerDraftClient("web")
+    val windows = ComposerDraftClient("windows")
+    val entries: List<ComposerDraftClient> = listOf(android, ios, ipad, linux, mac, web, windows)
+  }
+}
+
+@Serializable
+@JvmInline
+value class ComposerDraftElementSource(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val browser = ComposerDraftElementSource("browser")
+    val device = ComposerDraftElementSource("device")
+    val entries: List<ComposerDraftElementSource> = listOf(browser, device)
+  }
+}
+
+@Serializable
+data class ComposerDraftElementCrop(
+  @SerialName("data") val data: String,
+  @SerialName("media_type") val mediaType: String,
+)
+
+@Serializable
+data class ComposerDraftElement(
+  @SerialName("id") val id: String,
+  @SerialName("source") val source: ComposerDraftElementSource,
+  @SerialName("title") val title: String,
+  @SerialName("context") val context: String,
+  @SerialName("crop") val crop: ComposerDraftElementCrop? = null,
+  @SerialName("note") val note: String? = null,
+)
+
+@Serializable
+data class ComposerDraftImage(
+  @SerialName("id") val id: String,
+  @SerialName("data") val data: String,
+  @SerialName("media_type") val mediaType: String,
+  @SerialName("edits") val edits: ComposerDraftImageEdits? = null,
+  @SerialName("source") val source: String? = null,
+)
+
+@Serializable
+data class ComposerDraftImageEdits(
+  @SerialName("rotation") val rotation: Long,
+  @SerialName("crop") @EncodeDefault val crop: ComposerDraftRect? = null,
+  @SerialName("marks") val marks: List<ComposerDraftMark>,
+  @SerialName("strokes") val strokes: List<ComposerDraftStroke>,
+  @SerialName("redactions") val redactions: List<ComposerDraftRect>,
+)
+
+@Serializable
+@JvmInline
+value class ComposerDraftMarkKind(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val arrow = ComposerDraftMarkKind("arrow")
+    val box = ComposerDraftMarkKind("box")
+    val pin = ComposerDraftMarkKind("pin")
+    val entries: List<ComposerDraftMarkKind> = listOf(arrow, box, pin)
+  }
+}
+
+@Serializable
+data class ComposerDraftMark(
+  @SerialName("id") val id: String,
+  @SerialName("kind") val kind: ComposerDraftMarkKind,
+  @SerialName("x") val x: Double,
+  @SerialName("y") val y: Double,
+  @SerialName("width") val width: Double,
+  @SerialName("height") val height: Double,
+  @SerialName("note") val note: String,
+)
+
+@Serializable
+data class ComposerDraftPoint(
+  @SerialName("x") val x: Double,
+  @SerialName("y") val y: Double,
+)
+
+@Serializable
+data class ComposerDraftRect(
+  @SerialName("x") val x: Double,
+  @SerialName("y") val y: Double,
+  @SerialName("width") val width: Double,
+  @SerialName("height") val height: Double,
+)
+
+@Serializable
+data class ComposerDraftStroke(
+  @SerialName("id") val id: String,
+  @SerialName("points") val points: List<ComposerDraftPoint>,
+)
+
+@Serializable
 @JvmInline
 value class ConductorImportFormat(val rawValue: String) {
   override fun toString(): String = rawValue
@@ -3729,6 +3876,7 @@ value class EventEnvelopeEvent(val rawValue: String) {
     val agentQueue = EventEnvelopeEvent("agent.queue")
     val agentCapabilities = EventEnvelopeEvent("agent.capabilities")
     val agentDraft = EventEnvelopeEvent("agent.draft")
+    val agentComposerDraft = EventEnvelopeEvent("agent.composer_draft")
     val permissionRequest = EventEnvelopeEvent("permission.request")
     val permissionCancel = EventEnvelopeEvent("permission.cancel")
     val deviceClaim = EventEnvelopeEvent("device.claim")
@@ -3751,7 +3899,7 @@ value class EventEnvelopeEvent(val rawValue: String) {
     val huddleChat = EventEnvelopeEvent("huddle.chat")
     val ipc = EventEnvelopeEvent("ipc")
     val platformRequest = EventEnvelopeEvent("platform.request")
-    val entries: List<EventEnvelopeEvent> = listOf(agentEvent, agentStatus, agentTranscript, agentQueue, agentCapabilities, agentDraft, permissionRequest, permissionCancel, deviceClaim, deviceState, sessionsChanged, projectsChanged, projectsClone, claudeAccountsChanged, usageLimitsChanged, starPromptChanged, runnerUpdatesChanged, assistantNavigate, claudeAccountsLogin, notification, hostEndpoints, terminalData, terminalExit, filesSearch, huddleState, huddleChat, ipc, platformRequest)
+    val entries: List<EventEnvelopeEvent> = listOf(agentEvent, agentStatus, agentTranscript, agentQueue, agentCapabilities, agentDraft, agentComposerDraft, permissionRequest, permissionCancel, deviceClaim, deviceState, sessionsChanged, projectsChanged, projectsClone, claudeAccountsChanged, usageLimitsChanged, starPromptChanged, runnerUpdatesChanged, assistantNavigate, claudeAccountsLogin, notification, hostEndpoints, terminalData, terminalExit, filesSearch, huddleState, huddleChat, ipc, platformRequest)
   }
 }
 

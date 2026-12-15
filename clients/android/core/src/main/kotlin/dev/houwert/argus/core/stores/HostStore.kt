@@ -18,6 +18,7 @@ import dev.houwert.argus.kit.protocol.EventEnvelope
 import dev.houwert.argus.kit.protocol.generated.AssistantClient
 import dev.houwert.argus.kit.protocol.generated.AssistantChange
 import dev.houwert.argus.kit.protocol.generated.CloneJob
+import dev.houwert.argus.kit.protocol.generated.ComposerDraftChange
 import dev.houwert.argus.kit.protocol.generated.OpenedAssistant
 import dev.houwert.argus.kit.protocol.generated.Events
 import dev.houwert.argus.kit.protocol.generated.HostFeatures
@@ -294,6 +295,12 @@ class HostStore(
   /** Routes (`docs/routing.md` paths) the assistant asked this app to show. */
   internal val _assistantNavigation = MutableSharedFlow<String>(extraBufferCapacity = 8)
   val assistantNavigation: SharedFlow<String> = _assistantNavigation
+  /** `agent.composer_draft` changes, for the open composers; see `HostStoreComposerDrafts.kt`. */
+  internal val _composerDraftChanges = MutableSharedFlow<ComposerDraftChange>(extraBufferCapacity = 64)
+  val composerDraftChanges: SharedFlow<ComposerDraftChange> = _composerDraftChanges
+  /** Each time the connection comes back (or first comes up), so what a view holds can resync. */
+  internal val _reconnects = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+  val reconnects: SharedFlow<Unit> = _reconnects
 
   /** The most recent error worth showing, if any. */
   internal val _lastError = MutableStateFlow<String?>(null)
@@ -370,6 +377,7 @@ class HostStore(
     // Event-driven reloads are background refreshes, and what they start inherits it.
     pump = scope.launch { BackgroundRefresh.run { stream.collect { handle(it) } } }
     flushOutbox()
+    _reconnects.tryEmit(Unit)
   }
 
   /** Drop the backend. Data stays until [reset], so a reconnect to the same computer doesn't blank the screen. */
@@ -510,6 +518,7 @@ class HostStore(
           scope.launch { loadStarPrompt() }
           scope.launch { loadRunnerUpdates() }
           for (agentId in watchedAgents) scope.launch { backend?.subscribe(agentId, true) }
+          _reconnects.tryEmit(Unit)
         }
       }
       is HostEvent.Media -> {
@@ -543,6 +552,7 @@ class HostStore(
       Events.AgentEvent.name -> envelope.agentId?.let { refreshUnlessFollowing(it) }
       Events.AgentTranscript.name -> envelope.decode(Events.AgentTranscript)?.let { receive(TranscriptDelta.from(it)) }
       Events.AgentDraft.name -> envelope.decode(Events.AgentDraft)?.let { receiveDraft(it) }
+      Events.AgentComposerDraft.name -> envelope.decode(Events.AgentComposerDraft)?.let { _composerDraftChanges.tryEmit(it) }
       Events.DeviceState.name -> envelope.decode(Events.DeviceState)?.let { s -> _deviceStates.update { it + (s.deviceId to s) } }
       Events.DeviceClaim.name -> envelope.decode(Events.DeviceClaim)?.let { c -> _deviceClaims.update { it + (c.deviceId to c) } }
       // Lists are held by the client; a null repo means "refetch whatever you hold".

@@ -196,6 +196,17 @@ import {
   getCommand,
   invokeCommand,
 } from "../command/registry";
+import {
+  addComposerDraftImages,
+  clearComposerDraft,
+  clearComposerDraftOnSend,
+  type DraftWriter,
+  getComposerDraft,
+  removeComposerDraftImage,
+  setComposerDraftElements,
+  setComposerDraftImageEdits,
+  setComposerDraftText,
+} from "../composerDrafts/store";
 import { compareToDesign } from "../design/compare";
 import {
   isEasDeviceId,
@@ -944,6 +955,22 @@ function isUnmergedBranch(err: unknown): boolean {
  * writing into it, so unattributed means "could be anyone". Outside a huddle
  * there is only the engineer, and labelling every message would be noise.
  */
+/** The unsent message is the owner's; a huddle guest has a composer of their own. */
+function ownerOnly(ctx: GatewayContext, method: string): void {
+  if (ctx.scope) {
+    throw new GatewayError("capability_denied", method);
+  }
+}
+
+function draftWriter(
+  ctx: GatewayContext,
+  p: { origin?: string; client?: DraftWriter["client"] },
+): DraftWriter {
+  ownerOnly(ctx, "agents.draft");
+
+  return { device: ctx.device.device_id, origin: p.origin, client: p.client };
+}
+
 function messageAuthor(
   agentId: string,
   ctx: GatewayContext,
@@ -1609,6 +1636,10 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       ),
     );
 
+    if (!ctx.scope) {
+      clearComposerDraftOnSend(agent_id, ctx.device.device_id);
+    }
+
     return queued ? { accepted: true, queued: true } : { accepted: true };
   },
 
@@ -1806,8 +1837,78 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
         images,
       }),
     );
+    if (!ctx.scope) {
+      clearComposerDraftOnSend(agent_id, ctx.device.device_id);
+    }
 
     return { message: queued };
+  },
+
+  "agents.draft_get": async (params, ctx) => {
+    const { agent_id } = parse("agents.draft_get", params);
+    ownerOnly(ctx, "agents.draft_get");
+
+    return { draft: getComposerDraft(agent_id) };
+  },
+
+  "agents.draft_set_text": async (params, ctx) => {
+    const p = parse("agents.draft_set_text", params);
+
+    return {
+      draft: setComposerDraftText(p.agent_id, p.text, draftWriter(ctx, p)),
+    };
+  },
+
+  "agents.draft_add_images": async (params, ctx) => {
+    const p = parse("agents.draft_add_images", params);
+
+    return {
+      draft: addComposerDraftImages(p.agent_id, p.images, draftWriter(ctx, p)),
+    };
+  },
+
+  "agents.draft_remove_image": async (params, ctx) => {
+    const p = parse("agents.draft_remove_image", params);
+
+    return {
+      draft: removeComposerDraftImage(
+        p.agent_id,
+        p.image_id,
+        draftWriter(ctx, p),
+      ),
+    };
+  },
+
+  "agents.draft_set_image_edits": async (params, ctx) => {
+    const p = parse("agents.draft_set_image_edits", params);
+
+    return {
+      draft: setComposerDraftImageEdits(
+        p.agent_id,
+        p.image_id,
+        p.edits,
+        draftWriter(ctx, p),
+      ),
+    };
+  },
+
+  "agents.draft_set_elements": async (params, ctx) => {
+    const p = parse("agents.draft_set_elements", params);
+
+    return {
+      draft: setComposerDraftElements(
+        p.agent_id,
+        p.picked_elements,
+        draftWriter(ctx, p),
+      ),
+    };
+  },
+
+  "agents.draft_clear": async (params, ctx) => {
+    const p = parse("agents.draft_clear", params);
+    clearComposerDraft(p.agent_id, draftWriter(ctx, p));
+
+    return { accepted: true };
   },
 
   "agents.queue_remove": async (params) => {

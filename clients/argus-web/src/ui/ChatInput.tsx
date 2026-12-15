@@ -36,7 +36,6 @@ import {
   clipboardKeepsText,
   extractImageFilesFromClipboard,
   filesToPendingImages,
-  type PendingImage,
   revokePendingImage,
   sentAttachment,
 } from "../lib/images";
@@ -72,6 +71,7 @@ import { CrossProjectOffer } from "./CrossProjectOffer";
 import { SideQuestionsDialog } from "./SideQuestionsDialog";
 import { useAgentStop } from "./useAgentStop";
 import { useMentionPicker } from "./useMentionPicker";
+import { useSharedDraft } from "./useSharedDraft";
 
 /** The computer never lets a remote switch an agent into Trusted, so it isn't offered. */
 const PERMISSION_MODES: RemotePermissionMode[] = ["auto", "ask", "plan", "review"];
@@ -97,9 +97,6 @@ function canonicalMode(mode: string | null | undefined): ShownMode {
 
 const NO_FOLLOW_UPS: string[] = [];
 
-function draftKey(agentId: string): string {
-  return `argus.draft.${agentId}`;
-}
 function linkedKey(agentId: string): string {
   return `argus.linked.${agentId}`;
 }
@@ -222,8 +219,6 @@ export function ChatInput({
   const modeChipRef = useRef<HTMLDivElement>(null);
   const effortChipRef = useRef<HTMLDivElement>(null);
   const projectChipRef = useRef<HTMLDivElement>(null);
-  const [pending, setPending] = useState<PendingImage[]>([]);
-  const imageEditor = useAttachmentEditor(pending, setPending);
   const [suggestions, setSuggestions] = useState<RemoteSlashCommand[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [openPicker, setOpenPicker] = useState<
@@ -311,7 +306,14 @@ export function ChatInput({
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, []);
 
-  // Seed the (uncontrolled) textarea with the persisted draft on agent switch.
+  const draft = useSharedDraft(agentId, textareaRef, () => {
+    adjustHeight();
+    setHasText((textareaRef.current?.value.trim().length ?? 0) > 0);
+  });
+  const { images: pending, setImages: setPending, typed, sent } = draft;
+  const imageEditor = useAttachmentEditor(pending, setPending);
+
+  // Seed the (uncontrolled) textarea with the agent's draft on agent switch.
   // Size + focus after layout (rAF) — measuring scrollHeight synchronously on
   // mount can read 0 and leave the caret detached until the first keystroke.
   useEffect(() => {
@@ -319,7 +321,7 @@ export function ChatInput({
     if (!el) {
       return;
     }
-    el.value = localStorage.getItem(draftKey(agentId)) ?? "";
+    el.value = draft.initialText();
     setHasText(el.value.trim().length > 0);
     const raf = requestAnimationFrame(() => {
       adjustHeight();
@@ -329,7 +331,7 @@ export function ChatInput({
     });
 
     return () => cancelAnimationFrame(raf);
-  }, [agentId, adjustHeight]);
+  }, [agentId, adjustHeight, draft.initialText]);
 
   const updateSuggestions = useCallback(() => {
     const el = textareaRef.current;
@@ -359,13 +361,13 @@ export function ChatInput({
     }
     typingReporter.keystroke();
     setHasText((textareaRef.current?.value.trim().length ?? 0) > 0);
-    localStorage.setItem(draftKey(agentId), textareaRef.current?.value ?? "");
+    typed(textareaRef.current?.value ?? "");
   }, [
     adjustHeight,
     updateSuggestions,
     updateMentions,
     typingReporter,
-    agentId,
+    typed,
     simple,
   ]);
 
@@ -381,7 +383,7 @@ export function ChatInput({
       }
       setHasText(false);
       setSuggestions([]);
-      localStorage.removeItem(draftKey(agentId));
+      typed("");
       usageLimits.show();
 
       return;
@@ -414,11 +416,11 @@ export function ChatInput({
       adjustHeight();
     }
     setHasText(false);
-    localStorage.removeItem(draftKey(agentId));
     localStorage.removeItem(linkedKey(agentId));
     setLinked([]);
     pending.forEach(revokePendingImage);
-    setPending([]);
+    // The host clears the shared draft when it accepts the message.
+    sent();
     setSuggestions([]);
     dismissMention();
     typingReporter.stop();
@@ -426,6 +428,8 @@ export function ChatInput({
     agentId,
     typingReporter,
     pending,
+    sent,
+    typed,
     sendMessage,
     queueMessage,
     isRunning,
@@ -476,7 +480,7 @@ export function ChatInput({
         setSuggestions([]);
         setHasText(false);
         adjustHeight();
-        localStorage.removeItem(draftKey(agentId));
+        typed("");
         usageLimits.show();
 
         return;
@@ -485,9 +489,9 @@ export function ChatInput({
       el.focus();
       setSuggestions([]);
       adjustHeight();
-      localStorage.setItem(draftKey(agentId), el.value);
+      typed(el.value);
     },
-    [adjustHeight, agentId, usageLimits],
+    [adjustHeight, typed, usageLimits],
   );
 
   // Fills the input, never sends: the user reads it over first.
@@ -502,18 +506,21 @@ export function ChatInput({
       el.setSelectionRange(text.length, text.length);
       setHasText(true);
       adjustHeight();
-      localStorage.setItem(draftKey(agentId), text);
+      typed(text);
     },
-    [adjustHeight, agentId],
+    [adjustHeight, typed],
   );
   const shownFollowUps = hasText || isRunning ? NO_FOLLOW_UPS : followUps;
 
-  const addImageFiles = useCallback(async (files: File[]) => {
-    const next = await filesToPendingImages(files);
-    if (next.length > 0) {
-      setPending((prev) => [...prev, ...next]);
-    }
-  }, []);
+  const addImageFiles = useCallback(
+    async (files: File[]) => {
+      const next = await filesToPendingImages(files);
+      if (next.length > 0) {
+        setPending((prev) => [...prev, ...next]);
+      }
+    },
+    [setPending],
+  );
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

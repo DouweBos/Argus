@@ -6614,6 +6614,402 @@ extension ArgusProtocol {
     public static let rose = ColorTheme(rawValue: "rose")
   }
 
+  public struct ComposerDraft: Codable, Sendable {
+    public var agentId: String
+    public var text: String
+    public var textRev: Int
+    public var updatedAt: Double
+    public var images: [ComposerDraftImage]
+    public var pickedElements: [ComposerDraftElement]
+
+    enum CodingKeys: String, CodingKey {
+      case agentId = "agent_id"
+      case text = "text"
+      case textRev = "text_rev"
+      case updatedAt = "updated_at"
+      case images = "images"
+      case pickedElements = "picked_elements"
+    }
+
+    public init(agentId: String, text: String, textRev: Int, updatedAt: Double, images: [ComposerDraftImage], pickedElements: [ComposerDraftElement]) {
+      self.agentId = agentId
+      self.text = text
+      self.textRev = textRev
+      self.updatedAt = updatedAt
+      self.images = images
+      self.pickedElements = pickedElements
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(agentId, forKey: .agentId)
+      try c.encode(text, forKey: .text)
+      try c.encode(textRev, forKey: .textRev)
+      try c.encode(updatedAt, forKey: .updatedAt)
+      try c.encode(images, forKey: .images)
+      try c.encode(pickedElements, forKey: .pickedElements)
+    }
+  }
+
+  public struct ComposerDraftChangeKind: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let cleared = ComposerDraftChangeKind(rawValue: "cleared")
+    public static let elements = ComposerDraftChangeKind(rawValue: "elements")
+    public static let imageEdits = ComposerDraftChangeKind(rawValue: "image_edits")
+    public static let imagesAdded = ComposerDraftChangeKind(rawValue: "images_added")
+    public static let imageRemoved = ComposerDraftChangeKind(rawValue: "image_removed")
+    public static let text = ComposerDraftChangeKind(rawValue: "text")
+  }
+
+  public struct ComposerDraftChange: Codable, Sendable {
+    public var agentId: String
+    public var kind: ComposerDraftChangeKind
+    public var origin: String?
+    public var updatedAt: Double
+    public var text: String?
+    public var textRev: Int?
+    public var images: [ComposerDraftImage]?
+    public var imageId: String?
+    public var edits: ComposerDraftImageEdits?
+    public var pickedElements: [ComposerDraftElement]?
+
+    enum CodingKeys: String, CodingKey {
+      case agentId = "agent_id"
+      case kind = "kind"
+      case origin = "origin"
+      case updatedAt = "updated_at"
+      case text = "text"
+      case textRev = "text_rev"
+      case images = "images"
+      case imageId = "image_id"
+      case edits = "edits"
+      case pickedElements = "picked_elements"
+    }
+
+    public init(agentId: String, kind: ComposerDraftChangeKind, origin: String? = nil, updatedAt: Double, text: String? = nil, textRev: Int? = nil, images: [ComposerDraftImage]? = nil, imageId: String? = nil, edits: ComposerDraftImageEdits? = nil, pickedElements: [ComposerDraftElement]? = nil) {
+      self.agentId = agentId
+      self.kind = kind
+      self.origin = origin
+      self.updatedAt = updatedAt
+      self.text = text
+      self.textRev = textRev
+      self.images = images
+      self.imageId = imageId
+      self.edits = edits
+      self.pickedElements = pickedElements
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(agentId, forKey: .agentId)
+      try c.encode(kind, forKey: .kind)
+      try c.encodeIfPresent(origin, forKey: .origin)
+      try c.encode(updatedAt, forKey: .updatedAt)
+      try c.encodeIfPresent(text, forKey: .text)
+      try c.encodeIfPresent(textRev, forKey: .textRev)
+      try c.encodeIfPresent(images, forKey: .images)
+      try c.encodeIfPresent(imageId, forKey: .imageId)
+      try c.encodeIfPresent(edits, forKey: .edits)
+      try c.encodeIfPresent(pickedElements, forKey: .pickedElements)
+    }
+  }
+
+  public struct ComposerDraftClient: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let android = ComposerDraftClient(rawValue: "android")
+    public static let ios = ComposerDraftClient(rawValue: "ios")
+    public static let ipad = ComposerDraftClient(rawValue: "ipad")
+    public static let linux = ComposerDraftClient(rawValue: "linux")
+    public static let mac = ComposerDraftClient(rawValue: "mac")
+    public static let web = ComposerDraftClient(rawValue: "web")
+    public static let windows = ComposerDraftClient(rawValue: "windows")
+  }
+
+  public struct ComposerDraftElementSource: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let browser = ComposerDraftElementSource(rawValue: "browser")
+    public static let device = ComposerDraftElementSource(rawValue: "device")
+  }
+
+  public struct ComposerDraftElementCrop: Codable, Sendable {
+    public var data: String
+    public var mediaType: String
+
+    enum CodingKeys: String, CodingKey {
+      case data = "data"
+      case mediaType = "media_type"
+    }
+
+    public init(data: String, mediaType: String) {
+      self.data = data
+      self.mediaType = mediaType
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(data, forKey: .data)
+      try c.encode(mediaType, forKey: .mediaType)
+    }
+  }
+
+  public struct ComposerDraftElement: Codable, Sendable {
+    public var id: String
+    public var source: ComposerDraftElementSource
+    public var title: String
+    public var context: String
+    public var crop: ComposerDraftElementCrop?
+    public var note: String?
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case source = "source"
+      case title = "title"
+      case context = "context"
+      case crop = "crop"
+      case note = "note"
+    }
+
+    public init(id: String, source: ComposerDraftElementSource, title: String, context: String, crop: ComposerDraftElementCrop? = nil, note: String? = nil) {
+      self.id = id
+      self.source = source
+      self.title = title
+      self.context = context
+      self.crop = crop
+      self.note = note
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(source, forKey: .source)
+      try c.encode(title, forKey: .title)
+      try c.encode(context, forKey: .context)
+      try c.encodeIfPresent(crop, forKey: .crop)
+      try c.encodeIfPresent(note, forKey: .note)
+    }
+  }
+
+  public struct ComposerDraftImage: Codable, Sendable {
+    public var id: String
+    public var data: String
+    public var mediaType: String
+    public var edits: ComposerDraftImageEdits?
+    public var source: String?
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case data = "data"
+      case mediaType = "media_type"
+      case edits = "edits"
+      case source = "source"
+    }
+
+    public init(id: String, data: String, mediaType: String, edits: ComposerDraftImageEdits? = nil, source: String? = nil) {
+      self.id = id
+      self.data = data
+      self.mediaType = mediaType
+      self.edits = edits
+      self.source = source
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(data, forKey: .data)
+      try c.encode(mediaType, forKey: .mediaType)
+      try c.encodeIfPresent(edits, forKey: .edits)
+      try c.encodeIfPresent(source, forKey: .source)
+    }
+  }
+
+  public struct ComposerDraftImageEdits: Codable, Sendable {
+    public var rotation: Int
+    public var crop: ComposerDraftRect?
+    public var marks: [ComposerDraftMark]
+    public var strokes: [ComposerDraftStroke]
+    public var redactions: [ComposerDraftRect]
+
+    enum CodingKeys: String, CodingKey {
+      case rotation = "rotation"
+      case crop = "crop"
+      case marks = "marks"
+      case strokes = "strokes"
+      case redactions = "redactions"
+    }
+
+    public init(rotation: Int, crop: ComposerDraftRect? = nil, marks: [ComposerDraftMark], strokes: [ComposerDraftStroke], redactions: [ComposerDraftRect]) {
+      self.rotation = rotation
+      self.crop = crop
+      self.marks = marks
+      self.strokes = strokes
+      self.redactions = redactions
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(rotation, forKey: .rotation)
+      try c.encode(crop, forKey: .crop)
+      try c.encode(marks, forKey: .marks)
+      try c.encode(strokes, forKey: .strokes)
+      try c.encode(redactions, forKey: .redactions)
+    }
+  }
+
+  public struct ComposerDraftMarkKind: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let arrow = ComposerDraftMarkKind(rawValue: "arrow")
+    public static let box = ComposerDraftMarkKind(rawValue: "box")
+    public static let pin = ComposerDraftMarkKind(rawValue: "pin")
+  }
+
+  public struct ComposerDraftMark: Codable, Sendable {
+    public var id: String
+    public var kind: ComposerDraftMarkKind
+    public var x: Double
+    public var y: Double
+    public var width: Double
+    public var height: Double
+    public var note: String
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case kind = "kind"
+      case x = "x"
+      case y = "y"
+      case width = "width"
+      case height = "height"
+      case note = "note"
+    }
+
+    public init(id: String, kind: ComposerDraftMarkKind, x: Double, y: Double, width: Double, height: Double, note: String) {
+      self.id = id
+      self.kind = kind
+      self.x = x
+      self.y = y
+      self.width = width
+      self.height = height
+      self.note = note
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(kind, forKey: .kind)
+      try c.encode(x, forKey: .x)
+      try c.encode(y, forKey: .y)
+      try c.encode(width, forKey: .width)
+      try c.encode(height, forKey: .height)
+      try c.encode(note, forKey: .note)
+    }
+  }
+
+  public struct ComposerDraftPoint: Codable, Sendable {
+    public var x: Double
+    public var y: Double
+
+    enum CodingKeys: String, CodingKey {
+      case x = "x"
+      case y = "y"
+    }
+
+    public init(x: Double, y: Double) {
+      self.x = x
+      self.y = y
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(x, forKey: .x)
+      try c.encode(y, forKey: .y)
+    }
+  }
+
+  public struct ComposerDraftRect: Codable, Sendable {
+    public var x: Double
+    public var y: Double
+    public var width: Double
+    public var height: Double
+
+    enum CodingKeys: String, CodingKey {
+      case x = "x"
+      case y = "y"
+      case width = "width"
+      case height = "height"
+    }
+
+    public init(x: Double, y: Double, width: Double, height: Double) {
+      self.x = x
+      self.y = y
+      self.width = width
+      self.height = height
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(x, forKey: .x)
+      try c.encode(y, forKey: .y)
+      try c.encode(width, forKey: .width)
+      try c.encode(height, forKey: .height)
+    }
+  }
+
+  public struct ComposerDraftStroke: Codable, Sendable {
+    public var id: String
+    public var points: [ComposerDraftPoint]
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case points = "points"
+    }
+
+    public init(id: String, points: [ComposerDraftPoint]) {
+      self.id = id
+      self.points = points
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(points, forKey: .points)
+    }
+  }
+
   public struct ConductorImportFormat: RawRepresentable, Codable, Hashable, Sendable {
     public var rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -9913,6 +10309,7 @@ extension ArgusProtocol {
     public static let agentQueue = EventEnvelopeEvent(rawValue: "agent.queue")
     public static let agentCapabilities = EventEnvelopeEvent(rawValue: "agent.capabilities")
     public static let agentDraft = EventEnvelopeEvent(rawValue: "agent.draft")
+    public static let agentComposerDraft = EventEnvelopeEvent(rawValue: "agent.composer_draft")
     public static let permissionRequest = EventEnvelopeEvent(rawValue: "permission.request")
     public static let permissionCancel = EventEnvelopeEvent(rawValue: "permission.cancel")
     public static let deviceClaim = EventEnvelopeEvent(rawValue: "device.claim")

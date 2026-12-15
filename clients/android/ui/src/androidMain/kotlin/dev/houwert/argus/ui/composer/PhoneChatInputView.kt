@@ -79,6 +79,8 @@ actual fun PhoneChatInputView(
   val (handoffAccounts, dropOffer) = rememberLimitHandoffOffer(host, composer.agentId, status)
 
   LaunchedEffect(composer) { composer.load() }
+  // An agent's draft follows the user between devices while this composer shows.
+  LaunchedEffect(composer) { composer.syncDraft() }
   // Which affordances the agent's runner supports.
   LaunchedEffect(host) { host.loadRunners() }
   DisposableEffect(composer) { onDispose { composer.stopDictation() } }

@@ -68,9 +68,30 @@ import {
 import { setViewingSession } from "../services/agent/warmPolicy";
 import { noteHumanMessage } from "../services/automation/humanTakeover";
 import { defineTypedCommand } from "../services/command/registry";
+import {
+  addComposerDraftImages,
+  clearComposerDraft,
+  clearComposerDraftOnSend,
+  type DraftWriter,
+  getComposerDraft,
+  removeComposerDraftImage,
+  setComposerDraftElements,
+  setComposerDraftImageEdits,
+  setComposerDraftText,
+} from "../services/composerDrafts/store";
 import { importAllCliChats } from "../services/externalChats/importer";
 import { generateChatTitle } from "../services/llm/titleGenerator";
 import { showAgentNotification } from "../services/notifications/osNotification";
+
+/** Host commands come from the app on this machine. */
+const LOCAL_DEVICE = "local-ui";
+
+function localWriter(p: {
+  origin?: string;
+  client?: DraftWriter["client"];
+}): DraftWriter {
+  return { device: LOCAL_DEVICE, origin: p.origin, client: p.client };
+}
 
 export function registerAgentCommands(): void {
   defineTypedCommand("check_claude_cli", () => checkClaudeCli());
@@ -208,9 +229,29 @@ export function registerAgentCommands(): void {
   defineTypedCommand("dismiss_agent_limit_resume", (p) =>
     dismissLimitResume(p.agentId),
   );
+  defineTypedCommand("get_composer_draft", (p) => getComposerDraft(p.agentId));
+  defineTypedCommand("set_composer_draft_text", (p) =>
+    setComposerDraftText(p.agentId, p.text, localWriter(p)),
+  );
+  defineTypedCommand("add_composer_draft_images", (p) =>
+    addComposerDraftImages(p.agentId, p.images, localWriter(p)),
+  );
+  defineTypedCommand("remove_composer_draft_image", (p) =>
+    removeComposerDraftImage(p.agentId, p.imageId, localWriter(p)),
+  );
+  defineTypedCommand("set_composer_draft_image_edits", (p) =>
+    setComposerDraftImageEdits(p.agentId, p.imageId, p.edits, localWriter(p)),
+  );
+  defineTypedCommand("set_composer_draft_elements", (p) =>
+    setComposerDraftElements(p.agentId, p.elements, localWriter(p)),
+  );
+  defineTypedCommand("clear_composer_draft", (p) =>
+    clearComposerDraft(p.agentId, localWriter(p)),
+  );
   defineTypedCommand("list_queued_messages", (p) => listQueue(p.agentId));
   defineTypedCommand("queue_message", (p) => {
     noteQueuedByClient(p.agentId);
+    clearComposerDraftOnSend(p.agentId, LOCAL_DEVICE);
 
     return enqueueMessage(p.agentId, {
       text: p.text,
@@ -243,6 +284,7 @@ export function registerAgentCommands(): void {
   });
   defineTypedCommand("submit_agent_message", ({ agentId, ...message }) => {
     noteHumanMessage(agentId);
+    clearComposerDraftOnSend(agentId, LOCAL_DEVICE);
 
     return submitAgentMessage(
       agentId,

@@ -141,6 +141,15 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "agents.queue_remove": agent(),
   "agents.queue_update": agent(),
   "agents.queue_send_now": agent(),
+  // Scoped to its agent; the handler still refuses any scoped guest — the
+  // unsent message is the owner's, a guest types in a composer of their own.
+  "agents.draft_get": agent(),
+  "agents.draft_set_text": agent(),
+  "agents.draft_add_images": agent(),
+  "agents.draft_remove_image": agent(),
+  "agents.draft_set_image_edits": agent(),
+  "agents.draft_set_elements": agent(),
+  "agents.draft_clear": agent(),
   "agents.rewind": agent(),
   "agents.ask_side": agent(),
   "permission.respond": agent(),
