@@ -2,7 +2,7 @@ import ArgusCore
 import ArgusUI
 import SwiftUI
 
-/// One settings page of an automation as grouped form sections. The screen
+/// One settings page of an automation: the old pages it holds, each a titled section. The screen
 /// holds the draft every page edits, and saves it.
 struct AutomationSectionPage: View {
   @Environment(HostStore.self) private var host
@@ -16,30 +16,41 @@ struct AutomationSectionPage: View {
 
   var body: some View {
     switch section {
-    case .general:
-      Section {
-        TextField("Name", text: $draft.name)
-        TextField("Description", text: $draft.description, prompt: Text("Shown in the automations list."), axis: .vertical)
-          .lineLimit(2...5)
-      } footer: {
-        if draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-          Text("It needs a name to save.").foregroundStyle(.red)
-        }
-      }
-    case .trigger: AutomationTriggerPage(draft: $draft, rotateWebhook: rotateWebhook)
-    case .playbook: playbook
-    case .projects:
+    case .instructions:
+      general
+      playbook
+    case .schedule:
+      AutomationTriggerPage(draft: $draft, rotateWebhook: rotateWebhook)
+      if draft.precheckCommand != nil || draft.continueConversation != nil { RunStartSection(draft: $draft) }
+    case .scope:
       ProjectScopeSection(
         selection: $draft.repoRoots,
         footer: "Repos the run may read. A run that changes code works in a worktree of one of these.")
-    case .sources: SourceScopeSection(selection: $draft.sourceIds)
-    case .autonomy:
+      SourceScopeSection(selection: $draft.sourceIds)
+    case .behaviour:
       AutonomyRungsSection(autonomy: $draft.autonomy)
       GuardrailsSection(guardrails: $draft.guardrails)
-    case .model: model
-    case .reporting: SlackReportSection(channel: $draft.reportSlackChannel)
-    case .start: RunStartSection(draft: $draft)
+      model
+      if host.slackConfigured || draft.reportSlackChannel != nil {
+        SlackReportSection(channel: $draft.reportSlackChannel)
+      }
     case .memory: MemoriesSection(automationId: automationId)
+    }
+  }
+
+  private var general: some View {
+    Section {
+      LabeledField("Name") { TextField("Name", text: $draft.name) }
+      LabeledField("Description") {
+        TextField("Description", text: $draft.description, prompt: Text("Shown in the automations list."), axis: .vertical)
+          .lineLimit(2...5)
+      }
+    } header: {
+      Text("General")
+    } footer: {
+      if draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        Text("It needs a name to save.").foregroundStyle(.red)
+      }
     }
   }
 
@@ -84,7 +95,7 @@ struct AutomationSectionPage: View {
 
   @ViewBuilder private var playbook: some View {
     Section {
-      PlaybookEditor(text: $draft.playbook, minHeight: 320)
+      PlaybookEditor(text: $draft.playbook, minHeight: 320).canvasFieldBox()
     } header: {
       HStack {
         Text("Playbook")
@@ -105,6 +116,7 @@ struct AutomationSectionPage: View {
           .font(.system(.body, design: .monospaced))
           .scrollContentBackground(.hidden)
           .frame(minHeight: 80)
+          .canvasFieldBox()
       } header: {
         Text("Extra instructions")
       } footer: {
@@ -130,14 +142,16 @@ struct RunStartSection: View {
         )
         .labelsHidden()
         .font(.system(.body, design: .monospaced))
-        TextField(
-          "Timeout (seconds)",
-          value: Binding(
-            get: { draft.precheckTimeoutSeconds ?? AutomationText.defaultPrecheckTimeout },
-            set: { draft.precheckTimeoutSeconds = max(1, $0.rounded()) }),
-          format: .number
-        )
-        .monospacedDigit()
+        LabeledField("Timeout (seconds)") {
+          TextField(
+            "Timeout (seconds)",
+            value: Binding(
+              get: { draft.precheckTimeoutSeconds ?? AutomationText.defaultPrecheckTimeout },
+              set: { draft.precheckTimeoutSeconds = max(1, $0.rounded()) }),
+            format: .number
+          )
+          .monospacedDigit()
+        }
       }
       if draft.continueConversation != nil {
         Toggle(

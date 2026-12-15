@@ -73,7 +73,7 @@ struct ArgusRouteTests {
     ("/teammates/t1/soul", .teammate(id: "t1", page: .soul)),
     ("/teammates/t1/projects", .teammate(id: "t1", page: .projects)),
     ("/teammates/t1/autonomy", .teammate(id: "t1", page: .autonomy)),
-    ("/automations/a1/trigger", .automationSection(id: "a1", section: .trigger)),
+    ("/automations/a1/schedule", .automationSection(id: "a1", section: .schedule)),
     ("/automations/quick/runs/r1", .quickRun(runId: "r1")),
     ("/automations/a1", .automation(id: "a1", runId: nil)),
     ("/automations/a1/runs/r1", .automation(id: "a1", runId: "r1")),
@@ -154,7 +154,7 @@ struct ArgusRouteTests {
     .teammate(id: "t", page: .profile), .teammate(id: "t", page: .duties), .teammate(id: "t", page: .memory),
     .teammate(id: "t", page: .overview), .teammate(id: "t", page: .soul), .teammate(id: "t", page: .projects), .teammate(id: "t", page: .autonomy),
     .quickRun(runId: "r"), .automation(id: "a", runId: nil), .automation(id: "a", runId: "r"),
-    .automationSection(id: "a 1", section: .playbook), .automationSection(id: "a", section: .memory),
+    .automationSection(id: "a 1", section: .instructions), .automationSection(id: "a", section: .memory),
     .session(id: "s", agentId: nil), .session(id: "s", agentId: "a"),
     .sessionGit(id: "s", view: .working), .sessionGit(id: "s", view: .branches(nil)),
     .sessionGit(id: "s", view: .branches("feature/a b")), .sessionGit(id: "s", view: .tags("v1+2")),
@@ -170,6 +170,18 @@ struct ArgusRouteTests {
   ])
   func pathsRoundTrip(route: ArgusRoute) {
     #expect(ArgusRoute(path: route.path) == route, "\(route.path)")
+  }
+
+  @Test(arguments: [
+    ("general", AutomationSection.instructions), ("playbook", .instructions),
+    ("trigger", .schedule), ("start", .schedule),
+    ("projects", .scope), ("sources", .scope),
+    ("autonomy", .behaviour), ("model", .behaviour), ("reporting", .behaviour),
+    ("memory", .memory),
+  ])
+  func oldAutomationSectionsOpenThePageHoldingThem(segment: String, page: AutomationSection) {
+    #expect(ArgusRoute(path: "/automations/a1/\(segment)") == .automationSection(id: "a1", section: page))
+    #expect(ArgusRoute.automationSection(id: "a1", section: page).path == "/automations/a1/\(page.rawValue)")
   }
 
   @Test func designPatternLeavesTheLinkOut() {

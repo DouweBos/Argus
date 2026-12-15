@@ -39,8 +39,10 @@ struct AutomationTriggerPage: View {
       case .slack:
         SlackTriggerRows(channel: $draft.slackChannel, match: $draft.slackMatch, text: optional(\.slackText))
       case .schedule:
-        TextField("Cron", text: optional(\.cron), prompt: Text("0 9 * * 1-5"))
-          .font(.system(.body, design: .monospaced))
+        LabeledField("Cron") {
+          TextField("Cron", text: optional(\.cron), prompt: Text("0 9 * * 1-5"))
+            .font(.system(.body, design: .monospaced))
+        }
         timeRows
       case .once:
         DatePicker("Run at", selection: onceDate, displayedComponents: [.date, .hourAndMinute])
@@ -64,7 +66,9 @@ struct AutomationTriggerPage: View {
   }
 
   @ViewBuilder private var timeRows: some View {
-    TextField("Timezone", text: optional(\.timezone), prompt: Text(TimeZone.current.identifier))
+    LabeledField("Timezone") {
+      TextField("Timezone", text: optional(\.timezone), prompt: Text(TimeZone.current.identifier))
+    }
     if let preview = draft.schedulePreviewText() { SchedulePreviewRow(preview: preview) }
     Toggle(
       draft.triggerKind == .once

@@ -250,20 +250,28 @@ public enum TeammatePage: Hashable, Sendable {
 
 /// One page of an automation's settings, in the order they are listed.
 public enum AutomationSection: String, CaseIterable, Hashable, Sendable {
-  /// Name and description.
-  case general
-  case trigger
-  /// The playbook and any extra instructions.
-  case playbook
-  case projects
-  case sources
-  /// Autonomy and guardrails.
-  case autonomy
-  /// Runner, model and account.
-  case model
-  /// Where its reports go.
-  case reporting
-  /// Precheck and conversation carry-over.
-  case start
+  /// Name, description, playbook and extra instructions.
+  case instructions
+  /// The trigger, then Before Each Run (precheck, conversation carry-over).
+  case schedule
+  /// Projects and signal sources.
+  case scope
+  /// Autonomy and guardrails, runner and model, reporting.
+  case behaviour
   case memory
+
+  /// A segment from before the pages were regrouped opens the page that holds it now.
+  public init?(segment: String) {
+    if let page = AutomationSection(rawValue: segment) {
+      self = page
+      return
+    }
+    switch segment {
+    case "general", "playbook": self = .instructions
+    case "trigger", "start": self = .schedule
+    case "projects", "sources": self = .scope
+    case "autonomy", "model", "reporting": self = .behaviour
+    default: return nil
+    }
+  }
 }

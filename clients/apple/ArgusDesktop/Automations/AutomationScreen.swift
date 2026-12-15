@@ -41,7 +41,7 @@ private struct AutomationDetail: View {
     Group {
       if let automation {
         SourceListSplit {
-          AutomationSourceList(automation: automation, section: section, draft: draft, loaded: saved != nil)
+          AutomationSourceList(automation: automation, section: section, draft: draft, saved: saved)
         } detail: {
           page(automation).id(section)
         }
@@ -50,14 +50,14 @@ private struct AutomationDetail: View {
           icon: "clock.badge.questionmark", title: "Automation not found",
           body: "It may have been deleted on this host."
         ) {
-          Button("Back to Background Automations") { model.navigate(.automations) }
+          Button("Back to Teammates") { model.navigate(.teammates) }
         }
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
     .navigationTitle(automation?.name ?? "Automation")
-    .navigationSubtitle(section?.title ?? "Overview")
+    .navigationSubtitle(automation == nil ? "" : section?.title ?? "Overview")
     .toolbar { if let automation { toolbar(automation) } }
     .confirmationDialog("Delete this automation?", isPresented: $confirmingDelete) {
       Button("Delete Automation", role: .destructive) { delete() }
@@ -82,11 +82,20 @@ private struct AutomationDetail: View {
 
   @ViewBuilder
   private func page(_ automation: RemoteAutomation) -> some View {
-    Form {
-      if let error = store.error {
-        Section { Banner(text: error, tone: .danger) }
-      }
-      if let section {
+    if let section {
+      settings(section)
+    } else {
+      AutomationOverviewPage(automation: automation, detail: saved)
+    }
+  }
+
+  /// On the canvas, never a grouped form.
+  private func settings(_ section: AutomationSection) -> some View {
+    ScrollView {
+      CanvasForm {
+        if let error = store.error {
+          Section { Banner(text: error, tone: .danger) }
+        }
         if saved != nil {
           AutomationSectionPage(automationId: automationId, section: section, draft: $draft) {
             // The secret flag isn't an edit: keep Save dark when only it changed.
@@ -100,11 +109,12 @@ private struct AutomationDetail: View {
         } else {
           Section { ProgressView().frame(maxWidth: .infinity) }
         }
-      } else {
-        AutomationOverviewPage(automation: automation, draft: saved)
       }
+      .frame(maxWidth: AutomationOverviewPage.maxWidth)
+      .padding(.horizontal, 32)
+      .padding(.vertical, 24)
+      .frame(maxWidth: .infinity)
     }
-    .formStyle(.grouped)
     .toggleStyle(.argusSwitch)
   }
 
@@ -136,17 +146,18 @@ private struct AutomationDetail: View {
       }
       .clickable()
       .help("Duplicate, move to a teammate or delete")
-      Button(saving ? "Saving" : saved == draft ? "Saved" : "Save Changes") { save() }
-        .keyboardShortcut("s", modifiers: .command)
-        .disabled(saving || saved == nil || saved == draft || !canSave)
-        .help("Save every page's changes (⌘S)")
+      if let saved, saved != draft {
+        Button(saving ? "Saving" : "Save Changes") { save() }
+          .buttonStyle(.borderedProminent)
+          .keyboardShortcut("s", modifiers: .command)
+          .disabled(saving || !canSave)
+          .help("Save every page's changes (⌘S)")
+      }
     }
   }
 
   private var canSave: Bool {
-    !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-      && !draft.playbook.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-      && draft.hasValidTrigger
+    !AutomationSection.allCases.contains { $0.isInvalid(draft: draft) }
   }
 
   private func save() {

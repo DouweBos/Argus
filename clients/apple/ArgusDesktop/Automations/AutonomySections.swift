@@ -42,15 +42,17 @@ struct GuardrailsSection: View {
         guardrails.maxCostUsdPerRun > 0
           ? "A run crossing this finishes its turn, then stops." : "Off — a run spends what the work costs.",
         \.maxCostUsdPerRun)
-      TextField(
-        text: Binding(
-          get: { guardrails.pathDenylist.joined(separator: ", ") },
-          set: { text in
-            guardrails.pathDenylist = text.split(separator: ",")
-              .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-          }),
-        prompt: Text("infra/**, **/*.lock")
-      ) {
+      LabeledField {
+        TextField(
+          "Path denylist",
+          text: Binding(
+            get: { guardrails.pathDenylist.joined(separator: ", ") },
+            set: { text in
+              guardrails.pathDenylist = text.split(separator: ",")
+                .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            }),
+          prompt: Text("infra/**, **/*.lock"))
+      } label: {
         Text("Path denylist")
         Text("Paths a run may never change.")
       }
@@ -66,14 +68,16 @@ struct GuardrailsSection: View {
   private func number(
     _ label: String, _ caption: String, _ path: WritableKeyPath<RemoteAutomationGuardrails, Double>
   ) -> some View {
-    TextField(
-      value: Binding(get: { guardrails[keyPath: path] }, set: { guardrails[keyPath: path] = max(0, $0) }),
-      format: .number
-    ) {
+    LabeledField {
+      TextField(
+        label, value: Binding(get: { guardrails[keyPath: path] }, set: { guardrails[keyPath: path] = max(0, $0) }),
+        format: .number
+      )
+      .monospacedDigit()
+    } label: {
       Text(label)
       Text(caption)
     }
-    .monospacedDigit()
   }
 }
 

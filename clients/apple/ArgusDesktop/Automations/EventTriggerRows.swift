@@ -45,12 +45,14 @@ struct SignalLabelsRow: View {
   @Binding var labels: [String]
 
   var body: some View {
-    TextField(
-      text: Binding(
-        get: { AutomationTriggerText.labelsText(labels) },
-        set: { labels = AutomationTriggerText.labels($0) }),
-      prompt: Text(AutomationTriggerText.labelsPlaceholder)
-    ) {
+    LabeledField {
+      TextField(
+        "Labels",
+        text: Binding(
+          get: { AutomationTriggerText.labelsText(labels) },
+          set: { labels = AutomationTriggerText.labels($0) }),
+        prompt: Text(AutomationTriggerText.labelsPlaceholder))
+    } label: {
       Text("Labels")
       Text(AutomationTriggerText.labelsCaption)
     }
@@ -66,16 +68,19 @@ struct FireRows: View {
     Picker("Runs", selection: $fire) {
       ForEach(RemoteSignalFire.allCases, id: \.self) { Text($0.label).tag($0) }
     }
-    Stepper(
-      value: Binding(get: { maxRunsPerHour }, set: { maxRunsPerHour = AutomationTriggerText.clampRuns($0) }),
-      in: RemoteAutomationSignal.runsPerHourRange
-    ) {
-      LabeledContent {
+    LabeledContent {
+      HStack(spacing: 6) {
         Text("\(Int(maxRunsPerHour))").monospacedDigit()
-      } label: {
-        Text("Runs per hour")
-        Text(AutomationTriggerText.capCaption)
+        Stepper(
+          "Runs per hour",
+          value: Binding(get: { maxRunsPerHour }, set: { maxRunsPerHour = AutomationTriggerText.clampRuns($0) }),
+          in: RemoteAutomationSignal.runsPerHourRange
+        )
+        .labelsHidden()
       }
+    } label: {
+      Text("Runs per hour")
+      Text(AutomationTriggerText.capCaption)
     }
   }
 }

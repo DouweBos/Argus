@@ -32,8 +32,10 @@ struct RunnerModelRows: View {
     let declared = runner.flatMap { id in runners.first { $0.id == id } }?.models ?? []
     let binding = Binding(get: { model ?? "" }, set: { model = $0.isEmpty ? nil : $0 })
     if declared.isEmpty {
-      TextField("Model", text: binding, prompt: Text("Blank uses the default"))
-        .font(.system(.body, design: .monospaced))
+      LabeledField("Model") {
+        TextField("Model", text: binding, prompt: Text("Blank uses the default"))
+          .font(.system(.body, design: .monospaced))
+      }
     } else {
       Picker("Model", selection: binding) {
         Text("Default").tag("")

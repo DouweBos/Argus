@@ -29,44 +29,45 @@
           fixtures: GalleryFixtures.automations(empty: true), setup: attachModel
         ) { UpcomingScreen() },
         GalleryStory(
-          "automations/detail", size: page, chrome: true, fixtures: fixtures, setup: attachModel
+          "automations/detail", size: CGSize(width: 1100, height: 1300), chrome: true, fixtures: fixtures,
+          setup: attachModel
         ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil) },
         GalleryStory(
-          "automations/general", size: page, chrome: true, fixtures: fixtures, setup: attachModel
-        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .general) },
+          "automations/detail/never-run", size: CGSize(width: 1100, height: 640), chrome: true,
+          fixtures: GalleryFixtures.automations(detailId: GalleryFixtures.neverRunId).merging(GalleryFixtures.teammates()) { a, _ in a },
+          setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.neverRunId, runId: nil) },
         GalleryStory(
-          "automations/trigger", size: page, chrome: true, fixtures: fixtures, setup: attachModel
-        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .trigger) },
+          "automations/detail/not-found", size: CGSize(width: 1000, height: 560), chrome: true, fixtures: fixtures,
+          setup: attachModel
+        ) { AutomationScreen(automationId: "gone", runId: nil) },
+        GalleryStory(
+          "automations/instructions", size: CGSize(width: 1100, height: 1000), chrome: true, fixtures: fixtures,
+          setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .instructions) },
+        GalleryStory(
+          "automations/schedule", size: page, chrome: true, fixtures: fixtures, setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .schedule) },
         // Same ids as the iOS editor's event-trigger stories.
         GalleryStory(
           "automations/editor/signal", size: CGSize(width: 1100, height: 1100), chrome: true,
           fixtures: GalleryFixtures.automations(detailId: GalleryFixtures.redCiId).merging(GalleryFixtures.teammates()) { a, _ in a }, setup: attachModel
-        ) { AutomationScreen(automationId: GalleryFixtures.redCiId, runId: nil, section: .trigger) },
+        ) { AutomationScreen(automationId: GalleryFixtures.redCiId, runId: nil, section: .schedule) },
         GalleryStory(
           "automations/editor/webhook", size: page, chrome: true,
           fixtures: GalleryFixtures.automations(detailId: GalleryFixtures.deployHookId).merging(GalleryFixtures.teammates()) { a, _ in a }, setup: attachModel
-        ) { AutomationScreen(automationId: GalleryFixtures.deployHookId, runId: nil, section: .trigger) },
+        ) { AutomationScreen(automationId: GalleryFixtures.deployHookId, runId: nil, section: .schedule) },
         GalleryStory(
-          "automations/playbook", size: page, chrome: true, fixtures: fixtures, setup: attachModel
-        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .playbook) },
-        GalleryStory(
-          "automations/projects", size: page, chrome: true, fixtures: fixtures, setup: attachModel
-        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .projects) },
+          "automations/scope", size: CGSize(width: 1100, height: 1000), chrome: true, fixtures: fixtures,
+          setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .scope) },
         GalleryStory("automations/projects/add", size: CGSize(width: 480, height: 560), fixtures: fixtures) {
           AddProjectsPreview()
         },
         GalleryStory(
-          "automations/sources", size: CGSize(width: 1100, height: 640), chrome: true, fixtures: fixtures,
+          "automations/behaviour", size: CGSize(width: 1100, height: 1500), chrome: true, fixtures: fixtures,
           setup: attachModel
-        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .sources) },
-        GalleryStory(
-          "automations/autonomy", size: CGSize(width: 1100, height: 1100), chrome: true, fixtures: fixtures,
-          setup: attachModel
-        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .autonomy) },
-        GalleryStory(
-          "automations/model", size: CGSize(width: 1100, height: 640), chrome: true, fixtures: fixtures,
-          setup: attachModel
-        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .model) },
+        ) { AutomationScreen(automationId: GalleryFixtures.triageId, runId: nil, section: .behaviour) },
         GalleryStory(
           "automations/memory", size: CGSize(width: 1100, height: 640), chrome: true, fixtures: fixtures,
           setup: attachModel
@@ -101,32 +102,32 @@
           ScopeForm(picked: [])
         },
         GalleryStory("automations/editor/precheck", size: CGSize(width: 720, height: 340), fixtures: fixtures) {
-          Form {
+          CanvasForm {
             RunStartSection(
               draft: .constant(
                 RemoteAutomationDetail(
                   precheckCommand: "git fetch -q && [ \"$(git rev-parse HEAD)\" != \"$(git rev-parse @{u})\" ]",
                   precheckTimeoutSeconds: 30, continueConversation: true)))
           }
-          .formStyle(.grouped)
+          .padding(20)
         },
-        GalleryStory("automations/run-history-row", size: CGSize(width: 720, height: 300), fixtures: fixtures) {
-          Form {
-            Section("Run history") {
-              RunHistoryRow(run: decoded(run("a", status: "running", ago: 1, cost: nil)), title: "Quick run") {}
-              RunHistoryRow(run: decoded(run("b", status: "succeeded", ago: 600, cost: 0.42)), title: "Weekly digest") {}
-              RunHistoryRow(
-                run: decoded(run("c", status: "failed", ago: 3600, cost: 0.08, error: "Usage limit reached")),
-                title: "Triage issues") {}
-              RunHistoryRow(
-                run: decoded(
-                  run(
-                    "d", status: "skipped", ago: 7200, cost: nil,
-                    error: "Skipped — the precheck exited with code 1.\nNo issues opened since the last run.")),
-                title: "Triage issues") {}
-            }
+        GalleryStory("automations/run-history-row", size: CGSize(width: 760, height: 0), fixtures: fixtures) {
+          VStack(alignment: .leading, spacing: 0) {
+            RunHistoryRow(run: decoded(run("a", status: "running", ago: 60, cost: nil))) {}
+            RunHistoryRow(run: decoded(run("b", status: "succeeded", ago: 7200, cost: 0.42, preview: "3 proposals"))) {}
+            RunHistoryRow(
+              run: decoded(
+                run("c", status: "succeeded", ago: 10800, cost: 0.31, label: "CI failed", item: "houwert/argus#412",
+                    preview: "Fixed the flaky snapshot test"))) {}
+            RunHistoryRow(
+              run: decoded(run("d", status: "failed", ago: 86400, cost: 0.08, error: "Usage limit reached"))) {}
+            RunHistoryRow(
+              run: decoded(
+                run(
+                  "e", status: "skipped", ago: 172800, cost: nil,
+                  error: "Skipped — the precheck exited with code 1.\nNo issues opened since the last run."))) {}
           }
-          .formStyle(.grouped)
+          .padding(16)
         },
         GalleryStory("inbox", size: CGSize(width: 1000, height: 1500), chrome: true, fixtures: fixtures, setup: attachModel) {
           InboxScreen(filter: .all)
@@ -212,16 +213,19 @@
     }
 
     private static func run(
-      _ id: String, status: String, ago: Double, cost: Double?, error: String? = nil
+      _ id: String, status: String, ago: Double, cost: Double?, error: String? = nil, label: String = "Scheduled",
+      item: String? = nil, preview: String? = nil
     ) -> [String: Any] {
       var run: [String: Any] = [
         "id": id, "automation_id": "quick", "automation_name": "Quick run", "is_quick": true,
-        "status": status, "trigger_reason": "manual",
+        "status": status, "trigger_reason": "schedule", "trigger_label": label,
         "started_at": (Date().timeIntervalSince1970 - ago) * 1000, "unread_report": false,
       ]
       if let cost { run["cost_usd"] = cost }
       if let error { run["error"] = error }
-      if status != "running" { run["finished_at"] = Date().timeIntervalSince1970 * 1000 }
+      if let item { run["trigger_item"] = item }
+      if let preview { run["report_preview"] = preview }
+      if status != "running" { run["finished_at"] = (Date().timeIntervalSince1970 - ago + 194) * 1000 }
       return run
     }
 
@@ -249,10 +253,10 @@
     @State var picked: [String]
 
     var body: some View {
-      Form {
+      CanvasForm {
         ProjectScopeSection(selection: $picked)
       }
-      .formStyle(.grouped)
+      .padding(20)
       .toggleStyle(.argusSwitch)
     }
   }
