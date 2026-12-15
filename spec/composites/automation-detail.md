@@ -88,14 +88,14 @@ Status: confirmed by @douwe in conversation
 
 Status: confirmed by @douwe in conversation
 
-| Platform      | Status     | Notes                                                                                                                                   |
-| ------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Mac           | Leads      | Show All under the track record opens the Inbox filtered to the automation: the Mac has no dismissed-only list.                         |
-| iPhone        | Leads      | Scheduled shows no next five runs: that list is hover-only.                                                                             |
-| iPad          | Matches    | No split for this screen yet, so it follows the iPhone, on the canvas.                                                                  |
-| Windows/Linux | Unverified | Built to the spec with its own page-list layout, not Android's phone stack; nobody has looked at it running yet.                        |
-| Android       | Unverified | Built to the spec, not yet looked at running. Show All under the track record expands the list in place: no dismissed-proposals screen. |
-| Web           | Drift      | Behaviour has no Reporting group: the web has never had Slack reporting.                                                                |
+| Platform      | Status  | Notes                                                                                                                  |
+| ------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Mac           | Leads   | Show All under the track record opens the Inbox filtered to the automation: the Mac has no dismissed-only list.        |
+| iPhone        | Leads   | Scheduled shows no next five runs: that list is hover-only.                                                            |
+| iPad          | Matches | No split for this screen yet, so it follows the iPhone, on the canvas.                                                 |
+| Windows/Linux | Matches | Its own page-list layout, not Android's phone stack. Seen running in both themes.                                      |
+| Android       | Matches | Seen running in both themes. Show All under the track record expands the list in place: no dismissed-proposals screen. |
+| Web           | Drift   | Behaviour has no Reporting group: the web has never had Slack reporting.                                               |
 
 ## Open questions
 
