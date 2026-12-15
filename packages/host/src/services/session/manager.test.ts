@@ -1,7 +1,7 @@
-import type * as TitleGeneratorModule from "../llm/titleGenerator";
-import type * as MultiplexerModule from "../terminal/multiplexer";
 import type * as GitModule from "./git";
 import type { Session } from "./models";
+import type * as TitleGeneratorModule from "../llm/titleGenerator";
+import type * as MultiplexerModule from "../terminal/multiplexer";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
