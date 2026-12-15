@@ -202,6 +202,7 @@ fun InboxScreen() {
                 cleanup = { scope.launch { proposals.performCleanup(proposal.id) } },
                 previewCleanup = { proposals.previewCleanup(proposal.id) },
                 deletePaths = { proposals.performCleanup(proposal.id, inline = true) },
+                commandCopied = proposals::commandCopied,
                 openRun = origin?.let { link -> { router.push(link.route) } },
                 openDetails = { router.push(Route.Proposal(proposal.id)) },
                 openRunLabel = origin?.label ?: "View run",

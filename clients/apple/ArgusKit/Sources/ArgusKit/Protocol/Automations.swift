@@ -857,11 +857,18 @@ public struct RemoteAutomationRunDetail: Codable, Sendable {
 
 public struct RemoteProposalCta: Codable, Hashable, Sendable {
   public enum Kind: String, Codable, Sendable {
+    case copyCommand = "copy_command"
     case deleteBranch = "delete_branch"
     case deletePaths = "delete_paths"
     case deleteSession = "delete_session"
     case openUrl = "open_url"
     case startSession = "start_session"
+    /// A kind from a newer computer: renders no button instead of failing the whole inbox.
+    case unknown
+
+    public init(from decoder: Decoder) throws {
+      self = Kind(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+    }
   }
 
   public var kind: Kind
@@ -878,11 +885,13 @@ public struct RemoteProposalCta: Codable, Hashable, Sendable {
   public var sessionId: String?
   /// What a `delete_paths` removes, as the run wrote them.
   public var paths: [String]?
+  /// What a `copy_command` puts on the clipboard; Argus never runs it.
+  public var command: String?
 
   public var force: Bool { forceFlag ?? false }
 
   enum CodingKeys: String, CodingKey {
-    case kind, label, url, branch, paths
+    case kind, label, url, branch, paths, command
     case forceFlag = "force"
     case sessionId = "session_id"
   }

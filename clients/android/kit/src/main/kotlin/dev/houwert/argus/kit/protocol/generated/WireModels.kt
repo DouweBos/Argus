@@ -5983,6 +5983,7 @@ data class ProposalCta(
   @SerialName("force") val force: Boolean,
   @SerialName("session_id") @EncodeDefault val sessionId: String? = null,
   @SerialName("paths") @EncodeDefault val paths: List<String>? = null,
+  @SerialName("command") val command: String? = null,
 )
 
 @Serializable
@@ -5991,12 +5992,13 @@ value class ProposalCtaKind(val rawValue: String) {
   override fun toString(): String = rawValue
 
   companion object {
+    val copyCommand = ProposalCtaKind("copy_command")
     val deleteBranch = ProposalCtaKind("delete_branch")
     val deletePaths = ProposalCtaKind("delete_paths")
     val deleteSession = ProposalCtaKind("delete_session")
     val openUrl = ProposalCtaKind("open_url")
     val startSession = ProposalCtaKind("start_session")
-    val entries: List<ProposalCtaKind> = listOf(deleteBranch, deletePaths, deleteSession, openUrl, startSession)
+    val entries: List<ProposalCtaKind> = listOf(copyCommand, deleteBranch, deletePaths, deleteSession, openUrl, startSession)
   }
 }
 
@@ -7436,12 +7438,13 @@ value class RemoteProposalCtaKind(val rawValue: String) {
   override fun toString(): String = rawValue
 
   companion object {
+    val copyCommand = RemoteProposalCtaKind("copy_command")
     val deleteBranch = RemoteProposalCtaKind("delete_branch")
     val deletePaths = RemoteProposalCtaKind("delete_paths")
     val deleteSession = RemoteProposalCtaKind("delete_session")
     val openUrl = RemoteProposalCtaKind("open_url")
     val startSession = RemoteProposalCtaKind("start_session")
-    val entries: List<RemoteProposalCtaKind> = listOf(deleteBranch, deletePaths, deleteSession, openUrl, startSession)
+    val entries: List<RemoteProposalCtaKind> = listOf(copyCommand, deleteBranch, deletePaths, deleteSession, openUrl, startSession)
   }
 }
 
@@ -7454,6 +7457,7 @@ data class RemoteProposalCta(
   @SerialName("force") val force: Boolean,
   @SerialName("session_id") @EncodeDefault val sessionId: String? = null,
   @SerialName("paths") val paths: List<String>? = null,
+  @SerialName("command") val command: String? = null,
 )
 
 @Serializable

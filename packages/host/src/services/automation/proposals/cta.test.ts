@@ -12,6 +12,7 @@ function cta(patch: Partial<ProposalCta>): ProposalCta {
     force: false,
     session_id: null,
     paths: null,
+    command: null,
     ...patch,
   };
 }
@@ -36,6 +37,36 @@ describe("resolveCta", () => {
     ).toEqual(
       cta({ kind: "open_url", label: "Open PR #6478", url: "https://x/6478" }),
     );
+  });
+
+  it("keeps a copy_command's command, trimmed, and drops one with none", () => {
+    const context = {
+      recommended_action: "review",
+      repo_root: null,
+      source_ref: null,
+    } as const;
+    expect(
+      resolveCta(
+        {
+          kind: "copy_command",
+          label: "Copy Command",
+          command: "  pnpm store prune\n",
+        },
+        context,
+      ),
+    ).toEqual(
+      cta({
+        kind: "copy_command",
+        label: "Copy Command",
+        command: "pnpm store prune",
+      }),
+    );
+    expect(
+      resolveCta(
+        { kind: "copy_command", label: "Copy Command", command: " " },
+        context,
+      ),
+    ).toBeNull();
   });
 
   it("falls back to the source url when open_url names none", () => {

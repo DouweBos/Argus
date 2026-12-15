@@ -193,7 +193,8 @@ struct InboxView: View {
             router.push(Route(origin, label: proposal.automationName))
           }
         },
-        openDetails: { router.push(.proposal(id: proposal.id)) }))
+        openDetails: { router.push(.proposal(id: proposal.id)) },
+        copied: { proposals.copiedCommand() }))
   }
 
   /// Go and watch the agent when it came up inside the request; a slower

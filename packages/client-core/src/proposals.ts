@@ -62,6 +62,7 @@ export function decidedNote(
 
 /** The one thing a proposal's primary button does, before anyone wires it. */
 export type ProposalPrimary =
+  | { kind: "copy_command"; label: string; command: string }
   | { kind: "delete_paths"; label: string }
   | { kind: "destroy"; label: string; confirm: string }
   | { kind: "open"; label: string; url: string }
@@ -69,7 +70,7 @@ export type ProposalPrimary =
 
 type Cta = Pick<
   RemoteProposalCta,
-  "branch" | "force" | "kind" | "label" | "url"
+  "branch" | "command" | "force" | "kind" | "label" | "url"
 >;
 
 /**
@@ -104,6 +105,10 @@ export function proposalPrimary(
       return { kind: "delete_paths", label: cta.label };
     case "open_url":
       return cta.url ? { kind: "open", label: cta.label, url: cta.url } : null;
+    case "copy_command":
+      return cta.command
+        ? { kind: "copy_command", label: cta.label, command: cta.command }
+        : null;
   }
 }
 

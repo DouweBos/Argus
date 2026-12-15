@@ -16,10 +16,12 @@ export type ProposalStatus = z.infer<typeof ProposalStatus>;
 
 /**
  * What the proposal's primary button does. `start_session` spins up a
- * worktree, `open_url` sends the user somewhere, and the `delete_` kinds
- * carry out a cleanup — destructive, so always confirmed first.
+ * worktree, `open_url` sends the user somewhere, the `delete_` kinds
+ * carry out a cleanup — destructive, so always confirmed first — and
+ * `copy_command` hands the user a command to run themselves.
  */
 export const ProposalCtaKind = z.enum([
+  "copy_command",
   "delete_branch",
   "delete_paths",
   "delete_session",
@@ -43,6 +45,8 @@ export const ProposalCta = z.object({
   session_id: z.string().nullable(),
   /** Files and folders a `delete_paths` removes, absolute or `~/`-prefixed. */
   paths: z.array(z.string()).nullable(),
+  /** What a `copy_command` copies. Optional so a CTA stored before it parses. */
+  command: z.string().nullable().optional(),
 });
 export type ProposalCta = z.infer<typeof ProposalCta>;
 

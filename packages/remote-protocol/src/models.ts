@@ -1531,6 +1531,7 @@ export type RemoteRunFeedback = z.infer<typeof RemoteRunFeedback>;
 /** The one action a proposal asks for. The `delete_` kinds are destructive. */
 export const RemoteProposalCta = z.object({
   kind: z.enum([
+    "copy_command",
     "delete_branch",
     "delete_paths",
     "delete_session",
@@ -1549,6 +1550,8 @@ export const RemoteProposalCta = z.object({
   session_id: z.string().nullable(),
   /** What a `delete_paths` removes. Optional so an older host's CTAs parse. */
   paths: z.array(z.string()).nullable().optional(),
+  /** What a `copy_command` copies. Optional so an older host's CTAs parse. */
+  command: z.string().nullable().optional(),
 });
 export type RemoteProposalCta = z.infer<typeof RemoteProposalCta>;
 

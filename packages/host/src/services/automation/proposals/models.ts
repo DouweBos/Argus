@@ -33,6 +33,7 @@ export type ProposalStatus =
  * confirmed before it runs.
  */
 export type ProposalCtaKind =
+  | "copy_command"
   | "delete_branch"
   | "delete_paths"
   | "delete_session"
@@ -63,6 +64,8 @@ export interface ProposalCta {
   session_id: string | null;
   /** What a `delete_paths` removes, as the run wrote them (absolute or `~/`). */
   paths: string[] | null;
+  /** What a `copy_command` copies. Absent on CTAs stored before it existed. */
+  command?: string | null;
 }
 
 export type ProposalAction =
@@ -169,4 +172,5 @@ export interface ProposalCtaInput {
   force?: boolean;
   session_id?: string | null;
   paths?: string[] | null;
+  command?: string | null;
 }

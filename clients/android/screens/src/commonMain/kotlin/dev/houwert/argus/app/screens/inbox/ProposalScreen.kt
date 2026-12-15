@@ -128,6 +128,7 @@ fun DecidableProposalCard(
       cleanup = { act { proposals.performCleanup(id) } },
       previewCleanup = { proposals.previewCleanup(id) },
       deletePaths = { proposals.performCleanup(id, inline = true).also { proposals.load(id) } },
+      commandCopied = proposals::commandCopied,
       openRun = if (inRun) null else origin?.let { link -> { router.push(link.route) } },
       openDetails = if (inRun) (onOpen ?: { router.push(Route.Proposal(id)) }) else null,
       openRunLabel = origin?.label ?: "View run",

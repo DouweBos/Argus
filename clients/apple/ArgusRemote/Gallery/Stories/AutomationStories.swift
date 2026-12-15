@@ -61,6 +61,9 @@
         GalleryStory("inbox/proposal", fixtures: fixtures, setup: loadSessions) {
           ProposalView(proposalId: "p-crash")
         },
+        GalleryStory("inbox/proposal-copy-command", fixtures: fixtures, setup: loadSessions) {
+          ProposalView(proposalId: GalleryFixtures.copyCommandProposalId)
+        },
         GalleryStory("inbox/delete-paths") {
           DeletePathsSheet(label: "Delete 35.7 GB", preview: GalleryFixtures.deletePathsPreview, load: {
             GalleryFixtures.deletePathsPreview

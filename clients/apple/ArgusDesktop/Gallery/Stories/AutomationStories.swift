@@ -146,6 +146,10 @@
         GalleryStory("inbox/proposal", size: screen, chrome: true, fixtures: fixtures, setup: attachModel) {
           ProposalScreen(proposalId: "p-crash")
         },
+        GalleryStory(
+          "inbox/proposal-copy-command", size: CGSize(width: 1000, height: 640), chrome: true, fixtures: fixtures,
+          setup: attachModel
+        ) { ProposalScreen(proposalId: GalleryFixtures.copyCommandProposalId) },
         GalleryStory("inbox/delete-paths", size: CGSize(width: 640, height: 460)) {
           DeletePathsSheet(label: "Delete 35.7 GB", preview: GalleryFixtures.deletePathsPreview, load: {
             GalleryFixtures.deletePathsPreview

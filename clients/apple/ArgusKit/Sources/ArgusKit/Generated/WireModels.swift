@@ -16177,6 +16177,7 @@ extension ArgusProtocol {
     public var force: Bool
     public var sessionId: String?
     public var paths: [String]?
+    public var command: String?
 
     enum CodingKeys: String, CodingKey {
       case kind = "kind"
@@ -16186,9 +16187,10 @@ extension ArgusProtocol {
       case force = "force"
       case sessionId = "session_id"
       case paths = "paths"
+      case command = "command"
     }
 
-    public init(kind: ProposalCtaKind, label: String, url: String? = nil, branch: String? = nil, force: Bool, sessionId: String? = nil, paths: [String]? = nil) {
+    public init(kind: ProposalCtaKind, label: String, url: String? = nil, branch: String? = nil, force: Bool, sessionId: String? = nil, paths: [String]? = nil, command: String? = nil) {
       self.kind = kind
       self.label = label
       self.url = url
@@ -16196,6 +16198,7 @@ extension ArgusProtocol {
       self.force = force
       self.sessionId = sessionId
       self.paths = paths
+      self.command = command
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -16207,6 +16210,7 @@ extension ArgusProtocol {
       try c.encode(force, forKey: .force)
       try c.encode(sessionId, forKey: .sessionId)
       try c.encode(paths, forKey: .paths)
+      try c.encodeIfPresent(command, forKey: .command)
     }
   }
 
@@ -16221,6 +16225,7 @@ extension ArgusProtocol {
       try c.encode(rawValue)
     }
 
+    public static let copyCommand = ProposalCtaKind(rawValue: "copy_command")
     public static let deleteBranch = ProposalCtaKind(rawValue: "delete_branch")
     public static let deletePaths = ProposalCtaKind(rawValue: "delete_paths")
     public static let deleteSession = ProposalCtaKind(rawValue: "delete_session")
@@ -20048,6 +20053,7 @@ extension ArgusProtocol {
       try c.encode(rawValue)
     }
 
+    public static let copyCommand = RemoteProposalCtaKind(rawValue: "copy_command")
     public static let deleteBranch = RemoteProposalCtaKind(rawValue: "delete_branch")
     public static let deletePaths = RemoteProposalCtaKind(rawValue: "delete_paths")
     public static let deleteSession = RemoteProposalCtaKind(rawValue: "delete_session")
@@ -20063,6 +20069,7 @@ extension ArgusProtocol {
     public var force: Bool
     public var sessionId: String?
     public var paths: [String]?
+    public var command: String?
 
     enum CodingKeys: String, CodingKey {
       case kind = "kind"
@@ -20072,9 +20079,10 @@ extension ArgusProtocol {
       case force = "force"
       case sessionId = "session_id"
       case paths = "paths"
+      case command = "command"
     }
 
-    public init(kind: RemoteProposalCtaKind, label: String, url: String? = nil, branch: String? = nil, force: Bool, sessionId: String? = nil, paths: [String]? = nil) {
+    public init(kind: RemoteProposalCtaKind, label: String, url: String? = nil, branch: String? = nil, force: Bool, sessionId: String? = nil, paths: [String]? = nil, command: String? = nil) {
       self.kind = kind
       self.label = label
       self.url = url
@@ -20082,6 +20090,7 @@ extension ArgusProtocol {
       self.force = force
       self.sessionId = sessionId
       self.paths = paths
+      self.command = command
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -20093,6 +20102,7 @@ extension ArgusProtocol {
       try c.encode(force, forKey: .force)
       try c.encode(sessionId, forKey: .sessionId)
       try c.encodeIfPresent(paths, forKey: .paths)
+      try c.encodeIfPresent(command, forKey: .command)
     }
   }
 

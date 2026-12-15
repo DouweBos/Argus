@@ -208,6 +208,14 @@ extension GalleryFixtures {
       rationale: "Untouched for 34 days and not referenced by any open session.", confidence: 0.9,
       cta: "delete_paths"),
     Proposal(
+      id: copyCommandProposalId, automation: "branches",
+      title: "Delete the engage-run-5-iphone simulator (6.4 GB): its session is gone",
+      summary:
+        "The simulator was made for a session deleted 12 days ago and hasn't booted since. "
+        + "Argus doesn't delete simulators itself, so run this in a terminal.",
+      rationale: "Its session no longer exists and nothing else references the device.", confidence: 0.88,
+      cta: "copy_command"),
+    Proposal(
       id: "p-started", automation: triageId, title: "Upgrade the terminal renderer to WebGL",
       summary: "Scrolling a long build log drops frames.", rationale: "Measurable win, low risk.",
       status: "auto_started", sessionId: "s-webgl"),
@@ -217,8 +225,16 @@ extension GalleryFixtures {
       status: "superseded", clearedReason: "A later run found the same regression with a profile attached."),
   ]
 
+  /// A pending proposal whose action is a command to copy.
+  public static let copyCommandProposalId = "p-simulator"
+
   private static func ctaJSON(_ p: Proposal) -> [String: Any] {
     switch p.cta {
+    case "copy_command":
+      [
+        "kind": "copy_command", "label": "Copy Command", "force": false,
+        "command": "xcrun simctl delete 0D0D815E-89B6-44B4-BAC5-BCB1747FDD2E",
+      ]
     case "open_url": ["kind": "open_url", "label": "Open in Linear", "url": p.source?.url ?? "", "force": false]
     case "delete_branch":
       ["kind": "delete_branch", "label": "Delete branches", "branch": "feature/old", "force": false]
@@ -515,6 +531,9 @@ extension GalleryFixtures {
       RemoteMethod.automationsMarkRunRead.rawValue: GalleryJSON.encode([:]),
       RemoteMethod.proposalsList.rawValue: GalleryJSON.encode(["proposals": proposals.map(gatewayProposal)]),
       RemoteMethod.proposalsGet.rawValue: GalleryJSON.encode(["proposal": gatewayProposal(proposalRecords[0])]),
+      "\(RemoteMethod.proposalsGet.rawValue)?proposal_id=\(copyCommandProposalId)": GalleryJSON.encode([
+        "proposal": gatewayProposal(proposalRecords.first { $0.id == copyCommandProposalId }!)
+      ]),
       ArgusProtocol.Commands.ProposalsList.name: GalleryJSON.encode(proposals.map(catalogProposal)),
       ArgusProtocol.Commands.AutomationRunsList.name: GalleryJSON.encode(runs.map(catalogRun)),
       ArgusProtocol.Commands.AutomationCalibration.name: GalleryJSON.encode(calibration),

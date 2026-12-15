@@ -4,6 +4,7 @@ import { decidedNote, proposalPrimary, proposalStartState } from "./proposals";
 const CTA = {
   branch: null,
   force: false,
+  command: null,
   label: "Start",
   url: null,
 } as const;
@@ -32,6 +33,22 @@ describe("proposalPrimary", () => {
     expect(primary?.kind === "destroy" && primary.confirm).toContain(
       "git branch -D old",
     );
+  });
+
+  it("copies only with a command", () => {
+    expect(proposalPrimary({ ...CTA, kind: "copy_command" })).toBeNull();
+    expect(
+      proposalPrimary({
+        ...CTA,
+        kind: "copy_command",
+        label: "Copy Command",
+        command: "pnpm store prune",
+      }),
+    ).toEqual({
+      kind: "copy_command",
+      label: "Copy Command",
+      command: "pnpm store prune",
+    });
   });
 
   it("opens only with a url", () => {

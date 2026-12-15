@@ -149,6 +149,21 @@ export const DeletesPaths: Story = {
   },
 };
 
+/** A command only you should run: the card shows it, the button copies it. */
+export const CopiesCommand: Story = {
+  args: {
+    title: "Three unused iOS simulators hold 18.2 GB",
+    summary:
+      "None of them booted in the last 60 days, and no project's device list names them.",
+    rationale: "Deleting a simulator is not something Argus does for you.",
+    confidence: 0.85,
+    command: "xcrun simctl delete unavailable",
+    primary: { kind: "copy", label: "Copy Command", onClick: () => undefined },
+    onOpenSource: undefined,
+    sourceLabel: undefined,
+  },
+};
+
 /** Automations write markdown — code spans, lists and links all render. */
 export const MarkdownBody: Story = {
   args: {

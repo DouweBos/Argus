@@ -193,14 +193,15 @@ internal fun inlineAnnotated(
 
 /**
  * A fenced code block, coloured when the info string names a grammar; plain monospaced text until
- * (or unless) one does. Scrolls sideways rather than wrapping; its corner button copies just the code.
+ * (or unless) one does. Scrolls sideways rather than wrapping; its corner button copies just the code,
+ * left off where the block's owner has a copy button of its own.
  */
 @Composable
-fun CodeBlockView(code: String, modifier: Modifier = Modifier, language: String? = null) {
+fun CodeBlockView(code: String, modifier: Modifier = Modifier, language: String? = null, copyButton: Boolean = true) {
   Box(modifier.fillMaxWidth()) {
     CodeBlockBody(code, language)
     // Sized to the block, so the button's touch target never makes a short block taller.
-    Box(Modifier.matchParentSize(), contentAlignment = Alignment.TopEnd) { CodeCopyButton(code) }
+    if (copyButton) Box(Modifier.matchParentSize(), contentAlignment = Alignment.TopEnd) { CodeCopyButton(code) }
   }
 }
 

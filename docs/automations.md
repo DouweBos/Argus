@@ -447,6 +447,7 @@ these it is:
 | `{ kind: "delete_branch", branch: "…", force: true }` | The run's wording | Deletes that branch, after one more confirm                                    |
 | `{ kind: "delete_session", session_id: "…" }`         | The run's wording | Retires that worktree, after one more confirm                                  |
 | `{ kind: "delete_paths", paths: ["~/…"] }`            | The run's wording | Deletes those files and folders, after a confirm that lists each with its size |
+| `{ kind: "copy_command", command: "…" }`              | The run's wording | Copies the command for you to paste into a terminal; Argus never runs it       |
 | omitted                                               | none              | Only **Mark as done** or **Dismiss**                                           |
 
 The `delete_` kinds are how a run asks for cleanup without ever doing it: a
@@ -456,6 +457,11 @@ exact `git branch -d`/`-D`, or saying that the worktree and anything uncommitted
 in it go — and only then does Argus do it. `delete_session` never takes the
 branch with it; a branch worth deleting is its own proposal with its own
 evidence.
+
+`copy_command` is for a fix only you should carry out, when none of the kinds
+Argus runs fits: deleting a simulator, pruning a package store. The card shows
+the command in a code block and the button copies it. The proposal stays in the
+inbox until you mark it done.
 
 `delete_paths` takes up to 50 absolute or `~/` paths. Pressing it opens a sheet
 that lists every path with its size, measured by Argus right then rather than

@@ -35,6 +35,7 @@ export type TerminalKind = "run" | "setup" | "shell";
 export type ProposalAction =
   | "accept"
   | "cleanup"
+  | "copy_command"
   | "dismiss"
   | "request_revision"
   | "resolve";

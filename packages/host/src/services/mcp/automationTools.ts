@@ -90,6 +90,7 @@ export function registerAutomationTools(
         .object({
           kind: z
             .enum([
+              "copy_command",
               "delete_branch",
               "delete_paths",
               "delete_session",
@@ -97,7 +98,7 @@ export function registerAutomationTools(
               "start_session",
             ])
             .describe(
-              "'start_session' when an agent should go and do the work in a worktree. 'open_url' when the next move is a human's — read a PR, request a review, reply on a ticket. 'delete_branch', 'delete_session' and 'delete_paths' clean something up: the user presses the button, Argus does the deleting, and none of them ever happens on your say-so alone.",
+              "'start_session' when an agent should go and do the work in a worktree. 'open_url' when the next move is a human's — read a PR, request a review, reply on a ticket. 'delete_branch', 'delete_session' and 'delete_paths' clean something up: the user presses the button, Argus does the deleting, and none of them ever happens on your say-so alone. 'copy_command' when the fix is a shell command the user should run themselves and no other kind fits (deleting a simulator, pruning a package store): the button copies it for them to paste into a terminal, and Argus never runs it.",
             ),
           label: z
             .string()
@@ -134,6 +135,12 @@ export function registerAutomationTools(
             .optional()
             .describe(
               "Files and folders a 'delete_paths' removes for good (not to the Trash), absolute or '~/'-prefixed, at most 50. Required for that kind. Argus re-measures them when the button is pressed and refuses the whole action if any path is outside home, is home or a top-level folder of it, contains '..', is or resolves through a symlink to somewhere off-limits, is under ~/.ssh, ~/.claude, ~/Documents, ~/Desktop, ~/Pictures, ~/Library/Keychains, ~/Library/Messages, iCloud Drive, a Photos library or ~/.argus (bar build output inside a worktree slot and ~/.argus/automation-runs), is a .env file or inside a .git folder, is a whole checkout (use 'delete_session'), changed in the last 24 hours, or needs sudo. So name rebuildable output only, and say in the summary how it comes back.",
+            ),
+          command: z
+            .string()
+            .optional()
+            .describe(
+              "The shell command a 'copy_command' copies, exactly as the user should paste it, one line or several. Required for that kind. Show it here rather than in the summary: the card shows it in a code block beside the button. Say in the summary what it frees or fixes and how it comes back.",
             ),
         })
         .optional()

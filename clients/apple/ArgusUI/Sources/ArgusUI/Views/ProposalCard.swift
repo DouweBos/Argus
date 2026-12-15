@@ -10,6 +10,8 @@ public struct ProposalCardContent {
     /// Confirmed in a sheet that lists every path with its size, measured on open.
     case deletePaths(label: String)
     case open(label: String, url: URL)
+    /// Copied, never run; the proposal stays pending until you mark it done.
+    case copyCommand(label: String, command: String)
   }
 
   public var title: String
@@ -42,7 +44,9 @@ public struct ProposalCardContent {
     automationName = proposal.automationName
     createdAt = proposal.createdAt
     cta = proposal.cta.flatMap {
-      Self.cta(kind: $0.kind.rawValue, label: $0.label, url: $0.url, branch: $0.branch, force: $0.force)
+      Self.cta(
+        kind: $0.kind.rawValue, label: $0.label, url: $0.url, branch: $0.branch, force: $0.force,
+        command: $0.command)
     }
     source = proposal.sourceUrl.flatMap(URL.init(string:)).map { (proposal.sourceLabel ?? "Source", $0) }
     revisionRequest = proposal.revisionRequest
@@ -70,7 +74,9 @@ public struct ProposalCardContent {
     self.automationName = automationName
     createdAt = proposal.createdAt
     cta = proposal.cta.flatMap {
-      Self.cta(kind: $0.kind.rawValue, label: $0.label, url: $0.url, branch: $0.branch, force: $0.force)
+      Self.cta(
+        kind: $0.kind.rawValue, label: $0.label, url: $0.url, branch: $0.branch, force: $0.force,
+        command: $0.command)
     }
     source = proposal.sourceRef.flatMap { ref in URL(string: ref.url).map { (ref.externalId, $0) } }
     revisionRequest = proposal.revisionRequest
@@ -85,14 +91,27 @@ public struct ProposalCardContent {
   }
 
   /// Both wire shapes share the raw values.
-  private static func cta(kind: String, label: String, url: String?, branch: String?, force: Bool) -> Cta? {
+  /// A kind this build doesn't know, or one missing what it acts on, has no button.
+  static func cta(
+    kind: String, label: String, url: String?, branch: String?, force: Bool, command: String?
+  ) -> Cta? {
     switch kind {
     case "start_session": .start(label: label)
     case "delete_branch": .cleanup(label: label, deletesSession: false, branch: branch, force: force)
     case "delete_session": .cleanup(label: label, deletesSession: true, branch: branch, force: force)
     case "delete_paths": .deletePaths(label: label)
-    default: url.flatMap(URL.init(string:)).map { .open(label: label, url: $0) }
+    case "open_url": url.flatMap(URL.init(string:)).map { .open(label: label, url: $0) }
+    case "copy_command":
+      command.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+        .map { .copyCommand(label: label, command: $0) }
+    default: nil
     }
+  }
+
+  /// The command a `copy_command` shows and copies.
+  public var command: String? {
+    if case .copyCommand(_, let command) = cta { return command }
+    return nil
   }
 }
 
@@ -109,12 +128,14 @@ public struct ProposalCardActions {
   public var openRun: (() -> Void)?
   /// The proposal's own page; nil when the card already is it.
   public var openDetails: (() -> Void)?
+  /// After a `copy_command` lands on the clipboard, for telemetry; nothing changes on the host.
+  public var copied: (() -> Void)?
 
   public init(
     start: @escaping (String?) -> Void, requestRevision: @escaping (String) -> Void,
     resolve: @escaping (String?) -> Void, dismiss: @escaping (String?) -> Void, cleanup: @escaping () -> Void,
     previewCleanup: (() async throws -> ArgusProtocol.DeletePathsPreview)? = nil,
-    openRun: (() -> Void)? = nil, openDetails: (() -> Void)? = nil
+    openRun: (() -> Void)? = nil, openDetails: (() -> Void)? = nil, copied: (() -> Void)? = nil
   ) {
     self.start = start
     self.requestRevision = requestRevision
@@ -124,6 +145,7 @@ public struct ProposalCardActions {
     self.previewCleanup = previewCleanup
     self.openRun = openRun
     self.openDetails = openDetails
+    self.copied = copied
   }
 }
 
@@ -149,6 +171,7 @@ public struct ProposalCard: View {
   @State private var text = ""
   @State private var confirmingCleanup = false
   @State private var confirmingPaths = false
+  @State private var justCopied = false
   @FocusState private var composing: Bool
 
   public init(
@@ -218,6 +241,9 @@ public struct ProposalCard: View {
       header
       MarkdownView(text: content.summary, baseSize: 14).textSelection(.enabled)
       if !content.rationale.isEmpty { MutedText(content.rationale) }
+      if let command = content.command {
+        CodeBlockView(code: command, copyable: false).textSelection(.enabled)
+      }
       if let revision = content.revisionRequest, !revision.isEmpty {
         Banner(text: revision, tone: .accent, title: "You asked for a revision")
       }
@@ -242,7 +268,20 @@ public struct ProposalCard: View {
       Text(cleanupWarning)
     }
     .argusSheet(isPresented: $confirmingPaths) { pathsSheet }
+    .task(id: justCopied) {
+      guard justCopied else { return }
+      try? await Task.sleep(for: .seconds(2))
+      justCopied = false
+    }
   }
+
+  private func copy(_ command: String) {
+    Clipboard.copy(command)
+    justCopied = true
+    actions.copied?()
+  }
+
+  private func copyLabel(_ label: String) -> String { justCopied ? "Copied" : label }
 
   @ViewBuilder private var pathsSheet: some View {
     if case .deletePaths(let label) = content.cta, let load = actions.previewCleanup {
@@ -322,6 +361,8 @@ public struct ProposalCard: View {
         Button(label) { confirmingPaths = true }.disabled(actions.previewCleanup == nil)
       case .open(let label, let url):
         Button(label) { openURL(url) }.buttonStyle(.borderedProminent)
+      case .copyCommand(let label, let command):
+        Button(copyLabel(label)) { copy(command) }.buttonStyle(.borderedProminent)
       case nil:
         EmptyView()
       }
@@ -355,6 +396,8 @@ public struct ProposalCard: View {
           .disabled(actions.previewCleanup == nil)
       case .open(let label, let url):
         Btn(label: label, tone: .secondary, small: true) { openURL(url) }
+      case .copyCommand(let label, let command):
+        Btn(label: copyLabel(label), small: true, icon: justCopied ? Icon.check : Icon.copy) { copy(command) }
       case nil:
         EmptyView()
       }

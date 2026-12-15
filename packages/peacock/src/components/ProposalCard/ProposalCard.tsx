@@ -1,14 +1,16 @@
 import type { KeyboardEvent, ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowUpRightIcon,
   CheckIcon,
+  CopyIcon,
   HistoryIcon,
   PlayIcon,
   TrashIcon,
 } from "../../icons/Icons";
 import { Banner } from "../Banner/Banner";
 import { Button } from "../Button/Button";
+import { CodeBlock } from "../CodeBlock/CodeBlock";
 import { ConfidenceMeter } from "../ConfidenceMeter/ConfidenceMeter";
 import { Input } from "../Input/Input";
 import { Markdown } from "../Markdown/Markdown";
@@ -18,9 +20,10 @@ import styles from "./ProposalCard.module.css";
 export interface ProposalCardAction {
   /**
    * `start` spins up work, `open` sends the user somewhere, `destroy` deletes
-   * something — and so asks once more before it runs.
+   * something — and so asks once more before it runs. `copy` puts `command`
+   * on the clipboard for you to run; its label reads "Copied" for two seconds.
    */
-  kind: "destroy" | "open" | "start";
+  kind: "copy" | "destroy" | "open" | "start";
   label: string;
   onClick: () => void;
   /** What the confirm step says it is about to do. Required for `destroy`. */
@@ -32,6 +35,8 @@ export interface ProposalCardAction {
 export interface ProposalCardProps {
   /** Disables every action while one is in flight. */
   busy?: boolean;
+  /** A command for you to run yourself, shown monospaced above the actions. */
+  command?: string;
   /** 0..1, self-reported by the run that emitted the proposal. */
   confidence: number;
   /**
@@ -90,9 +95,15 @@ export interface ProposalCardProps {
   title: string;
 }
 
+/** How long a copy button reads "Copied". */
+const COPIED_MS = 2000;
+
 function PrimaryIcon({ kind }: { kind: ProposalCardAction["kind"] }) {
   if (kind === "start") {
     return <PlayIcon size={11} />;
+  }
+  if (kind === "copy") {
+    return <CopyIcon size={11} />;
   }
 
   return kind === "destroy" ? (
@@ -111,6 +122,7 @@ function PrimaryIcon({ kind }: { kind: ProposalCardAction["kind"] }) {
  */
 export function ProposalCard({
   busy,
+  command,
   confidence,
   decided,
   error,
@@ -145,6 +157,28 @@ export function ProposalCard({
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
   const [done, setDone] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+    const timer = setTimeout(() => setCopied(false), COPIED_MS);
+
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const pressPrimary = (action: ProposalCardAction) => {
+    if (action.kind === "destroy" && !action.confirmsItself) {
+      setConfirming(true);
+
+      return;
+    }
+    action.onClick();
+    if (action.kind === "copy") {
+      setCopied(true);
+    }
+  };
 
   const confirmDismiss = () => {
     setDismissing(false);
@@ -199,6 +233,7 @@ export function ProposalCard({
 
       {render(summary, styles.summary)}
       {rationale && render(rationale, styles.rationale)}
+      {command && <CodeBlock code={command} copyable={false} language="sh" />}
 
       {meta != null && <div className={styles.meta}>{meta}</div>}
 
@@ -388,16 +423,18 @@ export function ProposalCard({
           {primary && (
             <Button
               disabled={busy}
-              leading={<PrimaryIcon kind={primary.kind} />}
-              onClick={() =>
-                primary.kind === "destroy" && !primary.confirmsItself
-                  ? setConfirming(true)
-                  : primary.onClick()
+              leading={
+                copied ? (
+                  <CheckIcon size={11} />
+                ) : (
+                  <PrimaryIcon kind={primary.kind} />
+                )
               }
+              onClick={() => pressPrimary(primary)}
               size="sm"
               variant={primary.kind === "destroy" ? "danger" : "primary"}
             >
-              {primary.label}
+              {copied ? "Copied" : primary.label}
             </Button>
           )}
           {onResolve && (

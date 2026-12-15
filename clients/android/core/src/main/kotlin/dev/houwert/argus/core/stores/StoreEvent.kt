@@ -25,6 +25,7 @@ sealed interface StoreEvent {
 
   enum class ProposalAction(val wire: String) {
     Accept("accept"), Dismiss("dismiss"), Resolve("resolve"), Cleanup("cleanup"), RequestRevision("request_revision"),
+    CopyCommand("copy_command"),
   }
 
   enum class PullRequestAction(val wire: String) { Open("open"), Merge("merge"), Comment("comment"), Fill("fill"), View("view"), Close("close") }

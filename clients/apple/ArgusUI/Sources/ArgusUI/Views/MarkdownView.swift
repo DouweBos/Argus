@@ -162,11 +162,14 @@ public struct CodeBlockView: View {
   @Environment(\.theme) private var theme
   let language: String?
   let code: String
+  /// Off where the code's own owner already offers the copy.
+  var copyable: Bool
   @State private var highlighted: AttributedString?
 
-  public init(language: String? = nil, code: String) {
+  public init(language: String? = nil, code: String, copyable: Bool = true) {
     self.language = language
     self.code = code
+    self.copyable = copyable
   }
 
   public var body: some View {
@@ -189,7 +192,9 @@ public struct CodeBlockView: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(theme.bgTertiary)
     .clipShape(RoundedRectangle(cornerRadius: theme.radiusSmall))
-    .overlay(alignment: .topTrailing) { CodeCopyButton(code: code) }
+    .overlay(alignment: .topTrailing) {
+      if copyable { CodeCopyButton(code: code) }
+    }
     .task(id: HighlightKey(code: code, language: language, scheme: theme.scheme)) {
       highlighted = await CodeBlockHighlighting.highlight(code, languageHint: language, theme: theme)
     }
