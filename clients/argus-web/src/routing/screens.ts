@@ -11,6 +11,7 @@
  */
 
 import {
+  type AutomationSection,
   designPathname,
   type DesignTab,
   type IssueScope,
@@ -88,7 +89,8 @@ export type Screen =
   | { name: "inbox" }
   | { name: "proposal"; proposalId: string }
   | { name: "automations" }
-  | { name: "automation"; automationId: string }
+  /** Its Overview, or one settings page when `section` is set. */
+  | { name: "automation"; automationId: string; section?: AutomationSection }
   | { name: "automationRun"; automationId: string; runId: string }
   | { name: "quickRun" }
   | { name: "quickRunDetail"; runId: string }
@@ -312,6 +314,14 @@ export function screenFromPath(path: string): Screen {
         };
       }
 
+      if (route.automationId && route.automationSection) {
+        return {
+          name: "automation",
+          automationId: route.automationId,
+          section: route.automationSection,
+        };
+      }
+
       return route.automationId
         ? { name: "automation", automationId: route.automationId }
         : { name: "automations" };
@@ -497,7 +507,9 @@ export function pathForScreen(screen: Screen): string {
     case "automations":
       return "/automations";
     case "automation":
-      return `/automations/${encodeURIComponent(screen.automationId)}`;
+      return screen.section
+        ? `/automations/${encodeURIComponent(screen.automationId)}/${screen.section}`
+        : `/automations/${encodeURIComponent(screen.automationId)}`;
     case "automationRun":
       return `/automations/${encodeURIComponent(screen.automationId)}/runs/${encodeURIComponent(screen.runId)}`;
     case "quickRun":
@@ -598,7 +610,9 @@ export function screenPattern(screen: Screen): string {
     case "automations":
       return "/automations";
     case "automation":
-      return "/automations/:automationId";
+      return screen.section
+        ? "/automations/:automationId/:section"
+        : "/automations/:automationId";
     case "automationRun":
       return "/automations/:automationId/runs/:runId";
     case "quickRun":

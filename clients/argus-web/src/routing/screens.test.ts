@@ -48,6 +48,15 @@ describe("screenFromPath", () => {
     ["/automations", { name: "automations" }],
     ["/automations/a1", { name: "automation", automationId: "a1" }],
     [
+      "/automations/a1/schedule",
+      { name: "automation", automationId: "a1", section: "schedule" },
+    ],
+    // An old section link opens the page that now holds it.
+    [
+      "/automations/a1/model",
+      { name: "automation", automationId: "a1", section: "behaviour" },
+    ],
+    [
       "/automations/a1/runs/r1",
       { name: "automationRun", automationId: "a1", runId: "r1" },
     ],
@@ -179,6 +188,7 @@ describe("pathForScreen", () => {
     "/inbox/proposals/p1",
     "/automations",
     "/automations/a1",
+    "/automations/a1/memory",
     "/automations/a1/runs/r1",
     "/automations/quick",
     "/automations/quick/runs/r1",

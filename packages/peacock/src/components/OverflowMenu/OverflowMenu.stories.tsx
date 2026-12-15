@@ -32,3 +32,23 @@ export const AccountSubmenu: Story = {
     ],
   },
 };
+
+/** In a toolbar at the top of a page, the menu opens downward. */
+export const Below: Story = {
+  args: {
+    title: "More",
+    placement: "below",
+    items: [
+      { label: "Duplicate", onClick: noop },
+      {
+        label: "Move to teammate",
+        children: [
+          { label: "New teammate", onClick: noop },
+          { label: "Robin", onClick: noop },
+        ],
+      },
+      { separator: true },
+      { label: "Delete", danger: true, onClick: noop },
+    ],
+  },
+};

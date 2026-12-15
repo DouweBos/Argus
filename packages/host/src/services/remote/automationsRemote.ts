@@ -37,7 +37,6 @@ import { lastKnownModels } from "../agent/startOptions";
 import { draftAutomation } from "../automation/authoring";
 import { submitRunFeedback } from "../automation/feedback";
 import { normalizeGuardrails } from "../automation/guardrails";
-import { runTriggerLabel } from "../automation/triggerLabel";
 import {
   createAutomation,
   deleteAutomation,
@@ -60,6 +59,7 @@ import {
 } from "../automation/scratch";
 import { DEFAULT_RUNS_PER_HOUR } from "../automation/signalTrigger";
 import { slackTrigger } from "../automation/slackTrigger";
+import { runTriggerLabel } from "../automation/triggerLabel";
 import {
   hasWebhookSecret,
   rotateWebhookSecret,
