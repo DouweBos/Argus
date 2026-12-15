@@ -8,6 +8,7 @@ import type { SessionDeletion, SessionLinks } from "./blocks";
 import type { ProposalView } from "./proposalBlocks";
 import type { SlackConfig, SlackIdentity } from "./store";
 import type { SlackThread, SlackThreadStore } from "./threads";
+import type { FollowCandidate, FollowTarget } from "../teammate/followRouting";
 import type { ImageAttachment } from "@argus/remote-protocol";
 
 export type MessageKind = "dm" | "mention" | "thread_reply";
@@ -48,6 +49,11 @@ export interface SlackTelemetry {
   statusFallback: (reason: StatusFallbackReason) => void;
   /** Someone took Argus out of a thread, or brought it back with a mention. */
   threadMembership: (action: "left" | "rejoined") => void;
+  /** The front desk routed a follow request, or its asker picked a teammate for it. */
+  followRouted: (props: {
+    outcome: "named" | "no_teammate" | "picked" | "picker" | "related";
+    from_owner: boolean;
+  }) => void;
 }
 
 /** Proposals a teammate raised in a Slack thread, as the card needs them. */
@@ -122,6 +128,14 @@ export interface SlackBotDeps {
   untaggedTeammate?: (
     preferredId: string | null,
   ) => { id: string; name: string } | null;
+  /**
+   * Teammates with a signal duty that could take a follow request for
+   * `target`, related ones first. `context`: the request and its thread.
+   */
+  followCandidates?: (
+    target: FollowTarget,
+    context: string,
+  ) => Promise<FollowCandidate[]>;
   /** Every teammate, to suggest one for a mistyped handle. */
   teammateDirectory?: () => { handle: string; name: string }[];
   proposals?: SlackProposalDeps;

@@ -99,6 +99,8 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
     images: number;
     authorUrl?: string | null;
   }[] = [];
+  /** Who each message went to, and whether it carried the owner's authority. */
+  const sentTo: { teammate: string | null; fromOwner: boolean }[] = [];
   const pending = new Map<
     string,
     { toolName: string; toolInput: Record<string, unknown> }
@@ -190,13 +192,19 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
         agentReady: Promise.resolve(`a${nextSession}`),
       };
     }),
-    continueSession: spy(async (thread, text, images, author, authorUrl) => {
-      continued.push({ text, author, images: images.length, authorUrl });
+    continueSession: spy(
+      async (thread, text, images, author, authorUrl, fromOwner) => {
+        continued.push({ text, author, images: images.length, authorUrl });
+        sentTo.push({
+          teammate: thread.teammate?.teammateId ?? null,
+          fromOwner: fromOwner === true,
+        });
 
-      return thread.agentId
-        ? { agentId: thread.agentId }
-        : { agentId: "a-resumed" };
-    }),
+        return thread.agentId
+          ? { agentId: thread.agentId }
+          : { agentId: "a-resumed" };
+      },
+    ),
     pendingPrompt: (agentId, toolUseId) =>
       pending.get(`${agentId}:${toolUseId}`) ?? null,
     respondToPermission: spy((agentId: string, toolUseId: string) => {
@@ -217,6 +225,7 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
       sessionDeleted: spy<SlackBotDeps["telemetry"]["sessionDeleted"]>(),
       statusFallback: spy<SlackBotDeps["telemetry"]["statusFallback"]>(),
       threadMembership: spy<SlackBotDeps["telemetry"]["threadMembership"]>(),
+      followRouted: spy<SlackBotDeps["telemetry"]["followRouted"]>(),
     },
     onChannelMessage: spy<NonNullable<SlackBotDeps["onChannelMessage"]>>(),
     setWarning: (warning) => {
@@ -272,6 +281,7 @@ export function fakeSlack(spy: Spy, overrides: Partial<SlackConfig> = {}) {
     },
     started,
     continued,
+    sentTo,
     pending,
     threads,
     config: () => config,

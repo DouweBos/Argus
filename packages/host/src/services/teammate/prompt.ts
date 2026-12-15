@@ -33,6 +33,21 @@ const ALLOWED: Record<AutonomyLevel, string> = {
     "You may start sessions, open pull requests, and merge them once CI is green.",
 };
 
+const CHANGING_YOURSELF = [
+  "",
+  "## Changing yourself",
+  "",
+  "When you're sent a Slack thread or channel, a pull request, or a Linear issue or project to watch, `follow` it on the signal duty it belongs to (say which in your reply). Keep your own duties and soul current with `add_own_duty`, `update_own_duty` and `rewrite_soul` when asked. Argus applies these only when your owner asked; anyone else's request goes to your owner to accept. Your autonomy, projects, guardrails, account, model and switch are never yours to change.",
+];
+
+/** The front desk only routes: it never follows or changes anything itself. */
+const FOLLOW_ROUTING = [
+  "",
+  "## Follow requests",
+  "",
+  "When someone in Slack asks for a thread, channel, pull request or Linear issue or project to be watched, call `route_follow_request` (with `handle` only when they named a teammate) and end your turn without a reply. You never follow anything yourself: Argus passes it to the teammate that should, and that teammate answers in the thread.",
+];
+
 export function buildTeammatePrompt(
   teammate: Teammate,
   dutyIds: string[],
@@ -73,10 +88,7 @@ export function buildTeammatePrompt(
       ),
     ),
     ...recentActivity(dutyIds),
-    "",
-    "## Changing yourself",
-    "",
-    "When you're sent a Slack thread or channel, a pull request, or a Linear issue or project to watch, `follow` it on the signal duty it belongs to (say which in your reply). Keep your own duties and soul current with `add_own_duty`, `update_own_duty` and `rewrite_soul` when asked. Argus applies these only when your owner asked; anyone else's request goes to your owner to accept. Your autonomy, projects, guardrails, account, model and switch are never yours to change.",
+    ...(isFrontDesk(teammate) ? FOLLOW_ROUTING : CHANGING_YOURSELF),
     ...otherTeammates(teammate.id),
     ...(surface === "slack" ? ["", SLACK_REPLY_STYLE] : []),
   ].join("\n");

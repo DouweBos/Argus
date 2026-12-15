@@ -4,6 +4,7 @@
  * Mac's Settings edits. Tokens are never logged or sent to a client.
  */
 
+import type { FollowRouteOutcome } from "./followHandoff";
 import type { AutomationRun } from "../automation/models";
 import type {
   SlackChannel,
@@ -191,6 +192,23 @@ function ensureFrontDeskFor(teamId: string): void {
   } catch (e) {
     warn(`[slack] couldn't create the front desk teammate: ${sentence(e)}`);
   }
+}
+
+/**
+ * The front desk's follow request, from its conversation bound to a Slack
+ * thread: handed to a teammate, or a pick shown to the asker.
+ */
+export async function routeFollowRequest(
+  teammateThreadId: string,
+  opts: { handle: string | null; deskAgentId: string | null },
+): Promise<FollowRouteOutcome> {
+  for (const [teamId, w] of workspaces) {
+    const thread = slackThreads(teamId).byTeammateThread(teammateThreadId);
+    if (thread) {
+      return w.bot.followHandoff.route(thread, opts);
+    }
+  }
+  throw "This conversation isn't a Slack thread, so there's nothing to route. Ask in Slack.";
 }
 
 /** A connected workspace's bot, for editing what a teammate posted. */

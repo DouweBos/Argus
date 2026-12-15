@@ -20,6 +20,7 @@ import {
   supersedeProposals,
 } from "../automation/proposals/manager";
 import { automationForAgent } from "../automation/sessionOwner";
+import { isFrontDeskId } from "../teammate/frontDeskId";
 import {
   proposalContextForAgent,
   isAutomationHostAgent,
@@ -31,6 +32,7 @@ import { registerAutomationMemoryTools } from "./automationMemoryTools";
 import { registerAutomationPrReviewTools } from "./automationPrReviewTools";
 import { registerAutomationPrTool } from "./automationPrTool";
 import { registerAutomationReportTool } from "./automationReportTool";
+import { registerFrontDeskTools } from "./frontDeskTools";
 import { registerTeammateSelfTools } from "./teammateSelfTools";
 import { registerTeammateTools } from "./teammateTools";
 
@@ -55,8 +57,14 @@ export function registerAutomationTools(
   registerAutomationInboxTools(server, callerAgentId);
   registerAutomationMemoryTools(server, callerAgentId);
   registerTeammateTools(server, callerAgentId);
-  if (teammateThreadForAgent(callerAgentId)) {
-    registerTeammateSelfTools(server, callerAgentId);
+  const thread = teammateThreadForAgent(callerAgentId);
+  if (thread) {
+    // The front desk only routes: it gets the hand-off, never the tools that change a teammate.
+    if (isFrontDeskId(thread.teammateId)) {
+      registerFrontDeskTools(server, callerAgentId);
+    } else {
+      registerTeammateSelfTools(server, callerAgentId);
+    }
   }
   registerAutomationGithubTools(server, callerAgentId);
 

@@ -31,6 +31,7 @@ import {
 } from "./blocks";
 import { ThreadBridge } from "./bridge";
 import { parseEnvelope, type SlackAction, type SlackMessage } from "./events";
+import { FollowHandoff } from "./followHandoff";
 import { isProposalAction, ProposalCards } from "./proposalCards";
 import {
   closestTeammate,
@@ -57,6 +58,7 @@ interface Where {
 export class SlackBot {
   readonly bridge: ThreadBridge;
   readonly cards: ProposalCards;
+  readonly followHandoff: FollowHandoff;
   private readonly buttons: ThreadButtons;
   private seen = new Set<string>();
   private refused = new Set<string>();
@@ -65,6 +67,7 @@ export class SlackBot {
   constructor(private readonly deps: SlackBotDeps) {
     this.bridge = new ThreadBridge(deps);
     this.buttons = new ThreadButtons(deps, this.bridge);
+    this.followHandoff = new FollowHandoff(deps, this.bridge);
     this.cards = new ProposalCards(deps, (thread, text) =>
       this.tellTeammate(thread, text),
     );
@@ -587,6 +590,14 @@ export class SlackBot {
     }
     const next = this.deps.threads.put(thread.channel, thread.threadTs, {
       agentId: sent.agentId,
+      // The message alone, without the thread context or hints that went with it.
+      lastAsk: {
+        user: message.user,
+        ts: message.ts,
+        text: slackTextToPlain(
+          stripBotMention(message.text, this.deps.identity()?.botUserId ?? ""),
+        ),
+      },
     });
     await this.bridge.beginTurn(next, message.ts);
 
@@ -605,6 +616,11 @@ export class SlackBot {
     }
     if (isProposalAction(action.actionId)) {
       await this.cards.handleAction(action, where);
+
+      return;
+    }
+    if (this.followHandoff.isAction(action.actionId)) {
+      await this.followHandoff.picked(action, where);
 
       return;
     }

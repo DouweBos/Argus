@@ -15,3 +15,7 @@ export function frontDesk(): Teammate | null {
 export function isFrontDesk(teammate: Pick<Teammate, "template_id">): boolean {
   return teammate.template_id === FRONT_DESK_TEMPLATE_ID;
 }
+
+export function isFrontDeskId(teammateId: string): boolean {
+  return frontDesk()?.id === teammateId;
+}

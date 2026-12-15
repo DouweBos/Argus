@@ -287,3 +287,26 @@ export async function resolveFollowLink(
       return { follow: await resolveLinearProject(link), derived: [] };
   }
 }
+
+/**
+ * A pull request's linked Linear issues and their projects, without deriving
+ * feature terms: what the front desk matches teammates' follows against.
+ */
+export async function pullRequestLinks(
+  ref: SignalFollowRef,
+): Promise<{ issues: string[]; projects: string[] }> {
+  const facts = await pullRequestFacts(ref.repo ?? "", ref.number ?? 0);
+  const issues = facts ? linkedLinearKeys(facts) : [];
+  const trees = await Promise.all(
+    issues.map((key) =>
+      resolveLinearIssue(key, `https://linear.app/issue/${key}`),
+    ),
+  );
+
+  return {
+    issues,
+    projects: trees.flatMap((t) =>
+      t.derived.flatMap((d) => (d.ref.project_id ? [d.ref.project_id] : [])),
+    ),
+  };
+}

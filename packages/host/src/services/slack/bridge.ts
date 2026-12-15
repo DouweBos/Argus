@@ -58,6 +58,8 @@ interface Turn {
 
 export class ThreadBridge {
   private turns = new Map<string, Turn>();
+  /** Agents whose current turn says nothing in Slack: the front desk after routing a request. */
+  private muted = new Set<string>();
   private readonly reactions: StatusReactions;
   private readonly status: ThreadStatus;
   private readonly prompts: PermissionPosts;
@@ -138,6 +140,9 @@ export class ThreadBridge {
    * message that asked (`askTs`), else a status message at the bottom.
    */
   async beginTurn(thread: SlackThread, askTs: string): Promise<void> {
+    if (thread.agentId) {
+      this.muted.delete(thread.agentId);
+    }
     const mode = await this.showStarting(thread, askTs);
     if (thread.agentId) {
       const turn = this.turnFor(thread.agentId);
@@ -431,6 +436,11 @@ export class ThreadBridge {
     const result = turn.result!;
     turn.result = null;
     turn.activity = result.failed ? "failed" : "done";
+    if (this.muted.delete(agentId)) {
+      await this.settle(thread, agentId, turn);
+
+      return;
+    }
     if (result.failed) {
       await this.postFailure(
         thread,
@@ -578,6 +588,23 @@ export class ThreadBridge {
     await this.showStatus(agentId);
     turn.stopRefresh?.();
     this.turns.delete(agentId);
+  }
+
+  /**
+   * The agent's turn ends without a word in the thread, and its status stops
+   * now: someone else answers there.
+   */
+  silence(agentId: string): void {
+    this.muted.add(agentId);
+    const turn = this.turns.get(agentId);
+    if (turn?.timer) {
+      clearTimeout(turn.timer);
+      turn.timer = null;
+    }
+    turn?.stopRefresh?.();
+    if (turn) {
+      turn.stopRefresh = null;
+    }
   }
 
   dispose(): void {

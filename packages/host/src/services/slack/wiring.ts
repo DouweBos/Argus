@@ -6,6 +6,7 @@
 import type { SlackApi } from "./api";
 import type { SlackBotDeps } from "./deps";
 import type { SlackThread, SlackThreadStore } from "./threads";
+import type { FollowCandidate, FollowTarget } from "../teammate/followRouting";
 import { limitResetAt } from "@argus/claude-accounts";
 import type { ImageAttachment } from "@argus/remote-protocol";
 import { emitHostEvent } from "@argus/host/bus";
@@ -14,7 +15,7 @@ import { getPublicUrl, isRemoteActive } from "../remote/remoteService";
 import { startAgentWhenReady } from "../remote/startWhenReady";
 import { createSession } from "../session/manager";
 import { waitForSessionReady } from "../session/waitForReady";
-import { ensureFrontDesk } from "../teammate/frontDesk";
+import { ensureFrontDesk, isFrontDesk } from "../teammate/frontDesk";
 import { findTeammate, teammateCache } from "../teammate/registry";
 import { teammatesActive } from "../teammate/settings";
 import { capture } from "../telemetry/telemetry";
@@ -150,6 +151,36 @@ function untaggedTeammate(
   return { id: teammate.id, name: teammate.name };
 }
 
+/** Teammates that could follow `target`; a PR brings its linked Linear issues and projects. */
+async function followCandidatesFor(
+  target: FollowTarget,
+  context: string,
+): Promise<FollowCandidate[]> {
+  if (!teammatesActive()) {
+    return [];
+  }
+  // Lazy: the follow sources reach back into Slack.
+  const [{ pullRequestLinks }, { followCandidates, NO_LINKS }, { dutiesOf }] =
+    await Promise.all([
+      import("../signals/follows/resolve"),
+      import("../teammate/followRouting"),
+      import("../teammate/manager"),
+    ]);
+  const links =
+    target.kind === "pull_request"
+      ? await pullRequestLinks(target.ref).catch(() => NO_LINKS)
+      : NO_LINKS;
+
+  return followCandidates(
+    teammateCache()
+      .filter((t) => !isFrontDesk(t))
+      .map((teammate) => ({ teammate, duties: dutiesOf(teammate.id) })),
+    target,
+    links,
+    context,
+  );
+}
+
 async function startTeammate(teammateId: string) {
   const { openThread } = await import("../teammate/threads");
   const opened = await openThread(teammateId, {
@@ -200,6 +231,7 @@ export function hostDeps(
     continueSession,
     teammateByHandle,
     untaggedTeammate,
+    followCandidates: followCandidatesFor,
     teammateDirectory: () =>
       teammatesActive()
         ? teammateCache().map((t) => ({ handle: t.handle, name: t.name }))
@@ -256,6 +288,7 @@ export function hostDeps(
       statusFallback: (reason) => capture("slack_status_fallback", { reason }),
       threadMembership: (action) =>
         capture("slack_thread_membership", { action }),
+      followRouted: (props) => capture("slack_follow_routed", props),
     },
     onChannelMessage,
     setWarning: (warning) => {

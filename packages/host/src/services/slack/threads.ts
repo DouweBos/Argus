@@ -31,6 +31,13 @@ export interface WatchedSession {
   repoRoot: string;
 }
 
+/** A Slack message as typed, by whom. */
+export interface FollowAsk {
+  user: string;
+  ts: string;
+  text: string;
+}
+
 export interface SlackThread {
   channel: string;
   threadTs: string;
@@ -64,6 +71,10 @@ export interface SlackThread {
   startedBy?: string | null;
   /** Sessions started from this thread's proposal cards. */
   watching?: WatchedSession[];
+  /** The latest Slack message handed to the thread's agent: who wrote it decides whose authority a hand-off carries. */
+  lastAsk?: FollowAsk | null;
+  /** A follow request waiting for its asker to pick a teammate. */
+  followAsk?: FollowAsk | null;
   updatedAt: number;
 }
 

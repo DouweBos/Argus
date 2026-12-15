@@ -821,6 +821,11 @@ export interface EventMap {
   slack_session_deleted: { success: boolean; had_work: boolean };
   /** A workspace's app can't react, so turn status went back to a message. Once per connection. */
   slack_thread_membership: { action: "left" | "rejoined" };
+  /** `outcome`: how the front desk passed a follow request on, or `picked` when its asker chose a teammate. */
+  slack_follow_routed: {
+    outcome: "named" | "no_teammate" | "picked" | "picker" | "related";
+    from_owner: boolean;
+  };
   slack_status_fallback: {
     reason: "missing_scope" | "thread_status_refused";
   };

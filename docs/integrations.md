@@ -320,6 +320,13 @@ teammate that answers untagged messages, which says so in the thread and
 suggests the closest handle: "No teammate is called @pi-reviewer, so Argus is
 answering. Did you mean @reviewer?"
 
+A follow request to Argus ("keep an eye on this", "watch this PR") isn't
+answered by Argus itself: it goes to the teammate already following related
+items, or the one the message names anywhere in it, which follows it on its
+own duty and confirms in the thread. When Argus can't tell which teammate,
+the person who asked gets a message only they can see with a button per
+teammate that follows things. See [Argus, the front desk](./teammates.md#argus-the-front-desk).
+
 ### Proposals in the thread
 
 When a teammate in a Slack thread proposes work, the proposal appears in the

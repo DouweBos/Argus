@@ -109,6 +109,22 @@ line, and proposes it. A channel's project and the default project reach it
 as hints, not orders. Like every teammate it starts paused; that only
 affects duties, and it has none, so it answers in Slack either way.
 
+Argus only routes follow requests; it never follows, creates or changes
+anything itself. Tag it in a Slack thread with "keep an eye on this" and it
+passes the request on: "this" is the thread you tagged it in, or the link in
+your message when there is one. A teammate named in the message gets it;
+otherwise the one teammate already following something related — the same
+thread or channel, the same pull request, its linked Linear issues or
+projects, or a followed pull request's feature terms mentioned in the thread.
+That teammate takes over the thread, follows the item on its own signal duty
+and confirms there under its own name. Your own Slack message counts as you
+asking it; anyone else's waits for you to accept, like any change you didn't
+ask for. When no teammate or several follow related items, nothing is posted
+in the thread: you get a message only you can see with a button per teammate
+that has a signal duty, related ones first, and the one you pick gets the
+request ("Sent to @watcher"). With no such teammate, the message says so and
+links to New Teammate in Argus.
+
 ### Proposals become cards
 
 A proposal from a conversation bound to a Slack thread is also posted in
