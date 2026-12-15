@@ -86,11 +86,32 @@ final class StickyDay {
   /// Pushed up by the next day's divider as it reaches the top.
   var offset: CGFloat = 0
 
+  /// The reader is scrolling, or stopped less than `StickyDayLabel.idleDelay` ago.
+  var scrolling = false
+  @ObservationIgnored private var hide: Task<Void, Never>?
+
   static let height: CGFloat = 24
   static let inset: CGFloat = 8
+
+  /// A scroll the reader made: shows the label, and hides it once they stop.
+  func noteScroll() {
+    if !scrolling { scrolling = true }
+    hide?.cancel()
+    hide = Task { [weak self] in
+      try? await Task.sleep(for: StickyDayLabel.idleDelay)
+      if !Task.isCancelled { self?.scrolling = false }
+    }
+  }
+
+  func reset() {
+    hide?.cancel()
+    label = nil
+    scrolling = false
+  }
 }
 
 struct StickyDayOverlay: View {
+  @Environment(\.stickyDayAlwaysShown) private var alwaysShown
   let sticky: StickyDay
 
   var body: some View {
@@ -99,8 +120,10 @@ struct StickyDayOverlay: View {
         .frame(height: StickyDay.height)
         .padding(.top, StickyDay.inset)
         .offset(y: sticky.offset)
-        .allowsHitTesting(false)
         .transaction { $0.animation = nil }
+        .opacity(sticky.scrolling || alwaysShown ? 1 : 0)
+        .animation(StickyDayLabel.fade, value: sticky.scrolling)
+        .allowsHitTesting(false)
     }
   }
 }

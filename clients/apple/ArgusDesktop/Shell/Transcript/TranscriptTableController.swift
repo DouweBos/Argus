@@ -92,6 +92,8 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
       self, selector: #selector(boundsChanged), name: NSView.boundsDidChangeNotification, object: scrollView.contentView)
     center.addObserver(
       self, selector: #selector(frameChanged), name: NSView.frameDidChangeNotification, object: scrollView.contentView)
+    // Dragging the scroller; the wheel and trackpad come through `noteWheel`.
+    center.addObserver(self, selector: #selector(liveScrolled), name: NSScrollView.didLiveScrollNotification, object: scrollView)
     center.addObserver(self, selector: #selector(diagramRendered), name: MermaidRenderer.didRender, object: nil)
     observeFind()
     wireSelection()
@@ -264,7 +266,7 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
     messageOrder = nil
     marks = [:]
     namesSenders = false
-    sticky.label = nil
+    sticky.reset()
     selection.clear()
     if table.numberOfRows > 0 { instantly { table.reloadData() } }
   }
@@ -514,10 +516,15 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
   /// the bottom: otherwise the next streamed row snaps the reader back down.
   /// The monitor sees a gesture that a sideways block redirects, too.
   private func noteWheel(_ event: NSEvent) {
-    guard event.scrollingDeltaY > 0.5, let window = scrollView.window, event.window === window,
+    guard event.scrollingDeltaY != 0, let window = scrollView.window, event.window === window,
       scrollView.bounds.contains(scrollView.convert(event.locationInWindow, from: nil))
     else { return }
-    follow.atBottom = false
+    sticky.noteScroll()
+    if event.scrollingDeltaY > 0.5 { follow.atBottom = false }
+  }
+
+  @objc private func liveScrolled() {
+    sticky.noteScroll()
   }
 
   @objc private func boundsChanged() {

@@ -30,6 +30,8 @@ public struct AgentTranscriptView: View {
   @State private var dayTops: [TranscriptTime.Day: CGFloat] = [:]
   /// Moved on at midnight, so the day labels follow the date.
   @State private var now = Date()
+  @State private var scrollingDays = false
+  @State private var hideDays: Task<Void, Never>?
   /// A turn's work log was opened; says whether the agent was still on it.
   var onWorkLogOpened: (Bool) -> Void = { _ in }
 
@@ -141,12 +143,14 @@ public struct AgentTranscriptView: View {
       }
       .onScrollPhaseChange { _, phase in
         if phase == .interacting { landing = false }
+        noteDayScroll(phase)
       }
       .onChange(of: agentKey) { _, _ in
         hasLandedAtBottom = false
         atBottom = true
         expandedLogs = []
         dayTops = [:]
+        scrollingDays = false
       }
       .midnightClock($now)
       // Over the scroll view, not in it: only the pane can centre it.
@@ -166,7 +170,7 @@ public struct AgentTranscriptView: View {
           .allowsHitTesting(false)
         }
       }
-      .overlay(alignment: .top) { StickyDayOverlay(tops: dayTops, now: now) }
+      .overlay(alignment: .top) { StickyDayOverlay(tops: dayTops, now: now, scrolling: scrollingDays) }
       .overlay(alignment: .bottomTrailing) {
         if overflows, !atBottom {
           Button {
@@ -262,6 +266,24 @@ public struct AgentTranscriptView: View {
           }
         }
       }
+    }
+  }
+
+  /// The pinned day shows while the reader scrolls, not while the transcript follows a reply.
+  private func noteDayScroll(_ phase: ScrollPhase) {
+    switch phase {
+    case .tracking, .interacting, .decelerating:
+      hideDays?.cancel()
+      scrollingDays = true
+    case .idle, .animating:
+      guard scrollingDays else { return }
+      hideDays?.cancel()
+      hideDays = Task {
+        try? await Task.sleep(for: StickyDayLabel.idleDelay)
+        if !Task.isCancelled { scrollingDays = false }
+      }
+    @unknown default:
+      break
     }
   }
 
