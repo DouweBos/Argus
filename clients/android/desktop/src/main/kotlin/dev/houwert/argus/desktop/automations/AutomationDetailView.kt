@@ -1,6 +1,8 @@
 package dev.houwert.argus.desktop.automations
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.CompositionLocalProvider
+import dev.houwert.argus.ui.components.LocalSettingsOnCanvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -99,17 +101,19 @@ private fun AutomationDetail(context: ShellContext, id: String, page: Automation
         AutomationPageList(id, page, edit, context::navigate, Modifier.width(240.dp).fillMaxHeight())
         Box(Modifier.width(1.dp).fillMaxHeight().background(ArgusTheme.colors.borderSubtle))
         Box(Modifier.weight(1f).fillMaxHeight()) {
-          when (page) {
-            null -> AutomationOverviewBody(
-              id, access,
-              onUsed = { action, linked -> DesktopTelemetry.capture(DesktopTelemetryEvent.AutomationOverviewUsed(action.wire, linked?.rawValue)) },
-              openPage = { context.navigate(ArgusRoute.AutomationSettings(id, it)) },
-              openRun = { context.navigate(ArgusRoute.Automation(id, it.id)) },
-            )
-            AutomationSection.Memory -> Screen { AutomationMemoryBody(id) }
-            else -> SettingsPage {
-              error?.let { Banner(it, tone = Tone.Danger, onDismiss = store::clearError) }
-              AutomationSectionBody(id, page, edit, access, automation?.name.orEmpty())
+          CompositionLocalProvider(LocalSettingsOnCanvas provides true) {
+            when (page) {
+              null -> AutomationOverviewBody(
+                id, access,
+                onUsed = { action, linked -> DesktopTelemetry.capture(DesktopTelemetryEvent.AutomationOverviewUsed(action.wire, linked?.rawValue)) },
+                openPage = { context.navigate(ArgusRoute.AutomationSettings(id, it)) },
+                openRun = { context.navigate(ArgusRoute.Automation(id, it.id)) },
+              )
+              AutomationSection.Memory -> Screen { AutomationMemoryBody(id) }
+              else -> SettingsPage {
+                error?.let { Banner(it, tone = Tone.Danger, onDismiss = store::clearError) }
+                AutomationSectionBody(id, page, edit, access, automation?.name.orEmpty())
+              }
             }
           }
         }
