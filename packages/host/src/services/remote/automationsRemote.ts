@@ -37,6 +37,7 @@ import { lastKnownModels } from "../agent/startOptions";
 import { draftAutomation } from "../automation/authoring";
 import { submitRunFeedback } from "../automation/feedback";
 import { normalizeGuardrails } from "../automation/guardrails";
+import { runTriggerLabel } from "../automation/triggerLabel";
 import {
   createAutomation,
   deleteAutomation,
@@ -102,6 +103,8 @@ function runName(run: AutomationRun): string {
 }
 
 export function toRemoteAutomationRun(run: AutomationRun): RemoteAutomationRun {
+  const trigger = runTriggerLabel(run.trigger_reason);
+
   return {
     id: run.id,
     automation_id: run.automation_id,
@@ -109,6 +112,8 @@ export function toRemoteAutomationRun(run: AutomationRun): RemoteAutomationRun {
     is_quick: run.scratch !== null,
     status: run.status,
     trigger_reason: run.trigger_reason,
+    trigger_label: trigger.label,
+    trigger_item: trigger.item,
     started_at: run.started_at,
     finished_at: run.finished_at,
     cost_usd: run.cost_usd,

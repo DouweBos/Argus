@@ -1496,6 +1496,10 @@ export const RemoteAutomationRun = z.object({
   is_quick: z.boolean(),
   status: RemoteAutomationRunStatus,
   trigger_reason: z.string(),
+  /** `trigger_reason` for people: "Scheduled", "Assigned", "Slack #triage". Absent from older hosts. */
+  trigger_label: z.string().optional(),
+  /** The issue or PR a single event fired it for, e.g. `acme/app#12`. Absent from older hosts. */
+  trigger_item: z.string().nullable().optional(),
   started_at: z.number(),
   finished_at: z.number().nullable(),
   cost_usd: z.number().nullable(),
