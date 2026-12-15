@@ -13,8 +13,8 @@ struct AutomationTriggerPage: View {
   private static let kinds: [RemoteAutomation.TriggerKind] = [.schedule, .once, .signal, .webhook, .manual]
 
   var body: some View {
-    SettingsPage {
-      SettingsGroup("Runs") {
+    VStack(alignment: .leading, spacing: 26) {
+      SettingsGroup("Trigger") {
         ForEach(Self.kinds, id: \.self) { kind in
           PhoneChoiceRow(
             Self.title(kind), caption: Self.caption(kind), systemImage: Self.symbol(kind),

@@ -1,0 +1,22 @@
+.sentence {
+  margin: 0;
+  font: var(--type-body);
+  color: var(--text-secondary);
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--accent);
+  text-decoration-color: currentcolor;
+}

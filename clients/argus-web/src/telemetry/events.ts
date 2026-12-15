@@ -77,6 +77,21 @@ export type AutomationAction =
   | "revise_playbook"
   | "save";
 
+/** What was used on an automation's Overview. */
+export type AutomationOverviewAction =
+  | "first_run"
+  | "sentence_link"
+  | "show_all"
+  | "status_action"
+  | "strip_run";
+
+/** The settings page a sentence link opened. */
+export type AutomationOverviewPage =
+  | "behaviour"
+  | "memory"
+  | "schedule"
+  | "scope";
+
 /** What was done to a teammate; creating, deleting and its soul are the computer's. */
 export type TeammateAction =
   | "add_duty"
@@ -181,6 +196,11 @@ export interface EventMap {
   web_proposal_opened: undefined;
   web_run_acted: { action: RunAction };
   web_automation_edited: { action: AutomationAction };
+  /** `page` only on `sentence_link`. */
+  web_automation_overview_used: {
+    action: AutomationOverviewAction;
+    page?: AutomationOverviewPage;
+  };
   web_memory_edited: { action: "delete" | "save" };
   web_teammate_edited: { action: TeammateAction };
   web_teammate_thread_opened: { surface: TeammateThreadSurface };

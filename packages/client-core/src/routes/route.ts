@@ -117,6 +117,50 @@ export interface PullRequestRef {
 /** A pull request screen's tabs besides the Overview and the Guide. */
 export type PullRequestTab = "checks" | "commits" | "files";
 
+/** An automation's settings pages, after its Overview: `/automations/:automationId/:section`. */
+export type AutomationSection =
+  | "behaviour"
+  | "instructions"
+  | "memory"
+  | "schedule"
+  | "scope";
+
+export const AUTOMATION_SECTIONS: readonly AutomationSection[] = [
+  "instructions",
+  "schedule",
+  "scope",
+  "behaviour",
+  "memory",
+];
+
+/** Older segments open the page that now holds them, as ArgusCore's `AutomationSection(segment:)`. */
+const AUTOMATION_SECTION_ALIASES = new Map<string, AutomationSection>([
+  ["general", "instructions"],
+  ["playbook", "instructions"],
+  ["trigger", "schedule"],
+  ["start", "schedule"],
+  ["projects", "scope"],
+  ["sources", "scope"],
+  ["autonomy", "behaviour"],
+  ["model", "behaviour"],
+  ["reporting", "behaviour"],
+]);
+
+/** The page a path segment names, old names included; null when none. */
+export function automationSectionFromSegment(
+  segment: string | undefined,
+): AutomationSection | null {
+  if (!segment) {
+    return null;
+  }
+
+  return (
+    AUTOMATION_SECTIONS.find((s) => s === segment) ??
+    AUTOMATION_SECTION_ALIASES.get(segment) ??
+    null
+  );
+}
+
 const PULL_REQUEST_TABS: readonly PullRequestTab[] = [
   "checks",
   "commits",
@@ -146,6 +190,8 @@ export interface ParsedRoute extends DesignRouteFields {
   automationUpcoming: boolean;
   /** Which run of that automation is open, if any. */
   automationRunId: string | null;
+  /** Which settings page of that automation is open; null is its Overview. */
+  automationSection: AutomationSection | null;
   /**
    * Trailing ref name for ref-scoped git sub-views. When `gitView` is
    * `"branches"` or `"tags"` the URL may carry an additional segment naming
@@ -295,6 +341,10 @@ function parsePathname(pathname: string): Omit<ParsedRoute, NonPathFields> {
       (quick || automationId) && segments[2] === "runs" && segments[3]
         ? decodeSegment(segments[3])
         : null;
+    const section =
+      automationId && !quick && segments.length === 3
+        ? automationSectionFromSegment(segments[2])
+        : null;
 
     return {
       ...emptyRoute("automations"),
@@ -302,6 +352,7 @@ function parsePathname(pathname: string): Omit<ParsedRoute, NonPathFields> {
       automationQuick: quick,
       automationUpcoming: upcoming,
       automationRunId: runId,
+      automationSection: section,
     };
   }
 
@@ -431,6 +482,7 @@ function emptyRoute(view: AppView): Omit<ParsedRoute, NonPathFields> {
     automationQuick: false,
     automationUpcoming: false,
     automationRunId: null,
+    automationSection: null,
     sessionId: null,
     panel: "agents",
     gitView: null,
@@ -499,6 +551,9 @@ export function routePattern(pathname: string): string {
       }
       if (route.automationId && route.automationRunId) {
         return "/automations/:automationId/runs/:runId";
+      }
+      if (route.automationId && route.automationSection) {
+        return "/automations/:automationId/:section";
       }
 
       return route.automationId ? "/automations/:automationId" : "/automations";
@@ -610,8 +665,12 @@ function routePathname(route: Partial<ParsedRoute>): string {
     }
     const base = `/automations/${encodeURIComponent(route.automationId)}`;
 
-    return route.automationRunId
-      ? `${base}/runs/${encodeURIComponent(route.automationRunId)}`
+    if (route.automationRunId) {
+      return `${base}/runs/${encodeURIComponent(route.automationRunId)}`;
+    }
+
+    return route.automationSection
+      ? `${base}/${route.automationSection}`
       : base;
   }
   if (route.view === "pull-request-detail" && route.pr) {

@@ -149,6 +149,7 @@ export function ScreenBody({ screen }: { screen: Screen }) {
         <AutomationScreen
           automationId={screen.automationId}
           key={screen.automationId}
+          section={screen.section ?? null}
         />
       );
     case "automationRun":

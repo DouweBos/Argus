@@ -84,7 +84,7 @@ extension ArgusRoute {
     case ("automations", 2): self = .automation(id: parts[1], runId: nil)
     case ("automations", 4) where parts[2] == "runs": self = .automation(id: parts[1], runId: parts[3])
     case ("automations", 3):
-      guard let section = AutomationSection(rawValue: parts[2]) else { return nil }
+      guard let section = AutomationSection(segment: parts[2]) else { return nil }
       self = .automationSection(id: parts[1], section: section)
     // A session's home is gone; old links land on its agents.
     case ("sessions", 2): self = .session(id: parts[1], agentId: nil)

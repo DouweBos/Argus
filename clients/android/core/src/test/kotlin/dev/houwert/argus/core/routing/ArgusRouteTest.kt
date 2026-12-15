@@ -112,7 +112,7 @@ class ArgusRouteTest {
       "/teammates/t1/soul" to Teammate("t1", TeammatePage.Soul),
       "/teammates/t1/projects" to Teammate("t1", TeammatePage.Projects),
       "/teammates/t1/autonomy" to Teammate("t1", TeammatePage.Autonomy),
-      "/automations/a1/trigger" to AutomationSettings("a1", AutomationSection.Trigger),
+      "/automations/a1/schedule" to AutomationSettings("a1", AutomationSection.Schedule),
       // The session home is gone; old links open the session's agents.
       "/sessions/s1" to Session("s1"),
       "/sessions/s1/home" to Session("s1"),
@@ -202,7 +202,7 @@ class ArgusRouteTest {
       ArgusRoute.Teammates, ArgusRoute.Assistant, ArgusRoute.TeammateGallery, ArgusRoute.DescribeTeammate, Teammate("t 1"), Teammate("t", TeammatePage.Chat("th/1")),
       Teammate("t", TeammatePage.Overview), Teammate("t", TeammatePage.Profile), Teammate("t", TeammatePage.Duties), Teammate("t", TeammatePage.Memory),
       Teammate("t", TeammatePage.Soul), Teammate("t", TeammatePage.Projects), Teammate("t", TeammatePage.Autonomy),
-      AutomationSettings("a 1", AutomationSection.Playbook), AutomationSettings("a", AutomationSection.Memory),
+      AutomationSettings("a 1", AutomationSection.Instructions), AutomationSettings("a", AutomationSection.Memory),
       Session("s"), Session("s", "a"), Session("s/1", "a#2"),
       SessionCode("s"), SessionCode("s", "dir/f ü.kt", 3), SessionCode("s", "a.kt"),
       SessionGit("s", GitRoute.Working), SessionGit("s", GitRoute.Branches(null)),
@@ -242,6 +242,21 @@ class ArgusRouteTest {
       assertEquals(route, ArgusRoute.parse(route.path), route.path)
       assertEquals("/automations/:automationId/${section.rawValue}", route.pattern)
     }
+  }
+
+  @Test
+  fun oldAutomationSegmentsOpenThePageHoldingThem() {
+    val pages = mapOf(
+      "general" to AutomationSection.Instructions, "playbook" to AutomationSection.Instructions,
+      "trigger" to AutomationSection.Schedule, "start" to AutomationSection.Schedule,
+      "projects" to AutomationSection.Scope, "sources" to AutomationSection.Scope,
+      "autonomy" to AutomationSection.Behaviour, "model" to AutomationSection.Behaviour,
+      "reporting" to AutomationSection.Behaviour, "memory" to AutomationSection.Memory,
+    )
+    for ((segment, page) in pages) {
+      assertEquals(AutomationSettings("a1", page), ArgusRoute.parse("/automations/a1/$segment"), segment)
+    }
+    assertEquals(null, AutomationSection.fromSegment("nope"))
   }
 
   @Test

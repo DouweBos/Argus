@@ -119,6 +119,43 @@ describe("parseRoute", () => {
     });
   });
 
+  it("reads an automation's settings page", () => {
+    expect(parseRoute("/automations/a1")).toMatchObject({
+      automationId: "a1",
+      automationSection: null,
+    });
+    expect(parseRoute("/automations/a1/schedule")).toMatchObject({
+      automationId: "a1",
+      automationSection: "schedule",
+      automationRunId: null,
+    });
+    expect(parseRoute("/automations/a1/nope").automationSection).toBeNull();
+    expect(
+      parseRoute("/automations/a1/constructor").automationSection,
+    ).toBeNull();
+    expect(routePattern("/automations/a1/memory")).toBe(
+      "/automations/:automationId/:section",
+    );
+  });
+
+  // The spec's old links: each opens the page that now holds it.
+  it.each([
+    ["general", "instructions"],
+    ["playbook", "instructions"],
+    ["trigger", "schedule"],
+    ["start", "schedule"],
+    ["projects", "scope"],
+    ["sources", "scope"],
+    ["autonomy", "behaviour"],
+    ["model", "behaviour"],
+    ["reporting", "behaviour"],
+    ["memory", "memory"],
+  ])("opens the old /%s link on %s", (segment, section) => {
+    const route = parseRoute(`/automations/a1/${segment}`);
+    expect(route.automationSection).toBe(section);
+    expect(routeToPath(route)).toBe(`/automations/a1/${section}`);
+  });
+
   it("reads the host from the query, defaulting to this machine", () => {
     expect(parseRoute("/agents").hostId).toBe(LOCAL_HOST_ID);
     expect(parseRoute("/agents?host=h1").hostId).toBe("h1");
@@ -138,6 +175,8 @@ describe("routeToPath", () => {
     "/sessions/s1/git/working",
     "/sessions/s1/git/branches/feature%2Ffoo",
     "/automations/a1/runs/r1",
+    "/automations/a1/instructions",
+    "/automations/a1/behaviour",
     "/automations/upcoming",
     "/usage/cost?range=7d",
     "/usage/prices",

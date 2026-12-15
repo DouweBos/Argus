@@ -273,25 +273,27 @@ sealed interface TeammatePage {
 
 /** One page of an automation's settings, in the order they are listed. */
 enum class AutomationSection(val rawValue: String) {
-  /** Name and description. */
-  General("general"),
-  Trigger("trigger"),
-  /** The playbook and any extra instructions. */
-  Playbook("playbook"),
-  Projects("projects"),
-  Sources("sources"),
-  /** Autonomy and guardrails. */
-  Autonomy("autonomy"),
-  /** Runner, model and account. */
-  Model("model"),
-  /** Where its reports go. */
-  Reporting("reporting"),
-  /** Precheck and conversation carry-over. */
-  Start("start"),
+  /** Name, description, playbook and extra instructions. */
+  Instructions("instructions"),
+  /** The trigger, then Before Each Run (precheck, conversation carry-over). */
+  Schedule("schedule"),
+  /** Projects and signal sources. */
+  Scope("scope"),
+  /** Autonomy and guardrails, runner and model, reporting. */
+  Behaviour("behaviour"),
   Memory("memory");
 
   companion object {
     fun fromRaw(raw: String): AutomationSection? = entries.firstOrNull { it.rawValue == raw }
+
+    /** A segment from before the pages were regrouped opens the page that holds it now. */
+    fun fromSegment(segment: String): AutomationSection? = fromRaw(segment) ?: when (segment) {
+      "general", "playbook" -> Instructions
+      "trigger", "start" -> Schedule
+      "projects", "sources" -> Scope
+      "autonomy", "model", "reporting" -> Behaviour
+      else -> null
+    }
   }
 }
 

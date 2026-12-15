@@ -504,7 +504,7 @@
       case "automations": self = .automations
       case "automation": self = .automation(id: arg(1), label: arg(2))
       case "automationSection":
-        guard let section = AutomationSection(rawValue: arg(2)) else { return nil }
+        guard let section = AutomationSection(segment: arg(2)) else { return nil }
         self = .automationSection(id: arg(1), section: section)
       case "run": self = .run(id: arg(1), label: arg(2))
       case "teammates": self = .teammates

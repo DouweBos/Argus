@@ -3,7 +3,7 @@ import ArgusUI
 import SwiftUI
 
 /// The automation's pages down the left: Overview, then a row per settings
-/// section with what it's set to now. Each row is a route.
+/// page with what it's set to now, a dot when changed. Each row is a route.
 struct AutomationSourceList: View {
   @Environment(DesktopModel.self) private var model
   @Environment(HostStore.self) private var host
@@ -11,30 +11,26 @@ struct AutomationSourceList: View {
   let automation: RemoteAutomation
   let section: AutomationSection?
   let draft: RemoteAutomationDetail
-  let loaded: Bool
+  /// What the host holds; nil until loaded.
+  let saved: RemoteAutomationDetail?
 
   var body: some View {
     SourceListRow(
       title: "Overview", systemImage: "chart.bar.doc.horizontal", summary: overviewSummary, selected: section == nil
     ) { model.navigate(.automation(id: automation.id, runId: nil)) }
     SourceListHeader("Settings")
-    ForEach(sections, id: \.self) { item in
+    ForEach(AutomationSection.allCases, id: \.self) { item in
       SourceListRow(
-        title: item.title, systemImage: item.systemImage, summary: loaded ? summary(item) : nil,
-        selected: section == item, warning: loaded && warns(item)
+        title: item.title, systemImage: item.systemImage, summary: saved != nil ? summary(item) : nil,
+        selected: section == item, warning: saved != nil && item.isInvalid(draft: draft), mark: mark(item)
       ) { model.navigate(.automationSection(id: automation.id, section: item)) }
     }
   }
 
-  /// Reporting needs Slack; the run-start page a host new enough to have it.
-  private var sections: [AutomationSection] {
-    AutomationSection.allCases.filter { item in
-      switch item {
-      case .reporting: host.slackConfigured || draft.reportSlackChannel != nil || section == .reporting
-      case .start: draft.precheckCommand != nil || draft.continueConversation != nil || section == .start
-      default: true
-      }
-    }
+  private func mark(_ item: AutomationSection) -> SourceListRow.Mark? {
+    guard let saved else { return nil }
+    if item.isInvalid(draft: draft) { return .invalid }
+    return item.changed(draft: draft, saved: saved) ? .changed : nil
   }
 
   private var overviewSummary: String {
@@ -42,38 +38,15 @@ struct AutomationSourceList: View {
     return "\(automation.enabled ? "On" : "Paused") · \(runs)"
   }
 
-  private func warns(_ item: AutomationSection) -> Bool {
-    switch item {
-    case .general: draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    case .trigger: !draft.hasValidTrigger
-    case .playbook: draft.playbook.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    default: false
-    }
-  }
-
   private func summary(_ item: AutomationSection) -> String {
     switch item {
-    case .general: return draft.description.isEmpty ? draft.name : draft.description
-    case .trigger: return AutomationSummary.trigger(draft)
-    case .playbook: return AutomationSummary.firstLine(draft.playbook) ?? "Empty"
-    case .projects:
+    case .instructions: return AutomationSummary.firstLine(draft.playbook) ?? "Empty"
+    case .schedule: return AutomationSummary.trigger(draft)
+    case .scope:
       return AutomationSummary.names(draft.repoRoots.map { root in
         host.projects.first { $0.repoRoot == root }?.name ?? URL(fileURLWithPath: root).lastPathComponent
       })
-    case .sources:
-      return AutomationSummary.names(draft.sourceIds.map { id in store.sources.first { $0.id == id }?.label ?? id })
-    case .autonomy: return draft.autonomy?.label ?? "Inherit"
-    case .model:
-      let runner = draft.runner.flatMap { id in store.runners.first { $0.id == id }?.displayName }
-      return [runner ?? "Default runner", draft.model.flatMap { $0 == "default" ? nil : $0 }]
-        .compactMap(\.self).joined(separator: " · ")
-    case .reporting: return draft.reportSlackChannel.map { "#\($0.name)" } ?? "Off"
-    case .start:
-      let precheck = !(draft.precheckCommand ?? "").isEmpty
-      let carries = draft.continueConversation == true
-      if precheck && carries { return "Precheck, continues conversation" }
-      if precheck { return "Precheck" }
-      return carries ? "Continues conversation" : "Starts fresh"
+    case .behaviour: return draft.autonomy?.label ?? "Inherit"
     case .memory:
       return store.memoriesById[automation.id].map(AutomationSummary.memories) ?? ""
     }
@@ -83,30 +56,20 @@ struct AutomationSourceList: View {
 extension AutomationSection {
   var title: String {
     switch self {
-    case .general: "General"
-    case .trigger: "Trigger"
-    case .playbook: "Playbook"
-    case .projects: "Projects"
-    case .sources: "Signal Sources"
-    case .autonomy: "Autonomy"
-    case .model: "Runner and Model"
-    case .reporting: "Reporting"
-    case .start: "Before Each Run"
+    case .instructions: "Instructions"
+    case .schedule: "Schedule"
+    case .scope: "Scope"
+    case .behaviour: "Behaviour"
     case .memory: "Memory"
     }
   }
 
   var systemImage: String {
     switch self {
-    case .general: "info.circle"
-    case .trigger: "bolt"
-    case .playbook: "doc.text"
-    case .projects: "folder"
-    case .sources: "dot.radiowaves.left.and.right"
-    case .autonomy: "gauge.with.dots.needle.33percent"
-    case .model: "cpu"
-    case .reporting: "paperplane"
-    case .start: "checklist"
+    case .instructions: "doc.text"
+    case .schedule: "clock"
+    case .scope: "folder"
+    case .behaviour: "gauge.with.dots.needle.33percent"
     case .memory: "brain"
     }
   }

@@ -51,6 +51,8 @@ struct SourceListRow: View {
   let summary: String?
   let selected: Bool
   var warning = false
+  /// A trailing mark: unsaved changes, or what holds up saving.
+  var mark: Mark?
   let action: () -> Void
   @State private var hovering = false
 
@@ -78,6 +80,14 @@ struct SourceListRow: View {
           }
         }
         Spacer(minLength: 0)
+        if mark == .invalid {
+          Image(systemName: "exclamationmark.triangle.fill")
+            .font(.scaled(size: 11))
+            .foregroundStyle(theme.warning)
+            .help("Needs attention before it can save")
+        } else if mark == .changed {
+          Circle().fill(theme.accent).frame(width: 7, height: 7).help("Unsaved changes")
+        }
       }
       .padding(.horizontal, 8)
       .padding(.vertical, 6)
@@ -93,6 +103,10 @@ struct SourceListRow: View {
     .accessibilityAddTraits(selected ? .isSelected : [])
     .help(summary ?? "")
   }
+}
+
+extension SourceListRow {
+  enum Mark { case changed, invalid }
 }
 
 /// One of a few exclusive choices as a full row: icon, title, a line on what it

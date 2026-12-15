@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -67,6 +69,9 @@ fun SettingsPage(modifier: Modifier = Modifier, content: @Composable ColumnScope
   }
 }
 
+/** True where groups sit on the window canvas: rows split by hairlines, no filled card (the desktop's automation detail). */
+val LocalSettingsOnCanvas = staticCompositionLocalOf { false }
+
 /**
  * A titled group of rows on one surface. Settings rows pad themselves; wrap anything else (a
  * line of text, a loading row) in [SettingsItem] so it sits like a setting.
@@ -94,7 +99,11 @@ fun SettingsGroup(
       }
     }
     DividedColumn(
-      Modifier.fillMaxWidth().clip(shape).background(theme.surface, shape).border(1.dp, theme.border, shape),
+      if (LocalSettingsOnCanvas.current) {
+        Modifier.fillMaxWidth()
+      } else {
+        Modifier.fillMaxWidth().clip(shape).background(theme.surface, shape).border(1.dp, theme.border, shape)
+      },
       divider = theme.borderSubtle,
       content = content,
     )
@@ -240,9 +249,12 @@ fun SettingsLinkRow(
       icon != null -> SettingsRowIcon(icon)
     }
     if (showsTitle) Text(title, Modifier.weight(1f), color = theme.text, style = argusFont(15))
-    // Capped so a long value (a list of projects) never squeezes the title out.
+    // At most half the row and 200dp, so a long value (a list of projects) never squeezes the title out.
     if (value != null) {
-      Text(value, Modifier.widthIn(max = 200.dp), color = theme.textSecondary, style = argusFont(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Text(
+        value, Modifier.weight(1f).widthIn(max = 200.dp), color = theme.textSecondary, style = argusFont(15),
+        textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis,
+      )
     }
     Icon(Icon.chevronRight, null, Modifier.size(18.dp), tint = theme.textMuted)
   }
@@ -278,7 +290,15 @@ fun SettingsToggleRow(
 
 /** A section in a settings list: icon and label, a quiet fill when selected. */
 @Composable
-fun SettingsNavItem(title: String, icon: ImageVector, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun SettingsNavItem(
+  title: String,
+  icon: ImageVector,
+  selected: Boolean,
+  modifier: Modifier = Modifier,
+  value: String? = null,
+  trailing: (@Composable () -> Unit)? = null,
+  onClick: () -> Unit,
+) {
   val theme = ArgusTheme.colors
   val interaction = rememberInteraction()
   val shape = RoundedCornerShape(6.dp)
@@ -301,6 +321,15 @@ fun SettingsNavItem(title: String, icon: ImageVector, selected: Boolean, modifie
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Icon(icon, null, Modifier.size(18.dp), tint = tint)
-    Text(title, color = tint, style = argusFont(15))
+    if (value == null) {
+      Text(title, Modifier.weight(1f), color = tint, style = argusFont(15))
+    } else {
+      // A page list's row: what the page is set to now, under its title.
+      Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+        Text(title, color = tint, style = argusFont(15), maxLines = 1)
+        Text(value, color = theme.textMuted, style = argusFont(12), maxLines = 1, overflow = TextOverflow.Ellipsis)
+      }
+    }
+    trailing?.invoke()
   }
 }

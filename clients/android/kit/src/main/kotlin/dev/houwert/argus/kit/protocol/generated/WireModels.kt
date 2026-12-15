@@ -6727,6 +6727,8 @@ data class RemoteAutomationRun(
   @SerialName("is_quick") val isQuick: Boolean,
   @SerialName("status") val status: RemoteAutomationRunStatus,
   @SerialName("trigger_reason") val triggerReason: String,
+  @SerialName("trigger_label") val triggerLabel: String? = null,
+  @SerialName("trigger_item") val triggerItem: String? = null,
   @SerialName("started_at") val startedAt: Double,
   @SerialName("finished_at") @EncodeDefault val finishedAt: Double? = null,
   @SerialName("cost_usd") @EncodeDefault val costUsd: Double? = null,

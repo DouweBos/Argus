@@ -6,8 +6,8 @@ struct AutomationGeneralPage: View {
   @Binding var draft: RemoteAutomationDetail
 
   var body: some View {
-    SettingsPage {
-      SettingsGroup(footer: "The name shows in the inbox, in notifications and on every run.") {
+    VStack(alignment: .leading, spacing: 26) {
+      SettingsGroup("General", footer: "The name shows in the inbox, in notifications and on every run.") {
         SettingsRow("Name", stacked: true) {
           ThemedTextField(placeholder: "Name", text: $draft.name, input: .name)
         }
@@ -26,7 +26,7 @@ struct AutomationPlaybookPage: View {
   @State private var revising = false
 
   var body: some View {
-    SettingsPage {
+    VStack(alignment: .leading, spacing: 26) {
       SettingsGroup("Playbook", footer: "Markdown instructions handed to the run's agent.") {
         ThemedTextField(
           placeholder: "What should this run do?", text: $draft.playbook,
@@ -73,7 +73,7 @@ struct AutomationModelPage: View {
   private var teammatePin: String? { draft.teammateDefaults?.claudeAccountId }
 
   var body: some View {
-    SettingsPage {
+    VStack(alignment: .leading, spacing: 26) {
       if !store.runners.isEmpty {
         SettingsGroup("Runner") {
           PhoneChoiceRow(
@@ -148,8 +148,8 @@ struct AutomationReportingPage: View {
   let draft: RemoteAutomationDetail
 
   var body: some View {
-    SettingsPage {
-      SettingsGroup(footer: "Change where reports go in Argus on the Mac.") {
+    VStack(alignment: .leading, spacing: 26) {
+      SettingsGroup("Reporting", footer: "Change where reports go in Argus on the Mac.") {
         SettingsRow("Inbox", description: "Every run's report lands in the inbox.")
         if let channel = draft.reportSlackChannel {
           SettingsRow("Slack", description: "Each finished run's report is also posted here.") {
@@ -166,9 +166,9 @@ struct AutomationStartPage: View {
   @Binding var draft: RemoteAutomationDetail
 
   var body: some View {
-    SettingsPage {
+    VStack(alignment: .leading, spacing: 26) {
       if draft.precheckCommand != nil {
-        SettingsGroup("Precheck", footer: AutomationText.precheckCaption) {
+        SettingsGroup("Before Each Run", footer: AutomationText.precheckCaption) {
           SettingsRow("Command", description: "Blank runs every time.", stacked: true) {
             ThemedTextField(
               placeholder: "./scripts/has-new-work.sh",
@@ -187,7 +187,7 @@ struct AutomationStartPage: View {
         }
       }
       if draft.continueConversation != nil {
-        SettingsGroup("Conversation", footer: AutomationText.continueCaption) {
+        SettingsGroup(draft.precheckCommand == nil ? "Before Each Run" : nil, footer: AutomationText.continueCaption) {
           SettingsToggleRow(
             "Continue the previous run",
             isOn: Binding(get: { draft.continueConversation ?? false }, set: { draft.continueConversation = $0 }))

@@ -18148,6 +18148,8 @@ extension ArgusProtocol {
     public var isQuick: Bool
     public var status: RemoteAutomationRunStatus
     public var triggerReason: String
+    public var triggerLabel: String?
+    public var triggerItem: String?
     public var startedAt: Double
     public var finishedAt: Double?
     public var costUsd: Double?
@@ -18166,6 +18168,8 @@ extension ArgusProtocol {
       case isQuick = "is_quick"
       case status = "status"
       case triggerReason = "trigger_reason"
+      case triggerLabel = "trigger_label"
+      case triggerItem = "trigger_item"
       case startedAt = "started_at"
       case finishedAt = "finished_at"
       case costUsd = "cost_usd"
@@ -18178,13 +18182,15 @@ extension ArgusProtocol {
       case conversation = "conversation"
     }
 
-    public init(id: String, automationId: String, automationName: String, isQuick: Bool, status: RemoteAutomationRunStatus, triggerReason: String, startedAt: Double, finishedAt: Double? = nil, costUsd: Double? = nil, error: String? = nil, unreadReport: Bool, reportRead: Bool? = nil, reportPreview: String? = nil, hostSessionId: String? = nil, hostAgentId: String? = nil, conversation: RemoteAutomationRunConversation? = nil) {
+    public init(id: String, automationId: String, automationName: String, isQuick: Bool, status: RemoteAutomationRunStatus, triggerReason: String, triggerLabel: String? = nil, triggerItem: String? = nil, startedAt: Double, finishedAt: Double? = nil, costUsd: Double? = nil, error: String? = nil, unreadReport: Bool, reportRead: Bool? = nil, reportPreview: String? = nil, hostSessionId: String? = nil, hostAgentId: String? = nil, conversation: RemoteAutomationRunConversation? = nil) {
       self.id = id
       self.automationId = automationId
       self.automationName = automationName
       self.isQuick = isQuick
       self.status = status
       self.triggerReason = triggerReason
+      self.triggerLabel = triggerLabel
+      self.triggerItem = triggerItem
       self.startedAt = startedAt
       self.finishedAt = finishedAt
       self.costUsd = costUsd
@@ -18205,6 +18211,8 @@ extension ArgusProtocol {
       try c.encode(isQuick, forKey: .isQuick)
       try c.encode(status, forKey: .status)
       try c.encode(triggerReason, forKey: .triggerReason)
+      try c.encodeIfPresent(triggerLabel, forKey: .triggerLabel)
+      try c.encodeIfPresent(triggerItem, forKey: .triggerItem)
       try c.encode(startedAt, forKey: .startedAt)
       try c.encode(finishedAt, forKey: .finishedAt)
       try c.encode(costUsd, forKey: .costUsd)

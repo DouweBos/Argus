@@ -2,6 +2,7 @@ package dev.houwert.argus.app.telemetry
 
 import dev.houwert.argus.core.files.FilePreviewKind
 import dev.houwert.argus.core.git.LineAttribution
+import dev.houwert.argus.core.routing.AutomationSection
 import dev.houwert.argus.core.search.HostSearchResult
 import dev.houwert.argus.core.stores.IntegrationKind
 import dev.houwert.argus.core.stores.StoreEvent
@@ -106,6 +107,12 @@ sealed interface TelemetryEvent {
   data class AutomationEdited(val action: StoreEvent.AutomationAction) : TelemetryEvent {
     override val name = "android_automation_edited"
     override val properties get() = mapOf("action" to action.wire)
+  }
+
+  /** Something on an automation's Overview was used; [page] only for a sentence link, the settings page it opened. */
+  data class AutomationOverviewUsed(val action: AutomationOverviewAction, val page: AutomationSection? = null) : TelemetryEvent {
+    override val name = "android_automation_overview_used"
+    override val properties get() = listOfNotNull("action" to action.wire, page?.let { "page" to it.rawValue }).toMap()
   }
 
   data class RunActed(val action: StoreEvent.RunAction) : TelemetryEvent {
@@ -571,6 +578,10 @@ sealed interface TelemetryEvent {
   }
 
   enum class AgentsMenuAction(val wire: String) { Rename("rename"), CopyId("copy_id"), ShutDown("shut_down") }
+
+  enum class AutomationOverviewAction(val wire: String) {
+    SentenceLink("sentence_link"), StripRun("strip_run"), StatusAction("status_action"), FirstRun("first_run"), ShowAll("show_all"),
+  }
 
   enum class HomeAction(val wire: String) {
     Usage("usage"), Inbox("inbox"), Agents("agents"), Automations("automations"), Session("session"), Project("project"),

@@ -77,7 +77,7 @@ internal fun parseRoute(raw: String): ArgusRoute? {
       count == 4 && parts[1] == "quick" && parts[2] == "runs" -> ArgusRoute.QuickRun(parts[3])
       count == 2 -> ArgusRoute.Automation(parts[1], null)
       count == 4 && parts[2] == "runs" -> ArgusRoute.Automation(parts[1], parts[3])
-      count == 3 -> AutomationSection.fromRaw(parts[2])?.let { ArgusRoute.AutomationSettings(parts[1], it) }
+      count == 3 -> AutomationSection.fromSegment(parts[2])?.let { ArgusRoute.AutomationSettings(parts[1], it) }
       else -> null
     }
     "sessions" -> if (count == 2 && parts[1] == "archived") ArgusRoute.ArchivedSessions else parseSession(parts, query)

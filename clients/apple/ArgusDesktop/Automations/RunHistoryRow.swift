@@ -2,40 +2,73 @@ import ArgusCore
 import ArgusUI
 import SwiftUI
 
-/// One run in a history list: status, when, why, how long and what it cost —
-/// with Cancel while it runs and Delete once it has finished.
+/// One run in a history list: outcome icon, when, what triggered it, what it
+/// came to, how long and what it cost. Cancel shows while it runs; Delete only
+/// in the context menu.
 struct RunHistoryRow: View {
   @Environment(\.theme) private var theme
   @Environment(AutomationsStore.self) private var store
   let run: RemoteAutomationRun
-  let title: String
+  /// Replaces what triggered it, e.g. the automation's name in a list across automations.
+  var title: String?
   let open: () -> Void
   @State private var confirmingDelete = false
+  @State private var hovering = false
 
   var body: some View {
-    HStack(spacing: 10) {
-      Circle().fill(run.unreadReport ? theme.accent : .clear).frame(width: 6, height: 6)
-      RunStatusBadge(run.status)
+    HStack(spacing: 12) {
       Button(action: open) {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(AutomationText.timestamp(run.startedAt))
-          Text(title).font(.scaled(.caption)).foregroundStyle(.secondary).lineLimit(1)
-          if let error = run.error, !error.isEmpty {
-            Text(error).font(.scaled(.caption))
-              .foregroundStyle(run.isSkipped ? theme.textSecondary : theme.error).lineLimit(2)
+        HStack(spacing: 12) {
+          RunOutcomeIcon(status: run.status)
+          VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+              Text(title ?? run.triggerLabel ?? run.triggerReason)
+                .font(.scaled(size: 13, weight: run.unreadReport ? .semibold : .medium))
+                .foregroundStyle(theme.text)
+                .lineLimit(1)
+              if let item = run.triggerItem {
+                Text(item)
+                  .font(.scaled(size: 11, weight: .medium))
+                  .monospacedDigit()
+                  .foregroundStyle(theme.textSecondary)
+                  .padding(.horizontal, 6)
+                  .padding(.vertical, 1)
+                  .background(theme.bgTertiary, in: Capsule())
+                  .lineLimit(1)
+              }
+              Text(RunRowText.relative(run.startedAt))
+                .font(.scaled(size: 12))
+                .foregroundStyle(theme.textMuted)
+                .help(AutomationText.timestamp(run.startedAt))
+            }
+            Text(RunOutcome.text(run))
+              .font(.scaled(size: 12))
+              .foregroundStyle(run.status == .failed ? theme.error : theme.textSecondary)
+              .lineLimit(1)
           }
+          Spacer(minLength: 8)
+          Text(Labels.runDuration(run)).monospacedDigit().foregroundStyle(theme.textSecondary)
+          Text(Labels.runCost(run)).monospacedDigit().foregroundStyle(theme.textSecondary)
+            .frame(width: 56, alignment: .trailing)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .font(.scaled(size: 12))
         .contentShape(.rect)
       }
       .buttonStyle(.argusPlain)
-      Text(Labels.runDuration(run)).monospacedDigit().foregroundStyle(.secondary)
-      Text(Labels.runCost(run)).monospacedDigit().foregroundStyle(.secondary).frame(width: 56, alignment: .trailing)
-      // One width for both, so the columns before them don't shift between rows.
       if run.isActive {
-        Button { Task { await store.cancelRun(id: run.id) } } label: { actionLabel("Cancel") }
-      } else {
-        Button { confirmingDelete = true } label: { actionLabel("Delete") }
+        Button("Cancel") { Task { await store.cancelRun(id: run.id) } }
+          .controlSize(.small)
+      }
+    }
+    .padding(.horizontal, 10)
+    .padding(.vertical, 8)
+    .background(hovering ? theme.bgHover.opacity(0.6) : .clear, in: .rect(cornerRadius: 7))
+    .onHover { hovering = $0 }
+    .contextMenu {
+      Button("Open Run", action: open)
+      if !run.isActive {
+        Divider()
+        Button("Delete Run", role: .destructive) { confirmingDelete = true }
       }
     }
     .confirmationDialog("Delete this run?", isPresented: $confirmingDelete) {
@@ -45,9 +78,39 @@ struct RunHistoryRow: View {
       Text("The run, its report and any proposals it raised are removed. This cannot be undone.")
     }
   }
+}
 
-  private func actionLabel(_ title: String) -> some View {
-    Text(title).frame(minWidth: 52)
+/// A run's outcome as one glyph in its tone.
+struct RunOutcomeIcon: View {
+  @Environment(\.theme) private var theme
+  let status: RemoteAutomationRunStatus
+
+  var body: some View {
+    Image(systemName: symbol)
+      .font(.scaled(size: 14, weight: .medium))
+      .foregroundStyle(AutomationRunStrip.color(status, theme))
+      .frame(width: 18)
+      .help(status.label)
+  }
+
+  private var symbol: String {
+    switch status {
+    case .succeeded: "checkmark.circle.fill"
+    case .failed: "xmark.octagon.fill"
+    case .skipped: "minus.circle"
+    case .cancelled: "slash.circle"
+    case .queued: "clock"
+    default: "circle.dotted"
+    }
+  }
+}
+
+enum RunRowText {
+  /// "2h ago", "3d ago".
+  static func relative(_ millis: Double, now: Date = Date()) -> String {
+    let date = Date(timeIntervalSince1970: millis / 1000)
+    if now.timeIntervalSince(date) < 60 { return "just now" }
+    return date.formatted(.relative(presentation: .numeric, unitsStyle: .narrow))
   }
 }
 

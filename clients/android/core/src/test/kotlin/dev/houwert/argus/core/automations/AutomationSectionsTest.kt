@@ -1,8 +1,7 @@
 package dev.houwert.argus.core.automations
 
 import dev.houwert.argus.core.routing.AutomationSection
-import dev.houwert.argus.kit.protocol.generated.RemoteSignalSource
-import dev.houwert.argus.kit.protocol.generated.RemoteSignalSourceMode
+import dev.houwert.argus.kit.protocol.generated.RemoteAutomationTriggerKind
 import dev.houwert.argus.kit.protocol.generated.SlackChannelRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,30 +12,42 @@ class AutomationSectionsTest {
   private val detail = newAutomationDetail(name = "Stale pull requests", playbook = "# Stale\n\nList them.", precheckCommand = null, continueConversation = null)
 
   @Test
-  fun hidesReportingAndRunStartWhenTheComputerHasNeither() {
-    val visible = AutomationSections.visible(detail)
-    assertFalse(AutomationSection.Reporting in visible)
-    assertFalse(AutomationSection.Start in visible)
-    val full = AutomationSections.visible(detail.copy(reportSlackChannel = SlackChannelRef("C1", "deploys"), precheckCommand = ""))
-    assertEquals(AutomationSection.entries.toList(), full)
+  fun hidesReportingAndBeforeEachRunWhenTheComputerHasNeither() {
+    assertFalse(AutomationSections.showsReporting(detail))
+    assertFalse(AutomationSections.showsBeforeEachRun(detail))
+    val full = detail.copy(reportSlackChannel = SlackChannelRef("C1", "deploys"), precheckCommand = "")
+    assertTrue(AutomationSections.showsReporting(full))
+    assertTrue(AutomationSections.showsBeforeEachRun(full))
   }
 
   @Test
-  fun summarisesEachSection() {
-    val d = detail.copy(
-      repoRoots = listOf("/w/argus", "/w/peacock", "/w/site"), sourceIds = listOf("github"),
-      autonomy = null, precheckCommand = "./check.sh", continueConversation = true,
-    ).withAutonomy(Autonomy.Pr)
-    val sources = listOf(RemoteSignalSource("github", "GitHub pull requests", RemoteSignalSourceMode.native, true))
-    fun s(section: AutomationSection) = AutomationSections.summary(section, d, mapOf("/w/argus" to "Argus"), sources, memoryCount = 0)
-    assertEquals("Argus, peacock +1", s(AutomationSection.Projects))
-    assertEquals("GitHub pull requests", s(AutomationSection.Sources))
-    assertEquals("Pull request", s(AutomationSection.Autonomy))
-    assertEquals("Default", s(AutomationSection.Model))
-    assertEquals("Precheck, continues", s(AutomationSection.Start))
-    assertEquals("3 lines", s(AutomationSection.Playbook))
-    assertEquals("None", s(AutomationSection.Memory))
-    assertEquals(null, s(AutomationSection.General))
+  fun summarisesEachPage() {
+    val d = detail.copy(repoRoots = listOf("/w/argus", "/w/peacock", "/w/site")).withAutonomy(Autonomy.Propose)
+    fun s(section: AutomationSection) = AutomationSections.summary(section, d, mapOf("/w/argus" to "Argus"), memoryCount = 3)
+    assertEquals("Stale", s(AutomationSection.Instructions))
+    assertEquals("09:00 weekdays", s(AutomationSection.Schedule))
+    assertEquals("Argus, peacock +1", s(AutomationSection.Scope))
+    assertEquals("Propose", s(AutomationSection.Behaviour))
+    assertEquals("3 memories", s(AutomationSection.Memory))
+    assertEquals("Empty", AutomationSections.summary(AutomationSection.Instructions, d.copy(playbook = " \n")))
+    assertEquals("Inherit", AutomationSections.summary(AutomationSection.Behaviour, d.withAutonomy(null)))
+  }
+
+  @Test
+  fun marksTheChangedAndInvalidPages() {
+    val draft = detail.copy(name = "", sourceIds = listOf("github"))
+    val changed = AutomationSection.entries.filter { AutomationSections.changed(it, detail, draft) }
+    assertEquals(listOf(AutomationSection.Instructions, AutomationSection.Scope), changed)
+    assertTrue(AutomationSections.invalid(AutomationSection.Instructions, draft))
+    assertFalse(AutomationSections.invalid(AutomationSection.Scope, draft))
+    assertTrue(AutomationSections.invalid(AutomationSection.Schedule, draft.copy(cron = "nope")))
+  }
+
+  @Test
+  fun pickingAnotherTriggerAndBackLeavesScheduleUnchanged() {
+    val tried = detail.copy(triggerKind = RemoteAutomationTriggerKind.once, runAt = "2026-12-15T19:00")
+    assertTrue(AutomationSections.changed(AutomationSection.Schedule, detail, tried))
+    assertFalse(AutomationSections.changed(AutomationSection.Schedule, detail, tried.copy(triggerKind = detail.triggerKind)))
   }
 
   @Test

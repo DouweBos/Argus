@@ -818,6 +818,10 @@ public struct RemoteAutomationRun: Codable, Hashable, Sendable, Identifiable {
   public var isQuick: Bool
   public var status: RemoteAutomationRunStatus
   public var triggerReason: String
+  /// `triggerReason` for people ("Scheduled", "Assigned"). Absent from older computers.
+  public var triggerLabel: String? = nil
+  /// The issue or PR a single event fired it for, e.g. `acme/app#12`.
+  public var triggerItem: String? = nil
   public var startedAt: Double
   public var finishedAt: Double?
   public var costUsd: Double?
@@ -854,6 +858,8 @@ public struct RemoteAutomationRun: Codable, Hashable, Sendable, Identifiable {
     case automationName = "automation_name"
     case isQuick = "is_quick"
     case triggerReason = "trigger_reason"
+    case triggerLabel = "trigger_label"
+    case triggerItem = "trigger_item"
     case startedAt = "started_at"
     case finishedAt = "finished_at"
     case costUsd = "cost_usd"

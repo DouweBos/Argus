@@ -43,6 +43,20 @@ enum TelemetryEvent {
     case connect, disconnect
   }
 
+  /// What was used on an automation's Overview.
+  enum AutomationOverviewAction: String {
+    /// A linked part of the header sentence opened its settings page.
+    case sentenceLink = "sentence_link"
+    /// A bar of the run strip opened its run.
+    case stripRun = "strip_run"
+    /// The status line's one action.
+    case statusAction = "status_action"
+    /// Run Now on the first-run card.
+    case firstRun = "first_run"
+    /// Show All under the track record or memory.
+    case showAll = "show_all"
+  }
+
   /// Where the design viewer was opened from.
   enum DesignSource: String {
     /// A Figma link in an issue.
@@ -282,6 +296,8 @@ enum TelemetryEvent {
   case teammatesNowOpened(part: TeammatesOverview.NowPart)
   case claudeAccountChanged(action: AccountAction)
   case automationEdited(action: AutomationAction)
+  /// `page` only on `sentence_link`: which settings page the sentence opened.
+  case automationOverviewUsed(action: AutomationOverviewAction, page: AutomationSection?)
   case runActed(action: RunAction)
   case proposalHandled(action: ProposalAction)
   case pullRequestActed(action: PullRequestAction)
@@ -439,6 +455,7 @@ enum TelemetryEvent {
     case .teammatesNowOpened: "ios_teammates_now_opened"
     case .claudeAccountChanged: "ios_claude_account_changed"
     case .automationEdited: "ios_automation_edited"
+    case .automationOverviewUsed: "ios_automation_overview_used"
     case .runActed: "ios_run_acted"
     case .proposalHandled: "ios_proposal_handled"
     case .pullRequestActed: "ios_pull_request_acted"
@@ -583,6 +600,8 @@ enum TelemetryEvent {
       ["action": action.rawValue]
     case .automationEdited(let action):
       ["action": action.rawValue]
+    case .automationOverviewUsed(let action, let page):
+      page.map { ["action": action.rawValue, "page": $0.rawValue] } ?? ["action": action.rawValue]
     case .runActed(let action):
       ["action": action.rawValue]
     case .proposalHandled(let action):

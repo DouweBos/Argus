@@ -61,6 +61,7 @@ import {
 } from "../automation/scratch";
 import { DEFAULT_RUNS_PER_HOUR } from "../automation/signalTrigger";
 import { slackTrigger } from "../automation/slackTrigger";
+import { runTriggerLabel } from "../automation/triggerLabel";
 import {
   hasWebhookSecret,
   rotateWebhookSecret,
@@ -104,6 +105,8 @@ function runName(run: AutomationRun): string {
 }
 
 export function toRemoteAutomationRun(run: AutomationRun): RemoteAutomationRun {
+  const trigger = runTriggerLabel(run.trigger_reason);
+
   return {
     id: run.id,
     automation_id: run.automation_id,
@@ -111,6 +114,8 @@ export function toRemoteAutomationRun(run: AutomationRun): RemoteAutomationRun {
     is_quick: run.scratch !== null,
     status: run.status,
     trigger_reason: run.trigger_reason,
+    trigger_label: trigger.label,
+    trigger_item: trigger.item,
     started_at: run.started_at,
     finished_at: run.finished_at,
     cost_usd: run.cost_usd,

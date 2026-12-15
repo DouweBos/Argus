@@ -5,6 +5,7 @@ import SwiftUI
 /// A signal trigger's events, one toggle row each, under the trigger section;
 /// then the ones only Following fires, by source.
 struct SignalEventsSection: View {
+  @Environment(\.theme) private var theme
   @Binding var signal: RemoteAutomationSignal
   let error: String?
 
@@ -28,10 +29,15 @@ struct SignalEventsSection: View {
         ForEach(group.events, id: \.self) { event in
           Toggle(isOn: membership(event)) {
             Label {
-              Text(event.label)
-              Text("\(group.source) · \(event.followHint ?? "")")
+              // Stacked by hand: the canvas lays a Label's two texts side by side.
+              VStack(alignment: .leading, spacing: 2) {
+                Text(event.label)
+                Text("\(group.source) · \(event.followHint ?? "")")
+                  .font(.scaled(.caption))
+                  .foregroundStyle(theme.textSecondary)
+              }
             } icon: {
-              Image(systemName: SignalEventPicker.sourceSymbol(group.source)).foregroundStyle(.secondary)
+              Image(systemName: SignalEventPicker.sourceSymbol(group.source)).foregroundStyle(.secondary).frame(width: 20)
             }
           }
         }
@@ -61,12 +67,14 @@ struct SignalLabelsRow: View {
   @Binding var labels: [String]
 
   var body: some View {
-    TextField(
-      text: Binding(
-        get: { AutomationTriggerText.labelsText(labels) },
-        set: { labels = AutomationTriggerText.labels($0) }),
-      prompt: Text(AutomationTriggerText.labelsPlaceholder)
-    ) {
+    LabeledField {
+      TextField(
+        "Labels",
+        text: Binding(
+          get: { AutomationTriggerText.labelsText(labels) },
+          set: { labels = AutomationTriggerText.labels($0) }),
+        prompt: Text(AutomationTriggerText.labelsPlaceholder))
+    } label: {
       Text("Labels")
       Text(AutomationTriggerText.labelsCaption)
     }
@@ -85,16 +93,19 @@ struct FireRows: View {
       ForEach(options, id: \.self) { Text($0.label).tag($0) }
     }
     if fire != .daily {
-      Stepper(
-        value: Binding(get: { maxRunsPerHour }, set: { maxRunsPerHour = AutomationTriggerText.clampRuns($0) }),
-        in: RemoteAutomationSignal.runsPerHourRange
-      ) {
-        LabeledContent {
+      LabeledContent {
+        HStack(spacing: 6) {
           Text("\(Int(maxRunsPerHour))").monospacedDigit()
-        } label: {
-          Text("Runs per hour")
-          Text(AutomationTriggerText.capCaption)
+          Stepper(
+            "Runs per hour",
+            value: Binding(get: { maxRunsPerHour }, set: { maxRunsPerHour = AutomationTriggerText.clampRuns($0) }),
+            in: RemoteAutomationSignal.runsPerHourRange
+          )
+          .labelsHidden()
         }
+      } label: {
+        Text("Runs per hour")
+        Text(AutomationTriggerText.capCaption)
       }
     }
   }

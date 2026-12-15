@@ -20,9 +20,11 @@ struct SlackTriggerRows: View {
     }
     .pickerStyle(.segmented)
     if matchBinding.wrappedValue != .any {
-      TextField(
-        matchBinding.wrappedValue == .prefix ? "Starts with" : "Mentions", text: $text,
-        prompt: Text(matchBinding.wrappedValue == .prefix ? "deploy failed" : "rollback"))
+      LabeledField(matchBinding.wrappedValue == .prefix ? "Starts with" : "Mentions") {
+        TextField(
+          matchBinding.wrappedValue == .prefix ? "Starts with" : "Mentions", text: $text,
+          prompt: Text(matchBinding.wrappedValue == .prefix ? "deploy failed" : "rollback"))
+      }
     }
   }
 

@@ -1,34 +1,27 @@
-import {
-  AUTONOMY_CAPTIONS,
-  AUTONOMY_LABELS,
-  AUTONOMY_LEVELS,
-  automationAccountOptions,
-  type AutonomyLevel,
-  type ClaudeAccountLike,
-  runnerTakesAccountPin,
-} from "@argus/client-core";
+import type { AutomationSection, ClaudeAccountLike } from "@argus/client-core";
 import type {
   RemoteAutomationDetail,
   RemoteRunner,
   RemoteSignalSource,
 } from "@argus/remote-protocol";
 import type { ReactNode } from "react";
-import { OrganizationIcon, TerminalIcon } from "../../icons/Icons";
 import { Button } from "../Button/Button";
 import { FormField } from "../FormField/FormField";
 import { Input, TextArea } from "../Input/Input";
-import { MenuChip } from "../MenuChip/MenuChip";
-import { RunnerIcon } from "../RunnerIcon/RunnerIcon";
-import { Toggle } from "../Toggle/Toggle";
 import { ToggleList, type ToggleListOption } from "../ToggleList/ToggleList";
 import styles from "./AutomationFields.module.css";
-import { GuardrailFields } from "./GuardrailFields";
+import { BehaviourFields } from "./BehaviourFields";
 import { RunStartFields } from "./RunStartFields";
 import { TriggerFields } from "./TriggerFields";
+
+/** The settings pages these fields fill; Memory has its own list. */
+export type AutomationFieldsPage = Exclude<AutomationSection, "memory">;
 
 export interface AutomationFieldsProps {
   draft: RemoteAutomationDetail;
   onChange: (draft: RemoteAutomationDetail) => void;
+  /** One settings page's groups; omit for every page, one after another. */
+  page?: AutomationFieldsPage;
   /** Projects the run may read; the caller adds any the draft names but the computer no longer lists. */
   projects: ToggleListOption[];
   sources: RemoteSignalSource[];
@@ -48,9 +41,9 @@ export interface AutomationFieldsProps {
 }
 
 /**
- * Everything an automation is: what it does, when, what it may read, how far
- * it may go, and the playbook itself. Choices are picked in place — chips that
- * open menus, switches for lists — as ArgusUI's `AutomationFields` does.
+ * Everything an automation is, by settings page: Instructions, Schedule,
+ * Scope and Behaviour. Choices are picked in place — chips that open menus,
+ * switches for lists — as ArgusUI's `AutomationFields` does.
  */
 export function AutomationFields({
   accounts = [],
@@ -61,214 +54,122 @@ export function AutomationFields({
   onChange,
   onRevisePlaybook,
   onRotateWebhookSecret,
+  page,
   projects,
   runners,
   sources,
 }: AutomationFieldsProps) {
   const patch = (value: Partial<RemoteAutomationDetail>) =>
     onChange({ ...draft, ...value });
-
-  const runner = runners.find((r) => r.id === draft.runner);
-  const declaredModels = runner?.models ?? [];
-  // A pin is kept visible even with one account left, so it can be cleared.
-  const showsAccount =
-    runnerTakesAccountPin(draft.runner) &&
-    (accounts.length > 1 || Boolean(draft.claude_account_id));
+  const shows = (p: AutomationFieldsPage) => !page || page === p;
 
   return (
     <div className={styles.fields}>
-      <section className={styles.group}>
-        <h3 className={styles.heading}>Basics</h3>
-        <FormField label="Name">
-          <Input
+      {shows("instructions") && (
+        <>
+          <section className={styles.group}>
+            <h3 className={styles.heading}>General</h3>
+            <FormField label="Name">
+              <Input
+                disabled={disabled}
+                value={draft.name}
+                onChange={(e) => patch({ name: e.target.value })}
+              />
+            </FormField>
+            <FormField
+              label="Description"
+              helper="Shown in the automations list."
+            >
+              <Input
+                disabled={disabled}
+                value={draft.description}
+                onChange={(e) => patch({ description: e.target.value })}
+              />
+            </FormField>
+          </section>
+          <PlaybookFields
             disabled={disabled}
-            value={draft.name}
-            onChange={(e) => patch({ name: e.target.value })}
+            draft={draft}
+            onChange={patch}
+            onRevisePlaybook={onRevisePlaybook}
           />
-        </FormField>
-        <FormField label="Description" helper="Shown in the automations list.">
-          <Input
-            disabled={disabled}
-            value={draft.description}
-            onChange={(e) => patch({ description: e.target.value })}
-          />
-        </FormField>
-        <Toggle
-          checked={draft.enabled}
-          disabled={disabled}
-          onChange={(enabled) => patch({ enabled })}
-        >
-          {draft.enabled ? "Enabled" : "Paused"}
-        </Toggle>
-      </section>
+        </>
+      )}
 
-      <section className={styles.group}>
-        <h3 className={styles.heading}>Trigger</h3>
-        <TriggerFields
+      {shows("schedule") && (
+        <>
+          <section className={styles.group}>
+            <h3 className={styles.heading}>Trigger</h3>
+            <TriggerFields
+              disabled={disabled}
+              draft={draft}
+              following={following}
+              onChange={patch}
+              onRotateWebhookSecret={onRotateWebhookSecret}
+            />
+          </section>
+          <RunStartFields disabled={disabled} draft={draft} onChange={patch} />
+        </>
+      )}
+
+      {shows("scope") && (
+        <>
+          <section className={styles.group}>
+            <h3 className={styles.heading}>Projects</h3>
+            <p className={styles.caption}>Repos the run may read.</p>
+            <ToggleList
+              disabled={disabled}
+              emptyMessage="This computer has no projects registered."
+              options={projects}
+              selection={draft.repo_roots}
+              onChange={(repo_roots) => patch({ repo_roots })}
+            />
+          </section>
+          <section className={styles.group}>
+            <h3 className={styles.heading}>Signal sources</h3>
+            <p className={styles.caption}>What feeds it work.</p>
+            <ToggleList
+              disabled={disabled}
+              emptyMessage="This computer reported no signal sources."
+              options={sources.map((s) => ({
+                id: s.id,
+                label: s.label,
+                hint: s.available ? undefined : "not configured",
+              }))}
+              selection={draft.source_ids}
+              onChange={(source_ids) => patch({ source_ids })}
+            />
+          </section>
+        </>
+      )}
+
+      {shows("behaviour") && (
+        <BehaviourFields
+          accounts={accounts}
+          activeAccountId={activeAccountId}
           disabled={disabled}
           draft={draft}
-          following={following}
+          runners={runners}
           onChange={patch}
-          onRotateWebhookSecret={onRotateWebhookSecret}
         />
-      </section>
+      )}
+    </div>
+  );
+}
 
-      <section className={styles.group}>
-        <h3 className={styles.heading}>Scope</h3>
-        <p className={styles.caption}>
-          Repos the run may read, and what feeds it work.
-        </p>
-        <span className={styles.subLabel}>Projects</span>
-        <ToggleList
-          disabled={disabled}
-          emptyMessage="This computer has no projects registered."
-          options={projects}
-          selection={draft.repo_roots}
-          onChange={(repo_roots) => patch({ repo_roots })}
-        />
-        <span className={styles.subLabel}>Signal sources</span>
-        <ToggleList
-          disabled={disabled}
-          emptyMessage="This computer reported no signal sources."
-          options={sources.map((s) => ({
-            id: s.id,
-            label: s.label,
-            hint: s.available ? undefined : "not configured",
-          }))}
-          selection={draft.source_ids}
-          onChange={(source_ids) => patch({ source_ids })}
-        />
-      </section>
-
-      <section className={styles.group}>
-        <h3 className={styles.heading}>Behaviour</h3>
-        <p className={styles.caption}>
-          {draft.autonomy
-            ? AUTONOMY_CAPTIONS[draft.autonomy]
-            : "Autonomy is a ceiling request — the computer takes the lowest of this, its own default and the project's cap."}
-        </p>
-        <div className={styles.chips}>
-          <MenuChip
-            showsTitle
-            disabled={disabled}
-            options={[
-              {
-                value: "",
-                label: "Inherit",
-                hint: "Use the computer's default",
-              },
-              ...AUTONOMY_LEVELS.map((level) => ({
-                value: level,
-                label: AUTONOMY_LABELS[level],
-                hint: AUTONOMY_CAPTIONS[level],
-              })),
-            ]}
-            title="Autonomy"
-            value={draft.autonomy ?? ""}
-            onChange={(value) =>
-              patch({ autonomy: (value || null) as AutonomyLevel | null })
-            }
-          />
-          {runners.length > 0 && (
-            <MenuChip
-              showsTitle
-              disabled={disabled}
-              leading={<TerminalIcon size={11} />}
-              options={[
-                {
-                  value: "",
-                  label: "Default",
-                  hint: "Use the computer's default",
-                },
-                ...runners.map((r) => ({
-                  value: r.id,
-                  label: r.display_name,
-                  leading: <RunnerIcon icon={r.icon} size={12} />,
-                  ...runnerHint(r),
-                })),
-              ]}
-              title="Runner"
-              value={draft.runner ?? ""}
-              // Model ids don't carry across runners, so a switch drops the
-              // model, and a custom runner's own credentials drop the account.
-              onChange={(id) =>
-                id !== (draft.runner ?? "") &&
-                patch({
-                  runner: id || null,
-                  model: null,
-                  ...(!runnerTakesAccountPin(id) && {
-                    claude_account_id: null,
-                  }),
-                })
-              }
-            />
-          )}
-          {showsAccount && (
-            <MenuChip
-              showsTitle
-              disabled={disabled}
-              leading={<OrganizationIcon size={11} />}
-              options={automationAccountOptions(
-                accounts,
-                activeAccountId,
-                draft.claude_account_id,
-              ).map((o) => ({
-                value: o.value,
-                label: o.name,
-                hint: o.description,
-              }))}
-              title="Account"
-              value={draft.claude_account_id ?? ""}
-              onChange={(id) => patch({ claude_account_id: id || null })}
-            />
-          )}
-          {declaredModels.length > 0 && (
-            <MenuChip
-              showsTitle
-              disabled={disabled}
-              options={[
-                {
-                  value: "",
-                  label: "Default",
-                  hint: "Use the runner's default",
-                },
-                ...declaredModels.map((m) => ({
-                  value: m.value,
-                  label: m.display_name,
-                  hint: m.description ?? undefined,
-                })),
-              ]}
-              title="Model"
-              value={draft.model ?? ""}
-              onChange={(model) => patch({ model: model || null })}
-            />
-          )}
-        </div>
-        {showsAccount && draft.claude_account_id && (
-          <p className={styles.caption}>
-            Runs only on this account, and never move to another one when its
-            plan limit is reached.
-          </p>
-        )}
-        {/* Claude Code only learns its models from a live handshake, so there it stays free text. */}
-        {declaredModels.length === 0 && (
-          <Input
-            mono
-            disabled={disabled}
-            placeholder="Model — blank uses the default"
-            value={draft.model ?? ""}
-            onChange={(e) => patch({ model: e.target.value || null })}
-          />
-        )}
-        <GuardrailFields
-          disabled={disabled}
-          guardrails={draft.guardrails}
-          onChange={(guardrails) => patch({ guardrails })}
-        />
-      </section>
-
-      <RunStartFields disabled={disabled} draft={draft} onChange={patch} />
-
+function PlaybookFields({
+  disabled,
+  draft,
+  onChange,
+  onRevisePlaybook,
+}: {
+  disabled?: boolean;
+  draft: RemoteAutomationDetail;
+  onChange: (value: Partial<RemoteAutomationDetail>) => void;
+  onRevisePlaybook?: () => void;
+}) {
+  return (
+    <>
       <section className={styles.group}>
         <div className={styles.headingRow}>
           <h3 className={styles.heading}>Playbook</h3>
@@ -292,7 +193,7 @@ export function AutomationFields({
           disabled={disabled}
           placeholder="What should this run do?"
           value={draft.playbook}
-          onChange={(e) => patch({ playbook: e.target.value })}
+          onChange={(e) => onChange({ playbook: e.target.value })}
         />
       </section>
 
@@ -308,21 +209,9 @@ export function AutomationFields({
           disabled={disabled}
           placeholder="Skip anything labelled needs-design."
           value={draft.extra_instructions}
-          onChange={(e) => patch({ extra_instructions: e.target.value })}
+          onChange={(e) => onChange({ extra_instructions: e.target.value })}
         />
       </section>
-    </div>
+    </>
   );
-}
-
-/** A runner whose CLI is missing stays listed, disabled, saying how to install it. */
-function runnerHint(r: RemoteRunner): { hint?: string; disabled?: boolean } {
-  if (r.available === false) {
-    return {
-      hint: r.unavailable_reason ?? "Not installed on this computer",
-      disabled: true,
-    };
-  }
-
-  return { hint: r.is_custom ? "Custom" : undefined };
 }

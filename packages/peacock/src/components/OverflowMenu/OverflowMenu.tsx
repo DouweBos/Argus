@@ -16,10 +16,17 @@ export interface OverflowMenuProps {
   title: string;
   /** Called when the menu opens. */
   onOpen?: () => void;
+  /** Opens upward by default, for a toolbar at the bottom of a pane. */
+  placement?: "above" | "below";
 }
 
 /** The ⋮ at the end of a toolbar: what has no chip of its own, in a menu opening upward. */
-export function OverflowMenu({ items, title, onOpen }: OverflowMenuProps) {
+export function OverflowMenu({
+  items,
+  title,
+  onOpen,
+  placement = "above",
+}: OverflowMenuProps) {
   const [position, setPosition] = useState<ContextMenuPosition | null>(null);
   const anchor = useRef<HTMLSpanElement>(null);
 
@@ -30,7 +37,10 @@ export function OverflowMenu({ items, title, onOpen }: OverflowMenuProps) {
 
       return;
     }
-    setPosition({ x: rect.left, y: rect.top - GAP });
+    setPosition({
+      x: rect.left,
+      y: placement === "above" ? rect.top - GAP : rect.bottom + GAP,
+    });
     onOpen?.();
   };
 
@@ -64,7 +74,7 @@ export function OverflowMenu({ items, title, onOpen }: OverflowMenuProps) {
       {position && (
         <ContextMenu
           items={items}
-          placement="above"
+          placement={placement}
           position={position}
           triggerRef={anchor}
           onClose={() => setPosition(null)}

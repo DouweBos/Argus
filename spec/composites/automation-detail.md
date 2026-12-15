@@ -61,20 +61,20 @@ Status: confirmed by @douwe in conversation
 
 Status: confirmed by @douwe in conversation
 
-- [Mac] [iPad] [Windows/Linux] [Web] Given an automation, when its detail shows, then the page list and the page sit on the window canvas, and no grouped-form background shows. no coverage: story `automations/detail` to update
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an automation, when its Overview shows, then its name, status and trigger each show once on the page, in the header and status line, with no rows repeating them. no coverage: story `automations/detail` to update
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an automation that has never run, when its Overview shows, then the first-run card shows with Run Now. no coverage: story to add, `automations/detail/never-run`
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a run, when its row shows, then Delete is only in its context menu. no coverage: story `automations/run-history-row` to update
-- [Mac] [iPad] [Windows/Linux] [Web] Given no unsaved changes, when any page shows, then the toolbar has no Save button. no coverage: story `automations/general` to update
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an old link to a settings section (`general`, `trigger`, `playbook`, `projects`, `sources`, `autonomy`, `model`, `reporting`, `start`), when it opens, then the page now holding that section opens. no coverage: test to add for the route parser
+- [Mac] [iPad] [Windows/Linux] [Web] Given an automation, when its detail shows, then the page list and the page sit on the window canvas, and no grouped-form background shows. story `automations/detail`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an automation, when its Overview shows, then its name, status and trigger each show once on the page, in the header and status line, with no rows repeating them. story `automations/detail`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an automation that has never run, when its Overview shows, then the first-run card shows with Run Now. story `automations/detail/never-run`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a run, when its row shows, then Delete is only in its context menu. story `automations/run-history-row`
+- [Mac] [iPad] [Windows/Linux] [Web] Given no unsaved changes, when any page shows, then the toolbar has no Save button. story `automations/instructions`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an old link to a settings section (`general`, `trigger`, `playbook`, `projects`, `sources`, `autonomy`, `model`, `reporting`, `start`), when it opens, then the page now holding that section opens. test `ArgusRouteTests.swift#oldAutomationSectionsOpenThePageHoldingThem`, test `ArgusRouteTest.kt#oldAutomationSegmentsOpenThePageHoldingThem`, test `route.test.ts#reads an automation's settings page`
 
 ## Interactions
 
 Status: confirmed by @douwe in conversation
 
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the header sentence, when the user clicks a linked part, then its settings page opens. no coverage: story to add
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the header sentence, when the user clicks a linked part, then its settings page opens. test `AutomationOverviewModelTests.swift#sentenceLinksEachSettingToItsPage`
 - [Mac] [iPad] [Windows/Linux] [Web] Given the run strip, when the user hovers a bar, then a tooltip shows its time, outcome, duration and cost; clicking opens the run. no coverage: hover isn't rendered by the gallery
-- [iPhone] [Android] Given the run strip, when the user taps a bar, then the run opens. no coverage: story to add
+- [iPhone] [Android] Given the run strip, when the user taps a bar, then the run opens. no coverage: taps aren't rendered by the gallery
 - [Mac] [iPad] [Windows/Linux] [Web] Given a settings page with changes, when the user presses ⌘S (Ctrl+S), then every page's changes save. no coverage: keyboard steps aren't tested yet
 
 ## Platform notes
@@ -88,14 +88,14 @@ Status: confirmed by @douwe in conversation
 
 Status: confirmed by @douwe in conversation
 
-| Platform      | Status  | Notes                                                                                           |
-| ------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| Mac           | Missing | Today a grouped form repeating name, status and trigger; ten settings pages; Save always shows. |
-| iPhone        | Missing | Has its own Overview, but as settings rows over track record and runs.                          |
-| iPad          | Missing | As the iPhone.                                                                                  |
-| Windows/Linux | Missing | Shares Android's screen in a phone-style stack, no page list.                                   |
-| Android       | Missing | Track record before settings, which come in three groups (Basics, Scope, Behaviour).            |
-| Web           | Missing | One long Configuration form; no section routes.                                                 |
+| Platform      | Status  | Notes                                                                                                                  |
+| ------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Mac           | Leads   | Show All under the track record opens the Inbox filtered to the automation: the Mac has no dismissed-only list.        |
+| iPhone        | Leads   | Scheduled shows no next five runs: that list is hover-only.                                                            |
+| iPad          | Matches | No split for this screen yet, so it follows the iPhone, on the canvas.                                                 |
+| Windows/Linux | Matches | Its own page-list layout, not Android's phone stack. Seen running in both themes.                                      |
+| Android       | Matches | Seen running in both themes. Show All under the track record expands the list in place: no dismissed-proposals screen. |
+| Web           | Drift   | Behaviour has no Reporting group: the web has never had Slack reporting.                                               |
 
 ## Open questions
 
@@ -106,4 +106,5 @@ Status: confirmed by @douwe in conversation
 - Mac: `clients/apple/ArgusDesktop/Automations/AutomationScreen.swift`, `clients/apple/ArgusDesktop/Automations/AutomationOverviewPage.swift`
 - iPhone/iPad: `clients/apple/ArgusRemote/Screens/AutomationView.swift`, `clients/apple/ArgusRemote/Screens/AutomationSectionView.swift`
 - Windows/Linux and Android: `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/automations/AutomationScreen.kt`, `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/automations/AutomationOverview.kt`
+- Windows/Linux: `clients/android/desktop/src/main/kotlin/dev/houwert/argus/desktop/automations/AutomationDetailView.kt`
 - Web: `clients/argus-web/src/ui/automations/AutomationScreen.tsx`, `packages/peacock/src/components/AutomationDetailView/AutomationDetailView.tsx`

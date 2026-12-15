@@ -106,6 +106,15 @@ extension MacTelemetryEvent {
     case failed
   }
 
+  /// What was used on an automation's Overview.
+  enum AutomationOverviewAction: String {
+    case sentenceLink = "sentence_link"
+    case stripRun = "strip_run"
+    case statusAction = "status_action"
+    case firstRun = "first_run"
+    case showAll = "show_all"
+  }
+
   enum TabAction: String {
     case open
     case close

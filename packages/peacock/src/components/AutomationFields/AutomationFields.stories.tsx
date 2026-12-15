@@ -2,7 +2,10 @@ import type { RemoteAutomationDetail } from "@argus/remote-protocol";
 import type { Meta, StoryObj } from "@storybook/react";
 import { type ReactNode, useState } from "react";
 import { FollowingList } from "../FollowingList/FollowingList";
-import { AutomationFields } from "./AutomationFields";
+import {
+  AutomationFields,
+  type AutomationFieldsPage,
+} from "./AutomationFields";
 import {
   FIXTURE_ACCOUNTS,
   FIXTURE_DETAIL,
@@ -22,9 +25,11 @@ type Story = StoryObj<typeof AutomationFields>;
 function Live({
   following,
   initial,
+  page,
 }: {
   following?: ReactNode;
   initial: RemoteAutomationDetail;
+  page?: AutomationFieldsPage;
 }) {
   const [draft, setDraft] = useState(initial);
 
@@ -32,6 +37,7 @@ function Live({
     <AutomationFields
       draft={draft}
       following={following}
+      page={page}
       projects={FIXTURE_PROJECTS}
       accounts={FIXTURE_ACCOUNTS}
       activeAccountId="default"
@@ -65,6 +71,15 @@ export const WithPrecheck: Story = {
       }}
     />
   ),
+};
+
+/** One settings page at a time, as the detail's page list opens them. */
+export const SchedulePage: Story = {
+  render: () => <Live initial={FIXTURE_DETAIL} page="schedule" />,
+};
+
+export const BehaviourPage: Story = {
+  render: () => <Live initial={FIXTURE_DETAIL} page="behaviour" />,
 };
 
 export const Manual: Story = {
@@ -134,6 +149,7 @@ export const Signal: Story = {
           max_runs_per_hour: 4,
         },
       }}
+      page="schedule"
     />
   ),
 };

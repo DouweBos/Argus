@@ -18,12 +18,9 @@ import dev.houwert.argus.core.routing.AutomationSection
 import dev.houwert.argus.core.teammates.ProjectAutonomy
 import dev.houwert.argus.core.teammates.TeammateSettings
 import dev.houwert.argus.core.teammates.teammateAvatar
-import dev.houwert.argus.kit.protocol.generated.AutomationCalibration
 import dev.houwert.argus.kit.protocol.generated.AutomationGuardrails
 import dev.houwert.argus.kit.protocol.generated.AutonomyLevel
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
-import dev.houwert.argus.kit.protocol.generated.RemoteAutomationRun
-import dev.houwert.argus.kit.protocol.generated.RemoteAutomationRunStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteProject
 import dev.houwert.argus.kit.protocol.generated.RemoteSignalSource
 import dev.houwert.argus.kit.protocol.generated.RemoteSignalSourceMode
@@ -33,15 +30,9 @@ import dev.houwert.argus.kit.protocol.generated.TeammateColor
 import dev.houwert.argus.kit.protocol.generated.TeammateProjectAutonomy
 import dev.houwert.argus.kit.protocol.generated.TeammateScope
 import dev.houwert.argus.kit.protocol.generated.TeammateSymbol
-import dev.houwert.argus.kit.util.Labels
 import dev.houwert.argus.ui.automations.AutomationFieldsContext
 import dev.houwert.argus.ui.automations.AutomationFieldsText
-import dev.houwert.argus.ui.automations.AutomationOverviewHeader
-import dev.houwert.argus.ui.automations.AutomationRecentRuns
 import dev.houwert.argus.ui.automations.AutomationSectionContent
-import dev.houwert.argus.ui.automations.AutomationSectionRows
-import dev.houwert.argus.ui.automations.AutomationTrackRecord
-import dev.houwert.argus.ui.components.Btn
 import dev.houwert.argus.ui.components.ChecklistPicker
 import dev.houwert.argus.ui.components.SettingsGroup
 import dev.houwert.argus.ui.components.SettingsItem
@@ -56,8 +47,6 @@ import dev.houwert.argus.ui.teammates.TeammateProjectsGroup
 import dev.houwert.argus.ui.teammates.TeammateSettingsHeader
 import dev.houwert.argus.ui.teammates.TeammateSettingsRows
 
-private val now = System.currentTimeMillis().toDouble()
-private const val HOUR = 3_600_000.0
 
 /** A dozen projects, as a busy computer has. */
 private val projects = galleryProjects.map { RemoteProject("/Users/me/Work/$it", it) }
@@ -83,24 +72,6 @@ private val detail = newAutomationDetail(
   reportSlackChannel = SlackChannelRef("C1", "eng-reviews"),
 ).withAutonomy(Autonomy.Draft)
 
-private val runs = listOf(
-  run("r1", RemoteAutomationRunStatus.running, 0.05, null),
-  run("r2", RemoteAutomationRunStatus.succeeded, 24.0, "3 pull requests have had no review for a week."),
-  run("r3", RemoteAutomationRunStatus.failed, 48.0, null, error = "gh exited with code 1: rate limited"),
-)
-
-private fun run(id: String, status: RemoteAutomationRunStatus, hoursAgo: Double, preview: String?, error: String? = null) = RemoteAutomationRun(
-  id = id, automationId = "a1", automationName = "Stale pull requests", isQuick = false, status = status, triggerReason = "Scheduled",
-  startedAt = now - hoursAgo * HOUR, finishedAt = if (status == RemoteAutomationRunStatus.running) null else now - hoursAgo * HOUR + 240_000,
-  costUsd = 0.38, error = error, unreadReport = id == "r2", reportPreview = preview, hostSessionId = "s-$id", hostAgentId = "ag-$id",
-)
-
-private val calibration = AutomationCalibration(
-  automationId = "a1", sample = 14.0, accepted = 6.0, autoStarted = 2.0, dismissed = 5.0, pending = 1.0, resolved = 0.0,
-  superseded = 0.0, withdrawn = 0.0, merged = 5.0, abandoned = 1.0, reverted = 0.0, acceptanceRate = 0.57,
-  dismissals = emptyList(), acceptedNotes = emptyList(),
-)
-
 private val reviewer = MethodsTypes.TeammatesGetResult(
   Teammate(
     "review", "Reviewer", "reviewer", "Reads every pull request", TeammateColor.purple, teammateAvatar(TeammateSymbol.wrench),
@@ -114,42 +85,16 @@ private val reviewer = MethodsTypes.TeammatesGetResult(
 /** The automation and teammate settings: overviews of rows, and the pages they open. */
 @Composable
 internal fun AutomationSettingsGalleryStories() {
-  Story("Automation overview") {
-    Page {
-      AutomationOverviewHeader(
-        detail.name, detail.description, AutomationSections.trigger(detail), nextRun = "in 3h", enabled = true, hasControl = true,
-        onEnabledChange = {},
-      ) { Btn("Run now", small = true, hugs = true, icon = Icon.play) {} }
-      AutomationTrackRecord(calibration)
-      val names = projects.associate { it.repoRoot to it.name }
-      AutomationSectionRows(
-        AutomationSections.visible(detail),
-        summary = { AutomationSections.summary(it, detail, names, sources, memoryCount = 3) },
-        canOpen = { true }, onOpen = {},
-      )
-      AutomationRecentRuns(runs, hasControl = true) {}
-    }
-  }
-  Story("Automation overview, monitor device, never run") {
-    Page {
-      AutomationOverviewHeader(detail.name, "", Labels.cronLabel("0 2 * * *", null), nextRun = null, enabled = false, hasControl = false, onEnabledChange = {})
-      AutomationSectionRows(
-        AutomationSections.visible(detail.copy(reportSlackChannel = null, precheckCommand = null, continueConversation = null)),
-        summary = { AutomationSections.summary(it, detail, sources = sources, memoryCount = 0) },
-        canOpen = { it == AutomationSection.Memory }, onOpen = {},
-      )
-      AutomationRecentRuns(emptyList(), hasControl = false) {}
-    }
-  }
-  for (section in listOf(AutomationSection.Trigger, AutomationSection.Projects, AutomationSection.Autonomy, AutomationSection.Model, AutomationSection.Start)) {
+  AutomationOverviewGalleryStories()
+  for (section in listOf(AutomationSection.Instructions, AutomationSection.Schedule, AutomationSection.Scope, AutomationSection.Behaviour)) {
     Story("${AutomationSections.title(section)} page") {
       var draft by remember { mutableStateOf(detail) }
       Page { AutomationSectionContent(section, draft, { draft = it }, context, revise = { it }) }
     }
   }
-  Story("Projects page, empty") {
-    var draft by remember { mutableStateOf(detail.copy(repoRoots = emptyList())) }
-    Page { AutomationSectionContent(AutomationSection.Projects, draft, { draft = it }, context) }
+  Story("Scope page, empty") {
+    var draft by remember { mutableStateOf(detail.copy(repoRoots = emptyList(), sourceIds = emptyList())) }
+    Page { AutomationSectionContent(AutomationSection.Scope, draft, { draft = it }, context) }
   }
   Story("Add Projects picker") {
     var picked by remember { mutableStateOf(listOf(root("docs"))) }

@@ -10,6 +10,8 @@ extension GalleryFixtures {
   public static let triageId = "triage"
   public static let redCiId = "red-ci"
   public static let deployHookId = "deploy-hook"
+  /// On, on a trigger, and never run: the Overview's first-run card.
+  public static let neverRunId = "pr-review"
 
   private struct Automation {
     let id: String
@@ -60,6 +62,10 @@ extension GalleryFixtures {
       id: "reviews", name: "PR review reminders", description: "Nudges pull requests idle for two days.",
       cron: "0 14 * * 1-5", projects: ["Argus", "Maestro", "luma"]),
     Automation(
+      id: neverRunId, name: "Review requested pull requests",
+      description: "Reads a pull request when your review is requested and proposes comments worth leaving.",
+      trigger: "signal", cron: nil, projects: ["Argus"]),
+    Automation(
       id: "a11y", name: "Accessibility audit", description: "Checks new screens against the VoiceOver checklist.",
       enabled: false, cron: "0 10 * * 5", autonomy: "draft", projects: ["iOS-App"]),
   ]
@@ -68,8 +74,9 @@ extension GalleryFixtures {
     var json: [String: Any] = [
       "id": a.id, "name": a.name, "description": a.description, "enabled": a.enabled,
       "trigger_kind": a.trigger, "timezone": "Europe/Amsterdam", "projects": a.projects,
-      "running": a.running, "last_run_at": ago(45),
+      "running": a.running,
     ]
+    if a.id != neverRunId { json["last_run_at"] = ago(45) }
     if let cron = a.cron { json["cron"] = cron }
     if a.trigger == "once" { json["run_at"] = "2026-11-12T09:00" }
     if let autonomy = a.autonomy { json["autonomy"] = autonomy }
@@ -89,12 +96,15 @@ extension GalleryFixtures {
     var read = true
     var quick = false
     var reason = "schedule"
+    var label = "Scheduled"
+    /// The issue or PR one event fired it for.
+    var item: String?
     var preview: String?
     var conversation: String?
   }
 
   private static let runRecords: [Run] = [
-    Run(id: "r-triage-1", automation: triageId, status: "running", ago: 3, cost: nil, reason: "manual"),
+    Run(id: "r-triage-1", automation: triageId, status: "running", ago: 3, cost: nil, reason: "manual", label: "Run Now"),
     Run(
       id: "r-deps-1", automation: "deps", status: "succeeded", ago: 90, minutes: 11, cost: 1.24, unread: true,
       read: false, preview: "14 packages behind; react-native 0.81 → 0.83 needs the new architecture flag.",
@@ -108,19 +118,50 @@ extension GalleryFixtures {
       preview: "Three issues worth picking up; two duplicates closed."),
     Run(
       id: "r-quick-1", automation: "quick", status: "succeeded", ago: 30, minutes: 4, cost: 0.19, unread: true,
-      read: false, quick: true, reason: "manual",
+      read: false, quick: true, reason: "manual", label: "Run Now",
       preview: "Argus: 23 commits, conductor: 4. Nothing landed on luma."),
     Run(
       id: "r-quick-2", automation: "quick", status: "failed", ago: 200, minutes: 1, cost: 0.02,
       error: "The playbook asked for Linear, which isn't connected on this computer.", quick: true,
-      reason: "manual"),
+      reason: "manual", label: "Run Now"),
     Run(id: "r-linear-1", automation: "linear", status: "cancelled", ago: 2880, minutes: 2, cost: 0.05),
     Run(id: "r-reviews-1", automation: "reviews", status: "skipped", ago: 3000, minutes: 0, cost: nil),
     Run(id: "r-triage-3", automation: triageId, status: "succeeded", ago: 2900, cost: 0.51),
     Run(
       id: "r-triage-4", automation: triageId, status: "skipped", ago: 4320, minutes: 0, cost: nil,
       error: "Skipped — the precheck exited with code 1.\nNo issues opened since the last run."),
-  ]
+    Run(
+      id: "r-red-ci-1", automation: redCiId, status: "succeeded", ago: 160, minutes: 9, cost: 0.88,
+      reason: "ci_failed houwert/argus#412", label: "CI failed", item: "houwert/argus#412",
+      preview: "Pushed a fix: the snapshot test read the wrong timezone."),
+  ] + triageHistory
+
+  /// A month of weekday mornings behind the newest four, so the run strip is full.
+  private static let triageHistory: [Run] = (0..<26).map { day in
+    let ago = Double(5 + day) * 1440
+    switch day {
+    case 6:
+      return Run(
+        id: "r-triage-h\(day)", automation: triageId, status: "failed", ago: ago, minutes: 3, cost: 0.12,
+        error: "gh: authentication required. Run gh auth login on this computer.")
+    case 15:
+      return Run(
+        id: "r-triage-h\(day)", automation: triageId, status: "failed", ago: ago, minutes: 30, cost: 1.90,
+        error: "The run passed its 30 minute limit and was stopped.")
+    case 11:
+      return Run(
+        id: "r-triage-h\(day)", automation: triageId, status: "skipped", ago: ago, minutes: 0, cost: nil,
+        error: "Skipped — the precheck exited with code 1.\nNo issues opened since the last run.")
+    default:
+      let proposals = [2, 0, 3, 1, 1, 4, 2][day % 7]
+      return Run(
+        id: "r-triage-h\(day)", automation: triageId, status: "succeeded", ago: ago,
+        minutes: Double(4 + (day * 7) % 9), cost: 0.3 + Double((day * 13) % 40) / 100,
+        preview: proposals == 0
+          ? "Nothing new worth picking up."
+          : "\(proposals) proposal\(proposals == 1 ? "" : "s"); one duplicate closed.")
+    }
+  }
 
   private static func name(of automationId: String) -> String {
     automationRecords.first { $0.id == automationId }?.name ?? "Summarise the week"
@@ -129,9 +170,10 @@ extension GalleryFixtures {
   private static func gatewayRun(_ r: Run) -> [String: Any] {
     var json: [String: Any] = [
       "id": r.id, "automation_id": r.automation, "automation_name": name(of: r.automation),
-      "is_quick": r.quick, "status": r.status, "trigger_reason": r.reason, "started_at": ago(r.ago),
-      "unread_report": r.unread, "report_read": r.read,
+      "is_quick": r.quick, "status": r.status, "trigger_reason": r.reason, "trigger_label": r.label,
+      "started_at": ago(r.ago), "unread_report": r.unread, "report_read": r.read,
     ]
+    if let item = r.item { json["trigger_item"] = item }
     // A skipped run never got as far as a session.
     if r.status != "skipped" {
       json["host_session_id"] = "s-\(r.id)"
@@ -365,8 +407,22 @@ extension GalleryFixtures {
     ]
   }
 
+  private static var neverRunDetail: [String: Any] {
+    [
+      "id": neverRunId, "name": "Review requested pull requests",
+      "description": "Reads a pull request when your review is requested and proposes comments worth leaving.",
+      "enabled": true, "trigger_kind": "signal", "catch_up": true,
+      "signal": ["on": ["review_requested"], "labels": [], "fire": "each", "max_runs_per_hour": 4],
+      "repo_roots": [root("Argus")], "source_ids": ["github"],
+      "playbook": "# Review requested pull requests\n\nRead the diff and propose the comments worth leaving.\n",
+      "extra_instructions": "", "autonomy": "propose", "runner": "claude-code", "guardrails": guardrailsJSON,
+      "precheck_command": "", "precheck_timeout_seconds": 60, "continue_conversation": false,
+    ]
+  }
+
   private static func detail(_ id: String) -> [String: Any] {
     switch id {
+    case neverRunId: neverRunDetail
     case redCiId: redCiDetail
     case deployHookId: deployHookDetail
     default: triageDetail

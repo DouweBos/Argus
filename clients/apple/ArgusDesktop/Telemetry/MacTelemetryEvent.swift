@@ -477,6 +477,8 @@ enum MacTelemetryEvent {
   /// Something done to a huddle from its sheet, chat or join requests.
   case huddleUsed(action: HuddleAction, hasDevice: Bool)
   case automationEdited(action: StoreEvent.AutomationAction)
+  /// Something on an automation's Overview was used; `page` only for a sentence link.
+  case automationOverviewUsed(action: AutomationOverviewAction, page: AutomationSection?)
   case runActed(action: StoreEvent.RunAction)
   case proposalHandled(action: StoreEvent.ProposalAction)
   /// The inbox was narrowed to one automation or project, or cleared.
@@ -634,6 +636,7 @@ enum MacTelemetryEvent {
     case .routeUpgraded: "mac_route_upgraded"
     case .huddleUsed: "mac_huddle_used"
     case .automationEdited: "mac_automation_edited"
+    case .automationOverviewUsed: "mac_automation_overview_used"
     case .runActed: "mac_run_acted"
     case .proposalHandled: "mac_proposal_handled"
     case .inboxFiltered: "mac_inbox_filtered"
@@ -888,6 +891,8 @@ enum MacTelemetryEvent {
       ["action": action.rawValue, "has_device": hasDevice]
     case .automationEdited(let action):
       ["action": action.rawValue]
+    case .automationOverviewUsed(let action, let page):
+      page.map { ["action": action.rawValue, "page": $0.rawValue] } ?? ["action": action.rawValue]
     case .runActed(let action):
       ["action": action.rawValue]
     case .proposalHandled(let action):

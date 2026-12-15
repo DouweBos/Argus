@@ -9,6 +9,9 @@
 /* Begin PBXBuildFile section */
 		E3185B972322C2CFD245F3B8 /* TeammateSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C280030B2A83E6A13B7BCEF3 /* TeammateSettingsView.swift */; };
 		3DDBEE6F57697995F53672A3 /* AutomationScopePages.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBF16F7899DB032658B8F020 /* AutomationScopePages.swift */; };
+		FF508248ADD9AC019CE04A47 /* AutomationRunRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D6AF6166242E6EFCD9CF68A /* AutomationRunRows.swift */; };
+		8288A34EEFAF5C51E4973087 /* AutomationOverviewSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06844DFB0316968252EAC197 /* AutomationOverviewSections.swift */; };
+		1AF156ABCCDC6D3B05571750 /* PhoneAutomationSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFF3D90877E304F50F3292F8 /* PhoneAutomationSection.swift */; };
 		4171D6C7F00220D5724381D1 /* AutomationTriggerPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354987FDC0A97DC4C56CE50C /* AutomationTriggerPage.swift */; };
 		A7F0110C5E1D4B2A9C3E0F01 /* AutomationFollowingGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7F0110C5E1D4B2A9C3E0F02 /* AutomationFollowingGroup.swift */; };
 		091A4CAFE633F0A3CEFBFD05 /* AutomationSectionPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 957A9A867A83BB28C18893A9 /* AutomationSectionPages.swift */; };
@@ -212,6 +215,9 @@
 /* Begin PBXFileReference section */
 		C280030B2A83E6A13B7BCEF3 /* TeammateSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeammateSettingsView.swift; sourceTree = "<group>"; };
 		DBF16F7899DB032658B8F020 /* AutomationScopePages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationScopePages.swift; sourceTree = "<group>"; };
+		2D6AF6166242E6EFCD9CF68A /* AutomationRunRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationRunRows.swift; sourceTree = "<group>"; };
+		06844DFB0316968252EAC197 /* AutomationOverviewSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationOverviewSections.swift; sourceTree = "<group>"; };
+		CFF3D90877E304F50F3292F8 /* PhoneAutomationSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneAutomationSection.swift; sourceTree = "<group>"; };
 		354987FDC0A97DC4C56CE50C /* AutomationTriggerPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationTriggerPage.swift; sourceTree = "<group>"; };
 		A7F0110C5E1D4B2A9C3E0F02 /* AutomationFollowingGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationFollowingGroup.swift; sourceTree = "<group>"; };
 		957A9A867A83BB28C18893A9 /* AutomationSectionPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationSectionPages.swift; sourceTree = "<group>"; };
@@ -563,6 +569,9 @@
 				354987FDC0A97DC4C56CE50C /* AutomationTriggerPage.swift */,
 				A7F0110C5E1D4B2A9C3E0F02 /* AutomationFollowingGroup.swift */,
 				DBF16F7899DB032658B8F020 /* AutomationScopePages.swift */,
+				2D6AF6166242E6EFCD9CF68A /* AutomationRunRows.swift */,
+				06844DFB0316968252EAC197 /* AutomationOverviewSections.swift */,
+				CFF3D90877E304F50F3292F8 /* PhoneAutomationSection.swift */,
 				D15E7D98AC7167AE4C6BCF68 /* AutomationEditorView.swift */,
 				15A4D014E40765F1D11AAEF5 /* QuickRunView.swift */,
 				0814D7758DD96C699F098851 /* NewSessionView.swift */,
@@ -1171,6 +1180,9 @@
 				4171D6C7F00220D5724381D1 /* AutomationTriggerPage.swift in Sources */,
 				A7F0110C5E1D4B2A9C3E0F01 /* AutomationFollowingGroup.swift in Sources */,
 				3DDBEE6F57697995F53672A3 /* AutomationScopePages.swift in Sources */,
+				FF508248ADD9AC019CE04A47 /* AutomationRunRows.swift in Sources */,
+				8288A34EEFAF5C51E4973087 /* AutomationOverviewSections.swift in Sources */,
+				1AF156ABCCDC6D3B05571750 /* PhoneAutomationSection.swift in Sources */,
 				613A936BB70479302327501E /* AutomationEditorView.swift in Sources */,
 				5891A5D53C0F0C7CEF4DE90D /* QuickRunView.swift in Sources */,
 				FA90B6E7D2E7F0414B40A70D /* NewSessionView.swift in Sources */,
