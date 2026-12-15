@@ -4,7 +4,7 @@ What an agent's message mentions, drawn as live cards under it: the agents, sess
 
 **Level:** composite<br>
 **Leads:** both<br>
-**Uses:** entity pill, proposal card, session card, agent row, issue card, pull request state, run history row
+**Uses:** entity pill, [Actions run card](../components/actions-run-card.md), proposal card, session card, agent row, issue card, pull request state, run history row
 
 ## Anatomy
 
@@ -18,6 +18,7 @@ Status: observed
    - **Pull request**: `#482` and title, state (open, draft, merged, closed), checks summary and review state.
    - **Issue**: identifier, title, status and assignee.
    - **Run**: the run row: status, automation name, when it ran, duration and the report's headline.
+   - **Actions run** (confirmed by @DouweBos): the [Actions run card](../components/actions-run-card.md), live until the run finishes; a pull request card grows the same job rows while its checks are pending or failing.
 3. When there are more than 6, a "N more" row after the sixth, which expands the rest in place.
 
 Commits, branches, teammates, automations, devices and screens get a pill only, never a card.

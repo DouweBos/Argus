@@ -8,6 +8,8 @@ const READS = [
   "actions.workflows",
   "actions.runs",
   "actions.run",
+  "actions.run_card",
+  "actions.checks_card",
   "actions.jobs",
   "actions.annotations",
   "actions.job_log",

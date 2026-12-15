@@ -619,7 +619,14 @@ export interface EventMap {
     surface: "assistant" | "automation" | "coding" | "teammate";
     by_agent: number;
     by_host: number;
-    kinds: ("agent" | "commit" | "issue" | "pullRequest" | "session")[];
+    kinds: (
+      | "agent"
+      | "ciRun"
+      | "commit"
+      | "issue"
+      | "pullRequest"
+      | "session"
+    )[];
   };
   artifact_tool_used: {
     action: "open" | "other" | "publish" | "read";
@@ -954,6 +961,12 @@ export interface EventMap {
       | "rerun_failed"
       | "rerun";
     success: boolean;
+  };
+  /** A chat card first read a GitHub Actions run or a pull request's checks, once per card per launch. */
+  ci_card_read: {
+    kind: "pr_checks" | "run";
+    source: "message" | "tool_call";
+    outcome: "failed" | "no_gh" | "not_found" | "rate_limited" | "read";
   };
   /** A `delete_paths` proposal's button was pressed and confirmed. */
   proposal_paths_deleted: {

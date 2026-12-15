@@ -285,11 +285,19 @@ A markdown link to an `argus://` route in an agent's message, like
 icon for what the route points at (an agent, session, automation, run,
 teammate, pull request, issue, proposal, commit, branch, blueprint, device,
 usage, the inbox or a Settings page), then the link's text. Agents, sessions,
-proposals, pull requests, issues and runs also get a live card under the
+proposals, pull requests, issues, runs and GitHub Actions runs also get a live card under the
 message (see [References in chat](./features.md#references-in-chat)). Clicking it opens the route in the
 app, through the same path as the assistant's `navigate`; `/settings[/:page]`
 opens Settings. Every client draws them: Argus for Mac, iPhone, Android,
 Windows/Linux and the web. A link to a path no client knows stays plain text.
+
+A GitHub Actions run is a link, not a route: `argus://actions/<owner>/<repo>/runs/<id>`
+shows an Actions pill and a live run card. Opening it asks the host where the run
+lives and goes to `/sessions/:sessionId/git/actions?run=<id>` (with `&job=` from a job
+row) in the transcript's own session when it is in that repository, else the
+project's; a repository no project has, and the web client (no Actions view yet),
+open the run on GitHub. The session route `argus://sessions/:s/git/actions?run=<id>`
+gets the same pill and card.
 
 One link is not a route: `argus://external/issue?url=<encoded url>&state=open|closed`
 is a GitHub or GitLab issue, which Argus has no screen for. It shows as an

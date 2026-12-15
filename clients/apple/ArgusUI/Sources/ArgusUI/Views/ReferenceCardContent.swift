@@ -18,6 +18,8 @@ struct AgentReferenceCard: View {
 /// A pull request a message links to: number and title, its state, checks and review.
 struct PullRequestReferenceCard: View {
   @Environment(\.theme) private var theme
+  @Environment(\.ciCardSource) private var ciSource
+  @Environment(\.transcriptSessionId) private var transcriptSessionId
   let detail: RemotePullRequestDetail
   /// The list's review decision; the detail doesn't carry one.
   let reviewDecision: String?
@@ -27,6 +29,16 @@ struct PullRequestReferenceCard: View {
   }
 
   var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      summary
+      // Pending or failing checks, or a watched pull request: its checks as live job rows.
+      if checks.map({ $0.tone != .success }) ?? false || ciSource == .toolCall {
+        CiChecksLiveRows(repo: detail.repo, number: Int(detail.number), sessionId: transcriptSessionId)
+      }
+    }
+  }
+
+  private var summary: some View {
     HStack(alignment: .top, spacing: 10) {
       PullRequestStateIcon(.init(number: detail.number, state: state, url: detail.url), size: 14, opensPullRequest: false)
         .padding(.top, 2)
@@ -111,6 +123,9 @@ extension ReferenceCardResolver {
             return nil
           }
           return AnyView(RunRow(run: run, showName: true))
+        case .ciRun(let repo, let session, let run):
+          // Reads and refreshes itself while it's on screen.
+          return AnyView(CiRunLiveCard(repo: repo, sessionId: session, runId: run, label: reference.label))
         }
       },
       load: { reference in
@@ -132,6 +147,8 @@ extension ReferenceCardResolver {
           if !automations.runs.contains(where: { $0.id == id }), automations.detailByRun[id] == nil {
             await automations.loadRun(id: id)
           }
+        case .ciRun:
+          break
         }
       },
       open: open)

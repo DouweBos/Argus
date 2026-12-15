@@ -33,6 +33,7 @@ import { useProjectsStore } from "../../stores/projects";
 import { useProposalsStore } from "../../stores/proposals";
 import { agentAwaitingLabel, agentMetaLabel, mapAgentStatus } from "../agentStatus";
 import { ProposalCardFor } from "../automations/ProposalCardFor";
+import { CiRunReference } from "./CiReferenceCards";
 import {
   IssueReference,
   PullRequestReference,
@@ -130,6 +131,18 @@ function ReferenceCardFor({
       return <IssueReference label={label} reference={reference} />;
     case "run":
       return <RunReference label={label} reference={reference} />;
+    case "ciRun":
+      return (
+        <CiRunReference
+          label={label}
+          params={{
+            repo: reference.repo,
+            runId: reference.runId,
+            sessionId: reference.sessionId,
+            source: "message",
+          }}
+        />
+      );
   }
 }
 

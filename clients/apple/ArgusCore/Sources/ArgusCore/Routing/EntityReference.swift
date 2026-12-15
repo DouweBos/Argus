@@ -11,12 +11,15 @@ public struct EntityReference: Hashable, Sendable, Identifiable {
     case pullRequest(repo: String, number: Int)
     case issue(identifier: String)
     case run(automationId: String, runId: String)
+    /// A GitHub Actions run: `owner/repo` from `argus://actions/…`, the session from its session route.
+    case ciRun(repo: String?, sessionId: String?, runId: Int)
   }
 
   /// Telemetry's word for each kind.
   public enum Kind: String, Sendable, CaseIterable {
     case agent, session, proposal, issue, run
     case pullRequest = "pull_request"
+    case ciRun = "ci_run"
   }
 
   /// Most cards drawn under one message; the rest are counted.
@@ -35,7 +38,7 @@ public struct EntityReference: Hashable, Sendable, Identifiable {
 
   /// A reference with no link behind it, as a report block names one by id.
   public init(_ target: Target, label: String) {
-    let route: ArgusRoute =
+    let route: ArgusRoute? =
       switch target {
       case .agent(let session, let agent): .session(id: session, agentId: agent)
       case .session(let id): .session(id: id, agentId: nil)
@@ -43,12 +46,23 @@ public struct EntityReference: Hashable, Sendable, Identifiable {
       case .pullRequest(let repo, let number): .pullRequest(repo: repo, number: number)
       case .issue(let identifier): .issues(issue: identifier)
       case .run(let automation, let run): automation == "quick" ? .quickRun(runId: run) : .automation(id: automation, runId: run)
+      case .ciRun(_, let session?, let run): .sessionGit(id: session, view: .actions(run: run, job: nil))
+      // A run by repository is a link, not a route.
+      case .ciRun: nil
       }
-    self.init(target, path: route.path, label: label)
+    if case .ciRun(let repo, nil, let run) = target {
+      self.init(target, path: "/actions/\(repo ?? "")/runs/\(run)", label: label)
+    } else {
+      self.init(target, path: route?.path ?? "/", label: label)
+    }
   }
 
   /// The ids a card-kind link names; nil for any other link.
   public init?(link: EntityLink, label: String = "") {
+    if link.kind == .ciRun, let named = EntityLink.actionsRun(link.path) {
+      self.init(.ciRun(repo: named.repo, sessionId: nil, runId: named.runId), path: link.path, label: label)
+      return
+    }
     guard let route = ArgusRoute(path: link.path) else { return nil }
     let target: Target
     switch (link.kind, route) {
@@ -64,6 +78,8 @@ public struct EntityReference: Hashable, Sendable, Identifiable {
       target = .issue(identifier: issue.uppercased())
     case (.run, .automation(let automation, let run?)): target = .run(automationId: automation, runId: run)
     case (.run, .quickRun(let run?)): target = .run(automationId: "quick", runId: run)
+    case (.ciRun, .sessionGit(let session, .actions(let run?, _))):
+      target = .ciRun(repo: nil, sessionId: session, runId: run)
     default: return nil
     }
     self.init(target, path: link.path, label: label)
@@ -77,6 +93,7 @@ public struct EntityReference: Hashable, Sendable, Identifiable {
     case .pullRequest: .pullRequest
     case .issue: .issue
     case .run: .run
+    case .ciRun: .ciRun
     }
   }
 
@@ -89,6 +106,8 @@ public struct EntityReference: Hashable, Sendable, Identifiable {
     case .pullRequest(let repo, let number): "pullRequest:\(repo.lowercased())#\(number)"
     case .issue(let identifier): "issue:\(identifier)"
     case .run(_, let run): "run:\(run)"
+    // A run's identity is its id, not the attempt nor the way it was linked.
+    case .ciRun(_, _, let run): "ciRun:\(run)"
     }
   }
 
@@ -104,6 +123,7 @@ public struct EntityReference: Hashable, Sendable, Identifiable {
       case .pullRequest: .pullRequest
       case .issue: .issue
       case .run: .run
+      case .ciRun: .ciRun
       }
     return EntityLink(path: path, kind: linkKind)
   }

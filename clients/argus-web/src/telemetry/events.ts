@@ -116,7 +116,14 @@ export interface EventMap {
   web_pair_failed: { reason: "invalid_code" | "failed" };
   web_link_opened: { screen: string; via: LinkSource; fallback: boolean };
   web_reference_card_opened: {
-    kind: "agent" | "issue" | "proposal" | "pull_request" | "run" | "session";
+    kind:
+      | "agent"
+      | "ci_run"
+      | "issue"
+      | "proposal"
+      | "pull_request"
+      | "run"
+      | "session";
   };
   web_connection_lost: { connected_bucket: DurationBucket };
   web_reconnected: { offline_bucket: DurationBucket };

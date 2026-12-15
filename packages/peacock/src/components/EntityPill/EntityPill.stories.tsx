@@ -21,6 +21,7 @@ const KINDS: EntityPillKind[] = [
   "branch",
   "automation",
   "run",
+  "ciRun",
   "teammate",
   "assistant",
   "pullRequest",

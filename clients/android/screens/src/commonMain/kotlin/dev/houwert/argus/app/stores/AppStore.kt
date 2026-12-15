@@ -74,6 +74,8 @@ class AppStore(
   val notifications = NotificationsLog()
   /** Cleared on every computer switch: another machine answers for another set of repos. */
   val pullRequests = PullRequestsStore(host)
+  /** The chat's live Actions run and pull request checks cards; cleared on a switch too. */
+  val ciCards = dev.houwert.argus.core.ci.CiCardStore(host)
   val pendingDecisions = PendingDecisionStore(preferences)
   val agentHosts = AgentHostIndex(preferences)
   /** Push, notifications and widgets around the store; set by the application. */
@@ -340,6 +342,7 @@ class AppStore(
         blueprints.clear()
         proposals.clear()
         pullRequests.clear()
+        ciCards.clear()
       }
     }
   }

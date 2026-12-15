@@ -8,6 +8,7 @@ import { argusLink } from "../../../lib/argusLink";
 
 export type LinkedKind =
   | "agent"
+  | "ciRun"
   | "commit"
   | "issue"
   | "pullRequest"
@@ -54,6 +55,8 @@ const MENTION = new RegExp(
 
 const GITHUB_PR =
   /^https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)(?:[/?#][^\s]*)?$/i;
+const GITHUB_RUN =
+  /^https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/actions\/runs\/(\d+)(?:\/(?:job\/\d+|attempts\/\d+))?\/?(?:[?#][^\s]*)?$/i;
 const LINEAR_ISSUE =
   /^https?:\/\/linear\.app\/[^/]+\/issue\/([A-Za-z][A-Za-z0-9]{0,9}-\d+)(?:[/?#][^\s]*)?$/i;
 
@@ -146,6 +149,17 @@ function resolve(
           Number(pr[3]),
           `${pr[1]}/${pr[2]}#${pr[3]}`,
         ),
+        rest,
+      };
+    }
+    const run = GITHUB_RUN.exec(url);
+    if (run) {
+      return {
+        target: {
+          kind: "ciRun",
+          label: "Actions run",
+          link: argusLink.ciRun(`${run[1]}/${run[2]}`, Number(run[3])),
+        },
         rest,
       };
     }

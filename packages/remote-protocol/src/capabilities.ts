@@ -503,6 +503,8 @@ export const REMOTE_METHODS = {
   "actions.workflows": "monitor",
   "actions.runs": "monitor",
   "actions.run": "monitor",
+  "actions.run_card": "monitor",
+  "actions.checks_card": "monitor",
   "actions.jobs": "monitor",
   "actions.annotations": "monitor",
   "actions.job_log": "monitor",

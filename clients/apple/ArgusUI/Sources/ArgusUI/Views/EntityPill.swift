@@ -23,6 +23,8 @@ extension EntityLink.Kind {
     case .commit: "smallcircle.filled.circle"
     case .branch: Icon.branch
     case .externalIssue: "circle.circle"
+    // The Actions tab's glyph.
+    case .ciRun: "play.circle"
     }
   }
 }

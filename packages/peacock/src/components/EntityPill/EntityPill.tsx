@@ -1,6 +1,7 @@
 import type { ComponentType, KeyboardEvent, ReactNode } from "react";
 import { CommitIcon } from "../../icons/HomeIcons";
 import {
+  ActionsIcon,
   AgentIcon,
   BranchIcon,
   ClockIcon,
@@ -27,6 +28,8 @@ export type EntityPillKind =
   | "automation"
   | "blueprint"
   | "branch"
+  /** A GitHub Actions run. */
+  | "ciRun"
   | "commit"
   | "device"
   /** A GitHub or GitLab issue, opened on the code host. */
@@ -51,6 +54,7 @@ const ICONS: Record<
   automation: ClockIcon,
   blueprint: WrenchIcon,
   branch: BranchIcon,
+  ciRun: ActionsIcon,
   commit: CommitIcon,
   device: SimulatorIcon,
   externalIssue: IssueOpenedIcon,

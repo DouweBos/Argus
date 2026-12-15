@@ -30,6 +30,14 @@ extension DesktopModel {
       openSettingsWindow?()
       return
     }
+    if let run = EntityLink.actionsRun(path) {
+      // A run by repository is no route: the host says which session's Actions view has it.
+      let hint = route.sessionId
+      Task {
+        openCiRun(await store.ciRunTarget(repo: run.repo, sessionId: hint, runId: run.runId))
+      }
+      return
+    }
     guard let route = ArgusRoute(path: path) else { return }
     openSceneWindow?("main")
     navigate(route)

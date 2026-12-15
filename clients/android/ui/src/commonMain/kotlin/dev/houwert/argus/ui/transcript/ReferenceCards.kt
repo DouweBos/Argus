@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.routing.EntityLink
 import dev.houwert.argus.core.routing.EntityReference
+import dev.houwert.argus.core.routing.WatchedCi
+import dev.houwert.argus.kit.protocol.generated.CiCardSource
 import dev.houwert.argus.ui.components.Card
 import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
@@ -47,12 +49,21 @@ sealed interface ReferenceCardState {
   class Loaded(val framed: Boolean = true, val content: @Composable (open: () -> Unit) -> Unit) : ReferenceCardState
 }
 
-/** Looks a reference's entity up by id; the app provides it from its stores. */
+/** Looks a reference's entity up by id; the app provides it from its stores. Handed the link's text too. */
 @Stable
-class ReferenceCardResolver(val resolve: @Composable (EntityReference) -> ReferenceCardState)
+class ReferenceCardResolver(val resolve: @Composable (EntityReference, String) -> ReferenceCardState)
 
 /** Unset, references get no cards: pills only. */
 val LocalReferenceCards = staticCompositionLocalOf<ReferenceCardResolver?> { null }
+
+/**
+ * The live card for a shell call that watches CI (`gh run watch`, `gh pr checks --watch`), drawn
+ * under its tool call card; handed the transcript's session. Unset, those calls get no card.
+ */
+val LocalCiWatchCard = staticCompositionLocalOf<(@Composable (WatchedCi, String?) -> Unit)?> { null }
+
+/** Where the Actions cards drawn here were linked from: a message, or a tool call watching CI. */
+val LocalCiCardSource = staticCompositionLocalOf { CiCardSource.message }
 
 /** Told the kind of each card tapped, for telemetry. */
 val LocalReferenceCardOpened = staticCompositionLocalOf<(EntityLink.Kind) -> Unit> { {} }
@@ -84,7 +95,7 @@ private fun ReferenceCard(resolver: ReferenceCardResolver, ref: EntityReference,
     openLink?.invoke(EntityLink(ref.path, ref.kind))
     Unit
   }
-  when (val state = resolver.resolve(ref)) {
+  when (val state = resolver.resolve(ref, label)) {
     ReferenceCardState.Loading -> Placeholder(ReferenceCardText.placeholderHeight(ref))
     ReferenceCardState.Gone -> GoneRow(ref.kind, label)
     is ReferenceCardState.Loaded ->
@@ -133,6 +144,7 @@ internal object ReferenceCardText {
   /** About the loaded card's height, so the transcript doesn't jump when it arrives. */
   fun placeholderHeight(ref: EntityReference): Dp = when (ref) {
     is EntityReference.Proposal -> 140.dp
+    is EntityReference.CiRun -> 150.dp
     is EntityReference.Run, is EntityReference.Issue, is EntityReference.PullRequest -> 84.dp
     else -> 66.dp
   }

@@ -16,7 +16,14 @@ extension View {
         open: { reference in
           Telemetry.capture(.referenceCardOpened(kind: reference.kind))
           NotificationRouter.shared.openAssistantRoute(reference.path, via: .chat)
-        }))
+        })
+    )
+    .environment(
+      \.openCiRun,
+      OpenCiRunAction { target in
+        Telemetry.capture(.referenceCardOpened(kind: .ciRun))
+        NotificationRouter.shared.openCiRun(target)
+      })
   }
 }
 

@@ -418,6 +418,8 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "actions.workflows": DENIED,
   "actions.runs": DENIED,
   "actions.run": DENIED,
+  "actions.run_card": DENIED,
+  "actions.checks_card": DENIED,
   "actions.jobs": DENIED,
   "actions.annotations": DENIED,
   "actions.job_log": DENIED,

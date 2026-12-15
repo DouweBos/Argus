@@ -62,6 +62,8 @@ export interface ReferencePullRequestCardProps {
   checks?: { label: string; tone: BadgeTone } | null;
   /** "Approved", "Changes requested". */
   review?: { label: string; tone: BadgeTone } | null;
+  /** Its live checks while pending or failing: a `CiProgress` and `CiJobList`. */
+  children?: ReactNode;
   onOpen: () => void;
 }
 
@@ -79,6 +81,7 @@ export function ReferencePullRequestCard({
   state,
   checks,
   review,
+  children,
   onOpen,
 }: ReferencePullRequestCardProps) {
   return (
@@ -100,6 +103,7 @@ export function ReferencePullRequestCard({
           {checks && <Badge tone={checks.tone}>{checks.label}</Badge>}
           {review && <Badge tone={review.tone}>{review.label}</Badge>}
         </span>
+        {children}
       </div>
     </div>
   );

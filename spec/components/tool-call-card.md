@@ -4,7 +4,7 @@ One tool call an agent made, in the transcript: a one-line header that opens to 
 
 **Level:** component<br>
 **Leads:** both<br>
-**Uses:** [MCP app](mcp-app.md), [Plan approval](plan-approval.md)
+**Uses:** [MCP app](mcp-app.md), [Plan approval](plan-approval.md), [Actions run card](actions-run-card.md)
 
 ## Anatomy
 
@@ -14,6 +14,7 @@ Status: observed
 2. **Collapsed preview** — an edit's diff, or a subagent's latest calls; nothing for other tools.
 3. **Expanded body** — the input (a diff, a plan, answered questions, a shell command, or labelled fields, never raw JSON), the result (text, clipped at 500 characters where the platform draws plain text, and images), and a subagent's own activity, nested up to three levels.
 4. **MCP app** — for an MCP tool whose server ships one, the [MCP app](mcp-app.md) under the card.
+5. **Watched CI** — for a shell call running `gh run watch <id>` or `gh pr checks <n> --watch`, the [Actions run card](actions-run-card.md) or the pull request's card with its live checks under the card (confirmed by @DouweBos).
 
 Some calls show as their own card instead: push notifications, assistant changes and artifact links.
 

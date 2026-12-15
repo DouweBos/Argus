@@ -65,6 +65,32 @@ extension HostStore {
     ).form
   }
 
+  /// A run's live chat card, by repository or the transcript's session; `unavailable` says why it has no run.
+  public func ciRunCard(
+    repo: String?, runId: Int, sessionId: String?, source: ArgusProtocol.CiCardSource
+  ) async throws -> ArgusProtocol.CiRunCard {
+    try await actionsBackend().request(
+      Actions.ActionsRunCard.self, .init(repo: repo, runId: runId, sessionId: sessionId, source: source)
+    ).card
+  }
+
+  /// A pull request's checks as card rows; without a number, the session branch's pull request.
+  public func ciChecksCard(
+    repo: String?, number: Int?, sessionId: String?, source: ArgusProtocol.CiCardSource
+  ) async throws -> ArgusProtocol.CiChecksCard {
+    try await actionsBackend().request(
+      Actions.ActionsChecksCard.self, .init(repo: repo, number: number, sessionId: sessionId, source: source)
+    ).card
+  }
+
+  /// Where a run link opens: the host names the session whose Actions route has it, else GitHub.
+  public func ciRunTarget(repo: String?, sessionId: String?, runId: Int) async -> CiRunTarget {
+    let card = try? await ciRunCard(repo: repo, runId: runId, sessionId: sessionId, source: .message)
+    return CiRunTarget(
+      sessionId: card?.sessionId, repo: card?.repo ?? repo, runId: runId,
+      url: card?.run?.url)
+  }
+
   /// The host counts reruns, cancels and dispatches itself, so nothing is tracked here.
   @discardableResult
   public func rerunActionsRun(sessionId: String, runId: Int, failedOnly: Bool) async -> Bool {

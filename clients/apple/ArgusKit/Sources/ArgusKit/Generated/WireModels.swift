@@ -4959,6 +4959,152 @@ extension ArgusProtocol {
     }
   }
 
+  public struct CiCardRowStep: Codable, Sendable {
+    public var name: String
+    public var number: Double
+    public var count: Double
+
+    enum CodingKeys: String, CodingKey {
+      case name = "name"
+      case number = "number"
+      case count = "count"
+    }
+
+    public init(name: String, number: Double, count: Double) {
+      self.name = name
+      self.number = number
+      self.count = count
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(name, forKey: .name)
+      try c.encode(number, forKey: .number)
+      try c.encode(count, forKey: .count)
+    }
+  }
+
+  public struct CiCardRow: Codable, Sendable {
+    public var id: String
+    public var name: String
+    public var status: CiStatus
+    public var startedAt: String?
+    public var completedAt: String?
+    public var step: CiCardRowStep?
+    public var runId: Double?
+    public var jobId: Double?
+    public var url: String?
+    public var description: String?
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case name = "name"
+      case status = "status"
+      case startedAt = "startedAt"
+      case completedAt = "completedAt"
+      case step = "step"
+      case runId = "runId"
+      case jobId = "jobId"
+      case url = "url"
+      case description = "description"
+    }
+
+    public init(id: String, name: String, status: CiStatus, startedAt: String? = nil, completedAt: String? = nil, step: CiCardRowStep? = nil, runId: Double? = nil, jobId: Double? = nil, url: String? = nil, description: String? = nil) {
+      self.id = id
+      self.name = name
+      self.status = status
+      self.startedAt = startedAt
+      self.completedAt = completedAt
+      self.step = step
+      self.runId = runId
+      self.jobId = jobId
+      self.url = url
+      self.description = description
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(name, forKey: .name)
+      try c.encode(status, forKey: .status)
+      try c.encode(startedAt, forKey: .startedAt)
+      try c.encode(completedAt, forKey: .completedAt)
+      try c.encode(step, forKey: .step)
+      try c.encode(runId, forKey: .runId)
+      try c.encode(jobId, forKey: .jobId)
+      try c.encode(url, forKey: .url)
+      try c.encode(description, forKey: .description)
+    }
+  }
+
+  public struct CiCardSource: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let message = CiCardSource(rawValue: "message")
+    public static let toolCall = CiCardSource(rawValue: "tool_call")
+  }
+
+  public struct CiCardUnavailable: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let noGh = CiCardUnavailable(rawValue: "no_gh")
+    public static let notFound = CiCardUnavailable(rawValue: "not_found")
+    public static let rateLimited = CiCardUnavailable(rawValue: "rate_limited")
+  }
+
+  public struct CiChecksCard: Codable, Sendable {
+    public var repo: String?
+    public var number: Double?
+    public var headSha: String?
+    public var rows: [CiCardRow]
+    public var unavailable: CiCardUnavailable?
+    public var sessionId: String?
+
+    enum CodingKeys: String, CodingKey {
+      case repo = "repo"
+      case number = "number"
+      case headSha = "headSha"
+      case rows = "rows"
+      case unavailable = "unavailable"
+      case sessionId = "sessionId"
+    }
+
+    public init(repo: String? = nil, number: Double? = nil, headSha: String? = nil, rows: [CiCardRow], unavailable: CiCardUnavailable? = nil, sessionId: String? = nil) {
+      self.repo = repo
+      self.number = number
+      self.headSha = headSha
+      self.rows = rows
+      self.unavailable = unavailable
+      self.sessionId = sessionId
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(repo, forKey: .repo)
+      try c.encode(number, forKey: .number)
+      try c.encode(headSha, forKey: .headSha)
+      try c.encode(rows, forKey: .rows)
+      try c.encode(unavailable, forKey: .unavailable)
+      try c.encode(sessionId, forKey: .sessionId)
+    }
+  }
+
   public struct CiDispatchForm: Codable, Sendable {
     public var dispatchable: Bool
     public var inputs: [CiDispatchInput]
@@ -5179,6 +5325,39 @@ extension ArgusProtocol {
       try c.encode(updatedAt, forKey: .updatedAt)
       try c.encode(startedAt, forKey: .startedAt)
       try c.encode(url, forKey: .url)
+    }
+  }
+
+  public struct CiRunCard: Codable, Sendable {
+    public var repo: String?
+    public var run: CiRun?
+    public var rows: [CiCardRow]
+    public var unavailable: CiCardUnavailable?
+    public var sessionId: String?
+
+    enum CodingKeys: String, CodingKey {
+      case repo = "repo"
+      case run = "run"
+      case rows = "rows"
+      case unavailable = "unavailable"
+      case sessionId = "sessionId"
+    }
+
+    public init(repo: String? = nil, run: CiRun? = nil, rows: [CiCardRow], unavailable: CiCardUnavailable? = nil, sessionId: String? = nil) {
+      self.repo = repo
+      self.run = run
+      self.rows = rows
+      self.unavailable = unavailable
+      self.sessionId = sessionId
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(repo, forKey: .repo)
+      try c.encode(run, forKey: .run)
+      try c.encode(rows, forKey: .rows)
+      try c.encode(unavailable, forKey: .unavailable)
+      try c.encode(sessionId, forKey: .sessionId)
     }
   }
 

@@ -9,6 +9,8 @@ export type EntityLinkKind =
   | "automation"
   | "blueprint"
   | "branch"
+  /** A GitHub Actions run: a live card, opened in a session's Actions route. */
+  | "ciRun"
   | "commit"
   | "device"
   /** A GitHub or GitLab issue, which Argus has no screen for: opens in the browser. */
@@ -75,6 +77,12 @@ function kindOf(parts: string[]): EntityLinkKind | null {
       return "usage";
     case "settings":
       return "settings";
+    case "actions":
+      return parts.length === 5 &&
+        parts[3] === "runs" &&
+        /^\d+$/.test(parts[4]!)
+        ? "ciRun"
+        : null;
     default:
       return SCREENS.has(head ?? "") ? "screen" : null;
   }
@@ -100,7 +108,7 @@ export function parseEntityLink(url: string): EntityLink | null {
   return kind ? { path, kind } : null;
 }
 
-/** `/sessions/:s/git/history?commit=` and `/sessions/:s/git/branches/:b`. */
+/** `/sessions/:s/git/history?commit=`, `/sessions/:s/git/branches/:b` and `/sessions/:s/git/actions?run=`. */
 function gitKind(parts: string[], path: string): EntityLinkKind | null {
   if (parts[0] !== "sessions" || parts[2] !== "git") {
     return null;
@@ -109,6 +117,14 @@ function gitKind(parts: string[], path: string): EntityLinkKind | null {
     return "branch";
   }
   const query = new URLSearchParams(path.split("?")[1]?.split("#")[0] ?? "");
+
+  if (
+    parts[3] === "actions" &&
+    parts.length === 4 &&
+    /^\d+$/.test(query.get("run") ?? "")
+  ) {
+    return "ciRun";
+  }
 
   return parts[3] === "history" && query.get("commit") ? "commit" : null;
 }
@@ -121,12 +137,21 @@ export const REFERENCE_CARD_KINDS = [
   "pullRequest",
   "issue",
   "run",
+  "ciRun",
 ] as const satisfies readonly EntityLinkKind[];
 
 export type ReferenceCardKind = (typeof REFERENCE_CARD_KINDS)[number];
 
 /** What a card looks its entity up by. */
 export type EntityReference =
+  | {
+      kind: "ciRun";
+      path: string;
+      /** `owner/repo`; null for the session route, whose session names it. */
+      repo: string | null;
+      sessionId: string | null;
+      runId: number;
+    }
   | {
       kind: "pullRequest";
       path: string;
@@ -183,6 +208,24 @@ export function entityReference(link: EntityLink): EntityReference | null {
         ? { kind: "issue", path, identifier: identifier.toUpperCase() }
         : null;
     }
+    case "ciRun":
+      if (parts[0] === "actions") {
+        return {
+          kind: "ciRun",
+          path,
+          repo: `${parts[1]}/${parts[2]}`,
+          sessionId: null,
+          runId: Number(parts[4]),
+        };
+      }
+
+      return {
+        kind: "ciRun",
+        path,
+        repo: null,
+        sessionId: parts[1] ?? null,
+        runId: Number(queryOf(path).get("run")),
+      };
     case "run":
       return parts[1] && parts[3]
         ? { kind: "run", path, automationId: parts[1], runId: parts[3] }
@@ -207,6 +250,8 @@ export function referenceKey(ref: EntityReference): string {
       return `issue:${ref.identifier}`;
     case "run":
       return `run:${ref.runId}`;
+    case "ciRun":
+      return `ciRun:${ref.runId}`;
   }
 }
 
@@ -298,4 +343,64 @@ export function externalIssueState(link: EntityLink): "closed" | "open" | null {
   const state = queryOf(link.path).get("state");
 
   return state === "open" || state === "closed" ? state : null;
+}
+
+/** A shell command that waits on CI, as an agent runs it: what its card shows. */
+export type WatchedCi =
+  | { kind: "checks"; repo: string | null; number: number | null }
+  | { kind: "run"; repo: string | null; runId: number };
+
+/**
+ * `gh run watch <id>` or `gh pr checks [<n>] --watch`, with `-R owner/repo` or the
+ * session's repository; null for any other command or a `gh run watch` with no id.
+ */
+export function watchedCi(command: string): WatchedCi | null {
+  const first = command.trim().split(/\s*(?:&&|\|\||;|\|)\s*/)[0] ?? "";
+  const words =
+    first
+      .match(/"[^"]*"|'[^']*'|\S+/g)
+      ?.map((w) => w.replace(/^["']|["']$/g, "")) ?? [];
+  if (words[0] !== "gh") {
+    return null;
+  }
+  let repo: string | null = null;
+  let watch = false;
+  const rest: string[] = [];
+  for (let i = 1; i < words.length; i++) {
+    const w = words[i]!;
+    if (w === "-R" || w === "--repo") {
+      repo = words[++i] ?? null;
+    } else if (w.startsWith("--repo=")) {
+      repo = w.slice(7);
+    } else if (w === "--watch") {
+      watch = true;
+    } else if (w.startsWith("-")) {
+      // `--interval 10`, `-i 10`: skip the flag's value too.
+      if (
+        (w === "--interval" || w === "-i") &&
+        /^\d+$/.test(words[i + 1] ?? "")
+      ) {
+        i++;
+      }
+    } else {
+      rest.push(w);
+    }
+  }
+  if (repo !== null && !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
+    return null;
+  }
+  const [group, verb, target] = rest;
+  if (group === "run" && verb === "watch" && /^\d+$/.test(target ?? "")) {
+    return { kind: "run", repo, runId: Number(target) };
+  }
+  if (group === "pr" && verb === "checks" && watch) {
+    if (target !== undefined && !/^\d+$/.test(target)) {
+      return null;
+    }
+    const number = target === undefined ? null : Number(target);
+
+    return { kind: "checks", repo, number };
+  }
+
+  return null;
 }

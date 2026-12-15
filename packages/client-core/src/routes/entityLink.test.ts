@@ -5,6 +5,7 @@ import {
   extractEntityLinks,
   parseEntityLink,
   pullRequestPillState,
+  watchedCi,
 } from "./entityLink";
 
 describe("parseEntityLink", () => {
@@ -21,6 +22,9 @@ describe("parseEntityLink", () => {
     ["argus://teammates/t1", "teammate"],
     ["argus://assistant", "assistant"],
     ["argus://pull-requests/acme/web/12", "pullRequest"],
+    ["argus://actions/acme/web/runs/9120004412", "ciRun"],
+    ["argus://sessions/s1/git/actions?run=91", "ciRun"],
+    ["argus://sessions/s1/git/actions", "session"],
     ["argus://issues/ENG-42", "issue"],
     ["argus://inbox/proposals/p1", "proposal"],
     ["argus://inbox", "inbox"],
@@ -146,5 +150,75 @@ describe("external issue links", () => {
     );
     expect(mr?.kind).toBe("pullRequest");
     expect(mr && pullRequestPillState(mr)).toBe("open");
+  });
+});
+
+describe("actions run links", () => {
+  it("names a run by repository, or by session, once per run", () => {
+    expect(
+      extractEntityLinks(
+        "[CI](argus://actions/acme/web/runs/91) then [again](argus://sessions/s1/git/actions?run=91) and [other](argus://sessions/s1/git/actions?run=92)",
+      ),
+    ).toEqual([
+      {
+        kind: "ciRun",
+        path: "/actions/acme/web/runs/91",
+        repo: "acme/web",
+        sessionId: null,
+        runId: 91,
+      },
+      {
+        kind: "ciRun",
+        path: "/sessions/s1/git/actions?run=92",
+        repo: null,
+        sessionId: "s1",
+        runId: 92,
+      },
+    ]);
+  });
+
+  it("is no link without a numeric run", () => {
+    expect(parseEntityLink("argus://actions/acme/web/runs/latest")).toBeNull();
+    expect(parseEntityLink("argus://actions/acme/web")).toBeNull();
+  });
+});
+
+describe("watchedCi", () => {
+  it.each([
+    ["gh run watch 91", { kind: "run", repo: null, runId: 91 }],
+    [
+      "gh run watch 91 --exit-status -i 10",
+      { kind: "run", repo: null, runId: 91 },
+    ],
+    [
+      "gh -R acme/web run watch 91",
+      { kind: "run", repo: "acme/web", runId: 91 },
+    ],
+    [
+      "gh run watch --repo=acme/web 91 && echo done",
+      { kind: "run", repo: "acme/web", runId: 91 },
+    ],
+    ["gh pr checks 482 --watch", { kind: "checks", repo: null, number: 482 }],
+    [
+      "gh pr checks --watch --fail-fast",
+      { kind: "checks", repo: null, number: null },
+    ],
+    [
+      "gh pr checks 482 --watch -R acme/web",
+      { kind: "checks", repo: "acme/web", number: 482 },
+    ],
+  ])("reads %s", (command, want) => {
+    expect(watchedCi(command)).toEqual(want);
+  });
+
+  it.each([
+    "gh run watch",
+    "gh pr checks 482",
+    "gh pr checks feat/x --watch",
+    "gh run view 91",
+    "echo gh run watch 91",
+    "gh run watch 91 -R not-a-repo",
+  ])("ignores %s", (command) => {
+    expect(watchedCi(command)).toBeNull();
   });
 });

@@ -19,7 +19,9 @@ import {
   RunStatusBadge,
 } from "@argus/peacock";
 import { useAutomationsStore } from "../../stores/automations";
+import type { ChecksCardParams } from "../../stores/ciCards";
 import { loadIssue, useIssuesStore } from "../../stores/issues";
+import { PullRequestChecks } from "./CiReferenceCards";
 import { pullRequestKey, usePullRequestsStore } from "../../stores/pullRequests";
 import {
   openReference,
@@ -68,7 +70,11 @@ function prState(pr: {
 export function PullRequestReference({
   reference,
   label,
-}: ReferenceCardProps<"pullRequest">) {
+  watched,
+}: ReferenceCardProps<"pullRequest"> & {
+  /** A tool call watching its checks: they show however they stand. */
+  watched?: ChecksCardParams;
+}) {
   const { key, detail, listed } = usePullRequest(
     reference.repo,
     reference.number,
@@ -89,6 +95,16 @@ export function PullRequestReference({
   );
   const checks = detail ? checksSummary(detail.checks) : null;
   const review = reviewDecisionLabel(listed?.review_decision);
+  const liveChecks =
+    watched ??
+    (checks && checks.tone !== "success"
+      ? {
+          repo: reference.repo,
+          number: reference.number,
+          sessionId: null,
+          source: "message" as const,
+        }
+      : null);
 
   return (
     <ReferencePullRequestCard
@@ -98,7 +114,9 @@ export function PullRequestReference({
       state={state}
       title={detail?.title ?? listed?.title ?? label}
       onOpen={() => openReference(reference)}
-    />
+    >
+      {liveChecks && <PullRequestChecks params={liveChecks} />}
+    </ReferencePullRequestCard>
   );
 }
 

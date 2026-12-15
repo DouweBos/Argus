@@ -1,0 +1,321 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius-md);
+  background: var(--surface-1);
+  cursor: pointer;
+}
+
+.card:hover {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.card:focus-visible {
+  outline: 1px solid var(--accent-border-strong);
+  outline-offset: 1px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--font-size-sm);
+}
+
+.workflow {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.number {
+  flex: none;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.trailing {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+}
+
+.stale {
+  font: var(--type-caption);
+  color: var(--warning);
+}
+
+.elapsed {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.subtitle {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-left: 24px;
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-ui);
+  color: var(--text-secondary);
+}
+
+.context {
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
+/* Status icon: a tinted disc, the glyph in the status colour. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+}
+
+.status[data-size="md"] {
+  width: 16px;
+  height: 16px;
+}
+
+.status[data-size="sm"] {
+  width: 14px;
+  height: 14px;
+}
+
+.status[data-status="success"] {
+  background: color-mix(in srgb, var(--success) 20%, transparent);
+  color: var(--success);
+}
+
+.status[data-status="failure"] {
+  background: color-mix(in srgb, var(--error) 20%, transparent);
+  color: var(--error);
+}
+
+.status[data-status="queued"],
+.status[data-status="in_progress"] {
+  background: color-mix(in srgb, var(--warning) 20%, transparent);
+  color: var(--warning);
+}
+
+.ring {
+  width: 60%;
+  height: 60%;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--warning) 35%, transparent);
+  border-top-color: var(--warning);
+  animation: ciRingRotate 900ms linear infinite;
+}
+
+@keyframes ciRingRotate {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation-duration: 2s;
+  }
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 24px;
+}
+
+.bar {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  height: 4px;
+  min-width: 0;
+}
+
+.segment {
+  flex: 1;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.segment[data-status="success"] {
+  background: var(--success);
+}
+
+.segment[data-status="failure"] {
+  background: var(--error);
+}
+
+.segment[data-status="in_progress"] {
+  background: var(--warning);
+}
+
+.segment[data-status="cancelled"],
+.segment[data-status="skipped"],
+.segment[data-status="neutral"] {
+  background: var(--text-muted);
+}
+
+.progressLabel {
+  flex: none;
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-left: 18px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 6px;
+  border-radius: var(--border-radius-sm);
+  font: var(--type-ui);
+}
+
+.row[data-interactive="true"] {
+  cursor: pointer;
+}
+
+.row[data-interactive="true"]:hover {
+  background: var(--surface-3);
+}
+
+.row:focus-visible {
+  outline: 1px solid var(--accent-border-strong);
+}
+
+.rowName {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.rowDetail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
+.rowDuration {
+  flex: none;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 3px 6px;
+  border: none;
+  border-radius: var(--border-radius-sm);
+  background: none;
+  font: var(--type-caption);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.more:hover {
+  background: var(--surface-3);
+  color: var(--text-primary);
+}
+
+.note {
+  padding-left: 24px;
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
+.unavailable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius-md);
+  font: var(--type-ui);
+  color: var(--text-secondary);
+}
+
+.unavailable[data-muted="true"] {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.unavailableIcon {
+  flex: none;
+}
+
+.unavailableLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unavailableNote {
+  flex: none;
+  margin-left: auto;
+  font: var(--type-caption);
+}
+
+/* Inside a pull request card, already in line with its title. */
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.checks .progress,
+.checks .rows {
+  padding-left: 0;
+}
+
+.checks .rows {
+  margin-left: -6px;
+}

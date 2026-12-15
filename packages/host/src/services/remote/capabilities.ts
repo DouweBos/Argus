@@ -223,6 +223,7 @@ import {
   readCiArtifact,
   rerunCiRun,
 } from "../github/actions";
+import { readChecksCard, readRunCard } from "../github/actionsCard";
 import { searchGithubIssues } from "../github/issueContext";
 import { isPullRequestWatched } from "../github/prWatch/watched";
 import { sessionDisplayPullRequest } from "../github/sessionPullRequests";
@@ -3740,6 +3741,28 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
 
     return {
       run: await control(() => getCiRun(sessionRepoRoot(session_id), run_id)),
+    };
+  },
+  "actions.run_card": async (params) => {
+    const { repo, run_id, session_id, source } = parse(
+      "actions.run_card",
+      params,
+    );
+
+    return {
+      card: await control(() => readRunCard(repo, run_id, session_id, source)),
+    };
+  },
+  "actions.checks_card": async (params) => {
+    const { repo, number, session_id, source } = parse(
+      "actions.checks_card",
+      params,
+    );
+
+    return {
+      card: await control(() =>
+        readChecksCard(repo, number, session_id, source),
+      ),
     };
   },
   "actions.jobs": async (params) => {

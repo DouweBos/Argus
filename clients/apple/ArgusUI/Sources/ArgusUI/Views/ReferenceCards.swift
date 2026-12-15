@@ -100,6 +100,16 @@ struct ReferenceCardChrome<Content: View>: View {
         .accessibilityAction(named: "Open", open)
     case .issue:
       Button(action: open) { content }.buttonStyle(.argusPlain)
+    case .ciRun:
+      // Its job rows open themselves; the card brings its own surface and tap.
+      content
+    case .pullRequest:
+      // Its live check rows win over the card's tap.
+      Card { content }
+        .contentShape(.rect)
+        .onTapGesture(perform: open)
+        .clickable()
+        .accessibilityAction(named: "Open", open)
     default:
       Card(onTap: open) { content }
     }
@@ -115,6 +125,7 @@ struct ReferencePlaceholder: View {
     switch kind {
     case .agent, .session: 62
     case .pullRequest, .run: 74
+    case .ciRun: 112
     case .issue: 118
     case .proposal: 150
     }

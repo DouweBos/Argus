@@ -96,6 +96,19 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class ActionsChecksCardParams(
+    @SerialName("repo") val repo: String? = null,
+    @SerialName("number") val number: Long? = null,
+    @SerialName("session_id") val sessionId: String? = null,
+    @SerialName("source") val source: CiCardSource,
+  )
+
+  @Serializable
+  data class ActionsChecksCardResult(
+    @SerialName("card") val card: CiChecksCard,
+  )
+
+  @Serializable
   data class ActionsDispatchParams(
     @SerialName("session_id") val sessionId: String,
     @SerialName("workflow_id") val workflowId: Long,
@@ -163,6 +176,19 @@ object MethodsTypes {
   @Serializable
   data class ActionsRunResult(
     @SerialName("run") val run: CiRun,
+  )
+
+  @Serializable
+  data class ActionsRunCardParams(
+    @SerialName("repo") val repo: String? = null,
+    @SerialName("run_id") val runId: Long,
+    @SerialName("session_id") val sessionId: String? = null,
+    @SerialName("source") val source: CiCardSource,
+  )
+
+  @Serializable
+  data class ActionsRunCardResult(
+    @SerialName("card") val card: CiRunCard,
   )
 
   @Serializable
@@ -4049,6 +4075,8 @@ object Methods {
 
   object ActionsCancel : RemoteCommand<MethodsTypes.ActionsCancelParams, MethodsTypes.ActionsCancelResult>("actions.cancel", "control", serializer(), serializer())
 
+  object ActionsChecksCard : RemoteCommand<MethodsTypes.ActionsChecksCardParams, MethodsTypes.ActionsChecksCardResult>("actions.checks_card", "control", serializer(), serializer())
+
   object ActionsDispatch : RemoteCommand<MethodsTypes.ActionsDispatchParams, MethodsTypes.ActionsDispatchResult>("actions.dispatch", "control", serializer(), serializer())
 
   object ActionsDispatchForm : RemoteCommand<MethodsTypes.ActionsDispatchFormParams, MethodsTypes.ActionsDispatchFormResult>("actions.dispatch_form", "control", serializer(), serializer())
@@ -4060,6 +4088,8 @@ object Methods {
   object ActionsRerun : RemoteCommand<MethodsTypes.ActionsRerunParams, MethodsTypes.ActionsRerunResult>("actions.rerun", "control", serializer(), serializer())
 
   object ActionsRun : RemoteCommand<MethodsTypes.ActionsRunParams, MethodsTypes.ActionsRunResult>("actions.run", "control", serializer(), serializer())
+
+  object ActionsRunCard : RemoteCommand<MethodsTypes.ActionsRunCardParams, MethodsTypes.ActionsRunCardResult>("actions.run_card", "control", serializer(), serializer())
 
   object ActionsRuns : RemoteCommand<MethodsTypes.ActionsRunsParams, MethodsTypes.ActionsRunsResult>("actions.runs", "control", serializer(), serializer())
 

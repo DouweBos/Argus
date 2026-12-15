@@ -14,6 +14,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.assistant.AssistantChangeSummary
+import dev.houwert.argus.core.routing.WatchedCi
 import dev.houwert.argus.kit.json.stringValue
 import dev.houwert.argus.kit.protocol.generated.RemoteBackgroundTaskStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
@@ -68,8 +70,24 @@ fun ToolCallCard(call: RemoteToolCall, depth: Int = 0, modifier: Modifier = Modi
     }
     else -> {
       val artifact = remember(call) { ArtifactLink.from(call) }
-      if (artifact != null) ArtifactCard(artifact, call) else ToolCardWithApp(call, depth, modifier)
+      if (artifact != null) ArtifactCard(artifact, call) else ToolCardWithWatch(call, depth, modifier)
     }
+  }
+}
+
+/** The card, and under it the live run or checks card of a `gh run watch` / `gh pr checks --watch`, from the call's start. */
+@Composable
+private fun ToolCardWithWatch(call: RemoteToolCall, depth: Int, modifier: Modifier) {
+  val slot = LocalCiWatchCard.current
+  val watched = remember(call.name, call.input) {
+    if (call.name == "Bash") call.input["command"].stringValue?.let(WatchedCi::parse) else null
+  }
+  if (slot == null || watched == null) return ToolCardWithApp(call, depth, modifier)
+  val env = transcriptEnvironment
+  val statuses by env.host.statusByAgent.collectAsState()
+  Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    ToolCardWithApp(call, depth, Modifier)
+    slot(watched, statuses[env.agentKey]?.sessionId)
   }
 }
 

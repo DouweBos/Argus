@@ -6,6 +6,7 @@ import styles from "./ReferenceCards.module.css";
 /** The kinds that get a card under a message; everything else stays a pill. */
 export type ReferenceCardKind =
   | "agent"
+  | "ciRun"
   | "issue"
   | "proposal"
   | "pullRequest"

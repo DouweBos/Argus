@@ -158,3 +158,58 @@ export const CiArtifactFile = z.object({
   size: z.number(),
 });
 export type CiArtifactFile = z.infer<typeof CiArtifactFile>;
+
+/** One job or check in a chat card; the run card and a pull request's checks share it. */
+export const CiCardRow = z.object({
+  /** Unique within its card. */
+  id: z.string(),
+  name: z.string(),
+  status: CiStatus,
+  startedAt: z.string().nullable(),
+  completedAt: z.string().nullable(),
+  /** The step running now, or the one that failed. */
+  step: z
+    .object({ name: z.string(), number: z.number(), count: z.number() })
+    .nullable(),
+  /** An Actions job's run and job, to open its log; null for other checks. */
+  runId: z.number().nullable(),
+  jobId: z.number().nullable(),
+  /** The job on GitHub, or a check's details page. */
+  url: z.string().nullable(),
+  /** A status or check's own one-liner, for checks outside Actions. */
+  description: z.string().nullable(),
+});
+export type CiCardRow = z.infer<typeof CiCardRow>;
+
+/** Why a card can't show its run or checks. */
+export const CiCardUnavailable = z.enum(["no_gh", "not_found", "rate_limited"]);
+export type CiCardUnavailable = z.infer<typeof CiCardUnavailable>;
+
+/** Where chat linked or watched a card from, for telemetry. */
+export const CiCardSource = z.enum(["message", "tool_call"]);
+export type CiCardSource = z.infer<typeof CiCardSource>;
+
+/** A run's live card: the run and its jobs, failed first. */
+export const CiRunCard = z.object({
+  /** `owner/repo` the card read; null when nothing named one. */
+  repo: z.string().nullable(),
+  run: CiRun.nullable(),
+  rows: z.array(CiCardRow),
+  unavailable: CiCardUnavailable.nullable(),
+  /** The session whose Actions route opens the run; null opens it on GitHub. */
+  sessionId: z.string().nullable(),
+});
+export type CiRunCard = z.infer<typeof CiRunCard>;
+
+/** A pull request's checks on its head commit, as card rows. */
+export const CiChecksCard = z.object({
+  /** `owner/repo` and the pull request the card read; null when nothing named them. */
+  repo: z.string().nullable(),
+  number: z.number().nullable(),
+  headSha: z.string().nullable(),
+  rows: z.array(CiCardRow),
+  unavailable: CiCardUnavailable.nullable(),
+  /** The session whose Actions route opens a check's run; null opens it on GitHub. */
+  sessionId: z.string().nullable(),
+});
+export type CiChecksCard = z.infer<typeof CiChecksCard>;

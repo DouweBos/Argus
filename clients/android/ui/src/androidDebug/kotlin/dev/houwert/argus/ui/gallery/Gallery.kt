@@ -117,7 +117,7 @@ fun ArgusGallery(
                 GalleryPage.Settings -> SettingsGalleryPage()
                 GalleryPage.Chrome -> ChromePage()
                 GalleryPage.Devices -> DevicesPage()
-                GalleryPage.Transcript -> TranscriptGalleryPage()
+                GalleryPage.Transcript -> if (initialStory in CI_CARD_STORIES) CiCardStories(initialStory) else TranscriptGalleryPage()
                 GalleryPage.Composer -> ComposerGalleryPage()
                 GalleryPage.Session -> SessionGalleryPage()
                 GalleryPage.Home -> HomePage()

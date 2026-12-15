@@ -262,6 +262,52 @@ extension ArgusProtocol {
       }
     }
 
+    public struct ActionsChecksCardParams: Codable, Sendable {
+      public var repo: String?
+      public var number: Int?
+      public var sessionId: String?
+      public var source: CiCardSource
+
+      enum CodingKeys: String, CodingKey {
+        case repo = "repo"
+        case number = "number"
+        case sessionId = "session_id"
+        case source = "source"
+      }
+
+      public init(repo: String? = nil, number: Int? = nil, sessionId: String? = nil, source: CiCardSource) {
+        self.repo = repo
+        self.number = number
+        self.sessionId = sessionId
+        self.source = source
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(repo, forKey: .repo)
+        try c.encodeIfPresent(number, forKey: .number)
+        try c.encodeIfPresent(sessionId, forKey: .sessionId)
+        try c.encode(source, forKey: .source)
+      }
+    }
+
+    public struct ActionsChecksCardResult: Codable, Sendable {
+      public var card: CiChecksCard
+
+      enum CodingKeys: String, CodingKey {
+        case card = "card"
+      }
+
+      public init(card: CiChecksCard) {
+        self.card = card
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(card, forKey: .card)
+      }
+    }
+
     public struct ActionsDispatchParams: Codable, Sendable {
       public var sessionId: String
       public var workflowId: Int
@@ -503,6 +549,52 @@ extension ArgusProtocol {
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(run, forKey: .run)
+      }
+    }
+
+    public struct ActionsRunCardParams: Codable, Sendable {
+      public var repo: String?
+      public var runId: Int
+      public var sessionId: String?
+      public var source: CiCardSource
+
+      enum CodingKeys: String, CodingKey {
+        case repo = "repo"
+        case runId = "run_id"
+        case sessionId = "session_id"
+        case source = "source"
+      }
+
+      public init(repo: String? = nil, runId: Int, sessionId: String? = nil, source: CiCardSource) {
+        self.repo = repo
+        self.runId = runId
+        self.sessionId = sessionId
+        self.source = source
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(repo, forKey: .repo)
+        try c.encode(runId, forKey: .runId)
+        try c.encodeIfPresent(sessionId, forKey: .sessionId)
+        try c.encode(source, forKey: .source)
+      }
+    }
+
+    public struct ActionsRunCardResult: Codable, Sendable {
+      public var card: CiRunCard
+
+      enum CodingKeys: String, CodingKey {
+        case card = "card"
+      }
+
+      public init(card: CiRunCard) {
+        self.card = card
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(card, forKey: .card)
       }
     }
 
@@ -13028,6 +13120,12 @@ extension ArgusProtocol {
       public static let name = "actions.cancel"
     }
 
+    public enum ActionsChecksCard: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsChecksCardParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsChecksCardResult
+      public static let name = "actions.checks_card"
+    }
+
     public enum ActionsDispatch: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.ActionsDispatchParams
       public typealias Result = ArgusProtocol.MethodsTypes.ActionsDispatchResult
@@ -13062,6 +13160,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.ActionsRunParams
       public typealias Result = ArgusProtocol.MethodsTypes.ActionsRunResult
       public static let name = "actions.run"
+    }
+
+    public enum ActionsRunCard: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.ActionsRunCardParams
+      public typealias Result = ArgusProtocol.MethodsTypes.ActionsRunCardResult
+      public static let name = "actions.run_card"
     }
 
     public enum ActionsRuns: RemoteCommand {

@@ -223,7 +223,7 @@ const SLOW_MS = 60_000;
 const repoKey = (repo: CiRepo) => `${repo.host}/${repo.path}/`;
 
 /** A cached, coalesced GET; see `actionsCache.ts`. */
-async function getJson(
+export async function getJson(
   repo: CiRepo,
   apiPath: string,
   ttl: number = FRESH_MS,

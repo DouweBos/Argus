@@ -29,9 +29,12 @@ import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.transcript.LocalTeammateThreadOpened
 import dev.houwert.argus.ui.transcript.LocalTranscriptTimeStyle
 import dev.houwert.argus.ui.transcript.TranscriptTimeStyle
+import dev.houwert.argus.ui.transcript.LocalCiWatchCard
 import dev.houwert.argus.ui.transcript.LocalOpenEntityLink
 import dev.houwert.argus.ui.transcript.LocalReferenceCardOpened
 import dev.houwert.argus.ui.transcript.LocalReferenceCards
+import dev.houwert.argus.app.screens.references.rememberCiWatchCard
+import dev.houwert.argus.app.screens.references.rememberEntityLinkOpener
 import dev.houwert.argus.app.screens.references.rememberReferenceCardResolver
 import dev.houwert.argus.core.routing.ArgusRoute
 
@@ -51,13 +54,14 @@ fun MainShell(model: DesktopModel, status: @Composable () -> Unit) {
     LocalRouter provides model.router,
     LocalPullRequestDesktop provides true,
     LocalTeammateThreadOpened provides { DesktopTelemetry.capture(DesktopTelemetryEvent.TeammateThreadOpened(it.rawValue)) },
-    LocalOpenEntityLink provides { link ->
+    LocalOpenEntityLink provides rememberEntityLinkOpener(model.app) { link ->
       ArgusRoute.parse(link.path)?.let {
         DesktopTelemetry.capture(DesktopTelemetryEvent.EntityLinkOpened(link.kind.wire))
         model.navigate(it)
       }
     },
     LocalReferenceCards provides rememberReferenceCardResolver(model.app),
+    LocalCiWatchCard provides rememberCiWatchCard(model.app),
     LocalReferenceCardOpened provides { DesktopTelemetry.capture(DesktopTelemetryEvent.ReferenceCardOpened(it.wire)) },
     // Header lines and hover times, as on the Mac; phones keep the time under each bubble.
     LocalTranscriptTimeStyle provides TranscriptTimeStyle.Header,

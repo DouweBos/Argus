@@ -13,14 +13,16 @@ data class EntityLink(
 ) {
   enum class Kind {
     Agent, Session, Commit, Branch, Automation, Run, Teammate, Assistant, PullRequest, Issue, Proposal,
-    Blueprint, Device, Settings, Usage, Inbox, Screen, ExternalIssue;
+    Blueprint, Device, Settings, Usage, Inbox, Screen, ExternalIssue,
+    /** A GitHub Actions run: a live card, opened in a session's Actions route or on GitHub. */
+    CiRun;
 
     /** `pull_request`, as telemetry spells it. */
     val wire: String get() = name.replace(Regex("([a-z])([A-Z])"), "$1_$2").lowercase()
   }
 
   /** The ids a card-kind link names; null for any other link. */
-  val reference: EntityReference? get() = ArgusRoute.parse(path)?.let { EntityReference.of(path, it) }
+  val reference: EntityReference? get() = EntityReference.ciRun(path) ?: ArgusRoute.parse(path)?.let { EntityReference.of(path, it) }
 
   /** A pull request link's `?state=` (`open`, `draft`, `merged`, `closed`), for its pill's icon; null otherwise. */
   val pullRequestState: String?
@@ -41,6 +43,7 @@ data class EntityLink(
     fun parse(url: String): EntityLink? {
       val path = ArgusRoute.pathOfDeepLink(url.trim()) ?: return null
       if (path == EXTERNAL_ISSUE || path.startsWith("$EXTERNAL_ISSUE?")) return external(path)
+      if (path.startsWith("/actions/")) return EntityReference.ciRun(path)?.let { EntityLink(path, Kind.CiRun) }
       val route = ArgusRoute.parse(path) ?: return null
       return EntityLink(path, kindOf(route))
     }
@@ -60,6 +63,7 @@ data class EntityLink(
       is ArgusRoute.SessionGit -> when (val view = route.view) {
         is GitRoute.Commit -> Kind.Commit
         is GitRoute.Branches -> if (view.name != null) Kind.Branch else Kind.Session
+        is GitRoute.Actions -> if (view.run != null) Kind.CiRun else Kind.Session
         else -> Kind.Session
       }
       is ArgusRoute.SessionCode -> Kind.Session
@@ -140,6 +144,12 @@ sealed interface EntityReference {
     override val key get() = "run:$runId"
   }
 
+  /** A GitHub Actions run; [repo] (`owner/repo`) is null for the session route, whose [sessionId] names it. */
+  data class CiRun(override val path: String, val repo: String?, val sessionId: String?, val runId: Long) : EntityReference {
+    override val kind get() = EntityLink.Kind.CiRun
+    override val key get() = "ciRun:$runId"
+  }
+
   companion object {
     private val ISSUE = Regex("^[A-Za-z][A-Za-z0-9]*-\\d+$")
 
@@ -147,7 +157,11 @@ sealed interface EntityReference {
     fun of(path: String, route: ArgusRoute): EntityReference? = when (route) {
       is ArgusRoute.Session -> route.agentId?.let { Agent(path, route.id, it) } ?: Session(path, route.id)
       is ArgusRoute.SessionCode -> Session(path, route.id)
-      is ArgusRoute.SessionGit -> if (EntityLink.kindOf(route) == EntityLink.Kind.Session) Session(path, route.id) else null
+      is ArgusRoute.SessionGit -> when (EntityLink.kindOf(route)) {
+        EntityLink.Kind.Session -> Session(path, route.id)
+        EntityLink.Kind.CiRun -> (route.view as? GitRoute.Actions)?.run?.let { CiRun(path, null, route.id, it) }
+        else -> null
+      }
       is ArgusRoute.Proposal -> Proposal(path, route.id)
       is ArgusRoute.PullRequest -> pullRequest(path, route.repo, route.number)
       is ArgusRoute.PullRequestGuide -> pullRequest(path, route.repo, route.number)
@@ -157,7 +171,71 @@ sealed interface EntityReference {
       else -> null
     }
 
+    private val NUMBER = Regex("^\\d+$")
+
+    /** `/actions/<owner>/<repo>/runs/<id>`, which is a link but no route; null for anything else. */
+    fun ciRun(path: String): CiRun? {
+      val parts = splitPath(path).first.split('/').filter { it.isNotEmpty() }
+      if (parts.size != 5 || parts[0] != "actions" || parts[3] != "runs" || !NUMBER.matches(parts[4])) return null
+      return parts[4].toLongOrNull()?.let { CiRun(path, "${parts[1]}/${parts[2]}", null, it) }
+    }
+
     private fun pullRequest(path: String, repo: String, number: Int) =
       if (number > 0 && repo.split('/').size >= 2) PullRequest(path, repo, number) else null
+  }
+}
+
+/** A shell command that waits on CI, as an agent runs it: what its card shows. */
+sealed interface WatchedCi {
+  val repo: String?
+
+  data class Run(override val repo: String?, val runId: Long) : WatchedCi
+
+  /** [number] null: the session branch's pull request. */
+  data class Checks(override val repo: String?, val number: Int?) : WatchedCi
+
+  companion object {
+    private val SPLIT = Regex("\\s*(?:&&|\\|\\||;|\\|)\\s*")
+    private val WORD = Regex("\"[^\"]*\"|'[^']*'|\\S+")
+    private val REPO = Regex("^[\\w.-]+/[\\w.-]+$")
+    private val NUMBER = Regex("^\\d+$")
+
+    /**
+     * `gh run watch <id>` or `gh pr checks [<n>] --watch`, with `-R owner/repo` or the session's
+     * repository; null for any other command or a `gh run watch` with no id.
+     */
+    fun parse(command: String): WatchedCi? {
+      val first = command.trim().split(SPLIT).firstOrNull().orEmpty()
+      val words = WORD.findAll(first).map { it.value.removeSurrounding("\"").removeSurrounding("'") }.toList()
+      if (words.firstOrNull() != "gh") return null
+      var repo: String? = null
+      var watch = false
+      val rest = ArrayList<String>()
+      var i = 1
+      while (i < words.size) {
+        val w = words[i]
+        when {
+          w == "-R" || w == "--repo" -> repo = words.getOrNull(++i)
+          w.startsWith("--repo=") -> repo = w.removePrefix("--repo=")
+          w == "--watch" -> watch = true
+          // `--interval 10`, `-i 10`: skip the flag's value too.
+          w.startsWith("-") -> if ((w == "--interval" || w == "-i") && NUMBER.matches(words.getOrNull(i + 1).orEmpty())) i++
+          else -> rest += w
+        }
+        i++
+      }
+      if (repo != null && !REPO.matches(repo)) return null
+      val group = rest.getOrNull(0)
+      val verb = rest.getOrNull(1)
+      val target = rest.getOrNull(2)
+      if (group == "run" && verb == "watch" && target != null && NUMBER.matches(target)) {
+        return target.toLongOrNull()?.let { Run(repo, it) }
+      }
+      if (group == "pr" && verb == "checks" && watch) {
+        if (target == null) return Checks(repo, null)
+        return if (NUMBER.matches(target)) target.toIntOrNull()?.let { Checks(repo, it) } else null
+      }
+      return null
+    }
   }
 }

@@ -199,6 +199,8 @@ export * from "./components/PriorityIcon/PriorityIcon";
 export * from "./components/ProgressBar/ProgressBar";
 export * from "./components/ProjectCard/ProjectCard";
 export * from "./components/ProposalCard/ProposalCard";
+export * from "./components/CiRunCard/CiJobList";
+export * from "./components/CiRunCard/CiRunCard";
 export * from "./components/ReferenceCards/ReferenceCards";
 export * from "./components/ReferenceCards/ReferenceItemCards";
 export * from "./components/ProposalSummaryCard/ProposalSummaryCard";

@@ -14,7 +14,29 @@ extension View {
         open: { reference in
           MacTelemetry.capture(.referenceCardOpened(kind: reference.kind))
           model.showAssistantRoute(reference.path)
-        }))
+        })
+    )
+    .environment(
+      \.openCiRun,
+      OpenCiRunAction { target in
+        MacTelemetry.capture(.referenceCardOpened(kind: .ciRun))
+        model.openCiRun(target)
+      })
+  }
+}
+
+extension DesktopModel {
+  /// A run, job or check from a chat card: the session's Actions view (one navigation), else the browser.
+  func openCiRun(_ target: CiRunTarget) {
+    switch target.destination {
+    case .route(let route):
+      openSceneWindow?("main")
+      navigate(route)
+    case .web(let url):
+      TranscriptSystem.open(url)
+    case nil:
+      NSSound.beep()
+    }
   }
 }
 

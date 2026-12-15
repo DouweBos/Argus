@@ -42,9 +42,12 @@ import dev.houwert.argus.app.telemetry.Telemetry
 import dev.houwert.argus.app.telemetry.TelemetryEvent
 import dev.houwert.argus.ui.components.ProvideProjectIcons
 import dev.houwert.argus.ui.transcript.LocalMessageSourceOpened
+import dev.houwert.argus.ui.transcript.LocalCiWatchCard
 import dev.houwert.argus.ui.transcript.LocalOpenEntityLink
 import dev.houwert.argus.ui.transcript.LocalReferenceCardOpened
 import dev.houwert.argus.ui.transcript.LocalReferenceCards
+import dev.houwert.argus.app.screens.references.rememberCiWatchCard
+import dev.houwert.argus.app.screens.references.rememberEntityLinkOpener
 import dev.houwert.argus.app.screens.references.rememberReferenceCardResolver
 import dev.houwert.argus.app.platform.LaunchRouter
 import androidx.compose.ui.platform.LocalContext
@@ -69,8 +72,9 @@ fun ArgusRoot(app: AppStore) {
       LocalRouter provides router,
       LocalMessageSourceOpened provides { Telemetry.capture(TelemetryEvent.MessageSourceOpened(it)) },
       LocalTeammateThreadOpened provides { Telemetry.capture(TelemetryEvent.TeammateThreadOpened(it.rawValue)) },
-      LocalOpenEntityLink provides { launches.openAssistantRoute(it.path, LaunchRouter.Source.Chat) },
+      LocalOpenEntityLink provides rememberEntityLinkOpener(app) { launches.openAssistantRoute(it.path, LaunchRouter.Source.Chat) },
       LocalReferenceCards provides rememberReferenceCardResolver(app),
+      LocalCiWatchCard provides rememberCiWatchCard(app),
       LocalReferenceCardOpened provides { Telemetry.capture(TelemetryEvent.ReferenceCardOpened(it.wire)) },
     ) { ProvideProjectIcons(app.host) {
       val section by router.section.collectAsState()

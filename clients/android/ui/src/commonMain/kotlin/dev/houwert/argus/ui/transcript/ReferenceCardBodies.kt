@@ -60,8 +60,9 @@ class PullRequestReference(
   val review: Pair<String, Tone>? = null,
 )
 
+/** [checks]: the live check rows while any is pending or failing (see [CiCheckRowsView]). */
 @Composable
-fun PullRequestReferenceBody(pr: PullRequestReference) {
+fun PullRequestReferenceBody(pr: PullRequestReference, checks: (@Composable () -> Unit)? = null) {
   val theme = ArgusTheme.colors
   Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -74,6 +75,7 @@ fun PullRequestReferenceBody(pr: PullRequestReference) {
       pr.checks?.let { Badge(it, tone = pr.checksTone) }
       pr.review?.let { (label, tone) -> Badge(label, tone = tone) }
     }
+    checks?.invoke()
   }
 }
 

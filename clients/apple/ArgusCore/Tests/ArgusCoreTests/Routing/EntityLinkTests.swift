@@ -17,6 +17,9 @@ struct EntityLinkTests {
     ("argus://teammates/t1/memory", .teammate),
     ("argus://assistant", .assistant),
     ("argus://pull-requests/acme/web/12", .pullRequest),
+    ("argus://actions/acme/web/runs/9120004412", .ciRun),
+    ("argus://sessions/s1/git/actions?run=91", .ciRun),
+    ("argus://sessions/s1/git/actions", .session),
     ("argus://issues/ENG-42", .issue),
     ("argus://inbox/proposals/p1", .proposal),
     ("argus://blueprints/b1", .blueprint),
@@ -110,5 +113,29 @@ struct EntityLinkTests {
   @Test func referenceWithoutALinkOpensItsRoute() {
     #expect(EntityReference(.proposal(id: "p1"), label: "").path == "/inbox/proposals/p1")
     #expect(EntityReference(.session(id: "s1"), label: "").link.kind == .session)
+  }
+
+  @Test func namesARunByRepositoryOrSessionOncePerRun() {
+    let refs = EntityLink.extract(
+      from: "[CI](argus://actions/acme/web/runs/91) then [again](argus://sessions/s1/git/actions?run=91) "
+        + "and [other](argus://sessions/s1/git/actions?run=92)")
+    #expect(refs.map(\.target) == [
+      .ciRun(repo: "acme/web", sessionId: nil, runId: 91),
+      .ciRun(repo: nil, sessionId: "s1", runId: 92),
+    ])
+    #expect(refs.map(\.path) == ["/actions/acme/web/runs/91", "/sessions/s1/git/actions?run=92"])
+    #expect(refs.map(\.key) == ["ciRun:91", "ciRun:92"])
+    #expect(refs.first?.kind.rawValue == "ci_run")
+  }
+
+  @Test(arguments: ["argus://actions/acme/web/runs/latest", "argus://actions/acme/web"])
+  func isNoLinkWithoutANumericRun(link: String) {
+    #expect(EntityLink(string: link) == nil)
+  }
+
+  @Test func runReferenceWithoutALinkKeepsItsPath() {
+    #expect(EntityReference(.ciRun(repo: "acme/web", sessionId: nil, runId: 7), label: "").path == "/actions/acme/web/runs/7")
+    #expect(
+      EntityReference(.ciRun(repo: nil, sessionId: "s1", runId: 7), label: "").path == "/sessions/s1/git/actions?run=7")
   }
 }

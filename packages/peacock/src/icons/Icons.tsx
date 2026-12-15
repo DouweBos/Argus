@@ -2569,3 +2569,13 @@ export function CommitIcon(props: IconProps) {
     </StrokeIcon>
   );
 }
+
+/** A GitHub Actions run: a play mark in a circle. */
+export function ActionsIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M6.75 5.75v4.5L10.25 8z" />
+    </StrokeIcon>
+  );
+}

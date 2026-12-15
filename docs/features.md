@@ -232,7 +232,7 @@ original image stays in the draft so they can be changed or undone.
 
 When an agent mentions something Argus knows about (another agent, a
 session, a proposal, a pull request, a Linear issue, an automation run, a
-commit or a teammate), it links it as `[name](argus://…)`. Every client draws
+GitHub Actions run, a commit or a teammate), it links it as `[name](argus://…)`. Every client draws
 the link as a pill that opens that thing's screen. Argus's tools hand agents
 these links (`spawn_agent`, `list_agents`, `list_sessions`, `emit_proposal`,
 `linear_search_issues`, `watch_pull_request` and others), and every agent is
@@ -246,6 +246,8 @@ they missed. It only links a mention when it can tell for certain what it is:
   matches one this computer runs; the link shows its name
 - a GitHub pull request URL or `owner/repo#123`, and a bare `#123` when the
   session's project has exactly one GitHub remote
+- a GitHub Actions run URL (`…/actions/runs/<id>`, with or without its job or
+  attempt)
 - a Linear issue URL, or an identifier like `ARG-311` whose team is in your
   connected Linear workspace
 - a commit SHA of 7 or more characters that exists in the session's checkout
@@ -260,6 +262,17 @@ outcome. Cards update as things change, and the thing whose chat you're in
 gets none. After six cards the rest fold into "N more". Commits, branches,
 teammates, automations and devices stay pills. Automation reports that list
 proposals or sessions use the same cards.
+
+A GitHub Actions run gets a card that follows it live: the workflow and run
+number, its status and elapsed time, a progress bar and its jobs, failed first,
+each with the step it's on or the one that failed. It refreshes every 10
+seconds while the run is queued or running and the card is on screen, through
+the same shared reads as the Actions tab, and stops once the run finishes. A
+pull request card does the same for its checks while they're pending or
+failing. When an agent runs `gh run watch <id>` or `gh pr checks <n> --watch`,
+the run's or pull request's card shows under that tool call while it waits.
+Tapping a run opens it in the git panel's Actions view; a run in a repository
+none of your projects has opens on GitHub.
 
 ## Git workflow
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  ciRunGitHubUrl,
   entityReference,
   type EntityReference,
   parseEntityLink,
@@ -56,6 +57,8 @@ export function fallbackLabel(ref: EntityReference): string {
       return ref.identifier;
     case "run":
       return "Run";
+    case "ciRun":
+      return `Actions run ${ref.runId}`;
   }
 }
 
@@ -66,11 +69,21 @@ const TELEMETRY_KIND = {
   pullRequest: "pull_request",
   issue: "issue",
   run: "run",
+  ciRun: "ci_run",
 } as const;
 
 /** Opens the thing's screen, like its pill does. */
 export function openReference(ref: EntityReference): void {
   capture("web_reference_card_opened", { kind: TELEMETRY_KIND[ref.kind] });
+  if (ref.kind === "ciRun") {
+    // No Actions view on the web: the run opens on GitHub.
+    const url = ciRunGitHubUrl(ref.repo, ref.runId);
+    if (url) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    return;
+  }
   appNavigate(screenFromPath(ref.path));
 }
 

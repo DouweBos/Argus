@@ -39,6 +39,7 @@ export * from "./quickOpen/fuzzyFileMatcher";
 export * from "./quickOpen/query";
 export * from "./quickOpen/ranker";
 export * from "./routes/design";
+export * from "./ci/ciCard";
 export * from "./routes/entityLink";
 export * from "./routes/route";
 export * from "./sessions/sessionActivity";

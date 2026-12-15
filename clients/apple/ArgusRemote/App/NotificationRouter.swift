@@ -121,9 +121,27 @@ final class NotificationRouter: NSObject {
       router.push(page.map(Route.settingsPage) ?? .settings)
       return
     }
+    if let run = EntityLink.actionsRun(path), let app {
+      // A run by repository is no route: the host says which session's Actions view has it.
+      Task { openCiRun(await app.host.ciRunTarget(repo: run.repo, sessionId: nil, runId: run.runId), via: via) }
+      return
+    }
     guard let location = ArgusLocation(path: path) else { return }
     router.assistantShown = false
     open(location, via: via)
+  }
+
+  /// A run, job or check from a chat card: its session's Actions screen, else the browser.
+  func openCiRun(_ target: CiRunTarget, via: TelemetryEvent.LinkSource = .chat) {
+    switch target.destination {
+    case .route(let route):
+      router?.assistantShown = false
+      open(ArgusLocation(route: route), via: via)
+    case .web(let url):
+      UIApplication.shared.open(url)
+    case nil:
+      break
+    }
   }
 
   /// The new-agent composer on the last active project, from the Control Center control.

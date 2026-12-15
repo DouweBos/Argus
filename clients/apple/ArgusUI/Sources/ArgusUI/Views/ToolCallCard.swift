@@ -64,6 +64,7 @@ public struct ToolCallCard: View {
       VStack(alignment: .leading, spacing: 6) {
         card
         McpAppSlot(call: call)
+        WatchedCiSlot(agentKey: agentKey, call: call)
       }
     }
   }

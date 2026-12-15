@@ -54,7 +54,9 @@ public struct TranscriptMessageView: View {
         // as part of the message body rather than something sent with it.
         images
         if hasBubbleContent { bubble }
-        if !isUser { ReferenceCards(references) }
+        if !isUser {
+          ReferenceCards(references).environment(\.transcriptSessionId, host.statusByAgent[agentKey]?.sessionId)
+        }
         badges
         chips
         if HostStore.isOptimistic(id: message.id) {

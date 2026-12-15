@@ -41,6 +41,23 @@
           ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.expiredQuestionCall, depth: 0)
             .padding(16)
         },
+        GalleryStory("transcript/ci-run-card", screen: false, chrome: false, fixtures: GalleryFixtures.ciCards) {
+          CiCardStack().padding(16)
+        },
+        GalleryStory("transcript/ci-checks-card", screen: false, chrome: false, fixtures: GalleryFixtures.ciCards) {
+          ReferenceCards([
+            EntityReference(.pullRequest(repo: "acme/luma", number: GalleryFixtures.PullRequestScenario.draftConflicts.number), label: "#482")
+          ])
+          .environment(\.transcriptSessionId, GalleryFixtures.transcriptSession)
+          .padding(16)
+        },
+        GalleryStory(
+          "transcript/ci-watch", screen: false, chrome: false,
+          fixtures: GalleryFixtures.transcript(.idle).merging(GalleryFixtures.ciCards) { $1 }
+        ) {
+          ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.ciWatchCall, depth: 0)
+            .padding(16)
+        },
         GalleryStory(
           "transcript/mcp-app", screen: false, chrome: false, fixtures: GalleryFixtures.transcript(.idle),
           settle: .seconds(4)
@@ -109,6 +126,20 @@
 
     private static let refused = FailedSend(
       id: "f1", body: "Can you split the cache into its own commit?", displayText: nil, images: [])
+  }
+
+  /// Every state of a run card, stacked: each reads its own run, and the last stopped getting answers.
+  private struct CiCardStack: View {
+    var body: some View {
+      VStack(alignment: .leading, spacing: 10) {
+        ForEach(GalleryFixtures.CiCardState.allCases, id: \.self) { state in
+          CiRunLiveCard(repo: "acme/luma", sessionId: nil, runId: state.rawValue, label: "CI #\(state.rawValue % 100)")
+        }
+        CiRunCardView(
+          card: GalleryFixtures.ciStaleCard, runId: GalleryFixtures.CiCardState.inProgress.rawValue,
+          staleSince: Date().addingTimeInterval(-3 * 60))
+      }
+    }
   }
 
   /// The orchestrator's first reply, as the agent screen draws it.

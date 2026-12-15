@@ -5,7 +5,7 @@ A project's GitHub Actions runs in its git panel: the run list, one run's jobs, 
 **Level:** composite<br>
 **Leads:** both<br>
 **Uses:** [Pull request detail](pull-request-detail.md) for the checks a pull request links to<br>
-**Used by:** the git panel's Actions tab (desktop) and the Actions row of a session's git screen (phones)
+**Used by:** the git panel's Actions tab (desktop), the Actions row of a session's git screen (phones), and the [Actions run card](../components/actions-run-card.md), which opens its runs
 
 ## Anatomy
 

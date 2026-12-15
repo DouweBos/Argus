@@ -19,6 +19,9 @@ export const argusLink = {
   /** `repoPath` is `owner/repo`, or a GitLab project's full group path. */
   pullRequest: (repoPath: string, n: number) =>
     `argus://pull-requests/${repoPath.split("/").map(seg).join("/")}/${n}`,
+  /** A GitHub Actions run; `repoPath` is `owner/repo`. */
+  ciRun: (repoPath: string, runId: number) =>
+    `argus://actions/${repoPath.split("/").map(seg).join("/")}/runs/${runId}`,
   issue: (identifier: string) => `argus://issues/${seg(identifier)}`,
   commit: (sessionId: string, sha: string) =>
     `argus://sessions/${seg(sessionId)}/git/history?commit=${seg(sha)}`,

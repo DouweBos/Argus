@@ -104,6 +104,9 @@ import {
   CiJob,
   CiJobLog,
   CiRun,
+  CiRunCard,
+  CiChecksCard,
+  CiCardSource,
   CiRunQuery,
   CiWorkflow,
 } from "./models/ci";
@@ -1501,6 +1504,33 @@ export const MethodParams = {
     comments: z.array(RemotePullRequestReviewComment),
   }),
   /** GitHub Actions of the session's repo (its `origin` on GitHub). */
+  /**
+   * A run's live chat card, by `owner/repo` rather than a session, so a run in any
+   * repository `gh` can read shows; `session_id` is the transcript's, preferred to open it in,
+   * and names the repository when `repo` is absent (a watched `gh run watch <id>`).
+   */
+  "actions.run_card": z.object({
+    repo: z
+      .string()
+      .regex(/^[\w.-]+\/[\w.-]+$/)
+      .optional(),
+    run_id: z.number().int().positive(),
+    session_id: z.string().optional(),
+    source: CiCardSource,
+  }),
+  /**
+   * A GitHub pull request's checks on its head commit, as the run card's rows. Without
+   * `repo` the session's repository; without `number` the session branch's pull request.
+   */
+  "actions.checks_card": z.object({
+    repo: z
+      .string()
+      .regex(/^[\w.-]+\/[\w.-]+$/)
+      .optional(),
+    number: z.number().int().positive().optional(),
+    session_id: z.string().optional(),
+    source: CiCardSource,
+  }),
   "actions.workflows": z.object({ session_id: z.string() }),
   "actions.runs": z.object({ session_id: z.string(), query: CiRunQuery }),
   "actions.run": z.object({
@@ -2228,6 +2258,8 @@ export const MethodResult = {
     total_count: z.number(),
   }),
   "actions.run": z.object({ run: CiRun }),
+  "actions.run_card": z.object({ card: CiRunCard }),
+  "actions.checks_card": z.object({ card: CiChecksCard }),
   "actions.jobs": z.object({ jobs: z.array(CiJob) }),
   "actions.annotations": z.object({ annotations: z.array(CiAnnotation) }),
   "actions.job_log": z.object({ log: CiJobLog }),

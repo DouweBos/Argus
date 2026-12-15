@@ -1856,6 +1856,62 @@ data class CiArtifactFile(
 )
 
 @Serializable
+data class CiCardRowStep(
+  @SerialName("name") val name: String,
+  @SerialName("number") val number: Double,
+  @SerialName("count") val count: Double,
+)
+
+@Serializable
+data class CiCardRow(
+  @SerialName("id") val id: String,
+  @SerialName("name") val name: String,
+  @SerialName("status") val status: CiStatus,
+  @SerialName("startedAt") @EncodeDefault val startedAt: String? = null,
+  @SerialName("completedAt") @EncodeDefault val completedAt: String? = null,
+  @SerialName("step") @EncodeDefault val step: CiCardRowStep? = null,
+  @SerialName("runId") @EncodeDefault val runId: Double? = null,
+  @SerialName("jobId") @EncodeDefault val jobId: Double? = null,
+  @SerialName("url") @EncodeDefault val url: String? = null,
+  @SerialName("description") @EncodeDefault val description: String? = null,
+)
+
+@Serializable
+@JvmInline
+value class CiCardSource(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val message = CiCardSource("message")
+    val toolCall = CiCardSource("tool_call")
+    val entries: List<CiCardSource> = listOf(message, toolCall)
+  }
+}
+
+@Serializable
+@JvmInline
+value class CiCardUnavailable(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val noGh = CiCardUnavailable("no_gh")
+    val notFound = CiCardUnavailable("not_found")
+    val rateLimited = CiCardUnavailable("rate_limited")
+    val entries: List<CiCardUnavailable> = listOf(noGh, notFound, rateLimited)
+  }
+}
+
+@Serializable
+data class CiChecksCard(
+  @SerialName("repo") @EncodeDefault val repo: String? = null,
+  @SerialName("number") @EncodeDefault val number: Double? = null,
+  @SerialName("headSha") @EncodeDefault val headSha: String? = null,
+  @SerialName("rows") val rows: List<CiCardRow>,
+  @SerialName("unavailable") @EncodeDefault val unavailable: CiCardUnavailable? = null,
+  @SerialName("sessionId") @EncodeDefault val sessionId: String? = null,
+)
+
+@Serializable
 data class CiDispatchForm(
   @SerialName("dispatchable") val dispatchable: Boolean,
   @SerialName("inputs") val inputs: List<CiDispatchInput>,
@@ -1923,6 +1979,15 @@ data class CiRun(
   @SerialName("updatedAt") val updatedAt: String,
   @SerialName("startedAt") @EncodeDefault val startedAt: String? = null,
   @SerialName("url") val url: String,
+)
+
+@Serializable
+data class CiRunCard(
+  @SerialName("repo") @EncodeDefault val repo: String? = null,
+  @SerialName("run") @EncodeDefault val run: CiRun? = null,
+  @SerialName("rows") val rows: List<CiCardRow>,
+  @SerialName("unavailable") @EncodeDefault val unavailable: CiCardUnavailable? = null,
+  @SerialName("sessionId") @EncodeDefault val sessionId: String? = null,
 )
 
 @Serializable

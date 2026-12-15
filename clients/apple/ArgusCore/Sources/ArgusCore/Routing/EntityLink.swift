@@ -5,6 +5,8 @@ public struct EntityLink: Hashable, Sendable {
   public enum Kind: String, Sendable, CaseIterable {
     case agent, session, automation, run, teammate, assistant, pullRequest, issue, proposal
     case blueprint, device, settings, usage, inbox, screen, commit, branch
+    /// A GitHub Actions run: a live card, opened in a session's Actions route or on GitHub.
+    case ciRun
     /// A GitHub or GitLab issue, which Argus has no screen for: opens `externalURL` in the browser.
     case externalIssue
   }
@@ -13,14 +15,16 @@ public struct EntityLink: Hashable, Sendable {
   public let path: String
   public let kind: Kind
 
-  /// Nil for anything but an `argus://` link to a route, to `/settings[/:page]`, or to
-  /// `/external/issue?url=<http(s) url>&state=`.
+  /// Nil for anything but an `argus://` link to a route, to `/settings[/:page]`, to
+  /// `/external/issue?url=<http(s) url>&state=`, or to `/actions/:owner/:repo/runs/:id`.
   public init?(url: URL) {
     guard url.scheme?.lowercased() == "argus" else { return nil }
     let path = ArgusRoute.path(ofDeepLink: url)
     if ArgusRoute.split(path).path == "/external/issue" {
       guard Self.external(path) != nil else { return nil }
       self.init(path: path, kind: .externalIssue)
+    } else if Self.actionsRun(path) != nil {
+      self.init(path: path, kind: .ciRun)
     } else if let route = ArgusRoute(path: path) {
       self.init(path: path, kind: Self.gitKind(of: route, path: path) ?? Self.kind(of: route))
     } else if path == "/settings" || path.hasPrefix("/settings/") {
@@ -45,6 +49,15 @@ public struct EntityLink: Hashable, Sendable {
     kind == .externalIssue ? ArgusRoute.split(path).query["state"] : nil
   }
 
+  /// `/actions/:owner/:repo/runs/:id`: a run named by its repository, which no route is.
+  public static func actionsRun(_ path: String) -> (repo: String, runId: Int)? {
+    let parts = ArgusRoute.split(path).path.split(separator: "/").map(String.init)
+    guard parts.count == 5, parts[0] == "actions", parts[3] == "runs", parts[4].wholeMatch(of: /[0-9]+/) != nil,
+      let id = Int(parts[4]), id > 0
+    else { return nil }
+    return ("\(parts[1])/\(parts[2])", id)
+  }
+
   private static func external(_ path: String) -> URL? {
     guard let raw = ArgusRoute.split(path).query["url"], let url = URL(string: raw),
       let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https", url.host?.isEmpty == false
@@ -62,9 +75,10 @@ public struct EntityLink: Hashable, Sendable {
     self.kind = kind
   }
 
-  /// `/sessions/:s/git/history?commit=` and `/sessions/:s/git/branches/:b`.
+  /// `/sessions/:s/git/history?commit=`, `/sessions/:s/git/branches/:b` and `/sessions/:s/git/actions?run=`.
   static func gitKind(of route: ArgusRoute, path: String) -> Kind? {
     switch route {
+    case .sessionGit(_, .actions(run: .some, _)): .ciRun
     case .sessionGit(_, .branches(let name?)) where !name.isEmpty: .branch
     case .sessionGit(_, .history): ArgusRoute.split(path).query["commit"]?.isEmpty == false ? .commit : nil
     default: nil

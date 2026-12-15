@@ -59,6 +59,22 @@
             .padding(16)
             .frame(maxHeight: .infinity, alignment: .top)
         },
+        GalleryStory("transcript/ci-run-card", fixtures: GalleryFixtures.ciCards) {
+          CiCardStack().padding(16)
+        },
+        GalleryStory("transcript/ci-checks-card", fixtures: GalleryFixtures.ciCards) {
+          ReferenceCards([
+            EntityReference(.pullRequest(repo: "acme/luma", number: GalleryFixtures.PullRequestScenario.draftConflicts.number), label: "#482")
+          ])
+          .environment(\.transcriptSessionId, GalleryFixtures.transcriptSession)
+          .padding(16)
+        },
+        GalleryStory(
+          "transcript/ci-watch", fixtures: GalleryFixtures.transcript(.idle).merging(GalleryFixtures.ciCards) { $1 }
+        ) {
+          ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.ciWatchCall, depth: 0)
+            .padding(16)
+        },
         GalleryStory(
           "transcript/mcp-app", size: CGSize(width: 640, height: 260), fixtures: GalleryFixtures.transcript(.idle)
         ) {
@@ -100,6 +116,20 @@
     }
 
     @MainActor private static let viewer = ImageViewerState()
+
+    /// Every state of a run card, stacked: each reads its own run, and the last stopped getting answers.
+    struct CiCardStack: View {
+      var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+          ForEach(GalleryFixtures.CiCardState.allCases, id: \.self) { state in
+            CiRunLiveCard(repo: "acme/luma", sessionId: nil, runId: state.rawValue, label: "CI #\(state.rawValue % 100)")
+          }
+          CiRunCardView(
+            card: GalleryFixtures.ciStaleCard, runId: GalleryFixtures.CiCardState.inProgress.rawValue,
+            staleSince: Date().addingTimeInterval(-3 * 60))
+        }
+      }
+    }
 
     /// A screenshot a message links to, open in the window's viewer.
     @MainActor static let fileViewer: ImageViewerState = {

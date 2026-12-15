@@ -121,6 +121,7 @@ internal fun TranscriptGalleryPage() {
         "[#463 Merge sheet ignores the project's hooks](argus://external/issue?url=https%3A%2F%2Fgithub.com%2Facme%2Fluma%2Fissues%2F463&state=open).",
     )
   }
+  CiCardStories()
   Story("Stopped footer") { TranscriptFooterNote("This agent has stopped, so it can't take new messages.") }
   Story("Streaming reply") { StreamingTranscript(GalleryTranscript.replyDraft) }
   Story("Streaming thinking") { StreamingTranscript(GalleryTranscript.thinkingDraft) }

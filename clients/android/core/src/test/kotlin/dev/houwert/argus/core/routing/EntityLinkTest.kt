@@ -23,6 +23,9 @@ class EntityLinkTest {
       "argus://teammates/t1/memory" to Kind.Teammate,
       "argus://assistant" to Kind.Assistant,
       "argus://pull-requests/acme/web/12" to Kind.PullRequest,
+      "argus://actions/acme/web/runs/9120004412" to Kind.CiRun,
+      "argus://sessions/s1/git/actions?run=91" to Kind.CiRun,
+      "argus://sessions/s1/git/actions" to Kind.Session,
       "argus://issues/ENG-42" to Kind.Issue,
       "argus://inbox/proposals/p1" to Kind.Proposal,
       "argus://inbox" to Kind.Inbox,
@@ -79,6 +82,7 @@ class EntityLinkTest {
   fun wireNames() {
     assertEquals("pull_request", Kind.PullRequest.wire)
     assertEquals("run", Kind.Run.wire)
+    assertEquals("ci_run", Kind.CiRun.wire)
   }
 
   @Test
@@ -137,5 +141,48 @@ class EntityLinkTest {
   @Test
   fun gitKindsGetNoCard() {
     assertEquals(emptyList(), EntityLink.extract("[x](argus://sessions/s1/git/branches/main) [y](argus://sessions/s1/git/history?commit=abc)"))
+  }
+
+  @Test
+  fun actionsRunsAreNamedByRepositoryOrSessionOncePerRun() {
+    val refs = EntityLink.extract(
+      "[CI](argus://actions/acme/web/runs/91) then [again](argus://sessions/s1/git/actions?run=91) and [other](argus://sessions/s1/git/actions?run=92)",
+    )
+    assertEquals(
+      listOf(
+        Ref.CiRun("/actions/acme/web/runs/91", "acme/web", null, 91),
+        Ref.CiRun("/sessions/s1/git/actions?run=92", null, "s1", 92),
+      ),
+      refs,
+    )
+  }
+
+  @Test
+  fun actionsLinksNeedANumericRun() {
+    assertNull(EntityLink.parse("argus://actions/acme/web/runs/latest"))
+    assertNull(EntityLink.parse("argus://actions/acme/web"))
+  }
+
+  @Test
+  fun watchedCiReadsWatchCommands() {
+    val cases = mapOf(
+      "gh run watch 91" to WatchedCi.Run(null, 91),
+      "gh run watch 91 --exit-status -i 10" to WatchedCi.Run(null, 91),
+      "gh -R acme/web run watch 91" to WatchedCi.Run("acme/web", 91),
+      "gh run watch --repo=acme/web 91 && echo done" to WatchedCi.Run("acme/web", 91),
+      "gh pr checks 482 --watch" to WatchedCi.Checks(null, 482),
+      "gh pr checks --watch --fail-fast" to WatchedCi.Checks(null, null),
+      "gh pr checks 482 --watch -R acme/web" to WatchedCi.Checks("acme/web", 482),
+    )
+    for ((command, want) in cases) assertEquals(want, WatchedCi.parse(command), command)
+  }
+
+  @Test
+  fun watchedCiIgnoresOtherCommands() {
+    for (command in listOf(
+      "gh run watch", "gh pr checks 482", "gh pr checks feat/x --watch", "gh run view 91", "echo gh run watch 91", "gh run watch 91 -R not-a-repo",
+    )) {
+      assertNull(WatchedCi.parse(command), command)
+    }
   }
 }

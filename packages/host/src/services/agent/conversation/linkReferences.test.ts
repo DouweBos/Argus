@@ -73,6 +73,22 @@ describe("linkReferences", () => {
       "[acme/web#482](argus://pull-requests/acme/web/482) is long",
     ],
     [
+      "watching https://github.com/acme/web/actions/runs/9120004412.",
+      "watching [Actions run](argus://actions/acme/web/runs/9120004412).",
+    ],
+    [
+      "https://github.com/acme/web/actions/runs/91/job/77 failed",
+      "[Actions run](argus://actions/acme/web/runs/91) failed",
+    ],
+    [
+      "https://github.com/acme/web/actions/runs/91/attempts/2",
+      "[Actions run](argus://actions/acme/web/runs/91)",
+    ],
+    [
+      "https://github.com/acme/web/actions/workflows/ci.yml stays",
+      "https://github.com/acme/web/actions/workflows/ci.yml stays",
+    ],
+    [
       "opened acme/api#12",
       "opened [acme/api#12](argus://pull-requests/acme/api/12)",
     ],

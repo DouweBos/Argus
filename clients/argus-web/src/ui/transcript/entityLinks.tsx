@@ -1,6 +1,7 @@
 /** `argus://` links in chat as pills that open their screen in this tab. */
 
 import {
+  ciRunGitHubUrl,
   type EntityLink,
   entityReference,
   externalIssueState,
@@ -11,6 +12,7 @@ import {
 import { EntityPill, IssueState, PullRequestState } from "@argus/peacock";
 import { appNavigate } from "../../routing/router";
 import { screenFromPath, screenPattern } from "../../routing/screens";
+import { runCardKey, useCiCardsStore } from "../../stores/ciCards";
 import { useIssuesStore } from "../../stores/issues";
 import { pullRequestKey, usePullRequestsStore } from "../../stores/pullRequests";
 import { isFallback } from "../../telemetry/links";
@@ -84,6 +86,74 @@ function ExternalIssuePill({ link, label }: { link: EntityLink; label: string })
   );
 }
 
+/** An Actions run: no Actions view on the web, so it opens on GitHub once the run's repository is known. */
+function CiRunPill({ link, label }: { link: EntityLink; label: string }) {
+  const ref = entityReference(link);
+  const run = ref?.kind === "ciRun" ? ref : null;
+  const read = useCiCardsStore((s) =>
+    run
+      ? s.runs[
+          runCardKey({
+            repo: run.repo,
+            runId: run.runId,
+            sessionId: run.sessionId,
+            source: "message",
+          })
+        ]?.card
+      : undefined,
+  );
+  const url = run
+    ? ciRunGitHubUrl(read?.repo ?? run.repo, run.runId, read?.run)
+    : null;
+
+  return (
+    <EntityPill
+      kind="ciRun"
+      title={url ?? link.path}
+      onOpen={() => {
+        if (!run) {
+          return;
+        }
+        capture("web_link_opened", {
+          screen: "/external/actions-run",
+          via: "chat",
+          fallback: false,
+        });
+        if (url) {
+          window.open(url, "_blank", "noopener,noreferrer");
+
+          return;
+        }
+        // A session route names no repository until its run is read; open the tab now so it isn't blocked.
+        const tab = window.open("", "_blank");
+        const params = {
+          repo: run.repo,
+          runId: run.runId,
+          sessionId: run.sessionId,
+          source: "message" as const,
+        };
+        void useCiCardsStore
+          .getState()
+          .readRun(params)
+          .then(() => {
+            const card = useCiCardsStore.getState().runs[runCardKey(params)]?.card;
+            const found = card?.repo
+              ? ciRunGitHubUrl(card.repo, run.runId, card.run)
+              : null;
+            if (tab && found) {
+              tab.opener = null;
+              tab.location.href = found;
+            } else {
+              tab?.close();
+            }
+          });
+      }}
+    >
+      {label}
+    </EntityPill>
+  );
+}
+
 function EntityLinkPill({ link, label }: { link: EntityLink; label: string }) {
   const title = useKnownTitle(link, label);
   const state = pullRequestPillState(link);
@@ -113,6 +183,10 @@ export function renderEntityLink(
   const link = kind === "link" ? parseEntityLink(url) : null;
   if (!link) {
     return null;
+  }
+
+  if (link.kind === "ciRun") {
+    return <CiRunPill label={label} link={link} />;
   }
 
   return link.kind === "externalIssue" ? (

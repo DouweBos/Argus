@@ -89,6 +89,7 @@ struct TranscriptMessageRow: View, Equatable {
       }
       if !isUser, let references = model.text(for: message)?.references, !references.isEmpty {
         ReferenceCards(references.filter { !isOwn($0) })
+          .environment(\.transcriptSessionId, host.statusByAgent[agentKey]?.sessionId)
       }
       badges
       chips

@@ -63,6 +63,7 @@ val EntityLink.Kind.icon: ImageVector
     EntityLink.Kind.Inbox -> Icons.inbox
     EntityLink.Kind.Screen -> Icons.link
     EntityLink.Kind.ExternalIssue -> Icons.issueOpen
+    EntityLink.Kind.CiRun -> Icons.actions
   }
 
 /** Pills' glyphs, for any `Text` showing inline markdown. A pull request or issue with a `?state=` gets GitHub's state glyph. */

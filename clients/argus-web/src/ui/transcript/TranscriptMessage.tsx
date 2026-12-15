@@ -41,6 +41,7 @@ import { Mermaid } from "../Mermaid";
 import { renderEntityLink } from "./entityLinks";
 import { ImageViewer } from "./ImageViewer";
 import { McpAppSlot } from "./McpAppSlot";
+import { WatchedCiCard } from "./WatchedCiCard";
 import { useMessageContextMenu } from "./messageContextMenu";
 import { isCallPending } from "./pendingCalls";
 import { MessageReferenceCards } from "./ReferenceCardsFor";
@@ -313,6 +314,7 @@ export const TranscriptMessage = memo(function TranscriptMessage({
                 tc={tc}
                 pending={isPending || !!tc.pending_permission}
               />
+              <WatchedCiCard agentId={agentId} tc={tc} />
             </Fragment>
           );
         })

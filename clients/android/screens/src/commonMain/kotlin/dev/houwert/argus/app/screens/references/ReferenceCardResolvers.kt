@@ -48,7 +48,7 @@ import kotlin.time.Duration.Companion.seconds
 fun rememberReferenceCardResolver(app: AppStore): ReferenceCardResolver {
   val issues = remember(app) { mutableStateMapOf<String, LinearIssueDetail?>() }
   return remember(app) {
-    ReferenceCardResolver { ref ->
+    ReferenceCardResolver { ref, label ->
       when (ref) {
         is EntityReference.Agent -> agent(app, ref)
         is EntityReference.Session -> session(app, ref)
@@ -56,6 +56,7 @@ fun rememberReferenceCardResolver(app: AppStore): ReferenceCardResolver {
         is EntityReference.PullRequest -> pullRequest(app, ref)
         is EntityReference.Issue -> issue(app, ref, issues)
         is EntityReference.Run -> run(app, ref)
+        is EntityReference.CiRun -> ciRun(app, ref, label)
       }
     }
   }
@@ -136,7 +137,9 @@ private fun pullRequest(app: AppStore, ref: EntityReference.PullRequest): Refere
     store.loadDetail(ref.repo, ref.number)
   }
   val card = detail?.let { reference(it, summary) } ?: summary?.let { reference(it) }
-  return settle(card, looked) { found -> ReferenceCardState.Loaded { PullRequestReferenceBody(found) } }
+  val tones = detail?.takeIf { it.state.lowercase() == "open" }?.checks.orEmpty().map { it.tone }
+  val checks = rememberPullRequestChecks(app, ref.repo, ref.number, pending = CheckTone.Warning in tones, failing = CheckTone.Danger in tones)
+  return settle(card, looked) { found -> ReferenceCardState.Loaded { PullRequestReferenceBody(found, checks) } }
 }
 
 private fun RemotePullRequestDetail.matches(ref: EntityReference.PullRequest) =
