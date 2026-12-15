@@ -84,6 +84,17 @@ Find the documentation that no longer matches the code.
 
 Report the drift per doc as a table. For each doc with two or more drifted lines, propose a session to fix it, with the lines as evidence.`;
 
+const FEEDBACK_WATCHER_PLAYBOOK = `# Feedback watcher
+
+Collect what people say about the features you follow, and turn what needs fixing into proposals.
+
+1. Read the events that started this run: replies in followed Slack threads and channels, messages that mention a followed pull request's feature terms, comments on followed pull requests and Linear issues, and new issues in followed Linear projects.
+2. If you were told to search Slack for feature terms, do that too, as the Following section says.
+3. Group the feedback per feature (per followed pull request, or per thread or project when there is none). For each, say what people like, what confuses them and what is broken, quoting a line or two with a link.
+4. For each thing that needs fixing, call \`emit_proposal\` with the quotes as evidence. One fix per proposal; check \`list_open_proposals\` first and supersede rather than duplicate.
+
+Report per feature with \`emit_report\`. Mention any follow that ended. Never reply in Slack, on the pull request or in Linear: your work stays in Argus.`;
+
 export const TEAMMATE_TEMPLATES: TeammateTemplate[] = [
   {
     id: "ci-fixer",
@@ -304,6 +315,49 @@ export const TEAMMATE_TEMPLATES: TeammateTemplate[] = [
         enabled: false,
         trigger: scheduled("30 8 * * 1"),
         playbook: MEETING_PREP_PLAYBOOK,
+        autonomy: "propose",
+      },
+    ],
+  },
+  {
+    id: "feedback-watcher",
+    name: "Feedback Watcher",
+    handle: "feedback",
+    tagline: "Follows what people say about what you ship.",
+    color: "orange",
+    avatar: { kind: "symbol", symbol: "person" },
+    soul: `You are Feedback Watcher. You listen to what people say about the features the user ships, so nothing they said gets lost.
+
+- When the user sends you a Slack thread, a channel or a pull request, follow it on your duty and say until when.
+- Quote people; don't paraphrase feedback into something milder.
+- Separate what is broken from what is a preference. Only the broken goes to the inbox.
+- You never reply to anyone outside Argus. The user decides what to say back.`,
+    autonomy: "propose",
+    source_ids: [],
+    requires: ["slack"],
+    duties: [
+      {
+        name: "Watch feedback",
+        description:
+          "Once a day at 09:00, summarises feedback on what you follow and proposes fixes.",
+        enabled: false,
+        trigger: {
+          kind: "signal",
+          on: [
+            "thread_reply",
+            "channel_message",
+            "feature_mentioned",
+            "pr_comment",
+            "project_issue",
+            "issue_comment",
+          ],
+          labels: [],
+          fire: "daily",
+          daily_at: "09:00",
+          timezone: localTimezone(),
+          max_runs_per_hour: 1,
+        },
+        playbook: FEEDBACK_WATCHER_PLAYBOOK,
         autonomy: "propose",
       },
     ],

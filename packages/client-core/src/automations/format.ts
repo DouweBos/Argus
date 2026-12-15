@@ -236,6 +236,12 @@ export const SIGNAL_EVENT_LABELS: Record<RemoteSignalEventKind, string> = {
   review_requested: "Review requested",
   ci_failed: "My CI failed",
   mentioned: "Mentioned",
+  thread_reply: "New reply",
+  channel_message: "New message",
+  feature_mentioned: "Mentions a feature",
+  pr_comment: "New comment",
+  project_issue: "New issue",
+  issue_comment: "New comment",
 };
 
 /** The picker's order. */
@@ -246,6 +252,19 @@ export const SIGNAL_EVENT_ORDER: RemoteSignalEventKind[] = [
   "review_requested",
   "ci_failed",
   "mentioned",
+];
+
+/** Events that only fire from Following, grouped by where they come from. */
+export const FOLLOW_EVENT_GROUPS: {
+  source: "GitHub" | "Linear" | "Slack";
+  kinds: RemoteSignalEventKind[];
+}[] = [
+  {
+    source: "Slack",
+    kinds: ["thread_reply", "channel_message", "feature_mentioned"],
+  },
+  { source: "GitHub", kinds: ["pr_comment"] },
+  { source: "Linear", kinds: ["project_issue", "issue_comment"] },
 ];
 
 /** What a run says about the conversation it picked up, or null when it had none to pick up. */

@@ -12,6 +12,7 @@ import dev.houwert.argus.app.LocalAppStore
 import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.core.automations.AutomationSections
 import dev.houwert.argus.core.automations.hasValidTrigger
+import dev.houwert.argus.core.automations.withFollowsFrom
 import dev.houwert.argus.core.routing.AutomationSection
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationDetail
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationMemory
@@ -69,6 +70,10 @@ fun AutomationSectionScreen(id: String, label: String, section: String) {
     }
   }
 
+  val following = rememberFollowingContext(id.takeIf { page == AutomationSection.Trigger }, access.hasControl) { result ->
+    saved = saved?.withFollowsFrom(result)
+    draft = draft?.withFollowsFrom(result)
+  }
   val current = draft
   val canSave = current != null && current != saved && !saving && access.ready && isValid(page, current)
 
@@ -100,6 +105,7 @@ fun AutomationSectionScreen(id: String, label: String, section: String) {
             accounts = hostAccounts ?: fetched?.first.orEmpty(),
             activeAccountId = if (hostAccounts != null) activeAccountId else fetched?.second,
             hasControl = true, rotateWebhook = { store.rotateWebhook(id) },
+            following = following,
           ),
           reviseError = error,
           revise = { instruction -> store.revisePlaybook(current.playbook, instruction, current.name.ifBlank { null }) },

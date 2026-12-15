@@ -1,4 +1,4 @@
-/** An assistant change in the chat (settings, an automation, a teammate), with Undo while the computer still remembers it. */
+/** An assistant change in the chat (settings, an automation, a teammate, or a teammate's line about itself), with Undo while the computer still remembers it. */
 
 import { useEffect } from "react";
 import {
@@ -34,6 +34,7 @@ export function AssistantChange({
   return (
     <AssistantChangeCard
       kind={change.kind}
+      line={change.line}
       rows={change.rows}
       subject={change.subject}
       title={assistantChangeTitle(change)}

@@ -26,7 +26,7 @@ toolbar (in its settings on the phone).
 
 **New Teammate** opens a gallery of starting teammates — CI Fixer, PR
 Reviewer, Issue Triager, Dependency Bumper, Release Notes Writer, Flaky Test
-Hunter, Standup Prep, Branch Janitor. Pick one, choose the projects it looks
+Hunter, Standup Prep, Branch Janitor, Feedback Watcher. Pick one, choose the projects it looks
 after, and it is created with its soul and its duties.
 
 **Every teammate starts paused**, for the same reason every built-in
@@ -148,6 +148,32 @@ and the answer comes back to the one that asked.
 Hand-offs are bounded: at most three teammates deep, never back round to a
 teammate already in the chain, and not once the day's automation budget is
 spent. The one asked works at its own autonomy — asking never raises it.
+
+## Following and changing itself
+
+Send a teammate a Slack thread or channel, a pull request, or a Linear issue
+or project and ask it to watch it: it follows it on the duty it belongs to (its
+only signal duty, or the one it names), with a reason and an end date, 14 days
+unless you say otherwise. For a pull request it also stores the feature terms
+people would use for it, and follows the linked Linear issues and their
+projects. See [Following](./automations.md#following).
+
+Ask it to and it also adds or edits its own duties — their playbook, trigger
+and extra instructions — and rewrites its own soul, so you never open settings
+because a feature shipped. Its reply carries a line per change, "Now following
+#checkout-feedback until 29 Dec", with **Undo**. A duty it adds is paused while
+it is, and runs at its autonomy like every duty. It never changes its
+autonomy, projects, guardrails, account, model or switch.
+
+Only your own messages can change it. A request from anyone else — another
+Slack member, someone's Linear comment, another teammate or a duty's report —
+changes nothing: the teammate asks you in its conversation with you, with the
+change ready, and applies it when you say yes. That check is Argus's, not the
+teammate's judgement.
+
+The gallery's **Feedback Watcher** is built for this: one duty following
+feedback events, running once a day at 09:00, summarising feedback per feature
+and proposing fixes in the Inbox.
 
 ### What a duty inherits
 

@@ -23,6 +23,7 @@ import { automationForAgent } from "../automation/sessionOwner";
 import {
   proposalContextForAgent,
   isAutomationHostAgent,
+  teammateThreadForAgent,
 } from "./automationCaller";
 import { registerAutomationGithubTools } from "./automationGithubTools";
 import { registerAutomationInboxTools } from "./automationInboxTools";
@@ -30,6 +31,7 @@ import { registerAutomationMemoryTools } from "./automationMemoryTools";
 import { registerAutomationPrReviewTools } from "./automationPrReviewTools";
 import { registerAutomationPrTool } from "./automationPrTool";
 import { registerAutomationReportTool } from "./automationReportTool";
+import { registerTeammateSelfTools } from "./teammateSelfTools";
 import { registerTeammateTools } from "./teammateTools";
 
 export function registerAutomationTools(
@@ -53,6 +55,9 @@ export function registerAutomationTools(
   registerAutomationInboxTools(server, callerAgentId);
   registerAutomationMemoryTools(server, callerAgentId);
   registerTeammateTools(server, callerAgentId);
+  if (teammateThreadForAgent(callerAgentId)) {
+    registerTeammateSelfTools(server, callerAgentId);
+  }
   registerAutomationGithubTools(server, callerAgentId);
 
   server.tool(

@@ -57,6 +57,24 @@ struct AssistantChangeSummaryTests {
       ])
   }
 
+  @Test func readsATeammateSelfChangeLine() throws {
+    let call = toolCall(
+      "mcp__argus__follow",
+      ##"{"change_id":"f1","kind":"teammate","action":"follow","subject":"Feedback watcher","scope":null,"repo_root":null,"deltas":[{"key":"following","after":"#checkout-feedback until 29 Dec"}],"line":"Now following #checkout-feedback until 29 Dec","undoable":true}"##
+    )
+    let change = try #require(AssistantChangeSummary(call: call))
+    #expect(change.line == "Now following #checkout-feedback until 29 Dec")
+    #expect(change.action == .follow)
+    #expect(change.title == "Followed")
+    #expect(change.undoable)
+
+    let blank = try #require(
+      AssistantChangeSummary(
+        resultText: #"{"change_id":"u1","kind":"teammate","action":"unfollow","line":" ","deltas":[]}"#))
+    #expect(blank.line == nil)
+    #expect(blank.title == "Stopped following")
+  }
+
   @Test func readsANonUndoableRun() throws {
     let change = try #require(
       AssistantChangeSummary(

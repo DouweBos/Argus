@@ -4,8 +4,11 @@ import SwiftUI
 /// When an automation runs: the kinds as rows to pick from, then the picked kind's fields.
 struct AutomationTriggerPage: View {
   @Environment(\.theme) private var theme
+  @Environment(AutomationsStore.self) private var store
   @Binding var draft: RemoteAutomationDetail
   let rotateWebhook: (() async -> RemoteWebhookSecret?)?
+  /// The automation as the host holds it after a follow change.
+  var followsChanged: (RemoteAutomationDetail) -> Void = { _ in }
 
   private static let kinds: [RemoteAutomation.TriggerKind] = [.schedule, .once, .signal, .webhook, .manual]
 
@@ -37,8 +40,13 @@ struct AutomationTriggerPage: View {
     case .once: once
     case .signal:
       SettingsGroup("Events", footer: AutomationTriggerText.signalCaption) {
-        SignalTriggerFields(signal: Binding(get: { draft.signal ?? .init() }, set: { draft.signal = $0 }))
+        SignalTriggerFields(
+          signal: Binding(get: { draft.signal ?? .init() }, set: { draft.signal = $0 }), timezone: draft.timezone)
         if let error = draft.signalError { errorText(error) }
+      }
+      // Only a saved signal trigger can follow: the host refuses the rest.
+      if !draft.id.isEmpty, store.detailById[draft.id]?.triggerKind == .signal {
+        AutomationFollowingGroup(automationId: draft.id, follows: draft.follows ?? [], changed: followsChanged)
       }
     case .webhook:
       SettingsGroup("Webhook", footer: AutomationTriggerText.webhookCaption) {

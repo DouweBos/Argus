@@ -12,6 +12,7 @@ import type {
   RemoteRunner,
   RemoteSignalSource,
 } from "@argus/remote-protocol";
+import type { ReactNode } from "react";
 import { OrganizationIcon, TerminalIcon } from "../../icons/Icons";
 import { Button } from "../Button/Button";
 import { FormField } from "../FormField/FormField";
@@ -39,6 +40,8 @@ export interface AutomationFieldsProps {
   activeAccountId?: string | null;
   /** Makes a new webhook secret. Omit when this client may not, or before the first save. */
   onRotateWebhookSecret?: () => Promise<{ url: string | null; secret: string }>;
+  /** A saved signal trigger's Following section (`FollowingList`), below its events. */
+  following?: ReactNode;
   /** "Rewrite with Claude". Omit when this client may not spend. */
   onRevisePlaybook?: () => void;
   disabled?: boolean;
@@ -54,6 +57,7 @@ export function AutomationFields({
   activeAccountId = null,
   disabled,
   draft,
+  following,
   onChange,
   onRevisePlaybook,
   onRotateWebhookSecret,
@@ -103,6 +107,7 @@ export function AutomationFields({
         <TriggerFields
           disabled={disabled}
           draft={draft}
+          following={following}
           onChange={patch}
           onRotateWebhookSecret={onRotateWebhookSecret}
         />

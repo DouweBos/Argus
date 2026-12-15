@@ -62,7 +62,13 @@ data class AutomationFieldsContext(
   val hasControl: Boolean = false,
   /** Rotates the webhook secret of the automation being edited; null where there is none to rotate. */
   val rotateWebhook: RotateWebhook? = null,
+  /** The Following section of a saved signal automation; null where there is none. */
+  val following: FollowingContext? = null,
 )
+
+/** Following shows once a signal automation is saved: the computer owns the list. */
+internal fun AutomationFieldsContext.followingFor(draft: RemoteAutomationDetail): FollowingContext? =
+  following.takeIf { draft.triggerKind == RemoteAutomationTriggerKind.signal && draft.id.isNotEmpty() }
 
 /**
  * The fields an automation and a quick run share: what it does, what it may read, how far it
@@ -83,6 +89,7 @@ fun AutomationFields(
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ArgusTheme.metrics.space)) {
     Basics(draft, onChange, showsSchedule)
     if (showsSchedule) Trigger(draft, onChange, context)
+    if (showsSchedule) context.followingFor(draft)?.let { FollowingSection(draft.follows.orEmpty(), it) }
     if (showsSchedule) draft.reportSlackChannel?.let { ReportChannel(it) }
     Scope(draft, onChange, context)
     Behaviour(draft, onChange, context, showsSchedule)

@@ -486,6 +486,18 @@ export function updateAutomation(
   return { ...automation };
 }
 
+/** A signal trigger's Following list; only `follows.ts` writes it. */
+export function setAutomationFollows(
+  id: string,
+  follows: NonNullable<Automation["follows"]>,
+): Automation {
+  const automation = requireAutomation(id);
+  automation.follows = follows;
+  persistAutomations();
+
+  return { ...automation };
+}
+
 export function setAutomationEnabled(id: string, enabled: boolean): Automation {
   return updateAutomation(id, { enabled });
 }

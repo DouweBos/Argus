@@ -2875,6 +2875,128 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AutomationsFollowAddParams: Codable, Sendable {
+      public var automationId: String
+      public var url: String
+      public var reason: String?
+
+      enum CodingKeys: String, CodingKey {
+        case automationId = "automation_id"
+        case url = "url"
+        case reason = "reason"
+      }
+
+      public init(automationId: String, url: String, reason: String? = nil) {
+        self.automationId = automationId
+        self.url = url
+        self.reason = reason
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(automationId, forKey: .automationId)
+        try c.encode(url, forKey: .url)
+        try c.encodeIfPresent(reason, forKey: .reason)
+      }
+    }
+
+    public struct AutomationsFollowAddResult: Codable, Sendable {
+      public var automation: RemoteAutomationDetail
+
+      enum CodingKeys: String, CodingKey {
+        case automation = "automation"
+      }
+
+      public init(automation: RemoteAutomationDetail) {
+        self.automation = automation
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(automation, forKey: .automation)
+      }
+    }
+
+    public struct AutomationsFollowExtendParams: Codable, Sendable {
+      public var automationId: String
+      public var followId: String
+      public var endsAt: Double?
+
+      enum CodingKeys: String, CodingKey {
+        case automationId = "automation_id"
+        case followId = "follow_id"
+        case endsAt = "ends_at"
+      }
+
+      public init(automationId: String, followId: String, endsAt: Double? = nil) {
+        self.automationId = automationId
+        self.followId = followId
+        self.endsAt = endsAt
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(automationId, forKey: .automationId)
+        try c.encode(followId, forKey: .followId)
+        try c.encode(endsAt, forKey: .endsAt)
+      }
+    }
+
+    public struct AutomationsFollowExtendResult: Codable, Sendable {
+      public var automation: RemoteAutomationDetail
+
+      enum CodingKeys: String, CodingKey {
+        case automation = "automation"
+      }
+
+      public init(automation: RemoteAutomationDetail) {
+        self.automation = automation
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(automation, forKey: .automation)
+      }
+    }
+
+    public struct AutomationsFollowRemoveParams: Codable, Sendable {
+      public var automationId: String
+      public var followId: String
+
+      enum CodingKeys: String, CodingKey {
+        case automationId = "automation_id"
+        case followId = "follow_id"
+      }
+
+      public init(automationId: String, followId: String) {
+        self.automationId = automationId
+        self.followId = followId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(automationId, forKey: .automationId)
+        try c.encode(followId, forKey: .followId)
+      }
+    }
+
+    public struct AutomationsFollowRemoveResult: Codable, Sendable {
+      public var automation: RemoteAutomationDetail
+
+      enum CodingKeys: String, CodingKey {
+        case automation = "automation"
+      }
+
+      public init(automation: RemoteAutomationDetail) {
+        self.automation = automation
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(automation, forKey: .automation)
+      }
+    }
+
     public struct AutomationsGetParams: Codable, Sendable {
       public var automationId: String
 
@@ -13484,6 +13606,24 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.AutomationsDraftParams
       public typealias Result = ArgusProtocol.MethodsTypes.AutomationsDraftResult
       public static let name = "automations.draft"
+    }
+
+    public enum AutomationsFollowAdd: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AutomationsFollowAddParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AutomationsFollowAddResult
+      public static let name = "automations.follow_add"
+    }
+
+    public enum AutomationsFollowExtend: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AutomationsFollowExtendParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AutomationsFollowExtendResult
+      public static let name = "automations.follow_extend"
+    }
+
+    public enum AutomationsFollowRemove: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AutomationsFollowRemoveParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AutomationsFollowRemoveResult
+      public static let name = "automations.follow_remove"
     }
 
     public enum AutomationsGet: RemoteCommand {

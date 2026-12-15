@@ -42,6 +42,19 @@
           "automations/editor/signal", size: CGSize(width: 1100, height: 1100), chrome: true,
           fixtures: GalleryFixtures.automations(detailId: GalleryFixtures.redCiId).merging(GalleryFixtures.teammates()) { a, _ in a }, setup: attachModel
         ) { AutomationScreen(automationId: GalleryFixtures.redCiId, runId: nil, section: .trigger) },
+        // The section on its own: below the events, it sits under the fold of the page.
+        GalleryStory(
+          "automations/following", size: CGSize(width: 820, height: 640), fixtures: following(GalleryFixtures.signalFollows),
+          setup: attachModel
+        ) { FollowingForm(follows: GalleryFixtures.signalFollows) },
+        GalleryStory(
+          "automations/following/empty", size: CGSize(width: 820, height: 260), fixtures: following([]),
+          setup: attachModel
+        ) { FollowingForm(follows: []) },
+        GalleryStory(
+          "automations/following/events", size: CGSize(width: 1100, height: 2200), chrome: true,
+          fixtures: following(GalleryFixtures.signalFollows), setup: attachModel
+        ) { AutomationScreen(automationId: GalleryFixtures.redCiId, runId: nil, section: .trigger) },
         GalleryStory(
           "automations/editor/webhook", size: page, chrome: true,
           fixtures: GalleryFixtures.automations(detailId: GalleryFixtures.deployHookId).merging(GalleryFixtures.teammates()) { a, _ in a }, setup: attachModel
@@ -195,6 +208,12 @@
       ]
     }
 
+    /// The signal trigger with a Following list, its events and a daily run.
+    private static func following(_ follows: [[String: Any]]) -> [String: String] {
+      GalleryFixtures.automations(detailId: GalleryFixtures.redCiId, follows: follows)
+        .merging(GalleryFixtures.teammates()) { a, _ in a }
+    }
+
     /// The More menu lists teammates to move an automation into.
     private static var fixtures: [String: String] {
       GalleryFixtures.automations().merging(GalleryFixtures.teammates()) { automations, _ in automations }
@@ -246,6 +265,22 @@
         }
       ) { _ in }
       .task { await host.refreshProjects() }
+    }
+  }
+
+  /// A signal trigger's Following section, as the trigger page shows it below the events.
+  private struct FollowingForm: View {
+    let follows: [[String: Any]]
+
+    var body: some View {
+      Form {
+        SignalFollowingSection(
+          automationId: GalleryFixtures.redCiId,
+          follows: try! ProtocolCodec.decoder.decode(
+            [RemoteSignalFollow].self, from: Data(GalleryJSON.encode(follows).utf8))
+        ) { _ in }
+      }
+      .formStyle(.grouped)
     }
   }
 

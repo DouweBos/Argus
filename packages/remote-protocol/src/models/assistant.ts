@@ -33,9 +33,11 @@ export const AssistantChangeAction = z.enum([
   "delete",
   "disable",
   "enable",
+  "follow",
   "move",
   "remove_job",
   "run",
+  "unfollow",
   "update",
 ]);
 export type AssistantChangeAction = z.infer<typeof AssistantChangeAction>;
@@ -52,6 +54,8 @@ export const AssistantChange = z.object({
   /** The automation's or teammate's name, as the card titles it. */
   subject: z.string().nullable(),
   deltas: z.array(AssistantChangeDelta),
+  /** A teammate's change to itself, as one line: "Now following #checkout until 29 Dec". */
+  line: z.string().nullish(),
   /** False for what can't be taken back, like starting a run. */
   undoable: z.boolean(),
   undone: z.boolean(),

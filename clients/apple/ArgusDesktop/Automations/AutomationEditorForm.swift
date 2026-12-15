@@ -12,6 +12,8 @@ struct AutomationSectionPage: View {
   @Binding var draft: RemoteAutomationDetail
   /// Makes a new webhook secret for the saved automation.
   var rotateWebhook: () async -> RemoteWebhookSecret? = { nil }
+  /// The automation as the host holds it after a follow change.
+  var followsChanged: (RemoteAutomationDetail) -> Void = { _ in }
   @State private var revising = false
 
   var body: some View {
@@ -26,7 +28,7 @@ struct AutomationSectionPage: View {
           Text("It needs a name to save.").foregroundStyle(.red)
         }
       }
-    case .trigger: AutomationTriggerPage(draft: $draft, rotateWebhook: rotateWebhook)
+    case .trigger: AutomationTriggerPage(draft: $draft, rotateWebhook: rotateWebhook, followsChanged: followsChanged)
     case .playbook: playbook
     case .projects:
       ProjectScopeSection(

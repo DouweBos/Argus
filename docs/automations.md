@@ -78,6 +78,48 @@ The run is handed the event, not a backlog: the item, plus why it fired — the
 failing checks with the tail of each failing log for _My CI failed_, the
 comment for _Mentioned_. A "fix red CI" playbook starts from the broken line.
 
+### Following
+
+A signal trigger can also **follow** specific things — a Slack thread or
+channel, a pull request, a Linear issue or project — and fire on what happens
+there, whatever its projects and labels. Those filters only apply to events
+from outside the list.
+
+| Event                  | Source | Fires when                                                                  |
+| ---------------------- | ------ | --------------------------------------------------------------------------- |
+| **New reply**          | Slack  | A followed thread gets a reply                                              |
+| **New message**        | Slack  | A followed channel gets a message                                           |
+| **Mentions a feature** | Slack  | A message in a channel the bot is in contains a followed PR's feature terms |
+| **New comment**        | GitHub | A followed PR gets a comment or review                                      |
+| **New issue**          | Linear | An issue is opened in a followed Linear project                             |
+| **New comment**        | Linear | A followed issue gets a comment                                             |
+
+**Add** in the editor's **Following** section takes a pasted link, with the
+reason "Added by you"; a teammate adds them itself when you send it one (see
+[Teammates](./teammates.md#following-and-changing-itself)). Following something
+turns its event on. Nothing that already happened there fires, and each follow
+ends after 14 days unless extended (1 week, 2 weeks, 1 month or no end); an
+ended one is kept, dimmed, for 30 days, and the next run's report mentions it.
+
+A **pull request** brings feature terms — the names people would use for what
+it ships, derived from its title, linked issues and changed areas — and follows
+each Linear issue it names and the project that issue belongs to, listed under
+it and ending with it.
+
+Slack is read through Argus's own Slack bot, so only in channels it's in; a
+followed channel it isn't in shows **Unreachable** until you invite it. With a
+Slack MCP server configured, a run also searches the public and private
+channels your account can read for the feature terms since the last run —
+never DMs or group DMs. That's the same split as the Linear source: native
+when connected, MCP as the agent's fallback.
+
+**A run Following fired stays inside Argus**: its report goes to the run
+history and the teammate's conversation, fixes become proposals in the Inbox.
+Whatever its autonomy, Argus holds it at _propose_ in code — it can't comment
+on or review a PR, post or reply in Slack, create or comment on Linear issues,
+or hand work to another teammate — and **Post report to Slack** is skipped for
+it.
+
 **Webhook** — runs the moment something calls it. Each automation gets its own
 URL on your computer's gateway, `https://<your tunnel>/hooks/automations/<id>`,
 reachable from outside through its [managed tunnel](./accounts.md) while remote access is on.
@@ -100,7 +142,10 @@ Both event triggers keep the clock's rules:
   fresh.
 - **Runs never overlap.** Events that arrive while a run is going wait for it.
 - **Runs** — _one per event_ takes the waiting events one at a time; _one for
-  everything new_ hands a single run all of them, so a burst coalesces.
+  everything new_ hands a single run all of them, so a burst coalesces. A
+  signal trigger can also run _once a day at a set time_: events wait, and one
+  run at that time (in the automation's timezone) gets all of them; with the
+  host asleep then, it runs when it wakes.
 - **At most, per hour** (1–60) caps the runs it starts; past it, events wait
   rather than being dropped. At most 50 wait per automation — past that, the
   oldest go.
@@ -853,8 +898,10 @@ phone clears it on the computer too — there is one inbox, not two.
 A phone authors them too. Edit on an automation, and + on the automations
 list, open the same fields the desktop editor has: name, description, trigger
 (cron or a one-time date, timezone, catch-up), projects, signal sources, runner and model, autonomy, the
-guardrails and the playbook itself. Saving is explicit, and deleting asks
-first; past runs and their reports survive the automation. The automation's
+guardrails and the playbook itself. A signal trigger's **Following** list is
+there too, with Add, Extend and Stop following when the phone has control.
+Saving is explicit, and deleting asks first; past runs and their reports
+survive the automation. The automation's
 **Memories** are listed on it too: tap one to read it, and with control, edit
 or delete it.
 

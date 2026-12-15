@@ -60,6 +60,26 @@ export const AUTOMATION_COMMANDS = {
     params: ById.extend({ enabled: z.boolean() }),
     result: Automation,
   },
+  /** Follow a pasted link in a signal trigger. */
+  automation_follow_add: {
+    tier: "admin",
+    params: ById.extend({ url: z.string(), reason: z.string().optional() }),
+    result: Automation,
+  },
+  /** A new end for a follow; null for no end. */
+  automation_follow_extend: {
+    tier: "admin",
+    params: ById.extend({
+      followId: z.string(),
+      endsAt: z.number().nullable(),
+    }),
+    result: Automation,
+  },
+  automation_follow_remove: {
+    tier: "admin",
+    params: ById.extend({ followId: z.string() }),
+    result: Automation,
+  },
   automation_webhook_info: {
     tier: "admin",
     params: ById,

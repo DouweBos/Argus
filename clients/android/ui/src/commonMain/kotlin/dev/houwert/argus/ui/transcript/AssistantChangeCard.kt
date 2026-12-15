@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.assistant.AssistantChangeSummary
+import dev.houwert.argus.core.stores.loadAssistantChanges
 import dev.houwert.argus.core.stores.undoAssistantChange
 import dev.houwert.argus.ui.components.Badge
 import dev.houwert.argus.ui.components.Btn
@@ -37,6 +39,11 @@ import kotlinx.coroutines.launch
 /** The assistant's change to a setting, automation or teammate, shown as what changed with an Undo that puts it all back. */
 @Composable
 internal fun AssistantChangeCard(change: AssistantChangeSummary) {
+  val line = change.line
+  if (line != null) {
+    AssistantChangeLine(change, line)
+    return
+  }
   val env = transcriptEnvironment
   val theme = ArgusTheme.colors
   val shape = RoundedCornerShape(ArgusMetrics.radiusSmall)
@@ -93,6 +100,33 @@ internal fun AssistantChangeCard(change: AssistantChangeSummary) {
           style = argusFont(13, FontWeight.SemiBold).copy(textDecoration = if (undone) TextDecoration.LineThrough else null),
         )
       }
+    }
+  }
+}
+
+/** A teammate's change to itself as one line with Undo; it reads "Undone" once taken back. */
+@Composable
+private fun AssistantChangeLine(change: AssistantChangeSummary, line: String) {
+  val env = transcriptEnvironment
+  val theme = ArgusTheme.colors
+  val changes by env.host.assistantChanges.collectAsState()
+  val undoingIds by env.host.assistantUndoing.collectAsState()
+  val known = changes[change.id]
+  val undone = known?.undone == true
+  val undoing = change.id in undoingIds
+  // A teammate's conversation never opened the Assistant, which is what reads the changes.
+  LaunchedEffect(change.id) { if (env.host.assistantChanges.value[change.id] == null) env.host.loadAssistantChanges() }
+  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Icon(if (change.kind == "automation") Icon.automations else Icon.teammates, null, Modifier.size(12.dp), tint = theme.accent)
+    Text(
+      line, Modifier.weight(1f), color = if (undone) theme.textMuted else theme.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
+      style = argusFont(13).copy(textDecoration = if (undone) TextDecoration.LineThrough else null),
+    )
+    when {
+      undone -> Text("Undone", color = theme.textMuted, style = argusFont(12, FontWeight.Medium))
+      known != null && change.undoable && known.undoable -> Btn(
+        "Undo", tone = ButtonTone.Ghost, small = true, icon = Icon.undo, hugs = true, busy = undoing, enabled = !undoing,
+      ) { env.scope.launch { env.host.undoAssistantChange(change.id) } }
     }
   }
 }

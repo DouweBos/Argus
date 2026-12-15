@@ -88,15 +88,22 @@ private struct AutomationDetail: View {
       }
       if let section {
         if saved != nil {
-          AutomationSectionPage(automationId: automationId, section: section, draft: $draft) {
-            // The secret flag isn't an edit: keep Save dark when only it changed.
-            let made = await store.rotateWebhook(id: automationId)
-            if let made {
-              saved?.webhook?.hasSecret = true
-              saved?.webhook?.url = made.url
-            }
-            return made
-          }
+          AutomationSectionPage(
+            automationId: automationId, section: section, draft: $draft,
+            rotateWebhook: {
+              // The secret flag isn't an edit: keep Save dark when only it changed.
+              let made = await store.rotateWebhook(id: automationId)
+              if let made {
+                saved?.webhook?.hasSecret = true
+                saved?.webhook?.url = made.url
+              }
+              return made
+            },
+            followsChanged: { fresh in
+              // Following is saved already; only unsaved edits keep Save lit.
+              draft = draft.withFollows(from: fresh, saved: saved)
+              saved = fresh
+            })
         } else {
           Section { ProgressView().frame(maxWidth: .infinity) }
         }

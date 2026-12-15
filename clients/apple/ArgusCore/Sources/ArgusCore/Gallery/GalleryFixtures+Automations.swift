@@ -509,9 +509,22 @@ extension GalleryFixtures {
   /// Everything the automation, run, quick-run and inbox screens read.
   /// `empty` answers every list with nothing.
   /// `detailId` picks which automation `automations.get` answers with, `runId` which run `automations.run` does.
+  /// `follows` gives that automation a Following list.
   public static func automations(
-    empty: Bool = false, detailId: String = triageId, runId: String = "r-deps-1"
+    empty: Bool = false, detailId: String = triageId, runId: String = "r-deps-1",
+    follows: [[String: Any]]? = nil
   ) -> [String: String] {
+    var opened = detail(detailId)
+    if let follows {
+      opened["follows"] = follows
+      if var signal = opened["signal"] as? [String: Any] {
+        signal["on"] = ["ci_failed", "thread_reply", "channel_message", "feature_mentioned", "pr_comment", "issue_comment"]
+        signal["fire"] = "daily"
+        signal["daily_at"] = "09:00"
+        opened["signal"] = signal
+        opened["timezone"] = "Europe/Amsterdam"
+      }
+    }
     let runs = empty ? [] : runRecords
     let proposals = empty ? [] : proposalRecords
     let automations = empty ? [] : automationRecords
@@ -524,7 +537,7 @@ extension GalleryFixtures {
         "runs": runs.filter(\.quick).map(gatewayRun)
       ]),
       RemoteMethod.automationsRun.rawValue: GalleryJSON.encode(runDetail(runId)),
-      RemoteMethod.automationsGet.rawValue: GalleryJSON.encode(["automation": detail(detailId)]),
+      RemoteMethod.automationsGet.rawValue: GalleryJSON.encode(["automation": opened]),
       RemoteMethod.automationsSources.rawValue: GalleryJSON.encode(["sources": sources]),
       RemoteMethod.automationsMemories.rawValue: GalleryJSON.encode(["memories": empty ? [] : memories]),
       RemoteMethod.automationsCalibration.rawValue: GalleryJSON.encode(calibration),
@@ -581,4 +594,53 @@ extension GalleryFixtures {
 extension GalleryFixtures {
   /// The projects the triage automation reads, as its detail lists them.
   public static var triageRoots: [String] { [root("Argus"), root("conductor")] }
+}
+
+extension GalleryFixtures {
+  private static func inDays(_ days: Double) -> Double { (Date().timeIntervalSince1970 + days * 86_400) * 1000 }
+
+  /// A Following list: a pull request with feature terms and the Linear issue and
+  /// project it brought along, a Slack thread ending tomorrow, a channel Argus
+  /// isn't in, and one that ended.
+  public static var signalFollows: [[String: Any]] {
+    let pr = "f-pr"
+    func follow(
+      _ id: String, _ kind: String, _ title: String, reason: String, url: String, added: Double, ends: Double?,
+      ended: Double? = nil, parent: String? = nil, terms: [String] = [], unreachable: String? = nil,
+      ref: [String: Any] = [:]
+    ) -> [String: Any] {
+      [
+        "id": id, "kind": kind, "url": url, "title": title, "reason": reason, "feature_terms": terms,
+        "parent_id": parent ?? NSNull(), "via": parent == nil ? NSNull() : "#1234", "added_at": inDays(added),
+        "ends_at": ends.map(inDays) ?? NSNull(), "ended_at": ended.map(inDays) ?? NSNull(),
+        "unreachable": unreachable ?? NSNull(), "ref": ref,
+      ]
+    }
+    return [
+      follow(
+        pr, "pull_request", "Redesign the checkout flow", reason: "feedback on the new checkout flow",
+        url: "https://github.com/acme/shop/pull/1234", added: -1, ends: 13,
+        terms: ["one-tap checkout", "express pay", "saved cards"], ref: ["repo": "acme/shop", "number": 1234]),
+      follow(
+        "f-issue", "linear_issue", "SHOP-88 One-tap checkout for returning customers", reason: "",
+        url: "https://linear.app/acme/issue/SHOP-88", added: -1, ends: 13, parent: pr,
+        ref: ["identifier": "SHOP-88"]),
+      follow(
+        "f-project", "linear_project", "Checkout 2.0", reason: "", url: "https://linear.app/acme/project/checkout-2",
+        added: -1, ends: 13, parent: pr, ref: ["project_id": "p-checkout"]),
+      follow(
+        "f-android", "slack_thread", "Anyone tried the new checkout on Android yet?", reason: "beta testers' reports",
+        url: "https://acme.slack.com/archives/C0BETA/p1765800000000100", added: -13, ends: 1,
+        ref: ["channel": "C0BETA", "thread_ts": "1765800000.000100"]),
+      follow(
+        "f-channel", "slack_channel", "#checkout-feedback", reason: "customer feedback on checkout",
+        url: "https://acme.slack.com/archives/C0CHECKOUT", added: -3, ends: nil,
+        unreachable: "Argus isn't in #checkout-feedback. Invite @Argus to it.",
+        ref: ["channel": "C0CHECKOUT", "channel_name": "checkout-feedback"]),
+      follow(
+        "f-ended", "linear_issue", "SHOP-71 Apple Pay button misaligned", reason: "Added by you",
+        url: "https://linear.app/acme/issue/SHOP-71", added: -20, ends: -6, ended: -6,
+        ref: ["identifier": "SHOP-71"]),
+    ]
+  }
 }

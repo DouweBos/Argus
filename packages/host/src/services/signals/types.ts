@@ -31,11 +31,38 @@ export interface WorkItem {
 /** Something that happened to a work item, as a signal trigger reacts to it. */
 export type SignalEventKind =
   | "assigned"
+  | "channel_message"
   | "ci_failed"
+  | "feature_mentioned"
+  | "issue_comment"
   | "mentioned"
   | "new_issue"
   | "new_pr"
-  | "review_requested";
+  | "pr_comment"
+  | "project_issue"
+  | "review_requested"
+  | "thread_reply";
+
+/** `AutomationEvent.origin` for an event from a followed item. */
+export const FOLLOW_EVENT_ORIGIN = "follow";
+
+/** Events that only ever come from a followed item, never from the projects filter. */
+export type FollowEventKind =
+  | "channel_message"
+  | "feature_mentioned"
+  | "issue_comment"
+  | "pr_comment"
+  | "project_issue"
+  | "thread_reply";
+
+export const FOLLOW_EVENT_KINDS: readonly FollowEventKind[] = [
+  "thread_reply",
+  "channel_message",
+  "feature_mentioned",
+  "pr_comment",
+  "project_issue",
+  "issue_comment",
+];
 
 export const SIGNAL_EVENT_KINDS: readonly SignalEventKind[] = [
   "new_issue",
@@ -44,7 +71,12 @@ export const SIGNAL_EVENT_KINDS: readonly SignalEventKind[] = [
   "review_requested",
   "ci_failed",
   "mentioned",
+  ...FOLLOW_EVENT_KINDS,
 ];
+
+export function isFollowEventKind(kind: string): kind is FollowEventKind {
+  return (FOLLOW_EVENT_KINDS as readonly string[]).includes(kind);
+}
 
 /**
  * One event. Present-tense on purpose: a source reports what is true now (this
@@ -63,6 +95,8 @@ export interface SignalEvent {
 export interface SignalEventDetail {
   failing_checks?: { name: string; url: string | null; log_tail?: string }[];
   comment?: { author: string; body: string; url: string };
+  /** The follow it came from, for a followed item's event. */
+  follow_id?: string;
 }
 
 export interface SignalSource {

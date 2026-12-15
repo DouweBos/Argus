@@ -23,6 +23,10 @@
         section("trigger", .trigger),
         section("trigger/signal", .trigger, detailId: GalleryFixtures.redCiId),
         section("trigger/webhook", .trigger, detailId: GalleryFixtures.deployHookId),
+        following("automations/following", GalleryFixtures.signalFollows),
+        following("automations/following/empty", []),
+        following("automations/following/monitor", GalleryFixtures.signalFollows, setup: monitor),
+        GalleryStory("automations/following/events", fixtures: fixtures) { FollowEventsStory() },
         section("playbook", .playbook),
         section("projects", .projects),
         GalleryStory("automations/settings/projects/add", fixtures: fixtures, setup: loadProjects) {
@@ -111,6 +115,22 @@
       }
     }
 
+    /// The trigger page's Following group, as the Mac's `automations/following`; on the
+    /// phone it sits below the events, so the story shows it on its own.
+    private static func following(
+      _ id: String, _ follows: [[String: Any]], setup: @escaping @MainActor (GalleryStage) async -> Void = loadProjects
+    ) -> GalleryStory {
+      let decoded = try! ProtocolCodec.decoder.decode(
+        [RemoteSignalFollow].self, from: Data(GalleryJSON.encode(follows).utf8))
+      return GalleryStory(id, fixtures: fixtures, setup: setup) {
+        SettingsPage {
+          AutomationFollowingGroup(automationId: GalleryFixtures.redCiId, follows: decoded) { _ in }
+        }
+        .navigationTitle("Trigger")
+        .navigationBarTitleDisplayMode(.inline)
+      }
+    }
+
     @MainActor
     private static func loadProjects(_ stage: GalleryStage) async {
       await stage.host.refreshProjects()
@@ -135,6 +155,22 @@
     @MainActor
     private static func loadSessions(_ stage: GalleryStage) async {
       for project in stage.host.projects { await stage.host.loadSessions(repoRoot: project.repoRoot) }
+    }
+  }
+
+  /// A signal trigger's events, the ones from Following by source, and a daily run.
+  struct FollowEventsStory: View {
+    @State private var signal = RemoteAutomationSignal(
+      on: [.ciFailed, .threadReply, .channelMessage, .prComment], fire: .daily, dailyAt: "09:00")
+
+    var body: some View {
+      SettingsPage {
+        SettingsGroup("Events", footer: AutomationTriggerText.signalCaption) {
+          SignalTriggerFields(signal: $signal, timezone: "Europe/Amsterdam")
+        }
+      }
+      .navigationTitle("Trigger")
+      .navigationBarTitleDisplayMode(.inline)
     }
   }
 

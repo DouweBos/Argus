@@ -43,6 +43,7 @@ describe("parseAssistantChangeResult", () => {
       action: "update",
       scope: "app",
       subject: null,
+      line: null,
       undoable: true,
       rows: [
         { key: "theme", label: "Theme", before: "Dark", after: "Light" },
@@ -79,6 +80,7 @@ describe("parseAssistantChangeResult", () => {
       action: "disable",
       scope: null,
       subject: "Nightly triage",
+      line: null,
       undoable: true,
       rows: [
         { key: "enabled", label: "Enabled", before: "On", after: "Off" },
@@ -127,6 +129,37 @@ describe("parseAssistantChangeResult", () => {
       ],
     });
     expect(teammate && assistantChangeTitle(teammate)).toBe("Added a job");
+  });
+
+  it("keeps a teammate's self-change line and its follow action", () => {
+    const change = parseAssistantChangeResult(
+      JSON.stringify({
+        change_id: "c6",
+        kind: "teammate",
+        action: "follow",
+        subject: "Feedback Watcher",
+        scope: null,
+        repo_root: null,
+        deltas: [{ key: "following", after: "#checkout-feedback" }],
+        line: "Now following #checkout-feedback until 29 Dec",
+        undoable: true,
+      }),
+    );
+    expect(change).toMatchObject({
+      action: "follow",
+      line: "Now following #checkout-feedback until 29 Dec",
+    });
+    expect(change && assistantChangeTitle(change)).toBe("Followed");
+    const unfollow = parseAssistantChangeResult(
+      JSON.stringify({
+        change_id: "c7",
+        kind: "teammate",
+        action: "unfollow",
+        deltas: [],
+        line: "",
+      }),
+    );
+    expect(unfollow).toMatchObject({ action: "unfollow", line: null });
   });
 
   it("keeps a run that can't be undone", () => {

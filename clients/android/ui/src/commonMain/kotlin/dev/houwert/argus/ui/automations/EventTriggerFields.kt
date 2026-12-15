@@ -15,13 +15,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.automations.DEFAULT_DAILY_AT
+import dev.houwert.argus.core.automations.SignalEvents
 import dev.houwert.argus.core.automations.defaultSignalTrigger
+import dev.houwert.argus.core.automations.followEventGroups
+import dev.houwert.argus.core.automations.withFire
 import dev.houwert.argus.core.automations.defaultWebhookTrigger
 import dev.houwert.argus.core.automations.signalError
 import dev.houwert.argus.core.automations.signalEventOptions
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationDetail
-import dev.houwert.argus.kit.protocol.generated.RemoteSignalEventKind
 import dev.houwert.argus.kit.protocol.generated.RemoteSignalTrigger
 import dev.houwert.argus.kit.protocol.generated.RemoteSignalTriggerFire
 import dev.houwert.argus.kit.protocol.generated.RemoteWebhookTriggerFire
@@ -43,17 +46,17 @@ import kotlinx.coroutines.launch
 /** Rotates the automation's webhook secret on the computer; null when it refused. */
 typealias RotateWebhook = suspend () -> MethodsTypes.AutomationsRotateWebhookResult?
 
-/** What a signal trigger reacts to: the events, a label filter, and how runs are batched and capped. */
+/** What a signal trigger reacts to: the events, by source, a label filter, and how runs are batched and capped. */
 @Composable
 internal fun SignalTriggerFields(draft: RemoteAutomationDetail, onChange: (RemoteAutomationDetail) -> Unit) {
   val signal = draft.signal ?: defaultSignalTrigger
   val update = { next: RemoteSignalTrigger -> onChange(draft.copy(signal = next)) }
-  ToggleList(
-    signalEventOptions.map { (kind, label) -> ToggleOption(kind.rawValue, label) },
-    signal.on.map { it.rawValue },
-    { picked -> update(signal.copy(on = EventTriggerText.ordered(picked))) },
-    title = "Events",
-  )
+  val picked = signal.on.map { it.rawValue }
+  val pick = { selection: List<String> -> update(signal.copy(on = SignalEvents.picked(selection))) }
+  ToggleList(signalEventOptions.map { (kind, label) -> ToggleOption(kind.rawValue, label) }, picked, pick, title = "Events")
+  for (group in followEventGroups) {
+    ToggleList(group.events.map { ToggleOption(it.kind.rawValue, it.label, hint = it.hint) }, picked, pick, title = group.source)
+  }
   draft.signalError?.let { Text(it, color = ArgusTheme.colors.error, style = argusFont(13)) }
   var labels by rememberSaveable { mutableStateOf(signal.labels.joinToString(", ")) }
   ThemedTextField(
@@ -64,12 +67,12 @@ internal fun SignalTriggerFields(draft: RemoteAutomationDetail, onChange: (Remot
     },
     "Labels, blank matches any", input = TextInput.Code,
   )
-  FireAndCap(
-    each = signal.fire == RemoteSignalTriggerFire.each,
-    maxRunsPerHour = signal.maxRunsPerHour,
-    onFire = { update(signal.copy(fire = if (it) RemoteSignalTriggerFire.each else RemoteSignalTriggerFire.batch)) },
-    onCap = { update(signal.copy(maxRunsPerHour = it)) },
-  )
+  SegmentedControl(signal.fire, EventTriggerText.signalFireOptions) { update(signal.withFire(it)) }
+  if (signal.fire == RemoteSignalTriggerFire.daily) {
+    DailyTimePicker(signal.dailyAt ?: DEFAULT_DAILY_AT) { update(signal.copy(dailyAt = it)) }
+    MutedText(EventTriggerText.DAILY_CAPTION)
+  }
+  RunCap(signal.maxRunsPerHour) { update(signal.copy(maxRunsPerHour = it)) }
 }
 
 /** A webhook trigger: its URL, the secret (shown once), and how runs are batched and capped. */
@@ -132,6 +135,11 @@ internal fun WebhookTriggerFields(
 @Composable
 private fun FireAndCap(each: Boolean, maxRunsPerHour: Double, onFire: (Boolean) -> Unit, onCap: (Double) -> Unit) {
   SegmentedControl(each, listOf(true to "One per event", false to "One for everything new"), onChange = onFire)
+  RunCap(maxRunsPerHour, onCap)
+}
+
+@Composable
+private fun RunCap(maxRunsPerHour: Double, onCap: (Double) -> Unit) {
   // Keep what was typed until it parses: rejecting mid-edit text would fight every keystroke.
   var text by rememberSaveable { mutableStateOf(GuardrailText.format(maxRunsPerHour)) }
   Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -150,13 +158,16 @@ private fun FireAndCap(each: Boolean, maxRunsPerHour: Double, onFire: (Boolean) 
 object EventTriggerText {
   const val SIGNAL_CAPTION = "Checked every 2 minutes. Linear only reports New issue and Assigned to me, when it's connected " +
     "on the computer; New issue and New pull request only watch this automation's projects."
+  const val DAILY_CAPTION = "Events wait, and one run at this time gets all of them."
   const val WEBHOOK_CAPTION = "Runs when a signed POST reaches this automation's URL on the computer."
   const val WEBHOOK_SIGNING = "Sign the body with X-Hub-Signature-256: sha256=<HMAC of the body>, " +
     "or send Authorization: Bearer <secret>."
 
-  /** The picked events in the picker's order, unknown ids dropped. */
-  fun ordered(picked: List<String>): List<RemoteSignalEventKind> =
-    signalEventOptions.map { it.first }.filter { it.rawValue in picked }
+  val signalFireOptions = listOf(
+    RemoteSignalTriggerFire.each to "One per event",
+    RemoteSignalTriggerFire.batch to "Everything new",
+    RemoteSignalTriggerFire.daily to "Once a day",
+  )
 
   fun labels(text: String): List<String> = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 

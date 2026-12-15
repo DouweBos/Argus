@@ -137,6 +137,7 @@ private fun TriggerPage(draft: RemoteAutomationDetail, onChange: (RemoteAutomati
       SettingsItem { TriggerKindFields(draft, onChange, context) }
     }
   }
+  context.followingFor(draft)?.let { FollowingSection(draft.follows.orEmpty(), it) }
 }
 
 @Composable

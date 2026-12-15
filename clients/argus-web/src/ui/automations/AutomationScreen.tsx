@@ -36,6 +36,7 @@ import { useConnectionStore } from "../../stores/connection";
 import { useProjectsStore } from "../../stores/projects";
 import { useLiveRefresh } from "../useLiveRefresh";
 import { TeammateOwnershipButton } from "../teammates/TeammateOwnershipButton";
+import { AutomationFollowing } from "./AutomationFollowing";
 import { RunControl } from "./AutomationsScreen";
 import { INBOX_REFRESH_MS } from "./useInbox";
 
@@ -62,6 +63,21 @@ function automationMeta(automation: RemoteAutomation): string {
   return automation.enabled
     ? `${schedule} · next ${nextRunLabel(automation)}`
     : `${schedule} · paused`;
+}
+
+/** Keeps the edits in progress, with the events an Add switched on. */
+function withFollowEvents(
+  draft: RemoteAutomationDetail | null,
+  fresh: RemoteAutomationDetail,
+): RemoteAutomationDetail | null {
+  if (!draft?.signal || !fresh.signal) {
+    return draft;
+  }
+  const added = fresh.signal.on.filter((k) => !draft.signal?.on.includes(k));
+
+  return added.length === 0
+    ? draft
+    : { ...draft, signal: { ...draft.signal, on: [...draft.signal.on, ...added] } };
 }
 
 export function AutomationScreen({ automationId }: { automationId: string }) {
@@ -212,6 +228,18 @@ export function AutomationScreen({ automationId }: { automationId: string }) {
             <AutomationFields
               disabled={!hasControl}
               draft={draft}
+              following={
+                saved?.trigger_kind === "signal" &&
+                draft.trigger_kind === "signal" ? (
+                  <AutomationFollowing
+                    automationId={automationId}
+                    teammateId={automation?.teammate_id ?? null}
+                    onAdded={(fresh) =>
+                      setDraft((d) => withFollowEvents(d, fresh))
+                    }
+                  />
+                ) : undefined
+              }
               accounts={accounts ?? []}
               activeAccountId={activeAccountId}
               projects={automationProjectOptions(projects, draft.repo_roots)}

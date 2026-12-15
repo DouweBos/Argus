@@ -246,6 +246,7 @@ extension GalleryFixtures {
       ArgusProtocol.Methods.TeammatesThreads.name: GalleryJSON.encode(["threads": threads]),
       ArgusProtocol.Methods.TeammatesMemories.name: GalleryJSON.encode(["memories": teammateMemories]),
       ArgusProtocol.Methods.TeammatesTemplates.name: GalleryJSON.encode(["templates": templates]),
+      ArgusProtocol.Methods.AssistantChanges.name: GalleryJSON.encode(teammateSelfChanges),
       ArgusProtocol.Methods.TeammatesOpenThread.name: GalleryJSON.encode([
         "thread": threads[0], "agent_id": "teammate-th1", "session_id": "teammate-thread-th1",
       ]),

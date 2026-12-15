@@ -1,6 +1,7 @@
 import type { RemoteAutomationDetail } from "@argus/remote-protocol";
 import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { FollowingList } from "../FollowingList/FollowingList";
 import { AutomationFields } from "./AutomationFields";
 import {
   FIXTURE_ACCOUNTS,
@@ -18,12 +19,19 @@ const meta: Meta<typeof AutomationFields> = {
 export default meta;
 type Story = StoryObj<typeof AutomationFields>;
 
-function Live({ initial }: { initial: RemoteAutomationDetail }) {
+function Live({
+  following,
+  initial,
+}: {
+  following?: ReactNode;
+  initial: RemoteAutomationDetail;
+}) {
   const [draft, setDraft] = useState(initial);
 
   return (
     <AutomationFields
       draft={draft}
+      following={following}
       projects={FIXTURE_PROJECTS}
       accounts={FIXTURE_ACCOUNTS}
       activeAccountId="default"
@@ -123,6 +131,74 @@ export const Signal: Story = {
           on: ["ci_failed", "mentioned"],
           labels: [],
           fire: "each",
+          max_runs_per_hour: 4,
+        },
+      }}
+    />
+  ),
+};
+
+const NOW = new Date(2026, 11, 15, 12, 0).getTime();
+
+/** A feedback duty: Following's events, what it follows, and one run a day at 09:00. */
+export const SignalFollowingDaily: Story = {
+  render: () => (
+    <Live
+      following={
+        <FollowingList
+          actions={{ onOpen: () => {}, onExtend: () => {}, onRemove: () => {} }}
+          follows={[
+            {
+              id: "pr",
+              kind: "pull_request",
+              url: "https://github.com/acme/shop/pull/12",
+              title: "New checkout flow",
+              reason: "feedback on the new checkout flow",
+              feature_terms: ["checkout", "one-tap pay"],
+              parent_id: null,
+              via: null,
+              added_at: NOW - 86_400_000,
+              ends_at: NOW + 14 * 86_400_000,
+              ended_at: null,
+              unreachable: null,
+              ref: {},
+            },
+            {
+              id: "thread",
+              kind: "slack_thread",
+              url: "https://acme.slack.com/archives/C1/p1",
+              title: "Has anyone tried the new checkout on Android yet?",
+              reason: "Added by you",
+              feature_terms: [],
+              parent_id: null,
+              via: null,
+              added_at: NOW - 2 * 86_400_000,
+              ends_at: null,
+              ended_at: null,
+              unreachable: null,
+              ref: {},
+            },
+          ]}
+          handle="feedback"
+          now={NOW}
+          onAdd={() => Promise.resolve()}
+        />
+      }
+      initial={{
+        ...FIXTURE_DETAIL,
+        enabled: true,
+        trigger_kind: "signal",
+        cron: null,
+        signal: {
+          on: [
+            "thread_reply",
+            "channel_message",
+            "feature_mentioned",
+            "pr_comment",
+          ],
+          labels: [],
+          fire: "daily",
+          daily_at: "09:00",
           max_runs_per_hour: 4,
         },
       }}

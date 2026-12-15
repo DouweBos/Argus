@@ -895,6 +895,41 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class AutomationsFollowAddParams(
+    @SerialName("automation_id") val automationId: String,
+    @SerialName("url") val url: String,
+    @SerialName("reason") val reason: String? = null,
+  )
+
+  @Serializable
+  data class AutomationsFollowAddResult(
+    @SerialName("automation") val automation: RemoteAutomationDetail,
+  )
+
+  @Serializable
+  data class AutomationsFollowExtendParams(
+    @SerialName("automation_id") val automationId: String,
+    @SerialName("follow_id") val followId: String,
+    @SerialName("ends_at") @EncodeDefault val endsAt: Double? = null,
+  )
+
+  @Serializable
+  data class AutomationsFollowExtendResult(
+    @SerialName("automation") val automation: RemoteAutomationDetail,
+  )
+
+  @Serializable
+  data class AutomationsFollowRemoveParams(
+    @SerialName("automation_id") val automationId: String,
+    @SerialName("follow_id") val followId: String,
+  )
+
+  @Serializable
+  data class AutomationsFollowRemoveResult(
+    @SerialName("automation") val automation: RemoteAutomationDetail,
+  )
+
+  @Serializable
   data class AutomationsGetParams(
     @SerialName("automation_id") val automationId: String,
   )
@@ -4196,6 +4231,12 @@ object Methods {
   object AutomationsDeleteRun : RemoteCommand<MethodsTypes.AutomationsDeleteRunParams, MethodsTypes.AutomationsDeleteRunResult>("automations.delete_run", "control", serializer(), serializer())
 
   object AutomationsDraft : RemoteCommand<MethodsTypes.AutomationsDraftParams, MethodsTypes.AutomationsDraftResult>("automations.draft", "control", serializer(), serializer())
+
+  object AutomationsFollowAdd : RemoteCommand<MethodsTypes.AutomationsFollowAddParams, MethodsTypes.AutomationsFollowAddResult>("automations.follow_add", "control", serializer(), serializer())
+
+  object AutomationsFollowExtend : RemoteCommand<MethodsTypes.AutomationsFollowExtendParams, MethodsTypes.AutomationsFollowExtendResult>("automations.follow_extend", "control", serializer(), serializer())
+
+  object AutomationsFollowRemove : RemoteCommand<MethodsTypes.AutomationsFollowRemoveParams, MethodsTypes.AutomationsFollowRemoveResult>("automations.follow_remove", "control", serializer(), serializer())
 
   object AutomationsGet : RemoteCommand<MethodsTypes.AutomationsGetParams, MethodsTypes.AutomationsGetResult>("automations.get", "control", serializer(), serializer())
 

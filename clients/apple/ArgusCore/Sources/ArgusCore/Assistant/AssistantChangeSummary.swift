@@ -29,6 +29,9 @@ public struct AssistantChangeSummary: Equatable, Sendable {
   public let subject: String?
   public let undoable: Bool
   public let rows: [Row]
+  /// A teammate's own change in one line ("Now following #checkout-feedback until 29 Dec"),
+  /// shown compact instead of the card's rows.
+  public let line: String?
 
   /// Nil for anything but a finished, successful Argus tool call that reports a change.
   public init?(call: RemoteToolCall) {
@@ -45,6 +48,7 @@ public struct AssistantChangeSummary: Equatable, Sendable {
       let subject: String?
       let undoable: Bool?
       let deltas: [ArgusProtocol.AssistantChangeDelta]
+      let line: String?
     }
     guard let data = resultText.data(using: .utf8),
       let result = try? JSONDecoder().decode(Result.self, from: data)
@@ -55,6 +59,7 @@ public struct AssistantChangeSummary: Equatable, Sendable {
     scope = result.scope
     subject = result.subject.flatMap { $0.isEmpty ? nil : $0 }
     undoable = result.undoable ?? true
+    line = result.line.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
     // Automation and teammate values arrive display-ready ("argus", "Weekdays at 07:00").
     let isSetting = kind == .setting
     rows = result.deltas.map {
@@ -86,6 +91,8 @@ public struct AssistantChangeSummary: Equatable, Sendable {
       case .disable: "Paused teammate"
       case .addJob: "Added a job"
       case .removeJob: "Removed a job"
+      case .follow: "Followed"
+      case .unfollow: "Stopped following"
       default: "Edited teammate"
       }
     default: scopeTitle

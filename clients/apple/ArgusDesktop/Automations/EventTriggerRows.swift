@@ -2,25 +2,44 @@ import ArgusCore
 import ArgusUI
 import SwiftUI
 
-/// A signal trigger's events, one toggle row each, under the trigger section.
+/// A signal trigger's events, one toggle row each, under the trigger section;
+/// then the ones only Following fires, by source.
 struct SignalEventsSection: View {
   @Binding var signal: RemoteAutomationSignal
   let error: String?
 
   var body: some View {
-    let ids = SignalTriggerFields.eventOptions(picked: signal.on).map(\.rawValue)
+    let options = SignalTriggerFields.eventOptions(picked: signal.on)
     Section {
-      ForEach(SignalTriggerFields.eventOptions(picked: signal.on), id: \.self) { event in
+      ForEach(options, id: \.self) { event in
         Toggle(event.label, isOn: membership(event))
       }
     } header: {
-      ScopeHeader(title: "Events", ids: ids, selection: rawSelection)
+      ScopeHeader(title: "Events", ids: options.map(\.rawValue), selection: rawSelection)
     } footer: {
       if let error {
         Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
       } else {
         Text(AutomationTriggerText.signalCaption)
       }
+    }
+    Section {
+      ForEach(RemoteSignalEvent.followGroups, id: \.source) { group in
+        ForEach(group.events, id: \.self) { event in
+          Toggle(isOn: membership(event)) {
+            Label {
+              Text(event.label)
+              Text("\(group.source) · \(event.followHint ?? "")")
+            } icon: {
+              Image(systemName: SignalEventPicker.sourceSymbol(group.source)).foregroundStyle(.secondary)
+            }
+          }
+        }
+      }
+    } header: {
+      ScopeHeader(
+        title: "Events in what it follows", ids: RemoteSignalEvent.followEvents.map(\.rawValue),
+        selection: rawSelection)
     }
   }
 
@@ -33,10 +52,7 @@ struct SignalEventsSection: View {
   private func membership(_ event: RemoteSignalEvent) -> Binding<Bool> {
     Binding(
       get: { signal.on.contains(event) },
-      set: { on in
-        signal.on.removeAll { $0 == event }
-        if on { signal.on.append(event) }
-      })
+      set: { signal.on = SignalEventPicker.toggled(signal.on, event, isOn: $0) })
   }
 }
 
@@ -57,26 +73,49 @@ struct SignalLabelsRow: View {
   }
 }
 
-/// One run per event or one for the lot, and the hourly cap.
+/// One run per event, one for the lot or one a day, and the hourly cap the
+/// per-event modes keep.
 struct FireRows: View {
   @Binding var fire: RemoteSignalFire
   @Binding var maxRunsPerHour: Double
+  var options: [RemoteSignalFire] = RemoteSignalFire.webhookCases
 
   var body: some View {
     Picker("Runs", selection: $fire) {
-      ForEach(RemoteSignalFire.allCases, id: \.self) { Text($0.label).tag($0) }
+      ForEach(options, id: \.self) { Text($0.label).tag($0) }
     }
-    Stepper(
-      value: Binding(get: { maxRunsPerHour }, set: { maxRunsPerHour = AutomationTriggerText.clampRuns($0) }),
-      in: RemoteAutomationSignal.runsPerHourRange
-    ) {
-      LabeledContent {
-        Text("\(Int(maxRunsPerHour))").monospacedDigit()
-      } label: {
-        Text("Runs per hour")
-        Text(AutomationTriggerText.capCaption)
+    if fire != .daily {
+      Stepper(
+        value: Binding(get: { maxRunsPerHour }, set: { maxRunsPerHour = AutomationTriggerText.clampRuns($0) }),
+        in: RemoteAutomationSignal.runsPerHourRange
+      ) {
+        LabeledContent {
+          Text("\(Int(maxRunsPerHour))").monospacedDigit()
+        } label: {
+          Text("Runs per hour")
+          Text(AutomationTriggerText.capCaption)
+        }
       }
     }
+  }
+}
+
+/// A daily signal run's time of day, read in the automation's zone.
+struct DailyTimeRow: View {
+  @Binding var dailyAt: String?
+  let timezone: String?
+
+  var body: some View {
+    DatePicker(
+      selection: Binding(
+        get: { DailyTime.date(dailyAt, timezone: timezone) },
+        set: { dailyAt = DailyTime.string($0, timezone: timezone) }),
+      displayedComponents: .hourAndMinute
+    ) {
+      Text("Time")
+      Text("Every day, in \(DailyTime.zone(timezone).identifier). Events wait for this run.")
+    }
+    .environment(\.timeZone, DailyTime.zone(timezone))
   }
 }
 

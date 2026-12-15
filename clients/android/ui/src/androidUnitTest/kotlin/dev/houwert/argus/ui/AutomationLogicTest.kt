@@ -84,7 +84,6 @@ class AutomationLogicTest {
 
   @Test
   fun eventTriggerInputsKeepThePickerOrderAndClampTheCap() {
-    assertEquals(listOf(RemoteSignalEventKind.newIssue, RemoteSignalEventKind.ciFailed), EventTriggerText.ordered(listOf("ci_failed", "x", "new_issue")))
     assertEquals(listOf("bug", "p1"), EventTriggerText.labels(" bug, ,p1 "))
     assertEquals(60.0, EventTriggerText.maxRuns("500"), 0.0)
     assertEquals(1.0, EventTriggerText.maxRuns("0"), 0.0)

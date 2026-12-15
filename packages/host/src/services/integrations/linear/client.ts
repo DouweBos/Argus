@@ -21,7 +21,9 @@ import {
   CREATE_ISSUE,
   FILE_UPLOAD,
   ISSUE_DETAIL,
+  ISSUE_COMMENTS_SINCE,
   ISSUE_FOR_BRANCH,
+  PROJECT_ISSUES_SINCE,
   type RawIssue,
   type RawIssueDetail,
   SCOPED_ISSUES,
@@ -352,6 +354,73 @@ export class LinearApi {
         url: c.url ?? null,
       }))
       .sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  /** Comments on `identifier` after `since` (ISO), oldest first. */
+  async issueCommentsSince(
+    identifier: string,
+    since: string,
+  ): Promise<
+    {
+      id: string;
+      body: string;
+      url: string | null;
+      createdAt: number;
+      author: string;
+    }[]
+  > {
+    const data = await this.query<{
+      issue: {
+        comments: {
+          nodes: {
+            id: string;
+            body: string;
+            url?: string | null;
+            createdAt: string;
+            user: { displayName: string } | null;
+          }[];
+        };
+      } | null;
+    }>(ISSUE_COMMENTS_SINCE, { id: identifier, since });
+
+    return (data.issue?.comments.nodes ?? [])
+      .map((c) => ({
+        id: c.id,
+        body: c.body,
+        url: c.url ?? null,
+        createdAt: Date.parse(c.createdAt),
+        author: c.user?.displayName ?? "Someone",
+      }))
+      .sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  /** A project and the issues opened in it after `since` (ISO); null when Linear has no such project. */
+  async projectIssuesSince(
+    projectId: string,
+    since: string,
+  ): Promise<{ name: string; url: string; issues: LinearIssue[] } | null> {
+    try {
+      const data = await this.query<{
+        project: {
+          name: string;
+          url: string;
+          issues: { nodes: RawIssue[] };
+        } | null;
+      }>(PROJECT_ISSUES_SINCE, { id: projectId, since });
+
+      return data.project
+        ? {
+            name: data.project.name,
+            url: data.project.url,
+            issues: data.project.issues.nodes.map(toLinearIssue),
+          }
+        : null;
+    } catch (err) {
+      if (err instanceof Error && /not found/i.test(err.message)) {
+        return null;
+      }
+      throw err;
+    }
   }
 
   async comment(

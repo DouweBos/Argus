@@ -29,6 +29,8 @@ export interface AssistantChangeSummary {
   scope: string | null;
   /** The automation's or teammate's name. */
   subject: string | null;
+  /** A teammate's change to itself, as one line: "Now following #checkout until 29 Dec". */
+  line: string | null;
   undoable: boolean;
   rows: AssistantChangeRow[];
 }
@@ -110,6 +112,8 @@ const TEAMMATE_TITLES: Partial<Record<AssistantChangeAction, string>> = {
   disable: "Paused teammate",
   add_job: "Added a job",
   remove_job: "Removed a job",
+  follow: "Followed",
+  unfollow: "Stopped following",
 };
 
 /** The card's title: the settings scope, or what was done to the automation or teammate. */
@@ -137,9 +141,11 @@ const ACTIONS: readonly AssistantChangeAction[] = [
   "delete",
   "disable",
   "enable",
+  "follow",
   "move",
   "remove_job",
   "run",
+  "unfollow",
   "update",
 ];
 
@@ -198,6 +204,7 @@ export function parseAssistantChangeResult(
       typeof raw.subject === "string" && raw.subject !== ""
         ? raw.subject
         : null,
+    line: typeof raw.line === "string" && raw.line !== "" ? raw.line : null,
     undoable: typeof raw.undoable === "boolean" ? raw.undoable : true,
     rows,
   };

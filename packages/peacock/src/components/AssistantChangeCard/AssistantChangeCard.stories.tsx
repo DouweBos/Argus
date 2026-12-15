@@ -141,6 +141,47 @@ export const MultipleRows: Story = {
   },
 };
 
+/** A teammate's change to itself: one line in its conversation, with Undo. */
+export const SelfChangeLine: Story = {
+  args: {
+    kind: "teammate",
+    title: "Followed",
+    subject: "Feedback Watcher",
+    line: "Now following #checkout-feedback until 29 Dec",
+    rows: [],
+    onUndo: noop,
+  },
+};
+
+export const SelfChangeLineUndone: Story = {
+  args: {
+    kind: "teammate",
+    title: "Followed",
+    subject: "Feedback Watcher",
+    line: "Now following #checkout-feedback until 29 Dec",
+    rows: [],
+    undone: true,
+  },
+};
+
+/** Undo flips the line to "Undone". */
+export const SelfChangeLineInteractive: Story = {
+  render: () => {
+    const [undone, setUndone] = useState(false);
+
+    return (
+      <AssistantChangeCard
+        kind="teammate"
+        line="Stopped following New checkout flow and 2 linked"
+        rows={[]}
+        title="Stopped following"
+        undone={undone}
+        onUndo={() => setUndone(true)}
+      />
+    );
+  },
+};
+
 export const Interactive: Story = {
   render: () => {
     const [undone, setUndone] = useState(false);

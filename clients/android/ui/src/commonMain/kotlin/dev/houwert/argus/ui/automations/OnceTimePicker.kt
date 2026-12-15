@@ -97,3 +97,34 @@ fun OnceTimePicker(runAt: String?, onChange: (String) -> Unit) {
     )
   }
 }
+
+/** A daily signal run's time of day, local `HH:mm` in the automation's zone. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DailyTimePicker(dailyAt: String, onChange: (String) -> Unit) {
+  val theme = ArgusTheme.colors
+  val current = runCatching { LocalTime.parse(dailyAt) }.getOrDefault(LocalTime.of(9, 0))
+  var picking by rememberSaveable { mutableStateOf(false) }
+  val label = current.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.getDefault()))
+
+  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text("Run at", Modifier.weight(1f), color = theme.text, style = argusFont(15))
+    Chip(label, icon = Icon.clock, contentDescription = "Time: $label") { picking = true }
+  }
+
+  if (picking) {
+    val state = rememberTimePickerState(current.hour, current.minute, is24Hour = dev.houwert.argus.ui.platform.is24HourClock())
+    AlertDialog(
+      onDismissRequest = { picking = false },
+      confirmButton = {
+        TextButton({
+          onChange(String.format(Locale.ROOT, "%02d:%02d", state.hour, state.minute))
+          picking = false
+        }) { Text("Done") }
+      },
+      dismissButton = { TextButton({ picking = false }) { Text("Cancel") } },
+      text = { TimePicker(state) },
+      containerColor = theme.surface,
+    )
+  }
+}

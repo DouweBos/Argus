@@ -5,6 +5,7 @@ import dev.houwert.argus.kit.protocol.generated.RemoteAutomationDetail
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationTriggerKind
 import dev.houwert.argus.kit.protocol.generated.RemoteRunner
 import dev.houwert.argus.kit.protocol.generated.RemoteSignalSource
+import dev.houwert.argus.kit.protocol.generated.RemoteSignalTriggerFire
 import dev.houwert.argus.kit.util.Labels
 
 /** The settings pages an automation lists on its overview, and the one-line value each row shows. */
@@ -55,7 +56,8 @@ object AutomationSections {
   fun trigger(detail: RemoteAutomationDetail): String = when (detail.triggerKind) {
     RemoteAutomationTriggerKind.once -> detail.runAt?.let { Labels.onceLabel(it, detail.timezone) } ?: "Once"
     RemoteAutomationTriggerKind.schedule -> detail.cron?.let { Labels.cronLabel(it, detail.timezone) } ?: "Scheduled"
-    RemoteAutomationTriggerKind.signal -> "On events"
+    RemoteAutomationTriggerKind.signal -> detail.signal?.takeIf { it.fire == RemoteSignalTriggerFire.daily }?.dailyAt
+      ?.let { "On events, daily at $it" } ?: "On events"
     RemoteAutomationTriggerKind.webhook -> "On webhook"
     RemoteAutomationTriggerKind.slack -> detail.slackChannel?.let { "Slack, ${Labels.slackChannel(it.name)}" } ?: "Slack"
     else -> "Manual"

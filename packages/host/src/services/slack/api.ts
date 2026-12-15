@@ -332,6 +332,71 @@ export class SlackApi {
     );
   }
 
+  /** A read method by query string, as Slack wants them. */
+  private async read<T>(
+    method: string,
+    params: Record<string, string>,
+  ): Promise<T> {
+    const query = new URLSearchParams(params);
+    const res = await this.fetchImpl(`${API}/${method}?${query.toString()}`, {
+      headers: { Authorization: `Bearer ${this.token}` },
+    });
+    if (!res.ok) {
+      throw new SlackApiError(method, `http_${res.status}`);
+    }
+    const json = (await res.json()) as T & { ok?: boolean; error?: string };
+    if (!json.ok) {
+      throw new SlackApiError(method, json.error ?? "unknown_error");
+    }
+
+    return json;
+  }
+
+  /** A channel's name and whether the bot is in it. */
+  async channelInfo(
+    channel: string,
+  ): Promise<{ name: string; isMember: boolean }> {
+    const r = await this.read<{
+      channel?: { name?: string; is_member?: boolean; is_im?: boolean };
+    }>("conversations.info", { channel });
+
+    return {
+      name: r.channel?.name ?? channel,
+      isMember: r.channel?.is_member ?? false,
+    };
+  }
+
+  /** Top-level messages after `oldest`, newest first; needs `*:history`. */
+  async channelHistory(
+    channel: string,
+    oldest: string,
+    limit = 100,
+  ): Promise<
+    { ts: string; user: string | null; bot: boolean; text: string }[]
+  > {
+    const r = await this.read<{
+      messages?: {
+        ts?: string;
+        user?: string;
+        bot_id?: string;
+        text?: string;
+      }[];
+    }>("conversations.history", { channel, oldest, limit: String(limit) });
+
+    return (r.messages ?? []).flatMap((m) =>
+      m.ts
+        ? [
+            {
+              ts: m.ts,
+              user: m.user ?? null,
+              bot: Boolean(m.bot_id),
+              text: m.text ?? "",
+            },
+          ]
+        : [],
+    );
+  }
+
   async userName(userId: string): Promise<string | null> {
     try {
       const r = await this.call<{

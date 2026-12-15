@@ -53,6 +53,29 @@
   gap: 12px;
 }
 
+.eventGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.eventGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.pacing {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pacing > :last-child {
+  max-width: 220px;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

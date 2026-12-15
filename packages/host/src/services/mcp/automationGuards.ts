@@ -14,6 +14,7 @@ import type { Session } from "../session/models";
 import { appState } from "../../state";
 import { resolvePolicy } from "../automation/autonomy";
 import { evaluateMerge, atLeastAutonomy } from "../automation/guardrails";
+import { getAutomationRun } from "../automation/manager";
 import {
   automationOwningSession,
   isSessionAdopted,
@@ -24,21 +25,28 @@ import { automationForAgent } from "../automation/sessionOwner";
 import { branchChecksClean } from "../codeHost/pullRequests";
 import { automationRunForAgent } from "./automationCaller";
 
-function callerAutomation(callerAgentId: string | null) {
-  return automationForAgent(callerAgentId)?.automation ?? null;
-}
-
-/** The automation behind a caller, with its policy resolved for `repoRoot`. */
+/**
+ * The automation behind a caller, with its policy resolved for `repoRoot`. A
+ * run Following fired stays at `propose` in every repo: it may not act outside Argus.
+ */
 export function callerPolicy(
   callerAgentId: string | null,
   repoRoot: string | null,
 ) {
-  const automation = callerAutomation(callerAgentId);
-  if (!automation) {
+  const owner = automationForAgent(callerAgentId);
+  if (!owner) {
     return null;
   }
+  const policy = resolvePolicy(owner.automation, repoRoot);
+  const followed =
+    owner.kind === "host" &&
+    owner.runId !== null &&
+    getAutomationRun(owner.runId)?.followed === true;
 
-  return { automation, policy: resolvePolicy(automation, repoRoot) };
+  return {
+    automation: owner.automation,
+    policy: followed ? { ...policy, autonomy: "propose" as const } : policy,
+  };
 }
 
 /**

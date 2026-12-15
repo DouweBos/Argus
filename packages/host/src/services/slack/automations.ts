@@ -108,7 +108,8 @@ export class ReportPoster {
       return;
     }
     const automation = this.deps.automation(run.automation_id);
-    const channel = automation?.report_slack_channel;
+    // A run Following fired keeps its report inside Argus.
+    const channel = run.followed ? null : automation?.report_slack_channel;
     const api = channel ? this.deps.api(channel.team_id ?? null) : null;
     if (!automation || !channel || !api) {
       return;

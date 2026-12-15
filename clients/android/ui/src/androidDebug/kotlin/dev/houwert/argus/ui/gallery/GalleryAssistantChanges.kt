@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
-/** The assistant's change cards: a setting, automations and a teammate, one already undone and a run that can't be. */
+/** The assistant's change cards: a setting, automations and a teammate, one already undone and a run that can't be; then a teammate's self-change lines. */
 @Composable
 internal fun AssistantChangesStory() {
   val scope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
@@ -101,6 +101,16 @@ private object AssistantChangeFixtures {
       """{"change_id":"c5","kind":"teammate","action":"add_job","subject":"Release captain","undoable":true,
         |"deltas":[{"key":"jobs","after":"Weekly changelog"}]}""".trimMargin(),
     ),
+    call(
+      "a6", "follow",
+      """{"change_id":"c6","kind":"teammate","action":"follow","subject":"Scout","undoable":true,
+        |"deltas":[{"key":"following","after":"#checkout-feedback"}],"line":"Now following #checkout-feedback until 29 Dec"}""".trimMargin(),
+    ),
+    call(
+      "a7", "unfollow",
+      """{"change_id":"c7","kind":"teammate","action":"unfollow","subject":"Scout","undoable":true,
+        |"deltas":[{"key":"following","before":"One-page checkout","after":null}],"line":"Stopped following One-page checkout"}""".trimMargin(),
+    ),
   )
 
   private fun stored(id: String, kind: AssistantChangeKind, action: AssistantChangeAction, undoable: Boolean = true, undone: Boolean = false) =
@@ -115,5 +125,7 @@ private object AssistantChangeFixtures {
     stored("c3", AssistantChangeKind.automation, AssistantChangeAction.disable, undone = true),
     stored("c4", AssistantChangeKind.automation, AssistantChangeAction.run, undoable = false),
     stored("c5", AssistantChangeKind.teammate, AssistantChangeAction.addJob),
+    stored("c6", AssistantChangeKind.teammate, AssistantChangeAction.follow),
+    stored("c7", AssistantChangeKind.teammate, AssistantChangeAction.unfollow, undone = true),
   )
 }

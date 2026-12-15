@@ -52,7 +52,13 @@ struct AutomationSectionView: View {
   private func page(_ draft: Binding<RemoteAutomationDetail>) -> some View {
     switch section {
     case .general: AutomationGeneralPage(draft: draft).disabled(!host.hasControl)
-    case .trigger: AutomationTriggerPage(draft: draft, rotateWebhook: rotateWebhook).disabled(!host.hasControl)
+    case .trigger:
+      AutomationTriggerPage(draft: draft, rotateWebhook: rotateWebhook) { fresh in
+        // Following is saved already; only unsaved edits keep Save lit.
+        self.draft = draft.wrappedValue.withFollows(from: fresh, saved: saved)
+        saved = fresh
+      }
+      .disabled(!host.hasControl)
     case .playbook: AutomationPlaybookPage(draft: draft).disabled(!host.hasControl)
     case .projects: AutomationProjectsPage(draft: draft)
     case .sources: AutomationSourcesPage(draft: draft)
