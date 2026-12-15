@@ -31,6 +31,7 @@ Status: confirmed by @douwe in conversation 2026-12-15
 - **Runs**, the existing choice, gains **Once a day at a set time**, next to One per event and One for everything new. Events wait, and a single run at that time gets all of them.
 - **Self-change line** in the teammate's conversation. When it changes one of its duties or its soul, its reply carries a compact line ("Now following #checkout-feedback until 29 Dec") with **Undo**, like the Assistant's changes.
 - **Feedback Watcher** in the teammate gallery: one duty with a signal trigger on the events above, running once a day at 09:00. It summarises feedback per feature in its report and turns what needs fixing into proposals in the Inbox.
+- **Front desk hand-off.** Tag Argus in a Slack thread with a follow request ("@Argus keep an eye on this") and the front desk doesn't follow anything itself. It passes the request to the teammate already following related items, and that teammate makes the change on its own duty. When it can't tell which teammate, it shows you a message only you can see, with a button per teammate that has a signal duty. (confirmed by @douwe)
 
 ## States
 
@@ -63,6 +64,11 @@ Status: confirmed by @douwe in conversation 2026-12-15
 - [Mac] [iPhone] Given a duty the teammate added itself, when it is created, then it is paused if the teammate is paused and it inherits the teammate's autonomy like every duty. test `selfChange.test.ts#adds a duty paused with its teammate, and rewrites its soul with Undo`
 - [Mac] [iPhone] Given a run fired by Following, when it acts on feedback, then everything it produces stays in Argus: a report in the teammate's conversation and proposals in the Inbox. It cannot comment on a PR, post or reply in Slack, or create or comment on Linear issues, whatever its autonomy, and **Post report to Slack** is off. test `followedRun.test.ts#holds the run's session at propose, whatever the automation's rung`
 - [Mac] [iPhone] Given a followed item past its end date, when the day passes, then it moves to Ended, and the next run's report mentions it. test `followedRun.test.ts#tells the next run which follows ended since the last one`
+- [Mac] [iPhone] Given a follow request to the front desk in a Slack thread, when it handles it, then "this thread" is the thread it was tagged in, and a link in the message is followed instead. no coverage: to be built (confirmed by @douwe)
+- [Mac] [iPhone] Given a follow request to the front desk, when exactly one teammate already follows something related (the same thread or channel, the same PR, its linked Linear issues or projects, or a channel where its feature terms match), then the front desk hands the request to that teammate, which follows it on its own duty and confirms in the thread under its own name. no coverage: to be built (confirmed by @douwe)
+- [Mac] [iPhone] Given a follow request naming a teammate by handle, when the front desk handles it, then it goes to that teammate whatever else follows related items. no coverage: to be built (confirmed by @douwe)
+- [Mac] [iPhone] Given a follow request where no teammate or more than one teammate follows related items, when the front desk handles it, then it posts nothing in the thread. It sends the person who asked a message only they can see, listing the teammates with a signal duty as buttons, the related ones first. no coverage: to be built (confirmed by @douwe)
+- [Mac] [iPhone] Given a follow request from your own Slack account, when the front desk hands it on, then the teammate applies it as your own turn. From anyone else it goes to you to accept, as for any request that isn't yours. The front desk only routes: it never follows, creates or changes anything itself. no coverage: to be built (confirmed by @douwe)
 
 ## Interactions
 
@@ -89,6 +95,7 @@ Status: confirmed by @douwe in conversation 2026-12-15
 - [Mac] [iPhone] [iPad] Given a self-change line in the conversation, when the user taps Undo, then the change is reverted and the line reads "Undone". story `teammates/chat`
 - [Windows/Linux] [Android] Given a teammate's self-change tool result, when the conversation shows it, then it reads as one line with Undo. test `AssistantChangeSummaryTest.kt#readsATeammatesSelfChangeLine`
 - [Web] Given a teammate's self-change tool result, when the conversation shows it, then it reads as one line with Undo. test `assistantChange.test.ts`
+- [Mac] [iPhone] Given the pick-a-teammate message, when the person who asked taps a teammate, then the request goes to that teammate, and the message is replaced with "Sent to @handle". With no teammate that has a signal duty, the message says so and links to New Teammate in Argus. The front desk creates nothing itself. no coverage: to be built (confirmed by @douwe)
 
 ## Platform notes
 
