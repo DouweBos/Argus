@@ -1,3 +1,5 @@
+import type * as TitleGeneratorModule from "../llm/titleGenerator";
+import type * as MultiplexerModule from "../terminal/multiplexer";
 import type * as GitModule from "./git";
 import type { Session } from "./models";
 import fs from "node:fs";
@@ -50,13 +52,13 @@ vi.mock("./stackDetect", () => ({
 // A session's background setup must not spawn a shell or `claude` in its
 // worktree: on Windows they hold the temp dir open past the test.
 vi.mock("../terminal/multiplexer", async (importActual) => ({
-  ...(await importActual<typeof import("../terminal/multiplexer")>()),
+  ...(await importActual<typeof MultiplexerModule>()),
   createTerminal: vi.fn(() => {
     throw "no terminals in tests";
   }),
 }));
 vi.mock("../llm/titleGenerator", async (importActual) => ({
-  ...(await importActual<typeof import("../llm/titleGenerator")>()),
+  ...(await importActual<typeof TitleGeneratorModule>()),
   generateSessionTitle: vi.fn(async () => null),
 }));
 
