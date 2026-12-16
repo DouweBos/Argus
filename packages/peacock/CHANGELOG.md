@@ -1,5 +1,11 @@
 # @argus/peacock
 
+## 0.44.0
+
+### Minor Changes
+
+- 71dad54: Following something new offers Catch up: one run that looks back at what was already said there, from the follow's line in a conversation or the Following menu. <!-- platforms: mac, ios, android, windows, linux -->
+
 ## 0.43.0
 
 ### Minor Changes

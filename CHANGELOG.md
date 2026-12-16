@@ -1,5 +1,27 @@
 # argus
 
+## 0.99.0
+
+### Minor Changes
+
+- 71dad54: The assistant can manage a teammate's or automation's memories, extend a follow, hire a teammate from the gallery, and accept or decline changes someone else asked a teammate to make.
+- 529b5b3: In a browser, Alt+A opens the Argus Assistant, and Home's ask bar reads like the Mac's.
+- 1cb62dc: Argus for Windows and Linux gets the Argus Assistant: ask from the bar at the top of Home, press Alt+A, or pick Help → Argus Assistant to chat with it full window.
+- 71dad54: Following something new offers Catch up: one run that looks back at what was already said there, from the follow's line in a conversation or the Following menu.
+
+### Patch Changes
+
+- 8feca14: The assistant can follow and stop following Slack threads, channels, pull requests and Linear items for your automations and teammates.
+- a3a020e: The assistant's empty chat greets you the same way everywhere, with its title and a few example questions to ask.
+- bfaf9b7: The assistant's empty chat on iPhone and iPad no longer shows "Nothing yet" on top of its greeting.
+- 6cb6508: When you ask the assistant to take you to a screen, only the device you asked from moves, even with two phones paired to one computer.
+- c197fae: On an iPhone or iPad paired to watch only, Home no longer shows the assistant's ask bar, and the assistant says it needs control instead of spinning.
+- a5db221: When the assistant can't open, it says why and offers Try again instead of spinning forever.
+- 71dad54: A followed Slack thread's title shows its emoji instead of codes like `:thread:`.
+- 72943a2: Cards under an agent's message sit a little further from its last line of text.
+- b0f07b4: A run's report can now be selected, so you can copy part of it.
+- ac6f409: A teammate's card in the teammates list previews the last message in its conversation, including its replies, instead of the first.
+
 ## 0.98.0
 
 ### Minor Changes
