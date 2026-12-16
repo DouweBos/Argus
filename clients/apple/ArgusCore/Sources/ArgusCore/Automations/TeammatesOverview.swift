@@ -28,10 +28,10 @@ public enum TeammatesOverview {
       return .working(duty: duty.isEmpty ? "a duty" : duty)
     }
     if let failure = summary.latestThread?.failure { return .failed(reason: failure.reason) }
-    if let thread = summary.latestThread, !thread.title.isEmpty {
+    if let thread = summary.latestThread, !thread.lastSaid.isEmpty {
       // A conversation started in Argus has no surface worth an icon.
       let surface = thread.main == true || thread.surface == .direct ? nil : thread.surface
-      return .thread(title: thread.title, surface: surface, at: thread.lastMessageAt ?? thread.lastOpenedAt)
+      return .thread(title: thread.lastSaid, surface: surface, at: thread.lastActiveAt)
     }
     return summary.teammate.tagline.isEmpty ? .noConversations : .hidden
   }

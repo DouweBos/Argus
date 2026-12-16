@@ -26879,6 +26879,7 @@ extension ArgusProtocol {
     public var createdAt: Double
     public var lastOpenedAt: Double
     public var lastMessageAt: Double?
+    public var lastMessage: String?
     public var archived: Bool
     public var failure: TeammateThreadFailure?
     public var main: Bool?
@@ -26896,6 +26897,7 @@ extension ArgusProtocol {
       case createdAt = "created_at"
       case lastOpenedAt = "last_opened_at"
       case lastMessageAt = "last_message_at"
+      case lastMessage = "last_message"
       case archived = "archived"
       case failure = "failure"
       case main = "main"
@@ -26905,7 +26907,7 @@ extension ArgusProtocol {
       case slackPosts = "slack_posts"
     }
 
-    public init(id: String, teammateId: String, surface: TeammateThreadSurface, title: String, agentId: String, createdAt: Double, lastOpenedAt: Double, lastMessageAt: Double? = nil, archived: Bool, failure: TeammateThreadFailure? = nil, main: Bool? = nil, anchor: TeammateThreadAnchor? = nil, replyCount: Int? = nil, unread: Bool? = nil, slackPosts: [TeammateSlackPost]? = nil) {
+    public init(id: String, teammateId: String, surface: TeammateThreadSurface, title: String, agentId: String, createdAt: Double, lastOpenedAt: Double, lastMessageAt: Double? = nil, lastMessage: String? = nil, archived: Bool, failure: TeammateThreadFailure? = nil, main: Bool? = nil, anchor: TeammateThreadAnchor? = nil, replyCount: Int? = nil, unread: Bool? = nil, slackPosts: [TeammateSlackPost]? = nil) {
       self.id = id
       self.teammateId = teammateId
       self.surface = surface
@@ -26914,6 +26916,7 @@ extension ArgusProtocol {
       self.createdAt = createdAt
       self.lastOpenedAt = lastOpenedAt
       self.lastMessageAt = lastMessageAt
+      self.lastMessage = lastMessage
       self.archived = archived
       self.failure = failure
       self.main = main
@@ -26933,6 +26936,7 @@ extension ArgusProtocol {
       try c.encode(createdAt, forKey: .createdAt)
       try c.encode(lastOpenedAt, forKey: .lastOpenedAt)
       try c.encodeIfPresent(lastMessageAt, forKey: .lastMessageAt)
+      try c.encodeIfPresent(lastMessage, forKey: .lastMessage)
       try c.encode(archived, forKey: .archived)
       try c.encodeIfPresent(failure, forKey: .failure)
       try c.encodeIfPresent(main, forKey: .main)

@@ -41,7 +41,7 @@ object TeammatesOverview {
     return when {
       summary.working == true -> TeammateLastLine.Working(summary.workingDuty?.takeIf { it.isNotBlank() })
       thread?.failure != null -> TeammateLastLine.Failed(thread.failure!!.reason)
-      thread != null && thread.title.isNotBlank() -> TeammateLastLine.Message(thread.title, thread.surface)
+      thread != null && thread.lastSaid.isNotEmpty() -> TeammateLastLine.Message(thread.lastSaid, thread.surface)
       summary.teammate.tagline.isNotBlank() -> TeammateLastLine.None
       else -> TeammateLastLine.Empty
     }

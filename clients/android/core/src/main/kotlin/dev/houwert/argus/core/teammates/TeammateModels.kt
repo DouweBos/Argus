@@ -13,6 +13,9 @@ import dev.houwert.argus.kit.protocol.generated.TeammateThreadSurface
 /** When either side last said something; older hosts only know when it was opened. */
 val TeammateThread.lastActiveAt: Double get() = lastMessageAt ?: lastOpenedAt
 
+/** What either side said last; older hosts only know the first message. */
+val TeammateThread.lastSaid: String get() = lastMessage?.trim()?.takeIf { it.isNotEmpty() } ?: title.trim()
+
 /** The teammate's one chat; older hosts don't mark it, so it's their newest app-started one. */
 fun mainThread(threads: List<TeammateThread>): TeammateThread? {
   val live = threads.filter { !it.archived }
@@ -41,7 +44,7 @@ object TeammateText {
   /** The inbox row's second line: what it is doing, else the conversation touched last, else who it is. */
   fun preview(summary: TeammateSummary): String = when {
     summary.working == true -> "Working on a duty"
-    !summary.latestThread?.title.isNullOrBlank() -> summary.latestThread!!.title
+    !summary.latestThread?.lastSaid.isNullOrEmpty() -> summary.latestThread!!.lastSaid
     summary.teammate.tagline.isNotBlank() -> summary.teammate.tagline
     else -> "No conversations yet"
   }

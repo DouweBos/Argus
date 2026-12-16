@@ -126,6 +126,7 @@ describe("teammate thread failures", () => {
     expect(listThreads(teammate.id)[0]).toMatchObject({
       id: first.thread.id,
       last_message_at: 4_000,
+      last_message: "fixed",
     });
     now.mockRestore();
   });

@@ -24,6 +24,12 @@ describe("teammatePreview", () => {
       "Working on Nightly sweep",
     );
     expect(teammatePreview(talked)).toBe("Flaky login");
+    expect(
+      teammatePreview({
+        ...summary,
+        latest_thread: { ...thread("Flaky login", 5), last_message: "Fixed it, retry passes" },
+      }),
+    ).toBe("Fixed it, retry passes");
     expect(teammatePreview({ ...summary, latest_thread: thread(" ", 5) })).toBe("Fixes CI");
     expect(
       teammatePreview({ ...summary, teammate: { ...summary.teammate, tagline: "" } }),

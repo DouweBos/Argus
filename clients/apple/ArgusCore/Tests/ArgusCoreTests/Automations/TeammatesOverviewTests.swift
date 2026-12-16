@@ -46,11 +46,14 @@ struct TeammatesOverviewTests {
     return try decode(json + "}")
   }
 
-  private func thread(_ title: String, surface: String = "direct", failure: String? = nil) -> String {
+  private func thread(
+    _ title: String, surface: String = "direct", failure: String? = nil, last: String? = nil
+  ) -> String {
     let failed = failure.map { ",\"failure\":{\"kind\":\"error\",\"reason\":\"\($0)\",\"at\":1}" } ?? ""
+    let said = last.map { ",\"last_message\":\"\($0)\"" } ?? ""
     return """
       {"id":"t","teammate_id":"a","surface":"\(surface)","title":"\(title)","agent_id":"x","created_at":1,\
-      "last_opened_at":2,"last_message_at":3,"archived":false\(failed)}
+      "last_opened_at":2,"last_message_at":3,"archived":false\(failed)\(said)}
       """
   }
 
@@ -73,6 +76,9 @@ struct TeammatesOverviewTests {
     #expect(
       TeammatesOverview.lastMessage(try summary("a", thread: thread("Hi")))
         == .thread(title: "Hi", surface: nil, at: 3))
+    #expect(
+      TeammatesOverview.lastMessage(try summary("a", thread: thread("Follow these", last: "Following #details now")))
+        == .thread(title: "Following #details now", surface: nil, at: 3))
     #expect(TeammatesOverview.lastMessage(try summary("a", tagline: "Sorts issues")) == .hidden)
     #expect(TeammatesOverview.lastMessage(try summary("a")) == .noConversations)
   }

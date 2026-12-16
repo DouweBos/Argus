@@ -10088,6 +10088,7 @@ data class TeammateThread(
   @SerialName("created_at") val createdAt: Double,
   @SerialName("last_opened_at") val lastOpenedAt: Double,
   @SerialName("last_message_at") val lastMessageAt: Double? = null,
+  @SerialName("last_message") val lastMessage: String? = null,
   @SerialName("archived") val archived: Boolean,
   @SerialName("failure") val failure: TeammateThreadFailure? = null,
   @SerialName("main") val main: Boolean? = null,

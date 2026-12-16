@@ -15,7 +15,7 @@ import { getProposal } from "../automation/proposals/manager";
 import { reportPreview } from "../automation/reportPreview";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { findTeammate } from "./registry";
-import { openThread, titleThread } from "./threads";
+import { noteLastMessage, openThread, titleThread } from "./threads";
 
 /** A run that finished longer ago is old news, e.g. one marked read after a restart. */
 const FRESH_MS = 10 * 60_000;
@@ -97,12 +97,11 @@ async function deliver(
 
       return;
     }
-    // Named before the prompt arrives, which would otherwise title a new thread.
-    titleThread(
-      opened.thread.id,
+    const preview =
       reportPreview(run) ??
-        `${automation.name} ${status === "failed" ? "failed" : "finished"}`,
-    );
+      `${automation.name} ${status === "failed" ? "failed" : "finished"}`;
+    // Named before the prompt arrives, which would otherwise title a new thread.
+    titleThread(opened.thread.id, preview);
     await submitAgentMessage(opened.agent_id, {
       text: prompt,
       displayText: `${automation.name} ${status === "failed" ? "failed" : "finished"}`,
@@ -113,6 +112,8 @@ async function deliver(
         status,
       },
     });
+    // After the send, whose short display text would otherwise be the preview.
+    noteLastMessage(opened.thread.id, preview);
     telemetryCapture("teammate_duty_reported", { status, delivered: true });
   } catch (e) {
     warn(

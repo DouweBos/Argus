@@ -98,6 +98,16 @@ describe("teammateMessage", () => {
     ).toBe("slack");
   });
 
+  it("shows the last message said, either side, not the first", () => {
+    expect(
+      teammateMessage(
+        summary("t", {
+          latest_thread: thread({ last_message: "Following #details now; I'll flag regressions." }),
+        }),
+      )?.text,
+    ).toBe("Following #details now; I'll flag regressions.");
+  });
+
   it("leaves the line to the tagline, else says there's no conversation", () => {
     expect(teammateMessage(summary("t", {}, { tagline: "Keeps main green" }))).toBeNull();
     expect(teammateMessage(summary("t"))).toEqual({

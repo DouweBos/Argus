@@ -13,7 +13,13 @@ import {
 } from "./failure";
 import { recordThreadReply } from "./threadActivity";
 import { onThreadTurn, type ThreadTurnEvent } from "./threadSessions";
-import { openThread, saveThreads, threadRecord, touchThread } from "./threads";
+import {
+  noteLastMessage,
+  openThread,
+  saveThreads,
+  threadRecord,
+  touchThread,
+} from "./threads";
 
 export type ResumeSource = "app" | "auto" | "slack";
 
@@ -70,6 +76,7 @@ export function handleThreadTurn(
         return;
       }
       recordThreadReply(thread);
+      noteLastMessage(threadId, event.text);
       saveThreads();
       thread.inflight_since = null;
       thread.failure = null;

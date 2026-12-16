@@ -37,15 +37,15 @@ private fun card(
   dutyCount = duties.toDouble(), lastRunAt = now - 2 * HOUR, hasUnreadReport = unread, latestThread = thread, working = working, workingDuty = duty,
 )
 
-private fun thread(title: String, surface: TeammateThreadSurface, failure: TeammateThreadFailure? = null) =
-  TeammateThread("th-$title", "t", surface, title, "a", now - HOUR, now - HOUR, lastMessageAt = now - 0.5 * HOUR, archived = false, failure = failure)
+private fun thread(title: String, surface: TeammateThreadSurface, failure: TeammateThreadFailure? = null, last: String? = null) =
+  TeammateThread("th-$title", "t", surface, title, "a", now - HOUR, now - HOUR, lastMessageAt = now - 0.5 * HOUR, lastMessage = last, archived = false, failure = failure)
 
 private fun automation(id: String, name: String, teammate: String? = null, next: Double? = null, last: Double? = null, cron: String? = "0 9 * * 1-5", kind: RemoteAutomationTriggerKind = RemoteAutomationTriggerKind.schedule) =
   RemoteAutomation(id = id, name = name, description = "", enabled = true, triggerKind = kind, cron = cron, projects = emptyList(), lastRunAt = last, nextRunAt = next, running = false, teammateId = teammate)
 
 private val team = listOf(
   card("ci", "Ci Fixer", "Keeps main green", TeammateColor.blue, TeammateSymbol.wrench, working = true, duty = "Nightly flaky-test sweep"),
-  card("review", "Reviewer", "Reads every pull request", TeammateColor.purple, null, unread = true, thread = thread("Left three comments on the billing export, one blocking", TeammateThreadSurface.slack)),
+  card("review", "Reviewer", "Reads every pull request", TeammateColor.purple, null, unread = true, thread = thread("Can you look at the billing export PR?", TeammateThreadSurface.slack, last = "Left three comments on the billing export, one blocking")),
   card("triage", "Triage", "Sorts new Linear issues", TeammateColor.orange, TeammateSymbol.tray, thread = thread("Fix it", TeammateThreadSurface.linear, TeammateThreadFailure(TeammateThreadFailureKind.limit, "Hit the usage limit.", now))),
   card("deps", "Dep Bumper", "", TeammateColor.green, TeammateSymbol.shippingbox, duties = 1, enabled = false),
   card("scout", "Scout", "", TeammateColor.pink, null, duties = 0),

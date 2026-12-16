@@ -3,6 +3,12 @@ import ArgusKit
 extension ArgusProtocol.TeammateThread {
   /// When either side last said something; older hosts only know when it was opened.
   public var lastActiveAt: Double { lastMessageAt ?? lastOpenedAt }
+
+  /// What either side said last; older hosts only know the first message.
+  public var lastSaid: String {
+    let last = lastMessage?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    return last.isEmpty ? title.trimmingCharacters(in: .whitespacesAndNewlines) : last
+  }
 }
 
 extension TeammatesStore {

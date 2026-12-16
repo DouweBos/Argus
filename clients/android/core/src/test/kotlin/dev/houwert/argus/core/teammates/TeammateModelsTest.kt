@@ -56,6 +56,7 @@ class TeammateModelsTest {
     assertEquals("Working on a duty", TeammateText.preview(talked.copy(working = true)))
     assertEquals("Flaky login test", TeammateText.preview(talked))
     assertEquals("Fixes CI", TeammateText.preview(summary.copy(latestThread = thread(" ", 5.0))))
+    assertEquals("Fixed, retry passes", TeammateText.preview(summary.copy(latestThread = thread("Flaky login test", 5.0).copy(lastMessage = "Fixed, retry passes"))))
     assertEquals("No conversations yet", TeammateText.preview(summary.copy(teammate = summary.teammate.copy(tagline = ""))))
   }
 

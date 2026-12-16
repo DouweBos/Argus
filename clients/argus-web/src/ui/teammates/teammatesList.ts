@@ -11,7 +11,7 @@ import {
   runStatusTone,
   untilLabel,
 } from "@argus/client-core";
-import { threadLastActiveAt } from "./teammateRowText";
+import { threadLastActiveAt, threadLastMessage } from "./teammateRowText";
 
 type Duty = Pick<RemoteAutomation, "enabled" | "next_run_at" | "teammate_id">;
 
@@ -78,9 +78,9 @@ export function teammateMessage(summary: TeammateSummary): TeammateMessage | nul
       surface,
     };
   }
-  const title = thread?.title.trim();
-  if (title) {
-    return { text: title, tone: "plain", surface };
+  const last = thread ? threadLastMessage(thread) : "";
+  if (last) {
+    return { text: last, tone: "plain", surface };
   }
   if (summary.teammate.tagline.trim()) {
     return null;

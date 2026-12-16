@@ -23,6 +23,8 @@ extension GalleryFixtures {
     var lastTalk: (String, Double)? = nil
     /// Where `lastTalk` happened; the list shows Slack's and Linear's icon.
     var lastTalkSurface = "direct"
+    /// What was said after `lastTalk`; the card previews it.
+    var lastSaid: String? = nil
     var working = false
     /// The duty it is running, when `working`.
     var workingDuty: String? = nil
@@ -37,7 +39,8 @@ extension GalleryFixtures {
       id: ciFixerId, name: "CI Fixer", handle: "ci-fixer",
       tagline: "Turns red CI on your pull requests green again.", color: "red", symbol: "wrench",
       duties: 2, lastRunMinutes: 12, unread: true, autonomy: "draft",
-      lastTalk: ("Why does the iOS job keep timing out on main?", 8)),
+      lastTalk: ("Why does the iOS job keep timing out on main?", 8),
+      lastSaid: "The simulator boot waits on a stale lock. Clearing it in the job fixes the timeout."),
     Mate(
       id: reviewerId, name: "PR Reviewer", handle: "reviewer",
       tagline: "Drafts the review when someone asks for yours.", color: "purple", symbol: "eye",
@@ -120,6 +123,7 @@ extension GalleryFixtures {
     var latest = m.lastTalk.map {
       thread("\(m.id)-latest", $0.0, minutes: $0.1, surface: m.lastTalkSurface, teammate: m.id)
     }
+    if let said = m.lastSaid { latest?["last_message"] = said }
     if let failure = m.failure, let at = m.lastTalk?.1 {
       latest?["failure"] = ["kind": "limit", "reason": failure, "at": ago(at)]
     }

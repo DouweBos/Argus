@@ -72,6 +72,8 @@ class TeammatesOverviewTest {
     )
     val slack = TeammatesOverview.lastLine(summary.copy(latestThread = thread("Deploy failed on main", TeammateThreadSurface.slack)))
     assertEquals(TeammateLastLine.Message("Deploy failed on main", TeammateThreadSurface.slack), slack)
+    val replied = summary.copy(latestThread = thread("Follow these").copy(lastMessage = "Following #details now"))
+    assertEquals(TeammateLastLine.Message("Following #details now", TeammateThreadSurface.direct), TeammatesOverview.lastLine(replied))
   }
 
   @Test

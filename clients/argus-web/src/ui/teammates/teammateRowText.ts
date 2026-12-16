@@ -5,9 +5,9 @@ export function teammatePreview(summary: TeammateSummary): string {
   if (summary.working) {
     return `Working on ${summary.working_duty?.trim() || "a duty"}`;
   }
-  const title = summary.latest_thread?.title.trim();
-  if (title) {
-    return title;
+  const last = summary.latest_thread ? threadLastMessage(summary.latest_thread) : "";
+  if (last) {
+    return last;
   }
 
   return summary.teammate.tagline.trim() || "No conversations yet";
@@ -18,11 +18,16 @@ export function teammatePreviewSurface(
   summary: TeammateSummary,
 ): "handoff" | "linear" | "slack" | null {
   const thread = summary.latest_thread;
-  if (summary.working || !thread?.title.trim() || thread.main || thread.surface === "direct") {
+  if (summary.working || !thread || !threadLastMessage(thread) || thread.main || thread.surface === "direct") {
     return null;
   }
 
   return thread.surface;
+}
+
+/** What either side said last; older hosts only know the first message. */
+export function threadLastMessage(thread: TeammateThread): string {
+  return (thread.last_message ?? thread.title).trim() || thread.title.trim();
 }
 
 /** When either side last said something; older hosts only know when it was opened. */

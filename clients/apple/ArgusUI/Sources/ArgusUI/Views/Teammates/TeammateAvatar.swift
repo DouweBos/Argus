@@ -136,7 +136,7 @@ public struct TeammateRow: View {
 public enum TeammateSummaryText {
   public static func preview(_ summary: ArgusProtocol.TeammateSummary) -> String {
     if summary.working == true { return "Working on a duty" }
-    if let title = summary.latestThread?.title, !title.isEmpty { return title }
+    if let said = summary.latestThread.map(lastSaid), !said.isEmpty { return said }
     if !summary.teammate.tagline.isEmpty { return summary.teammate.tagline }
     return "No conversations yet"
   }
@@ -144,9 +144,15 @@ public enum TeammateSummaryText {
   /// Where the preview's conversation came from, when that's Slack, Linear or another teammate.
   public static func previewIcon(_ summary: ArgusProtocol.TeammateSummary) -> String? {
     // Only when the preview is that thread's title.
-    guard summary.working != true, let thread = summary.latestThread, thread.main != true, !thread.title.isEmpty
+    guard summary.working != true, let thread = summary.latestThread, thread.main != true, !lastSaid(thread).isEmpty
     else { return nil }
     return thread.surface.icon
+  }
+
+  /// What either side said last; older hosts only know the first message.
+  private static func lastSaid(_ thread: ArgusProtocol.TeammateThread) -> String {
+    let last = thread.lastMessage?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    return last.isEmpty ? thread.title.trimmingCharacters(in: .whitespacesAndNewlines) : last
   }
 
   /// The newer of its last duty run and its last conversation.

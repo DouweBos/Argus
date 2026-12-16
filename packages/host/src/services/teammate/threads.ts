@@ -66,6 +66,8 @@ export interface TeammateThread {
   last_opened_at: number;
   /** Either side last said something; the list is ordered by it. */
   last_message_at?: number;
+  /** What was said last, either side, plain text; the teammates list previews it. */
+  last_message?: string;
   archived: boolean;
   /** Why the last turn stopped short; cleared when the next one starts. */
   failure?: TeammateThreadFailure | null;
@@ -472,6 +474,7 @@ onThreadMessage((threadId, text, from, sessionId) => {
   if (!thread) {
     return;
   }
+  keepLastMessage(thread, text);
   recordThreadMessage(thread, text, from, Date.now());
   persist();
   markIncomingUnread(thread, sessionId).catch(() => undefined);
@@ -485,6 +488,25 @@ export function titleThread(threadId: string, text: string): void {
   }
   thread.title = threadTitle(text);
   persist();
+}
+
+/** Remember what was said last; a reply with no text keeps the one before. */
+function keepLastMessage(thread: StoredThread, text: string): boolean {
+  const preview = threadTitle(text);
+  if (!preview || preview === thread.last_message) {
+    return false;
+  }
+  thread.last_message = preview;
+
+  return true;
+}
+
+/** The teammate replied or a report landed: the card previews it. */
+export function noteLastMessage(threadId: string, text: string): void {
+  const thread = threads().find((t) => t.id === threadId);
+  if (thread && keepLastMessage(thread, text)) {
+    persist();
+  }
 }
 
 /** Plain text, so every client's preview reads the same; also cleans titles stored before this. */

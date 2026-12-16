@@ -49,6 +49,7 @@ const {
   listThreads,
   openThread,
   resetThreadCache,
+  noteLastMessage,
   titleThread,
 } = await import("./threads");
 const { noteThreadMessage, teammateThreadForSession } =
@@ -239,6 +240,27 @@ describe("teammate conversations", () => {
     noteThreadMessage(session_id, "second message");
 
     expect(listThreads(teammate.id)[0].title).toBe("Why is main red again?");
+  });
+
+  it("keeps the last message, either side, as plain text for the list", async () => {
+    const teammate = createTeammate({ name: "Fixer" });
+    const { session_id, thread } = await openThread(teammate.id);
+
+    noteThreadMessage(
+      session_id,
+      "Follow these for feedback on the Details tabs",
+    );
+    expect(listThreads(teammate.id)[0].last_message).toBe(
+      "Follow these for feedback on the Details tabs",
+    );
+
+    noteLastMessage(thread.id, "**Done** — following `#details` now");
+    noteLastMessage(thread.id, "   ");
+    const [latest] = listThreads(teammate.id);
+    expect(latest.last_message).toBe("Done — following #details now");
+    expect(latest.title).toBe("Follow these for feedback on the Details tabs");
+    noteLastMessage(thread.id, "x".repeat(200));
+    expect(listThreads(teammate.id)[0].last_message).toHaveLength(80);
   });
 
   it("anchors a side thread on its first message and counts the replies", async () => {

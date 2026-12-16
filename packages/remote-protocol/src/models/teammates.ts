@@ -170,6 +170,8 @@ export const TeammateThread = z.object({
   last_opened_at: z.number(),
   /** Either side last said something; order the list by it. Absent from older hosts. */
   last_message_at: z.number().optional(),
+  /** What either side said last, plain text, trimmed; what the teammates list previews. Absent from older hosts. */
+  last_message: z.string().optional(),
   archived: z.boolean(),
   /** Why the last turn stopped short; absent or null when it didn't. */
   failure: TeammateThreadFailure.nullish(),
