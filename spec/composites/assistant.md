@@ -124,14 +124,14 @@ Status: observed
 
 Status: observed
 
-| Platform      | Status  | Notes                                                                                                                                                                                     |
-| ------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mac           | Leads   | Built. A failed open leaves the spinner, with the app's error banner.                                                                                                                     |
-| iPhone        | Leads   | Built. A monitor-only device still sees the ask bar and gets a spinning sheet (the computer refuses the chat).                                                                            |
-| iPad          | Matches | The iPhone's sheet, also in regular width.                                                                                                                                                |
-| Windows/Linux | Matches | Home's ask bar, Alt+A and Help → Argus Assistant open `/assistant` full window; no floating panel (see Platform notes).                                                                   |
-| Android       | Drift   | The greeting has a title ("Ask Argus") the iPhone lacks. Hides the ask bar and says "Needs control" on a monitor-only device, where the iPhone doesn't.                                   |
-| Web           | Drift   | Greeting without the Mac's three example asks; a failed open shows a banner with Try again where the Mac spins; no ⌃⌘A (or any) shortcut. Ask bar placeholder is the phones' shorter one. |
+| Platform      | Status  | Notes                                                                                                                   |
+| ------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Mac           | Leads   | Built. A failed open says why with Try again.                                                                           |
+| iPhone        | Leads   | Built. A watch-only device gets no ask bar and a "Needs control" sheet.                                                 |
+| iPad          | Matches | The iPhone's sheet, also in regular width.                                                                              |
+| Windows/Linux | Matches | Home's ask bar, Alt+A and Help → Argus Assistant open `/assistant` full window; no floating panel (see Platform notes). |
+| Android       | Matches | The bottom sheet, its spinner labelled "Opening the assistant".                                                         |
+| Web           | Matches | `/assistant` full window and the side panel's Assistant tab; Alt+A opens it.                                            |
 
 ## Open questions
 
