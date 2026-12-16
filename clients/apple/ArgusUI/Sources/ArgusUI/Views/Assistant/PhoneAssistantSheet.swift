@@ -18,7 +18,7 @@
         Group {
           if let opened = host.assistant {
             VStack(spacing: 0) {
-              AgentTranscriptView(agentKey: opened.agentId)
+              AgentTranscriptView(agentKey: opened.agentId, showsEmptyState: false)
                 .overlay {
                   if host.visibleMessages(for: opened.agentId).isEmpty { AssistantGreeting().allowsHitTesting(false) }
                 }

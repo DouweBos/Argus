@@ -34,6 +34,8 @@ public struct AgentTranscriptView: View {
   @State private var hideDays: Task<Void, Never>?
   /// A turn's work log was opened; says whether the agent was still on it.
   var onWorkLogOpened: (Bool) -> Void = { _ in }
+  /// "Nothing yet" over an empty chat; off where the pane draws its own.
+  var showsEmptyState = true
 
   private static let bottomAnchor = "transcript-bottom"
 
@@ -51,10 +53,11 @@ public struct AgentTranscriptView: View {
   }
 
   public init(
-    agentKey: String, isLive: Bool = true, interleaved: [RemoteMessage] = [],
+    agentKey: String, isLive: Bool = true, interleaved: [RemoteMessage] = [], showsEmptyState: Bool = true,
     onWorkLogOpened: @escaping (Bool) -> Void = { _ in }
   ) {
     self.agentKey = agentKey
+    self.showsEmptyState = showsEmptyState
     self.isLive = isLive
     self.interleaved = interleaved
     self.onWorkLogOpened = onWorkLogOpened
@@ -160,7 +163,7 @@ public struct AgentTranscriptView: View {
             .allowsHitTesting(false)
         } else if messages.isEmpty, !host.hasLoadedTranscript(for: agentKey) {
           Loading(label: "Reading chat").allowsHitTesting(false)
-        } else if messages.isEmpty {
+        } else if messages.isEmpty, showsEmptyState {
           EmptyState(
             icon: Icon.agent,
             title: "Nothing yet",
