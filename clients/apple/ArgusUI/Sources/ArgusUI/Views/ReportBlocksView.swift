@@ -4,6 +4,8 @@ import SwiftUI
 /// A run's structured report. The computer validates these blocks, so anything
 /// that arrives is well-formed and can be rendered without defensive checks.
 /// Proposals and sessions are reference cards, from the app's `referenceCards`.
+/// Its text is selectable, so part of a report can be copied; links and cards
+/// stay plain so a click still opens them.
 public struct ReportBlocksView: View {
   @Environment(\.theme) private var theme
   let blocks: [RemoteReportBlock]
@@ -18,6 +20,7 @@ public struct ReportBlocksView: View {
         view(for: block)
       }
     }
+    .textSelection(.enabled)
   }
 
   @ViewBuilder
@@ -50,6 +53,7 @@ public struct ReportBlocksView: View {
                 listText(item.text, color: theme.accent)
               }
               .buttonStyle(.accentLink)
+              .textSelection(.disabled)
             } else {
               listText(item.text, color: theme.text)
             }
@@ -73,6 +77,7 @@ public struct ReportBlocksView: View {
       Text(title).font(.scaled(size: 13, weight: .semibold)).foregroundStyle(theme.textSecondary)
       ReferenceCards(targets.map { EntityReference($0, label: "") })
         .environment(\.referenceCardsInRunReport, true)
+        .textSelection(.disabled)
     }
   }
 
