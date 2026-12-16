@@ -12,6 +12,7 @@ import { teammateDetail } from "../teammate/manager";
 import { findTeammate } from "../teammate/registry";
 import { teammateSummaries } from "../teammate/summaries";
 import { triggerLabel } from "./automations";
+import { followSummaries } from "./follows";
 
 const iso = (ms: number | null | undefined) =>
   ms ? new Date(ms).toISOString() : null;
@@ -85,6 +86,10 @@ export function automationDetail(id: string, runs = 10) {
     // What runs use: unset fields of a teammate's job follow the teammate.
     effective: effectiveRunSettings(automation),
     source_ids: automation.source_ids,
+    following:
+      automation.trigger.kind === "signal"
+        ? followSummaries(automation.id)
+        : [],
     memory_count: listMemories(owner).length,
     recent_runs: listAutomationRuns(id)
       .slice(0, runs)

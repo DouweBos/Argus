@@ -22,6 +22,7 @@ import {
   assistantUpdateAutomation,
 } from "../assistant/automations";
 import { confirmationNeeded } from "../assistant/confirm";
+import { assistantFollow, assistantUnfollow } from "../assistant/follows";
 import {
   automationDetail,
   automationOverview,
@@ -55,6 +56,7 @@ async function attempt(body: () => Promise<string> | string) {
 }
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
+const DAY_MS = 24 * 60 * 60_000;
 
 const automationId = z
   .string()
@@ -128,6 +130,50 @@ export function registerAssistantWorkTools(server: McpServer): void {
     ({ automation_id, patch }) =>
       attempt(() =>
         changeResult(assistantUpdateAutomation(automation_id, patch).change),
+      ),
+  );
+
+  server.tool(
+    "follow",
+    "Follow a Slack thread or channel, a GitHub pull request, or a Linear issue or project on a signal automation or teammate job, so it fires on what happens there. For a pull request, pass the feature terms people would use for it in Slack; its linked Linear issues and their projects are followed too. Following something again updates its reason and end. The user sees it with Undo.",
+    {
+      automation_id: automationId,
+      url: z.string().describe("The link to follow."),
+      reason: z
+        .string()
+        .describe('One line on why, e.g. "feedback on the new checkout flow".'),
+      days: z
+        .number()
+        .int()
+        .min(1)
+        .max(365)
+        .nullable()
+        .optional()
+        .describe("How long to follow it; 14 when left out, null for no end."),
+      feature_terms: z.array(z.string()).max(8).optional(),
+    },
+    ({ automation_id, url, reason, days, feature_terms }) =>
+      attempt(async () => {
+        const endsAt =
+          days === null ? null : Date.now() + (days ?? 14) * DAY_MS;
+        const { change } = await assistantFollow(automation_id, {
+          url,
+          reason,
+          endsAt,
+          terms: feature_terms,
+        });
+
+        return changeResult(change);
+      }),
+  );
+
+  server.tool(
+    "unfollow",
+    "Stop following something on an automation, by the follow_id get_automation lists under `following`; what was derived from it goes too. The user sees it with Undo.",
+    { automation_id: automationId, follow_id: z.string() },
+    ({ automation_id, follow_id }) =>
+      attempt(() =>
+        changeResult(assistantUnfollow(automation_id, follow_id).change),
       ),
   );
 

@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appState } from "../../state";
 
 vi.mock("../telemetry/telemetry", () => ({ capture: vi.fn() }));
+const resolveFollowLink = vi.fn();
+vi.mock("../signals/follows/resolve", () => ({ resolveFollowLink }));
 vi.mock("../automation/runner", () => ({
   startAutomationRun: vi.fn((automationId: string) => ({
     id: "run-1",
@@ -218,6 +220,43 @@ describe("assistant automation and teammate tools", () => {
       name: "Nightly triage",
       trigger: { kind: "schedule", cron: "0 9 * * *" },
     });
+  });
+
+  it("follows a link on a signal job, lists it, and undo takes it off", async () => {
+    resolveFollowLink.mockResolvedValue({
+      follow: {
+        kind: "slack_thread",
+        url: "https://acme.slack.com/archives/C1/p1700000000000100",
+        ref: { channel: "C1", thread_ts: "1700000000.000100" },
+        title: "Tabs feel slow",
+        feature_terms: [],
+        unreachable: null,
+      },
+      derived: [],
+    });
+    const a = automation({
+      trigger: {
+        kind: "signal",
+        on: ["thread_reply"],
+        labels: [],
+        fire: "each",
+        max_runs_per_hour: 4,
+      },
+    });
+    const card = await change("follow", {
+      automation_id: a.id,
+      url: "https://acme.slack.com/archives/C1/p1700000000000100",
+      reason: "feedback on tabs",
+    });
+    expect(card).toMatchObject({ action: "follow", undoable: true });
+    const detail = JSON.parse(
+      (await call("get_automation", { automation_id: a.id })).text,
+    ) as { following: { follow_id: string; title: string }[] };
+    expect(detail.following).toEqual([
+      expect.objectContaining({ title: "Tabs feel slow" }),
+    ]);
+    await undoChange(card.change_id);
+    expect(getAutomation(a.id)!.follows ?? []).toEqual([]);
   });
 
   it("turns an automation off and back on with undo", async () => {
