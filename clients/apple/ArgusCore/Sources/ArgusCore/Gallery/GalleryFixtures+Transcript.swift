@@ -252,38 +252,78 @@ extension GalleryFixtures {
           """
         ]),
       user("d2", 14, "Post them, but make the snapshot one a suggestion."),
-      user("d3", 16, "Also keep an eye on #checkout-feedback for the new checkout, and drop the Android beta thread."),
+      user(
+        "d3", 16,
+        "Also keep an eye on #checkout-feedback and the beta thread about the new checkout, and drop the Android beta thread."),
       assistant(
         "d4", 17,
         calls: [
           call(
             "d4a", "mcp__argus__follow", ["url": "https://acme.slack.com/archives/C0CHECKOUT"],
-            output: selfChange("tc1", "follow", "Now following #checkout-feedback until 29 Dec")),
+            output: selfChange("tc1", "follow", "Now following #checkout-feedback until 29 Dec", catchUp: (["f-checkout"], nil))),
+          call(
+            "d4c", "mcp__argus__follow", ["url": "https://acme.slack.com/archives/C0BETA/p1734000000000100"],
+            output: selfChange(
+              "tc3", "follow", "Now following Checkout v2 beta feedback until 29 Dec", catchUp: (["f-beta"], nil))),
           call(
             "d4b", "mcp__argus__unfollow", ["follow_id": "f-android"],
             output: selfChange("tc2", "unfollow", "Stopped following Anyone tried the new checkout on Android yet?")),
         ]),
-      assistant("d5", 17, text: ["Done. I'll summarise what people say about checkout in tomorrow's 09:00 report."]),
+      assistant("d5", 17, text: ["Done. Want me to look for feedback so far?"]),
+      user("d6", 18, "Just on the beta thread."),
+      assistant(
+        "d7", 18,
+        calls: [
+          call(
+            "d7a", "mcp__argus__catch_up", ["change_id": "tc3"],
+            output: selfChange(
+              "tc4", "run", "Catching up on Checkout v2 beta feedback", undoable: false,
+              catchUp: (["f-beta"], catchUpRunId)))
+        ]),
+      assistant("d8", 18, text: ["On it. I'll post what people said about the beta here when the run is done."]),
     ]
   }
 
   /// A teammate's own follow change, as its tool returns it: the line its reply shows with Undo.
-  private static func selfChange(_ id: String, _ action: String, _ line: String) -> String {
-    GalleryJSON.encode([
+  /// A follow offers Catch up (`catchUp` with no run); a catch-up line carries its run.
+  private static func selfChange(
+    _ id: String, _ action: String, _ line: String, undoable: Bool = true,
+    catchUp: (follows: [String], runId: String?)? = nil
+  ) -> String {
+    var json: [String: Any] = [
       "change_id": id, "kind": "teammate", "action": action, "subject": "CI Fixer", "scope": NSNull(),
-      "repo_root": NSNull(), "deltas": [["key": "following", "after": line]], "line": line, "undoable": true,
-    ])
+      "repo_root": NSNull(), "deltas": [["key": "following", "after": line]], "line": line, "undoable": undoable,
+    ]
+    if let catchUp { json["catch_up"] = catchUpJSON(catchUp.follows, catchUp.runId) }
+    return GalleryJSON.encode(json)
   }
 
-  /// What the host remembers of those changes: the unfollow already undone.
+  /// The run CI Fixer's catch-up on the beta thread started.
+  public static let catchUpRunId = "run-catch-up"
+
+  private static func catchUpJSON(_ follows: [String], _ runId: String?) -> [String: Any] {
+    ["automation_id": "duty-0", "follow_ids": follows, "run_id": runId.map { $0 as Any } ?? NSNull()]
+  }
+
+  /// What the host remembers of those changes: the unfollow already undone, the
+  /// beta thread's Catch up started, #checkout-feedback's still on offer.
   public static var teammateSelfChanges: [String: Any] {
-    let change = { (id: String, action: String, undone: Bool) -> [String: Any] in
-      [
+    let change = { (id: String, action: String, undone: Bool, catchUp: [String: Any]?) -> [String: Any] in
+      var json: [String: Any] = [
         "id": id, "kind": "teammate", "action": action, "scope": NSNull(), "repo_root": NSNull(),
-        "subject": "CI Fixer", "deltas": [], "undoable": true, "undone": undone, "at": 0,
+        "subject": "CI Fixer", "deltas": [], "undoable": action != "run", "undone": undone, "at": 0,
       ]
+      if let catchUp { json["catch_up"] = catchUp }
+      return json
     }
-    return ["changes": [change("tc1", "follow", false), change("tc2", "unfollow", true)]]
+    return [
+      "changes": [
+        change("tc1", "follow", false, catchUpJSON(["f-checkout"], nil)),
+        change("tc2", "unfollow", true, nil),
+        change("tc3", "follow", false, catchUpJSON(["f-beta"], catchUpRunId)),
+        change("tc4", "run", false, catchUpJSON(["f-beta"], catchUpRunId)),
+      ]
+    ]
   }
 
   private static var woke: [[String: Any]] {

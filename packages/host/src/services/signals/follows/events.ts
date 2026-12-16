@@ -186,9 +186,13 @@ async function pollPullRequest(
   };
 }
 
+/** Linear's state types for an issue nobody needs to look at any more. */
+const CLOSED_STATES = new Set(["canceled", "completed"]);
+
 async function pollLinear(
   follow: SignalFollow,
   cursor: number,
+  openOnly: boolean,
 ): Promise<FollowPoll> {
   const api = await freshLinearApi();
   if (!api) {
@@ -221,7 +225,10 @@ async function pollLinear(
   if (!project) {
     return { events: [], unreachable: "Project not found", cursor };
   }
-  const fresh = project.issues.filter((i) => i.createdAt > cursor);
+  const fresh = project.issues.filter(
+    (i) =>
+      i.createdAt > cursor && !(openOnly && CLOSED_STATES.has(i.state.type)),
+  );
 
   return {
     events: fresh.map((issue) => ({
@@ -235,10 +242,15 @@ async function pollLinear(
   };
 }
 
-/** New events on one follow. A source that fails says nothing new rather than failing the poll. */
+/**
+ * New events on one follow. A source that fails says nothing new rather than
+ * failing the poll. `openOnly` leaves out a project's closed issues, for a
+ * look back.
+ */
 export async function pollFollow(
   follow: SignalFollow,
   cursor: number,
+  { openOnly = false }: { openOnly?: boolean } = {},
 ): Promise<FollowPoll> {
   try {
     switch (follow.kind) {
@@ -249,7 +261,7 @@ export async function pollFollow(
         return await pollPullRequest(follow, cursor);
       case "linear_issue":
       case "linear_project":
-        return await pollLinear(follow, cursor);
+        return await pollLinear(follow, cursor, openOnly);
     }
   } catch {
     return { events: [], unreachable: follow.unreachable, cursor };

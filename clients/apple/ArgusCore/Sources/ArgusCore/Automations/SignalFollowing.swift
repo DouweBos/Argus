@@ -170,6 +170,11 @@ public enum SignalFollowList {
     return "Send @\(handle) a Slack thread, a channel or a pull request to follow."
   }
 
+  /// Catch up looks back on an item still followed, and starts a run, so it needs control.
+  public static func offersCatchUp(_ row: SignalFollowRow, control: Bool) -> Bool {
+    control && !row.ended
+  }
+
   public static let addPlaceholder = "Paste a Slack, GitHub or Linear link"
 
   /// Where Open lands in the app; nil opens the link in the browser.

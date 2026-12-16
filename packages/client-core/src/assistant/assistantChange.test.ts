@@ -1,6 +1,7 @@
 import type { RemoteToolCall } from "@argus/remote-protocol";
 import { describe, expect, it } from "vitest";
 import {
+  assistantCatchUpOffer,
   assistantChangeOf,
   assistantChangeTitle,
   parseAssistantChangeResult,
@@ -45,6 +46,7 @@ describe("parseAssistantChangeResult", () => {
       subject: null,
       line: null,
       undoable: true,
+      catchUp: null,
       rows: [
         { key: "theme", label: "Theme", before: "Dark", after: "Light" },
         { key: "ui_scale", label: "Display size", before: "1", after: "1.25" },
@@ -82,6 +84,7 @@ describe("parseAssistantChangeResult", () => {
       subject: "Nightly triage",
       line: null,
       undoable: true,
+      catchUp: null,
       rows: [
         { key: "enabled", label: "Enabled", before: "On", after: "Off" },
         {
@@ -160,6 +163,39 @@ describe("parseAssistantChangeResult", () => {
       }),
     );
     expect(unfollow).toMatchObject({ action: "unfollow", line: null });
+  });
+
+  it("offers Catch up until its run starts, then links to it", () => {
+    const follow = parseAssistantChangeResult(
+      JSON.stringify({
+        change_id: "c8",
+        kind: "teammate",
+        action: "follow",
+        subject: "Feedback Watcher",
+        deltas: [{ key: "following", after: "#feedback" }],
+        line: "Now following #feedback until 29 Dec",
+        undoable: true,
+        catch_up: { automation_id: "a1", follow_ids: ["f1"], run_id: null },
+      }),
+    );
+    expect(follow?.catchUp).toEqual({
+      automation_id: "a1",
+      follow_ids: ["f1"],
+      run_id: null,
+    });
+    expect(assistantCatchUpOffer(follow?.catchUp, false)).toEqual({
+      state: "offer",
+    });
+    // Started: the live change (or the run's own line) carries the run.
+    expect(
+      assistantCatchUpOffer(
+        { automation_id: "a1", follow_ids: ["f1"], run_id: "r1" },
+        false,
+      ),
+    ).toEqual({ state: "started", automationId: "a1", runId: "r1" });
+    expect(assistantCatchUpOffer(follow?.catchUp, true)).toBeNull();
+    expect(parseAssistantChangeResult(RESULT)?.catchUp).toBeNull();
+    expect(assistantCatchUpOffer(null, false)).toBeNull();
   });
 
   it("keeps a run that can't be undone", () => {

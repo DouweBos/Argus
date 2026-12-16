@@ -60,3 +60,15 @@ export function setFollowCursor(
     },
   });
 }
+
+/** Move a follow's cursor forward to `at`, never back. */
+export function advanceFollowCursor(
+  automationId: string,
+  followId: string,
+  at: number,
+): void {
+  const current = loadState()[automationId]?.cursors?.[followId];
+  if (current === undefined || current < at) {
+    setFollowCursor(automationId, followId, at);
+  }
+}

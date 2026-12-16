@@ -9,6 +9,7 @@ import type { SlackApi } from "../../slack/api";
 import type { SignalFollow, SignalFollowRef } from "@argus/remote-protocol";
 import { freshLinearApi } from "../../integrations/service";
 import { SlackApiError } from "../../slack/api";
+import { renderSlackEmoji } from "../../slack/emoji";
 import { listSlackWorkspaces } from "../../slack/store";
 import {
   deriveFeatureTerms,
@@ -111,7 +112,8 @@ async function resolveSlack(link: ParsedFollowLink): Promise<ResolvedFollow> {
     const [parent] = await reach.api
       .threadReplies(reach.ref.channel ?? "", reach.ref.thread_ts ?? "", 1)
       .catch(() => []);
-    title = parent?.text ? firstLine(parent.text) : title;
+    const text = parent?.text ? firstLine(renderSlackEmoji(parent.text)) : "";
+    title = text || title;
   }
 
   return {

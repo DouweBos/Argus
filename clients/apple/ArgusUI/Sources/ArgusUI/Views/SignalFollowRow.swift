@@ -52,21 +52,24 @@ public struct SignalFollowRowLabel: View {
   }
 }
 
-/// A followed row's menu: Open, Extend (1 week, 2 weeks, 1 month, No end) and
-/// Stop following. Extend leads when the follow ends today or tomorrow.
+/// A followed row's menu: Open, Extend (1 week, 2 weeks, 1 month, No end), Catch up
+/// and Stop following. Extend leads when the follow ends today or tomorrow; Catch up
+/// shows when `catchUp` is set.
 public struct SignalFollowMenuItems: View {
   let row: SignalFollowRow
   let open: () -> Void
   let extend: (Double?) -> Void
+  let catchUp: (() -> Void)?
   let stop: () -> Void
 
   public init(
     row: SignalFollowRow, open: @escaping () -> Void, extend: @escaping (Double?) -> Void,
-    stop: @escaping () -> Void
+    catchUp: (() -> Void)? = nil, stop: @escaping () -> Void
   ) {
     self.row = row
     self.open = open
     self.extend = extend
+    self.catchUp = catchUp
     self.stop = stop
   }
 
@@ -74,6 +77,7 @@ public struct SignalFollowMenuItems: View {
     if row.endingSoon { extendMenu }
     Button("Open", systemImage: Icon.openExternal, action: open)
     if !row.endingSoon { extendMenu }
+    if let catchUp { Button("Catch up", systemImage: Icon.history, action: catchUp) }
     Divider()
     Button("Stop following", systemImage: Icon.close, role: .destructive, action: stop)
   }
@@ -94,21 +98,23 @@ public struct SignalFollowMenu: View {
   let row: SignalFollowRow
   let open: () -> Void
   let extend: (Double?) -> Void
+  let catchUp: (() -> Void)?
   let stop: () -> Void
 
   public init(
     row: SignalFollowRow, open: @escaping () -> Void, extend: @escaping (Double?) -> Void,
-    stop: @escaping () -> Void
+    catchUp: (() -> Void)? = nil, stop: @escaping () -> Void
   ) {
     self.row = row
     self.open = open
     self.extend = extend
+    self.catchUp = catchUp
     self.stop = stop
   }
 
   public var body: some View {
     Menu {
-      SignalFollowMenuItems(row: row, open: open, extend: extend, stop: stop)
+      SignalFollowMenuItems(row: row, open: open, extend: extend, catchUp: catchUp, stop: stop)
     } label: {
       Image(systemName: "ellipsis.circle")
         .font(.scaled(size: 15))

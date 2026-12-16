@@ -17,7 +17,8 @@ const {
   updateRun,
 } = await import("./manager");
 const { automationSessionAutonomy } = await import("./sessionOwner");
-const { followingSection, STAYS_IN_ARGUS } = await import("./followPrompt");
+const { catchUpLine, followingSection, STAYS_IN_ARGUS } =
+  await import("./followPrompt");
 const { ReportPoster } = await import("../slack/automations");
 
 let home: string;
@@ -107,6 +108,47 @@ describe("followed runs", () => {
     }).join("\n");
     expect(without).not.toContain(STAYS_IN_ARGUS);
     expect(without).toContain("feature_mentioned");
+  });
+
+  it("marks a catch-up run followed even when it found nothing", async () => {
+    const { followedFlags } = await import("./runner");
+
+    expect(followedFlags([], 5)).toEqual({ followed: true, catch_up_since: 5 });
+    expect(followedFlags([followEvent], undefined)).toEqual({ followed: true });
+    expect(followedFlags([], undefined)).toBeNull();
+  });
+
+  it("keeps a catch-up inside Argus, events or not, and searches Slack over its window", () => {
+    const automation = getAutomation(feedbackDuty().id)!;
+    automation.follows = [
+      {
+        id: "f1",
+        kind: "pull_request",
+        url: "https://github.com/acme/app/pull/12",
+        title: "Apple Pay",
+        reason: "Added by you",
+        feature_terms: ["Apple Pay"],
+        parent_id: null,
+        via: null,
+        added_at: 0,
+        ends_at: null,
+        ended_at: null,
+        unreachable: null,
+        ref: { repo: "acme/app", number: 12 },
+      },
+    ];
+    const since = Date.UTC(2026, 11, 1);
+    const lines = followingSection(automation, [], {
+      slackMcp: true,
+      since: 0,
+      catchUpSince: since,
+    }).join("\n");
+
+    expect(lines).toContain(STAYS_IN_ARGUS);
+    expect(lines).toContain(catchUpLine(new Date(since).toISOString()));
+    expect(lines).toContain(
+      `Search Slack with the Slack MCP tools for messages since ${new Date(since).toISOString()}`,
+    );
   });
 
   it("tells the next run which follows ended since the last one", () => {

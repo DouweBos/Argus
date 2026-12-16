@@ -18,7 +18,7 @@ export interface FollowingListProps {
   handle?: string | null;
   /** Follows a pasted link; rejects with the computer's reason. Absent on a client that may only look. */
   onAdd?: (url: string) => Promise<void>;
-  /** With `onAdd`: the row menu's Open, Extend and Stop following. */
+  /** With `onAdd`: the row menu's Open, Extend, Catch up and Stop following. */
   actions?: FollowingRowActions;
   /** Why the last Extend or Stop following failed. */
   error?: string | null;

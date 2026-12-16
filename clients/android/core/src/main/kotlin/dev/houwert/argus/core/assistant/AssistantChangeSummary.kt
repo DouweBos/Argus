@@ -1,5 +1,6 @@
 package dev.houwert.argus.core.assistant
 
+import dev.houwert.argus.kit.protocol.generated.AssistantChange
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
 import dev.houwert.argus.kit.util.ToolGroups
 import kotlinx.serialization.json.Json
@@ -28,7 +29,28 @@ data class AssistantChangeSummary(
   val rows: List<Row>,
   /** A teammate's own change in one line ("Now following #checkout-feedback until 29 Dec"), shown in place of the card. */
   val line: String? = null,
+  /** A follow's one-off look back: offered until [CatchUp.runId] is set, then a link to that run. */
+  val catchUp: CatchUp? = null,
 ) {
+  data class CatchUp(val automationId: String, val followIds: List<String>, val runId: String?)
+
+  /** What the follow line shows for Catch up. */
+  sealed interface CatchUpState {
+    data object Offered : CatchUpState
+    data class Started(val automationId: String, val runId: String) : CatchUpState
+  }
+
+  /**
+   * Catch up as of [live], the host's copy of this change (its run id is newer than the transcript's).
+   * Offered only while the host still knows the change; never once it's undone.
+   */
+  fun catchUpState(live: AssistantChange?): CatchUpState? {
+    if (live?.undone == true) return null
+    val current = live?.catchUp?.let { CatchUp(it.automationId, it.followIds, it.runId) } ?: catchUp ?: return null
+    current.runId?.let { return CatchUpState.Started(current.automationId, it) }
+    return CatchUpState.Offered.takeIf { live != null }
+  }
+
   /** [before] is null for an automation/teammate value that had none, e.g. a new automation's schedule. */
   data class Row(val key: String, val label: String, val before: String?, val after: String)
 
@@ -52,6 +74,7 @@ data class AssistantChangeSummary(
         "disable" -> "Paused teammate"
         "add_job" -> "Added a job"
         "remove_job" -> "Removed a job"
+        "run" -> "Started a run"
         "follow" -> "Following"
         "unfollow" -> "Stopped following"
         else -> "Edited teammate"
@@ -90,8 +113,15 @@ data class AssistantChangeSummary(
         undoable = (result["undoable"] as? JsonPrimitive)?.booleanOrNull ?: true,
         rows = rows,
         line = result.string("line")?.takeIf { it.isNotBlank() },
+        catchUp = (result["catch_up"] as? JsonObject)?.let(::catchUp),
       )
     }.getOrNull()
+
+    private fun catchUp(json: JsonObject): CatchUp? {
+      val automationId = json.string("automation_id") ?: return null
+      val followIds = (json["follow_ids"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }.orEmpty()
+      return CatchUp(automationId, followIds, json.string("run_id"))
+    }
 
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 

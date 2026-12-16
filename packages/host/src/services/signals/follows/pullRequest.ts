@@ -15,6 +15,8 @@ export interface PullRequestFacts {
   url: string;
   files: string[];
   state: string;
+  /** Epoch ms; null while it isn't merged. */
+  mergedAt: number | null;
 }
 
 export async function pullRequestFacts(
@@ -28,7 +30,7 @@ export async function pullRequestFacts(
     "--repo",
     repo,
     "--json",
-    "title,body,headRefName,url,files,state",
+    "title,body,headRefName,url,files,state,mergedAt",
   ]);
   if (!out) {
     return null;
@@ -40,6 +42,7 @@ export async function pullRequestFacts(
       headRefName?: string;
       url?: string;
       state?: string;
+      mergedAt?: string | null;
       files?: { path?: string }[];
     };
 
@@ -49,6 +52,7 @@ export async function pullRequestFacts(
       branch: raw.headRefName ?? "",
       url: raw.url ?? `https://github.com/${repo}/pull/${number}`,
       state: raw.state ?? "OPEN",
+      mergedAt: raw.mergedAt ? Date.parse(raw.mergedAt) || null : null,
       files: (raw.files ?? []).flatMap((f) => (f.path ? [f.path] : [])),
     };
   } catch {

@@ -289,6 +289,8 @@ export interface AutomationRun {
   conversation: RunConversation | null;
   /** Fired by something the trigger follows: held inside Argus, whatever its autonomy. */
   followed?: boolean;
+  /** A catch-up on new follows: where its look back starts, epoch ms. */
+  catch_up_since?: number | null;
 }
 
 export type RunConversation = "continued" | "fell_back";

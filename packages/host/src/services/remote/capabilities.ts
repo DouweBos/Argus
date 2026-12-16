@@ -3328,6 +3328,16 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     }));
   },
   "assistant.changes": async () => ({ changes: listChanges() }),
+  "assistant.catch_up": async (params) => {
+    const { change_id } = parse("assistant.catch_up", params);
+
+    // Lazy: catch-up reaches the runner, which reaches the gateway.
+    const { catchUpFromLine } = await import("../assistant/catchUp");
+
+    return await control(async () => ({
+      change: await catchUpFromLine(change_id),
+    }));
+  },
   "teammates.edit_slack_post": async (params) => {
     const { thread_id, ts, text } = parse("teammates.edit_slack_post", params);
 
@@ -3433,6 +3443,21 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const input = parse("automations.follow_extend", params);
 
     return await control(() => extendRemoteFollow(input));
+  },
+  "automations.follow_catch_up": async (params) => {
+    const { automation_id, follow_ids } = parse(
+      "automations.follow_catch_up",
+      params,
+    );
+    const { catchUpFollows } = await import("../automation/catchUp");
+    const run = await control(() =>
+      catchUpFollows(automation_id, follow_ids, {
+        by: "user",
+        surface: "following_menu",
+      }),
+    );
+
+    return { run: toRemoteAutomationRun(run) };
   },
   "automations.follow_remove": async (params) => {
     const input = parse("automations.follow_remove", params);

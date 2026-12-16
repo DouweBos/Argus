@@ -70,6 +70,11 @@ public struct EntityLink: Hashable, Sendable {
     self.init(url: url)
   }
 
+  /// A link to a route the app builds itself, such as a run a chat line started.
+  public init(route: ArgusRoute) {
+    self.init(path: route.path, kind: Self.kind(of: route))
+  }
+
   init(path: String, kind: Kind) {
     self.path = path
     self.kind = kind

@@ -2,6 +2,7 @@ import {
   draftAutomation,
   revisePlaybook,
 } from "../services/automation/authoring";
+import { catchUpFollows } from "../services/automation/catchUp";
 import { submitRunFeedback } from "../services/automation/feedback";
 import {
   addFollow,
@@ -82,6 +83,12 @@ export function registerAutomationCommands(): void {
   defineTypedCommand(
     "automation_follow_extend",
     (p) => extendFollow(p.id, p.followId, p.endsAt, "user").automation,
+  );
+  defineTypedCommand("automation_follow_catch_up", (p) =>
+    catchUpFollows(p.id, p.followIds, {
+      by: "user",
+      surface: "following_menu",
+    }),
   );
   defineTypedCommand(
     "automation_follow_remove",

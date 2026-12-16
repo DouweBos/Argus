@@ -1,7 +1,9 @@
 import {
   ArrowForwardIcon,
+  ArrowUpRightIcon,
   ClockIcon,
   GearIcon,
+  HistoryIcon,
   PersonIcon,
   UndoIcon,
 } from "../../icons/Icons";
@@ -32,6 +34,11 @@ export interface AssistantChangeCardProps {
   /** Absent when the change can't be undone (a run, or the computer restarted since). */
   onUndo?: () => void;
   undoing?: boolean;
+  /** A follow's offer to look back; absent once started, or on a client that may only look. */
+  onCatchUp?: () => void;
+  catchingUp?: boolean;
+  /** The catch-up run, once started. */
+  onViewRun?: () => void;
   className?: string;
 }
 
@@ -55,9 +62,38 @@ export function AssistantChangeCard({
   undone = false,
   onUndo,
   undoing = false,
+  onCatchUp,
+  catchingUp = false,
+  onViewRun,
   className,
 }: AssistantChangeCardProps) {
   const Icon = ICONS[kind];
+  const variant = line ? "ghost" : "secondary";
+  const catchUp = !undone && (
+    <>
+      {onCatchUp && (
+        <Button
+          disabled={catchingUp}
+          leading={<HistoryIcon size={12} />}
+          size="sm"
+          variant={variant}
+          onClick={onCatchUp}
+        >
+          {catchingUp ? "Catching up" : "Catch up"}
+        </Button>
+      )}
+      {onViewRun && (
+        <Button
+          leading={<ArrowUpRightIcon size={12} />}
+          size="sm"
+          variant="ghost"
+          onClick={onViewRun}
+        >
+          View run
+        </Button>
+      )}
+    </>
+  );
 
   if (line) {
     return (
@@ -70,6 +106,7 @@ export function AssistantChangeCard({
         <span className={styles.lineText} title={line}>
           {line}
         </span>
+        {catchUp}
         {undone ? (
           <span className={styles.undoneLabel}>Undone</span>
         ) : (
@@ -101,6 +138,7 @@ export function AssistantChangeCard({
           <span className={styles.title}>{title}</span>
           {subject && <span className={styles.subject}>{subject}</span>}
         </span>
+        {catchUp}
         {undone ? (
           <Badge size="tag" tone="neutral">
             undone

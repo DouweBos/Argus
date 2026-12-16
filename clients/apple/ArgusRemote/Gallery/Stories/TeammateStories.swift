@@ -95,6 +95,8 @@
     @MainActor
     private static func refresh(_ stage: GalleryStage) async {
       await stage.teammates.refresh()
+      // The change lines' Undo and Catch up read these; loaded here so no render races them.
+      await stage.host.loadAssistantChanges()
     }
 
     /// Opens the edited Slack reply in its inline editor.

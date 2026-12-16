@@ -101,6 +101,7 @@ fun StoppedAgentScreen(route: Route.StoppedAgent) {
       onArtifactOpened = { Telemetry.capture(TelemetryEvent.ArtifactOpened(TelemetryEvent.ArtifactSource.Chat)) },
       onWorkLogOpened = { Telemetry.capture(TelemetryEvent.TranscriptWorkLogOpened(it)) },
       openDutyRun = { run -> router.push(Route.Run(run.runId, run.automationName)) },
+      openAutomationRun = { _, runId -> router.push(Route.Run(runId, "Run")) },
     )
     TranscriptFooterNote {
       if (hasControl && session != null) {

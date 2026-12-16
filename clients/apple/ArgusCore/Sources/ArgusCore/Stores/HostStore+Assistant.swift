@@ -60,4 +60,17 @@ extension HostStore {
       report(error, scope: "assistant")
     }
   }
+
+  /// Starts a follow line's catch-up run, once; the stored change then carries the run.
+  public func catchUpAssistantChange(id: String) async {
+    guard let backend, !assistantUndoing.contains(id) else { return }
+    assistantUndoing.insert(id)
+    defer { assistantUndoing.remove(id) }
+    do {
+      let result = try await backend.request(ArgusProtocol.Methods.AssistantCatchUp.self, .init(changeId: id))
+      assistantChanges[id] = result.change
+    } catch {
+      report(error, scope: "assistant")
+    }
+  }
 }

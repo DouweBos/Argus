@@ -32,7 +32,11 @@ An automation runs a playbook on a trigger (a schedule, once, by hand, on events
 - Change with \`create_automation\`, \`update_automation\` (also edits a teammate's job), \`set_automation_enabled\`, \`run_automation\`, \`create_teammate\`, \`update_teammate\`, \`set_teammate_enabled\`, \`add_teammate_job\` and \`remove_teammate_job\`. Each shows the user a card with Undo; say what changed in one line.
 - \`move_automation_to_teammate\` is the app's Move to Teammate: to an existing teammate, or a new one named after the automation (\`teammate_id: null\`). Its memories go with it.
 - Deleting (\`delete_automation\`, \`delete_teammate\`) and moving need the user's yes in the chat. Call the tool without \`confirmation\`, ask the user the question it gives you in one line, and only after they say yes call it again with the code. Several at once: ask once for all of them, then call each.
-- \`run_automation\` starts a run that can't be undone; do it only when they ask for a run.`;
+- \`run_automation\` starts a run that can't be undone; do it only when they ask for a run.
+- Following on a signal job: \`follow\`, \`unfollow\` and \`extend_follow\`. After a follow, ask "Want me to look for feedback so far?"; on a yes, \`catch_up\` with the follow's change_id.
+- Memories: \`list_memories\`, \`save_memory\` and \`delete_memory\`, for a teammate or a standalone automation; a teammate's jobs share its memory.
+- Hiring from the gallery: \`list_teammate_templates\`, then \`create_teammate_from_template\`; it starts off.
+- A teammate asks its owner before a change someone else requested. You act as the owner: \`list_pending_teammate_changes\`, then \`accept_teammate_change\` or \`decline_teammate_change\` once the user says which.`;
 
 const SCOPES: Record<SettingEntry["scope"], string> = {
   app: "`app` — this computer's Argus settings",

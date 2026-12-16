@@ -45,6 +45,11 @@ function row(follow: SignalFollow): string {
 export const STAYS_IN_ARGUS =
   "This run was started by something you follow, so everything it produces stays inside Argus: a report with `emit_report`, and what needs fixing as proposals with `emit_proposal`, one per fix. Never comment on or review a pull request, post or reply in Slack, or create or comment on Linear issues. Argus refuses those for this run, whatever your autonomy.";
 
+/** What a catch-up run is for, ahead of the events it was handed. */
+export function catchUpLine(since: string): string {
+  return `This is a catch-up: you just started following these items, and the events above are what already happened on them (a thread's replies, a channel's messages since ${since}, a pull request's comments and reviews, a Linear project's open issues and an issue's comments). Report the feedback so far per feature and propose what needs fixing. Later runs only get what happens from now on.`;
+}
+
 function termsLines(
   terms: string[],
   slackMcp: boolean,
@@ -71,15 +76,19 @@ export function followingSection(
   events: AutomationEvent[],
   {
     slackMcp = hasSlackMcpServer(),
-    since = previousRunStart(automation.id),
-  }: { slackMcp?: boolean; since?: number } = {},
+    since: lastRun,
+    catchUpSince = null,
+  }: { slackMcp?: boolean; since?: number; catchUpSince?: number | null } = {},
 ): string[] {
   if (automation.trigger.kind !== "signal") {
     return [];
   }
+  const since = catchUpSince ?? lastRun ?? previousRunStart(automation.id);
   const active = activeFollows(automation);
-  const ended = endedSince(automation, since);
-  const followed = events.some((e) => e.origin === FOLLOW_EVENT_ORIGIN);
+  const ended = catchUpSince === null ? endedSince(automation, since) : [];
+  const followed =
+    catchUpSince !== null ||
+    events.some((e) => e.origin === FOLLOW_EVENT_ORIGIN);
   if (active.length === 0 && ended.length === 0 && !followed) {
     return [];
   }
@@ -91,6 +100,7 @@ export function followingSection(
     "## Following",
     "",
     ...(followed ? [STAYS_IN_ARGUS, ""] : []),
+    ...(catchUpSince !== null ? [catchUpLine(sinceText), ""] : []),
     ...(active.length > 0
       ? ["What this trigger follows:", "", ...active.map(row), ""]
       : []),

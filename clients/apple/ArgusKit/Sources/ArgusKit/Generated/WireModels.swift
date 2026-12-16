@@ -2452,6 +2452,7 @@ extension ArgusProtocol {
     public var subject: String?
     public var deltas: [AssistantChangeDelta]
     public var line: String?
+    public var catchUp: AssistantChangeCatchUp?
     public var undoable: Bool
     public var undone: Bool
     public var at: Double
@@ -2465,12 +2466,13 @@ extension ArgusProtocol {
       case subject = "subject"
       case deltas = "deltas"
       case line = "line"
+      case catchUp = "catch_up"
       case undoable = "undoable"
       case undone = "undone"
       case at = "at"
     }
 
-    public init(id: String, kind: AssistantChangeKind, action: AssistantChangeAction, scope: AssistantSettingScope? = nil, repoRoot: String? = nil, subject: String? = nil, deltas: [AssistantChangeDelta], line: String? = nil, undoable: Bool, undone: Bool, at: Double) {
+    public init(id: String, kind: AssistantChangeKind, action: AssistantChangeAction, scope: AssistantSettingScope? = nil, repoRoot: String? = nil, subject: String? = nil, deltas: [AssistantChangeDelta], line: String? = nil, catchUp: AssistantChangeCatchUp? = nil, undoable: Bool, undone: Bool, at: Double) {
       self.id = id
       self.kind = kind
       self.action = action
@@ -2479,6 +2481,7 @@ extension ArgusProtocol {
       self.subject = subject
       self.deltas = deltas
       self.line = line
+      self.catchUp = catchUp
       self.undoable = undoable
       self.undone = undone
       self.at = at
@@ -2494,6 +2497,7 @@ extension ArgusProtocol {
       try c.encode(subject, forKey: .subject)
       try c.encode(deltas, forKey: .deltas)
       try c.encodeIfPresent(line, forKey: .line)
+      try c.encodeIfPresent(catchUp, forKey: .catchUp)
       try c.encode(undoable, forKey: .undoable)
       try c.encode(undone, forKey: .undone)
       try c.encode(at, forKey: .at)
@@ -2522,6 +2526,31 @@ extension ArgusProtocol {
     public static let run = AssistantChangeAction(rawValue: "run")
     public static let unfollow = AssistantChangeAction(rawValue: "unfollow")
     public static let update = AssistantChangeAction(rawValue: "update")
+  }
+
+  public struct AssistantChangeCatchUp: Codable, Sendable {
+    public var automationId: String
+    public var followIds: [String]
+    public var runId: String?
+
+    enum CodingKeys: String, CodingKey {
+      case automationId = "automation_id"
+      case followIds = "follow_ids"
+      case runId = "run_id"
+    }
+
+    public init(automationId: String, followIds: [String], runId: String? = nil) {
+      self.automationId = automationId
+      self.followIds = followIds
+      self.runId = runId
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(automationId, forKey: .automationId)
+      try c.encode(followIds, forKey: .followIds)
+      try c.encode(runId, forKey: .runId)
+    }
   }
 
   public struct AssistantChangeDelta: Codable, Sendable {
@@ -3233,6 +3262,7 @@ extension ArgusProtocol {
     public var feedback: [AutomationRunFeedback]
     public var conversation: AutomationRunConversation?
     public var followed: Bool?
+    public var catchUpSince: Double?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -3252,9 +3282,10 @@ extension ArgusProtocol {
       case feedback = "feedback"
       case conversation = "conversation"
       case followed = "followed"
+      case catchUpSince = "catch_up_since"
     }
 
-    public init(id: String, automationId: String, scratch: AutomationScratchSpec? = nil, status: AutomationRunStatus, triggerReason: String, startedAt: Double, finishedAt: Double? = nil, hostSessionId: String? = nil, hostAgentId: String? = nil, costUsd: Double? = nil, reportMarkdown: String? = nil, reportBlocks: [ReportBlock]? = nil, error: String? = nil, reportRead: Bool, feedback: [AutomationRunFeedback], conversation: AutomationRunConversation? = nil, followed: Bool? = nil) {
+    public init(id: String, automationId: String, scratch: AutomationScratchSpec? = nil, status: AutomationRunStatus, triggerReason: String, startedAt: Double, finishedAt: Double? = nil, hostSessionId: String? = nil, hostAgentId: String? = nil, costUsd: Double? = nil, reportMarkdown: String? = nil, reportBlocks: [ReportBlock]? = nil, error: String? = nil, reportRead: Bool, feedback: [AutomationRunFeedback], conversation: AutomationRunConversation? = nil, followed: Bool? = nil, catchUpSince: Double? = nil) {
       self.id = id
       self.automationId = automationId
       self.scratch = scratch
@@ -3272,6 +3303,7 @@ extension ArgusProtocol {
       self.feedback = feedback
       self.conversation = conversation
       self.followed = followed
+      self.catchUpSince = catchUpSince
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -3293,6 +3325,7 @@ extension ArgusProtocol {
       try c.encode(feedback, forKey: .feedback)
       try c.encode(conversation, forKey: .conversation)
       try c.encodeIfPresent(followed, forKey: .followed)
+      try c.encodeIfPresent(catchUpSince, forKey: .catchUpSince)
     }
   }
 

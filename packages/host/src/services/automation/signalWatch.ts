@@ -111,7 +111,10 @@ async function pollOne(
     ...loadState(),
     [automation.id]: {
       ...decision.state,
-      cursors: { ...loadState()[automation.id]?.cursors, ...followed.cursors },
+      cursors: laterCursors(
+        loadState()[automation.id]?.cursors ?? {},
+        followed.cursors,
+      ),
     },
   });
 
@@ -169,6 +172,19 @@ async function pollFollows(
   }
 
   return { events, cursors };
+}
+
+/** A catch-up may have moved a cursor on while this poll ran; never move one back. */
+function laterCursors(
+  saved: Record<string, number>,
+  polled: Record<string, number>,
+): Record<string, number> {
+  const next = { ...saved };
+  for (const [id, at] of Object.entries(polled)) {
+    next[id] = Math.max(at, saved[id] ?? 0);
+  }
+
+  return next;
 }
 
 export function toAutomationEvent(

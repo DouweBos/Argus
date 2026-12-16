@@ -9,6 +9,7 @@ import { AutomationTrigger } from "@argus/remote-protocol";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { appState } from "../../state";
+import { CATCH_UP_OFFER, catchUpWithLine } from "../assistant/catchUp";
 import { changeResult } from "../assistant/undo";
 import { followsOf } from "../automation/followList";
 import { dutiesOf } from "../teammate/manager";
@@ -40,9 +41,12 @@ async function attempt(body: () => Promise<string>) {
   }
 }
 
-function outcomeText(outcome: SelfChangeOutcome): string {
+function outcomeText(
+  outcome: SelfChangeOutcome,
+  extra: Record<string, unknown> = {},
+): string {
   return outcome.applied
-    ? changeResult(outcome.change)
+    ? changeResult(outcome.change, extra)
     : JSON.stringify({
         applied: false,
         pending_id: outcome.pendingId,
@@ -154,6 +158,51 @@ export function registerTeammateSelfTools(
                 endsAt,
                 terms: feature_terms,
               }),
+          }),
+          { next: CATCH_UP_OFFER },
+        );
+      }),
+  );
+
+  server.tool(
+    "catch_up",
+    "Look back at what already happened on items you just followed: one run of that duty, handed everything up to now on them. It stays inside Argus like every followed run. Pass the change_id your follow returned; for an older follow, its follow_id from list_following. Only your owner's own message can start it; anyone else's request goes to your owner to accept.",
+    {
+      change_id: z.string().optional(),
+      follow_id: z.string().optional(),
+      duty_id: dutyId,
+    },
+    ({ change_id, follow_id, duty_id }) =>
+      attempt(async () => {
+        const who = caller();
+        // An older follow, named by id: the duty given, or whichever follows it.
+        const automationId =
+          change_id || !follow_id
+            ? null
+            : (duty_id ??
+              dutiesOf(who.teammateId).find((d) =>
+                followsOf(d).some((f) => f.id === follow_id),
+              )?.id ??
+              null);
+
+        return outcomeText(
+          await selfChange({
+            ...who,
+            action: "catch_up",
+            what: "catch up on what already happened on items you follow",
+            apply: async () => {
+              const done = await catchUpWithLine(
+                {
+                  changeId: change_id,
+                  automationId,
+                  followIds: follow_id ? [follow_id] : null,
+                },
+                "teammate",
+                who.teammateId,
+              );
+
+              return { change: done.change, line: done.line };
+            },
           }),
         );
       }),

@@ -21,6 +21,7 @@ import {
   assistantSetAutomationEnabled,
   assistantUpdateAutomation,
 } from "../assistant/automations";
+import { CATCH_UP_OFFER } from "../assistant/catchUp";
 import { confirmationNeeded } from "../assistant/confirm";
 import { assistantFollow, assistantUnfollow } from "../assistant/follows";
 import {
@@ -41,21 +42,9 @@ import {
 import { changeResult } from "../assistant/undo";
 import { requireAutomation } from "../automation/manager";
 import { requireTeammate } from "../teammate/manager";
+import { attempt, json } from "./assistantToolKit";
+import { registerAssistantUpkeepTools } from "./assistantUpkeepTools";
 
-function text(body: string, isError = false) {
-  return { content: [{ type: "text" as const, text: body }], isError };
-}
-
-/** Run a tool body; a thrown string comes back as the error the model reads. */
-async function attempt(body: () => Promise<string> | string) {
-  try {
-    return text(await body());
-  } catch (e) {
-    return text(typeof e === "string" ? e : String(e), true);
-  }
-}
-
-const json = (value: unknown) => JSON.stringify(value, null, 2);
 const DAY_MS = 24 * 60 * 60_000;
 
 const automationId = z
@@ -72,6 +61,7 @@ const confirmation = z
   );
 
 export function registerAssistantWorkTools(server: McpServer): void {
+  registerAssistantUpkeepTools(server);
   server.tool(
     "list_automations",
     "Every automation, teammates' jobs included: schedule, on or off, projects, owning teammate, next run and how the last run went.",
@@ -163,7 +153,7 @@ export function registerAssistantWorkTools(server: McpServer): void {
           terms: feature_terms,
         });
 
-        return changeResult(change);
+        return changeResult(change, { next: CATCH_UP_OFFER });
       }),
   );
 

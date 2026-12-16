@@ -98,6 +98,20 @@ function permissionModeFor(autonomy: AutonomyLevel): "auto" | "plan" {
   return autonomy === "propose" ? "plan" : "auto";
 }
 
+/** A run a follow fired, or a catch-up even with nothing found, stays inside Argus. */
+export function followedFlags(
+  events: AutomationEvent[] | undefined,
+  catchUpSince: number | undefined,
+): Pick<AutomationRun, "catch_up_since" | "followed"> | null {
+  if (catchUpSince !== undefined) {
+    return { followed: true, catch_up_since: catchUpSince };
+  }
+
+  return events?.some((e) => e.origin === FOLLOW_EVENT_ORIGIN)
+    ? { followed: true }
+    : null;
+}
+
 /**
  * Fire an automation. Returns as soon as the run record exists — the session
  * and agent come up asynchronously and progress is published on
@@ -106,7 +120,14 @@ function permissionModeFor(autonomy: AutonomyLevel): "auto" | "plan" {
 export function startAutomationRun(
   automationId: string,
   triggerReason: string,
-  { events }: { events?: AutomationEvent[] } = {},
+  {
+    events,
+    catchUpSince,
+  }: {
+    events?: AutomationEvent[];
+    /** A catch-up's look back starts here; it is a followed run, events or not. */
+    catchUpSince?: number;
+  } = {},
 ): AutomationRun {
   const automation = requireAutomation(automationId);
 
@@ -145,9 +166,8 @@ export function startAutomationRun(
 
   const created = createRun(automationId, "running", triggerReason);
   // Anything a follow fired stays inside Argus (see `followedRun.ts`).
-  const run = events?.some((e) => e.origin === FOLLOW_EVENT_ORIGIN)
-    ? updateRun(created.id, { followed: true })
-    : created;
+  const flags = followedFlags(events, catchUpSince);
+  const run = flags ? updateRun(created.id, flags) : created;
   markAutomationFired(automationId, run.started_at);
   executeRun({ ...automation }, run.id, events);
 
@@ -257,6 +277,7 @@ async function execute(
     autonomy,
     scope,
     events,
+    getAutomationRun(runId)?.catch_up_since ?? null,
   );
   const prompt = continuation.resumeRef
     ? `${CONTINUED_PREAMBLE}\n\n${playbookPrompt}`

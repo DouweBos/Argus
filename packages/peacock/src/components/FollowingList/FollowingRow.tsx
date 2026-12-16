@@ -37,6 +37,8 @@ export interface FollowingRowActions {
   onOpen: (id: string) => void;
   onExtend: (id: string, endsAt: number | null) => void;
   onRemove: (id: string) => void;
+  /** One run looking back over the item and what was derived from it; absent hides Catch up. */
+  onCatchUp?: (id: string) => void;
 }
 
 /** One followed item: source icon, title, why and until when, and its menu. */
@@ -73,12 +75,17 @@ export function FollowingRow({
     danger: true,
     onClick: () => actions?.onRemove(follow.id),
   };
+  const onCatchUp = actions?.onCatchUp;
+  const catchUp: ContextMenuItem[] =
+    onCatchUp && !ended
+      ? [{ label: "Catch up", onClick: () => onCatchUp(follow.id) }]
+      : [];
   // A derived item ends with the one it came from, so it has no end of its own to move.
-  let items: ContextMenuItem[] = [open, extend, stop];
+  let items: ContextMenuItem[] = [open, extend, ...catchUp, stop];
   if (derived) {
-    items = [open, stop];
+    items = [open, ...catchUp, stop];
   } else if (row.endingSoon) {
-    items = [extend, open, stop];
+    items = [extend, open, ...catchUp, stop];
   }
 
   return (

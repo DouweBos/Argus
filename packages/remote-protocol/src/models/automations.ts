@@ -264,6 +264,8 @@ export const AutomationRun = z.object({
   conversation: z.enum(["continued", "fell_back"]).nullable(),
   /** Fired by something the trigger follows: kept inside Argus, whatever its autonomy. */
   followed: z.boolean().optional(),
+  /** A catch-up on new follows: where its look back starts, epoch ms. */
+  catch_up_since: z.number().nullish(),
 });
 export type AutomationRun = z.infer<typeof AutomationRun>;
 

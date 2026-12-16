@@ -152,6 +152,7 @@ fun AgentView(
         }?.let { Telemetry.capture(TelemetryEvent.ImageViewerUsed(it)) }
       },
       openDutyRun = { run -> router.push(Route.Run(run.runId, run.automationName)) },
+      openAutomationRun = { _, runId -> router.push(Route.Run(runId, "Run")) },
       threadAnchors = threadAnchors,
       openThread = openThread,
       slackPosts = slackPosts,

@@ -492,9 +492,22 @@ export interface EventMap {
   /** A run fired by Following tried something that would leave Argus and was refused. */
   followed_run_refused: { tool: "ask_teammate" | "mcp" | "shell" };
   /** A teammate changed its own follows, duties or soul, or was asked to by someone else. */
+  signal_follow_caught_up: {
+    by: "assistant" | "teammate" | "user";
+    surface: "follow_line" | "following_menu" | "tool";
+    item_count: number;
+    event_count: "0" | "1-10" | "11-50" | "51+";
+    outcome: "skipped" | "started";
+  };
   teammate_self_change: {
-    action: "add_duty" | "follow" | "soul" | "unfollow" | "update_duty";
-    outcome: "accepted" | "applied" | "asked_owner" | "refused";
+    action:
+      | "add_duty"
+      | "catch_up"
+      | "follow"
+      | "soul"
+      | "unfollow"
+      | "update_duty";
+    outcome: "accepted" | "applied" | "asked_owner" | "declined" | "refused";
   };
   automation_conversation_continued: { outcome: "continued" | "fell_back" };
   automation_precheck_ran: { outcome: "failed" | "passed" | "timed_out" };

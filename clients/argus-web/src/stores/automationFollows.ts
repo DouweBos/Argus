@@ -1,5 +1,5 @@
 /**
- * A signal trigger's Following list: add a pasted link, extend or stop one.
+ * A signal trigger's Following list: add a pasted link, extend, catch up on or stop one.
  * All `control`; each answer is the automation as the computer now has it.
  * No telemetry here: the computer captures every follow change itself.
  */
@@ -64,6 +64,27 @@ export async function extendFollow(
   } catch (err) {
     throw new Error(`Couldn't extend it — ${describeError(err)}`);
   }
+}
+
+/** The catch-up run's id; rejects with the computer's reason, also when it was skipped. */
+export async function catchUpFollow(
+  automationId: string,
+  followId: string,
+): Promise<string> {
+  let run;
+  try {
+    ({ run } = await request(transport(), "automations.follow_catch_up", {
+      automation_id: automationId,
+      follow_ids: [followId],
+    }));
+  } catch (err) {
+    throw new Error(`Couldn't catch up — ${describeError(err)}`);
+  }
+  if (run.status === "skipped") {
+    throw new Error(`Couldn't catch up — ${run.error ?? "it was skipped."}`);
+  }
+
+  return run.id;
 }
 
 /** Rejects with the computer's reason. */

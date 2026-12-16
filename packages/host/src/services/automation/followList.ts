@@ -4,6 +4,19 @@
  */
 
 import type { Automation, SignalFollow } from "./models";
+import { renderSlackEmoji } from "../slack/emoji";
+
+/** Threads followed before titles rendered emoji still hold raw shortcodes. */
+export function cleanFollowTitles(follows: SignalFollow[]): SignalFollow[] {
+  return follows.map((f) => {
+    if (f.kind !== "slack_thread") {
+      return f;
+    }
+    const title = renderSlackEmoji(f.title);
+
+    return title === f.title ? f : { ...f, title: title || "Slack thread" };
+  });
+}
 
 export function followsOf(automation: Automation): SignalFollow[] {
   return automation.follows ?? [];

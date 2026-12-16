@@ -25,6 +25,7 @@ import {
 import {
   addDuty,
   createBlankTeammate,
+  createTeammateFromTemplate,
   dutiesOf,
   promoteAutomation,
   removeDuty,
@@ -67,6 +68,29 @@ export function assistantCreateTeammate(input: CreateTeammateInput): {
     },
     // Jobs added since stay behind as standalone, paused automations.
     () => deleteTeammateWithThreads(teammate.id, true),
+  );
+
+  return { teammate, change };
+}
+
+/** A gallery template made real, off like the gallery's; Undo deletes it and its jobs. */
+export function assistantCreateFromTemplate(
+  templateId: string,
+  repoRoots: string[],
+): { teammate: Teammate; change: AssistantChange } {
+  const teammate = createTeammateFromTemplate(templateId, repoRoots);
+  const change = recordChange(
+    {
+      ...base,
+      action: "create",
+      subject: teammate.name,
+      deltas: [
+        { key: "handle", after: `@${teammate.handle}` },
+        { key: "projects", after: projectsLabel(teammate.scope.repo_roots) },
+        { key: "jobs", after: dutiesOf(teammate.id).length },
+      ],
+    },
+    () => deleteTeammateWithThreads(teammate.id, false),
   );
 
   return { teammate, change };

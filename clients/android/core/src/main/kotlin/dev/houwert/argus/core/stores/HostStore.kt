@@ -292,6 +292,8 @@ class HostStore(
   val assistantChanges: StateFlow<Map<String, AssistantChange>> = _assistantChanges.asStateFlow()
   internal val _assistantUndoing = MutableStateFlow(emptySet<String>())
   val assistantUndoing: StateFlow<Set<String>> = _assistantUndoing.asStateFlow()
+  internal val _assistantCatchingUp = MutableStateFlow(emptySet<String>())
+  val assistantCatchingUp: StateFlow<Set<String>> = _assistantCatchingUp.asStateFlow()
   /** Routes (`docs/routing.md` paths) the assistant asked this app to show. */
   internal val _assistantNavigation = MutableSharedFlow<String>(extraBufferCapacity = 8)
   val assistantNavigation: SharedFlow<String> = _assistantNavigation
@@ -480,6 +482,7 @@ class HostStore(
     _assistant.value = null
     _assistantChanges.value = emptyMap()
     _assistantUndoing.value = emptySet()
+    _assistantCatchingUp.value = emptySet()
     _lastError.value = null
     forgetTranscriptSync()
     heldEpochs.clear()

@@ -2805,6 +2805,40 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AssistantCatchUpParams: Codable, Sendable {
+      public var changeId: String
+
+      enum CodingKeys: String, CodingKey {
+        case changeId = "change_id"
+      }
+
+      public init(changeId: String) {
+        self.changeId = changeId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(changeId, forKey: .changeId)
+      }
+    }
+
+    public struct AssistantCatchUpResult: Codable, Sendable {
+      public var change: AssistantChange
+
+      enum CodingKeys: String, CodingKey {
+        case change = "change"
+      }
+
+      public init(change: AssistantChange) {
+        self.change = change
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(change, forKey: .change)
+      }
+    }
+
     public struct AssistantChangesParams: Codable, Sendable {
 
       public init() {
@@ -3224,6 +3258,44 @@ extension ArgusProtocol {
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(automation, forKey: .automation)
+      }
+    }
+
+    public struct AutomationsFollowCatchUpParams: Codable, Sendable {
+      public var automationId: String
+      public var followIds: [String]
+
+      enum CodingKeys: String, CodingKey {
+        case automationId = "automation_id"
+        case followIds = "follow_ids"
+      }
+
+      public init(automationId: String, followIds: [String]) {
+        self.automationId = automationId
+        self.followIds = followIds
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(automationId, forKey: .automationId)
+        try c.encode(followIds, forKey: .followIds)
+      }
+    }
+
+    public struct AutomationsFollowCatchUpResult: Codable, Sendable {
+      public var run: RemoteAutomationRun
+
+      enum CodingKeys: String, CodingKey {
+        case run = "run"
+      }
+
+      public init(run: RemoteAutomationRun) {
+        self.run = run
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(run, forKey: .run)
       }
     }
 
@@ -13888,6 +13960,12 @@ extension ArgusProtocol {
       public static let name = "agents.vitals"
     }
 
+    public enum AssistantCatchUp: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AssistantCatchUpParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AssistantCatchUpResult
+      public static let name = "assistant.catch_up"
+    }
+
     public enum AssistantChanges: RemoteCommand {
       public typealias Params = ArgusProtocol.MethodsTypes.AssistantChangesParams
       public typealias Result = ArgusProtocol.MethodsTypes.AssistantChangesResult
@@ -13964,6 +14042,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.AutomationsFollowAddParams
       public typealias Result = ArgusProtocol.MethodsTypes.AutomationsFollowAddResult
       public static let name = "automations.follow_add"
+    }
+
+    public enum AutomationsFollowCatchUp: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AutomationsFollowCatchUpParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AutomationsFollowCatchUpResult
+      public static let name = "automations.follow_catch_up"
     }
 
     public enum AutomationsFollowExtend: RemoteCommand {

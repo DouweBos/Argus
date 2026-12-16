@@ -7,6 +7,7 @@ import { useState } from "react";
 import { appNavigate } from "../../routing/router";
 import {
   addFollow,
+  catchUpFollow,
   extendFollow,
   removeFollow,
 } from "../../stores/automationFollows";
@@ -72,6 +73,12 @@ export function AutomationFollowing({
           }
         },
         onExtend: (id, endsAt) => act(extendFollow(automationId, id, endsAt)),
+        onCatchUp: (id) =>
+          act(
+            catchUpFollow(automationId, id).then((runId) =>
+              appNavigate({ name: "automationRun", automationId, runId }),
+            ),
+          ),
         onRemove: (id) => act(removeFollow(automationId, id)),
       }}
       error={error}

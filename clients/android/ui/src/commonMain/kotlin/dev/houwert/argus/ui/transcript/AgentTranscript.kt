@@ -137,6 +137,8 @@ fun AgentTranscript(
   senderName: String? = null,
   /** Shows the app an MCP tool ships under its call; unset, none shows. */
   mcpApps: McpAppLoader? = null,
+  /** Opens the run a follow's Catch up started; unset, its line has no link. */
+  openAutomationRun: ((automationId: String, runId: String) -> Unit)? = null,
 ) {
   key(agentKey) {
     var shownArtifact by remember { mutableStateOf<ArtifactLink?>(null) }
@@ -155,7 +157,7 @@ fun AgentTranscript(
     val latestOpenThread by rememberUpdatedState(openThread)
     val anchorsById = remember(threadAnchors) { threadAnchors.associateBy { it.messageId } }
     val postsById = remember(slackPosts) { slackPosts.associateBy { it.messageId } }
-    val env = remember(host, messageMenu, openFile, openArtifact, autoExpandImageReads, openDutyRun, anchorsById, openThread != null, postsById, slackPostActions, mcpApps) {
+    val env = remember(host, messageMenu, openFile, openArtifact, autoExpandImageReads, openDutyRun, anchorsById, openThread != null, postsById, slackPostActions, mcpApps, openAutomationRun) {
       TranscriptEnvironment(
         host, agentKey, openFile, artifacts, messageMenu, autoExpandImageReads, viewer, expansion, detached, openDutyRun,
         threadAnchors = anchorsById,
@@ -163,6 +165,7 @@ fun AgentTranscript(
         slackPosts = postsById,
         slackPostActions = slackPostActions,
         mcpApps = mcpApps,
+        openAutomationRun = openAutomationRun,
       )
     }
     val statuses by host.statusByAgent.collectAsState()

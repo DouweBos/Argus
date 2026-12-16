@@ -54,3 +54,18 @@ suspend fun HostStore.undoAssistantChange(id: String) {
     _assistantUndoing.update { it - id }
   }
 }
+
+/** Starts a follow's one-off look back; the returned change carries its run. Again returns the same run. */
+suspend fun HostStore.catchUpAssistantChange(id: String) {
+  val backend = backend ?: return
+  if (id in _assistantCatchingUp.value) return
+  _assistantCatchingUp.update { it + id }
+  try {
+    val result = backend.request(Methods.AssistantCatchUp, MethodsTypes.AssistantCatchUpParams(id))
+    _assistantChanges.update { it + (id to result.change) }
+  } catch (e: Exception) {
+    report(e, "assistant")
+  } finally {
+    _assistantCatchingUp.update { it - id }
+  }
+}

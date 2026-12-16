@@ -1,5 +1,9 @@
 package dev.houwert.argus.core.assistant
 
+import dev.houwert.argus.kit.protocol.generated.AssistantChange
+import dev.houwert.argus.kit.protocol.generated.AssistantChangeAction
+import dev.houwert.argus.kit.protocol.generated.AssistantChangeCatchUp
+import dev.houwert.argus.kit.protocol.generated.AssistantChangeKind
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCallStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteToolResultBlock
@@ -53,6 +57,32 @@ class AssistantChangeSummaryTest {
     // Without a line it stays a full card.
     assertNull(AssistantChangeSummary.parse("""{"change_id":"c1","kind":"teammate","action":"update","deltas":[]}""")!!.line)
     assertNull(AssistantChangeSummary.parse("""{"change_id":"c1","kind":"teammate","action":"unfollow","line":" ","deltas":[]}""")!!.line)
+  }
+
+  @Test fun catchUpIsOfferedUntilItsRunStarts() {
+    val change = AssistantChangeSummary.parse(
+      """{"change_id":"c9","kind":"teammate","action":"follow","undoable":true,"deltas":[],
+        |"line":"Now following #feedback until 29 Dec","catch_up":{"automation_id":"a1","follow_ids":["f1","f2"],"run_id":null}}""".trimMargin(),
+    )!!
+    assertEquals(AssistantChangeSummary.CatchUp("a1", listOf("f1", "f2"), null), change.catchUp)
+    fun live(runId: String?, undone: Boolean = false) = AssistantChange(
+      "c9", AssistantChangeKind("teammate"), AssistantChangeAction.follow, deltas = emptyList(),
+      catchUp = AssistantChangeCatchUp("a1", listOf("f1", "f2"), runId), undoable = true, undone = undone, at = 0.0,
+    )
+    // The host has to know the change to start its run.
+    assertNull(change.catchUpState(null))
+    assertEquals(AssistantChangeSummary.CatchUpState.Offered, change.catchUpState(live(null)))
+    // The host's copy carries the run once it starts.
+    assertEquals(AssistantChangeSummary.CatchUpState.Started("a1", "r1"), change.catchUpState(live("r1")))
+    assertNull(change.catchUpState(live(null, undone = true)))
+    // A teammate's own catch-up arrives with its run, a link even after a restart.
+    val started = AssistantChangeSummary.parse(
+      """{"change_id":"c10","kind":"teammate","action":"run","undoable":false,"deltas":[],
+        |"line":"Catching up on #feedback","catch_up":{"automation_id":"a1","follow_ids":["f1"],"run_id":"r2"}}""".trimMargin(),
+    )!!
+    assertEquals(AssistantChangeSummary.CatchUpState.Started("a1", "r2"), started.catchUpState(null))
+    // A follow without one offers nothing.
+    assertNull(AssistantChangeSummary.parse("""{"change_id":"c1","kind":"teammate","action":"follow","deltas":[]}""")!!.catchUpState(null))
   }
 
   @Test fun readsAnAutomationChange() {

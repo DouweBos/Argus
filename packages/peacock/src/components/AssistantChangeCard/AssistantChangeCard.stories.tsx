@@ -164,6 +164,46 @@ export const SelfChangeLineUndone: Story = {
   },
 };
 
+/** A follow offers to look back over what already happened. */
+export const FollowLineCatchUp: Story = {
+  args: {
+    kind: "teammate",
+    title: "Followed",
+    subject: "Feedback Watcher",
+    line: "Now following #checkout-feedback until 29 Dec",
+    rows: [],
+    onUndo: noop,
+    onCatchUp: noop,
+  },
+};
+
+/** Once its run starts, Catch up turns into a link to it. */
+export const FollowLineCaughtUp: Story = {
+  args: {
+    kind: "teammate",
+    title: "Followed",
+    subject: "Feedback Watcher",
+    line: "Now following #checkout-feedback until 29 Dec",
+    rows: [],
+    onUndo: noop,
+    onViewRun: noop,
+  },
+};
+
+/** The Assistant follows for a teammate: the card carries Catch up next to Undo. */
+export const FollowCardCatchUp: Story = {
+  args: {
+    kind: "teammate",
+    title: "Followed",
+    subject: "Feedback Watcher",
+    rows: [
+      { key: "following", label: "Following", after: "New checkout flow" },
+    ],
+    onUndo: noop,
+    onCatchUp: noop,
+  },
+};
+
 /** Undo flips the line to "Undone". */
 export const SelfChangeLineInteractive: Story = {
   render: () => {

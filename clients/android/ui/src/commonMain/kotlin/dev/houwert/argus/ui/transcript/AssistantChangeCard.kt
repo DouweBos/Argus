@@ -25,6 +25,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.assistant.AssistantChangeSummary
+import dev.houwert.argus.kit.protocol.generated.AssistantChange
+import dev.houwert.argus.core.stores.catchUpAssistantChange
 import dev.houwert.argus.core.stores.loadAssistantChanges
 import dev.houwert.argus.core.stores.undoAssistantChange
 import dev.houwert.argus.ui.components.Badge
@@ -70,6 +72,7 @@ internal fun AssistantChangeCard(change: AssistantChangeSummary) {
       } else {
         Spacer(Modifier.weight(1f))
       }
+      CatchUpButton(change, known, ButtonTone.Secondary)
       when {
         undone -> Badge("undone")
         // Undo lives in the host's memory; a change from before a restart can't be.
@@ -122,11 +125,31 @@ private fun AssistantChangeLine(change: AssistantChangeSummary, line: String) {
       line, Modifier.weight(1f), color = if (undone) theme.textMuted else theme.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
       style = argusFont(13).copy(textDecoration = if (undone) TextDecoration.LineThrough else null),
     )
+    CatchUpButton(change, known, ButtonTone.Ghost)
     when {
       undone -> Text("Undone", color = theme.textMuted, style = argusFont(12, FontWeight.Medium))
       known != null && change.undoable && known.undoable -> Btn(
         "Undo", tone = ButtonTone.Ghost, small = true, icon = Icon.undo, hugs = true, busy = undoing, enabled = !undoing,
       ) { env.scope.launch { env.host.undoAssistantChange(change.id) } }
+    }
+  }
+}
+
+/** A follow's Catch up: a button until its run starts, then a link to that run. */
+@Composable
+private fun CatchUpButton(change: AssistantChangeSummary, known: AssistantChange?, tone: ButtonTone) {
+  val env = transcriptEnvironment
+  val catchingUpIds by env.host.assistantCatchingUp.collectAsState()
+  when (val state = change.catchUpState(known)) {
+    null -> Unit
+    AssistantChangeSummary.CatchUpState.Offered -> {
+      val busy = change.id in catchingUpIds
+      Btn("Catch up", tone = tone, small = true, icon = Icon.history, hugs = true, busy = busy, enabled = !busy) {
+        env.scope.launch { env.host.catchUpAssistantChange(change.id) }
+      }
+    }
+    is AssistantChangeSummary.CatchUpState.Started -> env.openAutomationRun?.let { open ->
+      Btn("View run", tone = ButtonTone.Ghost, small = true, icon = Icon.arrowRight, hugs = true) { open(state.automationId, state.runId) }
     }
   }
 }

@@ -75,6 +75,12 @@ export const AUTOMATION_COMMANDS = {
     }),
     result: Automation,
   },
+  /** One run looking back over followed items and what came with them. */
+  automation_follow_catch_up: {
+    tier: "admin",
+    params: ById.extend({ followIds: z.array(z.string()).min(1) }),
+    result: AutomationRun,
+  },
   automation_follow_remove: {
     tier: "admin",
     params: ById.extend({ followId: z.string() }),

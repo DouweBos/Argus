@@ -16,6 +16,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import dev.houwert.argus.app.LocalAppStore
+import dev.houwert.argus.app.LocalRouter
+import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.app.screens.session.captureComposerInput
 import dev.houwert.argus.core.stores.loadAgentStatus
 import dev.houwert.argus.core.stores.openAssistant
@@ -37,6 +39,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun AssistantSheet(onDismiss: () -> Unit) {
   val app = LocalAppStore.current
+  val router = LocalRouter.current
   val host = app.host
   val theme = ArgusTheme.colors
   val scope = rememberCoroutineScope()
@@ -75,6 +78,10 @@ fun AssistantSheet(onDismiss: () -> Unit) {
             agentKey = current.agentId,
             modifier = Modifier.weight(1f),
             senderName = "Assistant",
+            openAutomationRun = { _, runId ->
+              onDismiss()
+              router.push(Route.Run(runId, "Run"))
+            },
             emptyState = {
               EmptyState(Icon.assistant, "Ask Argus", body = "Change a setting, ask how something works, or find a screen.")
             },

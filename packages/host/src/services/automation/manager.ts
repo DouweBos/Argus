@@ -26,6 +26,7 @@ import { findTeammate } from "../teammate/registry";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { computeNextRun, isValidCron, onceInstant } from "./cron";
 import { effectiveRunSettings } from "./effectiveSettings";
+import { cleanFollowTitles } from "./followList";
 import { migrateSpendCeiling, normalizeGuardrails } from "./guardrails";
 import {
   disposeAutomationHostSession,
@@ -80,6 +81,9 @@ function automationCache(): Automation[] {
       automation.precheck_timeout_seconds = normalizePrecheckTimeout(
         automation.precheck_timeout_seconds,
       );
+      if (automation.follows) {
+        automation.follows = cleanFollowTitles(automation.follows);
+      }
     }
     seedBuiltIns(automations, migrated);
   }

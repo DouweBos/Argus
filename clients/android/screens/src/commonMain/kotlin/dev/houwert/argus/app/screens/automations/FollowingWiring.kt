@@ -12,6 +12,7 @@ import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.core.automations.SignalFollows
 import dev.houwert.argus.core.stores.followAdd
+import dev.houwert.argus.core.stores.followCatchUp
 import dev.houwert.argus.core.stores.followExtend
 import dev.houwert.argus.core.stores.followRemove
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationDetail
@@ -20,7 +21,7 @@ import dev.houwert.argus.ui.automations.FollowingContext
 
 /**
  * The Following section's wiring for automation [id]: the owning teammate's handle for its
- * empty state, and, with control, Add, Extend, Stop following and Open. [applied] gets the
+ * empty state, and, with control, Add, Extend, Catch up, Stop following and Open. [applied] gets the
  * computer's answer to fold into the screen's draft.
  */
 @Composable
@@ -46,6 +47,9 @@ fun rememberFollowingContext(id: String?, hasControl: Boolean, applied: (RemoteA
       add = { url -> store.followAdd(id, url)?.also { onApplied(it) } != null },
       extend = { followId, endsAt -> store.followExtend(id, followId, endsAt)?.also { onApplied(it) } != null },
       remove = { followId -> store.followRemove(id, followId)?.also { onApplied(it) } != null },
+      catchUp = { followId ->
+        store.followCatchUp(id, listOf(followId))?.also { router.push(Route.Run(it.id, it.automationName)) } != null
+      },
       open = { follow ->
         // In the app where it has a screen, otherwise the browser.
         val pr = SignalFollows.pullRequest(follow)

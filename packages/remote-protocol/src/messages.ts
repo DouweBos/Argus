@@ -1308,6 +1308,8 @@ export const MethodParams = {
   "assistant.reset": z.object({ client: AssistantClient }),
   /** Put back what one `update_settings` call changed. */
   "assistant.undo": z.object({ change_id: z.string() }),
+  /** Start a follow line's Catch up; the line then links to the run. */
+  "assistant.catch_up": z.object({ change_id: z.string() }),
   /** Every setting change in this chat, newest first, for the change cards. */
   "assistant.changes": z.object({}),
   "automations.set_enabled": z.object({
@@ -1326,6 +1328,11 @@ export const MethodParams = {
     automation_id: z.string(),
     follow_id: z.string(),
     ends_at: z.number().nullable(),
+  }),
+  /** One run looking back over followed items and what was derived from them. */
+  "automations.follow_catch_up": z.object({
+    automation_id: z.string(),
+    follow_ids: z.array(z.string()).min(1),
   }),
   /** Stop following an item and whatever was derived from it. */
   "automations.follow_remove": z.object({
@@ -2203,6 +2210,7 @@ export const MethodResult = {
   "assistant.open": OpenedAssistant,
   "assistant.reset": OpenedAssistant,
   "assistant.undo": z.object({ change: AssistantChange }),
+  "assistant.catch_up": z.object({ change: AssistantChange }),
   "assistant.changes": z.object({ changes: z.array(AssistantChange) }),
   "automations.set_enabled": z.object({ automation: RemoteAutomation }),
   "automations.follow_add": z.object({ automation: RemoteAutomationDetail }),
@@ -2212,6 +2220,8 @@ export const MethodResult = {
   "automations.follow_remove": z.object({
     automation: RemoteAutomationDetail,
   }),
+  /** The catch-up run as created; skipped, with why, when it couldn't start. */
+  "automations.follow_catch_up": z.object({ run: RemoteAutomationRun }),
   /** The only time the secret is shown. */
   "automations.rotate_webhook": z.object({
     url: z.string().nullable(),

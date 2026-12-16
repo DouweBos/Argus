@@ -51,9 +51,24 @@ struct AutomationFollowingGroup: View {
           extend: { endsAt in
             run { await store.followExtend(automationId: automationId, followId: row.id, endsAt: endsAt) }
           },
+          catchUp: catchUp(row),
           stop: { run { await store.followRemove(automationId: automationId, followId: row.id) } }
         )
         .disabled(busy)
+      }
+    }
+  }
+
+  /// Starts a look back on the row and opens the run it started.
+  private func catchUp(_ row: SignalFollowRow) -> (() -> Void)? {
+    guard SignalFollowList.offersCatchUp(row, control: host.hasControl) else { return nil }
+    return {
+      busy = true
+      Task {
+        if let run = await store.followCatchUp(automationId: automationId, followIds: [row.id]) {
+          (stackPush ?? router.push)(.run(id: run.id, label: run.automationName))
+        }
+        busy = false
       }
     }
   }

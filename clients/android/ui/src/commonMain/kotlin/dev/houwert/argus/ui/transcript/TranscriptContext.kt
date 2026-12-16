@@ -47,6 +47,8 @@ class TranscriptEnvironment(
   val slackPostActions: SlackPostActions? = null,
   /** Reads the app an MCP tool ships, shown under its call; unset, calls never show one. */
   val mcpApps: McpAppLoader? = null,
+  /** Opens an automation run by its automation and run ids (a follow's Catch up); unset, there's no link. */
+  val openAutomationRun: ((automationId: String, runId: String) -> Unit)? = null,
 )
 
 /** Changes a teammate's Slack post; each returns the host's sentence when Slack refuses, null when done. */

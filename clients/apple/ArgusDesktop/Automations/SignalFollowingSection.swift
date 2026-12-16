@@ -6,6 +6,7 @@ import SwiftUI
 /// followed item, derived ones under theirs, the ended ones in their own group.
 struct SignalFollowingSection: View {
   @Environment(DesktopModel.self) private var model
+  @Environment(HostStore.self) private var host
   @Environment(AutomationsStore.self) private var store
   @Environment(TeammatesStore.self) private var teammates
   @Environment(\.openURL) private var openURL
@@ -58,6 +59,7 @@ struct SignalFollowingSection: View {
         extend: { endsAt in
           run { await store.followExtend(automationId: automationId, followId: row.id, endsAt: endsAt) }
         },
+        catchUp: catchUp(row),
         stop: { run { await store.followRemove(automationId: automationId, followId: row.id) } }
       )
       .disabled(busy)
@@ -68,7 +70,22 @@ struct SignalFollowingSection: View {
         extend: { endsAt in
           run { await store.followExtend(automationId: automationId, followId: row.id, endsAt: endsAt) }
         },
+        catchUp: catchUp(row),
         stop: { run { await store.followRemove(automationId: automationId, followId: row.id) } })
+    }
+  }
+
+  /// Starts a look back on the row and opens the run it started.
+  private func catchUp(_ row: SignalFollowRow) -> (() -> Void)? {
+    guard SignalFollowList.offersCatchUp(row, control: host.hasControl) else { return nil }
+    return {
+      busy = true
+      Task {
+        if let run = await store.followCatchUp(automationId: automationId, followIds: [row.id]) {
+          model.navigate(.automation(id: run.automationId, runId: run.id))
+        }
+        busy = false
+      }
     }
   }
 

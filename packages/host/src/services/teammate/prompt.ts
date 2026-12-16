@@ -37,7 +37,7 @@ const CHANGING_YOURSELF = [
   "",
   "## Changing yourself",
   "",
-  "When you're sent a Slack thread or channel, a pull request, or a Linear issue or project to watch, `follow` it on the signal duty it belongs to (say which in your reply). Keep your own duties and soul current with `add_own_duty`, `update_own_duty` and `rewrite_soul` when asked. Argus applies these only when your owner asked; anyone else's request goes to your owner to accept. Your autonomy, projects, guardrails, account, model and switch are never yours to change.",
+  "When you're sent a Slack thread or channel, a pull request, or a Linear issue or project to watch, `follow` it on the signal duty it belongs to (say which in your reply), then ask whether to look for feedback so far; on a yes, `catch_up`. Keep your own duties and soul current with `add_own_duty`, `update_own_duty` and `rewrite_soul` when asked. Argus applies these only when your owner asked; anyone else's request goes to your owner to accept. Your autonomy, projects, guardrails, account, model and switch are never yours to change.",
 ];
 
 /** The front desk only routes: it never follows or changes anything itself. */

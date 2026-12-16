@@ -80,6 +80,17 @@ export async function undoChange(id: string): Promise<AssistantChange> {
   return { ...entry.change };
 }
 
+/** The catch-up run a follow's change started, so its button becomes a link. */
+export function noteCatchUpRun(id: string, runId: string): AssistantChange {
+  const entry = entries.find((e) => e.change.id === id);
+  if (!entry?.change.catch_up) {
+    throw "That follow is no longer in this chat, so it can't catch up from here.";
+  }
+  entry.change.catch_up = { ...entry.change.catch_up, run_id: runId };
+
+  return { ...entry.change };
+}
+
 /** Newest first. */
 export function listChanges(): AssistantChange[] {
   return entries.map((e) => ({ ...e.change }));
@@ -105,6 +116,7 @@ export function changeResult(
     repo_root: change.repo_root,
     deltas: change.deltas,
     ...(change.line && { line: change.line }),
+    ...(change.catch_up && { catch_up: change.catch_up }),
     undoable: change.undoable,
     ...extra,
   });

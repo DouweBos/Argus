@@ -250,6 +250,7 @@ public enum RemoteMethod: String, Codable, Sendable {
   case automationsFollowAdd = "automations.follow_add"
   case automationsFollowExtend = "automations.follow_extend"
   case automationsFollowRemove = "automations.follow_remove"
+  case automationsFollowCatchUp = "automations.follow_catch_up"
   case automationsRunNow = "automations.run_now"
   case automationsRunScratch = "automations.run_scratch"
   case automationsScratchRuns = "automations.scratch_runs"

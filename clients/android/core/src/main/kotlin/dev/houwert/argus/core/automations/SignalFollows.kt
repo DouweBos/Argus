@@ -84,6 +84,9 @@ data class FollowSections(val active: List<FollowRow>, val ended: List<FollowRow
   val isEmpty: Boolean get() = active.isEmpty() && ended.isEmpty()
 }
 
+/** A Following row's menu items. */
+enum class FollowMenuItem { Open, Extend, CatchUp, StopFollowing }
+
 /** An Extend choice: its label and the new end, null for none. */
 data class FollowExtension(val label: String, val endsAt: Double?)
 
@@ -129,6 +132,13 @@ object SignalFollows {
       days == 1L -> "ends tomorrow"
       else -> "until ${day(end, zone, now)}"
     }
+  }
+
+  /** Extend leads when it ends soon; Catch up only while it's followed, before Stop following. */
+  fun menu(row: FollowRow): List<FollowMenuItem> {
+    val lead = if (row.endingSoon) listOf(FollowMenuItem.Extend, FollowMenuItem.Open) else listOf(FollowMenuItem.Open, FollowMenuItem.Extend)
+    val catchUp = if (row.follow.endedAt == null) listOf(FollowMenuItem.CatchUp) else emptyList()
+    return lead + catchUp + FollowMenuItem.StopFollowing
   }
 
   /** 1 week, 2 weeks, 1 month and No end, counted from the current end or from now, whichever is later. */

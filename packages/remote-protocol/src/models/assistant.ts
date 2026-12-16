@@ -42,6 +42,16 @@ export const AssistantChangeAction = z.enum([
 ]);
 export type AssistantChangeAction = z.infer<typeof AssistantChangeAction>;
 
+/** A follow's one-off look back, offered on its line until it starts. */
+export const AssistantChangeCatchUp = z.object({
+  automation_id: z.string(),
+  /** Every item the follow request added; what was derived comes along. */
+  follow_ids: z.array(z.string()),
+  /** The run, once started; null while it's only offered. */
+  run_id: z.string().nullable(),
+});
+export type AssistantChangeCatchUp = z.infer<typeof AssistantChangeCatchUp>;
+
 /** One change the assistant made, kept so its card can undo it. */
 export const AssistantChange = z.object({
   id: z.string(),
@@ -56,6 +66,8 @@ export const AssistantChange = z.object({
   deltas: z.array(AssistantChangeDelta),
   /** A teammate's change to itself, as one line: "Now following #checkout until 29 Dec". */
   line: z.string().nullish(),
+  /** A follow's Catch up: the button on its line, then a link to the run. */
+  catch_up: AssistantChangeCatchUp.nullish(),
   /** False for what can't be taken back, like starting a run. */
   undoable: z.boolean(),
   undone: z.boolean(),

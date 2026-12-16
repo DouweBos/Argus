@@ -32,6 +32,7 @@ const actions = { onOpen: noop, onExtend: noop, onRemove: noop };
 
 const MENU = [
   "Open",
+  "Catch up",
   "Extend",
   "Stop following",
   "1 week",
@@ -147,5 +148,36 @@ describe("followingList", () => {
     await expect(
       screen.findByText("Not a link Argus can follow."),
     ).resolves.toBeTruthy();
+  });
+
+  it("offers Catch up on active rows and starts the run", async () => {
+    const onCatchUp = vi.fn();
+    render(
+      <FollowingList
+        actions={{ ...actions, onCatchUp }}
+        follows={[
+          follow({ id: "a" }),
+          follow({ id: "b", title: "Old flow", ended_at: NOW - DAY }),
+        ]}
+        now={NOW}
+        onAdd={() => Promise.resolve()}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "New checkout flow actions" }),
+    );
+    await waitFor(() => expect(menuLabels().length).toBeGreaterThan(0));
+    expect(menuLabels()).toEqual([
+      "Open",
+      "Extend",
+      "Catch up",
+      "Stop following",
+    ]);
+    fireEvent.click(screen.getByText("Catch up"));
+    expect(onCatchUp).toHaveBeenCalledWith("a");
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Old flow actions" }));
+    await waitFor(() => expect(menuLabels()).toContain("Stop following"));
+    expect(menuLabels()).not.toContain("Catch up");
   });
 });

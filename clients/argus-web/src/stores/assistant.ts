@@ -20,6 +20,7 @@ interface AssistantState {
   /** By change id; only changes the host still remembers can be undone. */
   changes: Record<string, AssistantChange>;
   undoing: string[];
+  catchingUp: string[];
   /** Start or wake the chat; resolves to it, or null when it can't. */
   open: (surface: AssistantSurface) => Promise<OpenedAssistant | null>;
   /** A fresh chat. */
@@ -30,6 +31,8 @@ interface AssistantState {
   /** Ask the computer once whether a change seen in the chat can still be undone. */
   ensureChange: (changeId: string) => void;
   undo: (changeId: string) => Promise<void>;
+  /** Start a follow line's Catch up; the change then names its run. */
+  catchUp: (changeId: string) => Promise<void>;
 }
 
 function errorText(error: unknown): string {
@@ -52,6 +55,7 @@ export const useAssistantStore = create<AssistantState>()((set, get) => ({
   error: null,
   changes: {},
   undoing: [],
+  catchingUp: [],
 
   open: (surface) => {
     const known = get().opened;
@@ -148,6 +152,24 @@ export const useAssistantStore = create<AssistantState>()((set, get) => ({
       set((s) => ({ undoing: s.undoing.filter((id) => id !== changeId) }));
     }
   },
+
+  catchUp: async (changeId) => {
+    const t = readyTransport();
+    if (!t || get().catchingUp.includes(changeId)) {
+      return;
+    }
+    set((s) => ({ catchingUp: [...s.catchingUp, changeId] }));
+    try {
+      const { change } = await request(t, "assistant.catch_up", {
+        change_id: changeId,
+      });
+      set((s) => ({ changes: { ...s.changes, [change.id]: change } }));
+    } finally {
+      set((s) => ({
+        catchingUp: s.catchingUp.filter((id) => id !== changeId),
+      }));
+    }
+  },
 }));
 
 export function resetAssistant(): void {
@@ -159,5 +181,6 @@ export function resetAssistant(): void {
     error: null,
     changes: {},
     undoing: [],
+    catchingUp: [],
   });
 }

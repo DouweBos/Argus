@@ -203,6 +203,12 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class AutomationFollowCatchUpParams(
+    @SerialName("id") val id: String,
+    @SerialName("followIds") val followIds: List<String>,
+  )
+
+  @Serializable
   data class AutomationFollowExtendParams(
     @SerialName("id") val id: String,
     @SerialName("followId") val followId: String,
@@ -3882,6 +3888,8 @@ object Commands {
   object AutomationDraft : RemoteCommand<CommandsTypes.AutomationDraftParams, dev.houwert.argus.kit.protocol.generated.AutomationDraft>("automation_draft", "admin", serializer(), serializer())
 
   object AutomationFollowAdd : RemoteCommand<CommandsTypes.AutomationFollowAddParams, Automation>("automation_follow_add", "admin", serializer(), serializer())
+
+  object AutomationFollowCatchUp : RemoteCommand<CommandsTypes.AutomationFollowCatchUpParams, AutomationRun>("automation_follow_catch_up", "admin", serializer(), serializer())
 
   object AutomationFollowExtend : RemoteCommand<CommandsTypes.AutomationFollowExtendParams, Automation>("automation_follow_extend", "admin", serializer(), serializer())
 

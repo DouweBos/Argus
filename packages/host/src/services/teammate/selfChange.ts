@@ -33,6 +33,7 @@ import { openThread } from "./threads";
 
 export type SelfChangeAction =
   | "add_duty"
+  | "catch_up"
   | "follow"
   | "soul"
   | "unfollow"
@@ -122,6 +123,11 @@ export async function applyFollow(
       subject: requireTeammate(teammateId).name,
       deltas: [{ key: "following", after: followLine(added.follow) }],
       line,
+      catch_up: {
+        automation_id: duty.id,
+        follow_ids: [added.follow.id, ...added.derived.map((d) => d.id)],
+        run_id: null,
+      },
     },
     () => {
       restoreFollows(duty.id, added.before);
@@ -316,7 +322,7 @@ export async function selfChange(opts: {
   return {
     applied: false,
     pendingId: id,
-    message: `Not changed: only your owner can change your follows, duties or soul. You're asking them in your conversation with them, with the change ready; tell ${opts.askedBy} it's waiting on your owner.`,
+    message: `Not done: only your owner can change your follows, duties or soul, or start a catch-up. You're asking them in your conversation with them, with the change ready; tell ${opts.askedBy} it's waiting on your owner.`,
   };
 }
 
@@ -347,6 +353,53 @@ export async function acceptPendingChange(
   return done;
 }
 
+export interface PendingChangeSummary {
+  pending_id: string;
+  teammate_id: string;
+  action: SelfChangeAction;
+  what: string;
+  asked_at: string;
+}
+
+/** What waits on the owner, newest first; optionally one teammate's. */
+export function listPendingChanges(
+  teammateId?: string,
+): PendingChangeSummary[] {
+  sweep();
+
+  return [...pending.entries()]
+    .filter(([, e]) => !teammateId || e.teammateId === teammateId)
+    .sort(([, a], [, b]) => b.at - a.at)
+    .map(([id, e]) => ({
+      pending_id: id,
+      teammate_id: e.teammateId,
+      action: e.action,
+      what: e.what,
+      asked_at: new Date(e.at).toISOString(),
+    }));
+}
+
+/** The owner said no: drop it without applying anything. */
+export function declinePendingChange(pendingId: string): PendingChangeSummary {
+  const entry = pending.get(pendingId);
+  if (!entry) {
+    throw "That change isn't waiting any more.";
+  }
+  pending.delete(pendingId);
+  telemetryCapture("teammate_self_change", {
+    action: entry.action,
+    outcome: "declined",
+  });
+
+  return {
+    pending_id: pendingId,
+    teammate_id: entry.teammateId,
+    action: entry.action,
+    what: entry.what,
+    asked_at: new Date(entry.at).toISOString(),
+  };
+}
+
 function sweep(now = Date.now()): void {
   for (const [id, entry] of pending) {
     if (now - entry.at > PENDING_TTL_MS) {
@@ -369,7 +422,7 @@ async function askOwner(
       opened.agent_id,
       {
         author: "Argus",
-        text: `[Argus] ${askedBy} asked you to ${what}. Only your owner can approve changes to your follows, duties or soul. Ask them in one short message whether to go ahead. If they say yes, call \`apply_pending_change\` with pending_id "${pendingId}"; if they say no, leave it.`,
+        text: `[Argus] ${askedBy} asked you to ${what}. Only your owner can approve changes to your follows, duties or soul, and catch-ups. Ask them in one short message whether to go ahead. If they say yes, call \`apply_pending_change\` with pending_id "${pendingId}"; if they say no, leave it.`,
         displayText: `Asked to ${what}`,
       },
       { whenBusy: "after_turn" },

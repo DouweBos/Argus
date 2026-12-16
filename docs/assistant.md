@@ -56,16 +56,19 @@ changes made since Argus last started.
 The assistant reads and changes your [automations](./automations.md) and
 teammates for you, through the same steps the app's own screens take:
 
-| Ask it to                | What it does                                                                                                                              |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| List or explain          | Shows each automation's schedule, whether it's on, its projects, its teammate and how its last run went; reads recent runs.               |
-| Create or edit           | Creates an automation or a teammate, or changes its name, schedule, playbook, projects, autonomy, model or a teammate's soul.             |
-| Turn on or off           | Switches an automation, or a teammate and its jobs with it.                                                                               |
-| Run now                  | Starts a run, like **Run Now**. A run can't be undone.                                                                                    |
-| Follow                   | Follows a Slack thread or channel, a pull request, or a Linear issue or project on a job that reacts to events, or stops following one.   |
-| Manage a teammate's jobs | Adds a new job, edits one, or takes one off the teammate so it runs on its own.                                                           |
-| Move to a teammate       | Makes an automation a job of an existing teammate or of a new one named after it, its memories moving with it, like **Move to Teammate**. |
-| Delete                   | Deletes an automation, or a teammate with or without its jobs.                                                                            |
+| Ask it to                | What it does                                                                                                                                                                                                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| List or explain          | Shows each automation's schedule, whether it's on, its projects, its teammate and how its last run went; reads recent runs.                                                                                                                                                 |
+| Create or edit           | Creates an automation or a teammate, or changes its name, schedule, playbook, projects, autonomy, model or a teammate's soul.                                                                                                                                               |
+| Turn on or off           | Switches an automation, or a teammate and its jobs with it.                                                                                                                                                                                                                 |
+| Run now                  | Starts a run, like **Run Now**. A run can't be undone.                                                                                                                                                                                                                      |
+| Follow                   | Follows a Slack thread or channel, a pull request, or a Linear issue or project on a job that reacts to events, extends when a follow ends, or stops following one. After a follow it asks whether to look for feedback so far and, on your yes, starts a **Catch up** run. |
+| Memories                 | Lists, writes, rewrites and forgets what an automation or a teammate remembers between runs. A teammate's jobs share its memory.                                                                                                                                            |
+| Hire from the gallery    | Creates a teammate from a gallery template, like Feedback Watcher, with its soul and jobs. It starts off.                                                                                                                                                                   |
+| Teammate requests        | Lists the changes someone else asked a teammate to make to itself, and accepts or declines them for you as its owner.                                                                                                                                                       |
+| Manage a teammate's jobs | Adds a new job, edits one, or takes one off the teammate so it runs on its own.                                                                                                                                                                                             |
+| Move to a teammate       | Makes an automation a job of an existing teammate or of a new one named after it, its memories moving with it, like **Move to Teammate**.                                                                                                                                   |
+| Delete                   | Deletes an automation, or a teammate with or without its jobs.                                                                                                                                                                                                              |
 
 Every change shows as a card with what changed and an **Undo** button.
 Undoing a delete brings back the same automation or teammate, with its run

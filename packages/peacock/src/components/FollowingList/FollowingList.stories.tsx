@@ -99,7 +99,12 @@ const ENDED = [
 ];
 
 const noop = () => {};
-const ACTIONS = { onOpen: noop, onExtend: noop, onRemove: noop };
+const ACTIONS = {
+  onOpen: noop,
+  onExtend: noop,
+  onRemove: noop,
+  onCatchUp: noop,
+};
 const add = () => Promise.resolve();
 
 const meta: Meta<typeof FollowingList> = {
@@ -186,6 +191,7 @@ export const Interactive: Story = {
         {...args}
         actions={{
           onOpen: noop,
+          onCatchUp: noop,
           onExtend: (id, endsAt) =>
             setFollows((list) =>
               list.map((f) =>

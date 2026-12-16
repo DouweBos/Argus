@@ -5,7 +5,12 @@
 
 import type { AssistantChange } from "@argus/remote-protocol";
 import { followLine, followsOf } from "../automation/followList";
-import { addFollow, removeFollow, restoreFollows } from "../automation/follows";
+import {
+  addFollow,
+  extendFollow,
+  removeFollow,
+  restoreFollows,
+} from "../automation/follows";
 import { requireAutomation, updateAutomation } from "../automation/manager";
 import { recordChange } from "./undo";
 
@@ -36,6 +41,11 @@ export async function assistantFollow(
       subject: requireAutomation(automationId).name,
       deltas: [{ key: "following", after: followLine(added.follow) }],
       line,
+      catch_up: {
+        automation_id: automationId,
+        follow_ids: [added.follow.id, ...added.derived.map((d) => d.id)],
+        run_id: null,
+      },
     },
     () => {
       restoreFollows(automationId, added.before);
@@ -62,6 +72,30 @@ export function assistantUnfollow(
     },
     () => {
       restoreFollows(automationId, removed.before);
+    },
+  );
+
+  return { change, line };
+}
+
+/** A new end for a follow and what came with it, or none; an ended one comes back. */
+export function assistantExtendFollow(
+  automationId: string,
+  followId: string,
+  endsAt: number | null,
+): { change: AssistantChange; line: string } {
+  const extended = extendFollow(automationId, followId, endsAt, "user");
+  const line = `Now following ${followLine(extended.follow)}`;
+  const change = recordChange(
+    {
+      ...base,
+      action: "follow",
+      subject: requireAutomation(automationId).name,
+      deltas: [{ key: "following", after: followLine(extended.follow) }],
+      line,
+    },
+    () => {
+      restoreFollows(automationId, extended.before);
     },
   );
 

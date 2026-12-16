@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.automations.FollowMenuItem
 import dev.houwert.argus.core.automations.FollowRow
 import dev.houwert.argus.core.automations.SignalFollows
 import dev.houwert.argus.kit.protocol.generated.SignalFollow
@@ -46,6 +47,8 @@ class FollowingActions(
   val extend: suspend (followId: String, endsAt: Double?) -> Boolean,
   val remove: suspend (followId: String) -> Boolean,
   val open: (SignalFollow) -> Unit,
+  /** Starts one run looking back over the item and those derived from it. */
+  val catchUp: suspend (followId: String) -> Boolean,
 )
 
 /**
@@ -138,10 +141,15 @@ private fun FollowRowView(row: FollowRow, actions: FollowingActions?, onExtend: 
       }
     }
     if (actions != null) {
-      val open = MenuAction("Open", ArgusIcon.openExternal) { actions.open(follow) }
-      val extend = MenuAction("Extend", ArgusIcon.clock) { onExtend(follow) }
-      val stop = MenuAction("Stop following", ArgusIcon.close, destructive = true) { scope.launch { actions.remove(follow.id) } }
-      OverflowMenu("More for ${follow.title}", if (row.endingSoon) listOf(extend, open, stop) else listOf(open, extend, stop))
+      val items = SignalFollows.menu(row).map { item ->
+        when (item) {
+          FollowMenuItem.Open -> MenuAction("Open", ArgusIcon.openExternal) { actions.open(follow) }
+          FollowMenuItem.Extend -> MenuAction("Extend", ArgusIcon.clock) { onExtend(follow) }
+          FollowMenuItem.CatchUp -> MenuAction("Catch up", ArgusIcon.history) { scope.launch { actions.catchUp(follow.id) } }
+          FollowMenuItem.StopFollowing -> MenuAction("Stop following", ArgusIcon.close, destructive = true) { scope.launch { actions.remove(follow.id) } }
+        }
+      }
+      OverflowMenu("More for ${follow.title}", items)
     }
   }
 }

@@ -101,6 +101,17 @@ turns its event on. Nothing that already happened there fires, and each follow
 ends after 14 days unless extended (1 week, 2 weeks, 1 month or no end); an
 ended one is kept, dimmed, for 30 days, and the next run's report mentions it.
 
+**Catch up** looks back once. Following something new offers it: the follow
+line in a teammate's or the Assistant's conversation carries a **Catch up**
+button, and each row's menu in Following has it too. It starts one run of that
+duty handed what already happened on the new items — a thread's replies, a
+channel's messages since the followed pull request merged (or the last 30
+days), a pull request's comments and reviews, a Linear project's open issues
+and an issue's comments — and the feature terms are searched in Slack over the
+same window when a Slack MCP server is configured. Once it starts, the button
+becomes a link to the run. Later runs only get what happens after it. It never
+starts on its own, and a teammate starts one only when you ask.
+
 A **pull request** brings feature terms — the names people would use for what
 it ships, derived from its title, linked issues and changed areas — and follows
 each Linear issue it names and the project that issue belongs to, listed under
@@ -899,7 +910,7 @@ A phone authors them too. Edit on an automation, and + on the automations
 list, open the same fields the desktop editor has: name, description, trigger
 (cron or a one-time date, timezone, catch-up), projects, signal sources, runner and model, autonomy, the
 guardrails and the playbook itself. A signal trigger's **Following** list is
-there too, with Add, Extend and Stop following when the phone has control.
+there too, with Add, Extend, Catch up and Stop following when the phone has control.
 Saving is explicit, and deleting asks first; past runs and their reports
 survive the automation. The automation's
 **Memories** are listed on it too: tap one to read it, and with control, edit

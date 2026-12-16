@@ -32,6 +32,7 @@ export function buildPrompt(
   autonomy: AutonomyLevel,
   scope: ScopeAvailability,
   events: AutomationEvent[] = [],
+  catchUpSince: number | null = null,
 ): string {
   const scopeLines =
     scope.available.length > 0
@@ -68,7 +69,7 @@ export function buildPrompt(
     ...memorySection(memoryOwnerForAutomation(automation)),
     ...autonomySection(automation, autonomy),
     ...eventSection(events),
-    ...followingSection(automation, events),
+    ...followingSection(automation, events, { catchUpSince }),
     ...signalSections(automation, signals),
     ...(outstandingBlock(automation.id)?.split("\n") ?? []),
     ...(calibrationBlock(automation.id)?.split("\n") ?? []),

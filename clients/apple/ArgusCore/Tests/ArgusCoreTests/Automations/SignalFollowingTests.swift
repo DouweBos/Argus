@@ -64,6 +64,15 @@ struct SignalFollowingTests {
     #expect(ended[1].endsAt == ms(days: 14))
   }
 
+  @Test func offersCatchUpOnActiveRows() {
+    let groups = SignalFollowList.groups(
+      [follow("thread"), follow("pr", .pullRequest), follow("issue", .linearIssue, parent: "pr"), follow("gone", ended: true)],
+      now: now, calendar: calendar)
+    #expect(groups.active.allSatisfy { SignalFollowList.offersCatchUp($0, control: true) })
+    #expect(!groups.active.contains { SignalFollowList.offersCatchUp($0, control: false) })
+    #expect(!groups.ended.contains { SignalFollowList.offersCatchUp($0, control: true) })
+  }
+
   @Test func emptyMessageNamesTheTeammate() {
     #expect(
       SignalFollowList.emptyMessage(handle: "@feedback")

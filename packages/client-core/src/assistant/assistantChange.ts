@@ -6,6 +6,7 @@
 
 import type {
   AssistantChangeAction,
+  AssistantChangeCatchUp,
   AssistantChangeKind,
   RemoteToolCall,
 } from "@argus/remote-protocol";
@@ -33,6 +34,50 @@ export interface AssistantChangeSummary {
   line: string | null;
   undoable: boolean;
   rows: AssistantChangeRow[];
+  /** A follow's Catch up: offered while `run_id` is null, then a link to the run. */
+  catchUp: AssistantChangeCatchUp | null;
+}
+
+/** What a change line offers for Catch up: the button, a link to its run, or nothing. */
+export type AssistantCatchUpOffer =
+  | { state: "offer" }
+  | { state: "started"; automationId: string; runId: string }
+  | null;
+
+/** Nothing once the change is undone; the live change's `catch_up` wins over the chat's copy. */
+export function assistantCatchUpOffer(
+  catchUp: AssistantChangeCatchUp | null | undefined,
+  undone: boolean,
+): AssistantCatchUpOffer {
+  if (!catchUp || undone) {
+    return null;
+  }
+
+  return catchUp.run_id === null
+    ? { state: "offer" }
+    : {
+        state: "started",
+        automationId: catchUp.automation_id,
+        runId: catchUp.run_id,
+      };
+}
+
+function catchUpOf(raw: unknown): AssistantChangeCatchUp | null {
+  if (
+    !isRecord(raw) ||
+    typeof raw.automation_id !== "string" ||
+    !Array.isArray(raw.follow_ids)
+  ) {
+    return null;
+  }
+
+  return {
+    automation_id: raw.automation_id,
+    follow_ids: raw.follow_ids.filter(
+      (id): id is string => typeof id === "string",
+    ),
+    run_id: typeof raw.run_id === "string" ? raw.run_id : null,
+  };
 }
 
 const LABELS: Record<string, string> = {
@@ -207,6 +252,7 @@ export function parseAssistantChangeResult(
     line: typeof raw.line === "string" && raw.line !== "" ? raw.line : null,
     undoable: typeof raw.undoable === "boolean" ? raw.undoable : true,
     rows,
+    catchUp: catchUpOf(raw.catch_up),
   };
 }
 

@@ -7,6 +7,7 @@ import SwiftUI
 public struct AssistantChangeCard: View {
   @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var host
+  @Environment(\.openEntityLink) private var openEntityLink
 
   let change: AssistantChangeSummary
 
@@ -17,6 +18,7 @@ public struct AssistantChangeCard: View {
   private var stored: ArgusProtocol.AssistantChange? { host.assistantChanges[change.id] }
   private var undone: Bool { stored?.undone == true }
   private var undoing: Bool { host.assistantUndoing.contains(change.id) }
+  private var catchUp: AssistantChangeSummary.CatchUpState? { change.catchUpState(stored: stored) }
   /// Undo lives in the host's memory; a change from before a restart can't be.
   private var undoable: Bool { change.undoable && stored?.undoable == true }
 
@@ -51,33 +53,86 @@ public struct AssistantChangeCard: View {
 
   /// A teammate's change to itself, in the one line its reply carries.
   private func compact(_ line: String) -> some View {
-    HStack(spacing: 8) {
-      Image(systemName: icon)
-        .font(.scaled(size: 11, weight: .semibold))
-        .foregroundStyle(theme.accent)
-      Text(line)
-        .font(.scaled(size: 13))
-        .foregroundStyle(undone ? theme.textMuted : theme.text)
-        .strikethrough(undone, color: theme.textMuted)
-        .lineLimit(2)
-        .frame(maxWidth: .infinity, alignment: .leading)
-      if undone {
-        Text("Undone")
-          .font(.scaled(size: 12, weight: .medium))
-          .foregroundStyle(theme.textMuted)
-      } else if undoable {
-        Button {
-          Task { await host.undoAssistantChange(id: change.id) }
-        } label: {
-          Label("Undo", systemImage: Icon.undo)
+    Group {
+      if catchUp == nil {
+        HStack(spacing: 8) {
+          lineLabel(line)
+          actions
         }
-        .buttonStyle(.secondary)
-        .disabled(undoing)
+      } else {
+        // Catch up and Undo side by side leave a phone's line no room: they drop below it.
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 8) {
+            lineLabel(line).fixedSize()
+            Spacer(minLength: 8)
+            actions
+          }
+          VStack(alignment: .trailing, spacing: 6) {
+            HStack(spacing: 8) { lineLabel(line) }
+            HStack(spacing: 8) { actions }
+          }
+        }
       }
     }
     .padding(.horizontal, 11)
     .padding(.vertical, 7)
     .accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder
+  private func lineLabel(_ line: String) -> some View {
+    Image(systemName: icon)
+      .font(.scaled(size: 11, weight: .semibold))
+      .foregroundStyle(theme.accent)
+    Text(line)
+      .font(.scaled(size: 13))
+      .foregroundStyle(undone ? theme.textMuted : theme.text)
+      .strikethrough(undone, color: theme.textMuted)
+      .lineLimit(2)
+      .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  @ViewBuilder
+  private var actions: some View {
+    if let catchUp { catchUpButton(catchUp) }
+    if undone {
+      Text("Undone")
+        .font(.scaled(size: 12, weight: .medium))
+        .foregroundStyle(theme.textMuted)
+    } else if undoable {
+      Button {
+        Task { await host.undoAssistantChange(id: change.id) }
+      } label: {
+        Label("Undo", systemImage: Icon.undo)
+      }
+      .buttonStyle(.secondary)
+      .disabled(undoing)
+    }
+  }
+
+  /// Catch up until its run starts, then a link to that run.
+  @ViewBuilder
+  private func catchUpButton(_ state: AssistantChangeSummary.CatchUpState) -> some View {
+    switch state {
+    case .offered:
+      // Starting a run spends the runner, so a read-only device can't.
+      if host.hasControl {
+        Button {
+          Task { await host.catchUpAssistantChange(id: change.id) }
+        } label: {
+          Label("Catch up", systemImage: Icon.history)
+        }
+        .buttonStyle(.secondary)
+        .disabled(undoing)
+      }
+    case .started(let route):
+      Button {
+        openEntityLink?(EntityLink(route: route))
+      } label: {
+        Label("View run", systemImage: "arrow.right")
+      }
+      .buttonStyle(.secondary)
+    }
   }
 
   private var header: some View {

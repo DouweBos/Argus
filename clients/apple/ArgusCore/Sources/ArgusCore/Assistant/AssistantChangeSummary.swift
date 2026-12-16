@@ -32,6 +32,39 @@ public struct AssistantChangeSummary: Equatable, Sendable {
   /// A teammate's own change in one line ("Now following #checkout-feedback until 29 Dec"),
   /// shown compact instead of the card's rows.
   public let line: String?
+  /// A follow's one-off look back, or a teammate's catch-up run.
+  public let catchUp: CatchUp?
+
+  public struct CatchUp: Equatable, Sendable {
+    public let automationId: String
+    public let followIds: [String]
+    /// Nil until the run starts.
+    public let runId: String?
+
+    public init(automationId: String, followIds: [String], runId: String?) {
+      self.automationId = automationId
+      self.followIds = followIds
+      self.runId = runId
+    }
+
+    init(_ wire: ArgusProtocol.AssistantChangeCatchUp) {
+      self.init(automationId: wire.automationId, followIds: wire.followIds, runId: wire.runId)
+    }
+  }
+
+  /// Where the line's Catch up stands: offered until its run starts, then a link to that run.
+  public enum CatchUpState: Equatable, Sendable {
+    case offered
+    case started(ArgusRoute)
+  }
+
+  /// Nil without a catch-up or once the change is undone. `stored` is the host's
+  /// copy of the change, newer than the transcript once Catch up was tapped.
+  public func catchUpState(stored: ArgusProtocol.AssistantChange?) -> CatchUpState? {
+    guard stored?.undone != true, let catchUp = stored?.catchUp.map(CatchUp.init) ?? catchUp else { return nil }
+    guard let runId = catchUp.runId else { return .offered }
+    return .started(.automation(id: catchUp.automationId, runId: runId))
+  }
 
   /// Nil for anything but a finished, successful Argus tool call that reports a change.
   public init?(call: RemoteToolCall) {
@@ -49,6 +82,7 @@ public struct AssistantChangeSummary: Equatable, Sendable {
       let undoable: Bool?
       let deltas: [ArgusProtocol.AssistantChangeDelta]
       let line: String?
+      let catch_up: ArgusProtocol.AssistantChangeCatchUp?
     }
     guard let data = resultText.data(using: .utf8),
       let result = try? JSONDecoder().decode(Result.self, from: data)
@@ -60,6 +94,7 @@ public struct AssistantChangeSummary: Equatable, Sendable {
     subject = result.subject.flatMap { $0.isEmpty ? nil : $0 }
     undoable = result.undoable ?? true
     line = result.line.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+    catchUp = result.catch_up.map(CatchUp.init)
     // Automation and teammate values arrive display-ready ("argus", "Weekdays at 07:00").
     let isSetting = kind == .setting
     rows = result.deltas.map {

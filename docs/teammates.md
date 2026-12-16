@@ -172,7 +172,9 @@ or project and ask it to watch it: it follows it on the duty it belongs to (its
 only signal duty, or the one it names), with a reason and an end date, 14 days
 unless you say otherwise. For a pull request it also stores the feature terms
 people would use for it, and follows the linked Linear issues and their
-projects. See [Following](./automations.md#following).
+projects. Its reply asks whether to look for feedback so far; say yes, or tap
+**Catch up** on its follow line, and one run looks back over what already
+happened there. See [Following](./automations.md#following).
 
 Ask it to and it also adds or edits its own duties — their playbook, trigger
 and extra instructions — and rewrites its own soul, so you never open settings
@@ -183,7 +185,7 @@ autonomy, projects, guardrails, account, model or switch.
 
 Only your own messages can change it. A request from anyone else — another
 Slack member, someone's Linear comment, another teammate or a duty's report —
-changes nothing: the teammate asks you in its conversation with you, with the
+changes nothing and starts no catch-up: the teammate asks you in its conversation with you, with the
 change ready, and applies it when you say yes. That check is Argus's, not the
 teammate's judgement.
 

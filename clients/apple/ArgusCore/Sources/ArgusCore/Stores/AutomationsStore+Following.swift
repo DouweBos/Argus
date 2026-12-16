@@ -49,6 +49,27 @@ extension AutomationsStore {
       automationId: automationId, failure: "Couldn't stop following that")
   }
 
+  /// One run of the duty, handed what already happened on these items and those
+  /// derived from them. Nil when it couldn't start; a refused run comes back `skipped`.
+  public func followCatchUp(automationId: String, followIds: [String]) async -> RemoteAutomationRun? {
+    struct Params: Encodable {
+      let automation_id: String
+      let follow_ids: [String]
+    }
+    struct Result: Decodable { let run: RemoteAutomationRun }
+    guard let backend = host.backend else { return nil }
+    do {
+      let run = try await backend.request(
+        .automationsFollowCatchUp, Params(automation_id: automationId, follow_ids: followIds), as: Result.self
+      ).run
+      error = nil
+      return run
+    } catch {
+      fail("Couldn't catch up on that", error)
+      return nil
+    }
+  }
+
   private func follow<P: Encodable & Sendable>(
     _ method: RemoteMethod, _ params: P, automationId: String, failure: String
   ) async -> RemoteAutomationDetail? {

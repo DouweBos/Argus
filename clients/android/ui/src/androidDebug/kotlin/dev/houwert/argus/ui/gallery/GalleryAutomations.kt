@@ -142,7 +142,7 @@ private val galleryFollows = listOf(
   followed("f7", SignalFollowKind.pullRequest, "Saved cards", reason = "Added by you", endsIn = null, endedAgo = 3 * DAY),
 )
 
-private val followingActions = FollowingActions(add = { true }, extend = { _, _ -> true }, remove = { true }, open = {})
+private val followingActions = FollowingActions(add = { true }, extend = { _, _ -> true }, remove = { true }, open = {}, catchUp = { true })
 
 private val dailySignalDraft = newAutomationDetail(
   name = "Feedback watcher", triggerKind = RemoteAutomationTriggerKind.signal, cron = null,

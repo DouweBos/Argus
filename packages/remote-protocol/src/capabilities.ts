@@ -417,10 +417,13 @@ export const REMOTE_METHODS = {
   "assistant.open": "control",
   "assistant.reset": "control",
   "assistant.undo": "control",
+  /** Starts a run, which spends. */
+  "assistant.catch_up": "control",
   "automations.delete_memory": "control",
   "automations.set_enabled": "control",
   "automations.follow_add": "control",
   "automations.follow_extend": "control",
+  "automations.follow_catch_up": "control",
   "automations.follow_remove": "control",
   /** Hands out a credential that starts runs. */
   "automations.rotate_webhook": "control",

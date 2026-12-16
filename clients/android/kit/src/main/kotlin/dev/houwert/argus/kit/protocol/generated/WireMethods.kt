@@ -863,6 +863,16 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class AssistantCatchUpParams(
+    @SerialName("change_id") val changeId: String,
+  )
+
+  @Serializable
+  data class AssistantCatchUpResult(
+    @SerialName("change") val change: AssistantChange,
+  )
+
+  @Serializable
   class AssistantChangesParams
 
   @Serializable
@@ -992,6 +1002,17 @@ object MethodsTypes {
   @Serializable
   data class AutomationsFollowAddResult(
     @SerialName("automation") val automation: RemoteAutomationDetail,
+  )
+
+  @Serializable
+  data class AutomationsFollowCatchUpParams(
+    @SerialName("automation_id") val automationId: String,
+    @SerialName("follow_ids") val followIds: List<String>,
+  )
+
+  @Serializable
+  data class AutomationsFollowCatchUpResult(
+    @SerialName("run") val run: RemoteAutomationRun,
   )
 
   @Serializable
@@ -4310,6 +4331,8 @@ object Methods {
 
   object AgentsVitals : RemoteCommand<MethodsTypes.AgentsVitalsParams, MethodsTypes.AgentsVitalsResult>("agents.vitals", "control", serializer(), serializer())
 
+  object AssistantCatchUp : RemoteCommand<MethodsTypes.AssistantCatchUpParams, MethodsTypes.AssistantCatchUpResult>("assistant.catch_up", "control", serializer(), serializer())
+
   object AssistantChanges : RemoteCommand<MethodsTypes.AssistantChangesParams, MethodsTypes.AssistantChangesResult>("assistant.changes", "control", serializer(), serializer())
 
   object AssistantOpen : RemoteCommand<MethodsTypes.AssistantOpenParams, OpenedAssistant>("assistant.open", "control", serializer(), serializer())
@@ -4335,6 +4358,8 @@ object Methods {
   object AutomationsDraft : RemoteCommand<MethodsTypes.AutomationsDraftParams, MethodsTypes.AutomationsDraftResult>("automations.draft", "control", serializer(), serializer())
 
   object AutomationsFollowAdd : RemoteCommand<MethodsTypes.AutomationsFollowAddParams, MethodsTypes.AutomationsFollowAddResult>("automations.follow_add", "control", serializer(), serializer())
+
+  object AutomationsFollowCatchUp : RemoteCommand<MethodsTypes.AutomationsFollowCatchUpParams, MethodsTypes.AutomationsFollowCatchUpResult>("automations.follow_catch_up", "control", serializer(), serializer())
 
   object AutomationsFollowExtend : RemoteCommand<MethodsTypes.AutomationsFollowExtendParams, MethodsTypes.AutomationsFollowExtendResult>("automations.follow_extend", "control", serializer(), serializer())
 

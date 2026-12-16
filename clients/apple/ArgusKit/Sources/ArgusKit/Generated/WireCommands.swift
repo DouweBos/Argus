@@ -637,6 +637,27 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AutomationFollowCatchUpParams: Codable, Sendable {
+      public var id: String
+      public var followIds: [String]
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+        case followIds = "followIds"
+      }
+
+      public init(id: String, followIds: [String]) {
+        self.id = id
+        self.followIds = followIds
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(followIds, forKey: .followIds)
+      }
+    }
+
     public struct AutomationFollowExtendParams: Codable, Sendable {
       public var id: String
       public var followId: String
@@ -13006,6 +13027,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.AutomationFollowAddParams
       public typealias Result = ArgusProtocol.Automation
       public static let name = "automation_follow_add"
+      public static let tier = "admin"
+    }
+
+    public enum AutomationFollowCatchUp: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.AutomationFollowCatchUpParams
+      public typealias Result = ArgusProtocol.AutomationRun
+      public static let name = "automation_follow_catch_up"
       public static let tier = "admin"
     }
 

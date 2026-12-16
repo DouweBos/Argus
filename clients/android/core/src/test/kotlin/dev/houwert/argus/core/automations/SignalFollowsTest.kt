@@ -81,6 +81,23 @@ class SignalFollowsTest {
   }
 
   @Test
+  fun catchUpIsOnActiveRowsOnly() {
+    val sections = SignalFollows.sections(
+      listOf(follow("thread"), follow("soon", endsAt = now + day), follow("old", endedAt = now - day)), now, zone,
+    )
+    val (thread, soon) = sections.active
+    assertEquals(
+      listOf(FollowMenuItem.Open, FollowMenuItem.Extend, FollowMenuItem.CatchUp, FollowMenuItem.StopFollowing),
+      SignalFollows.menu(thread),
+    )
+    assertEquals(
+      listOf(FollowMenuItem.Extend, FollowMenuItem.Open, FollowMenuItem.CatchUp, FollowMenuItem.StopFollowing),
+      SignalFollows.menu(soon),
+    )
+    assertFalse(FollowMenuItem.CatchUp in SignalFollows.menu(sections.ended.single()))
+  }
+
+  @Test
   fun extendOffersAWeekTwoWeeksAMonthAndNoEnd() {
     val active = SignalFollows.extensions(follow("a", endsAt = now + 2 * day), now, zone)
     assertEquals(listOf("1 week", "2 weeks", "1 month", "No end"), active.map { it.label })

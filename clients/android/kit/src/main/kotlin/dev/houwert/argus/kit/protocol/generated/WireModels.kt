@@ -923,6 +923,7 @@ data class AssistantChange(
   @SerialName("subject") @EncodeDefault val subject: String? = null,
   @SerialName("deltas") val deltas: List<AssistantChangeDelta>,
   @SerialName("line") val line: String? = null,
+  @SerialName("catch_up") val catchUp: AssistantChangeCatchUp? = null,
   @SerialName("undoable") val undoable: Boolean,
   @SerialName("undone") val undone: Boolean,
   @SerialName("at") val at: Double,
@@ -948,6 +949,13 @@ value class AssistantChangeAction(val rawValue: String) {
     val entries: List<AssistantChangeAction> = listOf(addJob, create, delete, disable, enable, follow, move, removeJob, run, unfollow, update)
   }
 }
+
+@Serializable
+data class AssistantChangeCatchUp(
+  @SerialName("automation_id") val automationId: String,
+  @SerialName("follow_ids") val followIds: List<String>,
+  @SerialName("run_id") @EncodeDefault val runId: String? = null,
+)
 
 @Serializable
 data class AssistantChangeDelta(
@@ -1224,6 +1232,7 @@ data class AutomationRun(
   @SerialName("feedback") val feedback: List<AutomationRunFeedback>,
   @SerialName("conversation") @EncodeDefault val conversation: AutomationRunConversation? = null,
   @SerialName("followed") val followed: Boolean? = null,
+  @SerialName("catch_up_since") val catchUpSince: Double? = null,
 )
 
 @Serializable

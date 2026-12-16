@@ -60,7 +60,7 @@ struct AssistantChangeSummaryTests {
   @Test func readsATeammateSelfChangeLine() throws {
     let call = toolCall(
       "mcp__argus__follow",
-      ##"{"change_id":"f1","kind":"teammate","action":"follow","subject":"Feedback watcher","scope":null,"repo_root":null,"deltas":[{"key":"following","after":"#checkout-feedback until 29 Dec"}],"line":"Now following #checkout-feedback until 29 Dec","undoable":true}"##
+      ###"{"change_id":"f1","kind":"teammate","action":"follow","subject":"Feedback watcher","scope":null,"repo_root":null,"deltas":[{"key":"following","after":"#checkout-feedback until 29 Dec"}],"line":"Now following #checkout-feedback until 29 Dec","undoable":true}"###
     )
     let change = try #require(AssistantChangeSummary(call: call))
     #expect(change.line == "Now following #checkout-feedback until 29 Dec")
@@ -70,9 +70,44 @@ struct AssistantChangeSummaryTests {
 
     let blank = try #require(
       AssistantChangeSummary(
-        resultText: #"{"change_id":"u1","kind":"teammate","action":"unfollow","line":" ","deltas":[]}"#))
+        resultText: ##"{"change_id":"u1","kind":"teammate","action":"unfollow","line":" ","deltas":[]}"##))
     #expect(blank.line == nil)
     #expect(blank.title == "Stopped following")
+  }
+
+  @Test func catchUpIsOfferedUntilItsRunStarts() throws {
+    let change = try #require(
+      AssistantChangeSummary(
+        resultText: #"{"change_id":"f1","kind":"teammate","action":"follow","subject":"Feedback Watcher","undoable":true,"deltas":[],"line":"Now following #feedback until 29 Dec","catch_up":{"automation_id":"duty-1","follow_ids":["fa","fb"],"run_id":null}}"#
+      ))
+    #expect(change.catchUp == .init(automationId: "duty-1", followIds: ["fa", "fb"], runId: nil))
+    #expect(change.catchUpState(stored: nil) == .offered)
+
+    func stored(runId: String?, undone: Bool = false) -> ArgusProtocol.AssistantChange {
+      ArgusProtocol.AssistantChange(
+        id: "f1", kind: .teammate, action: .follow, deltas: [],
+        catchUp: .init(automationId: "duty-1", followIds: ["fa", "fb"], runId: runId), undoable: true,
+        undone: undone, at: 0)
+    }
+    #expect(change.catchUpState(stored: stored(runId: nil)) == .offered)
+    // Tapped: the host's copy carries the run, and the line links to it.
+    #expect(
+      change.catchUpState(stored: stored(runId: "r9")) == .started(.automation(id: "duty-1", runId: "r9")))
+    #expect(change.catchUpState(stored: stored(runId: nil, undone: true)) == nil)
+
+    // A teammate's own catch-up line carries its run from the start.
+    let line = try #require(
+      AssistantChangeSummary(
+        resultText: ##"{"change_id":"c2","kind":"teammate","action":"run","undoable":false,"deltas":[{"key":"catch_up","after":"#feedback"}],"line":"Catching up on #feedback","catch_up":{"automation_id":"duty-1","follow_ids":["fa"],"run_id":"r10"}}"##
+      ))
+    #expect(line.catchUpState(stored: nil) == .started(.automation(id: "duty-1", runId: "r10")))
+    #expect(!line.undoable)
+
+    let plain = try #require(
+      AssistantChangeSummary(
+        resultText: #"{"change_id":"u1","kind":"teammate","action":"unfollow","deltas":[],"line":"Stopped following #feedback"}"#
+      ))
+    #expect(plain.catchUpState(stored: nil) == nil)
   }
 
   @Test func readsANonUndoableRun() throws {

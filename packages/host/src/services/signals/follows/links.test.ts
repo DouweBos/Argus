@@ -66,6 +66,7 @@ describe("feature terms", () => {
     branch: "",
     url: "",
     state: "OPEN",
+    mergedAt: null,
     files: ["src/payments/ApplePay.tsx", "src/components/Button.tsx"],
   };
 
