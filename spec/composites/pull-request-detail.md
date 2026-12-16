@@ -10,7 +10,7 @@ One pull request (or GitLab merge request): where it stands, what it says, who s
 
 Status: confirmed by @douwe in conversation
 
-1. **Header** — state badge (Open, Draft, Merged, Closed), title, then one meta line: avatar + author, `head → base` branch chips, "opened 3 weeks ago", `+3,567 −208` with a 5-segment size bar. The window title carries only `repo #number`, so the title is never shown twice.
+1. **Header** — state badge (Open, Draft, Merged, Closed) in GitHub's colours (green, grey, purple, red), title, then one meta line: avatar + author, `head → base` branch chips, "opened 3 weeks ago", `+3,567 −208` with a 5-segment size bar. The window title carries only `repo #number`, so the title is never shown twice.
 2. **Tabs** — Overview, Guide, Commits, Checks, Files (renamed from Conversation; badges as today).
 3. **Overview**, two columns from 900pt wide, one below:
    - **Main column** (max 760pt readable width):
@@ -40,7 +40,7 @@ Status: confirmed by @douwe in conversation
 | Review required         | ◔ warning    | Review required      | —                                    |
 | Draft (otherwise green) | pencil muted | Draft                | Ready for review                     |
 | Ready                   | ✓ success    | Ready to merge       | Merge                                |
-| Merged                  | merge accent | Merged into `base`   | Delete branch (when it still exists) |
+| Merged                  | merge purple | Merged into `base`   | Delete branch (when it still exists) |
 | Closed                  | ✕ muted      | Closed without merge | Reopen                               |
 
 The worst state wins; the reason line lists the rest ("Also: draft, 3 checks pending").

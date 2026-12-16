@@ -7,7 +7,8 @@ public struct PullRequestVerdict: Equatable, Sendable {
     case conflicts, checksFailing, changesRequested, checksPending, reviewRequired, draft, ready, merged, closed
   }
 
-  public enum Tone: Sendable, Equatable { case danger, warning, muted, success, accent }
+  /// `merged` is GitHub's merged purple.
+  public enum Tone: Sendable, Equatable { case danger, warning, muted, success, accent, merged }
 
   public enum Action: Sendable, Equatable {
     case resolveInSession, viewChecks, readyForReview, merge, deleteBranch, reopen
@@ -32,7 +33,7 @@ public struct PullRequestVerdict: Equatable, Sendable {
   public init(_ pr: PullRequestOverview) {
     if pr.merged {
       self.init(
-        kind: .merged, tone: .accent, headline: "Merged into \(pr.baseRef)",
+        kind: .merged, tone: .merged, headline: "Merged into \(pr.baseRef)",
         reason: pr.headRefExists ? "The branch can be deleted." : "The branch was deleted.",
         action: pr.headRefExists ? .deleteBranch : nil)
       return

@@ -196,10 +196,7 @@ struct PullRequestView: View {
   }
 
   private func stateTone(_ detail: RemotePullRequestDetail) -> Tone {
-    if detail.merged { return .accent }
-    if detail.state == "CLOSED" { return .danger }
-
-    return detail.isDraft ? .muted : .success
+    Tone.pullRequest(merged: detail.merged, closed: detail.state == "CLOSED", draft: detail.isDraft)
   }
 
   private func tone(_ check: RemotePullRequestCheck) -> Tone {

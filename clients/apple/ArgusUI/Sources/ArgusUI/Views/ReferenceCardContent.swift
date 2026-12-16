@@ -72,10 +72,10 @@ struct PullRequestReferenceCard: View {
 
   private var stateTone: Tone {
     switch state {
-    case .open: .success
-    case .draft: .muted
-    case .merged: .accent
-    case .closed: .danger
+    case .open: .prOpen
+    case .draft: .prDraft
+    case .merged: .prMerged
+    case .closed: .prClosed
     }
   }
 

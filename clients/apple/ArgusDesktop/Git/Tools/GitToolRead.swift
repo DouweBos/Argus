@@ -73,19 +73,19 @@ struct GitToneBadge: View {
 
   private var kitTone: GitStatusBadge.Tone {
     switch tone {
-    case .success, .accent: .positive
+    case .success, .accent, .prOpen, .prMerged: .positive
     case .warning: .caution
-    case .danger: .negative
-    case .muted: .neutral
+    case .danger, .prClosed: .negative
+    case .muted, .prDraft: .neutral
     }
   }
 
   private var defaultSymbol: String {
     switch tone {
-    case .success, .accent: "checkmark.circle.fill"
+    case .success, .accent, .prOpen, .prMerged: "checkmark.circle.fill"
     case .warning: "exclamationmark.triangle.fill"
-    case .danger: "xmark.octagon.fill"
-    case .muted: "circle"
+    case .danger, .prClosed: "xmark.octagon.fill"
+    case .muted, .prDraft: "circle"
     }
   }
 }

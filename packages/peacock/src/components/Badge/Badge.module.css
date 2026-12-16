@@ -38,6 +38,22 @@
   color: var(--text-muted);
   opacity: 0.55;
 }
+.prOpen {
+  background: color-mix(in srgb, var(--pr-open) 15%, transparent);
+  color: var(--pr-open);
+}
+.prDraft {
+  background: color-mix(in srgb, var(--pr-draft) 15%, transparent);
+  color: var(--pr-draft);
+}
+.prMerged {
+  background: color-mix(in srgb, var(--pr-merged) 15%, transparent);
+  color: var(--pr-merged);
+}
+.prClosed {
+  background: color-mix(in srgb, var(--pr-closed) 15%, transparent);
+  color: var(--pr-closed);
+}
 .neutralFilled {
   background: var(--surface-3);
   color: var(--text-secondary);

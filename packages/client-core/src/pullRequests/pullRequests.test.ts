@@ -124,7 +124,7 @@ describe("pull request labels", () => {
       prStateLabel({ merged: true, state: "MERGED", isDraft: false }),
     ).toEqual({
       label: "Merged",
-      tone: "accent",
+      tone: "prMerged",
     });
     expect(
       prStateLabel({ merged: false, state: "CLOSED", isDraft: true }).label,

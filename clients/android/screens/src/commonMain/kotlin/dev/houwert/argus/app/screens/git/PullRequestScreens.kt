@@ -115,7 +115,7 @@ private fun PullRequestRow(pr: RemotePullRequest, onOpen: () -> Unit) {
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
       Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         BodyText(pr.title, Modifier.weight(1f), maxLines = 2)
-        if (pr.isDraft) Badge("Draft")
+        if (pr.isDraft) Badge("Draft", tone = Tone.PrDraft)
         pr.reviewDecision?.let(PullRequestLabels::review)?.let { (label, tone) -> Badge(label, tone = tone) }
       }
       MutedText("${pr.repo} ${PullRequestLabels.ref(pr.number.toInt(), pr.url)} · $author · updated ${PullRequestLabels.relative(pr.updatedAt)}", maxLines = 2)

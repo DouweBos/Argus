@@ -29,7 +29,7 @@ class PullRequestVerdictTest {
 
   @Test fun mergedWithItsBranchOffersToDeleteIt() {
     val verdict = PullRequestVerdict.of(prDetail(state = "MERGED", merged = true, headRefExists = true))
-    assertEquals(PullRequestVerdict(Tone.Accent, Icon.Merge, "Merged into main", "The branch can be deleted.", Action.DeleteBranch), verdict)
+    assertEquals(PullRequestVerdict(Tone.Merged, Icon.Merge, "Merged into main", "The branch can be deleted.", Action.DeleteBranch), verdict)
     val gone = PullRequestVerdict.of(prDetail(state = "MERGED", merged = true, headRefExists = false))
     assertEquals("The branch was deleted.", gone.reason)
     assertNull(gone.action)

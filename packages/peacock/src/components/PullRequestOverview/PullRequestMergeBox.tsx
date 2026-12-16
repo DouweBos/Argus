@@ -117,6 +117,7 @@ export type PullRequestVerdictKind =
 export type PullRequestVerdictTone =
   | "accent"
   | "danger"
+  | "merged"
   | "muted"
   | "success"
   | "warning";

@@ -6,6 +6,11 @@ export type BadgeTone =
   | "error"
   | "neutral"
   | "neutralFilled"
+  /** A pull request's state in GitHub's own hues. */
+  | "prClosed"
+  | "prDraft"
+  | "prMerged"
+  | "prOpen"
   | "success"
   | "warning";
 

@@ -87,10 +87,10 @@ private fun stateLabel(state: SessionPullRequestState) = when (state) {
 }
 
 private fun stateTone(state: SessionPullRequestState) = when (state) {
-  SessionPullRequestState.merged -> Tone.Accent
-  SessionPullRequestState.closed -> Tone.Danger
-  SessionPullRequestState.draft -> Tone.Muted
-  else -> Tone.Success
+  SessionPullRequestState.merged -> Tone.PrMerged
+  SessionPullRequestState.closed -> Tone.PrClosed
+  SessionPullRequestState.draft -> Tone.PrDraft
+  else -> Tone.PrOpen
 }
 
 /** A Linear issue's card: identifier and assignee, then its status glyph, title and status name. */

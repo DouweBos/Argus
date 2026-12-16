@@ -116,6 +116,7 @@ extension PullRequestVerdict.Tone {
     case .muted: .muted
     case .success: .success
     case .accent: .accent
+    case .merged: .prMerged
     }
   }
 }

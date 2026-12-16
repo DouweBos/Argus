@@ -132,10 +132,10 @@ fun PullRequestDetailView(
 private fun PullRequestHeader(detail: RemotePullRequestDetail) {
   val theme = ArgusTheme.colors
   val (label, tone) = when {
-    detail.merged -> "Merged" to Tone.Accent
-    detail.state.equals("CLOSED", ignoreCase = true) -> "Closed" to Tone.Danger
-    detail.isDraft -> "Draft" to Tone.Muted
-    else -> "Open" to Tone.Success
+    detail.merged -> "Merged" to Tone.PrMerged
+    detail.state.equals("CLOSED", ignoreCase = true) -> "Closed" to Tone.PrClosed
+    detail.isDraft -> "Draft" to Tone.PrDraft
+    else -> "Open" to Tone.PrOpen
   }
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

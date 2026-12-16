@@ -10,7 +10,8 @@ data class PullRequestVerdict(
   val reason: String,
   val action: Action?,
 ) {
-  enum class Tone { Success, Warning, Danger, Muted, Accent }
+  /** `Merged` is GitHub's merged purple. */
+  enum class Tone { Success, Warning, Danger, Muted, Accent, Merged }
   enum class Icon { Check, Cross, Pending, Pencil, Merge }
   enum class Action { Merge, DeleteBranch, Reopen, ResolveInSession, ViewChecks, ReadyForReview }
 
@@ -22,7 +23,7 @@ data class PullRequestVerdict(
       if (detail.merged) {
         val exists = detail.headRefExists == true
         return PullRequestVerdict(
-          Tone.Accent, Icon.Merge, "Merged into ${detail.baseRef}",
+          Tone.Merged, Icon.Merge, "Merged into ${detail.baseRef}",
           if (exists) "The branch can be deleted." else "The branch was deleted.",
           if (exists) Action.DeleteBranch else null,
         )

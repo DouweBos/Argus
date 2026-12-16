@@ -55,10 +55,10 @@ object CrossProjectLabels {
     if (session.availability == RemoteSessionAvailability.unavailable) return "Drive missing" to Tone.Warning
     val pr = session.pullRequest ?: return null
     return when (pr.state) {
-      SessionPullRequestState.open -> "PR #${pr.number}" to Tone.Accent
-      SessionPullRequestState.draft -> "Draft #${pr.number}" to Tone.Muted
-      SessionPullRequestState.merged -> "Merged" to Tone.Success
-      else -> "Closed" to Tone.Muted
+      SessionPullRequestState.open -> "PR #${pr.number}" to Tone.PrOpen
+      SessionPullRequestState.draft -> "Draft #${pr.number}" to Tone.PrDraft
+      SessionPullRequestState.merged -> "Merged" to Tone.PrMerged
+      else -> "Closed" to Tone.PrClosed
     }
   }
 

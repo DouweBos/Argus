@@ -74,6 +74,13 @@ const STATE_LABELS: Record<PullRequestStateKind, string> = {
   open: "Open",
 };
 
+const STATE_TONES: Record<PullRequestStateKind, BadgeTone> = {
+  closed: "prClosed",
+  draft: "prDraft",
+  merged: "prMerged",
+  open: "prOpen",
+};
+
 /** A pull request a message links: number and title, where it stands, its checks and review. */
 export function ReferencePullRequestCard({
   number,
@@ -99,7 +106,7 @@ export function ReferencePullRequestCard({
           {title}
         </span>
         <span className={styles.prMeta}>
-          <Badge tone="neutral">{STATE_LABELS[state]}</Badge>
+          <Badge tone={STATE_TONES[state]}>{STATE_LABELS[state]}</Badge>
           {checks && <Badge tone={checks.tone}>{checks.label}</Badge>}
           {review && <Badge tone={review.tone}>{review.label}</Badge>}
         </span>

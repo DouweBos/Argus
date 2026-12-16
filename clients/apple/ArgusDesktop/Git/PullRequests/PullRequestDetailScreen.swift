@@ -290,9 +290,9 @@ private struct PullRequestHeader: View {
   }
 
   private var state: (label: String, tone: Tone, symbol: String) {
-    if detail.merged { return ("Merged", .accent, "arrow.triangle.merge") }
-    if detail.state == "CLOSED" { return ("Closed", .danger, "xmark.circle.fill") }
-    return detail.isDraft ? ("Draft", .muted, "pencil") : ("Open", .success, "arrow.triangle.pull")
+    if detail.merged { return ("Merged", .prMerged, "arrow.triangle.merge") }
+    if detail.state == "CLOSED" { return ("Closed", .prClosed, "xmark.circle.fill") }
+    return detail.isDraft ? ("Draft", .prDraft, "pencil") : ("Open", .prOpen, "arrow.triangle.pull")
   }
 }
 

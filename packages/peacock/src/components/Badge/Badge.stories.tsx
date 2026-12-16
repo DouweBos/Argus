@@ -20,6 +20,18 @@ export const ToolCallTags: Story = {
   ),
 };
 
+/** Pull request states, in GitHub's colours. */
+export const PullRequestStates: Story = {
+  render: () => (
+    <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+      <Badge tone="prOpen">Open</Badge>
+      <Badge tone="prDraft">Draft</Badge>
+      <Badge tone="prMerged">Merged</Badge>
+      <Badge tone="prClosed">Closed</Badge>
+    </div>
+  ),
+};
+
 export const StatusPills: Story = {
   render: () => (
     <div style={{ display: "flex", gap: 12, alignItems: "center" }}>

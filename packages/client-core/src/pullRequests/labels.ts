@@ -9,6 +9,9 @@ export type PrTone = "accent" | "error" | "neutral" | "success" | "warning";
 
 export type PrCheckTone = Exclude<PrTone, "accent">;
 
+/** A pull request's state in GitHub's own hues; the names match Peacock badge tones. */
+export type PrStateTone = "prClosed" | "prDraft" | "prMerged" | "prOpen";
+
 export function reasonLabel(reason: string): string {
   switch (reason) {
     case "author":
@@ -76,18 +79,18 @@ export interface PrStateInput {
 
 export function prStateLabel(pr: PrStateInput): {
   label: string;
-  tone: PrTone;
+  tone: PrStateTone;
 } {
   if (pr.merged) {
-    return { label: "Merged", tone: "accent" };
+    return { label: "Merged", tone: "prMerged" };
   }
   if (pr.state === "CLOSED") {
-    return { label: "Closed", tone: "error" };
+    return { label: "Closed", tone: "prClosed" };
   }
 
   return pr.isDraft
-    ? { label: "Draft", tone: "neutral" }
-    : { label: "Open", tone: "success" };
+    ? { label: "Draft", tone: "prDraft" }
+    : { label: "Open", tone: "prOpen" };
 }
 
 /** A check's state from GitHub's conclusion and status words, either case. */

@@ -59,6 +59,7 @@ internal fun PullRequestMergeBox(model: PullRequestDetailModel, detail: RemotePu
     PullRequestVerdict.Tone.Danger -> Tone.Danger
     PullRequestVerdict.Tone.Muted -> Tone.Muted
     PullRequestVerdict.Tone.Accent -> Tone.Accent
+    PullRequestVerdict.Tone.Merged -> Tone.PrMerged
   }
   Card {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -74,10 +74,10 @@ public struct CrossProjectRepoList: View {
     if session.isUnavailable { return ("Drive missing", .warning) }
     guard let pr = session.pullRequest else { return nil }
     switch pr.state {
-    case .open: return ("PR #\(pr.number)", .accent)
-    case .draft: return ("Draft #\(pr.number)", .muted)
-    case .merged: return ("Merged", .success)
-    case .closed: return ("Closed", .muted)
+    case .open: return ("PR #\(pr.number)", .prOpen)
+    case .draft: return ("Draft #\(pr.number)", .prDraft)
+    case .merged: return ("Merged", .prMerged)
+    case .closed: return ("Closed", .prClosed)
     }
   }
 

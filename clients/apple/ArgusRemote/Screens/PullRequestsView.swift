@@ -72,7 +72,7 @@ struct PullRequestRow: View {
           BodyText(pullRequest.title, lineLimit: 2)
           Spacer(minLength: 4)
           if pullRequest.isDraft {
-            Badge(label: "Draft", tone: .muted)
+            Badge(label: "Draft", tone: .prDraft)
           }
           if let decision = pullRequest.reviewDecision, let review = PullRequestLabels.review(decision) {
             Badge(label: review.label, tone: review.tone)

@@ -219,7 +219,13 @@ enum class Tone {
   Danger,
   Muted,
   Success,
-  Warning;
+  Warning,
+
+  /** A pull request's state in GitHub's own hues, so Merged reads purple as it does on GitHub. */
+  PrOpen,
+  PrDraft,
+  PrMerged,
+  PrClosed;
 
   fun color(theme: ArgusColors): Color =
     when (this) {
@@ -228,6 +234,10 @@ enum class Tone {
       Muted -> theme.textMuted
       Success -> theme.success
       Warning -> theme.warning
+      PrOpen -> theme.prOpen
+      PrDraft -> theme.prDraft
+      PrMerged -> theme.prMerged
+      PrClosed -> theme.prClosed
     }
 
   fun soft(theme: ArgusColors): Color =
@@ -237,7 +247,19 @@ enum class Tone {
       Muted -> theme.bgTertiary
       Success -> theme.successSoft
       Warning -> theme.warningSoft
+      PrOpen, PrDraft, PrMerged, PrClosed -> color(theme).copy(alpha = 0.15f)
     }
+
+  companion object {
+    /** The badge tone for a pull request's state. */
+    fun pullRequest(merged: Boolean, closed: Boolean, draft: Boolean): Tone =
+      when {
+        merged -> PrMerged
+        closed -> PrClosed
+        draft -> PrDraft
+        else -> PrOpen
+      }
+  }
 }
 
 /** `0xRRGGBB` as an opaque (or `alpha`) sRGB colour. */

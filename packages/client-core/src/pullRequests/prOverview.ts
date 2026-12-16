@@ -24,7 +24,14 @@ export type VerdictKind =
   | "ready"
   | "review_required";
 
-export type VerdictTone = "accent" | "danger" | "muted" | "success" | "warning";
+/** `merged` is GitHub's merged purple. */
+export type VerdictTone =
+  | "accent"
+  | "danger"
+  | "merged"
+  | "muted"
+  | "success"
+  | "warning";
 
 export type VerdictAction =
   | "delete_branch"
@@ -249,7 +256,7 @@ export function pullRequestVerdict(pr: VerdictInput): PullRequestVerdict {
   if (pr.merged) {
     return {
       kind: "merged",
-      tone: "accent",
+      tone: "merged",
       headline: `Merged into ${pr.base_ref}`,
       reason: pr.head_ref_exists
         ? "The branch can be deleted."

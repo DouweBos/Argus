@@ -169,6 +169,13 @@ extension ColorTheme {
 /// Semantic tones, shared by badges, banners, status dots and report blocks.
 public enum Tone: Sendable {
   case accent, danger, muted, success, warning
+  /// A pull request's state in GitHub's own hues, so Merged reads purple as it does on GitHub.
+  case prOpen, prDraft, prMerged, prClosed
+
+  /// The badge tone for a pull request's state.
+  public static func pullRequest(merged: Bool, closed: Bool, draft: Bool) -> Tone {
+    merged ? .prMerged : closed ? .prClosed : draft ? .prDraft : .prOpen
+  }
 
   public func color(_ theme: Theme) -> Color {
     switch self {
@@ -177,6 +184,10 @@ public enum Tone: Sendable {
     case .muted: theme.textMuted
     case .success: theme.success
     case .warning: theme.warning
+    case .prOpen: theme.prOpen
+    case .prDraft: theme.prDraft
+    case .prMerged: theme.prMerged
+    case .prClosed: theme.prClosed
     }
   }
 
@@ -187,6 +198,7 @@ public enum Tone: Sendable {
     case .muted: theme.bgTertiary
     case .success: theme.successSoft
     case .warning: theme.warningSoft
+    case .prOpen, .prDraft, .prMerged, .prClosed: color(theme).opacity(0.15)
     }
   }
 }

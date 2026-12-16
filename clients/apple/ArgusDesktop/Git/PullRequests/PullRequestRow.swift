@@ -23,7 +23,7 @@ struct PullRequestRow: View {
       VStack(alignment: .leading, spacing: 4) {
         HStack(spacing: 6) {
           Text(pullRequest.title).font(.scaled(size: 13, weight: .medium)).lineLimit(2)
-          if pullRequest.isDraft { GitToneBadge(label: "Draft", tone: .muted, symbol: "pencil") }
+          if pullRequest.isDraft { GitToneBadge(label: "Draft", tone: .prDraft, symbol: "pencil") }
           if let decision = pullRequest.reviewDecision, let review = PullRequestLabels.review(decision) {
             GitToneBadge(label: review.label, tone: review.tone)
           }

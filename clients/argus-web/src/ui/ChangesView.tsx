@@ -96,15 +96,15 @@ function repoState(session: RemoteSession | undefined) {
     return null;
   }
   if (pr.state === "merged") {
-    return { label: "Merged", tone: "success" as const };
+    return { label: "Merged", tone: "prMerged" as const };
   }
   if (pr.state === "closed") {
-    return { label: "Closed", tone: "neutral" as const };
+    return { label: "Closed", tone: "prClosed" as const };
   }
 
   return {
     label: `${pr.state === "draft" ? "Draft" : "PR"} #${pr.number}`,
-    tone: pr.state === "draft" ? ("neutral" as const) : ("accent" as const),
+    tone: pr.state === "draft" ? ("prDraft" as const) : ("prOpen" as const),
   };
 }
 

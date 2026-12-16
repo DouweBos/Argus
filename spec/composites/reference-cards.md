@@ -15,7 +15,7 @@ Status: observed
    - **Agent**: status dot, the agent's name, last activity time (or what it waits on), and the session it runs in.
    - **Session**: the session card: name, branch, status, changed files.
    - **Proposal**: the proposal card, with its actions (Start / Accept, Dismiss and the rest) when this device has control.
-   - **Pull request**: `#482` and title, state (open, draft, merged, closed), checks summary and review state.
+   - **Pull request**: `#482` and title, state (open, draft, merged, closed) as a badge in GitHub's colours (green, grey, purple, red), checks summary and review state.
    - **Issue**: identifier, title, status and assignee.
    - **Run**: the run row: status, automation name, when it ran, duration and the report's headline.
    - **Actions run** (confirmed by @DouweBos): the [Actions run card](../components/actions-run-card.md), live until the run finishes; a pull request card grows the same job rows while its checks are pending or failing.
