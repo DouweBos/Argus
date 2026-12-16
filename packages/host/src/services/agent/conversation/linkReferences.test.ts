@@ -132,6 +132,18 @@ describe("linkReferences", () => {
       "[the agent](argus://agents/7f3a9c12) stays",
     ],
     [
+      "started [run 49857326695](https://github.com/acme/web/actions/runs/49857326695).",
+      "started [run 49857326695](argus://actions/acme/web/runs/49857326695).",
+    ],
+    [
+      "[the PR](https://github.com/acme/web/pull/482/files) and [ARG-311](https://linear.app/acme/issue/ARG-311/x)",
+      "[the PR](argus://pull-requests/acme/web/482) and [ARG-311](argus://issues/ARG-311)",
+    ],
+    [
+      "[docs](https://example.com/a) and ![shot](https://github.com/acme/web/pull/1) stay",
+      "[docs](https://example.com/a) and ![shot](https://github.com/acme/web/pull/1) stay",
+    ],
+    [
       "<https://github.com/acme/web/pull/1> stays",
       "<https://github.com/acme/web/pull/1> stays",
     ],

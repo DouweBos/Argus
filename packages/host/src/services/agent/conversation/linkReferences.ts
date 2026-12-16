@@ -1,7 +1,7 @@
 /**
  * Turns the ids, URLs and SHAs an agent wrote bare into `[label](argus://…)`
  * links, so every client draws them as pills (and cards) without each one
- * guessing. Pure: what is known comes in through a `LinkContext`.
+ * guessing; a markdown link to one of those URLs keeps its label. Pure: what is known comes in through a `LinkContext`.
  */
 
 import { argusLink } from "../../../lib/argusLink";
@@ -60,6 +60,8 @@ const GITHUB_PR =
   /^https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)(?:[/?#][^\s]*)?$/i;
 const GITHUB_RUN =
   /^https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/actions\/runs\/(\d+)(?:\/(?:job\/\d+|attempts\/\d+))?\/?(?:[?#][^\s]*)?$/i;
+/** A markdown link the agent wrote to a web page, label and URL. */
+const WEB_LINK = /^\[([^\]\n]*)\]\((https?:\/\/[^)\s]+)\)$/i;
 const LINEAR_ISSUE =
   /^https?:\/\/linear\.app\/[^/]+\/issue\/([A-Za-z][A-Za-z0-9]{0,9}-\d+)(?:[/?#][^\s]*)?$/i;
 
@@ -89,15 +91,28 @@ export function agentLinkCount(text: string): number {
 
 export function linkReferences(text: string, ctx: LinkContext): LinkResult {
   const linked: LinkedKind[] = [];
-  const out = eachMention(text, (groups, match) => {
-    const target = resolve(groups, match, ctx);
-    if (!target) {
-      return null;
-    }
-    linked.push(target.target.kind);
+  const out = eachMention(
+    text,
+    (groups, match) => {
+      const target = resolve(groups, match, ctx);
+      if (!target) {
+        return null;
+      }
+      linked.push(target.target.kind);
 
-    return `[${escapeLabel(target.target.label)}](${target.target.link})${target.rest}`;
-  });
+      return `[${escapeLabel(target.target.label)}](${target.target.link})${target.rest}`;
+    },
+    (label, url) => {
+      // The agent's own label stays; only where it points changes.
+      const target = webTarget(url);
+      if (!target) {
+        return null;
+      }
+      linked.push(target.kind);
+
+      return `[${label}](${target.link})`;
+    },
+  );
 
   return { text: out, linked };
 }
@@ -120,15 +135,18 @@ type Groups = Partial<
 function eachMention(
   text: string,
   replace: (groups: Groups, match: string) => string | null,
+  relink: (label: string, url: string) => string | null = () => null,
 ): string {
   let out = "";
   let last = 0;
   for (const p of text.matchAll(PROTECTED)) {
     // The leading newline belongs to the plain text around a fence.
     const start = p.index + (p[1]?.length ?? 0);
+    const kept = text.slice(start, p.index + p[0].length);
+    const web = WEB_LINK.exec(kept);
     out +=
       replaceIn(text.slice(last, start), replace) +
-      text.slice(start, p.index + p[0].length);
+      ((web && relink(web[1]!, web[2]!)) ?? kept);
     last = p.index + p[0].length;
   }
 
@@ -154,40 +172,9 @@ function resolve(
   if (g.url) {
     // Sentence punctuation after a URL isn't part of it.
     const url = g.url.replace(/[.,;:!?'"]+$/, "");
-    const rest = g.url.slice(url.length);
-    const pr = GITHUB_PR.exec(url);
-    if (pr) {
-      return {
-        target: pullRequest(
-          `${pr[1]}/${pr[2]}`,
-          Number(pr[3]),
-          `${pr[1]}/${pr[2]}#${pr[3]}`,
-        ),
-        rest,
-      };
-    }
-    const run = GITHUB_RUN.exec(url);
-    if (run) {
-      return {
-        target: {
-          kind: "ciRun",
-          label: "Actions run",
-          link: argusLink.ciRun(`${run[1]}/${run[2]}`, Number(run[3])),
-        },
-        rest,
-      };
-    }
-    const issue = LINEAR_ISSUE.exec(url);
-    if (issue) {
-      const id = issue[1]!.toUpperCase();
+    const target = webTarget(url);
 
-      return {
-        target: { kind: "issue", label: id, link: argusLink.issue(id) },
-        rest,
-      };
-    }
-
-    return null;
+    return target ? { target, rest: g.url.slice(url.length) } : null;
   }
   const one = (target: LinkTarget | null) =>
     target ? { target, rest: "" } : null;
@@ -223,6 +210,34 @@ function resolve(
   }
   if (g.num && ctx.repos.length === 1) {
     return one(pullRequest(ctx.repos[0]!, Number(g.num), match));
+  }
+
+  return null;
+}
+
+/** A pull request, Actions run or Linear issue by its web URL. */
+function webTarget(url: string): LinkTarget | null {
+  const pr = GITHUB_PR.exec(url);
+  if (pr) {
+    return pullRequest(
+      `${pr[1]}/${pr[2]}`,
+      Number(pr[3]),
+      `${pr[1]}/${pr[2]}#${pr[3]}`,
+    );
+  }
+  const run = GITHUB_RUN.exec(url);
+  if (run) {
+    return {
+      kind: "ciRun",
+      label: "Actions run",
+      link: argusLink.ciRun(`${run[1]}/${run[2]}`, Number(run[3])),
+    };
+  }
+  const issue = LINEAR_ISSUE.exec(url);
+  if (issue) {
+    const id = issue[1]!.toUpperCase();
+
+    return { kind: "issue", label: id, link: argusLink.issue(id) };
   }
 
   return null;
