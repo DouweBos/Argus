@@ -103,6 +103,7 @@ Most of the app predates these specs. Close that gap continuously:
 - [Automation detail](composites/automation-detail.md) — one automation's Overview (what it does, whether it's working, its runs) and its five settings pages
 - [Following in signal triggers](composites/signal-following.md) — threads, channels, PRs and Linear issues or projects a signal trigger follows, kept up to date by its teammate
 - [Shared drafts](composites/shared-drafts.md) — an agent's unsent message kept on the host, so it follows you between devices
+- [Argus Assistant](composites/assistant.md) — the one chat that changes settings, manages automations and teammates, answers from the docs and opens screens, every change with Undo
 
 ### Components
 
