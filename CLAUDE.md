@@ -167,6 +167,8 @@ Android mirrors steps 4–7 (1–3 are shared):
 7. Errors ride the existing sinks — `log.error` / `setErrorSink` on the host, `AppStore.report` / a store's `fail(_:_:)` on iOS. Don't open a second error path.
 8. Consent gates everything: `presence` sends only the launch heartbeat, the catalog is `full`-only, and no key configured means nothing is sent at all.
 
+**The Assistant manages teammates and automations.** Anything the app lets you set on a teammate or an automation (settings, duties, soul, follows, memories, pending changes), the Assistant can set too, through a tool in `packages/host/src/services/mcp/assistantWorkTools.ts` with Undo. A new teammate or automation setting ships with its Assistant tool in the same commit.
+
 **Configurability of new features:** when adding a feature, ask whether the user might reasonably want to customize it. If yes, expose it as a setting:
 
 - **App-level** (per developer, machine-local) → add it to the host's `app-settings.json` (`AppSettings` in `packages/remote-protocol/src/models/settings.ts`, stored by `packages/host/src/services/appSettings/store.ts`), or to `AppPreferences` (`UserDefaults`) for a Mac-only view preference; surface it in the Mac app's Settings window (`clients/apple/ArgusDesktop/Settings/`) and document it in [`docs/app-settings.md`](docs/app-settings.md). Per-project personal prefs (e.g. branch prefix) go in `~/.argus/user-project-settings.json` instead — see `packages/host/src/services/userProjectSettings/store.ts`.
