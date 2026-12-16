@@ -6,7 +6,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import dev.houwert.argus.app.LocalAppStore
+import dev.houwert.argus.app.screens.assistant.AssistantChat
+import dev.houwert.argus.kit.protocol.generated.AssistantSurface
+import dev.houwert.argus.kit.protocol.generated.Methods
+import dev.houwert.argus.kit.protocol.generated.MethodsTypes
+import dev.houwert.argus.kit.protocol.generated.OpenedAssistant
 import dev.houwert.argus.app.screens.git.PullRequestDetailView
 import dev.houwert.argus.app.screens.git.rememberPullRequestDetailModel
 import dev.houwert.argus.app.stores.AppStore
@@ -34,7 +41,27 @@ fun galleryScreens(): List<GalleryScreenStory> = listOf(
   // No body: the muted line with Edit beside it, no card.
   pullRequestStory("git/pull-request/no-description", "No description", PullRequestScenario.NoDescription),
   pullRequestStory("git/pull-request/editing", "Editing", PullRequestScenario.DraftConflicts, editing = true),
+  assistantStory("assistant/empty", "Assistant, empty", AssistantScenario.Empty),
 )
+
+private enum class AssistantScenario { Empty }
+
+/** The assistant's chat as the sheet and Windows/Linux show it, on the Mac's ids. */
+private fun assistantStory(id: String, title: String, scenario: AssistantScenario) =
+  GalleryScreenStory(id, title) {
+    val app = rememberGalleryApp(id) {
+      when (scenario) {
+        AssistantScenario.Empty -> mapOf(
+          Methods.AssistantOpen.name to OpenedAssistant("assistant-gallery", "assistant"),
+          Methods.AssistantChanges.name to MethodsTypes.AssistantChangesResult(emptyList()),
+          Methods.AgentsTranscript.name to MethodsTypes.AgentsTranscriptResult(emptyList()),
+        )
+      }
+    }
+    CompositionLocalProvider(LocalAppStore provides app) {
+      AssistantChat(AssistantSurface.panel, Modifier.fillMaxSize()) {}
+    }
+  }
 
 private fun pullRequestStory(id: String, title: String, scenario: PullRequestScenario, editing: Boolean = false) =
   GalleryScreenStory(id, title) {

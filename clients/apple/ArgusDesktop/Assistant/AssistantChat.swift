@@ -60,40 +60,6 @@ private struct AssistantConversation: View {
   }
 }
 
-/// What the assistant is for, until the first message.
-struct AssistantGreeting: View {
-  @Environment(\.theme) private var theme
-
-  var body: some View {
-    VStack(spacing: 10) {
-      Image(systemName: Icon.assistant)
-        .font(.scaled(size: 28, weight: .regular))
-        .foregroundStyle(theme.accent)
-      Text("Argus Assistant")
-        .font(.scaled(size: 17, weight: .semibold))
-        .foregroundStyle(theme.text)
-      Text("Change a setting, ask how something works, or find a screen.")
-        .font(.scaled(size: 13))
-        .foregroundStyle(theme.textMuted)
-        .multilineTextAlignment(.center)
-      VStack(alignment: .leading, spacing: 4) {
-        ForEach(AssistantGreeting.examples, id: \.self) { example in
-          Text(example).font(.scaled(size: 12)).foregroundStyle(theme.textMuted)
-        }
-      }
-      .padding(.top, 6)
-    }
-    .padding(24)
-    .frame(maxWidth: 360)
-  }
-
-  static let examples = [
-    "“Switch to the light theme”",
-    "“Make the editor font 14”",
-    "“Where do I turn off finished banners?”",
-  ]
-}
-
 /// The New Chat control both the panel and `/assistant` put in their toolbar.
 struct AssistantNewChatButton: View {
   @Environment(HostStore.self) private var store

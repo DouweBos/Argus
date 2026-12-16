@@ -32,14 +32,14 @@ Status: observed
 
 ### The chat
 
-| State               | What shows                                                                                                                                                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Opening             | A spinner where the transcript goes (Android: "Opening the assistant").                                                                                                                                                                                            |
-| Empty               | A greeting over the empty transcript. Mac: the icon, "Argus Assistant", "Change a setting, ask how something works, or find a screen." and three example asks. iPhone: the icon and the line only. Android: "Ask Argus" and the line. Web: the title and the line. |
-| Working             | The transcript's usual working state, as any agent's.                                                                                                                                                                                                              |
-| Has messages        | The transcript, its change cards and links.                                                                                                                                                                                                                        |
-| Failed to open      | Web: an error banner with Try again. Mac, iPhone and Android: the spinner stays, and the app's error banner shows the reason.                                                                                                                                      |
-| Monitor-only device | Web and Android: "Needs control" (web: "This browser can only watch. Pair it with control to talk to the assistant."). iPhone: the spinner stays. Mac: not applicable, it always has control.                                                                      |
+| State               | What shows                                                                                                                                                                                    |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Opening             | A spinner where the transcript goes (Android: "Opening the assistant").                                                                                                                       |
+| Empty               | A greeting over the empty transcript, the same everywhere: the icon, "Argus Assistant", "Change a setting, ask how something works, or find a screen." and three example asks.                |
+| Working             | The transcript's usual working state, as any agent's.                                                                                                                                         |
+| Has messages        | The transcript, its change cards and links.                                                                                                                                                   |
+| Failed to open      | Web: an error banner with Try again. Mac, iPhone and Android: the spinner stays, and the app's error banner shows the reason.                                                                 |
+| Monitor-only device | Web and Android: "Needs control" (web: "This browser can only watch. Pair it with control to talk to the assistant."). iPhone: the spinner stays. Mac: not applicable, it always has control. |
 
 ### A change card
 
@@ -102,7 +102,7 @@ Status: confirmed by @douwe in conversation 2026-12-16
 
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the chat fails to open, when the Assistant shows, then a banner says why with **Try again**, never an endless spinner. no coverage: to be built
 - [iPhone] [iPad] [Android] [Web] Given a device that may only look, when Home or the Assistant shows, then there is no ask bar and the Assistant says "Needs control". no coverage: to be built
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an empty chat, when it shows, then it has the Mac's greeting: the title and the example asks. no coverage: to be built
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an empty chat, when it shows, then it has the Mac's greeting: the title and the example asks. story `assistant/empty`, test `AssistantChat.test.tsx#greets an empty chat with the Mac's title and example asks`
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given "take me to a screen", when the Assistant navigates, then only the device the request came from moves. test `session.test.ts#sends navigation to the device that last asked, with its kind`, test `gateway.test.ts#moves only the device that asked the assistant`, test `assistantTools.test.ts#tells only the device that asked where to go`
 - [Windows/Linux] [Web] Given the app has focus, when the user presses Alt+A, then the Assistant opens, as `spec/shortcuts.md` gives the key. no coverage: to be built
 - [Windows/Linux] Given Argus for Windows/Linux, when Home shows, then it has the ask bar and `/assistant` opens the Assistant like the Mac's. no coverage: to be built

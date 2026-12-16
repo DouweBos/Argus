@@ -20,7 +20,7 @@
             VStack(spacing: 0) {
               AgentTranscriptView(agentKey: opened.agentId)
                 .overlay {
-                  if host.visibleMessages(for: opened.agentId).isEmpty { greeting.allowsHitTesting(false) }
+                  if host.visibleMessages(for: opened.agentId).isEmpty { AssistantGreeting().allowsHitTesting(false) }
                 }
               ChatInputView(agentId: opened.agentId, sessionId: opened.sessionId, onAffordance: onAffordance)
             }
@@ -54,19 +54,6 @@
         guard host.connection == .ready, host.assistant == nil else { return }
         await host.openAssistant(surface: .panel)
       }
-    }
-
-    private var greeting: some View {
-      VStack(spacing: 8) {
-        Image(systemName: Icon.assistant)
-          .font(.scaled(size: 28))
-          .foregroundStyle(theme.accent)
-        Text("Change a setting, ask how something works, or find a screen.")
-          .font(.scaled(size: 15))
-          .foregroundStyle(theme.textMuted)
-          .multilineTextAlignment(.center)
-      }
-      .padding(32)
     }
   }
 #endif

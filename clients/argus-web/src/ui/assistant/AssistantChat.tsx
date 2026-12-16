@@ -19,13 +19,30 @@ import { ChatInput } from "../ChatInput";
 import { AgentTranscript } from "../transcript/AgentTranscript";
 import styles from "./AssistantChat.module.css";
 
-const GREETING = (
-  <EmptyState
-    icon={<Icons.SparklesIcon size={22} />}
-    title="Argus Assistant"
-    body="Change a setting, ask how something works, or find a screen."
-  />
-);
+/** The Mac's examples, so every platform's empty chat says the same. */
+export const ASSISTANT_EXAMPLES = [
+  "“Switch to the light theme”",
+  "“Make the editor font 14”",
+  "“Where do I turn off finished banners?”",
+];
+
+/** What the assistant is for, until the first message. */
+export function AssistantGreeting() {
+  return (
+    <EmptyState
+      icon={<Icons.SparklesIcon size={22} />}
+      title="Argus Assistant"
+      body="Change a setting, ask how something works, or find a screen."
+      action={
+        <ul className={styles.examples}>
+          {ASSISTANT_EXAMPLES.map((example) => (
+            <li key={example}>{example}</li>
+          ))}
+        </ul>
+      }
+    />
+  );
+}
 
 /** Starts a fresh chat; the toolbar's on `/assistant`, the header's in the panel. */
 export function NewAssistantChatButton() {
@@ -84,7 +101,7 @@ export function AssistantChat({
             key={opened.agent_id}
             agentId={opened.agent_id}
             agentName="Assistant"
-            empty={GREETING}
+            empty={<AssistantGreeting />}
           />
         </div>
         <div className={`aw-chat-dock ${styles.dock}`}>
