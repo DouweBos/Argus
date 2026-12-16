@@ -73,14 +73,19 @@ import dev.houwert.argus.ui.icons.Icon
  * route of their own stacked over it (an editor, a run). Back pops them, then the window's history.
  */
 @Composable
-fun ScreenStack(root: Route, router: DesktopRouter, modifier: Modifier = Modifier) {
+fun ScreenStack(root: Route, router: DesktopRouter, modifier: Modifier = Modifier) =
+  ScreenStack(router, modifier) { SharedScreen(root) }
+
+/** A stack over a screen of the desktop's own, such as `/assistant`, so what it opens stacks over it. */
+@Composable
+fun ScreenStack(router: DesktopRouter, modifier: Modifier = Modifier, root: @Composable () -> Unit) {
   val controller = rememberNavController()
   DisposableEffect(controller) {
     router.attach(controller)
     onDispose { router.detach(controller) }
   }
   NavHost(controller, startDestination = Router.ROOT, modifier = modifier) {
-    composable(Router.ROOT) { SharedScreen(root) }
+    composable(Router.ROOT) { root() }
     composable("${Router.PUSHED}/{${Router.ARG}}", arguments = listOf(navArgument(Router.ARG) { type = NavType.StringType })) { entry ->
       entry.arguments?.read { getStringOrNull(Router.ARG) }?.let(Route::decode)?.let { SharedScreen(it) }
     }

@@ -289,6 +289,10 @@ class HostStore(
   val assistant: StateFlow<OpenedAssistant?> = _assistant.asStateFlow()
   /** Why the chat last failed to open, for its banner's Try again; null while it opens or once it has. */
   internal val _assistantOpenError = MutableStateFlow<String?>(null)
+  /** The kind of client this app tells the host it is, so the assistant's navigation comes back here. */
+  var assistantClient: AssistantClient = AssistantClient.android
+  /** An open already on its way, shared by Home's ask bar, the shortcut and the chat itself. */
+  internal var assistantOpening: kotlinx.coroutines.Deferred<OpenedAssistant?>? = null
   val assistantOpenError: StateFlow<String?> = _assistantOpenError.asStateFlow()
   /** Assistant setting changes by id, for their cards' Undo. */
   internal val _assistantChanges = MutableStateFlow(emptyMap<String, AssistantChange>())
@@ -579,7 +583,7 @@ class HostStore(
       Events.UsageLimitsChanged.name -> envelope.decode(Events.UsageLimitsChanged)?.let { mergeUsageLimits(it) }
       Events.Notification.name -> envelope.decode(Events.Notification)?.let { hooks.notify(it) }
       Events.AssistantNavigate.name -> envelope.decode(Events.AssistantNavigate)?.let { request ->
-        if (request.client == null || request.client == AssistantClient.android) _assistantNavigation.tryEmit(request.route)
+        if (request.client == null || request.client == assistantClient) _assistantNavigation.tryEmit(request.route)
       }
     }
     eventObservers.values.toList().forEach { it(envelope) }

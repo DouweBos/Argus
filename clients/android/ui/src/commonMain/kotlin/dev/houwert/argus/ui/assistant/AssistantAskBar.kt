@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.ui.components.KeyHint
 import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
 import dev.houwert.argus.ui.icons.Icon
@@ -33,10 +34,17 @@ import dev.houwert.argus.ui.theme.argusFont
 
 /**
  * Home's line to the assistant: type, send, and its sheet opens with the answer.
- * [onOpen] opens the ongoing chat without a new question; null hides its button.
+ * [onOpen] opens the ongoing chat without a new question; null hides its button. [shortcut], the desktop's key for the
+ * assistant, shows while the field is empty.
  */
 @Composable
-fun AssistantAskBar(modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null, onAsk: (String) -> Unit) {
+fun AssistantAskBar(
+  modifier: Modifier = Modifier,
+  placeholder: String = "Ask Argus to change a setting",
+  shortcut: String? = null,
+  onOpen: (() -> Unit)? = null,
+  onAsk: (String) -> Unit,
+) {
   val theme = ArgusTheme.colors
   val shape = RoundedCornerShape(ArgusMetrics.radius)
   var text by rememberSaveable { mutableStateOf("") }
@@ -59,7 +67,7 @@ fun AssistantAskBar(modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null,
       keyboardActions = KeyboardActions(onSend = { ask() }),
       decorationBox = { field ->
         Box {
-          if (text.isEmpty()) Text("Ask Argus to change a setting", color = theme.textMuted, style = argusFont(15))
+          if (text.isEmpty()) Text(placeholder, color = theme.textMuted, style = argusFont(15))
           field()
         }
       },
@@ -71,6 +79,8 @@ fun AssistantAskBar(modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null,
         Modifier.size(24.dp).argusClickable(interaction, shape = RoundedCornerShape(50), label = "Ask") { ask() },
         tint = theme.accent,
       )
+    } else if (shortcut != null) {
+      KeyHint(shortcut)
     } else if (onOpen != null) {
       val interaction = rememberInteraction()
       Icon(

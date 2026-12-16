@@ -735,7 +735,7 @@ export interface EventMap {
   /** The assistant's chat was opened, from Home, its panel or the shortcut. */
   assistant_opened: {
     surface: "home" | "panel" | "shortcut";
-    platform: "android" | "ios" | "mac" | "web";
+    platform: "android" | "ios" | "linux" | "mac" | "web" | "windows";
   };
   /** The assistant changed a setting, an automation or a teammate. */
   assistant_setting_changed: {

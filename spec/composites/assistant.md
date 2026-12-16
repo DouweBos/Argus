@@ -13,9 +13,10 @@ Status: observed
 
 Three ways in, one chat behind them.
 
-1. **Home's ask bar**: a rounded field at the top of Home with the assistant's icon in accent. Placeholder "Ask Argus to change a setting or find something" on the Mac, "Ask Argus to change a setting" elsewhere. Trailing: the shortcut hint (⌃⌘A) on the Mac while empty; an open-chat button on the phones while empty; an Ask button once there is text.
+1. **Home's ask bar**: a rounded field at the top of Home with the assistant's icon in accent. Placeholder "Ask Argus to change a setting or find something" on the Mac and Windows/Linux, "Ask Argus to change a setting" elsewhere. Trailing: the shortcut hint while empty (⌃⌘A on the Mac, Alt+A on Windows/Linux); an open-chat button on the phones while empty; an Ask button once there is text.
 2. **The chat's container**:
    - Mac: a floating panel titled "Argus Assistant" that stays above every window, with New Chat and Open in Window in its toolbar; or the full window at `/assistant`, with New Chat in its toolbar.
+   - Windows/Linux: the full window at `/assistant`, a header row with the icon, "Argus Assistant" and New Chat.
    - iPhone and iPad: a sheet titled "Argus Assistant" over the current screen, Done leading and New Chat trailing.
    - Android: a full-height bottom sheet with a title bar holding New chat and Done.
    - Web: the full window at `/assistant` (New chat in the toolbar) and the side panel's Assistant tab (a header row with the icon, "Argus Assistant" and New chat).
@@ -84,6 +85,7 @@ Status: observed
 
 - [Mac] Given Home, when the user types in the ask bar and presses Return, then the floating panel opens and the question is sent. story `assistant/prompt-bar`
 - [iPhone] [iPad] [Android] Given Home, when the user sends from the ask bar, then the sheet opens and the question is sent; with the field empty, its chat button opens the sheet. story `assistant/prompt-bar`
+- [Windows/Linux] Given Home, when the user types in the ask bar and presses Enter, then `/assistant` opens and the question is sent. no coverage: the desktop has no gallery that types
 - [Web] Given Home, when the user sends from the ask bar, then `/assistant` opens full window with the question sent. no coverage: the web has no gallery and no test of the ask bar
 - [Mac] Given Argus is in front, when the user presses ⌃⌘A or picks Help → Argus Assistant, then the floating panel opens on the ongoing chat. no coverage: the gallery doesn't press keys
 - [Mac] Given the floating panel, when the user clicks Open in Window, then the chat moves to `/assistant` in the main window and the panel closes. no coverage: the gallery doesn't click
@@ -93,7 +95,7 @@ Status: observed
 - [Mac] [iPhone] [iPad] [Android] [Web] Given a follow's card offering Catch up, when the user clicks it, then a catch-up run starts and the button becomes View run, which opens that run. test `assistantUpkeepTools.test.ts#offers Catch up after a follow and starts it on the user's yes, linking the run`
 - [Mac] Given a pill or reference card in the panel, when the user clicks it, then the main window shows that screen and the panel stays; a `/settings/…` link opens that Settings tab. no coverage: the gallery doesn't click
 - [iPhone] [iPad] [Android] Given a pill or reference card in the sheet, when the user taps it, then the sheet closes and that screen opens; a `/settings/…` link opens that Settings page. no coverage: the gallery doesn't tap
-- [Web] Given a pill in the chat, when the user clicks it, then the main view shows that screen. no coverage: the web has no gallery
+- [Windows/Linux] [Web] Given a pill in the chat, when the user clicks it, then the main view shows that screen. no coverage: neither the web nor Windows/Linux has a gallery that clicks
 
 ### Decided
 
@@ -103,8 +105,9 @@ Status: confirmed by @douwe in conversation 2026-12-16
 - [iPhone] [iPad] [Android] [Web] Given a device that may only look, when Home or the Assistant shows, then there is no ask bar and the Assistant says "Needs control". story `assistant/needs-control`, story `home/watch-only`
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an empty chat, when it shows, then it has the Mac's greeting: the title and the example asks. story `assistant/empty`, test `AssistantChat.test.tsx#greets an empty chat with the Mac's title and example asks`
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given "take me to a screen", when the Assistant navigates, then only the device the request came from moves. test `session.test.ts#sends navigation to the device that last asked, with its kind`, test `gateway.test.ts#moves only the device that asked the assistant`, test `assistantTools.test.ts#tells only the device that asked where to go`
-- [Windows/Linux] [Web] Given the app has focus, when the user presses Alt+A, then the Assistant opens, as `spec/shortcuts.md` gives the key. no coverage: to be built
-- [Windows/Linux] Given Argus for Windows/Linux, when Home shows, then it has the ask bar and `/assistant` opens the Assistant like the Mac's. no coverage: to be built
+- [Windows/Linux] Given the app has focus, when the user presses Alt+A, then the Assistant opens, as `spec/shortcuts.md` gives the key. no coverage: `pnpm lint` checks the key against `spec/shortcuts.md`; nothing presses it
+- [Web] Given the app has focus, when the user presses Alt+A, then the Assistant opens, as `spec/shortcuts.md` gives the key. no coverage: to be built
+- [Windows/Linux] Given Argus for Windows/Linux, when Home shows, then it has the ask bar and `/assistant` opens the Assistant like the Mac's. story `assistant/empty` (its chat, shared with Android), test `AssistantOpenTest.kt#opensAskedAtOnceShareOneRequest`, test `AssistantOpenTest.kt#navigationComesBackOnlyToThisKindOfClient`
 
 ## Platform notes
 
@@ -112,6 +115,7 @@ Status: observed
 
 - **Mac:** a floating panel rather than a sheet, so it can talk you through any window while you follow along; `/assistant` also gives it the full window.
 - **Mac:** only the Mac can change Mac app preferences; the assistant tells other clients it needs the Mac app.
+- **Windows/Linux:** no floating panel yet; the Assistant takes the main window at `/assistant`, as on the web, and Back returns to where you were. Mac app preferences stay Mac-only: the assistant says they need the Mac app.
 - **iPhone, iPad, Android:** a sheet over the current screen; the phones have no room for a panel beside it.
 - **Web:** the side panel's Assistant tab stands in for the Mac's floating panel, since a browser tab can't float a window.
 - **iPad:** keeps the sheet for now (confirmed by @douwe), to be revisited with the iPad sidebar work.
@@ -125,7 +129,7 @@ Status: observed
 | Mac           | Leads   | Built. A failed open leaves the spinner, with the app's error banner.                                                                                                                     |
 | iPhone        | Leads   | Built. A monitor-only device still sees the ask bar and gets a spinning sheet (the computer refuses the chat).                                                                            |
 | iPad          | Matches | The iPhone's sheet, also in regular width.                                                                                                                                                |
-| Windows/Linux | Missing | No ask bar on Home, and `/assistant` shows "Not on this platform yet".                                                                                                                    |
+| Windows/Linux | Matches | Home's ask bar, Alt+A and Help → Argus Assistant open `/assistant` full window; no floating panel (see Platform notes).                                                                   |
 | Android       | Drift   | The greeting has a title ("Ask Argus") the iPhone lacks. Hides the ask bar and says "Needs control" on a monitor-only device, where the iPhone doesn't.                                   |
 | Web           | Drift   | Greeting without the Mac's three example asks; a failed open shows a banner with Try again where the Mac spins; no ⌃⌘A (or any) shortcut. Ask bar placeholder is the phones' shorter one. |
 
@@ -137,8 +141,8 @@ Status: observed
 
 - Mac: `clients/apple/ArgusDesktop/Assistant/AssistantWindow.swift`, `clients/apple/ArgusDesktop/Assistant/AssistantChat.swift`, `clients/apple/ArgusDesktop/Assistant/AssistantPromptBar.swift`, `clients/apple/ArgusDesktop/Assistant/DesktopModel+Assistant.swift`, `clients/apple/ArgusDesktop/Settings/AppPreferences+Assistant.swift`
 - iPhone/iPad: `clients/apple/ArgusUI/Sources/ArgusUI/Views/Assistant/PhoneAssistantSheet.swift`, `clients/apple/ArgusUI/Sources/ArgusUI/Views/Assistant/AssistantAskBar.swift`, `clients/apple/ArgusRemote/Screens/ProjectsView.swift`, `clients/apple/ArgusRemote/App/NotificationRouter.swift`
-- Mac and iPhone (shared): `clients/apple/ArgusUI/Sources/ArgusUI/Views/Assistant/AssistantChangeCard.swift`, `clients/apple/ArgusCore/Sources/ArgusCore/Assistant/AssistantChangeSummary.swift`, `clients/apple/ArgusCore/Sources/ArgusCore/Stores/HostStore+Assistant.swift`
-- Windows/Linux: `clients/android/desktop/src/main/kotlin/dev/houwert/argus/desktop/shell/DesktopRouter.kt` (navigates to `/assistant`, which has no screen)
-- Android: `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/assistant/AssistantSheet.kt`, `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/home/HomeScreen.kt`, `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/transcript/AssistantChangeCard.kt`, `clients/android/core/src/main/kotlin/dev/houwert/argus/core/assistant/AssistantChangeSummary.kt`
+- Mac and iPhone (shared): `clients/apple/ArgusUI/Sources/ArgusUI/Views/Assistant/AssistantChatStates.swift`, `clients/apple/ArgusUI/Sources/ArgusUI/Views/Assistant/AssistantChangeCard.swift`, `clients/apple/ArgusCore/Sources/ArgusCore/Assistant/AssistantChangeSummary.swift`, `clients/apple/ArgusCore/Sources/ArgusCore/Stores/HostStore+Assistant.swift`
+- Windows/Linux: `clients/android/desktop/src/main/kotlin/dev/houwert/argus/desktop/assistant/DesktopAssistant.kt`, `clients/android/desktop/src/main/kotlin/dev/houwert/argus/desktop/shell/DesktopHome.kt`, `clients/android/desktop/src/main/kotlin/dev/houwert/argus/desktop/DesktopModel.kt`, `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/assistant/AssistantChat.kt` (shared with Android)
+- Android: `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/assistant/AssistantSheet.kt`, `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/assistant/AssistantChatStates.kt`, `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/home/HomeScreen.kt`, `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/transcript/AssistantChangeCard.kt`, `clients/android/core/src/main/kotlin/dev/houwert/argus/core/assistant/AssistantChangeSummary.kt`
 - Web: `clients/argus-web/src/ui/assistant/AssistantChat.tsx`, `clients/argus-web/src/ui/assistant/AssistantChange.tsx`, `clients/argus-web/src/ui/ProjectViews.tsx`, `clients/argus-web/src/ui/shell/WebSidePanel.tsx`, `packages/peacock/src/components/AssistantChangeCard/AssistantChangeCard.tsx`
 - Host: `packages/host/src/services/assistant/session.ts`, `packages/host/src/services/assistant/prompt.ts`, `packages/host/src/services/assistant/undo.ts`, `packages/host/src/services/assistant/confirm.ts`, `packages/host/src/services/mcp/assistantTools.ts`, `packages/host/src/services/mcp/assistantWorkTools.ts`

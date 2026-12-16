@@ -8,8 +8,18 @@ import dev.houwert.argus.desktopkit.platform.DesktopShell
  * The app's keyboard shortcuts, one place for the menu bar, the palette's hints and Settings. Ctrl on Windows and Linux.
  * [id] is the Mac catalog's, so `pnpm lint` can check each key against spec/shortcuts.md.
  */
-enum class DesktopShortcut(val id: String, val title: String, val key: Key, val label: String, val shift: Boolean = false, val alt: Boolean = false) {
+enum class DesktopShortcut(
+  val id: String,
+  val title: String,
+  val key: Key,
+  val label: String,
+  val shift: Boolean = false,
+  val alt: Boolean = false,
+  /** Off for a bare Alt chord, which a Mac dev build takes as ⌃⌘, as the Mac app binds it. */
+  val ctrl: Boolean = true,
+) {
   Palette("app.command-palette", "Command Palette", Key.K, "K"),
+  Assistant("app.assistant", "Argus Assistant", Key.A, "A", alt = true, ctrl = false),
   NewSession("app.new-session", "New Session", Key.N, "N"),
   AddProject("app.add-project", "Add Project", Key.O, "O"),
   Settings("app.settings", "Settings", Key.Comma, ","),
@@ -24,17 +34,20 @@ enum class DesktopShortcut(val id: String, val title: String, val key: Key, val 
 
   /** Cmd on a Mac (dev builds), Ctrl elsewhere. */
   val keyShortcut: KeyShortcut
-    get() = if (DesktopShell.os == DesktopShell.Os.Mac) KeyShortcut(key, meta = true, shift = shift, alt = alt)
-    else KeyShortcut(key, ctrl = true, shift = shift, alt = alt)
+    get() = when {
+      DesktopShell.os == DesktopShell.Os.Mac && !ctrl -> KeyShortcut(key, ctrl = true, meta = true, shift = shift)
+      DesktopShell.os == DesktopShell.Os.Mac -> KeyShortcut(key, meta = true, shift = shift, alt = alt)
+      else -> KeyShortcut(key, ctrl = ctrl, shift = shift, alt = alt)
+    }
 
   /** "Ctrl+K", or "⌘K" on a Mac. */
   val hint: String
     get() {
       val mac = DesktopShell.os == DesktopShell.Os.Mac
       val parts = buildList {
-        add(if (mac) "⌘" else "Ctrl")
+        if (mac && !ctrl) add("⌃⌘") else if (ctrl) add(if (mac) "⌘" else "Ctrl")
         if (shift) add(if (mac) "⇧" else "Shift")
-        if (alt) add(if (mac) "⌥" else "Alt")
+        if (alt && !(mac && !ctrl)) add(if (mac) "⌥" else "Alt")
         add(label)
       }
       return if (mac) parts.joinToString("") else parts.joinToString("+")

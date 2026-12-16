@@ -985,9 +985,11 @@ value class AssistantClient(val rawValue: String) {
   companion object {
     val android = AssistantClient("android")
     val ios = AssistantClient("ios")
+    val linux = AssistantClient("linux")
     val mac = AssistantClient("mac")
     val web = AssistantClient("web")
-    val entries: List<AssistantClient> = listOf(android, ios, mac, web)
+    val windows = AssistantClient("windows")
+    val entries: List<AssistantClient> = listOf(android, ios, linux, mac, web, windows)
   }
 }
 

@@ -144,14 +144,14 @@ function normalize(combo: string): string {
 function desktopKeys(): Map<string, string> {
   const source = readFileSync(DESKTOP, "utf8");
   const entry =
-    /^\s*\w+\("([^"]+)", "[^"]+", Key\.\w+, "((?:[^"\\]|\\.)*)"((?:, \w+ = true)*)\)/gm;
+    /^\s*\w+\("([^"]+)", "[^"]+", Key\.\w+, "((?:[^"\\]|\\.)*)"((?:, \w+ = (?:true|false))*)\)/gm;
 
   return new Map(
     [...source.matchAll(entry)].map(([, id, label, flags]) => [
       id,
       normalize(
         [
-          "Ctrl",
+          !flags.includes("ctrl = false") && "Ctrl",
           flags.includes("shift") && "Shift",
           flags.includes("alt") && "Alt",
           label.replace(/\\(.)/g, "$1"),

@@ -76,7 +76,14 @@ export const AssistantChange = z.object({
 export type AssistantChange = z.infer<typeof AssistantChange>;
 
 /** The client the assistant was opened from; navigation goes back to it. */
-export const AssistantClient = z.enum(["android", "ios", "mac", "web"]);
+export const AssistantClient = z.enum([
+  "android",
+  "ios",
+  "linux",
+  "mac",
+  "web",
+  "windows",
+]);
 export type AssistantClient = z.infer<typeof AssistantClient>;
 
 /** How the assistant was summoned. */

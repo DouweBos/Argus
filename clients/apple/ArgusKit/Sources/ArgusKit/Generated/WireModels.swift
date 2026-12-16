@@ -2607,8 +2607,10 @@ extension ArgusProtocol {
 
     public static let android = AssistantClient(rawValue: "android")
     public static let ios = AssistantClient(rawValue: "ios")
+    public static let linux = AssistantClient(rawValue: "linux")
     public static let mac = AssistantClient(rawValue: "mac")
     public static let web = AssistantClient(rawValue: "web")
+    public static let windows = AssistantClient(rawValue: "windows")
   }
 
   public struct AssistantNavigate: Codable, Sendable {

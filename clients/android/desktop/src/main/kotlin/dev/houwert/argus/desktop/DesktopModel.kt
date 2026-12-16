@@ -12,6 +12,11 @@ import dev.houwert.argus.core.stores.HuddleStore
 import dev.houwert.argus.core.stores.liveBackend
 import dev.houwert.argus.core.stores.loadAgents
 import dev.houwert.argus.core.stores.loadSessions
+import dev.houwert.argus.core.stores.openAssistant
+import dev.houwert.argus.core.stores.sendMessage
+import dev.houwert.argus.desktopkit.platform.DesktopShell
+import dev.houwert.argus.kit.protocol.generated.AssistantClient
+import dev.houwert.argus.kit.protocol.generated.AssistantSurface
 import dev.houwert.argus.kit.protocol.generated.Commands
 import dev.houwert.argus.kit.protocol.generated.CommandsTypes
 import dev.houwert.argus.core.stores.refreshProjects
@@ -53,6 +58,10 @@ class DesktopModel(
   val app: AppStore = DesktopAppStore.create(scope, dataDir),
 ) : ShellContext {
   override val host: HostStore get() = app.host
+
+  init {
+    host.assistantClient = if (DesktopShell.os == DesktopShell.Os.Windows) AssistantClient.windows else AssistantClient.linux
+  }
   val slots = DesktopSlots.standard()
   val panels = PanelModel(app.preferences)
   val usagePin = UsagePin(app.preferences)
@@ -97,6 +106,16 @@ class DesktopModel(
         history.push(ArgusRoute.Session(to.id))
       }
       else -> history.push(to)
+    }
+  }
+
+  /** `/assistant` in the window and, with [text], asks it that; one open shared with the chat's own. */
+  fun askAssistant(text: String?, surface: AssistantSurface) {
+    navigate(ArgusRoute.Assistant)
+    scope.launch {
+      val opened = host.assistant.value ?: host.openAssistant(surface) ?: return@launch
+      val question = text?.trim().orEmpty()
+      if (question.isNotEmpty()) host.sendMessage(opened.agentId, question)
     }
   }
 
@@ -174,6 +193,8 @@ class DesktopModel(
   }
 
   fun start() {
+    // The assistant was asked from here to show a screen; `/settings/…` opens that Settings page.
+    scope.launch { host.assistantNavigation.collect { path -> ArgusRoute.parse(path)?.let(::navigate) } }
     scope.launch { supervisor.state.collectLatest { follow() } }
     // A project added while connected (here or from another device) needs its sessions too.
     scope.launch {

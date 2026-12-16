@@ -1,20 +1,31 @@
 package dev.houwert.argus.core.stores
 
-import dev.houwert.argus.kit.protocol.generated.AssistantClient
 import dev.houwert.argus.kit.protocol.generated.AssistantSurface
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.OpenedAssistant
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.update
 
 // The Argus assistant: one ongoing chat, opened on whichever device asks.
 
-/** The chat's agent, started or woken; null when the host can't. */
+/** The chat's agent, started or woken; null when the host can't. Opens already on their way are shared. */
 suspend fun HostStore.openAssistant(surface: AssistantSurface): OpenedAssistant? {
+  assistantOpening?.let { return it.await() }
+  val opening = scope.async { requestAssistantOpen(surface) }
+  assistantOpening = opening
+  return try {
+    opening.await()
+  } finally {
+    if (assistantOpening === opening) assistantOpening = null
+  }
+}
+
+private suspend fun HostStore.requestAssistantOpen(surface: AssistantSurface): OpenedAssistant? {
   val backend = backend ?: return null
   _assistantOpenError.value = null
   return try {
-    val opened = backend.request(Methods.AssistantOpen, MethodsTypes.AssistantOpenParams(AssistantClient.android, surface))
+    val opened = backend.request(Methods.AssistantOpen, MethodsTypes.AssistantOpenParams(assistantClient, surface))
     _assistant.value = opened
     loadAssistantChanges()
     opened
@@ -32,7 +43,7 @@ suspend fun HostStore.openAssistant(surface: AssistantSurface): OpenedAssistant?
 suspend fun HostStore.resetAssistant() {
   val backend = backend ?: return
   try {
-    _assistant.value = backend.request(Methods.AssistantReset, MethodsTypes.AssistantResetParams(AssistantClient.android))
+    _assistant.value = backend.request(Methods.AssistantReset, MethodsTypes.AssistantResetParams(assistantClient))
     _assistantChanges.value = emptyMap()
   } catch (e: Exception) {
     report(e, "assistant")

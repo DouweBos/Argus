@@ -12,6 +12,7 @@ import dev.houwert.argus.app.screens.session.SessionScreen
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.core.sessions.SessionActivity
 import dev.houwert.argus.desktop.DesktopModel
+import dev.houwert.argus.desktop.assistant.DesktopAssistant
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
 import dev.houwert.argus.desktop.huddles.HuddleButton
@@ -44,6 +45,9 @@ private fun CenterContent(model: DesktopModel, route: ArgusRoute, states: Map<St
     }
     registered != null -> key(registered.id) { registered.content(CenterScope(model, route)) }
     route == ArgusRoute.Home -> DesktopHome(model)
+    route == ArgusRoute.Assistant -> key(route) {
+      ScreenStack(model.router) { DesktopAssistant(model.host) { model.router.push(Route.Run(it, "Run")) } }
+    }
     route == ArgusRoute.Onboarding -> OnboardingScreen(model)
     else -> {
       val screen = DesktopRoutes.screen(route)

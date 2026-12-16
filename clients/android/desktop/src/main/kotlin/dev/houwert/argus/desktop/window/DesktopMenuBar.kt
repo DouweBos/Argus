@@ -7,6 +7,7 @@ import androidx.compose.ui.window.MenuBar
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.desktop.DesktopModel
 import dev.houwert.argus.desktop.shell.DesktopShortcut
+import dev.houwert.argus.kit.protocol.generated.AssistantSurface
 import kotlinx.coroutines.launch
 
 /** The window's menus, each item with its [DesktopShortcut]. */
@@ -35,6 +36,9 @@ fun FrameWindowScope.DesktopMenuBar(model: DesktopModel, quit: () -> Unit) {
       ShortcutItem(DesktopShortcut.Inbox) { model.navigate(ArgusRoute.Inbox()) }
       ShortcutItem(DesktopShortcut.Agents) { model.navigate(ArgusRoute.Agents) }
       ShortcutItem(DesktopShortcut.Teammates) { model.navigate(ArgusRoute.Teammates) }
+    }
+    Menu("Help") {
+      ShortcutItem(DesktopShortcut.Assistant) { model.askAssistant(null, AssistantSurface.shortcut) }
     }
   }
 }

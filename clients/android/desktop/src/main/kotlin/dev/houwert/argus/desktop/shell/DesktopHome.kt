@@ -20,7 +20,9 @@ import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.desktop.DesktopModel
 import dev.houwert.argus.kit.net.Transport
+import dev.houwert.argus.kit.protocol.generated.AssistantSurface
 import dev.houwert.argus.kit.util.Labels
+import dev.houwert.argus.ui.assistant.AssistantAskBar
 import dev.houwert.argus.ui.components.ActionTile
 import dev.houwert.argus.ui.components.ActionTiles
 import dev.houwert.argus.ui.components.ListRow
@@ -52,6 +54,11 @@ fun DesktopHome(model: DesktopModel) {
     else -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
       Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Text("Home", color = theme.text, style = ArgusTheme.typography.title2)
+        AssistantAskBar(
+          Modifier.fillMaxWidth(),
+          placeholder = "Ask Argus to change a setting or find something",
+          shortcut = DesktopShortcut.Assistant.hint,
+        ) { question -> model.askAssistant(question, AssistantSurface.home) }
         ActionTiles(
           listOf(
             ActionTile("New Session", Icon.compose) { model.showNewSession(null) },
