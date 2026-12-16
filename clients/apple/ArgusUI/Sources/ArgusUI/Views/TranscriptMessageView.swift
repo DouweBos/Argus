@@ -55,7 +55,7 @@ public struct TranscriptMessageView: View {
         images
         if hasBubbleContent { bubble }
         if !isUser {
-          ReferenceCards(references).environment(\.transcriptSessionId, host.statusByAgent[agentKey]?.sessionId)
+          ReferenceCards(references, topGap: 6).environment(\.transcriptSessionId, host.statusByAgent[agentKey]?.sessionId)
         }
         badges
         chips

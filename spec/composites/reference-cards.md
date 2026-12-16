@@ -11,7 +11,7 @@ What an agent's message mentions, drawn as live cards under it: the agents, sess
 Status: observed
 
 1. The message's markdown, with each `argus://` link drawn inline as a pill (icon for its kind, then its text).
-2. Under the message, in the order the links first appear in it, one card per distinct entity of a card kind:
+2. Under the message, set a little further from its last line than the text's own line spacing, in the order the links first appear in it, one card per distinct entity of a card kind:
    - **Agent**: status dot, the agent's name, last activity time (or what it waits on), and the session it runs in.
    - **Session**: the session card: name, branch, status, changed files.
    - **Proposal**: the proposal card, with its actions (Start / Accept, Dismiss and the rest) when this device has control.

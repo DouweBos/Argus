@@ -88,7 +88,7 @@ struct TranscriptMessageRow: View, Equatable {
         TranscriptToolCall(agentKey: agentKey, messageId: message.id, call: call)
       }
       if !isUser, let references = model.text(for: message)?.references, !references.isEmpty {
-        ReferenceCards(references.filter { !isOwn($0) })
+        ReferenceCards(references.filter { !isOwn($0) }, topGap: 6)
           .environment(\.transcriptSessionId, host.statusByAgent[agentKey]?.sessionId)
       }
       badges

@@ -31,10 +31,13 @@ extension EnvironmentValues {
 public struct ReferenceCards: View {
   @Environment(\.referenceCards) private var resolver
   let references: [EntityReference]
+  let topGap: CGFloat
   @State private var expanded = false
 
-  public init(_ references: [EntityReference]) {
+  /// `topGap` sets the cards apart from the text above them, only when there are cards.
+  public init(_ references: [EntityReference], topGap: CGFloat = 0) {
     self.references = references
+    self.topGap = topGap
   }
 
   private var shown: [EntityReference] {
@@ -54,6 +57,7 @@ public struct ReferenceCards: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.top, topGap)
     }
   }
 }

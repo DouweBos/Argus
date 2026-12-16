@@ -7,7 +7,7 @@
 
 /* Under a message bubble: in line with its text, at reading width. */
 .message {
-  padding: 0 20px 12px;
+  padding: 6px 20px 12px;
   max-width: 680px;
 }
 

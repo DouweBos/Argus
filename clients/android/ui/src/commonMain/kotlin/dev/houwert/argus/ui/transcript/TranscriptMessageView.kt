@@ -218,7 +218,7 @@ private fun MessageReferenceCards(textBlocks: List<String>) {
       (ref is EntityReference.Agent && ref.agentId == env.agentKey) || (ref is EntityReference.Session && ref.sessionId == ownSession)
     }
   }
-  ReferenceCards(references)
+  ReferenceCards(references, Modifier.padding(top = 6.dp))
 }
 
 /** Stands in for the timestamp until the computer has the message. */
