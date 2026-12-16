@@ -89,9 +89,11 @@ export const OpenedAssistant = z.object({
 });
 export type OpenedAssistant = z.infer<typeof OpenedAssistant>;
 
-/** `assistant:navigate`: the assistant asked `client` to show `route`. */
+/** `assistant:navigate`: the assistant asked the device that spoke to it to show `route`. */
 export const AssistantNavigate = z.object({
   route: z.string(),
   client: AssistantClient.nullable(),
+  /** The asking device; the gateway delivers to it alone. Null: every `client`. */
+  device_id: z.string().nullish(),
 });
 export type AssistantNavigate = z.infer<typeof AssistantNavigate>;

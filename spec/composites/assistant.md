@@ -75,7 +75,6 @@ Status: observed
 - [Mac] [iPhone] [iPad] [Android] [Web] Given changes someone else asked a teammate to make to itself, when the user says which, then the assistant accepts or declines them as the owner. test `assistantUpkeepTools.test.ts#lists a teammate's pending changes, accepts one as the owner and declines another`
 - [Mac] [iPhone] [iPad] [Android] [Web] Given every teammate and automation command that changes something, when the assistant is built, then it has a tool for it. test `assistantCoverage.test.ts#has a tool for every teammate and automation command that changes something`
 - [Mac] [iPhone] [iPad] [Android] [Web] Given the assistant made or started something, when it replies, then it links it as a pill and never moves the user to another screen on its own. story `assistant/chat`
-- [Mac] [iPhone] [iPad] [Android] [Web] Given the user asks to be taken to a screen, when the assistant navigates, then the screen opens on the kind of client the chat was last opened from (Mac, iPhone, Android or web). test `assistantTools.test.ts#tells the client that opened it where to go`
 - [Mac] [iPhone] [iPad] [Android] [Web] Given the computer restarted since a change, when its card shows, then it has no Undo. no coverage: no client test renders a card against a host that forgot the change
 - [iPhone] [iPad] [Web] Given a device that can only watch, when a change card shows, then Catch up is hidden. no coverage: the gallery renders with control
 - [Android] [Web] Given a device that can only watch, when Home shows, then the ask bar is hidden, and the chat says it needs control. no coverage: no story or test renders the assistant without control
@@ -104,7 +103,7 @@ Status: confirmed by @douwe in conversation 2026-12-16
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the chat fails to open, when the Assistant shows, then a banner says why with **Try again**, never an endless spinner. no coverage: to be built
 - [iPhone] [iPad] [Android] [Web] Given a device that may only look, when Home or the Assistant shows, then there is no ask bar and the Assistant says "Needs control". no coverage: to be built
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an empty chat, when it shows, then it has the Mac's greeting: the title and the example asks. no coverage: to be built
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given "take me to a screen", when the Assistant navigates, then only the device the request came from moves. no coverage: to be built
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given "take me to a screen", when the Assistant navigates, then only the device the request came from moves. test `session.test.ts#sends navigation to the device that last asked, with its kind`, test `gateway.test.ts#moves only the device that asked the assistant`, test `assistantTools.test.ts#tells only the device that asked where to go`
 - [Windows/Linux] [Web] Given the app has focus, when the user presses Alt+A, then the Assistant opens, as `spec/shortcuts.md` gives the key. no coverage: to be built
 - [Windows/Linux] Given Argus for Windows/Linux, when Home shows, then it has the ask bar and `/assistant` opens the Assistant like the Mac's. no coverage: to be built
 

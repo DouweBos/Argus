@@ -944,7 +944,10 @@ export class DeviceConnection
     }
 
     if (channel === "assistant:navigate") {
-      if (!this.scope) {
+      // Only the device that asked moves; two phones of one kind must not both jump.
+      const target = (args[0] as { device_id?: string | null } | undefined)
+        ?.device_id;
+      if (!this.scope && (!target || target === this.device.device_id)) {
         this.pushEvent("assistant.navigate", null, args[0]);
       }
 

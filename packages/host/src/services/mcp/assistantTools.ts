@@ -10,7 +10,11 @@ import { z } from "zod";
 import { emitHostEvent } from "@argus/host/bus";
 import { appState } from "../../state";
 import { searchDocs } from "../assistant/docs";
-import { assistantClient, isAssistantSession } from "../assistant/session";
+import {
+  assistantClient,
+  assistantDeviceId,
+  isAssistantSession,
+} from "../assistant/session";
 import { readSettings, updateSettings } from "../assistant/settings";
 import { changeResult } from "../assistant/undo";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
@@ -117,9 +121,11 @@ export function registerAssistantTools(
       emitHostEvent("assistant:navigate", {
         route: path.replace(/^\/+/, "/"),
         client: assistantClient(),
+        device_id: assistantDeviceId(),
       });
       telemetryCapture("assistant_navigated", {
         route_pattern: routePattern(path),
+        targeted: assistantDeviceId() !== null,
       });
 
       return text(`Showing ${path}.`);

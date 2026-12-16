@@ -774,7 +774,7 @@ export interface EventMap {
     scope: "app" | "mac" | "none" | "project" | "user_project";
   };
   /** The assistant took the user to a screen. */
-  assistant_navigated: { route_pattern: string };
+  assistant_navigated: { route_pattern: string; targeted: boolean };
   /** The Upcoming screen read the next runs; `waiting`: one is held up. */
   upcoming_viewed: {
     count_bucket: "0" | "1-5" | "6-20" | "21+";

@@ -18,6 +18,9 @@ const startAgent = vi.fn(async (sessionId: string, ...rest: unknown[]) => {
 vi.mock("../agent/agentService", () => ({ startAgent }));
 
 const {
+  assistantClient,
+  assistantDeviceId,
+  noteAssistantMessage,
   openAssistant,
   resetAssistantCache,
   restoreAssistantSession,
@@ -88,5 +91,24 @@ describe("openAssistant", () => {
       chatDir("current"),
     );
     expect(appState.sessions.get(ASSISTANT_SESSION_ID)?.kind).toBe("assistant");
+  });
+
+  it("sends navigation to the device that last asked, with its kind", async () => {
+    const opened = await openAssistant("ios", "home", "phone-1");
+    await openAssistant("mac", "panel", "local-ui");
+    await openAssistant("ios", "panel", "phone-2");
+
+    noteAssistantMessage(opened.agent_id, "local-ui");
+    expect([assistantDeviceId(), assistantClient()]).toEqual([
+      "local-ui",
+      "mac",
+    ]);
+    noteAssistantMessage(opened.agent_id, "phone-1");
+    expect([assistantDeviceId(), assistantClient()]).toEqual([
+      "phone-1",
+      "ios",
+    ]);
+    noteAssistantMessage("agent-other", "phone-2");
+    expect(assistantDeviceId()).toBe("phone-1");
   });
 });

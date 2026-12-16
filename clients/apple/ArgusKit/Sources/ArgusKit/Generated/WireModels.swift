@@ -2614,21 +2614,25 @@ extension ArgusProtocol {
   public struct AssistantNavigate: Codable, Sendable {
     public var route: String
     public var client: AssistantClient?
+    public var deviceId: String?
 
     enum CodingKeys: String, CodingKey {
       case route = "route"
       case client = "client"
+      case deviceId = "device_id"
     }
 
-    public init(route: String, client: AssistantClient? = nil) {
+    public init(route: String, client: AssistantClient? = nil, deviceId: String? = nil) {
       self.route = route
       self.client = client
+      self.deviceId = deviceId
     }
 
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(route, forKey: .route)
       try c.encode(client, forKey: .client)
+      try c.encodeIfPresent(deviceId, forKey: .deviceId)
     }
   }
 

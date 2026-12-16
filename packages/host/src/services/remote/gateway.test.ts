@@ -376,6 +376,22 @@ describe("raw broadcast forwarding", () => {
     ]);
   });
 
+  it("moves only the device that asked the assistant", () => {
+    const { conn, fromGateway } = connect(["control"]);
+    const navigate = (deviceId: string | null) =>
+      conn.handleBroadcast("assistant:navigate", [
+        { route: "/automations", client: "ios", device_id: deviceId },
+      ]);
+    navigate("dev-2");
+    expect(fromGateway).toHaveLength(0);
+    navigate("dev-1");
+    navigate(null);
+    expect(fromGateway.map((e) => (e as { event?: string }).event)).toEqual([
+      "assistant.navigate",
+      "assistant.navigate",
+    ]);
+  });
+
   it("sends nothing raw to control devices", () => {
     const { conn, fromGateway } = connect(["control"]);
     conn.handleBroadcast("projects:changed", [{}]);

@@ -29,8 +29,10 @@ export const ASSISTANT_SESSION_ID = "assistant";
 
 interface AssistantState {
   chat_id: string;
-  /** Who opened it last; `navigate` goes there. */
+  /** The kind of client that asked last; older clients filter on it. */
   client: AssistantClient | null;
+  /** The paired device that asked last; `navigate` moves only that one. */
+  device_id: string | null;
 }
 
 function assistantDir(): string {
@@ -63,6 +65,7 @@ function state(): AssistantState {
     cache = {
       chat_id: stored?.chat_id || crypto.randomUUID(),
       client: stored?.client ?? null,
+      device_id: stored?.device_id ?? null,
     };
   }
 
@@ -86,6 +89,32 @@ export function assistantAgentId(chatId = state().chat_id): string {
 /** The client the user last spoke to the assistant from. */
 export function assistantClient(): AssistantClient | null {
   return state().client;
+}
+
+/** The device the user last spoke to the assistant from, if known. */
+export function assistantDeviceId(): string | null {
+  return state().device_id;
+}
+
+/** What kind of client each device opened the chat as, to name an asker's kind. */
+const clientOfDevice = new Map<string, AssistantClient>();
+
+function noteAsker(deviceId: string, client: AssistantClient | null): void {
+  const current = state();
+  if (current.device_id !== deviceId || current.client !== client) {
+    saveState({ ...current, device_id: deviceId, client });
+  }
+}
+
+/** A message reached the assistant from `deviceId`: navigation goes back there. */
+export function noteAssistantMessage(
+  agentId: string,
+  deviceId: string | null,
+): void {
+  if (!deviceId || agentId !== assistantAgentId()) {
+    return;
+  }
+  noteAsker(deviceId, clientOfDevice.get(deviceId) ?? state().client);
 }
 
 /** Whether `sessionId` is the assistant's — the gate for its own MCP tools. */
@@ -142,11 +171,15 @@ export function restoreAssistantSession(repoRoot: string): Session | null {
 export async function openAssistant(
   client: AssistantClient,
   surface: AssistantSurface,
+  deviceId: string | null = null,
 ): Promise<OpenedAssistant> {
-  const current = state();
-  if (current.client !== client) {
-    saveState({ ...current, client });
+  if (deviceId) {
+    clientOfDevice.set(deviceId, client);
+    noteAsker(deviceId, client);
+  } else if (state().client !== client) {
+    saveState({ ...state(), client });
   }
+  const current = state();
   const session = ensureSession(current.chat_id);
   const agentId = assistantAgentId(current.chat_id);
   // Boot may still be taking back the agent a previous host left running.
@@ -164,12 +197,13 @@ export async function openAssistant(
 /** Leave the chat behind and start a fresh one. */
 export async function resetAssistant(
   client: AssistantClient,
+  deviceId: string | null = null,
 ): Promise<OpenedAssistant> {
   await stopAssistant();
-  saveState({ chat_id: crypto.randomUUID(), client });
+  saveState({ chat_id: crypto.randomUUID(), client, device_id: deviceId });
   clearChanges();
 
-  return openAssistant(client, "panel");
+  return openAssistant(client, "panel", deviceId);
 }
 
 async function stopAssistant(): Promise<void> {

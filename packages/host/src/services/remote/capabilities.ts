@@ -148,7 +148,11 @@ import {
 import { listSessionTurns, sessionDiffRange } from "../agent/turns";
 import { setViewingSession } from "../agent/warmPolicy";
 import { loadAppSettings, saveAppSettings } from "../appSettings/store";
-import { openAssistant, resetAssistant } from "../assistant/session";
+import {
+  noteAssistantMessage,
+  openAssistant,
+  resetAssistant,
+} from "../assistant/session";
 import { listChanges, undoChange } from "../assistant/undo";
 import { revisePlaybook } from "../automation/authoring";
 import { appDefaultAutonomy } from "../automation/autonomy";
@@ -1614,6 +1618,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const author = messageAuthor(agent_id, ctx);
     const { noteHumanMessage } = await import("../automation/humanTakeover");
     noteHumanMessage(agent_id);
+    noteAssistantMessage(agent_id, ctx.device.device_id);
 
     // Loaded on use: the conversation stack reaches back to this gateway for push.
     const { submitAgentMessage } =
@@ -1823,6 +1828,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const { noteQueuedByClient, quotedMessage } =
       await import("../agent/conversation/actions");
     noteQueuedByClient(agent_id);
+    noteAssistantMessage(agent_id, ctx.device.device_id);
     const quoted = quote
       ? quotedMessage(agent_id, {
           text: message,
@@ -3310,15 +3316,17 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
 
     return await control(() => resumeThread(thread_id, "app"));
   },
-  "assistant.open": async (params) => {
+  "assistant.open": async (params, ctx) => {
     const { client, surface } = parse("assistant.open", params);
 
-    return await control(() => openAssistant(client, surface));
+    return await control(() =>
+      openAssistant(client, surface, ctx.device.device_id),
+    );
   },
-  "assistant.reset": async (params) => {
+  "assistant.reset": async (params, ctx) => {
     const { client } = parse("assistant.reset", params);
 
-    return await control(() => resetAssistant(client));
+    return await control(() => resetAssistant(client, ctx.device.device_id));
   },
   "assistant.undo": async (params) => {
     const { change_id } = parse("assistant.undo", params);

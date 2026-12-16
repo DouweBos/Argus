@@ -225,7 +225,7 @@ describe("assistant tools", () => {
     expect(result.text).toContain("Argus for Mac");
   });
 
-  it("tells the client that opened it where to go", async () => {
+  it("tells only the device that asked where to go", async () => {
     const events: unknown[] = [];
     const off = addHostEventSink((channel, args) => {
       if (channel === "assistant:navigate") {
@@ -235,7 +235,10 @@ describe("assistant tools", () => {
     await call("navigate", { route: "/settings/keyboard" });
     off();
     expect(events).toEqual([
-      expect.objectContaining({ route: "/settings/keyboard" }),
+      expect.objectContaining({
+        route: "/settings/keyboard",
+        device_id: expect.toBeOneOf([null, expect.any(String)]),
+      }),
     ]);
   });
 

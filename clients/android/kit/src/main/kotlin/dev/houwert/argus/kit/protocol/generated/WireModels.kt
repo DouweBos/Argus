@@ -995,6 +995,7 @@ value class AssistantClient(val rawValue: String) {
 data class AssistantNavigate(
   @SerialName("route") val route: String,
   @SerialName("client") @EncodeDefault val client: AssistantClient? = null,
+  @SerialName("device_id") val deviceId: String? = null,
 )
 
 @Serializable
