@@ -97,6 +97,17 @@ Status: observed
 - [iPhone] [iPad] [Android] Given a pill or reference card in the sheet, when the user taps it, then the sheet closes and that screen opens; a `/settings/…` link opens that Settings page. no coverage: the gallery doesn't tap
 - [Web] Given a pill in the chat, when the user clicks it, then the main view shows that screen. no coverage: the web has no gallery
 
+### Decided
+
+Status: confirmed by @douwe in conversation 2026-12-16
+
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the chat fails to open, when the Assistant shows, then a banner says why with **Try again**, never an endless spinner. no coverage: to be built
+- [iPhone] [iPad] [Android] [Web] Given a device that may only look, when Home or the Assistant shows, then there is no ask bar and the Assistant says "Needs control". no coverage: to be built
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an empty chat, when it shows, then it has the Mac's greeting: the title and the example asks. no coverage: to be built
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given "take me to a screen", when the Assistant navigates, then only the device the request came from moves. no coverage: to be built
+- [Windows/Linux] [Web] Given the app has focus, when the user presses Alt+A, then the Assistant opens, as `spec/shortcuts.md` gives the key. no coverage: to be built
+- [Windows/Linux] Given Argus for Windows/Linux, when Home shows, then it has the ask bar and `/assistant` opens the Assistant like the Mac's. no coverage: to be built
+
 ## Platform notes
 
 Status: observed
@@ -105,6 +116,7 @@ Status: observed
 - **Mac:** only the Mac can change Mac app preferences; the assistant tells other clients it needs the Mac app.
 - **iPhone, iPad, Android:** a sheet over the current screen; the phones have no room for a panel beside it.
 - **Web:** the side panel's Assistant tab stands in for the Mac's floating panel, since a browser tab can't float a window.
+- **iPad:** keeps the sheet for now (confirmed by @douwe), to be revisited with the iPad sidebar work.
 
 ## Conformance
 
@@ -121,12 +133,7 @@ Status: observed
 
 ## Open questions
 
-- What should a failed open show: the web's banner with Try again on every platform, or the Mac's spinner and error banner? Owner: @douwe
-- Should the iPhone hide the ask bar and say "Needs control" on a monitor-only device, as Android and the web do? Owner: @douwe
-- Which greeting is intended everywhere: the Mac's with title and examples, or the iPhone's single line? Owner: @douwe
-- `navigate` goes to the kind of client the chat was last opened from, so two iPhones on one computer both move. Should it go to the one device instead, as the docs say? Owner: @douwe
-- Should the iPad get the Mac's panel (or a side column) instead of the sheet where it shows a sidebar? Owner: @douwe
-- Should the web and Windows/Linux bind ⌃⌘A's Windows/Linux key (Alt+A, per the shortcuts spec)? Owner: @douwe
+- None.
 
 ## Implementations
 
