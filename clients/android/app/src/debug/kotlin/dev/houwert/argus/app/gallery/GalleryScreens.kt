@@ -43,9 +43,10 @@ fun galleryScreens(): List<GalleryScreenStory> = listOf(
   pullRequestStory("git/pull-request/editing", "Editing", PullRequestScenario.DraftConflicts, editing = true),
   assistantStory("assistant/empty", "Assistant, empty", AssistantScenario.Empty),
   assistantStory("assistant/failed", "Assistant, failed to open", AssistantScenario.Failed),
+  assistantStory("assistant/needs-control", "Assistant, watch only", AssistantScenario.WatchOnly),
 )
 
-private enum class AssistantScenario { Empty, Failed }
+private enum class AssistantScenario { Empty, Failed, WatchOnly }
 
 /** The assistant's chat as the sheet and Windows/Linux show it, on the Mac's ids. */
 private fun assistantStory(id: String, title: String, scenario: AssistantScenario) =
@@ -57,11 +58,13 @@ private fun assistantStory(id: String, title: String, scenario: AssistantScenari
           Methods.AssistantChanges.name to MethodsTypes.AssistantChangesResult(emptyList()),
           Methods.AgentsTranscript.name to MethodsTypes.AgentsTranscriptResult(emptyList()),
         )
+        AssistantScenario.WatchOnly -> emptyMap()
         AssistantScenario.Failed -> mapOf(
           Methods.AssistantOpen.name to IllegalStateException("Claude Code isn't signed in on this computer, so the assistant can't start."),
         )
       }
     }
+    if (scenario == AssistantScenario.WatchOnly) app.host.setCapabilities(listOf("monitor"))
     CompositionLocalProvider(LocalAppStore provides app) {
       AssistantChat(AssistantSurface.panel, Modifier.fillMaxSize()) {}
     }

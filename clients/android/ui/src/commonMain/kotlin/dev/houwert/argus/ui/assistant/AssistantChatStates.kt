@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.ui.components.Banner
 import dev.houwert.argus.ui.components.ButtonTone
+import dev.houwert.argus.ui.components.EmptyState
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.Tone
@@ -61,4 +62,10 @@ fun AssistantOpenFailed(message: String, modifier: Modifier = Modifier, onRetry:
       actionLabel = "Try again", actionTone = ButtonTone.Primary, onAction = onRetry,
     )
   }
+}
+
+/** A device that may only look can't talk to the assistant. */
+@Composable
+fun AssistantNeedsControl(modifier: Modifier = Modifier) {
+  EmptyState(Icon.lock, "Needs control", modifier, body = "This device can watch but not change settings on this computer.")
 }

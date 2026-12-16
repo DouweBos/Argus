@@ -12,6 +12,8 @@
         // The project cards alone, below the fold in `home/loaded`.
         GalleryStory("home/projects", fixtures: homeFixtures, setup: load) { ProjectsStory() },
         GalleryStory("home/empty", fixtures: homeEmptyFixtures, setup: load) { ProjectsView() },
+        // Paired to watch only: no ask bar, since the computer refuses the assistant's chat.
+        GalleryStory("home/watch-only", fixtures: homeFixtures, setup: loadWatchOnly) { ProjectsView() },
         // react-native-client's icon above Argus's initials; the Mac's `projects/icons`.
         GalleryStory("projects/icons", fixtures: iconFixtures, setup: load) { ProjectsStory() },
         // Two folders, Device tools folded, then the projects in none; the Mac's `projects/folders`.
@@ -259,6 +261,11 @@
       await stage.automations.refresh()
       await stage.proposals.refresh()
       await stage.teammates.refresh()
+    }
+
+    @MainActor static func loadWatchOnly(_ stage: GalleryStage) async {
+      await load(stage)
+      stage.host.capabilities = ["monitor"]
     }
 
     /// The Clients folder's colour and icon, then Argus's picked colour: the pickers both menus open.

@@ -18,10 +18,16 @@
         GalleryStory("assistant/failed") {
           AssistantOpenFailed(message: GalleryFixtures.assistantOpenFailure) {}
         },
+        GalleryStory("assistant/needs-control", setup: watchOnly) { PhoneAssistantSheet() },
         GalleryStory("assistant/prompt-bar", screen: false, chrome: false) {
           AssistantAskBar(onOpen: {}) { _ in }.padding(16)
         },
       ]
+    }
+
+    /// Paired without control: no ask bar on Home, and the sheet says why.
+    @MainActor private static func watchOnly(_ stage: GalleryStage) async {
+      stage.host.capabilities = ["monitor"]
     }
 
     private static func open(_ stage: GalleryStage) async {

@@ -39,7 +39,8 @@ public struct AssistantGreeting: View {
   ]
 }
 
-/// Where the transcript goes while the chat isn't open: why it failed with Try again, or the spinner while it opens.
+/// Where the transcript goes while the chat isn't open: a device that may only look,
+/// why it failed with Try again, or the spinner while it opens.
 public struct AssistantChatPlaceholder: View {
   @Environment(HostStore.self) private var host
   let surface: ArgusProtocol.AssistantSurface
@@ -49,7 +50,9 @@ public struct AssistantChatPlaceholder: View {
   }
 
   public var body: some View {
-    if let error = host.assistantOpenError {
+    if !host.hasControl {
+      AssistantNeedsControl()
+    } else if let error = host.assistantOpenError {
       AssistantOpenFailed(message: error) {
         Task { await host.openAssistant(surface: surface) }
       }
@@ -78,5 +81,16 @@ public struct AssistantOpenFailed: View {
     }
     .padding(12)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+}
+
+/// A device that may only look can't talk to the assistant.
+public struct AssistantNeedsControl: View {
+  public init() {}
+
+  public var body: some View {
+    EmptyState(
+      icon: Icon.lock, title: "Needs control",
+      body: "This device can watch but not change settings on this computer.")
   }
 }

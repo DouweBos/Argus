@@ -18,11 +18,10 @@ import dev.houwert.argus.core.stores.openAssistant
 import dev.houwert.argus.kit.net.Transport
 import dev.houwert.argus.kit.protocol.generated.AssistantSurface
 import dev.houwert.argus.ui.assistant.AssistantGreeting
+import dev.houwert.argus.ui.assistant.AssistantNeedsControl
 import dev.houwert.argus.ui.assistant.AssistantOpenFailed
-import dev.houwert.argus.ui.components.EmptyState
 import dev.houwert.argus.ui.components.Loading
 import dev.houwert.argus.ui.composer.ChatInputView
-import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.transcript.AgentTranscript
 import kotlinx.coroutines.launch
 
@@ -49,7 +48,7 @@ fun AssistantChat(surface: AssistantSurface, modifier: Modifier = Modifier, open
   Column(modifier) {
     val current = opened
     when {
-      !hasControl -> EmptyState(Icon.assistant, "Needs control", body = "This device can watch but not change settings on this computer.")
+      !hasControl -> AssistantNeedsControl()
       current == null && openError != null -> AssistantOpenFailed(openError.orEmpty()) {
         scope.launch { host.openAssistant(surface) }
       }

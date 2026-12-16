@@ -54,16 +54,19 @@ struct ProjectsView: View {
           Loading(label: "Connecting to \(hostName)")
             .listRowBackground(Color.clear)
         } else {
-          Section {
-            AssistantAskBar {
-              Telemetry.capture(.homeUsed(action: .assistant))
-              router.assistantShown = true
-            } onAsk: { question in
-              router.assistantShown = true
-              Task { await askAssistant(question) }
+          // A device that may only look can't talk to the assistant.
+          if host.hasControl {
+            Section {
+              AssistantAskBar {
+                Telemetry.capture(.homeUsed(action: .assistant))
+                router.assistantShown = true
+              } onAsk: { question in
+                router.assistantShown = true
+                Task { await askAssistant(question) }
+              }
             }
+            .listRowSeparator(.hidden)
           }
-          .listRowSeparator(.hidden)
           runnerUpdates
           planLimits
           HomeNeedsYouSection()

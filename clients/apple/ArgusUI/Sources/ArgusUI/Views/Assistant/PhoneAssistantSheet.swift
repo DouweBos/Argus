@@ -50,8 +50,9 @@
           }
         }
       }
-      .task(id: host.connection == .ready) {
-        guard host.connection == .ready, host.assistant == nil else { return }
+      .task(id: host.connection == .ready && host.hasControl) {
+        // The computer refuses the chat to a device that may only look.
+        guard host.connection == .ready, host.hasControl, host.assistant == nil else { return }
         await host.openAssistant(surface: .panel)
       }
     }
