@@ -15,6 +15,9 @@
           fixtures: GalleryFixtures.assistantChatFixtures.merging(GalleryFixtures.transcript(.empty)) { _, empty in empty },
           setup: open
         ) { PhoneAssistantSheet() },
+        GalleryStory("assistant/failed") {
+          AssistantOpenFailed(message: GalleryFixtures.assistantOpenFailure) {}
+        },
         GalleryStory("assistant/prompt-bar", screen: false, chrome: false) {
           AssistantAskBar(onOpen: {}) { _ in }.padding(16)
         },

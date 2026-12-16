@@ -15,8 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.ui.components.Banner
+import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusTheme
+import dev.houwert.argus.ui.theme.Tone
 import dev.houwert.argus.ui.theme.argusFont
 
 /** What the assistant is for, until the first message. Every platform's empty chat says this. */
@@ -47,4 +50,15 @@ object AssistantGreetingCopy {
     "“Make the editor font 14”",
     "“Where do I turn off finished banners?”",
   )
+}
+
+/** The chat couldn't open: why, and Try again, never an endless spinner. */
+@Composable
+fun AssistantOpenFailed(message: String, modifier: Modifier = Modifier, onRetry: () -> Unit) {
+  Column(modifier.fillMaxSize().padding(12.dp)) {
+    Banner(
+      message, tone = Tone.Danger, title = "Couldn't open the assistant",
+      actionLabel = "Try again", actionTone = ButtonTone.Primary, onAction = onRetry,
+    )
+  }
 }

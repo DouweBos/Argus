@@ -42,9 +42,10 @@ fun galleryScreens(): List<GalleryScreenStory> = listOf(
   pullRequestStory("git/pull-request/no-description", "No description", PullRequestScenario.NoDescription),
   pullRequestStory("git/pull-request/editing", "Editing", PullRequestScenario.DraftConflicts, editing = true),
   assistantStory("assistant/empty", "Assistant, empty", AssistantScenario.Empty),
+  assistantStory("assistant/failed", "Assistant, failed to open", AssistantScenario.Failed),
 )
 
-private enum class AssistantScenario { Empty }
+private enum class AssistantScenario { Empty, Failed }
 
 /** The assistant's chat as the sheet and Windows/Linux show it, on the Mac's ids. */
 private fun assistantStory(id: String, title: String, scenario: AssistantScenario) =
@@ -55,6 +56,9 @@ private fun assistantStory(id: String, title: String, scenario: AssistantScenari
           Methods.AssistantOpen.name to OpenedAssistant("assistant-gallery", "assistant"),
           Methods.AssistantChanges.name to MethodsTypes.AssistantChangesResult(emptyList()),
           Methods.AgentsTranscript.name to MethodsTypes.AgentsTranscriptResult(emptyList()),
+        )
+        AssistantScenario.Failed -> mapOf(
+          Methods.AssistantOpen.name to IllegalStateException("Claude Code isn't signed in on this computer, so the assistant can't start."),
         )
       }
     }
@@ -98,7 +102,7 @@ private fun rememberGalleryApp(key: String, replies: () -> Map<String, Any>): Ap
   }
 }
 
-/** Answers by method name from [replies]; anything else fails as a missing fixture. */
+/** Answers by method name from [replies], a [Throwable] failing that call; anything else fails as a missing fixture. */
 private class FixtureBackend(private val replies: Map<String, Any>) : HostBackend {
   override val kind = HostBackendKind.Gateway
 
@@ -106,7 +110,10 @@ private class FixtureBackend(private val replies: Map<String, Any>) : HostBacken
 
   @Suppress("UNCHECKED_CAST")
   override suspend fun <P, R> request(command: RemoteCommand<P, R>, params: P): R =
-    (replies[command.name] ?: error("The gallery has no fixture for ${command.name}.")) as R
+    when (val reply = replies[command.name] ?: error("The gallery has no fixture for ${command.name}.")) {
+      is Throwable -> throw reply
+      else -> reply as R
+    }
 
   override suspend fun subscribe(agentId: String, on: Boolean) {}
 

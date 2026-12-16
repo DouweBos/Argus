@@ -12,13 +12,18 @@ import kotlinx.coroutines.flow.update
 /** The chat's agent, started or woken; null when the host can't. */
 suspend fun HostStore.openAssistant(surface: AssistantSurface): OpenedAssistant? {
   val backend = backend ?: return null
+  _assistantOpenError.value = null
   return try {
     val opened = backend.request(Methods.AssistantOpen, MethodsTypes.AssistantOpenParams(AssistantClient.android, surface))
     _assistant.value = opened
     loadAssistantChanges()
     opened
   } catch (e: Exception) {
-    report(e, "assistant")
+    // The chat's own banner says why, with Try again; not the app's banner too.
+    if (!HostStore.isQuiet(e)) {
+      _assistantOpenError.value = HostStore.describe(e)
+      hooks.errorReported(e, "assistant")
+    }
     null
   }
 }

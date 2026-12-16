@@ -47,6 +47,9 @@ class FakeBackend(override val kind: HostBackendKind = HostBackendKind.Local) : 
 
   fun fail(name: String, error: Throwable = Failure()) { errors[name] = error }
 
+  /** Stop failing [command], as a host that came back would. */
+  fun recover(command: RemoteCommand<*, *>) { errors.remove(command.name) }
+
   /** Park every call to [command] until [release]. */
   fun hold(command: RemoteCommand<*, *>) { gates[command.name] = CompletableDeferred() }
 

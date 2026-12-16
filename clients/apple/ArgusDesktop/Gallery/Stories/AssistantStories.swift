@@ -17,6 +17,9 @@
           fixtures: GalleryFixtures.assistantChatFixtures.merging(GalleryFixtures.transcript(.empty)) { _, empty in empty },
           setup: open
         ) { AssistantChat(surface: .panel).environment(viewer) },
+        GalleryStory("assistant/failed", size: CGSize(width: 420, height: 640)) {
+          AssistantOpenFailed(message: GalleryFixtures.assistantOpenFailure) {}
+        },
         GalleryStory("assistant/prompt-bar", size: CGSize(width: 720, height: 80)) {
           AssistantPromptBar().padding(16)
         },

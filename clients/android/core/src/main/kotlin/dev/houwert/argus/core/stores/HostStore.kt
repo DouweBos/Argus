@@ -287,6 +287,9 @@ class HostStore(
   /** The assistant's chat once opened on this host. */
   internal val _assistant = MutableStateFlow<OpenedAssistant?>(null)
   val assistant: StateFlow<OpenedAssistant?> = _assistant.asStateFlow()
+  /** Why the chat last failed to open, for its banner's Try again; null while it opens or once it has. */
+  internal val _assistantOpenError = MutableStateFlow<String?>(null)
+  val assistantOpenError: StateFlow<String?> = _assistantOpenError.asStateFlow()
   /** Assistant setting changes by id, for their cards' Undo. */
   internal val _assistantChanges = MutableStateFlow(emptyMap<String, AssistantChange>())
   val assistantChanges: StateFlow<Map<String, AssistantChange>> = _assistantChanges.asStateFlow()
@@ -480,6 +483,7 @@ class HostStore(
     _starPromptDue.value = false
     _runnerUpdates.value = null
     _assistant.value = null
+    _assistantOpenError.value = null
     _assistantChanges.value = emptyMap()
     _assistantUndoing.value = emptySet()
     _assistantCatchingUp.value = emptySet()

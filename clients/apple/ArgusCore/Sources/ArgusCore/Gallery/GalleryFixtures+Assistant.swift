@@ -6,6 +6,9 @@ import Foundation
 /// one paused, one moved to a teammate, one created, a deletion that was undone
 /// and a run started. Its agent is `transcriptAgent`.
 extension GalleryFixtures {
+  /// Why the chat couldn't open, as the host says it.
+  public static let assistantOpenFailure = "Claude Code isn't signed in on this computer, so the assistant can't start."
+
   public static var assistantChatFixtures: [String: String] {
     var fixtures = transcript(.assistant)
     fixtures["assistant.open"] = GalleryJSON.encode([

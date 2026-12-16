@@ -15,7 +15,7 @@ struct AssistantChat: View {
         AssistantConversation(agentId: opened.agentId, sessionId: opened.sessionId)
           .id(opened.agentId)
       } else {
-        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        AssistantChatPlaceholder(surface: surface)
       }
     }
     .background(theme.bg)

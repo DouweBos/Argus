@@ -18,6 +18,7 @@ extension HostStore {
   @discardableResult
   public func openAssistant(surface: ArgusProtocol.AssistantSurface) async -> ArgusProtocol.OpenedAssistant? {
     guard let backend else { return nil }
+    assistantOpenError = nil
     do {
       let opened = try await backend.request(
         ArgusProtocol.Methods.AssistantOpen.self, .init(client: .current, surface: surface))
@@ -25,7 +26,11 @@ extension HostStore {
       await loadAssistantChanges()
       return opened
     } catch {
-      report(error, scope: "assistant")
+      // The chat's own banner says why, with Try again; not the app's banner too.
+      if !Self.isQuiet(error) {
+        assistantOpenError = Self.describe(error)
+        hooks.errorReported(error, "assistant")
+      }
       return nil
     }
   }

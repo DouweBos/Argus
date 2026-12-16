@@ -1,4 +1,5 @@
 import ArgusCore
+import ArgusKit
 import SwiftUI
 
 /// What the assistant is for, until the first message. Every platform's empty chat says this.
@@ -36,4 +37,46 @@ public struct AssistantGreeting: View {
     "“Make the editor font 14”",
     "“Where do I turn off finished banners?”",
   ]
+}
+
+/// Where the transcript goes while the chat isn't open: why it failed with Try again, or the spinner while it opens.
+public struct AssistantChatPlaceholder: View {
+  @Environment(HostStore.self) private var host
+  let surface: ArgusProtocol.AssistantSurface
+
+  public init(surface: ArgusProtocol.AssistantSurface) {
+    self.surface = surface
+  }
+
+  public var body: some View {
+    if let error = host.assistantOpenError {
+      AssistantOpenFailed(message: error) {
+        Task { await host.openAssistant(surface: surface) }
+      }
+    } else {
+      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+  }
+}
+
+/// The chat couldn't open: why, and Try again, never an endless spinner.
+public struct AssistantOpenFailed: View {
+  let message: String
+  let onRetry: () -> Void
+
+  public init(message: String, onRetry: @escaping () -> Void) {
+    self.message = message
+    self.onRetry = onRetry
+  }
+
+  public var body: some View {
+    VStack {
+      Banner(
+        text: message, tone: .danger, title: "Couldn't open the assistant",
+        actionLabel: "Try again", actionTone: .primary, action: onRetry, wraps: true)
+      Spacer(minLength: 0)
+    }
+    .padding(12)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
 }

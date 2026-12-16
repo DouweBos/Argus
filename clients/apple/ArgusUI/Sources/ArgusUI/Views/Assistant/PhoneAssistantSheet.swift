@@ -30,7 +30,7 @@
               await host.loadAgentStatus(agentId: opened.agentId)
             }
           } else {
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            AssistantChatPlaceholder(surface: .panel)
           }
         }
         .background(theme.bg)

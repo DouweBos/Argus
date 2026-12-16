@@ -54,6 +54,11 @@ final class FakeBackend: HostBackend, @unchecked Sendable {
     lock.withLock { _ = failing.insert(name) }
   }
 
+  /// Stop failing `name`, as a host that came back would.
+  func recover(command name: String) {
+    lock.withLock { _ = failing.remove(name) }
+  }
+
   func fail(_ method: RemoteMethod) {
     lock.withLock { _ = failing.insert(method.rawValue) }
   }

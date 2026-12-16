@@ -84,6 +84,8 @@ public final class HostStore {
   public internal(set) var sideQuestionsByAgent: [String: [SideQuestion]] = [:]
   /// The assistant's chat once opened on this host.
   public internal(set) var assistant: ArgusProtocol.OpenedAssistant?
+  /// Why the chat last failed to open, for its banner's Try again; nil while it opens or once it has.
+  public internal(set) var assistantOpenError: String?
   /// Assistant setting changes by id, for their cards' Undo.
   public internal(set) var assistantChanges: [String: ArgusProtocol.AssistantChange] = [:]
   public internal(set) var assistantUndoing: Set<String> = []
@@ -329,6 +331,7 @@ public final class HostStore {
     followUpsByAgent = [:]
     sideQuestionsByAgent = [:]
     assistant = nil
+    assistantOpenError = nil
     assistantChanges = [:]
     assistantUndoing = []
     pendingToolByAgent = [:]
