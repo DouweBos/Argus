@@ -13,7 +13,7 @@ Status: observed
 
 Three ways in, one chat behind them.
 
-1. **Home's ask bar**: a rounded field at the top of Home with the assistant's icon in accent. Placeholder "Ask Argus to change a setting or find something" on the Mac and Windows/Linux, "Ask Argus to change a setting" elsewhere. Trailing: the shortcut hint while empty (⌃⌘A on the Mac, Alt+A on Windows/Linux); an open-chat button on the phones while empty; an Ask button once there is text.
+1. **Home's ask bar**: a rounded field at the top of Home with the assistant's icon in accent. Placeholder "Ask Argus to change a setting or find something" on the Mac, Windows/Linux and the web, "Ask Argus to change a setting" on the phones. Trailing: the shortcut hint while empty (⌃⌘A on the Mac, Alt+A on Windows/Linux); an open-chat button on the phones while empty; an Ask button once there is text.
 2. **The chat's container**:
    - Mac: a floating panel titled "Argus Assistant" that stays above every window, with New Chat and Open in Window in its toolbar; or the full window at `/assistant`, with New Chat in its toolbar.
    - Windows/Linux: the full window at `/assistant`, a header row with the icon, "Argus Assistant" and New Chat.
@@ -106,7 +106,7 @@ Status: confirmed by @douwe in conversation 2026-12-16
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an empty chat, when it shows, then it has the Mac's greeting: the title and the example asks. story `assistant/empty`, test `AssistantChat.test.tsx#greets an empty chat with the Mac's title and example asks`
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given "take me to a screen", when the Assistant navigates, then only the device the request came from moves. test `session.test.ts#sends navigation to the device that last asked, with its kind`, test `gateway.test.ts#moves only the device that asked the assistant`, test `assistantTools.test.ts#tells only the device that asked where to go`
 - [Windows/Linux] Given the app has focus, when the user presses Alt+A, then the Assistant opens, as `spec/shortcuts.md` gives the key. no coverage: `pnpm lint` checks the key against `spec/shortcuts.md`; nothing presses it
-- [Web] Given the app has focus, when the user presses Alt+A, then the Assistant opens, as `spec/shortcuts.md` gives the key. no coverage: to be built
+- [Web] Given the app has focus, when the user presses Alt+A, then the Assistant opens, as `spec/shortcuts.md` gives the key. test `useKeyboardShortcuts.test.tsx#opens the assistant on Alt+A`, test `useKeyboardShortcuts.test.tsx#leaves a Mac's Alt+A in a field to type å`
 - [Windows/Linux] Given Argus for Windows/Linux, when Home shows, then it has the ask bar and `/assistant` opens the Assistant like the Mac's. story `assistant/empty` (its chat, shared with Android), test `AssistantOpenTest.kt#opensAskedAtOnceShareOneRequest`, test `AssistantOpenTest.kt#navigationComesBackOnlyToThisKindOfClient`
 
 ## Platform notes

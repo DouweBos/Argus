@@ -35,6 +35,7 @@ import {
   sessionOfScreen,
 } from "../routing/screens";
 import { useAppLocation } from "../routing/useAppLocation";
+import { useAssistantStore } from "../stores/assistant";
 import { useConnectionStore } from "../stores/connection";
 import { useDevicesStore } from "../stores/devices";
 import { usePromptsStore } from "../stores/prompts";
@@ -70,6 +71,7 @@ export function Monitor() {
   const { screen } = useAppLocation();
   const isDesktop = useIsDesktop();
   const connection = useConnectionStore((s) => s.connection);
+  const hasControl = useConnectionStore((s) => s.hasControl());
   const refreshDevices = useDevicesStore((s) => s.refreshDevices);
   const pushEnabled = usePushStore((s) => s.pushEnabled);
   const setPushEnabled = usePushStore((s) => s.setPushEnabled);
@@ -126,6 +128,12 @@ export function Monitor() {
     onQuickOpen: toolSession ? () => setQuickOpen(true) : undefined,
     onSearchFiles: toolSession
       ? () => appNavigate({ name: "search", sessionId: toolSession })
+      : undefined,
+    onAssistant: hasControl
+      ? () => {
+          void useAssistantStore.getState().open("shortcut");
+          appNavigate({ name: "assistant" });
+        }
       : undefined,
   });
   const palette = quickOpen && toolSession && (

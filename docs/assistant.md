@@ -25,7 +25,7 @@ and carry on from your phone.
 | **Windows and Linux** | The prompt bar at the top of Home, **Alt+A**, or Help → Argus Assistant. The chat opens full window at `/assistant`; Back returns to where you were.                                          |
 | **iPhone**            | The prompt bar at the top of Home; the chat opens in a sheet.                                                                                                                                 |
 | **Android**           | The prompt bar at the top of Home; the chat opens in a bottom sheet.                                                                                                                          |
-| **Web**               | The prompt bar on Home opens the chat full window at `/assistant`; it's also the side panel's Assistant tab.                                                                                  |
+| **Web**               | The prompt bar on Home or **Alt+A** opens the chat full window at `/assistant`; it's also the side panel's Assistant tab.                                                                     |
 
 **New Chat** in the chat's menu leaves the conversation behind and starts a
 fresh one.

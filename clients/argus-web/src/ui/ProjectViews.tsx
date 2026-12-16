@@ -181,6 +181,7 @@ function HomeAskBar() {
 
   return (
     <AssistantAskBar
+      placeholder="Ask Argus to change a setting or find something"
       onAsk={(question) => {
         appNavigate({ name: "assistant" });
         ask(question, "home").catch(() => {});

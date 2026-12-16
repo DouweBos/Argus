@@ -16,6 +16,8 @@ interface Options {
   /** Absent when the screen belongs to no session. */
   onQuickOpen?: () => void;
   onSearchFiles?: () => void;
+  /** Absent on a device that may only watch, which can't talk to the assistant. */
+  onAssistant?: () => void;
 }
 
 /** What `Cmd+/` lists — the same set this hook binds. Ids are the Mac catalog's (spec/shortcuts.md), or `web.*`. */
@@ -63,6 +65,13 @@ export const WEB_SHORTCUTS: readonly ShortcutCheatsheetEntry[] = [
     scopes: ["session"],
   },
   {
+    id: "app.assistant",
+    label: "Argus Assistant",
+    combo: "Alt+A",
+    contexts: ["global"],
+    scopes: ["project", "session"],
+  },
+  {
     id: "web.shortcuts",
     label: "Show shortcuts",
     combo: "Cmd+/",
@@ -89,9 +98,16 @@ export function useKeyboardShortcuts({
   onToggleSidebar,
   onQuickOpen,
   onSearchFiles,
+  onAssistant,
 }: Options): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isAssistantChord(e) && onAssistant) {
+        e.preventDefault();
+        onAssistant();
+
+        return;
+      }
       if (!(e.metaKey || e.ctrlKey) || e.altKey) {
         return;
       }
@@ -126,5 +142,21 @@ export function useKeyboardShortcuts({
     window.addEventListener("keydown", onKeyDown);
 
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [back, onShowShortcuts, onToggleSidebar, onQuickOpen, onSearchFiles]);
+  }, [
+    back,
+    onShowShortcuts,
+    onToggleSidebar,
+    onQuickOpen,
+    onSearchFiles,
+    onAssistant,
+  ]);
+}
+
+/** Alt+A. On a Mac it types "å" in a field, which stays the user's to type. */
+function isAssistantChord(e: KeyboardEvent): boolean {
+  if (!e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || e.code !== "KeyA") {
+    return false;
+  }
+
+  return e.key.toLowerCase() === "a" || !isTypingTarget(e.target);
 }
