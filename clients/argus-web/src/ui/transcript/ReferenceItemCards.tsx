@@ -20,6 +20,7 @@ import {
   RunHistoryRow,
   RunStatusBadge,
 } from "@argus/peacock";
+import { useEffect } from "react";
 import { useAutomationsStore } from "../../stores/automations";
 import {
   type ChecksCardParams,
@@ -34,6 +35,9 @@ import {
   type ReferenceCardProps,
   useLoadOnce,
 } from "./referenceLookup";
+
+/** How often an open PR's card re-reads it while shown, as on the other platforms. */
+const PULL_REQUEST_REFRESH_MS = 30_000;
 
 const loadPullRequest = (key: string) => {
   const at = key.lastIndexOf("#");
@@ -97,7 +101,21 @@ export function PullRequestReference({
     reference.repo,
     reference.number,
   );
-  const tried = useLoadOnce(!detail, key, loadPullRequest);
+  // Always read once: a copy held from earlier may say draft long after it changed.
+  const tried = useLoadOnce(true, key, loadPullRequest);
+  const open = detail?.state.toUpperCase() === "OPEN" && !detail.merged;
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void loadPullRequest(key);
+      }
+    }, PULL_REQUEST_REFRESH_MS);
+
+    return () => clearInterval(id);
+  }, [open, key]);
   const messageChecks: ChecksCardParams = {
     repo: reference.repo,
     number: reference.number,

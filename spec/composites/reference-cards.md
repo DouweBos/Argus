@@ -49,6 +49,7 @@ Status: observed
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a link to a commit or a branch, when the message shows, then it is a pill with a commit or branch icon and gets no card. test `EntityLinkTest.kt#gitKindsGetNoCard`, test `entityLink.test.ts#argus://sessions/s1/git/history?commit=abc1234`
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a message that links more than 6 card-kind things, when it shows, then 6 cards show and a "N more" row expands the rest in place. no coverage: no story has more than 6 references
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a run report with a proposals or sessions block, when it shows, then those are the same cards as under a message. story `transcript/references`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a pull request card, when it comes on screen, then it reads the pull request again rather than showing a copy held from earlier, and keeps reading it every 30 seconds while it is open and on screen, so draft, ready, merged and closed stay current. no coverage: a read over time, which the gallery's still renders can't show
 - [Web] Given a PR or issue the app already holds, when its pill's text is only `#482` or `ARG-311`, then the pill adds the title. no coverage: no test of pill labels yet
 
 ## Interactions

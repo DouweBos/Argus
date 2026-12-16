@@ -114,7 +114,16 @@ extension ReferenceCardResolver {
         case .pullRequest(let repo, let number):
           guard let detail = pullRequestDetail(repo, number, in: pullRequests) else { return nil }
           let listed = pullRequests.pullRequests.first { $0.id == detail.id }
-          return AnyView(PullRequestReferenceCard(detail: detail, reviewDecision: listed?.reviewDecision))
+          let open = !detail.merged && detail.state.lowercased() == "open"
+          return AnyView(
+            PullRequestReferenceCard(detail: detail, reviewDecision: listed?.reviewDecision)
+              // An open PR still changes (ready for review, merged); re-read it while it's on screen.
+              .task(id: open ? reference.key : nil) {
+                guard open else { return }
+                while (try? await Task.sleep(for: pullRequestRefresh)) != nil {
+                  await pullRequests.loadDetail(repo: repo, number: number, quietly: true)
+                }
+              })
         case .issue(let identifier):
           guard case .some(.some(let issue)) = host.linkedLinearIssues[identifier] else { return nil }
           return AnyView(LinearIssueCard(issue: issue, agentOnIt: host.session(workingOn: issue) != nil))
@@ -138,9 +147,8 @@ extension ReferenceCardResolver {
         case .proposal(let id):
           await loadProposal(id)
         case .pullRequest(let repo, let number):
-          if pullRequestDetail(repo, number, in: pullRequests) == nil {
-            await pullRequests.loadDetail(repo: repo, number: number, quietly: true)
-          }
+          // Always: a copy read earlier may say draft or open long after it changed.
+          await pullRequests.loadDetail(repo: repo, number: number, quietly: true)
         case .issue(let identifier):
           if host.linkedLinearIssues[identifier] == nil { await host.loadLinkedLinearIssue(ref: identifier) }
         case .run(_, let id):
@@ -153,6 +161,9 @@ extension ReferenceCardResolver {
       },
       open: open)
   }
+
+  /// How often an open PR's card re-reads it while on screen, as on Android.
+  static let pullRequestRefresh: Duration = .seconds(30)
 
   @MainActor
   private static func agent(_ id: String, in host: HostStore) -> RemoteAgentStatus? {
