@@ -116,3 +116,4 @@ Most of the app predates these specs. Close that gap continuously:
 - [Message actions](components/message-actions.md) — reply, copy, edit and fork from a message: right-click on the desktop, long press on a phone
 - [Actions run card](components/actions-run-card.md) — a GitHub Actions run, or a pull request's checks, live under the message or tool call that links or watches it
 - [Stopped agent notice](components/stopped-agent-notice.md) — the card above a stopped agent's composer: why it stopped, and Resume or Start New Agent
+- [Run report](components/run-report.md) — what an automation run reported: its blocks or markdown, selectable for copying

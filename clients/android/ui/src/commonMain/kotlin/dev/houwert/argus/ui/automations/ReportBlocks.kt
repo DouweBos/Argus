@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,6 +33,7 @@ import dev.houwert.argus.core.automations.formatReportNumber
 import dev.houwert.argus.core.routing.EntityReference
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.ui.components.MutedText
+import dev.houwert.argus.ui.transcript.MarkdownView
 import dev.houwert.argus.ui.transcript.ReferenceCards
 import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
@@ -39,11 +42,16 @@ import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 import kotlin.math.max
 
-/** A run's structured report; its proposals and sessions are reference cards, the app resolving them. */
+/**
+ * A run's structured report; its proposals and sessions are reference cards, the app resolving them.
+ * Its text is one selection, so part of a report can be copied; links and cards stay plain so a click still opens them.
+ */
 @Composable
 fun ReportBlocksView(blocks: List<ReportBlockView>, modifier: Modifier = Modifier) {
-  Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    for (block in blocks) Block(block)
+  SelectionContainer(modifier) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      for (block in blocks) Block(block)
+    }
   }
 }
 
@@ -52,7 +60,7 @@ private fun Block(block: ReportBlockView) {
   val theme = ArgusTheme.colors
   when (block) {
     is ReportBlockView.Heading -> Text(block.text, color = theme.text, style = argusFont(16, FontWeight.Bold))
-    is ReportBlockView.Markdown -> ReportMarkdown(block.text)
+    is ReportBlockView.Markdown -> MarkdownView(block.text, baseSize = 15)
     is ReportBlockView.Stats -> StatsGrid(block.items)
     is ReportBlockView.Table -> ReportTable(block.columns, block.rows)
     is ReportBlockView.ListItems ->
@@ -61,14 +69,18 @@ private fun Block(block: ReportBlockView) {
         for (item in block.items) {
           val interaction = rememberInteraction()
           val href = item.href
-          Row(
-            Modifier.fillMaxWidth()
-              .then(if (href != null) Modifier.argusClickable(interaction, label = "Open link", shape = RoundedCornerShape(4.dp)) { runCatching { uri.openUri(href) } } else Modifier),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-          ) {
-            Box(Modifier.padding(top = 7.dp).size(5.dp).background(AutomationText.reportTone(item.tone).color(theme), CircleShape))
-            Text(item.text, Modifier.weight(1f), color = if (href != null) theme.accent else theme.text, style = argusFont(14))
+          val row = @Composable {
+            Row(
+              Modifier.fillMaxWidth()
+                .then(if (href != null) Modifier.argusClickable(interaction, label = "Open link", shape = RoundedCornerShape(4.dp)) { runCatching { uri.openUri(href) } } else Modifier),
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Box(Modifier.padding(top = 7.dp).size(5.dp).background(AutomationText.reportTone(item.tone).color(theme), CircleShape))
+              Text(item.text, Modifier.weight(1f), color = if (href != null) theme.accent else theme.text, style = argusFont(14))
+            }
           }
+          // A link stays a link: selecting it would swallow the click that opens it.
+          if (href != null) DisableSelection(row) else row()
         }
       }
     is ReportBlockView.Series -> Series(block.labels, block.values, block.label)
@@ -78,7 +90,7 @@ private fun Block(block: ReportBlockView) {
           if (block.ids.size == 1) "Proposal" else "${block.ids.size} proposals",
           color = theme.textSecondary, style = argusFont(13, FontWeight.SemiBold),
         )
-        ReferenceCards(block.ids.map { EntityReference.Proposal(ArgusRoute.Proposal(it).path, it) to "Proposal" })
+        DisableSelection { ReferenceCards(block.ids.map { EntityReference.Proposal(ArgusRoute.Proposal(it).path, it) to "Proposal" }) }
       }
     is ReportBlockView.Sessions ->
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -86,7 +98,7 @@ private fun Block(block: ReportBlockView) {
           "${AutomationText.plural(block.ids.size, "session")} touched",
           color = theme.textSecondary, style = argusFont(13, FontWeight.SemiBold),
         )
-        ReferenceCards(block.ids.map { EntityReference.Session(ArgusRoute.Session(it).path, it) to "Session" })
+        DisableSelection { ReferenceCards(block.ids.map { EntityReference.Session(ArgusRoute.Session(it).path, it) to "Session" }) }
       }
   }
 }

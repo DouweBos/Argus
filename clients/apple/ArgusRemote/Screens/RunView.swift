@@ -169,7 +169,7 @@ struct RunView: View {
         if let blocks = detail?.reportBlocks, !blocks.isEmpty {
           ReportBlocksView(blocks: blocks)
         } else if let markdown = detail?.reportMarkdown, !markdown.isEmpty {
-          MarkdownView(text: markdown)
+          MarkdownView(text: markdown).textSelection(.enabled)
         } else if run?.isActive == true {
           HStack(spacing: 8) {
             ProgressView().controlSize(.small)
