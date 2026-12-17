@@ -68,6 +68,23 @@ struct PullRequestView: View {
     }
     .navigationTitle(PullRequestLabels.windowTitle(repo: repo, number: number, url: detail?.url))
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      if let detail, let url = URL(string: detail.url) {
+        ToolbarItem(placement: .topBarTrailing) {
+          Menu {
+            Button {
+              Telemetry.capture(.pullRequestActed(action: .browse))
+              UIApplication.shared.open(url)
+            } label: {
+              Label(PullRequestLabels.openOn(detail.url), systemImage: Icon.openExternal)
+            }
+            ShareLink(item: url)
+          } label: {
+            Label("More", systemImage: Icon.more)
+          }
+        }
+      }
+    }
     .confirmationDialog("Merge \(ref)?", isPresented: $confirmingMerge, titleVisibility: .visible) {
       ForEach([strategy] + RemoteMergeStrategy.allCases.filter { $0 != strategy }, id: \.self) { choice in
         Button(choice.label) {

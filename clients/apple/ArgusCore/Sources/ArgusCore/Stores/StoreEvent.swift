@@ -89,6 +89,8 @@ public enum StoreEvent: Sendable, Equatable {
     case fill
     /// A session's open PR was opened from where it would otherwise merge.
     case view
+    /// Opened on the code host in the browser from its screen.
+    case browse
   }
 
   /// What was done to a branch.

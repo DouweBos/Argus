@@ -21,12 +21,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.app.LocalAppStore
 import dev.houwert.argus.app.LocalRouter
 import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.core.pullrequests.PullRequestBucket
+import dev.houwert.argus.core.stores.StoreEvent
 import dev.houwert.argus.kit.net.Transport
 import dev.houwert.argus.kit.protocol.generated.RemotePullRequest
 import dev.houwert.argus.ui.components.Badge
@@ -139,7 +141,14 @@ fun PullRequestScreen(repo: String, number: Int, label: String, guide: Boolean =
   val routed = LocalPullRequestDesktop.current
   val key = "$repo#$number"
   val url = app.pullRequests.detailById.collectAsState().value[key]?.url
-  GitScaffold(PullRequestLabels.windowTitle(repo, number, url)) {
+  val uri = LocalUriHandler.current
+  val browse = url?.let {
+    BarAction(PullRequestLabels.openOn(it), Icons.openExternal) {
+      app.host.hooks.track(StoreEvent.PullRequestActed(StoreEvent.PullRequestAction.Browse))
+      runCatching { uri.openUri(it) }
+    }
+  }
+  GitScaffold(PullRequestLabels.windowTitle(repo, number, url), actions = listOfNotNull(browse)) {
     val initial = remember(key, guide, tab) {
       if (guide) PullRequestTab.Guide else PullRequestTab.ofRoute(PullRequestRouteTab.fromRaw(tab)) ?: PullRequestTabHandoff.take(key) ?: PullRequestTab.Overview
     }

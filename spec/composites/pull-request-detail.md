@@ -10,7 +10,7 @@ One pull request (or GitLab merge request): where it stands, what it says, who s
 
 Status: confirmed by @douwe in conversation
 
-1. **Header** — state badge (Open, Draft, Merged, Closed) in GitHub's colours (green, grey, purple, red), title, then one meta line: avatar + author, `head → base` branch chips, "opened 3 weeks ago", `+3,567 −208` with a 5-segment size bar. The window title carries only `repo #number`, so the title is never shown twice.
+1. **Header** — state badge (Open, Draft, Merged, Closed) in GitHub's colours (green, grey, purple, red), title, then one meta line: avatar + author, `head → base` branch chips, "opened 3 weeks ago", `+3,567 −208` with a 5-segment size bar. The window title carries only `repo #number`, so the title is never shown twice. The toolbar (top bar on the phones) carries Open on GitHub (Open on GitLab for a merge request) once the pull request has loaded; the iPhone and iPad put it in a ⋯ menu beside Share.
 2. **Tabs** — Overview, Guide, Commits, Checks, Files (renamed from Conversation; badges as today).
    - **Checks tab** — the same grouped check list as the unfolded cell, full height, on the leading side; picking a GitHub Actions check opens its run on the trailing side in Grove's run view (the session Actions tab's: run summary, job graph, jobs, the job's log with its steps), on that check's job. Nothing picked: "Pick a check to see its run". Routed as `?tab=checks&run=<id>&job=<id>`.
 3. **Overview**, two columns from 900pt wide, one below:
@@ -97,6 +97,7 @@ Status: confirmed by @douwe in conversation
 - [Mac] [Web] Given an open PR whose repo is a project on the computer, when the user clicks Check out in a session under Branch, then the session on the head branch opens, started on that branch when there is none. test `pullRequestDetail.test.ts#checkOutReusesTheHeadBranchSession`, test `pullRequestDetail.test.ts#checkOutStartsOneOnTheExistingBranch`
 - [Web] Given the Guide tab, when the user clicks a line number in a stop's hunk, writes a comment and finishes the review, then the comments and the verdict post to GitHub as one review. test `reviewGuide.test.ts#draftsPostAsInlineReviewComments`, test `pullRequestDetail.test.ts#postsTheReviewWithItsLineComments`; the write to the code host has no coverage
 - [Web] Given the Guide tab, when the user asks about a stop, then a read-only agent's answer shows under it. test `pullRequestDetail.test.ts#asksAboutAStopAtTheHead`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a loaded pull request, when the user picks Open on GitHub (Open on GitLab for a merge request) in the toolbar or top bar, then it opens on the code host in the browser (Safari on the iPhone and iPad). no coverage: opening the browser is a click the gallery's still renders can't make
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a draft, when the user clicks Ready for review, then it is marked ready after a confirmation naming the host. no coverage: needs a live code host
 
 ## Platform notes
