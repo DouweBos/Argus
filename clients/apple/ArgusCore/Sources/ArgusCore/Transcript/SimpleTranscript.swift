@@ -166,10 +166,10 @@ public enum SimpleTranscript {
     let work = turn[first...last]
     let calls = work.flatMap(\.toolCalls)
     let done = steps(calls)
-    // Its opening words often ride on the first call; with nothing said before it, they still show.
-    let opening = head.contains(where: hasText) ? [] : said(turn[first])
+    // What it says between calls are its updates to the user: all of them show, with the work line after.
+    let updates = work.flatMap(said)
     let labels = working ? [workingLabel(done.last)] : doneLabels(done)
-    var items = head.flatMap(said) + opening
+    var items = head.flatMap(said) + updates
     if !labels.isEmpty { items.append(.steps(id: "steps-\(turn[first].id)", working: working, labels: labels)) }
     for message in work {
       // A sub-agent's decision is its own call's, answered by that call's id.

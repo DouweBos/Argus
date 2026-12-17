@@ -60,7 +60,7 @@ struct SimpleTranscriptTests {
     #expect(SimpleTranscript.step(bash("10", "git commit -m 'x'")) == nil)
   }
 
-  @Test("folds a finished turn into one line, its screenshot and the reply")
+  @Test("folds a finished turn's calls into one line, keeping every update, its screenshot and the reply")
   func finished() {
     let items = SimpleTranscript.items(
       [
@@ -75,9 +75,24 @@ struct SimpleTranscriptTests {
       shape(items) == [
         "user:make it orange",
         "assistant:I'll make the button orange.",
+        "assistant:Checking it on the iPhone.",
         "done:Updated your app | Tried it on the iPhone",
         "image:img-1",
         "assistant:Roll is orange now. Give it a tap!",
+      ])
+  }
+
+  @Test("shows each update the agent writes while it works, before the working line")
+  func updates() {
+    let items = SimpleTranscript.items(
+      [
+        user("u1"), say("a1", "On it.", [call("c1", "Edit")]),
+        say("a2", "Understood: the whole app should be orange.", [call("c2", "Edit")]),
+      ], agentRunning: true)
+    #expect(
+      shape(items) == [
+        "user:make it orange", "assistant:On it.", "assistant:Understood: the whole app should be orange.",
+        "working:Updating your app",
       ])
   }
 

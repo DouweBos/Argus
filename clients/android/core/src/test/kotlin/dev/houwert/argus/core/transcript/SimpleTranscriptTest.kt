@@ -68,6 +68,7 @@ class SimpleTranscriptTest {
       listOf(
         "user:make it orange",
         "assistant:I'll make the button orange.",
+        "assistant:Checking it on the iPhone.",
         "done:Updated your app | Tried it on the iPhone",
         "image:img-1",
         "assistant:Roll is orange now. Give it a tap!",
@@ -82,6 +83,16 @@ class SimpleTranscriptTest {
           say("a5", "Roll is orange now. Give it a tap!"),
         ),
         false,
+      ),
+    )
+  }
+
+  @Test fun showsEachUpdateTheAgentWritesWhileItWorksBeforeTheWorkingLine() {
+    assertEquals(
+      listOf("user:make it orange", "assistant:On it.", "assistant:Understood: the whole app should be orange.", "working:Updating your app"),
+      items(
+        listOf(user("u1"), say("a1", "On it.", call("c1", "Edit")), say("a2", "Understood: the whole app should be orange.", call("c2", "Edit"))),
+        true,
       ),
     )
   }

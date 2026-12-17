@@ -158,13 +158,13 @@ object SimpleTranscript {
     val work = turn.subList(first, last + 1)
     val calls = work.flatMap { it.toolCalls }
     val done = steps(calls)
-    // Its opening words often ride on the first call; with nothing said before it, they still show.
-    val opening = if (head.any { it.hasText() }) emptyList() else said(work[0])
+    // What it says between calls are its updates to the user: all of them show, with the work line after.
+    val updates = work.flatMap(::said)
     val labels = if (working) listOf(workingLabel(done.lastOrNull())) else doneLabels(done)
     val image = lastImage(calls)
     return buildList {
       head.flatMapTo(this, ::said)
-      addAll(opening)
+      addAll(updates)
       if (labels.isNotEmpty()) add(Item.Steps("steps-${work[0].id}", working, labels))
       for (message in work) {
         // Sub-agents' calls too, so a decision answers the nested call rather than its parent.

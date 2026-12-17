@@ -192,8 +192,8 @@ function simpleTurn(
   const work = turn.slice(first, last + 1);
   const calls = work.flatMap((m) => m.tool_calls);
   const done = steps(calls);
-  // Its opening words often ride on the first call; with nothing said before it, they still show.
-  const opening = head.some(hasText) ? [] : said(work[0]);
+  // What it says between calls are its updates to the user: all of them show, with the work line after.
+  const updates = work.flatMap(said);
   const labels = working
     ? [simpleWorkingLabel(done.at(-1))]
     : simpleDoneLabels(done);
@@ -202,7 +202,7 @@ function simpleTurn(
 
   return [
     ...head.flatMap(said),
-    ...opening,
+    ...updates,
     ...(labels.length > 0
       ? [{ kind: "steps" as const, id, working, labels }]
       : []),
