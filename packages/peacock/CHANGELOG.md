@@ -1,5 +1,11 @@
 # @argus/peacock
 
+## 0.44.1
+
+### Patch Changes
+
+- 22b47e7: Pull request states use GitHub's colours everywhere: open is green, draft grey, merged purple and closed red. <!-- platforms: mac, ios, android, windows, linux -->
+
 ## 0.44.0
 
 ### Minor Changes

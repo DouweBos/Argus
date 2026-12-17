@@ -1,5 +1,19 @@
 # argus
 
+## 0.100.0
+
+### Minor Changes
+
+- 4319f24: A pull request blocked by checks or reviews offers Bypass rules and merge when GitHub lets you skip its branch protection.
+
+### Patch Changes
+
+- f76ec99: Tapping a card or link in a chat opens it on top of the chat, so Back returns to the agent you were on.
+- 2480d1d: Links an agent writes to a GitHub Actions run, pull request or Linear issue now show as pills with live cards, not plain links.
+- d9dec36: Pull request cards in chat show the pull request's current state instead of what it was when the app first read it, such as Draft after it was marked ready for review.
+- 22b47e7: Pull request states use GitHub's colours everywhere: open is green, draft grey, merged purple and closed red.
+- 6ff8d7d: A pull request's screen has Open on GitHub (or GitLab) in its top bar, so you can jump to it in the browser.
+
 ## 0.99.0
 
 ### Minor Changes
