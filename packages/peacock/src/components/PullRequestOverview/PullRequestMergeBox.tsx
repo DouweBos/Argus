@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 import {
   CheckIcon,
+  ChevronDownIcon,
   ChevronRightIcon,
   ClockIcon,
   CloseIcon,
@@ -144,6 +145,8 @@ export interface PullRequestMergeCell {
   /** 0–1: draws a bar under the cell (the Checks cell). */
   progress?: number | null;
   progressTone?: "danger" | "success" | "warning";
+  /** Set on a cell that unfolds in place (Checks): its chevron turns down while true. */
+  expanded?: boolean;
   onOpen: () => void;
 }
 
@@ -160,6 +163,8 @@ export interface PullRequestMergeBoxProps {
   secondaryAction?: ReactNode;
   /** Checks, Reviews, Comments. */
   cells: PullRequestMergeCell[];
+  /** What an expanded cell unfolds, under the cells: the grouped checks. */
+  unfolded?: ReactNode;
   /**
    * Narrow: the action drops under the headline and the cells stack. Inside
    * `PullRequestOverviewLayout` this follows the layout's width on its own.
@@ -173,6 +178,7 @@ export function PullRequestMergeBox({
   action,
   secondaryAction,
   cells,
+  unfolded,
   compact = false,
 }: PullRequestMergeBoxProps) {
   return (
@@ -203,11 +209,16 @@ export function PullRequestMergeBox({
             className={styles.cell}
             onClick={cell.onOpen}
             aria-label={`${cell.title}: ${cell.detail}`}
+            aria-expanded={cell.expanded}
           >
             <span className={styles.cellHead}>
               <strong>{cell.title}</strong>
               <span className={styles.cellDetail}>{cell.detail}</span>
-              <ChevronRightIcon size={10} />
+              {cell.expanded ? (
+                <ChevronDownIcon size={10} />
+              ) : (
+                <ChevronRightIcon size={10} />
+              )}
             </span>
             {cell.progress != null && (
               <span className={styles.track}>
@@ -220,6 +231,7 @@ export function PullRequestMergeBox({
           </button>
         ))}
       </div>
+      {unfolded && <div className={styles.unfolded}>{unfolded}</div>}
     </section>
   );
 }

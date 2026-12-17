@@ -28,6 +28,9 @@ public struct PullRequestOverviewView: View {
   let post: () -> Void
   let descriptionEditor: PullRequestDescriptionEditor?
   let proxy: ScrollViewProxy?
+  let checksList: AnyView?
+  let checksUnfolded: Bool
+  let checksToggled: ((Bool) -> Void)?
   @State private var filter: PullRequestTimeline.Filter = .all
 
   public static let commentsAnchor = "pull-request-comments"
@@ -35,8 +38,12 @@ public struct PullRequestOverviewView: View {
   public init(
     _ pr: PullRequestOverview, lastVisit: Date?, layout: Layout, actions: PullRequestOverviewActions,
     canComment: Bool, canReact: Bool, busy: Bool, draft: Binding<String>, post: @escaping () -> Void,
-    descriptionEditor: PullRequestDescriptionEditor? = nil, proxy: ScrollViewProxy?
+    descriptionEditor: PullRequestDescriptionEditor? = nil, proxy: ScrollViewProxy?,
+    checksList: AnyView? = nil, checksUnfolded: Bool = false, checksToggled: ((Bool) -> Void)? = nil
   ) {
+    self.checksList = checksList
+    self.checksUnfolded = checksUnfolded
+    self.checksToggled = checksToggled
     self.pr = pr
     self.lastVisit = lastVisit
     self.layout = layout
@@ -72,7 +79,8 @@ public struct PullRequestOverviewView: View {
         pr, busy: busy, compact: layout != .wide, act: canComment ? actions.verdict : nil,
         bypass: canComment ? actions.bypass : nil, openChecks: actions.openChecks,
         showReviews: { scroll(to: Self.commentsAnchor, filter: .all) },
-        showComments: { scroll(to: Self.commentsAnchor, filter: pr.unresolvedThreads > 0 ? .unresolved : .all) })
+        showComments: { scroll(to: Self.commentsAnchor, filter: pr.unresolvedThreads > 0 ? .unresolved : .all) },
+        checksList: checksList, checksUnfolded: checksUnfolded, checksToggled: checksToggled)
       if layout == .narrow {
         PullRequestSidebarChips(pr, activity: activity, actions: actions, showNew: showNew)
       }

@@ -53,9 +53,11 @@ extension ArgusRoute {
       // A GitLab project can sit in nested groups: `/pull-requests/group/sub/project/12`.
       guard let last = parts.last, let number = Int(last) else { return nil }
       // An unknown tab is the Overview.
+      let tab = query["tab"].flatMap(PullRequestTab.init(rawValue:))
+      let run = tab == .checks ? query["run"].flatMap(Int.init).flatMap { $0 > 0 ? $0 : nil } : nil
       self = .pullRequest(
-        repo: parts.dropFirst().dropLast().joined(separator: "/"), number: number,
-        tab: query["tab"].flatMap(PullRequestTab.init(rawValue:)))
+        repo: parts.dropFirst().dropLast().joined(separator: "/"), number: number, tab: tab, run: run,
+        job: run == nil ? nil : query["job"].flatMap(Int.init).flatMap { $0 > 0 ? $0 : nil })
     case ("projects", 2) where parts[1] == "clone": self = .cloneRepository
     case ("skills", 1): self = .skills
     case ("skills", 2) where parts[1] == "install": self = .installSkill(url: query["url"].flatMap(\.nonEmpty))
@@ -132,7 +134,12 @@ extension ArgusRoute {
     case .usageModels: "/usage/models"
     case .compareRun(let groupId): "/compare/\(Self.encode(groupId))"
     case .pullRequests: "/pull-requests"
-    case .pullRequest(let repo, let number, let tab): "/pull-requests/\(repo)/\(number)" + Self.query([("tab", tab?.rawValue)])
+    case .pullRequest(let repo, let number, let tab, let run, let job):
+      "/pull-requests/\(repo)/\(number)"
+        + Self.query([
+          ("tab", tab?.rawValue), ("run", tab == .checks ? run.map(String.init) : nil),
+          ("job", tab == .checks && run != nil ? job.map(String.init) : nil),
+        ])
     case .pullRequestGuide(let repo, let number): "/pull-requests/\(repo)/\(number)/guide"
     case .issues(let scope, let issue, let query):
       Self.issuesBase(scope: scope, query: query) + (issue.map { "/\(Self.encode($0))" } ?? "")

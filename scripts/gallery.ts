@@ -5,7 +5,7 @@
  * ever showing. Or `--browse` to click through them live.
  *
  *   pnpm gallery [filter] [--theme dark|light] [--out <dir>] [--no-build] [--browse]
- *                [--workspace <path>]  (builds through it, e.g. to override a package locally)
+ *                [--workspace <path>]  (builds through it, e.g. to override a package locally; --ios too)
  *   pnpm gallery [filter] --ios [--device "iPad Pro 13-inch (M5)"]  (default: iPhone 17)
  *
  * `--ios` renders the iOS app's stories (`clients/apple/ArgusRemote/Gallery/`,
@@ -135,6 +135,7 @@ async function main(): Promise<void> {
         : path.join(os.tmpdir(), `argus-gallery-ios-${checkoutTag(ROOT)}`),
       build: options.build,
       device: options.device,
+      workspace: options.workspace || undefined,
     });
 
     return;

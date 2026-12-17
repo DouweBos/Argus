@@ -109,7 +109,7 @@ extension EnvironmentValues {
 #endif
 
 extension View {
-  fileprivate func followingWhileVisible(_ follow: @escaping @MainActor () async -> Void) -> some View {
+  func followingWhileVisible(_ follow: @escaping @MainActor () async -> Void) -> some View {
     modifier(CiCardVisibility(follow: follow))
   }
 }

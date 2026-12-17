@@ -1018,7 +1018,7 @@ export interface EventMap {
   /** A chat card first read a GitHub Actions run or a pull request's checks, once per card per launch. */
   ci_card_read: {
     kind: "pr_checks" | "run";
-    source: "message" | "tool_call";
+    source: "message" | "pull_request" | "tool_call";
     outcome: "failed" | "no_gh" | "not_found" | "rate_limited" | "read";
   };
   /** A `delete_paths` proposal's button was pressed and confirmed. */

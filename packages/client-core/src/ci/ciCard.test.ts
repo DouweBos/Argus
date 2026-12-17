@@ -55,6 +55,8 @@ function row(status: CiStatus, over: Partial<CiCardRow> = {}): CiCardRow {
     jobId: 1,
     url: null,
     description: null,
+    workflow: null,
+    event: null,
     ...over,
   };
 }

@@ -5056,6 +5056,8 @@ extension ArgusProtocol {
     public var jobId: Double?
     public var url: String?
     public var description: String?
+    public var workflow: String?
+    public var event: String?
 
     enum CodingKeys: String, CodingKey {
       case id = "id"
@@ -5068,9 +5070,11 @@ extension ArgusProtocol {
       case jobId = "jobId"
       case url = "url"
       case description = "description"
+      case workflow = "workflow"
+      case event = "event"
     }
 
-    public init(id: String, name: String, status: CiStatus, startedAt: String? = nil, completedAt: String? = nil, step: CiCardRowStep? = nil, runId: Double? = nil, jobId: Double? = nil, url: String? = nil, description: String? = nil) {
+    public init(id: String, name: String, status: CiStatus, startedAt: String? = nil, completedAt: String? = nil, step: CiCardRowStep? = nil, runId: Double? = nil, jobId: Double? = nil, url: String? = nil, description: String? = nil, workflow: String? = nil, event: String? = nil) {
       self.id = id
       self.name = name
       self.status = status
@@ -5081,6 +5085,8 @@ extension ArgusProtocol {
       self.jobId = jobId
       self.url = url
       self.description = description
+      self.workflow = workflow
+      self.event = event
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -5095,6 +5101,8 @@ extension ArgusProtocol {
       try c.encode(jobId, forKey: .jobId)
       try c.encode(url, forKey: .url)
       try c.encode(description, forKey: .description)
+      try c.encode(workflow, forKey: .workflow)
+      try c.encode(event, forKey: .event)
     }
   }
 
@@ -5111,6 +5119,7 @@ extension ArgusProtocol {
 
     public static let message = CiCardSource(rawValue: "message")
     public static let toolCall = CiCardSource(rawValue: "tool_call")
+    public static let pullRequest = CiCardSource(rawValue: "pull_request")
   }
 
   public struct CiCardUnavailable: RawRepresentable, Codable, Hashable, Sendable {

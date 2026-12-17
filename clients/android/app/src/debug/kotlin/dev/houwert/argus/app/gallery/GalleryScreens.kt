@@ -9,12 +9,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import dev.houwert.argus.app.LocalAppStore
+import dev.houwert.argus.app.LocalRouter
+import dev.houwert.argus.app.navigation.Router
 import dev.houwert.argus.app.screens.assistant.AssistantChat
 import dev.houwert.argus.kit.protocol.generated.AssistantSurface
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.OpenedAssistant
+import dev.houwert.argus.app.screens.git.PullRequestChecksMemory
 import dev.houwert.argus.app.screens.git.PullRequestDetailView
+import dev.houwert.argus.app.screens.git.PullRequestTab
+import dev.houwert.argus.ui.transcript.LocalCiCardClock
 import dev.houwert.argus.app.screens.git.rememberPullRequestDetailModel
 import dev.houwert.argus.app.stores.AppStore
 import dev.houwert.argus.core.backend.HostBackend
@@ -43,6 +48,9 @@ fun galleryScreens(): List<GalleryScreenStory> = listOf(
   // No body: the muted line with Edit beside it, no card.
   pullRequestStory("git/pull-request/no-description", "No description", PullRequestScenario.NoDescription),
   pullRequestStory("git/pull-request/editing", "Editing", PullRequestScenario.DraftConflicts, editing = true),
+  // The merge box's Checks cell unfolded: failing and in progress open, skipped and passed folded, Required tags.
+  checksStory("git/pull-request/checks", "Checks, unfolded", PullRequestTab.Overview),
+  checksStory("git/pull-request/checks-tab", "Checks tab", PullRequestTab.Checks),
   assistantStory("assistant/empty", "Assistant, empty", AssistantScenario.Empty),
   assistantStory("assistant/failed", "Assistant, failed to open", AssistantScenario.Failed),
   assistantStory("assistant/needs-control", "Assistant, watch only", AssistantScenario.WatchOnly),
@@ -78,11 +86,27 @@ private fun pullRequestStory(id: String, title: String, scenario: PullRequestSce
     val repo = PullRequestGalleryFixtures.REPO
     val number = scenario.number
     val model = rememberPullRequestDetailModel(app.pullRequests, app.host, repo, number)
+    // The checks stories unfold #482's cell; these show it folded.
+    remember(id) { PullRequestChecksMemory.of(repo, number).unfolded = false }
     if (editing) {
       val detail = app.pullRequests.detailById.collectAsState().value["$repo#$number"]
       LaunchedEffect(detail != null) { if (detail != null && model.bodyDraft == null) model.editBody(detail) }
     }
     CompositionLocalProvider(LocalAppStore provides app) {
+      PullRequestDetailView(app.pullRequests, app.host, repo, number, model = model)
+    }
+  }
+
+private fun checksStory(id: String, title: String, tab: PullRequestTab) =
+  GalleryScreenStory(id, title) {
+    val app = rememberGalleryApp(id) { PullRequestGalleryFixtures.checksReplies() }
+    val repo = PullRequestGalleryFixtures.REPO
+    val number = PullRequestScenario.DraftConflicts.number
+    val model = rememberPullRequestDetailModel(app.pullRequests, app.host, repo, number, tab)
+    remember(id) { PullRequestChecksMemory.of(repo, number).unfolded = tab == PullRequestTab.Overview }
+    // A check's tap pushes its run; the gallery has nowhere to go, so a router of its own.
+    val router = remember { Router() }
+    CompositionLocalProvider(LocalAppStore provides app, LocalRouter provides router, LocalCiCardClock provides PullRequestGalleryFixtures.CHECKS_NOW) {
       PullRequestDetailView(app.pullRequests, app.host, repo, number, model = model)
     }
   }

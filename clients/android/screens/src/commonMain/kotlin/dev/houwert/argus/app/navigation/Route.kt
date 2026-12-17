@@ -74,6 +74,9 @@ sealed interface Route {
     val guide: Boolean = false,
     /** The tab it opens on, as the route's `?tab=` says; null is the overview. */
     val tab: String? = null,
+    /** A check's Actions run (`?tab=checks&run=&job=`): beside the list on the desktop, its own screen on a phone. */
+    val run: Long? = null,
+    val job: Long? = null,
   ) : Route
   /** A session's or pull request's review guide. */
   @Serializable data class ReviewGuide(val target: ReviewGuideTarget, val label: String) : Route

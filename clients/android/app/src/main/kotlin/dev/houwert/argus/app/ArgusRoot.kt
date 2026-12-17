@@ -53,6 +53,7 @@ import dev.houwert.argus.app.platform.LaunchRouter
 import androidx.compose.ui.platform.LocalContext
 import dev.houwert.argus.ui.transcript.LocalTeammateThreadOpened
 import dev.houwert.argus.app.screens.teammates.LocalTeammatesNowOpened
+import dev.houwert.argus.app.screens.git.LocalPullRequestChecksUsed
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.kit.net.Transport
 import kotlinx.coroutines.delay
@@ -74,6 +75,7 @@ fun ArgusRoot(app: AppStore) {
       LocalMessageSourceOpened provides { Telemetry.capture(TelemetryEvent.MessageSourceOpened(it)) },
       LocalTeammateThreadOpened provides { Telemetry.capture(TelemetryEvent.TeammateThreadOpened(it.rawValue)) },
       LocalTeammatesNowOpened provides { Telemetry.capture(TelemetryEvent.TeammatesNowOpened(it.wire)) },
+      LocalPullRequestChecksUsed provides { action, surface -> Telemetry.capture(TelemetryEvent.PullRequestChecksUsed(action, surface)) },
       LocalOpenEntityLink provides rememberEntityLinkOpener(app) { launches.openAssistantRoute(it.path, LaunchRouter.Source.Chat) },
       LocalReferenceCards provides rememberReferenceCardResolver(app),
       LocalCiWatchCard provides rememberCiWatchCard(app),

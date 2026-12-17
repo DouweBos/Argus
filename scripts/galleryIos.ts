@@ -24,6 +24,8 @@ export interface IosOptions {
   build: boolean;
   /** A simulator device type, e.g. "iPhone 17" or "iPad Pro 13-inch (M5)". */
   device: string;
+  /** Builds through this workspace, e.g. to override a package locally. */
+  workspace?: string;
 }
 
 async function conductor(args: string[]): Promise<string> {
@@ -34,14 +36,19 @@ async function conductor(args: string[]): Promise<string> {
   return stdout;
 }
 
-async function buildApp(root: string): Promise<string> {
-  const derived = path.join(root, ".build/dd");
+async function buildApp(root: string, workspace?: string): Promise<string> {
+  // A workspace resolves packages its own way, so it keeps its own build.
+  const derived = path.join(
+    root,
+    workspace ? ".build/dd-workspace" : ".build/dd",
+  );
   try {
     await run(
       "xcodebuild",
       [
-        "-project",
-        "clients/apple/ArgusRemote.xcodeproj",
+        ...(workspace
+          ? ["-workspace", workspace]
+          : ["-project", "clients/apple/ArgusRemote.xcodeproj"]),
         "-scheme",
         "ArgusRemote",
         "-configuration",
@@ -163,10 +170,11 @@ async function gallerySimulator(
 
 export async function renderIos(options: IosOptions): Promise<void> {
   const app = options.build
-    ? await buildApp(options.root)
+    ? await buildApp(options.root, options.workspace)
     : path.join(
         options.root,
-        ".build/dd/Build/Products/Debug-iphonesimulator/ArgusRemote.app",
+        options.workspace ? ".build/dd-workspace" : ".build/dd",
+        "Build/Products/Debug-iphonesimulator/ArgusRemote.app",
       );
   if (!fs.existsSync(app)) {
     throw new Error("no iOS gallery build yet — drop --no-build");

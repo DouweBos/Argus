@@ -433,6 +433,8 @@ enum MacTelemetryEvent {
   case hostsUsed(action: HostsAction, success: Bool)
   /// A pull request was opened, merged, commented on or closed through the host's `gh`.
   case pullRequestActed(action: PullRequestAction)
+  /// A pull request's checks were unfolded or folded in the merge box, or a check was opened.
+  case pullRequestChecksUsed(action: PullRequestChecks.UsedAction, surface: PullRequestChecks.Surface)
   /// This Mac asked to join the account, or approved or denied a device joining it.
   case accountJoinActed(action: AccountStore.JoinAction, role: AccountStore.JoinRole)
   /// Starting the account over from this Mac, or noticing it was started over elsewhere.
@@ -613,6 +615,7 @@ enum MacTelemetryEvent {
     case .hostsUsed: "mac_hosts_used"
     case .portForwarded: "mac_port_forwarded"
     case .pullRequestActed: "mac_pull_request_acted"
+    case .pullRequestChecksUsed: "mac_pull_request_checks_used"
     case .accountJoinActed: "mac_account_join_acted"
     case .accountReset: "mac_account_reset"
     case .accountMemberAuth: "mac_account_member_auth"
@@ -851,6 +854,8 @@ enum MacTelemetryEvent {
       ["action": action.rawValue, "success": success]
     case .pullRequestActed(let action):
       ["action": action.rawValue]
+    case .pullRequestChecksUsed(let action, let surface):
+      ["action": action.rawValue, "surface": surface.rawValue]
     case .accountJoinActed(let action, let role):
       ["action": action.rawValue, "role": role.rawValue]
     case .accountReset(let action):

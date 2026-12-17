@@ -2,6 +2,8 @@
   import ArgusCore
   import ArgusUI
   import Foundation
+  import GroveKit
+  import GroveUIKit
   import SwiftUI
 
   /// The git panel on `GalleryGit`'s repository, built on disk once per run.
@@ -90,10 +92,47 @@
         ) {
           PullRequestDetailScreen(repo: "acme/luma", number: 482, editingDescription: true)
         },
+        // The merge box's Checks cell unfolded: in progress open, skipped and passed folded, Required tags.
+        GalleryStory(
+          "git/pull-request/checks", size: CGSize(width: 1180, height: 900), chrome: true,
+          fixtures: GalleryFixtures.pullRequestChecks, setup: attach
+        ) {
+          PullRequestDetailScreen(repo: "acme/luma", number: 482, checksUnfolded: true)
+        },
+        // The Checks tab with nothing picked.
+        GalleryStory(
+          "git/pull-request/checks-tab", size: screen, chrome: true, fixtures: GalleryFixtures.pullRequestChecks,
+          setup: attach
+        ) {
+          PullRequestDetailScreen(repo: "acme/luma", number: 482, routeTab: .checks)
+        },
+        // A check's run open beside the list, on its failing job, in Grove's run view.
+        GalleryStory(
+          "git/pull-request/check-run", size: screen, chrome: true, fixtures: GalleryFixtures.pullRequestChecks,
+          setup: { stage in
+            await attach(stage)
+            let vm = CIViewModel(repository: MockGitRepository())
+            await vm.refresh()
+            if let run = vm.runs.first(where: { $0.status == .failure }) {
+              await vm.select(run)
+              if let job = vm.detail.jobs.first(where: { $0.status == .failure }) { await vm.detail.selectJob(job) }
+            }
+            PullRequestRunPane.galleryModel = vm
+          }
+        ) {
+          PullRequestDetailScreen(
+            repo: "acme/luma", number: 482, routeTab: .checks,
+            routeRun: (GalleryFixtures.pullRequestCheckRun, GalleryFixtures.pullRequestCheckJob))
+        },
         GalleryStory(
           "git/pull-request-files", size: screen, chrome: true, fixtures: GalleryFixtures.pullRequests, setup: attach
         ) {
           PullRequestDetailScreen(repo: "acme/luma", number: 482, initialTab: .files)
+        },
+        GalleryStory(
+          "git/pull-request-commits", size: screen, chrome: true, fixtures: GalleryFixtures.pullRequests, setup: attach
+        ) {
+          PullRequestDetailScreen(repo: "acme/luma", number: 482, initialTab: .commits)
         },
       ]
     }

@@ -38,6 +38,7 @@ import {
   Spinner,
 } from "@argus/peacock";
 import { capture } from "../../../telemetry/telemetry";
+import { PrCheckGroups } from "./PrCheckGroups";
 import { PR_NEW_ANCHOR, PrTimeline } from "./PrTimeline";
 import { PrSidebar, type PrSidebarActions, PrSidebarChips } from "./PrSidebar";
 import { PrReactions, renderPrMarkdown } from "./prParts";
@@ -62,7 +63,6 @@ export interface PrOverviewProps {
   onDraftChange: (draft: string) => void;
   onPost: () => void;
   onVerdict: (action: VerdictAction) => void;
-  onOpenChecks: () => void;
   onReact: (subjectId: string, content: ReactionContent, reacted: boolean) => void;
   onQuote: (body: string) => void;
   onOpenPullRequest: (link: RemotePullRequestLink) => void;
@@ -96,6 +96,7 @@ function describedBy(detail: RemotePullRequestDetail): string {
 export function PrOverviewTab(props: PrOverviewProps) {
   const { detail, hasControl } = props;
   const [filter, setFilter] = useState<PrTimelineFilter>("all");
+  const [checksUnfolded, setChecksUnfolded] = useState(false);
   const verdict = pullRequestVerdict(detail);
   const checks = checksCell(detail.checks);
   const activity = pullRequestActivity(detail, props.lastVisit);
@@ -164,9 +165,13 @@ export function PrOverviewTab(props: PrOverviewProps) {
                 : checks.pending > 0
                   ? "warning"
                   : "success",
+            expanded: checksUnfolded,
             onOpen: () => {
-              capture("web_pull_request_overview_used", { action: "open_cell" });
-              props.onOpenChecks();
+              capture("web_pull_request_checks_used", {
+                action: checksUnfolded ? "fold" : "unfold",
+                surface: "merge_box",
+              });
+              setChecksUnfolded(!checksUnfolded);
             },
           },
           {
@@ -181,6 +186,11 @@ export function PrOverviewTab(props: PrOverviewProps) {
               showComments(detail.unresolved_threads > 0 ? "unresolved" : "all"),
           },
         ]}
+        unfolded={
+          checksUnfolded ? (
+            <PrCheckGroups detail={detail} surface="merge_box" />
+          ) : undefined
+        }
       />
       <PullRequestNarrowOnly>
         <PrSidebarChips

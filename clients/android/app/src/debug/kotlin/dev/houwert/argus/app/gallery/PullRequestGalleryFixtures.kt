@@ -1,5 +1,8 @@
 package dev.houwert.argus.app.gallery
 
+import dev.houwert.argus.kit.protocol.generated.CiCardRow
+import dev.houwert.argus.kit.protocol.generated.CiChecksCard
+import dev.houwert.argus.kit.protocol.generated.CiStatus
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.RemotePullRequestCheck
@@ -34,6 +37,49 @@ object PullRequestGalleryFixtures {
     Methods.GithubPullRequestViewedFiles.name to MethodsTypes.GithubPullRequestViewedFilesResult(emptyList()),
     Methods.GithubMarkPullRequestVisited.name to MethodsTypes.GithubMarkPullRequestVisitedResult(true),
   )
+
+  /** The stories' clock, so "Started 7 minutes ago" reads the same every render. */
+  val CHECKS_NOW: Instant = Instant.parse("2026-12-16T12:00:00Z")
+
+  /**
+   * #482's head commit as the live checks read has it: 2 failing, 2 in progress, 6 skipped, 12 passed,
+   * as GitHub's merge box in the spec; the run opens in the project's root session.
+   */
+  fun checksReplies(): Map<String, Any> = replies(PullRequestScenario.DraftConflicts) + mapOf(
+    Methods.ActionsChecksCard.name to MethodsTypes.ActionsChecksCardResult(
+      CiChecksCard(REPO, 482.0, "d5e1b77", checkRows(), sessionId = "gallery-root"),
+    ),
+  )
+
+  private fun checkRows(): List<CiCardRow> {
+    var job = 700.0
+    fun row(workflow: String?, name: String, status: CiStatus, started: Long?, took: Long?, event: String? = "pull_request", description: String? = null): CiCardRow {
+      val start = started?.let { CHECKS_NOW.minusSeconds(it * 60) }
+      val actions = workflow != null
+      job += 1
+      return CiCardRow(
+        id = "job:$job", name = name, status = status, startedAt = start?.toString(),
+        completedAt = took?.let { start?.plusSeconds(it) }?.toString(),
+        runId = if (actions) 9_120_334_501.0 else null, jobId = if (actions) job else null,
+        url = if (actions) null else "https://vercel.example/acme/luma/482", description = description,
+        workflow = workflow, event = if (actions) event else null,
+      )
+    }
+    val skipped = listOf("Release / Publish", "Release / Notarize", "Docs / Deploy", "Nightly / Benchmarks", "Nightly / Soak", "Snapshot / Publish")
+      .map { val (w, n) = it.split(" / "); row(w, n, CiStatus.skipped, 7, 0) }
+    val passed = listOf(
+      "CI" to "lint", "CI" to "build (macos-15)", "CI" to "build (ubuntu-24)", "CI" to "unit (node 24)", "CI" to "unit (node 22)",
+      "CI" to "swift (ArgusKit)", "CI" to "swift (ArgusCore)", "CI" to "android (core)", "CI" to "android (ui)", "CI" to "protocol",
+      "CodeQL" to "analyze (javascript)",
+    ).map { (w, n) -> row(w, n, CiStatus.success, 9, 75) } +
+      row(null, "Vercel", CiStatus.success, 9, 50, description = "Deployment has completed")
+    return listOf(
+      row("CI", "test (node 24)", CiStatus.failure, 9, 125),
+      row("CI", "e2e (chromium)", CiStatus.failure, 8, 302),
+      row("CI", "typecheck", CiStatus.inProgress, 7, null, description = "This check has started"),
+      row("CI", "e2e (webkit)", CiStatus.queued, null, null),
+    ) + skipped + passed
+  }
 
   fun detail(scenario: PullRequestScenario): RemotePullRequestDetail = when (scenario) {
     PullRequestScenario.DraftConflicts -> pr(

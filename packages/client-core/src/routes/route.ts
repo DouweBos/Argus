@@ -112,6 +112,9 @@ export interface PullRequestRef {
   guide?: boolean;
   /** `?tab=`: the Commits, Checks or Files tab; absent is the Overview. */
   tab?: PullRequestTab;
+  /** `?tab=checks&run=&job=`: a check's Actions run, and its job, open on the Checks tab. */
+  run?: number;
+  job?: number;
 }
 
 /** A pull request screen's tabs besides the Overview and the Guide. */
@@ -289,9 +292,19 @@ export function parseRoute(url: string): ParsedRoute {
   const hostId = params.get("host");
   const parsed = parsePathname(pathname);
   const tab = pullRequestTab(params.get("tab"));
+  const run = tab === "checks" ? positiveInt(params.get("run")) : undefined;
+  const job = run ? positiveInt(params.get("job")) : undefined;
   const route =
     parsed.pr && !parsed.pr.guide && tab
-      ? { ...parsed, pr: { ...parsed.pr, tab } }
+      ? {
+          ...parsed,
+          pr: {
+            ...parsed.pr,
+            tab,
+            ...(run ? { run } : {}),
+            ...(job ? { job } : {}),
+          },
+        }
       : parsed;
 
   return {
@@ -765,5 +778,19 @@ export function pullRequestPath(pr: PullRequestRef): string {
     return `${base}/guide`;
   }
 
-  return pr.tab ? `${base}?tab=${pr.tab}` : base;
+  if (!pr.tab) {
+    return base;
+  }
+  const run =
+    pr.tab === "checks" && pr.run
+      ? `&run=${pr.run}${pr.job ? `&job=${pr.job}` : ""}`
+      : "";
+
+  return `${base}?tab=${pr.tab}${run}`;
+}
+
+function positiveInt(raw: string | null): number | undefined {
+  const n = Number(raw);
+
+  return raw && Number.isInteger(n) && n > 0 ? n : undefined;
 }

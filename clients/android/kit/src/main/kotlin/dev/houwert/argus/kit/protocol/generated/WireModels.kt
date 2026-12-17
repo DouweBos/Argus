@@ -1893,6 +1893,8 @@ data class CiCardRow(
   @SerialName("jobId") @EncodeDefault val jobId: Double? = null,
   @SerialName("url") @EncodeDefault val url: String? = null,
   @SerialName("description") @EncodeDefault val description: String? = null,
+  @SerialName("workflow") @EncodeDefault val workflow: String? = null,
+  @SerialName("event") @EncodeDefault val event: String? = null,
 )
 
 @Serializable
@@ -1903,7 +1905,8 @@ value class CiCardSource(val rawValue: String) {
   companion object {
     val message = CiCardSource("message")
     val toolCall = CiCardSource("tool_call")
-    val entries: List<CiCardSource> = listOf(message, toolCall)
+    val pullRequest = CiCardSource("pull_request")
+    val entries: List<CiCardSource> = listOf(message, toolCall, pullRequest)
   }
 }
 

@@ -178,6 +178,9 @@ export const CiCardRow = z.object({
   url: z.string().nullable(),
   /** A status or check's own one-liner, for checks outside Actions. */
   description: z.string().nullable(),
+  /** An Actions job's workflow and the event that ran it, for `Workflow / Job (event)`; null for other checks. */
+  workflow: z.string().nullable(),
+  event: z.string().nullable(),
 });
 export type CiCardRow = z.infer<typeof CiCardRow>;
 
@@ -185,8 +188,8 @@ export type CiCardRow = z.infer<typeof CiCardRow>;
 export const CiCardUnavailable = z.enum(["no_gh", "not_found", "rate_limited"]);
 export type CiCardUnavailable = z.infer<typeof CiCardUnavailable>;
 
-/** Where chat linked or watched a card from, for telemetry. */
-export const CiCardSource = z.enum(["message", "tool_call"]);
+/** Where chat linked or watched a card from, or a pull request's checks list, for telemetry. */
+export const CiCardSource = z.enum(["message", "tool_call", "pull_request"]);
 export type CiCardSource = z.infer<typeof CiCardSource>;
 
 /** A run's live card: the run and its jobs, failed first. */

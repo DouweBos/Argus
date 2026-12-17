@@ -112,7 +112,7 @@ struct AutomationFollowingGroup: View {
   /// In Argus when the phone has a screen for it (a pull request, a Linear issue), else the browser.
   private func open(_ follow: RemoteSignalFollow) {
     switch SignalFollowList.route(for: follow) {
-    case .pullRequest(let repo, let number, let tab)?:
+    case .pullRequest(let repo, let number, let tab, _, _)?:
       (stackPush ?? router.push)(.pullRequest(repo: repo, number: number, label: "#\(number)", tab: tab))
     case .issues(_, let issue?, _)?:
       (stackPush ?? router.push)(.issue(ref: issue))

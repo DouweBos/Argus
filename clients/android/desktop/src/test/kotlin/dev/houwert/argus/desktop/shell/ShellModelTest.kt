@@ -4,6 +4,7 @@ import dev.houwert.argus.app.navigation.Route
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.core.routing.AutomationSection
 import dev.houwert.argus.core.routing.GitRoute
+import dev.houwert.argus.core.routing.PullRequestRouteTab
 import dev.houwert.argus.core.routing.TeammatePage
 import dev.houwert.argus.kit.storage.InMemoryKeyValueStore
 import dev.houwert.argus.kit.storage.Preferences
@@ -39,6 +40,7 @@ class ShellModelTest {
     val routes = listOf(
       ArgusRoute.Automations, ArgusRoute.Inbox(), ArgusRoute.QuickRun(), ArgusRoute.Teammates, ArgusRoute.Skills,
       ArgusRoute.Blueprints, ArgusRoute.UsagePrices, ArgusRoute.Teammate("t", TeammatePage.Soul),
+      ArgusRoute.PullRequest("o/r", 7, PullRequestRouteTab.Checks, 91, 7), ArgusRoute.PullRequest("o/r", 7, PullRequestRouteTab.Checks, 91),
     )
     for (route in routes) {
       val screen = DesktopRoutes.screen(route) ?: error("no screen for $route")

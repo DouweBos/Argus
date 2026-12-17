@@ -1,5 +1,6 @@
 package dev.houwert.argus.app.screens.git
 
+import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.core.routing.PullRequestRouteTab
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -134,11 +135,23 @@ private fun PullRequestRow(pr: RemotePullRequest, onOpen: () -> Unit) {
 
 /** One pull request; the title shows in its header, so the bar carries only `repo #number`. */
 @Composable
-fun PullRequestScreen(repo: String, number: Int, label: String, guide: Boolean = false, tab: String? = null) {
+fun PullRequestScreen(
+  repo: String,
+  number: Int,
+  label: String,
+  guide: Boolean = false,
+  tab: String? = null,
+  run: Long? = null,
+  job: Long? = null,
+  artifactSaver: ArtifactSaver? = null,
+) {
   val app = LocalAppStore.current
   val router = LocalRouter.current
   // The desktop's window route owns the Guide tab, so back and deep links reach it; the phone's tabs are its own.
   val routed = LocalPullRequestDesktop.current
+  val checkRun = ArgusRoute.PullRequest(repo, number, PullRequestRouteTab.fromRaw(tab), run, job).pullRequestRun
+  // A phone pushes a check's run as its own screen; the desktop shows it beside the Checks tab's list.
+  if (!routed && checkRun != null) return PullRequestCheckRunScreen(repo, number, checkRun, artifactSaver)
   val key = "$repo#$number"
   val url = app.pullRequests.detailById.collectAsState().value[key]?.url
   val uri = LocalUriHandler.current
@@ -159,6 +172,7 @@ fun PullRequestScreen(repo: String, number: Int, label: String, guide: Boolean =
         if (!toGuide) PullRequestTabHandoff.put(key, picked)
         router.push(Route.PullRequest(repo, number, label, guide = toGuide))
       },
+      checkRun = checkRun,
     )
   }
 }

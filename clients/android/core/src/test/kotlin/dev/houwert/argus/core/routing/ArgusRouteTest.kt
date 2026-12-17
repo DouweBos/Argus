@@ -190,6 +190,7 @@ class ArgusRouteTest {
       UsageModel(UsageTab.Tokens, "opencode", "a/b c", UsageRange._24h),
       ArgusRoute.PullRequests, ArgusRoute.PullRequest("o/r", 7), ArgusRoute.PullRequest("o/r", 7, PullRequestRouteTab.Checks),
       ArgusRoute.PullRequest("g/sub/p", 7, PullRequestRouteTab.Commits), ArgusRoute.PullRequestGuide("group/sub/proj", 12),
+      ArgusRoute.PullRequest("o/r", 7, PullRequestRouteTab.Checks, 12345678901, 43), ArgusRoute.PullRequest("o/r", 7, PullRequestRouteTab.Checks, 42),
       ArgusRoute.CompareRun("g 1"), Issues(), Issues(scope = LinearIssueScope.created),
       Issues(issue = "ENG-1"), Issues(scope = LinearIssueScope.subscribed, issue = "ENG-1"),
       Issues(query = "a&b c"), Issues(issue = "ENG-1", query = "login?"), Issues(query = "c++ 1+1=2"),
@@ -337,6 +338,19 @@ class ArgusRouteTest {
     assertFalse(ArgusRoute.Automations.isBlueprints)
     assertTrue(GitRoute.Tags("v1").showsHistory && GitRoute.Tags("v1").isProjectScope)
     assertEquals("v1", GitRoute.Tags("v1").historyRef)
+  }
+
+  @Test
+  fun readsACheckRunOnTheChecksTab() {
+    val path = "/pull-requests/acme/web/12?tab=checks&run=91&job=7"
+    val route = ArgusRoute.parse(path)
+    assertEquals(ArgusRoute.PullRequest("acme/web", 12, PullRequestRouteTab.Checks, 91, 7), route)
+    assertEquals(ArgusRoute.PullRequestRun(91, 7), route?.pullRequestRun)
+    assertEquals(path, route?.path)
+    assertNull(ArgusRoute.parse("/pull-requests/acme/web/12?tab=files&run=91")?.pullRequestRun)
+    assertEquals(ArgusRoute.PullRequest("acme/web", 12, PullRequestRouteTab.Checks), ArgusRoute.parse("/pull-requests/acme/web/12?tab=checks&job=7"))
+    assertEquals(ArgusRoute.PullRequest("acme/web", 12, PullRequestRouteTab.Checks), ArgusRoute.parse("/pull-requests/acme/web/12?tab=checks&run=-3"))
+    assertEquals("/pull-requests/acme/web/12?tab=files", ArgusRoute.PullRequest("acme/web", 12, PullRequestRouteTab.Files, 91, 7).path)
   }
 
   @Test

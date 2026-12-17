@@ -224,6 +224,8 @@ struct RouteScreen: View {
       DesignView(url: url, sessionId: sessionId).id(url)
     case .pullRequest(let repo, let number, let label, let tab):
       PullRequestView(repo: repo, number: number, label: label, tab: tab)
+    case .pullRequestRun(let repo, let number, let runId, let jobId):
+      PullRequestRunView(repo: repo, number: number, runId: runId, jobId: jobId).id("\(runId):\(jobId ?? 0)")
     case .reviewGuide(let target, let label):
       ReviewGuideView(target: target, label: label).id(target)
     case .automations:

@@ -9,6 +9,8 @@ struct PullRequestView: View {
   @Environment(HostStore.self) private var host
   @Environment(PullRequestsStore.self) private var store
   @Environment(\.openEntityLink) private var openEntityLink
+  @Environment(Router.self) private var router
+  @Environment(\.stackPush) private var stackPush
 
   let repo: String
   let number: Int
@@ -17,6 +19,8 @@ struct PullRequestView: View {
   var tab: PullRequestTab? = nil
   /// The gallery opens the description's editor.
   var startsEditing = false
+  /// The gallery opens the merge box's checks.
+  var checksUnfolded = false
 
   @State private var comment = ""
   @State private var descriptionEdit = DescriptionEdit()
@@ -52,7 +56,9 @@ struct PullRequestView: View {
           PullRequestOverviewView(
             pr, lastVisit: lastVisit, layout: wide ? .wide : .phone, actions: actions(pr, proxy: proxy),
             canComment: host.hasControl, canReact: host.hasControl, busy: busy, draft: $comment,
-            post: postComment, descriptionEditor: descriptionEditor(pr), proxy: proxy)
+            post: postComment, descriptionEditor: descriptionEditor(pr), proxy: proxy,
+            checksList: AnyView(checkList(detail, surface: .mergeBox)), checksUnfolded: checksUnfolded,
+            checksToggled: { Telemetry.capture(.pullRequestChecksUsed(action: $0 ? .unfold : .fold, surface: .mergeBox)) })
           if !detail.checks.isEmpty { checks(detail).id(Self.checksAnchor) }
           filesSection
         } else {
@@ -172,17 +178,48 @@ struct PullRequestView: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
+  /// The Mac's Checks tab on the phone: the grouped checks, a run pushing its own screen.
   private func checks(_ detail: RemotePullRequestDetail) -> some View {
-    Card {
-      SectionHeader(title: "Checks", count: detail.checks.count)
-      ForEach(detail.checks) { check in
-        HStack(spacing: 8) {
-          StatusDot(tone: tone(check), pulse: check.tone == .warning)
-          BodyText(check.name, lineLimit: 1)
-          Spacer(minLength: 4)
-          MutedText(check.conclusion ?? check.status ?? "", lineLimit: 1)
+    let checks = PullRequestChecks.checks(of: detail.checks)
+    return PullRequestLiveChecks(repo: repo, number: number, checks: checks) { rows, card, now in
+      VStack(alignment: .leading, spacing: 6) {
+        SectionHeader(title: "Checks", count: rows.count)
+        PullRequestCheckList(rows: rows, required: PullRequestChecks.requiredNames(checks), now: now) { row in
+          openCheck(row, card: card, surface: .checksTab)
         }
+        .padding(.vertical, 4)
+        .panel()
       }
+    }
+  }
+
+  private func checkList(_ detail: RemotePullRequestDetail, surface: PullRequestChecks.Surface) -> some View {
+    let checks = PullRequestChecks.checks(of: detail.checks)
+    return PullRequestLiveChecks(repo: repo, number: number, checks: checks) { rows, card, now in
+      PullRequestCheckList(rows: rows, required: PullRequestChecks.requiredNames(checks), now: now) { row in
+        openCheck(row, card: card, surface: surface)
+      }
+    }
+  }
+
+  /// An Actions job's run pushes over the pull request; any other check, or a run in a repository that's no
+  /// project on the computer, opens in the browser.
+  private func openCheck(
+    _ row: ArgusProtocol.CiCardRow, card: ArgusProtocol.CiChecksCard?, surface: PullRequestChecks.Surface
+  ) {
+    switch PullRequestChecks.target(row) {
+    case .run(let run, let job)? where card?.sessionId != nil:
+      Telemetry.capture(.pullRequestChecksUsed(action: .openRun, surface: surface))
+      (stackPush ?? router.push)(.pullRequestRun(repo: repo, number: number, runId: run, jobId: job))
+    case .run(let run, let job)?:
+      guard let url = CiCards.githubURL(repo: card?.repo ?? repo, runId: run, jobId: job) else { return }
+      Telemetry.capture(.pullRequestChecksUsed(action: .openDetails, surface: surface))
+      UIApplication.shared.open(url)
+    case .web(let url)?:
+      Telemetry.capture(.pullRequestChecksUsed(action: .openDetails, surface: surface))
+      UIApplication.shared.open(url)
+    case nil:
+      break
     }
   }
 
@@ -221,15 +258,6 @@ struct PullRequestView: View {
 
   private func stateTone(_ detail: RemotePullRequestDetail) -> Tone {
     Tone.pullRequest(merged: detail.merged, closed: detail.state == "CLOSED", draft: detail.isDraft)
-  }
-
-  private func tone(_ check: RemotePullRequestCheck) -> Tone {
-    switch check.tone {
-    case .success: .success
-    case .danger: .danger
-    case .warning: .warning
-    case .muted: .muted
-    }
   }
 
   private func postComment() {

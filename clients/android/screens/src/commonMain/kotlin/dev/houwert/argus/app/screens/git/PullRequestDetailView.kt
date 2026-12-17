@@ -28,7 +28,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.app.LocalAppStore
+import dev.houwert.argus.core.ci.CiCardStore
 import dev.houwert.argus.core.pullrequests.PullRequestsStore
+import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.ViewedFiles
 import dev.houwert.argus.kit.net.Transport
@@ -68,6 +71,8 @@ fun PullRequestDetailView(
   model: PullRequestDetailModel = rememberPullRequestDetailModel(store, host, repo, number),
   routeGuide: Boolean? = null,
   onRouteGuide: (toGuide: Boolean, picked: PullRequestTab) -> Unit = { _, _ -> },
+  /** The route's check run, open beside the Checks tab's list on the desktop. */
+  checkRun: ArgusRoute.PullRequestRun? = null,
 ) {
   val theme = ArgusTheme.colors
   val connection by host.connection.collectAsState()
@@ -100,8 +105,10 @@ fun PullRequestDetailView(
   model.scroll = scroll
   BoxWithConstraints(modifier.fillMaxSize().background(theme.bg)) {
     val wide = LocalPullRequestDesktop.current && maxWidth >= 900.dp
+    // The desktop's Checks tab splits the height between its list and the run, each scrolling on its own.
+    val split = LocalPullRequestDesktop.current && detail != null && PullRequestTab.shown(model.tab, routeGuide) == PullRequestTab.Checks
     Column(
-      Modifier.fillMaxSize().verticalScroll(scroll).onGloballyPositioned(model::placeContent).padding(16.dp),
+      Modifier.fillMaxSize().then(if (split) Modifier else Modifier.verticalScroll(scroll)).onGloballyPositioned(model::placeContent).padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       error?.let { Banner(PullRequestLabels.explain(it), tone = Tone.Danger) }
@@ -111,7 +118,10 @@ fun PullRequestDetailView(
       }
       PullRequestHeader(detail)
       val shown = PullRequestTab.shown(model.tab, routeGuide)
-      PullRequestTabs(shown, detail, files?.size) { tab ->
+      // The live read counts every check on the head commit; the pull request's own list only the latest per name.
+      val liveChecks = LocalAppStore.current.ciCards.checks.collectAsState().value[CiCardStore.checksKey(repo, number, null)]?.card
+        ?.takeIf { it.unavailable == null && it.rows.isNotEmpty() }?.rows?.size
+      PullRequestTabs(shown, detail, files?.size, liveChecks) { tab ->
         model.tab = tab
         PullRequestTab.routeChange(tab, routeGuide)?.let { onRouteGuide(it, tab) }
       }
@@ -119,7 +129,7 @@ fun PullRequestDetailView(
         PullRequestTab.Overview -> PullRequestOverview(model, detail, wide)
         PullRequestTab.Guide -> PullRequestGuideTab(repo, number, detail)
         PullRequestTab.Commits -> PullRequestCommitsTab(model, detail)
-        PullRequestTab.Checks -> PullRequestChecksTab(model, detail)
+        PullRequestTab.Checks -> PullRequestChecksTab(model, detail, checkRun, if (split) Modifier.weight(1f) else Modifier)
         PullRequestTab.Files -> PullRequestFilesTab(files, filesFailure, viewed, hasControl())
       }
     }
@@ -173,14 +183,14 @@ internal fun BranchChip(name: String) {
 }
 
 @Composable
-private fun PullRequestTabs(shown: PullRequestTab, detail: RemotePullRequestDetail, fileCount: Int?, pick: (PullRequestTab) -> Unit) {
+private fun PullRequestTabs(shown: PullRequestTab, detail: RemotePullRequestDetail, fileCount: Int?, checkCount: Int?, pick: (PullRequestTab) -> Unit) {
   val tabs = PullRequestTab.entries.filter { it != PullRequestTab.Guide || detail.changedFiles > 0 }
   Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
       for (tab in tabs) {
         val count = when (tab) {
           PullRequestTab.Commits -> detail.commits?.size
-          PullRequestTab.Checks -> detail.checks.size.takeIf { it > 0 }
+          PullRequestTab.Checks -> (checkCount ?: detail.checks.size).takeIf { it > 0 }
           PullRequestTab.Files -> fileCount ?: detail.changedFiles.toInt()
           else -> null
         }

@@ -1,4 +1,5 @@
 import ArgusUI
+import GroveKit
 import GroveUIKit
 import SwiftUI
 
@@ -21,16 +22,10 @@ struct PullRequestCommits: View {
       GitEmptyState(systemImage: "circle.dashed", title: "No commits")
     } else {
       List(commits, id: \.oid) { commit in
-        HStack(spacing: 10) {
-          Text(commit.abbreviatedOid).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(.secondary)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(commit.message.components(separatedBy: "\n").first ?? "").lineLimit(1)
-            Text("\(commit.author ?? "unknown") · \(PullRequestLabels.relative(commit.committedDate))")
-              .font(.scaled(size: 11)).foregroundStyle(.secondary)
-          }
-          Spacer()
+        GitCommitRow(commit: Self.info(commit), avatarURL: commit.authorAvatarUrl.flatMap(URL.init(string:))) {
           if let rollup = commit.statusRollup { GitToneBadge(label: rollup.lowercased(), tone: tone(rollup)) }
         }
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         .contextMenu {
           Button(PullRequestLabels.openOn(commit.url)) { open(commit.url) }
           Button("Copy SHA") { Clipboard.copy(commit.oid) }
@@ -38,7 +33,20 @@ struct PullRequestCommits: View {
       }
       .navigatorList()
       .scrollContentBackground(.hidden)
+      .argusGitUI()
     }
+  }
+
+  /// The forge's commit as Grove's; a pull request lists no parents, emails or signatures.
+  static func info(_ commit: ArgusProtocol.PullRequestCommit) -> CommitInfo {
+    let lines = commit.message.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
+    let body = lines.count > 1 ? lines[1].trimmingCharacters(in: .whitespacesAndNewlines) : ""
+    let author = commit.author ?? "unknown"
+    let date = PullRequestLabels.date(commit.committedDate) ?? .distantPast
+    return CommitInfo(
+      id: commit.oid, message: commit.message, summary: lines.first.map(String.init) ?? "",
+      body: body.isEmpty ? nil : body, authorName: author, authorEmail: author, authorDate: date,
+      committerName: author, committerEmail: author, committerDate: date, parentIDs: [], isSigned: false)
   }
 
   private func tone(_ rollup: String) -> Tone {
@@ -47,38 +55,6 @@ struct PullRequestCommits: View {
     case "FAILURE", "ERROR": .danger
     case "PENDING", "EXPECTED": .warning
     default: .muted
-    }
-  }
-}
-
-struct PullRequestChecks: View {
-  @Environment(\.theme) private var theme
-  let checks: [ArgusProtocol.PullRequestCheck]
-  let open: (String) -> Void
-
-  var body: some View {
-    if checks.isEmpty {
-      GitEmptyState(systemImage: "checkmark.seal", title: "No checks", subtitle: "No CI reported on this pull request.")
-    } else {
-      List(Array(checks.enumerated()), id: \.offset) { _, check in
-        HStack(spacing: 10) {
-          Circle().fill(PullRequestCheckTone(check).color(theme)).frame(width: 8, height: 8)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(check.name).lineLimit(1)
-            if let description = check.description, !description.isEmpty {
-              Text(description).font(.scaled(size: 11)).foregroundStyle(.secondary).lineLimit(1)
-            }
-          }
-          Spacer()
-          Text((check.conclusion?.rawValue ?? check.status?.rawValue ?? "").replacingOccurrences(of: "_", with: " "))
-            .font(.scaled(size: 11)).foregroundStyle(.secondary)
-          if let url = check.detailsUrl {
-            Button("Details") { open(url) }.buttonStyle(.accentLink).controlSize(.small)
-          }
-        }
-      }
-      .navigatorList()
-      .scrollContentBackground(.hidden)
     }
   }
 }

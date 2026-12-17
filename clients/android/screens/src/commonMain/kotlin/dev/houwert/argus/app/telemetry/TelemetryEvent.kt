@@ -1,5 +1,7 @@
 package dev.houwert.argus.app.telemetry
 
+import dev.houwert.argus.app.screens.git.PullRequestChecksAction
+import dev.houwert.argus.app.screens.git.PullRequestChecksSurface
 import dev.houwert.argus.core.files.FilePreviewKind
 import dev.houwert.argus.core.git.LineAttribution
 import dev.houwert.argus.core.routing.AutomationSection
@@ -128,6 +130,12 @@ sealed interface TelemetryEvent {
   data class PullRequestActed(val action: StoreEvent.PullRequestAction) : TelemetryEvent {
     override val name = "android_pull_request_acted"
     override val properties get() = mapOf("action" to action.wire)
+  }
+
+  /** The pull request's checks unfolded or folded, or a check opened its run or its details page. */
+  data class PullRequestChecksUsed(val action: PullRequestChecksAction, val surface: PullRequestChecksSurface) : TelemetryEvent {
+    override val name = "android_pull_request_checks_used"
+    override val properties get() = mapOf("action" to action.wire, "surface" to surface.wire)
   }
 
   data class BranchActed(val action: StoreEvent.BranchAction) : TelemetryEvent {

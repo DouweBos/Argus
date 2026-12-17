@@ -267,6 +267,17 @@ struct ArgusRouteTests {
     #expect(ArgusRoute(path: route.path) == route)
   }
 
+  @Test func readsACheckRunOnTheChecksTab() throws {
+    let path = "/pull-requests/acme/web/12?tab=checks&run=91&job=7"
+    let route = try #require(ArgusRoute(path: path))
+    #expect(route == .pullRequest(repo: "acme/web", number: 12, tab: .checks, run: 91, job: 7))
+    #expect(route.pullRequestRun?.run == 91)
+    #expect(route.pullRequestRun?.job == 7)
+    #expect(route.path == path)
+    #expect(ArgusRoute(path: "/pull-requests/acme/web/12?tab=files&run=91")?.pullRequestRun == nil)
+    #expect(ArgusRoute(path: "/pull-requests/acme/web/12?tab=checks&job=7") == .pullRequest(repo: "acme/web", number: 12, tab: .checks))
+  }
+
   @Test func pullRequestPathNamesItsTabOnlyWhenSet() {
     #expect(ArgusRoute.pullRequest(repo: "acme/web", number: 12).path == "/pull-requests/acme/web/12")
     #expect(ArgusRoute.pullRequest(repo: "acme/web", number: 12, tab: .checks).path == "/pull-requests/acme/web/12?tab=checks")

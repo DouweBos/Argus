@@ -208,7 +208,6 @@ export function PullRequestScreen({
               />
             ) : undefined
           }
-          onOpenChecks={() => pickTab("checks")}
           onReact={(subjectId, content, reacted) =>
             void actions.run(() =>
               togglePullRequestReaction(slug, number, subjectId, content, reacted),

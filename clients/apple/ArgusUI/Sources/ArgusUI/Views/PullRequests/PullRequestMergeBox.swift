@@ -2,7 +2,8 @@ import ArgusCore
 import SwiftUI
 
 /// One card answering "can this merge?": the verdict with its primary action, then the
-/// Checks, Reviews and Comments cells. A cell opens its tab or scrolls to its entries.
+/// Checks, Reviews and Comments cells. Checks unfolds its list in place when given one;
+/// the others scroll to their entries.
 public struct PullRequestMergeBox: View {
   @Environment(\.theme) private var theme
   let pr: PullRequestOverview
@@ -16,12 +17,20 @@ public struct PullRequestMergeBox: View {
   let showComments: () -> Void
   /// Narrow: the three cells stack.
   var compact: Bool
+  /// The grouped checks the Checks cell unfolds; nil: the cell calls `openChecks`.
+  let checksList: AnyView?
+  let checksToggled: ((_ unfolded: Bool) -> Void)?
+  @State private var checksUnfolded: Bool
 
   public init(
     _ pr: PullRequestOverview, busy: Bool = false, compact: Bool = false,
     act: ((PullRequestVerdict.Action) -> Void)?, bypass: (() -> Void)? = nil, openChecks: @escaping () -> Void,
-    showReviews: @escaping () -> Void, showComments: @escaping () -> Void
+    showReviews: @escaping () -> Void, showComments: @escaping () -> Void,
+    checksList: AnyView? = nil, checksUnfolded: Bool = false, checksToggled: ((Bool) -> Void)? = nil
   ) {
+    self.checksList = checksList
+    self.checksToggled = checksToggled
+    _checksUnfolded = State(initialValue: checksUnfolded)
     self.pr = pr
     self.bypass = bypass
     self.busy = busy
@@ -38,6 +47,15 @@ public struct PullRequestMergeBox: View {
       verdictRow(verdict)
       Rectangle().fill(theme.border).frame(height: 0.5)
       cells
+      if checksUnfolded, let checksList {
+        Rectangle().fill(theme.borderSubtle).frame(height: 0.5)
+        // About eight rows, scrolling inside the card as on GitHub.
+        ScrollView {
+          checksList.padding(.bottom, 8)
+        }
+        .frame(maxHeight: Self.checksHeight)
+        .fixedSize(horizontal: false, vertical: true)
+      }
     }
     .panel()
   }
@@ -85,7 +103,10 @@ public struct PullRequestMergeBox: View {
     let checks = ChecksSummary(pr.checks)
     let layout = compact ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
     layout {
-      cell(title: "Checks", detail: checks.label, action: openChecks) {
+      cell(
+        title: "Checks", detail: checks.label, chevron: checksUnfolded && checksList != nil ? "chevron.down" : "chevron.right",
+        action: toggleChecks
+      ) {
         ProgressBar(value: checks.progress, tone: checks.failing > 0 ? .danger : checks.pending > 0 ? .warning : .success)
       }
       divider
@@ -105,8 +126,18 @@ public struct PullRequestMergeBox: View {
     }
   }
 
+  /// Two group headers and eight rows.
+  static let checksHeight: CGFloat = 300
+
+  private func toggleChecks() {
+    guard checksList != nil else { return openChecks() }
+    checksUnfolded.toggle()
+    checksToggled?(checksUnfolded)
+  }
+
   private func cell(
-    title: String, detail: String, action: @escaping () -> Void, @ViewBuilder accessory: () -> some View
+    title: String, detail: String, chevron: String = "chevron.right", action: @escaping () -> Void,
+    @ViewBuilder accessory: () -> some View
   ) -> some View {
     Button(action: action) {
       VStack(alignment: .leading, spacing: 6) {
@@ -114,7 +145,7 @@ public struct PullRequestMergeBox: View {
           Text(title).font(.scaled(size: 12, weight: .semibold))
           Text(detail).font(.scaled(size: 12)).foregroundStyle(theme.textSecondary).lineLimit(1)
           Spacer(minLength: 4)
-          Image(systemName: "chevron.right").font(.scaled(size: 10, weight: .semibold)).foregroundStyle(theme.textMuted)
+          Image(systemName: chevron).font(.scaled(size: 10, weight: .semibold)).foregroundStyle(theme.textMuted)
         }
         accessory()
       }

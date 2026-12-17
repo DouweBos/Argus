@@ -5,7 +5,7 @@ import type {
   RemoteViewedFile,
 } from "@argus/remote-protocol";
 import { useEffect, useMemo, useState } from "react";
-import { checkTone, describeError, relativeTime } from "@argus/client-core";
+import { describeError, relativeTime } from "@argus/client-core";
 import {
   Banner,
   Chip,
@@ -15,7 +15,6 @@ import {
   Icons,
   parseDiff,
   ProgressBar,
-  PullRequestCheckList,
   PullRequestEmptyLine,
   Spinner,
 } from "@argus/peacock";
@@ -24,6 +23,7 @@ import {
   pullRequestViewedFiles,
   setPullRequestFileViewed,
 } from "../../../stores/pullRequestDetail";
+import { PrCheckGroups } from "./PrCheckGroups";
 import styles from "./PullRequestDetail.module.css";
 
 function openUrl(url: string): void {
@@ -51,18 +51,9 @@ export function PrCommitsTab({ detail }: { detail: RemotePullRequestDetail }) {
   );
 }
 
+/** The grouped checks, full height; an Actions check opens its job on GitHub. */
 export function PrChecksTab({ detail }: { detail: RemotePullRequestDetail }) {
-  return (
-    <PullRequestCheckList
-      onOpenUrl={openUrl}
-      checks={detail.checks.map((c) => ({
-        name: c.required ? `${c.name} (required)` : c.name,
-        tone: checkTone(c.conclusion, c.status),
-        description: c.conclusion ?? c.status,
-        url: c.details_url,
-      }))}
-    />
-  );
+  return <PrCheckGroups detail={detail} surface="checks_tab" />;
 }
 
 /** Every changed file, with GitHub's own Viewed marks as the computer's `gh` user. */

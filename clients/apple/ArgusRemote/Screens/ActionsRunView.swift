@@ -13,6 +13,8 @@ struct ActionsRunView: View {
   let sessionId: String
   let runId: Int
   let label: String
+  /// A pull request's check: its job leads the list.
+  var focusJob: Int? = nil
 
   @State private var run: ArgusProtocol.CiRun?
   @State private var jobs: [ArgusProtocol.CiJob] = []
@@ -37,7 +39,7 @@ struct ActionsRunView: View {
         if jobs.isEmpty {
           MutedText(run.status == .queued ? "Waiting for a runner." : "No jobs reported yet.")
         }
-        ForEach(jobs, id: \.id) { job in
+        ForEach(focused(jobs), id: \.id) { job in
           CiJobCard(job: job, annotations: annotations[Int(job.id)] ?? []) {
             Btn(label: job.hasLog ? "View log" : "Log shows once the job finishes", tone: .ghost, small: true,
                 icon: Icon.terminal) {
@@ -223,6 +225,51 @@ struct ActionsJobLogView: View {
     } catch {
       guard !Task.isCancelled, !HostStore.isCancellation(error) else { return }
       self.error = HostStore.describe(error)
+    }
+  }
+}
+
+extension ActionsRunView {
+  func focused(_ jobs: [ArgusProtocol.CiJob]) -> [ArgusProtocol.CiJob] {
+    guard let focusJob else { return jobs }
+    return jobs.filter { Int($0.id) == focusJob } + jobs.filter { Int($0.id) != focusJob }
+  }
+}
+
+/// A pull request check's run: the project's session the checks read named opens it, as a session's
+/// Actions run; a repository that's no project here offers it on GitHub.
+struct PullRequestRunView: View {
+  @Environment(HostStore.self) private var host
+  @Environment(\.openURL) private var openURL
+  let repo: String
+  let number: Int
+  let runId: Int
+  let jobId: Int?
+  @State private var card: ArgusProtocol.CiChecksCard?
+  @State private var failed = false
+
+  var body: some View {
+    Group {
+      if let sessionId = card?.sessionId {
+        ActionsRunView(sessionId: sessionId, runId: runId, label: "#\(number) checks", focusJob: jobId)
+      } else if card != nil || failed {
+        Screen {
+          MutedText("No project on the computer has \(repo), so this run opens on GitHub.")
+          if let url = CiCards.githubURL(repo: repo, runId: runId, jobId: jobId) {
+            Btn(label: "Open on GitHub", tone: .ghost, small: true, icon: Icon.openExternal) { openURL(url) }
+          }
+        }
+        .navigationTitle("#\(number) checks")
+      } else {
+        Screen { Loading(label: "Reading the run") }
+      }
+    }
+    .task {
+      do {
+        card = try await host.ciChecksCard(repo: repo, number: number, sessionId: nil, source: .pullRequest)
+      } catch {
+        failed = true
+      }
     }
   }
 }

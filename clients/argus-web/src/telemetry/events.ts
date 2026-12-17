@@ -243,6 +243,10 @@ export interface EventMap {
   web_pull_request_tab_opened: {
     tab: "checks" | "commits" | "files" | "guide" | "overview";
   };
+  web_pull_request_checks_used: {
+    action: "fold" | "open_details" | "open_run" | "unfold";
+    surface: "checks_tab" | "merge_box";
+  };
   web_pull_request_overview_used: {
     action:
       | "copy_branch"

@@ -74,11 +74,15 @@ public enum PullRequestLabels {
   }
 
   public static func relative(_ iso: String) -> String {
+    guard let date = date(iso) else { return iso }
+    return date.formatted(.relative(presentation: .named))
+  }
+
+  /// A forge timestamp, with or without fractional seconds.
+  public static func date(_ iso: String) -> Date? {
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    let date = formatter.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
-    guard let date else { return iso }
-    return date.formatted(.relative(presentation: .named))
+    return formatter.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
   }
 
   /// `gh` or `glab` missing or signed out is the usual failure; say how to fix it.

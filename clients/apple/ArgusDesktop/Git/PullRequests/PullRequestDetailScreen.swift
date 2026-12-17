@@ -19,6 +19,10 @@ struct PullRequestDetailScreen: View {
   var showsGuide = false
   /// `?tab=`: Checks, Commits or Files; nil keeps `initialTab`.
   var routeTab: PullRequestTab? = nil
+  /// `?tab=checks&run=&job=`: the check's run open on the Checks tab.
+  var routeRun: (run: Int, job: Int?)? = nil
+  /// The gallery opens the merge box's checks.
+  var checksUnfolded = false
   /// The gallery opens the description's editor.
   var editingDescription = false
   @State private var model: PullRequestDetailModel?
@@ -27,8 +31,9 @@ struct PullRequestDetailScreen: View {
     Group {
       if let model {
         PullRequestDetailContent(
-          model: model, embedded: embedded, showsGuide: showsGuide, routeTab: routeTab,
-          editingDescription: editingDescription, tab: routeTab.map(PullRequestDetailTab.init) ?? initialTab)
+          model: model, embedded: embedded, showsGuide: showsGuide, routeTab: routeTab, routeRun: routeRun,
+          editingDescription: editingDescription, checksUnfolded: checksUnfolded,
+          tab: routeTab.map(PullRequestDetailTab.init) ?? initialTab)
       } else {
         ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -49,7 +54,9 @@ private struct PullRequestDetailContent: View {
   let embedded: Bool
   let showsGuide: Bool
   let routeTab: PullRequestTab?
+  let routeRun: (run: Int, job: Int?)?
   let editingDescription: Bool
+  let checksUnfolded: Bool
   @State var tab: PullRequestDetailTab
   @State private var merging = false
   @State private var bypassing = false
@@ -152,14 +159,16 @@ private struct PullRequestDetailContent: View {
           bypassing = bypass
           merging = true
         },
-        close: { confirmingClose = true }, startsEditing: editingDescription)
+        close: { confirmingClose = true }, startsEditing: editingDescription, checksUnfolded: checksUnfolded)
     case .guide:
       ReviewGuideScreen(
         target: .pullRequest(repo: model.repo, number: model.number, headSha: detail.commitList.last?.oid))
     case .commits:
       PullRequestCommits(commits: detail.commitList) { model.openOnGitHub($0) }
     case .checks:
-      PullRequestChecks(checks: detail.checks) { model.openOnGitHub($0) }
+      PullRequestChecksTab(
+        detail: detail, repo: model.repo, number: model.number, run: embedded ? nil : routeRun?.run,
+        job: embedded ? nil : routeRun?.job)
     case .files:
       FileDiffsView(
         files: model.files, isLoading: !model.diffLoaded,
@@ -284,7 +293,7 @@ private struct PullRequestHeader: View {
         Image(systemName: "arrow.right").foregroundStyle(.secondary).font(.scaled(.caption))
         branch(detail.baseRefName)
         Text("· opened \(PullRequestLabels.relative(detail.createdAt)) ·").foregroundStyle(.secondary)
-        DiffStatsLabel(stats: DiffStats(additions: Int(detail.additions), deletions: Int(detail.deletions)))
+        ChangeCounts(additions: Int(detail.additions), deletions: Int(detail.deletions))
         PullRequestSizeBar(additions: Int(detail.additions), deletions: Int(detail.deletions))
       }
       .font(.scaled(size: 12))

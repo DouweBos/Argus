@@ -16,6 +16,8 @@ struct PullRequestOverviewTab: View {
   let close: () -> Void
   /// The gallery opens it with the description's editor open.
   var startsEditing = false
+  /// The gallery opens it with the merge box's checks unfolded.
+  var checksUnfolded = false
   @State private var draft = ""
   @State private var descriptionEdit = DescriptionEdit()
   @State private var confirmingComment = false
@@ -34,7 +36,9 @@ struct PullRequestOverviewTab: View {
           PullRequestOverviewView(
             pr, lastVisit: model.lastVisit, layout: geo.size.width >= 900 ? .wide : .narrow,
             actions: actions(pr), canComment: true, canReact: true, busy: model.busy != nil, draft: $draft,
-            post: { confirmingComment = true }, descriptionEditor: descriptionEditor(pr), proxy: proxy)
+            post: { confirmingComment = true }, descriptionEditor: descriptionEditor(pr), proxy: proxy,
+            checksList: AnyView(checksList), checksUnfolded: checksUnfolded,
+            checksToggled: { MacTelemetry.capture(.pullRequestChecksUsed(action: $0 ? .unfold : .fold, surface: .mergeBox)) })
           .padding(16)
           .frame(maxWidth: .infinity)
         }
@@ -62,6 +66,16 @@ struct PullRequestOverviewTab: View {
       Button(button(action), role: action == .deleteBranch ? .destructive : nil) { perform(action) }
     } message: { action in
       Text(message(action))
+    }
+  }
+
+  /// Every check on the head commit, grouped, live while one is going.
+  private var checksList: some View {
+    PullRequestLiveChecks(repo: model.repo, number: model.number, checks: detail.checks) { rows, card, now in
+      PullRequestCheckList(rows: rows, required: PullRequestChecks.requiredNames(detail.checks), now: now) { row in
+        PullRequestCheckOpener(desktop: desktop, store: store, repo: model.repo, number: model.number)(
+          row, card: card, surface: .mergeBox)
+      }
     }
   }
 

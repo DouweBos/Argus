@@ -336,6 +336,7 @@ export * from "./components/LandWorkCard/LandWorkCard";
 export * from "./components/OpenPullRequestDialog/OpenPullRequestDialog";
 export * from "./components/PullRequestDetail/PullRequestDetail";
 export * from "./components/DiffLineComment/DiffLineComment";
+export * from "./components/PullRequestOverview/PullRequestCheckGroups";
 export * from "./components/PullRequestOverview/PullRequestConversation";
 export * from "./components/PullRequestOverview/PullRequestGuide";
 export * from "./components/PullRequestOverview/PullRequestMergeBox";

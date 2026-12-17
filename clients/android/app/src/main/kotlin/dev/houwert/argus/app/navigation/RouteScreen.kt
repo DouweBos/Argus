@@ -112,7 +112,7 @@ fun RouteScreen(route: Route) {
     is Route.Commit -> CommitScreen(route.sessionId, route.hash, route.subject)
     is Route.BranchCompare -> BranchCompareScreen(route.sessionId, route.left, route.right)
     Route.PullRequests -> PullRequestsScreen()
-    is Route.PullRequest -> PullRequestScreen(route.repo, route.number, route.label, tab = route.tab)
+    is Route.PullRequest -> PullRequestScreen(route.repo, route.number, route.label, tab = route.tab, run = route.run, job = route.job, artifactSaver = rememberAndroidArtifactSaver())
     is Route.ReviewGuide -> ReviewGuideScreen(route.target, route.label)
     Route.Notifications -> WarningsScreen()
     Route.Computers -> ComputersScreen()

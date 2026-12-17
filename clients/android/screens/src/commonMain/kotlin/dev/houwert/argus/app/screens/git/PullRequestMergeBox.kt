@@ -53,6 +53,7 @@ internal fun PullRequestMergeBox(model: PullRequestDetailModel, detail: RemotePu
   val theme = ArgusTheme.colors
   val verdict = PullRequestVerdict.of(detail)
   val cells = PullRequestMergeCells.of(detail)
+  val (checksUnfolded, toggleChecks) = rememberMergeBoxChecksToggle(model)
   val tone = when (verdict.tone) {
     PullRequestVerdict.Tone.Success -> Tone.Success
     PullRequestVerdict.Tone.Warning -> Tone.Warning
@@ -77,9 +78,10 @@ internal fun PullRequestMergeBox(model: PullRequestDetailModel, detail: RemotePu
     }
     Hairline()
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      MergeCell("Checks", cells.checks, Modifier.weight(1f), progress = if (cells.total > 0) cells.passed.toFloat() / cells.total else null) {
-        model.tab = PullRequestTab.Checks
-      }
+      MergeCell(
+        "Checks", cells.checks, Modifier.weight(1f), progress = if (cells.total > 0) cells.passed.toFloat() / cells.total else null,
+        unfolded = checksUnfolded.takeIf { detail.checks.isNotEmpty() }, onClick = toggleChecks,
+      )
       CellDivider()
       MergeCell("Reviews", cells.reviews, Modifier.weight(1f)) { model.scrollTo(PullRequestDetailModel.COMMENTS) }
       CellDivider()
@@ -87,6 +89,10 @@ internal fun PullRequestMergeBox(model: PullRequestDetailModel, detail: RemotePu
         if ((detail.unresolvedThreads ?: 0.0) > 0) model.filter = PullRequestTimelineFilter.Unresolved
         model.scrollTo(PullRequestDetailModel.COMMENTS)
       }
+    }
+    if (checksUnfolded && detail.checks.isNotEmpty()) {
+      Hairline()
+      MergeBoxChecks(model, detail)
     }
   }
 }
@@ -158,14 +164,20 @@ private fun MergeButton(model: PullRequestDetailModel) {
 }
 
 @Composable
-private fun MergeCell(title: String, value: String, modifier: Modifier, progress: Float? = null, onClick: () -> Unit) {
+private fun MergeCell(title: String, value: String, modifier: Modifier, progress: Float? = null, unfolded: Boolean? = null, onClick: () -> Unit) {
   val theme = ArgusTheme.colors
   val interaction = rememberInteraction()
   Column(
     modifier.argusClickable(interaction, label = "$title, $value", onClick = onClick).padding(vertical = 4.dp),
     verticalArrangement = Arrangement.spacedBy(3.dp),
   ) {
-    Text(title, color = theme.textMuted, style = argusFont(11, FontWeight.Medium))
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+      Text(title, color = theme.textMuted, style = argusFont(11, FontWeight.Medium))
+      // The Checks cell unfolds its list in place, as GitHub's merge box does.
+      if (unfolded != null) {
+        Icon(if (unfolded) Icons.chevronDown else Icons.chevronRight, if (unfolded) "Fold checks" else "Unfold checks", Modifier.size(12.dp), tint = theme.textMuted)
+      }
+    }
     Text(value, color = theme.text, style = argusFont(13))
     if (progress != null) ProgressLine(progress, Modifier.padding(top = 2.dp))
   }

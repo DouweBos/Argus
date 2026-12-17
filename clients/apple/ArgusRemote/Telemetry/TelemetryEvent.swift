@@ -301,6 +301,8 @@ enum TelemetryEvent {
   case runActed(action: RunAction)
   case proposalHandled(action: ProposalAction)
   case pullRequestActed(action: PullRequestAction)
+  /// A pull request's checks were unfolded or folded in the merge box, or a check was opened.
+  case pullRequestChecksUsed(action: PullRequestChecks.UsedAction, surface: PullRequestChecks.Surface)
   case branchActed(action: BranchAction)
   /// `target` says whether the session's display name or its branch moved.
   case sessionRenamed(target: String)
@@ -459,6 +461,7 @@ enum TelemetryEvent {
     case .runActed: "ios_run_acted"
     case .proposalHandled: "ios_proposal_handled"
     case .pullRequestActed: "ios_pull_request_acted"
+    case .pullRequestChecksUsed: "ios_pull_request_checks_used"
     case .branchActed: "ios_branch_acted"
     case .sessionRenamed: "ios_session_renamed"
     case .sessionsFoldToggled: "ios_sessions_fold_toggled"
@@ -608,6 +611,8 @@ enum TelemetryEvent {
       ["action": action.rawValue]
     case .pullRequestActed(let action):
       ["action": action.rawValue]
+    case .pullRequestChecksUsed(let action, let surface):
+      ["action": action.rawValue, "surface": surface.rawValue]
     case .branchActed(let action):
       ["action": action.rawValue]
     case .sessionRenamed(let target):

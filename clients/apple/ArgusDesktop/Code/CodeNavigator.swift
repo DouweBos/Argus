@@ -1,6 +1,7 @@
 import AppKit
 import ArgusUI
 import GroveKit
+import GroveUIKit
 import SwiftUI
 
 /// The code view's left column: the session's changed files (the default),
@@ -261,7 +262,7 @@ struct CodeFileRow: View {
           .truncationMode(.head)
       }
       Spacer(minLength: 0)
-      if let status { FileStatusBadge(status: status) }
+      if let status { GitFileStatusBadge(status: status).argusGitUI() }
     }
     .font(.scaled(size: 12))
     .contentShape(Rectangle())

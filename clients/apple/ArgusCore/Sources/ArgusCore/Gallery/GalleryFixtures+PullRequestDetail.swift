@@ -288,7 +288,8 @@ extension GalleryFixtures {
       "commitList": d.commits.map { sha, subject, author, days in
         [
           "oid": "\(sha)0000000000000000000000000000000", "abbreviatedOid": sha, "author": author,
-          "authorAvatarUrl": nil, "committedDate": iso(daysAgo: days), "message": subject, "statusRollup": nil,
+          "authorAvatarUrl": nil, "committedDate": iso(daysAgo: days), "message": subject,
+          "statusRollup": sha == d.commits.last?.0 ? "PENDING" : "SUCCESS",
           "url": "https://github.com/acme/luma/commit/\(sha)",
         ] as [String: Any?]
       },

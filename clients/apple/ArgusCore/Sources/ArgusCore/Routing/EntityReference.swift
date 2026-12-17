@@ -70,7 +70,7 @@ public struct EntityReference: Hashable, Sendable, Identifiable {
     case (.session, .session(let id, _)), (.session, .sessionGit(let id, _)), (.session, .sessionCode(let id, _, _)):
       target = .session(id: id)
     case (.proposal, .proposal(let id)): target = .proposal(id: id)
-    case (.pullRequest, .pullRequest(let repo, let number, _)), (.pullRequest, .pullRequestGuide(let repo, let number)):
+    case (.pullRequest, .pullRequest(let repo, let number, _, _, _)), (.pullRequest, .pullRequestGuide(let repo, let number)):
       guard number > 0, repo.split(separator: "/").count >= 2 else { return nil }
       target = .pullRequest(repo: repo, number: number)
     case (.issue, .issues(_, let issue?, _)):

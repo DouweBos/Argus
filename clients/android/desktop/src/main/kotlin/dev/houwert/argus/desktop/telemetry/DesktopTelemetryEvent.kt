@@ -161,6 +161,12 @@ sealed interface DesktopTelemetryEvent {
   }
 
   /** A huddle action from the session toolbar; [action] is `start`, `stop`, `approve`, `deny`, `remove` or `say`. */
+  /** A pull request's checks unfolded or folded, or a check opened its run or its details page; [action] and [surface] are wire values. */
+  data class PullRequestChecksUsed(val action: String, val surface: String) : DesktopTelemetryEvent {
+    override val name = "desktop_pull_request_checks_used"
+    override val properties get() = mapOf("action" to action, "surface" to surface)
+  }
+
   data class HuddleUsed(val action: String) : DesktopTelemetryEvent {
     override val name = "desktop_huddle_used"
     override val properties get() = mapOf("action" to action)

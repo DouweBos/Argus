@@ -31,7 +31,8 @@ public enum ArgusRoute: Hashable, Sendable {
   /// `/design?url=&session=`: a Figma frame in the design viewer, for a session when it has one.
   case design(url: String, sessionId: String? = nil)
   /// `/pull-requests/:owner/:repo/:number[?tab=checks|commits|files]`; `repo` is `owner/repo`, no tab the Overview.
-  case pullRequest(repo: String, number: Int, tab: PullRequestTab? = nil)
+  /// `?tab=checks&run=&job=`: a check's Actions run open on the Checks tab, on its job.
+  case pullRequest(repo: String, number: Int, tab: PullRequestTab? = nil, run: Int? = nil, job: Int? = nil)
   /// `/pull-requests/:owner/:repo/:number/guide`: the pull request's review guide.
   case pullRequestGuide(repo: String, number: Int)
   /// `/automations`: every automation on this host.
@@ -126,7 +127,7 @@ public enum ArgusRoute: Hashable, Sendable {
   /// A pull request's detail screen, and whether it's on its Guide tab.
   public var pullRequestDetail: (repo: String, number: Int, guide: Bool)? {
     switch self {
-    case .pullRequest(let repo, let number, _): (repo, number, false)
+    case .pullRequest(let repo, let number, _, _, _): (repo, number, false)
     case .pullRequestGuide(let repo, let number): (repo, number, true)
     default: nil
     }
@@ -134,7 +135,13 @@ public enum ArgusRoute: Hashable, Sendable {
 
   /// The tab a pull request route names; nil on the Overview and anywhere else.
   public var pullRequestTab: PullRequestTab? {
-    if case .pullRequest(_, _, let tab) = self { return tab }
+    if case .pullRequest(_, _, let tab, _, _) = self { return tab }
+    return nil
+  }
+
+  /// The check's Actions run, and its job, a pull request route opens on its Checks tab.
+  public var pullRequestRun: (run: Int, job: Int?)? {
+    if case .pullRequest(_, _, .checks, let run?, let job) = self { return (run, job) }
     return nil
   }
 

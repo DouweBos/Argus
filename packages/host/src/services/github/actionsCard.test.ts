@@ -245,6 +245,9 @@ describe("pull request checks card", () => {
     fake.answers.set("actions/runs/91/jobs?filter=latest&per_page=100", {
       jobs: [job(1, "in_progress", null)],
     });
+    fake.answers.set("actions/runs?head_sha=abc&per_page=100", {
+      workflow_runs: [{ id: 91, name: "Run tests", event: "pull_request" }],
+    });
     const card = await readChecksCard("acme/web", 482, undefined, "message");
 
     expect(card.headSha).toBe("abc");
@@ -256,6 +259,11 @@ describe("pull request checks card", () => {
       ["Preview", "success", null, null],
     ]);
     expect(card.rows[2]!.url).toBe("https://vercel.example/preview");
+    expect(card.rows.map((r) => [r.workflow, r.event])).toEqual([
+      [null, null],
+      ["Run tests", "pull_request"],
+      [null, null],
+    ]);
   });
 
   it("finds the session branch's pull request for a bare gh pr checks --watch", async () => {

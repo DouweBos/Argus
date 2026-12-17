@@ -53,6 +53,28 @@ describe("parseRoute", () => {
     );
   });
 
+  it("reads and builds a check's run on the Checks tab", () => {
+    const path = "/pull-requests/o/r/12?tab=checks&run=91&job=7";
+
+    expect(parseRoute(path).pr).toEqual({
+      owner: "o",
+      repo: "r",
+      number: 12,
+      tab: "checks",
+      run: 91,
+      job: 7,
+    });
+    expect(
+      routeToPath({ view: "pull-request-detail", pr: parseRoute(path).pr }),
+    ).toBe(path);
+    expect(
+      parseRoute("/pull-requests/o/r/12?tab=files&run=91").pr?.run,
+    ).toBeUndefined();
+    expect(
+      parseRoute("/pull-requests/o/r/12?tab=checks&job=7").pr?.job,
+    ).toBeUndefined();
+  });
+
   it("reads and builds a pull request's tab", () => {
     expect(parseRoute("/pull-requests/o/r/12?tab=checks").pr).toEqual({
       owner: "o",

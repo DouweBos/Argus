@@ -1,5 +1,6 @@
 package dev.houwert.argus.desktop.shell
 
+import dev.houwert.argus.app.screens.git.LocalPullRequestChecksUsed
 import dev.houwert.argus.app.screens.git.LocalPullRequestDesktop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -56,6 +57,9 @@ fun MainShell(model: DesktopModel, status: @Composable () -> Unit) {
     LocalPullRequestDesktop provides true,
     LocalTeammateThreadOpened provides { DesktopTelemetry.capture(DesktopTelemetryEvent.TeammateThreadOpened(it.rawValue)) },
     LocalTeammatesNowOpened provides { DesktopTelemetry.capture(DesktopTelemetryEvent.TeammatesNowOpened(it.wire)) },
+    LocalPullRequestChecksUsed provides { action, surface ->
+      DesktopTelemetry.capture(DesktopTelemetryEvent.PullRequestChecksUsed(action.wire, surface.wire))
+    },
     LocalOpenEntityLink provides rememberEntityLinkOpener(model.app) { link ->
       ArgusRoute.parse(link.path)?.let {
         DesktopTelemetry.capture(DesktopTelemetryEvent.EntityLinkOpened(link.kind.wire))

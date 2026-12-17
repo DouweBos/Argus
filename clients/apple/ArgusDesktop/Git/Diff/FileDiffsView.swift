@@ -3,64 +3,6 @@ import GroveKit
 import GroveUIKit
 import SwiftUI
 
-/// `+12 −3`, coloured; nothing for `+0 −0`.
-struct DiffStatsLabel: View {
-  let stats: DiffStats
-
-  var body: some View {
-    ChangeCounts(additions: stats.additions, deletions: stats.deletions)
-  }
-}
-
-/// A file's status as the one-letter badge git uses.
-struct FileStatusBadge: View {
-  @Environment(\.theme) private var theme
-  let status: FileStatus
-
-  var body: some View {
-    Text(letter)
-      .font(.scaled(size: 10, weight: .bold, design: .monospaced))
-      .foregroundStyle(tone.color(theme))
-      .frame(width: 16, height: 16)
-      .background(tone.soft(theme), in: .rect(cornerRadius: 4))
-      .help(label)
-  }
-
-  private var letter: String {
-    switch status {
-    case .untracked: "U"
-    case .conflicted: "!"
-    case .unmodified: " "
-    default: status.rawValue
-    }
-  }
-
-  private var tone: Tone {
-    switch status {
-    case .added, .untracked, .copied: .success
-    case .deleted: .danger
-    case .conflicted: .warning
-    case .renamed, .typeChange: .accent
-    default: .muted
-    }
-  }
-
-  private var label: String {
-    switch status {
-    case .modified: "Modified"
-    case .added: "Added"
-    case .deleted: "Deleted"
-    case .renamed: "Renamed"
-    case .copied: "Copied"
-    case .untracked: "Untracked"
-    case .ignored: "Ignored"
-    case .conflicted: "Conflicted"
-    case .typeChange: "Type changed"
-    case .unmodified: "Unmodified"
-    }
-  }
-}
-
 /// A commit's, stash's or comparison's files beside the selected file's diff.
 struct FileDiffsView: View {
   let files: [FileDiff]
@@ -119,19 +61,11 @@ struct FileDiffList: View {
 
   var body: some View {
     List(files, id: \.path) { file in
-      HStack(spacing: 6) {
+      GitChangedFileRow(file: file) {
         FileTypeIcon(path: file.path)
-        Text((file.path as NSString).lastPathComponent).lineLimit(1)
-        Text((file.path as NSString).deletingLastPathComponent)
-          .foregroundStyle(.secondary)
-          .lineLimit(1)
-          .truncationMode(.head)
-        Spacer(minLength: 4)
+      } accessory: {
         if let viewed { ViewedMark(state: viewed.state(file.path)) }
-        DiffStatsLabel(stats: file.stats)
-        FileStatusBadge(status: file.status)
       }
-      .font(.scaled(size: 12))
       .opacity(viewed?.isViewed(file.path) == true ? 0.6 : 1)
       .contentShape(.rect)
       .onTapGesture {
@@ -143,6 +77,7 @@ struct FileDiffList: View {
       .contextMenu { fileMenu?(file) }
     }
     .navigatorList()
+    .argusGitUI()
     .focused($listFocused)
     .onKeyPress(keys: [.upArrow, .downArrow]) { press in
       move(by: press.key == .upArrow ? -1 : 1)

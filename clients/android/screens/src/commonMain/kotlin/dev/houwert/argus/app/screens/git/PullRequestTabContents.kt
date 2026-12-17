@@ -24,13 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.git.ReviewGuideTarget
-import dev.houwert.argus.core.pullrequests.CheckTone
-import dev.houwert.argus.core.pullrequests.tone
 import dev.houwert.argus.core.stores.ViewedFiles
 import dev.houwert.argus.kit.protocol.generated.RemotePullRequestDetail
 import dev.houwert.argus.kit.protocol.generated.RemoteViewedFileState
 import dev.houwert.argus.kit.util.DiffFile
-import dev.houwert.argus.ui.components.Badge
 import dev.houwert.argus.ui.components.Banner
 import dev.houwert.argus.ui.components.Card
 import dev.houwert.argus.ui.components.DividedColumn
@@ -39,7 +36,6 @@ import dev.houwert.argus.ui.components.Loading
 import dev.houwert.argus.ui.components.MutedText
 import dev.houwert.argus.ui.components.PersonAvatar
 import dev.houwert.argus.ui.components.PullRequestLabels
-import dev.houwert.argus.ui.components.StatusDot
 import dev.houwert.argus.ui.components.ViewedProgressBar
 import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
@@ -90,41 +86,6 @@ internal fun PullRequestCommitsTab(model: PullRequestDetailModel, detail: Remote
             MutedText("${commit.author ?: "Someone"} · ${PullRequestLabels.relative(commit.date)}", maxLines = 1)
           }
           Text(commit.shortOid, color = theme.textSecondary, style = argusFont(11, mono = true))
-        }
-      }
-    }
-  }
-}
-
-/** The checks, each opening its run where it has one. */
-@Composable
-internal fun PullRequestChecksTab(model: PullRequestDetailModel, detail: RemotePullRequestDetail) {
-  if (detail.checks.isEmpty()) {
-    MutedText("No checks ran on this pull request.")
-    return
-  }
-  Card {
-    DividedColumn {
-      for (check in detail.checks) {
-        val tone = when (check.tone) {
-          CheckTone.Success -> Tone.Success
-          CheckTone.Danger -> Tone.Danger
-          CheckTone.Warning -> Tone.Warning
-          CheckTone.Muted -> Tone.Muted
-        }
-        val interaction = rememberInteraction()
-        val url = check.detailsUrl
-        Row(
-          Modifier.fillMaxWidth()
-            .then(if (url != null) Modifier.argusClickable(interaction, label = check.name) { model.open(url) } else Modifier)
-            .padding(vertical = 8.dp),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          StatusDot(tone, pulse = check.tone == CheckTone.Warning)
-          Text(check.name, Modifier.weight(1f), color = ArgusTheme.colors.text, style = argusFont(13), maxLines = 1, overflow = TextOverflow.Ellipsis)
-          if (check.required == true) Badge("Required")
-          MutedText((check.conclusion ?: check.status ?: "").lowercase().replace('_', ' '), maxLines = 1)
         }
       }
     }

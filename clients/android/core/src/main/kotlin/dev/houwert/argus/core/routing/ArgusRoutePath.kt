@@ -125,7 +125,10 @@ private fun parsePullRequest(parts: List<String>, query: Map<String, String>): A
   }
   if (count >= 4) {
     val number = parts.last().toIntOrNull() ?: return null
-    return ArgusRoute.PullRequest(parts.subList(1, count - 1).joinToString("/"), number, PullRequestRouteTab.fromRaw(query["tab"]))
+    val tab = PullRequestRouteTab.fromRaw(query["tab"])
+    val run = query["run"]?.toLongOrNull()?.takeIf { tab == PullRequestRouteTab.Checks && it > 0 }
+    val job = query["job"]?.toLongOrNull()?.takeIf { run != null && it > 0 }
+    return ArgusRoute.PullRequest(parts.subList(1, count - 1).joinToString("/"), number, tab, run, job)
   }
   return null
 }
@@ -237,7 +240,11 @@ internal fun routePath(route: ArgusRoute): String {
     ArgusRoute.RunnerRegistry -> "/settings/accounts/registry"
     is ArgusRoute.CompareRun -> "/compare/${e(route.groupId)}"
     ArgusRoute.PullRequests -> "/pull-requests"
-    is ArgusRoute.PullRequest -> "/pull-requests/${route.repo}/${route.number}" + ArgusRoute.query("tab" to route.tab?.rawValue)
+    is ArgusRoute.PullRequest -> {
+      val run = route.run?.takeIf { route.tab == PullRequestRouteTab.Checks }
+      "/pull-requests/${route.repo}/${route.number}" +
+        ArgusRoute.query("tab" to route.tab?.rawValue, "run" to run?.toString(), "job" to route.job?.takeIf { run != null }?.toString())
+    }
     is ArgusRoute.PullRequestGuide -> "/pull-requests/${route.repo}/${route.number}/guide"
     is ArgusRoute.Issues ->
       issuesBase(route.scope, route.query) + (route.issue?.let { "/${e(it)}" } ?: "") + q("q" to route.query)

@@ -79,6 +79,7 @@ export * from "./git/branches";
 export * from "./git/commitMessage";
 export * from "./git/landWork";
 export * from "./pullRequests/bucket";
+export * from "./pullRequests/prChecks";
 export * from "./pullRequests/labels";
 export * from "./pullRequests/prOverview";
 export * from "./pullRequests/reviewGuide";

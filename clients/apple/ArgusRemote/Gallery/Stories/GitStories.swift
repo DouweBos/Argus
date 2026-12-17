@@ -105,6 +105,15 @@
         GalleryStory("git/pull-request", fixtures: GalleryFixtures.pullRequests) {
           PullRequestView(repo: "acme/luma", number: 482, label: "Pick a merge strategy per project")
         },
+        // The merge box's Checks cell unfolded, as GitHub groups them, with Required tags.
+        GalleryStory("git/pull-request/checks", fixtures: GalleryFixtures.pullRequestChecks) {
+          PullRequestView(
+            repo: "acme/luma", number: 482, label: "Pick a merge strategy per project", checksUnfolded: true)
+        },
+        // The checks section: the grouped list, a run pushing its own screen.
+        GalleryStory("git/pull-request/checks-tab", fixtures: GalleryFixtures.pullRequestChecks) {
+          PullRequestView(repo: "acme/luma", number: 482, label: "Pick a merge strategy per project", tab: .checks)
+        },
         // The description's editor open on its markdown: Write / Preview, Save and Cancel.
         GalleryStory("git/pull-request/editing", fixtures: GalleryFixtures.pullRequests) {
           PullRequestView(

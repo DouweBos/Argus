@@ -43,10 +43,17 @@ sealed interface ArgusRoute {
   /** `/design?url=&session=`: a Figma frame in the design viewer, for [session] when it has one. */
   data class Design(val url: String, val session: String? = null) : ArgusRoute
   /**
-   * `/pull-requests/:owner/:repo/:number[?tab=checks|commits|files]`; [repo] is `owner/repo` (or a
-   * nested GitLab path), [tab] null is the overview.
+   * `/pull-requests/:owner/:repo/:number[?tab=checks|commits|files[&run=&job=]]`; [repo] is
+   * `owner/repo` (or a nested GitLab path), [tab] null is the overview. [run] (only on Checks) is a
+   * check's Actions run open beside the list, [job] (only with [run]) the job it opens on.
    */
-  data class PullRequest(val repo: String, val number: Int, val tab: PullRequestRouteTab? = null) : ArgusRoute
+  data class PullRequest(
+    val repo: String,
+    val number: Int,
+    val tab: PullRequestRouteTab? = null,
+    val run: Long? = null,
+    val job: Long? = null,
+  ) : ArgusRoute
   /** `/pull-requests/:owner/:repo/:number/guide`: the pull request's review guide. */
   data class PullRequestGuide(val repo: String, val number: Int) : ArgusRoute
   /** `/automations`: every automation on this host. */
@@ -115,6 +122,9 @@ sealed interface ArgusRoute {
   /** A pull request's detail screen, and whether it's on its Guide tab. */
   data class PullRequestDetail(val repo: String, val number: Int, val guide: Boolean)
 
+  /** A check's Actions run open on a pull request's Checks tab, on [job] when set. */
+  data class PullRequestRun(val run: Long, val job: Long?)
+
   /** The path this route is at, without `?host=`; [ArgusRoute.parse] reads it back. */
   val path: String get() = routePath(this)
 
@@ -139,6 +149,13 @@ sealed interface ArgusRoute {
       is PullRequest -> PullRequestDetail(repo, number, guide = false)
       is PullRequestGuide -> PullRequestDetail(repo, number, guide = true)
       else -> null
+    }
+
+  val pullRequestRun: PullRequestRun?
+    get() {
+      val route = this as? PullRequest ?: return null
+      val run = route.run?.takeIf { route.tab == PullRequestRouteTab.Checks } ?: return null
+      return PullRequestRun(run, route.job)
     }
 
   /** Any of the blueprint screens. */

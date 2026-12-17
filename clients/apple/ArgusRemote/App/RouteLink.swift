@@ -42,7 +42,10 @@ extension PhoneDestination {
     case .inbox: return PhoneDestination(section: .inbox)
     case .proposal(let id): return PhoneDestination(section: .inbox, route: .proposal(id: id))
     case .pullRequests: return PhoneDestination(section: .pullRequests)
-    case .pullRequest(let repo, let number, let tab):
+    case .pullRequest(let repo, let number, _, let run?, let job):
+      return PhoneDestination(
+        section: .pullRequests, route: .pullRequestRun(repo: repo, number: number, runId: run, jobId: job))
+    case .pullRequest(let repo, let number, let tab, nil, _):
       return PhoneDestination(
         section: .pullRequests, route: .pullRequest(repo: repo, number: number, label: "#\(number)", tab: tab))
     case .pullRequestGuide(let repo, let number):

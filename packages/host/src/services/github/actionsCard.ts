@@ -60,6 +60,8 @@ export function jobRow(job: CiJob): CiCardRow {
     jobId: job.id,
     url: job.url || null,
     description: null,
+    workflow: null,
+    event: null,
   };
 }
 
@@ -83,6 +85,8 @@ export function checkRunRow(raw: Json): CiCardRow | null {
     jobId: null,
     url: str(raw.details_url) ?? str(raw.html_url),
     description: str(output?.title),
+    workflow: null,
+    event: null,
   };
 }
 
@@ -110,6 +114,8 @@ export function statusRow(raw: Json): CiCardRow | null {
     jobId: null,
     url: str(raw.target_url),
     description: str(raw.description),
+    workflow: null,
+    event: null,
   };
 }
 
@@ -284,11 +290,27 @@ export async function readRunCard(
   }
 }
 
+/** The commit's workflow runs by id, for each job's `Workflow / Job (event)`. */
+async function runsOn(
+  repo: CiRepo,
+  sha: string,
+): Promise<Map<number, { workflow: string; event: string }>> {
+  const json = await getJson(repo, `actions/runs?head_sha=${sha}&per_page=100`);
+
+  return new Map(
+    parsed(arr(json.workflow_runs), parseRun).map((r) => [
+      r.id,
+      { workflow: r.workflowName, event: r.event },
+    ]),
+  );
+}
+
 /** Check runs and statuses on a commit, Actions jobs read through their runs. */
 async function checkRows(repo: CiRepo, sha: string): Promise<CiCardRow[]> {
-  const [checks, status] = await Promise.all([
+  const [checks, status, named] = await Promise.all([
     getJson(repo, `commits/${sha}/check-runs?per_page=100`),
     getJson(repo, `commits/${sha}/status?per_page=100`),
+    runsOn(repo, sha),
   ]);
   const runs = arr(checks.check_runs);
   const runIds = [
@@ -305,9 +327,13 @@ async function checkRows(repo: CiRepo, sha: string): Promise<CiCardRow[]> {
     const job = ids ? jobs.get(ids.jobId) : undefined;
     const row = job ? jobRow(job) : checkRunRow(raw);
     if (row) {
-      rows.push(
-        ids && !job ? { ...row, runId: ids.runId, jobId: ids.jobId } : row,
-      );
+      const run = ids ? named.get(ids.runId) : undefined;
+      rows.push({
+        ...row,
+        ...(ids && !job ? { runId: ids.runId, jobId: ids.jobId } : {}),
+        workflow: run?.workflow || null,
+        event: run?.event || null,
+      });
     }
   }
   rows.push(...parsed(arr(status.statuses), statusRow));
