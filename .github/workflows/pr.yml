@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -52,17 +52,7 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      # The Windows image dropped unzip from PATH; mise-action needs it. Only Git's unzip: all of usr\bin would shadow Windows tar with GNU tar.
-      - name: Put unzip on PATH
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          dir="$RUNNER_TEMP/unzip-bin"
-          mkdir -p "$dir"
-          cp "/c/Program Files/Git/usr/bin/unzip.exe" "/c/Program Files/Git/usr/bin/"msys-*.dll "$dir"
-          cygpath -w "$dir" >> "$GITHUB_PATH"
-
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
 
       # node-pty has no Linux prebuild, and pnpm's node-gyp fails to fetch Node's headers: use the runtime's own.
       - name: Point node-gyp at the installed Node

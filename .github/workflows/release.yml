@@ -46,7 +46,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -172,7 +172,7 @@ jobs:
           fetch-depth: 0
 
       # Ruby comes from setup-ruby below: mise would compile it on Linux.
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
         with:
           install_args: node pnpm
 
@@ -285,17 +285,7 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # The Windows image dropped unzip from PATH; mise-action needs it. Only Git's unzip: all of usr\bin would shadow Windows tar with GNU tar.
-      - name: Put unzip on PATH
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          dir="$RUNNER_TEMP/unzip-bin"
-          mkdir -p "$dir"
-          cp "/c/Program Files/Git/usr/bin/unzip.exe" "/c/Program Files/Git/usr/bin/"msys-*.dll "$dir"
-          cygpath -w "$dir" >> "$GITHUB_PATH"
-
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
         if: steps.gate.outputs.enabled == 'true'
         with:
           install_args: node pnpm
@@ -427,7 +417,7 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
         if: steps.gate.outputs.enabled == 'true'
         with:
           install_args: node pnpm
@@ -506,7 +496,7 @@ jobs:
           token: ${{ secrets.RELEASE_TOKEN }}
 
       # Publishing needs no Ruby: skip compiling it on Linux.
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
         with:
           install_args: node pnpm
 
