@@ -171,7 +171,8 @@ final class NotificationRouter: NSObject {
       if let hostId, hostId != app.activeHostId { await app.selectHost(hostId) }
       let destination = await PhoneDestination.resolve(route, host: app.host, hints: hints)
       Telemetry.capture(.linkOpened(screen: route.pattern, via: via, fallback: destination.isFallback))
-      router.open(destination)
+      // A link inside content goes on top of what's showing, so back returns to the chat.
+      if via == .chat { router.push(destination) } else { router.open(destination) }
     }
   }
 

@@ -58,6 +58,7 @@ Status: observed
 
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a reference card, when the user clicks or taps it, then the thing's screen opens, like its pill. no coverage: card navigation isn't tested yet
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a proposal card on a device with control, when the user starts or dismisses it, then the proposal is acted on as from the inbox. story `transcript/references`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a card or pill in a chat, when tapped, then its screen opens on top of the current one, and Back returns to the chat. no coverage: the phones' routers drive live navigation stacks no unit test target reaches
 - [Mac] [Web] Given a card, when the user tabs to it and presses Return, then its screen opens. no coverage: keyboard steps aren't tested yet
 
 ## Platform notes
@@ -66,6 +67,7 @@ Status: observed
 
 - **Web:** a proposal card opens from its title rather than the whole card, since its body holds the actions.
 - **iPhone:** the Assistant sheet shows pills only, no cards yet.
+- **iPad:** a link to another session or its agent moves the sidebar's selection, which starts the detail column afresh, so Back there doesn't return to the chat.
 
 - **Mac, Windows/Linux, web:** cards are capped at the transcript's reading width.
 - **iPhone, Android:** cards are full width under the bubble.

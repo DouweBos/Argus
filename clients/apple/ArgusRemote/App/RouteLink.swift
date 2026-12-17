@@ -196,4 +196,9 @@ extension Router {
       show(destination.section)
     }
   }
+
+  /// Push a resolved destination onto the current stack, without switching sections.
+  func push(_ destination: PhoneDestination) {
+    push(destination.route ?? destination.section.root)
+  }
 }

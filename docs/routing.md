@@ -192,7 +192,8 @@ it can:
   link opens inside this tab) and More (`/more`, phone-only). More lists Pull Requests,
   Blueprints, Issues (with Linear connected), Devices, Usage, Notifications and
   Settings; a link to one of those, or to any blueprint screen, opens it inside
-  More. The iPad sidebar lists every
+  More. A card or pill tapped inside a chat is the exception: its screen opens
+  on top of the current one, so Back returns to the chat. The iPad sidebar lists every
   destination instead, the Mac's primary rows then its footer ones, and
   highlights the session a link opened. On iPad the session screen's details
   are a side panel beside the chat (Details, Changes, Files, Terminals,

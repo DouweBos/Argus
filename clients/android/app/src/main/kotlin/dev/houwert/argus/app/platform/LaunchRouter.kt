@@ -7,6 +7,7 @@ import dev.houwert.argus.app.navigation.RouteHints
 import dev.houwert.argus.app.navigation.RouteLink
 import dev.houwert.argus.app.navigation.Router
 import dev.houwert.argus.app.navigation.open
+import dev.houwert.argus.app.navigation.push
 import dev.houwert.argus.app.notifications.Notifier
 import dev.houwert.argus.app.screens.settings.SettingsPane
 import dev.houwert.argus.app.stores.AppStore
@@ -136,7 +137,8 @@ class LaunchRouter(private val app: AppStore) {
       if (hostId != null && hostId != app.activeHostId.value) app.selectHost(hostId)
       val destination = RouteLink.resolve(route, app.host, hints)
       opened(route.pattern, via, destination.isFallback)
-      router.open(destination)
+      // A link inside content goes on top of what's showing, so back returns to the chat.
+      if (via == Source.Chat) router.push(destination) else router.open(destination)
     }
   }
 

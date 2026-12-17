@@ -166,3 +166,6 @@ fun Router.open(destination: PhoneDestination) {
   val route = destination.route
   if (route != null) open(route, destination.section) else show(destination.section)
 }
+
+/** Push a resolved destination onto the current tab's stack, without switching sections. */
+fun Router.push(destination: PhoneDestination) = push(destination.route ?: destination.section.root)
