@@ -145,17 +145,19 @@ public final class PullRequestsStore {
   }
 
   @discardableResult
-  public func merge(repo: String, number: Int, strategy: RemoteMergeStrategy) async -> Bool {
+  /// `bypass` merges past branch protection (`gh pr merge --admin`).
+  public func merge(repo: String, number: Int, strategy: RemoteMergeStrategy, bypass: Bool = false) async -> Bool {
     guard let backend = host.backend else { return false }
     struct Params: Encodable {
       let repo: String
       let number: Int
       let strategy: String
+      let bypass: Bool?
     }
     do {
       try await backend.request(
         .githubMergePullRequest,
-        Params(repo: repo, number: number, strategy: strategy.rawValue),
+        Params(repo: repo, number: number, strategy: strategy.rawValue, bypass: bypass ? true : nil),
         as: IgnoredResult.self)
       host.hooks.track(.pullRequestActed(action: .merge))
       await loadDetail(repo: repo, number: number)

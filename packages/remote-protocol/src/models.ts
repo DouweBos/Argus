@@ -1216,6 +1216,8 @@ export const RemotePullRequestDetail = z.object({
   viewer_login: z.string().nullable().default(null),
   /** Whether the code host's user may edit the description. */
   viewer_can_edit: z.boolean().default(false),
+  /** Whether the code host's user may merge past branch protection (GitHub only). */
+  viewer_can_bypass: z.boolean().default(false),
   /** `APPROVED` | `CHANGES_REQUESTED` | `REVIEW_REQUIRED` | null. */
   review_decision: z.string().nullable().default(null),
   reviewers: z.array(RemotePullRequestReviewer).default([]),

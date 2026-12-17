@@ -2125,6 +2125,7 @@ object MethodsTypes {
     @SerialName("repo") val repo: String,
     @SerialName("number") val number: Long,
     @SerialName("strategy") val strategy: GithubMergePullRequestParamsStrategy,
+    @SerialName("bypass") val bypass: Boolean? = null,
   )
 
   @Serializable

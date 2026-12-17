@@ -47,7 +47,12 @@ interface PullRequestsState {
     body: string,
     draft: boolean,
   ) => Promise<string>;
-  merge: (repo: string, number: number, strategy: PrMergeStrategy) => Promise<void>;
+  merge: (
+    repo: string,
+    number: number,
+    strategy: PrMergeStrategy,
+    bypass?: boolean,
+  ) => Promise<void>;
   comment: (repo: string, number: number, body: string) => Promise<void>;
 }
 
@@ -138,12 +143,13 @@ export const usePullRequestsStore = create<PullRequestsState>()((set, get) => ({
     }
   },
 
-  merge: async (repo, number, strategy) => {
+  merge: async (repo, number, strategy, bypass) => {
     try {
       await request(transport(), "github.merge_pull_request", {
         repo,
         number,
         strategy,
+        ...(bypass ? { bypass: true } : {}),
       });
       capture("web_pull_request_acted", { action: "merge" });
     } catch (err) {

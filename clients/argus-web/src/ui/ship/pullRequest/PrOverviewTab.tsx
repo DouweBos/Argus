@@ -23,6 +23,7 @@ import {
   TIMELINE_FILTERS,
   type VerdictAction,
   verdictActionTitle,
+  offersBypass,
 } from "@argus/client-core";
 import {
   Button,
@@ -72,6 +73,8 @@ export interface PrOverviewProps {
   onClose?: () => void;
   /** Merge with the remembered strategy, for the Ready verdict. */
   mergeAction?: ReactNode;
+  /** "Bypass rules and merge", for a blocked PR the viewer may merge as an admin. */
+  onBypass: () => void;
   /** The description's Edit, and its editor while editing. */
   description: DescriptionEditor;
 }
@@ -143,6 +146,13 @@ export function PrOverviewTab(props: PrOverviewProps) {
       <PullRequestMergeBox
         verdict={verdict}
         action={action}
+        secondaryAction={
+          offersBypass(detail, hasControl) && !props.busy ? (
+            <Button variant="danger" size="sm" onClick={props.onBypass}>
+              Bypass rules and merge
+            </Button>
+          ) : undefined
+        }
         cells={[
           {
             title: "Checks",

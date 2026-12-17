@@ -24,6 +24,7 @@ struct PullRequestView: View {
   @State private var busy = false
   @AppStorage(RemoteMergeStrategy.preferenceKey) private var strategy: RemoteMergeStrategy = .squash
   @State private var confirmingMerge = false
+  @State private var bypassing = false
   @State private var confirming: Confirm?
   @State private var lastVisit: Date?
   @State private var visitPinned = false
@@ -68,15 +69,21 @@ struct PullRequestView: View {
     }
     .navigationTitle(PullRequestLabels.windowTitle(repo: repo, number: number, url: detail?.url))
     .navigationBarTitleDisplayMode(.inline)
-    .confirmationDialog("Merge \(ref)?", isPresented: $confirmingMerge, titleVisibility: .visible) {
+    .confirmationDialog(
+      bypassing ? "Bypass rules and merge \(ref)?" : "Merge \(ref)?", isPresented: $confirmingMerge,
+      titleVisibility: .visible
+    ) {
       ForEach([strategy] + RemoteMergeStrategy.allCases.filter { $0 != strategy }, id: \.self) { choice in
-        Button(choice.label) {
+        Button(choice.label, role: bypassing ? .destructive : nil) {
           strategy = choice
-          merge()
+          merge(bypass: bypassing)
         }
       }
     } message: {
-      Text("On \(hostName). This can't be undone from here.")
+      Text(
+        bypassing
+          ? "Required checks and reviews are skipped on \(hostName). This can't be undone from here."
+          : "On \(hostName). This can't be undone from here.")
     }
     .confirmationDialog(
       "Save the description on \(hostName)?", isPresented: $descriptionEdit.confirming, titleVisibility: .visible
@@ -240,10 +247,10 @@ struct PullRequestView: View {
     }
   }
 
-  private func merge() {
+  private func merge(bypass: Bool) {
     busy = true
     Task {
-      await store.merge(repo: repo, number: number, strategy: strategy)
+      await store.merge(repo: repo, number: number, strategy: strategy, bypass: bypass)
       busy = false
     }
   }
@@ -289,7 +296,12 @@ extension PullRequestView {
         comment = comment.isEmpty ? "\(quoted)\n\n" : "\(comment)\n\n\(quoted)\n\n"
       },
       markReady: control && pr.isOpen && pr.isDraft ? { confirming = .ready } : nil,
-      close: control && pr.isOpen ? { confirming = .close } : nil)
+      close: control && pr.isOpen ? { confirming = .close } : nil,
+      bypass: control
+        ? {
+          bypassing = true
+          confirmingMerge = true
+        } : nil)
   }
 
   private func open(_ link: String) {
@@ -311,7 +323,9 @@ extension PullRequestView {
       }
     case .viewChecks: withAnimation(.snappy) { proxy.scrollTo(Self.checksAnchor, anchor: .top) }
     case .readyForReview: confirming = .ready
-    case .merge: confirmingMerge = true
+    case .merge:
+      bypassing = false
+      confirmingMerge = true
     case .deleteBranch: confirming = .deleteBranch
     case .reopen: confirming = .reopen
     }

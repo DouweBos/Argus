@@ -49,6 +49,13 @@
         ) {
           PullRequestDetailScreen(repo: "acme/luma", number: 479)
         },
+        // Failing checks and a required review, for a viewer GitHub lets bypass: Bypass rules and merge.
+        GalleryStory(
+          "git/pull-request/bypass", size: screen, chrome: true, fixtures: GalleryFixtures.pullRequests(.bypass),
+          setup: attach
+        ) {
+          PullRequestDetailScreen(repo: "acme/luma", number: 491)
+        },
         GalleryStory(
           "git/pull-request/merged", size: screen, chrome: true, fixtures: GalleryFixtures.pullRequests(.merged),
           setup: attach

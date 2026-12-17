@@ -257,6 +257,7 @@ export function toPullRequestDetail(
     lastEditedAt: null,
     viewerLogin: viewer,
     viewerCanEdit: mr.userPermissions?.updateMergeRequest ?? false,
+    viewerCanBypass: false,
     reviewDecision: null,
     reviewers: reviewers(host, mr),
     assignees: people(host, mr.assignees?.nodes),

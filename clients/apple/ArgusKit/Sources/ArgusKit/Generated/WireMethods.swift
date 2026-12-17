@@ -6881,17 +6881,20 @@ extension ArgusProtocol {
       public var repo: String
       public var number: Int
       public var strategy: GithubMergePullRequestParamsStrategy
+      public var bypass: Bool?
 
       enum CodingKeys: String, CodingKey {
         case repo = "repo"
         case number = "number"
         case strategy = "strategy"
+        case bypass = "bypass"
       }
 
-      public init(repo: String, number: Int, strategy: GithubMergePullRequestParamsStrategy) {
+      public init(repo: String, number: Int, strategy: GithubMergePullRequestParamsStrategy, bypass: Bool? = nil) {
         self.repo = repo
         self.number = number
         self.strategy = strategy
+        self.bypass = bypass
       }
 
       public func encode(to encoder: Encoder) throws {
@@ -6899,6 +6902,7 @@ extension ArgusProtocol {
         try c.encode(repo, forKey: .repo)
         try c.encode(number, forKey: .number)
         try c.encode(strategy, forKey: .strategy)
+        try c.encodeIfPresent(bypass, forKey: .bypass)
       }
     }
 

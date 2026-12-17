@@ -14,6 +14,8 @@ public struct PullRequestOverviewActions {
   public var checkOutBranch: (() -> Void)?
   public var markReady: (() -> Void)?
   public var close: (() -> Void)?
+  /// "Bypass rules and merge": asks for the strategy, then merges as an admin.
+  public var bypass: (() -> Void)?
 
   public init(
     react: @escaping (String, Reaction.Content, Bool) -> Void,
@@ -25,7 +27,8 @@ public struct PullRequestOverviewActions {
     quote: @escaping (String) -> Void,
     checkOutBranch: (() -> Void)? = nil,
     markReady: (() -> Void)? = nil,
-    close: (() -> Void)? = nil
+    close: (() -> Void)? = nil,
+    bypass: (() -> Void)? = nil
   ) {
     self.react = react
     self.open = open
@@ -37,6 +40,7 @@ public struct PullRequestOverviewActions {
     self.checkOutBranch = checkOutBranch
     self.markReady = markReady
     self.close = close
+    self.bypass = bypass
   }
 
   /// Nothing happens: for the gallery.

@@ -123,37 +123,35 @@ export async function ghPrComment(params: {
   }
 }
 
-/**
- * Merge a pull request using the given strategy.
- */
-export async function ghPrMerge(params: {
+export interface GhPrMergeParams {
   number: number;
   owner: string;
   repo: string;
   strategy: MergeStrategy;
-}): Promise<void> {
-  const { owner, repo, number, strategy } = params;
-  let strategyFlag: string;
-  if (strategy === "squash") {
-    strategyFlag = "--squash";
-  } else if (strategy === "rebase") {
-    strategyFlag = "--rebase";
-  } else {
-    strategyFlag = "--merge";
-  }
+  /** Merge past branch protection: `--admin`. */
+  bypass?: boolean;
+}
+
+export function ghPrMergeArgs(params: GhPrMergeParams): string[] {
+  const { owner, repo, number, strategy, bypass } = params;
+
+  return [
+    "pr",
+    "merge",
+    String(number),
+    `--${strategy}`,
+    ...(bypass ? ["--admin"] : []),
+    "--repo",
+    `${owner}/${repo}`,
+  ];
+}
+
+/** Merge a pull request using the given strategy. */
+export async function ghPrMerge(params: GhPrMergeParams): Promise<void> {
   try {
-    await execFileAsync(
-      "gh",
-      [
-        "pr",
-        "merge",
-        String(number),
-        strategyFlag,
-        "--repo",
-        `${owner}/${repo}`,
-      ],
-      { maxBuffer: 1024 * 1024 },
-    );
+    await execFileAsync("gh", ghPrMergeArgs(params), {
+      maxBuffer: 1024 * 1024,
+    });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (msg.includes("command not found") || msg.includes("ENOENT")) {

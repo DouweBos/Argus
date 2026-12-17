@@ -39,6 +39,12 @@ data class PullRequestVerdict(
       return PullRequestVerdict(first.tone, first.icon, first.headline, reason, first.action)
     }
 
+    /** "Bypass rules and merge": a non-draft blocked only by checks or reviews, for a viewer GitHub lets merge as an admin. */
+    fun offersBypass(detail: RemotePullRequestDetail, control: Boolean): Boolean =
+      control && detail.viewerCanBypass == true && !detail.merged && !detail.isDraft &&
+        !detail.state.equals("CLOSED", ignoreCase = true) && detail.mergeable != "CONFLICTING" &&
+        blockers(detail).isNotEmpty()
+
     private fun blockers(detail: RemotePullRequestDetail): List<Blocker> {
       val checks = PullRequestChecksSummary.of(detail)
       return buildList {

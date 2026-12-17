@@ -123,6 +123,28 @@ struct PullRequestTimelineTests {
     #expect(!pr(canEdit: true).offersEdit(control: false))
     #expect(pr(canEdit: true).offersEdit(control: true))
   }
+
+  @Test func bypassOfferedOnlyWhenBlockedAndAllowed() {
+    let failing = [check("ci", "completed", "failure", required: true)]
+    let pending = [check("ci", "in_progress", required: true)]
+    func can(_ base: PullRequestOverview, allowed: Bool = true, control: Bool = true) -> Bool {
+      var p = base
+      p.canBypass = allowed
+      return p.offersBypass(control: control)
+    }
+    #expect(can(pr(checks: failing)))
+    #expect(can(pr(checks: pending)))
+    #expect(can(pr(decision: "REVIEW_REQUIRED")))
+    #expect(can(pr(decision: "CHANGES_REQUESTED")))
+
+    #expect(!can(pr(checks: failing), allowed: false))
+    #expect(!can(pr(checks: failing), control: false))
+    #expect(!can(pr(mergeable: "CONFLICTING", checks: failing)))
+    #expect(!can(pr(draft: true, checks: failing)))
+    #expect(!can(pr()))
+    #expect(!can(pr(state: "MERGED", merged: true)))
+    #expect(!can(pr(state: "CLOSED", checks: failing)))
+  }
 }
 
 @MainActor

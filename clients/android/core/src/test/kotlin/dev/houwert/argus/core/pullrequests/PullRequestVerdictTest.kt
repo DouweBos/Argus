@@ -4,11 +4,32 @@ import dev.houwert.argus.core.pullrequests.PullRequestVerdict.Action
 import dev.houwert.argus.core.pullrequests.PullRequestVerdict.Icon
 import dev.houwert.argus.core.pullrequests.PullRequestVerdict.Tone
 import dev.houwert.argus.kit.protocol.generated.RemotePullRequestReviewer
+import dev.houwert.argus.kit.protocol.generated.RemotePullRequestDetail
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertNull
 import org.junit.Test
 
 class PullRequestVerdictTest {
+  @Test fun bypassOfferedOnlyWhenBlockedAndAllowed() {
+    fun can(detail: RemotePullRequestDetail, control: Boolean = true) = PullRequestVerdict.offersBypass(detail, control)
+    val failing = listOf(failing())
+    assertTrue(can(prDetail(checks = failing, viewerCanBypass = true)))
+    assertTrue(can(prDetail(checks = listOf(pending(required = true)), viewerCanBypass = true)))
+    assertTrue(can(prDetail(reviewDecision = "REVIEW_REQUIRED", viewerCanBypass = true)))
+    assertTrue(can(prDetail(reviewDecision = "CHANGES_REQUESTED", viewerCanBypass = true)))
+
+    assertFalse(can(prDetail(checks = failing, viewerCanBypass = false)))
+    assertFalse(can(prDetail(checks = failing, viewerCanBypass = null)))
+    assertFalse(can(prDetail(checks = failing, viewerCanBypass = true), control = false))
+    assertFalse(can(prDetail(checks = failing, mergeable = "CONFLICTING", viewerCanBypass = true)))
+    assertFalse(can(prDetail(checks = failing, draft = true, viewerCanBypass = true)))
+    assertFalse(can(prDetail(viewerCanBypass = true)))
+    assertFalse(can(prDetail(state = "MERGED", merged = true, viewerCanBypass = true)))
+    assertFalse(can(prDetail(state = "CLOSED", checks = failing, viewerCanBypass = true)))
+  }
+
   @Test fun conflictsWinAndReasonListsTheRest() {
     val verdict = PullRequestVerdict.of(prDetail(draft = true, mergeable = "CONFLICTING", checks = listOf(failing(), failing(), passing())))
     assertEquals("Merge conflicts", verdict.headline)

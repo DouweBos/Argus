@@ -551,3 +551,23 @@ export function offersEdit(
 ): boolean {
   return pr.viewer_can_edit && hasControl;
 }
+
+const BYPASSABLE: VerdictKind[] = [
+  "changes_requested",
+  "checks_failing",
+  "checks_pending",
+  "review_required",
+];
+
+/** "Bypass rules and merge": a non-draft blocked only by checks or reviews, for a viewer GitHub lets merge as an admin. */
+export function offersBypass(
+  pr: VerdictInput & { viewer_can_bypass: boolean },
+  hasControl: boolean,
+): boolean {
+  return (
+    hasControl &&
+    pr.viewer_can_bypass &&
+    !pr.is_draft &&
+    BYPASSABLE.includes(pullRequestVerdict(pr).kind)
+  );
+}

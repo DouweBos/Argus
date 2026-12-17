@@ -131,6 +131,7 @@ export interface PullRequestNode {
   updatedAt: string;
   url: string;
   viewerCanUpdate?: boolean | null;
+  viewerCanMergeAsAdmin?: boolean | null;
 }
 
 export interface PrDetailGraphQL {
@@ -150,6 +151,7 @@ export const PR_DETAIL_QUERY = `
       pullRequest(number: $number) {
         id number title url state isDraft merged mergeable reviewDecision
         createdAt updatedAt lastEditedAt editor { login } viewerCanUpdate
+        viewerCanMergeAsAdmin
         additions deletions changedFiles
         headRefName baseRefName
         headRef { id }

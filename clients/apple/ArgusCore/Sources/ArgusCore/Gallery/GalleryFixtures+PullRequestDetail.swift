@@ -6,7 +6,7 @@ import Foundation
 /// `get_pull_request_detail` (camelCase) and the phone's `github.pull_request` (snake_case).
 extension GalleryFixtures {
   public enum PullRequestScenario: String, CaseIterable, Sendable {
-    case draftConflicts, approved, merged, noDescription
+    case draftConflicts, approved, merged, noDescription, bypass
 
     public var number: Int {
       switch self {
@@ -14,6 +14,7 @@ extension GalleryFixtures {
       case .approved: 479
       case .merged: 470
       case .noDescription: 488
+      case .bypass: 491
       }
     }
   }
@@ -66,6 +67,8 @@ extension GalleryFixtures {
     var headExists = true
     /// The merged one was someone else's: no Edit.
     var viewerCanEdit = true
+    /// GitHub lets the viewer merge past branch protection.
+    var viewerCanBypass = false
     var additions: Int
     var deletions: Int
   }
@@ -190,6 +193,20 @@ extension GalleryFixtures {
         comments: [],
         commits: [("7c2e0d4", "Bump the bundled Node to 24.4", "maya-chen", 0.3)],
         unresolved: 0, additions: 3, deletions: 3)
+    case .bypass:
+      Detail(
+        number: 491, title: "Hotfix the release feed URL", head: "fix/release-feed-url", author: "maya-chen",
+        createdDays: 0.1, lastVisitDays: nil, editedBy: nil,
+        blocks: [markdown("The update feed moved; installed apps can't find new releases until this ships.")],
+        reactions: [], decision: "REVIEW_REQUIRED", reviewers: [("jonas-weber", "REQUESTED")],
+        assignees: ["maya-chen"], labels: ["bug", "release"], linked: [], stackedOn: [], stackedBy: [],
+        checks: [
+          ("build (macos-15)", "completed", "success", true), ("lint", "completed", "success", true),
+          ("e2e (chromium)", "completed", "failure", true), ("test (node 24)", "in_progress", nil, true),
+        ],
+        comments: [],
+        commits: [("b81f3e2", "Point the release feed at the new host", "maya-chen", 0.1)],
+        unresolved: 0, viewerCanBypass: true, additions: 2, deletions: 2)
     }
   }
 
@@ -241,7 +258,7 @@ extension GalleryFixtures {
       "commits": d.commits.count, "labels": d.labels, "createdAt": iso(daysAgo: d.createdDays),
       "updatedAt": iso(daysAgo: 0.05), "lastEditedBy": d.editedBy,
       "lastEditedAt": d.editedBy == nil ? nil : iso(daysAgo: 0.7), "viewerLogin": "maya-chen",
-      "viewerCanEdit": d.viewerCanEdit, "reviewDecision": d.decision,
+      "viewerCanEdit": d.viewerCanEdit, "viewerCanBypass": d.viewerCanBypass, "reviewDecision": d.decision,
       "reviewers": d.reviewers.map { ["login": $0.0, "avatarUrl": nil, "state": $0.1] as [String: Any?] },
       "assignees": people(d.assignees, snake: false), "participants": people(participants(d), snake: false),
       "linkedIssues": d.linked.map { linkedIssue($0, snake: false) },
@@ -295,7 +312,7 @@ extension GalleryFixtures {
       "additions": d.additions, "deletions": d.deletions, "changed_files": 4,
       "created_at": iso(daysAgo: d.createdDays), "last_edited_by": d.editedBy,
       "last_edited_at": d.editedBy == nil ? nil : iso(daysAgo: 0.7), "viewer_login": "maya-chen",
-      "viewer_can_edit": d.viewerCanEdit, "review_decision": d.decision,
+      "viewer_can_edit": d.viewerCanEdit, "viewer_can_bypass": d.viewerCanBypass, "review_decision": d.decision,
       "reviewers": d.reviewers.map { ["login": $0.0, "avatar_url": nil, "state": $0.1] as [String: Any?] },
       "assignees": people(d.assignees, snake: true), "participants": people(participants(d), snake: true),
       "labels": d.labels, "linked_issues": d.linked.map { linkedIssue($0, snake: true) },

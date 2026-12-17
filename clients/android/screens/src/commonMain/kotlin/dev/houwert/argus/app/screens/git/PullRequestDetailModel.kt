@@ -70,7 +70,8 @@ sealed interface PullRequestPrompt {
   data object Close : PullRequestPrompt
   data object Reopen : PullRequestPrompt
   data object DeleteBranch : PullRequestPrompt
-  data class Merge(val strategy: RemoteMergeStrategy) : PullRequestPrompt
+  /** [bypass]: "Bypass rules and merge", past branch protection. */
+  data class Merge(val strategy: RemoteMergeStrategy, val bypass: Boolean = false) : PullRequestPrompt
   data object SaveBody : PullRequestPrompt
   data object Comment : PullRequestPrompt
 }
@@ -174,7 +175,7 @@ class PullRequestDetailModel(
       PullRequestPrompt.Close -> store.close(repo, number)
       PullRequestPrompt.Reopen -> store.reopen(repo, number)
       PullRequestPrompt.DeleteBranch -> store.deleteBranch(repo, number)
-      is PullRequestPrompt.Merge -> store.merge(repo, number, prompt.strategy)
+      is PullRequestPrompt.Merge -> store.merge(repo, number, prompt.strategy, prompt.bypass)
       PullRequestPrompt.Comment -> comment()
       PullRequestPrompt.SaveBody -> Unit
     }

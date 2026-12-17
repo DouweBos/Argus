@@ -18,7 +18,7 @@ import dev.houwert.argus.kit.protocol.generated.RemotePullRequestTextBlock
 import dev.houwert.argus.kit.protocol.generated.RemotePullRequestTextBlockKind
 import java.time.Instant
 
-enum class PullRequestScenario(val number: Int) { DraftConflicts(482), Approved(479), Merged(470), NoDescription(488) }
+enum class PullRequestScenario(val number: Int) { DraftConflicts(482), Approved(479), Merged(470), NoDescription(488), Bypass(491) }
 
 /**
  * One pull request in full, as the host bakes it for the phone: a draft with conflicts and pending
@@ -135,6 +135,18 @@ object PullRequestGalleryFixtures {
       comments = emptyList(), commits = listOf(commit("7c2e0d4", "Bump the bundled Node to 24.4", VIEWER, 0.3)),
       additions = 3, deletions = 3,
     )
+    PullRequestScenario.Bypass -> pr(
+      491, "Hotfix the release feed URL", head = "fix/release-feed-url", author = VIEWER, createdDays = 0.1, lastVisitDays = null,
+      editedBy = null, blocks = listOf(md("The update feed moved; installed apps can't find new releases until this ships.")),
+      decision = "REVIEW_REQUIRED", reviewers = listOf("jonas-weber" to "REQUESTED"),
+      assignees = listOf(VIEWER), labels = listOf("bug", "release"),
+      checks = listOf(
+        check("build (macos-15)", "completed", "success", true), check("lint", "completed", "success", true),
+        check("e2e (chromium)", "completed", "failure", true), check("test (node 24)", "in_progress", null, true),
+      ),
+      comments = emptyList(), commits = listOf(commit("b81f3e2", "Point the release feed at the new host", VIEWER, 0.1)),
+      additions = 2, deletions = 2, viewerCanBypass = true,
+    )
   }
 
   private fun pr(
@@ -165,6 +177,7 @@ object PullRequestGalleryFixtures {
     additions: Int,
     deletions: Int,
     viewerCanEdit: Boolean = true,
+    viewerCanBypass: Boolean = false,
   ) = RemotePullRequestDetail(
     number = number.toDouble(), title = title, repo = REPO, url = "https://github.com/$REPO/pull/$number", author = author,
     body = blocks.joinToString("\n\n") { it.markdown }, state = state, isDraft = draft, merged = merged, mergeable = mergeable,
@@ -172,7 +185,7 @@ object PullRequestGalleryFixtures {
     additions = additions.toDouble(), deletions = deletions.toDouble(), changedFiles = 4.0,
     checks = checks, comments = comments, nodeId = "PR_$number", createdAt = ago(createdDays),
     bodyBlocks = blocks, reactions = reactions, lastEditedBy = editedBy, lastEditedAt = editedBy?.let { ago(0.7) },
-    viewerLogin = VIEWER, viewerCanEdit = viewerCanEdit, reviewDecision = decision,
+    viewerLogin = VIEWER, viewerCanEdit = viewerCanEdit, viewerCanBypass = viewerCanBypass, reviewDecision = decision,
     reviewers = reviewers.map { (login, state) -> RemotePullRequestReviewer(login, null, state) },
     assignees = assignees.map { RemotePullRequestPerson(it) },
     participants = (listOf(author) + comments.mapNotNull { it.author }).distinct().map { RemotePullRequestPerson(it) },

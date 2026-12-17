@@ -97,12 +97,15 @@ class PullRequestsStore(private val host: HostStore) {
     }
   }
 
-  suspend fun merge(repo: String, number: Int, strategy: RemoteMergeStrategy): Boolean {
+  /** [bypass] merges past branch protection (`gh pr merge --admin`). */
+  suspend fun merge(repo: String, number: Int, strategy: RemoteMergeStrategy, bypass: Boolean = false): Boolean {
     val backend = host.backend ?: return false
     return try {
       backend.request(
         Methods.GithubMergePullRequest,
-        MethodsTypes.GithubMergePullRequestParams(repo, number.toLong(), MethodsTypes.GithubMergePullRequestParamsStrategy(strategy.wire)),
+        MethodsTypes.GithubMergePullRequestParams(
+          repo, number.toLong(), MethodsTypes.GithubMergePullRequestParamsStrategy(strategy.wire), bypass = if (bypass) true else null,
+        ),
       )
       host.hooks.track(StoreEvent.PullRequestActed(StoreEvent.PullRequestAction.Merge))
       loadDetail(repo, number)

@@ -3766,12 +3766,14 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return await control(() => fillRemotePullRequest(session_id, title));
   },
   "github.merge_pull_request": async (params) => {
-    const { repo, number, strategy } = parse(
+    const { repo, number, strategy, bypass } = parse(
       "github.merge_pull_request",
       params,
     );
 
-    return await control(() => mergeRemotePullRequest(repo, number, strategy));
+    return await control(() =>
+      mergeRemotePullRequest(repo, number, strategy, bypass),
+    );
   },
   "github.comment_pull_request": async (params) => {
     const { repo, number, body } = parse("github.comment_pull_request", params);

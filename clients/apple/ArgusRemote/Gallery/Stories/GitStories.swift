@@ -113,6 +113,10 @@
         GalleryStory("git/pull-request/approved", fixtures: GalleryFixtures.pullRequests(.approved)) {
           PullRequestView(repo: "acme/luma", number: 479, label: "Debounce terminal resize events")
         },
+        // Failing checks and a required review, for a viewer GitHub lets bypass: Bypass rules and merge.
+        GalleryStory("git/pull-request/bypass", fixtures: GalleryFixtures.pullRequests(.bypass)) {
+          PullRequestView(repo: "acme/luma", number: 491, label: "Hotfix the release feed URL")
+        },
         GalleryStory("git/pull-request/merged", fixtures: GalleryFixtures.pullRequests(.merged)) {
           PullRequestView(repo: "acme/luma", number: 470, label: "Move the diff parser into its own module")
         },

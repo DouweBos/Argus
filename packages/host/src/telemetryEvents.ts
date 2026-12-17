@@ -1039,6 +1039,13 @@ export interface EventMap {
     host: "github" | "gitlab";
     success: boolean;
   };
+  /** A pull request merged from any client; `bypass` when branch protection was skipped. */
+  pull_request_merged: {
+    host: "github" | "gitlab";
+    strategy: "merge" | "rebase" | "squash";
+    bypass: boolean;
+    success: boolean;
+  };
   pull_request_reviewed: {
     event: "approve" | "comment" | "request_changes";
     host: "github" | "gitlab";

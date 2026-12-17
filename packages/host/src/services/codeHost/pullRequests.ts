@@ -180,9 +180,18 @@ export async function mergePullRequest(params: {
   owner: string;
   repo: string;
   strategy: MergeStrategy;
+  bypass?: boolean;
 }): Promise<void> {
   const ref = await resolve(params.owner, params.repo);
-  await codeHost(ref.kind).merge(ref, params.number, params.strategy);
+  const bypass = ref.kind === "github" && params.bypass === true;
+  const props = { host: ref.kind, strategy: params.strategy, bypass };
+  try {
+    await codeHost(ref.kind).merge(ref, params.number, params.strategy, bypass);
+    capture("pull_request_merged", { ...props, success: true });
+  } catch (e) {
+    capture("pull_request_merged", { ...props, success: false });
+    throw e;
+  }
   sessionPullRequestMayHaveChanged();
 }
 

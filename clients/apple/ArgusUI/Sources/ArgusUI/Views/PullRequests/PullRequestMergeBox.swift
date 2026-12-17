@@ -8,6 +8,8 @@ public struct PullRequestMergeBox: View {
   let pr: PullRequestOverview
   /// Nil hides the primary action: no control, or the action isn't on offer here.
   let act: ((PullRequestVerdict.Action) -> Void)?
+  /// Nil hides "Bypass rules and merge"; shown only when `offersBypass` agrees.
+  let bypass: (() -> Void)?
   let busy: Bool
   let openChecks: () -> Void
   let showReviews: () -> Void
@@ -17,10 +19,11 @@ public struct PullRequestMergeBox: View {
 
   public init(
     _ pr: PullRequestOverview, busy: Bool = false, compact: Bool = false,
-    act: ((PullRequestVerdict.Action) -> Void)?, openChecks: @escaping () -> Void,
+    act: ((PullRequestVerdict.Action) -> Void)?, bypass: (() -> Void)? = nil, openChecks: @escaping () -> Void,
     showReviews: @escaping () -> Void, showComments: @escaping () -> Void
   ) {
     self.pr = pr
+    self.bypass = bypass
     self.busy = busy
     self.compact = compact
     self.act = act
@@ -62,13 +65,18 @@ public struct PullRequestMergeBox: View {
   }
 
   @ViewBuilder private func action(_ verdict: PullRequestVerdict) -> some View {
-    if let action = verdict.action, let act {
-      if busy {
-        ProgressView().controlSize(.small)
-      } else {
-        Button(PullRequestVerdict.title(action, gitLab: pr.isGitLab)) { act(action) }
-          .buttonStyle(.accent)
-          .fixedSize()
+    HStack(spacing: 8) {
+      if let bypass, !busy, pr.offersBypass(control: true) {
+        Btn(label: "Bypass rules and merge", tone: .danger, small: true, hugs: true, action: bypass)
+      }
+      if let action = verdict.action, let act {
+        if busy {
+          ProgressView().controlSize(.small)
+        } else {
+          Button(PullRequestVerdict.title(action, gitLab: pr.isGitLab)) { act(action) }
+            .buttonStyle(.accent)
+            .fixedSize()
+        }
       }
     }
   }

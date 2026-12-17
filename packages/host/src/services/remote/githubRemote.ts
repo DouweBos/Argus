@@ -143,6 +143,7 @@ export function toRemotePullRequestDetail(
     last_edited_at: pr.lastEditedAt,
     viewer_login: pr.viewerLogin,
     viewer_can_edit: pr.viewerCanEdit,
+    viewer_can_bypass: pr.viewerCanBypass,
     review_decision: pr.reviewDecision,
     reviewers: pr.reviewers.map((r) => ({ ...person(r), state: r.state })),
     assignees: pr.assignees.map(person),
@@ -274,9 +275,10 @@ export async function mergeRemotePullRequest(
   repo: string,
   number: number,
   strategy: MergeStrategy,
+  bypass?: boolean,
 ): Promise<{ accepted: boolean }> {
   const { owner, name } = splitRepo(repo);
-  await mergePullRequest({ owner, repo: name, number, strategy });
+  await mergePullRequest({ owner, repo: name, number, strategy, bypass });
 
   return { accepted: true };
 }
