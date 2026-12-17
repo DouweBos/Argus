@@ -101,7 +101,9 @@ export function usePullRequestActions(
         onCommented();
         return;
       case "merge":
-        await usePullRequestsStore.getState().merge(slug, number, c.strategy);
+        await usePullRequestsStore
+          .getState()
+          .merge(slug, number, c.strategy, c.bypass === true);
         return;
       case "ready":
         return markPullRequestReady(slug, number);
@@ -126,6 +128,7 @@ export function usePullRequestActions(
   return {
     strategy,
     pickStrategy,
+    onBypass: () => setConfirming({ kind: "merge", strategy, bypass: true }),
     confirming,
     setConfirming,
     confirm: () => {

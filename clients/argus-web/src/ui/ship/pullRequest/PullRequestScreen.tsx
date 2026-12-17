@@ -193,6 +193,7 @@ export function PullRequestScreen({
           onDraftChange={setDraft}
           onPost={() => setConfirming({ kind: "comment", body: draft.trim() })}
           onVerdict={(action) => actions.onVerdict(action, detail)}
+          onBypass={actions.onBypass}
           mergeAction={
             open && hasControl ? (
               <MergeSplitButton
@@ -275,6 +276,7 @@ export function PullRequestScreen({
         >
           {copy.body}
           {confirming.kind === "merge" &&
+            !confirming.bypass &&
             summary &&
             summary.tone !== "success" &&
             " Checks aren't green yet."}

@@ -11,7 +11,8 @@ struct PullRequestOverviewTab: View {
   let detail: ArgusProtocol.PullRequestDetail
   let model: PullRequestDetailModel
   let openChecks: () -> Void
-  let merge: () -> Void
+  /// `true` for "Bypass rules and merge".
+  let merge: (_ bypass: Bool) -> Void
   let close: () -> Void
   /// The gallery opens it with the description's editor open.
   var startsEditing = false
@@ -91,7 +92,8 @@ struct PullRequestOverviewTab: View {
       },
       checkOutBranch: pr.repoRoot == nil || !pr.isOpen ? nil : { openSession { await model.sessionOnHead() } },
       markReady: pr.isOpen && pr.isDraft ? { confirming = .ready } : nil,
-      close: pr.isOpen ? close : nil)
+      close: pr.isOpen ? close : nil,
+      bypass: { merge(true) })
   }
 
   private func verdict(_ action: PullRequestVerdict.Action) {
@@ -99,7 +101,7 @@ struct PullRequestOverviewTab: View {
     case .resolveInSession: openSession { await model.resolveConflicts() }
     case .viewChecks: openChecks()
     case .readyForReview: confirming = .ready
-    case .merge: merge()
+    case .merge: merge(false)
     case .deleteBranch: confirming = .deleteBranch
     case .reopen: confirming = .reopen
     }

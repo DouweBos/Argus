@@ -91,6 +91,7 @@ export interface CodeHost {
     ref: RepoRef,
     number: number,
     strategy: MergeStrategy,
+    bypass?: boolean,
   ) => Promise<void>;
   close: (ref: RepoRef, number: number) => Promise<void>;
   reopen: (ref: RepoRef, number: number) => Promise<void>;
@@ -164,8 +165,8 @@ export const githubHost: CodeHost = {
   comment: (ref, number, body) => ghPrComment({ ...halves(ref), number, body }),
   review: (ref, number, review) => ghPrReview(ref.path, number, review),
   headRef: (number) => `pull/${number}/head`,
-  merge: (ref, number, strategy) =>
-    ghPrMerge({ ...halves(ref), number, strategy }),
+  merge: (ref, number, strategy, bypass) =>
+    ghPrMerge({ ...halves(ref), number, strategy, bypass }),
   close: (ref, number) => ghPrClose({ ...halves(ref), number }),
   reopen: (ref, number) => {
     const { owner, repo } = halves(ref);

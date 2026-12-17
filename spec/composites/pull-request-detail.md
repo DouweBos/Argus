@@ -47,6 +47,8 @@ Status: confirmed by @douwe in conversation
 
 The worst state wins; the reason line lists the rest ("Also: draft, 3 checks pending").
 
+**Bypass rules and merge** (GitHub only): when the verdict is Checks failing, Checks pending, Review required or Changes requested — never Conflicts, Draft, Merged or Closed — and GitHub says the viewer may merge as an admin (`viewerCanMergeAsAdmin`), the merge box offers a secondary danger action "Bypass rules and merge" beside the verdict's primary action (under it where the action drops below the verdict). GitLab never offers it. Confirmed by @DouweBos in conversation, 2026-12-17.
+
 ### Description
 
 | State      | What shows                                                                                                                                   |
@@ -98,6 +100,8 @@ Status: confirmed by @douwe in conversation
 - [Web] Given the Guide tab, when the user clicks a line number in a stop's hunk, writes a comment and finishes the review, then the comments and the verdict post to GitHub as one review. test `reviewGuide.test.ts#draftsPostAsInlineReviewComments`, test `pullRequestDetail.test.ts#postsTheReviewWithItsLineComments`; the write to the code host has no coverage
 - [Web] Given the Guide tab, when the user asks about a stop, then a read-only agent's answer shows under it. test `pullRequestDetail.test.ts#asksAboutAStopAtTheHead`
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a loaded pull request, when the user picks Open on GitHub (Open on GitLab for a merge request) in the toolbar or top bar, then it opens on the code host in the browser (Safari on the iPhone and iPad). no coverage: opening the browser is a click the gallery's still renders can't make
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a GitHub pull request blocked by failing or pending checks, a required review or requested changes, and a viewer GitHub lets bypass its rules, when the merge box shows, then it offers "Bypass rules and merge"; with conflicts, as a draft, merged or closed, on GitLab, or for a viewer who may not bypass, it does not. confirmed by @DouweBos in conversation, 2026-12-17. story `git/pull-request/bypass`, test `PullRequestOverviewTests.swift#bypassOfferedOnlyWhenBlockedAndAllowed`, test `PullRequestVerdictTest.kt#bypassOfferedOnlyWhenBlockedAndAllowed`, test `prOverview.test.ts#bypassOfferedOnlyWhenBlockedAndAllowed`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given Bypass rules and merge, when the user clicks it, then the merge confirmation asks "Bypass rules and merge #482?", says "Required checks and reviews are skipped on GitHub.", offers the same strategies as Merge, and merges with `gh pr merge --admin`. On the phones and the web it needs control of the host. confirmed by @DouweBos in conversation, 2026-12-17. test `prActions.test.ts#bypassMergesAsAdmin`; the click and the write to GitHub have no coverage
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a draft, when the user clicks Ready for review, then it is marked ready after a confirmation naming the host. no coverage: needs a live code host
 
 ## Platform notes
@@ -107,6 +111,7 @@ Status: confirmed by @douwe in conversation
 - **iPhone, Android:** a check's run pushes the run view as its own screen (route `?tab=checks&run=&job=`), back returns to the pull request. single column always; the merge box sits under the header and the sidebar is a "Details" section after the description. Resolve in a session is offered only when the host has the repo. Edit and Comment need control of the host.
 - **Web:** has no Actions view yet, so a check opens its run on GitHub; the unfolding list is the same. Two columns once the screen itself is 900px wide (not the browser window), chips below that; below it the merge box's cells stack and its action drops under the verdict. Check out in a session shows with control, on an open PR whose repo is a project. Edit and Comment need control of the host, as on the phone. The window title is the browser tab's title. Resolve in a session is offered only when the computer has the repo as a project, as on the phone.
 - **Mac, iPhone, iPad:** a text block holding pills can't be selected, since SwiftUI's text selection stops the pills' outlines drawing; blocks without pills stay selectable.
+- **Android, Windows/Linux, Web:** Bypass rules and merge takes the strategy the Merge split button remembers, as Merge does; its confirmation names it. On Android and Windows/Linux the button sits under the verdict row, since the phone's row has no room beside the primary action.
 - **iPad:** the iPhone's screen, but from 900pt wide its Overview takes the two columns with the 260pt sidebar; narrower (Slide Over, a narrow split) it stays one column.
 - **All:** Activity reads "First visit" when there is no earlier visit to compare against. A `#123` that is an issue opens on GitHub or GitLab, since Argus has no screen for their issues. On GitLab, reviewers show "changes requested" only on GitLab 17 or later, "Last edited by" and reactions need a GitLab whose API has them, reactions show only GitHub's eight emoji. A merged pull request whose branch is gone offers no action.
 
@@ -114,14 +119,14 @@ Status: confirmed by @douwe in conversation
 
 Status: confirmed by @douwe in conversation
 
-| Platform      | Status  | Notes                                                                                                                    |
-| ------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Mac           | Leads   | Window title is the repo's short name and number (`luma #482`)                                                           |
-| iPhone        | Leads   | One scrolling screen, no tabs: Guide link, Overview, then Checks and Files; Checks cell scrolls to the checks            |
-| iPad          | Matches | The iPhone screen with the two-column Overview from 900pt                                                                |
-| Windows/Linux | Matches | Follows the Mac: window title `luma #482`, the Guide tab pushes `/guide`, compact header strips and reaction row         |
-| Android       | Matches | Gallery stories `git/pull-request`, `/approved`, `/merged`, `/editing`, `/no-description` on the Screens page            |
-| Web           | Matches | No gallery story; Peacock's `PullRequestOverview`, `PullRequestGuide` and `IssueState` stories render its pieces instead |
+| Platform      | Status  | Notes                                                                                                                                                                       |
+| ------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mac           | Leads   | Window title is the repo's short name and number (`luma #482`); gallery `git/pull-request/bypass`                                                                           |
+| iPhone        | Leads   | One scrolling screen, no tabs: Guide link, Overview, then Checks and Files; Checks cell scrolls to the checks; gallery `git/pull-request/bypass`                            |
+| iPad          | Matches | The iPhone screen with the two-column Overview from 900pt                                                                                                                   |
+| Windows/Linux | Matches | Follows the Mac: window title `luma #482`, the Guide tab pushes `/guide`, compact header strips and reaction row                                                            |
+| Android       | Matches | Gallery stories `git/pull-request`, `/approved`, `/merged`, `/editing`, `/no-description`, `/bypass` on the Screens page                                                    |
+| Web           | Matches | No gallery story; Peacock's `PullRequestOverview`, `PullRequestGuide` and `IssueState` stories render its pieces instead; `MergeBoxBypass` story for Bypass rules and merge |
 
 ## Open questions
 

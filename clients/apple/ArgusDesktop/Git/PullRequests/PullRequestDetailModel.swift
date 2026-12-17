@@ -85,10 +85,10 @@ final class PullRequestDetailModel {
     return true
   }
 
-  func merge(_ strategy: RemoteMergeStrategy) async {
+  func merge(_ strategy: RemoteMergeStrategy, bypass: Bool = false) async {
     busy = "Merging"
     defer { busy = nil }
-    if await pullRequests.merge(repo: repo, number: number, strategy: strategy) {
+    if await pullRequests.merge(repo: repo, number: number, strategy: strategy, bypass: bypass) {
       actionError = nil
     } else {
       actionError = pullRequests.error

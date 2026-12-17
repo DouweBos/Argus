@@ -52,6 +52,7 @@ private struct PullRequestDetailContent: View {
   let editingDescription: Bool
   @State var tab: PullRequestDetailTab
   @State private var merging = false
+  @State private var bypassing = false
   @State private var confirmingClose = false
 
   /// "Close pull request #123?", with the number as written rather than locale-grouped.
@@ -107,7 +108,10 @@ private struct PullRequestDetailContent: View {
     }
     .argusSheet(isPresented: $merging) {
       if let detail = model.detail {
-        MergePullRequestSheet(detail: detail) { strategy in Task { await model.merge(strategy) } }
+        MergePullRequestSheet(detail: detail, bypass: bypassing) { strategy in
+          let bypass = bypassing
+          Task { await model.merge(strategy, bypass: bypass) }
+        }
       }
     }
     .confirmationDialog(closeTitle, isPresented: $confirmingClose) {
@@ -144,7 +148,10 @@ private struct PullRequestDetailContent: View {
     switch shown {
     case .overview:
       PullRequestOverviewTab(
-        detail: detail, model: model, openChecks: { select(.checks) }, merge: { merging = true },
+        detail: detail, model: model, openChecks: { select(.checks) }, merge: { bypass in
+          bypassing = bypass
+          merging = true
+        },
         close: { confirmingClose = true }, startsEditing: editingDescription)
     case .guide:
       ReviewGuideScreen(
@@ -196,7 +203,10 @@ private struct PullRequestDetailContent: View {
         .help(PullRequestLabels.openOn(detail.url))
       if detail.state == "OPEN" {
         Button("Close") { confirmingClose = true }.disabled(model.busy != nil)
-        Button("Merge") { merging = true }
+        Button("Merge") {
+          bypassing = false
+          merging = true
+        }
           .disabled(model.busy != nil || detail.isDraft || detail.mergeable == "CONFLICTING")
           .help(detail.isDraft ? "Drafts can't be merged" : detail.mergeable == "CONFLICTING" ? "This branch conflicts with its base" : "Merge on \(PullRequestLabels.host(detail.url))")
       }
@@ -300,6 +310,8 @@ private struct PullRequestHeader: View {
 private struct MergePullRequestSheet: View {
   @Environment(\.dismiss) private var dismiss
   let detail: ArgusProtocol.PullRequestDetail
+  /// Merge past branch protection: worded as a bypass, without the checks warning.
+  var bypass = false
   let merge: (RemoteMergeStrategy) -> Void
   @AppStorage(RemoteMergeStrategy.preferenceKey) private var strategy: RemoteMergeStrategy = .squash
 
@@ -309,14 +321,19 @@ private struct MergePullRequestSheet: View {
         ForEach(RemoteMergeStrategy.allCases, id: \.self) { Text($0.label).tag($0) }
       }
       .pickerStyle(.radioGroup)
-      if !detail.checks.isEmpty, detail.checks.contains(where: { PullRequestCheckTone($0) != .success }) {
+      if !bypass, !detail.checks.isEmpty, detail.checks.contains(where: { PullRequestCheckTone($0) != .success }) {
         Label("Not every check has passed.", systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
       }
     }
     .formStyle(.grouped)
     .safeAreaInset(edge: .top) {
       VStack(alignment: .leading, spacing: 4) {
-        Text("Merge \(PullRequestLabels.ref(number: Int(detail.number), url: detail.url))?").font(.scaled(.headline))
+        Text("\(bypass ? "Bypass rules and merge" : "Merge") \(PullRequestLabels.ref(number: Int(detail.number), url: detail.url))?")
+          .font(.scaled(.headline))
+        if bypass {
+          Text("Required checks and reviews are skipped on \(PullRequestLabels.host(detail.url)).")
+            .foregroundStyle(.secondary)
+        }
         Text("\(detail.headRefName) into \(detail.baseRefName) on \(PullRequestLabels.host(detail.url)). This can't be undone from here.")
           .foregroundStyle(.secondary)
       }
@@ -327,7 +344,7 @@ private struct MergePullRequestSheet: View {
     .toolbar {
       ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {
-        Button("Merge") {
+        Button(bypass ? "Bypass and merge" : "Merge", role: bypass ? .destructive : nil) {
           merge(strategy)
           dismiss()
         }

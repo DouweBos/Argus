@@ -22,12 +22,14 @@ internal fun prDetail(
   unresolvedThreads: Int? = null,
   viewer: String? = "me",
   viewerCanEdit: Boolean? = null,
+  viewerCanBypass: Boolean? = null,
 ) = RemotePullRequestDetail(
   number = 7.0, title = "Fix", repo = "acme/web", url = "https://github.com/acme/web/pull/7", body = "",
   state = state, isDraft = draft, merged = merged, mergeable = mergeable, headRef = "fix", baseRef = "main",
   additions = 1.0, deletions = 1.0, changedFiles = 1.0, checks = checks, comments = comments, commits = commits,
   reviewDecision = reviewDecision, reviewers = reviewers, headRefExists = headRefExists,
   unresolvedThreads = unresolvedThreads?.toDouble(), viewerLogin = viewer, viewerCanEdit = viewerCanEdit,
+  viewerCanBypass = viewerCanBypass,
 )
 
 internal fun check(conclusion: String? = null, status: String? = "completed", required: Boolean? = null) =

@@ -14,6 +14,7 @@ import {
   toggledReactions,
   type VerdictInput,
   offersEdit,
+  offersBypass,
 } from "./prOverview";
 
 // Vectors shared with ArgusCore's `PullRequestOverviewTests`.
@@ -248,5 +249,25 @@ describe("description edit", () => {
     expect(offersEdit({ viewer_can_edit: true }, true)).toBe(true);
     expect(offersEdit({ viewer_can_edit: false }, true)).toBe(false);
     expect(offersEdit({ viewer_can_edit: true }, false)).toBe(false);
+  });
+
+  it("bypassOfferedOnlyWhenBlockedAndAllowed", () => {
+    const failing = [check("ci", "completed", "failure", true)];
+    const pending = [check("ci", "in_progress", null, true)];
+    const can = (over: Partial<VerdictInput>, allowed = true, control = true) =>
+      offersBypass({ ...pr(over), viewer_can_bypass: allowed }, control);
+
+    expect(can({ checks: failing })).toBe(true);
+    expect(can({ checks: pending })).toBe(true);
+    expect(can({ review_decision: "REVIEW_REQUIRED" })).toBe(true);
+    expect(can({ review_decision: "CHANGES_REQUESTED" })).toBe(true);
+
+    expect(can({ checks: failing }, false)).toBe(false);
+    expect(can({ checks: failing }, true, false)).toBe(false);
+    expect(can({ checks: failing, mergeable: "CONFLICTING" })).toBe(false);
+    expect(can({ checks: failing, is_draft: true })).toBe(false);
+    expect(can({})).toBe(false);
+    expect(can({ merged: true, state: "MERGED" })).toBe(false);
+    expect(can({ state: "CLOSED", checks: failing })).toBe(false);
   });
 });

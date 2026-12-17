@@ -13,7 +13,7 @@ export type PrConfirm =
   | { kind: "comment"; body: string }
   | { kind: "delete_branch" }
   | { kind: "description" }
-  | { kind: "merge"; strategy: PrMergeStrategy }
+  | { kind: "merge"; strategy: PrMergeStrategy; bypass?: boolean }
   | { kind: "ready" }
   | { kind: "reopen" };
 
@@ -46,6 +46,14 @@ export function confirmCopy(
         destructive: false,
       };
     case "merge":
+      if (confirm.bypass) {
+        return {
+          title: `Bypass rules and merge ${ref}?`,
+          body: `Required checks and reviews are skipped on ${host}. ${prMergeStrategyLabel(confirm.strategy)}; this can't be undone from here.`,
+          confirm: prMergeStrategyLabel(confirm.strategy),
+          destructive: true,
+        };
+      }
       return {
         title: `Merge ${ref}?`,
         body: `${prMergeStrategyLabel(confirm.strategy)} on ${host}. This can't be undone from here.`,

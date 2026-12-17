@@ -145,6 +145,8 @@ public struct PullRequestOverview: Equatable, Sendable {
   public var viewerLogin: String?
   /// The code host lets the viewer edit the description: its author or a maintainer.
   public var canEdit: Bool
+  /// GitHub lets the viewer merge past branch protection (`viewerCanMergeAsAdmin`).
+  public var canBypass: Bool = false
   public var reviewDecision: String?
   public var reviewers: [Reviewer]
   public var assignees: [Person]
@@ -168,6 +170,15 @@ public struct PullRequestOverview: Equatable, Sendable {
 
   /// Edit shows on the description only when the code host allows it and this device may write.
   public func offersEdit(control: Bool) -> Bool { canEdit && control }
+
+  /// "Bypass rules and merge": a non-draft blocked only by checks or reviews, for a viewer GitHub lets merge as an admin.
+  public func offersBypass(control: Bool) -> Bool {
+    guard control, canBypass, !isDraft else { return false }
+    switch PullRequestVerdict(self).kind {
+    case .checksFailing, .checksPending, .reviewRequired, .changesRequested: return true
+    default: return false
+    }
+  }
   public var isGitLab: Bool {
     url.contains("/-/merge_requests/") || (URL(string: url)?.host?.contains("gitlab") ?? false)
   }

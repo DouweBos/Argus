@@ -16956,6 +16956,7 @@ extension ArgusProtocol {
     public var lastEditedAt: String?
     public var viewerLogin: String?
     public var viewerCanEdit: Bool?
+    public var viewerCanBypass: Bool?
     public var reviewDecision: String?
     public var reviewers: [PullRequestReviewer]
     public var assignees: [PullRequestPerson]
@@ -17002,6 +17003,7 @@ extension ArgusProtocol {
       case lastEditedAt = "lastEditedAt"
       case viewerLogin = "viewerLogin"
       case viewerCanEdit = "viewerCanEdit"
+      case viewerCanBypass = "viewerCanBypass"
       case reviewDecision = "reviewDecision"
       case reviewers = "reviewers"
       case assignees = "assignees"
@@ -17015,7 +17017,7 @@ extension ArgusProtocol {
       case repoRoot = "repoRoot"
     }
 
-    public init(nodeId: String, additions: Double, author: String? = nil, authorAvatarUrl: String? = nil, baseRefName: String, body: String, bodyHtml: String, changedFiles: Double, checks: [PullRequestCheck], comments: [PullRequestComment], commitList: [PullRequestCommit], commits: Double, createdAt: String, deletions: Double, files: [PullRequestFile], headRefName: String, isDraft: Bool, labels: [String], merged: Bool, mergeable: String, number: Double, repoNameWithOwner: String, repoUrl: String, state: String, title: String, updatedAt: String, url: String, bodyBlocks: [PullRequestTextBlock], reactions: [PullRequestReaction], lastEditedBy: String? = nil, lastEditedAt: String? = nil, viewerLogin: String? = nil, viewerCanEdit: Bool? = nil, reviewDecision: String? = nil, reviewers: [PullRequestReviewer], assignees: [PullRequestPerson], participants: [PullRequestPerson], linkedIssues: [PullRequestLinkedIssue], stackedOn: [PullRequestLink], stackedBy: [PullRequestLink], unresolvedThreads: Double, headRefExists: Bool, lastVisitedAt: String? = nil, repoRoot: String? = nil) {
+    public init(nodeId: String, additions: Double, author: String? = nil, authorAvatarUrl: String? = nil, baseRefName: String, body: String, bodyHtml: String, changedFiles: Double, checks: [PullRequestCheck], comments: [PullRequestComment], commitList: [PullRequestCommit], commits: Double, createdAt: String, deletions: Double, files: [PullRequestFile], headRefName: String, isDraft: Bool, labels: [String], merged: Bool, mergeable: String, number: Double, repoNameWithOwner: String, repoUrl: String, state: String, title: String, updatedAt: String, url: String, bodyBlocks: [PullRequestTextBlock], reactions: [PullRequestReaction], lastEditedBy: String? = nil, lastEditedAt: String? = nil, viewerLogin: String? = nil, viewerCanEdit: Bool? = nil, viewerCanBypass: Bool? = nil, reviewDecision: String? = nil, reviewers: [PullRequestReviewer], assignees: [PullRequestPerson], participants: [PullRequestPerson], linkedIssues: [PullRequestLinkedIssue], stackedOn: [PullRequestLink], stackedBy: [PullRequestLink], unresolvedThreads: Double, headRefExists: Bool, lastVisitedAt: String? = nil, repoRoot: String? = nil) {
       self.nodeId = nodeId
       self.additions = additions
       self.author = author
@@ -17049,6 +17051,7 @@ extension ArgusProtocol {
       self.lastEditedAt = lastEditedAt
       self.viewerLogin = viewerLogin
       self.viewerCanEdit = viewerCanEdit
+      self.viewerCanBypass = viewerCanBypass
       self.reviewDecision = reviewDecision
       self.reviewers = reviewers
       self.assignees = assignees
@@ -17097,6 +17100,7 @@ extension ArgusProtocol {
       try c.encode(lastEditedAt, forKey: .lastEditedAt)
       try c.encode(viewerLogin, forKey: .viewerLogin)
       try c.encodeIfPresent(viewerCanEdit, forKey: .viewerCanEdit)
+      try c.encodeIfPresent(viewerCanBypass, forKey: .viewerCanBypass)
       try c.encode(reviewDecision, forKey: .reviewDecision)
       try c.encode(reviewers, forKey: .reviewers)
       try c.encode(assignees, forKey: .assignees)
@@ -20839,6 +20843,7 @@ extension ArgusProtocol {
     public var lastEditedAt: String?
     public var viewerLogin: String?
     public var viewerCanEdit: Bool?
+    public var viewerCanBypass: Bool?
     public var reviewDecision: String?
     public var reviewers: [RemotePullRequestReviewer]?
     public var assignees: [RemotePullRequestPerson]?
@@ -20881,6 +20886,7 @@ extension ArgusProtocol {
       case lastEditedAt = "last_edited_at"
       case viewerLogin = "viewer_login"
       case viewerCanEdit = "viewer_can_edit"
+      case viewerCanBypass = "viewer_can_bypass"
       case reviewDecision = "review_decision"
       case reviewers = "reviewers"
       case assignees = "assignees"
@@ -20896,7 +20902,7 @@ extension ArgusProtocol {
       case repoRoot = "repo_root"
     }
 
-    public init(number: Double, title: String, repo: String, url: String, author: String? = nil, body: String, state: String, isDraft: Bool, merged: Bool, mergeable: String, headRef: String, baseRef: String, headSha: String? = nil, additions: Double, deletions: Double, changedFiles: Double, checks: [RemotePullRequestCheck], comments: [RemotePullRequestComment], nodeId: String? = nil, authorAvatarUrl: String? = nil, createdAt: String? = nil, bodyBlocks: [RemotePullRequestTextBlock]? = nil, reactions: [RemotePullRequestReaction]? = nil, lastEditedBy: String? = nil, lastEditedAt: String? = nil, viewerLogin: String? = nil, viewerCanEdit: Bool? = nil, reviewDecision: String? = nil, reviewers: [RemotePullRequestReviewer]? = nil, assignees: [RemotePullRequestPerson]? = nil, participants: [RemotePullRequestPerson]? = nil, labels: [String]? = nil, linkedIssues: [RemotePullRequestLinkedIssue]? = nil, stackedOn: [RemotePullRequestLink]? = nil, stackedBy: [RemotePullRequestLink]? = nil, commits: [RemotePullRequestCommit]? = nil, unresolvedThreads: Double? = nil, headRefExists: Bool? = nil, lastVisitedAt: String? = nil, repoRoot: String? = nil) {
+    public init(number: Double, title: String, repo: String, url: String, author: String? = nil, body: String, state: String, isDraft: Bool, merged: Bool, mergeable: String, headRef: String, baseRef: String, headSha: String? = nil, additions: Double, deletions: Double, changedFiles: Double, checks: [RemotePullRequestCheck], comments: [RemotePullRequestComment], nodeId: String? = nil, authorAvatarUrl: String? = nil, createdAt: String? = nil, bodyBlocks: [RemotePullRequestTextBlock]? = nil, reactions: [RemotePullRequestReaction]? = nil, lastEditedBy: String? = nil, lastEditedAt: String? = nil, viewerLogin: String? = nil, viewerCanEdit: Bool? = nil, viewerCanBypass: Bool? = nil, reviewDecision: String? = nil, reviewers: [RemotePullRequestReviewer]? = nil, assignees: [RemotePullRequestPerson]? = nil, participants: [RemotePullRequestPerson]? = nil, labels: [String]? = nil, linkedIssues: [RemotePullRequestLinkedIssue]? = nil, stackedOn: [RemotePullRequestLink]? = nil, stackedBy: [RemotePullRequestLink]? = nil, commits: [RemotePullRequestCommit]? = nil, unresolvedThreads: Double? = nil, headRefExists: Bool? = nil, lastVisitedAt: String? = nil, repoRoot: String? = nil) {
       self.number = number
       self.title = title
       self.repo = repo
@@ -20924,6 +20930,7 @@ extension ArgusProtocol {
       self.lastEditedAt = lastEditedAt
       self.viewerLogin = viewerLogin
       self.viewerCanEdit = viewerCanEdit
+      self.viewerCanBypass = viewerCanBypass
       self.reviewDecision = reviewDecision
       self.reviewers = reviewers
       self.assignees = assignees
@@ -20968,6 +20975,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(lastEditedAt, forKey: .lastEditedAt)
       try c.encodeIfPresent(viewerLogin, forKey: .viewerLogin)
       try c.encodeIfPresent(viewerCanEdit, forKey: .viewerCanEdit)
+      try c.encodeIfPresent(viewerCanBypass, forKey: .viewerCanBypass)
       try c.encodeIfPresent(reviewDecision, forKey: .reviewDecision)
       try c.encodeIfPresent(reviewers, forKey: .reviewers)
       try c.encodeIfPresent(assignees, forKey: .assignees)

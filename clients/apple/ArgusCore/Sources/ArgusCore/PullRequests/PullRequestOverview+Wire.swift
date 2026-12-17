@@ -14,7 +14,8 @@ extension PullRequestOverview {
       createdAt: PullRequestDates.parse(d.createdAt), body: d.body,
       bodyBlocks: d.bodyBlocks.map(Self.block), reactions: d.reactions.compactMap(Self.reaction),
       lastEditedBy: d.lastEditedBy, lastEditedAt: PullRequestDates.parse(d.lastEditedAt),
-      viewerLogin: d.viewerLogin, canEdit: d.viewerCanEdit ?? false, reviewDecision: d.reviewDecision,
+      viewerLogin: d.viewerLogin, canEdit: d.viewerCanEdit ?? false, canBypass: d.viewerCanBypass ?? false,
+      reviewDecision: d.reviewDecision,
       reviewers: d.reviewers.map {
         Reviewer(
           person: Person(login: $0.login, avatarURL: $0.avatarUrl.flatMap(URL.init(string:))),
@@ -69,7 +70,8 @@ extension PullRequestOverview {
       author: person(d.author, d.authorAvatarUrl), createdAt: PullRequestDates.parse(d.createdAt), body: d.body,
       bodyBlocks: (d.bodyBlocks ?? []).map(Self.block), reactions: (d.reactions ?? []).compactMap(Self.reaction),
       lastEditedBy: d.lastEditedBy, lastEditedAt: PullRequestDates.parse(d.lastEditedAt),
-      viewerLogin: d.viewerLogin, canEdit: d.viewerCanEdit ?? false, reviewDecision: d.reviewDecision,
+      viewerLogin: d.viewerLogin, canEdit: d.viewerCanEdit ?? false, canBypass: d.viewerCanBypass ?? false,
+      reviewDecision: d.reviewDecision,
       reviewers: (d.reviewers ?? []).map {
         Reviewer(
           person: Person(login: $0.login, avatarURL: $0.avatarUrl.flatMap(URL.init(string:))),

@@ -156,6 +156,8 @@ export interface PullRequestMergeBoxProps {
   };
   /** The primary action on the verdict's trailing edge; absent without control. */
   action?: ReactNode;
+  /** Beside the primary action: "Bypass rules and merge" when the viewer may. */
+  secondaryAction?: ReactNode;
   /** Checks, Reviews, Comments. */
   cells: PullRequestMergeCell[];
   /**
@@ -169,6 +171,7 @@ export interface PullRequestMergeBoxProps {
 export function PullRequestMergeBox({
   verdict,
   action,
+  secondaryAction,
   cells,
   compact = false,
 }: PullRequestMergeBoxProps) {
@@ -185,7 +188,12 @@ export function PullRequestMergeBox({
           <strong className={styles.headline}>{verdict.headline}</strong>
           <span className={styles.reason}>{verdict.reason}</span>
         </div>
-        {action && <div className={styles.verdictAction}>{action}</div>}
+        {(action || secondaryAction) && (
+          <div className={styles.verdictAction}>
+            {secondaryAction}
+            {action}
+          </div>
+        )}
       </div>
       <div className={styles.cells}>
         {cells.map((cell) => (

@@ -72,6 +72,9 @@ internal fun PullRequestMergeBox(model: PullRequestDetailModel, detail: RemotePu
       }
       verdict.action?.let { VerdictAction(model, detail, it) }
     }
+    if (PullRequestVerdict.offersBypass(detail, hasControl()) && !model.busy) {
+      Row(Modifier.padding(start = 44.dp)) { BypassButton(model) }
+    }
     Hairline()
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       MergeCell("Checks", cells.checks, Modifier.weight(1f), progress = if (cells.total > 0) cells.passed.toFloat() / cells.total else null) {
@@ -112,6 +115,15 @@ private fun VerdictAction(model: PullRequestDetailModel, detail: RemotePullReque
     // Only a host that has the repo as a project can start the session.
     PullRequestVerdict.Action.ResolveInSession ->
       if (control && detail.repoRoot != null) Btn("Resolve in a session", small = true, hugs = true, busy = model.busy, enabled = !model.busy) { model.resolveConflicts() }
+  }
+}
+
+/** "Bypass rules and merge" with the remembered strategy; the confirmation names it. */
+@Composable
+private fun BypassButton(model: PullRequestDetailModel) {
+  val app = LocalAppStore.current
+  Btn("Bypass rules and merge", tone = ButtonTone.Danger, small = true, hugs = true) {
+    model.prompt = PullRequestPrompt.Merge(RemoteMergeStrategy.of(app.preferences.string(RemoteMergeStrategy.PREFERENCE_KEY)), bypass = true)
   }
 }
 

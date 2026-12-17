@@ -242,6 +242,8 @@ export const PullRequestDetail = z.object({
   viewerLogin: z.string().nullable(),
   /** Whether the signed-in user may edit the description. */
   viewerCanEdit: z.boolean().default(false),
+  /** Whether the signed-in user may merge past branch protection (GitHub only). */
+  viewerCanBypass: z.boolean().default(false),
   /** `APPROVED` | `CHANGES_REQUESTED` | `REVIEW_REQUIRED` | null. */
   reviewDecision: z.string().nullable(),
   reviewers: z.array(PullRequestReviewer),

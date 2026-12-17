@@ -1495,6 +1495,8 @@ export const MethodParams = {
     repo: z.string(),
     number: z.number().int().positive(),
     strategy: z.enum(["merge", "rebase", "squash"]),
+    /** Merge past branch protection (`gh pr merge --admin`). */
+    bypass: z.boolean().optional(),
   }),
   "github.comment_pull_request": z.object({
     repo: z.string(),

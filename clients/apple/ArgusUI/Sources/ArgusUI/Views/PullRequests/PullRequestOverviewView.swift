@@ -70,7 +70,7 @@ public struct PullRequestOverviewView: View {
     VStack(alignment: .leading, spacing: 18) {
       PullRequestMergeBox(
         pr, busy: busy, compact: layout != .wide, act: canComment ? actions.verdict : nil,
-        openChecks: actions.openChecks,
+        bypass: canComment ? actions.bypass : nil, openChecks: actions.openChecks,
         showReviews: { scroll(to: Self.commentsAnchor, filter: .all) },
         showComments: { scroll(to: Self.commentsAnchor, filter: pr.unresolvedThreads > 0 ? .unresolved : .all) })
       if layout == .narrow {

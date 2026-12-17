@@ -1344,6 +1344,7 @@ object CommandsTypes {
     @SerialName("repo") val repo: String,
     @SerialName("number") val number: Double,
     @SerialName("strategy") val strategy: PullRequestMergeStrategy,
+    @SerialName("bypass") val bypass: Boolean? = null,
   )
 
   @Serializable

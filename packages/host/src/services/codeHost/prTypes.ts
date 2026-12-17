@@ -174,6 +174,8 @@ export interface PullRequestDetail {
   viewerLogin: string | null;
   /** Whether the signed-in user may edit the title and description. */
   viewerCanEdit: boolean;
+  /** Whether the signed-in user may merge past branch protection (GitHub's admin merge). */
+  viewerCanBypass: boolean;
   reviewDecision: string | null;
   reviewers: PullRequestReviewer[];
   assignees: PullRequestPerson[];

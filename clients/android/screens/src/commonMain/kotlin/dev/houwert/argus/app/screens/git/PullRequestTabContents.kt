@@ -174,7 +174,15 @@ internal fun PullRequestPromptDialog(model: PullRequestDetailModel, detail: Remo
     PullRequestPrompt.DeleteBranch ->
       ConfirmDialog("Delete ${detail.headRef} on $host?", "The merged branch is removed from the remote.", "Delete branch", destructive = true, onDismiss = dismiss, onConfirm = confirm)
     is PullRequestPrompt.Merge ->
-      ConfirmDialog("Merge this pull request?", "${prompt.strategy.label} on $host. This can't be undone from here.", "Merge", onDismiss = dismiss, onConfirm = confirm)
+      if (prompt.bypass) {
+        ConfirmDialog(
+          "Bypass rules and merge ${PullRequestLabels.ref(number(detail), detail.url)}?",
+          "Required checks and reviews are skipped on $host. ${prompt.strategy.label}; this can't be undone from here.", prompt.strategy.label,
+          destructive = true, onDismiss = dismiss, onConfirm = confirm,
+        )
+      } else {
+        ConfirmDialog("Merge this pull request?", "${prompt.strategy.label} on $host. This can't be undone from here.", "Merge", onDismiss = dismiss, onConfirm = confirm)
+      }
     PullRequestPrompt.Comment ->
       ConfirmDialog(
         "Post this comment on $host?", "It's posted as you, on ${detail.repo} ${PullRequestLabels.ref(number(detail), detail.url)}.", "Comment",

@@ -389,6 +389,52 @@ export const Narrow: Story = {
   ),
 };
 
+/** Blocked by checks, for a viewer GitHub lets bypass branch protection. */
+export const MergeBoxBypass: Story = {
+  render: () => (
+    <div
+      style={{
+        padding: 24,
+        display: "flex",
+        flexDirection: "column",
+        gap: 12,
+        maxWidth: 760,
+      }}
+    >
+      <PullRequestMergeBox
+        verdict={{
+          kind: "checks_failing",
+          tone: "danger",
+          headline: "2 checks failing",
+          reason: "Also: review required",
+        }}
+        cells={CELLS}
+        action={<Button size="sm">View checks</Button>}
+        secondaryAction={
+          <Button variant="danger" size="sm">
+            Bypass rules and merge
+          </Button>
+        }
+      />
+      <PullRequestMergeBox
+        compact
+        verdict={{
+          kind: "review_required",
+          tone: "warning",
+          headline: "Review required",
+          reason: "At least 1 approving review is required.",
+        }}
+        cells={CELLS}
+        secondaryAction={
+          <Button variant="danger" size="sm">
+            Bypass rules and merge
+          </Button>
+        }
+      />
+    </div>
+  ),
+};
+
 export const MergeBoxStates: Story = {
   render: () => (
     <div

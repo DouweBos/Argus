@@ -85,7 +85,11 @@ export const GITHUB_COMMANDS = {
   },
   gh_pr_merge: {
     tier: "admin",
-    params: PullRequestRef.extend({ strategy: PullRequestMergeStrategy }),
+    params: PullRequestRef.extend({
+      strategy: PullRequestMergeStrategy,
+      /** Merge past branch protection (`gh pr merge --admin`, GitHub only). */
+      bypass: z.boolean().optional(),
+    }),
     result: Void,
   },
   gh_pr_close: { tier: "admin", params: PullRequestRef, result: Void },
