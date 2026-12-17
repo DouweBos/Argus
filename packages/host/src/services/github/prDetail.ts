@@ -354,6 +354,8 @@ export async function getPullRequestDetail(
   repo: string,
   number: number,
 ): Promise<PullRequestDetail> {
+  const missing = `There is no pull request #${number} in ${owner}/${repo}`;
+  // execFile's own message holds the whole command line, query included.
   const stdout = await gh([
     "api",
     "graphql",
@@ -365,11 +367,16 @@ export async function getPullRequestDetail(
     `repo=${repo}`,
     "-F",
     `number=${number}`,
-  ]);
+  ]).catch((e: { stderr?: string }) => {
+    const stderr = e.stderr?.trim() || "gh failed";
+    throw new Error(
+      /Could not resolve to a PullRequest/i.test(stderr) ? missing : stderr,
+    );
+  });
   const parsed = JSON.parse(stdout) as PrDetailGraphQL;
   const pr = parsed.data?.repository?.pullRequest;
   if (!pr) {
-    throw new Error(`Pull request ${owner}/${repo}#${number} not found`);
+    throw new Error(missing);
   }
   const detail = mapPullRequest(pr, parsed.data.viewer?.login ?? null);
   const numbers = referencedNumbers([

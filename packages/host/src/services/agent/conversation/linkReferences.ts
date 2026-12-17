@@ -31,6 +31,8 @@ export interface LinkContext {
   linearTeams: ReadonlySet<string>;
   /** A commit that exists in the session's worktree, by the SHA as written. */
   commit: (sha: string) => LinkTarget | null;
+  /** Bare `#n`s checked to be pull requests of the one repo in `repos`. */
+  pullRequests: ReadonlySet<number>;
 }
 
 export interface LinkResult {
@@ -76,6 +78,27 @@ export function commitCandidates(text: string): string[] {
   eachMention(text, (groups) => {
     if (groups.hex && looksLikeId(groups.hex)) {
       found.add(groups.hex.toLowerCase());
+    }
+
+    return null;
+  });
+
+  return [...found];
+}
+
+/**
+ * Bare `#n`s that could be pull requests, for the caller to check on GitHub.
+ * A number that also numbers a list item in `context` likely means that item.
+ */
+export function pullRequestCandidates(text: string, context = text): number[] {
+  const listed = new Set(
+    [...context.matchAll(/^[ \t]*(\d+)[.)][ \t]/gm)].map((m) => Number(m[1])),
+  );
+  const found = new Set<number>();
+  eachMention(text, (groups) => {
+    const n = Number(groups.num);
+    if (groups.num && !listed.has(n)) {
+      found.add(n);
     }
 
     return null;
@@ -208,7 +231,7 @@ function resolve(
 
     return one(entity ?? ctx.commit(hex));
   }
-  if (g.num && ctx.repos.length === 1) {
+  if (g.num && ctx.repos.length === 1 && ctx.pullRequests.has(Number(g.num))) {
     return one(pullRequest(ctx.repos[0]!, Number(g.num), match));
   }
 

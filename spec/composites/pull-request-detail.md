@@ -77,6 +77,7 @@ Status: confirmed by @douwe in conversation
 - [Mac] [iPad] [Windows/Linux] [Web] Given a window 900pt or wider, when Overview shows, then the sidebar sits right of the main column. story `git/pull-request`, story `git/pull-request/narrow`; on iPad story `git/pull-request` and story `git/pull-request/narrow` rendered on an iPad Pro 13-inch
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given conflicts, failing checks and a draft at once, when the merge box shows, then the headline is the conflicts and the reason lists the rest. story `git/pull-request`, test `PullRequestOverviewTests.swift#conflictsWinAndReasonListsTheRest`, test `PullRequestVerdictTest.kt#conflictsWinAndReasonListsTheRest`, test `prOverview.test.ts#conflictsWinAndReasonListsTheRest`
 - [Mac] [Windows/Linux] [Web] Given the detail is its own screen, when it shows, then the window title is `repo #number` and the title appears only in the header. story `git/pull-request`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a link to a number that isn't a pull request, when the screen opens, then it shows "Couldn't load pull request" with "There is no pull request #5 in owner/repo", never the code host's raw error. no coverage: the read from GitHub isn't tested
 
 ## Interactions
 

@@ -5,6 +5,8 @@
  */
 
 import type { AgentConversation } from "@argus/conversation/types";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { argusLink } from "../../../lib/argusLink";
 import { appState } from "../../../state";
 import { automationOwningSession } from "../../automation/ownedSessions";
@@ -22,13 +24,19 @@ import {
   type LinkedKind,
   type LinkTarget,
   linkReferences,
+  pullRequestCandidates,
 } from "./linkReferences";
+
+const execFileAsync = promisify(execFile);
 
 const TEAMS_TTL_MS = 10 * 60_000;
 const MAX_COMMITS = 20;
+const MAX_PULL_REQUESTS = 10;
 
 let teams: { keys: Set<string>; at: number } | null = null;
 let projectRepos: { slugs: string[]; at: number } | null = null;
+/** `owner/repo#n` → whether it is a pull request; numbers never change kind. */
+const pullRequestKinds = new Map<string, boolean>();
 
 /** Link the assistant messages of the turn that just ended. */
 export function linkTurnReferences(agentId: string, entry: Tracked): void {
@@ -38,7 +46,8 @@ export function linkTurnReferences(agentId: string, entry: Tracked): void {
   }
   const original = new Map(messages.map((m) => [m.id, m.textBlocks]));
   const text = messages.flatMap((m) => m.textBlocks).join("\n");
-  contextFor(entry.sessionId, text)
+  const prompt = promptBefore(conversationOf(agentId));
+  contextFor(entry.sessionId, text, `${prompt}\n${text}`)
     .then((ctx) => {
       if (trackedEntry(agentId) !== entry) {
         return;
@@ -97,6 +106,18 @@ function turnMessages(conv: AgentConversation): AgentConversation["messages"] {
   return out;
 }
 
+/** The user's message the turn answers, whose numbered list `#n` may point into. */
+function promptBefore(conv: AgentConversation): string {
+  for (let i = conv.messages.length - 1; i >= 0; i--) {
+    const m = conv.messages[i]!;
+    if (m.role === "user") {
+      return m.textBlocks.join("\n");
+    }
+  }
+
+  return "";
+}
+
 function surfaceOf(
   sessionId: string,
 ): "assistant" | "automation" | "coding" | "teammate" {
@@ -120,12 +141,26 @@ function surfaceOf(
 async function contextFor(
   sessionId: string,
   text: string,
+  listContext: string,
 ): Promise<LinkContext> {
   const session = appState.sessions.get(sessionId);
-  const [repos, knownRepos, linearTeams, commits] = await Promise.all([
-    session && /#\d/.test(text)
-      ? getGithubSlugs(session.repo_root).catch(() => [])
-      : Promise.resolve([]),
+  const reposOf = async (): Promise<{ repos: string[]; prs: Set<number> }> => {
+    if (!session || !/#\d/.test(text)) {
+      return { repos: [], prs: new Set() };
+    }
+    const repos = await getGithubSlugs(session.repo_root).catch(() => []);
+    const prs =
+      repos.length === 1
+        ? await knownPullRequests(
+            repos[0]!,
+            pullRequestCandidates(text, listContext),
+          )
+        : new Set<number>();
+
+    return { repos, prs };
+  };
+  const [{ repos, prs }, knownRepos, linearTeams, commits] = await Promise.all([
+    reposOf(),
     /\w#\d/.test(text) ? allProjectRepos() : Promise.resolve([]),
     /[A-Z]-\d/.test(text)
       ? linearTeamKeys()
@@ -141,7 +176,41 @@ async function contextFor(
     knownRepos,
     linearTeams,
     commit: (sha) => commits.get(sha) ?? null,
+    pullRequests: prs,
   };
+}
+
+/** The candidates that are pull requests of `repo`, not issues or nothing. */
+async function knownPullRequests(
+  repo: string,
+  candidates: number[],
+): Promise<Set<number>> {
+  const checked = await Promise.all(
+    candidates.slice(0, MAX_PULL_REQUESTS).map(async (n) => {
+      const key = `${repo}#${n}`;
+      let isPr = pullRequestKinds.get(key);
+      if (isPr === undefined) {
+        isPr = await execFileAsync("gh", [
+          "api",
+          `repos/${repo}/pulls/${n}`,
+          "--jq",
+          ".number",
+        ]).then(
+          () => true,
+          (e: { stderr?: string }) =>
+            // Only a 404 is an answer; offline or signed out says nothing.
+            /HTTP 404/.test(e.stderr ?? "") ? false : undefined,
+        );
+        if (isPr !== undefined) {
+          pullRequestKinds.set(key, isPr);
+        }
+      }
+
+      return isPr ? n : null;
+    }),
+  );
+
+  return new Set(checked.filter((n) => n !== null));
 }
 
 /** A live agent or session whose id is, or starts with, what was written. */

@@ -4,6 +4,7 @@ import {
   commitCandidates,
   type LinkContext,
   linkReferences,
+  pullRequestCandidates,
 } from "./linkReferences";
 
 const AGENT = "7f3a9c12-0000-4000-8000-000000000001";
@@ -45,6 +46,7 @@ function ctx(repos: string[] = ["acme/web"]): LinkContext {
             link: `argus://sessions/s/git/history?commit=${sha}`,
           }
         : null,
+    pullRequests: new Set([2, 5, 482]),
   };
 }
 
@@ -167,6 +169,10 @@ describe("linkReferences", () => {
     );
   });
 
+  it("links a bare #n only when it is a known pull request", () => {
+    expect(link("PR #6 is not one")).toBe("PR #6 is not one");
+  });
+
   it("links a bare #n only when the project has exactly one GitHub remote", () => {
     expect(link("PR #5", [])).toBe("PR #5");
     expect(link("PR #5", ["acme/web", "upstream/web"])).toBe("PR #5");
@@ -188,6 +194,18 @@ describe("commitCandidates", () => {
     expect(commitCandidates("a1b2c3d and `b2c3d4e` and deadbeef")).toEqual([
       "a1b2c3d",
     ]);
+  });
+});
+
+describe("pullRequestCandidates", () => {
+  it("skips numbers that also number a list item", () => {
+    expect(
+      pullRequestCandidates(
+        "left #5 alone, see #12 and `#7`",
+        "1. a\n5. initial focus\n",
+      ),
+    ).toEqual([12]);
+    expect(pullRequestCandidates("1. fixed #2\n2. done")).toEqual([]);
   });
 });
 
