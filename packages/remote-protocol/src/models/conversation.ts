@@ -149,6 +149,8 @@ export type ConversationWake = z.infer<typeof ConversationWake>;
 /** Marks a muted note ("Continuing at 14:00"): drawn like a divider, never as a reply. */
 export const ConversationNote = z.object({
   kind: z.enum(["limit", "account", "info"]),
+  /** A screen the note opens when clicked or tapped, such as `/teammates/:id`. */
+  route: z.string().optional(),
 });
 export type ConversationNote = z.infer<typeof ConversationNote>;
 

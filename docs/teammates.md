@@ -76,6 +76,28 @@ them: read, edit, delete or add your own.
 
 ---
 
+## From a chat
+
+Type a teammate's `@handle` in any chat in Argus — a session, the Assistant or
+another teammate's conversation — and the agent asks that teammate for you and
+uses its answer in its reply: `@ci-fixer is this failure the flaky one?`. The
+question shows in the chat as **Asked @ci-fixer**, with the answer, and in the
+teammate's own conversation as a hand-off. The teammate doesn't see your chat,
+so the agent tells it everything it needs, and it works at its own autonomy.
+Paused teammates can still be asked; hand-offs count against the daily
+automation budget, and stop when teammates are turned off in Settings.
+
+`@handle` means a teammate only when it is exactly a teammate's handle, with no
+`/` or `.` in it: `@reviewer.md` and `@docs/reviewer` are always files. Pick a
+teammate from the `@` menu to be sure; it lists teammates above files.
+
+In the front desk's conversation, a message that starts with `@handle` goes
+straight to that teammate, as it does in Slack: Argus opens the teammate's
+conversation with your message in it, and the front desk's conversation keeps
+your message with a **Sent to @handle** line that opens it.
+
+---
+
 ## From Slack
 
 With [Slack connected](./integrations.md#slack), start a message to Argus
