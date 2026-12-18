@@ -255,7 +255,7 @@ private fun placeholder(composer: ComposerModel, redirect: ComposerStarter?, cus
   composer.dictation.value.placeholder
     ?: composer.stoppedPlaceholder
     ?: if (!composer.isEnabled) "Agent is not running"
-    else (redirect ?: composer.starter)?.placeholder ?: custom ?: "Ask anything, @ for files, / for commands"
+    else (redirect ?: composer.starter)?.placeholder ?: custom ?: composer.mentionPlaceholder
 
 
 /**

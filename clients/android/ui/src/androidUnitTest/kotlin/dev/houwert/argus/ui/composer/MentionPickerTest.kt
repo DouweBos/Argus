@@ -78,6 +78,25 @@ class MentionPickerTest {
     assertEquals("Files", MentionPicker.header(ctx("fi", 0)))
     assertEquals("src/", MentionPicker.header(ctx("src/v", 0)))
   }
+
+  @Test fun `teammates lead the results, best match first, at most four, a paused one marked`() {
+    val items = MentionPicker.search(listOf("docs/review-guide.md"), listOf("docs"), "re", testTeammates)
+    // A handle or name that starts with the query beats one that only contains it ("Standup Prep").
+    assertEquals(listOf("reviewer", "release-notes", "standup"), items.mapNotNull { it.teammate?.handle })
+    assertEquals("@release-notes · Paused", items[1].hint)
+    assertEquals("review-guide.md", items[3].display)
+    assertEquals("Files", MentionPicker.sectionTitle(3, items))
+    assertNull(MentionPicker.sectionTitle(1, items))
+    assertEquals("Teammates", MentionPicker.header(ctx("re", 0), items))
+    assertEquals(4, MentionPicker.teammates(testTeammates, "").size)
+  }
+
+  @Test fun `picking a teammate inserts its handle, and a file named like one stays a file`() {
+    val mate = MentionPicker.teammates(testTeammates, "rev").first()
+    assertEquals("ask @reviewer ", MentionPicker.apply(mate, ctx("rev", 4), "ask @rev", testTeammates).text)
+    val file = MentionPicker.Item("reviewer", "", isDirectory = false)
+    assertEquals("@./reviewer ", MentionPicker.apply(file, ctx("rev", 0), "@rev", testTeammates).text)
+  }
 }
 
 class DictationDraftTest {

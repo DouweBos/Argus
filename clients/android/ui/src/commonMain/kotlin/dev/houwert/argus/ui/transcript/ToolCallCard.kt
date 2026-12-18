@@ -149,7 +149,7 @@ private fun Header(call: RemoteToolCall, isPending: Boolean, expanded: Boolean, 
   val theme = ArgusTheme.colors
   val working = call.background?.let { it.status == RemoteBackgroundTaskStatus.running }
     ?: (call.status == RemoteToolCallStatus.running && ToolCallSummary.isSubagent(call.name))
-  val displayName = ToolCallSummary.label(call.name, call.input)
+  val displayName = ToolCallSummary.label(call)
   // The type is already the name, so an Agent call's summary is just its task.
   val summary = call.input["description"].stringValue?.takeIf { call.name == "Agent" && it.isNotEmpty() }
     ?: ToolCallSummary.summary(call.name, call.input)

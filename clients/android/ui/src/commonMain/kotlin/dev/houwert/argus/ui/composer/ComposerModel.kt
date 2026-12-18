@@ -2,6 +2,7 @@ package dev.houwert.argus.ui.composer
 
 import dev.houwert.argus.core.agents.AgentStopNotice
 import dev.houwert.argus.core.stores.MessageQuote
+import dev.houwert.argus.kit.protocol.generated.Teammate
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentCapabilities
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
@@ -81,6 +82,8 @@ class ComposerModel(
   val menuIndex: StateFlow<Int> = _menuIndex.asStateFlow()
   internal val mentionFiles = MutableStateFlow(emptyList<String>())
   internal val mentionDirectories = MutableStateFlow(emptyList<String>())
+  /** Every teammate `@` can bring in, paused or not; empty while teammates are off. */
+  internal val mentionTeammates = MutableStateFlow(emptyList<Teammate>())
   internal val browseDirectory = MutableStateFlow<String?>(null)
   internal val browseEntries = MutableStateFlow(emptyList<MentionPicker.Entry>())
   /** Browse lookups race the typing; only the newest may land. */
@@ -134,7 +137,7 @@ class ComposerModel(
   /** Everything the getters read, the host's and the model's own. */
   val observed: List<StateFlow<*>> = host.observed + listOf(
     _text, _caret, _images, _files, _elements, _linkedProjects, dismissedText, _menuIndex, mentionFiles,
-    mentionDirectories, browseDirectory, browseEntries, _showingModelPicker, draftMode, draftModel, draftEffort,
+    mentionDirectories, mentionTeammates, browseDirectory, browseEntries, _showingModelPicker, draftMode, draftModel, draftEffort,
     draftAccount, _runner, offersImagesAndEffort, _starting, _dictation, _voiceMode, _speaking, _stopAction, _stopError,
     _quote, _quoteRole, _pendingSwitch,
   )
@@ -212,14 +215,19 @@ class ComposerModel(
     get() {
       val context = mentionContext ?: return emptyList()
       if (!MentionPicker.isBrowsing(context.query)) {
-        return MentionPicker.search(mentionFiles.value, mentionDirectories.value, context.query)
+        return MentionPicker.search(mentionFiles.value, mentionDirectories.value, context.query, mentionTeammates.value)
       }
       val (directory, filter) = MentionPicker.splitBrowse(context.query)
       if (browseDirectory.value != directory) return emptyList()
       return MentionPicker.browse(directory, browseEntries.value, filter)
     }
 
-  val mentionHeader: String get() = mentionContext?.let(MentionPicker::header) ?: "Files"
+  val mentionHeader: String get() = mentionContext?.let { MentionPicker.header(it, mentionItems) } ?: "Files"
+
+  /** The empty composer's hint names teammates once there are some to mention. */
+  val mentionPlaceholder: String
+    get() = if (mentionTeammates.value.isEmpty()) "Ask anything, @ for files, / for commands"
+    else "Ask anything, @ for files and teammates, / for commands"
 
   internal val menuCount: Int get() = slashItems.ifEmpty { null }?.size ?: mentionItems.size
 
@@ -287,7 +295,7 @@ class ComposerModel(
   fun acceptMention(item: MentionPicker.Item) {
     val context = mentionContext ?: return
     if (!item.isDirectory || item.isLinkAction) onAffordance?.invoke(ChatInputAffordance.Mention)
-    val edit = MentionPicker.apply(item, context, _text.value)
+    val edit = MentionPicker.apply(item, context, _text.value, mentionTeammates.value)
     setText(edit.text, edit.caret)
   }
 

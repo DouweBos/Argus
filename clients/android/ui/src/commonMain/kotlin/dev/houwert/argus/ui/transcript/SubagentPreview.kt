@@ -42,7 +42,7 @@ internal fun SubagentPreview(calls: List<RemoteToolCall>, earlier: Int, onExpand
       for (call in calls) {
         Row(Modifier.alpha(0.85f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
           Text(
-            ToolCallSummary.label(call.name, call.input), color = theme.accent.copy(alpha = theme.accent.alpha * 0.85f),
+            ToolCallSummary.label(call), color = theme.accent.copy(alpha = theme.accent.alpha * 0.85f),
             style = argusFont(11, mono = true), maxLines = 1, softWrap = false,
           )
           MonoText(
