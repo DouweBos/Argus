@@ -117,6 +117,7 @@ Status: confirmed by @8bit-echo in conversation, 2026-12-18
 Status: confirmed by @8bit-echo in conversation, 2026-12-18
 
 - **All platforms:** the note, the hand-off and the front desk's routing happen on the host. Every client gets them the moment the host has them, even before its picker shows teammates.
+- **Mac and iPhone:** a message that recorded some mentions links only those; a teammate created after the send stays plain text there, while the web and Android also link it from the live handle list. Drift, not yet changed.
 
 ## Conformance
 

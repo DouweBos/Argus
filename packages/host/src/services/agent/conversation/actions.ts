@@ -158,7 +158,7 @@ export async function submitAgentMessage(
   if (deviceId && !submitted.quote && !submitted.dutyRun) {
     const { routeFrontDeskMessage } =
       await import("../../teammate/frontDeskRouting");
-    if (await routeFrontDeskMessage(agentId, submitted, deviceId)) {
+    if (await routeFrontDeskMessage(agentId, submitted, deviceId, documents)) {
       return { queued: false };
     }
   }
