@@ -175,6 +175,7 @@ export function ScreenBody({ screen }: { screen: Screen }) {
       return (
         <TeammateScreen
           key={screen.teammateId}
+          messageId={screen.messageId}
           page={screen.page}
           teammateId={screen.teammateId}
           threadId={screen.threadId}

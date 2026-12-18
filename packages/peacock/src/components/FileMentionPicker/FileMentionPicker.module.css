@@ -138,12 +138,13 @@
   text-align: center;
 }
 
-/* "Files", where the list moves on from teammates */
+/* "Files", where the list moves on from teammates: set like the header */
 .section {
   padding: 6px 12px 2px;
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-family: var(--font-mono);
   color: var(--text-muted);
+  letter-spacing: 0.02em;
   user-select: none;
 }
 

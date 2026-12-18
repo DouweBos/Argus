@@ -52,3 +52,13 @@ export function useTeammatesByHandle(): ReadonlyMap<string, Teammate> {
     return byHandle;
   }, [teammates]);
 }
+
+/** Each mentionable teammate by id, for the teammates a sent message recorded. */
+export function useTeammatesById(): ReadonlyMap<string, Teammate> {
+  const teammates = useMentionableTeammates();
+
+  return useMemo(
+    () => new Map(teammates.map((teammate) => [teammate.id, teammate])),
+    [teammates],
+  );
+}

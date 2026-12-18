@@ -54,6 +54,34 @@ export function toolLabel(
   return running ? `Asking @${handle}…` : `Asked @${handle}`;
 }
 
+/** The `[Conversation with @handle](argus://teammates/…)` line a hand-off's answer ends with. */
+const CONVERSATION_LINK =
+  /\s*\[[^\]\n]*\]\((argus:\/\/teammates\/[^)\s]+)\)\s*$/;
+
+/**
+ * A hand-off's answer and the app path of the teammate conversation it
+ * happened in (`/teammates/:id/threads/:threadId`), split off the result's
+ * last line. Null for other tools and for results without the link.
+ */
+export function askTeammateConversation(
+  name: string,
+  result: ToolCallData["result"],
+): { answer: string; path: string } | null {
+  if (name !== ASK_TEAMMATE_TOOL) {
+    return null;
+  }
+  const text = safeResultText(result);
+  const match = CONVERSATION_LINK.exec(text);
+  if (!match) {
+    return null;
+  }
+
+  return {
+    answer: text.slice(0, match.index),
+    path: match[1].slice("argus:/".length),
+  };
+}
+
 /** Short human-readable summary from tool name + input. */
 export function toolSummary(
   name: string,

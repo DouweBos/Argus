@@ -173,14 +173,18 @@ export const AskTeammateRunning: Story = {
   args: { toolCall: { id: "ask-1", ...ASK_REVIEWER } },
 };
 
-/** The teammate answered: "Asked @reviewer", opening to the question and the answer. */
+/**
+ * The teammate answered: "Asked @reviewer", opening to the question, the
+ * answer and Open Conversation, which goes to the reviewer's conversation.
+ */
 export const AskTeammateAnswered: Story = {
   args: {
+    onOpenConversation: () => {},
     toolCall: {
       id: "ask-2",
       ...ASK_REVIEWER,
       result:
-        "Cap it at five attempts: the backoff alone keeps retrying a merge that conflicts forever.",
+        "Cap it at five attempts: the backoff alone keeps retrying a merge that conflicts forever.\n\n[Conversation with @reviewer](argus://teammates/t-reviewer/threads/th-42)",
     },
   },
 };

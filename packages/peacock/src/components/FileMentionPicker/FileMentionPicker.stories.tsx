@@ -18,7 +18,13 @@ const ITEMS = [
   { display: "tokens.css", isDir: false, hint: "packages/peacock/src/styles" },
 ];
 
-function Stage({ children }: { children: React.ReactNode }) {
+function Stage({
+  children,
+  query = "app/",
+}: {
+  children: React.ReactNode;
+  query?: string;
+}) {
   return (
     <div
       style={{
@@ -32,8 +38,7 @@ function Stage({ children }: { children: React.ReactNode }) {
         fontSize: 13,
       }}
     >
-      {children}
-      @app/
+      {children}@{query}
     </div>
   );
 }
@@ -93,7 +98,7 @@ export const WithTeammates: Story = {
     const [selected, setSelected] = useState(0);
 
     return (
-      <Stage>
+      <Stage query="rev">
         <FileMentionPicker
           headerText="Teammates"
           items={[
