@@ -6729,6 +6729,7 @@ data class RemoteAgentStatus(
   @SerialName("awaiting") val awaiting: RemoteAgentStatusAwaiting? = null,
   @SerialName("limit_resume_at") val limitResumeAt: Double? = null,
   @SerialName("limit_stalled") val limitStalled: Boolean? = null,
+  @SerialName("auth_stalled") val authStalled: Boolean? = null,
   @SerialName("effort") val effort: String? = null,
   @SerialName("runner_session_id") val runnerSessionId: String? = null,
   @SerialName("runner_id") val runnerId: String? = null,

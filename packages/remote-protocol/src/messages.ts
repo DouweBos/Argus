@@ -591,7 +591,7 @@ export const MethodParams = {
   "agents.continue_on_runner": z.object({
     agent_id: z.string(),
     runner_id: z.string(),
-    source: z.enum(["limit_card", "menu"]),
+    source: z.enum(["limit_card", "menu", "signed_out_card"]),
   }),
   /**
    * Move the chat to another runner (and `model` on it; null is its default)

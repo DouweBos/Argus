@@ -257,6 +257,7 @@ const TYPED_AGENT_KINDS = new Set([
   "event",
   "limit-resume",
   "limit-stall",
+  "auth-stall",
   "permission",
   "permission-cancel",
   "permission-resolved",
@@ -1083,6 +1084,7 @@ export class DeviceConnection
       case "account":
       case "limit-resume":
       case "limit-stall":
+      case "auth-stall":
       case "paused":
       case "pinned":
       case "runner-changed":

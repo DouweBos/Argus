@@ -18090,6 +18090,7 @@ extension ArgusProtocol {
     public var awaiting: RemoteAgentStatusAwaiting?
     public var limitResumeAt: Double?
     public var limitStalled: Bool?
+    public var authStalled: Bool?
     public var effort: String?
     public var runnerSessionId: String?
     public var runnerId: String?
@@ -18114,6 +18115,7 @@ extension ArgusProtocol {
       case awaiting = "awaiting"
       case limitResumeAt = "limit_resume_at"
       case limitStalled = "limit_stalled"
+      case authStalled = "auth_stalled"
       case effort = "effort"
       case runnerSessionId = "runner_session_id"
       case runnerId = "runner_id"
@@ -18123,7 +18125,7 @@ extension ArgusProtocol {
       case stopReason = "stop_reason"
     }
 
-    public init(agentId: String, sessionId: String, sessionLabel: String? = nil, projectName: String? = nil, title: String? = nil, status: RemoteAgentStatusStatus, model: String? = nil, contextWindow: Double? = nil, permissionMode: String? = nil, parentAgentId: String? = nil, createdAt: Double? = nil, lastActivityAt: Double? = nil, awaiting: RemoteAgentStatusAwaiting? = nil, limitResumeAt: Double? = nil, limitStalled: Bool? = nil, effort: String? = nil, runnerSessionId: String? = nil, runnerId: String? = nil, pinned: Bool? = nil, paused: Bool? = nil, accountId: String? = nil, stopReason: AgentStopReason? = nil) {
+    public init(agentId: String, sessionId: String, sessionLabel: String? = nil, projectName: String? = nil, title: String? = nil, status: RemoteAgentStatusStatus, model: String? = nil, contextWindow: Double? = nil, permissionMode: String? = nil, parentAgentId: String? = nil, createdAt: Double? = nil, lastActivityAt: Double? = nil, awaiting: RemoteAgentStatusAwaiting? = nil, limitResumeAt: Double? = nil, limitStalled: Bool? = nil, authStalled: Bool? = nil, effort: String? = nil, runnerSessionId: String? = nil, runnerId: String? = nil, pinned: Bool? = nil, paused: Bool? = nil, accountId: String? = nil, stopReason: AgentStopReason? = nil) {
       self.agentId = agentId
       self.sessionId = sessionId
       self.sessionLabel = sessionLabel
@@ -18139,6 +18141,7 @@ extension ArgusProtocol {
       self.awaiting = awaiting
       self.limitResumeAt = limitResumeAt
       self.limitStalled = limitStalled
+      self.authStalled = authStalled
       self.effort = effort
       self.runnerSessionId = runnerSessionId
       self.runnerId = runnerId
@@ -18165,6 +18168,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(awaiting, forKey: .awaiting)
       try c.encodeIfPresent(limitResumeAt, forKey: .limitResumeAt)
       try c.encodeIfPresent(limitStalled, forKey: .limitStalled)
+      try c.encodeIfPresent(authStalled, forKey: .authStalled)
       try c.encodeIfPresent(effort, forKey: .effort)
       try c.encodeIfPresent(runnerSessionId, forKey: .runnerSessionId)
       try c.encodeIfPresent(runnerId, forKey: .runnerId)

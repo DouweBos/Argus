@@ -2612,6 +2612,7 @@ extension ArgusProtocol {
 
       public static let limitCard = ContinueAgentOnRunnerParamsSource(rawValue: "limit_card")
       public static let menu = ContinueAgentOnRunnerParamsSource(rawValue: "menu")
+      public static let signedOutCard = ContinueAgentOnRunnerParamsSource(rawValue: "signed_out_card")
     }
 
     public struct ContinueAgentOnRunnerParams: Codable, Sendable {

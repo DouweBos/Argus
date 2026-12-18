@@ -16,6 +16,7 @@ import {
   listClaudeAccounts,
   resolveAccountForSession,
 } from "./accounts";
+import { isAuthStalled } from "./authStall";
 import { agentHost } from "./config";
 import { endLimitStall, isLimitStalled } from "./limitResume";
 import { getAccountLimits } from "./limits";
@@ -145,11 +146,12 @@ async function ownPlanRecovered(agentId: string, now: number) {
   return limits?.status === "ok" && !isSpent(tightestWindow(limits), now);
 }
 
-/** The card's rows: empty unless the agent is stalled on a limit. */
+/** The card's rows: empty unless the agent is stalled on a limit or a sign-in. */
 export async function limitHandoffAccounts(
   agentId: string,
 ): Promise<LimitHandoffAccount[]> {
-  if (!isLimitStalled(agentId)) {
+  const signedOut = isAuthStalled(agentId);
+  if (!isLimitStalled(agentId) && !signedOut) {
     return [];
   }
   const candidates = handoffCandidates(agentId);
@@ -176,7 +178,8 @@ export async function limitHandoffAccounts(
       }),
     ),
   ]);
-  if (recovered) {
+  // A signed-out agent's own plan having room says nothing about its sign-in.
+  if (recovered && !signedOut) {
     endLimitStall(agentId);
 
     return [];

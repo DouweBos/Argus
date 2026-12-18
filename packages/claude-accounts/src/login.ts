@@ -94,6 +94,19 @@ export async function claudeLogout(accountId?: string): Promise<void> {
   emitAccountsChanged();
 }
 
+const signInListeners = new Set<(accountId: string) => void>();
+
+/** Hear an account finish signing in, e.g. to pick up chats stalled on its sign-in. */
+export function onClaudeSignIn(
+  listener: (accountId: string) => void,
+): () => void {
+  signInListeners.add(listener);
+
+  return () => {
+    signInListeners.delete(listener);
+  };
+}
+
 /** Tell the renderer the account list or active account moved. */
 export function emitAccountsChanged(): void {
   emit("claude-auth:accounts-changed", {});
@@ -148,6 +161,9 @@ async function finalizeLogin(id: string): Promise<void> {
     info(`[claudeAuth] identity sync for ${id} failed: ${String(e)}`);
   }
   emitAccountsChanged();
+  for (const listener of signInListeners) {
+    listener(id);
+  }
 }
 
 /** Drop the entry + directory of an account that never finished signing in. */

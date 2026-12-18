@@ -28,6 +28,7 @@ import type { InitializeResponse } from "@argus/agent-runner";
 import {
   limitHandoffAccounts,
   dismissLimitResume,
+  isAuthStalled,
   isLimitStalled,
   limitResumeAt,
   getActiveAccountId,
@@ -850,6 +851,7 @@ export function toRemoteAgentStatus(a: AgentSession): RemoteAgentStatus {
     awaiting: agentAwaiting(a.agentId),
     limit_resume_at: limitResumeAt(a.agentId),
     limit_stalled: isLimitStalled(a.agentId),
+    auth_stalled: isAuthStalled(a.agentId),
     ...(a.effort ? { effort: a.effort } : {}),
     ...(runnerSessionId ? { runner_session_id: runnerSessionId } : {}),
     runner_id: a.runner.id,

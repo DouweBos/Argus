@@ -52,6 +52,13 @@ import {
   classifyRunFailure,
   classifyStreamLine,
   clearAuthFailure,
+  continueAfterSignIn,
+  forgetAuthStall,
+  handoffCandidates,
+  noteAuthFailure,
+  noteAuthStallStarted,
+  onAuthTurnResult,
+  onClaudeSignIn,
   envForAccount,
   recordAuthOutcome,
   emitAccountsChanged,
@@ -203,6 +210,12 @@ configureClaudeAccounts({
     respawn: (agentId, opts) => respawnAgent(agentId, opts),
     send: (agentId, message) => sendAgentMessage(agentId, message),
   }),
+});
+// A fresh sign-in picks up the chats its expired one stalled.
+onClaudeSignIn((accountId) => {
+  continueAfterSignIn(accountId).catch((e: unknown) => {
+    warn(`[claudeAuth] continuing after sign-in failed: ${String(e)}`);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1224,6 +1237,10 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
       if (outcome === "rate_limited") {
         noteLimitHit(agentId);
       }
+      // The CLI stays up after refusing the turn, so no stop notice will say why.
+      if (outcome === "reauth") {
+        noteAuthFailure(agentId);
+      }
     }
     if (line.includes('"rate_limit_event"')) {
       noteRateLimitLine(agentId, line);
@@ -1303,6 +1320,7 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
     dropPendingPrompts(agentId);
     info(`[agent:${agentId}] process exited with code ${exitCode}`);
     forgetLimitResume(agentId);
+    forgetAuthStall(agentId);
 
     // A clean exit proves the account works again, so a limit or re-auth badge
     // from an earlier run has to go — nothing else would lift it.
@@ -1645,6 +1663,9 @@ export function onStreamLine(agentId: string, line: string): void {
           onTurnResult(agentId, (message) => sendAgentMessage(agentId, message))
         ) {
           noteLimitStallStarted(agentId);
+        }
+        if (onAuthTurnResult(agentId)) {
+          noteAuthStallStarted(handoffCandidates(agentId).length);
         }
       }
     } catch {

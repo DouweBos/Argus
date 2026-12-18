@@ -118,5 +118,6 @@ Most of the app predates these specs. Close that gap continuously:
 - [MCP app](components/mcp-app.md) — the app an MCP tool ships, under its call
 - [Message actions](components/message-actions.md) — reply, copy, edit and fork from a message: right-click on the desktop, long press on a phone
 - [Actions run card](components/actions-run-card.md) — a GitHub Actions run, or a pull request's checks, live under the message or tool call that links or watches it
+- [Stalled chat card](components/stalled-chat-card.md) — the card above a chat stalled on a usage limit or a signed-out account: continue on another account or runner, or sign in again
 - [Stopped agent notice](components/stopped-agent-notice.md) — the card above a stopped agent's composer: why it stopped, and Resume or Start New Agent
 - [Run report](components/run-report.md) — what an automation run reported: its blocks or markdown, selectable for copying

@@ -266,6 +266,8 @@ export const RemoteAgentStatus = z.object({
   limit_resume_at: z.number().nullable().optional(),
   /** The last turn ended on a spent usage limit and none has got through since. */
   limit_stalled: z.boolean().optional(),
+  /** The last turn was refused because its Claude account is signed out, and none has got through since. */
+  auth_stalled: z.boolean().optional(),
   /** Effort last set on the agent; absent while it runs on the model's default. */
   effort: z.string().optional(),
   /** Runner session id once the runner reported one, so a stopped agent can be resumed. */

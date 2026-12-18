@@ -7,6 +7,7 @@
 import { capture as telemetryCapture, warn } from "@argus/host-kit";
 import { getClaudeAccount } from "./accounts";
 import { type AccountAgent, isGone } from "./agentHost";
+import { authStalledOn, endAuthStall, isAuthStalled } from "./authStall";
 import { agentHost, emit } from "./config";
 import {
   handoffCandidates,
@@ -26,7 +27,8 @@ export type AccountSwitchSource =
   | "auto_limit"
   | "limit_card_child"
   | "limit_card"
-  | "picker";
+  | "picker"
+  | "signed_out_card";
 
 interface QueuedSwitch {
   /** The pin to restore if the switch fails: the one before the first queued pick. */
@@ -208,8 +210,9 @@ export async function handoffAgentToAccount(
   if (!agent) {
     throw `No agent found: ${agentId}`;
   }
-  if (!isLimitStalled(agentId)) {
-    throw "This chat isn't waiting on a usage limit anymore.";
+  const signedOut = isAuthStalled(agentId);
+  if (!isLimitStalled(agentId) && !signedOut) {
+    throw "This chat isn't waiting on a usage limit or a sign-in anymore.";
   }
   if (!handoffCandidates(agentId).some((a) => a.id === accountId)) {
     throw "That account can't take over right now.";
@@ -222,6 +225,7 @@ export async function handoffAgentToAccount(
   if (host.agent(agentId)?.accountId !== accountId) {
     throw "The agent couldn't move to that account.";
   }
+  endAuthStall(agentId);
   const target = getClaudeAccount(accountId);
   postAgentNote(agentId, {
     text: switchedNoteText(target?.label || target?.email || "Claude"),
@@ -241,5 +245,38 @@ export async function handoffAgentToAccount(
         },
       ),
     ),
+  );
+}
+
+/**
+ * `accountId` just signed in again: pick up every chat stalled on its sign-in.
+ * The CLI read the old credentials at spawn, so each resumes in a fresh process.
+ */
+export async function continueAfterSignIn(accountId: string): Promise<void> {
+  const host = agentHost();
+  await Promise.all(
+    authStalledOn(accountId).map(async (agentId) => {
+      const agent = host.agent(agentId);
+      const resumeRef = host.conversation(agentId).resumeRef ?? undefined;
+      if (!agent || isGone(agent) || agent.busy || !resumeRef) {
+        return;
+      }
+      try {
+        await host.respawn(agentId, { resumeRef });
+      } catch (e) {
+        warn(`[agent:${agentId}] resume after sign-in failed: ${String(e)}`);
+        telemetryCapture("agent_signed_in_continued", { success: false });
+
+        return;
+      }
+      endAuthStall(agentId);
+      postAgentNote(agentId, { text: "Signed in again", kind: "account" });
+      host.sendMessage(agentId, CONTINUE_MESSAGE);
+      emit(`agent:remote-message:${agentId}`, {
+        message: CONTINUE_MESSAGE,
+        author: "Argus",
+      });
+      telemetryCapture("agent_signed_in_continued", { success: true });
+    }),
   );
 }

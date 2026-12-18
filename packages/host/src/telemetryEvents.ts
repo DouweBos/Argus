@@ -378,7 +378,12 @@ export interface EventMap {
     had_history: boolean;
     queued: boolean;
     after_limit: boolean;
-    source: "auto_limit" | "limit_card_child" | "limit_card" | "picker";
+    source:
+      | "auto_limit"
+      | "limit_card_child"
+      | "limit_card"
+      | "picker"
+      | "signed_out_card";
     success: boolean;
   };
   agent_transferred: {
@@ -394,7 +399,7 @@ export interface EventMap {
     from_runner: TelemetryRunner;
     to_runner: TelemetryRunner;
     after_limit: boolean;
-    source: "limit_card" | "menu";
+    source: "limit_card" | "menu" | "signed_out_card";
     /** `mcp`: a lean seed plus the transcript tool; `inline`: a larger seed only. */
     seed: "inline" | "mcp";
     native: boolean;
@@ -890,6 +895,8 @@ export interface EventMap {
     updates: number;
   };
   limit_handoff_offered: { eligible_count_bucket: "1" | "2" | "3+" };
+  agent_signed_out_offered: { has_other_accounts: boolean };
+  agent_signed_in_continued: { success: boolean };
   lsp_feature_used: {
     feature:
       | "code_action"

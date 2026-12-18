@@ -35,6 +35,7 @@ export * from "./usageWarningService";
 
 // Agent policies
 export * from "./limitResume";
+export * from "./authStall";
 export * from "./limitHandoff";
 export * from "./limitAutoSwitch";
 export * from "./accountSwitch";

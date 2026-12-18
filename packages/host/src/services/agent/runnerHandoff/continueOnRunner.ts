@@ -20,7 +20,7 @@ import { submitAgentMessage } from "../conversation/actions";
 import { conversationOf, reseedConversation } from "../conversation/folded";
 import { buildHandoffSeed } from "./seed";
 
-export type ContinueSource = "limit_card" | "menu";
+export type ContinueSource = "limit_card" | "menu" | "signed_out_card";
 
 const CANONICAL_MODES = new Set(["ask", "auto", "plan", "review", "trusted"]);
 

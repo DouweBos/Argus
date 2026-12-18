@@ -244,7 +244,7 @@ export const AGENT_COMMANDS = {
     tier: "admin",
     params: AgentId.extend({
       runnerId: z.string(),
-      source: z.enum(["limit_card", "menu"]),
+      source: z.enum(["limit_card", "menu", "signed_out_card"]),
     }),
     result: AgentInfo,
   },

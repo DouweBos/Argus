@@ -798,7 +798,8 @@ object CommandsTypes {
     companion object {
       val limitCard = ContinueAgentOnRunnerParamsSource("limit_card")
       val menu = ContinueAgentOnRunnerParamsSource("menu")
-      val entries: List<ContinueAgentOnRunnerParamsSource> = listOf(limitCard, menu)
+      val signedOutCard = ContinueAgentOnRunnerParamsSource("signed_out_card")
+      val entries: List<ContinueAgentOnRunnerParamsSource> = listOf(limitCard, menu, signedOutCard)
     }
   }
 

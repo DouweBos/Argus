@@ -254,7 +254,8 @@ object MethodsTypes {
     companion object {
       val limitCard = AgentsContinueOnRunnerParamsSource("limit_card")
       val menu = AgentsContinueOnRunnerParamsSource("menu")
-      val entries: List<AgentsContinueOnRunnerParamsSource> = listOf(limitCard, menu)
+      val signedOutCard = AgentsContinueOnRunnerParamsSource("signed_out_card")
+      val entries: List<AgentsContinueOnRunnerParamsSource> = listOf(limitCard, menu, signedOutCard)
     }
   }
 
