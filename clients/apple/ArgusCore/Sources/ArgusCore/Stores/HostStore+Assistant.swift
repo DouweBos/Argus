@@ -53,6 +53,14 @@ extension HostStore {
     assistantChanges = Dictionary(result.changes.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
   }
 
+  /// Loads the change list for a card outside the assistant's chat (a project agent's),
+  /// once per change id.
+  public func ensureAssistantChange(id: String) async {
+    guard assistantChanges[id] == nil, !assistantChangesAskedFor.contains(id) else { return }
+    assistantChangesAskedFor.insert(id)
+    await loadAssistantChanges()
+  }
+
   /// Puts back what one change replaced.
   public func undoAssistantChange(id: String) async {
     guard let backend, !assistantUndoing.contains(id) else { return }

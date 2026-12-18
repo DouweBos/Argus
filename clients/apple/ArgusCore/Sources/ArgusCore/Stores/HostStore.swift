@@ -89,6 +89,8 @@ public final class HostStore {
   /// Assistant setting changes by id, for their cards' Undo.
   public internal(set) var assistantChanges: [String: ArgusProtocol.AssistantChange] = [:]
   public internal(set) var assistantUndoing: Set<String> = []
+  /// Changes a card asked the host about, so one it doesn't know isn't asked for again.
+  @ObservationIgnored var assistantChangesAskedFor: Set<String> = []
   /// The block each running agent is writing, until its message lands; see `HostStore+Drafts`.
   public internal(set) var draftsByAgent: [String: AgentReplyDraft] = [:]
   /// Name of the tool currently executing per agent — drives the activity row.
@@ -334,6 +336,7 @@ public final class HostStore {
     assistantOpenError = nil
     assistantChanges = [:]
     assistantUndoing = []
+    assistantChangesAskedFor = []
     pendingToolByAgent = [:]
     draftsByAgent = [:]
     prevBeforeByAgent = [:]

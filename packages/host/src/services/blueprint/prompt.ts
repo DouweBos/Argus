@@ -70,6 +70,8 @@ export function buildBlueprintPrompt(
     "",
     "---",
     "",
+    "Once it builds, set this project's Argus settings to fit it (run commands for its dev servers, setup for new worktrees): read them with `get_project_settings`, since the project started from copied or guessed ones, and change them with `update_project_settings`.",
+    "",
     ctx.repoUrl
       ? "Commit as you go, with small focused commits, and push to origin."
       : "Commit as you go, with small focused commits.",

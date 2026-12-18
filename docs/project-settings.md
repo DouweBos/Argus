@@ -48,6 +48,11 @@ disk cleanup rules are edited from the Mac for now; saving keeps them as they ar
 **Saving never writes the repo**: Argus stores what the sheet shows as the
 project's settings.
 
+An agent working in the project can change them too, with its
+`update_project_settings` tool: a blueprint's agent sets the run commands and
+setup for the project it just built. Each change shows in the agent's chat with
+Undo. You can also ask the Assistant to change them.
+
 ### Export and import
 
 - **Export** saves the project's settings as an `argus.json` file — to share

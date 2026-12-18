@@ -28,7 +28,7 @@ import {
   validateMacPatch,
   writeMacPreferences,
 } from "./macPrefs";
-import { recordChange } from "./undo";
+import { type ChangeAuthor, recordChange } from "./undo";
 
 type Values = Record<string, unknown>;
 
@@ -143,6 +143,7 @@ export function updateSettings(
   scope: AssistantSettingScope,
   patch: Values,
   repoRoot?: string | null,
+  by: ChangeAuthor = "assistant",
 ): AssistantChange {
   if (scope === "mac") {
     validateMacPatch(patch);
@@ -176,6 +177,8 @@ export function updateSettings(
         );
       }
     },
+    undefined,
+    by,
   );
 }
 

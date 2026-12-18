@@ -56,6 +56,12 @@ describe("buildBlueprintPrompt", () => {
     expect(prompt.endsWith("push to origin.")).toBe(true);
   });
 
+  it("asks for the project's settings", () => {
+    expect(buildBlueprintPrompt(blueprint, ctx)).toContain(
+      "change them with `update_project_settings`",
+    );
+  });
+
   it("does not ask for a push without a repository", () => {
     const prompt = buildBlueprintPrompt(blueprint, { ...ctx, repoUrl: null });
     expect(prompt).not.toContain("push to origin");

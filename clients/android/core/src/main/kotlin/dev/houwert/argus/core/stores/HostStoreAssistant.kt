@@ -56,6 +56,12 @@ suspend fun HostStore.loadAssistantChanges() {
   _assistantChanges.value = result.changes.reversed().associateBy { it.id }
 }
 
+/** Loads the change list for a card outside the assistant's chat (a project agent's), once per change id. */
+suspend fun HostStore.ensureAssistantChange(id: String) {
+  if (_assistantChanges.value[id] != null || !assistantChangesAskedFor.add(id)) return
+  loadAssistantChanges()
+}
+
 /** Puts back what one change replaced. */
 suspend fun HostStore.undoAssistantChange(id: String) {
   val backend = backend ?: return

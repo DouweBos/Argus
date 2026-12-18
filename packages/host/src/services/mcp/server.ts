@@ -98,6 +98,7 @@ import { trackOpenCalls } from "./openCalls";
 import { findPastAgent, registerPastAgentTools } from "./pastAgentTools";
 import { registerPrWatchTools } from "./prWatchTools";
 import { isGitRepo, collectAllProjects } from "./projectDiscovery";
+import { registerProjectSettingsTools } from "./projectSettingsTools";
 import { ensureRepoRegistered } from "./projects";
 import { registerSecretTools } from "./secretTools";
 import { registerSessionListTools } from "./sessionListTools";
@@ -3215,6 +3216,7 @@ export function createMcpServer(
   registerCrossProjectTools(server, callerAgentId, resolveSession);
   registerStackTools(server, callerAgentId, resolveSession);
   registerIntegrationTools(server, callerAgentId);
+  registerProjectSettingsTools(server, callerAgentId);
 
   return server;
 }

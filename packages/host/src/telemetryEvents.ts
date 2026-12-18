@@ -778,6 +778,10 @@ export interface EventMap {
       | "update";
     scope: "app" | "mac" | "none" | "project" | "user_project";
   };
+  /** A project agent changed its own project's settings. */
+  agent_project_settings_changed: { key_count: number };
+  /** Undo on a project agent's settings change put it back. */
+  agent_project_settings_undone: { key_count: number };
   /** The assistant took the user to a screen. */
   assistant_navigated: { route_pattern: string; targeted: boolean };
   /** The Upcoming screen read the next runs; `waiting`: one is held up. */

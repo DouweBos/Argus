@@ -50,6 +50,8 @@ public struct AssistantChangeCard: View {
     .clipShape(RoundedRectangle(cornerRadius: theme.radiusSmall))
     .overlay(
       RoundedRectangle(cornerRadius: theme.radiusSmall).stroke(theme.accentBorder, lineWidth: 1))
+    // A project agent's card shows outside the assistant's chat, where nothing loaded its Undo.
+    .task(id: change.id) { if change.undoable { await host.ensureAssistantChange(id: change.id) } }
   }
 
   /// A teammate's change to itself, in the one line its reply carries.

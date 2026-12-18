@@ -15,7 +15,11 @@ interface Entry {
   revert?: () => Promise<void> | void;
   /** Frees what the undo was holding on to, like a deleted item's files. */
   release?: () => void;
+  /** A project agent's change outlives the Assistant's chat. */
+  by: ChangeAuthor;
 }
+
+export type ChangeAuthor = "agent" | "assistant";
 
 const entries: Entry[] = [];
 
@@ -29,6 +33,7 @@ export function recordChange(
   fields: NewChange,
   revert?: () => Promise<void> | void,
   release?: () => void,
+  by: ChangeAuthor = "assistant",
 ): AssistantChange {
   const change: AssistantChange = {
     ...fields,
@@ -37,16 +42,22 @@ export function recordChange(
     undone: false,
     at: Date.now(),
   };
-  entries.unshift({ change, revert, release });
+  entries.unshift({ change, revert, release, by });
   for (const dropped of entries.splice(MAX_CHANGES)) {
     dropped.release?.();
   }
-  telemetryCapture("assistant_setting_changed", {
-    kind: change.kind,
-    action: change.action,
-    scope: change.scope ?? "none",
-    key_count: change.deltas.length,
-  });
+  if (by === "agent") {
+    telemetryCapture("agent_project_settings_changed", {
+      key_count: change.deltas.length,
+    });
+  } else {
+    telemetryCapture("assistant_setting_changed", {
+      kind: change.kind,
+      action: change.action,
+      scope: change.scope ?? "none",
+      key_count: change.deltas.length,
+    });
+  }
 
   return { ...change };
 }
@@ -70,11 +81,17 @@ export async function undoChange(id: string): Promise<AssistantChange> {
     await entry.revert();
     entry.change.undone = true;
     entry.release?.();
-    telemetryCapture("assistant_setting_undone", {
-      kind: entry.change.kind,
-      action: entry.change.action,
-      scope: entry.change.scope ?? "none",
-    });
+    if (entry.by === "agent") {
+      telemetryCapture("agent_project_settings_undone", {
+        key_count: entry.change.deltas.length,
+      });
+    } else {
+      telemetryCapture("assistant_setting_undone", {
+        kind: entry.change.kind,
+        action: entry.change.action,
+        scope: entry.change.scope ?? "none",
+      });
+    }
   }
 
   return { ...entry.change };
@@ -96,10 +113,15 @@ export function listChanges(): AssistantChange[] {
   return entries.map((e) => ({ ...e.change }));
 }
 
+/** The Assistant's chat starts over; project agents' changes stay undoable. */
 export function clearChanges(): void {
+  const kept = entries.filter((e) => e.by === "agent");
   for (const entry of entries.splice(0)) {
-    entry.release?.();
+    if (entry.by !== "agent") {
+      entry.release?.();
+    }
   }
+  entries.push(...kept);
 }
 
 /** What a change tool returns, and what each client's change card reads. */

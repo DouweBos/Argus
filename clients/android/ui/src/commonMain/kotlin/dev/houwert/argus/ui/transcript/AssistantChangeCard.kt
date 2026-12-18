@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.assistant.AssistantChangeSummary
 import dev.houwert.argus.kit.protocol.generated.AssistantChange
 import dev.houwert.argus.core.stores.catchUpAssistantChange
-import dev.houwert.argus.core.stores.loadAssistantChanges
+import dev.houwert.argus.core.stores.ensureAssistantChange
 import dev.houwert.argus.core.stores.undoAssistantChange
 import dev.houwert.argus.ui.components.Badge
 import dev.houwert.argus.ui.components.Btn
@@ -54,6 +54,8 @@ internal fun AssistantChangeCard(change: AssistantChangeSummary) {
   val known = changes[change.id]
   val undone = known?.undone == true
   val undoing = change.id in undoingIds
+  // A project agent's card shows outside the assistant's chat, where nothing loaded its Undo.
+  LaunchedEffect(change.id) { if (change.undoable) env.host.ensureAssistantChange(change.id) }
   Column(
     Modifier.fillMaxWidth().clip(shape).background(theme.accentSoft).border(1.dp, theme.accentBorder, shape).padding(11.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -119,7 +121,7 @@ private fun AssistantChangeLine(change: AssistantChangeSummary, line: String) {
   val undone = known?.undone == true
   val undoing = change.id in undoingIds
   // A teammate's conversation never opened the Assistant, which is what reads the changes.
-  LaunchedEffect(change.id) { if (env.host.assistantChanges.value[change.id] == null) env.host.loadAssistantChanges() }
+  LaunchedEffect(change.id) { env.host.ensureAssistantChange(change.id) }
   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
     Icon(if (change.kind == "automation") Icon.automations else Icon.teammates, null, Modifier.size(12.dp), tint = theme.accent)
     Text(

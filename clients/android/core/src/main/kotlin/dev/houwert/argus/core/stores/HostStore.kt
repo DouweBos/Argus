@@ -297,6 +297,8 @@ class HostStore(
   /** Assistant setting changes by id, for their cards' Undo. */
   internal val _assistantChanges = MutableStateFlow(emptyMap<String, AssistantChange>())
   val assistantChanges: StateFlow<Map<String, AssistantChange>> = _assistantChanges.asStateFlow()
+  /** Changes a card asked the host about, so one it doesn't know isn't asked for again. */
+  internal val assistantChangesAskedFor = mutableSetOf<String>()
   internal val _assistantUndoing = MutableStateFlow(emptySet<String>())
   val assistantUndoing: StateFlow<Set<String>> = _assistantUndoing.asStateFlow()
   internal val _assistantCatchingUp = MutableStateFlow(emptySet<String>())
@@ -491,6 +493,7 @@ class HostStore(
     _assistantChanges.value = emptyMap()
     _assistantUndoing.value = emptySet()
     _assistantCatchingUp.value = emptySet()
+    assistantChangesAskedFor.clear()
     _lastError.value = null
     forgetTranscriptSync()
     heldEpochs.clear()
