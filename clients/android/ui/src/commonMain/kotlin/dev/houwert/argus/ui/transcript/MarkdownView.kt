@@ -51,6 +51,7 @@ import dev.houwert.argus.core.transcript.FileLinks
 import dev.houwert.argus.core.transcript.TeammateMentions
 import dev.houwert.argus.ui.icons.Icon as Icons
 import dev.houwert.argus.ui.mermaid.MermaidDiagramView
+import dev.houwert.argus.kit.protocol.generated.RemoteMessageTeammate
 import dev.houwert.argus.kit.util.MarkdownBlock
 import dev.houwert.argus.ui.theme.ArgusColors
 import dev.houwert.argus.ui.theme.ArgusMetrics
@@ -61,12 +62,20 @@ import dev.houwert.argus.ui.theme.argusFont
  * Markdown rendered as Compose text. Blocks come from the kit's [MarkdownBlock]; inline
  * formatting from [InlineMarkdown]. [mentions] is what a person typed: only `@paths` link as files.
  * [streaming] text is still being written: a half-written diagram stays code until it's done.
+ * [teammates] are the ones a sent message recorded naming, when it did.
  */
 @Composable
-fun MarkdownView(text: String, modifier: Modifier = Modifier, baseSize: Int = 15, mentions: Boolean = false, streaming: Boolean = false) {
+fun MarkdownView(
+  text: String,
+  modifier: Modifier = Modifier,
+  baseSize: Int = 15,
+  mentions: Boolean = false,
+  streaming: Boolean = false,
+  teammates: List<RemoteMessageTeammate>? = null,
+) {
   val theme = ArgusTheme.colors
   val blocks = remember(text) { MarkdownBlock.parse(text) }
-  val inline = rememberInline(mentions)
+  val inline = rememberInline(mentions, teammates)
   val document = LocalMarkdownDocument.current
   Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
     for (block in blocks) {
@@ -129,17 +138,17 @@ private fun headingSize(level: Int) = when (level) {
 
 /** Inline markdown to styled text with tappable links, for this theme and link handler. */
 @Composable
-internal fun rememberInline(mentions: Boolean): (String) -> AnnotatedString {
+internal fun rememberInline(mentions: Boolean, recorded: List<RemoteMessageTeammate>? = null): (String) -> AnnotatedString {
   val theme = ArgusTheme.colors
   val openFile = LocalOpenFileLink.current ?: LocalTranscript.current?.openFileLink
   val openEntity = LocalOpenEntityLink.current
   val uri = LocalUriHandler.current
   val document = LocalMarkdownDocument.current
   val teammates = if (mentions) LocalMentionableTeammates.current else emptyMap()
-  return remember(theme, openFile, openEntity, uri, mentions, document, teammates) {
+  return remember(theme, openFile, openEntity, uri, mentions, document, teammates, recorded) {
     val cache = HashMap<String, AnnotatedString>()
     val render: (String) -> AnnotatedString = { source ->
-      cache.getOrPut(source) { inlineAnnotated(source, theme, openFile, uri, mentions, document, openEntity, teammates) }
+      cache.getOrPut(source) { inlineAnnotated(source, theme, openFile, uri, mentions, document, openEntity, teammates, recorded) }
     }
     render
   }
@@ -154,13 +163,18 @@ internal fun inlineAnnotated(
   document: MarkdownDocument? = null,
   openEntity: ((EntityLink) -> Unit)? = null,
   teammates: Map<String, TeammateMentions.Target> = emptyMap(),
+  recorded: List<RemoteMessageTeammate>? = null,
 ): AnnotatedString {
-  // What a person typed: a teammate's `@handle` becomes a link to it, drawn as a pill below.
-  val linked = if (mentions && document == null) TeammateMentions.linked(source, teammates) else source
+  // What a person typed: a teammate's `@handle` becomes a link to it, drawn as a pill below; one
+  // that's gone stays plain text.
+  val mentioned =
+    if (mentions && document == null) TeammateMentions.linked(source, recorded, teammates)
+    else TeammateMentions.Linked(source, emptySet())
+  val linked = mentioned.text
   // A previewed file's links resolve against its own path, so bare paths in its prose aren't guessed at.
   val parsed =
     if (document != null) InlineMarkdown.parse(source)
-    else InlineMarkdown.linkified(InlineMarkdown.parse(linked), files = openFile != null, mentions = mentions)
+    else InlineMarkdown.linkified(InlineMarkdown.parse(linked), files = openFile != null, mentions = mentions, plain = mentioned.plain)
   // Underlined too, since Muted's accent is the text colour.
   val linkStyle = TextLinkStyles(SpanStyle(color = theme.accent, textDecoration = TextDecoration.Underline))
   val style: AnnotatedString.Builder.(InlineMarkdown.Span, Int, Int) -> Unit = { span, start, end ->

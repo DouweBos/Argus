@@ -168,7 +168,7 @@ private fun MessageColumn(
           MessageMenuArea(menu, message) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
               CompositionLocalProvider(LocalCodeCopySurface provides CodeCopySurface.Chat) {
-                for (block in textBlocks) MarkdownView(block, baseSize = 15, mentions = isUser)
+                for (block in textBlocks) MarkdownView(block, baseSize = 15, mentions = isUser, teammates = message.teammates)
               }
             }
           }

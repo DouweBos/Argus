@@ -76,6 +76,8 @@ fun AgentView(
   slackPostActions: SlackPostActions? = null,
   /** Who the transcript's header lines name for the agent (a teammate's name); the runner's otherwise. */
   senderName: String? = null,
+  /** A message to scroll to once it has loaded. */
+  scrollToMessage: String? = null,
   open: (RemoteAgentStatus, String) -> Unit,
 ) {
   val host = LocalAppStore.current.host
@@ -159,6 +161,7 @@ fun AgentView(
       slackPostActions = slackPostActions,
       senderName = senderName,
       mcpApps = mcpApps,
+      scrollToMessage = scrollToMessage,
     )
     aboveFooter?.invoke()
     when {

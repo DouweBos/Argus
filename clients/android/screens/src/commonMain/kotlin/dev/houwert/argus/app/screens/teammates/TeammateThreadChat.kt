@@ -105,6 +105,8 @@ fun TeammateThreadChat(
   openThread: ((ThreadAnchor) -> Unit)? = null,
   /** False while the teammate's threads are still being read. */
   loaded: Boolean = true,
+  /** A message to scroll to once it has loaded (a route's `?message=`). */
+  scrollToMessage: String? = null,
 ) {
   val store = LocalAppStore.current.teammates
   val access = rememberHostAccess()
@@ -136,13 +138,13 @@ fun TeammateThreadChat(
     when {
       // The listing's agent shows while it wakes; the opened one takes over.
       access.hasControl && agentId != null -> key(agentId) {
-        Conversation(agentId, name, failure, onResume, chat.opening, ThreadExtras(threadAnchors, openThread, slackPosts, slackPostActions)) { chat.open() }
+        Conversation(agentId, name, failure, onResume, chat.opening, ThreadExtras(threadAnchors, openThread, slackPosts, slackPostActions, scrollToMessage)) { chat.open() }
       }
       access.hasControl && chat.openFailed -> EmptyState(
         Icon.warning, "Couldn't open the conversation", body = error ?: "The computer didn't answer.",
       ) { Btn("Retry", tone = ButtonTone.Secondary, small = true, icon = Icon.refresh, hugs = true) { chat.open() } }
       access.hasControl -> Loading("Waking $name")
-      thread != null -> key(thread.agentId) { ReadOnlyConversation(thread.agentId, name, failure, ThreadExtras(threadAnchors, openThread, slackPosts, null)) }
+      thread != null -> key(thread.agentId) { ReadOnlyConversation(thread.agentId, name, failure, ThreadExtras(threadAnchors, openThread, slackPosts, null, scrollToMessage)) }
       !loaded -> Loading("Loading conversations")
       else -> EmptyState(Icon.chat, "No conversations", body = "A device with control can start one.")
     }
@@ -175,6 +177,7 @@ private fun Conversation(
     slackPosts = extras.slackPosts,
     slackPostActions = extras.slackPostActions,
     senderName = name,
+    scrollToMessage = extras.scrollToMessage,
   ) { agent, label -> router.push(Route.Agent(agent.agentId, label)) }
 }
 
@@ -194,6 +197,7 @@ private fun ReadOnlyConversation(
       openThread = extras.openThread,
       slackPosts = extras.slackPosts,
       senderName = name,
+      scrollToMessage = extras.scrollToMessage,
     ) { agent, label -> router.push(Route.Agent(agent.agentId, label)) }
     TranscriptFooterNote(READ_ONLY_NOTE)
   }
@@ -205,6 +209,7 @@ private class ThreadExtras(
   val openThread: ((ThreadAnchor) -> Unit)?,
   val slackPosts: List<SlackPostRef>,
   val slackPostActions: SlackPostActions?,
+  val scrollToMessage: String?,
 )
 
 @Composable

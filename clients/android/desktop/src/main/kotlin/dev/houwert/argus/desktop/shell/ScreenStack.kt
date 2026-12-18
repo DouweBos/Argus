@@ -127,7 +127,7 @@ fun SharedScreen(route: Route) {
     is Route.Run -> RunScreen(route.id, route.label)
     Route.Teammates -> TeammatesScreen()
     Route.TeammateGallery -> TeammateGalleryScreen()
-    is Route.Teammate -> TeammateScreen(route.id, route.label, route.threadId)
+    is Route.Teammate -> TeammateScreen(route.id, route.label, route.threadId, route.messageId)
     is Route.TeammateSettings -> TeammateSettingsScreen(route.id, route.label)
     is Route.TeammateSection -> TeammateSectionScreen(route.id, route.label, route.page)
     is Route.TeammateDuties -> TeammateDutiesScreen(route.id, route.label)

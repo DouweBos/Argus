@@ -117,8 +117,12 @@ fun ArgusGallery(
                 GalleryPage.Settings -> SettingsGalleryPage()
                 GalleryPage.Chrome -> ChromePage()
                 GalleryPage.Devices -> DevicesPage()
-                GalleryPage.Transcript -> if (initialStory in CI_CARD_STORIES) CiCardStories(initialStory) else TranscriptGalleryPage()
-                GalleryPage.Composer -> ComposerGalleryPage()
+                GalleryPage.Transcript -> when (initialStory) {
+                  in CI_CARD_STORIES -> CiCardStories(initialStory)
+                  TEAMMATE_MENTION_STORIES[1] -> TeammateMentionsTranscriptStory()
+                  else -> TranscriptGalleryPage()
+                }
+                GalleryPage.Composer -> if (initialStory == TEAMMATE_MENTION_STORIES[0]) TeammateMentionPickerStory() else ComposerGalleryPage()
                 GalleryPage.Session -> SessionGalleryPage()
                 GalleryPage.Home -> HomePage()
                 GalleryPage.Automations -> AutomationsGalleryPage()

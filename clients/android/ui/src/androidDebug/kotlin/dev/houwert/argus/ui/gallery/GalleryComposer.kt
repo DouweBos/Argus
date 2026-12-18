@@ -50,6 +50,7 @@ internal fun ComposerGalleryPage() {
   Story("Empty") { ComposerStory(GalleryComposerHost(talked = false)) }
   Story("Typing a command") { ComposerStory(GalleryComposerHost(), draft = "/re") }
   Story("Mentioning a file") { ComposerStory(GalleryComposerHost(), draft = "Look at @app") }
+  TeammateMentionPickerStory()
   Story("Two images and a file") {
     val images = remember(theme) { listOf(swatch(theme.accent.toArgb(), theme.success.toArgb()), swatch(theme.warning.toArgb(), theme.error.toArgb())) }
     ComposerStory(GalleryComposerHost(), draft = "Why does the header overflow here?", images = images, withFile = true)

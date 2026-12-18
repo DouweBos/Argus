@@ -91,7 +91,7 @@ fun TeammateSettingsScreen(id: String, label: String) {
 private fun pageRoute(id: String, name: String, page: TeammatePage): Route = when (page) {
   TeammatePage.Duties -> Route.TeammateDuties(id, name)
   TeammatePage.Memory -> Route.TeammateMemory(id, name)
-  is TeammatePage.Chat -> Route.Teammate(id, name, page.threadId)
+  is TeammatePage.Chat -> Route.Teammate(id, name, page.threadId, page.messageId)
   else -> Route.TeammateSection(id, name, page.segment.orEmpty())
 }
 

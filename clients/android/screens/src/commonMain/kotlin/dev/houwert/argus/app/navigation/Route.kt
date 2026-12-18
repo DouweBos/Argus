@@ -99,7 +99,7 @@ sealed interface Route {
   /** Starting teammates to pick from. */
   @Serializable data object TeammateGallery : Route
   /** Talking to a teammate; a null [threadId] is its newest conversation. */
-  @Serializable data class Teammate(val id: String, val label: String, val threadId: String? = null) : Route
+  @Serializable data class Teammate(val id: String, val label: String, val threadId: String? = null, val messageId: String? = null) : Route
   /** A teammate's settings: one row per page. */
   @Serializable data class TeammateSettings(val id: String, val label: String) : Route
   /** Its profile, soul, projects or autonomy page, by the page's path segment. */

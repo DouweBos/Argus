@@ -249,8 +249,11 @@ sealed interface ArgusRoute {
 
 /** Which of a teammate's pages is showing. Each is a route of its own. */
 sealed interface TeammatePage {
-  /** The newest conversation, or one in particular. */
-  data class Chat(val threadId: String? = null) : TeammatePage
+  /**
+   * The newest conversation, or one in particular; `?message=` scrolls it to that message once it
+   * has loaded (only with a thread, as `SessionCode`'s line only comes with a path).
+   */
+  data class Chat(val threadId: String? = null, val messageId: String? = null) : TeammatePage
   /** Its settings: a row per page. */
   data object Overview : TeammatePage
   /** Name, handle and look. */
