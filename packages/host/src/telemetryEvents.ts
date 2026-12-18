@@ -807,9 +807,16 @@ export interface EventMap {
   /** `depth`: teammates already in the chain when this one was asked. */
   teammate_handoff: {
     depth: number;
+    /** A teammate, one of the person's session agents, or the Assistant. */
+    asker: "assistant" | "session" | "teammate";
     outcome: "delivered" | "refused_depth" | "refused_loop";
   };
   teammate_mention_answered: { surface: "linear"; answered: boolean };
+  /** A chat message named a teammate's `@handle`, or one shaped like a handle that close to a teammate's. */
+  teammate_mentioned: {
+    surface: "assistant" | "front_desk" | "session" | "teammate";
+    resolved: boolean;
+  };
   /** `workspaces`: how many this computer knows after the attempt. */
   slack_connected: { success: boolean; workspaces: number };
   slack_app_created: { success: boolean };

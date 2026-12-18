@@ -104,6 +104,7 @@ import { observeSimulatorCreation } from "../simulator/agentSimulators";
 import { simulatorPool } from "../simulator/pool";
 import { SLACK_REPLY_STYLE } from "../slack/replyStyle";
 import { noteSuccessfulTurn } from "../starPrompt/starPrompt";
+import { mentionNoteForSession } from "../teammate/mentions";
 import {
   noteThreadMessage,
   noteThreadTurn,
@@ -2240,8 +2241,11 @@ function writeMessage(
   const slash = trimmed.startsWith("/");
   const seed = slash ? undefined : agentEntry.pendingSeed;
   const note = slash ? undefined : agentEntry.pendingNote;
+  const mentions = slash
+    ? null
+    : mentionNoteForSession(agentEntry.sessionId, message);
   const seeded = seed ? withHistorySeed(seed, message) : message;
-  const outgoing = note ? `${note}\n\n${seeded}` : seeded;
+  const outgoing = [note, mentions, seeded].filter(Boolean).join("\n\n");
   try {
     agentEntry.handle.send(outgoing, images ?? [], steer ? { steer } : {});
     if (seed) {
