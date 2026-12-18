@@ -156,6 +156,14 @@ struct TranscriptTimeTests {
     #expect(TranscriptTime.hasThirdParty([reply, agent]))
   }
 
+  @Test("Argus's own prompts, like a blueprint's, aren't someone else")
+  func argusAuthorsHidden() {
+    let reply = RemoteMessage(id: "a", role: .assistant, textBlocks: ["hi"], timestamp: 1)
+    let blueprint = RemoteMessage(id: "b", role: .user, textBlocks: ["build"], author: "Blueprint", timestamp: 2)
+    let automation = RemoteMessage(id: "c", role: .user, textBlocks: ["run"], author: "Automation", timestamp: 3)
+    #expect(!TranscriptTime.hasThirdParty([blueprint, reply, automation]))
+  }
+
   @Test("the sticky day is the latest one scrolled past, pushed up by the next divider")
   func sticky() {
     let a = TranscriptTime.Day(year: 2026, month: 12, day: 5)

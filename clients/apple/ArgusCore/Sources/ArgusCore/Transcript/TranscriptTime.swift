@@ -127,8 +127,14 @@ public enum TranscriptTime {
 
   /// Someone besides the engineer and the agent wrote here: only then do header lines name senders.
   public static func hasThirdParty(_ messages: some Sequence<RemoteMessage>) -> Bool {
-    messages.contains { ($0.role == .user && !($0.author ?? "").isEmpty) || isAgentSent($0) }
+    messages.contains { message in
+      let author = message.author ?? ""
+      return (message.role == .user && !author.isEmpty && !argusAuthors.contains(author)) || isAgentSent(message)
+    }
   }
+
+  /// Argus sending a prompt for the engineer (a blueprint, an automation); its badge says so, and it isn't someone else.
+  static let argusAuthors: Set<String> = ["Argus", "Automation", "Blueprint", "Triage"]
 
   /// Another agent's send_agent_message; it names its sender on its own badge.
   static func isAgentSent(_ message: RemoteMessage) -> Bool {

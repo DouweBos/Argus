@@ -129,4 +129,11 @@ class TranscriptTimeTest {
     assertTrue(TranscriptTime.hasThirdParty(listOf(reply, guest)))
     assertTrue(TranscriptTime.hasThirdParty(listOf(reply, agent)))
   }
+
+  @Test fun namesHiddenForArgusOwnPrompts() {
+    val reply = textMessage("a", text = listOf("hi"), timestamp = 1.0)
+    val blueprint = textMessage("b", RemoteMessageRole.user, listOf("build"), 2.0).copy(author = "Blueprint")
+    val automation = textMessage("c", RemoteMessageRole.user, listOf("run"), 3.0).copy(author = "Automation")
+    assertFalse(TranscriptTime.hasThirdParty(listOf(blueprint, reply, automation)))
+  }
 }

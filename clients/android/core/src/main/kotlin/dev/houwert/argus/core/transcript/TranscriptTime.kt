@@ -106,7 +106,10 @@ object TranscriptTime {
 
   /** Someone besides the engineer and the agent wrote here: only then do header lines name senders. */
   fun hasThirdParty(messages: Iterable<RemoteMessage>): Boolean =
-    messages.any { (it.role == RemoteMessageRole.user && !it.author.isNullOrEmpty()) || isAgentSent(it) }
+    messages.any { (it.role == RemoteMessageRole.user && !it.author.isNullOrEmpty() && it.author !in argusAuthors) || isAgentSent(it) }
+
+  /** Argus sending a prompt for the engineer (a blueprint, an automation); its badge says so, and it isn't someone else. */
+  private val argusAuthors = setOf("Argus", "Automation", "Blueprint", "Triage")
 
   /** Another agent's send_agent_message; it names its sender on its own badge. */
   private fun isAgentSent(message: RemoteMessage): Boolean {

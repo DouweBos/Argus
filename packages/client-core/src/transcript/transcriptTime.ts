@@ -164,9 +164,14 @@ export function messageSenderName(
 /** Someone besides the engineer and the agent wrote here: only then do header lines name senders. */
 export function hasThirdParty(messages: readonly RemoteMessage[]): boolean {
   return messages.some(
-    (m) => (m.role === "user" && !!m.author) || isAgentSent(m),
+    (m) =>
+      (m.role === "user" && !!m.author && !ARGUS_AUTHORS.has(m.author)) ||
+      isAgentSent(m),
   );
 }
+
+/** Argus sending a prompt for the engineer (a blueprint, an automation); its badge says so, and it isn't someone else. */
+const ARGUS_AUTHORS = new Set(["Argus", "Automation", "Blueprint", "Triage"]);
 
 /** Another agent's send_agent_message; it names its sender on its own badge. */
 function isAgentSent(m: RemoteMessage): boolean {

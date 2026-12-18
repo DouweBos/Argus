@@ -178,6 +178,10 @@ describe("timelineItemOf", () => {
 
   it("hides names with only the engineer and the agent", () => {
     expect(hasThirdParty([msg({ role: "user" }), msg({})])).toBe(false);
+    // Argus's own prompts, like a blueprint's, aren't someone else.
+    expect(
+      hasThirdParty([msg({ role: "user", author: "Blueprint" }), msg({})]),
+    ).toBe(false);
     // A spawn prompt or an MCP send with no known agent behind it isn't someone else.
     expect(
       hasThirdParty([
