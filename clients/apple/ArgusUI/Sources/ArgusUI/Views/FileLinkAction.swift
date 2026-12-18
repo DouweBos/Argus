@@ -21,7 +21,8 @@ extension AttributedString {
   /// Bare URLs, and file paths when `files`, become links, except where markdown
   /// already made one. `mentions` is for what a person typed: only `@paths` count
   /// as files there, as on the Mac.
-  public func linkified(files: Bool, mentions: Bool = false) -> AttributedString {
+  /// `skipping` names `@handle`s that stay plain text: a deleted teammate's, never a file.
+  public func linkified(files: Bool, mentions: Bool = false, skipping: Set<String> = []) -> AttributedString {
     let plain = String(characters)
     let matches = mentions ? FileLinks.mentionMatches(in: plain) : FileLinks.matches(in: plain)
     guard !matches.isEmpty else { return self }
@@ -30,6 +31,7 @@ extension AttributedString {
       if case .file = match.kind, !files { continue }
       guard let url = FileLinks.url(for: match.kind), let range = Range(match.range, in: plain)
       else { continue }
+      if mentions, plain[range].hasPrefix("@"), skipping.contains(String(plain[range].dropFirst())) { continue }
       let start = plain.unicodeScalars.distance(from: plain.startIndex, to: range.lowerBound)
       let length = plain.unicodeScalars.distance(from: range.lowerBound, to: range.upperBound)
       let lower = out.unicodeScalars.index(out.startIndex, offsetBy: start)

@@ -903,6 +903,22 @@ public struct RemoteMessageSlackPost: Hashable, Sendable {
   }
 }
 
+/// A teammate a user message named by its `@handle`, as it was when the message was sent.
+public struct RemoteMessageMention: Codable, Hashable, Sendable {
+  public var handle: String
+  public var teammateId: String
+
+  public init(handle: String, teammateId: String) {
+    self.handle = handle
+    self.teammateId = teammateId
+  }
+
+  enum CodingKeys: String, CodingKey {
+    case handle
+    case teammateId = "teammate_id"
+  }
+}
+
 public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
   public var id: String
   public var role: RemoteMessageRole
@@ -925,6 +941,8 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
   public var quote: RemoteMessageQuote?
   /// Set on the divider where the runner, model or effort changed.
   public var change: RemoteMessageChange?
+  /// The teammates a user message's `@handle`s named when it was sent.
+  public var teammates: [RemoteMessageMention]?
   /// Set only on the client's stand-in for a teammate thread; not coded.
   public var threadAnchor: RemoteMessageThreadAnchor? = nil
   /// Set only on the client's stand-in for a teammate's Slack reply; not coded.
@@ -949,6 +967,7 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     note: RemoteMessageNote? = nil,
     quote: RemoteMessageQuote? = nil,
     change: RemoteMessageChange? = nil,
+    teammates: [RemoteMessageMention]? = nil,
     threadAnchor: RemoteMessageThreadAnchor? = nil,
     slackPost: RemoteMessageSlackPost? = nil
   ) {
@@ -970,12 +989,13 @@ public struct RemoteMessage: Codable, Hashable, Sendable, Identifiable {
     self.note = note
     self.quote = quote
     self.change = change
+    self.teammates = teammates
     self.threadAnchor = threadAnchor
     self.slackPost = slackPost
   }
 
   enum CodingKeys: String, CodingKey {
-    case id, role, images, source, handoff, author, command, timestamp, usage, wake, note, quote, change
+    case id, role, images, source, handoff, author, command, timestamp, usage, wake, note, quote, change, teammates
     case textBlocks = "text_blocks"
     case toolCalls = "tool_calls"
     case isError = "is_error"

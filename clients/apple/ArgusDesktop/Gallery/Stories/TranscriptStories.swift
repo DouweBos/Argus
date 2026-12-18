@@ -69,6 +69,14 @@
             .padding(16)
             .frame(maxHeight: .infinity, alignment: .top)
         },
+        // An answered hand-off, opened: the answer, then the conversation it happened in.
+        GalleryStory("transcript/ask-teammate-card", size: CGSize(width: 640, height: 200)) {
+          ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.askTeammateCall, depth: 0)
+            .environment(\.toolCardExpansion, openedAskCard)
+            .environment(\.openEntityLink, OpenEntityLinkAction { _ in })
+            .padding(16)
+            .frame(maxHeight: .infinity, alignment: .top)
+        },
         GalleryStory("transcript/ci-run-card", fixtures: GalleryFixtures.ciCards) {
           CiCardStack().padding(16)
         },
@@ -189,3 +197,10 @@
     ]
   }
 #endif
+
+/// The hand-off card's story shows it opened.
+@MainActor private let openedAskCard: ToolCardExpansion = {
+  let expansion = ToolCardExpansion()
+  expansion.expanded[GalleryFixtures.askTeammateCall.id] = true
+  return expansion
+}()
