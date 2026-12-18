@@ -38,13 +38,14 @@ import { useAgentsStore } from "../../stores/agents";
 import { usePromptsStore } from "../../stores/prompts";
 import { AssistantChange } from "../assistant/AssistantChange";
 import { Mermaid } from "../Mermaid";
-import { renderEntityLink } from "./entityLinks";
+import { openEntityLink, renderEntityLink } from "./entityLinks";
 import { ImageViewer } from "./ImageViewer";
 import { McpAppSlot } from "./McpAppSlot";
 import { WatchedCiCard } from "./WatchedCiCard";
 import { useMessageContextMenu } from "./messageContextMenu";
 import { isCallPending } from "./pendingCalls";
 import { MessageReferenceCards } from "./ReferenceCardsFor";
+import { useUserTextRenderer } from "./teammateMentionText";
 import { type ImageBlock, mcpLabel, toToolCallData } from "./toolCallData";
 
 // Deny messages mirror the desktop's ToolCallCard so the agent gets the same
@@ -214,6 +215,7 @@ export const TranscriptMessage = memo(function TranscriptMessage({
   const [viewing, setViewing] = useState<{ src: string; alt: string } | null>(
     null,
   );
+  const renderUserText = useUserTextRenderer();
   const blocks = displayBlocks(msg).map((t) => t.trim());
   // A message of tool calls alone has nothing of its own to act on.
   const options =
@@ -251,8 +253,15 @@ export const TranscriptMessage = memo(function TranscriptMessage({
   }
 
   if (msg.note) {
+    // "Sent to @reviewer" opens the teammate's conversation.
+    const route = msg.note.route;
+
     return (
-      <NoteDivider kind={msg.note.kind} label={msg.text_blocks[0] ?? ""} />
+      <NoteDivider
+        kind={msg.note.kind}
+        label={msg.text_blocks[0] ?? ""}
+        onOpen={route ? () => openEntityLink(route) : undefined}
+      />
     );
   }
 
@@ -360,6 +369,7 @@ export const TranscriptMessage = memo(function TranscriptMessage({
         )
       }
       renderMarkdown={renderMarkdown}
+      renderText={msg.role === "user" ? renderUserText : undefined}
       toolCalls={toolCalls}
       images={images}
       onContextMenu={contextMenu.onContextMenu}

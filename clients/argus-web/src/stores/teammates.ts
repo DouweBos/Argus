@@ -37,6 +37,8 @@ type MemoryInput = Omit<RemoteAutomationMemory, "updated_at"> & {
 
 interface TeammatesState {
   summaries: TeammateSummary[];
+  /** Teammates are on in Settings; an older host doesn't say, and that means on. */
+  enabled: boolean;
   load: LoadState;
   detailById: Record<string, TeammateDetail>;
   memoriesById: Record<string, RemoteAutomationMemory[]>;
@@ -101,6 +103,7 @@ interface TeammatesState {
 
 const EMPTY = {
   summaries: [],
+  enabled: true,
   load: INITIAL_LOAD,
   detailById: {},
   memoriesById: {},
@@ -155,8 +158,12 @@ export const useTeammatesStore = create<TeammatesState>()((set, get) => {
         return;
       }
       try {
-        const { teammates } = await request(t, "teammates.list", {});
-        set({ summaries: teammates, load: { loaded: true, error: null } });
+        const { teammates, enabled } = await request(t, "teammates.list", {});
+        set({
+          summaries: teammates,
+          enabled: enabled ?? true,
+          load: { loaded: true, error: null },
+        });
       } catch (err) {
         if (!isQuietError(err, options?.background ?? false)) {
           set({ load: { loaded: true, error: describeError(err) } });
