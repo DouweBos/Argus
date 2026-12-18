@@ -33,6 +33,27 @@ export function isPathTool(name: string): boolean {
   return PATH_SUMMARY_TOOLS.has(name);
 }
 
+/** Asking a teammate (spec/composites/teammate-mentions.md). */
+export const ASK_TEAMMATE_TOOL = "mcp__argus__ask_teammate";
+
+/**
+ * What a call is called in its card's header: a hand-off goes by the teammate
+ * it asked, "Asking @handle…" while it runs and "Asked @handle" once done.
+ */
+export function toolLabel(
+  name: string,
+  input: Record<string, unknown>,
+  running: boolean,
+): string {
+  if (name !== ASK_TEAMMATE_TOOL) {
+    return name;
+  }
+  const raw = typeof input.handle === "string" ? input.handle : "";
+  const handle = raw.replace(/^[@\s]+|[@\s]+$/g, "");
+
+  return running ? `Asking @${handle}…` : `Asked @${handle}`;
+}
+
 /** Short human-readable summary from tool name + input. */
 export function toolSummary(
   name: string,
@@ -64,6 +85,9 @@ export function toolSummary(
     case "WebFetch":
       return ((input.url ?? "") as string).slice(0, 60);
 
+    case ASK_TEAMMATE_TOOL:
+      return typeof input.message === "string" ? clip(input.message, 80) : "";
+
     case "Agent": {
       const type = (input.subagent_type ?? "") as string;
       const desc = (input.description ?? "") as string;
@@ -75,6 +99,13 @@ export function toolSummary(
     default:
       return "";
   }
+}
+
+/** One line of at most `max` characters, then an ellipsis for the rest. */
+function clip(text: string, max: number): string {
+  const line = text.replace(/\s+/g, " ").trim();
+
+  return line.length > max ? `${line.slice(0, max)}…` : line;
 }
 
 /** Coerce a tool result to a renderable string (for previews / clipboard). */

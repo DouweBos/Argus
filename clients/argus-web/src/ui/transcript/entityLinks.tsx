@@ -18,7 +18,8 @@ import { pullRequestKey, usePullRequestsStore } from "../../stores/pullRequests"
 import { isFallback } from "../../telemetry/links";
 import { capture } from "../../telemetry/telemetry";
 
-function openEntityLink(path: string): void {
+/** Opens an app path (`/teammates/t1`) from chat in this tab. */
+export function openEntityLink(path: string): void {
   const screen = screenFromPath(path);
   capture("web_link_opened", {
     screen: screenPattern(screen),

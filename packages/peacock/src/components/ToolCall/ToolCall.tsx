@@ -23,7 +23,9 @@ import {
   type ToolCallData,
   type ToolResultBlockData,
   isPathTool,
+  ASK_TEAMMATE_TOOL,
   safeResultText,
+  toolLabel,
   toolSummary,
 } from "./helpers";
 import { parseAnswerSelections, parseQuestions } from "./questions";
@@ -116,9 +118,10 @@ export function ToolCall(props: ToolCallProps) {
   const hasResult = toolCall.result !== undefined;
   const background = toolCall.background;
   // A background launch returns at once; its task notification ends it.
+  // A hand-off to a teammate waits on its answer the way a subagent does.
   const subAgentRunning = background
     ? background.status === "running"
-    : isSubAgentParent &&
+    : (isSubAgentParent || toolCall.name === ASK_TEAMMATE_TOOL) &&
       !hasResult &&
       !toolCall.isError &&
       !toolCall.pendingPermission;
@@ -308,7 +311,9 @@ export function ToolCall(props: ToolCallProps) {
           )}
         </span>
         <span className={styles.name}>
-          {isAgent ? agentType : toolCall.name}
+          {isAgent
+            ? agentType
+            : toolLabel(toolCall.name, toolCall.input, subAgentRunning)}
         </span>
         <span
           className={`${styles.summary} ${isPathSummary ? styles.summaryPath : ""}`}
@@ -357,7 +362,11 @@ export function ToolCall(props: ToolCallProps) {
             const childLabel =
               child.name === "Agent"
                 ? ((child.input.subagent_type ?? "") as string) || "Agent"
-                : child.name;
+                : toolLabel(
+                    child.name,
+                    child.input,
+                    child.result === undefined && !child.isError,
+                  );
 
             return (
               <div className={styles.previewRow} key={child.id}>
