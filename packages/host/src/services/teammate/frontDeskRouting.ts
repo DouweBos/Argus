@@ -84,6 +84,7 @@ export async function routeFrontDeskMessage(
   agentId: string,
   message: FrontDeskMessage,
   deviceId: string,
+  documents: "anywhere" | "worktree" = "worktree",
 ): Promise<Teammate | null> {
   const target = frontDeskTarget(agentId, message.text);
   if (!target) {
@@ -101,7 +102,7 @@ export async function routeFrontDeskMessage(
       images: message.images,
       fromOwner: message.fromOwner,
     },
-    { documents: "worktree" },
+    { documents },
   );
   // Recorded once the teammate has it: a failed hand-off leaves nothing behind to send twice.
   recordUserMessage(agentId, message.displayText ?? message.text, {
