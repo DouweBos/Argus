@@ -113,6 +113,10 @@
           .padding(16)
         },
         GalleryStory("composer/chat", fixtures: GalleryFixtures.composer) { ChatComposerStory() },
+        // A draft with an inline span, an unclosed backtick and a fenced block, all drawn as you type.
+        GalleryStory(
+          "composer/code-formatting", fixtures: GalleryFixtures.composer, setup: { _ in GalleryFixtures.saveCodeDraft() }
+        ) { ChatComposerStory(agentId: GalleryFixtures.codeDraftAgent) },
         // An agent that stopped on its own: Resume, Start New Agent when it never got going, and a full disk.
         stoppedStory("composer/stopped/resumable", .resumable),
         stoppedStory("composer/stopped/not-resumable", .notResumable),

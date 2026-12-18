@@ -193,6 +193,123 @@
       #expect(!undo.canUndo)
     }
 
+    @Test func codeSpansDrawMonospacedWithoutTouchingTheText() {
+      let (view, _) = field()
+      let undo = UndoManager()
+      let delegate = UndoDelegate(undo)
+      view.delegate = delegate
+      view.font = .systemFont(ofSize: 13)
+      view.string = "run `ls` now"
+      view.setSelectedRange(NSRange(location: 6, length: 0))
+      view.styleCode()
+      #expect(view.selectedRange() == NSRange(location: 6, length: 0))
+      #expect(!undo.canUndo)
+      let storage = view.textStorage!
+      let code = storage.attribute(.font, at: 5, effectiveRange: nil) as? NSFont
+      let prose = storage.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+      #expect(code?.fontDescriptor.symbolicTraits.contains(.monoSpace) == true)
+      #expect(prose?.fontDescriptor.symbolicTraits.contains(.monoSpace) == false)
+      #expect(storage.attribute(.backgroundColor, at: 0, effectiveRange: nil) == nil)
+      #expect(storage.attribute(.backgroundColor, at: 4, effectiveRange: nil) != nil)
+      #expect(view.string == "run `ls` now")
+    }
+
+    @Test func aDraftThatOpensWithCodeKeepsItsProseInTheBodyFont() {
+      let (view, _) = field()
+      view.font = .systemFont(ofSize: 13)
+      view.string = "`ls` now"
+      view.styleCode()
+      view.styleCode()
+      let prose = view.textStorage!.attribute(.font, at: 5, effectiveRange: nil) as? NSFont
+      #expect(prose?.fontDescriptor.symbolicTraits.contains(.monoSpace) == false)
+    }
+
+    @Test func restylingAnUnchangedDraftEditsNothing() {
+      let (view, _) = field()
+      view.font = .systemFont(ofSize: 13)
+      view.string = "a\n```swift\nlet a = 1\n```\nafter `x` y"
+      view.styleCode()
+      let watcher = EditWatcher()
+      view.textStorage!.delegate = watcher
+      view.styleCode()
+      #expect(watcher.edits == 0)
+    }
+
+    @Test func proseTypedWithTheViewsOwnParagraphStyleIsLeftAlone() {
+      let (view, _) = field()
+      view.font = .systemFont(ofSize: 13)
+      view.string = "```\nx\n```\nafter"
+      view.styleCode()
+      let storage = view.textStorage!
+      storage.addAttribute(.paragraphStyle, value: NSParagraphStyle.default, range: NSRange(location: 10, length: 5))
+      let watcher = EditWatcher()
+      storage.delegate = watcher
+      view.styleCode()
+      #expect(watcher.edits == 0)
+    }
+
+    @Test func aSpanThatLosesItsClosingBackticksTurnsPlain() {
+      let (view, _) = field()
+      view.font = .systemFont(ofSize: 13)
+      view.string = "run `ls` now"
+      view.styleCode()
+      view.textStorage!.replaceCharacters(in: NSRange(location: 7, length: 1), with: "")
+      view.styleCode()
+      let storage = view.textStorage!
+      let font = storage.attribute(.font, at: 5, effectiveRange: nil) as? NSFont
+      #expect(font?.fontDescriptor.symbolicTraits.contains(.monoSpace) == false)
+      #expect(storage.attribute(.backgroundColor, at: 4, effectiveRange: nil) == nil)
+    }
+
+    @Test func aFencedBlockIsBoxedDimmedAndHighlighted() {
+      let (view, _) = field()
+      view.font = .systemFont(ofSize: 13)
+      view.string = "look:\n```swift\nlet a = 1\n```\nafter"
+      view.styleCode()
+      let storage = view.textStorage!
+      let style = view.codeStyle
+      let color = { (at: Int) in storage.attribute(.foregroundColor, at: at, effectiveRange: nil) as? NSColor }
+      // The fence lines, the language hint with them, are dimmed.
+      #expect(color(6) == style.muted)
+      #expect(color(11) == style.muted)
+      #expect(color(26) == style.muted)
+      // `let` is a keyword in the body; the prose after the block is text again.
+      #expect(color(16) == style.syntax[.keyword])
+      #expect(color(30) == style.text)
+      // A boxed block carries no tint of its own, and is inset from its box.
+      for index in 6..<29 { #expect(storage.attribute(.backgroundColor, at: index, effectiveRange: nil) == nil) }
+      let paragraph = storage.attribute(.paragraphStyle, at: 16, effectiveRange: nil) as? NSParagraphStyle
+      #expect(paragraph?.headIndent == ComposerCodeStyle.fenceInset)
+      #expect(storage.attribute(.paragraphStyle, at: 0, effectiveRange: nil) == nil)
+    }
+
+    @Test func inlineBackticksAreDimmedOnTheTint() {
+      let (view, _) = field()
+      view.string = "run `ls` now"
+      view.styleCode()
+      let storage = view.textStorage!
+      #expect(storage.attribute(.foregroundColor, at: 4, effectiveRange: nil) as? NSColor == view.codeStyle.muted)
+      #expect(storage.attribute(.foregroundColor, at: 5, effectiveRange: nil) as? NSColor == view.codeStyle.text)
+      #expect(storage.attribute(.backgroundColor, at: 4, effectiveRange: nil) as? NSColor == view.codeStyle.tint)
+    }
+
+    @Test func typingAfterAFencedBlockStartsAsProse() {
+      let (view, _) = field()
+      view.string = "```\nx\n```\n"
+      view.setSelectedRange(NSRange(location: 10, length: 0))
+      view.styleCode()
+      #expect(view.typingAttributes[.paragraphStyle] as? NSParagraphStyle != view.codeStyle.fence)
+      #expect(view.typingAttributes[.font] as? NSFont == view.codeStyle.base)
+    }
+
+    final class EditWatcher: NSObject, NSTextStorageDelegate {
+      var edits = 0
+      func textStorage(
+        _ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorageEditActions, range: NSRange,
+        changeInLength delta: Int
+      ) { edits += 1 }
+    }
+
     final class UndoDelegate: NSObject, NSTextViewDelegate {
       let undo: UndoManager
       init(_ undo: UndoManager) { self.undo = undo }

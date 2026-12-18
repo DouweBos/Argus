@@ -100,6 +100,13 @@
           )
           .padding(12)
         },
+        // A draft with an inline span, an unclosed backtick and a fenced block, all drawn as you type.
+        GalleryStory(
+          "composer/code-formatting", size: CGSize(width: 760, height: 0), fixtures: GalleryFixtures.composer,
+          setup: { _ in GalleryFixtures.saveCodeDraft() }
+        ) {
+          ChatInputView(agentId: GalleryFixtures.codeDraftAgent).padding(.vertical, 12)
+        },
         // A running agent's foot: its runner's mark and model in one pill.
         GalleryStory(
           "composer/model-pill", size: CGSize(width: 760, height: 0),

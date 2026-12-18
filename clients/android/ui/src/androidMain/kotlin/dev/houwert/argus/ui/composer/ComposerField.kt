@@ -19,8 +19,15 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -68,6 +75,10 @@ fun ComposerField(
   val theme = ArgusTheme.colors
   val style = argusFont(15).copy(color = theme.text)
   val state = rememberTextFieldState(composer.text.value)
+  val syntax = ArgusTheme.syntax
+  val codeStyle = remember(theme.textMuted, theme.bgTertiary, syntax) { ComposerCodeStyle(theme.textMuted, theme.bgTertiary, syntax) }
+  val scroll = rememberScrollState()
+  var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
   // The model edits too (a picked mention, a cleared send): mirror it in without fighting the user.
   LaunchedEffect(state, composer) {
     combine(composer.text, composer.caret) { _, _ -> }.collect {
@@ -118,6 +129,7 @@ fun ComposerField(
       modifier = Modifier
         .fillMaxWidth()
         .padding(horizontal = 6.dp, vertical = 8.dp)
+        .drawBehind { with(codeStyle) { drawBoxes(layout, scroll.value) } }
         .focusRequester(focusRequester)
         .onPreviewKeyEvent { event -> composerKey(event)?.let(onKey) ?: false }
         .then(if (receiver != null) Modifier.contentReceiver(receiver) else Modifier)
@@ -125,6 +137,9 @@ fun ComposerField(
       enabled = enabled,
       textStyle = style,
       cursorBrush = SolidColor(theme.accent),
+      outputTransformation = codeStyle.outputTransformation,
+      onTextLayout = { getResult -> layout = getResult() },
+      scrollState = scroll,
       lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 5),
       keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     )
@@ -132,7 +147,9 @@ fun ComposerField(
       composer.text.value.isEmpty() -> placeholder?.let { buildAnnotatedString { withStyle(SpanStyle(color = theme.textMuted)) { append(it) } } }
       else -> composer.argumentHint?.let { hint ->
         buildAnnotatedString {
+          // Styled like the field, so the hint lands after monospaced code too.
           withStyle(SpanStyle(color = Color.Transparent)) { append(composer.text.value) }
+          codeStyle.addGhostStyles(this, composer.text.value)
           withStyle(SpanStyle(color = theme.textMuted)) { append(hint) }
         }
       }

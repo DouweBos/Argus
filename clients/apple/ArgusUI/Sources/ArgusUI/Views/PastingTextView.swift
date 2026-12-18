@@ -45,6 +45,9 @@
       // The field lives in a stack that already scrolls; let it grow instead.
       view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
       view.text = text
+      // The first update only restyles on a new text or theme, and a restored draft has neither.
+      view.setCodeStyle(theme: context.environment.theme)
+      view.styleCode()
       controller.textView = view
       return view
     }
@@ -57,6 +60,8 @@
       // is not enough: it lays out the view, not the text.
       context.coordinator.isUpdating = true
       defer { context.coordinator.isUpdating = false }
+      // The text's colours come from the code style.
+      var restyle = view.setCodeStyle(theme: context.environment.theme)
       if view.text != text {
         let selection = view.selectedRange
         view.text = text
@@ -68,6 +73,9 @@
         view.selectedRange = NSRange(location: target, length: kept)
         let location = view.selectedRange.location
         Task { @MainActor in if caret != location { caret = location } }
+        // Before the layout below, which the monospaced spans change.
+        view.styleCode()
+        restyle = false
         if let layout = view.textLayoutManager {
           layout.ensureLayout(for: layout.documentRange)
         } else {
@@ -77,7 +85,7 @@
         }
       }
       view.onPasteImages = onPasteImages
-      view.textColor = UIColor(context.environment.theme.text)
+      if restyle { view.styleCode() }
       context.coordinator.recalculateHeight(view)
     }
 
@@ -102,6 +110,7 @@
       }
 
       public func textViewDidChange(_ textView: UITextView) {
+        (textView as? ImagePastingTextView)?.styleCode()
         text.wrappedValue = textView.text
         caret.wrappedValue = textView.selectedRange.location
         recalculateHeight(textView)
@@ -185,6 +194,7 @@
 
     func restore(_ text: String) {
       textView?.text = text
+      textView?.styleCode()
     }
 
     func focus() {
@@ -194,6 +204,91 @@
 
   final class ImagePastingTextView: UITextView {
     public var onPasteImages: (([PlatformImage]) -> Void)?
+    private(set) var codeStyle = ComposerCodeStyle(size: 15, theme: .dark)
+    private var codeStyleKey: ComposerCodeStyle.Key?
+    /// The fenced blocks the last restyle found, boxed by `boxLayer`.
+    private var fenceRanges: [NSRange] = []
+    /// Behind the text, inside the scrolled content: the fenced blocks' boxes.
+    private lazy var boxLayer: CAShapeLayer = {
+      let box = CAShapeLayer()
+      box.actions = ["path": NSNull(), "fillColor": NSNull()]
+      layer.insertSublayer(box, at: 0)
+      return box
+    }()
+
+    /// Resolves the code style for `theme`; true when it changed and the draft needs a restyle.
+    @discardableResult
+    func setCodeStyle(theme: Theme) -> Bool {
+      let key = ComposerCodeStyle.Key(theme: theme, size: font?.pointSize ?? 15)
+      guard key != codeStyleKey else { return false }
+      codeStyleKey = key
+      codeStyle = ComposerCodeStyle(size: key.size, theme: theme)
+      // Repaints the whole draft one colour, so only here, before the restyle a new style
+      // gets; it is what an empty draft's typing (a keyboard's marked text) starts in.
+      textColor = codeStyle.text
+      return true
+    }
+
+    /// Draws the draft's code: `inline` spans monospaced on a tint, ``` fenced blocks boxed and
+    /// syntax-coloured, backticks and language hints dimmed, through the storage's attributes so
+    /// the text and the undo history stay untouched. Left alone mid-composition, so a keyboard's
+    /// marked text holds.
+    func styleCode() {
+      guard markedTextRange == nil else { return }
+      let selection = selectedRange
+      fenceRanges = codeStyle.apply(to: textStorage)
+      if selectedRange != selection { selectedRange = selection }
+      // What you type next (a keyboard's marked text above all, which waits out the restyle)
+      // starts as prose, not in the dimmed backtick or tint it follows. Only when they differ:
+      // setting typing attributes on every keystroke can break typing undo coalescing.
+      if let typing = codeStyle.proseTyping(typingAttributes) { typingAttributes = typing }
+      updateBoxes()
+    }
+
+    override func layoutSubviews() {
+      super.layoutSubviews()
+      updateBoxes()
+    }
+
+    /// One rounded box per fenced block, from its layout fragments (TextKit 2). A view that fell
+    /// back to TextKit 1 draws none rather than touch `layoutManager` (see `updateUIView`).
+    private func updateBoxes() {
+      guard !fenceRanges.isEmpty || boxLayer.path != nil else { return }
+      let path = CGMutablePath()
+      if let layout = textLayoutManager, let content = layout.textContentManager {
+        let length = textStorage.length
+        let origin = CGPoint(x: textContainerInset.left, y: textContainerInset.top)
+        for range in fenceRanges {
+          let clamped = NSIntersectionRange(range, NSRange(location: 0, length: length))
+          guard clamped.length > 0,
+            let start = content.location(content.documentRange.location, offsetBy: clamped.location),
+            let end = content.location(start, offsetBy: clamped.length),
+            let textRange = NSTextRange(location: start, end: end)
+          else { continue }
+          layout.ensureLayout(for: textRange)
+          var lines = CGRect.null
+          layout.enumerateTextLayoutFragments(from: start, options: []) { fragment in
+            guard fragment.rangeInElement.location.compare(end) == .orderedAscending else { return false }
+            lines = lines.union(fragment.layoutFragmentFrame)
+            return true
+          }
+          // An unclosed fence that ends in a newline owns the empty line the caret sits on.
+          if NSMaxRange(clamped) == length, textStorage.mutableString.character(at: length - 1) == 0x0A {
+            let caret = caretRect(for: endOfDocument)
+            lines = lines.union(CGRect(x: 0, y: caret.minY - origin.y, width: 1, height: caret.height))
+          }
+          guard !lines.isNull else { continue }
+          let box = ComposerCodeStyle.box(lines: lines, containerWidth: textContainer.size.width)
+            .offsetBy(dx: origin.x, dy: origin.y)
+          // CGPath asserts on a corner more than half the box, which a lone fence line can be.
+          guard !box.isNull, box.height > 0 else { continue }
+          let radius = min(ComposerCodeStyle.boxRadius, box.width / 2, box.height / 2)
+          path.addRoundedRect(in: box, cornerWidth: radius, cornerHeight: radius)
+        }
+      }
+      boxLayer.fillColor = codeStyle.tint.cgColor
+      boxLayer.path = path.isEmpty ? nil : path
+    }
 
     /// Offer Paste when the pasteboard holds images, which UIKit would
     /// otherwise hide for a plain-text view.
