@@ -156,15 +156,27 @@ describe("automation MCP tools", () => {
     });
   });
 
+  describe("ask_teammate", () => {
+    it("is offered to a session agent and the Assistant, so a mention can be asked", async () => {
+      registerAgent("a-worktree", { id: "s1", kind: "worktree" });
+      registerAgent("a-assistant", { id: "s2", kind: "assistant" });
+
+      for (const agentId of ["a-worktree", "a-assistant"]) {
+        const client = await connect(agentId);
+        const { tools } = await client.listTools();
+        expect(tools.map((t) => t.name)).toContain("ask_teammate");
+        await client.close();
+      }
+    });
+  });
+
   describe("emit_proposal", () => {
     it("is not registered for an ordinary agent", async () => {
       registerAgent("a-worktree", { id: "s1", kind: "worktree" });
       const client = await connect("a-worktree");
 
-      // Nothing was registered at all, so the server has no tools capability.
-      await expect(
-        client.callTool({ name: "emit_proposal", arguments: ARGS }),
-      ).rejects.toThrow();
+      const { tools } = await client.listTools();
+      expect(tools.map((t) => t.name)).not.toContain("emit_proposal");
 
       expect(mockCreateProposal).not.toHaveBeenCalled();
       await client.close();
@@ -274,9 +286,8 @@ describe("automation MCP tools", () => {
       registerAgent("a-worktree", { id: "s1", kind: "worktree" });
       const client = await connect("a-worktree");
 
-      await expect(
-        client.callTool({ name: "list_open_proposals", arguments: {} }),
-      ).rejects.toThrow();
+      const { tools } = await client.listTools();
+      expect(tools.map((t) => t.name)).not.toContain("list_open_proposals");
       await client.close();
     });
   });

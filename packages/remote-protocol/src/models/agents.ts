@@ -118,6 +118,8 @@ export const QueuedMessage = z.object({
   author_url: z.string().optional(),
   /** What the clients show, when it differs from `text`. */
   display_text: z.string().optional(),
+  /** An agent or a duty run wrote it, not a person: it gets no teammate-mention note. */
+  from_agent: z.boolean().optional(),
   id: z.string(),
   images: z.array(QueuedImage).optional(),
   queued_at: z.number(),

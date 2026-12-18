@@ -29,6 +29,7 @@ import { warn } from "@argus/host/logger";
 import { appState } from "../../../state";
 import { generateChatTitle } from "../../llm/titleGenerator";
 import { stampUserMessage } from "../../session/lastMessage";
+import { teammateMentionsOf } from "../../teammate/mentions";
 import { noteTurnStarted } from "../attribution/attribution";
 import { saveConversation } from "../chatHistory";
 import { runnerCommandFor } from "../runnerCommand";
@@ -207,7 +208,10 @@ export function userMessage(
   const command = runnerCommandFor(agentId, sent ?? text);
   markSettingsChange(agentId, entry);
   const pinned = pinStreamingReply(agentId, (fn) => update(agentId, entry, fn));
-  update(agentId, entry, (c) => withUserMessage(c, text, { ...rest, command }));
+  const teammates = teammateMentionsOf(text);
+  update(agentId, entry, (c) =>
+    withUserMessage(c, text, { ...rest, command, teammates }),
+  );
   if (pinned) {
     hidePinnedDraft(agentId);
   }

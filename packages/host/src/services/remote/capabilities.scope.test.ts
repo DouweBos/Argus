@@ -87,6 +87,19 @@ vi.mock("@argus/device-stream/videoForward", () => ({
   getVideoDims: vi.fn(() => null),
 }));
 
+vi.mock("../teammate/frontDeskRouting", () => ({
+  routeFrontDeskMessage: vi.fn(async () => null),
+}));
+vi.mock("../agent/conversation/actions", () => ({
+  submitAgentMessage: vi.fn(async () => ({ queued: false })),
+  noteQueuedByClient: vi.fn(),
+  quotedMessage: vi.fn(),
+}));
+vi.mock("../agent/messageQueue", async (orig) => ({
+  ...(await orig<object>()),
+  enqueueMessage: vi.fn(() => ({ id: "q1", text: "hi", queued_at: 0 })),
+}));
+
 const { appState } = await import("../../state");
 const { dispatch, scopeSafeCapabilities } = await import("./capabilities");
 const { resetClaims } = await import("@argus/gateway/deviceClaims");
@@ -268,6 +281,35 @@ describe("a scoped context reaching its own subjects", () => {
     await expect(
       dispatch("sessions.diff", { session_id: "s1" }, ctx),
     ).resolves.toMatchObject({ diff: "diff" });
+  });
+});
+
+describe("a scoped guest's message to the front desk", () => {
+  const ctx = makeCtx(SCOPE);
+
+  beforeEach(seed);
+
+  it("stays with its agent, never handed to another teammate", async () => {
+    const { routeFrontDeskMessage } =
+      await import("../teammate/frontDeskRouting");
+    const { submitAgentMessage } =
+      await import("../agent/conversation/actions");
+
+    await dispatch(
+      "agents.send",
+      { agent_id: "a1", message: "@deployer ship it" },
+      ctx,
+    );
+    expect(vi.mocked(submitAgentMessage).mock.calls.at(-1)?.[2]).toEqual(
+      expect.objectContaining({ deviceId: undefined }),
+    );
+
+    await dispatch(
+      "agents.queue_add",
+      { agent_id: "a1", message: "@deployer ship it" },
+      ctx,
+    );
+    expect(routeFrontDeskMessage).not.toHaveBeenCalled();
   });
 });
 
