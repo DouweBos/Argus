@@ -46,7 +46,7 @@ Status: confirmed by @8bit-echo in conversation, 2026-12-18
 
 | State                                  | What shows                                                                                                                     |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Asking                                 | "Asking @handle…" with a spinner, as a running tool call                                                                       |
+| Asking                                 | "Asking @handle…" with a spinner, as a running tool call, and still while it waits on a permission prompt                      |
 | Answered                               | "Asked @handle", which opens to the question and the answer. The agent's reply uses the answer                                 |
 | Refused: teammates turned off          | The card shows the refusal, and the agent says it couldn't ask                                                                 |
 | Refused: daily automation budget spent | Same, with the budget refusal                                                                                                  |
@@ -82,14 +82,15 @@ Picking from the picker removes any doubt. Picking a teammate inserts `@handle `
 
 ### Asking
 
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the Assistant, when it calls `ask_teammate`, then the teammate is asked and its answer comes back as the result, as for a session agent. test `teammateTools.test.ts#lets the Assistant ask`
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a session agent of yours, when it calls `ask_teammate`, then the teammate is asked and its answer comes back as the result. test `teammateTools.test.ts#lets a session agent ask, starting a chain of its own`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the Assistant, when it calls `ask_teammate`, then the teammate is asked and its answer comes back as the result, as for a session agent. test `teammateTools.test.ts#lets the Assistant ask`, test `automationTools.test.ts#is offered to a session agent and the Assistant, so a mention can be asked`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a session agent of yours, when it calls `ask_teammate`, then the teammate is asked and its answer comes back as the result. test `teammateTools.test.ts#lets a session agent ask, starting a chain of its own`, test `automationTools.test.ts#is offered to a session agent and the Assistant, so a mention can be asked`
 - A hand-off from a session agent or the Assistant starts a new chain of hand-offs. The existing limits still apply: three deep, never back to a teammate already in the chain, and nothing once the day's automation budget is spent.
 - The teammate works at its own autonomy for that project. Who asked never raises it.
 - The teammate doesn't see your session. The agent's question has to say everything it needs, which the tool's description already asks for.
 - Repeated mentions of the same teammate from the same session continue one conversation with it, as teammate hand-offs do today.
 - Paused teammates can be asked, as in Slack. Pausing stops duties, not conversations.
 - An automation run that comes from something you follow stays unable to ask, as today.
+- A session an automation run started counts as that run: its agent asks as the run's teammate, inside that teammate's chain, or not at all when the run belongs to no teammate. Its prompts come from the playbook, so they get no note.
 
 ### The front desk
 
@@ -99,7 +100,7 @@ Picking from the picker removes any doubt. Picking a teammate inserts `@handle `
 ### Transcript
 
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given your sent message with a known `@handle`, when it shows, then the handle is a teammate pill and not a file link. Anything that fails the teammate test above stays a file link. test `TeammateMentionsTests.swift#links`, test `TeammateMentionsTests.swift#leavesFilesAlone`, test `TeammateMentionsTest.kt#pathsEmailsUnknownHandlesAndCapitalsStayAsTyped`, test `teammateMentions.test.ts#leaves paths, files and unknown handles as text`, story `transcript/teammate-mentions`
-- A pill for a teammate that was deleted later falls back to plain `@handle` text, never to a file link.
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given your sent message named a teammate that was deleted later, when it shows, then its `@handle` is plain text, never a file link, even if another teammate has the handle now. A renamed teammate's pill follows it by id. test `transcript.test.ts#carries the teammates a user message named`, test `TeammateMentionsTests.swift#gone`, test `TeammateMentionsTests.swift#followsRename`, test `LinkifyTests.swift#skipsGoneTeammates`, test `TeammateMentionsTest.kt#aRecordedMentionOfATeammateThatsGoneStaysPlainEvenWhenItsHandleIsTakenAgain`, test `TranscriptLogicTest.kt#aGoneTeammatesHandleStaysPlainWhileFilesStillLink`, test `teammateMentions.test.ts#leaves a deleted teammate's handle as text, even when another took it`, story `transcript/teammate-mentions`
 
 ## Interactions
 
@@ -108,8 +109,8 @@ Status: confirmed by @8bit-echo in conversation, 2026-12-18
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a teammate row in the picker, when it is picked, then `@handle ` is inserted and the picker closes. test `ComposerModelTests.swift#mentionTeammates`, test `ComposerModelTest.kt#teammates lead the @ menu and the placeholder, but never while browsing`, test `mentionPicker.test.ts#inserts @handle and a space for a teammate`
 - [Mac] [Windows/Linux] [Web] Given the picker shows teammates and files, when ↑ and ↓ move the selection, then it runs through teammates and then files as one list. no coverage: keyboard steps aren't tested yet
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a teammate pill in your message, when it is clicked or tapped, then the teammate's page opens. test `TeammateMentionsTest.kt#theLinkOpensTheTeammate`, story `transcript/teammate-mentions`
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a "Sent to @handle" line in the front desk's conversation, when it is clicked or tapped, then that teammate's conversation opens at your message. no coverage: every platform opens the teammate's page instead, recorded as drift in Conformance
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an "Asked @handle" card, when it is opened, then it shows the question and the answer, with a link to the teammate's conversation. test `ToolCallSummaryTests.swift#testAskTeammateIsNamedForTheTeammate`, test `ToolCallSummaryTest.kt#askingATeammateGoesByItsHandleAndSummarisesTheQuestion`, test `helpers.test.ts#is labelled by the teammate it asks`; the link is missing everywhere, recorded as drift in Conformance
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a "Sent to @handle" line in the front desk's conversation, when it is clicked or tapped, then that teammate's conversation opens at your message. test `frontDeskRouting.test.ts#hands the message over, notes where it went and opens the teammate on the sending device`, test `transcript.test.ts#carries where a note opens`, test `ArgusRouteTests.swift#pathsRoundTrip`, test `EntityLinkTest.kt#aSentToNoteOpensTheTeammatesConversationAtTheMessage`, test `ArgusRouteTest.kt#parsesTopLevelRoutes`, test `route.test.ts#reads the list, the gallery and a teammate's pages`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an "Asked @handle" card, when it is opened, then it shows the question and the answer, with a link to the teammate's conversation. test `ToolCallSummaryTests.swift#testAskTeammateIsNamedForTheTeammate`, test `ToolCallSummaryTest.kt#askingATeammateGoesByItsHandleAndSummarisesTheQuestion`, test `helpers.test.ts#is labelled by the teammate it asks`, test `teammateTools.test.ts#links the conversation the hand-off happened in`, test `ToolCallSummaryTests.swift#testAnAnsweredHandOffLinksItsConversation`, test `ToolCallSummaryTest.kt#aHandOffLinksToTheConversationItsAnswerEndsWith`, test `helpers.test.ts#splits the conversation link off the answer`, test `ToolCall.test.tsx#opens to the answer and a link to the teammate's conversation`, story `transcript/ask-teammate-card`
 
 ## Platform notes
 
@@ -121,14 +122,14 @@ Status: confirmed by @8bit-echo in conversation, 2026-12-18
 
 Status: confirmed by @8bit-echo in conversation, 2026-12-18
 
-| Platform      | Status | Notes                                                                                                                                                                                                                                                                                                                                     |
-| ------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mac           | Drift  | Built. Drift, on every platform: the "Sent to @handle" line opens the teammate's page, not its conversation at your message; the "Asked @handle" card has no link to the teammate's conversation; a deleted teammate's `@handle` falls back to a file link, not plain text. The pill shows the teammates icon, not the teammate's avatar. |
-| iPhone        | Drift  | Built, with the Mac's drift.                                                                                                                                                                                                                                                                                                              |
-| iPad          | Drift  | Built (the iPhone app), with the Mac's drift.                                                                                                                                                                                                                                                                                             |
-| Windows/Linux | Drift  | Built, with the Mac's drift. No gallery story yet; the unit tests cover the picker and the pills.                                                                                                                                                                                                                                         |
-| Android       | Drift  | Built, with the Mac's drift. No gallery story yet; the unit tests cover the picker and the pills.                                                                                                                                                                                                                                         |
-| Web           | Drift  | Built, with the Mac's drift, except that its pill shows the teammate's avatar. Not yet looked at in a browser; Storybook has the picker, the note and the tool call.                                                                                                                                                                      |
+| Platform      | Status  | Notes                                                                                                                                                                          |
+| ------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Mac           | Matches | Built. Its pill shows the teammates icon, not the teammate's avatar; the spec doesn't ask for either.                                                                          |
+| iPhone        | Matches | Built, as the Mac.                                                                                                                                                             |
+| iPad          | Matches | Built (the iPhone app), as the Mac.                                                                                                                                            |
+| Windows/Linux | Matches | Built, as the Mac. The repo has no Windows/Linux gallery; it shares Android's `:ui` stories and its unit tests.                                                                |
+| Android       | Matches | Built, as the Mac. Gallery stories `composer/mention-picker/teammates` and `transcript/teammate-mentions`.                                                                     |
+| Web           | Matches | Built; its pill shows the teammate's avatar. Checked in a browser against a host: picker, pill, a live hand-off from the Assistant, its card and link, and a deleted teammate. |
 
 ## Open questions
 
