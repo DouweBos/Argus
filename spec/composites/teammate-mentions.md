@@ -68,22 +68,22 @@ A typed `@token` means a teammate when all of these hold, and a file otherwise:
 
 Picking from the picker removes any doubt. Picking a teammate inserts `@handle `. Picking a file whose path would read as a handle (a top-level `reviewer` with no extension, when `@reviewer` is a teammate) inserts `@./reviewer ` instead, so it stays a file.
 
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a teammate `@reviewer` and a top-level file `reviewer`, when the file is picked, then `@./reviewer ` is inserted. no coverage: not built yet; planned as a MentionPicker test on each platform
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a query with `/`, `~` or `.`, when the picker lists, then no teammates show. no coverage: not built yet; planned as a MentionPicker test on each platform
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given teammates are on and a query matches a handle or name, when the picker lists, then up to four teammates show under "Teammates", above Files. no coverage: not built yet; planned as a picker gallery story, composer/mention-picker/teammates
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a session in one project and a teammate whose scope is other projects, when the picker lists, then that teammate is listed too: a hand-off is a question, not work in the project. no coverage: not built yet; planned as a MentionPicker test on each platform
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a teammate `@reviewer` and a top-level file `reviewer`, when the file is picked, then `@./reviewer ` is inserted. test `MentionPickerTests.swift#teammateApply`, test `MentionPickerTest.kt#picking a teammate inserts its handle, and a file named like one stays a file`, test `mentionPicker.test.ts#inserts a file whose path reads as a handle as @./path`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a query with `/`, `~` or `.`, when the picker lists, then no teammates show. test `ComposerModelTests.swift#mentionTeammates`, test `ComposerModelTest.kt#teammates lead the @ menu and the placeholder, but never while browsing`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given teammates are on and a query matches a handle or name, when the picker lists, then up to four teammates show under "Teammates", above Files. test `MentionPickerTests.swift#teammatesFirst`, test `MentionPickerTest.kt#teammates lead the results, best match first, at most four, a paused one marked`, test `mentionPicker.test.ts#puts teammates above the files and keeps twelve rows in all`, story `composer/mention-picker/teammates`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a session in one project and a teammate whose scope is other projects, when the picker lists, then that teammate is listed too: a hand-off is a question, not work in the project. no coverage: no client filters the host's teammate list by project, so there is nothing to test until one does
 
 ### What the agent is told
 
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a message to a session agent with a known `@handle`, when the host sends the turn, then it adds a note naming each mentioned teammate (name and tagline). The note says the mention is a teammate, not a file, and to use `ask_teammate`. no coverage: not built yet; planned as a host test
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a message to a session agent with a known `@handle`, when the host sends the turn, then it adds a note naming each mentioned teammate (name and tagline). The note says the mention is a teammate, not a file, and to use `ask_teammate`. test `mentions.test.ts#tells the agent a mention is a teammate to ask, not a file`, test `mentions.test.ts#goes to a session agent and the Assistant, and counts the mention`
 - The note is per turn, from the teammates as they are when you send. A teammate added, renamed or removed mid-session is right on the next turn, and nothing changes in the agent's system prompt.
 - An `@token` shaped like a handle that matches no teammate and no file in the session gets a note too: no teammate is called that, and here is the closest handle, if there is one.
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given teammates are off, when a message has `@handle`, then the host adds no note and the text reaches the agent as typed. no coverage: not built yet; planned as a host test
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given teammates are off, when a message has `@handle`, then the host adds no note and the text reaches the agent as typed. test `mentions.test.ts#names nothing while teammates are off`
 
 ### Asking
 
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the Assistant, when it calls `ask_teammate`, then the teammate is asked and its answer comes back as the result, as for a session agent. no coverage: not built yet; planned in `teammateTools` tests
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a session agent of yours, when it calls `ask_teammate`, then the teammate is asked and its answer comes back as the result. Today the call is refused as "only available to teammates". no coverage: not built yet; planned in `teammateTools` tests
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the Assistant, when it calls `ask_teammate`, then the teammate is asked and its answer comes back as the result, as for a session agent. test `teammateTools.test.ts#lets the Assistant ask`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a session agent of yours, when it calls `ask_teammate`, then the teammate is asked and its answer comes back as the result. test `teammateTools.test.ts#lets a session agent ask, starting a chain of its own`
 - A hand-off from a session agent or the Assistant starts a new chain of hand-offs. The existing limits still apply: three deep, never back to a teammate already in the chain, and nothing once the day's automation budget is spent.
 - The teammate works at its own autonomy for that project. Who asked never raises it.
 - The teammate doesn't see your session. The agent's question has to say everything it needs, which the tool's description already asks for.
@@ -93,23 +93,23 @@ Picking from the picker removes any doubt. Picking a teammate inserts `@handle `
 
 ### The front desk
 
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the front desk's conversation, when a message starts with a known `@handle`, then it goes to that teammate's newest conversation, the front desk's conversation shows your message and a "Sent to @handle" line, and the app opens that teammate's page with one navigation. no coverage: not built yet; planned as a host test of the routing plus a gallery story
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the front desk's conversation, when a message starts with an `@handle` no teammate has, then the front desk answers it and names the closest handle, as in Slack. no coverage: not built yet; planned as a host test reusing Slack's closest-match
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the front desk's conversation, when a message starts with a known `@handle`, then it goes to that teammate's newest conversation, the front desk's conversation shows your message and a "Sent to @handle" line, and the app opens that teammate's page with one navigation. test `frontDeskRouting.test.ts#hands the message over, notes where it went and opens the teammate on the sending device`, story `transcript/teammate-mentions`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given the front desk's conversation, when a message starts with an `@handle` no teammate has, then the front desk answers it and names the closest handle, as in Slack. test `frontDeskRouting.test.ts#does nothing for a message the front desk should answer`, test `mentions.test.ts#suggests the closest teammate for a handle nothing has`
 
 ### Transcript
 
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given your sent message with a known `@handle`, when it shows, then the handle is a teammate pill and not a file link. Anything that fails the teammate test above stays a file link. no coverage: not built yet; planned as a LinkifyTests case and a transcript gallery story
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given your sent message with a known `@handle`, when it shows, then the handle is a teammate pill and not a file link. Anything that fails the teammate test above stays a file link. test `TeammateMentionsTests.swift#links`, test `TeammateMentionsTests.swift#leavesFilesAlone`, test `TeammateMentionsTest.kt#pathsEmailsUnknownHandlesAndCapitalsStayAsTyped`, test `teammateMentions.test.ts#leaves paths, files and unknown handles as text`, story `transcript/teammate-mentions`
 - A pill for a teammate that was deleted later falls back to plain `@handle` text, never to a file link.
 
 ## Interactions
 
 Status: confirmed by @8bit-echo in conversation, 2026-12-18
 
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a teammate row in the picker, when it is picked, then `@handle ` is inserted and the picker closes. no coverage: not built yet; planned as a ComposerModel test
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a teammate row in the picker, when it is picked, then `@handle ` is inserted and the picker closes. test `ComposerModelTests.swift#mentionTeammates`, test `ComposerModelTest.kt#teammates lead the @ menu and the placeholder, but never while browsing`, test `mentionPicker.test.ts#inserts @handle and a space for a teammate`
 - [Mac] [Windows/Linux] [Web] Given the picker shows teammates and files, when ↑ and ↓ move the selection, then it runs through teammates and then files as one list. no coverage: keyboard steps aren't tested yet
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a teammate pill in your message, when it is clicked or tapped, then the teammate's page opens. no coverage: not built yet
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a "Sent to @handle" line in the front desk's conversation, when it is clicked or tapped, then that teammate's conversation opens at your message. no coverage: not built yet
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an "Asked @handle" card, when it is opened, then it shows the question and the answer, with a link to the teammate's conversation. no coverage: not built yet
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a teammate pill in your message, when it is clicked or tapped, then the teammate's page opens. test `TeammateMentionsTest.kt#theLinkOpensTheTeammate`, story `transcript/teammate-mentions`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given a "Sent to @handle" line in the front desk's conversation, when it is clicked or tapped, then that teammate's conversation opens at your message. no coverage: every platform opens the teammate's page instead, recorded as drift in Conformance
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] [Web] Given an "Asked @handle" card, when it is opened, then it shows the question and the answer, with a link to the teammate's conversation. test `ToolCallSummaryTests.swift#testAskTeammateIsNamedForTheTeammate`, test `ToolCallSummaryTest.kt#askingATeammateGoesByItsHandleAndSummarisesTheQuestion`, test `helpers.test.ts#is labelled by the teammate it asks`; the link is missing everywhere, recorded as drift in Conformance
 
 ## Platform notes
 
@@ -121,14 +121,14 @@ Status: confirmed by @8bit-echo in conversation, 2026-12-18
 
 Status: confirmed by @8bit-echo in conversation, 2026-12-18
 
-| Platform      | Status  | Notes                                                                                |
-| ------------- | ------- | ------------------------------------------------------------------------------------ |
-| Mac           | Missing | Not built. Today `@handle` is a file mention and session agents can't ask teammates. |
-| iPhone        | Missing | Not built.                                                                           |
-| iPad          | Missing | Not built.                                                                           |
-| Windows/Linux | Missing | Not built.                                                                           |
-| Android       | Missing | Not built.                                                                           |
-| Web           | Missing | Not built.                                                                           |
+| Platform      | Status | Notes                                                                                                                                                                                                                                                                                                                                     |
+| ------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mac           | Drift  | Built. Drift, on every platform: the "Sent to @handle" line opens the teammate's page, not its conversation at your message; the "Asked @handle" card has no link to the teammate's conversation; a deleted teammate's `@handle` falls back to a file link, not plain text. The pill shows the teammates icon, not the teammate's avatar. |
+| iPhone        | Drift  | Built, with the Mac's drift.                                                                                                                                                                                                                                                                                                              |
+| iPad          | Drift  | Built (the iPhone app), with the Mac's drift.                                                                                                                                                                                                                                                                                             |
+| Windows/Linux | Drift  | Built, with the Mac's drift. No gallery story yet; the unit tests cover the picker and the pills.                                                                                                                                                                                                                                         |
+| Android       | Drift  | Built, with the Mac's drift. No gallery story yet; the unit tests cover the picker and the pills.                                                                                                                                                                                                                                         |
+| Web           | Drift  | Built, with the Mac's drift, except that its pill shows the teammate's avatar. Not yet looked at in a browser; Storybook has the picker, the note and the tool call.                                                                                                                                                                      |
 
 ## Open questions
 
@@ -136,9 +136,7 @@ None at the moment.
 
 ## Implementations
 
-- Host: `packages/host/src/services/mcp/teammateTools.ts`, `packages/host/src/services/agent/agentService.ts`, `packages/host/src/services/teammate/threads.ts`, `packages/host/src/services/slack/routing.ts`
-- Mac: `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/MentionPicker.swift`, `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/MacChatInputLists.swift`, `clients/apple/ArgusCore/Sources/ArgusCore/Transcript/FileLinks.swift`
-- iPhone/iPad: `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/PhoneMentionList.swift`
-- Windows/Linux: `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/composer/MentionPicker.kt`, `clients/android/ui/src/desktopMain/kotlin/dev/houwert/argus/ui/composer/ComposerPlatform.desktop.kt`
-- Android: `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/composer/PhoneMentionList.kt`, `clients/android/core/src/main/kotlin/dev/houwert/argus/core/transcript/FileLinks.kt`
-- Web: `clients/argus-web/src/ui/useMentionPicker.ts`, `packages/peacock/src/components/FileMentionPicker/FileMentionPicker.tsx`
+- Host: `packages/host/src/services/teammate/mentions.ts`, `packages/host/src/services/teammate/frontDeskRouting.ts`, `packages/host/src/services/mcp/teammateTools.ts`, `packages/host/src/services/agent/agentService.ts`, `packages/host/src/services/teammate/threads.ts`, `packages/host/src/services/slack/routing.ts`
+- Mac and iPhone: `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/MentionPicker.swift`, `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/MacChatInputLists.swift`, `clients/apple/ArgusUI/Sources/ArgusUI/Views/ChatInput/PhoneMentionList.swift`, `clients/apple/ArgusCore/Sources/ArgusCore/Transcript/TeammateMentions.swift`, `clients/apple/ArgusUI/Sources/ArgusUI/Views/NoteDivider.swift`, `clients/apple/ArgusKit/Sources/ArgusKit/Util/ToolCallSummary.swift`
+- Android and Windows/Linux: `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/composer/MentionPicker.kt`, `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/composer/PhoneMentionList.kt`, `clients/android/core/src/main/kotlin/dev/houwert/argus/core/transcript/TeammateMentions.kt`, `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/transcript/MutedDividers.kt`, `clients/android/kit/src/main/kotlin/dev/houwert/argus/kit/util/ToolCallSummary.kt`
+- Web: `clients/argus-web/src/ui/mentionPicker.ts`, `clients/argus-web/src/lib/teammateMentions.ts`, `clients/argus-web/src/ui/transcript/teammateMentionText.tsx`, `packages/peacock/src/components/FileMentionPicker/FileMentionPicker.tsx`, `packages/peacock/src/components/NoteDivider/NoteDivider.tsx`, `packages/peacock/src/components/ToolCall/helpers.ts`
