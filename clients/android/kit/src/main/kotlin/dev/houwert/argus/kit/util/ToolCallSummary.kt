@@ -3,6 +3,7 @@ package dev.houwert.argus.kit.util
 import dev.houwert.argus.kit.json.stringValue
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCallChild
+import dev.houwert.argus.kit.protocol.generated.RemoteToolCallStatus
 import kotlinx.serialization.json.JsonElement
 
 /** One-line summaries for a collapsed tool call, ported from `toolCall.ts`. */
@@ -31,8 +32,19 @@ object ToolCallSummary {
         val description = input["description"].stringValue ?: ""
         if (description.isEmpty()) type else "$type: ${clip(description, 80)}"
       }
+      ASK_TEAMMATE -> clip(input["message"].stringValue ?: "", 80)
       else -> ""
     }
+  }
+
+  /** Asking a teammate (spec/composites/teammate-mentions.md). */
+  const val ASK_TEAMMATE = "mcp__argus__ask_teammate"
+
+  /** A call's row label: [label] by name, and a hand-off by the teammate it asked. */
+  fun label(call: RemoteToolCall): String {
+    if (call.name != ASK_TEAMMATE) return label(call.name, call.input)
+    val handle = call.input["handle"].stringValue.orEmpty().trim('@', ' ')
+    return if (call.status == RemoteToolCallStatus.running) "Asking @$handle…" else "Asked @$handle"
   }
 
   /** Agent and Task calls run a subagent whose own calls nest under them. */

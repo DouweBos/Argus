@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.foundation.layout.fillMaxSize
 import dev.houwert.argus.core.routing.EntityLink
+import dev.houwert.argus.core.transcript.TeammateMentions
 import dev.houwert.argus.kit.protocol.generated.SessionPullRequestState
 import dev.houwert.argus.ui.components.color
 import dev.houwert.argus.ui.components.icon
@@ -41,6 +42,9 @@ import dev.houwert.argus.ui.theme.ArgusTheme
 
 /** Opens an `argus://` link tapped in chat, in-app; unset, it opens like any other URL. */
 val LocalOpenEntityLink = staticCompositionLocalOf<((EntityLink) -> Unit)?> { null }
+
+/** Teammates by handle: their `@handle` in what a person typed draws as a pill to the teammate. */
+val LocalMentionableTeammates = staticCompositionLocalOf<Map<String, TeammateMentions.Target>> { emptyMap() }
 
 /** The glyph a pill leads with; the same one the screen it opens uses where it has one. */
 val EntityLink.Kind.icon: ImageVector

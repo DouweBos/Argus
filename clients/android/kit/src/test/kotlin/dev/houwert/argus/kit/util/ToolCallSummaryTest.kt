@@ -33,4 +33,12 @@ class ToolCallSummaryTest {
     assertEquals("Agent", ToolCallSummary.label("Agent", emptyMap()))
     assertEquals("Read", ToolCallSummary.label("Read", emptyMap()))
   }
+
+  @Test fun askingATeammateGoesByItsHandleAndSummarisesTheQuestion() {
+    val input = mapOf("handle" to str("@ci-fixer"), "message" to str("Is the iOS timeout on main the flaky one?"))
+    val running = toolCall("t", ToolCallSummary.ASK_TEAMMATE, input = input, status = RemoteToolCallStatus.running)
+    assertEquals("Asking @ci-fixer…", ToolCallSummary.label(running))
+    assertEquals("Asked @ci-fixer", ToolCallSummary.label(running.copy(status = RemoteToolCallStatus.done)))
+    assertEquals("Is the iOS timeout on main the flaky one?", ToolCallSummary.summary(running.name, running.input))
+  }
 }

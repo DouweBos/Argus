@@ -27,12 +27,16 @@ import androidx.compose.ui.unit.dp
 import dev.houwert.argus.ui.components.argusClickable
 import dev.houwert.argus.ui.components.rememberInteraction
 import dev.houwert.argus.ui.icons.FileTypeIcon
+import dev.houwert.argus.ui.teammates.TeammateAvatar
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusMetrics
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 
-/** The phone's `@` menu: matching directories then files, or one directory's entries led by "Link" for itself. */
+/**
+ * The `@` menu, on phones and Windows/Linux: matching teammates, then directories and files under a
+ * "Files" subheading, or one directory's entries led by "Link" for itself.
+ */
 @Composable
 fun PhoneMentionList(
   header: String,
@@ -52,7 +56,15 @@ fun PhoneMentionList(
       style = argusFont(10, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.StartEllipsis,
     )
     LazyColumn(Modifier.heightIn(max = 190.dp), state = list) {
-      itemsIndexed(items, key = { _, item -> item.id }) { index, item -> MentionRow(item, index == highlighted) { pick(item) } }
+      itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+        MentionPicker.sectionTitle(index, items)?.let { section ->
+          Text(
+            section, Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp), color = theme.textMuted,
+            style = argusFont(10, FontWeight.Bold), maxLines = 1,
+          )
+        }
+        MentionRow(item, index == highlighted) { pick(item) }
+      }
     }
   }
 }
@@ -70,9 +82,13 @@ private fun MentionRow(item: MentionPicker.Item, highlighted: Boolean, onClick: 
     horizontalArrangement = Arrangement.spacedBy(6.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
-      if (item.isLinkAction) Icon(Icon.link, null, Modifier.size(13.dp), tint = theme.textMuted)
-      else FileTypeIcon(item.display, isDirectory = item.isDirectory, size = 15.dp)
+    val teammate = item.teammate
+    Box(Modifier.size(if (teammate != null) 18.dp else 16.dp), contentAlignment = Alignment.Center) {
+      when {
+        teammate != null -> TeammateAvatar(teammate.name, teammate.color, teammate.avatar, size = 18.dp)
+        item.isLinkAction -> Icon(Icon.link, null, Modifier.size(13.dp), tint = theme.textMuted)
+        else -> FileTypeIcon(item.display, isDirectory = item.isDirectory, size = 15.dp)
+      }
     }
     Text(
       title, color = if (item.isLinkAction) theme.accent else theme.text, style = argusFont(14),

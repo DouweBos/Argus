@@ -1,6 +1,7 @@
 package dev.houwert.argus.core.stores
 
 import dev.houwert.argus.core.backend.requestWithNulls
+import dev.houwert.argus.core.transcript.TeammateMentions
 import dev.houwert.argus.kit.protocol.generated.Methods
 import dev.houwert.argus.kit.protocol.generated.MethodsTypes
 import dev.houwert.argus.kit.protocol.generated.RemoteAutomationMemory
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -39,6 +41,13 @@ class TeammatesStore(val host: HostStore) {
   /** Null until the gallery asks. */
   internal val _templates = MutableStateFlow<List<RemoteTeammateTemplate>?>(null)
   val templates: StateFlow<List<RemoteTeammateTemplate>?> = _templates.asStateFlow()
+  /** Teammates are on in the host's settings; off, chats offer none to mention. */
+  internal val _enabled = MutableStateFlow(true)
+  val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
+  /** Teammates by handle, for `@handle` pills in what a person typed; empty while teammates are off. */
+  val mentionTargets: Flow<Map<String, TeammateMentions.Target>> = combine(_teammates, _enabled) { list, on ->
+    if (!on) emptyMap() else list.associate { it.teammate.handle to TeammateMentions.Target(it.teammate.id, it.teammate.name) }
+  }
   internal val _loaded = MutableStateFlow(false)
   val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
   internal val _error = MutableStateFlow<String?>(null)
@@ -50,6 +59,7 @@ class TeammatesStore(val host: HostStore) {
     _memoriesById.value = emptyMap()
     _threadsById.value = emptyMap()
     _templates.value = null
+    _enabled.value = true
     _loaded.value = false
     _error.value = null
   }
@@ -61,7 +71,10 @@ class TeammatesStore(val host: HostStore) {
     val listed = runCatching { backend.request(Methods.TeammatesList, MethodsTypes.TeammatesListParams()) }.getOrNull()
     // A screen left mid-load answered nothing; settling would read as "none".
     if (listed == null && !currentCoroutineContext().isActive) return
-    listed?.let { _teammates.value = it.teammates }
+    listed?.let {
+      _teammates.value = it.teammates
+      _enabled.value = it.enabled ?: true
+    }
     _loaded.value = true
     _error.value = if (listed == null) "Couldn't read teammates." else null
   }

@@ -33,6 +33,8 @@ import dev.houwert.argus.ui.transcript.LocalTranscriptTimeStyle
 import dev.houwert.argus.ui.transcript.TranscriptTimeStyle
 import dev.houwert.argus.ui.transcript.LocalCiWatchCard
 import dev.houwert.argus.ui.transcript.LocalOpenEntityLink
+import dev.houwert.argus.ui.transcript.LocalMentionableTeammates
+import dev.houwert.argus.ui.teammates.rememberMentionableTeammates
 import dev.houwert.argus.ui.transcript.LocalReferenceCardOpened
 import dev.houwert.argus.ui.transcript.LocalReferenceCards
 import dev.houwert.argus.app.screens.references.rememberCiWatchCard
@@ -67,6 +69,7 @@ fun MainShell(model: DesktopModel, status: @Composable () -> Unit) {
       }
     },
     LocalReferenceCards provides rememberReferenceCardResolver(model.app),
+    LocalMentionableTeammates provides rememberMentionableTeammates(model.app.teammates),
     LocalCiWatchCard provides rememberCiWatchCard(model.app),
     LocalReferenceCardOpened provides { DesktopTelemetry.capture(DesktopTelemetryEvent.ReferenceCardOpened(it.wire)) },
     // Header lines and hover times, as on the Mac; phones keep the time under each bubble.

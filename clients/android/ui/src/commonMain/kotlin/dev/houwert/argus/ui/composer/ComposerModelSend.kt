@@ -133,11 +133,14 @@ internal val linkedSerializer = ListSerializer(String.serializer())
 suspend fun ComposerModel.load() {
   restoreDraft()
   _linkedProjects.value = preferences.decode(PreferenceKey.linkedProjects(agentId), linkedSerializer).orEmpty()
-  // Files first: capabilities wait on the CLI's first turn.
+  // Files first: capabilities wait on the CLI's first turn. Teammates need no session: the Assistant mentions them too.
   sessionId?.let { sessionId ->
     val files = host.listFiles(sessionId)
     mentionFiles.value = files
     mentionDirectories.value = MentionPicker.directories(files)
+  }
+  mentionTeammates.value = host.mentionableTeammates()
+  sessionId?.let { sessionId ->
     // The account picker reads the session's pin and the account list.
     if (host.claudeAccounts.value == null) host.refreshClaudeAccounts()
     val repoRoot = host.repoRoot(sessionId)
