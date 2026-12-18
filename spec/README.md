@@ -108,6 +108,7 @@ Most of the app predates these specs. Close that gap continuously:
 - [Back and forward](composites/history-navigation.md) — the main window's screen history, stepped through from the chevrons, the Go menu, the keyboard and the mouse
 - [Custom widgets](composites/custom-widgets.md) — Home Screen widgets an agent builds from a sentence or a template (PRs, CI, releases), refreshed by the host, with a one-time intro on the phones
 - [Chat export](composites/chat-export.md) — one chat saved as Markdown or JSON from its tab menu, the palette or history, or shared from a phone
+- [Teammate mentions](composites/teammate-mentions.md) — `@handle` in a chat: the agent asks that teammate, or the front desk hands the message over
 
 ### Components
 
@@ -125,3 +126,4 @@ Most of the app predates these specs. Close that gap continuously:
 - [Stopped agent notice](components/stopped-agent-notice.md) — the card above a stopped agent's composer: why it stopped, and Resume or Start New Agent
 - [Composer code formatting](components/composer-code-formatting.md) — backtick code in the message box drawn monospaced as you type
 - [Run report](components/run-report.md) — what an automation run reported: its blocks or markdown, selectable for copying
+- [Mention picker](components/mention-picker.md) — the composer's `@` menu: files and folders to mention, searched or browsed
