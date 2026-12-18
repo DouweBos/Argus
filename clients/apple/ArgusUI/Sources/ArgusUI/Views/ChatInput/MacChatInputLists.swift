@@ -8,6 +8,8 @@
     var header: String?
     let items: [Item]
     let selected: Int
+    /// A subheading drawn above the row at this index, where a new section starts.
+    var section: (Int) -> String? = { _ in nil }
     let pick: (Item) -> Void
     @ViewBuilder let row: (Item) -> Row
 
@@ -27,6 +29,14 @@
           ScrollView {
             VStack(alignment: .leading, spacing: 0) {
               ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                if let title = section(index) {
+                  Text(title)
+                    .font(.scaled(size: 10, weight: .bold))
+                    .foregroundStyle(theme.textMuted)
+                    .padding(.horizontal, 6)
+                    .padding(.top, 6)
+                    .padding(.bottom, 2)
+                }
                 Button {
                   pick(item)
                 } label: {
@@ -98,24 +108,38 @@
     }
   }
 
-  struct MentionSuggestionList: View {
+  public struct MentionSuggestionList: View {
     @Environment(\.theme) private var theme
     let header: String
     let items: [MentionPicker.Item]
     let selected: Int
     let pick: (MentionPicker.Item) -> Void
 
-    var body: some View {
-      SuggestionList(header: header, items: items, selected: selected, pick: pick) { item in
+    public init(
+      header: String, items: [MentionPicker.Item], selected: Int, pick: @escaping (MentionPicker.Item) -> Void
+    ) {
+      self.header = header
+      self.items = items
+      self.selected = selected
+      self.pick = pick
+    }
+
+    public var body: some View {
+      SuggestionList(
+        header: header, items: items, selected: selected,
+        section: { MentionPicker.Item.sectionTitle(at: $0, in: items) }, pick: pick
+      ) { item in
         HStack(spacing: 6) {
           Group {
-            if item.isLinkAction {
+            if let teammate = item.teammate {
+              TeammateAvatar(teammate: teammate.teammate, size: 16)
+            } else if item.isLinkAction {
               Image(systemName: Icon.link).font(.scaled(size: 11)).foregroundStyle(theme.textMuted)
             } else {
               FileTypeIcon(path: item.display, isDirectory: item.isDirectory, size: 14)
             }
           }
-          .frame(width: 14)
+          .frame(width: item.teammate == nil ? 14 : 18)
           Text(item.isLinkAction ? "Link \(item.display)" : item.display)
             .font(.scaled(size: 13))
             .foregroundStyle(item.isLinkAction ? theme.accent : theme.text)

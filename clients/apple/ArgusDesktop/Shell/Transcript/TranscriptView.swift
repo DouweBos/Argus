@@ -10,6 +10,7 @@ struct TranscriptView: View {
   @Environment(HostStore.self) private var host
   @Environment(\.codeOpener) private var codeOpener
   @Environment(ImageViewerState.self) private var imageViewer
+  @Environment(\.mentionableTeammates) private var teammates
 
   let agentKey: String
   let sessionId: String
@@ -94,6 +95,7 @@ struct TranscriptView: View {
       case .fork(let message): ForkMessageSheet(agentKey: agentKey, message: message)
       }
     }
+    .onChange(of: teammates, initial: true) { _, teammates in model.mentionTeammates = teammates }
     .onChange(of: menuState, initial: true) { _, state in
       model.actionsEnabled = state.actions
       model.reply = state.reply ? { [host, agentKey] in host.reply(to: $0, agentId: agentKey) } : nil

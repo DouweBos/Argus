@@ -202,7 +202,7 @@
       if composer.resumesOnSend { return "Message to resume the agent" }
       guard composer.isEnabled else { return "Agent is not running" }
       return composer.followUps.first.map { "\($0)  (Tab)" } ?? customPlaceholder
-        ?? "Ask anything, @ for files, / for commands"
+        ?? composer.mentionPlaceholder
     }
 
     /// Attach, then send — or, while the agent works, send into the turn and stop.

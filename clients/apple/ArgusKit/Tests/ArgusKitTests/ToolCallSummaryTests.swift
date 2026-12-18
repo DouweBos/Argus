@@ -27,4 +27,15 @@ final class ToolCallSummaryTests: XCTestCase {
     XCTAssertEqual(ToolCallSummary.label(name: "Agent", input: [:]), "Agent")
     XCTAssertEqual(ToolCallSummary.label(name: "Read", input: [:]), "Read")
   }
+
+  func testAskTeammateIsNamedForTheTeammate() {
+    var call = RemoteToolCall(
+      id: "c1", name: ToolCallSummary.askTeammate,
+      input: ["handle": .string("ci-fixer"), "message": .string("Is the iOS timeout the flaky one?")],
+      resultBlocks: [], status: .running)
+    XCTAssertEqual(ToolCallSummary.label(of: call), "Asking @ci-fixer…")
+    call.status = .done
+    XCTAssertEqual(ToolCallSummary.label(of: call), "Asked @ci-fixer")
+    XCTAssertEqual(ToolCallSummary.summary(name: call.name, input: call.input), "Is the iOS timeout the flaky one?")
+  }
 }

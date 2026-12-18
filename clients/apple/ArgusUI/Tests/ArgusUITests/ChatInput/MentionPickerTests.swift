@@ -1,3 +1,4 @@
+import ArgusCore
 import Foundation
 import Testing
 
@@ -93,5 +94,40 @@ struct MentionPickerTests {
   func header() {
     #expect(MentionPicker.header(for: .init(query: "fi", start: 0)) == "Files")
     #expect(MentionPicker.header(for: .init(query: "src/v", start: 0)) == "src/")
+  }
+
+  private var team: [MentionPicker.Teammate] { GalleryFixtures.teammateModels.map(MentionPicker.Teammate.init) }
+
+  @Test("teammates matching handle or name come first, at most four, under Teammates")
+  func teammatesFirst() {
+    let files = ["review/notes.md", "src/app.ts"]
+    let items = MentionPicker.search(
+      files: files, directories: MentionPicker.directories(of: files), teammates: team, query: "rev")
+    #expect(items.first?.teammate?.handle == "reviewer")
+    #expect(items.first?.hint == "@reviewer")
+    #expect(items.dropFirst().allSatisfy { $0.teammate == nil })
+    #expect(MentionPicker.header(for: .init(query: "rev", start: 0), items: items) == "Teammates")
+    #expect(MentionPicker.Item.sectionTitle(at: 1, in: items) == "Files")
+
+    let all = MentionPicker.search(files: files, directories: [], teammates: team, query: "")
+    #expect(all.filter { $0.teammate != nil }.count == 4)
+    #expect(all.count <= MentionPicker.maxResults)
+  }
+
+  @Test("a paused teammate says so and can still be picked")
+  func pausedTeammate() {
+    let docs = MentionPicker.teammates(team, query: "docs")
+    #expect(docs.first?.hint == "@docs · Paused")
+  }
+
+  @Test("a teammate inserts @handle; a file named like a handle goes in as @./path")
+  func teammateApply() {
+    let context = MentionPicker.Context(query: "rev", start: 0)
+    let reviewer = MentionPicker.teammates(team, query: "reviewer")[0]
+    #expect(MentionPicker.apply(reviewer, in: context, to: "@rev").text == "@reviewer ")
+
+    let file = MentionPicker.Item(display: "reviewer", hint: "", isDirectory: false)
+    #expect(MentionPicker.apply(file, in: context, to: "@rev", teammates: team).text == "@./reviewer ")
+    #expect(MentionPicker.apply(file, in: context, to: "@rev").text == "@reviewer ")
   }
 }

@@ -4,6 +4,7 @@ import SwiftUI
 /// A muted note from the host or an embedder ("Continuing at 14:00"): drawn
 /// like the other dividers, never as the agent's reply.
 public struct NoteDivider: View {
+  @Environment(\.openEntityLink) private var openEntityLink
   let note: RemoteMessageNote
   let label: String
 
@@ -13,7 +14,17 @@ public struct NoteDivider: View {
   }
 
   public var body: some View {
-    MutedDivider(icon: icon, label: label)
+    if let link = destination, let openEntityLink {
+      // "Sent to @ci-fixer": the note opens where it points.
+      Button { openEntityLink(link) } label: { MutedDivider(icon: icon, label: label) }
+        .buttonStyle(.argusPlain)
+    } else {
+      MutedDivider(icon: icon, label: label)
+    }
+  }
+
+  private var destination: EntityLink? {
+    note.route.flatMap { URL(string: "argus:/" + $0) }.flatMap(EntityLink.init(url:))
   }
 
   private var icon: String {

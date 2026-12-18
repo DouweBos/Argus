@@ -45,6 +45,15 @@
             .environment(viewer)
             .environment(\.stickyDayAlwaysShown, true)
         },
+        // `@ci-fixer` and `@reviewer` as pills, the agent asking CI Fixer, and where the front desk sent a message.
+        GalleryStory(
+          "transcript/teammate-mentions", size: CGSize(width: 960, height: 760),
+          fixtures: GalleryFixtures.transcript(.teammateMentions).merging(GalleryFixtures.teammates()) { a, _ in a }
+        ) {
+          AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+            .environment(viewer)
+            .environment(\.mentionableTeammates, GalleryFixtures.mentionTargets)
+        },
         GalleryStory("transcript/notes", size: CGSize(width: 640, height: 300)) {
           VStack(spacing: 12) {
             notes(width: 640)

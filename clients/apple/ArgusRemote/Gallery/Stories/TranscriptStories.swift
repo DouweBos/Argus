@@ -22,6 +22,16 @@
             .navigationTitle("Cap the iPad transcript")
             .inlineNavigationTitle()
         },
+        // `@ci-fixer` and `@reviewer` as pills, the agent asking CI Fixer, and where the front desk sent a message.
+        GalleryStory(
+          "transcript/teammate-mentions",
+          fixtures: GalleryFixtures.transcript(.teammateMentions).merging(GalleryFixtures.teammates()) { a, _ in a }
+        ) {
+          AgentView(agentId: GalleryFixtures.transcriptAgent, label: "Why is main red?")
+            .navigationTitle("Why is main red?")
+            .inlineNavigationTitle()
+            .environment(\.mentionableTeammates, GalleryFixtures.mentionTargets)
+        },
         // The first reply alone, whose agent, PR and issue cards the screen story scrolls past.
         GalleryStory(
           "transcript/references-first", screen: false, chrome: false,

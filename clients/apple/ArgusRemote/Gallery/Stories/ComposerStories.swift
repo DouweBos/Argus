@@ -90,6 +90,15 @@
             source: .github)
         },
         GalleryStory("composer/dictation") { DictationStory(size: 34) },
+        // `@re`: two teammates above the matching folders and files.
+        GalleryStory("composer/mention-picker/teammates", screen: false, chrome: false) {
+          let picker = MentionPicker.preview(
+            files: [
+              "docs/review-guide.md", "src/review/ReviewQueue.swift", "src/review/ReviewRow.swift", "README.md",
+              "scripts/release.ts",
+            ], teammates: GalleryFixtures.teammateModels, query: "re")
+          PhoneMentionList(header: picker.header, items: picker.items) { _ in }.padding(12)
+        },
         // A running agent's foot: its runner's mark and model in one pill.
         GalleryStory(
           "composer/model-pill", fixtures: GalleryFixtures.transcript(.idle).merging(GalleryFixtures.composer) { a, _ in a },

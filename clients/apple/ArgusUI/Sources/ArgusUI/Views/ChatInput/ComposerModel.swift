@@ -49,6 +49,7 @@ public final class ComposerModel {
   public var menuIndex = 0
   var mentionFiles: [String] = []
   var mentionDirectories: [String] = []
+  var mentionTeammates: [MentionPicker.Teammate] = []
   var browseDirectory: String?
   var browseEntries: [(name: String, isDirectory: Bool)] = []
   /// Browse lookups race the typing; only the newest may land.
@@ -205,14 +206,23 @@ public final class ComposerModel {
   public var mentionItems: [MentionPicker.Item] {
     guard let context = mentionContext else { return [] }
     guard MentionPicker.isBrowsing(context.query) else {
-      return MentionPicker.search(files: mentionFiles, directories: mentionDirectories, query: context.query)
+      return MentionPicker.search(
+        files: mentionFiles, directories: mentionDirectories, teammates: mentionTeammates, query: context.query)
     }
     let (directory, filter) = MentionPicker.splitBrowse(context.query)
     guard browseDirectory == directory else { return [] }
     return MentionPicker.browse(directory: directory, entries: browseEntries, filter: filter)
   }
 
-  public var mentionHeader: String { mentionContext.map(MentionPicker.header(for:)) ?? "Files" }
+  public var mentionHeader: String {
+    mentionContext.map { MentionPicker.header(for: $0, items: mentionItems) } ?? "Files"
+  }
+
+  /// The placeholder's `@` hint: teammates join files once there are any to mention.
+  public var mentionPlaceholder: String {
+    mentionTeammates.isEmpty
+      ? "Ask anything, @ for files, / for commands" : "Ask anything, @ for files and teammates, / for commands"
+  }
 
   var menuCount: Int { slashItems.isEmpty ? mentionItems.count : slashItems.count }
 
@@ -263,7 +273,7 @@ public final class ComposerModel {
   public func acceptMention(_ item: MentionPicker.Item) {
     guard let context = mentionContext else { return }
     if !item.isDirectory || item.isLinkAction { onAffordance?(.mention) }
-    let edit = MentionPicker.apply(item, in: context, to: text)
+    let edit = MentionPicker.apply(item, in: context, to: text, teammates: mentionTeammates)
     replaceText(edit.text, caret: edit.caret)
     editor?.focus()
   }

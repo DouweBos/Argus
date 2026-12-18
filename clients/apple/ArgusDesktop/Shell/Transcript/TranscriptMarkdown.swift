@@ -44,12 +44,28 @@ enum TranscriptMarkdown {
     return TranscriptRendered(parts: parts, references: EntityLink.extract(from: source))
   }
 
-  /// What the user typed, verbatim: markdown in a prompt is usually literal.
-  static func render(userText: String) -> TranscriptRendered {
-    let out = NSMutableAttributedString(
-      string: userText,
-      attributes: [.font: TranscriptStyle.body, .foregroundColor: TranscriptStyle.text,
-                   .paragraphStyle: TranscriptStyle.paragraph()])
+  /// What the user typed, verbatim: markdown in a prompt is usually literal. A
+  /// teammate's `@handle` is a pill to it (spec/composites/teammate-mentions.md).
+  static func render(
+    userText: String, teammates: [String: TeammateMentions.Target] = [:]
+  ) -> TranscriptRendered {
+    let base: [NSAttributedString.Key: Any] = [
+      .font: TranscriptStyle.body, .foregroundColor: TranscriptStyle.text,
+      .paragraphStyle: TranscriptStyle.paragraph(),
+    ]
+    let out = NSMutableAttributedString(string: userText, attributes: base)
+    for (range, target) in TeammateMentions.matches(in: userText, teammates: teammates).reversed() {
+      guard let url = URL(string: TeammateMentions.url(for: target)), let entity = EntityLink(url: url) else {
+        continue
+      }
+      var attributes = base
+      attributes[.transcriptEntityLink] = url
+      let pill = NSMutableAttributedString(
+        attributedString: pillLead(entity, url: url, font: TranscriptStyle.body, base: base))
+      pill.append(NSAttributedString(string: target.name, attributes: attributes))
+      pill.append(pillPad(url: url, base: base))
+      out.replaceCharacters(in: range, with: pill)
+    }
     linkify(out, mentions: true)
     return TranscriptRendered(parts: [.prose(out)])
   }

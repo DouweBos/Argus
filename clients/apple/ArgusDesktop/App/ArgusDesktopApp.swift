@@ -84,6 +84,7 @@ struct ArgusDesktopApp: App {
         .environment(delegate.model.hosts)
         .environment(delegate.model.account)
         .environment(\.openEntityLink, OpenEntityLinkAction { delegate.model.showAssistantRoute($0.path) })
+        .mentionableTeammates(from: delegate.model.teammates)
         .macReferenceCards(delegate.model)
         .frame(minWidth: MainWindow.minWindowWidth, minHeight: 600)
         // Only Release builds claim `argus://` (Debug gets `argus-mac-dev`), so a dev
@@ -116,6 +117,7 @@ struct ArgusDesktopApp: App {
       AssistantWindow()
         .themed()
         .environment(\.openEntityLink, OpenEntityLinkAction { delegate.model.showAssistantRoute($0.path) })
+        .mentionableTeammates(from: delegate.model.teammates)
         .macReferenceCards(delegate.model)
         .projectIcons(from: delegate.model.store)
         .environment(delegate.model)

@@ -40,7 +40,7 @@ struct SubagentPreview: View {
 
   private func row(_ call: RemoteToolCall) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
-      Text(ToolCallSummary.label(name: call.name, input: call.input))
+      Text(ToolCallSummary.label(of: call))
         .font(.scaled(size: 11, design: .monospaced))
         .foregroundStyle(theme.accent.opacity(0.85))
         .lineLimit(1)
