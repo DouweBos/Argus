@@ -1,5 +1,17 @@
 # argus
 
+## 0.101.0
+
+### Minor Changes
+
+- ed26c82: The Assistant can review your blueprints and keep them up to date: it checks how far each reference project has moved on, edits a blueprint or rewrites its instructions from the references, all with Undo, and can start a project from one once you say yes.
+- 6822f39: A pull request's Checks cell unfolds its checks in place, grouped as GitHub groups them, and picking a GitHub Actions check opens its run inside the pull request on that job.
+
+### Patch Changes
+
+- 7b84ead: A `#5` in an agent's reply only becomes a pull request link when that pull request exists and the number isn't a list item, and a pull request that can't be found says so instead of showing a raw error.
+- cdf5d12: The simple chat (as Proteus shows it) keeps every update the agent writes while it works, instead of only its first and last words.
+
 ## 0.100.0
 
 ### Minor Changes

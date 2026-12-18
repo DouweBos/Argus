@@ -1,5 +1,11 @@
 # @argus/peacock
 
+## 0.45.0
+
+### Minor Changes
+
+- 6822f39: A pull request's Checks cell unfolds its checks in place, grouped as GitHub groups them, and picking a GitHub Actions check opens its run inside the pull request on that job. <!-- platforms: mac, ios, android, windows, linux -->
+
 ## 0.44.1
 
 ### Patch Changes
