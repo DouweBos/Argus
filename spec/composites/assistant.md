@@ -1,6 +1,6 @@
 # Argus Assistant
 
-`/assistant`: one ongoing chat with an agent that knows Argus. Ask it in plain words and it changes a setting, manages automations and teammates, answers from the docs or takes you to a screen. Every device shares the same chat.
+`/assistant`: one ongoing chat with an agent that knows Argus. Ask it in plain words and it changes a setting, manages automations, teammates and blueprints, answers from the docs or takes you to a screen. Every device shares the same chat.
 
 **Level:** composite<br>
 **Leads:** both<br>
@@ -22,7 +22,7 @@ Three ways in, one chat behind them.
    - Web: the full window at `/assistant` (New chat in the toolbar) and the side panel's Assistant tab (a header row with the icon, "Argus Assistant" and New chat).
 3. **The transcript**: the user's messages and the assistant's replies, the assistant named "Assistant". Tool calls that changed something show as change cards (below); other tool calls as [tool call cards](../components/tool-call-card.md). Links to agents, sessions, automations, runs and teammates show as pills and [reference cards](reference-cards.md).
 4. **Change card**: on the accent-soft surface with an accent border.
-   - Header: an icon for what changed (settings, automation, teammate), a title ("Settings", "Project Settings", "Your Project Preferences", "Mac App", "Created automation", "Paused teammate", "Followed", …), the automation's or teammate's name muted, and Undo on the trailing edge.
+   - Header: an icon for what changed (settings, automation, teammate, blueprint), a title ("Settings", "Project Settings", "Your Project Preferences", "Mac App", "Created automation", "Paused teammate", "Edited blueprint", "Followed", …), the automation's, teammate's or blueprint's name muted, and Undo on the trailing edge.
    - One row per value touched: its label, the old value struck through, an arrow, the new value in semibold. Values read as words ("On", "Default", "3 items"), never raw JSON.
    - A follow is one compact line ("Now following #checkout-feedback until 29 Dec") with Catch up and Undo trailing, dropping below the line where it doesn't fit.
 5. **The composer**: the same composer every agent chat has (text, attachments, voice).
@@ -74,7 +74,7 @@ Status: observed
 - [Mac] [iPhone] [iPad] [Android] [Web] Given an automation's or teammate's memory, when the user asks, then the assistant lists, writes, rewrites or forgets it, each with Undo; a job's memory is its teammate's. test `assistantUpkeepTools.test.ts#saves, rewrites and deletes a teammate's memory, each with undo`, test `assistantUpkeepTools.test.ts#reads a job's memory as its teammate's`
 - [Mac] [iPhone] [iPad] [Android] [Web] Given a gallery template, when the user hires it, then the teammate is created off, with its jobs, and Undo deletes it. test `assistantUpkeepTools.test.ts#hires Feedback Watcher from the gallery, off, and undo deletes it with its jobs`
 - [Mac] [iPhone] [iPad] [Android] [Web] Given changes someone else asked a teammate to make to itself, when the user says which, then the assistant accepts or declines them as the owner. test `assistantUpkeepTools.test.ts#lists a teammate's pending changes, accepts one as the owner and declines another`
-- [Mac] [iPhone] [iPad] [Android] [Web] Given every teammate and automation command that changes something, when the assistant is built, then it has a tool for it. test `assistantCoverage.test.ts#has a tool for every teammate and automation command that changes something`
+- [Mac] [iPhone] [iPad] [Android] [Web] Given every teammate, automation and blueprint command that changes something, when the assistant is built, then it has a tool for it. test `assistantCoverage.test.ts#has a tool for every teammate, automation and blueprint command that changes something`
 - [Mac] [iPhone] [iPad] [Android] [Web] Given the assistant made or started something, when it replies, then it links it as a pill and never moves the user to another screen on its own. story `assistant/chat`
 - [Mac] [iPhone] [iPad] [Android] [Web] Given the computer restarted since a change, when its card shows, then it has no Undo. no coverage: no client test renders a card against a host that forgot the change
 - [iPhone] [iPad] [Web] Given a device that can only watch, when a change card shows, then Catch up is hidden. no coverage: the gallery renders with control
@@ -96,6 +96,16 @@ Status: observed
 - [Mac] Given a pill or reference card in the panel, when the user clicks it, then the main window shows that screen and the panel stays; a `/settings/…` link opens that Settings tab. no coverage: the gallery doesn't click
 - [iPhone] [iPad] [Android] Given a pill or reference card in the sheet, when the user taps it, then the sheet closes and that screen opens; a `/settings/…` link opens that Settings page. no coverage: the gallery doesn't tap
 - [Windows/Linux] [Web] Given a pill in the chat, when the user clicks it, then the main view shows that screen. no coverage: neither the web nor Windows/Linux has a gallery that clicks
+
+### Blueprints
+
+Status: confirmed by @douwe in conversation 2026-12-18
+
+- [Mac] [iPhone] [iPad] [Android] [Web] Given a blueprint to review, when the assistant reads it, then it sees each reference's health (gone, or how many commits it has had since the blueprint last changed) and how the projects made from it went. test `assistantBlueprintTools.test.ts#reads a blueprint with its references' drift and its runs`
+- [Mac] [iPhone] [iPad] [Android] [Web] Given a blueprint change (create, edit, rewrite its instructions), when it is made, then a card titled for what happened names the blueprint, with Undo; rewritten instructions read "Rewritten". story `assistant/chat`, test `assistantBlueprintTools.test.ts#edits a blueprint with a card and undo puts it back`, test `AssistantChangeSummaryTests.swift#readsABlueprintChange`, test `AssistantChangeSummaryTest.kt#readsABlueprintChange`, test `assistantChange.test.ts#reads a blueprint change`
+- [Mac] [iPhone] [iPad] [Android] [Web] Given "bring the instructions up to date", when the assistant revises them, then Claude re-reads the reference projects, rewrites the instructions to the note and saves them, with Undo. test `assistantBlueprintTools.test.ts#revises instructions from the references and saves them with undo`
+- [Mac] [iPhone] [iPad] [Android] [Web] Given a blueprint delete, when the assistant is asked, then it asks first, and Undo restores the same blueprint. test `assistantBlueprintTools.test.ts#deletes only after a yes, and undo restores the same blueprint`
+- [Mac] [iPhone] [iPad] [Android] [Web] Given a new project from a blueprint, when the assistant is asked, then it asks first (it creates a folder, maybe a GitHub repository, and starts an agent), starts it and links the blueprint; the card has no Undo. test `assistantBlueprintTools.test.ts#starts a project from a blueprint only after a yes, without undo`
 
 ### Decided
 
@@ -145,4 +155,4 @@ Status: observed
 - Windows/Linux: `clients/android/desktop/src/main/kotlin/dev/houwert/argus/desktop/assistant/DesktopAssistant.kt`, `clients/android/desktop/src/main/kotlin/dev/houwert/argus/desktop/shell/DesktopHome.kt`, `clients/android/desktop/src/main/kotlin/dev/houwert/argus/desktop/DesktopModel.kt`, `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/assistant/AssistantChat.kt` (shared with Android)
 - Android: `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/assistant/AssistantSheet.kt`, `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/assistant/AssistantChatStates.kt`, `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/home/HomeScreen.kt`, `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/transcript/AssistantChangeCard.kt`, `clients/android/core/src/main/kotlin/dev/houwert/argus/core/assistant/AssistantChangeSummary.kt`
 - Web: `clients/argus-web/src/ui/assistant/AssistantChat.tsx`, `clients/argus-web/src/ui/assistant/AssistantChange.tsx`, `clients/argus-web/src/ui/ProjectViews.tsx`, `clients/argus-web/src/ui/shell/WebSidePanel.tsx`, `packages/peacock/src/components/AssistantChangeCard/AssistantChangeCard.tsx`
-- Host: `packages/host/src/services/assistant/session.ts`, `packages/host/src/services/assistant/prompt.ts`, `packages/host/src/services/assistant/undo.ts`, `packages/host/src/services/assistant/confirm.ts`, `packages/host/src/services/mcp/assistantTools.ts`, `packages/host/src/services/mcp/assistantWorkTools.ts`
+- Host: `packages/host/src/services/assistant/session.ts`, `packages/host/src/services/assistant/prompt.ts`, `packages/host/src/services/assistant/undo.ts`, `packages/host/src/services/assistant/confirm.ts`, `packages/host/src/services/mcp/assistantTools.ts`, `packages/host/src/services/mcp/assistantWorkTools.ts`, `packages/host/src/services/mcp/assistantBlueprintTools.ts`, `packages/host/src/services/assistant/blueprints.ts`

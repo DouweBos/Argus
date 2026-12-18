@@ -130,6 +130,13 @@ public struct AssistantChangeSummary: Equatable, Sendable {
       case .unfollow: "Stopped following"
       default: "Edited teammate"
       }
+    case .blueprint:
+      switch action {
+      case .create: "Created blueprint"
+      case .delete: "Deleted blueprint"
+      case .run: "Started a project"
+      default: "Edited blueprint"
+      }
     default: scopeTitle
     }
   }

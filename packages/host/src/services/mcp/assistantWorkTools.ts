@@ -42,6 +42,7 @@ import {
 import { changeResult } from "../assistant/undo";
 import { requireAutomation } from "../automation/manager";
 import { requireTeammate } from "../teammate/manager";
+import { registerAssistantBlueprintTools } from "./assistantBlueprintTools";
 import { attempt, json } from "./assistantToolKit";
 import { registerAssistantUpkeepTools } from "./assistantUpkeepTools";
 
@@ -62,6 +63,7 @@ const confirmation = z
 
 export function registerAssistantWorkTools(server: McpServer): void {
   registerAssistantUpkeepTools(server);
+  registerAssistantBlueprintTools(server);
   server.tool(
     "list_automations",
     "Every automation, teammates' jobs included: schedule, on or off, projects, owning teammate, next run and how the last run went.",

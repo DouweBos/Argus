@@ -38,7 +38,7 @@ import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 import kotlinx.coroutines.launch
 
-/** The assistant's change to a setting, automation or teammate, shown as what changed with an Undo that puts it all back. */
+/** The assistant's change to a setting, automation, teammate or blueprint, shown as what changed with an Undo that puts it all back. */
 @Composable
 internal fun AssistantChangeCard(change: AssistantChangeSummary) {
   val line = change.line
@@ -62,6 +62,7 @@ internal fun AssistantChangeCard(change: AssistantChangeSummary) {
       val icon = when (change.kind) {
         "automation" -> Icon.automations
         "teammate" -> Icon.teammates
+        "blueprint" -> Icon.pencil
         else -> Icon.settings
       }
       Icon(icon, null, Modifier.size(12.dp), tint = theme.accent)

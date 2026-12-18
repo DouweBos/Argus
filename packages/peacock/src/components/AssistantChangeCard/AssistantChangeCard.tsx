@@ -4,6 +4,7 @@ import {
   ClockIcon,
   GearIcon,
   HistoryIcon,
+  PencilIcon,
   PersonIcon,
   UndoIcon,
 } from "../../icons/Icons";
@@ -11,7 +12,11 @@ import { Badge } from "../Badge/Badge";
 import { Button } from "../Button/Button";
 import styles from "./AssistantChangeCard.module.css";
 
-export type AssistantChangeCardKind = "automation" | "setting" | "teammate";
+export type AssistantChangeCardKind =
+  | "automation"
+  | "blueprint"
+  | "setting"
+  | "teammate";
 
 export interface AssistantChangeCardRow {
   key: string;
@@ -25,7 +30,7 @@ export interface AssistantChangeCardProps {
   kind: AssistantChangeCardKind;
   /** "Settings", "Paused automation", "Added a job". */
   title: string;
-  /** The automation's or teammate's name. */
+  /** The automation's, teammate's or blueprint's name. */
   subject?: string | null;
   rows: AssistantChangeCardRow[];
   /** A teammate's change to itself, as one line ("Now following #checkout until 29 Dec"): shown compact, in place of the card. */
@@ -44,12 +49,13 @@ export interface AssistantChangeCardProps {
 
 const ICONS = {
   automation: ClockIcon,
+  blueprint: PencilIcon,
   setting: GearIcon,
   teammate: PersonIcon,
 } as const;
 
 /**
- * What the assistant changed (settings, an automation, a teammate): each
+ * What the assistant changed (settings, an automation, a teammate, a blueprint): each
  * field's old and new value, with an Undo that puts them all back, or an
  * "undone" badge once it has.
  */

@@ -2,7 +2,7 @@ import ArgusCore
 import ArgusKit
 import SwiftUI
 
-/// What the assistant changed (settings, an automation or a teammate), with an
+/// What the assistant changed (settings, an automation, a teammate or a blueprint), with an
 /// Undo that puts it all back. Shared by the Mac and the phone.
 public struct AssistantChangeCard: View {
   @Environment(\.theme) private var theme
@@ -26,6 +26,7 @@ public struct AssistantChangeCard: View {
     switch change.kind {
     case .automation: Icon.automations
     case .teammate: Icon.teammates
+    case .blueprint: Icon.blueprint
     default: Icon.settings
     }
   }

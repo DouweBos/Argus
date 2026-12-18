@@ -739,7 +739,7 @@ export interface EventMap {
   };
   /** The assistant changed a setting, an automation or a teammate. */
   assistant_setting_changed: {
-    kind: "automation" | "setting" | "teammate";
+    kind: "automation" | "blueprint" | "setting" | "teammate";
     action:
       | "add_job"
       | "create"
@@ -758,7 +758,7 @@ export interface EventMap {
   };
   /** A change card's Undo put it back. */
   assistant_setting_undone: {
-    kind: "automation" | "setting" | "teammate";
+    kind: "automation" | "blueprint" | "setting" | "teammate";
     action:
       | "add_job"
       | "create"

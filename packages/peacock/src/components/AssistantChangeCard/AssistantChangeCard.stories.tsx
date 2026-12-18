@@ -102,6 +102,17 @@ export const TeammateJobAdded: Story = {
   },
 };
 
+/** Rewritten prose reads as one word, never the text itself. */
+export const BlueprintRevised: Story = {
+  args: {
+    kind: "blueprint",
+    title: "Edited blueprint",
+    subject: "Mac app",
+    onUndo: noop,
+    rows: [{ key: "instructions", label: "Instructions", after: "Rewritten" }],
+  },
+};
+
 /** Starting a run can't be taken back, so there is no Undo. */
 export const RunStarted: Story = {
   args: {

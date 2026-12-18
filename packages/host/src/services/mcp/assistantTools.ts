@@ -1,6 +1,6 @@
 /**
  * The Argus assistant's own tools: settings, navigation, the docs, and
- * automations and teammates (`./assistantWorkTools`).
+ * automations, teammates and blueprints (`./assistantWorkTools`).
  * Registered only for the assistant's agent, never advertised to others.
  */
 

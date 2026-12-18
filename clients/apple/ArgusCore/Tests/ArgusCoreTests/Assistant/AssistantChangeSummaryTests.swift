@@ -44,6 +44,17 @@ struct AssistantChangeSummaryTests {
     #expect(change.rows == [.init(key: "enabled", label: "Enabled", before: "On", after: "Off")])
   }
 
+  @Test func readsABlueprintChange() throws {
+    let change = try #require(
+      AssistantChangeSummary(
+        resultText: #"{"change_id":"b1","kind":"blueprint","action":"update","subject":"Mac app","undoable":true,"deltas":[{"key":"instructions","after":"Rewritten"}]}"#
+      ))
+    #expect(change.kind == .blueprint)
+    #expect(change.title == "Edited blueprint")
+    #expect(change.subject == "Mac app")
+    #expect(change.rows == [.init(key: "instructions", label: "Instructions", before: nil, after: "Rewritten")])
+  }
+
   @Test func readsATeammateChangeWithoutBefore() throws {
     let change = try #require(
       AssistantChangeSummary(

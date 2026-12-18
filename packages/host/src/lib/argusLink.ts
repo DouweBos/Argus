@@ -13,6 +13,7 @@ export const argusLink = {
     `argus://automations/${seg(automationId)}`,
   run: (automationId: string, runId: string) =>
     `argus://automations/${seg(automationId)}/runs/${seg(runId)}`,
+  blueprint: (blueprintId: string) => `argus://blueprints/${seg(blueprintId)}`,
   teammate: (teammateId: string) => `argus://teammates/${seg(teammateId)}`,
   proposal: (proposalId: string) =>
     `argus://inbox/proposals/${seg(proposalId)}`,

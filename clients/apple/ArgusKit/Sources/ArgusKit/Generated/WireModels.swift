@@ -2590,6 +2590,7 @@ extension ArgusProtocol {
     }
 
     public static let automation = AssistantChangeKind(rawValue: "automation")
+    public static let blueprint = AssistantChangeKind(rawValue: "blueprint")
     public static let setting = AssistantChangeKind(rawValue: "setting")
     public static let teammate = AssistantChangeKind(rawValue: "teammate")
   }

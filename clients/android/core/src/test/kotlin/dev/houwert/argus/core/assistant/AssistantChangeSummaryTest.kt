@@ -118,6 +118,19 @@ class AssistantChangeSummaryTest {
     assertEquals(listOf(AssistantChangeSummary.Row("jobs", "Jobs", null, "Weekly changelog")), change.rows)
   }
 
+  @Test fun readsABlueprintChange() {
+    val change = AssistantChangeSummary.from(
+      call(
+        "mcp__argus__revise_blueprint",
+        """{"change_id":"b1","kind":"blueprint","action":"update","subject":"Mac app","undoable":true,
+          |"deltas":[{"key":"instructions","after":"Rewritten"}]}""".trimMargin(),
+      ),
+    )!!
+    assertEquals("Edited blueprint", change.title)
+    assertEquals("Mac app", change.subject)
+    assertEquals(listOf(AssistantChangeSummary.Row("instructions", "Instructions", null, "Rewritten")), change.rows)
+  }
+
   @Test fun aRunCannotBeUndone() {
     val change = AssistantChangeSummary.from(
       call(

@@ -198,6 +198,17 @@ export function deleteBlueprint(id: string): void {
   telemetryCapture("blueprint_edited", { action: "delete" });
 }
 
+/** Put a deleted blueprint back as it was, same id; for the Assistant's Undo. */
+export function restoreBlueprint(blueprint: Blueprint): void {
+  const list = blueprintCache();
+  if (list.some((b) => b.id === blueprint.id)) {
+    throw `A blueprint with that id already exists: ${blueprint.id}`;
+  }
+  list.push(structuredClone(blueprint));
+  saveBlueprints(list);
+  emitBlueprints();
+}
+
 /** Newest first. */
 export function listBlueprintRuns(blueprintId?: string): BlueprintRun[] {
   return runCache()

@@ -60,6 +60,30 @@ describe("parseAssistantChangeResult", () => {
     });
   });
 
+  it("reads a blueprint change", () => {
+    const change = parseAssistantChangeResult(
+      JSON.stringify({
+        change_id: "b1",
+        kind: "blueprint",
+        action: "update",
+        subject: "Mac app",
+        scope: null,
+        repo_root: null,
+        undoable: true,
+        deltas: [{ key: "instructions", after: "Rewritten" }],
+      }),
+    );
+    expect(change).toMatchObject({
+      kind: "blueprint",
+      subject: "Mac app",
+      rows: [{ key: "instructions", before: null, after: "Rewritten" }],
+    });
+    expect(assistantChangeTitle(change!)).toBe("Edited blueprint");
+    expect(assistantChangeTitle({ ...change!, action: "run" })).toBe(
+      "Started a project",
+    );
+  });
+
   it("reads an automation change, before-less rows without a before", () => {
     const change = parseAssistantChangeResult(
       JSON.stringify({

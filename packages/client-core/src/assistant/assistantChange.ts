@@ -1,5 +1,5 @@
 /**
- * What an assistant change tool (settings, automations, teammates) did, read
+ * What an assistant change tool (settings, automations, teammates, blueprints) did, read
  * from its tool result, in the words its card shows: "Theme: Dark → Light".
  * The TS twin of ArgusCore's change card parser.
  */
@@ -161,7 +161,14 @@ const TEAMMATE_TITLES: Partial<Record<AssistantChangeAction, string>> = {
   unfollow: "Stopped following",
 };
 
-/** The card's title: the settings scope, or what was done to the automation or teammate. */
+const BLUEPRINT_TITLES: Partial<Record<AssistantChangeAction, string>> = {
+  create: "Created blueprint",
+  update: "Edited blueprint",
+  delete: "Deleted blueprint",
+  run: "Started a project",
+};
+
+/** The card's title: the settings scope, or what was done to the automation, teammate or blueprint. */
 export function assistantChangeTitle(
   change: Pick<AssistantChangeSummary, "action" | "kind" | "scope">,
 ): string {
@@ -170,6 +177,8 @@ export function assistantChangeTitle(
       return AUTOMATION_TITLES[change.action] ?? "Edited automation";
     case "teammate":
       return TEAMMATE_TITLES[change.action] ?? "Edited teammate";
+    case "blueprint":
+      return BLUEPRINT_TITLES[change.action] ?? "Edited blueprint";
     default:
       return settingsScopeTitle(change.scope ?? "app");
   }
@@ -177,6 +186,7 @@ export function assistantChangeTitle(
 
 const KINDS: readonly AssistantChangeKind[] = [
   "automation",
+  "blueprint",
   "setting",
   "teammate",
 ];

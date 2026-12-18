@@ -971,9 +971,10 @@ value class AssistantChangeKind(val rawValue: String) {
 
   companion object {
     val automation = AssistantChangeKind("automation")
+    val blueprint = AssistantChangeKind("blueprint")
     val setting = AssistantChangeKind("setting")
     val teammate = AssistantChangeKind("teammate")
-    val entries: List<AssistantChangeKind> = listOf(automation, setting, teammate)
+    val entries: List<AssistantChangeKind> = listOf(automation, blueprint, setting, teammate)
   }
 }
 

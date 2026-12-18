@@ -4,7 +4,7 @@ import Foundation
 /// The Argus assistant's chat for the Mac and iOS stories: two settings changes
 /// (the second undone), a screen it opened, then automation and teammate changes:
 /// one paused, one moved to a teammate, one created, a deletion that was undone
-/// and a run started. Its agent is `transcriptAgent`.
+/// and a run started; then a blueprint's instructions revised. Its agent is `transcriptAgent`.
 extension GalleryFixtures {
   /// Why the chat couldn't open, as the host says it.
   public static let assistantOpenFailure = "Claude Code isn't signed in on this computer, so the assistant can't start."
@@ -25,6 +25,7 @@ extension GalleryFixtures {
       change(
         "ch7", .automation("run", "Nightly triage"), [], undone: false, undoable: false),
       change("ch8", .teammate("add_job", "Release captain"), Self.jobRows, undone: false),
+      change("ch9", .blueprint("update", "Mac app"), Self.revisedRows, undone: false),
     ]])
     return fixtures
   }
@@ -34,6 +35,7 @@ extension GalleryFixtures {
     case setting(String)
     case automation(String, String)
     case teammate(String, String)
+    case blueprint(String, String)
 
     var fields: [String: Any] {
       switch self {
@@ -43,6 +45,8 @@ extension GalleryFixtures {
         ["kind": "automation", "action": action, "scope": NSNull(), "subject": subject]
       case .teammate(let action, let subject):
         ["kind": "teammate", "action": action, "scope": NSNull(), "subject": subject]
+      case .blueprint(let action, let subject):
+        ["kind": "blueprint", "action": action, "scope": NSNull(), "subject": subject]
       }
     }
   }
@@ -54,6 +58,7 @@ extension GalleryFixtures {
     [("schedule", nil, "Fridays at 16:00"), ("runner", nil, "Claude Code"), ("projects", nil, "argus, peacock")]
   }
   private static var deletedRows: [Delta] { [("schedule", "Weekdays at 07:00", nil), ("projects", "argus", nil)] }
+  private static var revisedRows: [Delta] { [("instructions", nil, "Rewritten")] }
   private static var jobRows: [Delta] { [("job", nil, "Weekly summary"), ("schedule", nil, "Mondays at 09:00")] }
 
   private static func deltas(_ deltas: [Delta]) -> [[String: Any]] {
@@ -167,6 +172,19 @@ extension GalleryFixtures {
             output: changeResult("ch7", .automation("run", "Nightly triage"), [], undoable: false)),
         ]),
       assistant("m6b", 16, text: ["[Release captain](argus://teammates/tm-release) posts a summary Mondays at 09:00, and [Nightly triage](argus://automations/auto-triage/runs/run-42) is running now. Change who it pings in [Notifications](argus://settings/notifications)."]),
+      user("u7", 18, "Is my Mac app blueprint still up to date?"),
+      assistant(
+        "m7", 19,
+        calls: [
+          call(
+            "c11", "mcp__argus__get_blueprint", ["blueprint_id": "bp-mac"],
+            output: "Mac app: 1 reference, 34 commits since the blueprint last changed."),
+          call(
+            "c12", "mcp__argus__revise_blueprint",
+            ["blueprint_id": "bp-mac", "note": "The reference moved to Swift 6 and notarizes with notarytool"],
+            output: changeResult("ch9", .blueprint("update", "Mac app"), revisedRows)),
+        ]),
+      assistant("m7b", 19, text: ["[Mac app](argus://blueprints/bp-mac) had fallen behind its reference: it now sets up Swift 6 and notarizes with notarytool."]),
     ]
   }
 }

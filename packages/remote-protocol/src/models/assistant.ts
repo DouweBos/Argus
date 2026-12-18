@@ -18,9 +18,10 @@ export const AssistantChangeDelta = z.object({
 });
 export type AssistantChangeDelta = z.infer<typeof AssistantChangeDelta>;
 
-/** What the assistant changed: a setting, an automation or a teammate. */
+/** What the assistant changed: a setting, an automation, a teammate or a blueprint. */
 export const AssistantChangeKind = z.enum([
   "automation",
+  "blueprint",
   "setting",
   "teammate",
 ]);
@@ -61,7 +62,7 @@ export const AssistantChange = z.object({
   scope: AssistantSettingScope.nullable(),
   /** The project, for `project` and `user_project` settings. */
   repo_root: z.string().nullable(),
-  /** The automation's or teammate's name, as the card titles it. */
+  /** The automation's, teammate's or blueprint's name, as the card titles it. */
   subject: z.string().nullable(),
   deltas: z.array(AssistantChangeDelta),
   /** A teammate's change to itself, as one line: "Now following #checkout until 29 Dec". */

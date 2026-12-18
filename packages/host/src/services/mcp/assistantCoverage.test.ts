@@ -1,6 +1,6 @@
 /**
- * The Assistant manages teammates and automations: every command that changes
- * one has an Assistant tool. A new command fails here until it gets a tool or
+ * The Assistant manages teammates, automations and blueprints: every command
+ * that changes one has an Assistant tool. A new command fails here until it gets a tool or
  * is listed as a read or an exemption, with why.
  */
 
@@ -18,6 +18,7 @@ const { registerAssistantTools } = await import("./assistantTools");
 const COMMANDS = [
   ...Object.keys(COMMAND_DOMAINS.teammates!),
   ...Object.keys(COMMAND_DOMAINS.automations!),
+  ...Object.keys(COMMAND_DOMAINS.blueprints!),
 ];
 
 /** Commands that change something, and the Assistant tool that does it. */
@@ -41,6 +42,10 @@ const TOOL_FOR: Record<string, string> = {
   automation_run_now: "run_automation",
   automation_memory_save: "save_memory",
   automation_memory_delete: "delete_memory",
+  blueprint_create: "create_blueprint",
+  blueprint_update: "update_blueprint",
+  blueprint_delete: "delete_blueprint",
+  blueprint_create_project: "create_project_from_blueprint",
 };
 
 /** Commands that change nothing. */
@@ -65,6 +70,11 @@ const READS = new Set([
   "proposals_list",
   "proposal_get",
   "proposal_cleanup_preview",
+  "blueprints_list",
+  "blueprint_runs_list",
+  "blueprint_draft",
+  // Saving its result is update_blueprint; revise_blueprint does both.
+  "blueprint_revise",
 ]);
 
 /** Commands that change something but aren't a teammate's or automation's setting. */
@@ -113,7 +123,7 @@ async function assistantToolNames(): Promise<Set<string>> {
 }
 
 describe("assistant coverage", () => {
-  it("has a tool for every teammate and automation command that changes something", async () => {
+  it("has a tool for every teammate, automation and blueprint command that changes something", async () => {
     const tools = await assistantToolNames();
     const unclassified = COMMANDS.filter(
       (c) => !(c in TOOL_FOR) && !READS.has(c) && !EXEMPT.has(c),

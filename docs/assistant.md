@@ -1,7 +1,8 @@
 # Argus Assistant
 
 The assistant is an agent that knows Argus. Ask it in plain words and it
-changes the setting, manages your automations and teammates, explains the
+changes the setting, manages your automations, teammates and blueprints,
+explains the
 feature or takes you to the screen:
 
 - "Switch to light theme"
@@ -9,6 +10,7 @@ feature or takes you to the screen:
 - "Make the editor font 14"
 - "Pause all my automations in this project"
 - "Move my CI automations to a new teammate"
+- "Is my Mac app blueprint still up to date with its reference?"
 - "Where do I turn off finished notifications?"
 - "Take me to keyboard shortcuts"
 
@@ -75,6 +77,25 @@ Every change shows as a card with what changed and an **Undo** button.
 Undoing a delete brings back the same automation or teammate, with its run
 history, memory, chats and jobs. Before it deletes or moves anything, the
 assistant asks you in the chat and waits for your yes.
+
+## Blueprints
+
+The assistant reviews your [blueprints](./blueprints.md) and keeps them up to
+date. Ask whether one is still current and it checks each reference project:
+whether it still exists and how many commits it has had since the blueprint
+last changed, then reads the files to see what moved on.
+
+| Ask it to        | What it does                                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| Review           | Lists your blueprints, the projects made from each and how they went, and where the references drifted.    |
+| Edit             | Changes a blueprint's name, summary, folder, references, scaffold, GitHub defaults, instructions or agent. |
+| Bring up to date | Has Claude re-read the references and rewrite the instructions to what you say changed, then saves them.   |
+| Generate         | Drafts a blueprint from existing projects, shows it to you, and saves it once you like it.                 |
+| Delete           | Deletes a blueprint; projects made from it are kept.                                                       |
+| Start a project  | Creates a project from a blueprint, like **New Project**.                                                  |
+
+Every change has **Undo**, except starting a project. It asks for your yes
+before deleting a blueprint or starting a project.
 
 ---
 
