@@ -47,6 +47,11 @@ final class TranscriptModel {
   /// Tool cards opened or closed; the table recycles rows, so this can't be row state.
   @ObservationIgnored let toolCards = ToolCardExpansion()
 
+  /// Teammates by handle: a person's `@handle` renders as a pill to its teammate.
+  @ObservationIgnored var mentionTeammates: [String: TeammateMentions.Target] = [:] {
+    didSet { if mentionTeammates != oldValue { rendered.removeAllObjects() } }
+  }
+
   /// Bounded: reading back through a long chat renders every message once.
   @ObservationIgnored private let rendered: NSCache<NSString, Rendered> = {
     let cache = NSCache<NSString, Rendered>()
@@ -84,7 +89,7 @@ final class TranscriptModel {
     }
     let text =
       message.role == .user
-      ? TranscriptMarkdown.render(userText: blocks.joined(separator: "\n\n"))
+      ? TranscriptMarkdown.render(userText: blocks.joined(separator: "\n\n"), teammates: mentionTeammates)
       : TranscriptMarkdown.render(markdown: blocks.joined(separator: "\n\n"))
     rendered.setObject(Rendered(source: blocks, scale: scale, text: text), forKey: message.id as NSString)
     return text

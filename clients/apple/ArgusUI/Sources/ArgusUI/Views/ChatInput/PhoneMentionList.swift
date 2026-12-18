@@ -1,14 +1,20 @@
 import SwiftUI
 
-/// The phone's `@` menu: matching directories then files, or one directory's
+/// The phone's `@` menu: matching teammates, then directories and files, or one directory's
 /// entries while browsing, led by "Link" for the directory itself.
-struct PhoneMentionList: View {
+public struct PhoneMentionList: View {
   @Environment(\.theme) private var theme
   let header: String
   let items: [MentionPicker.Item]
   let pick: (MentionPicker.Item) -> Void
 
-  var body: some View {
+  public init(header: String, items: [MentionPicker.Item], pick: @escaping (MentionPicker.Item) -> Void) {
+    self.header = header
+    self.items = items
+    self.pick = pick
+  }
+
+  public var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text(header)
         .font(.scaled(size: 10, weight: .bold))
@@ -18,7 +24,13 @@ struct PhoneMentionList: View {
         .padding(.top, 6)
       PhoneMenuScroll {
         VStack(alignment: .leading, spacing: 0) {
-          ForEach(items) { item in
+          ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+            if let title = MentionPicker.Item.sectionTitle(at: index, in: items) {
+              Text(title)
+                .font(.scaled(size: 10, weight: .bold))
+                .foregroundStyle(theme.textMuted)
+                .padding(.top, 6)
+            }
             Button {
               pick(item)
             } label: {
@@ -38,13 +50,15 @@ struct PhoneMentionList: View {
   private func row(_ item: MentionPicker.Item) -> some View {
     HStack(spacing: 6) {
       Group {
-        if item.isLinkAction {
+        if let teammate = item.teammate {
+          TeammateAvatar(teammate: teammate.teammate, size: 18)
+        } else if item.isLinkAction {
           Image(systemName: Icon.link).font(.scaled(size: 11)).foregroundStyle(theme.textMuted)
         } else {
           FileTypeIcon(path: item.display, isDirectory: item.isDirectory, size: 14)
         }
       }
-      .frame(width: 14)
+      .frame(width: item.teammate == nil ? 14 : 18)
       Text(item.isLinkAction ? "Link \(item.display)" : item.display)
         .font(.scaled(size: 14))
         .foregroundStyle(item.isLinkAction ? theme.accent : theme.text)

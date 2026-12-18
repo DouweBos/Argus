@@ -176,10 +176,13 @@ extension ComposerModel {
     if style == .desktop { editor?.focus() }
     loadSharedCache()
     await startSharing()
-    // Files first: capabilities wait on the CLI's first turn.
+    // Files first: capabilities wait on the CLI's first turn. Teammates need no session: the Assistant mentions them too.
     if let sessionId {
       mentionFiles = await host.listFiles(sessionId: sessionId)
       mentionDirectories = MentionPicker.directories(of: mentionFiles)
+    }
+    mentionTeammates = await host.mentionableTeammates().map(MentionPicker.Teammate.init)
+    if let sessionId {
       // The account picker reads the session's pin and the account list.
       if host.claudeAccounts == nil { await host.refreshClaudeAccounts() }
       if host.claudeAccountId(forSessionId: sessionId) == nil,

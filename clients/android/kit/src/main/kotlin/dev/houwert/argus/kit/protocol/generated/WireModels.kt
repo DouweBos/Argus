@@ -7442,6 +7442,7 @@ value class RemoteMessageNoteKind(val rawValue: String) {
 
 @Serializable
 data class RemoteMessageNote(
+  @SerialName("route") val route: String? = null,
   @SerialName("kind") val kind: RemoteMessageNoteKind,
 )
 

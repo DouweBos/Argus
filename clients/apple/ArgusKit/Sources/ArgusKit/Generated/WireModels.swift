@@ -20078,18 +20078,22 @@ extension ArgusProtocol {
   }
 
   public struct RemoteMessageNote: Codable, Sendable {
+    public var route: String?
     public var kind: RemoteMessageNoteKind
 
     enum CodingKeys: String, CodingKey {
+      case route = "route"
       case kind = "kind"
     }
 
-    public init(kind: RemoteMessageNoteKind) {
+    public init(route: String? = nil, kind: RemoteMessageNoteKind) {
+      self.route = route
       self.kind = kind
     }
 
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encodeIfPresent(route, forKey: .route)
       try c.encode(kind, forKey: .kind)
     }
   }

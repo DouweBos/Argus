@@ -31,6 +31,8 @@ public enum ToolCallSummary {
       let action = input["action"]?.stringValue ?? "publish"
       let target = input["file_path"]?.stringValue ?? input["url"]?.stringValue ?? ""
       return target.isEmpty ? action : "\(action) \(clip(target, 60))"
+    case askTeammate:
+      return clip(input["message"]?.stringValue ?? "", 80)
     case "Agent":
       let type = input["subagent_type"]?.stringValue ?? "agent"
       let description = input["description"]?.stringValue ?? ""
@@ -43,7 +45,17 @@ public enum ToolCallSummary {
   /// Agent and Task calls run a subagent whose own calls nest under them.
   public static func isSubagent(_ name: String) -> Bool { name == "Agent" || name == "Task" }
 
-  /// What a call is called in a row: an Agent call goes by its subagent type.
+  /// Asking a teammate (spec/composites/teammate-mentions.md).
+  public static let askTeammate = "mcp__argus__ask_teammate"
+
+  /// What a call is called in a row: an Agent call goes by its subagent type, a
+  /// hand-off by the teammate it asked.
+  public static func label(of call: RemoteToolCall) -> String {
+    guard call.name == askTeammate else { return label(name: call.name, input: call.input) }
+    let handle = (call.input["handle"]?.stringValue ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "@ "))
+    return call.status == .running ? "Asking @\(handle)…" : "Asked @\(handle)"
+  }
+
   public static func label(name: String, input: [String: JSONValue]) -> String {
     if SecretRequest.isTool(name) { return "Secret request" }
     guard name == "Agent" else { return name }

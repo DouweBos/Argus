@@ -12849,18 +12849,22 @@ extension ArgusProtocol {
 
     public struct TeammatesListResult: Codable, Sendable {
       public var teammates: [TeammateSummary]
+      public var enabled: Bool?
 
       enum CodingKeys: String, CodingKey {
         case teammates = "teammates"
+        case enabled = "enabled"
       }
 
-      public init(teammates: [TeammateSummary]) {
+      public init(teammates: [TeammateSummary], enabled: Bool? = nil) {
         self.teammates = teammates
+        self.enabled = enabled
       }
 
       public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(teammates, forKey: .teammates)
+        try c.encodeIfPresent(enabled, forKey: .enabled)
       }
     }
 

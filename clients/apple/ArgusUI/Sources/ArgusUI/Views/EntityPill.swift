@@ -81,6 +81,8 @@ public struct OpenEntityLinkAction {
 
 extension EnvironmentValues {
   @Entry public var openEntityLink: OpenEntityLinkAction?
+  /// Teammates by handle, so a person's `@handle` shows as a pill to the teammate (spec/composites/teammate-mentions.md).
+  @Entry public var mentionableTeammates: [String: TeammateMentions.Target] = [:]
 }
 
 /// Marks a pill's runs, so `EntityPillRenderer` draws its capsule behind them.

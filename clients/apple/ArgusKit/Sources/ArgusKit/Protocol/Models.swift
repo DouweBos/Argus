@@ -795,9 +795,12 @@ public struct RemoteMessageNote: Codable, Hashable, Sendable {
   }
 
   public var kind: Kind
+  /// A screen the note opens when clicked or tapped, such as `/teammates/:id`.
+  public var route: String?
 
-  public init(kind: Kind) {
+  public init(kind: Kind, route: String? = nil) {
     self.kind = kind
+    self.route = route
   }
 }
 

@@ -3976,6 +3976,7 @@ object MethodsTypes {
   @Serializable
   data class TeammatesListResult(
     @SerialName("teammates") val teammates: List<TeammateSummary>,
+    @SerialName("enabled") val enabled: Boolean? = null,
   )
 
   @Serializable

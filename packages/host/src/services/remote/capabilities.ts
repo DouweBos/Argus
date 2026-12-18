@@ -418,6 +418,7 @@ import {
 } from "../teammate/manager";
 import { resumeThread } from "../teammate/recovery";
 import { reviseSoul } from "../teammate/revise";
+import { teammatesActive } from "../teammate/settings";
 import { deleteSlackPost, editSlackPost } from "../teammate/slackPosts";
 import {
   markTeammateReportsRead,
@@ -3273,7 +3274,10 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       return { accepted: true };
     });
   },
-  "teammates.list": async () => ({ teammates: teammateSummaries() }),
+  "teammates.list": async () => ({
+    teammates: teammateSummaries(),
+    enabled: teammatesActive(),
+  }),
   "teammates.get": async (params) => {
     const { teammate_id } = parse("teammates.get", params);
     if (!getTeammate(teammate_id)) {

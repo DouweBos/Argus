@@ -12,6 +12,7 @@ public struct MarkdownView: View {
   @Environment(\.openFileLink) private var openFileLink
   @Environment(\.linearMedia) private var linearMedia
   @Environment(\.markdownDocument) private var document
+  @Environment(\.mentionableTeammates) private var teammates
   let text: String
   var baseSize: CGFloat = 15
   /// What a person typed: only `@paths` link as files, as on the Mac.
@@ -31,7 +32,7 @@ public struct MarkdownView: View {
       }
     }
     .modifier(LinkHandling(document: document))
-    .entityPills(in: text, theme: theme)
+    .entityPills(in: mentions ? TeammateMentions.linked(text, teammates: teammates) : text, theme: theme)
   }
 
   @ViewBuilder
@@ -109,11 +110,15 @@ public struct MarkdownView: View {
   private func inline(_ source: String) -> Text {
     var options = AttributedString.MarkdownParsingOptions()
     options.interpretedSyntax = .inlineOnlyPreservingWhitespace
-    guard var attributed = try? AttributedString(markdown: source, options: options) else {
+    // A teammate's `@handle` a person typed is a pill to its page, never a file.
+    let linked = mentions ? TeammateMentions.linked(source, teammates: teammates) : source
+    guard var attributed = try? AttributedString(markdown: linked, options: options) else {
       return Text(source).foregroundColor(theme.text)
     }
     attributed = attributed.linkified(files: openFileLink != nil, mentions: mentions)
-    if !mentions, let pills = EntityPillText.text(attributed, size: baseSize, theme: theme) { return pills }
+    if !mentions || linked != source, let pills = EntityPillText.text(attributed, size: baseSize, theme: theme) {
+      return pills
+    }
     // On the runs themselves: the text colour below would otherwise paint links like the rest.
     // Underlined too, since Muted's accent is the text colour.
     for run in attributed.runs where run.link != nil {

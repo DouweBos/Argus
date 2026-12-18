@@ -94,7 +94,7 @@ public struct ToolCallCard: View {
     return call.status == .running && ToolCallSummary.isSubagent(call.name)
   }
 
-  private var displayName: String { ToolCallSummary.label(name: call.name, input: call.input) }
+  private var displayName: String { ToolCallSummary.label(of: call) }
 
   /// The type is already the name, so an Agent call's summary is just its task.
   private var summary: String {

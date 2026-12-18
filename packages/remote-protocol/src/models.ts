@@ -467,6 +467,8 @@ export type RemoteMessageWake = z.infer<typeof RemoteMessageWake>;
  * like the dividers rather than as the agent's reply. `kind` picks the icon.
  */
 export const RemoteMessageNote = z.object({
+  /** A screen the note opens when clicked or tapped, such as `/teammates/:id`. */
+  route: z.string().optional(),
   kind: z.enum(["limit", "account", "info"]),
 });
 export type RemoteMessageNote = z.infer<typeof RemoteMessageNote>;
