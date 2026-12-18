@@ -34,7 +34,7 @@ import { registerAutomationPrTool } from "./automationPrTool";
 import { registerAutomationReportTool } from "./automationReportTool";
 import { registerFrontDeskTools } from "./frontDeskTools";
 import { registerTeammateSelfTools } from "./teammateSelfTools";
-import { registerTeammateTools } from "./teammateTools";
+import { callerOf, registerTeammateTools } from "./teammateTools";
 
 export function registerAutomationTools(
   server: McpServer,
@@ -46,6 +46,11 @@ export function registerAutomationTools(
     if (automationForAgent(callerAgentId)) {
       registerAutomationPrTool(server, callerAgentId);
       registerAutomationPrReviewTools(server, callerAgentId);
+    }
+    // A session agent or the Assistant asks the teammates a message mentions,
+    // and a teammate's conversation hands off to another.
+    if (callerOf(callerAgentId)) {
+      registerTeammateTools(server, callerAgentId);
     }
 
     return;

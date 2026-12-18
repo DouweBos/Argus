@@ -10,7 +10,13 @@ import { forgetThreadSession, registerThreadSession } from "./threadSessions";
 const hoisted = vi.hoisted(() => ({
   emit: vi.fn(),
   record: vi.fn(),
-  submit: vi.fn(async () => ({ queued: false })),
+  // Sending records the message in the teammate's conversation.
+  submit: vi.fn(async () => {
+    hoisted.messages.push({ id: "m-3", role: "user" });
+
+    return { queued: false };
+  }),
+  messages: [] as { id: string; role: string }[],
   capture: vi.fn(),
   settings: { enabled: true },
 }));
@@ -26,11 +32,15 @@ vi.mock("../appSettings/store", () => ({
   loadAppSettings: () => ({ teammates_enabled: hoisted.settings.enabled }),
 }));
 vi.mock("./threads", () => ({
-  openThread: async (id: string) => ({ agent_id: `agent-of-${id}` }),
+  openThread: async (id: string) => ({
+    agent_id: `agent-of-${id}`,
+    thread: { id: `thread-of-${id}` },
+  }),
 }));
 vi.mock("@argus/host/bus", () => ({ emitHostEvent: hoisted.emit }));
 vi.mock("../agent/conversation/folded", () => ({
   recordUserMessage: hoisted.record,
+  conversationOf: () => ({ messages: hoisted.messages }),
 }));
 vi.mock("../agent/conversation/actions", () => ({
   submitAgentMessage: hoisted.submit,
@@ -48,6 +58,12 @@ function agentFor(agentId: string, teammateId: string): void {
 describe("front desk routing", () => {
   beforeEach(() => {
     hoisted.settings.enabled = true;
+    hoisted.messages.splice(
+      0,
+      hoisted.messages.length,
+      { id: "m-1", role: "user" },
+      { id: "m-2", role: "assistant" },
+    );
     agentFor("desk", "t-desk");
     agentFor("ci", "t-ci");
   });
@@ -90,10 +106,11 @@ describe("front desk routing", () => {
       "@ci-fixer why is main red?",
       expect.anything(),
     );
+    const route = "/teammates/t-ci/threads/thread-of-t-ci?message=m-3";
     expect(hoisted.emit).toHaveBeenCalledWith("agent:note:desk", {
       text: "Sent to @ci-fixer",
       kind: "info",
-      route: "/teammates/t-ci",
+      route,
     });
     expect(hoisted.submit).toHaveBeenCalledWith(
       "agent-of-t-ci",
@@ -101,7 +118,7 @@ describe("front desk routing", () => {
       { documents: "worktree" },
     );
     expect(hoisted.emit).toHaveBeenCalledWith("assistant:navigate", {
-      route: "/teammates/t-ci",
+      route,
       client: null,
       device_id: "phone-1",
     });
@@ -109,6 +126,38 @@ describe("front desk routing", () => {
       surface: "front_desk",
       resolved: true,
     });
+  });
+
+  it("points at the conversation alone while the message waits in its queue", async () => {
+    hoisted.submit.mockResolvedValueOnce({ queued: true });
+    await routeFrontDeskMessage(
+      "desk",
+      { text: "@ci-fixer why is main red?" },
+      "phone-1",
+    );
+
+    expect(hoisted.emit).toHaveBeenCalledWith(
+      "assistant:navigate",
+      expect.objectContaining({
+        route: "/teammates/t-ci/threads/thread-of-t-ci",
+      }),
+    );
+  });
+
+  it("points at the conversation alone when the message joined a running turn without a bubble", async () => {
+    hoisted.submit.mockResolvedValueOnce({ queued: false });
+    await routeFrontDeskMessage(
+      "desk",
+      { text: "@ci-fixer why is main red?" },
+      "phone-1",
+    );
+
+    expect(hoisted.emit).toHaveBeenCalledWith(
+      "assistant:navigate",
+      expect.objectContaining({
+        route: "/teammates/t-ci/threads/thread-of-t-ci",
+      }),
+    );
   });
 
   it("does nothing for a message the front desk should answer", async () => {

@@ -23,6 +23,8 @@ export interface HeldSend {
   displayText?: string;
   author?: string;
   authorUrl?: string;
+  /** An agent or a duty run wrote it, not a person: it gets no teammate-mention note. */
+  fromAgent?: boolean;
 }
 
 const transitions = new Map<string, Transition>();

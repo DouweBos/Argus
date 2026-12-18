@@ -12,6 +12,7 @@ import type {
   ConversationMessage,
   ConversationNote,
   ConversationQuote,
+  ConversationTeammateMention,
   ImageAttachment,
   LlmContentBlock,
   LlmStreamEvent,
@@ -320,6 +321,7 @@ export function withUserMessage(
     dutyRun?: ConversationDutyRun;
     images?: ImageAttachment[];
     quote?: ConversationQuote;
+    teammates?: ConversationTeammateMention[];
   } = {},
 ): AgentConversation {
   const msg: ConversationMessage = {
@@ -335,6 +337,7 @@ export function withUserMessage(
     command: options.command,
     dutyRun: options.dutyRun,
     quote: options.quote,
+    teammates: options.teammates?.length ? options.teammates : undefined,
   };
 
   return {

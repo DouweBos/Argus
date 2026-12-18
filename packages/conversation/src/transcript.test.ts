@@ -1,7 +1,7 @@
 import type { AgentTranscriptDelta } from "@argus/remote-protocol";
 import { EventPayloads } from "@argus/remote-protocol";
 import { describe, expect, it } from "vitest";
-import { emptyConversation, withNote } from "./reducer";
+import { emptyConversation, withNote, withUserMessage } from "./reducer";
 import { toRemoteMessage, toRemoteTranscriptDelta } from "./transcript";
 
 const delta: AgentTranscriptDelta = {
@@ -136,5 +136,29 @@ describe("notes", () => {
       text_blocks: ["Continuing at 14:00"],
       note: { kind: "limit" },
     });
+  });
+
+  it("carries where a note opens", () => {
+    const conv = withNote(
+      emptyConversation(),
+      "Sent to @ci-fixer",
+      "info",
+      "/teammates/t-ci/threads/th-1?message=m-1",
+    );
+    expect(toRemoteMessage(conv.messages[0]).note).toEqual({
+      kind: "info",
+      route: "/teammates/t-ci/threads/th-1?message=m-1",
+    });
+  });
+});
+
+describe("teammate mentions", () => {
+  it("carries the teammates a user message named", () => {
+    const conv = withUserMessage(emptyConversation(), "@ci-fixer why?", {
+      teammates: [{ handle: "ci-fixer", teammateId: "t-ci" }],
+    });
+    expect(toRemoteMessage(conv.messages[0]).teammates).toEqual([
+      { handle: "ci-fixer", teammate_id: "t-ci" },
+    ]);
   });
 });

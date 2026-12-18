@@ -7484,6 +7484,7 @@ extension ArgusProtocol {
     public var source: ConversationMessageSource?
     public var textBlocks: [String]
     public var timestamp: Double
+    public var teammates: [ConversationTeammateMention]?
     public var tone: ConversationMessageTone?
     public var toolCalls: [ConversationToolCall]
     public var usage: ConversationTokenUsage?
@@ -7505,13 +7506,14 @@ extension ArgusProtocol {
       case source = "source"
       case textBlocks = "textBlocks"
       case timestamp = "timestamp"
+      case teammates = "teammates"
       case tone = "tone"
       case toolCalls = "toolCalls"
       case usage = "usage"
       case wake = "wake"
     }
 
-    public init(author: String? = nil, authorUrl: String? = nil, change: ConversationSettingsChange? = nil, checkpointId: String? = nil, command: ConversationCommand? = nil, dutyRun: ConversationDutyRun? = nil, handoff: ConversationHandoff? = nil, id: String, images: [ImageAttachment]? = nil, note: ConversationNote? = nil, quote: ConversationQuote? = nil, role: ConversationMessageRole, source: ConversationMessageSource? = nil, textBlocks: [String], timestamp: Double, tone: ConversationMessageTone? = nil, toolCalls: [ConversationToolCall], usage: ConversationTokenUsage? = nil, wake: ConversationWake? = nil) {
+    public init(author: String? = nil, authorUrl: String? = nil, change: ConversationSettingsChange? = nil, checkpointId: String? = nil, command: ConversationCommand? = nil, dutyRun: ConversationDutyRun? = nil, handoff: ConversationHandoff? = nil, id: String, images: [ImageAttachment]? = nil, note: ConversationNote? = nil, quote: ConversationQuote? = nil, role: ConversationMessageRole, source: ConversationMessageSource? = nil, textBlocks: [String], timestamp: Double, teammates: [ConversationTeammateMention]? = nil, tone: ConversationMessageTone? = nil, toolCalls: [ConversationToolCall], usage: ConversationTokenUsage? = nil, wake: ConversationWake? = nil) {
       self.author = author
       self.authorUrl = authorUrl
       self.change = change
@@ -7527,6 +7529,7 @@ extension ArgusProtocol {
       self.source = source
       self.textBlocks = textBlocks
       self.timestamp = timestamp
+      self.teammates = teammates
       self.tone = tone
       self.toolCalls = toolCalls
       self.usage = usage
@@ -7550,6 +7553,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(source, forKey: .source)
       try c.encode(textBlocks, forKey: .textBlocks)
       try c.encode(timestamp, forKey: .timestamp)
+      try c.encodeIfPresent(teammates, forKey: .teammates)
       try c.encodeIfPresent(tone, forKey: .tone)
       try c.encode(toolCalls, forKey: .toolCalls)
       try c.encodeIfPresent(usage, forKey: .usage)
@@ -7831,6 +7835,27 @@ extension ArgusProtocol {
       try c.encodeIfPresent(owner, forKey: .owner)
       try c.encode(status, forKey: .status)
       try c.encode(subject, forKey: .subject)
+    }
+  }
+
+  public struct ConversationTeammateMention: Codable, Sendable {
+    public var handle: String
+    public var teammateId: String
+
+    enum CodingKeys: String, CodingKey {
+      case handle = "handle"
+      case teammateId = "teammateId"
+    }
+
+    public init(handle: String, teammateId: String) {
+      self.handle = handle
+      self.teammateId = teammateId
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(handle, forKey: .handle)
+      try c.encode(teammateId, forKey: .teammateId)
     }
   }
 
@@ -17669,6 +17694,7 @@ extension ArgusProtocol {
     public var author: String?
     public var authorUrl: String?
     public var displayText: String?
+    public var fromAgent: Bool?
     public var id: String
     public var images: [ImageAttachment]?
     public var queuedAt: Double
@@ -17679,6 +17705,7 @@ extension ArgusProtocol {
       case author = "author"
       case authorUrl = "author_url"
       case displayText = "display_text"
+      case fromAgent = "from_agent"
       case id = "id"
       case images = "images"
       case queuedAt = "queued_at"
@@ -17686,10 +17713,11 @@ extension ArgusProtocol {
       case text = "text"
     }
 
-    public init(author: String? = nil, authorUrl: String? = nil, displayText: String? = nil, id: String, images: [ImageAttachment]? = nil, queuedAt: Double, quote: ConversationQuote? = nil, text: String) {
+    public init(author: String? = nil, authorUrl: String? = nil, displayText: String? = nil, fromAgent: Bool? = nil, id: String, images: [ImageAttachment]? = nil, queuedAt: Double, quote: ConversationQuote? = nil, text: String) {
       self.author = author
       self.authorUrl = authorUrl
       self.displayText = displayText
+      self.fromAgent = fromAgent
       self.id = id
       self.images = images
       self.queuedAt = queuedAt
@@ -17702,6 +17730,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(author, forKey: .author)
       try c.encodeIfPresent(authorUrl, forKey: .authorUrl)
       try c.encodeIfPresent(displayText, forKey: .displayText)
+      try c.encodeIfPresent(fromAgent, forKey: .fromAgent)
       try c.encode(id, forKey: .id)
       try c.encodeIfPresent(images, forKey: .images)
       try c.encode(queuedAt, forKey: .queuedAt)
@@ -19945,6 +19974,7 @@ extension ArgusProtocol {
     public var wake: RemoteMessageWake?
     public var note: RemoteMessageNote?
     public var quote: RemoteMessageQuote?
+    public var teammates: [RemoteMessageTeammate]?
     public var change: RemoteMessageChange?
     public var isError: Bool?
     public var timestamp: Double?
@@ -19965,13 +19995,14 @@ extension ArgusProtocol {
       case wake = "wake"
       case note = "note"
       case quote = "quote"
+      case teammates = "teammates"
       case change = "change"
       case isError = "is_error"
       case timestamp = "timestamp"
       case usage = "usage"
     }
 
-    public init(id: String, role: RemoteMessageRole, textBlocks: [String], toolCalls: [RemoteToolCall], images: [RemoteImageRef]? = nil, source: RemoteMessageSource? = nil, handoff: RemoteMessageHandoff? = nil, dutyRun: RemoteMessageDutyRun? = nil, author: String? = nil, authorUrl: String? = nil, command: RemoteMessageCommand? = nil, wake: RemoteMessageWake? = nil, note: RemoteMessageNote? = nil, quote: RemoteMessageQuote? = nil, change: RemoteMessageChange? = nil, isError: Bool? = nil, timestamp: Double? = nil, usage: RemoteTokenUsage? = nil) {
+    public init(id: String, role: RemoteMessageRole, textBlocks: [String], toolCalls: [RemoteToolCall], images: [RemoteImageRef]? = nil, source: RemoteMessageSource? = nil, handoff: RemoteMessageHandoff? = nil, dutyRun: RemoteMessageDutyRun? = nil, author: String? = nil, authorUrl: String? = nil, command: RemoteMessageCommand? = nil, wake: RemoteMessageWake? = nil, note: RemoteMessageNote? = nil, quote: RemoteMessageQuote? = nil, teammates: [RemoteMessageTeammate]? = nil, change: RemoteMessageChange? = nil, isError: Bool? = nil, timestamp: Double? = nil, usage: RemoteTokenUsage? = nil) {
       self.id = id
       self.role = role
       self.textBlocks = textBlocks
@@ -19986,6 +20017,7 @@ extension ArgusProtocol {
       self.wake = wake
       self.note = note
       self.quote = quote
+      self.teammates = teammates
       self.change = change
       self.isError = isError
       self.timestamp = timestamp
@@ -20008,6 +20040,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(wake, forKey: .wake)
       try c.encodeIfPresent(note, forKey: .note)
       try c.encodeIfPresent(quote, forKey: .quote)
+      try c.encodeIfPresent(teammates, forKey: .teammates)
       try c.encodeIfPresent(change, forKey: .change)
       try c.encodeIfPresent(isError, forKey: .isError)
       try c.encodeIfPresent(timestamp, forKey: .timestamp)
@@ -20297,6 +20330,27 @@ extension ArgusProtocol {
       try c.encode(tool, forKey: .tool)
       try c.encodeIfPresent(parentAgentId, forKey: .parentAgentId)
       try c.encodeIfPresent(parentLabel, forKey: .parentLabel)
+    }
+  }
+
+  public struct RemoteMessageTeammate: Codable, Sendable {
+    public var handle: String
+    public var teammateId: String
+
+    enum CodingKeys: String, CodingKey {
+      case handle = "handle"
+      case teammateId = "teammate_id"
+    }
+
+    public init(handle: String, teammateId: String) {
+      self.handle = handle
+      self.teammateId = teammateId
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(handle, forKey: .handle)
+      try c.encode(teammateId, forKey: .teammateId)
     }
   }
 
@@ -21562,6 +21616,7 @@ extension ArgusProtocol {
     public var displayText: String?
     public var author: String?
     public var authorUrl: String?
+    public var fromAgent: Bool?
     public var images: [RemoteQueuedMessageImagesItem]?
     public var queuedAt: Double
     public var quote: RemoteQueuedMessageQuote?
@@ -21572,17 +21627,19 @@ extension ArgusProtocol {
       case displayText = "display_text"
       case author = "author"
       case authorUrl = "author_url"
+      case fromAgent = "from_agent"
       case images = "images"
       case queuedAt = "queued_at"
       case quote = "quote"
     }
 
-    public init(id: String, text: String, displayText: String? = nil, author: String? = nil, authorUrl: String? = nil, images: [RemoteQueuedMessageImagesItem]? = nil, queuedAt: Double, quote: RemoteQueuedMessageQuote? = nil) {
+    public init(id: String, text: String, displayText: String? = nil, author: String? = nil, authorUrl: String? = nil, fromAgent: Bool? = nil, images: [RemoteQueuedMessageImagesItem]? = nil, queuedAt: Double, quote: RemoteQueuedMessageQuote? = nil) {
       self.id = id
       self.text = text
       self.displayText = displayText
       self.author = author
       self.authorUrl = authorUrl
+      self.fromAgent = fromAgent
       self.images = images
       self.queuedAt = queuedAt
       self.quote = quote
@@ -21595,6 +21652,7 @@ extension ArgusProtocol {
       try c.encodeIfPresent(displayText, forKey: .displayText)
       try c.encodeIfPresent(author, forKey: .author)
       try c.encodeIfPresent(authorUrl, forKey: .authorUrl)
+      try c.encodeIfPresent(fromAgent, forKey: .fromAgent)
       try c.encodeIfPresent(images, forKey: .images)
       try c.encode(queuedAt, forKey: .queuedAt)
       try c.encodeIfPresent(quote, forKey: .quote)

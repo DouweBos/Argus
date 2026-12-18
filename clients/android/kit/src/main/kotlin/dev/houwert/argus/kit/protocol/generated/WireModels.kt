@@ -2859,6 +2859,7 @@ data class ConversationMessage(
   @SerialName("source") val source: ConversationMessageSource? = null,
   @SerialName("textBlocks") val textBlocks: List<String>,
   @SerialName("timestamp") val timestamp: Double,
+  @SerialName("teammates") val teammates: List<ConversationTeammateMention>? = null,
   @SerialName("tone") val tone: ConversationMessageTone? = null,
   @SerialName("toolCalls") val toolCalls: List<ConversationToolCall>,
   @SerialName("usage") val usage: ConversationTokenUsage? = null,
@@ -2975,6 +2976,12 @@ data class ConversationTask(
   @SerialName("owner") val owner: String? = null,
   @SerialName("status") val status: ConversationTaskStatus,
   @SerialName("subject") val subject: String,
+)
+
+@Serializable
+data class ConversationTeammateMention(
+  @SerialName("handle") val handle: String,
+  @SerialName("teammateId") val teammateId: String,
 )
 
 @Serializable
@@ -6536,6 +6543,7 @@ data class QueuedMessage(
   @SerialName("author") val author: String? = null,
   @SerialName("author_url") val authorUrl: String? = null,
   @SerialName("display_text") val displayText: String? = null,
+  @SerialName("from_agent") val fromAgent: Boolean? = null,
   @SerialName("id") val id: String,
   @SerialName("images") val images: List<ImageAttachment>? = null,
   @SerialName("queued_at") val queuedAt: Double,
@@ -7408,6 +7416,7 @@ data class RemoteMessage(
   @SerialName("wake") val wake: RemoteMessageWake? = null,
   @SerialName("note") val note: RemoteMessageNote? = null,
   @SerialName("quote") val quote: RemoteMessageQuote? = null,
+  @SerialName("teammates") val teammates: List<RemoteMessageTeammate>? = null,
   @SerialName("change") val change: RemoteMessageChange? = null,
   @SerialName("is_error") val isError: Boolean? = null,
   @SerialName("timestamp") val timestamp: Double? = null,
@@ -7517,6 +7526,12 @@ data class RemoteMessageSource(
   @SerialName("tool") val tool: String,
   @SerialName("parent_agent_id") val parentAgentId: String? = null,
   @SerialName("parent_label") val parentLabel: String? = null,
+)
+
+@Serializable
+data class RemoteMessageTeammate(
+  @SerialName("handle") val handle: String,
+  @SerialName("teammate_id") val teammateId: String,
 )
 
 @Serializable
@@ -7963,6 +7978,7 @@ data class RemoteQueuedMessage(
   @SerialName("display_text") val displayText: String? = null,
   @SerialName("author") val author: String? = null,
   @SerialName("author_url") val authorUrl: String? = null,
+  @SerialName("from_agent") val fromAgent: Boolean? = null,
   @SerialName("images") val images: List<RemoteQueuedMessageImagesItem>? = null,
   @SerialName("queued_at") val queuedAt: Double,
   @SerialName("quote") val quote: RemoteQueuedMessageQuote? = null,

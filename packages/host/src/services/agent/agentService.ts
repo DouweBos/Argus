@@ -2240,7 +2240,7 @@ export function sendAgentMessage(
 /** Put a message on the live child's stdin. */
 function writeMessage(
   agentId: string,
-  { text: message, images, steer }: HeldSend,
+  { text: message, images, steer, fromAgent }: HeldSend,
 ): void {
   const agentEntry = appState.agents.get(agentId);
   if (!agentEntry) {
@@ -2262,9 +2262,10 @@ function writeMessage(
   const slash = trimmed.startsWith("/");
   const seed = slash ? undefined : agentEntry.pendingSeed;
   const note = slash ? undefined : agentEntry.pendingNote;
-  const mentions = slash
-    ? null
-    : mentionNoteForSession(agentEntry.sessionId, message);
+  const mentions =
+    slash || fromAgent
+      ? null
+      : mentionNoteForSession(agentEntry.sessionId, message);
   const seeded = seed ? withHistorySeed(seed, message) : message;
   const outgoing = [note, mentions, seeded].filter(Boolean).join("\n\n");
   try {

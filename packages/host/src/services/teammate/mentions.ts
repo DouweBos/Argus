@@ -8,6 +8,7 @@ import type { Teammate } from "./models";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { appState } from "../../state";
+import { automationSessionAutonomy } from "../automation/sessionOwner";
 import { closestTeammate } from "../slack/routing";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { isFrontDeskId } from "./frontDeskId";
@@ -26,6 +27,26 @@ const HANDLE_TOKEN =
 /** Every handle-shaped `@token` in `text`, in order, without repeats. */
 export function handleTokens(text: string): string[] {
   return [...new Set([...text.matchAll(HANDLE_TOKEN)].map((m) => m[1]!))];
+}
+
+/**
+ * The teammates `text` names by handle, as a user message records them, so a
+ * handle still reads as a teammate after it's renamed or removed. Empty while
+ * teammates are off.
+ */
+export function teammateMentionsOf(
+  text: string,
+): { handle: string; teammateId: string }[] {
+  if (!teammatesActive() || !text.includes("@")) {
+    return [];
+  }
+  const all = teammateCache();
+
+  return handleTokens(text).flatMap((token) => {
+    const teammate = all.find((t) => t.handle === token);
+
+    return teammate ? [{ handle: token, teammateId: teammate.id }] : [];
+  });
 }
 
 export interface MentionedTeammates {
@@ -100,6 +121,10 @@ function surfaceOf(sessionId: string): MentionSurface | null {
   if (thread) {
     return isFrontDeskId(thread.teammateId) ? "front_desk" : "teammate";
   }
+  // A session an automation started is its run's work, written by the playbook.
+  if (automationSessionAutonomy(sessionId)) {
+    return null;
+  }
   const kind = appState.sessions.get(sessionId)?.kind;
   if (kind === "assistant") {
     return "assistant";
@@ -110,7 +135,7 @@ function surfaceOf(sessionId: string): MentionSurface | null {
 
 /**
  * The note to send ahead of a message to the agent in `sessionId`, or null.
- * Automation runs get none: nobody types into them.
+ * Automation runs, and the sessions they start, get none: a playbook wrote it.
  */
 export function mentionNoteForSession(
   sessionId: string,
@@ -121,7 +146,15 @@ export function mentionNoteForSession(
     return null;
   }
   const session = appState.sessions.get(sessionId);
-  const mentioned = mentionedTeammates(text, session?.path ?? null);
+  // Only what the person wrote: a document attached to the message, or the
+  // earlier message it replies to, isn't theirs.
+  const typed = text
+    .replace(/\n*<attached-document [^>]*>[\s\S]*?<\/attached-document>/g, "")
+    .replace(
+      /^Replying to (?:your earlier message|my earlier message|this earlier note):\n\n(?:>.*(?:\n|$))*\n?/,
+      "",
+    );
+  const mentioned = mentionedTeammates(typed, session?.path ?? null);
   const thread = teammateThreadForSession(sessionId);
   const note = teammateMentionNote(mentioned, thread?.teammateId ?? null);
   if (note) {

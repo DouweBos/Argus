@@ -37,6 +37,8 @@ export interface QueuedMessage {
   author?: string;
   /** The Slack message or Linear comment it came from. */
   author_url?: string;
+  /** An agent or a duty run wrote it, not a person: it gets no teammate-mention note. */
+  from_agent?: boolean;
   images?: QueuedImage[];
   queued_at: number;
   /** The earlier message it replies to; `text` already carries it quoted. */
@@ -72,6 +74,7 @@ export function enqueueMessage(
     displayText?: string;
     author?: string;
     authorUrl?: string;
+    fromAgent?: boolean;
     images?: QueuedImage[];
     quote?: ConversationQuote;
   },
@@ -93,6 +96,7 @@ function toQueued(message: {
   displayText?: string;
   author?: string;
   authorUrl?: string;
+  fromAgent?: boolean;
   images?: QueuedImage[];
   quote?: ConversationQuote;
 }): QueuedMessage {
@@ -106,6 +110,7 @@ function toQueued(message: {
       : {}),
     ...(message.author ? { author: message.author } : {}),
     ...(authorUrl ? { author_url: authorUrl } : {}),
+    ...(message.fromAgent ? { from_agent: true } : {}),
     ...(message.images?.length ? { images: message.images } : {}),
     ...(message.quote ? { quote: message.quote } : {}),
     queued_at: Date.now(),
@@ -231,6 +236,7 @@ export function takeUndelivered(agentId: string): {
     displayText: m.display_text,
     author: m.author,
     authorUrl: m.author_url,
+    fromAgent: m.from_agent,
     images: m.images,
   }));
 }

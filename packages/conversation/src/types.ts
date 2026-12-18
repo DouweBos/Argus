@@ -13,6 +13,7 @@ import type {
   ConversationNote,
   ConversationQuote,
   ConversationSettingsChange,
+  ConversationTeammateMention,
   ConversationWake,
   ConversationWakeReason,
   AgentSlashCommand as SlashCommand,
@@ -27,6 +28,7 @@ export type {
   ConversationNote,
   ConversationQuote,
   ConversationSettingsChange,
+  ConversationTeammateMention,
   ConversationWake,
   ConversationWakeReason,
   ImageAttachment,
@@ -283,6 +285,8 @@ export interface ConversationMessage {
   role: "assistant" | "system" | "user";
   /** Origin metadata for system messages (e.g. MCP tool calls). */
   source?: SystemMessageSource;
+  /** The teammates a user message named by `@handle`, as they were when it was sent. */
+  teammates?: ConversationTeammateMention[];
   textBlocks: string[];
   timestamp: number;
   /** Severity of a system message — stderr is an error, a CLI diagnostic a warning. */

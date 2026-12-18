@@ -6,14 +6,21 @@ import { appState } from "../../../state";
 import { enqueueMessage, listQueue } from "../messageQueue";
 
 const sent = vi.hoisted(() => [] as { agentId: string; text: string }[]);
+const sentFromAgent = vi.hoisted(() => [] as (boolean | undefined)[]);
 const restored = vi.hoisted(
   () => [] as { keepTurnNumber: number; sourceClaudeSessionId: string }[],
 );
 const checkpointsRestored = vi.hoisted(() => [] as string[]);
 
 vi.mock("../agentService", () => ({
-  sendAgentMessage: (agentId: string, text: string) => {
+  sendAgentMessage: (
+    agentId: string,
+    text: string,
+    _images?: unknown,
+    opts?: { fromAgent?: boolean },
+  ) => {
     sent.push({ agentId, text });
+    sentFromAgent.push(opts?.fromAgent);
   },
   restoreAgentAtTurn: async (args: {
     keepTurnNumber: number;
@@ -139,6 +146,7 @@ describe("conversation actions", () => {
     appState.sessions.clear();
     appState.agentQueues.clear();
     sent.length = 0;
+    sentFromAgent.length = 0;
     restored.length = 0;
     checkpointsRestored.length = 0;
   });
@@ -163,6 +171,20 @@ describe("conversation actions", () => {
       queued: true,
     });
     expect(listQueue(AGENT).map((q) => q.text)).toEqual(["next"]);
+  });
+
+  it("marks an agent's or a duty run's message, sent or queued, as not from a person", async () => {
+    addAgent();
+
+    await actions.submitAgentMessage(AGENT, { text: "hi" });
+    expect(sentFromAgent).toEqual([false]);
+
+    // Still in flight: the hand-off waits, and keeps its mark in the queue.
+    await actions.submitAgentMessage(AGENT, {
+      text: "from a teammate",
+      fromAgent: true,
+    });
+    expect(listQueue(AGENT).map((q) => q.from_agent)).toEqual([true]);
   });
 
   it("keeps a message's web source link on its bubble and in the queue", async () => {

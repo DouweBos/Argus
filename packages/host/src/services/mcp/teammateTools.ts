@@ -14,6 +14,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { appState } from "../../state";
 import { getAutomation, getAutomationRun } from "../automation/manager";
+import { automationForAgent } from "../automation/sessionOwner";
 import { dailyBudgetBlock } from "../automation/spend";
 import { teammateCache } from "../teammate/registry";
 import { teammatesActive } from "../teammate/settings";
@@ -73,6 +74,20 @@ export function callerOf(callerAgentId: string | null): Caller | null {
         }
       : null;
   }
+  // A session a run started is the run's work: its teammate's, or no one's.
+  const owned = automationForAgent(callerAgentId);
+  if (owned) {
+    const teammateId = owned.automation.teammate_id ?? null;
+
+    return teammateId
+      ? {
+          asker: "teammate",
+          teammateId,
+          chain: [teammateId],
+          threadKey: `run:${owned.runId ?? callerAgentId}`,
+        }
+      : null;
+  }
   const agent = callerAgentId ? appState.agents.get(callerAgentId) : null;
   const kind = agent ? appState.sessions.get(agent.sessionId)?.kind : null;
   if (!callerAgentId || !kind || kind === "automation_host") {
@@ -113,6 +128,18 @@ export function handoffBlock(chain: string[], targetId: string): string | null {
   return null;
 }
 
+/**
+ * The line a hand-off's answer ends with: the conversation it happened in, as
+ * a link the agent can pass on and the "Asked @handle" card opens.
+ */
+export function conversationLink(
+  handle: string,
+  teammateId: string,
+  threadId: string,
+): string {
+  return `[Conversation with @${handle}](argus://teammates/${encodeURIComponent(teammateId)}/threads/${encodeURIComponent(threadId)})`;
+}
+
 /** Test seam. */
 export function resetHandoffs(): void {
   chains.clear();
@@ -140,8 +167,13 @@ export function registerTeammateTools(
           true,
         );
       }
-      const run = automationRunForAgent(callerAgentId);
-      if (run && getAutomationRun(run.runId)?.followed) {
+      // A session an automation run started is that run's work: a followed
+      // run's session agent is refused like the run itself.
+      const runId =
+        automationRunForAgent(callerAgentId)?.runId ??
+        automationForAgent(callerAgentId)?.runId ??
+        null;
+      if (runId && getAutomationRun(runId)?.followed) {
         telemetryCapture("followed_run_refused", { tool: "ask_teammate" });
 
         return text(
@@ -195,9 +227,12 @@ export function registerTeammateTools(
           outcome: "delivered",
         });
 
-        return text(
+        const answer =
           asked.answer?.trim() ||
-            `@${target.handle} didn't answer within ${HANDOFF_TIMEOUT_MS / 60_000} minutes.`,
+          `@${target.handle} didn't answer within ${HANDOFF_TIMEOUT_MS / 60_000} minutes.`;
+
+        return text(
+          `${answer}\n\n${conversationLink(target.handle, target.id, asked.threadId)}`,
         );
       } catch (e) {
         return text(typeof e === "string" ? e : String(e), true);

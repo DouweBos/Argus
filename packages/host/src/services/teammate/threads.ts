@@ -587,6 +587,8 @@ export async function askTeammate(
   const before = appState.agents.get(opened.agent_id)?.turnsCompleted ?? 0;
   const { submitAgentMessage } = await import("../agent/conversation/actions");
   await submitAgentMessage(opened.agent_id, {
+    // Another agent asked: what it wrote is no person's mention.
+    fromAgent: ask.surface === "handoff",
     text: ask.text,
     author: ask.author,
     authorUrl: ask.authorUrl,

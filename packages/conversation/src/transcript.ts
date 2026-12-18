@@ -81,7 +81,8 @@ export interface RawMessage {
     status: "failed" | "succeeded";
   };
   wake?: { reason: RemoteMessageWake["reason"] };
-  note?: { kind: RemoteMessageNote["kind"] };
+  note?: { kind: RemoteMessageNote["kind"]; route?: string };
+  teammates?: { handle: string; teammateId: string }[];
   quote?: { messageId?: string; role?: string; text?: string };
   change?: RemoteMessageChange;
   isError?: boolean;
@@ -278,7 +279,22 @@ export function toRemoteMessage(m: RawMessage): RemoteMessage {
     ...(m.authorUrl ? { author_url: m.authorUrl } : {}),
     ...(m.command?.name ? { command: toRemoteCommand(m.command) } : {}),
     ...(m.wake ? { wake: { reason: m.wake.reason } } : {}),
-    ...(m.note ? { note: { kind: m.note.kind } } : {}),
+    ...(m.note
+      ? {
+          note: {
+            kind: m.note.kind,
+            ...(m.note.route ? { route: m.note.route } : {}),
+          },
+        }
+      : {}),
+    ...(m.teammates?.length
+      ? {
+          teammates: m.teammates.map((t) => ({
+            handle: t.handle,
+            teammate_id: t.teammateId,
+          })),
+        }
+      : {}),
     ...(m.quote?.messageId && m.quote.text
       ? {
           quote: {

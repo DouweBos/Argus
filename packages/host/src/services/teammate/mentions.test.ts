@@ -12,6 +12,7 @@ import {
   mentionedTeammates,
   mentionNoteForSession,
   teammateMentionNote,
+  teammateMentionsOf,
 } from "./mentions";
 import { forgetThreadSession, registerThreadSession } from "./threadSessions";
 
@@ -32,6 +33,11 @@ vi.mock("./frontDeskId", () => ({
 }));
 vi.mock("../appSettings/store", () => ({
   loadAppSettings: () => ({ teammates_enabled: settings.enabled }),
+}));
+const ownedSessions = new Set<string>();
+vi.mock("../automation/sessionOwner", () => ({
+  automationSessionAutonomy: (id: string) =>
+    ownedSessions.has(id) ? { kind: "owned" } : null,
 }));
 vi.mock("../telemetry/telemetry", () => ({
   capture: (...a: unknown[]) => capture(...a),
@@ -87,6 +93,14 @@ describe("mentioned teammates", () => {
     writeFileSync(path.join(dir, "reviewr"), "");
 
     expect(mentionedTeammates("@reviewr look", dir).unknown).toEqual([]);
+  });
+
+  it("records each teammate a message names, for its bubble to keep", () => {
+    expect(
+      teammateMentionsOf("@reviewer and @nobody, see @docs/reviewer"),
+    ).toEqual([{ handle: "reviewer", teammateId: "t-rev" }]);
+    settings.enabled = false;
+    expect(teammateMentionsOf("@reviewer")).toEqual([]);
   });
 
   it("suggests the closest teammate for a handle nothing has", () => {
@@ -177,5 +191,37 @@ describe("the note for a session", () => {
     expect(mentionNoteForSession("run", "@reviewer look")).toBeNull();
     expect(mentionNoteForSession("s", "look at @src/app.ts")).toBeNull();
     expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("reads only what the person wrote, not a document attached to it", () => {
+    session("s", "worktree", dir);
+    const sent =
+      'summarise @notes.pdf\n\n<attached-document path="notes.pdf">\nping @reviewer\n</attached-document>';
+
+    expect(mentionNoteForSession("s", sent)).toBeNull();
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("reads only the reply, not the earlier message it quotes", () => {
+    session("s", "worktree", dir);
+    const sent =
+      "Replying to your earlier message:\n\n> I'll ask @reviewer\n\nthanks";
+
+    expect(mentionNoteForSession("s", sent)).toBeNull();
+    expect(
+      mentionNoteForSession(
+        "s",
+        "Replying to your earlier message:\n\n> done\n\nnow ask @reviewer",
+      ),
+    ).toContain("@reviewer");
+  });
+
+  it("adds nothing in a session an automation started: its playbook wrote the prompt", () => {
+    session("s-owned", "worktree", dir);
+    ownedSessions.add("s-owned");
+
+    expect(mentionNoteForSession("s-owned", "have @reviewer look")).toBeNull();
+    expect(capture).not.toHaveBeenCalled();
+    ownedSessions.clear();
   });
 });
