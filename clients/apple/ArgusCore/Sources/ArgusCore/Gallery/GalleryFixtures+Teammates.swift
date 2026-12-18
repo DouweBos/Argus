@@ -118,6 +118,13 @@ extension GalleryFixtures {
     ]
   }
 
+  /// The dozen teammates as models, for what lists them without the gateway (the composer's `@` menu).
+  public static var teammateModels: [ArgusProtocol.Teammate] {
+    mates.compactMap {
+      try? JSONDecoder().decode(ArgusProtocol.Teammate.self, from: Data(GalleryJSON.encode(teammateJSON($0)).utf8))
+    }
+  }
+
   /// `quiet`: nothing working and no unread report.
   private static func summaryJSON(_ m: Mate, quiet: Bool = false) -> [String: Any] {
     var latest = m.lastTalk.map {

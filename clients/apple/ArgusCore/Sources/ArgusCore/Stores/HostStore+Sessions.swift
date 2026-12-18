@@ -581,6 +581,15 @@ extension HostStore {
     return result?.files ?? []
   }
 
+  /// The teammates `@` can bring into a chat: every one, paused or not, or none while teammates are off.
+  public func mentionableTeammates() async -> [ArgusProtocol.Teammate] {
+    guard let backend,
+      let result = try? await backend.request(ArgusProtocol.Methods.TeammatesList.self, .init()),
+      result.enabled != false
+    else { return [] }
+    return result.teammates.map(\.teammate)
+  }
+
   public func resolveMentionPath(sessionId: String, query: String) async -> RemoteMentionPathResult? {
     guard let backend else { return nil }
     struct Params: Encodable {

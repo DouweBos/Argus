@@ -158,3 +158,33 @@ export const BackgroundBashFailed: Story = {
     },
   },
 };
+
+const ASK_REVIEWER = {
+  name: "mcp__argus__ask_teammate",
+  input: {
+    handle: "reviewer",
+    message:
+      "Does the retry in packages/host/src/services/session/merge.ts need a cap, or is the backoff enough on its own?",
+  },
+};
+
+/** A hand-off to a teammate, waiting on its answer. */
+export const AskTeammateRunning: Story = {
+  args: { toolCall: { id: "ask-1", ...ASK_REVIEWER } },
+};
+
+/**
+ * The teammate answered: "Asked @reviewer", opening to the question, the
+ * answer and Open Conversation, which goes to the reviewer's conversation.
+ */
+export const AskTeammateAnswered: Story = {
+  args: {
+    onOpenConversation: () => {},
+    toolCall: {
+      id: "ask-2",
+      ...ASK_REVIEWER,
+      result:
+        "Cap it at five attempts: the backoff alone keeps retrying a merge that conflicts forever.\n\n[Conversation with @reviewer](argus://teammates/t-reviewer/threads/th-42)",
+    },
+  },
+};

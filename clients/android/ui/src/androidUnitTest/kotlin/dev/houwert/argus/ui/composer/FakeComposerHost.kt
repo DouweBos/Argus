@@ -3,6 +3,7 @@ package dev.houwert.argus.ui.composer
 import dev.houwert.argus.core.stores.MessageQuote
 import dev.houwert.argus.core.stores.ResumeVia
 import dev.houwert.argus.core.stores.SideQuestion
+import dev.houwert.argus.kit.protocol.generated.Teammate
 import dev.houwert.argus.kit.protocol.generated.LimitHandoffAccount
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentCapabilities
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
@@ -105,6 +106,8 @@ class FakeComposerHost : ComposerHost {
   override suspend fun loadRunners() = Unit
   override suspend fun refreshClaudeAccounts() = Unit
   override suspend fun listFiles(sessionId: String) = files
+  var teammates: List<Teammate> = emptyList()
+  override suspend fun mentionableTeammates() = teammates
 
   override suspend fun resolveMentionPath(sessionId: String, query: String): RemoteMentionPathResult {
     val wait = mentionDelay(query)

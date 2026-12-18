@@ -82,6 +82,7 @@ import {
 import { importAllCliChats } from "../services/externalChats/importer";
 import { generateChatTitle } from "../services/llm/titleGenerator";
 import { showAgentNotification } from "../services/notifications/osNotification";
+import { routeFrontDeskMessage } from "../services/teammate/frontDeskRouting";
 
 /** Host commands come from the app on this machine. */
 const LOCAL_DEVICE = "local-ui";
@@ -249,16 +250,35 @@ export function registerAgentCommands(): void {
     clearComposerDraft(p.agentId, localWriter(p)),
   );
   defineTypedCommand("list_queued_messages", (p) => listQueue(p.agentId));
-  defineTypedCommand("queue_message", (p) => {
+  defineTypedCommand("queue_message", async (p) => {
     noteQueuedByClient(p.agentId);
-    clearComposerDraftOnSend(p.agentId, LOCAL_DEVICE);
+    // Cleared once the message is somewhere: a failed hand-off keeps the draft.
+    const routed = await routeFrontDeskMessage(
+      p.agentId,
+      {
+        text: p.text,
+        displayText: p.displayText,
+        author: p.author,
+        images: p.images,
+        fromOwner: true,
+      },
+      LOCAL_DEVICE,
+    );
+    if (routed) {
+      clearComposerDraftOnSend(p.agentId, LOCAL_DEVICE);
 
-    return enqueueMessage(p.agentId, {
+      // Nothing waits in the front desk's queue: the message went to the teammate.
+      return { id: crypto.randomUUID(), text: p.text, queued_at: Date.now() };
+    }
+    const queued = enqueueMessage(p.agentId, {
       text: p.text,
       displayText: p.displayText,
       images: p.images,
       author: p.author,
     });
+    clearComposerDraftOnSend(p.agentId, LOCAL_DEVICE);
+
+    return queued;
   });
   defineTypedCommand("remove_queued_message", (p) =>
     removeQueuedMessage(p.agentId, p.id),
@@ -289,7 +309,7 @@ export function registerAgentCommands(): void {
     return submitAgentMessage(
       agentId,
       { ...message, fromOwner: true },
-      { documents: "anywhere" },
+      { documents: "anywhere", deviceId: LOCAL_DEVICE },
     );
   });
   defineTypedCommand("rewind_agent", ({ agentId, messageId, ...options }) =>

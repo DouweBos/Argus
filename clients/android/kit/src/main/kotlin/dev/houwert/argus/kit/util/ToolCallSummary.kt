@@ -3,6 +3,8 @@ package dev.houwert.argus.kit.util
 import dev.houwert.argus.kit.json.stringValue
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCallChild
+import dev.houwert.argus.kit.protocol.generated.RemoteToolCallStatus
+import dev.houwert.argus.kit.protocol.generated.RemoteToolResultBlock
 import kotlinx.serialization.json.JsonElement
 
 /** One-line summaries for a collapsed tool call, ported from `toolCall.ts`. */
@@ -31,9 +33,38 @@ object ToolCallSummary {
         val description = input["description"].stringValue ?: ""
         if (description.isEmpty()) type else "$type: ${clip(description, 80)}"
       }
+      ASK_TEAMMATE -> clip(input["message"].stringValue ?: "", 80)
       else -> ""
     }
   }
+
+  /** Asking a teammate (spec/composites/teammate-mentions.md). */
+  const val ASK_TEAMMATE = "mcp__argus__ask_teammate"
+
+  /** A call's row label: [label] by name, and a hand-off by the teammate it asked. */
+  fun label(call: RemoteToolCall): String {
+    if (call.name != ASK_TEAMMATE) return label(call.name, call.input)
+    val handle = call.input["handle"].stringValue.orEmpty().trim('@', ' ')
+    // Waiting on a permission prompt is still asking: only an answer, or a failure, ends it.
+    return if (call.status == RemoteToolCallStatus.done || call.status == RemoteToolCallStatus.error) "Asked @$handle" else "Asking @$handle…"
+  }
+
+  private val conversationLink = Regex("""\]\((argus://teammates/[^)\s]+)\)""")
+
+  /**
+   * The conversation a hand-off happened in, as an `argus://teammates/…` link: the host ends the
+   * answer with it. Null for any other call, and for a hand-off that never reached the teammate.
+   */
+  fun teammateConversation(call: RemoteToolCall): String? {
+    if (call.name != ASK_TEAMMATE) return null
+    val text = call.resultBlocks.filterIsInstance<RemoteToolResultBlock.Text>().joinToString("\n") { it.value.text }
+    return conversationLink.findAll(text).lastOrNull()?.groupValues?.get(1)
+  }
+
+  private val trailingConversationLink = Regex("""\s*\[[^\]\n]*]\(argus://teammates/[^)\s]+\)\s*$""")
+
+  /** A hand-off's answer without the link line the host ends it with, which the card shows as a button. */
+  fun withoutConversationLink(text: String): String = trailingConversationLink.replace(text, "")
 
   /** Agent and Task calls run a subagent whose own calls nest under them. */
   fun isSubagent(name: String): Boolean = name == "Agent" || name == "Task"

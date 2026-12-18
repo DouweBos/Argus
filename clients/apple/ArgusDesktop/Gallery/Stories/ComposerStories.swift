@@ -39,6 +39,12 @@
         GalleryStory("composer/attachments/annotated", size: CGSize(width: 520, height: 0)) {
           AttachmentStrip(images: annotatedImages, annotate: { _ in }, remove: { _ in }).padding(12)
         },
+        // `@re`: two teammates above the matching folders and files, the first selected.
+        GalleryStory("composer/mention-picker/teammates", size: CGSize(width: 520, height: 0)) {
+          let picker = MentionPicker.preview(
+            files: mentionFiles, teammates: GalleryFixtures.teammateModels, query: "re")
+          MentionSuggestionList(header: picker.header, items: picker.items, selected: 0) { _ in }.padding(12)
+        },
       ] + editorStories + [
         GalleryStory(
           "composer/start/runner", size: CGSize(width: 760, height: 0),
@@ -141,6 +147,11 @@
         ) { UsageLimitsComposerStory() },
       ]
     }
+
+    static let mentionFiles = [
+      "docs/review-guide.md", "src/review/ReviewQueue.swift", "src/review/ReviewRow.swift", "README.md",
+      "scripts/release.ts",
+    ]
 
     private static func stoppedStory(_ id: String, _ kind: GalleryFixtures.StoppedAgentCase) -> GalleryStory {
       GalleryStory(

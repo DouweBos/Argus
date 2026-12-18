@@ -29,3 +29,12 @@ export const LongLabel: Story = {
       "Your Claude plan reached its limit. This chat carries on at 14:00, when the plan resets.",
   },
 };
+
+/** A front desk hand-off: clicking opens the teammate's conversation. */
+export const Linked: Story = {
+  args: {
+    kind: "info",
+    label: "Sent to @reviewer",
+    onOpen: () => {},
+  },
+};

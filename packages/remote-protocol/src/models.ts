@@ -329,6 +329,8 @@ export const RemoteQueuedMessage = z.object({
   author: z.string().optional(),
   /** The Slack message or Linear comment it came from, when it did. */
   author_url: z.string().optional(),
+  /** An agent or a duty run wrote it, not a person: it gets no teammate-mention note. */
+  from_agent: z.boolean().optional(),
   images: z
     .array(z.object({ data: z.string(), media_type: z.string() }))
     .optional(),
@@ -467,6 +469,8 @@ export type RemoteMessageWake = z.infer<typeof RemoteMessageWake>;
  * like the dividers rather than as the agent's reply. `kind` picks the icon.
  */
 export const RemoteMessageNote = z.object({
+  /** A screen the note opens when clicked or tapped, such as `/teammates/:id`. */
+  route: z.string().optional(),
   kind: z.enum(["limit", "account", "info"]),
 });
 export type RemoteMessageNote = z.infer<typeof RemoteMessageNote>;
@@ -505,6 +509,13 @@ export const RemoteMessageCommand = z.object({
 });
 export type RemoteMessageCommand = z.infer<typeof RemoteMessageCommand>;
 
+/** A teammate a user message named by its `@handle`, as it was when sent. */
+export const RemoteMessageTeammate = z.object({
+  handle: z.string(),
+  teammate_id: z.string(),
+});
+export type RemoteMessageTeammate = z.infer<typeof RemoteMessageTeammate>;
+
 /** A structured transcript message mirroring the desktop conversation. */
 export const RemoteMessage = z.object({
   id: z.string(),
@@ -529,6 +540,11 @@ export const RemoteMessage = z.object({
   note: RemoteMessageNote.optional(),
   /** Set on a user message that replies to an earlier one. */
   quote: RemoteMessageQuote.optional(),
+  /**
+   * Set on a user message whose `@handle`s named teammates when it was sent;
+   * a handle here whose teammate is gone shows as plain text, never a file.
+   */
+  teammates: z.array(RemoteMessageTeammate).optional(),
   /** Set on the divider where the runner, model or effort changed; its text is `text_blocks[0]`. */
   change: RemoteMessageChange.optional(),
   is_error: z.boolean().optional(),

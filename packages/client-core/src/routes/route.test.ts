@@ -303,6 +303,11 @@ describe("teammate routes", () => {
       teammatePage: "chat",
       teammateThreadId: "th1",
     });
+    expect(parseRoute("/teammates/t1/threads/th1?message=m1")).toMatchObject({
+      teammateThreadId: "th1",
+      teammateMessageId: "m1",
+    });
+    expect(parseRoute("/teammates/t1?message=m1").teammateMessageId).toBeNull();
     expect(parseRoute("/teammates/t1/duties").teammatePage).toBe("duties");
     expect(parseRoute("/teammates/t1/nowhere").teammatePage).toBe("chat");
   });
@@ -312,6 +317,7 @@ describe("teammate routes", () => {
     "/teammates/gallery",
     "/teammates/t1",
     "/teammates/t%2F1/threads/th1",
+    "/teammates/t1/threads/th1?message=m%2F1",
     "/teammates/t1/profile",
     "/teammates/t1/duties",
     "/teammates/t1/memory",
@@ -321,7 +327,7 @@ describe("teammate routes", () => {
 
   it("keeps ids out of the pattern", () => {
     expect(routePattern("/teammates/t1")).toBe("/teammates/:teammateId");
-    expect(routePattern("/teammates/t1/threads/th1")).toBe(
+    expect(routePattern("/teammates/t1/threads/th1?message=m1")).toBe(
       "/teammates/:teammateId/threads/:threadId",
     );
     expect(routePattern("/teammates/t1/memory")).toBe(

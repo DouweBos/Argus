@@ -344,3 +344,7 @@
   padding-top: 4px;
   flex-wrap: wrap;
 }
+
+.conversationLink {
+  display: flex;
+}

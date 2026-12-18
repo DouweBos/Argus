@@ -8,6 +8,7 @@ import * as Icons from "../../icons/Icons";
 import { AnsweredQuestion } from "../AnsweredQuestion/AnsweredQuestion";
 import { BackgroundTaskStatus } from "../BackgroundTaskStatus/BackgroundTaskStatus";
 import { Badge } from "../Badge/Badge";
+import { Button } from "../Button/Button";
 import { DiffView, computeDiffStats } from "../DiffView/DiffView";
 import {
   HoverActionBar,
@@ -23,7 +24,10 @@ import {
   type ToolCallData,
   type ToolResultBlockData,
   isPathTool,
+  ASK_TEAMMATE_TOOL,
+  askTeammateConversation,
   safeResultText,
+  toolLabel,
   toolSummary,
 } from "./helpers";
 import { parseAnswerSelections, parseQuestions } from "./questions";
@@ -61,6 +65,11 @@ export interface ToolCallProps {
   pendingForm?: ReactNode;
   /** Appended when pending — Allow/Deny buttons. undefined ⇒ read-only. */
   permissionActions?: ReactNode;
+  /**
+   * Open an app path: the teammate conversation an "Asked @handle" card links
+   * to. Omit → no link.
+   */
+  onOpenConversation?: (path: string) => void;
   /** Outer element (link-click delegation on desktop). Default: plain div. */
   Container?: ComponentType<{ className?: string; children: ReactNode }>;
 }
@@ -116,9 +125,10 @@ export function ToolCall(props: ToolCallProps) {
   const hasResult = toolCall.result !== undefined;
   const background = toolCall.background;
   // A background launch returns at once; its task notification ends it.
+  // A hand-off to a teammate waits on its answer the way a subagent does.
   const subAgentRunning = background
     ? background.status === "running"
-    : isSubAgentParent &&
+    : (isSubAgentParent || toolCall.name === ASK_TEAMMATE_TOOL) &&
       !hasResult &&
       !toolCall.isError &&
       !toolCall.pendingPermission;
@@ -167,8 +177,14 @@ export function ToolCall(props: ToolCallProps) {
       ? (toolCall.input.plan as string)
       : "";
 
+  // A hand-off's link to its conversation becomes a button under the answer.
+  const conversation = props.onOpenConversation
+    ? askTeammateConversation(toolCall.name, toolCall.result)
+    : null;
+  const shownResult = conversation ? conversation.answer : toolCall.result;
+
   const renderResult = (className: string): ReactNode => {
-    const result = toolCall.result;
+    const result = shownResult;
     if (typeof result === "string" || result == null) {
       return <pre className={className}>{renderText(result ?? "")}</pre>;
     }
@@ -308,7 +324,14 @@ export function ToolCall(props: ToolCallProps) {
           )}
         </span>
         <span className={styles.name}>
-          {isAgent ? agentType : toolCall.name}
+          {isAgent
+            ? agentType
+            : toolLabel(
+                toolCall.name,
+                toolCall.input,
+                // Still asking while it waits on a permission prompt.
+                !hasResult && !toolCall.isError,
+              )}
         </span>
         <span
           className={`${styles.summary} ${isPathSummary ? styles.summaryPath : ""}`}
@@ -357,7 +380,11 @@ export function ToolCall(props: ToolCallProps) {
             const childLabel =
               child.name === "Agent"
                 ? ((child.input.subagent_type ?? "") as string) || "Agent"
-                : child.name;
+                : toolLabel(
+                    child.name,
+                    child.input,
+                    child.result === undefined && !child.isError,
+                  );
 
             return (
               <div className={styles.previewRow} key={child.id}>
@@ -439,7 +466,7 @@ export function ToolCall(props: ToolCallProps) {
                       <HoverActionButton
                         icon={<Icons.CopyIcon size={12} />}
                         label="Copy result"
-                        onClick={() => copy(safeResultText(toolCall.result))}
+                        onClick={() => copy(safeResultText(shownResult))}
                       />
                     </HoverActionBar>
                     {renderResult(
@@ -447,6 +474,20 @@ export function ToolCall(props: ToolCallProps) {
                         toolCall.isError ? styles.resultError : styles.result
                       }`,
                     )}
+                  </div>
+                )}
+                {conversation && (
+                  <div className={styles.conversationLink}>
+                    <Button
+                      leading={<Icons.ChatIcon size={12} />}
+                      size="sm"
+                      variant="secondary"
+                      onClick={() =>
+                        props.onOpenConversation?.(conversation.path)
+                      }
+                    >
+                      Open Conversation
+                    </Button>
                   </div>
                 )}
               </>
@@ -471,6 +512,7 @@ export function ToolCall(props: ToolCallProps) {
                       onImageContextMenu={props.onImageContextMenu}
                       renderText={props.renderText}
                       renderMarkdown={props.renderMarkdown}
+                      onOpenConversation={props.onOpenConversation}
                       Container={Container}
                     />
                   ),

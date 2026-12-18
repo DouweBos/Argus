@@ -70,6 +70,7 @@ import { ComposerOverflowMenu } from "./ComposerOverflowMenu";
 import { CrossProjectOffer } from "./CrossProjectOffer";
 import { SideQuestionsDialog } from "./SideQuestionsDialog";
 import { useAgentStop } from "./useAgentStop";
+import { mentionPlaceholder } from "./mentionPicker";
 import { useMentionPicker } from "./useMentionPicker";
 import { useSharedDraft } from "./useSharedDraft";
 
@@ -243,6 +244,7 @@ export function ChatInput({
     selectItem: selectMentionItem,
     dismissMention,
     headerText: mentionHeaderText,
+    hasTeammates,
   } = useMentionPicker(sessionId);
 
   const isRunning = status?.status === "running";
@@ -917,9 +919,7 @@ export function ChatInput({
               : stop.resumable
                 ? "Message to resume the agent"
                 : (placeholder ??
-            (sendsOnEnter
-              ? "Ask anything, @ for files, / for commands"
-              : "Ask anything, @ for files, / for commands (⌘/Ctrl+Enter to send)"))
+                  mentionPlaceholder(!simple && hasTeammates, sendsOnEnter))
           }
           rows={1}
           onInput={handleInput}

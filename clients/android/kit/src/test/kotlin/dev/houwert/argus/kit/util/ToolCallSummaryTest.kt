@@ -4,8 +4,11 @@ import dev.houwert.argus.kit.protocol.generated.RemoteToolCallChild
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCallChildText
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCallChildToolUse
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCallStatus
+import dev.houwert.argus.kit.protocol.generated.RemoteToolResultBlock
+import dev.houwert.argus.kit.protocol.generated.RemoteToolResultBlockText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ToolCallSummaryTest {
@@ -32,5 +35,29 @@ class ToolCallSummaryTest {
     assertEquals("Explore", ToolCallSummary.label("Agent", mapOf("subagent_type" to str("Explore"))))
     assertEquals("Agent", ToolCallSummary.label("Agent", emptyMap()))
     assertEquals("Read", ToolCallSummary.label("Read", emptyMap()))
+  }
+
+  @Test fun askingATeammateGoesByItsHandleAndSummarisesTheQuestion() {
+    val input = mapOf("handle" to str("@ci-fixer"), "message" to str("Is the iOS timeout on main the flaky one?"))
+    val running = toolCall("t", ToolCallSummary.ASK_TEAMMATE, input = input, status = RemoteToolCallStatus.running)
+    assertEquals("Asking @ci-fixer…", ToolCallSummary.label(running))
+    assertEquals("Asking @ci-fixer…", ToolCallSummary.label(running.copy(status = RemoteToolCallStatus.pending)))
+    assertEquals("Asked @ci-fixer", ToolCallSummary.label(running.copy(status = RemoteToolCallStatus.done)))
+    assertEquals("Is the iOS timeout on main the flaky one?", ToolCallSummary.summary(running.name, running.input))
+  }
+
+  @Test fun aHandOffLinksToTheConversationItsAnswerEndsWith() {
+    val answer = "Yes, see [the run](argus://teammates/t-other) for why.\n\n" +
+      "[Conversation with @ci-fixer](argus://teammates/t-ci/threads/th-1)"
+    val call = toolCall("t", ToolCallSummary.ASK_TEAMMATE, resultBlocks = listOf(RemoteToolResultBlock.Text(RemoteToolResultBlockText("text", answer))))
+    assertEquals("argus://teammates/t-ci/threads/th-1", ToolCallSummary.teammateConversation(call))
+    assertEquals("Yes, see [the run](argus://teammates/t-other) for why.", ToolCallSummary.withoutConversationLink(answer))
+  }
+
+  @Test fun onlyAHandOffThatReachedItsTeammateHasAConversation() {
+    val refused = toolCall("t", ToolCallSummary.ASK_TEAMMATE, resultBlocks = listOf(RemoteToolResultBlock.Text(RemoteToolResultBlockText("text", "Teammates are off."))), isError = true)
+    assertNull(ToolCallSummary.teammateConversation(refused))
+    val link = RemoteToolResultBlock.Text(RemoteToolResultBlockText("text", "[x](argus://teammates/t/threads/th)"))
+    assertNull(ToolCallSummary.teammateConversation(toolCall("r", "Read", resultBlocks = listOf(link))))
   }
 }

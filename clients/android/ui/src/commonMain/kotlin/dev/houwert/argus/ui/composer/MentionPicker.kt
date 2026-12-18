@@ -1,12 +1,16 @@
 package dev.houwert.argus.ui.composer
 
+import dev.houwert.argus.kit.protocol.generated.Teammate
+
 /**
- * The `@`-mention picker, caret-aware: search mode lists matching directories then files, browse
- * mode lists one directory from the host. Offsets are UTF-16, which is what a Kotlin String indexes.
+ * The `@`-mention picker, caret-aware: search mode lists matching teammates, then directories, then
+ * files; browse mode lists one directory from the host (spec/components/mention-picker.md,
+ * spec/composites/teammate-mentions.md). Offsets are UTF-16, which is what a Kotlin String indexes.
  */
 object MentionPicker {
   const val MAX_RESULTS = 12
   internal const val MAX_DIRECTORIES = 6
+  internal const val MAX_TEAMMATES = 4
 
   /** The `@token` the caret sits in. `start` is the offset of the `@`. */
   data class Context(val query: String, val start: Int)
@@ -18,9 +22,15 @@ object MentionPicker {
     val isDirectory: Boolean,
     /** "Link this directory": the browsed directory itself. */
     val isLinkAction: Boolean = false,
+    /** Set on a teammate row: [display] is its name, [hint] its `@handle`. */
+    val teammate: Teammate? = null,
   ) {
-    val id: String get() = "$isLinkAction-${hint.orEmpty()}/$display"
+    val id: String get() = teammate?.let { "teammate-${it.id}" } ?: "$isLinkAction-${hint.orEmpty()}/$display"
   }
+
+  /** Where the Files section starts after teammates; null for every other row. */
+  fun sectionTitle(index: Int, items: List<Item>): String? =
+    if (index > 0 && items[index].teammate == null && items[index - 1].teammate != null) "Files" else null
 
   data class Edit(val text: String, val caret: Int)
 
@@ -63,14 +73,33 @@ object MentionPicker {
     return dirs.sorted()
   }
 
-  fun search(files: List<String>, directories: List<String>, query: String): List<Item> {
+  /** Teammates matching [query] by handle or name, best first, at most four. A paused one can still be asked. */
+  fun teammates(all: List<Teammate>, query: String): List<Item> {
+    val needle = query.lowercase()
+    return all.withIndex()
+      .map { Triple(it.index, it.value, maxOf(score(it.value.handle, needle), score(it.value.name, needle))) }
+      .filter { needle.isEmpty() || it.third > 0 }
+      .sortedWith(compareByDescending<Triple<Int, Teammate, Int>> { it.third }.thenBy { it.first })
+      .take(MAX_TEAMMATES)
+      .map { (_, mate, _) ->
+        val paused = if (mate.enabled) "" else " · Paused"
+        Item(mate.name, "@${mate.handle}$paused", isDirectory = false, teammate = mate)
+      }
+  }
+
+  fun search(files: List<String>, directories: List<String>, query: String, teammates: List<Teammate> = emptyList()): List<Item> {
+    val mates = teammates(teammates, query)
+    return mates + search(files, directories, query, MAX_RESULTS - mates.size)
+  }
+
+  internal fun search(files: List<String>, directories: List<String>, query: String, limit: Int): List<Item> {
     val needle = query.lowercase()
     fun ranked(paths: List<String>) = paths.filter { needle.isEmpty() || needle in it.lowercase() }
       .withIndex()
       .sortedWith(compareByDescending<IndexedValue<String>> { score(basename(it.value), needle) }.thenBy { it.index })
       .map { it.value }
-    val dirs = ranked(directories).take(MAX_DIRECTORIES).map { Item(basename(it), dirname(it), isDirectory = true) }
-    val found = ranked(files).take(MAX_RESULTS - dirs.size).map { Item(basename(it), dirname(it), isDirectory = false) }
+    val dirs = ranked(directories).take(minOf(MAX_DIRECTORIES, limit)).map { Item(basename(it), dirname(it), isDirectory = true) }
+    val found = ranked(files).take(maxOf(0, limit - dirs.size)).map { Item(basename(it), dirname(it), isDirectory = false) }
     return dirs + found
   }
 
@@ -87,8 +116,9 @@ object MentionPicker {
     return listOf(link) + matched
   }
 
-  /** The full path an item stands for. */
+  /** The full path an item stands for, or `@`'s target for a teammate. */
   fun path(item: Item, context: Context): String {
+    item.teammate?.let { return it.handle }
     if (isBrowsing(context.query)) {
       val directory = splitBrowse(context.query).first
       return if (item.isLinkAction) trimSlashes(directory) else directory + item.display
@@ -97,12 +127,16 @@ object MentionPicker {
     return if (hint.isNullOrEmpty()) item.display else "$hint/${item.display}"
   }
 
-  /** A directory drills in (`@path/`, picker stays open); anything else inserts `@path ` and closes it. */
-  fun apply(item: Item, context: Context, text: String): Edit {
+  /**
+   * A directory drills in (`@path/`, picker stays open); anything else inserts `@path ` and closes it.
+   * A file whose path would read as a teammate's handle goes in as `@./path`.
+   */
+  fun apply(item: Item, context: Context, text: String, teammates: List<Teammate> = emptyList()): Edit {
     val tokenEnd = minOf(context.start + 1 + context.query.length, text.length)
     val before = text.substring(0, context.start)
     val after = text.substring(tokenEnd)
-    val full = path(item, context)
+    val path = path(item, context)
+    val full = if (item.teammate == null && teammates.any { it.handle == path }) "./$path" else path
     val insertion = if (item.isDirectory && !item.isLinkAction) "@$full/" else "@$full "
     return Edit(before + insertion + after, before.length + insertion.length)
   }
@@ -118,7 +152,11 @@ object MentionPicker {
     return Edit(before + insertion + after, before.length + insertion.length)
   }
 
-  fun header(context: Context): String = if (isBrowsing(context.query)) splitBrowse(context.query).first else "Files"
+  fun header(context: Context, items: List<Item> = emptyList()): String = when {
+    isBrowsing(context.query) -> splitBrowse(context.query).first
+    items.firstOrNull()?.teammate != null -> "Teammates"
+    else -> "Files"
+  }
 
   internal fun score(candidate: String, query: String): Int {
     if (query.isEmpty()) return 0

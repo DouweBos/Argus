@@ -12,6 +12,7 @@ import type {
   ConversationMessage,
   ConversationNote,
   ConversationQuote,
+  ConversationTeammateMention,
   ImageAttachment,
   LlmContentBlock,
   LlmStreamEvent,
@@ -320,6 +321,7 @@ export function withUserMessage(
     dutyRun?: ConversationDutyRun;
     images?: ImageAttachment[];
     quote?: ConversationQuote;
+    teammates?: ConversationTeammateMention[];
   } = {},
 ): AgentConversation {
   const msg: ConversationMessage = {
@@ -335,6 +337,7 @@ export function withUserMessage(
     command: options.command,
     dutyRun: options.dutyRun,
     quote: options.quote,
+    teammates: options.teammates?.length ? options.teammates : undefined,
   };
 
   return {
@@ -362,11 +365,12 @@ export function withNote(
   existing: AgentConversation,
   text: string,
   kind: ConversationNote["kind"] = "info",
+  route?: string,
 ): AgentConversation {
   return withSystemMessage(existing, {
     id: crypto.randomUUID(),
     role: "system",
-    note: { kind },
+    note: route ? { kind, route } : { kind },
     textBlocks: [text],
     toolCalls: [],
     timestamp: Date.now(),

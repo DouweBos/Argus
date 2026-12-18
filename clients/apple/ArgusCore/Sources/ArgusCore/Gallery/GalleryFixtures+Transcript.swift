@@ -57,6 +57,8 @@ extension GalleryFixtures {
     case days
     /// The same chat once a guest has written in it: the desktop's header lines name their senders.
     case daysGuest
+    /// `@ci-fixer` in a message: a teammate pill, the agent asking it, and a front desk's "Sent to" note.
+    case teammateMentions
   }
 
   /// Every reply the agent screen asks for, in `state`. The agent runs as `account`;
@@ -136,7 +138,7 @@ extension GalleryFixtures {
     let status: String =
       switch state {
       case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport, .woke, .assistant,
-        .replied, .references, .days, .daysGuest:
+        .replied, .references, .days, .daysGuest, .teammateMentions:
         "idle"
       case .working, .subagents, .streaming, .thinking: "running"
       case .permission, .question, .secret, .plan: "requires_action"
@@ -223,7 +225,67 @@ extension GalleryFixtures {
     case .references: return referenceChat
     case .days: return daysChat
     case .daysGuest: return daysGuestChat
+    case .teammateMentions: return teammateMentionChat
     }
+  }
+
+  /// See `TranscriptState.teammateMentions` and spec/composites/teammate-mentions.md.
+  private static var teammateMentionChat: [[String: Any]] {
+    [
+      mentioning(
+        user("tm0", 1, "@ci-fixer is the iOS timeout on main the flaky one? Check @src/ci/simulator.ts too."),
+        ["ci-fixer": ciFixerId]),
+      assistant(
+        "tm1", 2,
+        calls: [
+          askTeammate
+        ]),
+      assistant(
+        "tm2", 3,
+        text: ["CI Fixer says it's the known one: a stale simulator lock. Clearing it in the job fixes the timeout."]),
+      // A teammate deleted since: its handle stays plain text, not a file link.
+      mentioning(user("tm2b", 4, "Thanks. @flaky-hunter had a theory about this too."), ["flaky-hunter": "t-deleted"]),
+      mentioning(user("tm3", 5, "@reviewer can you look at the PR once it's green?"), ["reviewer": reviewerId]),
+      [
+        "id": "tm4", "role": "system", "text_blocks": ["Sent to @reviewer"], "tool_calls": [], "timestamp": t(5),
+        "note": ["kind": "info", "route": "/teammates/\(reviewerId)/threads/th-main?message=m-handed"],
+      ],
+    ]
+  }
+
+  /// An answered hand-off, its result ending with the conversation it happened in.
+  private static var askTeammate: [String: Any] {
+    call(
+      "tm-ask", "mcp__argus__ask_teammate",
+      [
+        "handle": "ci-fixer",
+        "message": "Is the iOS job timing out on main the known flaky simulator boot, or something new?",
+      ],
+      output: """
+        It's the stale simulator lock again: the boot waits on it. Clearing it in the job fixes the timeout.
+
+        [Conversation with @ci-fixer](argus://teammates/\(ciFixerId)/threads/th-ask)
+        """)
+  }
+
+  /// The hand-off's card, opened: its answer and the link to its conversation.
+  public static var askTeammateCall: RemoteToolCall {
+    let json = GalleryJSON.encode(askTeammate)
+    return try! JSONDecoder().decode(RemoteToolCall.self, from: Data(json.utf8))
+  }
+
+  /// A user message that recorded the teammates its `@handle`s named, by handle and id.
+  private static func mentioning(_ message: [String: Any], _ teammates: [String: String]) -> [String: Any] {
+    var message = message
+    message["teammates"] = teammates.sorted { $0.key < $1.key }.map { ["handle": $0.key, "teammate_id": $0.value] }
+    return message
+  }
+
+  /// The handles the transcript draws as pills, as the app hands them down.
+  public static var mentionTargets: [String: TeammateMentions.Target] {
+    Dictionary(
+      teammateModels.map { ($0.handle, TeammateMentions.Target(id: $0.id, name: $0.name)) },
+      uniquingKeysWith: { first, _ in first })
   }
 
   private static var dutyReport: [[String: Any]] {

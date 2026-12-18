@@ -90,7 +90,7 @@ object RouteLink {
   private fun teammateScreen(route: ArgusRoute.Teammate): Route {
     val label = "Teammate"
     return when (val page = route.page) {
-      is TeammatePage.Chat -> Route.Teammate(route.id, label, page.threadId)
+      is TeammatePage.Chat -> Route.Teammate(route.id, label, page.threadId, page.messageId)
       TeammatePage.Overview -> Route.TeammateSettings(route.id, label)
       TeammatePage.Duties -> Route.TeammateDuties(route.id, label)
       TeammatePage.Memory -> Route.TeammateMemory(route.id, label)

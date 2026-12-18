@@ -217,8 +217,9 @@ public enum ArgusRoute: Hashable, Sendable {
 
 /// Which of a teammate's pages is showing. Each is a route of its own.
 public enum TeammatePage: Hashable, Sendable {
-  /// The newest conversation, or one in particular.
-  case chat(threadId: String?)
+  /// The newest conversation, or one in particular; `messageId` scrolls it to that
+  /// message once loaded (`?message=`, the front desk's "Sent to @handle").
+  case chat(threadId: String?, messageId: String? = nil)
   /// Its settings: a row per page on phones, the first page on the Mac.
   case overview
   /// Name, handle and look.
@@ -249,7 +250,7 @@ public enum TeammatePage: Hashable, Sendable {
 
   var patternSuffix: String {
     switch self {
-    case .chat(let threadId): threadId == nil ? "" : "/threads/:threadId"
+    case .chat(let threadId, _): threadId == nil ? "" : "/threads/:threadId"
     default: "/" + (segment ?? "")
     }
   }

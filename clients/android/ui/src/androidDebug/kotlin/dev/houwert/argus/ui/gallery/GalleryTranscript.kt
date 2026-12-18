@@ -95,6 +95,7 @@ internal fun TranscriptGalleryPage() {
   }
   AssistantChangesStory()
   McpAppStory(host, AGENT)
+  TeammateMentionsTranscriptStory()
   val scope = rememberCoroutineScope()
   val env = remember(host) { TranscriptEnvironment(host, AGENT, scope = scope) }
   CompositionLocalProvider(LocalTranscript provides env) {
@@ -243,7 +244,7 @@ private object GalleryTranscript {
     RemoteMessage(id, RemoteMessageRole.assistant, text, calls, timestamp = T0 + at * 1000)
 
   private fun note(id: String, at: Int, kind: RemoteMessageNoteKind, label: String) =
-    RemoteMessage(id, RemoteMessageRole.system, listOf(label), emptyList(), note = RemoteMessageNote(kind), timestamp = T0 + at * 1000)
+    RemoteMessage(id, RemoteMessageRole.system, listOf(label), emptyList(), note = RemoteMessageNote(kind = kind), timestamp = T0 + at * 1000)
 
   val messages: List<RemoteMessage> = listOf(
     RemoteMessage(

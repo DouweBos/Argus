@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.assistant.AssistantChangeSummary
+import dev.houwert.argus.core.routing.EntityLink
 import dev.houwert.argus.core.routing.WatchedCi
 import dev.houwert.argus.kit.json.stringValue
 import dev.houwert.argus.kit.protocol.generated.RemoteBackgroundTaskStatus
@@ -43,6 +44,8 @@ import dev.houwert.argus.kit.util.ToolCallSummary
 import dev.houwert.argus.kit.util.ToolGroups
 import dev.houwert.argus.kit.util.ToolInput
 import dev.houwert.argus.ui.components.Badge
+import dev.houwert.argus.ui.components.Btn
+import dev.houwert.argus.ui.components.ButtonTone
 import dev.houwert.argus.ui.components.MonoText
 import dev.houwert.argus.ui.components.MutedText
 import dev.houwert.argus.ui.components.argusClickable
@@ -149,7 +152,7 @@ private fun Header(call: RemoteToolCall, isPending: Boolean, expanded: Boolean, 
   val theme = ArgusTheme.colors
   val working = call.background?.let { it.status == RemoteBackgroundTaskStatus.running }
     ?: (call.status == RemoteToolCallStatus.running && ToolCallSummary.isSubagent(call.name))
-  val displayName = ToolCallSummary.label(call.name, call.input)
+  val displayName = ToolCallSummary.label(call)
   // The type is already the name, so an Agent call's summary is just its task.
   val summary = call.input["description"].stringValue?.takeIf { call.name == "Agent" && it.isNotEmpty() }
     ?: ToolCallSummary.summary(call.name, call.input)
@@ -225,6 +228,9 @@ private fun ExpandedBody(
 ) {
   val theme = ArgusTheme.colors
   val answered = remember(call, isPending) { answeredQuestions(call, isPending) }
+  // A hand-off's answer ends with its conversation's link, shown as a button below instead.
+  val conversation = remember(call) { ToolCallSummary.teammateConversation(call)?.let(EntityLink::parse) }
+  val openEntity = LocalOpenEntityLink.current
   // The form below a pending call already shows its questions or plan.
   val formOwnsInput = isPending && PendingForm.of(call.name, call.input).ownsInput
   if (!formOwnsInput) {
@@ -247,7 +253,7 @@ private fun ExpandedBody(
     for (block in call.resultBlocks) {
       when (block) {
         is RemoteToolResultBlock.Text -> {
-          val text = block.value.text
+          val text = if (conversation != null) ToolCallSummary.withoutConversationLink(block.value.text) else block.value.text
           val clipped = if (text.length > RESULT_PREVIEW_CHARS) text.take(RESULT_PREVIEW_CHARS) + "…" else text
           Text(
             clipped, color = if (call.isError == true) theme.error else theme.textSecondary,
@@ -258,6 +264,9 @@ private fun ExpandedBody(
         is RemoteToolResultBlock.Unknown -> Unit
       }
     }
+  }
+  if (conversation != null && openEntity != null) {
+    Btn("Open conversation", tone = ButtonTone.Ghost, small = true, icon = Icon.chat, hugs = true) { openEntity(conversation) }
   }
   val children = call.children
   if (!children.isNullOrEmpty() && depth < 3) {

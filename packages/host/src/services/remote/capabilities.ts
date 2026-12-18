@@ -418,6 +418,7 @@ import {
 } from "../teammate/manager";
 import { resumeThread } from "../teammate/recovery";
 import { reviseSoul } from "../teammate/revise";
+import { teammatesActive } from "../teammate/settings";
 import { deleteSlackPost, editSlackPost } from "../teammate/slackPosts";
 import {
   markTeammateReportsRead,
@@ -1637,7 +1638,11 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
           // A guest's connection is scoped; the engineer's own devices aren't.
           fromOwner: !ctx.scope,
         },
-        { documents: "worktree" },
+        // A scoped guest's message stays with the agent its scope names.
+        {
+          documents: "worktree",
+          deviceId: ctx.scope ? undefined : ctx.device.device_id,
+        },
       ),
     );
 
@@ -1829,6 +1834,36 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       await import("../agent/conversation/actions");
     noteQueuedByClient(agent_id);
     noteAssistantMessage(agent_id, ctx.device.device_id);
+    // A scoped guest's message stays with the agent its scope names.
+    if (!quote && !ctx.scope) {
+      const { routeFrontDeskMessage } =
+        await import("../teammate/frontDeskRouting");
+      const routed = await control(() =>
+        routeFrontDeskMessage(
+          agent_id,
+          {
+            text: message,
+            displayText: display_text,
+            author: messageAuthor(agent_id, ctx),
+            images,
+            fromOwner: !ctx.scope,
+          },
+          ctx.device.device_id,
+        ),
+      );
+      if (routed) {
+        clearComposerDraftOnSend(agent_id, ctx.device.device_id);
+
+        // Nothing waits in the front desk's queue: the message went to the teammate.
+        return {
+          message: {
+            id: crypto.randomUUID(),
+            text: message,
+            queued_at: Date.now(),
+          },
+        };
+      }
+    }
     const quoted = quote
       ? quotedMessage(agent_id, {
           text: message,
@@ -3242,7 +3277,10 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       return { accepted: true };
     });
   },
-  "teammates.list": async () => ({ teammates: teammateSummaries() }),
+  "teammates.list": async () => ({
+    teammates: teammateSummaries(),
+    enabled: teammatesActive(),
+  }),
   "teammates.get": async (params) => {
     const { teammate_id } = parse("teammates.get", params);
     if (!getTeammate(teammate_id)) {

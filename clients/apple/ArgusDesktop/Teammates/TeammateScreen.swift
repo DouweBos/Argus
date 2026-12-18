@@ -18,8 +18,9 @@ struct TeammateScreen: View {
     let teammate = store.teammate(teammateId)
     Group {
       if let teammate {
-        if case .chat(let threadId) = page {
+        if case .chat(let threadId, let messageId) = page {
           TeammateConversation(teammate: teammate, threadId: threadId)
+            .environment(\.revealMessageId, messageId)
         } else {
           // The Mac has no overview of its own: the list beside the first page is one.
           TeammateSettings(teammate: teammate, page: page == .overview ? .profile : page)

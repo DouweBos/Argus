@@ -18,7 +18,13 @@ const ITEMS = [
   { display: "tokens.css", isDir: false, hint: "packages/peacock/src/styles" },
 ];
 
-function Stage({ children }: { children: React.ReactNode }) {
+function Stage({
+  children,
+  query = "app/",
+}: {
+  children: React.ReactNode;
+  query?: string;
+}) {
   return (
     <div
       style={{
@@ -32,8 +38,7 @@ function Stage({ children }: { children: React.ReactNode }) {
         fontSize: 13,
       }}
     >
-      {children}
-      @app/
+      {children}@{query}
     </div>
   );
 }
@@ -85,4 +90,52 @@ export const NoMatches: Story = {
       />
     </Stage>
   ),
+};
+
+/** `@re`: teammates matching by handle or name lead, then the files. */
+export const WithTeammates: Story = {
+  render: () => {
+    const [selected, setSelected] = useState(0);
+
+    return (
+      <Stage query="rev">
+        <FileMentionPicker
+          headerText="Teammates"
+          items={[
+            {
+              display: "Reviewer",
+              hint: "@reviewer",
+              isDir: false,
+              teammate: {
+                handle: "reviewer",
+                name: "Reviewer",
+                color: "purple",
+                avatar: { kind: "symbol", symbol: "eye" },
+              },
+            },
+            {
+              display: "Release Captain",
+              hint: "@release-captain · Paused",
+              isDir: false,
+              teammate: {
+                handle: "release-captain",
+                name: "Release Captain",
+                color: "orange",
+                avatar: { kind: "initials" },
+              },
+            },
+            { display: "reviews", isDir: true, hint: "docs" },
+            {
+              display: "ReviewPanel.tsx",
+              isDir: false,
+              hint: "app/components",
+            },
+          ]}
+          selectedIndex={selected}
+          onSelect={setSelected}
+          onSelectedIndexChange={setSelected}
+        />
+      </Stage>
+    );
+  },
 };

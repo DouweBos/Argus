@@ -342,7 +342,7 @@ private fun RemoveBadge(label: String, modifier: Modifier, onClick: () -> Unit) 
 private fun placeholder(composer: ComposerModel, redirect: ComposerStarter?, custom: String?): String =
   composer.stoppedPlaceholder
     ?: if (!composer.isEnabled) "Agent is not running"
-    else (redirect ?: composer.starter)?.placeholder ?: custom ?: "Ask anything, @ for files, / for commands"
+    else (redirect ?: composer.starter)?.placeholder ?: custom ?: composer.mentionPlaceholder
 
 /** The pills and the actions on one line when they fit; otherwise the pills take the width with the actions under them. */
 @Composable

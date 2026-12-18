@@ -47,6 +47,7 @@ import dev.houwert.argus.core.stores.setPermissionMode
 import dev.houwert.argus.core.stores.supportsSideQuestion
 import dev.houwert.argus.core.stores.visibleMessages
 import dev.houwert.argus.core.transcript.PendingPrompts
+import dev.houwert.argus.kit.protocol.generated.Teammate
 import dev.houwert.argus.kit.protocol.generated.ComposerDraft
 import dev.houwert.argus.kit.protocol.generated.ComposerDraftChange
 import dev.houwert.argus.kit.protocol.generated.ComposerDraftElement
@@ -129,6 +130,8 @@ interface ComposerHost {
   suspend fun refreshClaudeAccounts()
   suspend fun listFiles(sessionId: String): List<String>
   suspend fun resolveMentionPath(sessionId: String, query: String): RemoteMentionPathResult?
+  /** The teammates `@` can bring into a chat: every one, paused or not, or none while teammates are off. */
+  suspend fun mentionableTeammates(): List<Teammate> = emptyList()
   /**
    * Where the session's agent finds an attached file once uploaded; null after reporting why it
    * couldn't be. Past the cap it's refused by `size` alone, so `read` is never called.
@@ -285,6 +288,13 @@ private class HostComposerHost(private val host: HostStore) : ComposerHost {
 
   override suspend fun listFiles(sessionId: String) = host.listFiles(sessionId)
   override suspend fun resolveMentionPath(sessionId: String, query: String) = host.resolveMentionPath(sessionId, query)
+
+  override suspend fun mentionableTeammates(): List<Teammate> {
+    val backend = host.backend ?: return emptyList()
+    val result = runCatching { backend.request(Methods.TeammatesList, MethodsTypes.TeammatesListParams()) }.getOrNull()
+    if (result == null || result.enabled == false) return emptyList()
+    return result.teammates.map { it.teammate }
+  }
 
   override suspend fun hostPath(name: String, size: Long, read: () -> ByteArray?, sessionId: String?): String? {
     val tooBig = "$name is too big to send (${ComposerHost.MAX_ATTACHMENT_BYTES / 1024 / 1024} MB at most)."

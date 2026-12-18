@@ -68,7 +68,7 @@ object DesktopRoutes {
       Route.UpcomingRuns -> window(ArgusRoute.UpcomingRuns)
       Route.Teammates -> window(ArgusRoute.Teammates)
       Route.TeammateGallery -> window(ArgusRoute.TeammateGallery)
-      is Route.Teammate -> window(ArgusRoute.Teammate(route.id, TeammatePage.Chat(route.threadId)))
+      is Route.Teammate -> window(ArgusRoute.Teammate(route.id, TeammatePage.Chat(route.threadId, route.messageId)))
       is Route.TeammateSettings -> window(ArgusRoute.Teammate(route.id, TeammatePage.Overview))
       is Route.TeammateSection ->
         listOf(TeammatePage.Profile, TeammatePage.Soul, TeammatePage.Projects, TeammatePage.Autonomy, TeammatePage.Duties, TeammatePage.Memory)
@@ -116,7 +116,7 @@ object DesktopRoutes {
     ArgusRoute.TeammateGallery -> Route.TeammateGallery
     ArgusRoute.DescribeTeammate -> Route.DescribeTeammate
     is ArgusRoute.Teammate -> when (val page = route.page) {
-      is TeammatePage.Chat -> Route.Teammate(route.id, "Teammate", page.threadId)
+      is TeammatePage.Chat -> Route.Teammate(route.id, "Teammate", page.threadId, page.messageId)
       TeammatePage.Overview -> Route.TeammateSettings(route.id, "Teammate")
       TeammatePage.Duties -> Route.TeammateDuties(route.id, "Teammate")
       TeammatePage.Memory -> Route.TeammateMemory(route.id, "Teammate")

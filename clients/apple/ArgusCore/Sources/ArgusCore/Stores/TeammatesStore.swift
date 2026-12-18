@@ -23,6 +23,8 @@ public final class TeammatesStore {
   public internal(set) var templates: [Template] = []
   public internal(set) var loaded = false
   public internal(set) var error: String?
+  /// Teammates are on in Settings; an older host doesn't say, and that means on.
+  public internal(set) var enabled = true
 
   unowned let host: HostStore
   /// Edits and deletes of the replies its teammates posted to Slack.
@@ -52,6 +54,14 @@ public final class TeammatesStore {
     summaries.filter(\.hasUnreadReport).sorted { ($0.lastRunAt ?? 0) > ($1.lastRunAt ?? 0) }
   }
 
+  /// Who a person's `@handle` can name, by handle: everyone while teammates are on, no one while they're off.
+  public var mentionTargets: [String: TeammateMentions.Target] {
+    guard enabled else { return [:] }
+    return Dictionary(
+      summaries.map { ($0.teammate.handle, TeammateMentions.Target(id: $0.teammate.id, name: $0.teammate.name)) },
+      uniquingKeysWith: { first, _ in first })
+  }
+
   public func teammate(_ id: String) -> Teammate? {
     detailById[id]?.teammate ?? summaries.first { $0.teammate.id == id }?.teammate
   }
@@ -61,7 +71,9 @@ public final class TeammatesStore {
   public func refresh() async {
     guard let backend = host.backend else { return }
     do {
-      summaries = try await backend.request(ArgusProtocol.Methods.TeammatesList.self, .init()).teammates
+      let result = try await backend.request(ArgusProtocol.Methods.TeammatesList.self, .init())
+      summaries = result.teammates
+      enabled = result.enabled ?? true
       error = nil
     } catch {
       if Task.isCancelled { return }

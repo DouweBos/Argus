@@ -103,6 +103,8 @@ export interface SubmittedMessage {
   displayText?: string;
   /** The host's owner sent it; a teammate's turn then runs without its ceiling. */
   fromOwner?: boolean;
+  /** An agent or a duty run wrote it, not a person: it gets no teammate-mention note. A duty run always is. */
+  fromAgent?: boolean;
   /** Marks a finished duty run handed to its teammate; never queued. */
   dutyRun?: ConversationDutyRun;
   images?: ImageAttachment[];
@@ -144,12 +146,22 @@ export async function submitAgentMessage(
   {
     whenBusy = "mid_turn",
     documents,
+    deviceId,
   }: {
     whenBusy?: "after_turn" | "mid_turn";
     documents?: "anywhere" | "worktree";
+    /** The device the person sent it from; the front desk routes only what a person typed. */
+    deviceId?: string;
   } = {},
 ): Promise<{ queued: boolean }> {
   const agent = requireAgent(agentId);
+  if (deviceId && !submitted.quote && !submitted.dutyRun) {
+    const { routeFrontDeskMessage } =
+      await import("../../teammate/frontDeskRouting");
+    if (await routeFrontDeskMessage(agentId, submitted, deviceId, documents)) {
+      return { queued: false };
+    }
+  }
   const { fromOwner, ...unquoted } = submitted;
   const rest = quotedMessage(agentId, unquoted);
   const { noteTurnAuthor, OWNER_TURN_NOTE } =
@@ -177,10 +189,12 @@ export async function submitAgentMessage(
       };
     }
   }
+  const fromAgent = message.fromAgent === true || Boolean(message.dutyRun);
   const shownAs = {
     displayText: message.displayText,
     author: message.author,
     authorUrl: message.authorUrl,
+    fromAgent,
   };
   const working = isAgentWorking(agent) || isInflight(agentId);
   // Like the terminal: a message typed mid-turn joins it at the next tool boundary.
@@ -218,7 +232,7 @@ export async function submitAgentMessage(
     listQueue(agentId).length > 0 ||
     isRunnerSwitchPending(agentId)
   ) {
-    enqueueMessage(agentId, message);
+    enqueueMessage(agentId, { ...message, fromAgent });
     // Sending is the retry a failed wake waits for.
     unparkQueue(agentId);
 

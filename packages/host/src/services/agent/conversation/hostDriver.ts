@@ -235,8 +235,9 @@ function route(channel: string, payload: unknown): void {
       const note = payload as {
         text: string;
         kind: ConversationNote["kind"];
+        route?: string;
       };
-      update(id, entry, (c) => withNote(c, note.text, note.kind));
+      update(id, entry, (c) => withNote(c, note.text, note.kind, note.route));
       break;
     }
   }
@@ -626,11 +627,13 @@ function shownAs(message: QueuedMessage): {
   displayText?: string;
   author?: string;
   authorUrl?: string;
+  fromAgent?: boolean;
 } {
   return {
     displayText: message.display_text,
     author: message.author,
     authorUrl: message.author_url,
+    fromAgent: message.from_agent,
   };
 }
 

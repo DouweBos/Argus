@@ -22,6 +22,16 @@
             .navigationTitle("Cap the iPad transcript")
             .inlineNavigationTitle()
         },
+        // `@ci-fixer` and `@reviewer` as pills, the agent asking CI Fixer, and where the front desk sent a message.
+        GalleryStory(
+          "transcript/teammate-mentions",
+          fixtures: GalleryFixtures.transcript(.teammateMentions).merging(GalleryFixtures.teammates()) { a, _ in a }
+        ) {
+          AgentView(agentId: GalleryFixtures.transcriptAgent, label: "Why is main red?")
+            .navigationTitle("Why is main red?")
+            .inlineNavigationTitle()
+            .environment(\.mentionableTeammates, GalleryFixtures.mentionTargets)
+        },
         // The first reply alone, whose agent, PR and issue cards the screen story scrolls past.
         GalleryStory(
           "transcript/references-first", screen: false, chrome: false,
@@ -39,6 +49,13 @@
           fixtures: GalleryFixtures.transcript(.expiredQuestion)
         ) {
           ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.expiredQuestionCall, depth: 0)
+            .padding(16)
+        },
+        // An answered hand-off, opened: the answer, then the conversation it happened in.
+        GalleryStory("transcript/ask-teammate-card", screen: false, chrome: false) {
+          ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.askTeammateCall, depth: 0)
+            .environment(\.toolCardExpansion, openedAskCard)
+            .environment(\.openEntityLink, OpenEntityLinkAction { _ in })
             .padding(16)
         },
         GalleryStory("transcript/ci-run-card", screen: false, chrome: false, fixtures: GalleryFixtures.ciCards) {
@@ -153,3 +170,10 @@
     }
   }
 #endif
+
+/// The hand-off card's story shows it opened.
+@MainActor private let openedAskCard: ToolCardExpansion = {
+  let expansion = ToolCardExpansion()
+  expansion.expanded[GalleryFixtures.askTeammateCall.id] = true
+  return expansion
+}()

@@ -607,6 +607,46 @@ struct ComposerModelTests {
     #expect(editor.replacements == 1)
   }
 
+  @Test("teammates lead the @ menu and the placeholder, but never while browsing")
+  func mentionTeammates() async {
+    let editor = FakeEditor()
+    let composer = model(editor: editor)
+    editor.composer = composer
+    host.files = ["src/app.swift"]
+    host.teammates = GalleryFixtures.teammateModels
+    host.mentionEntries = ["./": ["reviewer"]]
+    await composer.load()
+    #expect(composer.mentionPlaceholder == "Ask anything, @ for files and teammates, / for commands")
+    composer.text = "ask @rev"
+    composer.caret = 8
+    #expect(composer.mentionItems.first?.teammate?.handle == "reviewer")
+    composer.acceptMention(composer.mentionItems[0])
+    #expect(composer.text == "ask @reviewer ")
+
+    composer.text = "@./rev"
+    composer.caret = 6
+    await settle()
+    #expect(composer.mentionItems.allSatisfy { $0.teammate == nil })
+  }
+
+  @Test("a chat with no session, like the Assistant's, still offers teammates")
+  func mentionTeammatesWithoutSession() async {
+    host.teammates = GalleryFixtures.teammateModels
+    let composer = ComposerModel(
+      agentId: "a1", sessionId: nil, host: host, style: .desktop, preferences: preferences, draftImages: drafts)
+    await composer.load()
+    composer.text = "@rev"
+    composer.caret = 4
+    #expect(composer.mentionItems.first?.teammate?.handle == "reviewer")
+  }
+
+  @Test("with no teammates the placeholder offers files alone")
+  func mentionNoTeammates() async {
+    let composer = model()
+    await composer.load()
+    #expect(composer.mentionPlaceholder == "Ask anything, @ for files, / for commands")
+  }
+
   @Test("only the newest browse lookup lands")
   func browseRace() async {
     let composer = model()
@@ -836,6 +876,8 @@ final class FakeComposerHost: ComposerHost {
   func refreshClaudeAccounts() async {}
   func loadUsageLimits(refresh: Bool) async {}
   func listFiles(sessionId: String) async -> [String] { files }
+  var teammates: [ArgusProtocol.Teammate] = []
+  func mentionableTeammates() async -> [ArgusProtocol.Teammate] { teammates }
 
   func resolveMentionPath(sessionId: String, query: String) async -> RemoteMentionPathResult? {
     let delay = mentionDelay(query)

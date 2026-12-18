@@ -413,6 +413,34 @@ class ComposerModelTest {
     assertEquals("see @src/app.swift ", composer.text.value)
   }
 
+  @Test fun `teammates lead the @ menu and the placeholder, but never while browsing`() = runBlocking {
+    val composer = model()
+    host.files = listOf("src/app.swift")
+    host.teammates = testTeammates
+    composer.load()
+    assertEquals("Ask anything, @ for files and teammates, / for commands", composer.mentionPlaceholder)
+    composer.setText("ask @rev", 8)
+    assertEquals("reviewer", composer.mentionItems.first().teammate?.handle)
+    composer.acceptMention(composer.mentionItems[0])
+    assertEquals("ask @reviewer ", composer.text.value)
+    composer.setText("@./rev", 6)
+    assertTrue(composer.mentionItems.none { it.teammate != null })
+  }
+
+  @Test fun `a chat with no session, like the Assistant's, still offers teammates`() = runBlocking {
+    val composer = ComposerModel("a1", null, host, this, null, preferences, drafts)
+    host.teammates = testTeammates
+    composer.load()
+    composer.setText("@rev", 4)
+    assertEquals("reviewer", composer.mentionItems.first().teammate?.handle)
+  }
+
+  @Test fun `with no teammates the placeholder offers files alone`() = runBlocking {
+    val composer = model()
+    composer.load()
+    assertEquals("Ask anything, @ for files, / for commands", composer.mentionPlaceholder)
+  }
+
   @Test fun `only the newest browse lookup lands`() = runBlocking {
     val composer = ComposerModel("a1", "s1", host, this, null, preferences, drafts)
     host.mentionDelay = { if (it == "src/") 20 else 0 }

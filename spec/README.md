@@ -104,6 +104,7 @@ Most of the app predates these specs. Close that gap continuously:
 - [Following in signal triggers](composites/signal-following.md) — threads, channels, PRs and Linear issues or projects a signal trigger follows, kept up to date by its teammate
 - [Shared drafts](composites/shared-drafts.md) — an agent's unsent message kept on the host, so it follows you between devices
 - [Argus Assistant](composites/assistant.md) — the one chat that changes settings, manages automations and teammates, answers from the docs and opens screens, every change with Undo
+- [Teammate mentions](composites/teammate-mentions.md) — `@handle` in a chat: the agent asks that teammate, or the front desk hands the message over
 
 ### Components
 
@@ -119,3 +120,4 @@ Most of the app predates these specs. Close that gap continuously:
 - [Actions run card](components/actions-run-card.md) — a GitHub Actions run, or a pull request's checks, live under the message or tool call that links or watches it
 - [Stopped agent notice](components/stopped-agent-notice.md) — the card above a stopped agent's composer: why it stopped, and Resume or Start New Agent
 - [Run report](components/run-report.md) — what an automation run reported: its blocks or markdown, selectable for copying
+- [Mention picker](components/mention-picker.md) — the composer's `@` menu: files and folders to mention, searched or browsed

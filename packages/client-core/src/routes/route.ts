@@ -231,6 +231,8 @@ export interface ParsedRoute extends DesignRouteFields {
   teammateId: string | null;
   /** Its page; null on the list and the gallery. */
   teammatePage: TeammatePage | null;
+  /** `?message=` of a thread: the message to scroll to once it has loaded. */
+  teammateMessageId: string | null;
   /** The conversation `/threads/:threadId` names; null opens the newest. */
   teammateThreadId: string | null;
   /** The model open on the cost or tokens tab, if any. */
@@ -313,6 +315,9 @@ export function parseRoute(url: string): ParsedRoute {
     issueQuery: issueQueryFor(pathname, params.get("q")),
     ...designRouteFields(pathname, params),
     hostId: hostId && hostId.length > 0 ? hostId : LOCAL_HOST_ID,
+    teammateMessageId: route.teammateThreadId
+      ? params.get("message") || null
+      : null,
     usageRange: usageRangeFor(route.usageTab, params.get("range")),
   };
 }
@@ -324,6 +329,7 @@ type NonPathFields =
   | "issueQuery"
   | "issueRef"
   | "issueScope"
+  | "teammateMessageId"
   | "usageRange";
 
 function usageRangeFor(
@@ -759,9 +765,14 @@ function teammatePathname(route: Partial<ParsedRoute>): string {
     return `${base}/${route.teammatePage}`;
   }
 
-  return route.teammateThreadId
-    ? `${base}/threads/${encodeURIComponent(route.teammateThreadId)}`
-    : base;
+  if (!route.teammateThreadId) {
+    return base;
+  }
+  const thread = `${base}/threads/${encodeURIComponent(route.teammateThreadId)}`;
+
+  return route.teammateMessageId
+    ? `${thread}?message=${encodeURIComponent(route.teammateMessageId)}`
+    : thread;
 }
 
 /** The default tab keeps the bare `/usage` URL; the rest get a segment. */

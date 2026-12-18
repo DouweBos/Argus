@@ -149,6 +149,8 @@ export type ConversationWake = z.infer<typeof ConversationWake>;
 /** Marks a muted note ("Continuing at 14:00"): drawn like a divider, never as a reply. */
 export const ConversationNote = z.object({
   kind: z.enum(["limit", "account", "info"]),
+  /** A screen the note opens when clicked or tapped, such as `/teammates/:id`. */
+  route: z.string().optional(),
 });
 export type ConversationNote = z.infer<typeof ConversationNote>;
 
@@ -179,6 +181,15 @@ export const ConversationCommand = z.object({
 });
 export type ConversationCommand = z.infer<typeof ConversationCommand>;
 
+/** A teammate a user message named by its `@handle`, as it was when sent. */
+export const ConversationTeammateMention = z.object({
+  handle: z.string(),
+  teammateId: z.string(),
+});
+export type ConversationTeammateMention = z.infer<
+  typeof ConversationTeammateMention
+>;
+
 export const ConversationMessage = z.object({
   author: z.string().optional(),
   authorUrl: z.string().optional(),
@@ -195,6 +206,7 @@ export const ConversationMessage = z.object({
   source: ConversationMessageSource.optional(),
   textBlocks: z.array(z.string()),
   timestamp: z.number(),
+  teammates: z.array(ConversationTeammateMention).optional(),
   tone: z.enum(["error", "warning"]).optional(),
   toolCalls: z.array(ConversationToolCall),
   usage: ConversationTokenUsage.optional(),

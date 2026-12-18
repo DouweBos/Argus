@@ -21,10 +21,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.routing.EntityLink
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageNote
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageNoteKind
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageWake
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageWakeReason
+import dev.houwert.argus.ui.components.argusClickable
+import dev.houwert.argus.ui.components.rememberInteraction
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
@@ -41,7 +44,10 @@ fun WakeDivider(wake: RemoteMessageWake, label: String, modifier: Modifier = Mod
   MutedDivider(icon, label, modifier)
 }
 
-/** A muted note from the host or an embedder ("Continuing at 14:00"), drawn like a divider, never as a reply. */
+/**
+ * A muted note from the host or an embedder ("Continuing at 14:00"), drawn like a divider, never as a
+ * reply. One with a route ("Sent to @reviewer") opens it when tapped.
+ */
 @Composable
 fun NoteDivider(note: RemoteMessageNote, label: String, modifier: Modifier = Modifier) {
   val icon = when (note.kind) {
@@ -49,7 +55,13 @@ fun NoteDivider(note: RemoteMessageNote, label: String, modifier: Modifier = Mod
     RemoteMessageNoteKind.account -> Icon.person
     else -> Icon.details
   }
-  MutedDivider(icon, label, modifier)
+  val open = LocalOpenEntityLink.current
+  val link = note.route?.let { EntityLink.parse("argus:/$it") }
+  if (open != null && link != null) {
+    MutedDivider(icon, label, modifier.argusClickable(rememberInteraction(), label = label) { open(link) })
+  } else {
+    MutedDivider(icon, label, modifier)
+  }
 }
 
 /** A long label wraps, centred, with the rules shrinking to a stub beside its first line. */

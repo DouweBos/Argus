@@ -11,6 +11,7 @@ public struct ToolCallCard: View {
   @Environment(\.toolTextRenderer) private var toolTextRenderer
   @Environment(HostStore.self) private var host
   @Environment(\.toolCardExpansion) private var expansion
+  @Environment(\.openEntityLink) private var openEntityLink
 
   let agentKey: String
   let call: RemoteToolCall
@@ -94,7 +95,7 @@ public struct ToolCallCard: View {
     return call.status == .running && ToolCallSummary.isSubagent(call.name)
   }
 
-  private var displayName: String { ToolCallSummary.label(name: call.name, input: call.input) }
+  private var displayName: String { ToolCallSummary.label(of: call) }
 
   /// The type is already the name, so an Agent call's summary is just its task.
   private var summary: String {
@@ -242,7 +243,17 @@ public struct ToolCallCard: View {
     // The answer view already shows what came back; the raw text is the same
     // thing again, one formatting layer down.
     // An expired prompt's result only repeats its badge.
-    if !call.resultBlocks.isEmpty && answeredQuestions == nil && call.expired != true {
+    if let conversation = ToolCallSummary.teammateConversation(of: call) {
+      // A hand-off: its answer, then the conversation it happened in.
+      resultText(conversation.answer)
+      if let openEntityLink, let url = URL(string: conversation.link), let link = EntityLink(url: url) {
+        Button { openEntityLink(link) } label: {
+          Label("Open Conversation", systemImage: Icon.teammates).font(.scaled(size: 11, weight: .medium))
+        }
+        .buttonStyle(.argusBorderless)
+        .foregroundStyle(theme.accent)
+      }
+    } else if !call.resultBlocks.isEmpty && answeredQuestions == nil && call.expired != true {
       resultBlocks
     }
 
@@ -297,18 +308,25 @@ public struct ToolCallCard: View {
   }
 
   @ViewBuilder
+  private func resultText(_ text: String) -> some View {
+    if let toolTextRenderer {
+      toolTextRenderer.render(text, call.isError == true ? .error : .output)
+    } else {
+      let clipped =
+        text.count > Self.resultPreviewChars
+        ? String(text.prefix(Self.resultPreviewChars)) + "…" : text
+      Text(clipped)
+        .font(.scaled(size: 11, design: .monospaced))
+        .foregroundStyle(call.isError == true ? theme.error : theme.textSecondary)
+    }
+  }
+
+  @ViewBuilder
   private var resultBlocks: some View {
     ForEach(Array(call.resultBlocks.enumerated()), id: \.offset) { _, block in
       switch block {
-      case .text(let text) where toolTextRenderer != nil:
-        toolTextRenderer?.render(text, call.isError == true ? .error : .output)
       case .text(let text):
-        let clipped =
-          text.count > Self.resultPreviewChars
-          ? String(text.prefix(Self.resultPreviewChars)) + "…" : text
-        Text(clipped)
-          .font(.scaled(size: 11, design: .monospaced))
-          .foregroundStyle(call.isError == true ? theme.error : theme.textSecondary)
+        resultText(text)
       case .image(let imageId, _):
         TranscriptImage(
           agentKey: agentKey, imageId: imageId, siblings: resultImageIds, maxHeight: 220)

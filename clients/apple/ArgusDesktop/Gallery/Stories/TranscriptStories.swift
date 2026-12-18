@@ -45,6 +45,15 @@
             .environment(viewer)
             .environment(\.stickyDayAlwaysShown, true)
         },
+        // `@ci-fixer` and `@reviewer` as pills, the agent asking CI Fixer, and where the front desk sent a message.
+        GalleryStory(
+          "transcript/teammate-mentions", size: CGSize(width: 960, height: 760),
+          fixtures: GalleryFixtures.transcript(.teammateMentions).merging(GalleryFixtures.teammates()) { a, _ in a }
+        ) {
+          AgentPane(agentId: GalleryFixtures.transcriptAgent, sessionId: GalleryFixtures.transcriptSession)
+            .environment(viewer)
+            .environment(\.mentionableTeammates, GalleryFixtures.mentionTargets)
+        },
         GalleryStory("transcript/notes", size: CGSize(width: 640, height: 300)) {
           VStack(spacing: 12) {
             notes(width: 640)
@@ -57,6 +66,14 @@
           fixtures: GalleryFixtures.transcript(.expiredQuestion)
         ) {
           ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.expiredQuestionCall, depth: 0)
+            .padding(16)
+            .frame(maxHeight: .infinity, alignment: .top)
+        },
+        // An answered hand-off, opened: the answer, then the conversation it happened in.
+        GalleryStory("transcript/ask-teammate-card", size: CGSize(width: 640, height: 200)) {
+          ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.askTeammateCall, depth: 0)
+            .environment(\.toolCardExpansion, openedAskCard)
+            .environment(\.openEntityLink, OpenEntityLinkAction { _ in })
             .padding(16)
             .frame(maxHeight: .infinity, alignment: .top)
         },
@@ -180,3 +197,10 @@
     ]
   }
 #endif
+
+/// The hand-off card's story shows it opened.
+@MainActor private let openedAskCard: ToolCardExpansion = {
+  let expansion = ToolCardExpansion()
+  expansion.expanded[GalleryFixtures.askTeammateCall.id] = true
+  return expansion
+}()

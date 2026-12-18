@@ -67,7 +67,7 @@ internal fun parseRoute(raw: String): ArgusRoute? {
       parts[1] == "new-project" -> ArgusRoute.NewProject(query["blueprint"].nonEmpty())
       else -> ArgusRoute.Blueprint(parts[1])
     }
-    "teammates" -> parseTeammate(parts)
+    "teammates" -> parseTeammate(parts, query)
     "assistant" -> if (count == 1) ArgusRoute.Assistant else null
     "automations" -> when {
       count == 1 -> ArgusRoute.Automations
@@ -85,11 +85,11 @@ internal fun parseRoute(raw: String): ArgusRoute? {
   }
 }
 
-private fun parseTeammate(parts: List<String>): ArgusRoute? = when (parts.size) {
+private fun parseTeammate(parts: List<String>, query: Map<String, String>): ArgusRoute? = when (parts.size) {
   1 -> ArgusRoute.Teammates
   2 -> if (parts[1] == "gallery") ArgusRoute.TeammateGallery else ArgusRoute.Teammate(parts[1])
   3 -> if (parts[1] == "gallery" && parts[2] == "describe") ArgusRoute.DescribeTeammate else (listOf(TeammatePage.Overview) + TeammatePage.settings).firstOrNull { it.segment == parts[2] }?.let { ArgusRoute.Teammate(parts[1], it) }
-  4 -> if (parts[2] == "threads") ArgusRoute.Teammate(parts[1], TeammatePage.Chat(parts[3])) else null
+  4 -> if (parts[2] == "threads") ArgusRoute.Teammate(parts[1], TeammatePage.Chat(parts[3], query["message"].nonEmpty())) else null
   else -> null
 }
 
@@ -264,7 +264,7 @@ internal fun routePath(route: ArgusRoute): String {
     ArgusRoute.TeammateGallery -> "/teammates/gallery"
     ArgusRoute.DescribeTeammate -> "/teammates/gallery/describe"
     is ArgusRoute.Teammate -> "/teammates/${e(route.id)}" + when (val page = route.page) {
-      is TeammatePage.Chat -> page.threadId?.let { "/threads/${e(it)}" } ?: ""
+      is TeammatePage.Chat -> page.threadId?.let { "/threads/${e(it)}" + q("message" to page.messageId) } ?: ""
       else -> page.patternSuffix
     }
     ArgusRoute.Automations -> "/automations"

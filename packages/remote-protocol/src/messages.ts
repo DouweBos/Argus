@@ -2178,7 +2178,11 @@ export const MethodResult = {
   }),
   "automations.save_memory": z.object({ memory: RemoteAutomationMemory }),
   "automations.delete_memory": z.object({ accepted: z.boolean() }),
-  "teammates.list": z.object({ teammates: z.array(TeammateSummary) }),
+  "teammates.list": z.object({
+    teammates: z.array(TeammateSummary),
+    /** Teammates are on in Settings: duties fire and `@handle` reaches them. Absent from older hosts: on. */
+    enabled: z.boolean().optional(),
+  }),
   "teammates.get": z.object({
     teammate: Teammate,
     /** `SOUL.md` as it is on disk. */

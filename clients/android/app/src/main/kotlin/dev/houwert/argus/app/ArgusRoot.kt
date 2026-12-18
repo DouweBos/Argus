@@ -44,6 +44,8 @@ import dev.houwert.argus.ui.components.ProvideProjectIcons
 import dev.houwert.argus.ui.transcript.LocalMessageSourceOpened
 import dev.houwert.argus.ui.transcript.LocalCiWatchCard
 import dev.houwert.argus.ui.transcript.LocalOpenEntityLink
+import dev.houwert.argus.ui.transcript.LocalMentionableTeammates
+import dev.houwert.argus.ui.teammates.rememberMentionableTeammates
 import dev.houwert.argus.ui.transcript.LocalReferenceCardOpened
 import dev.houwert.argus.ui.transcript.LocalReferenceCards
 import dev.houwert.argus.app.screens.references.rememberCiWatchCard
@@ -78,6 +80,7 @@ fun ArgusRoot(app: AppStore) {
       LocalPullRequestChecksUsed provides { action, surface -> Telemetry.capture(TelemetryEvent.PullRequestChecksUsed(action, surface)) },
       LocalOpenEntityLink provides rememberEntityLinkOpener(app) { launches.openAssistantRoute(it.path, LaunchRouter.Source.Chat) },
       LocalReferenceCards provides rememberReferenceCardResolver(app),
+      LocalMentionableTeammates provides rememberMentionableTeammates(app.teammates),
       LocalCiWatchCard provides rememberCiWatchCard(app),
       LocalReferenceCardOpened provides { Telemetry.capture(TelemetryEvent.ReferenceCardOpened(it.wire)) },
     ) { ProvideProjectIcons(app.host) {

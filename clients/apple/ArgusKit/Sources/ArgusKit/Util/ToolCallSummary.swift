@@ -31,6 +31,8 @@ public enum ToolCallSummary {
       let action = input["action"]?.stringValue ?? "publish"
       let target = input["file_path"]?.stringValue ?? input["url"]?.stringValue ?? ""
       return target.isEmpty ? action : "\(action) \(clip(target, 60))"
+    case askTeammate:
+      return clip(input["message"]?.stringValue ?? "", 80)
     case "Agent":
       let type = input["subagent_type"]?.stringValue ?? "agent"
       let description = input["description"]?.stringValue ?? ""
@@ -43,7 +45,37 @@ public enum ToolCallSummary {
   /// Agent and Task calls run a subagent whose own calls nest under them.
   public static func isSubagent(_ name: String) -> Bool { name == "Agent" || name == "Task" }
 
-  /// What a call is called in a row: an Agent call goes by its subagent type.
+  /// Asking a teammate (spec/composites/teammate-mentions.md).
+  public static let askTeammate = "mcp__argus__ask_teammate"
+
+  // swiftlint:disable:next force_try
+  private static let conversationLink = try! NSRegularExpression(
+    pattern: #"\s*\[Conversation with @[^\]]*\]\((argus://teammates/[^)\s]+)\)\s*$"#)
+
+  /// An answered hand-off's conversation: the `argus://` link its result ends with, and the
+  /// answer without that line. Nil for any other call, or a hand-off with no link.
+  public static func teammateConversation(of call: RemoteToolCall) -> (answer: String, link: String)? {
+    guard call.name == askTeammate else { return nil }
+    let text = call.resultBlocks.compactMap { block -> String? in
+      if case .text(let text) = block { return text }
+      return nil
+    }.joined(separator: "\n")
+    let ns = text as NSString
+    guard let match = conversationLink.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else {
+      return nil
+    }
+    return (ns.substring(to: match.range.location), ns.substring(with: match.range(at: 1)))
+  }
+
+  /// What a call is called in a row: an Agent call goes by its subagent type, a
+  /// hand-off by the teammate it asked.
+  public static func label(of call: RemoteToolCall) -> String {
+    guard call.name == askTeammate else { return label(name: call.name, input: call.input) }
+    let handle = (call.input["handle"]?.stringValue ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "@ "))
+    // Waiting on a permission prompt is still asking: only an answer, or a failure, ends it.
+    return call.status == .done || call.status == .error ? "Asked @\(handle)" : "Asking @\(handle)…"
+  }
+
   public static func label(name: String, input: [String: JSONValue]) -> String {
     if SecretRequest.isTool(name) { return "Secret request" }
     guard name == "Agent" else { return name }

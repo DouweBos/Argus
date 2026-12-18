@@ -254,7 +254,7 @@
           : !composer.isEnabled
           ? "Agent is not running"
           : (redirect ?? composer.starter)?.placeholder ?? customPlaceholder
-            ?? "Ask anything, @ for files, / for commands"
+            ?? composer.mentionPlaceholder
         return Text(ghost).foregroundStyle(theme.textMuted)
       }
       guard let hint = composer.argumentHint else { return nil }

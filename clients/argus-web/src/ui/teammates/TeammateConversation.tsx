@@ -17,6 +17,7 @@ import {
 } from "@argus/peacock";
 import type { TranscriptInterleave } from "../transcript/AgentTranscript";
 import type { Screen } from "../../routing/screens";
+import { useScrollToMessage } from "../transcript/scrollToMessage";
 import { useTeammatesStore } from "../../stores/teammates";
 import styles from "./TeammateConversation.module.css";
 import { TeammateChatPane } from "./TeammateChatPane";
@@ -45,13 +46,17 @@ export function useTeammateChatSession(screen: Screen): string | null {
 }
 
 export function TeammateConversation({
+  messageId,
   teammateId,
   threadId,
 }: {
   teammateId: string;
   threadId: string | null;
+  /** `?message=`: the thread's message to scroll to once it has loaded. */
+  messageId?: string | null;
 }) {
   const chats = useTeammateChats(teammateId, threadId);
+  useScrollToMessage(messageId);
   const error = useTeammatesStore((s) => s.error);
   const anchors = useThreadAnchors(teammateId, chats.sideId);
   const slackPosts = useSlackPosts(teammateId, chats.sideThread);

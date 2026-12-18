@@ -44,12 +44,35 @@ enum TranscriptMarkdown {
     return TranscriptRendered(parts: parts, references: EntityLink.extract(from: source))
   }
 
-  /// What the user typed, verbatim: markdown in a prompt is usually literal.
-  static func render(userText: String) -> TranscriptRendered {
-    let out = NSMutableAttributedString(
-      string: userText,
-      attributes: [.font: TranscriptStyle.body, .foregroundColor: TranscriptStyle.text,
-                   .paragraphStyle: TranscriptStyle.paragraph()])
+  /// What the user typed, verbatim: markdown in a prompt is usually literal. A
+  /// teammate's `@handle` is a pill to it, and a deleted one's stays plain text
+  /// rather than a file link (spec/composites/teammate-mentions.md).
+  static func render(
+    userText: String, recorded: [RemoteMessageMention]? = nil, teammates: [String: TeammateMentions.Target] = [:]
+  ) -> TranscriptRendered {
+    let base: [NSAttributedString.Key: Any] = [
+      .font: TranscriptStyle.body, .foregroundColor: TranscriptStyle.text,
+      .paragraphStyle: TranscriptStyle.paragraph(),
+    ]
+    let out = NSMutableAttributedString(string: userText, attributes: base)
+    let mentions = TeammateMentions.mentions(in: userText, recorded: recorded, teammates: teammates)
+    for mention in mentions.reversed() {
+      guard let target = mention.target else {
+        out.addAttribute(.transcriptPlainMention, value: true, range: mention.range)
+        continue
+      }
+      let range = mention.range
+      guard let url = URL(string: TeammateMentions.url(for: target)), let entity = EntityLink(url: url) else {
+        continue
+      }
+      var attributes = base
+      attributes[.transcriptEntityLink] = url
+      let pill = NSMutableAttributedString(
+        attributedString: pillLead(entity, url: url, font: TranscriptStyle.body, base: base))
+      pill.append(NSAttributedString(string: target.name, attributes: attributes))
+      pill.append(pillPad(url: url, base: base))
+      out.replaceCharacters(in: range, with: pill)
+    }
     linkify(out, mentions: true)
     return TranscriptRendered(parts: [.prose(out)])
   }
@@ -305,8 +328,8 @@ enum TranscriptMarkdown {
     let matches = mentions ? FileLinks.mentionMatches(in: text) : FileLinks.matches(in: text)
     for match in matches {
       var linked = false
-      string.enumerateAttribute(.link, in: match.range) { value, _, stop in
-        if value != nil { linked = true; stop.pointee = true }
+      string.enumerateAttributes(in: match.range) { attributes, _, stop in
+        if attributes[.link] != nil || attributes[.transcriptPlainMention] != nil { linked = true; stop.pointee = true }
       }
       guard !linked else { continue }
       if let url = FileLinks.url(for: match.kind) { string.addAttribute(.link, value: url, range: match.range) }
@@ -358,4 +381,9 @@ final class TranscriptRendered {
   var hasDiagram: Bool {
     parts.contains { if case .diagram = $0 { true } else { false } }
   }
+}
+
+extension NSAttributedString.Key {
+  /// A deleted teammate's `@handle` in what a person typed: plain text, never a file link.
+  static let transcriptPlainMention = NSAttributedString.Key("argus.transcriptPlainMention")
 }

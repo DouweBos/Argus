@@ -111,7 +111,7 @@ public struct TranscriptMessageView: View {
         // On the text alone: a long press on a tool card or its prompt isn't about the message.
         VStack(alignment: bubbleAlignment, spacing: 6) {
           ForEach(Array(textBlocks.enumerated()), id: \.offset) { _, block in
-            MarkdownView(text: block, baseSize: 15, mentions: isUser)
+            MarkdownView(text: block, baseSize: 15, mentions: isUser, recorded: message.teammates)
               .environment(\.codeCopySurface, .chat)
           }
         }

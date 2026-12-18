@@ -52,6 +52,7 @@ public protocol ComposerHost: AnyObject {
   func refreshClaudeAccounts() async
   func loadUsageLimits(refresh: Bool) async
   func listFiles(sessionId: String) async -> [String]
+  func mentionableTeammates() async -> [ArgusProtocol.Teammate]
   func resolveMentionPath(sessionId: String, query: String) async -> RemoteMentionPathResult?
   func hostPaths(forDropped urls: [URL], sessionId: String?) async -> HostStore.DroppedFiles
   func hostPath(forAttachment name: String, size: Int, source: AttachmentSource, sessionId: String?) async -> String?

@@ -56,6 +56,7 @@ struct RootView: View {
         .environment(\.autoExpandImageReads, app.autoExpandImageReads)
         .environment(\.messageSourceOpened) { Telemetry.capture(.messageSourceOpened(source: $0)) }
         .environment(\.openEntityLink, openEntityLink)
+        .mentionableTeammates(from: teammates)
         .phoneReferenceCards(host: app.host, automations: automations, proposals: proposals, pullRequests: pullRequests)
         .environment(router)
         .environment(automations)
@@ -103,6 +104,7 @@ struct RootView: View {
         .environment(assistantImageViewer)
         .environment(\.autoExpandImageReads, app.autoExpandImageReads)
         .environment(\.openEntityLink, openEntityLink)
+        .environment(\.mentionableTeammates, teammates?.mentionTargets ?? [:])
         .environment(\.theme, theme)
     }
     // Sending is per-event, but the app going away is the last chance to get
