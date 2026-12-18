@@ -210,6 +210,7 @@ extension MacTelemetryEvent {
     case menu
     case palette
     case mouse
+    case swipe
   }
 
   /// What put an Artifact in the side panel: the agent publishing or opening it, its card in the chat, or the panel's list.

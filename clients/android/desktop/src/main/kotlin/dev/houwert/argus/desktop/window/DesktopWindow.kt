@@ -1,6 +1,7 @@
 package dev.houwert.argus.desktop.window
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +28,7 @@ import dev.houwert.argus.ui.theme.argusFont
 /** The window: the three-panel shell over the host's status line. */
 @Composable
 fun DesktopWindowContent(model: DesktopModel) {
-  MainShell(model) { StatusBar(model) }
+  Box(Modifier.mouseHistory(model)) { MainShell(model) { StatusBar(model) } }
 }
 
 @Composable

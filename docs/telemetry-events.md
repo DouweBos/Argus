@@ -892,7 +892,7 @@ Everything the host already sees (`agent_started`, `session_created`,
 | `mac_home_usage_opened` | The plan-limits strip on Home was clicked to open Usage | `level` (`normal`, `warning`, `critical`) — the most severe limit shown |
 | `mac_sidebar_usage_used` | The session-limits card was pinned to or unpinned from the sidebar with a right-click, or the pinned card was clicked to open Usage (pinning from Settings is `mac_settings_changed`) | `action` (`pin`, `unpin`, `open`) |
 | `mac_issue_searched` | A workspace issue search settled on the Issues screen, once per term (never the term) | `result_bucket` (`0`, `1-9`, `10-99`, `100+`) |
-| `mac_navigated_history` | Back or Forward went through the window tab's history | `direction` (`back`, `forward`), `via` (`button` the toolbar chevrons, `shortcut` ⌘[ / ⌘] or the code view's ⌃- / ⌃⇧-, `menu` the Go menu clicked, `palette`, `mouse` the side buttons) |
+| `mac_navigated_history` | Back or Forward went through the window tab's history | `direction` (`back`, `forward`), `via` (`button` the toolbar chevrons, `shortcut` ⌘[ / ⌘] or the code view's ⌃- / ⌃⇧-, `menu` the Go menu clicked, `palette`, `mouse` the side buttons, `swipe` a swipe, which mouse utilities like Logi Options+ send for the side buttons) |
 
 `mac_settings_changed`'s `section` is `general`, `appearance`, `accounts`, `agents`, `llm`,
 `mcp`, `integrations`, `tools`, `git`, `worktrees`, `editor` or `advanced`, and `setting` is one of `theme`, `color_theme`, `display_size`,

@@ -139,7 +139,9 @@ Keyboard: `Cmd+Option+T` new tab, `Cmd+W` close tab, `Ctrl+Tab` /
 **Back / forward is per tab.** A shared history would interleave two
 machines' screens into one stack, so each tab keeps its own back / forward
 list. `Cmd+[` / `Cmd+]` (the Go menu), the mouse's side buttons and the title
-bar buttons all step through it.
+bar buttons all step through it. On the Mac, so do the swipes mouse utilities
+like Logi Options+ send for the side buttons, and a trackpad's three-finger
+swipe. Argus for Windows and Linux takes the side buttons too.
 
 ## Deep links
 

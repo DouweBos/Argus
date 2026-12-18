@@ -67,6 +67,13 @@ struct NavigationHistoryTests {
     #expect(HistoryInput.action(for: command, codeView: true) == nil)
   }
 
+  @Test("A swipe goes back on +1 and forward on -1, as Logi Options+ sends the side buttons")
+  func swipes() {
+    #expect(HistoryInput.swipeDirection(deltaX: 1) == .back)
+    #expect(HistoryInput.swipeDirection(deltaX: -1) == .forward)
+    #expect(HistoryInput.swipeDirection(deltaX: 0) == nil)
+  }
+
   private func mouseUp(button: Int) -> NSEvent? {
     guard
       let cg = NSEvent.mouseEvent(
