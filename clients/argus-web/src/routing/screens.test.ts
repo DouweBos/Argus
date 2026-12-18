@@ -75,6 +75,16 @@ describe("screenFromPath", () => {
       { name: "teammate", teammateId: "t1", page: "chat", threadId: "th1" },
     ],
     [
+      "/teammates/t1/threads/th1?message=m1",
+      {
+        name: "teammate",
+        teammateId: "t1",
+        page: "chat",
+        threadId: "th1",
+        messageId: "m1",
+      },
+    ],
+    [
       "/teammates/t1/memory",
       { name: "teammate", teammateId: "t1", page: "memory", threadId: null },
     ],
@@ -197,6 +207,7 @@ describe("pathForScreen", () => {
     "/teammates/gallery",
     "/teammates/t1",
     "/teammates/t1/threads/th1",
+    "/teammates/t1/threads/th1?message=m1",
     "/teammates/t1/profile",
     "/teammates/t1/duties",
     "/teammates/t1/memory",

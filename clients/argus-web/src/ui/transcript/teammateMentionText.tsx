@@ -1,6 +1,8 @@
 /**
  * A person's message with each known `@handle` drawn as a teammate pill that
- * opens the teammate's page. Unknown handles and file paths stay as typed.
+ * opens the teammate's page. A handle the message recorded names its teammate
+ * by id, under its current name, and stays plain text once that teammate is
+ * deleted. Unknown handles and file paths stay as typed.
  * See spec/composites/teammate-mentions.md.
  */
 
@@ -8,8 +10,15 @@ import { type ReactNode, useMemo } from "react";
 import { routeToPath } from "@argus/client-core";
 import { EntityPill, TeammateAvatar } from "@argus/peacock";
 import type { Teammate } from "@argus/remote-protocol";
-import { splitTeammateMentions } from "../../lib/teammateMentions";
-import { useTeammatesByHandle } from "../teammates/useMentionableTeammates";
+import {
+  mentionTargets,
+  type RecordedMention,
+  splitTeammateMentions,
+} from "../../lib/teammateMentions";
+import {
+  useTeammatesByHandle,
+  useTeammatesById,
+} from "../teammates/useMentionableTeammates";
 import { openEntityLink } from "./entityLinks";
 
 function TeammatePill({ teammate }: { teammate: Teammate }) {
@@ -38,9 +47,9 @@ function TeammatePill({ teammate }: { teammate: Teammate }) {
 
 function renderMentions(
   text: string,
-  byHandle: ReadonlyMap<string, Teammate>,
+  targets: ReadonlyMap<string, Teammate | null>,
 ): ReactNode {
-  const segments = splitTeammateMentions(text, byHandle);
+  const segments = splitTeammateMentions(text, targets);
   if (segments.length === 1 && segments[0]!.kind === "text") {
     return text;
   }
@@ -54,17 +63,22 @@ function renderMentions(
   );
 }
 
-/** Renders a user message's text with teammate pills; undefined while no teammate can be named. */
-export function useUserTextRenderer():
-  | ((text: string) => ReactNode)
-  | undefined {
+/**
+ * Renders a user message's text with teammate pills, given the teammates it
+ * recorded; undefined while no teammate can be named.
+ */
+export function useUserTextRenderer(
+  recorded: readonly RecordedMention[] | undefined,
+): ((text: string) => ReactNode) | undefined {
   const byHandle = useTeammatesByHandle();
+  const byId = useTeammatesById();
 
-  return useMemo(
-    () =>
-      byHandle.size === 0
-        ? undefined
-        : (text: string) => renderMentions(text, byHandle),
-    [byHandle],
-  );
+  return useMemo(() => {
+    if (byHandle.size === 0) {
+      return undefined;
+    }
+    const targets = mentionTargets(recorded, byHandle, byId);
+
+    return (text: string) => renderMentions(text, targets);
+  }, [byHandle, byId, recorded]);
 }

@@ -99,12 +99,16 @@ export type Screen =
   | { name: "describe" }
   | { name: "teammates" }
   | { name: "teammateGallery" }
-  /** `threadId` only on `chat`; null opens the newest conversation. */
+  /**
+   * `threadId` only on `chat`; null opens the newest conversation.
+   * `messageId` (`?message=`) is the thread's message to scroll to.
+   */
   | {
       name: "teammate";
       teammateId: string;
       page: TeammatePage;
       threadId: string | null;
+      messageId?: string | null;
     }
   | { name: "settingsPage"; page: SettingsPage }
   /** Plan limits, or cost or tokens over `range`: `/usage[/:tab]?range=`. */
@@ -362,6 +366,9 @@ export function screenFromPath(path: string): Screen {
             teammateId: route.teammateId,
             page: route.teammatePage ?? "chat",
             threadId: route.teammateThreadId,
+            ...(route.teammateMessageId
+              ? { messageId: route.teammateMessageId }
+              : {}),
           }
         : { name: "teammates" };
     case "issues":
@@ -540,6 +547,7 @@ function teammatePath(
           teammateId: screen.teammateId,
           teammatePage: screen.page,
           teammateThreadId: screen.page === "chat" ? screen.threadId : null,
+          teammateMessageId: screen.page === "chat" ? (screen.messageId ?? null) : null,
         }
       : { view: "teammates", teammateGallery: screen.name === "teammateGallery" },
   );

@@ -15,6 +15,7 @@ import { TeammateMemory } from "./TeammateMemory";
 import { TeammateProfile } from "./TeammateProfile";
 
 export function TeammateScreen({
+  messageId,
   page,
   teammateId,
   threadId,
@@ -22,6 +23,7 @@ export function TeammateScreen({
   teammateId: string;
   page: TeammatePage;
   threadId: string | null;
+  messageId?: string | null;
 }) {
   const ready = useConnectionStore((s) => s.connection === "ready");
   const known = useTeammatesStore((s) =>
@@ -69,7 +71,13 @@ export function TeammateScreen({
 
   switch (page) {
     case "chat":
-      return <TeammateConversation teammateId={teammateId} threadId={threadId} />;
+      return (
+        <TeammateConversation
+          messageId={messageId}
+          teammateId={teammateId}
+          threadId={threadId}
+        />
+      );
     case "profile":
       return <TeammateProfile key={teammateId} teammateId={teammateId} />;
     case "duties":
