@@ -51,6 +51,13 @@
           ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.expiredQuestionCall, depth: 0)
             .padding(16)
         },
+        // An answered hand-off, opened: the answer, then the conversation it happened in.
+        GalleryStory("transcript/ask-teammate-card", screen: false, chrome: false) {
+          ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.askTeammateCall, depth: 0)
+            .environment(\.toolCardExpansion, openedAskCard)
+            .environment(\.openEntityLink, OpenEntityLinkAction { _ in })
+            .padding(16)
+        },
         GalleryStory("transcript/ci-run-card", screen: false, chrome: false, fixtures: GalleryFixtures.ciCards) {
           CiCardStack().padding(16)
         },
@@ -163,3 +170,10 @@
     }
   }
 #endif
+
+/// The hand-off card's story shows it opened.
+@MainActor private let openedAskCard: ToolCardExpansion = {
+  let expansion = ToolCardExpansion()
+  expansion.expanded[GalleryFixtures.askTeammateCall.id] = true
+  return expansion
+}()

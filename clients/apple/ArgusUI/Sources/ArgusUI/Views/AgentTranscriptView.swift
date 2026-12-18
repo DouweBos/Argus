@@ -11,6 +11,7 @@ public struct AgentTranscriptView: View {
   @Environment(\.transcriptSimple) private var simple
   @Environment(\.theme) private var theme
   @Environment(HostStore.self) private var host
+  @Environment(\.revealMessageId) private var revealMessageId
 
   let agentKey: String
   /// A stopped agent's transcript is history; there is nothing to subscribe to.
@@ -133,7 +134,13 @@ public struct AgentTranscriptView: View {
         guard count > 0 else { return }
         if !hasLandedAtBottom {
           hasLandedAtBottom = true
-          Task { await landAtBottom(proxy) }
+          // A route naming a message opens on it, not the newest one.
+          if let target = revealMessageId, messages.contains(where: { $0.id == target }) {
+            atBottom = false
+            Task { await land(on: target, proxy) }
+          } else {
+            Task { await landAtBottom(proxy) }
+          }
           return
         }
         // Follow the tail only while the reader is already at it. Yanking
@@ -356,6 +363,17 @@ public struct AgentTranscriptView: View {
       if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) } else { await Task.yield() }
       guard landing, overflows else { return }
       proxy.scrollTo(Self.bottomAnchor, anchor: .bottom)
+    }
+  }
+
+  /// As `landAtBottom`, centred on one message: the lazy stack places it right once real heights land.
+  private func land(on messageId: String, _ proxy: ScrollViewProxy) async {
+    landing = true
+    defer { landing = false }
+    for delay in [0, 50, 150, 300] {
+      if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) } else { await Task.yield() }
+      guard landing else { return }
+      proxy.scrollTo(messageId, anchor: .center)
     }
   }
 

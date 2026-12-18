@@ -89,7 +89,8 @@ final class TranscriptModel {
     }
     let text =
       message.role == .user
-      ? TranscriptMarkdown.render(userText: blocks.joined(separator: "\n\n"), teammates: mentionTeammates)
+      ? TranscriptMarkdown.render(
+        userText: blocks.joined(separator: "\n\n"), recorded: message.teammates, teammates: mentionTeammates)
       : TranscriptMarkdown.render(markdown: blocks.joined(separator: "\n\n"))
     rendered.setObject(Rendered(source: blocks, scale: scale, text: text), forKey: message.id as NSString)
     return text

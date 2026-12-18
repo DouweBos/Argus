@@ -48,12 +48,32 @@ public enum ToolCallSummary {
   /// Asking a teammate (spec/composites/teammate-mentions.md).
   public static let askTeammate = "mcp__argus__ask_teammate"
 
+  // swiftlint:disable:next force_try
+  private static let conversationLink = try! NSRegularExpression(
+    pattern: #"\s*\[Conversation with @[^\]]*\]\((argus://teammates/[^)\s]+)\)\s*$"#)
+
+  /// An answered hand-off's conversation: the `argus://` link its result ends with, and the
+  /// answer without that line. Nil for any other call, or a hand-off with no link.
+  public static func teammateConversation(of call: RemoteToolCall) -> (answer: String, link: String)? {
+    guard call.name == askTeammate else { return nil }
+    let text = call.resultBlocks.compactMap { block -> String? in
+      if case .text(let text) = block { return text }
+      return nil
+    }.joined(separator: "\n")
+    let ns = text as NSString
+    guard let match = conversationLink.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else {
+      return nil
+    }
+    return (ns.substring(to: match.range.location), ns.substring(with: match.range(at: 1)))
+  }
+
   /// What a call is called in a row: an Agent call goes by its subagent type, a
   /// hand-off by the teammate it asked.
   public static func label(of call: RemoteToolCall) -> String {
     guard call.name == askTeammate else { return label(name: call.name, input: call.input) }
     let handle = (call.input["handle"]?.stringValue ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "@ "))
-    return call.status == .running ? "Asking @\(handle)…" : "Asked @\(handle)"
+    // Waiting on a permission prompt is still asking: only an answer, or a failure, ends it.
+    return call.status == .done || call.status == .error ? "Asked @\(handle)" : "Asking @\(handle)…"
   }
 
   public static func label(name: String, input: [String: JSONValue]) -> String {

@@ -11,6 +11,9 @@ struct TranscriptView: View {
   @Environment(\.codeOpener) private var codeOpener
   @Environment(ImageViewerState.self) private var imageViewer
   @Environment(\.mentionableTeammates) private var teammates
+  @Environment(\.revealMessageId) private var revealMessageId
+  /// The routed message this transcript already scrolled to, once per route.
+  @State private var revealedMessageId: String?
 
   let agentKey: String
   let sessionId: String
@@ -96,6 +99,17 @@ struct TranscriptView: View {
       }
     }
     .onChange(of: teammates, initial: true) { _, teammates in model.mentionTeammates = teammates }
+    // A route's `?message=`: once that message has loaded, scroll to it, once.
+    .task(id: RevealKey(target: revealMessageId, loaded: messages.contains { $0.id == revealMessageId })) {
+      guard let target = revealMessageId, target != revealedMessageId,
+        messages.contains(where: { $0.id == target })
+      else { return }
+      // After the first layout, which lands at the bottom.
+      try? await Task.sleep(for: .milliseconds(100))
+      guard !Task.isCancelled else { return }
+      revealedMessageId = target
+      controller.reveal(messageId: target, openGroup: false)
+    }
     .onChange(of: menuState, initial: true) { _, state in
       model.actionsEnabled = state.actions
       model.reply = state.reply ? { [host, agentKey] in host.reply(to: $0, agentId: agentKey) } : nil
@@ -309,4 +323,9 @@ struct TranscriptToolText: View {
     Self.cache.setObject(rendered, forKey: key)
     return rendered
   }
+}
+
+private struct RevealKey: Equatable {
+  var target: String?
+  var loaded: Bool
 }

@@ -24,6 +24,12 @@ struct LinkifyTests {
     #expect(linked.map { FileLinks.fileRef(from: $0)?.path } == ["docs/plan"])
   }
 
+  @Test("a deleted teammate's @handle stays plain, never a file")
+  func skipsGoneTeammates() {
+    let linked = AttributedString("ask @old about @src").linkified(files: true, mentions: true, skipping: ["old"])
+    #expect(linked.runs.compactMap(\.link).map { FileLinks.fileRef(from: $0)?.path } == ["src"])
+  }
+
   @Test("markdown's own links stay")
   func keepsMarkdownLinks() throws {
     let source = try AttributedString(markdown: "[a.ts](https://x.dev) then https://y.dev")

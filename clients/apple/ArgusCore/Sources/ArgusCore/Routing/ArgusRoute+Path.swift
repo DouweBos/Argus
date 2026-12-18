@@ -76,7 +76,7 @@ extension ArgusRoute {
       guard let page = ([.overview] + TeammatePage.settings).first(where: { $0.segment == parts[2] }) else { return nil }
       self = .teammate(id: parts[1], page: page)
     case ("teammates", 4) where parts[2] == "threads":
-      self = .teammate(id: parts[1], page: .chat(threadId: parts[3]))
+      self = .teammate(id: parts[1], page: .chat(threadId: parts[3], messageId: query["message"].flatMap(\.nonEmpty)))
     case ("automations", 1): self = .automations
     case ("automations", 2) where parts[1] == "quick": self = .quickRun(runId: nil)
     case ("automations", 2) where parts[1] == "describe": self = .describeAutomation
@@ -189,7 +189,8 @@ extension ArgusRoute {
 
   static func teammateSuffix(_ page: TeammatePage) -> String {
     switch page {
-    case .chat(let threadId): threadId.map { "/threads/\(encode($0))" } ?? ""
+    case .chat(let threadId, let messageId):
+      threadId.map { "/threads/\(encode($0))" + query([("message", messageId)]) } ?? ""
     default: "/" + (page.segment ?? "")
     }
   }

@@ -250,9 +250,11 @@ struct RouteScreen: View {
       TeammatesView()
     case .teammateGallery:
       TeammateGalleryView()
-    case .teammate(let id, .chat(let threadId)):
+    case .teammate(let id, .chat(let threadId, let messageId)):
       // Keyed so switching conversations starts the new one's agent afresh.
-      TeammateView(teammateId: id, threadId: threadId).id(route)
+      TeammateView(teammateId: id, threadId: threadId)
+        .environment(\.revealMessageId, messageId)
+        .id(route)
     case .teammate(let id, .overview):
       TeammateSettingsView(teammateId: id)
     case .teammate(let id, .profile): TeammateSettingsPage(teammateId: id, page: .profile).id(route)

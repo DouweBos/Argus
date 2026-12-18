@@ -232,27 +232,53 @@ extension GalleryFixtures {
   /// See `TranscriptState.teammateMentions` and spec/composites/teammate-mentions.md.
   private static var teammateMentionChat: [[String: Any]] {
     [
-      user("tm0", 1, "@ci-fixer is the iOS timeout on main the flaky one? Check @src/ci/simulator.ts too."),
+      mentioning(
+        user("tm0", 1, "@ci-fixer is the iOS timeout on main the flaky one? Check @src/ci/simulator.ts too."),
+        ["ci-fixer": ciFixerId]),
       assistant(
         "tm1", 2,
         calls: [
-          call(
-            "tm-ask", "mcp__argus__ask_teammate",
-            [
-              "handle": "ci-fixer",
-              "message": "Is the iOS job timing out on main the known flaky simulator boot, or something new?",
-            ],
-            output: "It's the stale simulator lock again: the boot waits on it. Clearing it in the job fixes the timeout.")
+          askTeammate
         ]),
       assistant(
         "tm2", 3,
         text: ["CI Fixer says it's the known one: a stale simulator lock. Clearing it in the job fixes the timeout."]),
-      user("tm3", 5, "@reviewer can you look at the PR once it's green?"),
+      // A teammate deleted since: its handle stays plain text, not a file link.
+      mentioning(user("tm2b", 4, "Thanks. @flaky-hunter had a theory about this too."), ["flaky-hunter": "t-deleted"]),
+      mentioning(user("tm3", 5, "@reviewer can you look at the PR once it's green?"), ["reviewer": reviewerId]),
       [
         "id": "tm4", "role": "system", "text_blocks": ["Sent to @reviewer"], "tool_calls": [], "timestamp": t(5),
-        "note": ["kind": "info", "route": "/teammates/\(reviewerId)"],
+        "note": ["kind": "info", "route": "/teammates/\(reviewerId)/threads/th-main?message=m-handed"],
       ],
     ]
+  }
+
+  /// An answered hand-off, its result ending with the conversation it happened in.
+  private static var askTeammate: [String: Any] {
+    call(
+      "tm-ask", "mcp__argus__ask_teammate",
+      [
+        "handle": "ci-fixer",
+        "message": "Is the iOS job timing out on main the known flaky simulator boot, or something new?",
+      ],
+      output: """
+        It's the stale simulator lock again: the boot waits on it. Clearing it in the job fixes the timeout.
+
+        [Conversation with @ci-fixer](argus://teammates/\(ciFixerId)/threads/th-ask)
+        """)
+  }
+
+  /// The hand-off's card, opened: its answer and the link to its conversation.
+  public static var askTeammateCall: RemoteToolCall {
+    let json = GalleryJSON.encode(askTeammate)
+    return try! JSONDecoder().decode(RemoteToolCall.self, from: Data(json.utf8))
+  }
+
+  /// A user message that recorded the teammates its `@handle`s named, by handle and id.
+  private static func mentioning(_ message: [String: Any], _ teammates: [String: String]) -> [String: Any] {
+    var message = message
+    message["teammates"] = teammates.sorted { $0.key < $1.key }.map { ["handle": $0.key, "teammate_id": $0.value] }
+    return message
   }
 
   /// The handles the transcript draws as pills, as the app hands them down.

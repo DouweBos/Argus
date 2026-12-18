@@ -83,6 +83,8 @@ extension EnvironmentValues {
   @Entry public var openEntityLink: OpenEntityLinkAction?
   /// Teammates by handle, so a person's `@handle` shows as a pill to the teammate (spec/composites/teammate-mentions.md).
   @Entry public var mentionableTeammates: [String: TeammateMentions.Target] = [:]
+  /// A message a transcript scrolls to once it has loaded: a route's `?message=`.
+  @Entry public var revealMessageId: String? = nil
 }
 
 /// Marks a pill's runs, so `EntityPillRenderer` draws its capsule behind them.
