@@ -36,6 +36,7 @@
 
     func restore(_ text: String) {
       textView?.string = text
+      textView?.styleCode()
     }
 
     func focus() {
@@ -105,7 +106,10 @@
       context.coordinator.parent = self
       context.coordinator.isUpdating = true
       defer { context.coordinator.isUpdating = false }
+      // Restyling rescans the whole draft, so only when something it draws from changed.
+      var restyle = false
       if view.string != text {
+        restyle = true
         let selection = view.selectedRange()
         view.string = text
         // Text from another device (or a restored draft) lands where the model put the caret,
@@ -120,7 +124,10 @@
       }
       view.placeholder = placeholder
       let size = TextScale.shared(13)
-      if view.font?.pointSize != size { view.font = .systemFont(ofSize: size) }
+      if view.font?.pointSize != size {
+        view.font = .systemFont(ofSize: size)
+        restyle = true
+      }
       view.isEditable = isEnabled
       view.argumentHint = argumentHint
       view.onKey = onKey
@@ -128,9 +135,19 @@
       view.onPushToTalk = onPushToTalk
       view.onDragHighlight = { isDropTarget = $0 }
       let theme = context.environment.theme
-      view.textColor = NSColor(theme.text)
       view.insertionPointColor = NSColor(theme.text)
       view.mutedColor = NSColor(theme.textMuted)
+      // The text's colours come from the code style. `textColor` repaints the whole draft one
+      // colour, so it is set only with a new style, which restyles right after; it is still
+      // what an empty draft's typing (an input method's marked text) starts in.
+      let key = ComposerCodeStyle.Key(theme: theme, size: size)
+      if view.codeStyleKey != key {
+        view.codeStyleKey = key
+        view.codeStyle = ComposerCodeStyle(size: size, theme: theme)
+        view.textColor = view.codeStyle.text
+        restyle = true
+      }
+      if restyle { view.styleCode() }
       view.needsDisplay = true
       context.coordinator.recalculateHeight(view)
     }
@@ -149,7 +166,8 @@
       func undoManager(for view: NSTextView) -> UndoManager? { undo }
 
       func textDidChange(_ notification: Notification) {
-        guard let view = notification.object as? NSTextView else { return }
+        guard let view = notification.object as? ComposerTextView else { return }
+        view.styleCode()
         parent.text = view.string
         parent.caret = view.selectedRange().location
         recalculateHeight(view)
@@ -190,6 +208,10 @@
     var placeholder = ""
     var argumentHint: String?
     var mutedColor = NSColor.placeholderTextColor
+    var codeStyle = ComposerCodeStyle(size: 13, theme: .dark)
+    var codeStyleKey: ComposerCodeStyle.Key?
+    /// The fenced blocks the last restyle found, boxed by `drawBackground`.
+    private var fenceRanges: [NSRange] = []
     var onKey: ((ComposerKey) -> Bool)?
     var onDrop: ((ComposerDrop) -> Void)?
     var onDragHighlight: ((Bool) -> Void)?
@@ -201,6 +223,49 @@
       guard let controller, controller.wantsFocus, let window else { return }
       controller.wantsFocus = false
       window.makeFirstResponder(self)
+    }
+
+    // MARK: Code
+
+    /// Draws the draft's code: `inline` spans monospaced on a tint, ``` fenced blocks boxed and
+    /// syntax-coloured, backticks and language hints dimmed. A plain-text view still shows what
+    /// is set on its storage; none of it reaches the undo history or the text. Left alone
+    /// mid-composition, so an input method's marked text holds.
+    func styleCode() {
+      guard let storage = textStorage, !hasMarkedText() else { return }
+      fenceRanges = codeStyle.apply(to: storage)
+      // What you type next (an input method's marked text above all, which waits out the
+      // restyle) starts as prose, not in the dimmed backtick or tint it follows. Only when they
+      // differ: setting typing attributes on every keystroke can break typing undo coalescing.
+      if let typing = codeStyle.proseTyping(typingAttributes) { typingAttributes = typing }
+      needsDisplay = true
+    }
+
+    override func drawBackground(in rect: NSRect) {
+      super.drawBackground(in: rect)
+      guard !fenceRanges.isEmpty, let layout = layoutManager, let container = textContainer else { return }
+      let length = textStorage?.length ?? 0
+      codeStyle.tint.setFill()
+      for range in fenceRanges {
+        // A restyle waiting out marked text can leave a range past the end.
+        let clamped = NSIntersectionRange(range, NSRange(location: 0, length: length))
+        guard clamped.length > 0 else { continue }
+        let glyphs = layout.glyphRange(forCharacterRange: clamped, actualCharacterRange: nil)
+        var lines = CGRect.null
+        layout.enumerateLineFragments(forGlyphRange: glyphs) { rect, _, _, _, _ in lines = lines.union(rect) }
+        // An unclosed fence that ends in a newline owns the empty line the caret sits on.
+        if NSMaxRange(clamped) == length, (string as NSString).character(at: length - 1) == 0x0A,
+          layout.extraLineFragmentTextContainer != nil
+        {
+          lines = lines.union(layout.extraLineFragmentRect)
+        }
+        guard !lines.isNull else { continue }
+        let box = ComposerCodeStyle.box(lines: lines, containerWidth: container.size.width)
+          .offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
+        guard box.intersects(rect) else { continue }
+        let radius = ComposerCodeStyle.boxRadius
+        NSBezierPath(roundedRect: box, xRadius: radius, yRadius: radius).fill()
+      }
     }
 
     // MARK: Keys
@@ -389,8 +454,9 @@
 
     override func draw(_ dirtyRect: NSRect) {
       super.draw(dirtyRect)
+      // `font` is the first character's, monospaced when the draft opens with code.
       let attributes: [NSAttributedString.Key: Any] = [
-        .font: font ?? .systemFont(ofSize: 13), .foregroundColor: mutedColor,
+        .font: NSFont.systemFont(ofSize: font?.pointSize ?? 13), .foregroundColor: mutedColor,
       ]
       let origin = NSPoint(x: textContainerInset.width, y: textContainerInset.height)
       if string.isEmpty {
