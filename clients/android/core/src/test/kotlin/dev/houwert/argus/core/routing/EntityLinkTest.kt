@@ -91,6 +91,13 @@ class EntityLinkTest {
   }
 
   @Test
+  fun aSentToNoteOpensTheTeammatesConversationAtTheMessage() {
+    val link = EntityLink.parse("argus://teammates/t/threads/th?message=m")
+    assertEquals(Kind.Teammate, link?.kind)
+    assertEquals(ArgusRoute.Teammate("t", TeammatePage.Chat("th", "m")), link?.let { ArgusRoute.parse(it.path) })
+  }
+
+  @Test
   fun ignoresOtherLinks() {
     for (url in listOf("https://argus.houwert.dev/automations", "argus-file:///tmp/a.swift", "argus://nowhere/at/all")) {
       assertNull(EntityLink.parse(url), url)

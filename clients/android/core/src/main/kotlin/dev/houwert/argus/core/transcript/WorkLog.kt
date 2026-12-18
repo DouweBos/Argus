@@ -32,6 +32,13 @@ sealed interface TranscriptItem {
   data class Work(val log: WorkLog) : TranscriptItem {
     override val id: String get() = log.id
   }
+
+  /** Whether this row draws the message [messageId]; a turn's folded work never holds one you'd open at. */
+  fun shows(messageId: String): Boolean = when (this) {
+    is Message -> message.id == messageId
+    is Run -> messages.any { it.id == messageId }
+    is Work -> false
+  }
 }
 
 /** A chat's rows kept current incrementally: only the segments and work logs a change touches are rebuilt. */

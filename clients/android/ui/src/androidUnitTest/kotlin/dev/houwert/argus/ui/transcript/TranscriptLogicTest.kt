@@ -108,6 +108,13 @@ class LinkifyTest {
   }
 
   @Test
+  fun aGoneTeammatesHandleStaysPlainWhileFilesStillLink() {
+    val parsed = InlineMarkdown.parse("ask @old-bot. about @old-bot.md")
+    val linked = InlineMarkdown.linkified(parsed, files = true, mentions = true, plain = setOf("old-bot")).links
+    assertEquals(listOf("old-bot.md"), linked.map { FileLinks.fileRef(it)?.path })
+  }
+
+  @Test
   fun markdownsOwnLinksStay() {
     assertEquals(listOf("https://x.dev", "https://y.dev"), links("[a.ts](https://x.dev) then https://y.dev", files = true))
   }

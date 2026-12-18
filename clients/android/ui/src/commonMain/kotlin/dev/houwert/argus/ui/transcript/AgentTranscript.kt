@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -139,6 +140,8 @@ fun AgentTranscript(
   mcpApps: McpAppLoader? = null,
   /** Opens the run a follow's Catch up started; unset, its line has no link. */
   openAutomationRun: ((automationId: String, runId: String) -> Unit)? = null,
+  /** A message to scroll to once it has loaded (a route's `?message=`); until then the scroll is left alone. */
+  scrollToMessage: String? = null,
 ) {
   key(agentKey) {
     var shownArtifact by remember { mutableStateOf<ArtifactLink?>(null) }
@@ -174,7 +177,7 @@ fun AgentTranscript(
     val agentName = senderName ?: runners.firstOrNull { it.id == runnerId }?.displayName ?: "Agent"
     val clock = rememberTranscriptClock(agentName)
     CompositionLocalProvider(LocalTranscript provides env, LocalOpenFileLink provides openFile, LocalTranscriptClock provides clock) {
-      TranscriptList(host, agentKey, isLive, autoExpandImageReads, onWorkLogOpened, simple, modifier, emptyState, threadAnchors, slackPosts)
+      TranscriptList(host, agentKey, isLive, autoExpandImageReads, onWorkLogOpened, simple, modifier, emptyState, threadAnchors, slackPosts, scrollToMessage)
       ImageViewerOverlay(viewer, host, onImageViewerAction)
       shownArtifact?.let { ArtifactSheet(it) { shownArtifact = null } }
     }
@@ -214,6 +217,7 @@ private fun TranscriptList(
   emptyState: (@Composable () -> Unit)?,
   threadAnchors: List<ThreadAnchor>,
   slackPosts: List<SlackPostRef>,
+  scrollToMessage: String?,
 ) {
   val theme = ArgusTheme.colors
   val server by host.messagesByAgent.collectAsState()
@@ -288,6 +292,21 @@ private fun TranscriptList(
   val keyboard = LocalSoftwareKeyboardController.current
   val dragged by list.interactionSource.collectIsDraggedAsState()
   LaunchedEffect(dragged) { if (dragged) keyboard?.hide() }
+
+  // Once per navigation, as soon as the message is among the rows. The rows sit last in the list,
+  // newest first, with only the older-history sentinel after them.
+  var scrolledTo by remember { mutableStateOf<String?>(null) }
+  LaunchedEffect(scrollToMessage, rows, simpleRows, hasOlder) {
+    val target = scrollToMessage?.takeIf { it != scrolledTo } ?: return@LaunchedEffect
+    val position =
+      if (simple) simpleRows.indexOfFirst { it is SimpleTranscript.Item.Message && it.message.id == target }
+      else rows.indexOfFirst { it.shows(target) }
+    if (position < 0) return@LaunchedEffect
+    scrolledTo = target
+    withFrameNanos {}
+    val index = list.layoutInfo.totalItemsCount - (if (hasOlder) 1 else 0) - 1 - position
+    if (index >= 0) list.scrollToItem(index)
+  }
 
   val slack = with(LocalDensity.current) { 60.dp.roundToPx() }
   val atBottom by remember { derivedStateOf { list.firstVisibleItemIndex == 0 || (list.firstVisibleItemIndex == 1 && list.firstVisibleItemScrollOffset < slack) } }

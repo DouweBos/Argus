@@ -52,10 +52,10 @@ private val MIN_TIMELINE_WIDTH = 380.dp
  * Talking to a teammate: its one conversation, like a DM, with every Slack, Linear and handoff
  * thread in it as the message that started it. The route's thread opens beside the timeline on a
  * wide screen and in its place on a phone. Opening a conversation wakes its agent, which needs
- * control; a monitor device reads it.
+ * control; a monitor device reads it. [messageId] scrolls the route's conversation to that message.
  */
 @Composable
-fun TeammateScreen(id: String, label: String, threadId: String?) {
+fun TeammateScreen(id: String, label: String, threadId: String?, messageId: String? = null) {
   val store = LocalAppStore.current.teammates
   val router = LocalRouter.current
   val access = rememberHostAccess()
@@ -123,6 +123,7 @@ fun TeammateScreen(id: String, label: String, threadId: String?) {
             Box(Modifier.weight(1f)) {
               TeammateThreadChat(
                 id, name, mainChat, main, threadAnchors = anchors, openThread = { showThread(it.threadId) }, loaded = threads != null,
+                scrollToMessage = messageId.takeIf { sideId == null },
               )
             }
           }
@@ -133,10 +134,10 @@ fun TeammateScreen(id: String, label: String, threadId: String?) {
             val chat = rememberThreadChat(id, sideId)
             if (split) {
               ThreadPane(sideThread, onClose = router::pop, onArchive = archive, modifier = Modifier.width(paneWidth)) {
-                TeammateThreadChat(id, name, chat, sideThread, loaded = threads != null)
+                TeammateThreadChat(id, name, chat, sideThread, loaded = threads != null, scrollToMessage = messageId)
               }
             } else {
-              TeammateThreadChat(id, name, chat, sideThread, loaded = threads != null)
+              TeammateThreadChat(id, name, chat, sideThread, loaded = threads != null, scrollToMessage = messageId)
             }
           }
         }

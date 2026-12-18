@@ -33,9 +33,10 @@ object InlineMarkdown {
 
   /**
    * Bare URLs, and file paths when [files], become links except where markdown already made one.
-   * [mentions] is for what a person typed: only `@paths` count as files there.
+   * [mentions] is for what a person typed: only `@paths` count as files there, and never an
+   * `@handle` in [plain] (a mentioned teammate that's gone), which stays as typed.
    */
-  fun linkified(parsed: Parsed, files: Boolean, mentions: Boolean = false): Parsed {
+  fun linkified(parsed: Parsed, files: Boolean, mentions: Boolean = false, plain: Set<String> = emptySet()): Parsed {
     val matches = if (mentions) FileLinks.mentionMatches(parsed.text) else FileLinks.matches(parsed.text)
     if (matches.isEmpty()) return parsed
     val links = parsed.spans.filter { it.style is Style.Link }
@@ -43,6 +44,7 @@ object InlineMarkdown {
       if (match.kind is FileLinks.Kind.File && !files) return@mapNotNull null
       val start = match.range.location
       val end = match.range.end
+      if (plain.isNotEmpty() && parsed.text.substring(start, end).removePrefix("@") in plain) return@mapNotNull null
       if (links.any { it.start < end && start < it.end }) return@mapNotNull null
       Span(start, end, Style.Link(FileLinks.url(match.kind)))
     }

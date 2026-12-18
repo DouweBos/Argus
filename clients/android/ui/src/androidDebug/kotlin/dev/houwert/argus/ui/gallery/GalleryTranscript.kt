@@ -95,6 +95,7 @@ internal fun TranscriptGalleryPage() {
   }
   AssistantChangesStory()
   McpAppStory(host, AGENT)
+  TeammateMentionsTranscriptStory()
   val scope = rememberCoroutineScope()
   val env = remember(host) { TranscriptEnvironment(host, AGENT, scope = scope) }
   CompositionLocalProvider(LocalTranscript provides env) {
