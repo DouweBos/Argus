@@ -235,8 +235,9 @@ function route(channel: string, payload: unknown): void {
       const note = payload as {
         text: string;
         kind: ConversationNote["kind"];
+        route?: string;
       };
-      update(id, entry, (c) => withNote(c, note.text, note.kind));
+      update(id, entry, (c) => withNote(c, note.text, note.kind, note.route));
       break;
     }
   }

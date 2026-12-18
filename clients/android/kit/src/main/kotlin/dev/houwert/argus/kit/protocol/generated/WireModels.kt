@@ -2882,6 +2882,7 @@ value class ConversationNoteKind(val rawValue: String) {
 @Serializable
 data class ConversationNote(
   @SerialName("kind") val kind: ConversationNoteKind,
+  @SerialName("route") val route: String? = null,
 )
 
 @Serializable

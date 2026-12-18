@@ -1637,7 +1637,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
           // A guest's connection is scoped; the engineer's own devices aren't.
           fromOwner: !ctx.scope,
         },
-        { documents: "worktree" },
+        { documents: "worktree", deviceId: ctx.device.device_id },
       ),
     );
 
@@ -1829,6 +1829,37 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       await import("../agent/conversation/actions");
     noteQueuedByClient(agent_id);
     noteAssistantMessage(agent_id, ctx.device.device_id);
+    if (!quote) {
+      const { routeFrontDeskMessage } =
+        await import("../teammate/frontDeskRouting");
+      const routed = await control(() =>
+        routeFrontDeskMessage(
+          agent_id,
+          {
+            text: message,
+            displayText: display_text,
+            author: messageAuthor(agent_id, ctx),
+            images,
+            fromOwner: !ctx.scope,
+          },
+          ctx.device.device_id,
+        ),
+      );
+      if (routed) {
+        if (!ctx.scope) {
+          clearComposerDraftOnSend(agent_id, ctx.device.device_id);
+        }
+
+        // Nothing waits in the front desk's queue: the message went to the teammate.
+        return {
+          message: {
+            id: crypto.randomUUID(),
+            text: message,
+            queued_at: Date.now(),
+          },
+        };
+      }
+    }
     const quoted = quote
       ? quotedMessage(agent_id, {
           text: message,

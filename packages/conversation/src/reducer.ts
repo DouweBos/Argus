@@ -362,11 +362,12 @@ export function withNote(
   existing: AgentConversation,
   text: string,
   kind: ConversationNote["kind"] = "info",
+  route?: string,
 ): AgentConversation {
   return withSystemMessage(existing, {
     id: crypto.randomUUID(),
     role: "system",
-    note: { kind },
+    note: route ? { kind, route } : { kind },
     textBlocks: [text],
     toolCalls: [],
     timestamp: Date.now(),

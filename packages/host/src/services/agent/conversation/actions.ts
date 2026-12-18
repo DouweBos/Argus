@@ -144,12 +144,22 @@ export async function submitAgentMessage(
   {
     whenBusy = "mid_turn",
     documents,
+    deviceId,
   }: {
     whenBusy?: "after_turn" | "mid_turn";
     documents?: "anywhere" | "worktree";
+    /** The device the person sent it from; the front desk routes only what a person typed. */
+    deviceId?: string;
   } = {},
 ): Promise<{ queued: boolean }> {
   const agent = requireAgent(agentId);
+  if (deviceId && !submitted.quote && !submitted.dutyRun) {
+    const { routeFrontDeskMessage } =
+      await import("../../teammate/frontDeskRouting");
+    if (await routeFrontDeskMessage(agentId, submitted, deviceId)) {
+      return { queued: false };
+    }
+  }
   const { fromOwner, ...unquoted } = submitted;
   const rest = quotedMessage(agentId, unquoted);
   const { noteTurnAuthor, OWNER_TURN_NOTE } =

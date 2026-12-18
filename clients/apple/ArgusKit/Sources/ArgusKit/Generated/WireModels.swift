@@ -7579,18 +7579,22 @@ extension ArgusProtocol {
 
   public struct ConversationNote: Codable, Sendable {
     public var kind: ConversationNoteKind
+    public var route: String?
 
     enum CodingKeys: String, CodingKey {
       case kind = "kind"
+      case route = "route"
     }
 
-    public init(kind: ConversationNoteKind) {
+    public init(kind: ConversationNoteKind, route: String? = nil) {
       self.kind = kind
+      self.route = route
     }
 
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(kind, forKey: .kind)
+      try c.encodeIfPresent(route, forKey: .route)
     }
   }
 
