@@ -90,7 +90,7 @@ Picking from the picker removes any doubt. Picking a teammate inserts `@handle `
 - Repeated mentions of the same teammate from the same session continue one conversation with it, as teammate hand-offs do today.
 - Paused teammates can be asked, as in Slack. Pausing stops duties, not conversations.
 - An automation run that comes from something you follow stays unable to ask, as today.
-- A session an automation run started counts as that run: its agent asks as the run's teammate, inside that teammate's chain, or not at all when the run belongs to no teammate. Its prompts come from the playbook, so they get no note.
+- A session an automation run started counts as that run: its agent asks as the run's teammate, inside that teammate's chain, or not at all when the run belongs to no teammate. Its prompts come from the playbook, so they get no note. This rule was added after the first sign-off and confirmed separately by @8bit-echo in conversation, 2026-12-18.
 
 ### The front desk
 
