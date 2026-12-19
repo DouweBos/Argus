@@ -36,9 +36,7 @@ A chat with the Assistant, seeded with the template's prompt ("A small widget li
 
 One OS widget kind, "Argus Custom", configurable: the user picks which custom widget it shows (iOS widget intent, Android configuration activity). Sizes: small, medium, large. Tapping it opens the link the widget defines (the PR list, the CI run, the session) or, without one, the widget's row on the Widgets screen.
 
-## Definition
-
-Status: confirmed by @douwe in conversation, 2026-12-19
+### Definition
 
 A widget is stored by the host, machine-local, like automations; it belongs to that computer, and the phones list each computer's widgets apart:
 
@@ -46,6 +44,20 @@ A widget is stored by the host, machine-local, like automations; it belongs to t
 - **Layout** — a tree of primitives: `stack` (vertical/horizontal), `text` (title/body/caption/mono), `metric` (big number + unit + delta), `list` (rows of title, caption, trailing badge, link), `progress` (bar or ring), `sparkline`, `badge` (status color: ok/warn/fail/neutral), `countdown` (to a date, rendered by the OS so it ticks without refreshes), `spacer`. Values bind to fields of the data (`{{ prs.length }}`), so the layout never changes on refresh.
 - **Data source** — one of: a shell command run in a project's root that prints JSON (`gh pr list --json …`), which the user approves once in the building chat before it ever runs unattended, an MCP connector the host already has (Linear, PostHog, Figma), or Argus's own data (sessions, agents, usage, automations). Or none (a static countdown).
 - **Refresh** — every 15 minutes by default, 5 at the least, or only when asked.
+
+### Templates
+
+| Template            | Shows                                     | Source        |
+| ------------------- | ----------------------------------------- | ------------- |
+| PRs to review       | Count + newest PRs waiting on your review | GitHub (`gh`) |
+| My open PRs         | Your PRs with check and review state      | GitHub (`gh`) |
+| CI on main          | Last run's status per workflow            | GitHub (`gh`) |
+| Release countdown   | Days to the next release date, version    | none          |
+| Cycle progress      | Linear cycle: done / left, at-risk issues | Linear        |
+| Crash-free sessions | Rate + 7-day sparkline                    | PostHog       |
+| Agent spend         | This week's usage across accounts         | Argus         |
+| Agents at work      | Running and waiting agents per project    | Argus         |
+| On-call             | Who is on call, until when                | script        |
 
 ## States
 
@@ -80,22 +92,6 @@ Status: confirmed by @douwe in conversation, 2026-12-19
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a template, when the user taps it, then a building chat opens with its prompt filled in but not sent, so it can be tailored first ("…on argus and peacock"). no coverage: proposed
 - [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a widget row, when the user picks Edit, then its building chat opens again with the agent's earlier context. no coverage: proposed
 
-## Templates
-
-Status: confirmed by @douwe in conversation, 2026-12-19
-
-| Template            | Shows                                     | Source        |
-| ------------------- | ----------------------------------------- | ------------- |
-| PRs to review       | Count + newest PRs waiting on your review | GitHub (`gh`) |
-| My open PRs         | Your PRs with check and review state      | GitHub (`gh`) |
-| CI on main          | Last run's status per workflow            | GitHub (`gh`) |
-| Release countdown   | Days to the next release date, version    | none          |
-| Cycle progress      | Linear cycle: done / left, at-risk issues | Linear        |
-| Crash-free sessions | Rate + 7-day sparkline                    | PostHog       |
-| Agent spend         | This week's usage across accounts         | Argus         |
-| Agents at work      | Running and waiting agents per project    | Argus         |
-| On-call             | Who is on call, until when                | script        |
-
 ## Platform notes
 
 Status: confirmed by @douwe in conversation, 2026-12-19
@@ -117,10 +113,14 @@ Status: confirmed by @douwe in conversation, 2026-12-19
 | Android       | Missing        |                   |
 | Web           | Not applicable | No widget surface |
 
-## Decisions
+## Open questions
 
-Status: confirmed by @douwe in conversation, 2026-12-19
+- None open. Settled: shell commands are approved once in the chat, widgets are per computer, and the Mac relies on macOS showing iPhone widgets. (confirmed by @douwe)
 
-- Shell commands are approved once in the chat; a changed command asks again. (confirmed by @douwe)
-- Widgets are per computer. (confirmed by @douwe)
-- The Mac relies on macOS showing iPhone widgets; no Mac widget extension for now. (confirmed by @douwe)
+## Implementations
+
+- Mac: not built yet
+- iPhone/iPad: not built yet
+- Windows/Linux: not built yet
+- Android: not built yet
+- Web: not applicable
