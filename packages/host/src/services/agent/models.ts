@@ -3,6 +3,7 @@
  */
 
 import type { BackgroundState } from "./backgroundState";
+import type { McpToolHints } from "./mcpToolName";
 import type { RuntimePlatform } from "../session/models";
 import type { ToolId } from "../tools/types";
 import type {
@@ -207,6 +208,8 @@ export interface AgentSession {
   background?: BackgroundState;
   /** Last reported MCP servers, the answer while paused. */
   mcpServers?: RemoteMcpServerStatus[];
+  /** Each MCP tool's annotations, by its full `mcp__server__tool` name. */
+  mcpToolHints?: Map<string, McpToolHints>;
   /** Spawn-only extras a replacement child gets again. */
   appendSystemPrompt?: string;
   platformsOverride?: RuntimePlatform[];

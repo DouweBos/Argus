@@ -201,6 +201,15 @@ export interface RunnerMcpServerStatus {
   source: string | null;
   toolCount: number | null;
   error: string | null;
+  /** The server's tools with their MCP annotations; absent when the runner can't say. */
+  tools?: RunnerMcpTool[];
+}
+
+/** One MCP tool as the server describes it; null hints mean the server gave none. */
+export interface RunnerMcpTool {
+  name: string;
+  readOnly: boolean | null;
+  destructive: boolean | null;
 }
 
 /** What a client can do to one of an agent's MCP servers. */

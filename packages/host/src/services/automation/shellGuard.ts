@@ -23,14 +23,18 @@
 
 import type { AutonomyLevel } from "./models";
 import type { SessionAutonomy } from "./sessionOwner";
+import type { McpToolHints } from "../agent/mcpToolName";
+import type { AgentSession } from "../agent/models";
 import type { PermissionPreHook } from "@argus/agent-runner";
 import { appState } from "../../state";
+import { mcpToolHintsFor } from "../agent/mcpStatus";
 import { loadAppSettings } from "../appSettings/store";
 import { teammateThreadForSession } from "../teammate/threadSessions";
 import { capture as telemetryCapture } from "../telemetry/telemetry";
 import { recordGateRefusal } from "./gateLog";
 import { atLeastAutonomy } from "./guardrails";
 import { getAutomationRun, listAutomationRuns } from "./manager";
+import { mcpToolReads } from "./mcpReadOnly";
 import { automationPushBlock, gitPushes } from "./pushGuard";
 import { automationSessionAutonomy } from "./sessionOwner";
 import {
@@ -516,15 +520,6 @@ const READ_ONLY_BUILTINS = new Set([
   "TodoWrite",
 ]);
 
-/**
- * A third-party MCP tool that reads, judged by its verb — `mcp__linear__
- * list_issues` yes, `mcp__linear__create_issue` no. A heuristic, because the
- * servers are the user's own and their tool names are not ours to enumerate;
- * anything unrecognised is refused rather than assumed safe.
- */
-const READING_MCP_VERB =
-  /^mcp__[^_]+(?:_[^_]+)*__(get|list|read|search|find|fetch|view|describe|show|query|status|count|diff|check)(_|$)/;
-
 /** Extra allowances the user added, from the Settings screen. */
 function configuredAllowances(): { commands: string[]; tools: string[] } {
   const settings = loadAppSettings();
@@ -554,7 +549,10 @@ function matchesAllowedPrefix(words: string[], allowed: string[]): boolean {
 }
 
 /** Whether a tool call only observes, and so is safe at `propose`. */
-function isReadOnlyTool(toolName: string): boolean {
+export function isReadOnlyTool(
+  toolName: string,
+  hints?: McpToolHints,
+): boolean {
   if (configuredAllowances().tools.includes(toolName)) {
     return true;
   }
@@ -566,7 +564,7 @@ function isReadOnlyTool(toolName: string): boolean {
     return true;
   }
 
-  return toolName.startsWith("mcp__") && READING_MCP_VERB.test(toolName);
+  return mcpToolReads(toolName, hints);
 }
 
 /**
@@ -904,36 +902,34 @@ export function automationPermissionPreHook(
       isAutomationHostSession(sessionId) &&
       !atLeastAutonomy(owner.autonomy, "draft")
     ) {
+      const agent = liveAgentForSession(sessionId);
+      const hints = agent?.mcpToolHints?.get(req.toolName);
       if (
-        isReadOnlyTool(req.toolName) ||
+        isReadOnlyTool(req.toolName, hints) ||
         (req.toolName === "Bash" && bashReads(req.input))
       ) {
         controlResponse(req, { behavior: "allow", updatedInput: req.input });
 
         return { kind: "handled" };
       }
-      const command =
-        req.toolName === "Bash" && typeof req.input?.command === "string"
-          ? req.input.command
-          : null;
-      if (owner.runId && getAutomationRun(owner.runId)?.followed) {
-        telemetryCapture("followed_run_refused", {
-          tool: req.toolName === "Bash" ? "shell" : "mcp",
-        });
+      // Annotations arrive with the CLI's MCP status; ask once before refusing.
+      if (agent && !hints && req.toolName.startsWith("mcp__")) {
+        mcpToolHintsFor(agent, req.toolName)
+          .catch(() => undefined)
+          .then((fresh) => {
+            if (fresh && isReadOnlyTool(req.toolName, fresh)) {
+              controlResponse(req, {
+                behavior: "allow",
+                updatedInput: req.input,
+              });
+            } else {
+              refuseRead(req, owner, sessionId);
+            }
+          });
+
+        return { kind: "handled" };
       }
-      // Recorded so the refusal becomes a decision you can make later, rather
-      // than a line in a report nobody reads.
-      recordGateRefusal({
-        automationId: owner.automation.id,
-        automationName: owner.automation.name,
-        runId: runIdForSession(sessionId),
-        toolName: req.toolName,
-        command,
-      });
-      controlResponse(req, {
-        behavior: "deny",
-        message: readOnlyRefusal(owner, req.toolName, req.input),
-      });
+      refuseRead(req, owner, sessionId);
 
       return { kind: "handled" };
     }
@@ -974,6 +970,46 @@ export function automationPermissionPreHook(
 
     return null;
   };
+}
+
+/** Refuse a read-only run's request, recording it so it can be allowed later. */
+function refuseRead(
+  req: Parameters<PermissionPreHook>[0],
+  owner: SessionAutonomy,
+  sessionId: string,
+): void {
+  const command =
+    req.toolName === "Bash" && typeof req.input?.command === "string"
+      ? req.input.command
+      : null;
+  if (owner.runId && getAutomationRun(owner.runId)?.followed) {
+    telemetryCapture("followed_run_refused", {
+      tool: req.toolName === "Bash" ? "shell" : "mcp",
+    });
+  }
+  // Recorded so the refusal becomes a decision you can make later, rather
+  // than a line in a report nobody reads.
+  recordGateRefusal({
+    automationId: owner.automation.id,
+    automationName: owner.automation.name,
+    runId: runIdForSession(sessionId),
+    toolName: req.toolName,
+    command,
+  });
+  controlResponse(req, {
+    behavior: "deny",
+    message: readOnlyRefusal(owner, req.toolName, req.input),
+  });
+}
+
+function liveAgentForSession(sessionId: string): AgentSession | undefined {
+  for (const agent of appState.agents.values()) {
+    if (agent.sessionId === sessionId && agent.status !== "stopped") {
+      return agent;
+    }
+  }
+
+  return undefined;
 }
 
 function runIdForSession(sessionId: string): string {

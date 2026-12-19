@@ -108,7 +108,8 @@ duty handed what already happened on the new items — a thread's replies, a
 channel's messages since the followed pull request merged (or the last 30
 days), a pull request's comments and reviews, a Linear project's open issues
 and an issue's comments — and the feature terms are searched in Slack over the
-same window when a Slack MCP server is configured. Once it starts, the button
+same window when a Slack MCP server or the claude.ai Slack connector is
+connected. Once it starts, the button
 becomes a link to the run. Later runs only get what happens after it. It never
 starts on its own, and a teammate starts one only when you ask.
 
@@ -119,9 +120,14 @@ it and ending with it.
 
 Slack is read through Argus's own Slack bot, so only in channels it's in; a
 followed channel it isn't in shows **Unreachable** until you invite it. With a
-Slack MCP server configured, a run also searches the public and private
-channels your account can read for the feature terms since the last run —
-never DMs or group DMs. That's the same split as the Linear source: native
+Slack MCP server or the claude.ai Slack connector connected for the run's
+Claude account, a run also reads followed threads and channels and searches
+the public and private channels your account can read for the feature terms
+since the last run — never DMs or group DMs. Its read and search tools work at
+_propose_; sending, scheduling and canvases don't. When a connector the run
+needs (Slack or Linear it follows, a service its playbook names) isn't
+connected for its account, the report says so rather than reporting nothing
+new. That's the same split as the Linear source: native
 when connected, MCP as the agent's fallback.
 
 **A run Following fired stays inside Argus**: its report goes to the run
@@ -391,7 +397,11 @@ Node:
    GitHub through the `github_get` (always a GET) and `search_github_artifact`
    (downloads, greps and deletes an artifact on the host) tools instead.
 3. **The permission mode.** A `propose` run is started in plan mode, so the CLI
-   refuses edits before Argus is even asked. Its own `emit_proposal` and
+   refuses edits before Argus is even asked. MCP tools that only read are
+   allowed — from claude.ai connectors, plugins and your own servers, by the
+   server's read-only annotation, else a known list (Slack) or the tool's
+   verb; anything that sends or edits is refused (see
+   [App settings](app-settings.md#what-a-read-only-run-may-do)). Its own `emit_proposal` and
    `emit_report` are allowed through, so an unattended run never stops to ask
    for the one call it exists to make.
 

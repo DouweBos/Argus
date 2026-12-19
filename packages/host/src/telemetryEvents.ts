@@ -515,6 +515,18 @@ export interface EventMap {
     outcome: "accepted" | "applied" | "asked_owner" | "declined" | "refused";
   };
   automation_conversation_continued: { outcome: "continued" | "fell_back" };
+  /** A run needs a connector (its follows, its playbook) that isn't connected for its account. */
+  automation_connector_missing: {
+    connector:
+      | "figma"
+      | "jira"
+      | "linear"
+      | "notion"
+      | "other"
+      | "sentry"
+      | "slack";
+    state: "failed" | "needs_auth" | "not_set_up" | "other";
+  };
   automation_precheck_ran: { outcome: "failed" | "passed" | "timed_out" };
   automation_run_started: {
     /** `none` unpinned; otherwise whether the pinned account could run it. */

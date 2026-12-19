@@ -6,6 +6,29 @@ import {
 } from "./mcpStatus";
 
 describe("parseMcpStatus", () => {
+  it("reads tool annotations in either spelling", () => {
+    const [server] = parseMcpStatus({
+      mcpServers: [
+        {
+          name: "claude.ai Slack",
+          status: "connected",
+          tools: [
+            { name: "slack_read_thread", annotations: { readOnly: true } },
+            {
+              name: "slack_send_message",
+              annotations: { readOnlyHint: false, destructiveHint: true },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(server?.tools).toEqual([
+      { name: "slack_read_thread", readOnly: true, destructive: null },
+      { name: "slack_send_message", readOnly: false, destructive: true },
+    ]);
+  });
+
   it("keeps name, status, source, tool count and error, never the config", () => {
     const parsed = parseMcpStatus({
       mcpServers: [
@@ -27,6 +50,10 @@ describe("parseMcpStatus", () => {
         source: "claudeai",
         toolCount: 2,
         error: null,
+        tools: [
+          { name: "a", readOnly: null, destructive: null },
+          { name: "b", readOnly: null, destructive: null },
+        ],
       },
       {
         name: "posthog",

@@ -629,6 +629,82 @@ describe("the shell guard", () => {
     }
   });
 
+  it("lets a read-only run read a claude.ai connector, never write through it", () => {
+    autoStartedSession("propose");
+    appState.sessions.set(HOST_SESSION_ID, {
+      ...registerWorkSession(HOST_SESSION_ID),
+      kind: "automation_host",
+    });
+
+    for (const tool of [
+      "mcp__claude_ai_Slack__slack_read_thread",
+      "mcp__claude_ai_Slack__slack_search_public_and_private",
+      "mcp__plugin_plex-tools_linear__list_issues",
+    ]) {
+      expect(attemptTool(HOST_SESSION_ID, tool).behavior).toBe("allow");
+    }
+    for (const tool of [
+      "mcp__claude_ai_Slack__slack_send_message",
+      "mcp__plugin_plex-tools_linear__create_comment",
+    ]) {
+      expect(attemptTool(HOST_SESSION_ID, tool).behavior).toBe("deny");
+    }
+  });
+
+  it("asks the run's CLI for a tool's annotations before refusing it", async () => {
+    autoStartedSession("propose");
+    appState.sessions.set(HOST_SESSION_ID, {
+      ...registerWorkSession(HOST_SESSION_ID),
+      kind: "automation_host",
+    });
+    appState.agents.set("host-agent", {
+      agentId: "host-agent",
+      sessionId: HOST_SESSION_ID,
+      status: "idle",
+      handle: {
+        mcpStatus: async () => [
+          {
+            name: "claude.ai Acme",
+            status: "connected",
+            source: "claudeai",
+            toolCount: 2,
+            error: null,
+            tools: [
+              { name: "lookup_order", readOnly: true, destructive: false },
+              { name: "refund_order", readOnly: false, destructive: true },
+            ],
+          },
+        ],
+      },
+    } as unknown as AgentSession);
+
+    const answer = (toolName: string) =>
+      new Promise<string>((resolve) => {
+        const decision = automationPermissionPreHook(HOST_SESSION_ID)({
+          toolName,
+          toolUseId: "tool-1",
+          input: {},
+          rawRequest: { request_id: "req-1" },
+          approveRaw: (line: string) =>
+            resolve(
+              (
+                JSON.parse(line) as {
+                  response: { response: { behavior: string } };
+                }
+              ).response.response.behavior,
+            ),
+        });
+        expect(decision?.kind).toBe("handled");
+      });
+
+    await expect(answer("mcp__claude_ai_Acme__lookup_order")).resolves.toBe(
+      "allow",
+    );
+    await expect(answer("mcp__claude_ai_Acme__refund_order")).resolves.toBe(
+      "deny",
+    );
+  });
+
   it("opens the gate for a command the user allowed", () => {
     seedAppSettings({
       default_autonomy: "auto_merge",

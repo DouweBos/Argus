@@ -11,9 +11,15 @@ import type {
 } from "./models";
 import type { ScopeAvailability } from "./scopeAvailability";
 import type { GatheredSignals } from "../signals/registry";
+import type { RemoteMcpServerStatus } from "@argus/remote-protocol";
 import { fenceUntrusted } from "../signals/injectionScan";
 import { serializeWorkItems } from "../signals/registry";
 import { perProjectAutonomyLines } from "./autonomy";
+import {
+  connectorConnected,
+  connectorSection,
+  neededConnectors,
+} from "./connectorCheck";
 import { effectiveGuardrails } from "./effectiveSettings";
 import { followingSection } from "./followPrompt";
 import { memoryOwnerForAutomation } from "./memory/owner";
@@ -33,6 +39,8 @@ export function buildPrompt(
   scope: ScopeAvailability,
   events: AutomationEvent[] = [],
   catchUpSince: number | null = null,
+  /** The run agent's live MCP servers; null when unknown. */
+  mcpServers: RemoteMcpServerStatus[] | null = null,
 ): string {
   const scopeLines =
     scope.available.length > 0
@@ -69,7 +77,13 @@ export function buildPrompt(
     ...memorySection(memoryOwnerForAutomation(automation)),
     ...autonomySection(automation, autonomy),
     ...eventSection(events),
-    ...followingSection(automation, events, { catchUpSince }),
+    ...connectorSection(neededConnectors(automation), mcpServers),
+    ...followingSection(automation, events, {
+      catchUpSince,
+      ...(mcpServers
+        ? { slackMcp: connectorConnected("slack", mcpServers) }
+        : {}),
+    }),
     ...signalSections(automation, signals),
     ...(outstandingBlock(automation.id)?.split("\n") ?? []),
     ...(calibrationBlock(automation.id)?.split("\n") ?? []),

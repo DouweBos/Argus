@@ -147,6 +147,14 @@ it to that rather than trusting the playbook: the run is refused anything that
 writes a file, installs a package, posts to GitHub, or sends data somewhere.
 Its shell is limited to commands that only read.
 
+MCP tools that only read are allowed without any setup, from claude.ai
+connectors (Slack, Notion and the like), plugins and your own servers alike: a
+tool the server marks read-only (and not destructive) passes; for servers that
+don't mark their tools, Slack's read and search tools are known, and other
+tools pass when their name starts with a reading verb (`get`, `list`, `read`,
+`search` and the like). Sending, posting, scheduling or editing never passes.
+`automation_allowed_tools` is only for extras beyond that.
+
 That list cannot anticipate every tool your playbooks use. When a run is
 refused, the attempt is recorded under **Refused while running** in Settings →
 Automations, with the allowlist entry that would permit it. Allowing one is a

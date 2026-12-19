@@ -2,6 +2,7 @@ import type {
   RunnerMcpControl,
   RunnerMcpControlResult,
   RunnerMcpServerStatus,
+  RunnerMcpTool,
 } from "../types";
 import type { McpControlPayload } from "./protocol";
 
@@ -30,6 +31,45 @@ export function parseMcpStatus(
         source: typeof s.source === "string" ? s.source : null,
         toolCount: Array.isArray(s.tools) ? s.tools.length : null,
         error: typeof s.error === "string" ? s.error : null,
+        ...(Array.isArray(s.tools) ? { tools: parseTools(s.tools) } : {}),
+      },
+    ];
+  });
+}
+
+function hint(
+  annotations: Record<string, unknown>,
+  ...keys: string[]
+): boolean | null {
+  for (const key of keys) {
+    if (typeof annotations[key] === "boolean") {
+      return annotations[key];
+    }
+  }
+
+  return null;
+}
+
+/** The CLI reports `readOnly`/`destructive`; the MCP spec spells them `…Hint`. */
+function parseTools(raw: unknown[]): RunnerMcpTool[] {
+  return raw.flatMap((t: unknown) => {
+    if (!t || typeof t !== "object") {
+      return [];
+    }
+    const tool = t as Record<string, unknown>;
+    if (typeof tool.name !== "string") {
+      return [];
+    }
+    const annotations =
+      tool.annotations && typeof tool.annotations === "object"
+        ? (tool.annotations as Record<string, unknown>)
+        : {};
+
+    return [
+      {
+        name: tool.name,
+        readOnly: hint(annotations, "readOnly", "readOnlyHint"),
+        destructive: hint(annotations, "destructive", "destructiveHint"),
       },
     ];
   });

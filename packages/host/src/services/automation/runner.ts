@@ -18,6 +18,7 @@ import type {
 import type { GatheredSignals } from "../signals/registry";
 import type { WorkItem } from "../signals/types";
 import { classifyRunFailure } from "@argus/claude-accounts";
+import type { RemoteMcpServerStatus } from "@argus/remote-protocol";
 import fs from "node:fs";
 import { emitHostEvent } from "@argus/host/bus";
 import { error, info } from "@argus/host/logger";
@@ -40,6 +41,11 @@ import {
   runAccountOrder,
 } from "./accountPin";
 import { resolveHostAutonomy } from "./autonomy";
+import {
+  captureMissingConnectors,
+  neededConnectors,
+  runMcpServers,
+} from "./connectorCheck";
 import { CONTINUED_PREAMBLE, continuationFor } from "./continuation";
 import { effectiveRunSettings } from "./effectiveSettings";
 import {
@@ -271,17 +277,22 @@ async function execute(
     : resolveHostAutonomy(automation);
   const { guardrails } = settings;
   const permissionMode = permissionModeFor(autonomy);
-  const playbookPrompt = buildPrompt(
-    automation,
-    signals,
-    autonomy,
-    scope,
-    events,
-    getAutomationRun(runId)?.catch_up_since ?? null,
-  );
-  const prompt = continuation.resumeRef
-    ? `${CONTINUED_PREAMBLE}\n\n${playbookPrompt}`
-    : playbookPrompt;
+  const needed = neededConnectors(automation);
+  const promptFor = (servers: RemoteMcpServerStatus[] | null) => {
+    const playbookPrompt = buildPrompt(
+      automation,
+      signals,
+      autonomy,
+      scope,
+      events,
+      getAutomationRun(runId)?.catch_up_since ?? null,
+      servers,
+    );
+
+    return continuation.resumeRef
+      ? `${CONTINUED_PREAMBLE}\n\n${playbookPrompt}`
+      : playbookPrompt;
+  };
 
   // A spent plan limit on one Claude account says nothing about the others, so
   // an unpinned run moves on to the next one before giving up, unless opted out.
@@ -305,6 +316,10 @@ async function execute(
       continuation.resumeRef,
     );
     updateRun(runId, { host_agent_id: agentInfo.agent_id });
+    // Each account has its own connectors, so this is asked per attempt.
+    const servers = await runMcpServers(agentInfo.agent_id, needed);
+    captureMissingConnectors(needed, servers);
+    const prompt = promptFor(servers);
 
     // Without this the renderer never registers the agent or subscribes to its
     // event channels, and the session view falls back to the "Start agent"
