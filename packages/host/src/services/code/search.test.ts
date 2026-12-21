@@ -148,6 +148,7 @@ describe.skipIf(!hasRg)("code search", () => {
     expect((await done("case")).count).toBe(1);
     expect((await done("word")).count).toBe(3);
     expect((await done("re")).count).toBe(4);
+    await done("inc");
     expect(matches("inc").map((m) => m.relativePath)).toEqual(["src/b.swift"]);
     expect((await done("exc")).count).toBe(3);
   });
