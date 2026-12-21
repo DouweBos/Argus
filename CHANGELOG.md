@@ -1,5 +1,35 @@
 # argus
 
+## 0.102.0
+
+### Minor Changes
+
+- 495bf3e: Agents can now set up their project's settings, like run commands and setup steps, with Undo in the chat. A new project from a blueprint ends with settings that fit it.
+
+### Patch Changes
+
+- e2da838: A device added to your account by another device can no longer get more access than the device that added it.
+- e2da838: Only a phone with control access can start adding a computer to your account; huddle guests never can.
+- d8841cd: A chat started by a blueprint, an automation or triage no longer names every sender: names only show once someone else joins the conversation.
+- e2da838: On networks that hand out 100.64.x.x addresses, devices on the same network are no longer mistaken for your tailnet, so the plain-http web client and MCP stay off for them unless you turn them on.
+- e2da838: Checking where a repository would be cloned now needs control access, so a view-only device can't probe which folders exist on your computer.
+- e2da838: A malformed web address sent to your computer's remote access port is now refused instead of stopping Argus.
+- e2da838: Connection attempts that haven't proven they're a paired device can no longer use up the connections your phones and browsers need.
+- e2da838: Your computer now accepts browser connections from the hosted web client at argus.houwert.dev only, instead of from houwert.dev.
+- e2da838: Huddle guests can no longer browse your other projects' folders when @-mentioning a file, or switch the Claude account an agent uses.
+- e2da838: Removing a huddle guest, turning them away or ending the huddle now cuts off every connection they opened, not just the latest one.
+- d4adb8f: A mouse's back and forward buttons now step through your screens when a mouse utility like Logi Options+ sends them as swipes, and on Windows and Linux.
+- e2da838: The web client your computer serves on its network now sends the same content security policy as the hosted one, and can't be framed by another site.
+- e2da838: Pairing codes Argus writes to disk are now always readable by your user only, even over a file left behind by an earlier run.
+- e2da838: Removing a computer from your phone now rotates the phone's notification keys, so that computer can no longer send it notifications.
+- e2da838: Your computer now rejects malformed repository names sent by a connected device before they reach the GitHub CLI.
+- e2da838: Phones and browsers connected to your computer can now only open pull requests and CI runs in repositories of your projects.
+- e2da838: A recorded connection attempt replayed against your computer no longer shows up as that device connecting.
+- e2da838: Argus's settings file, which can hold a Cloudflare tunnel token, is now readable only by your user, and a token tunnel no longer updates cloudflared on its own.
+- 2e5f196: A chat stopped by a signed-out Claude account now picks up where it left off once that account signs in again.
+- e2da838: The web client now stores its pairing key encrypted in the browser instead of in plain text, and upgrades a key saved by an earlier version the next time it opens.
+- e2da838: Browser notifications are now only sent to public https push services, never to an address on your computer's own network.
+
 ## 0.101.0
 
 ### Minor Changes
