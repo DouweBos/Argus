@@ -513,4 +513,45 @@ describe("account approvals", () => {
       /can only remove itself/,
     );
   });
+
+  it("caps a device's grant at the grant of the device that added it", async () => {
+    const { phone, disconnect } = await linkedHost("cli");
+    const tablet = deviceKeys("tablet-1", "Tablet", "ios");
+    phoneAdds(phone, tablet);
+    // The tablet declares its addition a "mac" to claim the desktop's admin.
+    const fakeMac = deviceKeys("fake-mac", "Not a Mac", "mac");
+    phoneAdds(tablet, fakeMac);
+    const lifecycle = await import("./lifecycle");
+    await lifecycle.syncLog();
+    const trust = await import("./trust");
+
+    const tabletDevice = await trust.findAccountDevice(tablet.member.noise_pub);
+    expect(tabletDevice?.capabilities).toEqual(["monitor", "control"]);
+    const device = await trust.findAccountDevice(fakeMac.member.noise_pub);
+    expect(device?.capabilities).toEqual(["monitor", "control"]);
+
+    // One materialized with admin before the cap is cut back and dropped.
+    const store = await import("./deviceStore");
+    await store.saveDevice({
+      ...device!,
+      capabilities: ["monitor", "control", "admin"],
+    });
+    await trust.reconcileDevices();
+    await expect(store.getDevice(fakeMac.id)).resolves.toMatchObject({
+      capabilities: ["monitor", "control"],
+    });
+    expect(disconnect).toHaveBeenCalledWith(fakeMac.id);
+  });
+
+  it("gives a desktop added by the genesis phone its kind's grant", async () => {
+    const { phone } = await linkedHost("cli");
+    const laptop = deviceKeys("laptop-1", "Laptop", "mac");
+    phoneAdds(phone, laptop);
+    const lifecycle = await import("./lifecycle");
+    await lifecycle.syncLog();
+    const trust = await import("./trust");
+
+    const device = await trust.findAccountDevice(laptop.member.noise_pub);
+    expect(device?.capabilities).toEqual(["monitor", "control", "admin"]);
+  });
 });

@@ -95,7 +95,7 @@ describe.skipIf(process.platform === "win32")("tunnel manager", () => {
     );
 
     expect(fs.readFileSync(log, "utf-8").trim()).toBe(
-      "secret-token|tunnel run",
+      "secret-token|tunnel --no-autoupdate run",
     );
   });
 });

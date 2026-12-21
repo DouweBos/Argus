@@ -64,7 +64,7 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "host.endpoints": OPEN,
   "host.ping": OPEN,
   "account.status": OPEN,
-  "account.request_link": OPEN,
+  "account.request_link": DENIED,
   // A huddle guest isn't on the account; nothing it could hand over applies.
   "account.sync": DENIED,
 

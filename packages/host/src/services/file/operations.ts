@@ -353,9 +353,18 @@ export async function resolveMentionPath(
       query.startsWith("/") || query.startsWith("~")
         ? path.resolve(query.replace(/^~(?=\/|$)/, os.homedir()))
         : path.resolve(root, query);
-    const allowed = [root, ...confineRoots].map((r) => path.resolve(r));
+    // Canonical paths on both sides, so a symlink in a worktree can't lead
+    // out; a path that doesn't exist lists nothing, so it's checked as typed.
+    const roots = [root, ...confineRoots].map((r) => path.resolve(r));
+    const real = await fs.promises.realpath(resolved).catch(() => null);
+    const allowed = real
+      ? await Promise.all(
+          roots.map((r) => fs.promises.realpath(r).catch(() => r)),
+        )
+      : roots;
+    const target = real ?? resolved;
     const inside = allowed.some(
-      (r) => resolved === r || resolved.startsWith(r + path.sep),
+      (r) => target === r || target.startsWith(r + path.sep),
     );
     if (!inside) {
       return { resolvedPath: root, entries: [] };

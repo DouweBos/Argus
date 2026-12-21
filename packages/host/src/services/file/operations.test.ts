@@ -47,6 +47,21 @@ describe("resolveMentionPath containment", () => {
     expect(res.resolvedPath).toBe(OTHER_PROJECT);
   });
 
+  it("does not follow a symlink in the worktree out of it", async () => {
+    const worktree = fs.mkdtempSync(path.join(os.tmpdir(), "argus-mention-"));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "argus-outside-"));
+    fs.writeFileSync(path.join(outside, "secret.txt"), "x");
+    fs.symlinkSync(outside, path.join(worktree, "escape"));
+    appState.sessions.set("s2", { path: worktree } as never);
+    try {
+      const res = await resolveMentionPath("s2", "escape/", []);
+      expect(res.entries).toEqual([]);
+    } finally {
+      fs.rmSync(worktree, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
   it("leaves the local (unconfined) browse alone", async () => {
     const res = await resolveMentionPath("s1", "/etc/");
     expect(res.resolvedPath).toBe("/etc");

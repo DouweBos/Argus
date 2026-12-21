@@ -70,6 +70,8 @@ export const media = new MediaRouter();
 
 interface ConnectionState_ {
   identity: DeviceIdentity | null;
+  /** The stored identity has been read (it is unsealed asynchronously). */
+  loaded: boolean;
   deviceName: string;
   connection: ConnectionState;
   transport: Transport | null;
@@ -78,7 +80,7 @@ interface ConnectionState_ {
   /** What the computer's platform lets it do; a Mac's until it says otherwise. */
   hostFeatures: HostFeatures;
 
-  init: () => void;
+  init: () => Promise<void>;
   pairComplete: (identity: DeviceIdentity) => void;
   /** Connect to an account computer (hosted client); nothing is persisted here. */
   openAccountHost: (identity: DeviceIdentity) => void;
@@ -159,10 +161,13 @@ export const useConnectionStore = create<ConnectionState_>()((set, get) => {
 
   return {
     ...DISCONNECTED,
+    loaded: false,
 
-    init: () => {
-      const identity = loadIdentity();
-      if (identity) {
+    init: async () => {
+      const identity = await loadIdentity();
+      set({ loaded: true });
+      // Paired or connected some other way while the key was unsealing.
+      if (identity && !get().identity) {
         set({
           identity,
           deviceName: identity.name || defaultDeviceName(),
@@ -173,7 +178,7 @@ export const useConnectionStore = create<ConnectionState_>()((set, get) => {
     },
 
     pairComplete: (identity) => {
-      saveIdentity(identity);
+      void saveIdentity(identity);
       dropTransport();
       set({
         identity,
@@ -211,7 +216,7 @@ export const useConnectionStore = create<ConnectionState_>()((set, get) => {
       const identity = get().identity;
       if (identity) {
         const next = { ...identity, name };
-        saveIdentity(next);
+        void saveIdentity(next);
         set({ identity: next });
       }
       const transport = get().transport;

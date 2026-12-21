@@ -139,7 +139,7 @@ private fun ComputerContent(computer: DeviceIdentity) {
         "tunnel. Confirm the code on the computer too.",
     ) {
       SettingsRow("Add to your account") {
-        Btn("Add", tone = ButtonTone.Secondary, small = true, hugs = true, enabled = ready) {
+        Btn("Add", tone = ButtonTone.Secondary, small = true, hugs = true, enabled = ready && computer.hasControl) {
           router.push(Route.AddComputer)
           scope.launch { app.addConnectedHostToAccount() }
         }

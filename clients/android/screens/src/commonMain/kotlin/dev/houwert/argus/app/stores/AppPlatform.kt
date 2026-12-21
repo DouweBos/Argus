@@ -11,5 +11,8 @@ interface AppPlatform {
   /** A fresh connection: register for push, replay queued answers. */
   suspend fun connected(backend: GatewayBackend) {}
 
+  /** A computer was removed: it still holds this phone's push keys. */
+  suspend fun hostForgotten() {}
+
   object None : AppPlatform
 }

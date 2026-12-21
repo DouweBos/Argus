@@ -206,6 +206,7 @@ extension AppStore {
     // The relay must know the auth key before the desktop pushes, or it has
     // nothing to verify the signature against.
     if let relayURL = info.relay_url {
+      await PushTokens.settleRetiredKeys(relayURL: relayURL, token: token)
       switch await PushTokens.registerWithRelay(
         relayURL: relayURL, token: token, authKey: keys.authKey)
       {
@@ -240,6 +241,21 @@ extension AppStore {
     } catch {
       pushState = .registrationRefused
     }
+  }
+
+  /// A removed computer still holds this phone's push keys, so mint new ones
+  /// and take the old auth key back from the relay. The account and the
+  /// connected computer get the new keys now; other computers on the next
+  /// connection, and until then the relay refuses their old key.
+  func rotatePushKeys() async {
+    PushTokens.rotateRelayKeys()
+    if let token = preferences.string(PreferenceKey.pushToken) {
+      for relay in PushTokens.knownRelays {
+        await PushTokens.settleRetiredKeys(relayURL: relay, token: token)
+      }
+    }
+    await registerAccountPush()
+    if let backend = host.liveBackend { await registerPush(backend) }
   }
 
   // MARK: Offline decisions

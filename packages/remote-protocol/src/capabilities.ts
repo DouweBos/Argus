@@ -465,7 +465,7 @@ export const REMOTE_METHODS = {
   "blueprints.draft": "control",
   "blueprints.revise": "control",
   "projects.clone_defaults": "monitor",
-  "projects.clone_preview": "monitor",
+  "projects.clone_preview": "control",
   "projects.clones": "monitor",
   "projects.clone": "control",
   "projects.clone_cancel": "control",
@@ -567,7 +567,7 @@ export const REMOTE_METHODS = {
   "account.status": "monitor",
   /** Start this computer's code link so a QR-paired phone can approve it. It
    *  only raises a console prompt — the host's own confirm is still required. */
-  "account.request_link": "monitor",
+  "account.request_link": "control",
   /** Hand the host signed log entries it may not have seen yet. Monitor, so a
    *  monitor-only phone's removals still reach every host it can reach; the
    *  host verifies each entry against its own pinned log before applying it. */

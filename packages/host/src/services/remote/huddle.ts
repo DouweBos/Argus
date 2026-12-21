@@ -63,8 +63,11 @@ export interface GuestLink {
 
 interface RoomEntry {
   room: HuddleRoom;
-  /** Live sockets by guest key. A guest with no link has closed their tab. */
-  links: Map<string, GuestLink>;
+  /**
+   * Live sockets by guest key, then by connection id: two sockets can present
+   * the same key, and each must be revocable. A guest with none closed the tab.
+   */
+  links: Map<string, Map<string, GuestLink>>;
   /** Expiry timers for the typing flags, by guest key (`""` = the host). */
   typingTimers: Map<string, ReturnType<typeof setTimeout>>;
 }
@@ -100,14 +103,42 @@ function stopSweep(): void {
   }
 }
 
+function linksOf(entry: RoomEntry, pub: string): GuestLink[] {
+  return [...(entry.links.get(pub)?.values() ?? [])];
+}
+
+/** Every live socket in the room, with the guest key it presented. */
+function allLinks(entry: RoomEntry): [string, GuestLink][] {
+  return [...entry.links].flatMap(([pub, byConn]) =>
+    [...byConn.values()].map((link): [string, GuestLink] => [pub, link]),
+  );
+}
+
+function addLink(entry: RoomEntry, pub: string, link: GuestLink): void {
+  let byConn = entry.links.get(pub);
+  if (!byConn) {
+    byConn = new Map();
+    entry.links.set(pub, byConn);
+  }
+  byConn.set(link.connectionId, link);
+}
+
+/** Detach every socket on this key and hand them back for revoking. */
+function takeLinks(entry: RoomEntry, pub: string): GuestLink[] {
+  const taken = linksOf(entry, pub);
+  entry.links.delete(pub);
+
+  return taken;
+}
+
 /**
- * The connection each guest is on right now, by key. Only a connected guest can
- * be holding the device, so a missing entry simply isn't driving.
+ * The connections each guest is on right now, by key. Only a connected guest
+ * can be holding the device, so a missing entry simply isn't driving.
  */
-function connectionIds(entry: RoomEntry): Map<string, string> {
-  const ids = new Map<string, string>();
-  for (const [pub, link] of entry.links) {
-    ids.set(pub, link.connectionId);
+function connectionIds(entry: RoomEntry): Map<string, Set<string>> {
+  const ids = new Map<string, Set<string>>();
+  for (const [pub, byConn] of entry.links) {
+    ids.set(pub, new Set(byConn.keys()));
   }
 
   return ids;
@@ -117,7 +148,7 @@ function statePayload(
   room: HuddleRoom,
   guest: HuddleGuest | null,
   state: HuddleStatePayload["state"],
-  connections?: Map<string, string>,
+  connections?: Map<string, Set<string>>,
 ): HuddleStatePayload {
   // A guest that is not approved learns nothing about the room beyond its id —
   // not the agent, not the device, not who else is in it.
@@ -141,7 +172,8 @@ function statePayload(
             connected: g.connected,
             driving:
               holder != null &&
-              connections?.get(g.dev_static_pub) === holder.connection_id,
+              connections?.get(g.dev_static_pub)?.has(holder.connection_id) ===
+                true,
             typing: g.typing,
           }))
       : [],
@@ -158,7 +190,7 @@ function statePayload(
  */
 function pushRoster(entry: RoomEntry): void {
   const connections = connectionIds(entry);
-  for (const [pub, link] of entry.links) {
+  for (const [pub, link] of allLinks(entry)) {
     const guest = entry.room.guests.find((g) => g.dev_static_pub === pub);
     if (guest?.state !== "approved") {
       continue;
@@ -182,11 +214,13 @@ export function refreshDriving(deviceId: string): void {
  * rather than an empty panel that fills only from the next line on.
  */
 function pushBacklog(entry: RoomEntry, devStaticPub: string): void {
-  entry.links.get(devStaticPub)?.chat({
-    room_id: entry.room.id,
-    messages: entry.room.chat,
-    replace: true,
-  });
+  for (const link of linksOf(entry, devStaticPub)) {
+    link.chat({
+      room_id: entry.room.id,
+      messages: entry.room.chat,
+      replace: true,
+    });
+  }
 }
 
 /** Fan one new line out to everyone the host has let in. */
@@ -196,7 +230,7 @@ function pushChat(entry: RoomEntry, message: HuddleChatMessage): void {
     messages: [message],
     replace: false,
   };
-  for (const [pub, link] of entry.links) {
+  for (const [pub, link] of allLinks(entry)) {
     const guest = entry.room.guests.find((g) => g.dev_static_pub === pub);
     if (guest?.state === "approved") {
       link.chat(payload);
@@ -399,7 +433,7 @@ export function setRoomDevice(roomId: string, deviceKey: string): boolean {
   }
   entry.room.device_key = deviceKey;
   const scope = guestScope(entry.room);
-  for (const [pub, link] of entry.links) {
+  for (const [pub, link] of allLinks(entry)) {
     const guest = entry.room.guests.find((g) => g.dev_static_pub === pub);
     if (guest?.state !== "approved") {
       continue;
@@ -523,8 +557,9 @@ export function joinRoom(
     // A new tab handshook a new key, and the old grant was bound to the old
     // one. Rebind the row and ask the host again rather than re-granting
     // something this browser can no longer prove it held.
-    entry.links.get(guest.dev_static_pub)?.revoke();
-    entry.links.delete(guest.dev_static_pub);
+    for (const old of takeLinks(entry, guest.dev_static_pub)) {
+      old.revoke();
+    }
     guest.dev_static_pub = devStaticPub;
     guest.label = label;
     guest.state = "pending";
@@ -538,10 +573,10 @@ export function joinRoom(
       guest.client_id = clientId;
     }
   }
-  entry.links.set(devStaticPub, link);
+  addLink(entry, devStaticPub, link);
   if (guest.state === "approved") {
     link.grant(guestScope(room));
-    pushBacklog(entry, devStaticPub);
+    link.chat({ room_id: room.id, messages: room.chat, replace: true });
   }
   pushRoster(entry);
   emitChanged();
@@ -570,10 +605,11 @@ export function removeGuest(roomId: string, devStaticPub: string): boolean {
   entry.room.guests = entry.room.guests.filter(
     (g) => g.dev_static_pub !== devStaticPub,
   );
-  const link = entry.links.get(devStaticPub);
-  entry.links.delete(devStaticPub);
+  const links = takeLinks(entry, devStaticPub);
   clearTypingTimer(entry, devStaticPub);
-  link?.revoke();
+  for (const link of links) {
+    link.revoke();
+  }
   pushRoster(entry);
   emitChanged();
 
@@ -604,8 +640,10 @@ export function approveGuest(roomId: string, devStaticPub: string): boolean {
   }
   guest.state = "approved";
   guest.approved_at = Date.now();
-  const link = entry.links.get(devStaticPub);
-  link?.grant(guestScope(entry.room));
+  const scope = guestScope(entry.room);
+  for (const link of linksOf(entry, devStaticPub)) {
+    link.grant(scope);
+  }
   pushBacklog(entry, devStaticPub);
   pushRoster(entry);
   emitChanged();
@@ -627,10 +665,11 @@ export function denyGuest(roomId: string, devStaticPub: string): boolean {
   guest.connected = false;
   guest.typing = false;
   clearTypingTimer(entry, devStaticPub);
-  const link = entry.links.get(devStaticPub);
-  entry.links.delete(devStaticPub);
-  link?.notify(statePayload(entry.room, guest, "denied"));
-  link?.revoke();
+  const denied = statePayload(entry.room, guest, "denied");
+  for (const link of takeLinks(entry, devStaticPub)) {
+    link.notify(denied);
+    link.revoke();
+  }
   pushRoster(entry);
   emitChanged();
 
@@ -638,13 +677,22 @@ export function denyGuest(roomId: string, devStaticPub: string): boolean {
 }
 
 /**
- * A guest socket went away. Approved guests are kept — their key stays good so
- * a reload rejoins silently — but a guest who never got past pending leaves no
- * stale "wants to join" prompt behind.
+ * A guest socket went away. Only that socket's link goes; while another socket
+ * on the same key is still live, the guest stays connected. Approved guests are
+ * kept — their key stays good so a reload rejoins silently — but a guest who
+ * never got past pending leaves no stale "wants to join" prompt behind.
  */
-export function leaveGuest(roomId: string, devStaticPub: string): void {
+export function leaveGuest(
+  roomId: string,
+  devStaticPub: string,
+  connectionId: string,
+): void {
   const entry = rooms.get(roomId);
-  if (!entry) {
+  const byConn = entry?.links.get(devStaticPub);
+  if (!entry || !byConn?.delete(connectionId)) {
+    return;
+  }
+  if (byConn.size > 0) {
     return;
   }
   entry.links.delete(devStaticPub);
@@ -672,7 +720,7 @@ function closeRoom(entry: RoomEntry): void {
     clearTimeout(timer);
   }
   entry.typingTimers.clear();
-  for (const [pub, link] of entry.links) {
+  for (const [pub, link] of allLinks(entry)) {
     const guest = entry.room.guests.find((g) => g.dev_static_pub === pub);
     link.notify(statePayload(entry.room, guest ?? null, "ended"));
     link.revoke();

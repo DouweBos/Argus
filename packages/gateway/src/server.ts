@@ -24,6 +24,10 @@
 
 import type { NoiseSession } from "./noise";
 import { warn } from "@argus/host-kit";
+import {
+  WEB_CLIENT_HEADERS,
+  webClientCsp,
+} from "@argus/remote-protocol/webCsp";
 import { isDirectLanPeer, HEALTH_PATH, healthBody } from "@argus/tunnel";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import {
@@ -45,6 +49,8 @@ export interface GatewayIdentity {
 /** What the server needs from a connection it hands frames to. */
 export interface ServerConnection {
   onFrame: (cipher: Uint8Array) => Promise<void>;
+  /** True once a frame from the peer decrypted: it holds the key, not a replay. */
+  peerProven: () => boolean;
   setCloser: (fn: () => void) => void;
   setBufferedProbe: (fn: () => number) => void;
 }
@@ -69,8 +75,9 @@ export interface GatewayServerHooks<D = unknown> {
     send: (bytes: Uint8Array) => void,
   ) => ServerConnection;
   /**
-   * After the handshake answered. `closeUnless(ms, keep)` drops the socket after
-   * `ms` unless `keep()` says otherwise (a guest that never joins a room).
+   * After the client's first frame decrypted, so a replayed handshake message
+   * never registers. `closeUnless(ms, keep)` drops the socket after `ms` unless
+   * `keep()` says otherwise (a guest that never joins a room).
    */
   connected?: (
     device: D | null,
@@ -105,11 +112,15 @@ export interface PairingSocketHandler {
  * Caps on the unauthenticated pre-handshake surface (LAN- and tunnel-reachable):
  * a frame ceiling well above legit envelopes+image attachments but far below the
  * ws 100 MiB default, a handshake deadline so idle sockets can't be parked, and
- * a total socket cap so an attacker can't exhaust handles/memory before auth.
+ * socket caps so an attacker can't exhaust handles/memory before auth. Sockets
+ * not yet proven to be a paired device (pre-handshake, /pair, huddle guests)
+ * share their own smaller pool, so they can never take the slots paired
+ * devices hold.
  */
 const MAX_PAYLOAD = 16 * 1024 * 1024;
 const HANDSHAKE_TIMEOUT_MS = 10_000;
 const MAX_CONNECTIONS = 64;
+const MAX_UNAUTHENTICATED = 32;
 
 /**
  * Global token bucket on handshake attempts across /device and /pair, so a
@@ -152,7 +163,11 @@ function takeHandshakeToken(): boolean {
 let httpServer: Server | null = null;
 let wss: WebSocketServer | null = null;
 let pairingHandler: PairingSocketHandler | null = null;
-let socketCount = 0;
+let deviceSockets = 0;
+let unauthenticatedSockets = 0;
+
+/** Move a socket from the unauthenticated pool to the paired devices'; false when full. */
+type Promote = () => boolean;
 
 /** Plain-HTTP routes served beside the gateway: the outside MCP endpoint. */
 export interface OutsideHttpHandler {
@@ -197,13 +212,51 @@ const MIME: Record<string, string> = {
   ".map": "application/json",
 };
 
+/** A Host header fit to name in a CSP source; anything else is left out. */
+const HOST_SOURCE_RE = /^[\w.-]+(?::\d+)?$|^\[[\da-f:.]+\](?::\d+)?$/i;
+
+/**
+ * The hosted origin's policy minus what only it needs (Clerk, the account
+ * service, other computers' tunnels, the https upgrade the LAN can't do). The
+ * socket's own origin is named as ws/wss too, for browsers whose `'self'`
+ * doesn't cover WebSockets.
+ */
+function networkClientHeaders(
+  host: string | undefined,
+  connect: string[] = [],
+): Record<string, string> {
+  const origin = host && HOST_SOURCE_RE.test(host) ? host : null;
+
+  return {
+    "content-security-policy": webClientCsp({
+      script: [],
+      img: [],
+      connect: [
+        ...connect,
+        ...(origin ? [`ws://${origin}`, `wss://${origin}`] : []),
+      ],
+      frame: [],
+      upgradeInsecure: false,
+    }),
+    ...WEB_CLIENT_HEADERS,
+  };
+}
+
 /** Serve the static web client, guarding against path traversal (SPA fallback). */
 function serveStatic(
   staticDir: string,
   urlPath: string,
   res: ServerResponse,
+  headers: Record<string, string>,
 ): void {
-  const clean = decodeURIComponent(urlPath.split("?")[0]);
+  let clean: string;
+  try {
+    clean = decodeURIComponent(urlPath.split("?")[0]);
+  } catch {
+    res.writeHead(400).end("bad request");
+
+    return;
+  }
   const rel = clean === "/" ? "index.html" : clean.replace(/^\/+/, "");
   const resolved = path.resolve(staticDir, rel);
   const base = path.resolve(staticDir);
@@ -223,12 +276,15 @@ function serveStatic(
     return;
   }
   res.writeHead(200, {
+    ...headers,
     "content-type": MIME[path.extname(file)] ?? "application/octet-stream",
     // The service worker must never be served stale, or a rebuilt client keeps
     // running the old push handler.
     ...(path.basename(file) === "sw.js" ? { "cache-control": "no-cache" } : {}),
   });
-  createReadStream(file).pipe(res);
+  createReadStream(file)
+    .on("error", () => res.destroy())
+    .pipe(res);
 }
 
 /** What a direct local-network browser sees while the web client is off for it. */
@@ -277,9 +333,16 @@ function serveHostKey(identity: GatewayIdentity, res: ServerResponse): void {
     );
 }
 
-function handleDeviceSocket(ws: WebSocket, identity: GatewayIdentity): void {
+function handleDeviceSocket(
+  ws: WebSocket,
+  identity: GatewayIdentity,
+  promote: Promote,
+): void {
   let handshakeStarted = false;
   let connection: ServerConnection | null = null;
+  /** Set once the client's first frame decrypted and `connected` ran. */
+  let announce: (() => void) | null = null;
+  let proven = false;
 
   // Drop a socket that never completes the Noise handshake — no parking pre-auth.
   const deadline = setTimeout(() => {
@@ -293,7 +356,12 @@ function handleDeviceSocket(ws: WebSocket, identity: GatewayIdentity): void {
   ws.on("message", (raw: Buffer) => {
     const bytes = new Uint8Array(raw);
     if (connection) {
+      // Decryption happens before onFrame's first await, so this is settled now.
       connection.onFrame(bytes).catch(() => {});
+      if (!proven && connection.peerProven()) {
+        proven = true;
+        announce?.();
+      }
 
       return;
     }
@@ -348,15 +416,32 @@ function handleDeviceSocket(ws: WebSocket, identity: GatewayIdentity): void {
         conn.setCloser(() => ws.close());
         conn.setBufferedProbe(() => ws.bufferedAmount);
         connection = conn;
-        connected?.(device, conn, (afterMs, keep) => {
-          const timer = setTimeout(() => {
-            if (!keep()) {
-              ws.close();
-            }
-          }, afterMs);
-          timer.unref?.();
-          ws.on("close", () => clearTimeout(timer));
-        });
+        // Message 1 can be replayed by anyone who captured it; only the key
+        // holder can follow up. Clients send a request straight away.
+        const firstFrame = setTimeout(() => {
+          if (!proven) {
+            ws.close();
+          }
+        }, HANDSHAKE_TIMEOUT_MS);
+        firstFrame.unref?.();
+        ws.on("close", () => clearTimeout(firstFrame));
+        announce = () => {
+          clearTimeout(firstFrame);
+          if (device && !promote()) {
+            ws.close();
+
+            return;
+          }
+          connected?.(device, conn, (afterMs, keep) => {
+            const timer = setTimeout(() => {
+              if (!keep()) {
+                ws.close();
+              }
+            }, afterMs);
+            timer.unref?.();
+            ws.on("close", () => clearTimeout(timer));
+          });
+        };
       })
       .catch(() => ws.close());
   });
@@ -406,8 +491,11 @@ function handlePairSocket(ws: WebSocket): void {
   ws.on("error", () => ws.close());
 }
 
-/** The hosted web client, which dials computers over their tunnels cross-origin. */
-const HOSTED_WEB_ORIGINS = new Set(["https://houwert.dev"]);
+/**
+ * The hosted web client (argus.houwert.dev/app; houwert.dev/argus/app only
+ * redirects there), which dials computers over their tunnels cross-origin.
+ */
+const HOSTED_WEB_ORIGINS = new Set(["https://argus.houwert.dev"]);
 
 /** Lets a host embedder (e.g. Playable) admit the web app it serves from another origin. */
 export function allowHostedWebOrigin(origin: string): void {
@@ -477,6 +565,8 @@ export interface LocalGatewayOpts {
   staticDir: string | null;
   /** Whether a direct local-network browser may load the web client. */
   lanWebClient?: () => boolean;
+  /** Origins the served web client may reach besides its own (telemetry). */
+  webClientConnect?: string[];
   /** Handshake attempt budget; tests shrink it. */
   handshakeRate?: HandshakeRate;
 }
@@ -490,6 +580,18 @@ export function startLocalGateway(
 
   return new Promise((resolve, reject) => {
     const server = createServer((req, res) => {
+      // No synchronous throw from a request may take the host down.
+      try {
+        handleRequest(req, res);
+      } catch (err) {
+        warn(`[remote] gateway request failed: ${(err as Error).message}`);
+        if (!res.headersSent) {
+          res.writeHead(500);
+        }
+        res.end();
+      }
+    });
+    function handleRequest(req: IncomingMessage, res: ServerResponse): void {
       const route = (req.url ?? "").split("?")[0];
       const outside = [...outsideHttp.values()].find((h) => h.matches(route));
       if (outside) {
@@ -509,17 +611,22 @@ export function startLocalGateway(
         serveHostKey(identity, res);
       } else if (opts.staticDir && req.method === "GET") {
         if (
-          isDirectLanPeer(req.socket.remoteAddress) &&
+          isDirectLanPeer(req.socket.remoteAddress, req.socket.localAddress) &&
           !opts.lanWebClient?.()
         ) {
           serveLanWebOff(res);
         } else {
-          serveStatic(opts.staticDir, req.url ?? "/", res);
+          serveStatic(
+            opts.staticDir,
+            req.url ?? "/",
+            res,
+            networkClientHeaders(req.headers.host, opts.webClientConnect),
+          );
         }
       } else {
         res.writeHead(426).end("upgrade required");
       }
-    });
+    }
     const sockets = new WebSocketServer({
       noServer: true,
       maxPayload: MAX_PAYLOAD,
@@ -542,18 +649,32 @@ export function startLocalGateway(
 
         return;
       }
-      if (socketCount >= MAX_CONNECTIONS) {
+      if (unauthenticatedSockets >= MAX_UNAUTHENTICATED) {
         socket.destroy();
 
         return;
       }
       sockets.handleUpgrade(req, socket, head, (ws) => {
-        socketCount += 1;
+        unauthenticatedSockets += 1;
+        let paired = false;
         ws.once("close", () => {
-          socketCount -= 1;
+          if (paired) {
+            deviceSockets -= 1;
+          } else {
+            unauthenticatedSockets -= 1;
+          }
         });
         if (upgradePath === "/device") {
-          handleDeviceSocket(ws, identity);
+          handleDeviceSocket(ws, identity, () => {
+            if (deviceSockets >= MAX_CONNECTIONS) {
+              return false;
+            }
+            paired = true;
+            unauthenticatedSockets -= 1;
+            deviceSockets += 1;
+
+            return true;
+          });
         } else {
           handlePairSocket(ws);
         }

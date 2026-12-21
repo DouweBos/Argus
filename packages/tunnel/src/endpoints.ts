@@ -80,18 +80,47 @@ export function isTailnetAddress(address: string): boolean {
   return a === 100 && b >= 64 && b <= 127;
 }
 
+/** Tailscale's interface: `utunN` on macOS, `tailscale0` on Linux, "Tailscale" on Windows. */
+const TAILSCALE_INTERFACE_RE = /^(utun\d+|tailscale\d*)$/i;
+
+/** This machine's addresses on a Tailscale interface. */
+function tailnetInterfaceAddresses(): Set<string> {
+  const out = new Set<string>();
+  for (const [name, addrs] of Object.entries(networkInterfaces())) {
+    if (!TAILSCALE_INTERFACE_RE.test(name)) {
+      continue;
+    }
+    for (const a of addrs ?? []) {
+      if (a.family === "IPv4" && isTailnetAddress(a.address)) {
+        out.add(a.address);
+      }
+    }
+  }
+
+  return out;
+}
+
 /**
  * True for a peer that reached the gateway straight over the local network:
  * not loopback (where the tunnels arrive) and not the tailnet (WireGuard
- * already encrypts that hop).
+ * already encrypts that hop). A 100.64.0.0/10 peer is only the tailnet when it
+ * arrived on a Tailscale interface (`localAddress`): carrier-NAT LANs use the
+ * same range.
  */
-export function isDirectLanPeer(address: string | undefined): boolean {
+export function isDirectLanPeer(
+  address: string | undefined,
+  localAddress?: string,
+): boolean {
   const ip = (address ?? "").replace(/^::ffff:/, "");
   if (ip === "" || ip === "::1" || ip.startsWith("127.")) {
     return false;
   }
+  if (!isTailnetAddress(ip)) {
+    return true;
+  }
+  const local = (localAddress ?? "").replace(/^::ffff:/, "");
 
-  return !isTailnetAddress(ip);
+  return !tailnetInterfaceAddresses().has(local);
 }
 
 function ipv4Addresses(): string[] {

@@ -232,6 +232,7 @@ final class AppStore {
     activeHostId = state.activeId
     identity = nil
     host.capabilities = []
+    await rotatePushKeys()
   }
 
   /// Which computer owns a given agent — a push carries only an agent id.

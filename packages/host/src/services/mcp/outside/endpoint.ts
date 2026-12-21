@@ -158,7 +158,7 @@ export async function handleOutsideMcp(
 
     return;
   }
-  if (isDirectLanPeer(req.socket.remoteAddress)) {
+  if (isDirectLanPeer(req.socket.remoteAddress, req.socket.localAddress)) {
     return json(res, 403, {
       error:
         "MCP is only served over this computer's tunnel, the tailnet or localhost.",

@@ -19,6 +19,7 @@ import { Monitor } from "./Monitor";
 export function App() {
   const identity = useConnectionStore((s) => s.identity);
   const init = useConnectionStore((s) => s.init);
+  const loaded = useConnectionStore((s) => s.loaded);
   // Guest vs. paired mode is decided once — a live tab never switches between
   // them — but a second share link pasted into a guest tab is a new room.
   const [huddleToken, setHuddleToken] = useState(() =>
@@ -37,12 +38,16 @@ export function App() {
 
   useEffect(() => {
     if (!huddleToken) {
-      init();
+      void init();
     }
   }, [huddleToken, init]);
 
   if (huddleToken) {
     return <HuddleGuest token={huddleToken} />;
+  }
+  // The stored key unseals in a moment; don't flash the pairing screen first.
+  if (!loaded) {
+    return null;
   }
 
   return identity ? <Monitor /> : <Pair />;

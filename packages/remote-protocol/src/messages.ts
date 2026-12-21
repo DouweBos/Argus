@@ -218,6 +218,19 @@ import { ReportBlock } from "./report";
 export const RemotePermissionMode = z.enum(["ask", "auto", "plan", "review"]);
 export type RemotePermissionMode = z.infer<typeof RemotePermissionMode>;
 
+/**
+ * An `owner/repo` (or GitLab `group/sub/project`). It reaches `gh`/`glab`
+ * arguments and API paths, so no `@` (a file read in `-F`) and no `.`/`..` segment.
+ */
+export const RepoSlug = z
+  .string()
+  .regex(/^(?!(?:.*\/)?\.{1,2}(?:\/|$))[\w.-]+(?:\/[\w.-]+)+$/);
+
+/** A GitHub `owner/repo`: exactly two segments. */
+export const GithubRepoSlug = z
+  .string()
+  .regex(/^(?!(?:.*\/)?\.{1,2}(?:\/|$))[\w.-]+\/[\w.-]+$/);
+
 /** Device platform, shared across the device-control methods. */
 export const RemotePlatform = z.enum(["ios", "android"]);
 export type RemotePlatform = z.infer<typeof RemotePlatform>;
@@ -1474,7 +1487,7 @@ export const MethodParams = {
   }),
   "github.pull_request": z.object({
     /** `owner/repo`. */
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
   }),
   /** Addressed by session: the branch and its base are the host's to know. */
@@ -1492,60 +1505,60 @@ export const MethodParams = {
     title: z.string().trim().min(1),
   }),
   "github.merge_pull_request": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
     strategy: z.enum(["merge", "rebase", "squash"]),
     /** Merge past branch protection (`gh pr merge --admin`). */
     bypass: z.boolean().optional(),
   }),
   "github.comment_pull_request": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
     body: z.string().trim().min(1),
   }),
   /** The unified diff, as GitHub serves it. */
   "github.pull_request_diff": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
   }),
   /** GitHub's own Viewed marks, as the computer's `gh` user. */
   "github.pull_request_viewed_files": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
   }),
   "github.set_pull_request_file_viewed": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
     path: z.string().min(1),
     viewed: z.boolean(),
   }),
   "github.close_pull_request": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
   }),
   "github.reopen_pull_request": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
   }),
   /** Out of draft. */
   "github.ready_pull_request": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
   }),
   /** Replaces the description with `body` (markdown). */
   "github.edit_pull_request_body": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
     body: z.string(),
   }),
   /** The merged head branch, off the remote. */
   "github.delete_pull_request_branch": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
   }),
   /** Adds the `gh` user's reaction, or takes it away when `reacted`. */
   "github.toggle_pull_request_reaction": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
     /** The pull request's `node_id`, or a comment's `id`. */
     subject_id: z.string().min(1),
@@ -1563,17 +1576,17 @@ export const MethodParams = {
   }),
   /** A session on the head branch, with an agent asked to merge the base in and resolve the conflicts. */
   "github.resolve_pull_request_conflicts": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
   }),
   /** Records a look, so the next one's `last_visited_at` marks what's new. */
   "github.mark_pull_request_visited": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
   }),
   /** A review with inline comments, posted as one; `COMMENT` approves nothing. */
   "github.review_pull_request": z.object({
-    repo: z.string(),
+    repo: RepoSlug,
     number: z.number().int().positive(),
     event: z.enum(["COMMENT", "APPROVE", "REQUEST_CHANGES"]),
     body: z.string(),
@@ -1586,10 +1599,7 @@ export const MethodParams = {
    * and names the repository when `repo` is absent (a watched `gh run watch <id>`).
    */
   "actions.run_card": z.object({
-    repo: z
-      .string()
-      .regex(/^[\w.-]+\/[\w.-]+$/)
-      .optional(),
+    repo: GithubRepoSlug.optional(),
     run_id: z.number().int().positive(),
     session_id: z.string().optional(),
     source: CiCardSource,
@@ -1599,10 +1609,7 @@ export const MethodParams = {
    * `repo` the session's repository; without `number` the session branch's pull request.
    */
   "actions.checks_card": z.object({
-    repo: z
-      .string()
-      .regex(/^[\w.-]+\/[\w.-]+$/)
-      .optional(),
+    repo: GithubRepoSlug.optional(),
     number: z.number().int().positive().optional(),
     session_id: z.string().optional(),
     source: CiCardSource,

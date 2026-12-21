@@ -91,7 +91,8 @@ class PushController(private val context: Context, private val app: AppStore, pr
     if (!info.configured) return run { _state.value = PushState.Unconfigured }
 
     info.relayUrl?.let { relay ->
-      when (PushTokens.registerWithRelay(relay, token, keys.authKey)) {
+      PushTokens.settleRetiredKeys(secrets, relay, token)
+      when (PushTokens.registerWithRelay(secrets, relay, token, keys.authKey)) {
         PushTokens.RelayResult.Conflict -> return run { _state.value = PushState.Conflict }
         PushTokens.RelayResult.Failed -> return run { _state.value = PushState.RelayFailed }
         PushTokens.RelayResult.Ok -> Unit
@@ -111,6 +112,26 @@ class PushController(private val context: Context, private val app: AppStore, pr
       PushState.Registered
     } catch (e: Exception) {
       PushState.RegistrationRefused
+    }
+  }
+
+  /**
+   * A removed computer still holds this phone's push keys, so mint new ones and take the old auth key
+   * back from the relay. The account and the connected computer get the new keys now; other computers
+   * on the next connection, and until then the relay refuses their old key.
+   */
+  suspend fun rotateKeys() {
+    PushTokens.rotateRelayKeys(secrets)
+    app.preferences.string(PreferenceKey.PUSH_TOKEN)?.let { token ->
+      for (relay in PushTokens.knownRelays(secrets)) PushTokens.settleRetiredKeys(secrets, relay, token)
+    }
+    val backend = app.host.liveBackend
+    if (backend != null) {
+      register(backend)
+    } else if (enabled && Notifier.allowed(context)) {
+      PushTokens.deviceToken(context)?.let { token ->
+        app.account.setPushToken(AccountPushToken(token = token, environment = "production", pushKey = PushTokens.relayKeys(secrets).pushKey))
+      }
     }
   }
 

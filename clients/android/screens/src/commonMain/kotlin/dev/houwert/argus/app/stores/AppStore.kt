@@ -219,6 +219,7 @@ class AppStore(
     _activeHostId.value = state.activeId
     _identity.value = null
     host.setCapabilities(emptyList())
+    platform.hostForgotten()
   }
 
   suspend fun connect(identity: DeviceIdentity) {

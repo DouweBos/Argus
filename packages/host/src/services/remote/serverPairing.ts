@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { argusHomeDir } from "@argus/host/lib/argusHome";
+import { writePrivateFile } from "@argus/host/lib/privateFile";
 import { isGatewayOnLan } from "@argus/host/services/remote/localGatewayServer";
 import {
   cancelPairing,
@@ -62,7 +63,7 @@ function codeFilePath(): string {
 
 function writeCodeFile(code: string): void {
   try {
-    fs.writeFileSync(codeFilePath(), `${code}\n`, { mode: 0o600 });
+    writePrivateFile(codeFilePath(), `${code}\n`);
   } catch {
     // Best-effort: the surface's own `publishCode` is the primary path.
   }

@@ -138,7 +138,7 @@ struct ComputerView: View {
             router.push(.addComputer)
             Task { await app.addConnectedHostToAccount() }
           }
-          .disabled(!active || host.connection != .ready)
+          .disabled(!active || host.connection != .ready || !computer.hasControl)
         }
       }
     }

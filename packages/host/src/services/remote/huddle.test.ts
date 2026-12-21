@@ -43,6 +43,7 @@ const {
   sweepRooms,
   CHAT_BACKLOG,
   TYPING_TTL_MS,
+  ROOM_TTL_MS,
 } = await import("./huddle");
 
 function link(connectionId = `conn-${randomUUID()}`) {
@@ -284,17 +285,18 @@ describe("a guest socket going away", () => {
 
   it("forgets a guest who never got approved", () => {
     const r = room();
-    joinRoom(r.token, "pub-a", "Ana", link());
-    leaveGuest(r.id, "pub-a");
+    const a = link("conn-a");
+    joinRoom(r.token, "pub-a", "Ana", a);
+    leaveGuest(r.id, "pub-a", "conn-a");
 
     expect(getRoom(r.id)?.guests).toEqual([]);
   });
 
   it("keeps an approved guest so a reload rejoins silently", () => {
     const r = room();
-    joinRoom(r.token, "pub-a", "Ana", link());
+    joinRoom(r.token, "pub-a", "Ana", link("conn-a"));
     approveGuest(r.id, "pub-a");
-    leaveGuest(r.id, "pub-a");
+    leaveGuest(r.id, "pub-a", "conn-a");
 
     expect(getRoom(r.id)?.guests).toEqual([
       expect.objectContaining({ state: "approved", connected: false }),
@@ -453,9 +455,9 @@ describe("a guest who closes the tab and comes back", () => {
 
   it("updates their row rather than adding a second one", () => {
     const r = room();
-    joinRoom(r.token, "pub-1", "Douwe", link(), "client-a");
+    joinRoom(r.token, "pub-1", "Douwe", link("conn-1"), "client-a");
     approveGuest(r.id, "pub-1");
-    leaveGuest(r.id, "pub-1");
+    leaveGuest(r.id, "pub-1", "conn-1");
 
     // New tab, new key, same browser.
     joinRoom(r.token, "pub-2", "Douwe", link(), "client-a");
@@ -468,9 +470,9 @@ describe("a guest who closes the tab and comes back", () => {
 
   it("has to be let in again — the grant was bound to the old key", () => {
     const r = room();
-    joinRoom(r.token, "pub-1", "Douwe", link(), "client-a");
+    joinRoom(r.token, "pub-1", "Douwe", link("conn-1"), "client-a");
     approveGuest(r.id, "pub-1");
-    leaveGuest(r.id, "pub-1");
+    leaveGuest(r.id, "pub-1", "conn-1");
 
     const back = link();
     const outcome = joinRoom(r.token, "pub-2", "Douwe", back, "client-a");
@@ -607,12 +609,12 @@ describe("what a guest is told about the room", () => {
     const r = room();
     const ana = link();
     joinRoom(r.token, "pub-a", "Ana", ana, "client-a");
-    joinRoom(r.token, "pub-b", "Ben", link(), "client-b");
+    joinRoom(r.token, "pub-b", "Ben", link("conn-b"), "client-b");
     approveGuest(r.id, "pub-a");
     approveGuest(r.id, "pub-b");
     ana.notify.mockClear();
 
-    leaveGuest(r.id, "pub-b");
+    leaveGuest(r.id, "pub-b", "conn-b");
 
     const members = ana.notify.mock.calls.at(-1)![0].members;
     expect(
@@ -627,7 +629,7 @@ describe("what a guest is told about the room", () => {
     approveGuest(r.id, "pub-a");
     const before = first.notify.mock.calls.at(-1)![0].you;
 
-    leaveGuest(r.id, "pub-a");
+    leaveGuest(r.id, "pub-a", first.connectionId);
     joinRoom(r.token, "pub-a2", "Ana", link(), "client-a");
     approveGuest(r.id, "pub-a2");
 
@@ -778,10 +780,10 @@ describe("typing presence", () => {
 
   it("clears the flag when the guest's socket goes away", () => {
     const r = room();
-    joinRoom(r.token, "pub-a", "Ana", link());
+    joinRoom(r.token, "pub-a", "Ana", link("conn-a"));
     approveGuest(r.id, "pub-a");
     setGuestTyping(r.id, "pub-a", true);
-    leaveGuest(r.id, "pub-a");
+    leaveGuest(r.id, "pub-a", "conn-a");
 
     expect(getRoom(r.id)?.guests[0].typing).toBe(false);
   });
@@ -934,5 +936,73 @@ describe("the room's side chat", () => {
     endRoom(r.id);
 
     expect(getRoom(r.id)).toBeNull();
+  });
+});
+
+describe("two sockets presenting the same guest key", () => {
+  beforeEach(reset);
+  afterEach(resetRooms);
+
+  function twoSockets() {
+    const r = room();
+    const a = link("conn-a");
+    const b = link("conn-b");
+    joinRoom(r.token, "pub-a", "Ana", a);
+    approveGuest(r.id, "pub-a");
+    joinRoom(r.token, "pub-a", "Ana", b);
+    leaveGuest(r.id, "pub-a", "conn-b");
+
+    return { r, a, b };
+  }
+
+  it("still revokes the first socket when the guest is removed", () => {
+    const { r, a } = twoSockets();
+    removeGuest(r.id, "pub-a");
+
+    expect(a.revoke).toHaveBeenCalled();
+  });
+
+  it("still revokes the first socket when the guest is denied", () => {
+    const { r, a } = twoSockets();
+    denyGuest(r.id, "pub-a");
+
+    expect(a.revoke).toHaveBeenCalled();
+  });
+
+  it("still revokes the first socket when the room ends", () => {
+    const { r, a } = twoSockets();
+    endRoom(r.id);
+
+    expect(a.revoke).toHaveBeenCalled();
+  });
+
+  it("still revokes the first socket when the room expires", () => {
+    const { a } = twoSockets();
+    sweepRooms(Date.now() + 10 * ROOM_TTL_MS);
+
+    expect(a.revoke).toHaveBeenCalled();
+  });
+
+  it("keeps the guest connected while one of its sockets is live", () => {
+    const { r } = twoSockets();
+
+    expect(getRoom(r.id)?.guests[0].connected).toBe(true);
+  });
+
+  it("revokes both sockets when the guest is removed", () => {
+    const r = room();
+    const a = link("conn-a");
+    const b = link("conn-b");
+    joinRoom(r.token, "pub-a", "Ana", a);
+    joinRoom(r.token, "pub-a", "Ana", b);
+    approveGuest(r.id, "pub-a");
+
+    expect(a.grant).toHaveBeenCalled();
+    expect(b.grant).toHaveBeenCalled();
+
+    removeGuest(r.id, "pub-a");
+
+    expect(a.revoke).toHaveBeenCalled();
+    expect(b.revoke).toHaveBeenCalled();
   });
 });

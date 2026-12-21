@@ -196,6 +196,7 @@ import {
   resolvePullRequestConflicts,
   togglePullRequestReaction,
 } from "../codeHost/prDetailActions";
+import { repoRootForSlug } from "../codeHost/repos";
 import {
   CommandParamsError,
   getCommand,
@@ -534,6 +535,7 @@ import {
   registerLiveActivity,
   unregisterLiveActivity,
 } from "./push/liveActivity/dispatch";
+import { isAllowedWebPushEndpoint } from "./push/webpush";
 import { ShareError } from "./shareError";
 import { startAgentWhenReady } from "./startWhenReady";
 import {
@@ -1023,6 +1025,23 @@ function sessionRepoRoot(id: string): string {
 function requireKnownRepoRoot(repoRoot: string): void {
   if (!collectAllProjects().some((p) => p.path === repoRoot)) {
     throw new GatewayError("not_found", `unknown repo_root`);
+  }
+}
+
+/**
+ * Reject an `owner/repo` no registered project has as a remote, so a device
+ * can't use this host's `gh` login to read any repository it can see. The app
+ * on this machine may still open any repository.
+ */
+async function requireKnownRepoSlug(
+  ctx: GatewayContext,
+  repo: string | undefined,
+): Promise<void> {
+  if (ctx.console || repo === undefined) {
+    return;
+  }
+  if (!(await repoRootForSlug(repo))) {
+    throw new GatewayError("not_found", "unknown repo");
   }
 }
 
@@ -1527,6 +1546,12 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       push_key: pushKey,
       auth_key: authKey,
     } = parse("device.register_push", params);
+    if (service === "webpush" && !isAllowedWebPushEndpoint(token)) {
+      throw new GatewayError(
+        "bad_request",
+        "invalid params for device.register_push: token is not a public https URL",
+      );
+    }
     const registration = {
       service,
       token,
@@ -1666,14 +1691,17 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return { accepted: true };
   },
 
-  "agents.limit_handoff": async (params) => {
+  "agents.limit_handoff": async (params, ctx) => {
+    // Which Claude accounts the host owner has is theirs, not a guest's.
+    ownerOnly(ctx, "agents.limit_handoff");
     const { agent_id } = parse("agents.limit_handoff", params);
     requireAgent(agent_id);
 
     return { accounts: await limitHandoffAccounts(agent_id) };
   },
 
-  "agents.handoff_to_account": async (params) => {
+  "agents.handoff_to_account": async (params, ctx) => {
+    ownerOnly(ctx, "agents.handoff_to_account");
     const { agent_id, account_id, include_children } = parse(
       "agents.handoff_to_account",
       params,
@@ -1718,7 +1746,8 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return { accepted: true };
   },
 
-  "agents.set_claude_account": async (params) => {
+  "agents.set_claude_account": async (params, ctx) => {
+    ownerOnly(ctx, "agents.set_claude_account");
     const { agent_id, account_id } = parse("agents.set_claude_account", params);
     const agent = requireAgent(agent_id);
     await control(() =>
@@ -2301,9 +2330,12 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     // Confine browsing to the session worktree plus registered projects so a
     // remote can @-mention a backend file in another project, but not read
     // arbitrary paths like `~/.ssh` or `/etc`. The app on this machine browses the whole disk.
+    // A huddle guest gets the session worktree only.
     const projectRoots = ctx.console
       ? undefined
-      : collectAllProjects().map((p) => p.path);
+      : ctx.scope
+        ? []
+        : collectAllProjects().map((p) => p.path);
     const { entries, resolvedPath } = await control(() =>
       resolveMentionPath(session_id, query, projectRoots),
     );
@@ -3734,8 +3766,9 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
 
     return await remotePullRequests(roots);
   },
-  "github.pull_request": async (params) => {
+  "github.pull_request": async (params, ctx) => {
     const { repo, number } = parse("github.pull_request", params);
+    await requireKnownRepoSlug(ctx, repo);
 
     return await remotePullRequest(repo, number);
   },
@@ -3767,83 +3800,95 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
 
     return await control(() => fillRemotePullRequest(session_id, title));
   },
-  "github.merge_pull_request": async (params) => {
+  "github.merge_pull_request": async (params, ctx) => {
     const { repo, number, strategy, bypass } = parse(
       "github.merge_pull_request",
       params,
     );
+    await requireKnownRepoSlug(ctx, repo);
 
     return await control(() =>
       mergeRemotePullRequest(repo, number, strategy, bypass),
     );
   },
-  "github.comment_pull_request": async (params) => {
+  "github.comment_pull_request": async (params, ctx) => {
     const { repo, number, body } = parse("github.comment_pull_request", params);
+    await requireKnownRepoSlug(ctx, repo);
 
     return await control(() => commentOnRemotePullRequest(repo, number, body));
   },
-  "github.pull_request_diff": async (params) => {
+  "github.pull_request_diff": async (params, ctx) => {
     const { repo, number } = parse("github.pull_request_diff", params);
+    await requireKnownRepoSlug(ctx, repo);
 
     return await remotePullRequestDiff(repo, number);
   },
-  "github.pull_request_viewed_files": async (params) => {
+  "github.pull_request_viewed_files": async (params, ctx) => {
     const { repo, number } = parse("github.pull_request_viewed_files", params);
+    await requireKnownRepoSlug(ctx, repo);
 
     return await remotePullRequestViewedFiles(repo, number);
   },
-  "github.set_pull_request_file_viewed": async (params) => {
+  "github.set_pull_request_file_viewed": async (params, ctx) => {
     const p = parse("github.set_pull_request_file_viewed", params);
+    await requireKnownRepoSlug(ctx, p.repo);
 
     return await control(() => setRemotePullRequestFileViewed(p));
   },
-  "github.review_pull_request": async (params) => {
+  "github.review_pull_request": async (params, ctx) => {
     const { repo, number, event, body, comments } = parse(
       "github.review_pull_request",
       params,
     );
+    await requireKnownRepoSlug(ctx, repo);
     await control(() =>
       reviewRemotePullRequest(repo, number, { event, body, comments }),
     );
 
     return { accepted: true };
   },
-  "github.close_pull_request": async (params) => {
+  "github.close_pull_request": async (params, ctx) => {
     const { repo, number } = parse("github.close_pull_request", params);
+    await requireKnownRepoSlug(ctx, repo);
 
     return await control(() => closeRemotePullRequest(repo, number));
   },
-  "github.reopen_pull_request": async (params) => {
+  "github.reopen_pull_request": async (params, ctx) => {
     const { repo, number } = parse("github.reopen_pull_request", params);
+    await requireKnownRepoSlug(ctx, repo);
     await control(() => reopenPullRequest(remoteTarget(repo, number)));
 
     return { accepted: true };
   },
-  "github.ready_pull_request": async (params) => {
+  "github.ready_pull_request": async (params, ctx) => {
     const { repo, number } = parse("github.ready_pull_request", params);
+    await requireKnownRepoSlug(ctx, repo);
     await control(() => readyPullRequest(remoteTarget(repo, number)));
 
     return { accepted: true };
   },
-  "github.edit_pull_request_body": async (params) => {
+  "github.edit_pull_request_body": async (params, ctx) => {
     const { repo, number, body } = parse(
       "github.edit_pull_request_body",
       params,
     );
+    await requireKnownRepoSlug(ctx, repo);
     await control(() =>
       editPullRequestBody({ ...remoteTarget(repo, number), body }),
     );
 
     return { accepted: true };
   },
-  "github.delete_pull_request_branch": async (params) => {
+  "github.delete_pull_request_branch": async (params, ctx) => {
     const { repo, number } = parse("github.delete_pull_request_branch", params);
+    await requireKnownRepoSlug(ctx, repo);
     await control(() => deletePullRequestBranch(remoteTarget(repo, number)));
 
     return { accepted: true };
   },
-  "github.toggle_pull_request_reaction": async (params) => {
+  "github.toggle_pull_request_reaction": async (params, ctx) => {
     const p = parse("github.toggle_pull_request_reaction", params);
+    await requireKnownRepoSlug(ctx, p.repo);
     await control(() =>
       togglePullRequestReaction({
         ...remoteTarget(p.repo, p.number),
@@ -3855,19 +3900,21 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
 
     return { accepted: true };
   },
-  "github.resolve_pull_request_conflicts": async (params) => {
+  "github.resolve_pull_request_conflicts": async (params, ctx) => {
     const { repo, number } = parse(
       "github.resolve_pull_request_conflicts",
       params,
     );
+    await requireKnownRepoSlug(ctx, repo);
     const { sessionId } = await control(() =>
       resolvePullRequestConflicts(remoteTarget(repo, number)),
     );
 
     return { session_id: sessionId };
   },
-  "github.mark_pull_request_visited": async (params) => {
+  "github.mark_pull_request_visited": async (params, ctx) => {
     const { repo, number } = parse("github.mark_pull_request_visited", params);
+    await requireKnownRepoSlug(ctx, repo);
     markPullRequestVisited(remoteTarget(repo, number));
 
     return { accepted: true };
@@ -3899,21 +3946,23 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       run: await control(() => getCiRun(sessionRepoRoot(session_id), run_id)),
     };
   },
-  "actions.run_card": async (params) => {
+  "actions.run_card": async (params, ctx) => {
     const { repo, run_id, session_id, source } = parse(
       "actions.run_card",
       params,
     );
+    await requireKnownRepoSlug(ctx, repo);
 
     return {
       card: await control(() => readRunCard(repo, run_id, session_id, source)),
     };
   },
-  "actions.checks_card": async (params) => {
+  "actions.checks_card": async (params, ctx) => {
     const { repo, number, session_id, source } = parse(
       "actions.checks_card",
       params,
     );
+    await requireKnownRepoSlug(ctx, repo);
 
     return {
       card: await control(() =>

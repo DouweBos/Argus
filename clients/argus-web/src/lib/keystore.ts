@@ -1,12 +1,13 @@
 /**
- * Device identity storage for the web client — `localStorage`.
+ * Device identity storage for the web client — `localStorage`, with the Noise
+ * static private key sealed by a non-extractable AES-GCM key kept in
+ * IndexedDB, so the stored string alone doesn't yield the key.
  *
- * Unlike the native app there's no hardware-backed store in a browser, so the
- * static key sits in localStorage. This browser is its own paired, revocable
- * device; its scope is whatever the desktop granted (monitor, or monitor +
- * control), and it can be revoked or downgraded there at any time. Use the
- * native app, and think twice before granting control, where the key material
- * needs stronger protection.
+ * Unlike the native app there's no hardware-backed store in a browser, and the
+ * Noise DH needs the raw key bytes, so this is wrapping, not isolation. This
+ * browser is its own paired, revocable device; its scope is whatever the
+ * desktop granted. A plain-http page has no WebCrypto, so there the key stays
+ * as it always was.
  */
 
 import {
@@ -71,18 +72,178 @@ export function defaultDeviceName(): string {
   return "Web browser";
 }
 
-export function loadIdentity(): DeviceIdentity | null {
-  const raw = localStorage.getItem(KEY);
+/** What `localStorage` holds: the identity with its private key sealed. */
+type StoredIdentity = Omit<DeviceIdentity, "devPrivB64"> & {
+  devPrivB64?: string;
+  /** base64(iv ‖ AES-GCM ciphertext) of `devPrivB64`. */
+  devPrivSealed?: string;
+};
 
-  return raw ? (JSON.parse(raw) as DeviceIdentity) : null;
+/** Hands out the wrapping key, creating it on first use. */
+export interface WrapKeyStore {
+  key: () => Promise<CryptoKey>;
 }
 
-export function saveIdentity(identity: DeviceIdentity): void {
-  localStorage.setItem(KEY, JSON.stringify(identity));
+const WRAP_DB = "argus-device";
+const WRAP_STORE = "keys";
+const WRAP_ID = "wrap";
+
+function idb<T>(req: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error("indexeddb"));
+  });
+}
+
+export function indexedDbWrapKeyStore(
+  factory: IDBFactory = indexedDB,
+): WrapKeyStore {
+  let cached: Promise<CryptoKey> | null = null;
+  const load = async (): Promise<CryptoKey> => {
+    const open = factory.open(WRAP_DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(WRAP_STORE);
+    const db = await idb(open);
+    const found = (await idb(
+      db.transaction(WRAP_STORE, "readonly").objectStore(WRAP_STORE).get(WRAP_ID),
+    )) as CryptoKey | undefined;
+    if (found) {
+      return found;
+    }
+    const fresh = await crypto.subtle.generateKey(
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"],
+    );
+    // Another tab may have stored one meanwhile; `add` keeps theirs.
+    const store = db.transaction(WRAP_STORE, "readwrite").objectStore(WRAP_STORE);
+    await idb(store.add(fresh, WRAP_ID)).catch(() => undefined);
+
+    return (await idb(
+      db.transaction(WRAP_STORE, "readonly").objectStore(WRAP_STORE).get(WRAP_ID),
+    )) as CryptoKey;
+  };
+
+  return {
+    key: () => {
+      cached ??= load().catch((e: unknown) => {
+        cached = null;
+        throw e;
+      });
+
+      return cached;
+    },
+  };
+}
+
+let wrapKeys: WrapKeyStore | null = null;
+
+/** Tests swap in a store that needs no IndexedDB. */
+export function setWrapKeyStore(store: WrapKeyStore | null): void {
+  wrapKeys = store;
+}
+
+function sealer(): WrapKeyStore | null {
+  if (!globalThis.crypto?.subtle) {
+    return null;
+  }
+  if (!wrapKeys && typeof indexedDB !== "undefined") {
+    wrapKeys = indexedDbWrapKeyStore();
+  }
+
+  return wrapKeys;
+}
+
+async function seal(store: WrapKeyStore, privB64: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv },
+      await store.key(),
+      fromBase64(privB64),
+    ),
+  );
+  const out = new Uint8Array(iv.length + ct.length);
+  out.set(iv);
+  out.set(ct, iv.length);
+
+  return toBase64(out);
+}
+
+async function unseal(store: WrapKeyStore, sealed: string): Promise<string> {
+  const bytes = fromBase64(sealed);
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: bytes.slice(0, 12) },
+    await store.key(),
+    bytes.slice(12),
+  );
+
+  return toBase64(new Uint8Array(plain));
+}
+
+/** Whether a paired identity is stored, without unsealing it. */
+export function hasIdentity(): boolean {
+  return localStorage.getItem(KEY) !== null;
+}
+
+/**
+ * The stored identity, unsealed. A key stored in the clear by an older build
+ * is sealed on the way through. Null when the wrapping key is gone (site data
+ * partly cleared): this browser pairs again.
+ */
+export async function loadIdentity(): Promise<DeviceIdentity | null> {
+  const raw = localStorage.getItem(KEY);
+  if (!raw) {
+    return null;
+  }
+  const { devPrivSealed, devPrivB64, ...rest } = JSON.parse(raw) as StoredIdentity;
+  const store = sealer();
+  if (devPrivSealed !== undefined) {
+    if (!store) {
+      return null;
+    }
+    try {
+      return { ...rest, devPrivB64: await unseal(store, devPrivSealed) };
+    } catch {
+      return null;
+    }
+  }
+  if (devPrivB64 === undefined) {
+    return null;
+  }
+  const identity: DeviceIdentity = { ...rest, devPrivB64 };
+  if (store) {
+    await saveIdentity(identity);
+  }
+
+  return identity;
+}
+
+/** Writes in call order, so a rename can't land under an older pairing. */
+let writes: Promise<void> = Promise.resolve();
+
+export function saveIdentity(identity: DeviceIdentity): Promise<void> {
+  const next = writes.then(async () => {
+    const { devPrivB64, ...rest } = identity;
+    const store = sealer();
+    let stored: StoredIdentity = identity;
+    if (store) {
+      try {
+        stored = { ...rest, devPrivSealed: await seal(store, devPrivB64) };
+      } catch {
+        // No IndexedDB here (private mode in some browsers): as before.
+      }
+    }
+    localStorage.setItem(KEY, JSON.stringify(stored));
+  });
+  writes = next.catch(() => undefined);
+
+  return next;
 }
 
 export function clearIdentity(): void {
   localStorage.removeItem(KEY);
+  // A save still in flight must not bring it back.
+  writes = writes.then(() => localStorage.removeItem(KEY));
 }
 
 export function freshKeypair(): {

@@ -20,6 +20,7 @@ import {
   randomBytes,
   sign as cryptoSign,
 } from "node:crypto";
+import { isIP } from "node:net";
 
 export interface WebPushSubscription {
   endpoint: string;
@@ -181,6 +182,66 @@ export function vapidAuthorization(
   return `vapid t=${header}.${claims}.${b64url(signature)}, k=${config.vapid_public}`;
 }
 
+function ipv4Blocked(ip: string): boolean {
+  const [a, b] = ip.split(".").map(Number);
+
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    a >= 224
+  );
+}
+
+function ipv6Blocked(ip: string): boolean {
+  const v = ip.toLowerCase();
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v);
+  if (mapped) {
+    return ipv4Blocked(mapped[1]);
+  }
+
+  return (
+    v === "::" ||
+    v === "::1" ||
+    /^f[cd]/.test(v) ||
+    /^fe[89ab]/.test(v) ||
+    v.startsWith("::ffff:")
+  );
+}
+
+/**
+ * Whether a client-supplied subscription endpoint may be fetched: https, and
+ * not a literal loopback, private, link-local or carrier-NAT address, so a
+ * device can't point the host's requests into its own network.
+ */
+export function isAllowedWebPushEndpoint(endpoint: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:") {
+    return false;
+  }
+  const host = url.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (host === "localhost" || host.endsWith(".localhost")) {
+    return false;
+  }
+  switch (isIP(host)) {
+    case 4:
+      return !ipv4Blocked(host);
+    case 6:
+      return !ipv6Blocked(host);
+    default:
+      return host.length > 0;
+  }
+}
+
 export async function sendWebPush(
   config: PushConfig,
   subscription: WebPushSubscription,
@@ -192,6 +253,14 @@ export async function sendWebPush(
       ok: false,
       retryable: false,
       reason: "Web Push is not configured",
+    };
+  }
+
+  if (!isAllowedWebPushEndpoint(subscription.endpoint)) {
+    return {
+      ok: false,
+      retryable: false,
+      reason: "Web Push endpoint is not a public https URL",
     };
   }
 
@@ -228,6 +297,8 @@ export async function sendWebPush(
         urgency: "high",
       },
       body: new Uint8Array(body),
+      // A push service answers directly; a redirect could lead anywhere.
+      redirect: "error",
     });
   } catch (err) {
     return { ok: false, retryable: true, reason: (err as Error).message };

@@ -526,3 +526,36 @@ describe("the scope table covers every method", () => {
     expect(strays).toEqual([]);
   });
 });
+
+describe("a scoped context and the host owner's things", () => {
+  const ctx = makeCtx(SCOPE);
+
+  beforeEach(seed);
+
+  it("browses only the session worktree for an @-mention", async () => {
+    const { resolveMentionPath } = await import("../file/operations");
+    await dispatch(
+      "sessions.resolve_mention_path",
+      { session_id: "s1", query: "/repo/two/" },
+      ctx,
+    );
+
+    expect(resolveMentionPath).toHaveBeenLastCalledWith("s1", "/repo/two/", []);
+  });
+
+  it.each([
+    ["agents.set_claude_account", { agent_id: "a1", account_id: "x" }],
+    ["agents.limit_handoff", { agent_id: "a1" }],
+    [
+      "agents.handoff_to_account",
+      { agent_id: "a1", account_id: "x", include_children: false },
+    ],
+  ])(
+    "can't touch the owner's Claude accounts via %s",
+    async (method, params) => {
+      await expect(denied(method, params, ctx)).resolves.toMatch(
+        /^capability_denied/,
+      );
+    },
+  );
+});

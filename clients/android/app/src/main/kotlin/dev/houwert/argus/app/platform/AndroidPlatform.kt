@@ -49,6 +49,8 @@ class AndroidPlatform(val context: Context, private val app: AppStore, secrets: 
     push.flushPendingDecisions(backend)
   }
 
+  override suspend fun hostForgotten() = push.rotateKeys()
+
   /** A push arrived, maybe with the app not running: flag or clear its agent on the widgets now. */
   fun pushReceived(notification: SealedNotification) {
     app.scope.launch { widgets.pushReceived(notification) }

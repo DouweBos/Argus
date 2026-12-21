@@ -30,12 +30,27 @@ vi.mock("../telemetry/telemetry", () => ({ capture: () => {} }));
 vi.mock("./huddle", () => ({ hasOpenRooms: () => false }));
 vi.mock("./gateway", () => ({
   DeviceConnection: class {
+    private proven = false;
+    constructor(
+      _device: unknown,
+      private readonly session: { decrypt: (b: Uint8Array) => Uint8Array },
+    ) {}
+    peerProven(): boolean {
+      return this.proven;
+    }
     setCloser(): void {}
     setBufferedProbe(): void {}
     isUnjoinedGuest(): boolean {
       return false;
     }
-    async onFrame(): Promise<void> {}
+    async onFrame(bytes: Uint8Array): Promise<void> {
+      try {
+        this.session.decrypt(bytes);
+        this.proven = true;
+      } catch {
+        // A frame from someone without the session keys.
+      }
+    }
   },
   createGuestConnection: () => {
     throw new Error("no guests in this test");
@@ -151,15 +166,42 @@ describe("local gateway handshakes", () => {
       expect(gatewayMock.added).toBe(0);
     });
 
-    it("still connects a paired device that sends one handshake", async () => {
+    it("connects a paired device once its first frame decrypts", async () => {
       const client = generateKeypair();
       enroll(client.pub);
       const ws = await open("/device");
-      const reply = new Promise((resolve) => ws.once("message", resolve));
-      ws.send(handshakeMessage(client));
+      const hs = new NoiseHandshake({
+        role: "initiator",
+        staticKey: client,
+        remoteStatic: desktop.pub,
+      });
+      const reply = new Promise<Buffer>((resolve) =>
+        ws.once("message", resolve),
+      );
+      ws.send(hs.writeMessage(new Uint8Array(0)));
+      hs.readMessage(new Uint8Array(await reply));
+      expect(gatewayMock.added).toBe(0);
 
-      await expect(reply).resolves.toBeDefined();
+      ws.send(hs.session().encrypt(new Uint8Array([0])));
+      await new Promise((r) => setTimeout(r, 50));
+
       expect(gatewayMock.added).toBe(1);
+      ws.close();
+    });
+
+    it("never registers a replayed first handshake message", async () => {
+      const client = generateKeypair();
+      enroll(client.pub);
+      const captured = handshakeMessage(client);
+      const ws = await open("/device");
+      const reply = new Promise((resolve) => ws.once("message", resolve));
+      ws.send(captured);
+      await reply;
+      // The replayer can't produce a frame under the session keys.
+      ws.send(new Uint8Array(64));
+      await new Promise((r) => setTimeout(r, 50));
+
+      expect(gatewayMock.added).toBe(0);
       ws.close();
     });
   });
@@ -272,7 +314,7 @@ describe("local gateway handshakes", () => {
 
     it("accepts the hosted web client", async () => {
       await expect(
-        accepted("/pair", { Origin: "https://houwert.dev" }),
+        accepted("/pair", { Origin: "https://argus.houwert.dev" }),
       ).resolves.toBe(true);
     });
 
@@ -297,7 +339,9 @@ describe("local gateway handshakes", () => {
         true,
       ],
       ["http://192.168.1.20:8787", ["192.168.1.20:8787"], true],
-      ["https://houwert.dev", ["argus-0123.houwert.dev"], true],
+      ["https://argus.houwert.dev", ["argus-0123.houwert.dev"], true],
+      ["https://houwert.dev", ["argus-0123.houwert.dev"], false],
+      ["https://other.houwert.dev", ["argus-0123.houwert.dev"], false],
       ["http://localhost:5173", ["argus-0123.houwert.dev"], true],
       ["http://[::1]:5173", ["127.0.0.1:8787"], true],
       ["https://evil.example", ["127.0.0.1:8787"], false],
@@ -321,5 +365,68 @@ describe("local gateway handshakes", () => {
         isAllowedOrigin("https://evil.example", ["argus-0123.houwert.dev"]),
       ).toBe(false);
     });
+  });
+});
+
+/** A paired device that completed the handshake and sent its first frame. */
+async function provenDevice(): Promise<WebSocket> {
+  const client = generateKeypair();
+  enroll(client.pub);
+  const ws = await open("/device");
+  const hs = new NoiseHandshake({
+    role: "initiator",
+    staticKey: client,
+    remoteStatic: desktop.pub,
+  });
+  const reply = new Promise<Buffer>((resolve) => ws.once("message", resolve));
+  ws.send(hs.writeMessage(new Uint8Array(0)));
+  hs.readMessage(new Uint8Array(await reply));
+  ws.send(hs.session().encrypt(new Uint8Array([0])));
+
+  return ws;
+}
+
+/** How many idle sockets open before the server refuses one, up to `max`. */
+async function idleSockets(max: number): Promise<WebSocket[]> {
+  const out: WebSocket[] = [];
+  while (out.length < max) {
+    try {
+      out.push(await open("/device"));
+    } catch {
+      break;
+    }
+  }
+
+  return out;
+}
+
+describe("socket pools", () => {
+  const sockets: WebSocket[] = [];
+
+  afterEach(async () => {
+    for (const ws of sockets.splice(0)) {
+      ws.close();
+    }
+    await new Promise((r) => setTimeout(r, 50));
+    stopLocalGateway();
+  });
+
+  it("caps sockets that haven't proven a paired key on their own", async () => {
+    await start();
+    sockets.push(...(await idleSockets(40)));
+
+    expect(sockets).toHaveLength(32);
+  });
+
+  it("doesn't count paired devices against that cap", async () => {
+    await start();
+    for (let i = 0; i < 40; i++) {
+      sockets.push(await provenDevice());
+    }
+    await new Promise((r) => setTimeout(r, 50));
+    const idle = await idleSockets(32);
+    sockets.push(...idle);
+
+    expect(idle).toHaveLength(32);
   });
 });

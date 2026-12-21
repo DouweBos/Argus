@@ -112,9 +112,9 @@ export async function fetchGithubExtras(
   const stdout = await graphql([
     "-f",
     `query=${extrasQuery(missing)}`,
-    "-F",
+    "-f",
     `owner=${owner}`,
-    "-F",
+    "-f",
     `repo=${repo}`,
     "-f",
     `head=${head}`,

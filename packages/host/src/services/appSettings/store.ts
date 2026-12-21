@@ -282,8 +282,19 @@ function filePath(): string {
   return path.join(argusHomeDir(), "app-settings.json");
 }
 
+/** Holds the legacy tunnel token; files written before 0600 are tightened once. */
+let modeCheckedFor: string | null = null;
+
 function readFile(): AppSettingsFile {
   const empty: AppSettingsFile = { version: SCHEMA_VERSION, settings: {} };
+  if (modeCheckedFor !== filePath()) {
+    modeCheckedFor = filePath();
+    try {
+      fs.chmodSync(modeCheckedFor, 0o600);
+    } catch {
+      // Not written yet.
+    }
+  }
 
   let raw: string;
   try {
@@ -311,7 +322,12 @@ function writeFile(file: AppSettingsFile): void {
   fs.mkdirSync(path.dirname(target), { recursive: true });
 
   const tmp = `${target}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(file, null, 2), "utf8");
+  fs.writeFileSync(tmp, JSON.stringify(file, null, 2), {
+    encoding: "utf8",
+    mode: 0o600,
+  });
+  // `mode` only applies when the file is created; a stale tmp keeps its own.
+  fs.chmodSync(tmp, 0o600);
   fs.renameSync(tmp, target);
 }
 

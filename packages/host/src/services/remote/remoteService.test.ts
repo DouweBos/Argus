@@ -237,6 +237,7 @@ describe("bind/serve matrix", () => {
       host: "0.0.0.0",
       staticDir: WEB_DIR,
       lanWebClient: expect.any(Function),
+      webClientConnect: [expect.any(String)],
     });
   });
 
@@ -331,6 +332,7 @@ describe("acquirePublicUrl", () => {
       host: "127.0.0.1",
       staticDir: WEB_DIR,
       lanWebClient: expect.any(Function),
+      webClientConnect: [expect.any(String)],
     });
   });
 

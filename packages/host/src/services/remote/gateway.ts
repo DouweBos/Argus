@@ -421,7 +421,7 @@ export class DeviceConnection
     // A transfer cut off mid-flight must leave no partial behind.
     this.transfers.dispose();
     if (this.guest?.roomId) {
-      leaveGuest(this.guest.roomId, this.guest.devStaticPub);
+      leaveGuest(this.guest.roomId, this.guest.devStaticPub, this.connectionId);
     }
     super.dispose();
   }

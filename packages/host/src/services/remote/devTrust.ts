@@ -15,6 +15,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { argusHomeDir } from "../../lib/argusHome";
+import { writePrivateFile } from "../../lib/privateFile";
 import { log } from "../../logger";
 import { cancelPairing, confirmPairing, startPairing } from "./pairing";
 import { LOCAL_GATEWAY_PORT } from "./remoteService";
@@ -28,7 +29,7 @@ let armed = false;
 
 function publish(payload: { qrPayload: string; pairingCode: string }): void {
   fs.mkdirSync(argusHomeDir(), { recursive: true });
-  fs.writeFileSync(
+  writePrivateFile(
     devPairingFile(),
     `${JSON.stringify(
       {

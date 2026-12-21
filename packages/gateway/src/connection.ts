@@ -39,6 +39,7 @@ export abstract class GatewayConnection {
   readonly connectionId = crypto.randomUUID();
   private sendSeq = 0;
   private recvSeq = -1;
+  private proven = false;
   /** Agent ids (and other stream keys) this client follows. */
   protected readonly subscriptions = new Set<string>();
   private closer: (() => void) | null = null;
@@ -81,6 +82,14 @@ export abstract class GatewayConnection {
     this.subscriptions.delete(id);
   }
 
+  /**
+   * Whether a frame from the peer has decrypted yet. A replayed handshake
+   * message gets a reply, but only the real key holder can send this.
+   */
+  peerProven(): boolean {
+    return this.proven;
+  }
+
   /** Register how to tear down the underlying socket (set by the server). */
   setCloser(fn: () => void): void {
     this.closer = fn;
@@ -107,6 +116,7 @@ export abstract class GatewayConnection {
     let envelope: Envelope;
     try {
       const plain = this.session.decrypt(cipher);
+      this.proven = true;
       // Handled synchronously, before any await, so the socket's frame order is
       // the order the receiver sees.
       if (plain.length > 0 && this.onTaggedFrame(plain[0], plain.subarray(1))) {

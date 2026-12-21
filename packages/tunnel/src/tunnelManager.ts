@@ -254,7 +254,7 @@ function planFor(opts: StartTunnelOpts): Plan {
   if (opts.cloudflareMode === "token") {
     return {
       bin: opts.bin ?? "cloudflared",
-      args: ["tunnel", "run"],
+      args: ["tunnel", "--no-autoupdate", "run"],
       env: { TUNNEL_TOKEN: opts.cloudflareToken ?? "" },
       urlRe: null,
       presetUrl: opts.cloudflarePublicUrl

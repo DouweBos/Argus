@@ -250,6 +250,8 @@ function gatewayOpts(onLan: boolean): LocalGatewayOpts {
     host: onLan ? "0.0.0.0" : "127.0.0.1",
     staticDir: webClientDir,
     lanWebClient: () => Boolean(loadAppSettings().remote_lan_web_client),
+    // The network bundle's telemetry, built with the same default as the host's.
+    webClientConnect: [process.env.POSTHOG_HOST || "https://eu.i.posthog.com"],
   };
 }
 

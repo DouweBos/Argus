@@ -66,3 +66,48 @@ describe("serving the web client to the local network", () => {
     expect(res.status).toBe(200);
   });
 });
+
+describe("a malformed request path", () => {
+  beforeAll(() => {
+    identity = generateKeypair();
+    staticDir = mkdtempSync(path.join(tmpdir(), "argus-web-"));
+    writeFileSync(path.join(staticDir, "index.html"), "<p>web client</p>");
+  });
+
+  afterEach(() => stopLocalGateway());
+
+  it("answers 400 to a path that does not URI-decode, and keeps serving", async () => {
+    const port = await startLocalGateway(0, identity, {
+      host: "127.0.0.1",
+      staticDir,
+    });
+
+    const bad = await fetch(`http://127.0.0.1:${port}/%`);
+    expect(bad.status).toBe(400);
+    const ok = await fetch(`http://127.0.0.1:${port}/`);
+    expect(ok.status).toBe(200);
+  });
+});
+
+describe("the served web client's headers", () => {
+  beforeAll(() => {
+    identity = generateKeypair();
+    staticDir = mkdtempSync(path.join(tmpdir(), "argus-web-"));
+    writeFileSync(path.join(staticDir, "index.html"), "<p>web client</p>");
+  });
+
+  afterEach(() => stopLocalGateway());
+
+  it("locks the page down like the hosted origin, minus the https upgrade", async () => {
+    const res = await load(true);
+    const csp = res.headers.get("content-security-policy") ?? "";
+
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toMatch(/connect-src 'self' .*ws:\/\/127\.0\.0\.1:\d+/);
+    expect(csp).not.toContain("upgrade-insecure-requests");
+    expect(csp).not.toContain("clerk");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+  });
+});

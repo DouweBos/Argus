@@ -87,7 +87,7 @@ function liveDevice(id: string): DeviceMember | null {
   return found.member;
 }
 
-function grantsFor(member: DeviceMember): AccountGrantSetting {
+function kindGrant(member: DeviceMember): AccountGrantSetting {
   const grants = record?.config.grants;
   if (!grants) {
     return "monitor";
@@ -97,6 +97,63 @@ function grantsFor(member: DeviceMember): AccountGrantSetting {
   return member.kind === "mac" || member.kind === "electron"
     ? grants.desktop
     : grants.ios;
+}
+
+const GRANT_RANK: Record<AccountGrantSetting, number> = {
+  monitor: 0,
+  control: 1,
+  admin: 2,
+};
+
+function minGrant(
+  a: AccountGrantSetting,
+  b: AccountGrantSetting,
+): AccountGrantSetting {
+  return GRANT_RANK[a] <= GRANT_RANK[b] ? a : b;
+}
+
+/**
+ * A device's grant, capped by whoever added it: `kind` is self-declared, so a
+ * phone must not be able to add a "mac" and hand it the desktop's admin. A
+ * device added by a host or by the genesis member gets its kind's grant.
+ */
+function grantsFor(
+  memberId: string,
+  seen = new Set<string>(),
+): AccountGrantSetting {
+  const entry = state?.members[memberId];
+  if (!entry || entry.member.role !== "device" || seen.has(memberId)) {
+    return "monitor";
+  }
+  seen.add(memberId);
+  const own = kindGrant(entry.member);
+  if (entry.added_by === memberId) {
+    return own;
+  }
+  const adder = state?.members[entry.added_by];
+  if (!adder) {
+    return "monitor";
+  }
+  if (adder.member.role === "host" || adder.added_by === adder.member.id) {
+    return own;
+  }
+
+  return minGrant(own, grantsFor(adder.member.id, seen));
+}
+
+function grantOf(device: PairedDevice): AccountGrantSetting {
+  if (device.capabilities.includes("admin")) {
+    return "admin";
+  }
+
+  return device.capabilities.includes("control") ? "control" : "monitor";
+}
+
+function capabilitiesForGrant(grant: AccountGrantSetting) {
+  return capabilitiesFor({
+    control: grant !== "monitor",
+    admin: grant === "admin",
+  });
 }
 
 /** Whether a materialized account device may still connect. */
@@ -135,15 +192,11 @@ export async function findAccountDevice(
   if (!member || member.role !== "device") {
     return null;
   }
-  const grant = grantsFor(member);
   const device: PairedDevice = {
     device_id: member.id,
     label: member.name,
     dev_static_pub: member.noise_pub,
-    capabilities: capabilitiesFor({
-      control: grant !== "monitor",
-      admin: grant === "admin",
-    }),
+    capabilities: capabilitiesForGrant(grantsFor(member.id)),
     created_at: Date.now(),
     last_seen: null,
     source: "account",
@@ -155,7 +208,8 @@ export async function findAccountDevice(
 
 /**
  * Bring materialized devices in line with the log: revoked or unlinked ones
- * go (and are disconnected), rotated ones follow their new key.
+ * go (and are disconnected), rotated ones follow their new key, and grants
+ * above what the device's adder could hand out are cut back.
  */
 export async function reconcileDevices(
   source: "log" | "sync" = "log",
@@ -172,8 +226,16 @@ export async function reconcileDevices(
       capture("account_member_revoked", { role: "device", source });
       continue;
     }
-    if (member.noise_pub !== device.dev_static_pub) {
-      await saveDevice({ ...device, dev_static_pub: member.noise_pub });
+    const cap = grantsFor(member.id);
+    const overGranted = GRANT_RANK[grantOf(device)] > GRANT_RANK[cap];
+    if (member.noise_pub !== device.dev_static_pub || overGranted) {
+      await saveDevice({
+        ...device,
+        dev_static_pub: member.noise_pub,
+        capabilities: overGranted
+          ? capabilitiesForGrant(cap)
+          : device.capabilities,
+      });
       disconnect(device.device_id);
     }
   }

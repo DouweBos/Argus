@@ -7,7 +7,7 @@ const tunnels = vi.hoisted(() => ({
   } as Record<string, { publicUrl: string | null }>,
 }));
 const managed = vi.hoisted(() => ({ url: null as string | null }));
-const net = vi.hoisted(() => ({ tailnet: true }));
+const net = vi.hoisted(() => ({ tailnet: true, cgnatLan: false }));
 
 vi.mock("./tunnelManager", () => ({
   getTunnelStates: () => tunnels.value,
@@ -22,6 +22,9 @@ vi.mock("node:os", () => ({
       ? { utun3: [{ family: "IPv4", address: "100.88.1.2", internal: false }] }
       : {}),
     en0: [{ family: "IPv4", address: "192.168.1.79", internal: false }],
+    ...(net.cgnatLan
+      ? { en1: [{ family: "IPv4", address: "100.70.0.5", internal: false }] }
+      : {}),
     lo0: [{ family: "IPv4", address: "127.0.0.1", internal: true }],
   }),
 }));
@@ -119,7 +122,21 @@ describe("isDirectLanPeer", () => {
     expect(isDirectLanPeer("127.0.0.1")).toBe(false);
     expect(isDirectLanPeer("::ffff:127.0.0.1")).toBe(false);
     expect(isDirectLanPeer("::1")).toBe(false);
-    expect(isDirectLanPeer("100.101.102.103")).toBe(false);
+    expect(isDirectLanPeer("100.101.102.103", "100.88.1.2")).toBe(false);
     expect(isDirectLanPeer(undefined)).toBe(false);
+  });
+
+  it("treats a carrier-NAT peer on an ordinary interface as the LAN", () => {
+    net.cgnatLan = true;
+    try {
+      expect(isDirectLanPeer("100.70.0.9", "100.70.0.5")).toBe(true);
+      expect(isDirectLanPeer("::ffff:100.70.0.9", "::ffff:100.70.0.5")).toBe(
+        true,
+      );
+      // Unknown arrival address: assume the LAN, which is the stricter gate.
+      expect(isDirectLanPeer("100.101.102.103")).toBe(true);
+    } finally {
+      net.cgnatLan = false;
+    }
   });
 });
