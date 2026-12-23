@@ -37,6 +37,8 @@ overrides:
   minimatch@10: "^11.0.8"
   katex: "^0.18.2"
   css-what@6: "^8.1.0"
+  css-select@5: "^7.0.0"
+  hono@4: "^4.13.27"
 
 # Security bumps taken inside pnpm's one-day release-age window; drop once they age out.
 minimumReleaseAgeExclude:
