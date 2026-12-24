@@ -39,6 +39,12 @@ public enum CodeBlockHighlighting {
     return runs
   }
 
+  /// `runsNow(for:language:)` without the shared cache, for text that changes on every
+  /// keystroke (the composer's draft) and would only crowd the chat's blocks out of it.
+  static func parseNow(_ code: String, language: SyntaxLanguage) -> [SyntaxRun]? {
+    parse(code, language: language)
+  }
+
   private static func parse(_ code: String, language: SyntaxLanguage) -> [SyntaxRun]? {
     guard SyntaxLimits.highlightingDisabledReason(byteCount: code.utf8.count, text: code) == nil
     else { return nil }
