@@ -122,6 +122,9 @@ enum TranscriptMarkdown {
       return out
     case .list(let items, let ordered, let start):
       let out = NSMutableAttributedString()
+      // A marker wider than its tab stop ("22.") overflows the tab and loses the item's text.
+      let widest = ordered ? "\(start + items.count - 1)." : "•"
+      let column = max(18, ceil((widest as NSString).size(withAttributes: [.font: TranscriptStyle.body]).width) + 6)
       for (index, item) in items.enumerated() {
         if index > 0 { out.append(NSAttributedString(string: "\n")) }
         let marker = ordered ? "\(start + index)." : "•"
@@ -132,7 +135,7 @@ enum TranscriptMarkdown {
         line.addAttribute(
           .paragraphStyle,
           value: TranscriptStyle.paragraph(
-            spacing: index == items.count - 1 ? 6 : 2, indent: 18, tabStops: [18]),
+            spacing: index == items.count - 1 ? 6 : 2, indent: column, tabStops: [column]),
           range: NSRange(location: 0, length: line.length))
         out.append(line)
       }
