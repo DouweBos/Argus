@@ -49,6 +49,7 @@ fun SettingsPageContent(model: DesktopModel, page: DesktopSettingsPage) {
     DesktopSettingsPage.Accounts -> ClaudeAccountsScreen()
     DesktopSettingsPage.Automations -> AutomationsPage(model)
     DesktopSettingsPage.Worktrees -> WorktreesSettingsPage()
+    DesktopSettingsPage.Widgets -> WidgetsSettingsPage()
     DesktopSettingsPage.Notifications -> NotificationsPage(model)
     DesktopSettingsPage.Remote -> RemotePage(model)
     DesktopSettingsPage.DeviceHosts -> DeviceHostsPage(model.deviceHosts)

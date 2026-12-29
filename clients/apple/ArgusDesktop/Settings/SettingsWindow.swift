@@ -47,6 +47,7 @@ struct SettingsWindow: View {
     case .llm: LLMSettingsTab()
     case .mcp: MCPSettingsTab()
     case .integrations: IntegrationsSettingsTab()
+    case .widgets: WidgetsSettingsTab()
     case .tools: ToolsSettingsTab()
     case .git: GitSettingsTab()
     case .worktrees: WorktreesSettingsTab()
@@ -85,8 +86,8 @@ private struct SettingsNavList: View {
 }
 
 enum SettingsTab: String, Hashable, CaseIterable {
-  case general, appearance, account, accounts, agents, llm, mcp, integrations, tools, git, worktrees, editor, keyboard, remote,
-    hosts, advanced
+  case general, appearance, account, accounts, agents, llm, mcp, integrations, widgets, tools, git, worktrees, editor,
+    keyboard, remote, hosts, advanced
 
   var title: String {
     switch self {
@@ -98,6 +99,7 @@ enum SettingsTab: String, Hashable, CaseIterable {
     case .llm: "LLM"
     case .mcp: "MCP"
     case .integrations: "Integrations"
+    case .widgets: "Widgets"
     case .tools: "Tools"
     case .git: "Git"
     case .worktrees: "Worktrees"
@@ -119,6 +121,7 @@ enum SettingsTab: String, Hashable, CaseIterable {
     case .llm: "cpu"
     case .mcp: "server.rack"
     case .integrations: "puzzlepiece.extension"
+    case .widgets: Icon.widgets
     case .tools: "wrench.and.screwdriver"
     case .git: "arrow.triangle.branch"
     case .worktrees: "externaldrive"

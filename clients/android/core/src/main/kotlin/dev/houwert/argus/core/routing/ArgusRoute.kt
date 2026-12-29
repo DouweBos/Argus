@@ -91,6 +91,8 @@ sealed interface ArgusRoute {
   data object CloneRepository : ArgusRoute
   /** `/skills`: the skills the runners load on this computer, user and project. */
   data object Skills : ArgusRoute
+  /** `/widgets`, `/widgets/templates` or `/widgets/:widgetId`: this computer's custom widgets, then the templates. */
+  data class Widgets(val focus: WidgetsFocus = WidgetsFocus.None) : ArgusRoute
   /** `/skills/install?url=`: install a skill, from a link when one is given. */
   data class InstallSkill(val url: String? = null) : ArgusRoute
   /** `/inbox?automation=&project=`: proposals, work waiting for review, failed runs. */
@@ -199,6 +201,11 @@ sealed interface ArgusRoute {
       CloneRepository -> "/projects/clone"
       Skills -> "/skills"
       is InstallSkill -> "/skills/install"
+      is Widgets -> when (focus) {
+        WidgetsFocus.None -> "/widgets"
+        WidgetsFocus.Templates -> "/widgets/templates"
+        is WidgetsFocus.Widget -> "/widgets/:widgetId"
+      }
       is Inbox -> "/inbox"
       is Proposal -> "/inbox/proposals/:proposalId"
       Notifications -> "/notifications"
@@ -351,4 +358,11 @@ enum class PullRequestRouteTab(val rawValue: String) {
   companion object {
     fun fromRaw(raw: String?): PullRequestRouteTab? = entries.firstOrNull { it.rawValue == raw }
   }
+}
+
+/** What the Widgets screen scrolls to: the top, the templates, or one widget's row. */
+sealed interface WidgetsFocus {
+  data object None : WidgetsFocus
+  data object Templates : WidgetsFocus
+  data class Widget(val id: String) : WidgetsFocus
 }

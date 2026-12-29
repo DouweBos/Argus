@@ -440,6 +440,13 @@ import {
 import { getClaudeUsageSummary } from "../usage/summary";
 import { getUsagePrices, setUsagePrices } from "../usage/usagePrices";
 import { listPinnedBranches } from "../userProjectSettings/store";
+import { composeWidget } from "../widgets/compose";
+import {
+  deleteWidgetFromApp,
+  listWidgets,
+  refreshWidget,
+} from "../widgets/manager";
+import { listTemplates } from "../widgets/templates";
 import {
   cleanupPolicy,
   previewCleanup,
@@ -4226,6 +4233,29 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return await control(() =>
       submitRemoteRunFeedback({ run_id, note, allow_clearing }),
     );
+  },
+  "widgets.list": async () => ({ widgets: listWidgets() }),
+  "widgets.templates": async () => ({ templates: listTemplates() }),
+  "widgets.refresh": async (params) => {
+    const { widget_id } = parse("widgets.refresh", params);
+
+    return await control(async () => ({
+      widget: await refreshWidget(widget_id, "manual"),
+    }));
+  },
+  "widgets.delete": async (params) => {
+    const { widget_id } = parse("widgets.delete", params);
+
+    return await control(() => {
+      deleteWidgetFromApp(widget_id);
+
+      return { accepted: true };
+    });
+  },
+  "widgets.compose": async (params, ctx) => {
+    const input = parse("widgets.compose", params);
+
+    return await control(() => composeWidget(input, ctx.device.device_id));
   },
   "blueprints.list": async () => ({ blueprints: listBlueprints() }),
   "blueprints.runs": async (params) => {

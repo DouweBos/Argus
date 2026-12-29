@@ -10,6 +10,7 @@ enum class DesktopSettingsPage(val id: String, val title: String, val icon: Imag
   Accounts("accounts", "Accounts", Icon.person),
   Automations("automations", "Automations", Icon.automations),
   Worktrees("worktrees", "Worktrees", Icon.drive),
+  Widgets("widgets", "Widgets", Icon.widgets),
   Notifications("notifications", "Notifications", Icon.notifications),
   Remote("remote", "Remote", Icon.connection),
   DeviceHosts("device-hosts", "Device Hosts", Icon.devices),

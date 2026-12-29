@@ -29,7 +29,17 @@ extension WidgetSnapshot.Host {
         return .init(id: proposal.id, title: proposal.title, url: WidgetLink.url(path: location.path))
       },
       proposalCount: pending.count,
-      usage: Self.usage(host.usageLimits))
+      usage: Self.usage(host.usageLimits),
+      customWidgets: host.customWidgets.map { Self.custom($0, hostId: id) })
+  }
+
+  /// A custom widget's bound values and where a tap goes: its own link, else its row on Widgets.
+  static func custom(_ widget: ArgusProtocol.CustomWidget, hostId: String) -> WidgetSnapshot.CustomWidget {
+    let row = ArgusLocation(route: .widgets(focus: .widget(id: widget.id)), host: hostId)
+    return .init(
+      id: widget.id, title: widget.title, accent: widget.accent, sizes: widget.sizes, view: widget.view,
+      status: widget.status, refreshedAt: widget.refreshedAt.map { Date(timeIntervalSince1970: $0 / 1000) },
+      url: WidgetLink.custom(widget.resolvedLink) ?? WidgetLink.url(path: row.path))
   }
 
   /// The five-hour and weekly bars of the Usage screen, per signed-in account.

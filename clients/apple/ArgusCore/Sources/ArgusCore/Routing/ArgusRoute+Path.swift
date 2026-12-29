@@ -59,6 +59,9 @@ extension ArgusRoute {
         repo: parts.dropFirst().dropLast().joined(separator: "/"), number: number, tab: tab, run: run,
         job: run == nil ? nil : query["job"].flatMap(Int.init).flatMap { $0 > 0 ? $0 : nil })
     case ("projects", 2) where parts[1] == "clone": self = .cloneRepository
+    case ("widgets", 1): self = .widgets()
+    case ("widgets", 2) where parts[1] == WidgetsFocus.templatesSegment: self = .widgets(focus: .templates)
+    case ("widgets", 2): self = .widgets(focus: .widget(id: parts[1]))
     case ("skills", 1): self = .skills
     case ("skills", 2) where parts[1] == "install": self = .installSkill(url: query["url"].flatMap(\.nonEmpty))
     case ("blueprints", 1): self = .blueprints
@@ -150,6 +153,12 @@ extension ArgusRoute {
     case .generateBlueprint: "/blueprints/generate"
     case .newProject(let blueprintId): "/blueprints/new-project" + Self.query([("blueprint", blueprintId)])
     case .cloneRepository: "/projects/clone"
+    case .widgets(let focus):
+      switch focus {
+      case nil: "/widgets"
+      case .templates: "/widgets/\(WidgetsFocus.templatesSegment)"
+      case .widget(let id): "/widgets/\(Self.encode(id))"
+      }
     case .skills: "/skills"
     case .installSkill(let url): "/skills/install" + Self.query([("url", url)])
     case .teammates: "/teammates"

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WidgetPreview } from "./widgets";
 
 /** Where a setting lives: the host's app settings, a project's config, your per-project prefs, or the Mac app's own. */
 export const AssistantSettingScope = z.enum([
@@ -18,18 +19,20 @@ export const AssistantChangeDelta = z.object({
 });
 export type AssistantChangeDelta = z.infer<typeof AssistantChangeDelta>;
 
-/** What the assistant changed: a setting, an automation, a teammate or a blueprint. */
+/** What the assistant changed: a setting, an automation, a teammate, a blueprint or a widget. */
 export const AssistantChangeKind = z.enum([
   "automation",
   "blueprint",
   "setting",
   "teammate",
+  "widget",
 ]);
 export type AssistantChangeKind = z.infer<typeof AssistantChangeKind>;
 
 /** What it did to it. Settings are always `update`. */
 export const AssistantChangeAction = z.enum([
   "add_job",
+  "approve",
   "create",
   "delete",
   "disable",
@@ -69,6 +72,8 @@ export const AssistantChange = z.object({
   line: z.string().nullish(),
   /** A follow's Catch up: the button on its line, then a link to the run. */
   catch_up: AssistantChangeCatchUp.nullish(),
+  /** A widget's change: its preview as it stands after it. */
+  widget: WidgetPreview.nullish(),
   /** False for what can't be taken back, like starting a run. */
   undoable: z.boolean(),
   undone: z.boolean(),

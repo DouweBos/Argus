@@ -29,6 +29,7 @@ import { registerSlackCommands } from "./slack";
 import { registerTeammateCommands } from "./teammates";
 import { registerTerminalCommands } from "./terminals";
 import { registerUsageCommands } from "./usage";
+import { registerWidgetCommands } from "./widgets";
 
 export function registerHostCommands(): void {
   registerFileCommands();
@@ -40,6 +41,7 @@ export function registerHostCommands(): void {
   registerTerminalCommands();
   registerAutomationCommands();
   registerBlueprintCommands();
+  registerWidgetCommands();
   registerCloneCommands();
   registerOnboardingCommands();
   registerSettingsCommands();

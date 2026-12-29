@@ -3,6 +3,7 @@ package dev.houwert.argus.app.navigation
 import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.core.routing.GitRoute
 import dev.houwert.argus.core.routing.TeammatePage
+import dev.houwert.argus.core.routing.WidgetsFocus
 import dev.houwert.argus.core.sessions.SessionActivity
 import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.adoptSession
@@ -57,6 +58,7 @@ object RouteLink {
     is ArgusRoute.NewProject -> PhoneDestination(AppSection.Blueprints, Route.NewProject(route.blueprintId))
     ArgusRoute.CloneRepository -> PhoneDestination(AppSection.Home, Route.CloneRepository)
     ArgusRoute.Skills -> PhoneDestination(AppSection.Skills)
+    is ArgusRoute.Widgets -> PhoneDestination(AppSection.Widgets, widgetsScreen(route.focus))
     is ArgusRoute.InstallSkill -> PhoneDestination(AppSection.Skills, Route.InstallSkill(route.url))
     ArgusRoute.Notifications -> PhoneDestination(AppSection.Notifications)
     ArgusRoute.ArchivedSessions -> PhoneDestination(AppSection.Home, Route.ArchivedSessions)
@@ -84,6 +86,13 @@ object RouteLink {
     is ArgusRoute.SessionCode ->
       session(route.id, host)?.let { PhoneDestination(AppSection.Home, Route.QuickOpen(it.id, SessionActivity.title(it)), isFallback = route.filePath != null) }
         ?: sessionHome(route.id, host, hints)
+  }
+
+  /** The Widgets screen, scrolled to the templates or marking one widget; null is its root. */
+  fun widgetsScreen(focus: WidgetsFocus): Route? = when (focus) {
+    WidgetsFocus.None -> null
+    WidgetsFocus.Templates -> Route.Widgets(templates = true)
+    is WidgetsFocus.Widget -> Route.Widgets(widgetId = focus.id)
   }
 
   /** A teammate's page; each screen titles itself once the teammate loads. */

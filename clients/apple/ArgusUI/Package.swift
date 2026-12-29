@@ -11,10 +11,11 @@ let package = Package(
     .package(path: "../ArgusKit"),
     .package(path: "../ArgusCore"),
     .package(path: "../ArgusSyntax"),
+    .package(path: "../ArgusWidgetUI"),
   ],
   targets: [
     .target(
-      name: "ArgusUI", dependencies: ["ArgusKit", "ArgusCore", "ArgusSyntax"],
+      name: "ArgusUI", dependencies: ["ArgusKit", "ArgusCore", "ArgusSyntax", "ArgusWidgetUI"],
       resources: [.process("Resources")]
     ),
     .testTarget(name: "ArgusUITests", dependencies: ["ArgusUI"]),

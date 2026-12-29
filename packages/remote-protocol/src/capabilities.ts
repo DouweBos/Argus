@@ -459,6 +459,11 @@ export const REMOTE_METHODS = {
   /** Blueprints: this machine's recipes for new projects. Creating a project
    *  makes a repo and starts an agent; drafting spends the host's LLM. */
   "blueprints.list": "monitor",
+  "widgets.list": "monitor",
+  "widgets.templates": "monitor",
+  "widgets.refresh": "control",
+  "widgets.delete": "control",
+  "widgets.compose": "control",
   "blueprints.runs": "monitor",
   "blueprints.create": "control",
   "blueprints.update": "control",
@@ -659,6 +664,8 @@ export const REMOTE_EVENTS = [
   "usage_limits.changed",
   /** The star prompt became due, or was answered on another client. */
   "star_prompt.changed",
+  /** A custom widget was saved, refreshed or deleted. */
+  "widgets.changed",
   /** A runner update was found, dismissed, or moved a step. */
   "runner_updates.changed",
   "assistant.navigate",

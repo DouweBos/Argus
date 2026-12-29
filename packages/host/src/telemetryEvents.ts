@@ -762,9 +762,10 @@ export interface EventMap {
   };
   /** The assistant changed a setting, an automation or a teammate. */
   assistant_setting_changed: {
-    kind: "automation" | "blueprint" | "setting" | "teammate";
+    kind: "automation" | "blueprint" | "setting" | "teammate" | "widget";
     action:
       | "add_job"
+      | "approve"
       | "create"
       | "delete"
       | "disable"
@@ -781,9 +782,10 @@ export interface EventMap {
   };
   /** A change card's Undo put it back. */
   assistant_setting_undone: {
-    kind: "automation" | "blueprint" | "setting" | "teammate";
+    kind: "automation" | "blueprint" | "setting" | "teammate" | "widget";
     action:
       | "add_job"
+      | "approve"
       | "create"
       | "delete"
       | "disable"
@@ -795,6 +797,26 @@ export interface EventMap {
       | "unfollow"
       | "update";
     scope: "app" | "mac" | "none" | "project" | "user_project";
+  };
+  /** A widget's data source failed to refresh; its last values stay. */
+  widget_refresh_failed: {
+    source_kind: "argus" | "command" | "mcp" | "none";
+    reason: "exit" | "not_json" | "timeout" | "unavailable";
+    trigger: "manual" | "save" | "schedule";
+  };
+  /** Refresh now, from a Widgets screen or the Assistant. */
+  widget_refreshed_now: {
+    source_kind: "argus" | "command" | "mcp" | "none";
+    success: boolean;
+  };
+  /** The user approved a widget's shell command in the chat; `scheduled`: it refreshes on its own. */
+  widget_command_approved: { scheduled: boolean };
+  /** A widget was deleted from a Widgets screen. */
+  widget_deleted: { source_kind: "argus" | "command" | "mcp" | "none" };
+  /** A building chat opened from the Widgets screen or the intro. */
+  widget_compose_opened: {
+    intent: "edit" | "fix" | "new" | "template";
+    platform: "android" | "ios" | "linux" | "mac" | "web" | "windows";
   };
   /** A project agent changed its own project's settings. */
   agent_project_settings_changed: { key_count: number };

@@ -15,6 +15,7 @@ extension EntityLink.Kind {
     case .issue: Icon.issue
     case .proposal: Icon.proposal
     case .blueprint: Icon.blueprint
+    case .widget: Icon.widgets
     case .device: Icon.devices
     case .settings: Icon.settings
     case .usage: Icon.usage

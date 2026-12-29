@@ -77,20 +77,20 @@ Status: confirmed by @douwe in conversation, 2026-12-19
 
 Status: confirmed by @douwe in conversation, 2026-12-19
 
-- [iPhone] [Android] Given the user has never seen the intro, when the app opens paired with control, then the intro sheet shows once; Not now or × never shows it again. no coverage: proposed
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a widget, when the host refreshes it, then it runs the data source on the host (never on the phone) and sends the phones only the bound values. no coverage: proposed
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a new or changed shell command, when the agent saves the widget, then the chat asks the user to approve that exact command; until approved the widget doesn't refresh, and any later change to the command asks again. no coverage: proposed
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a data source command, when it runs longer than 30 s or prints something that isn't JSON, then the refresh fails and the last values stay. no coverage: proposed
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a widget change by the agent, when it lands, then the transcript shows the preview with Undo, as every Assistant change does. no coverage: proposed
-- [iPhone] [Android] Given a refreshed widget, when the phone is not connected, then a silent push carries the new values so the Home Screen updates without opening the app. no coverage: proposed
+- [iPhone] [Android] Given the user has never seen the intro, when the app opens paired with control, then the intro sheet shows once; Not now or × never shows it again. story `widgets/intro`, no coverage: the once-only gate runs at launch and has no test yet
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a widget, when the host refreshes it, then it runs the data source on the host (never on the phone) and sends the phones only the bound values. test `manager.test.ts#renders fixed data and keeps it on disk`, test `render.test.ts#fills a list's rows from each item`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a new or changed shell command, when the agent saves the widget, then the chat asks the user to approve that exact command; until approved the widget doesn't refresh, and any later change to the command asks again. test `manager.test.ts#asks again when the command changes, not when the title does`, test `assistantWidgetTools.test.ts#runs a command only after the user says yes to it`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a data source command, when it runs longer than 30 s or prints something that isn't JSON, then the refresh fails and the last values stay. test `manager.test.ts#runs an approved command and keeps the last values when it fails`, test `manager.test.ts#fails a command that runs too long`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a widget change by the agent, when it lands, then the transcript shows the preview with Undo, as every Assistant change does. story `widgets/change-card`, story `widgets/change-card/pending`, test `assistantWidgetTools.test.ts#creates a widget with a preview card and Undo`
+- [iPhone] [Android] Given a refreshed widget, when the phone is not connected, then a silent push carries the new values so the Home Screen updates without opening the app. no coverage: not built; the push relay can't send background pushes yet
 
 ## Interactions
 
 Status: confirmed by @douwe in conversation, 2026-12-19
 
-- [iPhone] [Android] Given the intro sheet, when the user taps Browse templates, then it closes and `/widgets` opens scrolled to Templates. no coverage: proposed
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a template, when the user taps it, then a building chat opens with its prompt filled in but not sent, so it can be tailored first ("…on argus and peacock"). no coverage: proposed
-- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a widget row, when the user picks Edit, then its building chat opens again with the agent's earlier context. no coverage: proposed
+- [iPhone] [Android] Given the intro sheet, when the user taps Browse templates, then it closes and `/widgets` opens scrolled to Templates. story `widgets/intro`, no coverage: the scroll isn't tested
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a template, when the user taps it, then a building chat opens with its prompt filled in but not sent, so it can be tailored first ("…on argus and peacock"). test `WidgetsStoreTest.kt#composeOpensTheAssistant`, story `widgets/screen`
+- [Mac] [iPhone] [iPad] [Windows/Linux] [Android] Given a widget row, when the user picks Edit, then its building chat opens again with the agent's earlier context. story `widgets/screen`, no coverage: Edit opens the Assistant's one chat with a prefilled prompt; the context is that chat's
 
 ## Platform notes
 
@@ -102,16 +102,16 @@ Status: confirmed by @douwe in conversation, 2026-12-19
 
 ## Conformance
 
-Status: confirmed by @douwe in conversation, 2026-12-19
+Status: observed
 
-| Platform      | Status         | Notes             |
-| ------------- | -------------- | ----------------- |
-| Mac           | Missing        |                   |
-| iPhone        | Missing        |                   |
-| iPad          | Missing        |                   |
-| Windows/Linux | Missing        |                   |
-| Android       | Missing        |                   |
-| Web           | Not applicable | No widget surface |
+| Platform      | Status         | Notes                                                                                                                                                                                                   |
+| ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mac           | Leads          | Settings › Widgets and the Assistant's preview card.                                                                                                                                                    |
+| iPhone        | Leads          | No silent push yet: the Home Screen updates when the app syncs.                                                                                                                                         |
+| iPad          | Matches        | Widgets in the sidebar; same widget and intro as the iPhone.                                                                                                                                            |
+| Windows/Linux | Drift          | `/widgets/templates` and `/widgets/:id` open Settings › Widgets without scrolling to Templates or highlighting the row.                                                                                 |
+| Android       | Drift          | No silent push yet. Countdowns over a day are text updated with the widget, not ticking. Delete asks first; swiping the intro away counts as Not now. Not yet checked on a device, only in the gallery. |
+| Web           | Not applicable | No widget surface; the Assistant's widget changes show as plain change cards without a preview.                                                                                                         |
 
 ## Open questions
 
@@ -119,8 +119,9 @@ Status: confirmed by @douwe in conversation, 2026-12-19
 
 ## Implementations
 
-- Mac: not built yet
-- iPhone/iPad: not built yet
-- Windows/Linux: not built yet
-- Android: not built yet
+- Host: `packages/host/src/services/widgets/manager.ts`, `packages/host/src/services/widgets/render.ts`, `packages/host/src/services/widgets/templates.ts`, `packages/host/src/services/mcp/assistantWidgetTools.ts`
+- Mac: `clients/apple/ArgusDesktop/Settings/WidgetsSettingsTab.swift`
+- iPhone/iPad: `clients/apple/ArgusRemote/Screens/WidgetsView.swift`, `clients/apple/ArgusUI/Sources/ArgusUI/Views/Widgets/WidgetIntroSheet.swift`, `clients/apple/ArgusWidgets/CustomWidget.swift`, `clients/apple/ArgusWidgetUI/Sources/ArgusWidgetUI/CustomWidgetRenderer.swift`
+- Windows/Linux: `clients/android/desktop/src/main/kotlin/dev/houwert/argus/desktop/settings/WidgetsSettingsPage.kt`, `clients/android/ui/src/commonMain/kotlin/dev/houwert/argus/ui/widgets/CustomWidgetView.kt`
+- Android: `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/widgets/WidgetsScreen.kt`, `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/widgets/WidgetIntroSheet.kt`, `clients/android/app/src/main/kotlin/dev/houwert/argus/app/widgets/CustomWidget.kt`, `clients/android/app/src/main/kotlin/dev/houwert/argus/app/widgets/CustomWidgetConfigActivity.kt`
 - Web: not applicable

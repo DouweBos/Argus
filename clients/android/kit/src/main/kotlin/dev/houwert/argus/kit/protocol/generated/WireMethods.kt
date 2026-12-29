@@ -4225,6 +4225,50 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class WidgetsComposeParams(
+    @SerialName("client") val client: AssistantClient,
+    @SerialName("intent") val intent: WidgetComposeIntent,
+    @SerialName("template_id") val templateId: String? = null,
+    @SerialName("widget_id") val widgetId: String? = null,
+  )
+
+  @Serializable
+  data class WidgetsDeleteParams(
+    @SerialName("widget_id") val widgetId: String,
+  )
+
+  @Serializable
+  data class WidgetsDeleteResult(
+    @SerialName("accepted") val accepted: Boolean,
+  )
+
+  @Serializable
+  class WidgetsListParams
+
+  @Serializable
+  data class WidgetsListResult(
+    @SerialName("widgets") val widgets: List<CustomWidget>,
+  )
+
+  @Serializable
+  data class WidgetsRefreshParams(
+    @SerialName("widget_id") val widgetId: String,
+  )
+
+  @Serializable
+  data class WidgetsRefreshResult(
+    @SerialName("widget") val widget: CustomWidget,
+  )
+
+  @Serializable
+  class WidgetsTemplatesParams
+
+  @Serializable
+  data class WidgetsTemplatesResult(
+    @SerialName("templates") val templates: List<WidgetTemplate>,
+  )
+
+  @Serializable
   class WorktreesCleanupPreviewParams
 
   @Serializable
@@ -4920,6 +4964,16 @@ object Methods {
   object UsageSetPrices : RemoteCommand<MethodsTypes.UsageSetPricesParams, dev.houwert.argus.kit.protocol.generated.UsagePrices>("usage.set_prices", "control", serializer(), serializer())
 
   object UsageSummary : RemoteCommand<MethodsTypes.UsageSummaryParams, ClaudeUsageSummary>("usage.summary", "control", serializer(), serializer())
+
+  object WidgetsCompose : RemoteCommand<MethodsTypes.WidgetsComposeParams, OpenedAssistant>("widgets.compose", "control", serializer(), serializer())
+
+  object WidgetsDelete : RemoteCommand<MethodsTypes.WidgetsDeleteParams, MethodsTypes.WidgetsDeleteResult>("widgets.delete", "control", serializer(), serializer())
+
+  object WidgetsList : RemoteCommand<MethodsTypes.WidgetsListParams, MethodsTypes.WidgetsListResult>("widgets.list", "control", serializer(), serializer())
+
+  object WidgetsRefresh : RemoteCommand<MethodsTypes.WidgetsRefreshParams, MethodsTypes.WidgetsRefreshResult>("widgets.refresh", "control", serializer(), serializer())
+
+  object WidgetsTemplates : RemoteCommand<MethodsTypes.WidgetsTemplatesParams, MethodsTypes.WidgetsTemplatesResult>("widgets.templates", "control", serializer(), serializer())
 
   object WorktreesCleanupPreview : RemoteCommand<MethodsTypes.WorktreesCleanupPreviewParams, WorktreeCleanupPreview>("worktrees.cleanup_preview", "control", serializer(), serializer())
 

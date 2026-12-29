@@ -84,6 +84,26 @@ describe("parseAssistantChangeResult", () => {
     );
   });
 
+  it("reads a widget change", () => {
+    const change = parseAssistantChangeResult(
+      JSON.stringify({
+        change_id: "w1",
+        kind: "widget",
+        action: "approve",
+        subject: "PRs to review",
+        scope: null,
+        repo_root: null,
+        undoable: true,
+        deltas: [{ key: "command", after: "gh pr list (in argus)" }],
+      }),
+    );
+    expect(change).toMatchObject({ kind: "widget", action: "approve" });
+    expect(assistantChangeTitle(change!)).toBe("Approved command");
+    expect(assistantChangeTitle({ ...change!, action: "create" })).toBe(
+      "Created widget",
+    );
+  });
+
   it("reads an automation change, before-less rows without a before", () => {
     const change = parseAssistantChangeResult(
       JSON.stringify({

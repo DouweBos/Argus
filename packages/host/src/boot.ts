@@ -164,6 +164,7 @@ import { reapOrphanedSpawnHelpers } from "./services/terminal/reapOrphans";
 import { fixProcessPath } from "./services/terminal/shellEnv";
 import { resolveAssetPath } from "./services/tools/assets";
 import { configureHostClaudeAccounts } from "./services/usage/claudeAccounts";
+import { initWidgets, stopWidgetScheduler } from "./services/widgets/manager";
 import {
   startWorktreeCleanup,
   stopWorktreeCleanup,
@@ -256,6 +257,7 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
 
   initAutomations();
   initBlueprints();
+  initWidgets();
   initAutomationOutcomes();
   initIssueReports();
   startAutomationScheduler();
@@ -391,6 +393,7 @@ export function stopHostServices(): void {
   stopHeapSampling();
   shutdownTelemetry().catch(() => undefined);
   stopAutomationScheduler();
+  stopWidgetScheduler();
   stopVolumeWatcher();
   stopAllBranchTracking();
   stopSessionPullRequests();

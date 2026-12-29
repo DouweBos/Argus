@@ -1,5 +1,5 @@
 /**
- * The assistant's tools for automations and teammates: read them, and change
+ * The assistant's tools for automations, teammates and widgets: read them, and change
  * them through the app's own services with a change card and Undo. Deletes
  * and moves wait for the user's yes in the chat.
  */
@@ -45,6 +45,7 @@ import { requireTeammate } from "../teammate/manager";
 import { registerAssistantBlueprintTools } from "./assistantBlueprintTools";
 import { attempt, json } from "./assistantToolKit";
 import { registerAssistantUpkeepTools } from "./assistantUpkeepTools";
+import { registerAssistantWidgetTools } from "./assistantWidgetTools";
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -64,6 +65,7 @@ const confirmation = z
 export function registerAssistantWorkTools(server: McpServer): void {
   registerAssistantUpkeepTools(server);
   registerAssistantBlueprintTools(server);
+  registerAssistantWidgetTools(server);
   server.tool(
     "list_automations",
     "Every automation, teammates' jobs included: schedule, on or off, projects, owning teammate, next run and how the last run went.",

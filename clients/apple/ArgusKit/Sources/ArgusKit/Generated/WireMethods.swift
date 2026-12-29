@@ -13629,6 +13629,157 @@ extension ArgusProtocol {
       }
     }
 
+    public struct WidgetsComposeParams: Codable, Sendable {
+      public var client: AssistantClient
+      public var intent: WidgetComposeIntent
+      public var templateId: String?
+      public var widgetId: String?
+
+      enum CodingKeys: String, CodingKey {
+        case client = "client"
+        case intent = "intent"
+        case templateId = "template_id"
+        case widgetId = "widget_id"
+      }
+
+      public init(client: AssistantClient, intent: WidgetComposeIntent, templateId: String? = nil, widgetId: String? = nil) {
+        self.client = client
+        self.intent = intent
+        self.templateId = templateId
+        self.widgetId = widgetId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(client, forKey: .client)
+        try c.encode(intent, forKey: .intent)
+        try c.encodeIfPresent(templateId, forKey: .templateId)
+        try c.encodeIfPresent(widgetId, forKey: .widgetId)
+      }
+    }
+
+    public struct WidgetsDeleteParams: Codable, Sendable {
+      public var widgetId: String
+
+      enum CodingKeys: String, CodingKey {
+        case widgetId = "widget_id"
+      }
+
+      public init(widgetId: String) {
+        self.widgetId = widgetId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(widgetId, forKey: .widgetId)
+      }
+    }
+
+    public struct WidgetsDeleteResult: Codable, Sendable {
+      public var accepted: Bool
+
+      enum CodingKeys: String, CodingKey {
+        case accepted = "accepted"
+      }
+
+      public init(accepted: Bool) {
+        self.accepted = accepted
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(accepted, forKey: .accepted)
+      }
+    }
+
+    public struct WidgetsListParams: Codable, Sendable {
+
+      public init() {
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        _ = encoder.container(keyedBy: AnyCodingKey.self)
+      }
+    }
+
+    public struct WidgetsListResult: Codable, Sendable {
+      public var widgets: [CustomWidget]
+
+      enum CodingKeys: String, CodingKey {
+        case widgets = "widgets"
+      }
+
+      public init(widgets: [CustomWidget]) {
+        self.widgets = widgets
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(widgets, forKey: .widgets)
+      }
+    }
+
+    public struct WidgetsRefreshParams: Codable, Sendable {
+      public var widgetId: String
+
+      enum CodingKeys: String, CodingKey {
+        case widgetId = "widget_id"
+      }
+
+      public init(widgetId: String) {
+        self.widgetId = widgetId
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(widgetId, forKey: .widgetId)
+      }
+    }
+
+    public struct WidgetsRefreshResult: Codable, Sendable {
+      public var widget: CustomWidget
+
+      enum CodingKeys: String, CodingKey {
+        case widget = "widget"
+      }
+
+      public init(widget: CustomWidget) {
+        self.widget = widget
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(widget, forKey: .widget)
+      }
+    }
+
+    public struct WidgetsTemplatesParams: Codable, Sendable {
+
+      public init() {
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        _ = encoder.container(keyedBy: AnyCodingKey.self)
+      }
+    }
+
+    public struct WidgetsTemplatesResult: Codable, Sendable {
+      public var templates: [WidgetTemplate]
+
+      enum CodingKeys: String, CodingKey {
+        case templates = "templates"
+      }
+
+      public init(templates: [WidgetTemplate]) {
+        self.templates = templates
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(templates, forKey: .templates)
+      }
+    }
+
     public struct WorktreesCleanupPreviewParams: Codable, Sendable {
 
       public init() {
@@ -15714,6 +15865,36 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.UsageSummaryParams
       public typealias Result = ArgusProtocol.ClaudeUsageSummary
       public static let name = "usage.summary"
+    }
+
+    public enum WidgetsCompose: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.WidgetsComposeParams
+      public typealias Result = ArgusProtocol.OpenedAssistant
+      public static let name = "widgets.compose"
+    }
+
+    public enum WidgetsDelete: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.WidgetsDeleteParams
+      public typealias Result = ArgusProtocol.MethodsTypes.WidgetsDeleteResult
+      public static let name = "widgets.delete"
+    }
+
+    public enum WidgetsList: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.WidgetsListParams
+      public typealias Result = ArgusProtocol.MethodsTypes.WidgetsListResult
+      public static let name = "widgets.list"
+    }
+
+    public enum WidgetsRefresh: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.WidgetsRefreshParams
+      public typealias Result = ArgusProtocol.MethodsTypes.WidgetsRefreshResult
+      public static let name = "widgets.refresh"
+    }
+
+    public enum WidgetsTemplates: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.WidgetsTemplatesParams
+      public typealias Result = ArgusProtocol.MethodsTypes.WidgetsTemplatesResult
+      public static let name = "widgets.templates"
     }
 
     public enum WorktreesCleanupPreview: RemoteCommand {

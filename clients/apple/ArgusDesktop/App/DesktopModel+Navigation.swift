@@ -145,6 +145,8 @@ extension DesktopModel {
   }
 
   private func go(to next: DesktopLocation) {
+    // Widgets live in the Settings window, not the main one.
+    if case .widgets(let focus) = next.route { return showWidgetsSettings(focus) }
     let current = location
     guard next != current else { return }
     if !names(current.route, as: next.route) { step(from: current) }

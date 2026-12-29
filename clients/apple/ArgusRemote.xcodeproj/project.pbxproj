@@ -77,6 +77,7 @@
 		C10E5EB0000000000000B001 /* CloneRepositoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10E5EB0000000000000F001 /* CloneRepositoryView.swift */; };
 		5C111150000000000000B002 /* SkillInstallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C111150000000000000F002 /* SkillInstallView.swift */; };
 		5C111150000000000000B001 /* SkillsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C111150000000000000F001 /* SkillsView.swift */; };
+		C0570000000000000000B001 /* WidgetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0570000000000000000F001 /* WidgetsView.swift */; };
 		12472B2216FB98512214C5BE /* GenerateBlueprintView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF2B8CCD2D8B1407D7C76D86 /* GenerateBlueprintView.swift */; };
 		97AF0DF41C25983BAD9692C1 /* PullRequestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74103E5844EC73EB127B8F8A /* PullRequestView.swift */; };
 		9EC0F026CA4FC53AA74669D9 /* ProjectsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117E737A68AD0170E2CC50F7 /* ProjectsView.swift */; };
@@ -142,6 +143,7 @@
 		5B4D00000000000000000006 /* ArgusMenuBar in Frameworks */ = {isa = PBXBuildFile; productRef = 5B4D00000000000000000005 /* ArgusMenuBar */; };
 		A9D6E7000000000000000010 /* ArgusWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A9D6E7000000000000000002 /* ArgusWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A9D6E7000000000000000011 /* ArgusKit in Frameworks */ = {isa = PBXBuildFile; productRef = A9D6E7000000000000000014 /* ArgusKit */; };
+		C0570000000000000000A011 /* ArgusWidgetUI in Frameworks */ = {isa = PBXBuildFile; productRef = C0570000000000000000A014 /* ArgusWidgetUI */; };
 		A9D6E7000000000000000030 /* AgentActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D6E7000000000000000031 /* AgentActivities.swift */; };
 		A9D6E7000000000000000032 /* AgentActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D6E7000000000000000033 /* AgentActivityViews.swift */; };
 		A9D6E7000000000000000034 /* AnswerPromptIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D6E7000000000000000035 /* AnswerPromptIntent.swift */; };
@@ -289,6 +291,7 @@
 		C10E5EB0000000000000F001 /* CloneRepositoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloneRepositoryView.swift; sourceTree = "<group>"; };
 		5C111150000000000000F002 /* SkillInstallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillInstallView.swift; sourceTree = "<group>"; };
 		5C111150000000000000F001 /* SkillsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsView.swift; sourceTree = "<group>"; };
+		C0570000000000000000F001 /* WidgetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetsView.swift; sourceTree = "<group>"; };
 		AF2B8CCD2D8B1407D7C76D86 /* GenerateBlueprintView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerateBlueprintView.swift; sourceTree = "<group>"; };
 		95ACC76BC6E417BE6A706B18 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		9798D9FC585435B89959E156 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -491,6 +494,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A9D6E7000000000000000011 /* ArgusKit in Frameworks */,
+				C0570000000000000000A011 /* ArgusWidgetUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -598,6 +602,7 @@
 				C10E5EB0000000000000F001 /* CloneRepositoryView.swift */,
 				5C111150000000000000F002 /* SkillInstallView.swift */,
 				5C111150000000000000F001 /* SkillsView.swift */,
+				C0570000000000000000F001 /* WidgetsView.swift */,
 				AF2B8CCD2D8B1407D7C76D86 /* GenerateBlueprintView.swift */,
 				265F66754A83F20EA323B6C6 /* ProposalView.swift */,
 				0FCB0209621C4DD35FB79B68 /* PhoneReferenceCards.swift */,
@@ -786,6 +791,7 @@
 			name = ArgusWidgets;
 			packageProductDependencies = (
 				A9D6E7000000000000000014 /* ArgusKit */,
+				C0570000000000000000A014 /* ArgusWidgetUI */,
 			);
 			productName = ArgusWidgets;
 			productReference = A9D6E7000000000000000002 /* ArgusWidgets.appex */;
@@ -1029,6 +1035,7 @@
 				6B0F00000000000000000001 /* XCRemoteSwiftPackageReference "Grove" */,
 				5A4C00000000000000000002 /* XCLocalSwiftPackageReference "ArgusUpdate" */,
 				5B4D00000000000000000002 /* XCLocalSwiftPackageReference "ArgusMenuBar" */,
+				C0570000000000000000A001 /* XCLocalSwiftPackageReference "ArgusWidgetUI" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 2367FD0131C0CDC27F4B7B30 /* Products */;
@@ -1210,6 +1217,7 @@
 				C10E5EB0000000000000B001 /* CloneRepositoryView.swift in Sources */,
 				5C111150000000000000B002 /* SkillInstallView.swift in Sources */,
 				5C111150000000000000B001 /* SkillsView.swift in Sources */,
+				C0570000000000000000B001 /* WidgetsView.swift in Sources */,
 				12472B2216FB98512214C5BE /* GenerateBlueprintView.swift in Sources */,
 				13A4F4FA7A12EE9750CF8397 /* ProposalView.swift in Sources */,
 				E89522C897EEB00779F5B62C /* PhoneReferenceCards.swift in Sources */,
@@ -1939,6 +1947,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ArgusMenuBar;
 		};
+		C0570000000000000000A001 /* XCLocalSwiftPackageReference "ArgusWidgetUI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ArgusWidgetUI;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -2099,6 +2111,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A5C0DE0000000000000C0002 /* XCLocalSwiftPackageReference "ArgusUI" */;
 			productName = ArgusUI;
+		};
+		C0570000000000000000A014 /* ArgusWidgetUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0570000000000000000A001 /* XCLocalSwiftPackageReference "ArgusWidgetUI" */;
+			productName = ArgusWidgetUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

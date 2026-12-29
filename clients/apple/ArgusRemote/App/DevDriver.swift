@@ -512,6 +512,7 @@
       case "teammateSettings": self = .teammate(id: arg(1), page: .overview)
       case "teammate": self = .teammate(id: arg(1), page: .chat(threadId: arg(2).isEmpty ? nil : arg(2)))
       case "blueprints": self = .blueprints
+      case "widgets": self = .widgets(focus: arg(1) == "templates" ? .templates : arg(1).isEmpty ? nil : .widget(id: arg(1)))
       case "blueprint": self = .blueprint(id: arg(1).isEmpty ? nil : arg(1))
       case "generateBlueprint": self = .generateBlueprint
       case "newProject": self = .newProject(blueprintId: arg(1).isEmpty ? nil : arg(1))

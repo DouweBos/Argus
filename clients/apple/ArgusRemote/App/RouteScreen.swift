@@ -273,6 +273,8 @@ struct RouteScreen: View {
       NewProjectView(blueprintId: id)
     case .cloneRepository:
       CloneRepositoryView()
+    case .widgets(let focus):
+      WidgetsView(focus: focus)
     case .skills:
       SkillsView()
     case .installSkill(let url):

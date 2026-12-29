@@ -1,4 +1,5 @@
 <resources>
   <string name="app_name">Argus</string>
+  <string name="widget_custom_description">One of your custom widgets: open PRs, CI on main, a release countdown, whatever you asked the Assistant for.</string>
   <string name="widget_agents_description">Agents waiting on you and the ones still running, on every computer.</string>
 </resources>

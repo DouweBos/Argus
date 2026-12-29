@@ -27,15 +27,21 @@ class WidgetSync(private val context: Context, private val app: AppStore) {
     val host = app.host
     countInstalls()
     app.scope.launch {
+      val customs = combine(app.widgets.widgets, app.widgets.loaded) { widgets, loaded -> widgets.takeIf { loaded } }
       combine(host.connection, host.recentAgentsLoaded, host.recentAgents, app.identity, app.activeHostId) { connection, loaded, _, identity, active ->
         // Nothing until the list has loaded, so a fresh connection never blanks the widget.
-        if (connection != Transport.State.Ready || !loaded || identity == null || identity.deviceId != active) null
-        else host.widgetHost(identity.deviceId, identity.label, now = 0)
+        if (connection != Transport.State.Ready || !loaded || identity == null || identity.deviceId != active) null else identity
+      }.combine(customs) { identity, widgets ->
+        identity?.let { host.widgetHost(it.deviceId, it.label, now = 0, customWidgets = widgets) }
       }.distinctUntilChanged().collect { entry -> entry?.let { write(it.copy(updatedAt = System.currentTimeMillis())) } }
+    }
+    // Argus Custom needs the widgets from any screen, not only Widgets; `widgets.changed` keeps them live after.
+    app.scope.launch {
+      host.connection.collect { if (it == Transport.State.Ready) runCatching { app.widgets.refresh() } }
     }
     app.scope.launch {
       app.pairedHosts.map { hosts -> hosts.map { it.deviceId }.toSet() }.distinctUntilChanged().collect { paired ->
-        if (app.loaded.value && WidgetStore.update(context) { it.prune(paired) }) AgentsWidget().updateAll(context)
+        if (app.loaded.value && WidgetStore.update(context) { it.prune(paired) }) updateWidgets()
       }
     }
     // Home loads recent agents only while shown; the widget needs them from any screen.
@@ -54,19 +60,28 @@ class WidgetSync(private val context: Context, private val app: AppStore) {
     // Plan limits and proposals load on their own clocks; until their stores fill them, keep what was there.
     WidgetStore.update(context) { snapshot ->
       val previous = snapshot.hosts.firstOrNull { it.id == entry.id }
-      val merged = if (previous != null && entry.usage.isEmpty() && entry.proposals.isEmpty()) {
+      var merged = if (previous != null && entry.usage.isEmpty() && entry.proposals.isEmpty()) {
         entry.copy(usage = previous.usage, proposals = previous.proposals, proposalCount = previous.proposalCount)
       } else entry
+      if (previous != null && !entry.customWidgetsKnown) {
+        merged = merged.copy(customWidgets = previous.customWidgets, customWidgetsKnown = previous.customWidgetsKnown)
+      }
       snapshot.upsert(merged, paired + entry.id)
     }
+    updateWidgets()
+  }
+
+  private suspend fun updateWidgets() {
     AgentsWidget().updateAll(context)
+    CustomWidget().updateAll(context)
   }
 
   /** Once a launch, so the catalog can tell whether anyone places the widget. */
   private fun countInstalls() {
     val manager = android.appwidget.AppWidgetManager.getInstance(context)
     val agents = manager.getAppWidgetIds(android.content.ComponentName(context, AgentsWidgetReceiver::class.java)).size
-    Telemetry.capture(TelemetryEvent.WidgetsInstalled(agents = agents, inbox = 0, usage = 0))
+    val custom = manager.getAppWidgetIds(android.content.ComponentName(context, CustomWidgetReceiver::class.java)).size
+    Telemetry.capture(TelemetryEvent.WidgetsInstalled(agents = agents, inbox = 0, usage = 0, custom = custom))
   }
 
   /** A push arrived, maybe with the app not running: flag or clear its agent now. */

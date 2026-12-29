@@ -1,5 +1,9 @@
 package dev.houwert.argus.kit.widgets
 
+import dev.houwert.argus.kit.protocol.generated.WidgetAccent
+import dev.houwert.argus.kit.protocol.generated.WidgetSize
+import dev.houwert.argus.kit.protocol.generated.WidgetStatus
+import dev.houwert.argus.kit.protocol.generated.WidgetView
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -21,7 +25,32 @@ data class WidgetSnapshot(val hosts: List<Host> = emptyList()) {
     /** Every proposal waiting, including the ones past [proposals]' cut. */
     val proposalCount: Int,
     val usage: List<UsageAccount>,
+    /** This computer's custom widgets, for Argus Custom; added later, so older snapshots read none. */
+    val customWidgets: List<Custom> = emptyList(),
+    /** False until a widgets list was read, so a missing widget means "not known yet", not "removed". */
+    val customWidgetsKnown: Boolean = false,
   )
+
+  /** One custom widget's last values: what Argus Custom draws, never its source. */
+  @Serializable
+  data class Custom(
+    val id: String,
+    val title: String,
+    val accent: WidgetAccent,
+    val sizes: List<WidgetSize>,
+    val view: WidgetView? = null,
+    /** Its own link with the values filled in, or its row on the Widgets screen; tagged `src=widget` when `argus:`. */
+    val url: String,
+    val status: WidgetStatus,
+    val refreshedAt: Long? = null,
+  )
+
+  /** What a placed Argus Custom shows: its widget, that the widget is gone, or nothing known yet. */
+  sealed interface Placed {
+    data class Found(val host: Host, val widget: Custom) : Placed
+    data object Removed : Placed
+    data object Unknown : Placed
+  }
 
   @Serializable
   data class Agent(
@@ -68,6 +97,15 @@ data class WidgetSnapshot(val hosts: List<Host> = emptyList()) {
   val updatedAt: Long? get() = hosts.minOfOrNull { it.updatedAt }
 
   val isEmpty: Boolean get() = hosts.isEmpty()
+
+  /** Every computer's custom widgets, for the configuration list. */
+  val customWidgets: List<Pair<Host, Custom>> get() = hosts.flatMap { host -> host.customWidgets.map { host to it } }
+
+  fun placed(hostId: String, widgetId: String): Placed {
+    val host = hosts.firstOrNull { it.id == hostId } ?: return Placed.Removed
+    host.customWidgets.firstOrNull { it.id == widgetId }?.let { return Placed.Found(host, it) }
+    return if (host.customWidgetsKnown) Placed.Removed else Placed.Unknown
+  }
 
   /** Replaces one computer's entry and drops computers no longer paired. */
   fun upsert(host: Host, paired: Set<String>): WidgetSnapshot =

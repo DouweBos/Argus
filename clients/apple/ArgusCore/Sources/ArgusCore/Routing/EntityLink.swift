@@ -5,6 +5,8 @@ public struct EntityLink: Hashable, Sendable {
   public enum Kind: String, Sendable, CaseIterable {
     case agent, session, automation, run, teammate, assistant, pullRequest, issue, proposal
     case blueprint, device, settings, usage, inbox, screen, commit, branch
+    /// A custom widget, or the Widgets screen.
+    case widget
     /// A GitHub Actions run: a live card, opened in a session's Actions route or on GitHub.
     case ciRun
     /// A GitHub or GitLab issue, which Argus has no screen for: opens `externalURL` in the browser.
@@ -103,6 +105,7 @@ public struct EntityLink: Hashable, Sendable {
     case .issues: .issue
     case .proposal: .proposal
     case .blueprint, .blueprints, .generateBlueprint, .newProject: .blueprint
+    case .widgets: .widget
     case .device, .devices: .device
     case .usage, .usageModel, .usagePrices, .usageModels: .usage
     case .inbox: .inbox

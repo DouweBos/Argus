@@ -112,6 +112,7 @@ fun ArgusRoot(app: AppStore) {
           JoinRequestPrompt(app.account)
           ErrorToast(app, Modifier.align(Alignment.BottomCenter))
           dev.houwert.argus.app.telemetry.TelemetryConsentGate()
+          dev.houwert.argus.app.screens.widgets.WidgetIntroGate()
         }
         val assistantShown by router.assistantShown.collectAsState()
         if (assistantShown) AssistantSheet { router.showAssistant(false) }

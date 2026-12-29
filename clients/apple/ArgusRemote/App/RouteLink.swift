@@ -83,6 +83,13 @@ extension PhoneDestination {
     case .generateBlueprint: return PhoneDestination(section: .blueprints, route: .generateBlueprint)
     case .newProject(let id): return PhoneDestination(section: .blueprints, route: .newProject(blueprintId: id))
     case .cloneRepository: return PhoneDestination(section: .home, route: .cloneRepository)
+    case .widgets(nil): return PhoneDestination(section: .widgets)
+    case .widgets(.templates): return PhoneDestination(section: .widgets, route: .widgets(focus: .templates))
+    case .widgets(.widget(let id)):
+      // A widget removed since the link was made lands on the list.
+      if !host.customWidgetsLoaded, host.connection == .ready { await host.loadCustomWidgets() }
+      guard host.customWidget(id: id) != nil else { return PhoneDestination(section: .widgets, isFallback: true) }
+      return PhoneDestination(section: .widgets, route: .widgets(focus: .widget(id: id)))
     case .skills: return PhoneDestination(section: .skills)
     case .installSkill(let url): return PhoneDestination(section: .skills, route: .installSkill(url: url))
     case .notifications: return PhoneDestination(section: .notifications)

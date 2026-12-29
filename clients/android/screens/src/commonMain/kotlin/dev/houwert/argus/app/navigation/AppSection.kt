@@ -28,6 +28,7 @@ enum class AppSection(val title: String, val root: Route, val icon: ImageVector)
   Issues("Issues", Route.Issues, Icons.AutoMirrored.Outlined.List),
   PullRequests("Pull Requests", Route.PullRequests, Icons.Outlined.AccountTree),
   Blueprints("Blueprints", Route.Blueprints, Icons.Outlined.Dashboard),
+  Widgets("Widgets", Route.Widgets(), ArgusIcon.widgets),
   Skills("Skills", Route.Skills, ArgusIcon.skills),
   Usage("Usage", Route.Usage, Icons.Outlined.Speed),
   Notifications("Notifications", Route.Notifications, Icons.Outlined.Notifications),
@@ -41,6 +42,6 @@ enum class AppSection(val title: String, val root: Route, val icon: ImageVector)
     /** The phone's tab bar. */
     val tabs = listOf(Home, Inbox, Agents, Teammates, More)
     /** What More lists, in order. */
-    val underMore = listOf(PullRequests, Blueprints, Skills, Issues, Devices, Usage, Notifications, Settings)
+    val underMore = listOf(PullRequests, Blueprints, Widgets, Skills, Issues, Devices, Usage, Notifications, Settings)
   }
 }

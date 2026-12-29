@@ -2,6 +2,7 @@ import {
   ArrowForwardIcon,
   ArrowUpRightIcon,
   ClockIcon,
+  GaugeIcon,
   GearIcon,
   HistoryIcon,
   PencilIcon,
@@ -16,7 +17,8 @@ export type AssistantChangeCardKind =
   | "automation"
   | "blueprint"
   | "setting"
-  | "teammate";
+  | "teammate"
+  | "widget";
 
 export interface AssistantChangeCardRow {
   key: string;
@@ -52,10 +54,11 @@ const ICONS = {
   blueprint: PencilIcon,
   setting: GearIcon,
   teammate: PersonIcon,
+  widget: GaugeIcon,
 } as const;
 
 /**
- * What the assistant changed (settings, an automation, a teammate, a blueprint): each
+ * What the assistant changed (settings, an automation, a teammate, a blueprint, a widget): each
  * field's old and new value, with an Undo that puts them all back, or an
  * "undone" badge once it has.
  */

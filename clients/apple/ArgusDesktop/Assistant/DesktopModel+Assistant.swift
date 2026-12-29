@@ -22,6 +22,22 @@ extension DesktopModel {
     }
   }
 
+  /// Settings › Widgets, brought to a template or a widget's row.
+  func showWidgetsSettings(_ focus: WidgetsFocus?) {
+    settingsTab = .widgets
+    widgetsFocus = focus
+    openSettingsWindow?()
+    MacTelemetry.capture(.screenViewed(screen: ArgusRoute.widgets(focus: focus).pattern))
+  }
+
+  /// A widget's building chat: the Assistant's panel, with the prompt waiting in its composer.
+  func composeWidget(
+    _ intent: ArgusProtocol.WidgetComposeIntent, templateId: String? = nil, widgetId: String? = nil
+  ) {
+    openSceneWindow?(assistantWindowId)
+    Task { await store.composeWidget(intent, templateId: templateId, widgetId: widgetId) }
+  }
+
   /// A screen the assistant asked for: a route, or `/settings/:page` for a Settings tab.
   func showAssistantRoute(_ path: String) {
     let parts = path.split(separator: "/").map(String.init)
@@ -39,6 +55,7 @@ extension DesktopModel {
       return
     }
     guard let route = ArgusRoute(path: path) else { return }
+    if case .widgets(let focus) = route { return showWidgetsSettings(focus) }
     openSceneWindow?("main")
     navigate(route)
   }

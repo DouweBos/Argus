@@ -430,6 +430,23 @@ extension ArgusProtocol {
         try c.encode(exitCode, forKey: .exitCode)
       }
     }
+
+    public struct WidgetsChangedPayload: Codable, Sendable {
+      public var widgets: [CustomWidget]
+
+      enum CodingKeys: String, CodingKey {
+        case widgets = "widgets"
+      }
+
+      public init(widgets: [CustomWidget]) {
+        self.widgets = widgets
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(widgets, forKey: .widgets)
+      }
+    }
   }
 
   /// Payloads of the events the gateway pushes, by event name.
@@ -520,5 +537,8 @@ extension ArgusProtocol {
 
     /// `usage_limits.changed`
     public typealias UsageLimitsChanged = ArgusProtocol.ClaudeAccountLimits
+
+    /// `widgets.changed`
+    public typealias WidgetsChanged = ArgusProtocol.EventsTypes.WidgetsChangedPayload
   }
 }

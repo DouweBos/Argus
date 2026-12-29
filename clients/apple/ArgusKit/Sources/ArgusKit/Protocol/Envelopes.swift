@@ -336,6 +336,8 @@ public enum RemoteEventName: String, Sendable {
   case usageLimitsChanged = "usage_limits.changed"
   /// The star prompt became due, or was answered on another client.
   case starPromptChanged = "star_prompt.changed"
+  /// A custom widget was saved, refreshed or deleted; carries every widget.
+  case widgetsChanged = "widgets.changed"
   /// A runner CLI has a newer version, or an update moved on.
   case runnerUpdatesChanged = "runner_updates.changed"
   /// The assistant asked a client to show a route.

@@ -99,6 +99,7 @@ extension DesktopModel {
     case .teammate(let id, _): screen = teammates.teammate(id)?.name ?? "Teammate"
     case .blueprints, .blueprint, .generateBlueprint, .newProject: screen = "Blueprints"
     case .skills, .installSkill: screen = "Skills"
+    case .widgets: screen = "Widgets"
     case .inbox, .proposal: screen = "Inbox"
     case .notifications: screen = "Notifications"
     case .assistant: screen = "Argus Assistant"

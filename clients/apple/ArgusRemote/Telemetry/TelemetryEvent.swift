@@ -92,6 +92,14 @@ enum TelemetryEvent {
     }
   }
 
+  enum WidgetIntroAction: String {
+    case shown
+    /// Browse templates, which opens Widgets at its templates.
+    case browse
+    /// Not now, the close button, or swiped away.
+    case dismiss
+  }
+
   enum LiveActivityAction: String {
     case started
     /// Approve or Deny was tapped on it.
@@ -432,7 +440,9 @@ enum TelemetryEvent {
   /// An App Intent finished; `success` false when it threw or found nothing to act on.
   case intentRun(intent: IntentKind, success: Bool)
   /// Once a launch: how many of each widget and control are placed, to see whether they are used.
-  case widgetsInstalled(agents: Int, inbox: Int, usage: Int, controls: Int)
+  case widgetsInstalled(agents: Int, inbox: Int, usage: Int, custom: Int, controls: Int)
+  /// The one-time custom widgets intro showed, and how it was left.
+  case widgetIntro(action: WidgetIntroAction)
   /// The agents' Live Activity started, was answered from, or was switched off.
   case liveActivity(action: LiveActivityAction)
 
@@ -529,6 +539,7 @@ enum TelemetryEvent {
     case .linkOpened: "ios_link_opened"
     case .intentRun: "ios_intent_run"
     case .widgetsInstalled: "ios_widgets_installed"
+    case .widgetIntro: "ios_widget_intro"
     case .liveActivity: "ios_live_activity"
     }
   }
@@ -713,8 +724,10 @@ enum TelemetryEvent {
       ["screen": screen, "via": via.rawValue, "fallback": fallback]
     case .intentRun(let intent, let success):
       ["intent": intent.rawValue, "success": success]
-    case .widgetsInstalled(let agents, let inbox, let usage, let controls):
-      ["agents": agents, "inbox": inbox, "usage": usage, "controls": controls]
+    case .widgetsInstalled(let agents, let inbox, let usage, let custom, let controls):
+      ["agents": agents, "inbox": inbox, "usage": usage, "custom": custom, "controls": controls]
+    case .widgetIntro(let action):
+      ["action": action.rawValue]
     case .liveActivity(let action):
       ["action": action.rawValue]
     }

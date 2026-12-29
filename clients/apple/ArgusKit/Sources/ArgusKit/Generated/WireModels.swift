@@ -2453,6 +2453,7 @@ extension ArgusProtocol {
     public var deltas: [AssistantChangeDelta]
     public var line: String?
     public var catchUp: AssistantChangeCatchUp?
+    public var widget: WidgetPreview?
     public var undoable: Bool
     public var undone: Bool
     public var at: Double
@@ -2467,12 +2468,13 @@ extension ArgusProtocol {
       case deltas = "deltas"
       case line = "line"
       case catchUp = "catch_up"
+      case widget = "widget"
       case undoable = "undoable"
       case undone = "undone"
       case at = "at"
     }
 
-    public init(id: String, kind: AssistantChangeKind, action: AssistantChangeAction, scope: AssistantSettingScope? = nil, repoRoot: String? = nil, subject: String? = nil, deltas: [AssistantChangeDelta], line: String? = nil, catchUp: AssistantChangeCatchUp? = nil, undoable: Bool, undone: Bool, at: Double) {
+    public init(id: String, kind: AssistantChangeKind, action: AssistantChangeAction, scope: AssistantSettingScope? = nil, repoRoot: String? = nil, subject: String? = nil, deltas: [AssistantChangeDelta], line: String? = nil, catchUp: AssistantChangeCatchUp? = nil, widget: WidgetPreview? = nil, undoable: Bool, undone: Bool, at: Double) {
       self.id = id
       self.kind = kind
       self.action = action
@@ -2482,6 +2484,7 @@ extension ArgusProtocol {
       self.deltas = deltas
       self.line = line
       self.catchUp = catchUp
+      self.widget = widget
       self.undoable = undoable
       self.undone = undone
       self.at = at
@@ -2498,6 +2501,7 @@ extension ArgusProtocol {
       try c.encode(deltas, forKey: .deltas)
       try c.encodeIfPresent(line, forKey: .line)
       try c.encodeIfPresent(catchUp, forKey: .catchUp)
+      try c.encodeIfPresent(widget, forKey: .widget)
       try c.encode(undoable, forKey: .undoable)
       try c.encode(undone, forKey: .undone)
       try c.encode(at, forKey: .at)
@@ -2516,6 +2520,7 @@ extension ArgusProtocol {
     }
 
     public static let addJob = AssistantChangeAction(rawValue: "add_job")
+    public static let approve = AssistantChangeAction(rawValue: "approve")
     public static let create = AssistantChangeAction(rawValue: "create")
     public static let delete = AssistantChangeAction(rawValue: "delete")
     public static let disable = AssistantChangeAction(rawValue: "disable")
@@ -2593,6 +2598,7 @@ extension ArgusProtocol {
     public static let blueprint = AssistantChangeKind(rawValue: "blueprint")
     public static let setting = AssistantChangeKind(rawValue: "setting")
     public static let teammate = AssistantChangeKind(rawValue: "teammate")
+    public static let widget = AssistantChangeKind(rawValue: "widget")
   }
 
   public struct AssistantClient: RawRepresentable, Codable, Hashable, Sendable {
@@ -8783,6 +8789,91 @@ extension ArgusProtocol {
     }
   }
 
+  public struct CustomWidget: Codable, Sendable {
+    public var title: String
+    public var accent: WidgetAccent
+    public var sizes: [WidgetSize]
+    public var layout: WidgetNode
+    public var link: String?
+    public var source: WidgetSource
+    public var refreshMinutes: Int?
+    public var id: String
+    public var prompt: String?
+    public var templateId: String?
+    public var sourceLabel: String
+    public var status: WidgetStatus
+    public var error: String?
+    public var refreshedAt: Double?
+    public var view: WidgetView?
+    public var resolvedLink: String?
+    public var createdAt: Double
+    public var updatedAt: Double
+
+    enum CodingKeys: String, CodingKey {
+      case title = "title"
+      case accent = "accent"
+      case sizes = "sizes"
+      case layout = "layout"
+      case link = "link"
+      case source = "source"
+      case refreshMinutes = "refresh_minutes"
+      case id = "id"
+      case prompt = "prompt"
+      case templateId = "template_id"
+      case sourceLabel = "source_label"
+      case status = "status"
+      case error = "error"
+      case refreshedAt = "refreshed_at"
+      case view = "view"
+      case resolvedLink = "resolved_link"
+      case createdAt = "created_at"
+      case updatedAt = "updated_at"
+    }
+
+    public init(title: String, accent: WidgetAccent, sizes: [WidgetSize], layout: WidgetNode, link: String? = nil, source: WidgetSource, refreshMinutes: Int? = nil, id: String, prompt: String? = nil, templateId: String? = nil, sourceLabel: String, status: WidgetStatus, error: String? = nil, refreshedAt: Double? = nil, view: WidgetView? = nil, resolvedLink: String? = nil, createdAt: Double, updatedAt: Double) {
+      self.title = title
+      self.accent = accent
+      self.sizes = sizes
+      self.layout = layout
+      self.link = link
+      self.source = source
+      self.refreshMinutes = refreshMinutes
+      self.id = id
+      self.prompt = prompt
+      self.templateId = templateId
+      self.sourceLabel = sourceLabel
+      self.status = status
+      self.error = error
+      self.refreshedAt = refreshedAt
+      self.view = view
+      self.resolvedLink = resolvedLink
+      self.createdAt = createdAt
+      self.updatedAt = updatedAt
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(title, forKey: .title)
+      try c.encode(accent, forKey: .accent)
+      try c.encode(sizes, forKey: .sizes)
+      try c.encode(layout, forKey: .layout)
+      try c.encode(link, forKey: .link)
+      try c.encode(source, forKey: .source)
+      try c.encode(refreshMinutes, forKey: .refreshMinutes)
+      try c.encode(id, forKey: .id)
+      try c.encode(prompt, forKey: .prompt)
+      try c.encode(templateId, forKey: .templateId)
+      try c.encode(sourceLabel, forKey: .sourceLabel)
+      try c.encode(status, forKey: .status)
+      try c.encode(error, forKey: .error)
+      try c.encode(refreshedAt, forKey: .refreshedAt)
+      try c.encode(view, forKey: .view)
+      try c.encode(resolvedLink, forKey: .resolvedLink)
+      try c.encode(createdAt, forKey: .createdAt)
+      try c.encode(updatedAt, forKey: .updatedAt)
+    }
+  }
+
   public struct DebugCommandResult: Codable, Sendable {
     public var durationMs: Double
     public var error: String?
@@ -10405,6 +10496,7 @@ extension ArgusProtocol {
     public static let claudeAccountsChanged = EventEnvelopeEvent(rawValue: "claude_accounts.changed")
     public static let usageLimitsChanged = EventEnvelopeEvent(rawValue: "usage_limits.changed")
     public static let starPromptChanged = EventEnvelopeEvent(rawValue: "star_prompt.changed")
+    public static let widgetsChanged = EventEnvelopeEvent(rawValue: "widgets.changed")
     public static let runnerUpdatesChanged = EventEnvelopeEvent(rawValue: "runner_updates.changed")
     public static let assistantNavigate = EventEnvelopeEvent(rawValue: "assistant.navigate")
     public static let claudeAccountsLogin = EventEnvelopeEvent(rawValue: "claude_accounts.login")
@@ -28225,6 +28317,718 @@ extension ArgusProtocol {
       try c.encodeIfPresent(worktreesBaseDir, forKey: .worktreesBaseDir)
       try c.encodeIfPresent(automationWorktreesBaseDir, forKey: .automationWorktreesBaseDir)
       try c.encodeIfPresent(previousWorktreesRoots, forKey: .previousWorktreesRoots)
+    }
+  }
+
+  public struct WidgetAccent: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let blue = WidgetAccent(rawValue: "blue")
+    public static let graphite = WidgetAccent(rawValue: "graphite")
+    public static let green = WidgetAccent(rawValue: "green")
+    public static let indigo = WidgetAccent(rawValue: "indigo")
+    public static let orange = WidgetAccent(rawValue: "orange")
+    public static let pink = WidgetAccent(rawValue: "pink")
+    public static let purple = WidgetAccent(rawValue: "purple")
+    public static let red = WidgetAccent(rawValue: "red")
+    public static let teal = WidgetAccent(rawValue: "teal")
+    public static let yellow = WidgetAccent(rawValue: "yellow")
+  }
+
+  public struct WidgetAxis: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let horizontal = WidgetAxis(rawValue: "horizontal")
+    public static let vertical = WidgetAxis(rawValue: "vertical")
+  }
+
+  public struct WidgetComposeIntent: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let edit = WidgetComposeIntent(rawValue: "edit")
+    public static let fix = WidgetComposeIntent(rawValue: "fix")
+    public static let new = WidgetComposeIntent(rawValue: "new")
+    public static let template = WidgetComposeIntent(rawValue: "template")
+  }
+
+  public struct WidgetDataset: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let agents = WidgetDataset(rawValue: "agents")
+    public static let automations = WidgetDataset(rawValue: "automations")
+    public static let sessions = WidgetDataset(rawValue: "sessions")
+    public static let usage = WidgetDataset(rawValue: "usage")
+  }
+
+  public struct WidgetDefinition: Codable, Sendable {
+    public var title: String
+    public var accent: WidgetAccent
+    public var sizes: [WidgetSize]
+    public var layout: WidgetNode
+    public var link: String?
+    public var source: WidgetSource
+    public var refreshMinutes: Int?
+
+    enum CodingKeys: String, CodingKey {
+      case title = "title"
+      case accent = "accent"
+      case sizes = "sizes"
+      case layout = "layout"
+      case link = "link"
+      case source = "source"
+      case refreshMinutes = "refresh_minutes"
+    }
+
+    public init(title: String, accent: WidgetAccent, sizes: [WidgetSize], layout: WidgetNode, link: String? = nil, source: WidgetSource, refreshMinutes: Int? = nil) {
+      self.title = title
+      self.accent = accent
+      self.sizes = sizes
+      self.layout = layout
+      self.link = link
+      self.source = source
+      self.refreshMinutes = refreshMinutes
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(title, forKey: .title)
+      try c.encode(accent, forKey: .accent)
+      try c.encode(sizes, forKey: .sizes)
+      try c.encode(layout, forKey: .layout)
+      try c.encode(link, forKey: .link)
+      try c.encode(source, forKey: .source)
+      try c.encode(refreshMinutes, forKey: .refreshMinutes)
+    }
+  }
+
+  public struct WidgetNode: Codable, Sendable {
+    public var type: WidgetNodeType
+    public var sizes: [WidgetSize]?
+    public var axis: WidgetAxis?
+    public var spacing: Double?
+    public var children: [WidgetNode]?
+    public var text: String?
+    public var style: WidgetTextStyle?
+    public var maxLines: Int?
+    public var value: String?
+    public var total: String?
+    public var unit: String?
+    public var delta: String?
+    public var label: String?
+    public var tone: String?
+    public var items: String?
+    public var row: WidgetRowSpec?
+    public var limit: Int?
+    public var empty: String?
+    public var shape: WidgetProgressShape?
+    public var field: String?
+    public var to: String?
+
+    enum CodingKeys: String, CodingKey {
+      case type = "type"
+      case sizes = "sizes"
+      case axis = "axis"
+      case spacing = "spacing"
+      case children = "children"
+      case text = "text"
+      case style = "style"
+      case maxLines = "max_lines"
+      case value = "value"
+      case total = "total"
+      case unit = "unit"
+      case delta = "delta"
+      case label = "label"
+      case tone = "tone"
+      case items = "items"
+      case row = "row"
+      case limit = "limit"
+      case empty = "empty"
+      case shape = "shape"
+      case field = "field"
+      case to = "to"
+    }
+
+    public init(type: WidgetNodeType, sizes: [WidgetSize]? = nil, axis: WidgetAxis? = nil, spacing: Double? = nil, children: [WidgetNode]? = nil, text: String? = nil, style: WidgetTextStyle? = nil, maxLines: Int? = nil, value: String? = nil, total: String? = nil, unit: String? = nil, delta: String? = nil, label: String? = nil, tone: String? = nil, items: String? = nil, row: WidgetRowSpec? = nil, limit: Int? = nil, empty: String? = nil, shape: WidgetProgressShape? = nil, field: String? = nil, to: String? = nil) {
+      self.type = type
+      self.sizes = sizes
+      self.axis = axis
+      self.spacing = spacing
+      self.children = children
+      self.text = text
+      self.style = style
+      self.maxLines = maxLines
+      self.value = value
+      self.total = total
+      self.unit = unit
+      self.delta = delta
+      self.label = label
+      self.tone = tone
+      self.items = items
+      self.row = row
+      self.limit = limit
+      self.empty = empty
+      self.shape = shape
+      self.field = field
+      self.to = to
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(type, forKey: .type)
+      try c.encodeIfPresent(sizes, forKey: .sizes)
+      try c.encodeIfPresent(axis, forKey: .axis)
+      try c.encodeIfPresent(spacing, forKey: .spacing)
+      try c.encodeIfPresent(children, forKey: .children)
+      try c.encodeIfPresent(text, forKey: .text)
+      try c.encodeIfPresent(style, forKey: .style)
+      try c.encodeIfPresent(maxLines, forKey: .maxLines)
+      try c.encodeIfPresent(value, forKey: .value)
+      try c.encodeIfPresent(total, forKey: .total)
+      try c.encodeIfPresent(unit, forKey: .unit)
+      try c.encodeIfPresent(delta, forKey: .delta)
+      try c.encodeIfPresent(label, forKey: .label)
+      try c.encodeIfPresent(tone, forKey: .tone)
+      try c.encodeIfPresent(items, forKey: .items)
+      try c.encodeIfPresent(row, forKey: .row)
+      try c.encodeIfPresent(limit, forKey: .limit)
+      try c.encodeIfPresent(empty, forKey: .empty)
+      try c.encodeIfPresent(shape, forKey: .shape)
+      try c.encodeIfPresent(field, forKey: .field)
+      try c.encodeIfPresent(to, forKey: .to)
+    }
+  }
+
+  public struct WidgetNodeType: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let badge = WidgetNodeType(rawValue: "badge")
+    public static let countdown = WidgetNodeType(rawValue: "countdown")
+    public static let list = WidgetNodeType(rawValue: "list")
+    public static let metric = WidgetNodeType(rawValue: "metric")
+    public static let progress = WidgetNodeType(rawValue: "progress")
+    public static let sparkline = WidgetNodeType(rawValue: "sparkline")
+    public static let spacer = WidgetNodeType(rawValue: "spacer")
+    public static let stack = WidgetNodeType(rawValue: "stack")
+    public static let text = WidgetNodeType(rawValue: "text")
+  }
+
+  public struct WidgetPreview: Codable, Sendable {
+    public var widgetId: String
+    public var title: String
+    public var accent: WidgetAccent
+    public var sizes: [WidgetSize]
+    public var view: WidgetView?
+    public var status: WidgetStatus
+    public var pendingCommand: String?
+
+    enum CodingKeys: String, CodingKey {
+      case widgetId = "widget_id"
+      case title = "title"
+      case accent = "accent"
+      case sizes = "sizes"
+      case view = "view"
+      case status = "status"
+      case pendingCommand = "pending_command"
+    }
+
+    public init(widgetId: String, title: String, accent: WidgetAccent, sizes: [WidgetSize], view: WidgetView? = nil, status: WidgetStatus, pendingCommand: String? = nil) {
+      self.widgetId = widgetId
+      self.title = title
+      self.accent = accent
+      self.sizes = sizes
+      self.view = view
+      self.status = status
+      self.pendingCommand = pendingCommand
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(widgetId, forKey: .widgetId)
+      try c.encode(title, forKey: .title)
+      try c.encode(accent, forKey: .accent)
+      try c.encode(sizes, forKey: .sizes)
+      try c.encode(view, forKey: .view)
+      try c.encode(status, forKey: .status)
+      try c.encode(pendingCommand, forKey: .pendingCommand)
+    }
+  }
+
+  public struct WidgetProgressShape: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let bar = WidgetProgressShape(rawValue: "bar")
+    public static let ring = WidgetProgressShape(rawValue: "ring")
+  }
+
+  public struct WidgetRow: Codable, Sendable {
+    public var title: String
+    public var caption: String?
+    public var badge: String?
+    public var tone: WidgetTone?
+    public var link: String?
+
+    enum CodingKeys: String, CodingKey {
+      case title = "title"
+      case caption = "caption"
+      case badge = "badge"
+      case tone = "tone"
+      case link = "link"
+    }
+
+    public init(title: String, caption: String? = nil, badge: String? = nil, tone: WidgetTone? = nil, link: String? = nil) {
+      self.title = title
+      self.caption = caption
+      self.badge = badge
+      self.tone = tone
+      self.link = link
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(title, forKey: .title)
+      try c.encode(caption, forKey: .caption)
+      try c.encode(badge, forKey: .badge)
+      try c.encode(tone, forKey: .tone)
+      try c.encode(link, forKey: .link)
+    }
+  }
+
+  public struct WidgetRowSpec: Codable, Sendable {
+    public var title: String
+    public var caption: String?
+    public var badge: String?
+    public var tone: String?
+    public var link: String?
+
+    enum CodingKeys: String, CodingKey {
+      case title = "title"
+      case caption = "caption"
+      case badge = "badge"
+      case tone = "tone"
+      case link = "link"
+    }
+
+    public init(title: String, caption: String? = nil, badge: String? = nil, tone: String? = nil, link: String? = nil) {
+      self.title = title
+      self.caption = caption
+      self.badge = badge
+      self.tone = tone
+      self.link = link
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(title, forKey: .title)
+      try c.encodeIfPresent(caption, forKey: .caption)
+      try c.encodeIfPresent(badge, forKey: .badge)
+      try c.encodeIfPresent(tone, forKey: .tone)
+      try c.encodeIfPresent(link, forKey: .link)
+    }
+  }
+
+  public struct WidgetSize: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let small = WidgetSize(rawValue: "small")
+    public static let medium = WidgetSize(rawValue: "medium")
+    public static let large = WidgetSize(rawValue: "large")
+  }
+
+  public struct WidgetSourceCommand: Codable, Sendable {
+    public var kind: String
+    public var command: String
+    public var repoRoot: String
+    public var approved: Bool
+
+    enum CodingKeys: String, CodingKey {
+      case kind = "kind"
+      case command = "command"
+      case repoRoot = "repo_root"
+      case approved = "approved"
+    }
+
+    public init(kind: String, command: String, repoRoot: String, approved: Bool) {
+      self.kind = kind
+      self.command = command
+      self.repoRoot = repoRoot
+      self.approved = approved
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(kind, forKey: .kind)
+      try c.encode(command, forKey: .command)
+      try c.encode(repoRoot, forKey: .repoRoot)
+      try c.encode(approved, forKey: .approved)
+    }
+  }
+
+  public struct WidgetSourceMcp: Codable, Sendable {
+    public var kind: String
+    public var server: String
+    public var tool: String
+    public var arguments: [String: JSONValue]
+    public var repoRoot: String?
+
+    enum CodingKeys: String, CodingKey {
+      case kind = "kind"
+      case server = "server"
+      case tool = "tool"
+      case arguments = "arguments"
+      case repoRoot = "repo_root"
+    }
+
+    public init(kind: String, server: String, tool: String, arguments: [String: JSONValue], repoRoot: String? = nil) {
+      self.kind = kind
+      self.server = server
+      self.tool = tool
+      self.arguments = arguments
+      self.repoRoot = repoRoot
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(kind, forKey: .kind)
+      try c.encode(server, forKey: .server)
+      try c.encode(tool, forKey: .tool)
+      try c.encode(arguments, forKey: .arguments)
+      try c.encode(repoRoot, forKey: .repoRoot)
+    }
+  }
+
+  public struct WidgetSourceArgus: Codable, Sendable {
+    public var kind: String
+    public var dataset: WidgetDataset
+
+    enum CodingKeys: String, CodingKey {
+      case kind = "kind"
+      case dataset = "dataset"
+    }
+
+    public init(kind: String, dataset: WidgetDataset) {
+      self.kind = kind
+      self.dataset = dataset
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(kind, forKey: .kind)
+      try c.encode(dataset, forKey: .dataset)
+    }
+  }
+
+  public struct WidgetSourceNone: Codable, Sendable {
+    public var kind: String
+    public var data: [String: JSONValue]?
+
+    enum CodingKeys: String, CodingKey {
+      case kind = "kind"
+      case data = "data"
+    }
+
+    public init(kind: String, data: [String: JSONValue]? = nil) {
+      self.kind = kind
+      self.data = data
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(kind, forKey: .kind)
+      try c.encode(data, forKey: .data)
+    }
+  }
+
+  public enum WidgetSource: Codable, Sendable {
+    case command(WidgetSourceCommand)
+    case mcp(WidgetSourceMcp)
+    case argus(WidgetSourceArgus)
+    case none(WidgetSourceNone)
+    case unknown(JSONValue)
+
+    private enum Tag: String, CodingKey { case tag = "kind" }
+
+    public init(from decoder: Decoder) throws {
+      let tag = try decoder.container(keyedBy: Tag.self).decodeIfPresent(String.self, forKey: .tag)
+      switch tag {
+      case "command": self = .command(try WidgetSourceCommand(from: decoder))
+      case "mcp": self = .mcp(try WidgetSourceMcp(from: decoder))
+      case "argus": self = .argus(try WidgetSourceArgus(from: decoder))
+      case "none": self = .none(try WidgetSourceNone(from: decoder))
+      default: self = .unknown(try JSONValue(from: decoder))
+      }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      switch self {
+      case .command(let value): try value.encode(to: encoder)
+      case .mcp(let value): try value.encode(to: encoder)
+      case .argus(let value): try value.encode(to: encoder)
+      case .none(let value): try value.encode(to: encoder)
+      case .unknown(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+
+  public struct WidgetSourceKind: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let argus = WidgetSourceKind(rawValue: "argus")
+    public static let command = WidgetSourceKind(rawValue: "command")
+    public static let mcp = WidgetSourceKind(rawValue: "mcp")
+    public static let none = WidgetSourceKind(rawValue: "none")
+  }
+
+  public struct WidgetStatus: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let failed = WidgetStatus(rawValue: "failed")
+    public static let needsApproval = WidgetStatus(rawValue: "needs_approval")
+    public static let never = WidgetStatus(rawValue: "never")
+    public static let ok = WidgetStatus(rawValue: "ok")
+    public static let refreshing = WidgetStatus(rawValue: "refreshing")
+  }
+
+  public struct WidgetTemplate: Codable, Sendable {
+    public var id: String
+    public var title: String
+    public var description: String
+    public var prompt: String
+    public var sourceLabel: String
+    public var accent: WidgetAccent
+    public var sizes: [WidgetSize]
+    public var view: WidgetView
+
+    enum CodingKeys: String, CodingKey {
+      case id = "id"
+      case title = "title"
+      case description = "description"
+      case prompt = "prompt"
+      case sourceLabel = "source_label"
+      case accent = "accent"
+      case sizes = "sizes"
+      case view = "view"
+    }
+
+    public init(id: String, title: String, description: String, prompt: String, sourceLabel: String, accent: WidgetAccent, sizes: [WidgetSize], view: WidgetView) {
+      self.id = id
+      self.title = title
+      self.description = description
+      self.prompt = prompt
+      self.sourceLabel = sourceLabel
+      self.accent = accent
+      self.sizes = sizes
+      self.view = view
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(id, forKey: .id)
+      try c.encode(title, forKey: .title)
+      try c.encode(description, forKey: .description)
+      try c.encode(prompt, forKey: .prompt)
+      try c.encode(sourceLabel, forKey: .sourceLabel)
+      try c.encode(accent, forKey: .accent)
+      try c.encode(sizes, forKey: .sizes)
+      try c.encode(view, forKey: .view)
+    }
+  }
+
+  public struct WidgetTextStyle: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let body = WidgetTextStyle(rawValue: "body")
+    public static let caption = WidgetTextStyle(rawValue: "caption")
+    public static let mono = WidgetTextStyle(rawValue: "mono")
+    public static let title = WidgetTextStyle(rawValue: "title")
+  }
+
+  public struct WidgetTone: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let fail = WidgetTone(rawValue: "fail")
+    public static let neutral = WidgetTone(rawValue: "neutral")
+    public static let ok = WidgetTone(rawValue: "ok")
+    public static let warn = WidgetTone(rawValue: "warn")
+  }
+
+  public struct WidgetView: Codable, Sendable {
+    public var type: WidgetNodeType
+    public var sizes: [WidgetSize]?
+    public var axis: WidgetAxis?
+    public var spacing: Double?
+    public var children: [WidgetView]?
+    public var text: String?
+    public var style: WidgetTextStyle?
+    public var maxLines: Double?
+    public var value: String?
+    public var unit: String?
+    public var delta: String?
+    public var label: String?
+    public var tone: WidgetTone?
+    public var rows: [WidgetRow]?
+    public var limit: Double?
+    public var empty: String?
+    public var shape: WidgetProgressShape?
+    public var fraction: Double?
+    public var points: [Double]?
+    public var date: Double?
+
+    enum CodingKeys: String, CodingKey {
+      case type = "type"
+      case sizes = "sizes"
+      case axis = "axis"
+      case spacing = "spacing"
+      case children = "children"
+      case text = "text"
+      case style = "style"
+      case maxLines = "max_lines"
+      case value = "value"
+      case unit = "unit"
+      case delta = "delta"
+      case label = "label"
+      case tone = "tone"
+      case rows = "rows"
+      case limit = "limit"
+      case empty = "empty"
+      case shape = "shape"
+      case fraction = "fraction"
+      case points = "points"
+      case date = "date"
+    }
+
+    public init(type: WidgetNodeType, sizes: [WidgetSize]? = nil, axis: WidgetAxis? = nil, spacing: Double? = nil, children: [WidgetView]? = nil, text: String? = nil, style: WidgetTextStyle? = nil, maxLines: Double? = nil, value: String? = nil, unit: String? = nil, delta: String? = nil, label: String? = nil, tone: WidgetTone? = nil, rows: [WidgetRow]? = nil, limit: Double? = nil, empty: String? = nil, shape: WidgetProgressShape? = nil, fraction: Double? = nil, points: [Double]? = nil, date: Double? = nil) {
+      self.type = type
+      self.sizes = sizes
+      self.axis = axis
+      self.spacing = spacing
+      self.children = children
+      self.text = text
+      self.style = style
+      self.maxLines = maxLines
+      self.value = value
+      self.unit = unit
+      self.delta = delta
+      self.label = label
+      self.tone = tone
+      self.rows = rows
+      self.limit = limit
+      self.empty = empty
+      self.shape = shape
+      self.fraction = fraction
+      self.points = points
+      self.date = date
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(type, forKey: .type)
+      try c.encode(sizes, forKey: .sizes)
+      try c.encode(axis, forKey: .axis)
+      try c.encode(spacing, forKey: .spacing)
+      try c.encode(children, forKey: .children)
+      try c.encode(text, forKey: .text)
+      try c.encode(style, forKey: .style)
+      try c.encode(maxLines, forKey: .maxLines)
+      try c.encode(value, forKey: .value)
+      try c.encode(unit, forKey: .unit)
+      try c.encode(delta, forKey: .delta)
+      try c.encode(label, forKey: .label)
+      try c.encode(tone, forKey: .tone)
+      try c.encode(rows, forKey: .rows)
+      try c.encode(limit, forKey: .limit)
+      try c.encode(empty, forKey: .empty)
+      try c.encode(shape, forKey: .shape)
+      try c.encode(fraction, forKey: .fraction)
+      try c.encode(points, forKey: .points)
+      try c.encode(date, forKey: .date)
     }
   }
 

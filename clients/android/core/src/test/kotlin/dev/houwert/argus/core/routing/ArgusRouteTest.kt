@@ -92,6 +92,9 @@ class ArgusRouteTest {
       "/skills/install" to ArgusRoute.InstallSkill(),
       "/skills/install?url=https%3A%2F%2Fgist.github.com%2Fa%2Fb" to ArgusRoute.InstallSkill("https://gist.github.com/a/b"),
       "/blueprints/b1" to Blueprint("b1"),
+      "/widgets" to ArgusRoute.Widgets(),
+      "/widgets/templates" to ArgusRoute.Widgets(WidgetsFocus.Templates),
+      "/widgets/w1" to ArgusRoute.Widgets(WidgetsFocus.Widget("w1")),
       "/automations" to ArgusRoute.Automations,
       "/automations/quick" to QuickRun(null),
       "/automations/describe" to ArgusRoute.DescribeAutomation,
@@ -198,6 +201,7 @@ class ArgusRouteTest {
       ArgusRoute.Blueprints, Blueprint(null), Blueprint("b 1"), ArgusRoute.GenerateBlueprint,
       NewProject(null), NewProject("b&1"), ArgusRoute.CloneRepository,
       ArgusRoute.Skills, ArgusRoute.InstallSkill("https://github.com/o/r/tree/main/a b"),
+      ArgusRoute.Widgets(), ArgusRoute.Widgets(WidgetsFocus.Templates), ArgusRoute.Widgets(WidgetsFocus.Widget("w 1")),
       ArgusRoute.Automations, QuickRun(null), ArgusRoute.DescribeAutomation, ArgusRoute.UpcomingRuns,
       QuickRun("r"), Automation("a"), Automation("a", "r"),
       ArgusRoute.Teammates, ArgusRoute.Assistant, ArgusRoute.TeammateGallery, ArgusRoute.DescribeTeammate, Teammate("t 1"), Teammate("t", TeammatePage.Chat("th/1")),
@@ -225,6 +229,14 @@ class ArgusRouteTest {
   @Test
   fun workflowFilePatternLeavesThePathOut() {
     assertEquals("/sessions/:sessionId/git/actions/workflow-file", SessionGit("s", GitRoute.ActionsWorkflowFile("a.yml", "main")).pattern)
+  }
+
+  @Test
+  fun widgetPatternsLeaveTheIdOut() {
+    assertEquals("/widgets", ArgusRoute.Widgets().pattern)
+    assertEquals("/widgets/templates", ArgusRoute.Widgets(WidgetsFocus.Templates).pattern)
+    assertEquals("/widgets/:widgetId", ArgusRoute.Widgets(WidgetsFocus.Widget("w1")).pattern)
+    assertEquals(ArgusRoute.Widgets(WidgetsFocus.Widget("w1")), ArgusRoute.fromDeepLink("argus://widgets/w1?src=widget"))
   }
 
   @Test

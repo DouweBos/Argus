@@ -160,6 +160,14 @@ public final class HostStore {
   public internal(set) var starPromptDue = false
   /// Runner CLIs with a newer version; nil until the first answer.
   public internal(set) var runnerUpdates: ArgusProtocol.RunnerUpdatesState?
+  /// This computer's custom widgets with their last values, newest first; kept live by `widgets.changed`.
+  public internal(set) var customWidgets: [ArgusProtocol.CustomWidget] = []
+  public internal(set) var customWidgetsLoaded = false
+  public internal(set) var customWidgetsError: String?
+  /// The Widgets screen's starting points, previewed on fixture data.
+  public internal(set) var widgetTemplates: [ArgusProtocol.WidgetTemplate] = []
+  /// Widgets with a refresh asked for and not yet answered.
+  public internal(set) var widgetsRefreshing: Set<String> = []
   /// A model "Set price" asked the price editor to add, taken when it opens.
   public var pendingPriceModel: String?
   /// The computer's in-flight Claude sign-in, if any.
@@ -373,6 +381,11 @@ public final class HostStore {
     usageModelFilterError = nil
     starPromptDue = false
     runnerUpdates = nil
+    customWidgets = []
+    customWidgetsLoaded = false
+    customWidgetsError = nil
+    widgetTemplates = []
+    widgetsRefreshing = []
     claudeLogin = nil
     clones = [:]
     deviceStates = [:]
@@ -520,6 +533,11 @@ public final class HostStore {
       guard let state = try? ProtocolCodec.convert(envelope.payload, to: ArgusProtocol.StarPromptState.self)
       else { return }
       starPromptDue = state.due
+
+    case .widgetsChanged:
+      guard let payload = try? ProtocolCodec.convert(envelope.payload, to: ArgusProtocol.Events.WidgetsChanged.self)
+      else { return }
+      applyCustomWidgets(payload.widgets)
 
     case .runnerUpdatesChanged:
       guard let state = try? ProtocolCodec.convert(envelope.payload, to: ArgusProtocol.RunnerUpdatesState.self)

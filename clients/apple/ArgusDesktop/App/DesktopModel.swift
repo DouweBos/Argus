@@ -93,6 +93,8 @@ final class DesktopModel {
   var pendingFrames: [String: [PendingImage]] = [:]
   /// The tab the Settings window shows.
   var settingsTab: SettingsTab = .general
+  /// What Settings › Widgets brings into view: a `/widgets/templates` or `/widgets/:widgetId` link.
+  var widgetsFocus: WidgetsFocus?
   /// `openWindow(id:)` and `openSettings()`, handed over by the main window.
   @ObservationIgnored var openSceneWindow: ((String) -> Void)?
   @ObservationIgnored var openSettingsWindow: (() -> Void)?

@@ -29,6 +29,7 @@ import { SLACK_COMMANDS } from "./slack";
 import { TEAMMATE_COMMANDS } from "./teammates";
 import { TERMINAL_COMMANDS } from "./terminals";
 import { USAGE_COMMANDS } from "./usage";
+import { WIDGET_COMMANDS } from "./widgets";
 
 export * from "./spec";
 export * from "../models/files";
@@ -66,6 +67,7 @@ export * from "../models/slack";
 export * from "../models/teammates";
 export * from "../models/projectLook";
 export * from "../models/assistant";
+export * from "../models/widgets";
 
 /** Each domain's entries, kept apart so a test can prove no name repeats. */
 export const COMMAND_DOMAINS: Record<string, Record<string, CommandSpec>> = {
@@ -93,6 +95,7 @@ export const COMMAND_DOMAINS: Record<string, Record<string, CommandSpec>> = {
   account: ACCOUNT_COMMANDS,
   integrations: INTEGRATION_COMMANDS,
   slack: SLACK_COMMANDS,
+  widgets: WIDGET_COMMANDS,
   teammates: TEAMMATE_COMMANDS,
 };
 
@@ -122,6 +125,7 @@ export const COMMANDS = {
   ...INTEGRATION_COMMANDS,
   ...SLACK_COMMANDS,
   ...TEAMMATE_COMMANDS,
+  ...WIDGET_COMMANDS,
 } as const;
 
 export type Commands = typeof COMMANDS;

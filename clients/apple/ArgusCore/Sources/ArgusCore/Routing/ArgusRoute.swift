@@ -68,6 +68,9 @@ public enum ArgusRoute: Hashable, Sendable {
   case newProject(blueprintId: String?)
   /// `/projects/clone`: clone a repository from a URL into a new project.
   case cloneRepository
+  /// `/widgets`: this computer's custom widgets and the templates; `/widgets/templates`
+  /// scrolled to the templates, `/widgets/:widgetId` with that widget's row highlighted.
+  case widgets(focus: WidgetsFocus? = nil)
   /// `/skills`: the skills the runners load on this computer, user and project.
   case skills
   /// `/skills/install?url=`: install a skill, from a link when one is given.
@@ -201,6 +204,12 @@ public enum ArgusRoute: Hashable, Sendable {
     case .generateBlueprint: "/blueprints/generate"
     case .newProject: "/blueprints/new-project"
     case .cloneRepository: "/projects/clone"
+    case .widgets(let focus):
+      switch focus {
+      case nil: "/widgets"
+      case .templates: "/widgets/templates"
+      case .widget: "/widgets/:widgetId"
+      }
     case .skills: "/skills"
     case .installSkill: "/skills/install"
     case .inbox: "/inbox"
@@ -213,6 +222,16 @@ public enum ArgusRoute: Hashable, Sendable {
     case .usageModels: "/usage/models"
     }
   }
+}
+
+/// What the Widgets screen brings into view.
+public enum WidgetsFocus: Hashable, Sendable {
+  /// Scrolled to the templates, where the phones' intro sheet sends Browse templates.
+  case templates
+  /// One widget's row, highlighted: where a widget without a link of its own opens.
+  case widget(id: String)
+
+  public static let templatesSegment = "templates"
 }
 
 /// Which of a teammate's pages is showing. Each is a route of its own.

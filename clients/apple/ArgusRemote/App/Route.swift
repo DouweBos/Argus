@@ -103,6 +103,8 @@ enum Route: Hashable {
   case newProject(blueprintId: String?)
   /// Clone a repository from a URL into a new project on the computer.
   case cloneRepository
+  /// The computer's custom widgets and the templates, brought to `focus`.
+  case widgets(focus: WidgetsFocus?)
   /// The skills the runners load on the computer.
   case skills
   /// Install a skill, from a link when one is given.
@@ -183,6 +185,7 @@ enum Route: Hashable {
     case .generateBlueprint: ArgusRoute.generateBlueprint.pattern
     case .newProject(let id): ArgusRoute.newProject(blueprintId: id).pattern
     case .cloneRepository: ArgusRoute.cloneRepository.pattern
+    case .widgets(let focus): ArgusRoute.widgets(focus: focus).pattern
     case .skills: ArgusRoute.skills.pattern
     case .installSkill: ArgusRoute.installSkill().pattern
     case .notifications: ArgusRoute.notifications.pattern
@@ -224,8 +227,8 @@ enum Route: Hashable {
 /// room for five tabs, so the rest live under More; an iPad's sidebar lists
 /// them all.
 enum AppSection: String, Hashable, CaseIterable, Identifiable {
-  case home, inbox, agents, devices, teammates, issues, pullRequests, blueprints, skills, usage, notifications, settings,
-    more
+  case home, inbox, agents, devices, teammates, issues, pullRequests, blueprints, widgets, skills, usage, notifications,
+    settings, more
 
   var id: String { rawValue }
 
@@ -234,9 +237,11 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable {
   /// The iPad sidebar's everyday rows, then the occasional ones — the Mac's
   /// primary list and its foot. Issues only shows with Linear connected.
   static let primary: [AppSection] = [.home, .inbox, .agents, .devices, .teammates, .issues]
-  static let secondary: [AppSection] = [.pullRequests, .blueprints, .skills, .usage, .notifications, .settings]
+  static let secondary: [AppSection] = [.pullRequests, .blueprints, .widgets, .skills, .usage, .notifications, .settings]
   /// What More lists, in order.
-  static let underMore: [AppSection] = [.pullRequests, .blueprints, .skills, .issues, .devices, .usage, .notifications, .settings]
+  static let underMore: [AppSection] = [
+    .pullRequests, .blueprints, .widgets, .skills, .issues, .devices, .usage, .notifications, .settings,
+  ]
 
   /// Where this section lives on a phone: its own tab, or More.
   var tab: AppSection { Self.tabs.contains(self) ? self : .more }
@@ -252,6 +257,7 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable {
     case .issues: .issues
     case .pullRequests: .pullRequests
     case .blueprints: .blueprints
+    case .widgets: .widgets(focus: nil)
     case .skills: .skills
     case .usage: .usage
     case .notifications: .notifications
@@ -270,6 +276,7 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable {
     case .issues: "Issues"
     case .pullRequests: "Pull Requests"
     case .blueprints: "Blueprints"
+    case .widgets: "Widgets"
     case .skills: "Skills"
     case .usage: "Usage"
     case .notifications: "Notifications"
@@ -288,6 +295,7 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable {
     case .issues: Icon.issues
     case .pullRequests: Icon.pullRequests
     case .blueprints: Icon.blueprint
+    case .widgets: Icon.widgets
     case .skills: Icon.skills
     case .usage: Icon.usage
     case .notifications: Icon.notifications
@@ -532,7 +540,7 @@ final class Router {
       var stack = paths[section] ?? []
       paths[section] = []
       if section == .more, let first = stack.first,
-        let owner = AppSection.underMore.first(where: { $0.root == first })
+        let owner = AppSection.underMore.first(where: { first.isRoot(of: $0) })
       {
         section = owner
         stack.removeFirst()
@@ -551,6 +559,12 @@ final class Router {
   func open(_ route: Route, in section: AppSection) {
     guard route != section.root else {
       show(section)
+      return
+    }
+    // The section's own screen brought to a spot (Widgets at its templates): it replaces the root under More.
+    if !isSplit, route.isRoot(of: section), section.tab != section {
+      self.section = section.tab
+      paths[section.tab] = [route]
       return
     }
     // A stack already showing this agent sees nothing opened, so ask for its tab here.
@@ -612,6 +626,14 @@ final class Router {
     guard case .agent(let id, _) = top, id == agentId else { return false }
     focusedAgents.request(agentId: agentId, sessionId: sessionOfAgent(agentId))
     return true
+  }
+}
+
+extension Route {
+  /// The section's own screen, whatever spot it is brought to.
+  func isRoot(of section: AppSection) -> Bool {
+    if case .widgets = self, section == .widgets { return true }
+    return self == section.root
   }
 }
 

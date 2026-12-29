@@ -18,6 +18,7 @@ import dev.houwert.argus.core.stores.HostStore
 import dev.houwert.argus.core.stores.HostStoreHooks
 import dev.houwert.argus.core.stores.NotificationsLog
 import dev.houwert.argus.core.stores.ProposalsStore
+import dev.houwert.argus.core.stores.WidgetsStore
 import dev.houwert.argus.core.stores.hasConnectionBoundWork
 import dev.houwert.argus.core.stores.liveBackend
 import dev.houwert.argus.core.stores.openOffline
@@ -85,6 +86,7 @@ class AppStore(
   val teammates = TeammatesStore(host)
   val blueprints = BlueprintsStore(host)
   val proposals = ProposalsStore(host)
+  val widgets = WidgetsStore(host)
   /** The Argus account: sign-in, and the computers on it. Wired in [AppStoreAccount]. */
   val account = AccountStore(scope, accountAuth, KeystoreAccountVault(keystore), ACCOUNT_DEVICE_KIND, { deviceName }, baseUrl = accountBaseUrl(preferences))
 
@@ -342,6 +344,7 @@ class AppStore(
         teammates.clear()
         blueprints.clear()
         proposals.clear()
+        widgets.clear()
         pullRequests.clear()
         ciCards.clear()
       }

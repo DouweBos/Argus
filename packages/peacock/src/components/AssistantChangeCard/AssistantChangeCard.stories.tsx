@@ -113,6 +113,25 @@ export const BlueprintRevised: Story = {
   },
 };
 
+/** A widget the Assistant built; the web shows its fields, not a preview. */
+export const WidgetCreated: Story = {
+  args: {
+    kind: "widget",
+    title: "Created widget",
+    subject: "PRs to review",
+    onUndo: noop,
+    rows: [
+      {
+        key: "source",
+        label: "Source",
+        after: "gh pr list --json title (in argus)",
+      },
+      { key: "refresh", label: "Refresh", after: "Every 15 min" },
+      { key: "sizes", label: "Sizes", after: "Small, Medium" },
+    ],
+  },
+};
+
 /** Starting a run can't be taken back, so there is no Undo. */
 export const RunStarted: Story = {
   args: {

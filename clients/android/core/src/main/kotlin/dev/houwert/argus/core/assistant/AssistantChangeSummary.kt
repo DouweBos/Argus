@@ -16,7 +16,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * What an assistant change tool (settings, automations, teammates, blueprints) changed, read from its tool
+ * What an assistant change tool (settings, automations, teammates, blueprints, widgets) changed, read from its tool
  * result, in the words its card shows: "Theme: Dark → Light".
  */
 data class AssistantChangeSummary(
@@ -84,6 +84,12 @@ data class AssistantChangeSummary(
         "delete" -> "Deleted blueprint"
         "run" -> "Started a project"
         else -> "Edited blueprint"
+      }
+      "widget" -> when (action) {
+        "create" -> "Created widget"
+        "delete" -> "Deleted widget"
+        "approve" -> "Approved command"
+        else -> "Edited widget"
       }
       else -> when (scope) {
         "project" -> "Project Settings"

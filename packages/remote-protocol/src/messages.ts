@@ -208,6 +208,11 @@ import {
   UsagePrices,
   UsageRange,
 } from "./models/usage";
+import {
+  CustomWidget,
+  WidgetComposeIntent,
+  WidgetTemplate,
+} from "./models/widgets";
 import { ReportBlock } from "./report";
 
 /**
@@ -1420,6 +1425,22 @@ export const MethodParams = {
   "blueprints.draft": z.object({ paths: z.array(z.string()).min(1) }),
   /** Instructions rewritten to a note, for the editor. Nothing is saved. */
   "blueprints.revise": z.object({ input: ReviseBlueprintInput }),
+  /** This computer's custom widgets with their last values. */
+  "widgets.list": z.object({}),
+  "widgets.templates": z.object({}),
+  /** Run its data source now. */
+  "widgets.refresh": z.object({ widget_id: z.string() }),
+  "widgets.delete": z.object({ widget_id: z.string() }),
+  /**
+   * Open the Assistant with a building prompt in its composer, not sent:
+   * a template's, a blank one, or one about an existing widget.
+   */
+  "widgets.compose": z.object({
+    client: AssistantClient,
+    intent: WidgetComposeIntent,
+    template_id: z.string().optional(),
+    widget_id: z.string().optional(),
+  }),
   /** Clone a repository into a new project on the host. */
   "projects.clone_defaults": z.object({}),
   "projects.clone_preview": z.object({ input: ClonePreviewInput }),
@@ -2282,6 +2303,11 @@ export const MethodResult = {
   "blueprints.runs": z.object({ runs: z.array(BlueprintRun) }),
   "blueprints.draft": z.object({ draft: BlueprintDraft }),
   "blueprints.revise": z.object({ instructions: z.string() }),
+  "widgets.list": z.object({ widgets: z.array(CustomWidget) }),
+  "widgets.templates": z.object({ templates: z.array(WidgetTemplate) }),
+  "widgets.refresh": z.object({ widget: CustomWidget }),
+  "widgets.delete": z.object({ accepted: z.boolean() }),
+  "widgets.compose": OpenedAssistant,
   "projects.clone_defaults": CloneDefaults,
   "projects.clone_preview": ClonePreview,
   "projects.clone": z.object({ clone: CloneJob }),
@@ -2680,6 +2706,8 @@ export const EventPayloads = {
   "usage_limits.changed": ClaudeAccountLimits,
   /** The star prompt became due, or was answered on some client. */
   "star_prompt.changed": StarPromptState,
+  /** A custom widget was saved, refreshed or deleted; the whole list. */
+  "widgets.changed": z.object({ widgets: z.array(CustomWidget) }),
   /** A runner update was found, dismissed, or moved a step. */
   "runner_updates.changed": RunnerUpdatesState,
   /** The assistant asked `client` to show `route`; other clients ignore it. */

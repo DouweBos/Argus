@@ -3796,6 +3796,16 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class WidgetDeleteParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
+  data class WidgetRefreshParams(
+    @SerialName("id") val id: String,
+  )
+
+  @Serializable
   data class WriteFileParams(
     @SerialName("id") val id: String,
     @SerialName("relativePath") val relativePath: String,
@@ -5104,6 +5114,14 @@ object Commands {
   object UploadSessionAttachment : RemoteCommand<CommandsTypes.UploadSessionAttachmentParams, UploadedAttachment>("upload_session_attachment", "admin", serializer(), serializer())
 
   object WatchSession : RemoteCommand<CommandsTypes.WatchSessionParams, IgnoredResult>("watch_session", "admin", serializer(), serializer())
+
+  object WidgetDelete : RemoteCommand<CommandsTypes.WidgetDeleteParams, IgnoredResult>("widget_delete", "admin", serializer(), serializer())
+
+  object WidgetRefresh : RemoteCommand<CommandsTypes.WidgetRefreshParams, CustomWidget>("widget_refresh", "admin", serializer(), serializer())
+
+  object WidgetTemplates : RemoteCommand<EmptyParams, List<WidgetTemplate>>("widget_templates", "admin", serializer(), serializer())
+
+  object WidgetsList : RemoteCommand<EmptyParams, List<CustomWidget>>("widgets_list", "admin", serializer(), serializer())
 
   object WorktreeCleanupPreview : RemoteCommand<EmptyParams, dev.houwert.argus.kit.protocol.generated.WorktreeCleanupPreview>("worktree_cleanup_preview", "admin", serializer(), serializer())
 

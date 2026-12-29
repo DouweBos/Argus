@@ -137,6 +137,13 @@ public struct AssistantChangeSummary: Equatable, Sendable {
       case .run: "Started a project"
       default: "Edited blueprint"
       }
+    case .widget:
+      switch action {
+      case .create: "Created widget"
+      case .delete: "Deleted widget"
+      case .approve: "Approved its command"
+      default: "Edited widget"
+      }
     default: scopeTitle
     }
   }

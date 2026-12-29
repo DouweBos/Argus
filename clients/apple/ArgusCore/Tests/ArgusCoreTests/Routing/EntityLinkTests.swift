@@ -23,6 +23,7 @@ struct EntityLinkTests {
     ("argus://issues/ENG-42", .issue),
     ("argus://inbox/proposals/p1", .proposal),
     ("argus://blueprints/b1", .blueprint),
+    ("argus://widgets/w1", .widget),
     ("argus://devices/ios/ABC", .device),
     ("argus://usage/cost", .usage),
     ("argus://inbox", .inbox),

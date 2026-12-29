@@ -32,6 +32,7 @@ import dev.houwert.argus.desktop.shell.PanelTabRef
 import dev.houwert.argus.desktop.shell.ShellContext
 import dev.houwert.argus.desktop.shell.UsagePin
 import dev.houwert.argus.desktop.storage.DesktopAppStore
+import dev.houwert.argus.desktop.settings.DesktopSettingsPage
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetry
 import dev.houwert.argus.desktop.telemetry.DesktopTelemetryEvent
 import dev.houwert.argus.desktopkit.update.Updater
@@ -100,6 +101,8 @@ class DesktopModel(
     paletteShown.value = false
     when (to) {
       is ArgusRoute.Settings -> settings.value = to
+      // Widgets are managed in Settings, as on the Mac.
+      is ArgusRoute.Widgets -> settings.value = ArgusRoute.Settings(DesktopSettingsPage.Widgets.id)
       is ArgusRoute.ProjectSettings -> projectSettings.value = to.repoRoot
       is ArgusRoute.Session -> {
         to.agentId?.let { router.sessionNav.focusSession(to.id, it) }

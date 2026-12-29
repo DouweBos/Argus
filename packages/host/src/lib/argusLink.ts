@@ -15,6 +15,7 @@ export const argusLink = {
     `argus://automations/${seg(automationId)}/runs/${seg(runId)}`,
   blueprint: (blueprintId: string) => `argus://blueprints/${seg(blueprintId)}`,
   teammate: (teammateId: string) => `argus://teammates/${seg(teammateId)}`,
+  widget: (widgetId: string) => `argus://widgets/${seg(widgetId)}`,
   proposal: (proposalId: string) =>
     `argus://inbox/proposals/${seg(proposalId)}`,
   /** `repoPath` is `owner/repo`, or a GitLab project's full group path. */

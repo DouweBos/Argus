@@ -30,6 +30,8 @@ struct WidgetSync: ViewModifier {
       .liveRefresh(enabled: connected, every: .seconds(60)) {
         await app.host.loadRecentAgents()
         await app.host.loadUsageLimits()
+        // `widgets.changed` keeps them live between these.
+        await app.host.loadCustomWidgets()
       }
       .onChange(of: current) { _, host in
         guard let host else { return }
@@ -50,8 +52,13 @@ struct WidgetSync: ViewModifier {
     var host = host
     host.updatedAt = Date()
     // Plan limits load on their own clock; until they do, keep the last ones.
+    let stored = WidgetSnapshotStore.load().hosts.first { $0.id == host.id }
     if app.host.usageLimits == nil {
-      host.usage = WidgetSnapshotStore.load().hosts.first { $0.id == host.id }?.usage ?? []
+      host.usage = stored?.usage ?? []
+    }
+    // Nor wipe the custom widgets before their list has loaded.
+    if !app.host.customWidgetsLoaded {
+      host.customWidgets = stored?.customWidgets ?? []
     }
     let paired = paired
     WidgetSnapshotStore.update { $0.upsert(host, paired: paired) }
@@ -65,6 +72,6 @@ struct WidgetSync: ViewModifier {
     Telemetry.capture(
       .widgetsInstalled(
         agents: count(WidgetKind.agents), inbox: count(WidgetKind.inbox), usage: count(WidgetKind.usage),
-        controls: controls.count { $0.kind == WidgetKind.quickAgentControl }))
+        custom: count(WidgetKind.custom), controls: controls.count { $0.kind == WidgetKind.quickAgentControl }))
   }
 }

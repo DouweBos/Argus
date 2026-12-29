@@ -26,6 +26,8 @@ object PreferenceKey {
   const val TELEMETRY_ID = "telemetry.id"
   const val TELEMETRY_MODE = "telemetry.mode"
   const val TELEMETRY_CONSENT_SEEN = "telemetry.consent.seen"
+  /** The one-time custom widgets sheet has shown. */
+  const val WIDGET_INTRO_SEEN = "widgets.intro.seen"
   /** Sidebar project folders this device keeps collapsed, by id. */
   const val COLLAPSED_PROJECT_FOLDERS = "projects.collapsedFolders"
 

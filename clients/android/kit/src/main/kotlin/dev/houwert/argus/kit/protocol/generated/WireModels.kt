@@ -924,6 +924,7 @@ data class AssistantChange(
   @SerialName("deltas") val deltas: List<AssistantChangeDelta>,
   @SerialName("line") val line: String? = null,
   @SerialName("catch_up") val catchUp: AssistantChangeCatchUp? = null,
+  @SerialName("widget") val widget: WidgetPreview? = null,
   @SerialName("undoable") val undoable: Boolean,
   @SerialName("undone") val undone: Boolean,
   @SerialName("at") val at: Double,
@@ -936,6 +937,7 @@ value class AssistantChangeAction(val rawValue: String) {
 
   companion object {
     val addJob = AssistantChangeAction("add_job")
+    val approve = AssistantChangeAction("approve")
     val create = AssistantChangeAction("create")
     val delete = AssistantChangeAction("delete")
     val disable = AssistantChangeAction("disable")
@@ -946,7 +948,7 @@ value class AssistantChangeAction(val rawValue: String) {
     val run = AssistantChangeAction("run")
     val unfollow = AssistantChangeAction("unfollow")
     val update = AssistantChangeAction("update")
-    val entries: List<AssistantChangeAction> = listOf(addJob, create, delete, disable, enable, follow, move, removeJob, run, unfollow, update)
+    val entries: List<AssistantChangeAction> = listOf(addJob, approve, create, delete, disable, enable, follow, move, removeJob, run, unfollow, update)
   }
 }
 
@@ -974,7 +976,8 @@ value class AssistantChangeKind(val rawValue: String) {
     val blueprint = AssistantChangeKind("blueprint")
     val setting = AssistantChangeKind("setting")
     val teammate = AssistantChangeKind("teammate")
-    val entries: List<AssistantChangeKind> = listOf(automation, blueprint, setting, teammate)
+    val widget = AssistantChangeKind("widget")
+    val entries: List<AssistantChangeKind> = listOf(automation, blueprint, setting, teammate, widget)
   }
 }
 
@@ -3283,6 +3286,28 @@ data class CustomRunnerPreset(
 )
 
 @Serializable
+data class CustomWidget(
+  @SerialName("title") val title: String,
+  @SerialName("accent") val accent: WidgetAccent,
+  @SerialName("sizes") val sizes: List<WidgetSize>,
+  @SerialName("layout") val layout: WidgetNode,
+  @SerialName("link") @EncodeDefault val link: String? = null,
+  @SerialName("source") val source: WidgetSource,
+  @SerialName("refresh_minutes") @EncodeDefault val refreshMinutes: Long? = null,
+  @SerialName("id") val id: String,
+  @SerialName("prompt") @EncodeDefault val prompt: String? = null,
+  @SerialName("template_id") @EncodeDefault val templateId: String? = null,
+  @SerialName("source_label") val sourceLabel: String,
+  @SerialName("status") val status: WidgetStatus,
+  @SerialName("error") @EncodeDefault val error: String? = null,
+  @SerialName("refreshed_at") @EncodeDefault val refreshedAt: Double? = null,
+  @SerialName("view") @EncodeDefault val view: WidgetView? = null,
+  @SerialName("resolved_link") @EncodeDefault val resolvedLink: String? = null,
+  @SerialName("created_at") val createdAt: Double,
+  @SerialName("updated_at") val updatedAt: Double,
+)
+
+@Serializable
 data class DebugCommandResult(
   @SerialName("durationMs") val durationMs: Double,
   @SerialName("error") val error: String? = null,
@@ -3921,6 +3946,7 @@ value class EventEnvelopeEvent(val rawValue: String) {
     val claudeAccountsChanged = EventEnvelopeEvent("claude_accounts.changed")
     val usageLimitsChanged = EventEnvelopeEvent("usage_limits.changed")
     val starPromptChanged = EventEnvelopeEvent("star_prompt.changed")
+    val widgetsChanged = EventEnvelopeEvent("widgets.changed")
     val runnerUpdatesChanged = EventEnvelopeEvent("runner_updates.changed")
     val assistantNavigate = EventEnvelopeEvent("assistant.navigate")
     val claudeAccountsLogin = EventEnvelopeEvent("claude_accounts.login")
@@ -3933,7 +3959,7 @@ value class EventEnvelopeEvent(val rawValue: String) {
     val huddleChat = EventEnvelopeEvent("huddle.chat")
     val ipc = EventEnvelopeEvent("ipc")
     val platformRequest = EventEnvelopeEvent("platform.request")
-    val entries: List<EventEnvelopeEvent> = listOf(agentEvent, agentStatus, agentTranscript, agentQueue, agentCapabilities, agentDraft, agentComposerDraft, permissionRequest, permissionCancel, deviceClaim, deviceState, sessionsChanged, projectsChanged, projectsClone, claudeAccountsChanged, usageLimitsChanged, starPromptChanged, runnerUpdatesChanged, assistantNavigate, claudeAccountsLogin, notification, hostEndpoints, terminalData, terminalExit, filesSearch, huddleState, huddleChat, ipc, platformRequest)
+    val entries: List<EventEnvelopeEvent> = listOf(agentEvent, agentStatus, agentTranscript, agentQueue, agentCapabilities, agentDraft, agentComposerDraft, permissionRequest, permissionCancel, deviceClaim, deviceState, sessionsChanged, projectsChanged, projectsClone, claudeAccountsChanged, usageLimitsChanged, starPromptChanged, widgetsChanged, runnerUpdatesChanged, assistantNavigate, claudeAccountsLogin, notification, hostEndpoints, terminalData, terminalExit, filesSearch, huddleState, huddleChat, ipc, platformRequest)
   }
 }
 
@@ -10534,6 +10560,324 @@ data class UserProjectSettings(
   @SerialName("worktrees_base_dir") val worktreesBaseDir: String? = null,
   @SerialName("automation_worktrees_base_dir") val automationWorktreesBaseDir: String? = null,
   @SerialName("previous_worktrees_roots") val previousWorktreesRoots: List<String>? = null,
+)
+
+@Serializable
+@JvmInline
+value class WidgetAccent(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val blue = WidgetAccent("blue")
+    val graphite = WidgetAccent("graphite")
+    val green = WidgetAccent("green")
+    val indigo = WidgetAccent("indigo")
+    val orange = WidgetAccent("orange")
+    val pink = WidgetAccent("pink")
+    val purple = WidgetAccent("purple")
+    val red = WidgetAccent("red")
+    val teal = WidgetAccent("teal")
+    val yellow = WidgetAccent("yellow")
+    val entries: List<WidgetAccent> = listOf(blue, graphite, green, indigo, orange, pink, purple, red, teal, yellow)
+  }
+}
+
+@Serializable
+@JvmInline
+value class WidgetAxis(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val horizontal = WidgetAxis("horizontal")
+    val vertical = WidgetAxis("vertical")
+    val entries: List<WidgetAxis> = listOf(horizontal, vertical)
+  }
+}
+
+@Serializable
+@JvmInline
+value class WidgetComposeIntent(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val edit = WidgetComposeIntent("edit")
+    val fix = WidgetComposeIntent("fix")
+    val new = WidgetComposeIntent("new")
+    val template = WidgetComposeIntent("template")
+    val entries: List<WidgetComposeIntent> = listOf(edit, fix, new, template)
+  }
+}
+
+@Serializable
+@JvmInline
+value class WidgetDataset(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val agents = WidgetDataset("agents")
+    val automations = WidgetDataset("automations")
+    val sessions = WidgetDataset("sessions")
+    val usage = WidgetDataset("usage")
+    val entries: List<WidgetDataset> = listOf(agents, automations, sessions, usage)
+  }
+}
+
+@Serializable
+data class WidgetDefinition(
+  @SerialName("title") val title: String,
+  @SerialName("accent") val accent: WidgetAccent,
+  @SerialName("sizes") val sizes: List<WidgetSize>,
+  @SerialName("layout") val layout: WidgetNode,
+  @SerialName("link") @EncodeDefault val link: String? = null,
+  @SerialName("source") val source: WidgetSource,
+  @SerialName("refresh_minutes") @EncodeDefault val refreshMinutes: Long? = null,
+)
+
+@Serializable
+data class WidgetNode(
+  @SerialName("type") val type: WidgetNodeType,
+  @SerialName("sizes") val sizes: List<WidgetSize>? = null,
+  @SerialName("axis") val axis: WidgetAxis? = null,
+  @SerialName("spacing") val spacing: Double? = null,
+  @SerialName("children") val children: List<WidgetNode>? = null,
+  @SerialName("text") val text: String? = null,
+  @SerialName("style") val style: WidgetTextStyle? = null,
+  @SerialName("max_lines") val maxLines: Long? = null,
+  @SerialName("value") val value: String? = null,
+  @SerialName("total") val total: String? = null,
+  @SerialName("unit") val unit: String? = null,
+  @SerialName("delta") val delta: String? = null,
+  @SerialName("label") val label: String? = null,
+  @SerialName("tone") val tone: String? = null,
+  @SerialName("items") val items: String? = null,
+  @SerialName("row") val row: WidgetRowSpec? = null,
+  @SerialName("limit") val limit: Long? = null,
+  @SerialName("empty") val empty: String? = null,
+  @SerialName("shape") val shape: WidgetProgressShape? = null,
+  @SerialName("field") val field: String? = null,
+  @SerialName("to") val to: String? = null,
+)
+
+@Serializable
+@JvmInline
+value class WidgetNodeType(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val badge = WidgetNodeType("badge")
+    val countdown = WidgetNodeType("countdown")
+    val list = WidgetNodeType("list")
+    val metric = WidgetNodeType("metric")
+    val progress = WidgetNodeType("progress")
+    val sparkline = WidgetNodeType("sparkline")
+    val spacer = WidgetNodeType("spacer")
+    val stack = WidgetNodeType("stack")
+    val text = WidgetNodeType("text")
+    val entries: List<WidgetNodeType> = listOf(badge, countdown, list, metric, progress, sparkline, spacer, stack, text)
+  }
+}
+
+@Serializable
+data class WidgetPreview(
+  @SerialName("widget_id") val widgetId: String,
+  @SerialName("title") val title: String,
+  @SerialName("accent") val accent: WidgetAccent,
+  @SerialName("sizes") val sizes: List<WidgetSize>,
+  @SerialName("view") @EncodeDefault val view: WidgetView? = null,
+  @SerialName("status") val status: WidgetStatus,
+  @SerialName("pending_command") @EncodeDefault val pendingCommand: String? = null,
+)
+
+@Serializable
+@JvmInline
+value class WidgetProgressShape(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val bar = WidgetProgressShape("bar")
+    val ring = WidgetProgressShape("ring")
+    val entries: List<WidgetProgressShape> = listOf(bar, ring)
+  }
+}
+
+@Serializable
+data class WidgetRow(
+  @SerialName("title") val title: String,
+  @SerialName("caption") @EncodeDefault val caption: String? = null,
+  @SerialName("badge") @EncodeDefault val badge: String? = null,
+  @SerialName("tone") @EncodeDefault val tone: WidgetTone? = null,
+  @SerialName("link") @EncodeDefault val link: String? = null,
+)
+
+@Serializable
+data class WidgetRowSpec(
+  @SerialName("title") val title: String,
+  @SerialName("caption") val caption: String? = null,
+  @SerialName("badge") val badge: String? = null,
+  @SerialName("tone") val tone: String? = null,
+  @SerialName("link") val link: String? = null,
+)
+
+@Serializable
+@JvmInline
+value class WidgetSize(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val small = WidgetSize("small")
+    val medium = WidgetSize("medium")
+    val large = WidgetSize("large")
+    val entries: List<WidgetSize> = listOf(small, medium, large)
+  }
+}
+
+@Serializable
+data class WidgetSourceCommand(
+  @SerialName("kind") val kind: String,
+  @SerialName("command") val command: String,
+  @SerialName("repo_root") val repoRoot: String,
+  @SerialName("approved") val approved: Boolean,
+)
+
+@Serializable
+data class WidgetSourceMcp(
+  @SerialName("kind") val kind: String,
+  @SerialName("server") val server: String,
+  @SerialName("tool") val tool: String,
+  @SerialName("arguments") val arguments: Map<String, JsonElement>,
+  @SerialName("repo_root") @EncodeDefault val repoRoot: String? = null,
+)
+
+@Serializable
+data class WidgetSourceArgus(
+  @SerialName("kind") val kind: String,
+  @SerialName("dataset") val dataset: WidgetDataset,
+)
+
+@Serializable
+data class WidgetSourceNone(
+  @SerialName("kind") val kind: String,
+  @SerialName("data") @EncodeDefault val data: Map<String, JsonElement>? = null,
+)
+
+@Serializable(with = WidgetSource.Serializer::class)
+sealed interface WidgetSource {
+  data class Command(val value: WidgetSourceCommand) : WidgetSource
+  data class Mcp(val value: WidgetSourceMcp) : WidgetSource
+  data class Argus(val value: WidgetSourceArgus) : WidgetSource
+  data class None(val value: WidgetSourceNone) : WidgetSource
+  data class Unknown(val value: JsonElement) : WidgetSource
+
+  object Serializer : TaggedUnionSerializer<WidgetSource>("WidgetSource", "kind") {
+    override fun decode(json: Json, tag: String?, element: JsonElement): WidgetSource = when (tag) {
+      "command" -> Command(json.decodeFromJsonElement(element))
+      "mcp" -> Mcp(json.decodeFromJsonElement(element))
+      "argus" -> Argus(json.decodeFromJsonElement(element))
+      "none" -> None(json.decodeFromJsonElement(element))
+      else -> Unknown(element)
+    }
+
+    override fun encode(json: Json, value: WidgetSource): JsonElement = when (value) {
+      is Command -> json.encodeToJsonElement(value.value)
+      is Mcp -> json.encodeToJsonElement(value.value)
+      is Argus -> json.encodeToJsonElement(value.value)
+      is None -> json.encodeToJsonElement(value.value)
+      is Unknown -> value.value
+    }
+  }
+}
+
+@Serializable
+@JvmInline
+value class WidgetSourceKind(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val argus = WidgetSourceKind("argus")
+    val command = WidgetSourceKind("command")
+    val mcp = WidgetSourceKind("mcp")
+    val none = WidgetSourceKind("none")
+    val entries: List<WidgetSourceKind> = listOf(argus, command, mcp, none)
+  }
+}
+
+@Serializable
+@JvmInline
+value class WidgetStatus(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val failed = WidgetStatus("failed")
+    val needsApproval = WidgetStatus("needs_approval")
+    val never = WidgetStatus("never")
+    val ok = WidgetStatus("ok")
+    val refreshing = WidgetStatus("refreshing")
+    val entries: List<WidgetStatus> = listOf(failed, needsApproval, never, ok, refreshing)
+  }
+}
+
+@Serializable
+data class WidgetTemplate(
+  @SerialName("id") val id: String,
+  @SerialName("title") val title: String,
+  @SerialName("description") val description: String,
+  @SerialName("prompt") val prompt: String,
+  @SerialName("source_label") val sourceLabel: String,
+  @SerialName("accent") val accent: WidgetAccent,
+  @SerialName("sizes") val sizes: List<WidgetSize>,
+  @SerialName("view") val view: WidgetView,
+)
+
+@Serializable
+@JvmInline
+value class WidgetTextStyle(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val body = WidgetTextStyle("body")
+    val caption = WidgetTextStyle("caption")
+    val mono = WidgetTextStyle("mono")
+    val title = WidgetTextStyle("title")
+    val entries: List<WidgetTextStyle> = listOf(body, caption, mono, title)
+  }
+}
+
+@Serializable
+@JvmInline
+value class WidgetTone(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val fail = WidgetTone("fail")
+    val neutral = WidgetTone("neutral")
+    val ok = WidgetTone("ok")
+    val warn = WidgetTone("warn")
+    val entries: List<WidgetTone> = listOf(fail, neutral, ok, warn)
+  }
+}
+
+@Serializable
+data class WidgetView(
+  @SerialName("type") val type: WidgetNodeType,
+  @SerialName("sizes") @EncodeDefault val sizes: List<WidgetSize>? = null,
+  @SerialName("axis") @EncodeDefault val axis: WidgetAxis? = null,
+  @SerialName("spacing") @EncodeDefault val spacing: Double? = null,
+  @SerialName("children") @EncodeDefault val children: List<WidgetView>? = null,
+  @SerialName("text") @EncodeDefault val text: String? = null,
+  @SerialName("style") @EncodeDefault val style: WidgetTextStyle? = null,
+  @SerialName("max_lines") @EncodeDefault val maxLines: Double? = null,
+  @SerialName("value") @EncodeDefault val value: String? = null,
+  @SerialName("unit") @EncodeDefault val unit: String? = null,
+  @SerialName("delta") @EncodeDefault val delta: String? = null,
+  @SerialName("label") @EncodeDefault val label: String? = null,
+  @SerialName("tone") @EncodeDefault val tone: WidgetTone? = null,
+  @SerialName("rows") @EncodeDefault val rows: List<WidgetRow>? = null,
+  @SerialName("limit") @EncodeDefault val limit: Double? = null,
+  @SerialName("empty") @EncodeDefault val empty: String? = null,
+  @SerialName("shape") @EncodeDefault val shape: WidgetProgressShape? = null,
+  @SerialName("fraction") @EncodeDefault val fraction: Double? = null,
+  @SerialName("points") @EncodeDefault val points: List<Double>? = null,
+  @SerialName("date") @EncodeDefault val date: Double? = null,
 )
 
 @Serializable

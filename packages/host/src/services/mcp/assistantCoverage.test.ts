@@ -1,5 +1,5 @@
 /**
- * The Assistant manages teammates, automations and blueprints: every command
+ * The Assistant manages teammates, automations, blueprints and widgets: every command
  * that changes one has an Assistant tool. A new command fails here until it gets a tool or
  * is listed as a read or an exemption, with why.
  */
@@ -19,6 +19,7 @@ const COMMANDS = [
   ...Object.keys(COMMAND_DOMAINS.teammates!),
   ...Object.keys(COMMAND_DOMAINS.automations!),
   ...Object.keys(COMMAND_DOMAINS.blueprints!),
+  ...Object.keys(COMMAND_DOMAINS.widgets!),
 ];
 
 /** Commands that change something, and the Assistant tool that does it. */
@@ -46,6 +47,8 @@ const TOOL_FOR: Record<string, string> = {
   blueprint_update: "update_blueprint",
   blueprint_delete: "delete_blueprint",
   blueprint_create_project: "create_project_from_blueprint",
+  widget_delete: "delete_widget",
+  widget_refresh: "refresh_widget",
 };
 
 /** Commands that change nothing. */
@@ -75,6 +78,8 @@ const READS = new Set([
   "blueprint_draft",
   // Saving its result is update_blueprint; revise_blueprint does both.
   "blueprint_revise",
+  "widgets_list",
+  "widget_templates",
 ]);
 
 /** Commands that change something but aren't a teammate's or automation's setting. */

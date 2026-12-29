@@ -57,6 +57,9 @@ struct ArgusRouteTests {
     ("/skills/install?url=https%3A%2F%2Fgist.github.com%2Fa%2Fb", .installSkill(url: "https://gist.github.com/a/b")),
     ("/blueprints/new-project?blueprint=b1", .newProject(blueprintId: "b1")),
     ("/blueprints/b1", .blueprint(id: "b1")),
+    ("/widgets", .widgets()),
+    ("/widgets/templates", .widgets(focus: .templates)),
+    ("/widgets/w1", .widgets(focus: .widget(id: "w1"))),
     ("/automations", .automations),
     ("/automations/quick", .quickRun(runId: nil)),
     ("/automations/describe", .describeAutomation),
@@ -148,6 +151,7 @@ struct ArgusRouteTests {
     .design(url: "https://www.figma.com/design/k/App?node-id=1-2&t=a+b"), .design(url: "https://figma.com/file/k", sessionId: "s 1"),
     .blueprints, .blueprint(id: nil), .blueprint(id: "b 1"), .generateBlueprint,
     .newProject(blueprintId: nil), .newProject(blueprintId: "b&1"), .cloneRepository, .skills,
+    .widgets(), .widgets(focus: .templates), .widgets(focus: .widget(id: "w 1")),
     .installSkill(url: "https://github.com/o/r/tree/main/a b"),
     .automations, .quickRun(runId: nil), .describeAutomation, .upcomingRuns,
     .teammates, .teammateGallery, .describeTeammate, .teammate(id: "t 1"), .teammate(id: "t", page: .chat(threadId: "th&1")),
@@ -210,6 +214,9 @@ struct ArgusRouteTests {
     #expect(ArgusRoute.usageModel(.tokens, runner: "codex", model: "m").pattern == "/usage/tokens/models/:runner/:model")
     #expect(ArgusRoute.usagePrices.pattern == "/usage/prices")
     #expect(ArgusRoute.usageModels.pattern == "/usage/models")
+    #expect(ArgusRoute.widgets().pattern == "/widgets")
+    #expect(ArgusRoute.widgets(focus: .templates).pattern == "/widgets/templates")
+    #expect(ArgusRoute.widgets(focus: .widget(id: "w1")).pattern == "/widgets/:widgetId")
     // `models` is a tab's child only under cost or tokens, never a tab itself.
     #expect(ArgusRoute(path: "/usage/models/codex/m") == nil)
     #expect(ArgusRoute(path: "/usage/cost/models/codex/models") == .usageModel(.cost, runner: "codex", model: "models"))

@@ -76,6 +76,7 @@ import {
 import { STAR_PROMPT_CHANGED } from "../starPrompt/starPrompt";
 import { TransferHub } from "../transfer/hub";
 import { TAG_XFER } from "../transfer/protocol";
+import { WIDGETS_CHANGED } from "../widgets/manager";
 import {
   agentAwaiting,
   dispatch,
@@ -958,6 +959,14 @@ export class DeviceConnection
     if (channel === RUNNER_UPDATES_CHANGED) {
       if (!this.scope) {
         this.pushEvent("runner_updates.changed", null, args[0]);
+      }
+
+      return;
+    }
+
+    if (channel === WIDGETS_CHANGED) {
+      if (!this.scope) {
+        this.pushEvent("widgets.changed", null, { widgets: args[0] });
       }
 
       return;

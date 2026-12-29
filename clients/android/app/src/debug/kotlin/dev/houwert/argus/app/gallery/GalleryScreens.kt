@@ -34,7 +34,11 @@ import dev.houwert.argus.kit.storage.InMemorySealedFiles
 import dev.houwert.argus.kit.storage.InMemorySecretStore
 import dev.houwert.argus.kit.storage.Keystore
 import dev.houwert.argus.kit.storage.Preferences
+import dev.houwert.argus.app.screens.widgets.WidgetIntroSheet
+import dev.houwert.argus.app.screens.widgets.WidgetsScreen
 import dev.houwert.argus.ui.gallery.GalleryScreenStory
+import dev.houwert.argus.ui.gallery.WidgetFixtures
+import dev.houwert.argus.ui.widgets.ProvideWidgetNow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -54,7 +58,33 @@ fun galleryScreens(): List<GalleryScreenStory> = listOf(
   assistantStory("assistant/empty", "Assistant, empty", AssistantScenario.Empty),
   assistantStory("assistant/failed", "Assistant, failed to open", AssistantScenario.Failed),
   assistantStory("assistant/needs-control", "Assistant, watch only", AssistantScenario.WatchOnly),
+  widgetsStory("widgets", "Widgets", WidgetsScenario.Widgets),
+  widgetsStory("widgets/empty", "Widgets, none yet", WidgetsScenario.Empty),
+  widgetsStory("widgets/needs-control", "Widgets, watch only", WidgetsScenario.WatchOnly),
+  widgetsStory("widgets/intro", "Widgets intro", WidgetsScenario.Intro),
 )
+
+private enum class WidgetsScenario { Widgets, Empty, WatchOnly, Intro }
+
+/** The Widgets screen against a computer's widgets in every state, on the Mac's ids; the intro over it. */
+private fun widgetsStory(id: String, title: String, scenario: WidgetsScenario) =
+  GalleryScreenStory(id, title) {
+    val app = rememberGalleryApp(id) {
+      mapOf(
+        Methods.WidgetsList.name to MethodsTypes.WidgetsListResult(if (scenario == WidgetsScenario.Empty) emptyList() else WidgetFixtures.widgets),
+        Methods.WidgetsTemplates.name to MethodsTypes.WidgetsTemplatesResult(WidgetFixtures.templates),
+      )
+    }
+    if (scenario == WidgetsScenario.WatchOnly) app.host.setCapabilities(listOf("monitor"))
+    LaunchedEffect(app) { app.widgets.refresh() }
+    val router = remember { Router() }
+    CompositionLocalProvider(LocalAppStore provides app, LocalRouter provides router) {
+      ProvideWidgetNow(WidgetFixtures.NOW) {
+        WidgetsScreen(widgetId = "w-release".takeIf { scenario == WidgetsScenario.Widgets })
+        if (scenario == WidgetsScenario.Intro) WidgetIntroSheet(WidgetFixtures.templates, onBrowse = {}, onClose = {})
+      }
+    }
+  }
 
 private enum class AssistantScenario { Empty, Failed, WatchOnly }
 

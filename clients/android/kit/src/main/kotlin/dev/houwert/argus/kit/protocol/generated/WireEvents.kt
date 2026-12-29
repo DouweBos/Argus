@@ -166,6 +166,11 @@ object EventsTypes {
     @SerialName("terminal_id") val terminalId: String,
     @SerialName("exit_code") val exitCode: Double,
   )
+
+  @Serializable
+  data class WidgetsChangedPayload(
+    @SerialName("widgets") val widgets: List<CustomWidget>,
+  )
 }
 
 /** Payloads of the events the gateway pushes, by event name. */
@@ -256,4 +261,7 @@ object Events {
 
   /** `usage_limits.changed` */
   val UsageLimitsChanged = EventSpec<ClaudeAccountLimits>("usage_limits.changed", serializer())
+
+  /** `widgets.changed` */
+  val WidgetsChanged = EventSpec<EventsTypes.WidgetsChangedPayload>("widgets.changed", serializer())
 }

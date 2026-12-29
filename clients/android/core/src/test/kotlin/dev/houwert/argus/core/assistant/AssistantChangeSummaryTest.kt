@@ -131,6 +131,21 @@ class AssistantChangeSummaryTest {
     assertEquals(listOf(AssistantChangeSummary.Row("instructions", "Instructions", null, "Rewritten")), change.rows)
   }
 
+  @Test fun readsAWidgetChange() {
+    val change = AssistantChangeSummary.from(
+      call(
+        "mcp__argus__create_widget",
+        """{"change_id":"w1","kind":"widget","action":"create","subject":"PRs to review","undoable":true,
+          |"deltas":[{"key":"source","after":"gh pr list (in argus)"},{"key":"refresh","after":"Every 15 min"}],
+          |"widget_id":"wid","status":"needs_approval"}""".trimMargin(),
+      ),
+    )!!
+    assertEquals("Created widget", change.title)
+    assertEquals("PRs to review", change.subject)
+    assertEquals(listOf("Source", "Refresh"), change.rows.map { it.label })
+    assertEquals("Approved command", change.copy(action = "approve").title)
+  }
+
   @Test fun aRunCannotBeUndone() {
     val change = AssistantChangeSummary.from(
       call(

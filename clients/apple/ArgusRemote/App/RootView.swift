@@ -36,6 +36,14 @@ struct RootView: View {
   private var openEntityLink: OpenEntityLinkAction {
     OpenEntityLinkAction { NotificationRouter.shared.openAssistantRoute($0.path, via: .chat) }
   }
+  /// The widgets intro waits for the consent sheet, and never shows under the dev driver.
+  private var introHeld: Bool {
+    #if DEBUG
+      askingConsent || devDriver != nil
+    #else
+      askingConsent
+    #endif
+  }
   private var theme: Theme {
     Theme.resolved(for: app.themePreference.colorScheme ?? systemScheme, colorTheme: app.colorTheme)
   }
@@ -49,6 +57,7 @@ struct RootView: View {
         .overlay { ImageViewerOverlay { Telemetry.capture(.imageViewerUsed(action: $0)) } }
         // A device waiting to join the account is announced wherever the user is.
         .modifier(JoinRequestPrompt())
+        .modifier(WidgetIntroPrompt(host: app.host, router: router, held: introHeld))
         .modifier(SpotlightIndexing())
         .projectIcons(from: app.host)
         .environment(app)
@@ -89,6 +98,8 @@ struct RootView: View {
     .onOpenURL { url in
       let via = WidgetLink.source(of: url).map(TelemetryEvent.LinkSource.init) ?? .link
       if WidgetLink.isNewAgent(url) { return NotificationRouter.shared.openNewAgent(via: via) }
+      // A custom widget's own web link (its PR list, its CI run) reaches the app first.
+      if url.scheme == "https" || url.scheme == "http" { return UIApplication.shared.open(url) }
       guard let location = ArgusLocation(deepLink: url) else { return }
       NotificationRouter.shared.open(location, via: via)
     }
@@ -315,6 +326,7 @@ struct RootView: View {
     case .issues: IssuesView()
     case .pullRequests: PullRequestsView()
     case .blueprints: BlueprintsView()
+    case .widgets: WidgetsView()
     case .skills: SkillsView()
     case .usage: PhoneUsageRoot()
     case .notifications: WarningsView()

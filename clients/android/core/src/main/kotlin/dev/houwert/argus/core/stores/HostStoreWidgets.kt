@@ -2,6 +2,8 @@ package dev.houwert.argus.core.stores
 
 import dev.houwert.argus.core.routing.ArgusLocation
 import dev.houwert.argus.core.routing.ArgusRoute
+import dev.houwert.argus.core.routing.WidgetsFocus
+import dev.houwert.argus.kit.protocol.generated.CustomWidget
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatus
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.kit.util.Labels
@@ -19,7 +21,25 @@ fun HostStore.widgetHost(
   proposals: List<WidgetSnapshot.Proposal> = emptyList(),
   proposalCount: Int = proposals.size,
   usage: List<WidgetSnapshot.UsageAccount> = emptyList(),
-): WidgetSnapshot.Host = WidgetSnapshot.Host(id, name, now, widgetAgents(recentAgentsByActivity, id), proposals, proposalCount, usage)
+  /** Null until the widgets list loads, so the snapshot keeps what it had. */
+  customWidgets: List<CustomWidget>? = null,
+): WidgetSnapshot.Host = WidgetSnapshot.Host(
+  id, name, now, widgetAgents(recentAgentsByActivity, id), proposals, proposalCount, usage,
+  customWidgets = customWidgets.orEmpty().map { widgetCustom(it, id) },
+  customWidgetsKnown = customWidgets != null,
+)
+
+/** A custom widget as Argus Custom keeps it: its own link with the values filled in, else its row on the Widgets screen. */
+fun widgetCustom(widget: CustomWidget, hostId: String): WidgetSnapshot.Custom {
+  val own = widget.resolvedLink?.takeIf { it.isNotBlank() }
+  val url = when {
+    own == null -> WidgetLink.url(ArgusLocation(ArgusRoute.Widgets(WidgetsFocus.Widget(widget.id)), hostId).path)
+    own.startsWith("argus:", ignoreCase = true) ->
+      ArgusRoute.fromDeepLink(own)?.let { WidgetLink.url(ArgusLocation(it, hostId).path) } ?: own
+    else -> own
+  }
+  return WidgetSnapshot.Custom(widget.id, widget.title, widget.accent, widget.sizes, widget.view, url, widget.status, widget.refreshedAt?.toLong())
+}
 
 /** Waiting agents first, so the cut never drops one that needs you; idle and stopped ones aren't shown. */
 fun widgetAgents(agents: List<RemoteAgentStatus>, hostId: String): List<WidgetSnapshot.Agent> {

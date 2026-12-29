@@ -168,6 +168,13 @@ const BLUEPRINT_TITLES: Partial<Record<AssistantChangeAction, string>> = {
   run: "Started a project",
 };
 
+const WIDGET_TITLES: Partial<Record<AssistantChangeAction, string>> = {
+  create: "Created widget",
+  update: "Edited widget",
+  delete: "Deleted widget",
+  approve: "Approved command",
+};
+
 /** The card's title: the settings scope, or what was done to the automation, teammate or blueprint. */
 export function assistantChangeTitle(
   change: Pick<AssistantChangeSummary, "action" | "kind" | "scope">,
@@ -179,6 +186,8 @@ export function assistantChangeTitle(
       return TEAMMATE_TITLES[change.action] ?? "Edited teammate";
     case "blueprint":
       return BLUEPRINT_TITLES[change.action] ?? "Edited blueprint";
+    case "widget":
+      return WIDGET_TITLES[change.action] ?? "Edited widget";
     default:
       return settingsScopeTitle(change.scope ?? "app");
   }
@@ -189,9 +198,11 @@ const KINDS: readonly AssistantChangeKind[] = [
   "blueprint",
   "setting",
   "teammate",
+  "widget",
 ];
 const ACTIONS: readonly AssistantChangeAction[] = [
   "add_job",
+  "approve",
   "create",
   "delete",
   "disable",

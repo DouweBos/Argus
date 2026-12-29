@@ -102,6 +102,7 @@
       ComposerStories.all + SettingsStories.all + DeviceStories.all + FileStories.all + HomeStories.all + AutomationStories.all
         + TeammateStories.all + AssistantStories.all
         + BlueprintStories.all + CloneStories.all + SkillStories.all + GitStories.all + TranscriptStories.all + ShareStories.all + LiveActivityStories.all + CompareStories.all
+        + WidgetStories.all
     }
   }
 #endif

@@ -57,9 +57,15 @@ sealed interface TelemetryEvent {
   }
 
   /** Once a launch: how many of each home-screen widget are placed. */
-  data class WidgetsInstalled(val agents: Int, val inbox: Int, val usage: Int) : TelemetryEvent {
+  data class WidgetsInstalled(val agents: Int, val inbox: Int, val usage: Int, val custom: Int) : TelemetryEvent {
     override val name = "android_widgets_installed"
-    override val properties get() = mapOf("agents" to agents, "inbox" to inbox, "usage" to usage)
+    override val properties get() = mapOf("agents" to agents, "inbox" to inbox, "usage" to usage, "custom" to custom)
+  }
+
+  /** The one-time custom widgets sheet: shown, Browse templates, or Not now / ×. */
+  data class WidgetIntro(val action: WidgetIntroAction) : TelemetryEvent {
+    override val name = "android_widget_intro"
+    override val properties get() = mapOf("action" to action.wire)
   }
 
   /** The computer was out of reach and the phone showed what it had saved; [ageSeconds] is bucketed. */
@@ -544,6 +550,8 @@ sealed interface TelemetryEvent {
     /** An `argus://` pill in a chat message. */
     Chat("chat"),
   }
+
+  enum class WidgetIntroAction(val wire: String) { Shown("shown"), Browse("browse"), Dismiss("dismiss") }
 
   enum class ImageViewerAction(val wire: String) { Copy("copy"), Share("share"), OpenFile("open_file") }
 

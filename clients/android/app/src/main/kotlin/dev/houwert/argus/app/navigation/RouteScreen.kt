@@ -57,6 +57,7 @@ import dev.houwert.argus.app.screens.newproject.CloneRepositoryScreen
 import dev.houwert.argus.app.screens.newproject.NewProjectScreen
 import dev.houwert.argus.app.screens.skills.SkillInstallScreen
 import dev.houwert.argus.app.screens.skills.SkillsScreen
+import dev.houwert.argus.app.screens.widgets.WidgetsScreen
 import dev.houwert.argus.app.platform.rememberAndroidFileActions
 import dev.houwert.argus.app.platform.rememberPhotosSaver
 import dev.houwert.argus.app.screens.pair.PairScreen
@@ -152,6 +153,7 @@ fun RouteScreen(route: Route) {
     Route.Inbox -> InboxScreen()
     is Route.Proposal -> ProposalScreen(route.id)
     Route.Blueprints -> BlueprintsScreen()
+    is Route.Widgets -> WidgetsScreen(route.widgetId, route.templates)
     is Route.Blueprint -> BlueprintEditorScreen(route.id)
     Route.GenerateBlueprint -> GenerateBlueprintScreen()
     Route.Issues -> IssuesScreen()

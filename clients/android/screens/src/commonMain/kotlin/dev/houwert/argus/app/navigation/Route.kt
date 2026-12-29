@@ -107,6 +107,8 @@ sealed interface Route {
   @Serializable data class TeammateDuties(val id: String, val label: String) : Route
   @Serializable data class TeammateMemory(val id: String, val label: String) : Route
   @Serializable data object Blueprints : Route
+  /** This computer's custom widgets, then the templates; scrolled to [templates] or with [widgetId]'s row marked. */
+  @Serializable data class Widgets(val widgetId: String? = null, val templates: Boolean = false) : Route
   @Serializable data class Blueprint(val id: String? = null) : Route
   @Serializable data object GenerateBlueprint : Route
   @Serializable data class NewProject(val blueprintId: String? = null) : Route

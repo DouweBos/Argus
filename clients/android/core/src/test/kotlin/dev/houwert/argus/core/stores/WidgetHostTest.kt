@@ -27,4 +27,18 @@ class WidgetHostTest {
     val rows = widgetAgents((1..12).map { agent("a$it", RemoteAgentStatusStatus.running) }, "h")
     assertEquals(WIDGET_AGENT_LIMIT, rows.size)
   }
+
+  private fun custom(link: String?) = dev.houwert.argus.kit.protocol.ProtocolJson.json.decodeFromString(
+    dev.houwert.argus.kit.protocol.generated.CustomWidget.serializer(),
+    """{"id":"w1","title":"CI","accent":"green","sizes":["small"],"layout":{"type":"text"},"link":null,
+      |"source":{"kind":"none","data":null},"refresh_minutes":15,"prompt":null,"template_id":null,"source_label":"GitHub",
+      |"status":"ok","error":null,"refreshed_at":5,"view":null,"resolved_link":${link?.let { "\"$it\"" } ?: "null"},
+      |"created_at":0,"updated_at":0}""".trimMargin(),
+  )
+
+  @Test fun aCustomWidgetOpensItsLinkOrItsRow() {
+    assertEquals("argus://widgets/w1?host=h1&src=widget", widgetCustom(custom(null), "h1").url)
+    assertEquals("https://github.com/o/r/actions", widgetCustom(custom("https://github.com/o/r/actions"), "h1").url)
+    assertEquals("argus://sessions/s1/agents?host=h1&src=widget", widgetCustom(custom("argus://sessions/s1/agents"), "h1").url)
+  }
 }

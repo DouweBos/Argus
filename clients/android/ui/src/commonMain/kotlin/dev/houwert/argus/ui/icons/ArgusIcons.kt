@@ -23,6 +23,8 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Power
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.PanTool
 import androidx.compose.material.icons.outlined.SettingsInputAntenna
 import androidx.compose.material.icons.outlined.TextFields
@@ -373,6 +375,9 @@ object Icon {
   // Settings pages.
   val textCursor = Icons.Outlined.TextFields
   val palette = Icons.Outlined.Palette
+  /** A data source plugged in: GitHub, Linear, a script. */
+  val plug = Icons.Outlined.Power
+  val widgets = Icons.Outlined.Widgets
   val alerts = Icons.Outlined.NotificationsActive
   val privacy = Icons.Outlined.PanTool
   val connection = Icons.Outlined.SettingsInputAntenna

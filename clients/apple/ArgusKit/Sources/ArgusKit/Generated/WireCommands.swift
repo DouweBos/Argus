@@ -12706,6 +12706,40 @@ extension ArgusProtocol {
       }
     }
 
+    public struct WidgetDeleteParams: Codable, Sendable {
+      public var id: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+      }
+
+      public init(id: String) {
+        self.id = id
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+      }
+    }
+
+    public struct WidgetRefreshParams: Codable, Sendable {
+      public var id: String
+
+      enum CodingKeys: String, CodingKey {
+        case id = "id"
+      }
+
+      public init(id: String) {
+        self.id = id
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+      }
+    }
+
     public struct WriteFileParams: Codable, Sendable {
       public var id: String
       public var relativePath: String
@@ -17282,6 +17316,34 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.WatchSessionParams
       public typealias Result = IgnoredResult
       public static let name = "watch_session"
+      public static let tier = "admin"
+    }
+
+    public enum WidgetDelete: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.WidgetDeleteParams
+      public typealias Result = IgnoredResult
+      public static let name = "widget_delete"
+      public static let tier = "admin"
+    }
+
+    public enum WidgetRefresh: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.WidgetRefreshParams
+      public typealias Result = ArgusProtocol.CustomWidget
+      public static let name = "widget_refresh"
+      public static let tier = "admin"
+    }
+
+    public enum WidgetTemplates: RemoteCommand {
+      public typealias Params = EmptyParams
+      public typealias Result = [ArgusProtocol.WidgetTemplate]
+      public static let name = "widget_templates"
+      public static let tier = "admin"
+    }
+
+    public enum WidgetsList: RemoteCommand {
+      public typealias Params = EmptyParams
+      public typealias Result = [ArgusProtocol.CustomWidget]
+      public static let name = "widgets_list"
       public static let tier = "admin"
     }
 

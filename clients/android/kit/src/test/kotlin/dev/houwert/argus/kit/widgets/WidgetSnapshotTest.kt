@@ -1,5 +1,11 @@
 package dev.houwert.argus.kit.widgets
 
+import dev.houwert.argus.kit.protocol.generated.WidgetAccent
+import dev.houwert.argus.kit.protocol.generated.WidgetNodeType
+import dev.houwert.argus.kit.protocol.generated.WidgetSize
+import dev.houwert.argus.kit.protocol.generated.WidgetStatus
+import dev.houwert.argus.kit.protocol.generated.WidgetTone
+import dev.houwert.argus.kit.protocol.generated.WidgetView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -51,5 +57,26 @@ class WidgetSnapshotTest {
     assertEquals(WidgetLink.Source.Widget, WidgetLink.source(url))
     assertNull(WidgetLink.source("argus://inbox"))
     assertTrue(WidgetLink.isNewAgent(WidgetLink.url(WidgetLink.NEW_AGENT_PATH)))
+  }
+
+  @Test fun olderSnapshotsReadWithoutCustomWidgets() {
+    val old = """{"hosts":[{"id":"a","name":"A","updatedAt":1,"agents":[],"proposals":[],"proposalCount":0,"usage":[]}]}"""
+    val host = WidgetSnapshot.decode(old).hosts.single()
+    assertTrue(host.customWidgets.isEmpty())
+    assertEquals(WidgetSnapshot.Placed.Unknown, WidgetSnapshot.decode(old).placed("a", "w1"))
+  }
+
+  @Test fun aPlacedWidgetIsFoundRemovedOrNotKnownYet() {
+    val custom = WidgetSnapshot.Custom(
+      "w1", "CI on main", WidgetAccent.green, listOf(WidgetSize.small),
+      WidgetView(WidgetNodeType.badge, text = "passing", tone = WidgetTone.ok), "argus://widgets/w1?src=widget", WidgetStatus.ok, 5,
+    )
+    val snapshot = WidgetSnapshot(listOf(host("a", "A").copy(customWidgets = listOf(custom), customWidgetsKnown = true)))
+    val decoded = WidgetSnapshot.decode(WidgetSnapshot.encode(snapshot))
+    assertEquals(snapshot, decoded)
+    assertEquals(custom, (decoded.placed("a", "w1") as WidgetSnapshot.Placed.Found).widget)
+    assertEquals(WidgetSnapshot.Placed.Removed, decoded.placed("a", "gone"))
+    assertEquals(WidgetSnapshot.Placed.Removed, decoded.placed("unpaired", "w1"))
+    assertEquals(listOf("w1"), decoded.customWidgets.map { it.second.id })
   }
 }

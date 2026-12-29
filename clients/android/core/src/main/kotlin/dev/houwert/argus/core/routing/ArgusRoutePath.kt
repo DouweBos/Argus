@@ -59,6 +59,12 @@ internal fun parseRoute(raw: String): ArgusRoute? {
       count == 2 && parts[1] == "install" -> ArgusRoute.InstallSkill(query["url"].nonEmpty())
       else -> null
     }
+    "widgets" -> when {
+      count == 1 -> ArgusRoute.Widgets()
+      count != 2 -> null
+      parts[1] == "templates" -> ArgusRoute.Widgets(WidgetsFocus.Templates)
+      else -> ArgusRoute.Widgets(WidgetsFocus.Widget(parts[1]))
+    }
     "blueprints" -> when {
       count == 1 -> ArgusRoute.Blueprints
       count != 2 -> null
@@ -258,6 +264,11 @@ internal fun routePath(route: ArgusRoute): String {
     is ArgusRoute.Settings -> "/settings" + (route.page?.let { "/${e(it)}" } ?: "")
     ArgusRoute.Onboarding -> "/onboarding"
     ArgusRoute.Skills -> "/skills"
+    is ArgusRoute.Widgets -> when (val focus = route.focus) {
+      WidgetsFocus.None -> "/widgets"
+      WidgetsFocus.Templates -> "/widgets/templates"
+      is WidgetsFocus.Widget -> "/widgets/" + e(focus.id)
+    }
     is ArgusRoute.InstallSkill -> "/skills/install" + q("url" to route.url)
     ArgusRoute.Teammates -> "/teammates"
     ArgusRoute.Assistant -> "/assistant"

@@ -142,6 +142,7 @@ public enum Icon {
   public static let undo = "arrow.uturn.backward"
   /// The Argus assistant.
   public static let assistant = "sparkle.magnifyingglass"
+  public static let widgets = "square.grid.2x2"
   public static let timeline = "timeline.selection"
   public static let restoreVersion = "clock.arrow.trianglehead.counterclockwise.rotate.90"
   public static let notification = "bell.fill"

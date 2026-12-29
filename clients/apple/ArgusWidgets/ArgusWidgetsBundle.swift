@@ -7,6 +7,7 @@ struct ArgusWidgetsBundle: WidgetBundle {
     AgentsWidget()
     InboxWidget()
     UsageWidget()
+    ArgusCustomWidget()
     QuickAgentControl()
     AgentLiveActivity()
   }

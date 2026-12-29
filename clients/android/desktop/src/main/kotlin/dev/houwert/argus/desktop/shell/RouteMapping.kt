@@ -6,6 +6,7 @@ import dev.houwert.argus.core.routing.ArgusRoute
 import dev.houwert.argus.core.routing.AutomationSection
 import dev.houwert.argus.core.routing.GitRoute
 import dev.houwert.argus.core.routing.TeammatePage
+import dev.houwert.argus.core.routing.WidgetsFocus
 import dev.houwert.argus.core.usage.UsageTab
 import dev.houwert.argus.core.usage.default
 import dev.houwert.argus.kit.protocol.generated.UsageRange
@@ -77,6 +78,12 @@ object DesktopRoutes {
       is Route.TeammateDuties -> window(ArgusRoute.Teammate(route.id, TeammatePage.Duties))
       is Route.TeammateMemory -> window(ArgusRoute.Teammate(route.id, TeammatePage.Memory))
       Route.Blueprints -> window(ArgusRoute.Blueprints)
+      is Route.Widgets -> window(ArgusRoute.Widgets(
+        when {
+          route.templates -> WidgetsFocus.Templates
+          else -> route.widgetId?.let { WidgetsFocus.Widget(it) } ?: WidgetsFocus.None
+        },
+      ))
       is Route.Blueprint -> window(ArgusRoute.Blueprint(route.id))
       Route.GenerateBlueprint -> window(ArgusRoute.GenerateBlueprint)
       is Route.NewProject -> window(ArgusRoute.NewProject(route.blueprintId))

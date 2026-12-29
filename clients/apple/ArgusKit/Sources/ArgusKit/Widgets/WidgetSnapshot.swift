@@ -20,10 +20,12 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     /// Every proposal waiting, including the ones past `proposals`' cut.
     public var proposalCount: Int
     public var usage: [UsageAccount]
+    /// The computer's custom widgets with their last values, for the Argus Custom widget.
+    public var customWidgets: [CustomWidget]
 
     public init(
       id: String, name: String, updatedAt: Date, agents: [Agent], proposals: [Proposal],
-      proposalCount: Int, usage: [UsageAccount]
+      proposalCount: Int, usage: [UsageAccount], customWidgets: [CustomWidget] = []
     ) {
       self.id = id
       self.name = name
@@ -32,6 +34,64 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
       self.proposals = proposals
       self.proposalCount = proposalCount
       self.usage = usage
+      self.customWidgets = customWidgets
+    }
+
+    enum CodingKeys: String, CodingKey {
+      case id, name, updatedAt, agents, proposals, proposalCount, usage, customWidgets
+    }
+
+    // A snapshot written before custom widgets has none.
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      id = try c.decode(String.self, forKey: .id)
+      name = try c.decode(String.self, forKey: .name)
+      updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+      agents = try c.decode([Agent].self, forKey: .agents)
+      proposals = try c.decode([Proposal].self, forKey: .proposals)
+      proposalCount = try c.decode(Int.self, forKey: .proposalCount)
+      usage = try c.decode([UsageAccount].self, forKey: .usage)
+      customWidgets = try c.decodeIfPresent([CustomWidget].self, forKey: .customWidgets) ?? []
+    }
+  }
+
+  /// One custom widget as the Argus Custom widget draws it: the host's bound values only.
+  public struct CustomWidget: Codable, Sendable, Equatable, Identifiable {
+    public var id: String
+    public var title: String
+    public var accent: ArgusProtocol.WidgetAccent
+    public var sizes: [ArgusProtocol.WidgetSize]
+    public var view: ArgusProtocol.WidgetView?
+    public var status: ArgusProtocol.WidgetStatus
+    public var refreshedAt: Date?
+    /// Where a tap goes: the widget's own link, else its row on the Widgets screen.
+    public var url: URL
+
+    public init(
+      id: String, title: String, accent: ArgusProtocol.WidgetAccent, sizes: [ArgusProtocol.WidgetSize],
+      view: ArgusProtocol.WidgetView?, status: ArgusProtocol.WidgetStatus, refreshedAt: Date?, url: URL
+    ) {
+      self.id = id
+      self.title = title
+      self.accent = accent
+      self.sizes = sizes
+      self.view = view
+      self.status = status
+      self.refreshedAt = refreshedAt
+      self.url = url
+    }
+
+    // The wire view has no Equatable, so its encoding stands in for it.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+      lhs.id == rhs.id && lhs.title == rhs.title && lhs.accent == rhs.accent && lhs.sizes == rhs.sizes
+        && lhs.status == rhs.status && lhs.refreshedAt == rhs.refreshedAt && lhs.url == rhs.url
+        && Self.encoded(lhs.view) == Self.encoded(rhs.view)
+    }
+
+    private static func encoded(_ view: ArgusProtocol.WidgetView?) -> Data? {
+      let encoder = JSONEncoder()
+      encoder.outputFormatting = .sortedKeys
+      return try? encoder.encode(view)
     }
   }
 
@@ -128,6 +188,18 @@ extension WidgetSnapshot {
   public var updatedAt: Date? { hosts.map(\.updatedAt).min() }
 
   public var isEmpty: Bool { hosts.isEmpty }
+
+  /// Every computer's custom widgets, each with the computer it lives on.
+  public var customWidgets: [(host: Host, widget: CustomWidget)] {
+    hosts.flatMap { host in host.customWidgets.map { (host, $0) } }
+  }
+
+  public func customWidget(hostId: String, id: String) -> (host: Host, widget: CustomWidget)? {
+    guard let host = hosts.first(where: { $0.id == hostId }),
+      let widget = host.customWidgets.first(where: { $0.id == id })
+    else { return nil }
+    return (host, widget)
+  }
 }
 
 // MARK: Writing it
@@ -207,6 +279,7 @@ public enum WidgetKind {
   public static let inbox = "dev.houwert.argus.inbox"
   public static let usage = "dev.houwert.argus.usage"
   public static let quickAgentControl = "dev.houwert.argus.quick-agent"
+  public static let custom = "dev.houwert.argus.custom"
 }
 
 /// `argus://` links the widgets open, tagged so the app can tell them from
@@ -243,6 +316,23 @@ public enum WidgetLink {
     return url(
       path: "/sessions/\(encode(sessionId))/agents/\(encode(agentId))?host=\(encode(hostId))",
       source: .liveActivity)
+  }
+
+  /// A link a custom widget or one of its rows opens: an `argus://` link tagged as
+  /// the widget's, a web link as it is; nil when it is neither.
+  public static func custom(_ raw: String?) -> URL? {
+    guard let raw, let url = URL(string: raw), let scheme = url.scheme?.lowercased() else { return nil }
+    switch scheme {
+    case "argus":
+      guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+      components.queryItems = (components.queryItems ?? []).filter { $0.name != sourceItem }
+        + [URLQueryItem(name: sourceItem, value: Source.widget.rawValue)]
+      return components.url
+    case "http", "https":
+      return url.host?.isEmpty == false ? url : nil
+    default:
+      return nil
+    }
   }
 
   /// Whether a link is the new-agent composer, which only the phone has.

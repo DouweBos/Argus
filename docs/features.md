@@ -656,6 +656,31 @@ See [Blueprints](./blueprints.md).
 
 ---
 
+## Custom widgets
+
+Home Screen widgets you describe in a sentence and the Assistant builds: open
+PRs waiting on you, CI on main, a release countdown, this week's agent spend.
+Start from a template on the Widgets screen (More › Widgets on the phones,
+Settings › Widgets on the Mac, Windows and Linux) or tap New widget, tailor
+the prompt, and send it. Each version shows as a preview card with Undo.
+
+- **Data on your computer.** A widget's data comes from a shell command run
+  in a project (`gh pr list --json …`), an MCP server your agents already
+  load (Linear, PostHog), Argus's own agents, sessions, usage and
+  automations, or fixed values. Your computer runs it every 15 minutes (5 at
+  the least, or only when asked) and sends the phones only what the widget
+  shows.
+- **Commands wait for your yes.** The chat asks you to approve the exact
+  command before it ever runs unattended, and asks again whenever it
+  changes. A command has 30 seconds to print JSON; a failed refresh keeps the
+  last values and the Widgets screen offers to fix it.
+- **One OS widget.** On iPhone and Android, add **Argus Custom** to the Home
+  Screen and pick which of your widgets it shows, small, medium or large. The
+  Mac shows iPhone widgets on its desktop; Windows and Linux build and
+  manage widgets but have no widget surface of their own.
+
+---
+
 ## Triaging sessions
 
 Every session in the sidebar, on the phone and in the browser has a menu
