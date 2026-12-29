@@ -22,6 +22,7 @@ struct SessionDetailsView: View {
   @State private var renameValue = ""
   @State private var confirmingDelete = false
   @State private var artifact: ArtifactLink?
+  @State private var sharingChat: ChatShareTarget?
 
   enum RenameKind { case name, branch }
 
@@ -56,6 +57,7 @@ struct SessionDetailsView: View {
     }
     .navigationTitle("Session")
     .navigationBarTitleDisplayMode(.inline)
+    .chatSharing($sharingChat)
     .argusSheet(item: $artifact) { link in
       ArtifactViewer(link: link, account: host.expectedClaudeAccountId(sessionId: session.id)) { artifact = nil }
         .presentationDragIndicator(.visible)
@@ -225,6 +227,9 @@ struct SessionDetailsView: View {
           Task { await host.setPinned(agentId: agentId, pinned: !pinned) }
         }
       }
+      if let agentId {
+        rowButton("Share chat", icon: Icon.share) { sharingChat = .agent(agentId) }
+      }
       if let agentId, !host.isGone(agentId) {
         if let stackPush {
           rowButton("MCP servers", icon: Icon.mcp, chevron: true) { stackPush(.mcpServers(agentId: agentId)) }
@@ -271,6 +276,11 @@ struct SessionDetailsView: View {
             }
           }
           .foregroundStyle(theme.text)
+          .contextMenu {
+            Button("Share chat", systemImage: Icon.share) {
+              sharingChat = .saved(repoRoot: session.repoRoot, historyId: chat.historyId)
+            }
+          }
         }
       }
     }

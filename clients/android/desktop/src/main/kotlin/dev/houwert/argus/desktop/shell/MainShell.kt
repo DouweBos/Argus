@@ -2,6 +2,7 @@ package dev.houwert.argus.desktop.shell
 
 import dev.houwert.argus.app.screens.git.LocalPullRequestChecksUsed
 import dev.houwert.argus.app.screens.git.LocalPullRequestDesktop
+import dev.houwert.argus.app.screens.session.LocalChatExporter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -71,6 +72,7 @@ fun MainShell(model: DesktopModel, status: @Composable () -> Unit) {
     LocalReferenceCardOpened provides { DesktopTelemetry.capture(DesktopTelemetryEvent.ReferenceCardOpened(it.wire)) },
     // Header lines and hover times, as on the Mac; phones keep the time under each bubble.
     LocalTranscriptTimeStyle provides TranscriptTimeStyle.Header,
+    LocalChatExporter provides remember { desktopChatExporter() },
   ) {
     Column(Modifier.fillMaxSize().background(theme.bg)) {
       BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

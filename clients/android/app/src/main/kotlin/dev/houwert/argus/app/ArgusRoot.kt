@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import dev.houwert.argus.ui.transcript.LocalTeammateThreadOpened
 import dev.houwert.argus.app.screens.teammates.LocalTeammatesNowOpened
 import dev.houwert.argus.app.screens.git.LocalPullRequestChecksUsed
+import dev.houwert.argus.app.screens.session.LocalChatExporter
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.kit.net.Transport
 import kotlinx.coroutines.delay
@@ -80,6 +81,7 @@ fun ArgusRoot(app: AppStore) {
       LocalReferenceCards provides rememberReferenceCardResolver(app),
       LocalCiWatchCard provides rememberCiWatchCard(app),
       LocalReferenceCardOpened provides { Telemetry.capture(TelemetryEvent.ReferenceCardOpened(it.wire)) },
+      LocalChatExporter provides dev.houwert.argus.app.platform.rememberAndroidChatExporter(),
     ) { ProvideProjectIcons(app.host) {
       val section by router.section.collectAsState()
       val tabs = rememberSaveableStateHolder()

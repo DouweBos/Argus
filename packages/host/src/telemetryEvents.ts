@@ -242,6 +242,12 @@ export interface EventMap {
     /** The desktop's IPC, or a gateway client (phone, Mac app, web). */
     via: "ipc" | "remote";
   };
+  chat_exported: {
+    format: "json" | "markdown";
+    /** A live agent's chat, or one saved to history. */
+    source: "history" | "live";
+    via: "ipc" | "remote";
+  };
   /** Boot took back the agents the agent daemon kept running. */
   agents_reattached: {
     reattached_bucket: "0" | "1" | "2-5" | "6+";

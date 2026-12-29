@@ -132,6 +132,15 @@ enum BuiltinPalette {
           model.interruptAgentInFront()
         })
     }
+    if let agent = model.agentInFront, model.store.messagesByAgent[agent.agentId]?.isEmpty != true {
+      commands.append(
+        PaletteCommand(
+          id: "session.export-chat", title: "Export Chat", section: "Session",
+          keywords: ["save", "markdown", "json", "transcript"], systemImage: "square.and.arrow.up"
+        ) {
+          Task { await ChatExporter.export(store: model.store, agentId: agent.agentId) }
+        })
+    }
     if model.sessionPanel == .agents, model.agents(inSession: id).count > 1 {
       commands += [
         PaletteCommand(id: "session.next-agent", title: "Show Next Agent", section: "Session",

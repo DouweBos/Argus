@@ -1730,6 +1730,24 @@ data class BrowserRect(
 )
 
 @Serializable
+data class ChatExport(
+  @SerialName("fileName") val fileName: String,
+  @SerialName("content") val content: String,
+)
+
+@Serializable
+@JvmInline
+value class ChatExportFormat(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val json = ChatExportFormat("json")
+    val markdown = ChatExportFormat("markdown")
+    val entries: List<ChatExportFormat> = listOf(json, markdown)
+  }
+}
+
+@Serializable
 @JvmInline
 value class ChatHistoryEntryImportedFrom(val rawValue: String) {
   override fun toString(): String = rawValue

@@ -1190,6 +1190,71 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AgentsExportParamsFormat: RawRepresentable, Codable, Hashable, Sendable {
+      public var rawValue: String
+      public init(rawValue: String) { self.rawValue = rawValue }
+      public init(from decoder: Decoder) throws {
+        rawValue = try decoder.singleValueContainer().decode(String.self)
+      }
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+      }
+
+      public static let json = AgentsExportParamsFormat(rawValue: "json")
+      public static let markdown = AgentsExportParamsFormat(rawValue: "markdown")
+    }
+
+    public struct AgentsExportParams: Codable, Sendable {
+      public var agentId: String?
+      public var repoRoot: String?
+      public var historyId: String?
+      public var format: AgentsExportParamsFormat
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case repoRoot = "repo_root"
+        case historyId = "history_id"
+        case format = "format"
+      }
+
+      public init(agentId: String? = nil, repoRoot: String? = nil, historyId: String? = nil, format: AgentsExportParamsFormat) {
+        self.agentId = agentId
+        self.repoRoot = repoRoot
+        self.historyId = historyId
+        self.format = format
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(agentId, forKey: .agentId)
+        try c.encodeIfPresent(repoRoot, forKey: .repoRoot)
+        try c.encodeIfPresent(historyId, forKey: .historyId)
+        try c.encode(format, forKey: .format)
+      }
+    }
+
+    public struct AgentsExportResult: Codable, Sendable {
+      public var fileName: String
+      public var content: String
+
+      enum CodingKeys: String, CodingKey {
+        case fileName = "file_name"
+        case content = "content"
+      }
+
+      public init(fileName: String, content: String) {
+        self.fileName = fileName
+        self.content = content
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(fileName, forKey: .fileName)
+        try c.encode(content, forKey: .content)
+      }
+    }
+
     public struct AgentsForkParamsInto: RawRepresentable, Codable, Hashable, Sendable {
       public var rawValue: String
       public init(rawValue: String) { self.rawValue = rawValue }
@@ -13759,6 +13824,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.AgentsDraftSetTextParams
       public typealias Result = ArgusProtocol.MethodsTypes.AgentsDraftSetTextResult
       public static let name = "agents.draft_set_text"
+    }
+
+    public enum AgentsExport: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsExportParams
+      public typealias Result = ArgusProtocol.MethodsTypes.AgentsExportResult
+      public static let name = "agents.export"
     }
 
     public enum AgentsFork: RemoteCommand {

@@ -62,6 +62,7 @@ fun StoppedAgentScreen(route: Route.StoppedAgent) {
   val session = sessionsByRepo[route.repoRoot].orEmpty().firstOrNull { it.branch == route.branch }
   var resuming by remember { mutableStateOf(false) }
   var confirmingDelete by remember { mutableStateOf(false) }
+  val chatExport = rememberChatExport()
 
   LaunchedEffect(route.repoRoot) { host.loadSessions(route.repoRoot) }
   DisposableEffect(router) {
@@ -90,6 +91,7 @@ fun StoppedAgentScreen(route: Route.StoppedAgent) {
           scope.launch { host.setPinned(chat, route.repoRoot, !pinned) }
         }
       }
+      chatExport?.let { IconBtn(it.exporter.icon, it.exporter.label) { it.start(repoRoot = route.repoRoot, historyId = route.historyId) } }
       if (hasControl) IconBtn(Icon.trash, "Delete chat") { confirmingDelete = true }
     }
     AgentTranscript(
@@ -123,6 +125,8 @@ fun StoppedAgentScreen(route: Route.StoppedAgent) {
       }
     }
   }
+
+  ChatExportStatus(chatExport)
 
   if (confirmingDelete) {
     ConfirmDialog(

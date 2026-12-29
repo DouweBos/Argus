@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   AgentInfo,
   AgentNotificationInput,
+  ChatExport,
+  ChatExportFormat,
   ChatHistoryEntry,
   ChatHistorySearchResult,
   Checkpoint,
@@ -204,6 +206,17 @@ export const AGENT_COMMANDS = {
     result: SavedConversation.nullable(),
   },
   delete_chat_history: { tier: "admin", params: HistoryRef, result: Void },
+  /** A chat as a Markdown or JSON file: an open tab by `agentId`, or a saved one by `repoRoot` + `historyId`. */
+  export_chat: {
+    tier: "admin",
+    params: z.object({
+      agentId: z.string().optional(),
+      repoRoot: z.string().optional(),
+      historyId: z.string().optional(),
+      format: ChatExportFormat,
+    }),
+    result: ChatExport,
+  },
   /** Pull chats run with the plain Claude Code CLI into every project's history now. */
   import_cli_chats: {
     tier: "admin",

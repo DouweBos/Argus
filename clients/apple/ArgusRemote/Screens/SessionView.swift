@@ -33,6 +33,7 @@ struct SessionView: View {
   @State private var stopping: String?
   @State private var continueError: String?
   @State private var moveError: String?
+  @State private var sharing: ChatShareTarget?
 
   private var resolvedSessionId: String? { sessionId ?? agentId.flatMap { host.statusByAgent[$0]?.sessionId } }
   private var session: RemoteSession? { resolvedSessionId.flatMap(host.session(id:)) }
@@ -144,6 +145,7 @@ struct SessionView: View {
     } message: {
       Text(continueError ?? "")
     }
+    .chatSharing($sharing)
     .alert(
       "Couldn't move the chat", isPresented: Binding(get: { moveError != nil }, set: { if !$0 { moveError = nil } })
     ) {
@@ -248,6 +250,7 @@ struct SessionView: View {
       ContinueOnMenu(agentId: id) { focus($0) } onError: { continueError = $0 }
       MoveToMenu(agentId: id) { moved($0) } onError: { moveError = $0 }
     }
+    Button("Share chat", systemImage: Icon.share) { sharing = .agent(id) }
     if host.isGone(id) {
       if id != agentId || agents.count > 1 {
         Button("Close tab", systemImage: Icon.close) { closeTab(id) }

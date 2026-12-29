@@ -62,6 +62,7 @@
 		B35E55100000000000000005 /* SessionSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B35E55100000000000000006 /* SessionSidebar.swift */; };
 		D1A5DE0000000000000000A3 /* RouteScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A5DE0000000000000000A4 /* RouteScreen.swift */; };
 		7E2A00000000000000000003 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = 7E2A00000000000000000002 /* SwiftTerm */; };
+		C4A75E0000000000000000A1 /* ChatShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A75E0000000000000000A2 /* ChatShare.swift */; };
 		801B94D184E882085D5A21C1 /* HardwareKeyCatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 195DBDEBD1CDBCE511CAA5C8 /* HardwareKeyCatcher.swift */; };
 		85B885DE197E4591E333C07D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC6939D496D536368D99A574 /* SettingsView.swift */; };
 		0158CE36A787BB752FF40244 /* SettingsComputerPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08E83348F7B9EDCAD5E06F17 /* SettingsComputerPages.swift */; };
@@ -241,6 +242,7 @@
 		13099DE3A6A5F9047693B53C /* StoppedAgentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoppedAgentView.swift; sourceTree = "<group>"; };
 		15A4D014E40765F1D11AAEF5 /* QuickRunView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickRunView.swift; sourceTree = "<group>"; };
 		0814D7758DD96C699F098851 /* NewSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewSessionView.swift; sourceTree = "<group>"; };
+		C4A75E0000000000000000A2 /* ChatShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatShare.swift; sourceTree = "<group>"; };
 		195DBDEBD1CDBCE511CAA5C8 /* HardwareKeyCatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwareKeyCatcher.swift; sourceTree = "<group>"; };
 		1D00B47DC68F09613A0A0769 /* ArgusKit */ = {isa = PBXFileReference; lastKnownFileType = folder; path = ArgusKit; sourceTree = SOURCE_ROOT; };
 		20BFB66C676863B8775FDB91 /* ArgusRemoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArgusRemoteApp.swift; sourceTree = "<group>"; };
@@ -668,6 +670,7 @@
 		51086224F685027B0138C994 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				C4A75E0000000000000000A2 /* ChatShare.swift */,
 				195DBDEBD1CDBCE511CAA5C8 /* HardwareKeyCatcher.swift */,
 			);
 			path = Views;
@@ -1248,6 +1251,7 @@
 				774DC572A2AF220B00F3CF38 /* HomeView.swift in Sources */,
 				18E1680F774BE67751984A6B /* InboxView.swift in Sources */,
 				A02801135DF7D4CE5879D439 /* LockScreen.swift in Sources */,
+				C4A75E0000000000000000A1 /* ChatShare.swift in Sources */,
 				801B94D184E882085D5A21C1 /* HardwareKeyCatcher.swift in Sources */,
 				1A7E00000000000000000011 /* IntentRuntime.swift in Sources */,
 				1A7E00000000000000000021 /* IntentEntities.swift in Sources */,

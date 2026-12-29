@@ -243,6 +243,7 @@ struct AgentTabBar: View {
     AgentTabMenu(
       agentId: agent.agentId, title: agent.title, isPinned: agent.isPinned,
       canTogglePin: store.canTogglePin(agentId: agent.agentId), isRunning: agent.status == .running,
+      hasMessages: store.messagesByAgent[agent.agentId].map { !$0.isEmpty } ?? true,
       ids: agents.map(\.agentId), idleIds: agents.filter { $0.status != .running }.map(\.agentId),
       track: track,
       rename: {

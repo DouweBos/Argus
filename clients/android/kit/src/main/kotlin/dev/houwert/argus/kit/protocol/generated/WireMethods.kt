@@ -371,6 +371,32 @@ object MethodsTypes {
 
   @Serializable
   @JvmInline
+  value class AgentsExportParamsFormat(val rawValue: String) {
+    override fun toString(): String = rawValue
+
+    companion object {
+      val json = AgentsExportParamsFormat("json")
+      val markdown = AgentsExportParamsFormat("markdown")
+      val entries: List<AgentsExportParamsFormat> = listOf(json, markdown)
+    }
+  }
+
+  @Serializable
+  data class AgentsExportParams(
+    @SerialName("agent_id") val agentId: String? = null,
+    @SerialName("repo_root") val repoRoot: String? = null,
+    @SerialName("history_id") val historyId: String? = null,
+    @SerialName("format") val format: AgentsExportParamsFormat,
+  )
+
+  @Serializable
+  data class AgentsExportResult(
+    @SerialName("file_name") val fileName: String,
+    @SerialName("content") val content: String,
+  )
+
+  @Serializable
+  @JvmInline
   value class AgentsForkParamsInto(val rawValue: String) {
     override fun toString(): String = rawValue
 
@@ -4264,6 +4290,8 @@ object Methods {
   object AgentsDraftSetImageEdits : RemoteCommand<MethodsTypes.AgentsDraftSetImageEditsParams, MethodsTypes.AgentsDraftSetImageEditsResult>("agents.draft_set_image_edits", "control", serializer(), serializer())
 
   object AgentsDraftSetText : RemoteCommand<MethodsTypes.AgentsDraftSetTextParams, MethodsTypes.AgentsDraftSetTextResult>("agents.draft_set_text", "control", serializer(), serializer())
+
+  object AgentsExport : RemoteCommand<MethodsTypes.AgentsExportParams, MethodsTypes.AgentsExportResult>("agents.export", "control", serializer(), serializer())
 
   object AgentsFork : RemoteCommand<MethodsTypes.AgentsForkParams, MethodsTypes.AgentsForkResult>("agents.fork", "control", serializer(), serializer())
 

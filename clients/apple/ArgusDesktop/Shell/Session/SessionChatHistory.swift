@@ -98,6 +98,14 @@ struct RecentChatsSheet: View {
             } delete: {
               Task { await delete([entry]) }
             }
+            .contextMenu {
+              Button("Export Chat") {
+                Task {
+                  await ChatExporter.export(store: store, repoRoot: session.repoRoot, historyId: entry.historyId)
+                }
+              }
+              .disabled(entry.messageCount == 0)
+            }
             .padding(.horizontal, 16)
           }
         }

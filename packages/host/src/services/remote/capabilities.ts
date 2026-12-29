@@ -114,6 +114,7 @@ import {
 } from "../agent/agentService";
 import { alwaysAllowRule } from "../agent/alwaysAllowRule";
 import { getLineAttribution } from "../agent/attribution/attribution";
+import { exportAgentChat } from "../agent/chatExport";
 import {
   deleteHistoryEntry,
   loadConversation,
@@ -1444,6 +1445,37 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
         })),
       })),
     };
+  },
+
+  "agents.export": async (params, ctx) => {
+    const { agent_id, repo_root, history_id, format } = parse(
+      "agents.export",
+      params,
+    );
+    // A guest's scope names agents, never saved chats.
+    if (ctx.scope && (!agent_id || repo_root || history_id)) {
+      throw new GatewayError("capability_denied", "agents.export");
+    }
+    if (repo_root) {
+      requireKnownHistoryRoot(repo_root);
+    }
+    if (!agent_id && !(repo_root && history_id)) {
+      throw new GatewayError(
+        "bad_request",
+        "agents.export needs an agent_id, or a repo_root and history_id",
+      );
+    }
+    try {
+      const file = exportAgentChat(
+        { agentId: agent_id, repoRoot: repo_root, historyId: history_id },
+        format,
+        "remote",
+      );
+
+      return { file_name: file.fileName, content: file.content };
+    } catch {
+      throw new GatewayError("not_found", "chat not found");
+    }
   },
 
   "agents.history_delete": async (params) => {

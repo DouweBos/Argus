@@ -136,6 +136,8 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   // Scoped to its agent; the handler still refuses any scoped guest — what the
   // host brings back on its next start is the owner's call.
   "agents.set_pinned": agent(),
+  // Scoped to its agent; the handler refuses a scoped saved-chat export.
+  "agents.export": agent(),
   "agents.queue_list": agent(),
   "agents.queue_add": agent(),
   "agents.queue_remove": agent(),

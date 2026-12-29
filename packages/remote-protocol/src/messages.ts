@@ -395,6 +395,13 @@ export const MethodParams = {
     repo_root: z.string(),
     history_id: z.string(),
   }),
+  /** A chat as a file: an open tab by `agent_id`, or a saved one by `repo_root` + `history_id`. */
+  "agents.export": z.object({
+    agent_id: z.string().optional(),
+    repo_root: z.string().optional(),
+    history_id: z.string().optional(),
+    format: z.enum(["json", "markdown"]),
+  }),
   "permission.respond": z.object({
     agent_id: z.string(),
     tool_use_id: z.string(),
@@ -1857,6 +1864,7 @@ export const MethodResult = {
     ),
   }),
   "agents.history_delete": z.object({ accepted: z.boolean() }),
+  "agents.export": z.object({ file_name: z.string(), content: z.string() }),
   "permission.respond": z.object({
     accepted: z.boolean(),
     /** The rule an `always_allow` added. Absent from hosts that predate it. */

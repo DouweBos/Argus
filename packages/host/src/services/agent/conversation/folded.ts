@@ -30,7 +30,7 @@ import { appState } from "../../../state";
 import { generateChatTitle } from "../../llm/titleGenerator";
 import { stampUserMessage } from "../../session/lastMessage";
 import { noteTurnStarted } from "../attribution/attribution";
-import { saveConversation } from "../chatHistory";
+import { type SavedConversation, saveConversation } from "../chatHistory";
 import { runnerCommandFor } from "../runnerCommand";
 import { hidePinnedDraft } from "./drafts";
 import { pinStreamingReply, unpinReply } from "./pinnedReply";
@@ -309,40 +309,54 @@ export function update(
   }, SAVE_INTERVAL_MS);
 }
 
-/** Upserts by the CLI session id, so repeat saves overwrite one record. */
-export function save(agentId: string): void {
+/** The live chat as history would store it; null once the agent is untracked. */
+export function snapshot(agentId: string): SavedConversation | null {
   const entry = tracked.get(agentId);
   const conv = liveConversation(agentId);
   if (!entry || !conv) {
+    return null;
+  }
+  const session = appState.sessions.get(entry.sessionId);
+  const agent = appState.agents.get(agentId);
+
+  return {
+    id: crypto.randomUUID(),
+    sessionId: conv.sessionId ?? "",
+    agentId,
+    parentAgentId: entry.parentAgentId ?? undefined,
+    argusSessionId: entry.sessionId,
+    title: conv.title ?? deriveTitle(conv.messages),
+    sessionBranch: session?.branch ?? "",
+    sessionDescription: session?.description ?? "",
+    model: conv.model,
+    runnerId: entry.runnerId,
+    permissionMode: agent?.permissionMode ?? undefined,
+    effort: agent?.effort ?? undefined,
+    totalCost: conv.totalCost,
+    totalDuration: conv.totalDuration,
+    messageCount: conv.messages.length,
+    createdAt: conv.messages[0]?.timestamp ?? Date.now(),
+    endedAt: Date.now(),
+    messages: conv.messages,
+  };
+}
+
+/** Upserts by the CLI session id, so repeat saves overwrite one record. */
+export function save(agentId: string): void {
+  const entry = tracked.get(agentId);
+  if (!entry) {
     return;
   }
   clearTimeout(entry.saveTimer);
   entry.saveTimer = undefined;
   const session = appState.sessions.get(entry.sessionId);
-  if (!conv.sessionId || conv.messages.length === 0 || !session) {
+  const conv = snapshot(agentId);
+  if (!conv?.sessionId || conv.messages.length === 0 || !session) {
     return;
   }
-  const agent = appState.agents.get(agentId);
   try {
     saveConversation(session.repo_root, {
-      id: crypto.randomUUID(),
-      sessionId: conv.sessionId,
-      agentId,
-      parentAgentId: entry.parentAgentId ?? undefined,
-      argusSessionId: entry.sessionId,
-      title: conv.title ?? deriveTitle(conv.messages),
-      sessionBranch: session.branch ?? "",
-      sessionDescription: session.description ?? "",
-      model: conv.model,
-      runnerId: entry.runnerId,
-      permissionMode: agent?.permissionMode ?? undefined,
-      effort: agent?.effort ?? undefined,
-      totalCost: conv.totalCost,
-      totalDuration: conv.totalDuration,
-      messageCount: conv.messages.length,
-      createdAt: conv.messages[0]?.timestamp ?? Date.now(),
-      endedAt: Date.now(),
-      messages: conv.messages,
+      ...conv,
       agentdOffset: durableOffset(agentId) ?? undefined,
     });
   } catch (e) {

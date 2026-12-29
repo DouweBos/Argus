@@ -17,6 +17,7 @@ struct ProjectView: View {
   @State private var triageSheet: SessionTriageSheet?
   /// The session the stacked-session sheet is open for.
   @State private var stackingOn: RemoteSession?
+  @State private var sharingChat: ChatShareTarget?
 
   private var sessions: [RemoteSession] { host.listedSessions(repoRoot) }
   /// Shared with Home's card and the iPad sidebar, so a project's fold is the same everywhere.
@@ -91,6 +92,7 @@ struct ProjectView: View {
       }
     }
     .sessionTriageSheet($triageSheet)
+    .chatSharing($sharingChat)
     .sheet(item: $stackingOn) { parent in
       StackedSessionSheet(parent: parent) { session in
         router.push(.session(id: session.id, label: session.displayName ?? session.branch, repoRoot: repoRoot))
@@ -193,6 +195,7 @@ struct ProjectView: View {
             ) {
               StoppedAgentRow(agent: agent, showBranch: true)
             }
+            .contextMenu { shareChatButton(agent) }
             .swipeActions {
               if host.hasControl {
                 Button("Delete", systemImage: Icon.trash, role: .destructive) {
@@ -202,12 +205,19 @@ struct ProjectView: View {
                   }
                 }
               }
+              shareChatButton(agent).tint(theme.accent)
             }
           }
         } label: {
           Label("\(orphanedStopped.count) recently stopped from deleted sessions", systemImage: Icon.history)
         }
       }
+    }
+  }
+
+  private func shareChatButton(_ chat: RemoteStoppedAgent) -> some View {
+    Button("Share chat", systemImage: Icon.share) {
+      sharingChat = .saved(repoRoot: repoRoot, historyId: chat.historyId)
     }
   }
 

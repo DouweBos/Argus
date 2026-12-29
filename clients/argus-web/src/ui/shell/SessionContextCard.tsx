@@ -29,6 +29,7 @@ import { useGitStore } from "../../stores/git";
 import { pushWork } from "../../stores/land";
 import { capture } from "../../telemetry/telemetry";
 import { McpServersDialog } from "../McpServersDialog";
+import { useExportChatMenu } from "../useExportChatMenu";
 import { useLiveRefresh } from "../useLiveRefresh";
 
 export type SessionPanel = "agent" | "code" | "git";
@@ -275,7 +276,7 @@ function CardDetails({
   );
 }
 
-/** MCP n/m and the pin, for the agent in front. */
+/** MCP n/m, the pin and Export Chat, for the agent in front. */
 function AgentRows({ agentId, onMcp }: { agentId: string; onMcp: () => void }) {
   const mcp = useAgentExtrasStore((s) => s.mcpByAgent[agentId]);
   const loadMcp = useAgentExtrasStore((s) => s.loadMcp);
@@ -291,6 +292,7 @@ function AgentRows({ agentId, onMcp }: { agentId: string; onMcp: () => void }) {
   const pinned = status?.pinned === true;
   const canPin =
     hasControl && status && (pinned || (status.status !== "stopped" && status.status !== "error"));
+  const exportMenu = useExportChatMenu({ agentId });
 
   return (
     <>
@@ -322,6 +324,14 @@ function AgentRows({ agentId, onMcp }: { agentId: string; onMcp: () => void }) {
           }}
         />
       )}
+      <ContextCardRow
+        aria-haspopup="menu"
+        icon={<Icons.DownloadIcon size={12} />}
+        label="Export Chat"
+        title="Download this chat as Markdown or JSON"
+        {...exportMenu.trigger}
+      />
+      {exportMenu.menu}
     </>
   );
 }

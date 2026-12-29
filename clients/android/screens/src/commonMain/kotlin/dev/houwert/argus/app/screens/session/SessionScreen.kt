@@ -122,6 +122,7 @@ fun SessionScreen(route: Route, desktop: SessionDesktopChrome? = null) {
   // Tab order once an agent took a stopped one's place, so it opens in that slot.
   var slots by remember { mutableStateOf<List<String>?>(null) }
   var menuFor by remember { mutableStateOf<String?>(null) }
+  val chatExport = rememberChatExport()
   var showingDetails by rememberSaveable { mutableStateOf(false) }
   var error by remember { mutableStateOf<Pair<String, String>?>(null) }
 
@@ -336,8 +337,10 @@ fun SessionScreen(route: Route, desktop: SessionDesktopChrome? = null) {
       onContinued = { focus(it) },
       onMoved = { moved(it) },
       onError = { title, message -> error = title to message },
+      export = chatExport,
     )
   }
+  ChatExportStatus(chatExport)
 
   stopping?.let { id ->
     ConfirmDialog(

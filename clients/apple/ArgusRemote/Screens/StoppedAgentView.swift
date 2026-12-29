@@ -19,6 +19,7 @@ struct StoppedAgentView: View {
 
   @State private var resuming = false
   @State private var confirmingDelete = false
+  @State private var sharing: ChatShareTarget?
 
   private var chat: RemoteStoppedAgent? { host.stoppedChat(repoRoot: repoRoot, historyId: historyId) }
 
@@ -84,11 +85,15 @@ struct StoppedAgentView: View {
             Task { await host.setPinned(chat: chat, repoRoot: repoRoot, pinned: !chat.isPinned) }
           }
         }
+        IconBtn(systemName: Icon.share, label: "Share chat") {
+          sharing = .saved(repoRoot: repoRoot, historyId: historyId)
+        }
         if host.hasControl {
           IconBtn(systemName: Icon.trash, label: "Delete chat") { confirmingDelete = true }
         }
       }
     }
+    .chatSharing($sharing)
     .confirmationDialog("Delete this saved chat?", isPresented: $confirmingDelete, titleVisibility: .visible) {
       Button("Delete", role: .destructive, action: delete)
       Button("Cancel", role: .cancel) {}

@@ -15,6 +15,7 @@ import type {
   RemoteMessage,
   RemoteStoppedAgent,
 } from "../lib/protocol";
+import { chatExportMimeType, downloadText } from "../lib/download";
 import { request } from "../lib/request";
 import { useAgentsStore } from "./agents";
 import { currentTransport } from "./connection";
@@ -23,6 +24,13 @@ interface StoppedTranscript {
   messages: RemoteMessage[];
   error: string | null;
 }
+
+/** An open tab by its agent, or a saved chat by its repo and history id. */
+export type ChatExportTarget =
+  | { agentId: string }
+  | { repoRoot: string; historyId: string };
+
+export type ChatExportFormat = "markdown" | "json";
 
 interface ChatsState {
   /** Saved chats per repo root, as the host listed them. */
@@ -47,6 +55,11 @@ interface ChatsState {
     sessionId: string,
   ) => Promise<RemoteAgentStatus>;
   loadTranscript: (repoRoot: string, historyId: string) => Promise<void>;
+  /** Downloads the chat as a file; a failure lands in the notifications log. */
+  exportChat: (
+    target: ChatExportTarget,
+    format: ChatExportFormat,
+  ) => Promise<void>;
   loadImage: (
     repoRoot: string,
     historyId: string,
@@ -135,6 +148,17 @@ export const useChatsStore = create<ChatsState>()((set, get) => ({
         ),
       },
     }));
+  },
+
+  exportChat: async (target, format) => {
+    const { file_name, content } = await request(
+      connected(),
+      "agents.export",
+      "agentId" in target
+        ? { agent_id: target.agentId, format }
+        : { repo_root: target.repoRoot, history_id: target.historyId, format },
+    );
+    downloadText(file_name, content, chatExportMimeType(format));
   },
 
   resume: async (chat, sessionId) => {

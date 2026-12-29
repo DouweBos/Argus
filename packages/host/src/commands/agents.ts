@@ -19,6 +19,7 @@ import {
   stopAgent,
 } from "../services/agent/agentService";
 import { getLineAttribution } from "../services/agent/attribution/attribution";
+import { exportAgentChat } from "../services/agent/chatExport";
 import {
   deleteHistoryEntry,
   loadConversation,
@@ -190,6 +191,9 @@ export function registerAgentCommands(): void {
   );
   defineTypedCommand("load_chat_history", (p) =>
     loadConversation(p.repoRoot, p.historyId),
+  );
+  defineTypedCommand("export_chat", ({ format, ...ref }) =>
+    exportAgentChat(ref, format, "ipc"),
   );
   defineTypedCommand("delete_chat_history", (p) =>
     deleteHistoryEntry(p.repoRoot, p.historyId),

@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 
 /**
  * A tab's long-press menu, the iPhone's tab context menu as a bottom sheet: pin,
- * continue on another runner, move to another session, close a stopped tab, shut down.
+ * continue on another runner, move to another session, share or export, close a stopped tab, shut down.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,6 +41,7 @@ fun AgentTabMenu(
   onContinued: (RemoteAgentStatus) -> Unit,
   onMoved: (MovedChat) -> Unit,
   onError: (title: String, message: String) -> Unit,
+  export: ChatExport? = null,
 ) {
   val host = LocalAppStore.current.host
   val scope = rememberCoroutineScope()
@@ -71,6 +72,8 @@ fun AgentTabMenu(
         ContinueOnAgentItems(agentId, onContinued = { run { onContinued(it) } }, onError = { run { onError("Couldn't continue the chat", it) } })
         if (host.hasControl) ListRow("Move to", icon = Icon.branch, onClick = { moving = true })
       }
+      // A read, so a monitor-only device can export too.
+      export?.let { ListRow(it.exporter.label, icon = it.exporter.icon, chevron = false, onClick = { run { it.start(agentId = agentId) } }) }
       if (gone) {
         if (canClose) ListRow("Close tab", icon = Icon.close, onClick = { run(onCloseTab) })
       } else if (host.hasControl) {

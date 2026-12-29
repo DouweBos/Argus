@@ -1079,6 +1079,14 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class ExportChatParams(
+    @SerialName("agentId") val agentId: String? = null,
+    @SerialName("repoRoot") val repoRoot: String? = null,
+    @SerialName("historyId") val historyId: String? = null,
+    @SerialName("format") val format: ChatExportFormat,
+  )
+
+  @Serializable
   data class ExportProjectConfigParams(
     @SerialName("repoRoot") val repoRoot: String,
   )
@@ -4168,6 +4176,8 @@ object Commands {
   object DismissRunnerUpdate : RemoteCommand<CommandsTypes.DismissRunnerUpdateParams, RunnerUpdatesState>("dismiss_runner_update", "control", serializer(), serializer())
 
   object EraseSimulator : RemoteCommand<CommandsTypes.EraseSimulatorParams, IgnoredResult>("erase_simulator", "admin", serializer(), serializer())
+
+  object ExportChat : RemoteCommand<CommandsTypes.ExportChatParams, ChatExport>("export_chat", "admin", serializer(), serializer())
 
   object ExportProjectConfig : RemoteCommand<CommandsTypes.ExportProjectConfigParams, String>("export_project_config", "admin", serializer(), serializer())
 

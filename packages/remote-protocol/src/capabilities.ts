@@ -113,6 +113,8 @@ export const REMOTE_METHODS = {
   "agents.history_search": "monitor",
   /** Delete a saved chat from the project's history. */
   "agents.history_delete": "control",
+  /** A chat as a Markdown or JSON file; reading it is no more than its transcript. */
+  "agents.export": "monitor",
   /** Approve/deny a permission prompt the gateway forwarded — approving a
    * tool call runs code on the host, so this needs control, not monitor. */
   "permission.respond": "control",

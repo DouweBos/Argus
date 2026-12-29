@@ -3469,6 +3469,35 @@ extension ArgusProtocol {
       }
     }
 
+    public struct ExportChatParams: Codable, Sendable {
+      public var agentId: String?
+      public var repoRoot: String?
+      public var historyId: String?
+      public var format: ChatExportFormat
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agentId"
+        case repoRoot = "repoRoot"
+        case historyId = "historyId"
+        case format = "format"
+      }
+
+      public init(agentId: String? = nil, repoRoot: String? = nil, historyId: String? = nil, format: ChatExportFormat) {
+        self.agentId = agentId
+        self.repoRoot = repoRoot
+        self.historyId = historyId
+        self.format = format
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(agentId, forKey: .agentId)
+        try c.encodeIfPresent(repoRoot, forKey: .repoRoot)
+        try c.encodeIfPresent(historyId, forKey: .historyId)
+        try c.encode(format, forKey: .format)
+      }
+    }
+
     public struct ExportProjectConfigParams: Codable, Sendable {
       public var repoRoot: String
 
@@ -14005,6 +14034,13 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.EraseSimulatorParams
       public typealias Result = IgnoredResult
       public static let name = "erase_simulator"
+      public static let tier = "admin"
+    }
+
+    public enum ExportChat: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.ExportChatParams
+      public typealias Result = ArgusProtocol.ChatExport
+      public static let name = "export_chat"
       public static let tier = "admin"
     }
 

@@ -243,6 +243,17 @@ export const SavedConversation = ChatHistoryEntry.extend({
 });
 export type SavedConversation = z.infer<typeof SavedConversation>;
 
+export const ChatExportFormat = z.enum(["json", "markdown"]);
+export type ChatExportFormat = z.infer<typeof ChatExportFormat>;
+
+/** A chat rendered as a file to save or share. */
+export const ChatExport = z.object({
+  /** From the chat's title, with the format's extension. */
+  fileName: z.string(),
+  content: z.string(),
+});
+export type ChatExport = z.infer<typeof ChatExport>;
+
 /** A single snippet from a message that matched a search query. */
 export const ChatHistoryMessageMatch = z.object({
   /** Index of the match end (exclusive) within `snippet`. */

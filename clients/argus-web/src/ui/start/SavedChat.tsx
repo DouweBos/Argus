@@ -24,6 +24,7 @@ import {
 } from "../transcript/TranscriptMessage";
 import { TranscriptRows } from "../transcript/TranscriptRows";
 import { useRunnerName } from "../transcript/useRunnerName";
+import { useExportChatMenu } from "../useExportChatMenu";
 import { useHeldSession } from "./useHeldSession";
 
 const copyOnly: MessageMenu = {
@@ -68,6 +69,7 @@ export function SavedChat({
     useChatsStore();
   const [resuming, setResuming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const exportMenu = useExportChatMenu(repoRoot ? { repoRoot, historyId } : null);
 
   useEffect(() => {
     if (connection === "ready" && repoRoot) {
@@ -137,8 +139,9 @@ export function SavedChat({
 
   return (
     <div className="aw-transcript-list">
-      {hasControl && chat && (
+      {chat && (
         <div className="aw-chat-actions">
+          {hasControl && (
           <Button
             disabled={resuming || connection !== "ready"}
             leading={<Icons.PlayIcon size={11} />}
@@ -154,7 +157,8 @@ export function SavedChat({
           >
             {resuming ? "Resuming" : "Resume"}
           </Button>
-          {!chat.imported_from && repoRoot && (
+          )}
+          {hasControl && !chat.imported_from && repoRoot && (
             <Button
               leading={<Icons.PinIcon size={11} />}
               title={
@@ -172,6 +176,17 @@ export function SavedChat({
               {chat.pinned ? "Unpin" : "Pin"}
             </Button>
           )}
+          <Button
+            aria-haspopup="menu"
+            disabled={messages.length === 0 || connection !== "ready"}
+            leading={<Icons.DownloadIcon size={11} />}
+            title="Download this chat as Markdown or JSON"
+            variant="secondary"
+            {...exportMenu.trigger}
+          >
+            Export Chat
+          </Button>
+          {exportMenu.menu}
         </div>
       )}
       {error && <Banner tone="error">{error}</Banner>}

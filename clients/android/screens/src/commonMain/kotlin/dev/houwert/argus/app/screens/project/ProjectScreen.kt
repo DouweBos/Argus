@@ -34,6 +34,8 @@ import dev.houwert.argus.app.screens.home.HomeSectionHeader
 import dev.houwert.argus.app.screens.home.PressableRow
 import dev.houwert.argus.app.screens.home.ProjectFolds
 import dev.houwert.argus.app.screens.home.SessionListRowView
+import dev.houwert.argus.app.screens.session.ChatExportStatus
+import dev.houwert.argus.app.screens.session.rememberChatExport
 import dev.houwert.argus.app.screens.start.AgentStartPane
 import dev.houwert.argus.app.screens.start.of
 import dev.houwert.argus.core.sessions.SessionGroup
@@ -97,6 +99,7 @@ fun ProjectScreen(repoRoot: String, name: String) {
   var stackingOn by remember { mutableStateOf<RemoteSession?>(null) }
   var searchingChats by remember { mutableStateOf(false) }
   var showingStopped by remember { mutableStateOf(false) }
+  val chatExport = rememberChatExport()
   val sessions = sessionsByRepo[repoRoot].orEmpty().filterNot { it.isLinkedRepo }
   val groups = grouping.sessionGroups(repoRoot)
   val showingFolded = repoRoot in unfoldedSet
@@ -167,8 +170,15 @@ fun ProjectScreen(repoRoot: String, name: String) {
             if (showingStopped) items(orphaned, key = { "stopped:${it.historyId}" }) { agent ->
               PressableRow(
                 agent.title, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), onClick = { router.push(stoppedRoute(repoRoot, agent)) },
-                menu = if (hasControl) ({ dismiss ->
-                  DropdownMenuItem(
+                menu = if (hasControl || chatExport != null) ({ dismiss ->
+                  chatExport?.let { export ->
+                    DropdownMenuItem(
+                      { Text(export.exporter.label) },
+                      { dismiss(); export.start(repoRoot = repoRoot, historyId = agent.historyId) },
+                      leadingIcon = { Icon(export.exporter.icon, null) },
+                    )
+                  }
+                  if (hasControl) DropdownMenuItem(
                     { Text("Delete", color = theme.error) },
                     { dismiss(); scope.launch { host.deleteChatHistory(repoRoot, listOf(agent.historyId)) } },
                     leadingIcon = { Icon(Icon.trash, null, tint = theme.error) },
@@ -182,6 +192,7 @@ fun ProjectScreen(repoRoot: String, name: String) {
     }
   }
 
+  ChatExportStatus(chatExport)
   triageSheet?.let { SessionTriageSheetDialog(host, it) { triageSheet = null } }
   stackingOn?.let { parent ->
     StackedSessionSheet(parent, onDismiss = { stackingOn = null }) { router.push(Route.Session(it.id, it.displayName ?: it.branch, repoRoot)) }

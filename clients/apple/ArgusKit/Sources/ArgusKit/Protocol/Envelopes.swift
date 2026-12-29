@@ -148,6 +148,7 @@ public enum RemoteMethod: String, Codable, Sendable {
   case agentsAskSide = "agents.ask_side"
   case agentsHistorySearch = "agents.history_search"
   case agentsHistoryDelete = "agents.history_delete"
+  case agentsExport = "agents.export"
 
   case integrationsList = "integrations.list"
   case integrationsConnectKey = "integrations.connect_key"

@@ -2,7 +2,7 @@ import ArgusCore
 import ArgusUI
 import SwiftUI
 
-/// The desktop's tab menu: rename, copy, pin, stop, reveal, then the ways to close tabs.
+/// The desktop's tab menu: rename, copy, export, pin, stop, reveal, then the ways to close tabs.
 /// Equatable on what it shows, so a streaming agent doesn't rebuild it (and close its submenus) while open.
 struct AgentTabMenu: View, Equatable {
   @Environment(HostStore.self) private var store
@@ -11,6 +11,8 @@ struct AgentTabMenu: View, Equatable {
   let isPinned: Bool
   let canTogglePin: Bool
   let isRunning: Bool
+  /// False only when the chat is loaded and empty; an unopened tab's messages aren't known.
+  let hasMessages: Bool
   let ids: [String]
   let idleIds: [String]
   let track: (String) -> Void
@@ -27,6 +29,11 @@ struct AgentTabMenu: View, Equatable {
     let index = ids.firstIndex(of: agentId) ?? 0
     Button("Rename Agent") { track("rename"); rename() }
     Button("Copy Agent ID") { track("copy_id"); Clipboard.copy(agentId) }
+    Button("Export Chat") {
+      track("export")
+      Task { await ChatExporter.export(store: store, agentId: agentId) }
+    }
+    .disabled(!hasMessages)
     Button(isPinned ? "Unpin Chat" : "Pin Chat") {
       track(isPinned ? "unpin" : "pin")
       Task { await store.setPinned(agentId: agentId, pinned: !isPinned) }
@@ -64,7 +71,8 @@ struct AgentTabMenu: View, Equatable {
 
   nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.agentId == rhs.agentId && lhs.title == rhs.title && lhs.isPinned == rhs.isPinned
-      && lhs.canTogglePin == rhs.canTogglePin && lhs.isRunning == rhs.isRunning && lhs.ids == rhs.ids
+      && lhs.canTogglePin == rhs.canTogglePin && lhs.isRunning == rhs.isRunning
+      && lhs.hasMessages == rhs.hasMessages && lhs.ids == rhs.ids
       && lhs.idleIds == rhs.idleIds
   }
 }

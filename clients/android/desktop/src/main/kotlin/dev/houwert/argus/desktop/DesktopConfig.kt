@@ -19,6 +19,8 @@ object DesktopConfig {
   /** The user-preferences nodes the window and the browser's viewport persist in. */
   const val WINDOW_PREFS_NODE = "dev/houwert/argus/desktop/window"
   const val RUNTIME_PREFS_NODE = "dev/houwert/argus/desktop/runtime"
+  /** The format Export Chat last saved in. */
+  const val CHAT_EXPORT_PREFS_NODE = "dev/houwert/argus/desktop/chatExport"
 
   val isDev: Boolean get() = System.getProperty("argus.dev") == "true"
   val version: String get() = System.getProperty("argus.version") ?: "0.0.0"

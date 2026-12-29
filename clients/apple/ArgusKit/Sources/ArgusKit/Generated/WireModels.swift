@@ -4659,6 +4659,42 @@ extension ArgusProtocol {
     }
   }
 
+  public struct ChatExport: Codable, Sendable {
+    public var fileName: String
+    public var content: String
+
+    enum CodingKeys: String, CodingKey {
+      case fileName = "fileName"
+      case content = "content"
+    }
+
+    public init(fileName: String, content: String) {
+      self.fileName = fileName
+      self.content = content
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(fileName, forKey: .fileName)
+      try c.encode(content, forKey: .content)
+    }
+  }
+
+  public struct ChatExportFormat: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let json = ChatExportFormat(rawValue: "json")
+    public static let markdown = ChatExportFormat(rawValue: "markdown")
+  }
+
   public struct ChatHistoryEntryImportedFrom: RawRepresentable, Codable, Hashable, Sendable {
     public var rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
