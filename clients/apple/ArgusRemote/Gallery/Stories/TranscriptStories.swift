@@ -169,11 +169,11 @@
       }
     }
   }
-#endif
 
-/// The hand-off card's story shows it opened.
-@MainActor private let openedAskCard: ToolCardExpansion = {
-  let expansion = ToolCardExpansion()
-  expansion.expanded[GalleryFixtures.askTeammateCall.id] = true
-  return expansion
-}()
+  /// The hand-off card's story shows it opened.
+  @MainActor private let openedAskCard: ToolCardExpansion = {
+    let expansion = ToolCardExpansion()
+    expansion.expanded[GalleryFixtures.askTeammateCall.id] = true
+    return expansion
+  }()
+#endif
