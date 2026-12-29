@@ -51,3 +51,52 @@ describe("heartbeat platform", () => {
     expect(heartbeatPlatform("darwin")).toBeUndefined();
   });
 });
+
+describe("product", () => {
+  let home: string;
+  const sent: { event: string; properties?: Record<string, unknown> }[] = [];
+
+  beforeEach(() => {
+    home = fs.mkdtempSync(path.join(os.tmpdir(), "argus-telemetry-"));
+    sent.length = 0;
+    vi.stubEnv("ARGUS_HOME", home);
+    vi.stubEnv("POSTHOG_KEY", "phc_test");
+    vi.resetModules();
+    vi.doMock("posthog-node", () => ({
+      PostHog: class {
+        capture(message: (typeof sent)[number]) {
+          sent.push(message);
+        }
+        flush() {
+          return Promise.resolve();
+        }
+      },
+    }));
+  });
+
+  afterEach(() => {
+    vi.doUnmock("posthog-node");
+    vi.unstubAllEnvs();
+    fs.rmSync(home, { recursive: true, force: true });
+  });
+
+  it("marks every event as Argus's, the heartbeat and errors too", async () => {
+    const telemetry = await import("./telemetry");
+    telemetry.initTelemetry();
+    telemetry.setTelemetryMode("full");
+    telemetry.captureFromClient("app_error", { scope: "x", product: "other" });
+    telemetry.captureException(new Error("boom"));
+    telemetry.captureFeedback("hi");
+
+    expect(sent.map((m) => m.event)).toEqual(
+      expect.arrayContaining([
+        "$pageview",
+        "app_launched",
+        "app_error",
+        "$exception",
+        "user_feedback",
+      ]),
+    );
+    expect(sent.filter((m) => m.properties?.product !== "argus")).toEqual([]);
+  });
+});

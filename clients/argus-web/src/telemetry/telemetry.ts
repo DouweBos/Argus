@@ -85,6 +85,8 @@ function send(event: string, properties: Record<string, unknown>): void {
       $process_person_profile: false,
       $geoip_disable: true,
       ...properties,
+      // The PostHog project is shared by several apps; this tells Argus's events apart.
+      product: "argus",
     },
   });
   // A dropped event is better than an error the user sees.

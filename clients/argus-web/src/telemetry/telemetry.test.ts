@@ -78,6 +78,17 @@ describe("web telemetry", { timeout: 20_000 }, () => {
     expect(t.hasAnsweredConsent()).toBe(true);
   });
 
+  it("marks every event as Argus's, the heartbeat and crashes too", async () => {
+    const t = await load("phc_test");
+    t.startTelemetry("network", true);
+    t.setTelemetryMode("full");
+    t.captureScreen("/settings");
+    t.captureException(new Error("boom"), "window.onerror");
+
+    expect(sent.map((e) => e.event)).toContain("$exception");
+    expect(sent.filter((e) => e.properties.product !== "argus")).toEqual([]);
+  });
+
   it("keeps one install id across visits", async () => {
     let t = await load("phc_test");
     t.startTelemetry("network", false);

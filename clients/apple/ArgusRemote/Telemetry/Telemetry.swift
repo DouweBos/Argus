@@ -74,6 +74,8 @@ enum Telemetry {
 
     let sdk = PostHogSDK.shared
     sdk.setup(config)
+    // The PostHog project is shared by several apps; every event says it is Argus's.
+    sdk.register(["product": "argus"])
     client = sdk
 
     captureHeartbeat()

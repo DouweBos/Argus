@@ -33,6 +33,8 @@ const log = createLogger("telemetry");
 
 const API_KEY = process.env.POSTHOG_KEY ?? "";
 const HOST = process.env.POSTHOG_HOST || "https://eu.i.posthog.com";
+// The PostHog project is shared by several apps; this tells Argus's events apart.
+export const PRODUCT = "argus";
 
 export type TelemetryMode = "full" | "presence";
 
@@ -42,6 +44,14 @@ let mode: TelemetryMode = "presence";
 let distinctId = "";
 /** Boot-time events held until the user's consent arrives from a UI. */
 const deferred: (() => void)[] = [];
+
+/** Every event leaves through here, so none goes out without `product`. */
+function post(message: Parameters<PostHog["capture"]>[0]): void {
+  client?.capture({
+    ...message,
+    properties: { ...message.properties, product: PRODUCT },
+  });
+}
 
 function baseProps(): Record<string, boolean | number | string> {
   return {
@@ -176,7 +186,7 @@ export function capture<N extends EventName>(
   }
   const props = (rest[0] ?? {}) as EventMap[N] & Record<string, unknown>;
   try {
-    client.capture({
+    post({
       distinctId,
       event,
       properties: { ...baseProps(), ...props },
@@ -233,7 +243,7 @@ function captureHeartbeat(): void {
     return;
   }
   try {
-    client.capture({
+    post({
       distinctId,
       event: "$pageview",
       properties: {
@@ -288,7 +298,7 @@ export function captureException(
   }
   const error = err instanceof Error ? err : new Error(String(err));
   try {
-    client.capture({
+    post({
       distinctId,
       event: "$exception",
       properties: {
@@ -324,7 +334,7 @@ export function captureFeedback(message: string): void {
     return;
   }
   try {
-    client.capture({
+    post({
       distinctId,
       event: "user_feedback",
       properties: {

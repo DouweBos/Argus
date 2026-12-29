@@ -119,6 +119,9 @@ object Telemetry {
   }
 
   /** Strip anything that looks like a file path: host-side paths otherwise ride along in error messages. */
+  /** The PostHog project is shared by several apps; every event says it is Argus's. */
+  const val PRODUCT = "argus"
+
   fun scrub(message: String): String = SCRUBBERS.fold(message) { text, (pattern, replacement) -> pattern.replace(text, replacement) }
 
   private val SCRUBBERS = listOf(
@@ -152,7 +155,7 @@ object Telemetry {
   }
 
   private fun send(name: String, properties: Map<String, Any>) {
-    sdk?.send?.invoke(name, distinctId, properties)
+    sdk?.send?.invoke(name, distinctId, properties + ("product" to PRODUCT))
   }
 
   /**

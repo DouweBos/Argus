@@ -1,11 +1,33 @@
 package dev.houwert.argus.app.telemetry
 
 import dev.houwert.argus.core.stores.StoreEvent
+import dev.houwert.argus.kit.storage.InMemoryKeyValueStore
+import dev.houwert.argus.kit.storage.Preferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class TelemetryTest {
+  @Test
+  fun marksEveryEventAsArgus() {
+    val sent = mutableListOf<Pair<String, Map<String, Any>>>()
+    Telemetry.start(Preferences(InMemoryKeyValueStore()), connect = {
+      TelemetryClient(
+        send = { name, _, props -> sent += name to props },
+        flush = {},
+        baseProps = mapOf("client" to "android"),
+        appVersion = "1.0",
+        heartbeatUrl = "argus-android:///",
+      )
+    })
+    Telemetry.setMode(TelemetryMode.Full)
+    Telemetry.screen("/settings")
+    Telemetry.captureException("IllegalStateException", "boom", "uncaughtException")
+
+    assertEquals(listOf("\$pageview", "telemetry_enabled", "android_launched", "\$screen", "\$exception"), sent.map { it.first })
+    sent.forEach { (name, props) -> assertEquals(name, "argus", props["product"]) }
+  }
+
   @Test
   fun scrubsPaths() {
     val scrubbed = Telemetry.scrub("failed at /Users/alice/Work/repo and /home/bob/x, /data/user/0/dev.houwert.argus/files/a")
