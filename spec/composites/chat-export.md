@@ -9,7 +9,7 @@ Saves one chat as a Markdown or JSON file, to attach to a PR or ticket, hand to 
 
 ## Anatomy
 
-Status: confirmed
+Status: observed
 
 - **Menu item:** "Export Chat" in the agent tab menu, after "Copy Agent ID". On the phones "Share chat" in the tab's long-press menu.
 - **History row:** the same item in a saved chat's menu (the session's chat history on the desktop and web, Recent chats on the phones), for a chat whose agent is gone.
@@ -17,9 +17,7 @@ Status: confirmed
 - **Save panel** (desktop): file name from the chat title (`<title>.md`), a Markdown / JSON format popup, the user's last choice remembered.
 - **Share sheet** (phones): a `.md` file, so it can go to Files, Mail, Slack or another app.
 
-## The Markdown file
-
-Status: confirmed
+**The Markdown file:**
 
 1. `# <title>`, then one line of metadata: branch, runner, model, start date, and cost when known. No paths, no repo root.
 2. Each turn under `## You` (or the huddle guest's name) / `## Agent`, its text as the agent wrote it, so code blocks and lists survive.
@@ -27,34 +25,41 @@ Status: confirmed
 4. Images become `[image]`. Notes and dividers (runner switch, wake, handoff) become one italic line.
 5. A chat still running exports what it has so far, ending with `_Still running._`
 
-## The JSON file
+**The JSON file:** The saved conversation as history stores it: title, branch, model, runner, cost, timestamps and `messages`. On-disk-only fields (the daemon offset) are left out. Image data stays in, so the file can be read back in full.
 
-Status: confirmed
+## States
 
-The saved conversation as history stores it: title, branch, model, runner, cost, timestamps and `messages`. On-disk-only fields (the daemon offset) are left out. Image data stays in, so the file can be read back in full.
+Status: observed
+
+| State   | What shows                                                            |
+| ------- | --------------------------------------------------------------------- |
+| Running | The file holds the chat so far, ending with `_Still running._`        |
+| Stopped | The whole chat, from the tab or from a saved chat in history.         |
+| Empty   | Mac: Export Chat is disabled. Elsewhere: a file with the header only. |
+| Failed  | An alert says the export failed; no file is written.                  |
 
 ## Rules
 
-Status: confirmed
+Status: observed
 
-- [Mac] [iPhone] Given a live or a stopped chat, when it is exported, then the file holds every message up to now. test `chatExport.test.ts`
-- [Mac] [iPhone] Given a Claude chat and an ACP-runner chat, when each is exported as Markdown, then both read the same way (one renderer over the normalized messages). test `chatExport.test.ts`
-- [Mac] Given an empty chat (no messages), then "Export Chat" is disabled. no coverage: menu state
-- [Mac] Given the export fails (chat gone, write refused), then an alert says so; nothing is half-written. no coverage: error path
-- [iPhone] Export is a read: a monitor-only phone can share a chat too.
+- [Mac] [iPhone] Given a live or a stopped chat, when it is exported, then the file holds every message up to now. test `chatExport.test.ts#renders a Claude chat with a header, turns and one line per tool call`
+- [Mac] [iPhone] Given a Claude chat and an ACP-runner chat, when each is exported as Markdown, then both read the same way (one renderer over the normalized messages). test `chatExport.test.ts#renders an ACP-runner chat the same way`
+- [Mac] Given an empty chat (no messages), when its tab menu opens, then "Export Chat" is disabled. no coverage: menu state
+- [Mac] Given an export, when it fails (chat gone, write refused), then an alert says so; nothing is half-written. no coverage: error path
+- [iPhone] Given a monitor-only phone, when it opens a chat tab's menu, then Share chat is offered: export is a read. no coverage: menu state
 
 Scope and history rows confirmed by Douwe, 2026-12-28: every platform; open tabs and saved chats.
 
 ## Interactions
 
-Status: confirmed
+Status: observed
 
-- [Mac] Given a chat tab, when the user picks Export Chat in its menu or the palette, then a save panel opens; Save writes the file in the chosen format.
-- [iPhone] Given a chat tab, when the user picks Share chat, then the share sheet opens with the Markdown file.
+- [Mac] Given a chat tab, when the user picks Export Chat in its menu or the palette, then a save panel opens; Save writes the file in the chosen format. no coverage: system save panel
+- [iPhone] Given a chat tab, when the user picks Share chat, then the share sheet opens with the Markdown file. no coverage: system share sheet
 
 ## Platform notes
 
-Status: confirmed
+Status: observed
 
 - **iPhone / Android:** Markdown only, through the share sheet. JSON is for tools, which live on a computer. The iPhone also offers Share chat in the session details sheet, since a monitor-only phone with one agent has no tab strip.
 - **Windows/Linux:** the agent tab menu is the shared bottom sheet, so Export Chat sits there; the save dialog is a file chooser with Markdown/JSON filters. No palette command yet: the palette has no agent-scoped commands.
@@ -63,21 +68,25 @@ Status: confirmed
 
 ## Conformance
 
-Status: confirmed
+Status: observed
 
 | Platform      | Status  | Notes                                                     |
 | ------------- | ------- | --------------------------------------------------------- |
 | Mac           | Leads   | Tab menu, palette, saved-chat rows                        |
 | iPhone        | Leads   | Tab menu, details sheet, Recent chats, stopped chat       |
 | iPad          | Matches | Same as iPhone                                            |
-| Windows/Linux | Partial | No palette command                                        |
+| Windows/Linux | Drift   | No palette command                                        |
 | Android       | Matches |                                                           |
-| Web           | Partial | Context card and saved chat view; no palette, no tab menu |
+| Web           | Drift   | Context card and saved chat view; no palette, no tab menu |
+
+## Open questions
+
+- None.
 
 ## Implementations
 
 - Host: `packages/conversation/src/chatExport.ts`, command `export_chat`
 - Mac: `clients/apple/ArgusDesktop/Shell/Session/AgentTabMenu.swift`
 - iPhone/iPad: `clients/apple/ArgusRemote/Screens/SessionView.swift`
-- Windows/Linux, Android: `clients/android/screens/…/session/AgentTabMenu.kt`
+- Windows/Linux, Android: `clients/android/screens/src/commonMain/kotlin/dev/houwert/argus/app/screens/session/AgentTabMenu.kt`
 - Web: `clients/argus-web/src/ui/useExportChatMenu.tsx`, `clients/argus-web/src/ui/shell/SessionContextCard.tsx`

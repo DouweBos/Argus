@@ -107,6 +107,7 @@ Most of the app predates these specs. Close that gap continuously:
 - [Agent project settings](composites/agent-project-settings.md) — a project agent reads and changes its own project's settings, each change in its chat with Undo
 - [Back and forward](composites/history-navigation.md) — the main window's screen history, stepped through from the chevrons, the Go menu, the keyboard and the mouse
 - [Custom widgets](composites/custom-widgets.md) — Home Screen widgets an agent builds from a sentence or a template (PRs, CI, releases), refreshed by the host, with a one-time intro on the phones
+- [Chat export](composites/chat-export.md) — one chat saved as Markdown or JSON from its tab menu, the palette or history, or shared from a phone
 
 ### Components
 
