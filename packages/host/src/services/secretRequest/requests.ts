@@ -12,6 +12,7 @@ import { forgetSessionSecrets } from "./vault";
 export type SecretAnswer =
   | { kind: "cancelled" }
   | { kind: "declined" }
+  | { kind: "feedback"; text: string }
   | { kind: "provided"; value: string };
 
 interface Pending {
@@ -106,19 +107,25 @@ export function openSecretRequest(
   });
 }
 
-/** `value` null declines. Throws when nothing is waiting there. */
+/** `value` null declines, or hands `feedback` to the agent when given. Throws when nothing is waiting there. */
 export function answerSecretRequest(
   agentId: string,
   toolUseId: string,
   value: string | null,
+  feedback?: string,
 ): void {
   const entry = pending.get(key(agentId, toolUseId));
   if (!entry) {
     throw "no such outstanding prompt";
   }
-  entry.settle(
-    value === null ? { kind: "declined" } : { kind: "provided", value },
-  );
+  const text = feedback?.trim();
+  if (value !== null) {
+    entry.settle({ kind: "provided", value });
+  } else if (text) {
+    entry.settle({ kind: "feedback", text });
+  } else {
+    entry.settle({ kind: "declined" });
+  }
 }
 
 /** The runner gave the call a result (it timed out), so nobody can take the answer any more. */

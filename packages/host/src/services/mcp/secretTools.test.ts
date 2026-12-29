@@ -30,7 +30,8 @@ vi.mock("../terminal/multiplexer", () => ({
 }));
 
 const { capture } = await import("../telemetry/telemetry");
-const { registerSecretTools, DECLINED_RESULT } = await import("./secretTools");
+const { registerSecretTools, DECLINED_RESULT, feedbackResult } =
+  await import("./secretTools");
 const {
   answerSecretRequest,
   cancelSecretRequest,
@@ -138,6 +139,49 @@ describe("request_secret", () => {
     expect(appState.agentPendingPermissions.get(AGENT)?.has("tu-1")).toBe(
       false,
     );
+  });
+
+  async function answered(feedback?: string) {
+    const client = await connect();
+    const pending = client.callTool({
+      name: "request_secret",
+      arguments: { label: "token", reason: "r" },
+      _meta: { "claudecode/toolUseId": "tu-1" },
+    });
+    await vi.waitFor(() =>
+      expect(appState.agentPendingPermissions.get(AGENT)?.has("tu-1")).toBe(
+        true,
+      ),
+    );
+    answerSecretRequest(AGENT, "tu-1", null, feedback);
+
+    return pending;
+  }
+
+  it("tells the agent the user declined", async () => {
+    const result = await answered();
+    expect(textOf(result)).toBe(DECLINED_RESULT);
+    expect(capture).toHaveBeenCalledWith("secret_requested", {
+      delivery: "file",
+      outcome: "declined",
+    });
+  });
+
+  it("hands the user's feedback to the agent", async () => {
+    const result = await answered(
+      "  That's the wrong code, ask for the token  ",
+    );
+    expect(textOf(result)).toBe(
+      feedbackResult("That's the wrong code, ask for the token"),
+    );
+    expect(capture).toHaveBeenCalledWith("secret_requested", {
+      delivery: "file",
+      outcome: "feedback",
+    });
+  });
+
+  it("treats blank feedback as a decline", async () => {
+    expect(textOf(await answered("   "))).toBe(DECLINED_RESULT);
   });
 
   it("finds the call in the transcript when the runner sends no id", async () => {

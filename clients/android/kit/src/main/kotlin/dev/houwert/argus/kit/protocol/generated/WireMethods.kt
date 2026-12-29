@@ -2900,6 +2900,7 @@ object MethodsTypes {
     @SerialName("agent_id") val agentId: String,
     @SerialName("tool_use_id") val toolUseId: String,
     @SerialName("value") val value: String? = null,
+    @SerialName("feedback") val feedback: String? = null,
   )
 
   @Serializable

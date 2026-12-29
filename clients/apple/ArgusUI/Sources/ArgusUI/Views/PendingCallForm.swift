@@ -97,8 +97,10 @@ struct PendingCallForm: View {
         onSubmit: { value in
           Task { await host.respondSecret(agentId: agentKey, toolUseId: call.id, value: value) }
         },
-        onDecline: {
-          Task { await host.respondSecret(agentId: agentKey, toolUseId: call.id, value: nil) }
+        onDecline: { feedback in
+          Task {
+            await host.respondSecret(agentId: agentKey, toolUseId: call.id, value: nil, feedback: feedback)
+          }
         })
     case .buttons:
       PermissionButtons(

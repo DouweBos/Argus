@@ -1086,7 +1086,12 @@ describe("sessions.start_options", () => {
         { agent_id: "a1", tool_use_id: "t1", value: "1234" },
         ctx,
       );
-      expect(answerSecretRequest).toHaveBeenCalledWith("a1", "t1", "1234");
+      expect(answerSecretRequest).toHaveBeenCalledWith(
+        "a1",
+        "t1",
+        "1234",
+        undefined,
+      );
       expect(ctx.outstandingPermissions.has("a1::t1")).toBe(false);
     });
 
@@ -1098,7 +1103,28 @@ describe("sessions.start_options", () => {
         { agent_id: "a1", tool_use_id: "t1" },
         ctx,
       );
-      expect(answerSecretRequest).toHaveBeenCalledWith("a1", "t1", null);
+      expect(answerSecretRequest).toHaveBeenCalledWith(
+        "a1",
+        "t1",
+        null,
+        undefined,
+      );
+    });
+
+    it("passes feedback on with a decline", async () => {
+      const ctx = makeCtx(["monitor", "control"]);
+      ctx.outstandingPermissions.add("a1::t1");
+      await dispatch(
+        "secret.respond",
+        { agent_id: "a1", tool_use_id: "t1", feedback: "Wrong code" },
+        ctx,
+      );
+      expect(answerSecretRequest).toHaveBeenCalledWith(
+        "a1",
+        "t1",
+        null,
+        "Wrong code",
+      );
     });
 
     it("refuses a prompt it never forwarded, and any huddle guest", async () => {

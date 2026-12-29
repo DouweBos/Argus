@@ -34,6 +34,11 @@ const TOOL_USE_RETRY_MS = 50;
 export const DECLINED_RESULT =
   "The user declined to provide this secret. Do not ask for it in chat or any other way, and do not try to find it on disk. Carry on without it, or stop and say what you could not do.";
 
+/** Not a refusal: the user is telling the agent something, often that the request itself was wrong. */
+export function feedbackResult(feedback: string): string {
+  return `The user didn't provide the secret and sent you this feedback instead:\n\n${feedback}\n\nAct on it. If the request was wrong, fix it and call request_secret again; don't ask for the secret in chat.`;
+}
+
 const DESCRIPTION = `Ask the user for a secret — an API token, password, PIN, OTP, or a pairing code such as \`adb pair\`'s — through a secure card in the Argus app (Mac, iPhone, web). ALWAYS use this instead of asking in chat: anything typed in chat stays in the transcript, syncs to every client, and gets copied into other agents' prompts. The value never reaches you. With \`delivery: "file"\` you get the path of an owner-only file holding it (deleted after \`ttl_minutes\`); read it where it's needed, e.g. \`adb pair host:port "$(cat <path>)"\`. With \`delivery: "env"\` it's set as \`env_var\` on one of this session's run commands next time it starts (\`trigger_run\`). Never print, echo, or log the value, and never copy it or its contents into messages, commits, files, or \`spawn_agent\` prompts — pass the path instead. Blocks until the user answers.`;
 
 function text(body: string, isError = false) {
@@ -250,6 +255,9 @@ export function registerSecretTools(
       });
       if (answer.kind === "declined") {
         return text(DECLINED_RESULT, true);
+      }
+      if (answer.kind === "feedback") {
+        return text(feedbackResult(answer.text), true);
       }
       if (answer.kind === "cancelled") {
         return text(

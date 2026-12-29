@@ -1531,7 +1531,10 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
 
   // The value goes straight to the request; it is never logged or emitted.
   "secret.respond": async (params, ctx) => {
-    const { agent_id, tool_use_id, value } = parse("secret.respond", params);
+    const { agent_id, tool_use_id, value, feedback } = parse(
+      "secret.respond",
+      params,
+    );
     if (ctx.scope) {
       throw new GatewayError(
         "capability_denied",
@@ -1543,7 +1546,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       throw new GatewayError("bad_request", "no such outstanding prompt");
     }
     try {
-      answerSecretRequest(agent_id, tool_use_id, value ?? null);
+      answerSecretRequest(agent_id, tool_use_id, value ?? null, feedback);
     } catch (e) {
       throw new GatewayError("bad_request", String(e));
     }

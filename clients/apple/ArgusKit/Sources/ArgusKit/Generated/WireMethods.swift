@@ -9388,17 +9388,20 @@ extension ArgusProtocol {
       public var agentId: String
       public var toolUseId: String
       public var value: String?
+      public var feedback: String?
 
       enum CodingKeys: String, CodingKey {
         case agentId = "agent_id"
         case toolUseId = "tool_use_id"
         case value = "value"
+        case feedback = "feedback"
       }
 
-      public init(agentId: String, toolUseId: String, value: String? = nil) {
+      public init(agentId: String, toolUseId: String, value: String? = nil, feedback: String? = nil) {
         self.agentId = agentId
         self.toolUseId = toolUseId
         self.value = value
+        self.feedback = feedback
       }
 
       public func encode(to encoder: Encoder) throws {
@@ -9406,6 +9409,7 @@ extension ArgusProtocol {
         try c.encode(agentId, forKey: .agentId)
         try c.encode(toolUseId, forKey: .toolUseId)
         try c.encodeIfPresent(value, forKey: .value)
+        try c.encodeIfPresent(feedback, forKey: .feedback)
       }
     }
 

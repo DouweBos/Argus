@@ -273,8 +273,8 @@ suspend fun HostStore.respond(
   }
 }
 
-/** Answer a `request_secret` card; null declines. The value goes to the host and nowhere else. */
-suspend fun HostStore.respondSecret(agentId: String, toolUseId: String, value: String?) {
+/** Answer a `request_secret` card; null declines, with [feedback] for the agent when given. The value goes to the host and nowhere else. */
+suspend fun HostStore.respondSecret(agentId: String, toolUseId: String, value: String?, feedback: String? = null) {
   val key = promptKey(agentId, toolUseId)
   val prompt = _prompts.value[key]
   _prompts.update { it - key }
@@ -289,7 +289,7 @@ suspend fun HostStore.respondSecret(agentId: String, toolUseId: String, value: S
     return
   }
   try {
-    backend.request(Methods.SecretRespond, MethodsTypes.SecretRespondParams(agentId, toolUseId, value))
+    backend.request(Methods.SecretRespond, MethodsTypes.SecretRespondParams(agentId, toolUseId, value, feedback))
     refreshTranscript(agentId)
   } catch (e: Exception) {
     _lastError.value = HostStore.refusedAnswerMessage(e)

@@ -243,6 +243,17 @@ struct HostStoreTests {
     #expect(store.answered.contains(store.promptKey("a1", "t1")))
   }
 
+  @Test("feedback on a secret card goes with the decline, without a value")
+  func secretFeedback() async {
+    let backend = FakeBackend()
+    backend.reply(.secretRespond, #"{"accepted":true}"#)
+    let store = HostStore()
+    await store.attach(backend)
+    await store.respondSecret(agentId: "a1", toolUseId: "t1", value: nil, feedback: "Wrong code")
+    #expect(backend.params(.secretRespond)?["feedback"] as? String == "Wrong code")
+    #expect(backend.params(.secretRespond)?["value"] == nil)
+  }
+
   @Test("a refused secret brings its card back")
   func refusedSecret() async {
     let backend = FakeBackend()

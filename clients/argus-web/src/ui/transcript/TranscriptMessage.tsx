@@ -94,7 +94,9 @@ export function pendingActions(
           reason={secret.reason}
           destination={secret.destination}
           onSubmit={(value) => void respondSecret(agentId, tc.id, value)}
-          onDecline={() => void respondSecret(agentId, tc.id)}
+          onDecline={(feedback) =>
+            void respondSecret(agentId, tc.id, undefined, feedback)
+          }
         />
       ),
     };

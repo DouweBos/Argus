@@ -32,11 +32,12 @@ interface PromptsState {
     decision: "allow" | "deny",
     message?: string,
   ) => Promise<void>;
-  /** Answer a `request_secret` card; no value declines. Never queued or stored. */
+  /** Answer a `request_secret` card; no value declines, with `feedback` for the agent when given. Never queued or stored. */
   respondSecret: (
     agentId: string,
     toolUseId: string,
     value?: string,
+    feedback?: string,
   ) => Promise<void>;
   /** Answer a prompt from a notification button, even while offline. */
   decidePrompt: (
@@ -77,7 +78,7 @@ export const usePromptsStore = create<PromptsState>()((set) => ({
       .catch(() => {});
   },
 
-  respondSecret: async (agentId, toolUseId, value) => {
+  respondSecret: async (agentId, toolUseId, value, feedback) => {
     const t = currentTransport();
     if (!t) {
       return;
@@ -86,6 +87,7 @@ export const usePromptsStore = create<PromptsState>()((set) => ({
       agent_id: agentId,
       tool_use_id: toolUseId,
       ...(value ? { value } : {}),
+      ...(!value && feedback ? { feedback } : {}),
     });
     set((s) => {
       const key = promptKey(agentId, toolUseId);

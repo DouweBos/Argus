@@ -114,6 +114,7 @@ Most of the app predates these specs. Close that gap continuously:
 
 - [Session row](components/session-row.md) — one session in any list
 - [Simple transcript](components/simple-transcript.md) — the chat for people who don't read code: every message, each turn's work as one line
+- [Secret request](components/secret-request.md) — the card for an agent's `request_secret`: a masked field that never reaches the chat, and feedback that does
 - [Proposal action](components/proposal-action.md) — a proposal card's primary button: start, open, clean up or copy a command
 - [Plan approval](components/plan-approval.md) — the card for approving or refining an agent's plan, in the transcript
 - [Image editor](components/image-editor.md) — rotating, cropping, redacting and marking up an attached image before it goes to the agent

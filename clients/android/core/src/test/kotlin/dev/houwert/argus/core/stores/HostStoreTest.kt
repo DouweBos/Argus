@@ -250,6 +250,16 @@ class HostStoreTest {
     assertTrue(store.promptKey("a1", "t1") in store.answered.value)
   }
 
+  @Test fun feedbackOnASecretCardGoesWithTheDecline() = runTest {
+    val backend = FakeBackend()
+    backend.reply(Methods.SecretRespond, """{"accepted":true}""")
+    val store = HostStore(backgroundScope)
+    attach(store, backend)
+    store.respondSecret("a1", "t1", null, "Wrong code")
+    assertEquals("Wrong code", backend.params(Methods.SecretRespond)?.string("feedback"))
+    assertNull(backend.params(Methods.SecretRespond)?.string("value"))
+  }
+
   @Test fun aRefusedSecretBringsItsCardBack() = runTest {
     val backend = FakeBackend()
     backend.fail(Methods.SecretRespond)

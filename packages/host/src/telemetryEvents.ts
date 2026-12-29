@@ -1276,7 +1276,7 @@ export interface EventMap {
   session_prompt_dispatched: { success: boolean };
   secret_requested: {
     delivery: "env" | "file";
-    outcome: "cancelled" | "declined" | "provided";
+    outcome: "cancelled" | "declined" | "feedback" | "provided";
   };
   compare_kept: {
     deleted: number;

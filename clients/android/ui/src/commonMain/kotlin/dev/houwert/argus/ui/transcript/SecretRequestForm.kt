@@ -25,17 +25,30 @@ import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 
-/** The card for an agent's `request_secret`: a masked field whose value goes to the host alone, never into the chat. */
+/**
+ * The card for an agent's `request_secret`: a masked field whose value goes to the host alone, never into the chat, and
+ * optional feedback that does. `onDecline` gets null to decline, or the feedback.
+ */
 @Composable
-fun SecretRequestForm(request: SecretRequest, onSubmit: (String) -> Unit, onDecline: () -> Unit, modifier: Modifier = Modifier) {
+fun SecretRequestForm(request: SecretRequest, onSubmit: (String) -> Unit, onDecline: (String?) -> Unit, modifier: Modifier = Modifier) {
   val theme = ArgusTheme.colors
   // Never saved: a secret mustn't land in saved instance state.
   var value by remember { mutableStateOf("") }
+  var feedback by remember { mutableStateOf("") }
+  val trimmedFeedback = feedback.trim()
   fun submit() {
     if (value.isEmpty()) return
     val sent = value
     value = ""
     onSubmit(sent)
+  }
+  fun sendFeedback() {
+    if (trimmedFeedback.isEmpty()) return
+    val sent = trimmedFeedback
+    // Only the feedback goes; a secret typed alongside it is dropped.
+    value = ""
+    feedback = ""
+    onDecline(sent)
   }
   Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -45,9 +58,15 @@ fun SecretRequestForm(request: SecretRequest, onSubmit: (String) -> Unit, onDecl
     if (request.reason.isNotEmpty()) Text(request.reason, color = theme.textSecondary, style = argusFont(13))
     ThemedTextField(value, { value = it }, request.label, mono = true, input = TextInput.Code, secure = true, onSubmit = ::submit)
     MutedText("${request.destination} It never appears in the chat.")
+    ThemedTextField(feedback, { feedback = it }, "Feedback to the agent (optional)", multiline = true)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Btn("Send securely", Modifier.weight(1f), small = true, fills = true, enabled = value.isNotEmpty(), onClick = ::submit)
-      Btn("Decline", Modifier.weight(1f), tone = ButtonTone.Secondary, small = true, fills = true, onClick = onDecline)
+      // Decline turns into Send feedback once there is something to send, as on the plan card.
+      if (trimmedFeedback.isEmpty()) {
+        Btn("Decline", Modifier.weight(1f), tone = ButtonTone.Secondary, small = true, fills = true, onClick = { onDecline(null) })
+      } else {
+        Btn("Send feedback", Modifier.weight(1f), tone = ButtonTone.Secondary, small = true, fills = true, onClick = ::sendFeedback)
+      }
     }
   }
 }

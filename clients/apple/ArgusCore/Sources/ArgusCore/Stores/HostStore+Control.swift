@@ -343,9 +343,11 @@ extension HostStore {
     }
   }
 
-  /// Answer a `request_secret` card; nil declines. The value goes to the host
-  /// and nowhere else — no transcript, no telemetry, no retry queue.
-  public func respondSecret(agentId: String, toolUseId: String, value: String?) async {
+  /// Answer a `request_secret` card; nil declines, with `feedback` for the agent when given. The value goes
+  /// to the host and nowhere else — no transcript, no telemetry, no retry queue.
+  public func respondSecret(
+    agentId: String, toolUseId: String, value: String?, feedback: String? = nil
+  ) async {
     let key = promptKey(agentId, toolUseId)
     let prompt = prompts.removeValue(forKey: key)
     answered.insert(key)
@@ -359,11 +361,12 @@ extension HostStore {
       let agent_id: String
       let tool_use_id: String
       let value: String?
+      let feedback: String?
     }
     struct Result: Decodable { let accepted: Bool }
     do {
       _ = try await backend.request(
-        .secretRespond, Params(agent_id: agentId, tool_use_id: toolUseId, value: value),
+        .secretRespond, Params(agent_id: agentId, tool_use_id: toolUseId, value: value, feedback: feedback),
         as: Result.self)
       await refreshTranscript(agentId: agentId)
     } catch {

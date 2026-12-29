@@ -41,3 +41,27 @@ export const NoReason: Story = {
     onDecline: () => {},
   },
 };
+
+/** Feedback typed: Decline has turned into Send feedback. */
+export const WithFeedback: Story = {
+  render: (args) => <SecretRequestForm {...args} />,
+  args: {
+    label: "Freesound authorisation code",
+    reason: "Paste the code Freesound shows after you click Authorize.",
+    destination:
+      "Saved to a private file on your computer for the agent to read, deleted within 30 minutes.",
+    onSubmit: () => {},
+    onDecline: () => {},
+  },
+  play: async ({ canvasElement }) => {
+    const field = canvasElement.querySelector("textarea");
+    if (field) {
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        "value",
+      )?.set;
+      setter?.call(field, "The page shows a token, not a code.");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  },
+};

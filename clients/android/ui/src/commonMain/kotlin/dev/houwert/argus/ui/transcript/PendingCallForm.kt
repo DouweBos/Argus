@@ -104,7 +104,7 @@ fun PendingCallForm(call: RemoteToolCall, modifier: Modifier = Modifier, showsTi
         SecretRequestForm(
           form.request,
           onSubmit = { value -> env.scope.launch { host.respondSecret(agentKey, call.id, value) } },
-          onDecline = { env.scope.launch { host.respondSecret(agentKey, call.id, null) } },
+          onDecline = { feedback -> env.scope.launch { host.respondSecret(agentKey, call.id, null, feedback) } },
         )
       PendingForm.Buttons -> {
         // A session rule outlives this one call, so it needs the control grant.

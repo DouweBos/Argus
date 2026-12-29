@@ -421,10 +421,10 @@ public struct TaskListView: View {
 }
 
 extension View {
-  /// ⌘↵ sends a plan's feedback or a question's answers, as on the desktop.
+  /// ⌘↵ sends a plan's or a secret card's feedback, or a question's answers, as on the desktop.
   /// macOS only: the phone's keyboard has no such chord to collide with.
   @ViewBuilder
-  fileprivate func commandReturnShortcut() -> some View {
+  func commandReturnShortcut() -> some View {
     #if os(macOS)
       keyboardShortcut(.return, modifiers: .command)
     #else

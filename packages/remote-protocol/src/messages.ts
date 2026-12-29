@@ -418,11 +418,12 @@ export const MethodParams = {
      * The host derives the rule from the prompt; the client can't name one. */
     always_allow: z.boolean().optional(),
   }),
-  /** Answer a `request_secret` card. No `value` declines. */
+  /** Answer a `request_secret` card. No `value` declines, with `feedback` for the agent when given. */
   "secret.respond": z.object({
     agent_id: z.string(),
     tool_use_id: z.string(),
     value: z.string().min(1).max(65536).optional(),
+    feedback: z.string().trim().min(1).max(8000).optional(),
   }),
   "device.rename": z.object({ name: z.string().trim().min(1).max(60) }),
   "device.capabilities": z.object({}),
