@@ -92,7 +92,7 @@ import {
   automationPermissionPreHook,
 } from "../automation/shellGuard";
 import { webBrowserPool } from "../browser/pool";
-import { getConductorBinDir } from "../cli/conductor";
+import { getConductorPathDir } from "../cli/conductor";
 import { isRegistryRunnerId } from "../llm/acpRegistry/store";
 import { getRunnerById, resolveDefaultRunner } from "../llm/registry";
 import { resolveModelForAgent } from "../llm/resolve";
@@ -818,7 +818,7 @@ async function spawnAgentSession(args: SpawnArgs): Promise<AgentSession> {
   // `envForAccount` replaces an inherited credential dir, so a session pinned
   // to one account isn't dragged onto the active one.
   const env = envForAccount(accountId);
-  prependEnvPath(env, getConductorBinDir());
+  prependEnvPath(env, getConductorPathDir());
   env.ARGUS_AGENT_ID = agentId;
   env.CLAUDE_CODE_TMPDIR = ensureAgentTmpDir(agentId);
   if (supportsMcp && mcpPort && mcpToken) {

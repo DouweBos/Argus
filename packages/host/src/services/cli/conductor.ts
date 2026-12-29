@@ -19,11 +19,13 @@
  * touch a runtime never spin one up, and it runs before Claude's Bash
  * permission check so it works under `bypassPermissions` too.
  *
- * Agents pick the shim up via PATH — see `claude.ts` where we prepend the
- * conductor bin dir to the spawned agent's environment.
+ * Agents and terminals pick the shim up via PATH through
+ * `~/.argus/conductor/current/bin` (see `conductor/current.ts`), so a version
+ * switch reaches running shells too.
  */
 
 import path from "node:path";
+import { currentBinDir, readCurrentLink } from "../conductor/current";
 import { getActiveConductorOverrideDir } from "../conductor/override";
 import { resolveAssetPath } from "../tools/assets";
 
@@ -42,4 +44,11 @@ export function getConductorBinPath(): string {
   const shim = path.join(getConductorBinDir(), "conductor");
 
   return process.platform === "win32" ? `${shim}.cmd` : shim;
+}
+
+/** The bin dir to put on PATH: `current/bin` while it points at the tree in use. */
+export function getConductorPathDir(): string {
+  return readCurrentLink() === path.resolve(getConductorDir())
+    ? currentBinDir()
+    : getConductorBinDir();
 }

@@ -878,6 +878,10 @@ Argus ships with a bundled version of the `conductor` CLI (the tool agents use t
 - Pick a version and Argus installs `@houwert/conductor@<version>` on demand into `~/.argus/conductor/<version>/`, then points every agent's `conductor` invocation at it.
 - Pick **Bundled** to revert to the version that shipped with the app.
 - Installing requires **`npm` on your PATH** (the Node bundled with Argus has none) and registry access. If the install fails — npm missing, unknown version, offline — Argus keeps using the bundled version and shows the error.
+- A pin older than the version a later Argus update bundles is dropped when Argus starts, so updating Argus always brings its newer conductor.
+- `~/.argus/conductor/current` always points at the conductor in use, bundled or pinned. Agents and Argus terminals find `conductor` through `~/.argus/conductor/current/bin`, so switching versions or updating Argus reaches them without touching PATH. To use the same one in your own shell, add that directory to your PATH.
+- Argus keeps the pinned version and one older install under `~/.argus/conductor/` and deletes the rest.
+- conductor keeps its macOS driver (ConductorAX) at one fixed path, `~/.conductor/macos-ax/ConductorAX.app`, so the Accessibility and Screen Recording permissions you grant it survive conductor and Argus updates.
 - The pinned version persists at `~/.argus/conductor.json` and is re-provisioned on next launch if needed. Machine-local; not shared with your team.
 
 ### Device hosts

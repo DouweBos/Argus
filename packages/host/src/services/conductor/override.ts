@@ -22,13 +22,20 @@ import { emitHostEvent } from "@argus/host/bus";
 import { createLogger } from "@argus/host/logger";
 import { argusHomeDir } from "../../lib/argusHome";
 import { ensureArgusDir } from "../onboarding/state";
+import { capture } from "../telemetry/telemetry";
 import { resolveAssetPath } from "../tools/assets";
+import {
+  conductorRoot,
+  pruneConductorInstalls,
+  updateCurrentLink,
+} from "./current";
 import {
   VERSION_MARKER,
   registryInstallArgs,
   shimBinPath,
   writeShim,
 } from "./install";
+import { compareVersions } from "./registry";
 
 const execFileAsync = promisify(execFile);
 const logger = createLogger("conductor:override");
@@ -70,7 +77,7 @@ function configFilePath(): string {
 
 /** Install tree for a given override version. */
 function overrideDir(version: string): string {
-  return path.join(argusHomeDir(), "conductor", version);
+  return path.join(conductorRoot(), version);
 }
 
 function readMarker(dir: string): string | null {
@@ -131,6 +138,8 @@ let activeOverrideDir: string | null = null;
 let overrideVersion: string | null = null;
 let state: ProvisionState = "idle";
 let error: string | null = null;
+/** A pin older than the bundled version was dropped this launch, not yet reported. */
+let pinDropped = false;
 /** Guards against concurrent provisions of the same version. */
 let inFlight: Promise<void> | null = null;
 
@@ -163,7 +172,40 @@ export function getConductorStatus(): ConductorStatus {
 function setState(next: ProvisionState, err: string | null = null): void {
   state = next;
   error = err;
+  refreshCurrent();
   emitHostEvent(CONDUCTOR_STATUS_EVENT, getConductorStatus());
+}
+
+/** Point `current` at the tree in use and prune installs it left behind. */
+function refreshCurrent(): void {
+  let moved = false;
+  let removed: string[] = [];
+  let success = true;
+  try {
+    moved = updateCurrentLink(
+      activeOverrideDir ?? resolveAssetPath("conductor"),
+    );
+    if (state !== "installing") {
+      removed = pruneConductorInstalls(
+        activeOverrideDir ? overrideVersion : null,
+      );
+      if (removed.length > 0) {
+        logger.info(`Removed old conductor installs: ${removed.join(", ")}`);
+      }
+    }
+  } catch (e) {
+    success = false;
+    logger.warn("Failed to update the current conductor link:", e);
+  }
+  if (moved || removed.length > 0 || !success || pinDropped) {
+    capture("conductor_current_updated", {
+      source: activeOverrideDir ? "pinned" : "bundled",
+      pin_dropped: pinDropped,
+      pruned_count: removed.length,
+      success,
+    });
+  }
+  pinDropped = false;
 }
 
 // ---------------------------------------------------------------------------
@@ -244,7 +286,23 @@ export async function setConductorOverrideVersion(
  */
 export function initConductorOverride(): void {
   overrideVersion = loadConfig().overrideVersion;
+  const bundled = readBundledVersion();
+  // An app update brought a newer conductor than the pin: the pin is stale.
+  if (
+    overrideVersion &&
+    bundled &&
+    compareVersions(overrideVersion, bundled) < 0
+  ) {
+    logger.info(
+      `Dropping conductor pin v${overrideVersion}, older than bundled v${bundled}`,
+    );
+    overrideVersion = null;
+    pinDropped = true;
+    saveConfig({ version: SCHEMA_VERSION, overrideVersion: null });
+  }
   if (!overrideVersion) {
+    refreshCurrent();
+
     return;
   }
   if (isInstalled(overrideVersion)) {

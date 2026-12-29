@@ -52,6 +52,7 @@ import { webBrowserPool } from "./services/browser/pool";
 import { writeCliShim } from "./services/cli/argus/shim";
 import { initCodeService, stopCodeService } from "./services/code/lifecycle";
 import { initComposerDrafts } from "./services/composerDrafts/store";
+import { applyCurrentConductorPath } from "./services/conductor/current";
 import { stopAllDebugStreams } from "./services/conductor/debug";
 import { initConductorOverride } from "./services/conductor/override";
 import {
@@ -296,6 +297,8 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
   for (const line of fixProcessPath()) {
     log.info(`[shellEnv] ${line}`);
   }
+  // Terminals get the active conductor; older Argus versions left versioned dirs.
+  applyCurrentConductorPath(process.env);
 
   configureHostClaudeAccounts();
   // Point this process (and everything inheriting its env) at the active

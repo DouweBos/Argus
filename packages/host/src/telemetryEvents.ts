@@ -588,6 +588,12 @@ export interface EventMap {
     note_count: number;
     run_count: number;
   };
+  conductor_current_updated: {
+    pin_dropped: boolean;
+    pruned_count: number;
+    source: "bundled" | "pinned";
+    success: boolean;
+  };
   design_compared: {
     diff_bucket: "<2%" | "<10%" | "<30%" | ">=30%";
     matched: boolean;
