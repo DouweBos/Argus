@@ -56,26 +56,41 @@ describe("conductor current", () => {
   });
 
   describe("withCurrentConductorPath", () => {
+    // Fixed roots: the host's tmp dir isn't a valid path for the other platform.
     it("drops versioned conductor dirs and puts current/bin first", () => {
+      const p = path.posix;
+      const r = "/home/u/.argus/conductor";
       const value = [
-        path.join(root, "0.36.1", "bin"),
+        p.join(r, "0.36.1", "bin"),
         "/opt/homebrew/bin",
-        path.join(root, "0.34.5", "bin"),
-        path.join(root, "current", "bin"),
+        p.join(r, "0.34.5", "bin"),
+        p.join(r, "current", "bin"),
         "/usr/bin",
       ].join(":");
-      expect(withCurrentConductorPath(value, root, "darwin")).toBe(
-        [
-          path.join(root, "current", "bin"),
-          "/opt/homebrew/bin",
-          "/usr/bin",
-        ].join(":"),
+      expect(withCurrentConductorPath(value, r, "darwin")).toBe(
+        [p.join(r, "current", "bin"), "/opt/homebrew/bin", "/usr/bin"].join(
+          ":",
+        ),
+      );
+    });
+
+    it("does the same with Windows paths", () => {
+      const p = path.win32;
+      const r = "C:\\Users\\u\\.argus\\conductor";
+      const value = [
+        p.join(r, "0.36.1", "bin"),
+        "C:\\Windows\\System32",
+        p.join(r, "current", "bin"),
+      ].join(";");
+      expect(withCurrentConductorPath(value, r, "win32")).toBe(
+        [p.join(r, "current", "bin"), "C:\\Windows\\System32"].join(";"),
       );
     });
 
     it("is idempotent", () => {
-      const once = withCurrentConductorPath("/usr/bin", root, "darwin");
-      expect(withCurrentConductorPath(once, root, "darwin")).toBe(once);
+      const r = "/home/u/.argus/conductor";
+      const once = withCurrentConductorPath("/usr/bin", r, "darwin");
+      expect(withCurrentConductorPath(once, r, "darwin")).toBe(once);
     });
   });
 
