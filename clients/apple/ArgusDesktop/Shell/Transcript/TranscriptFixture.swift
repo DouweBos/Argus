@@ -84,7 +84,7 @@
 
     // MARK: Forms
 
-    /// What the host saves in `.argus-chat-history/<id>.json`.
+    /// What the host's chat history loads for a chat (`.argus-chat-history/<id>/`).
     static func saved(_ messages: [Message]) -> [[String: Any]] {
       messages.map { message in
         var raw: [String: Any] = [

@@ -22,7 +22,22 @@ renders, and into the transcript the gateway serves.
   `agent.transcript` event.
 - **Chat history**: `configureChatHistory({ dir, enabled })`, then
   `saveConversation`, `loadHistoryIndex`, `loadConversation`,
-  `loadConversationByRunnerSession` — one JSON file per chat plus an index.
+  `loadConversationByRunnerSession`. Layout of a project's history folder:
+  - `index.json` — one summary per chat, for listing without reading chats
+  - `{id}/manifest.json` — the chat's summary, `agentdOffset` and its parts
+  - `{id}/part-NNNN-REV.jsonl` — one message per line, about 500 messages or
+    20 MB a part. A part closes once its messages are finished and never
+    changes after; a save rewrites only the open part and the manifest, and
+    every file is renamed into place
+  - `blobs/{sha256}.{ext}` — image data from messages, written once and shared;
+    the saved message keeps `blob` instead of `data`, and loading puts it back.
+    Deleting a chat removes the blobs no other chat uses
+
+  A chat saved as one `{id}.json` (before parts) is converted the first time
+  it's loaded or saved, read in chunks so its size doesn't matter; the old file
+  goes once the parts read back. `scripts/rebuild-chat.ts` rebuilds a chat from
+  its Claude Code session log.
+
 - **Types**: `AgentConversation`, `ConversationMessage`, `LlmStreamEvent`, …
 
 What feeds it stays with the embedder: Argus's agent service

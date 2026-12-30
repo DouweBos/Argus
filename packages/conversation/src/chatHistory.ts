@@ -4,62 +4,38 @@
  * Saves and loads agent conversations to disk. Stored per project (repo root)
  * wherever `configureChatHistory` says (Argus: `~/.argus/projects/{key}/.argus-chat-history/`).
  *
- * Each conversation is an individual JSON file ({id}.json). A lightweight
- * `index.json` stores summaries for fast listing without parsing every file.
+ * Each conversation is a folder `{id}/` of parts (`./chatParts`), its images
+ * in a shared `blobs/` folder (`./chatBlobs`). A lightweight `index.json`
+ * stores summaries for fast listing without reading any chat. Chats saved as
+ * one `{id}.json` are converted the first time they're loaded or saved.
  */
 
+import type {
+  ChatHistoryEntry,
+  SavedConversation,
+  StoredConversation,
+} from "./chatHistoryTypes";
 import { warn } from "@argus/host-kit";
 import fs from "node:fs";
 import path from "node:path";
+import { writeFileAtomic } from "./chatFiles";
+import {
+  convertLegacyChat,
+  dropLegacyIfCovered,
+  legacyPath,
+} from "./chatLegacy";
+import { hasChatFolder, readChat, removeChats, writeChat } from "./chatParts";
 import { UNTITLED_CONVERSATION } from "./reducer";
 
 const INDEX_FILENAME = "index.json";
 const SCHEMA_VERSION = 1;
 const MAX_ENTRIES = 100;
 
-/** Lightweight summary stored in the index — enough for list rendering. */
-export interface ChatHistoryEntry {
-  id: string;
-  sessionId: string;
-  /** Agent that produced this conversation — absent on records saved before
-   *  the field existed. Lets callers tell a finished chat from a live one. */
-  agentId?: string;
-  /** Agent that spawned this one, and the Argus session it ran in — absent
-   *  on older records. Lets an orchestrator find its children after a crash. */
-  parentAgentId?: string;
-  argusSessionId?: string;
-  title: string;
-  sessionBranch: string;
-  sessionDescription: string;
-  model?: string;
-  /** Runner that produced the conversation — absent on older records.
-   *  Resuming re-binds the new agent to it; a transcript belongs to the
-   *  gateway that wrote it. */
-  runnerId?: string;
-  /** Permission mode and effort it last ran with, so a resume keeps them. Absent on older records. */
-  permissionMode?: string;
-  effort?: string;
-  totalCost?: number;
-  totalDuration?: number;
-  /** Set when the chat was read in from another app's history, not run here. */
-  importedFrom?: "claude_code";
-  /** Derived from the pins when listed; never stored. */
-  pinned?: boolean;
-  messageCount: number;
-  createdAt: number;
-  endedAt: number;
-}
-
-/** Full saved conversation (entry metadata + messages). */
-export interface SavedConversation extends ChatHistoryEntry {
-  messages: unknown[];
-}
-
-/** On disk only, never sent to a client. */
-export interface StoredConversation extends SavedConversation {
-  /** How far into the agent daemon's stdout log these messages go; a reattach replays from here. */
-  agentdOffset?: number;
-}
+export type {
+  ChatHistoryEntry,
+  SavedConversation,
+  StoredConversation,
+} from "./chatHistoryTypes";
 
 interface IndexFile {
   version: number;
@@ -95,10 +71,6 @@ function indexPath(repoRoot: string): string {
   return path.join(historyDir(repoRoot), INDEX_FILENAME);
 }
 
-function conversationPath(repoRoot: string, historyId: string): string {
-  return path.join(historyDir(repoRoot), `${historyId}.json`);
-}
-
 /**
  * Load the history index. Returns entries sorted newest-first.
  * Returns an empty array if the file is missing or invalid.
@@ -128,11 +100,7 @@ function saveIndex(repoRoot: string, entries: ChatHistoryEntry[]): void {
   const dir = historyDir(repoRoot);
   try {
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(
-      indexPath(repoRoot),
-      JSON.stringify(file, null, 2),
-      "utf8",
-    );
+    writeFileAtomic(indexPath(repoRoot), JSON.stringify(file, null, 2));
   } catch (e) {
     warn("Failed to write chat history index:", e);
   }
@@ -145,10 +113,10 @@ export function chatHistoryEnabled(): boolean {
 
 /**
  * Save a conversation to disk, unless {@link chatHistoryEnabled} is off. Upserts by sessionId — if a conversation with
- * the same sessionId already exists, its file is overwritten and the index
+ * the same sessionId already exists, its parts are updated and the index
  * entry is updated in place (preserving the original id and createdAt). This
  * lets callers save incrementally during an ongoing chat without creating
- * duplicates.
+ * duplicates. Throws when the chat couldn't be written.
  */
 export function saveConversation(
   repoRoot: string,
@@ -180,21 +148,9 @@ export function saveConversation(
     entries.splice(existingIdx, 1);
   }
 
-  // Write the full conversation file
   const dir = historyDir(repoRoot);
-  try {
-    fs.mkdirSync(dir, { recursive: true });
-    // Compact: a long chat is megabytes, rewritten on every save.
-    fs.writeFileSync(
-      conversationPath(repoRoot, conversation.id),
-      JSON.stringify(conversation),
-      "utf8",
-    );
-  } catch (e) {
-    warn("Failed to write chat history conversation:", e);
-
-    return;
-  }
+  writeChat(dir, conversation);
+  dropLegacyIfCovered(dir, conversation.id, conversation.messages);
 
   // Build the index entry (strip messages)
   const entry: ChatHistoryEntry = {
@@ -222,14 +178,10 @@ export function saveConversation(
 
   // Enforce retention cap — drop oldest entries and their conversation files.
   if (entries.length > MAX_ENTRIES) {
-    const evicted = entries.splice(MAX_ENTRIES);
-    for (const old of evicted) {
-      try {
-        fs.unlinkSync(conversationPath(repoRoot, old.id));
-      } catch {
-        // File may already be gone — ignore.
-      }
-    }
+    removeChats(
+      dir,
+      entries.splice(MAX_ENTRIES).map((e) => e.id),
+    );
   }
 
   saveIndex(repoRoot, entries);
@@ -264,11 +216,8 @@ export function importConversations(
     fs.mkdirSync(dir, { recursive: true });
     for (const conversation of conversations) {
       if (kept.has(conversation.id)) {
-        fs.writeFileSync(
-          conversationPath(repoRoot, conversation.id),
-          JSON.stringify(conversation),
-          "utf8",
-        );
+        writeChat(dir, conversation);
+        dropLegacyIfCovered(dir, conversation.id, conversation.messages);
         written += 1;
       }
     }
@@ -277,13 +226,10 @@ export function importConversations(
 
     return written;
   }
-  for (const old of entries.filter((e) => e.importedFrom && !kept.has(e.id))) {
-    try {
-      fs.unlinkSync(conversationPath(repoRoot, old.id));
-    } catch {
-      // Already gone.
-    }
-  }
+  removeChats(
+    dir,
+    entries.filter((e) => e.importedFrom && !kept.has(e.id)).map((e) => e.id),
+  );
   saveIndex(
     repoRoot,
     [...own, ...imported].sort((a, b) => b.endedAt - a.endedAt),
@@ -309,22 +255,44 @@ export function loadConversation(
   return saved;
 }
 
+/** `images: false` leaves blob references in place of image data; saving such a chat keeps them. */
 export function loadStoredConversation(
   repoRoot: string,
   historyId: string,
+  read: { images?: boolean } = {},
 ): StoredConversation | null {
-  let raw: string;
-  try {
-    raw = fs.readFileSync(conversationPath(repoRoot, historyId), "utf8");
-  } catch {
+  return readStored(historyDir(repoRoot), historyId, read.images !== false);
+}
+
+/** A chat in parts, converting an old single file first. */
+function readStored(
+  dir: string,
+  historyId: string,
+  images: boolean,
+): StoredConversation | null {
+  if (
+    historyId.includes("/") ||
+    historyId.includes("\\") ||
+    historyId.startsWith(".")
+  ) {
+    return null;
+  }
+  if (hasChatFolder(dir, historyId)) {
+    const stored = readChat(dir, historyId, { images });
+    if (stored) {
+      // A crash between writing the parts and removing the old file.
+      dropLegacyIfCovered(dir, historyId, stored.messages);
+
+      return stored;
+    }
+  }
+  if (!fs.existsSync(legacyPath(dir, historyId))) {
     return null;
   }
 
-  try {
-    return JSON.parse(raw) as StoredConversation;
-  } catch {
-    return null;
-  }
+  return convertLegacyChat(dir, historyId)
+    ? readChat(dir, historyId, { images })
+    : null;
 }
 
 export interface ChatHistoryMessageMatch {
@@ -408,24 +376,15 @@ export function searchChatHistory(
 
     const messageMatches: ChatHistoryMessageMatch[] = [];
 
-    let raw: string;
-    try {
-      raw = fs.readFileSync(conversationPath(repoRoot, entry.id), "utf8");
-    } catch {
+    const saved = readStored(historyDir(repoRoot), entry.id, false);
+    if (!saved) {
       if (metaMatch) {
         results.push({ entry, messageMatches, metaMatch: true });
       }
       continue;
     }
 
-    let saved: { messages?: MessageLike[] } | null = null;
-    try {
-      saved = JSON.parse(raw) as { messages?: MessageLike[] };
-    } catch {
-      saved = null;
-    }
-
-    const messages = saved?.messages ?? [];
+    const messages = saved.messages as MessageLike[];
     for (let i = 0; i < messages.length; i++) {
       if (messageMatches.length >= MAX_MATCHES_PER_ENTRY) {
         break;
@@ -475,12 +434,7 @@ export function searchChatHistory(
  * index entry.
  */
 export function deleteHistoryEntry(repoRoot: string, historyId: string): void {
-  // Remove the conversation file
-  try {
-    fs.unlinkSync(conversationPath(repoRoot, historyId));
-  } catch {
-    // File may already be gone
-  }
+  removeChats(historyDir(repoRoot), [historyId]);
 
   // Remove from index
   const entries = loadHistoryIndex(repoRoot);
@@ -501,13 +455,10 @@ export function removeImportedEntries(
   if (gone.length === 0) {
     return 0;
   }
-  for (const e of gone) {
-    try {
-      fs.unlinkSync(conversationPath(repoRoot, e.id));
-    } catch {
-      // Already gone.
-    }
-  }
+  removeChats(
+    historyDir(repoRoot),
+    gone.map((e) => e.id),
+  );
   saveIndex(
     repoRoot,
     entries.filter((e) => !gone.includes(e)),

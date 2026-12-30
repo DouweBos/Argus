@@ -43,11 +43,25 @@ function mergeHistory(from: string, to: string): void {
     if (known.has(entry.id)) {
       continue;
     }
-    fs.copyFileSync(
-      path.join(from, `${entry.id}.json`),
-      path.join(to, `${entry.id}.json`),
-    );
+    // A chat is a folder of parts, or a single file saved before them.
+    const folder = path.join(from, entry.id);
+    if (fs.existsSync(folder)) {
+      fs.cpSync(folder, path.join(to, entry.id), { recursive: true });
+    } else {
+      fs.copyFileSync(
+        path.join(from, `${entry.id}.json`),
+        path.join(to, `${entry.id}.json`),
+      );
+    }
     entries.push(entry);
+  }
+  // Images are named by content, so the target's copy of one is the same file.
+  const blobs = path.join(from, "blobs");
+  if (fs.existsSync(blobs)) {
+    fs.cpSync(blobs, path.join(to, "blobs"), {
+      recursive: true,
+      force: false,
+    });
   }
   entries.sort((a, b) => b.endedAt - a.endedAt);
   const index: HistoryIndex = { version: target?.version ?? 1, entries };

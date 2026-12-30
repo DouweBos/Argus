@@ -25,7 +25,6 @@ import type {
   ImageAttachment,
 } from "@argus/conversation/types";
 import { IMAGES_ONLY_PROMPT } from "@argus/remote-protocol";
-import { warn } from "@argus/host/logger";
 import { appState } from "../../../state";
 import { generateChatTitle } from "../../llm/titleGenerator";
 import { stampUserMessage } from "../../session/lastMessage";
@@ -36,14 +35,20 @@ import { runnerCommandFor } from "../runnerCommand";
 import { hidePinnedDraft } from "./drafts";
 import { pinStreamingReply, unpinReply } from "./pinnedReply";
 import {
+  forgetSaveStreak,
+  noteSaveFailed,
+  noteSaveSucceeded,
+  SAVE_RETRY_MS,
+} from "./saveFailures";
+import {
   changeMessage,
   settingsChange,
   type TurnSettings,
 } from "./settingsChange";
 
 /**
- * Mid-turn history writes, at most this often: a long chat is megabytes. Turn
- * ends, exits and stops write at once.
+ * Mid-turn history writes, at most this often. Turn ends, exits and stops
+ * write at once.
  */
 const SAVE_INTERVAL_MS = 10_000;
 export interface Tracked {
@@ -81,6 +86,7 @@ export function untrack(agentId: string): void {
   const entry = tracked.get(agentId);
   clearTimeout(entry?.saveTimer);
   tracked.delete(agentId);
+  forgetSaveStreak(agentId);
   unpinReply(agentId);
   dropLive(agentId);
 }
@@ -363,7 +369,14 @@ export function save(agentId: string): void {
       ...conv,
       agentdOffset: durableOffset(agentId) ?? undefined,
     });
+    noteSaveSucceeded(agentId);
   } catch (e) {
-    warn(`[conversations] saving ${agentId} failed: ${String(e)}`);
+    noteSaveFailed(agentId, conv.messages.length, e);
+    // Retried with or without new messages, so a quiet chat still gets saved.
+    entry.saveTimer = setTimeout(() => {
+      entry.saveTimer = undefined;
+      save(agentId);
+    }, SAVE_RETRY_MS);
+    entry.saveTimer.unref?.();
   }
 }

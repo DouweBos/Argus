@@ -248,6 +248,13 @@ export interface EventMap {
     source: "history" | "live";
     via: "ipc" | "remote";
   };
+  /** Saving a chat to history threw; sent on the 1st, 10th, 100th… failure in a row. */
+  chat_history_save_failed: {
+    reason: "no_space" | "other" | "permission" | "string_length";
+    /** Failures in a row for this chat, this one included. */
+    consecutive_bucket: "1" | "10" | "100" | "1000+";
+    message_count_bucket: "1-100" | "101-500" | "501-2000" | "2000+";
+  };
   /** Boot took back the agents the agent daemon kept running. */
   agents_reattached: {
     reattached_bucket: "0" | "1" | "2-5" | "6+";
