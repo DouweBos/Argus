@@ -104,6 +104,7 @@ export const ConversationMessageSource = z.object({
   parentLabel: z.string().optional(),
   tool: z.enum([
     "create_session",
+    "parent_callback",
     "send_agent_message",
     "spawn_agent",
     "spawn_agents_batch",

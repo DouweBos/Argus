@@ -701,6 +701,16 @@ export interface EventMap {
   eas_session_start_failed: { reason: EasFailure };
   eas_session_started: { wait_bucket: "<1m" | "<3m" | "<10m" | ">=10m" };
   follow_ups_suggested: { count: number; success: boolean };
+  /** An armed child stopped: its parent got a callback note, or why it didn't. */
+  parent_callback: {
+    action:
+      | "merged"
+      | "sent"
+      | "skipped_parent_gone"
+      | "skipped_read"
+      | "skipped_waiting";
+    reason: "error" | "idle" | "needs_answer" | "stopped";
+  };
   chat_references_linked: {
     surface: "assistant" | "automation" | "coding" | "teammate";
     by_agent: number;

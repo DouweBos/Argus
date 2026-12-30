@@ -52,7 +52,7 @@ import {
 import { markSessionUnread } from "../../session/triage";
 import { teammateThreadForSession } from "../../teammate/threadSessions";
 import { capture as telemetryCapture } from "../../telemetry/telemetry";
-import { sendAgentMessage } from "../agentService";
+import { emitMcpSystemMessage, sendAgentMessage } from "../agentService";
 import {
   noteTurnEnded,
   observeAttributionEvent,
@@ -67,6 +67,16 @@ import {
   unparkQueue,
   wasShown,
 } from "../messageQueue";
+import {
+  childAnswered,
+  childNeedsAnswer,
+  childRunning,
+  childStopped,
+  parentFreed,
+  parentGone,
+  setParentCallbackSink,
+} from "../parentCallbacks";
+import { agentsReattached } from "../reattach";
 import { runnerCommandFor } from "../runnerCommand";
 import { isRunnerSwitchPending } from "../runnerHandoff/switchPending";
 import { isSessionViewed } from "../warmPolicy";
@@ -106,6 +116,17 @@ export function startHostConversations(): void {
     return;
   }
   setHostFolding(true);
+  setParentCallbackSink({
+    send: (parentId, text) =>
+      sendAgentMessage(parentId, text, undefined, { fromAgent: true }),
+    show: (parentId, text) =>
+      emitMcpSystemMessage(parentId, {
+        tool: "parent_callback",
+        message: text,
+        parentLabel: "Argus",
+      }),
+    reattached: agentsReattached,
+  });
   setPinnedDraftSink((agentId, text) => {
     const entry = trackedEntry(agentId);
     if (entry) {
@@ -129,6 +150,7 @@ export function stopHostConversations(): void {
   unsubscribe?.();
   unsubscribe = null;
   setPinnedDraftSink(null);
+  setParentCallbackSink(null);
   setHostFolding(false);
   for (const agentId of trackedAgentIds()) {
     save(agentId);
@@ -162,6 +184,8 @@ function route(channel: string, payload: unknown): void {
       statusChanged(id, entry, payload as string);
       break;
     case "exit":
+      childStopped(id, payload === 0 ? "stopped" : "error");
+      parentGone(id);
       entry.inflight = false;
       flushStderr(id, entry, payload as number);
       update(id, entry, (c) =>
@@ -180,6 +204,7 @@ function route(channel: string, payload: unknown): void {
       break;
     case "permission-cancel":
     case "permission-resolved":
+      childAnswered(id, (payload as { tool_use_id: string }).tool_use_id);
       update(id, entry, (c) =>
         withPermissionPending(
           c,
@@ -373,6 +398,7 @@ function streamLine(agentId: string, entry: Tracked, line: string): void {
 function statusChanged(agentId: string, entry: Tracked, status: string): void {
   if (status === "running") {
     clearFollowUps(agentId, entry);
+    childRunning(agentId);
 
     return;
   }
@@ -380,6 +406,7 @@ function statusChanged(agentId: string, entry: Tracked, status: string): void {
     return;
   }
   if (status === "stopped" || status === "error") {
+    parentGone(agentId);
     flushLastMessage(entry.sessionId);
     pinTurnEnd(agentId, entry);
     entry.inflight = false;
@@ -409,6 +436,8 @@ function statusChanged(agentId: string, entry: Tracked, status: string): void {
   if (trySendNextQueued(agentId, entry)) {
     return;
   }
+  parentFreed(agentId);
+  childStopped(agentId, finished?.failed ? "error" : "idle");
   if (finished && entry.sessionId && !isSessionViewed(entry.sessionId)) {
     markSessionUnread(entry.sessionId);
   }
@@ -463,6 +492,7 @@ function permissionRequested(
   attempt: number,
 ): void {
   if (attempt === 0) {
+    childNeedsAnswer(agentId, request.tool_use_id, request.tool_name);
     notifyPrompt(
       agentId,
       entry.sessionId,
@@ -507,6 +537,7 @@ function notifyIfStillUnanswered(
       m.toolCalls.some((tc) => tc.id === toolUseId && tc.result !== undefined),
     );
     if (!answered) {
+      childNeedsAnswer(agentId, toolUseId, toolName);
       notifyPrompt(
         agentId,
         entry.sessionId,

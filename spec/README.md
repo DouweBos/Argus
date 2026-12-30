@@ -113,6 +113,7 @@ Most of the app predates these specs. Close that gap continuously:
 ### Components
 
 - [Session row](components/session-row.md) — one session in any list
+- [Agent message](components/agent-message.md) — a message another agent or Argus sent into a chat, including the callback note an orchestrator gets when its children stop
 - [Simple transcript](components/simple-transcript.md) — the chat for people who don't read code: every message, each turn's work as one line
 - [Transcript image](components/transcript-image.md) — an image in a chat: fetched by reference as it scrolls into view, cached, with loading, failed and Retry states
 - [Composer attachments](components/composer-attachments.md) — the chips above the composer: images, videos and any other file, sent to the agent as images or paths

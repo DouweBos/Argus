@@ -74,6 +74,10 @@ export interface AgentSession {
   status: AgentStatusValue;
   /** Agent that spawned this one via MCP `spawn_agent` (null for user-initiated). */
   parentAgentId: string | null;
+  /** The parent asked for a callback note each time this agent stops (`notify_parent`). */
+  notifyParent?: boolean;
+  /** This stop's callback went out or was skipped; cleared when the agent runs again. */
+  parentCallbackDone?: boolean;
   /**
    * Unix ms timestamp captured when this agent session was first created.
    * Preserved across restore-at-turn respawns so the agent's creation time

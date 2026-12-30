@@ -59,7 +59,7 @@ extension GalleryFixtures {
     return fixtures
   }
 
-  private static func referenceAgent(_ id: String, session: String, title: String, status: String) -> [String: Any] {
+  static func referenceAgent(_ id: String, session: String, title: String, status: String) -> [String: Any] {
     [
       "agent_id": id, "session_id": session, "session_label": title, "project_name": "luma", "title": title,
       "status": status, "model": "claude-opus-5-5", "created_at": t(2), "last_activity_at": t(status == "error" ? 9 : 30),
