@@ -65,6 +65,10 @@ export function mcpLabel(msg: RemoteMessage): { label: string } | undefined {
     return undefined;
   }
 
+  if (msg.source.tool === "parent_callback") {
+    return { label: "Argus · Child agents" };
+  }
+
   return {
     label: msg.source.parent_label?.trim()
       ? `${msg.source.parent_label} → ${msg.source.tool}`

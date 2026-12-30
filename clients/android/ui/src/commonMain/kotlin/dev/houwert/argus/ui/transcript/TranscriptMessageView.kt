@@ -183,7 +183,7 @@ private fun MessageColumn(
     if (message.isError == true || source != null || message.author != null || anchor != null) {
       Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         anchor?.let { ThreadSurfaceMark(it) }
-        if (source != null) Badge(source.parentLabel?.let { "$it → ${source.tool}" } ?: "MCP · ${source.tool}")
+        if (source != null) Badge(messageSourceBadge(source))
         message.author?.let { MessageAuthorBadge(it, message.authorUrl) }
         if (message.isError == true) Badge("error", tone = Tone.Danger)
       }

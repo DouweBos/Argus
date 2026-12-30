@@ -59,6 +59,9 @@ extension GalleryFixtures {
     case daysGuest
     /// `@ci-fixer` in a message: a teammate pill, the agent asking it, and a front desk's "Sent to" note.
     case teammateMentions
+    /// An orchestrator's callback note for two children, one idle and one needing an answer;
+    /// see `GalleryFixtures+ChildCallback`.
+    case childCallback
   }
 
   /// Every reply the agent screen asks for, in `state`. The agent runs as `account`;
@@ -110,6 +113,7 @@ extension GalleryFixtures {
     fixtures["get_session"] = "null"
     fixtures["list_editors"] = GalleryJSON.encode([["id": "vscode", "name": "Visual Studio Code", "available": true]])
     if state == .references { fixtures.merge(referenceLookups) { _, new in new } }
+    if state == .childCallback { fixtures.merge(childCallbackLookups) { _, new in new } }
     return fixtures
   }
 
@@ -138,7 +142,7 @@ extension GalleryFixtures {
     let status: String =
       switch state {
       case .idle, .empty, .limit, .handoff, .command, .expiredQuestion, .artifact, .dutyReport, .woke, .assistant,
-        .replied, .references, .days, .daysGuest, .teammateMentions:
+        .replied, .references, .days, .daysGuest, .teammateMentions, .childCallback:
         "idle"
       case .working, .subagents, .streaming, .thinking: "running"
       case .permission, .question, .secret, .plan: "requires_action"
@@ -226,6 +230,7 @@ extension GalleryFixtures {
     case .days: return daysChat
     case .daysGuest: return daysGuestChat
     case .teammateMentions: return teammateMentionChat
+    case .childCallback: return childCallbackChat
     }
   }
 

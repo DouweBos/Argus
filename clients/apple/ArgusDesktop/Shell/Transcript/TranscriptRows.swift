@@ -157,7 +157,7 @@ struct TranscriptMessageRow: View, Equatable {
     if message.isError == true || message.source != nil || message.author != nil {
       HStack(spacing: 6) {
         if let source = message.source {
-          Badge(label: source.parentLabel.map { "\($0) → \(source.tool)" } ?? "MCP · \(source.tool)")
+          Badge(label: source.badgeLabel)
         }
         if let author = message.author {
           MessageAuthorBadge(author: author, url: message.authorUrl)

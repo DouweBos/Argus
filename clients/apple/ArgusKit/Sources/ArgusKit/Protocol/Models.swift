@@ -703,6 +703,14 @@ public struct RemoteMessageSource: Codable, Hashable, Sendable {
   }
 }
 
+extension RemoteMessageSource {
+  /// The badge over a message another agent or Argus sent; spec/components/agent-message.md.
+  public var badgeLabel: String {
+    if tool == "parent_callback" { return "Argus · Child agents" }
+    return parentLabel.map { "\($0) → \(tool)" } ?? "MCP · \(tool)"
+  }
+}
+
 public struct RemoteTokenUsage: Codable, Hashable, Sendable {
   public var inputTokens: Int
   public var outputTokens: Int
