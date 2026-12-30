@@ -1,5 +1,18 @@
 # @argus/peacock
 
+## 0.46.0
+
+### Minor Changes
+
+- 4010028: In the web app, long chats with many screenshots open quickly: each image loads when you scroll to it, shows its frame while it loads, is kept in the browser for next time, and offers Retry if it couldn't load. <!-- platforms: mac, windows, linux -->
+- df3290d: Every file you drop, paste or attach in the message box becomes a chip instead of text, and videos show their first frame and length; click one to play it. The web app can now attach any file, not just images. <!-- platforms: mac, ios, android, windows, linux -->
+- 838d056: A secret request can be answered with feedback instead, so you can tell the agent what it got wrong and let it ask again. <!-- platforms: mac, ios, android, windows, linux -->
+- abe08c6: In the web app, typing `@` in a chat lists your teammates above files, a teammate you mention shows as a pill that opens its page, and an agent asking a teammate shows "Asked @handle" with a link to that conversation. The front desk's "Sent to @handle" line opens the teammate's conversation at your message, and a deleted teammate's handle stays plain text. <!-- platforms: mac, windows, linux -->
+
+### Patch Changes
+
+- a8572bb: The Assistant's change card has a widget kind. <!-- platforms: mac, ios, android, windows, linux -->
+
 ## 0.45.0
 
 ### Minor Changes

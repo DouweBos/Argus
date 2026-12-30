@@ -1,5 +1,39 @@
 # argus
 
+## 0.103.0
+
+### Minor Changes
+
+- 07631da: A parent agent's chat marks each callback from its child agents with an "Argus · Child agents" badge.
+- 4851edf: Code you write with backticks in the message box now looks like code as you type: `inline` code turns monospaced, and fenced blocks get their own box with syntax colours when you name the language, with the backticks dimmed.
+- df3290d: Every file you drop, paste or attach in the message box becomes a chip instead of text, and videos show their first frame and length; click one to play it. The web app can now attach any file, not just images.
+- 7701b7a: Update the bundled conductor CLI to v0.37.0. Agents and terminals now always use the active conductor through `~/.argus/conductor/current`, a pin older than the bundled version is dropped, and old installs are cleaned up.
+- a8572bb: Build your own widgets with the Assistant, from a template or a sentence, and manage them under Widgets. On Android, place any of them on your Home Screen with the new Argus Custom widget.
+- a8572bb: Build your own widgets with the Assistant, from a template or a sentence, and manage them in Settings › Widgets on the Mac or under More on the iPhone. On the iPhone, place any of them on your Home Screen with the new Argus Custom widget.
+- a8572bb: The Assistant builds custom widgets from a sentence: open PRs, CI on main, a release countdown, this week's agent spend. Your computer refreshes them, and a script only runs once you approve it in the chat.
+- 289dcbe: Export a chat as a Markdown or JSON file from its tab menu, the command palette or chat history, to attach it to a PR or hand it to someone. On the phones, Share chat sends it as a Markdown file.
+- 9328b2b: Agents that start other agents can ask to be called back: each time a child stops, finishes, needs an answer or fails, its parent gets a short note in its chat instead of waiting on it.
+- 838d056: A secret request can be answered with feedback instead, so you can tell the agent what it got wrong and let it ask again.
+- a224a4d: Mention a teammate with its `@handle` in a session or the Assistant and the agent asks that teammate and uses its answer, instead of looking for a file by that name.
+- 3226e4b: In the front desk's conversation, a message that starts with a teammate's `@handle` goes straight to that teammate and opens its conversation, and the front desk notes where it went with a line that opens the conversation at your message.
+- 3edc346: Typing `@` in a chat now lists your teammates above files, and a teammate you mention shows as a pill that opens its page. When an agent asks a teammate, the chat shows "Asked @handle" with a link to that conversation. The front desk's "Sent to @handle" line opens the teammate's conversation at your message, and a deleted teammate's handle stays plain text.
+- 0a3daac: Typing `@` in a chat now lists your teammates above files, and a teammate you mention shows as a pill that opens its page. When an agent asks a teammate, the chat shows "Asked @handle" with a link to that conversation. The front desk's "Sent to @handle" line opens the teammate's conversation at your message, and a deleted teammate's handle stays plain text.
+- abe08c6: In the web app, typing `@` in a chat lists your teammates above files, a teammate you mention shows as a pill that opens its page, and an agent asking a teammate shows "Asked @handle" with a link to that conversation. The front desk's "Sent to @handle" line opens the teammate's conversation at your message, and a deleted teammate's handle stays plain text.
+
+### Patch Changes
+
+- d7746a7: Long chats keep saving: saved chats are stored in parts with their screenshots kept separately, so a chat of any length no longer stops saving.
+- d7746a7: A chat that fails to save is reported and saved again until it goes through, instead of failing silently.
+- 4010028: Images in a chat load as they scroll into view and are kept on the device, so long chats with many screenshots open quickly. An image that can't be loaded shows a Retry button instead of spinning forever.
+- 4010028: Chat images load as you scroll to them and stay cached, so long chats with many screenshots open quickly. An image that fails to load shows a Retry button instead of spinning forever.
+- 4010028: Chats with hundreds of screenshots open again: the computer keeps each image once on disk and sends it only when an app asks for it, instead of holding every image in memory.
+- 4010028: In the web app, long chats with many screenshots open quickly: each image loads when you scroll to it, shows its frame while it loads, is kept in the browser for next time, and offers Retry if it couldn't load.
+- fae8f67: The iPhone app's usage statistics, for those who chose to share them, now reach us: release builds were missing the analytics key, so nothing was sent.
+- df3290d: Opening a video in the image viewer no longer quits Argus.
+- 6319f7a: Agent messages show nested bullet lists indented under their parent, and a table under a list item shows as a table instead of raw text.
+- 525a363: Read-only automation runs can now read and search with claude.ai connectors such as Slack, and their report says when a connector they need is not connected.
+- 4bbaf4b: Numbered lists from 10 onwards show every item's text in the transcript again.
+
 ## 0.102.0
 
 ### Minor Changes
