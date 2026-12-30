@@ -176,6 +176,8 @@ html[data-theme="dark"] {
   /* ─── Media background ─── true black for simulator/video surfaces.
      Always black regardless of theme — matches a powered-off screen. */
   --media-bg: #000000;
+  /* What's drawn over a video frame (play badge, duration): white on a scrim. */
+  --media-fg: #ffffff;
 
   /* ─── Traffic light palette ─── macOS window button colours.
      Fixed OS identity — do not retheme. */

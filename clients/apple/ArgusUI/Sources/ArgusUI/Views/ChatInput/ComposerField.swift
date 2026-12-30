@@ -372,11 +372,10 @@
           }
           onDrop?(drop)
           return
-        case .element, .frames:
+        // Files are read from their URLs, never from the icon image a Finder copy also carries.
+        case .element, .frames, .files:
           onDrop?(drop)
           return
-        // Finder copies carry the file's icon as an image; never attach that.
-        case .files: break
         }
       }
       pasteAsPlainText(sender)
@@ -422,7 +421,7 @@
     }
 
     /// Files win over image data: a file's pasteboard entry also carries its
-    /// icon. Image files attach; any other file becomes a mention.
+    /// icon. All image files attach as images; a mix splits in `ComposerModel`.
     static func drop(from pasteboard: NSPasteboard, pasted: Bool) -> ComposerDrop? {
       let urls =
         (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
@@ -430,9 +429,8 @@
       if !urls.isEmpty {
         let images = urls.filter(ImageAttachments.isImage).compactMap(
           ImageAttachments.pending(fromFile:))
-        let others = urls.filter { !ImageAttachments.isImage($0) }
-        if !images.isEmpty, others.isEmpty || pasted { return .images(images, pasted: pasted) }
-        return .files(urls)
+        if !images.isEmpty, images.count == urls.count { return .images(images, pasted: pasted) }
+        return .files(urls, pasted: pasted)
       }
       if let png = pasteboard.data(forType: .png),
         let image = ImageAttachments.pending(data: png, type: .png)

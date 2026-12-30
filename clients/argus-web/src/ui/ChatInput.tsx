@@ -32,13 +32,13 @@ import {
   tokensInContext,
 } from "../lib/contextWindow";
 import {
-  ACCEPTED_IMAGE_TYPES,
   clipboardKeepsText,
-  extractImageFilesFromClipboard,
   filesToPendingImages,
   revokePendingImage,
   sentAttachment,
 } from "../lib/images";
+import { clipboardFiles, splitAttachments } from "../lib/fileAttachments";
+import { useFileAttachments } from "./useFileAttachments";
 import { useAttachmentEditor } from "./imageEditor/useAttachmentEditor";
 import { hasHardwareKeyboard } from "../lib/keyboard";
 import {
@@ -314,6 +314,16 @@ export function ChatInput({
   });
   const { images: pending, setImages: setPending, typed, sent } = draft;
   const imageEditor = useAttachmentEditor(pending, setPending);
+  const {
+    files: attachedFiles,
+    uploading,
+    add: addFiles,
+    clear: clearFiles,
+    withFiles,
+    strip: fileStrip,
+    note: fileNote,
+  } = useFileAttachments(sessionId);
+  const hasAttachments = pending.length > 0 || attachedFiles.length > 0;
 
   // Seed the (uncontrolled) textarea with the agent's draft on agent switch.
   // Size + focus after layout (rAF) — measuring scrollHeight synchronously on
@@ -375,7 +385,7 @@ export function ChatInput({
 
   const deliver = useCallback((timing: SendTiming = "now") => {
     const value = textareaRef.current?.value.trim() ?? "";
-    if (!value && pending.length === 0) {
+    if (!value && !hasAttachments) {
       return;
     }
     if (usageLimits.command && value === `/${USAGE_LIMITS_COMMAND.name}`) {
@@ -391,9 +401,14 @@ export function ChatInput({
       return;
     }
     usageLimits.close();
+    if (uploading) {
+      return;
+    }
+    const typedText =
+      value || (attachedFiles.length === 0 ? "(see attached images)" : "");
     const plain: ComposedSend = {
       images: pending.length > 0 ? pending.map(sentAttachment) : undefined,
-      displayText: withImageNotes(value || "(see attached images)", pending),
+      displayText: withImageNotes(withFiles(typedText), pending),
       message: "",
     };
     plain.message = buildLinkedProjectsPreamble(linked, plain.displayText);
@@ -421,6 +436,7 @@ export function ChatInput({
     localStorage.removeItem(linkedKey(agentId));
     setLinked([]);
     pending.forEach(revokePendingImage);
+    clearFiles();
     // The host clears the shared draft when it accepts the message.
     sent();
     setSuggestions([]);
@@ -430,6 +446,11 @@ export function ChatInput({
     agentId,
     typingReporter,
     pending,
+    hasAttachments,
+    uploading,
+    attachedFiles.length,
+    withFiles,
+    clearFiles,
     sent,
     typed,
     sendMessage,
@@ -447,7 +468,7 @@ export function ChatInput({
   // A stopped agent comes back in place first; a failed resume keeps the text.
   const submit = useCallback(
     (timing: SendTiming = "now") => {
-      if (stop.blocked || stop.busy) {
+      if (stop.blocked || stop.busy || uploading) {
         return;
       }
       const value = textareaRef.current?.value.trim() ?? "";
@@ -458,7 +479,7 @@ export function ChatInput({
 
         return;
       }
-      if (!value && pending.length === 0) {
+      if (!value && !hasAttachments) {
         return;
       }
       void stop.resume("send").then((ok) => {
@@ -467,7 +488,7 @@ export function ChatInput({
         }
       });
     },
-    [deliver, pending.length, stop, usageLimits.command],
+    [deliver, hasAttachments, uploading, stop, usageLimits.command],
   );
 
   const applySuggestion = useCallback(
@@ -514,14 +535,17 @@ export function ChatInput({
   );
   const shownFollowUps = hasText || isRunning ? NO_FOLLOW_UPS : followUps;
 
-  const addImageFiles = useCallback(
-    async (files: File[]) => {
-      const next = await filesToPendingImages(files);
+  // Images attach as thumbnails, anything else as a file chip, a mixed drop split in one go.
+  const attachFiles = useCallback(
+    async (picked: File[]) => {
+      const { images, files } = splitAttachments(picked);
+      addFiles(files);
+      const next = await filesToPendingImages(images);
       if (next.length > 0) {
         setPending((prev) => [...prev, ...next]);
       }
     },
-    [setPending],
+    [setPending, addFiles],
   );
 
   const handleKeyDown = useCallback(
@@ -702,7 +726,8 @@ export function ChatInput({
       {accessory}
       <RunnerSwitchHint agentId={agentId} />
       <ComposerQuoteChip agentId={agentId} />
-      <ImageAttachmentStrip scroll {...imageEditor.strip} />
+      {fileNote}
+      <ImageAttachmentStrip scroll {...imageEditor.strip} {...fileStrip} />
       {imageEditor.dialog}
     </>
   );
@@ -835,9 +860,9 @@ export function ChatInput({
   const trailing = (
     <>
       <button
-        aria-label="Attach image"
+        aria-label="Attach files"
         className="aw-attach-btn"
-        title="Attach image"
+        title="Attach files"
         onClick={() => fileInputRef.current?.click()}
       >
         <Icons.PaperclipIcon />
@@ -856,8 +881,8 @@ export function ChatInput({
         <Button
           variant="send"
           aria-label="Send message"
-          disabled={stop.blocked || stop.busy}
-          title="Send"
+          disabled={stop.blocked || stop.busy || uploading}
+          title={uploading ? "Waiting for files to upload" : "Send"}
           onClick={() => submit()}
         >
           <Icons.SendIcon />
@@ -904,7 +929,7 @@ export function ChatInput({
           setDragOver(false);
           if (files && files.length > 0) {
             e.preventDefault();
-            addImageFiles(Array.from(files)).catch(() => {});
+            attachFiles(Array.from(files)).catch(() => {});
           }
         }}
       >
@@ -925,13 +950,13 @@ export function ChatInput({
           onInput={handleInput}
           onKeyDown={handleKeyDown}
           onPaste={(e) => {
-            const imgs = extractImageFilesFromClipboard(e);
-            if (imgs.length > 0) {
-              // Text copied with the images is pasted natively at the caret.
-              if (!clipboardKeepsText(e, imgs)) {
+            const pasted = clipboardFiles(e.clipboardData);
+            if (pasted.length > 0) {
+              // Text copied with the files is pasted natively at the caret.
+              if (!clipboardKeepsText(e, pasted)) {
                 e.preventDefault();
               }
-              addImageFiles(imgs).catch(() => {});
+              attachFiles(pasted).catch(() => {});
             }
           }}
           onSelect={() => {
@@ -942,7 +967,6 @@ export function ChatInput({
         />
         <input
           ref={fileInputRef}
-          accept={ACCEPTED_IMAGE_TYPES}
           className="aw-hidden-file-input"
           multiple
           tabIndex={-1}
@@ -950,7 +974,7 @@ export function ChatInput({
           onChange={(e) => {
             const files = e.target.files;
             if (files) {
-              addImageFiles(Array.from(files)).catch(() => {});
+              attachFiles(Array.from(files)).catch(() => {});
             }
             e.target.value = "";
             textareaRef.current?.focus();

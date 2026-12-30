@@ -97,7 +97,7 @@
       defer { try? FileManager.default.removeItem(at: file) }
       board.clearContents()
       board.writeObjects([file as NSURL])
-      guard case .files(let urls)? = ComposerTextView.drop(from: board, pasted: false) else {
+      guard case .files(let urls, false)? = ComposerTextView.drop(from: board, pasted: false) else {
         Issue.record("expected a file drop")
         return
       }

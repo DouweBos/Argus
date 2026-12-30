@@ -238,12 +238,24 @@ extension ComposerModel {
   // MARK: Files
 
   /// Non-image files: a chip each while it reaches the session's machine, dropped if it can't.
-  public func attachFiles(_ picked: [(name: String, size: Int, source: AttachmentSource)]) {
+  /// A video's chip gets its first frame once read; `affordance` says how they came.
+  public func attachFiles(
+    _ picked: [(name: String, size: Int, source: AttachmentSource)], via affordance: ChatInputAffordance = .fileAttach
+  ) {
     guard !picked.isEmpty else { return }
-    onAffordance?(.fileAttach)
+    onAffordance?(affordance)
+    if picked.contains(where: { VideoPreview.isVideo($0.name) }) { onAffordance?(.videoAttach) }
     for item in picked {
       let pending = PendingFile(name: item.name, size: item.size)
       files.append(pending)
+      if VideoPreview.isVideo(item.name) {
+        Task {
+          guard let preview = await readVideoPreview(item.source, item.name),
+            let index = files.firstIndex(where: { $0.id == pending.id })
+          else { return }
+          files[index].video = preview
+        }
+      }
       Task {
         let path = await host.hostPath(
           forAttachment: item.name, size: item.size, source: item.source, sessionId: sessionId)
@@ -255,6 +267,22 @@ extension ComposerModel {
         }
       }
     }
+  }
+
+  /// Files dropped or pasted: images attach as thumbnails, the rest as file chips, in one go.
+  func attach(droppedFiles urls: [URL], pasted: Bool) {
+    attach(urls.filter(ImageAttachments.isImage).compactMap(ImageAttachments.pending(fromFile:)), via: pasted ? .imagePaste : .imageDrop)
+    let others = urls.filter { !ImageAttachments.isImage($0) }.map { url in
+      (name: url.lastPathComponent, size: (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0,
+        source: AttachmentSource.file(url))
+    }
+    attachFiles(others, via: pasted ? .filePaste : .fileDrop)
+  }
+
+  /// Plays a video chip in the image viewer, from the path the agent will read.
+  public func openVideo(_ file: PendingFile, in viewer: ImageViewerState?) {
+    guard let viewer, let sessionId, let path = file.path, file.video != nil else { return }
+    if viewer.presentFile(sessionId: sessionId, path: path) { onAffordance?(.videoOpened) }
   }
 
   public func removeFile(_ id: UUID) {
@@ -286,7 +314,7 @@ extension ComposerModel {
     draftImages.save(elements, agentId: agentId, kind: PickedElement.draftKind)
   }
 
-  /// Image files attach; any other file becomes an `@`-mention at the caret.
+  /// Whatever arrived by paste or drop; nothing lands in the draft's text.
   func receive(_ drop: ComposerDrop) {
     guard isEnabled else { return }
     switch drop {
@@ -296,18 +324,8 @@ extension ComposerModel {
       attach(pending, via: pasted ? .imagePaste : .imageDrop)
     case .frames(let frames):
       attach(frames)
-    case .files(let urls):
-      attach(urls.filter(ImageAttachments.isImage).compactMap(ImageAttachments.pending(fromFile:)), via: .imageDrop)
-      let others = urls.filter { !ImageAttachments.isImage($0) }
-      guard !others.isEmpty else { break }
-      onAffordance?(.fileMention)
-      // A session on another machine gets the files uploaded first.
-      Task {
-        let dropped = await host.hostPaths(forDropped: others, sessionId: sessionId)
-        guard !dropped.paths.isEmpty else { return }
-        let edit = MentionPicker.insertingFileMentions(dropped.paths, into: text, caret: editor?.caret ?? caret)
-        replaceText(edit.text, caret: edit.caret)
-      }
+    case .files(let urls, let pasted):
+      attach(droppedFiles: urls, pasted: pasted)
     }
     editor?.focus()
   }

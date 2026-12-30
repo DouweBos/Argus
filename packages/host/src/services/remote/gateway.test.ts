@@ -114,7 +114,7 @@ describe("gateway capability boundary", () => {
     "terminal.run",
     "spawn_agent",
     // The transfer channel writes to the host's disk: admin only, like the
-    // `upload_session_attachment` / `write_file` commands it replaces.
+    // `write_file` command.
     "transfer.upload.open",
     "transfer.download.open",
     // Forwarding reaches anything listening on the host.

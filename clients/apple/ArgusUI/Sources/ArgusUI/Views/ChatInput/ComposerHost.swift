@@ -54,7 +54,6 @@ public protocol ComposerHost: AnyObject {
   func listFiles(sessionId: String) async -> [String]
   func mentionableTeammates() async -> [ArgusProtocol.Teammate]
   func resolveMentionPath(sessionId: String, query: String) async -> RemoteMentionPathResult?
-  func hostPaths(forDropped urls: [URL], sessionId: String?) async -> HostStore.DroppedFiles
   func hostPath(forAttachment name: String, size: Int, source: AttachmentSource, sessionId: String?) async -> String?
 
   /// The agent's shared draft (spec/composites/shared-drafts.md); throws `unsupported` on an older host.
@@ -82,7 +81,8 @@ public protocol ComposerEditor: AnyObject {
 /// What arrived by paste or drop, for the composer to attach or mention.
 enum ComposerDrop {
   case images([PendingImage], pasted: Bool)
-  case files([URL])
+  /// Image files attach as images, any other file as a file chip.
+  case files([URL], pasted: Bool)
   case element(PickedElement)
   /// Frames grabbed from a video in the viewer, marks and labels already on them.
   case frames([PendingImage])

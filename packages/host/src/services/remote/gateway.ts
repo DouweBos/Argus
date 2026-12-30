@@ -699,7 +699,7 @@ export class DeviceConnection
    *
    * Transport machinery rather than a command: it manipulates this socket's own
    * state, so it never reaches the command registry. Gated on `admin`, the same
-   * tier `upload_session_attachment`, `read_file` and `write_file` carry — a
+   * tier `read_file` and `write_file` carry — a
    * monitor/control client has no business writing to the host's disk.
    */
   private async handleTransfer(

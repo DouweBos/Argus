@@ -41,6 +41,10 @@ public final class ComposerModel {
   public internal(set) var images: [PendingImage] = []
   /// Non-image files; they ride the composer, not the saved draft.
   public internal(set) var files: [PendingFile] = []
+  /// Reads a video chip's first frame; tests have no real videos.
+  @ObservationIgnored var readVideoPreview: @Sendable (AttachmentSource, String) async -> VideoPreview? = {
+    await VideoPreview.read(from: $0, name: $1)
+  }
   /// Picked in the browser or the device inspector; saved with the draft like its images.
   public internal(set) var elements: [PickedElement] = []
   public internal(set) var linkedProjects: [String] = []

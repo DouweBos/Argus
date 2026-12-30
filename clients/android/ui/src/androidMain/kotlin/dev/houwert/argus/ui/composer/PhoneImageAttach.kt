@@ -2,6 +2,7 @@ package dev.houwert.argus.ui.composer
 
 import android.Manifest
 import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.File
@@ -44,7 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The images and files waiting to go out, each with a remove badge; a tap on an image edits it. */
+/** The images and files waiting to go out, each with a remove badge; a tap on an image edits it, on a video plays it. */
 @Composable
 fun PhoneAttachmentStrip(
   images: List<PendingImage>,
@@ -53,6 +54,7 @@ fun PhoneAttachmentStrip(
   onRemoveFile: (String) -> Unit,
   modifier: Modifier = Modifier,
   onEditImage: ((String) -> Unit)? = null,
+  onPlayVideo: ((PendingFile) -> Unit)? = null,
 ) {
   Row(
     modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp, end = 6.dp),
@@ -66,7 +68,7 @@ fun PhoneAttachmentStrip(
     }
     for (file in files) {
       Box {
-        PendingFileChip(file)
+        PendingAttachmentChip(file, onPlayVideo)
         RemoveBadge("Remove ${file.name}", Modifier.align(Alignment.TopEnd)) { onRemoveFile(file.id) }
       }
     }
@@ -154,7 +156,7 @@ fun PhoneAttachMenu(
     scope.launch {
       val (images, others) = withContext(Dispatchers.IO) { uris.partition { isImage(resolver, it) } }
       if (images.isNotEmpty()) onAttach(readImages(resolver, images))
-      if (others.isNotEmpty()) onAttachFiles(withContext(Dispatchers.IO) { others.map { pickedFile(resolver, it) } })
+      if (others.isNotEmpty()) onAttachFiles(withContext(Dispatchers.IO) { others.map { pickedFile(context, it) } })
     }
   }
   DropdownMenu(expanded, onDismiss, containerColor = theme.surface) {
@@ -192,7 +194,8 @@ internal suspend fun readImages(resolver: ContentResolver, uris: List<Uri>): Lis
   }
 }
 
-private fun pickedFile(resolver: ContentResolver, uri: Uri): PickedFile {
+private fun pickedFile(context: Context, uri: Uri): PickedFile {
+  val resolver = context.contentResolver
   var name = uri.lastPathSegment ?: "file"
   var size = 0L
   resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
@@ -201,5 +204,6 @@ private fun pickedFile(resolver: ContentResolver, uri: Uri): PickedFile {
       if (!cursor.isNull(1)) size = cursor.getLong(1)
     }
   }
-  return PickedFile(name, size) { runCatching { resolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() }
+  val video = if (PendingFile.isVideoName(name)) PhoneVideoPreview.read(context, uri) else null
+  return PickedFile(name, size, video, uri.toString()) { runCatching { resolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() }
 }

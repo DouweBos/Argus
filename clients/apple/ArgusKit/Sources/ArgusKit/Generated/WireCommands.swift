@@ -12664,31 +12664,6 @@ extension ArgusProtocol {
       }
     }
 
-    public struct UploadSessionAttachmentParams: Codable, Sendable {
-      public var id: String
-      public var name: String
-      public var data: String
-
-      enum CodingKeys: String, CodingKey {
-        case id = "id"
-        case name = "name"
-        case data = "data"
-      }
-
-      public init(id: String, name: String, data: String) {
-        self.id = id
-        self.name = name
-        self.data = data
-      }
-
-      public func encode(to encoder: Encoder) throws {
-        var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(id, forKey: .id)
-        try c.encode(name, forKey: .name)
-        try c.encode(data, forKey: .data)
-      }
-    }
-
     public struct WatchSessionParams: Codable, Sendable {
       public var id: String
 
@@ -17302,13 +17277,6 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.CommandsTypes.UpdateTerminalTitleParams
       public typealias Result = IgnoredResult
       public static let name = "update_terminal_title"
-      public static let tier = "admin"
-    }
-
-    public enum UploadSessionAttachment: RemoteCommand {
-      public typealias Params = ArgusProtocol.CommandsTypes.UploadSessionAttachmentParams
-      public typealias Result = ArgusProtocol.UploadedAttachment
-      public static let name = "upload_session_attachment"
       public static let tier = "admin"
     }
 

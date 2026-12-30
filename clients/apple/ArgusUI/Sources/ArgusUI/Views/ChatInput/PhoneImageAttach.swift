@@ -12,11 +12,15 @@
     let onRemoveFile: (UUID) -> Void
     /// Nil: images can't be edited here.
     let onEditImage: ((UUID) -> Void)?
+    /// Nil: a video thumbnail doesn't open.
+    let onOpenVideo: ((PendingFile) -> Void)?
 
     public init(
       images: [PendingImage], files: [PendingFile], onRemoveImage: @escaping (UUID) -> Void,
-      onRemoveFile: @escaping (UUID) -> Void, onEditImage: ((UUID) -> Void)? = nil
+      onRemoveFile: @escaping (UUID) -> Void, onEditImage: ((UUID) -> Void)? = nil,
+      onOpenVideo: ((PendingFile) -> Void)? = nil
     ) {
+      self.onOpenVideo = onOpenVideo
       self.images = images
       self.files = files
       self.onRemoveImage = onRemoveImage
@@ -32,7 +36,7 @@
               .overlay(alignment: .topTrailing) { removeBadge(label: "Remove image") { onRemoveImage(pending.id) } }
           }
           ForEach(files) { file in
-            PendingFileChip(file: file)
+            PendingFileView(file: file, openVideo: onOpenVideo)
               .overlay(alignment: .topTrailing) { removeBadge(label: "Remove \(file.name)") { onRemoveFile(file.id) } }
           }
         }

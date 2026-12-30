@@ -5,6 +5,10 @@ import {
   type ContextMenuItem,
   type ContextMenuPosition,
 } from "../ContextMenu/ContextMenu";
+import {
+  FileAttachmentChip,
+  VideoAttachmentThumb,
+} from "../FileAttachmentChip/FileAttachmentChip";
 import styles from "./ImageAttachmentStrip.module.css";
 
 export interface ImageAttachmentStripItem {
@@ -14,9 +18,29 @@ export interface ImageAttachmentStripItem {
   markCount?: number;
 }
 
+/** A non-image file in the strip; a video is one too. */
+export interface FileAttachmentStripItem {
+  /** Stable key; defaults to the name and position. */
+  id?: string;
+  name: string;
+  /** Bytes. */
+  size: number;
+  uploading?: boolean;
+  /** A video file: its first frame when `posterUrl` is set, else a file chip with the video icon. */
+  video?: boolean;
+  posterUrl?: string;
+  /** A video's length, in seconds. */
+  duration?: number;
+}
+
 export interface ImageAttachmentStripProps {
   items: ImageAttachmentStripItem[];
   onRemove: (index: number) => void;
+  /** Shown after the images, in this order. */
+  files?: FileAttachmentStripItem[];
+  onRemoveFile?: (index: number) => void;
+  /** A video thumbnail was clicked; file chips aren't clickable. */
+  onOpenFile?: (index: number) => void;
   onPreview?: (index: number) => void;
   /** The thumbnail's tooltip and what clicking it does, e.g. "Edit Image"; defaults to the file name. */
   previewLabel?: string;
@@ -35,12 +59,15 @@ export function ImageAttachmentStrip({
   menuItems,
   scroll,
   className,
+  files = [],
+  onRemoveFile,
+  onOpenFile,
 }: ImageAttachmentStripProps) {
   const [menu, setMenu] = useState<{
     index: number;
     at: ContextMenuPosition;
   } | null>(null);
-  if (items.length === 0) {
+  if (items.length === 0 && files.length === 0) {
     return null;
   }
 
@@ -99,6 +126,30 @@ export function ImageAttachmentStrip({
           </button>
         </div>
       ))}
+      {files.map((file, i) => {
+        const key = file.id ?? `${file.name}-${i}`;
+        const remove = () => onRemoveFile?.(i);
+
+        return file.video && file.posterUrl ? (
+          <VideoAttachmentThumb
+            key={key}
+            duration={file.duration}
+            name={file.name}
+            posterUrl={file.posterUrl}
+            onOpen={() => onOpenFile?.(i)}
+            onRemove={remove}
+          />
+        ) : (
+          <FileAttachmentChip
+            key={key}
+            name={file.name}
+            size={file.size}
+            uploading={file.uploading}
+            video={file.video}
+            onRemove={remove}
+          />
+        );
+      })}
       {menu && menuItems && (
         <ContextMenu
           items={menuItems(menu.index)}

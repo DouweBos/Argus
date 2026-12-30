@@ -47,7 +47,7 @@
       #expect(images.first?.attachment.data == png.base64EncodedString())
 
       let both = [try #require(NSItemProvider(contentsOf: image)), try #require(NSItemProvider(contentsOf: text))]
-      guard case .files(let urls)? = await ComposerDropInbox.drop(from: both) else {
+      guard case .files(let urls, false)? = await ComposerDropInbox.drop(from: both) else {
         Issue.record("expected files")
         return
       }
@@ -59,7 +59,7 @@
       let inbox = ComposerDropInbox()
       #expect(!inbox.accept([NSItemProvider(object: "hello" as NSString)]))
       let before = inbox.generation
-      inbox.deliver(.files([URL(fileURLWithPath: "/tmp/a")]))
+      inbox.deliver(.files([URL(fileURLWithPath: "/tmp/a")], pasted: false))
       #expect(inbox.generation == before + 1)
       #expect(inbox.take().count == 1)
       #expect(inbox.take().isEmpty)

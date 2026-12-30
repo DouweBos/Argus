@@ -16,7 +16,9 @@ let package = Package(
   targets: [
     .target(
       name: "ArgusUI", dependencies: ["ArgusKit", "ArgusCore", "ArgusSyntax", "ArgusWidgetUI"],
-      resources: [.process("Resources")]
+      resources: [.process("Resources")],
+      // `VideoPlayer` autolinks only `_AVKit_SwiftUI`; without AVKit itself `AVPlayerView` is missing at runtime.
+      linkerSettings: [.linkedFramework("AVKit")]
     ),
     .testTarget(name: "ArgusUITests", dependencies: ["ArgusUI"]),
   ]

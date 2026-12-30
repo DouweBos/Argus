@@ -3784,13 +3784,6 @@ object CommandsTypes {
   )
 
   @Serializable
-  data class UploadSessionAttachmentParams(
-    @SerialName("id") val id: String,
-    @SerialName("name") val name: String,
-    @SerialName("data") val data: String,
-  )
-
-  @Serializable
   data class WatchSessionParams(
     @SerialName("id") val id: String,
   )
@@ -5110,8 +5103,6 @@ object Commands {
   object UpdateRunner : RemoteCommand<CommandsTypes.UpdateRunnerParams, RunnerUpdatesState>("update_runner", "control", serializer(), serializer())
 
   object UpdateTerminalTitle : RemoteCommand<CommandsTypes.UpdateTerminalTitleParams, IgnoredResult>("update_terminal_title", "admin", serializer(), serializer())
-
-  object UploadSessionAttachment : RemoteCommand<CommandsTypes.UploadSessionAttachmentParams, UploadedAttachment>("upload_session_attachment", "admin", serializer(), serializer())
 
   object WatchSession : RemoteCommand<CommandsTypes.WatchSessionParams, IgnoredResult>("watch_session", "admin", serializer(), serializer())
 

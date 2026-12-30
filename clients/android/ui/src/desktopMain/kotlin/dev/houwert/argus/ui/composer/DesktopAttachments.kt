@@ -32,9 +32,14 @@ internal object DesktopAttachments {
     val others = mutableListOf<PickedFile>()
     for (file in files.filter { it.isFile }) {
       val image = if (isImageName(file.name)) runCatching { ImageAttachments.pending(file.readBytes()) }.getOrNull() else null
-      if (image != null) images += image else others += PickedFile(file.name, file.length()) { runCatching { file.readBytes() }.getOrNull() }
+      if (image != null) images += image else others += picked(file)
     }
     Split(images, others)
+  }
+
+  private fun picked(file: File): PickedFile {
+    val video = if (PendingFile.isVideoName(file.name)) DesktopVideoPreview.read(file) else null
+    return PickedFile(file.name, file.length(), video, file.absolutePath) { runCatching { file.readBytes() }.getOrNull() }
   }
 
   /** `file:` URIs from a drop. */

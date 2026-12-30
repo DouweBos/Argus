@@ -1,5 +1,7 @@
 package dev.houwert.argus.ui.composer
 
+import android.net.Uri
+import dev.houwert.argus.ui.transcript.LocalVideoViewerDialog
 import dev.houwert.argus.kit.protocol.generated.RemoteAgentStatusStatus
 import dev.houwert.argus.ui.sessions.CrossProjectOffer
 import dev.houwert.argus.ui.starprompt.StarPromptBanner
@@ -163,6 +165,7 @@ private fun ComposerBox(
   val images = composer.images.value
   val files = composer.files.value
   var editing by rememberSaveable { mutableStateOf<String?>(null) }
+  var playing by remember { mutableStateOf<String?>(null) }
   Column(Modifier.fillMaxWidth().clip(shape).background(theme.surface).border(1.dp, theme.border, shape)) {
     ComposerQuoteChip(composer, Modifier.padding(start = 12.dp, end = 6.dp, top = 8.dp))
     if (images.isNotEmpty() || files.isNotEmpty()) {
@@ -170,8 +173,10 @@ private fun ComposerBox(
         images, files, { composer.removeImage(it) }, { composer.removeFile(it) },
         Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp),
         onEditImage = { editing = it },
+        onPlayVideo = { playing = it.source },
       )
     }
+    playing?.let { LocalVideoViewerDialog(Uri.parse(it)) { playing = null } }
     images.firstOrNull { it.id == editing }?.let { image ->
       ImageEditor(image.attachment, image.edits, { composer.setEdits(image.id, it); editing = null }) { editing = null }
     }

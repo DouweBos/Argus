@@ -293,6 +293,31 @@ export const Colors: Story = {
         </div>
       </section>
       <section>
+        <h3 className="eyebrow">Media</h3>
+        <p
+          style={{
+            margin: "0 0 12px",
+            fontSize: 11,
+            color: "var(--text-muted)",
+          }}
+        >
+          Video and device surfaces, and what's drawn over a video frame. The
+          same in both themes.
+        </p>
+        <div style={row}>
+          <Token
+            name="--media-bg"
+            value="#000000"
+            preview={<div style={swatch("var(--media-bg)")} />}
+          />
+          <Token
+            name="--media-fg"
+            value="#ffffff"
+            preview={<div style={swatch("var(--media-fg)")} />}
+          />
+        </div>
+      </section>
+      <section>
         <h3 className="eyebrow">Chart</h3>
         <p
           style={{

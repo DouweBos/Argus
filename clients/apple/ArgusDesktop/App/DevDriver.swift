@@ -487,9 +487,15 @@
           let session = command["session"] as? String
         else { return ["error": "paths, session?"] }
         Task {
-          let dropped = await model.store.hostPaths(
-            forDropped: paths.map { URL(fileURLWithPath: $0) }, sessionId: session)
-          Self.lastPick = (dropped.paths + dropped.errors).joined(separator: "\n")
+          var out: [String] = []
+          for path in paths {
+            let url = URL(fileURLWithPath: path)
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            let saved = await model.store.hostPath(
+              forAttachment: url.lastPathComponent, size: size, source: .file(url), sessionId: session)
+            out.append(saved ?? "\(url.lastPathComponent) failed")
+          }
+          Self.lastPick = out.joined(separator: "\n")
         }
         return ["ok": true]
       case "lastPick":

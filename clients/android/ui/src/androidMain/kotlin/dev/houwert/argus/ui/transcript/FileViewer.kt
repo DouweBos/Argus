@@ -2,6 +2,7 @@ package dev.houwert.argus.ui.transcript
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.widget.MediaController
 import android.widget.VideoView
 import androidx.compose.foundation.Image
@@ -70,7 +71,7 @@ internal fun FileViewerDialog(file: ViewerFile, host: HostStore, onClose: () -> 
         is ViewerFileLoad.Failed -> Message(load.message)
         is ViewerFileLoad.Loaded -> when (file.kind) {
           ViewerFile.Kind.Image -> FileImage(load.bytes)
-          ViewerFile.Kind.Video -> cached?.let { VideoPlayer(it) } ?: Spinner()
+          ViewerFile.Kind.Video -> cached?.let { VideoPlayer(Uri.fromFile(it)) } ?: Spinner()
         }
       }
       Row(
@@ -105,8 +106,25 @@ private fun FileImage(bytes: ByteArray) {
   }
 }
 
+/** A video still on this device, such as one attached in the composer, playing on the media canvas. */
 @Composable
-private fun VideoPlayer(source: File) {
+fun LocalVideoViewerDialog(source: Uri, onClose: () -> Unit) {
+  Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Box(
+      Modifier.fillMaxSize().background(Color.Black).pointerInput(source) { detectTapGestures(onTap = { onClose() }) },
+      contentAlignment = Alignment.Center,
+    ) {
+      VideoPlayer(source)
+      Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().safeDrawingPadding().padding(8.dp)) {
+        Spacer(Modifier.weight(1f))
+        IconBtn(Icon.close, "Close", tint = Color.White, onClick = onClose)
+      }
+    }
+  }
+}
+
+@Composable
+private fun VideoPlayer(source: Uri) {
   var failed by remember(source) { mutableStateOf(false) }
   if (failed) {
     Message("This video can't be played here")
@@ -123,7 +141,7 @@ private fun VideoPlayer(source: File) {
           failed = true
           true
         }
-        setVideoPath(source.absolutePath)
+        setVideoURI(source)
       }
     },
     onRelease = { it.stopPlayback() },

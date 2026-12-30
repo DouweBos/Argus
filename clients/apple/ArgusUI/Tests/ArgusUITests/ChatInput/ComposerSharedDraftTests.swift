@@ -236,6 +236,18 @@ struct ComposerSharedDraftTests {
     #expect(textWrites.allSatisfy { $0 == "draft" })
   }
 
+  @Test("attaching a file or a video writes nothing to the shared draft")
+  func filesStayOutOfTheDraft() async {
+    let composer = model()
+    await composer.load()
+    composer.attachFiles([(name: "notes.pdf", size: 10, source: .bytes(Data())), (name: "demo.mp4", size: 10, source: .bytes(Data()))])
+    await settle()
+    clock.advance(1000)
+    await settle()
+    #expect(composer.files.count == 2)
+    #expect(host.draftWrites.isEmpty)
+  }
+
   @Test("a local /command clears the shared draft itself, since nothing is sent")
   func localCommandClears() async {
     let composer = model()

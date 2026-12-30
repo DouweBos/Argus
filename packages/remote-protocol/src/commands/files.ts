@@ -5,7 +5,6 @@ import {
   HostDirectoryListing,
   MentionPathResult,
   PathKind,
-  UploadedAttachment,
 } from "../models/files";
 import { type CommandSpec, Void } from "./spec";
 
@@ -28,15 +27,6 @@ export const FILE_COMMANDS = {
     tier: "admin",
     params: z.object({ id: z.string(), query: z.string() }),
     result: MentionPathResult,
-  },
-  /**
-   * A file dropped on a client whose disk the host does not share arrives as
-   * base64 bytes and lands in the session's staging directory.
-   */
-  upload_session_attachment: {
-    tier: "admin",
-    params: z.object({ id: z.string(), name: z.string(), data: z.string() }),
-    result: UploadedAttachment,
   },
   /** Absolute-path directory listing (the project-settings glob input). */
   list_path: {

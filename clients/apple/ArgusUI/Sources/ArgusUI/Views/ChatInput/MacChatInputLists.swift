@@ -174,14 +174,17 @@
     var setNote: ((UUID, String) -> Void)?
     /// Nil: images can't be marked up here.
     var annotate: ((UUID) -> Void)?
+    /// Nil: a video thumbnail doesn't open.
+    var openVideo: ((PendingFile) -> Void)?
     let remove: (UUID) -> Void
 
     public init(
       images: [PendingImage], elements: [PickedElement] = [], files: [PendingFile] = [],
       removeElement: @escaping (UUID) -> Void = { _ in }, removeFile: @escaping (UUID) -> Void = { _ in },
       setNote: ((UUID, String) -> Void)? = nil, annotate: ((UUID) -> Void)? = nil,
-      remove: @escaping (UUID) -> Void
+      openVideo: ((PendingFile) -> Void)? = nil, remove: @escaping (UUID) -> Void
     ) {
+      self.openVideo = openVideo
       self.images = images
       self.elements = elements
       self.files = files
@@ -207,7 +210,7 @@
           }
           ForEach(files) { file in
             removable(help: "Remove file", action: { removeFile(file.id) }) {
-              PendingFileChip(file: file).help(file.path ?? file.name)
+              PendingFileView(file: file, openVideo: openVideo).help(file.path ?? file.name)
             }
           }
         }

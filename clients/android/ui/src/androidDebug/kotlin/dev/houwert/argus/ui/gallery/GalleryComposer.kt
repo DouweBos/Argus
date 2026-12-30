@@ -35,6 +35,7 @@ import dev.houwert.argus.ui.composer.ImageAttachments
 import dev.houwert.argus.ui.composer.LimitHandoffCard
 import dev.houwert.argus.ui.composer.PickedFile
 import dev.houwert.argus.ui.composer.SideQuestionPanel
+import dev.houwert.argus.ui.composer.VideoPreview
 import dev.houwert.argus.ui.composer.attachFiles
 import dev.houwert.argus.ui.composer.reply
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
@@ -54,6 +55,17 @@ internal fun ComposerGalleryPage() {
   Story("Two images and a file") {
     val images = remember(theme) { listOf(swatch(theme.accent.toArgb(), theme.success.toArgb()), swatch(theme.warning.toArgb(), theme.error.toArgb())) }
     ComposerStory(GalleryComposerHost(), draft = "Why does the header overflow here?", images = images, withFile = true)
+  }
+  Story("Video, files and an image") {
+    val images = remember(theme) { listOf(swatch(theme.accent.toArgb(), theme.success.toArgb())) }
+    val files = remember {
+      listOf(
+        PickedFile("checkout-flicker.mov", 6_200_000, VideoPreview(videoFrame(), 83.0)) { ByteArray(0) },
+        PickedFile("corrupt-recording.mp4", 2_400_000) { ByteArray(0) },
+        PickedFile("design-review.pdf", 482_000) { ByteArray(0) },
+      )
+    }
+    ComposerStory(GalleryComposerHost(), draft = "The total flickers when the coupon applies", images = images, files = files)
   }
   Story("Edited image: tap it to open the editor") {
     val images = remember { listOf(screenshot()) }
@@ -138,6 +150,7 @@ private fun ComposerStory(
   images: List<ByteArray> = emptyList(),
   linked: List<String> = emptyList(),
   withFile: Boolean = false,
+  files: List<PickedFile> = emptyList(),
   quote: RemoteMessage? = null,
   edits: List<ImageEdits> = emptyList(),
 ) {
@@ -153,9 +166,8 @@ private fun ComposerStory(
     ComposerModel(GalleryComposerHost.AGENT, GalleryComposerHost.SESSION, host, ComposerScope, null, preferences, drafts, dictation)
   }
   if (quote != null) LaunchedEffect(composer) { composer.reply(quote) }
-  if (withFile) {
-    LaunchedEffect(composer) { composer.attachFiles(listOf(PickedFile("design-review.pdf", 482_000) { ByteArray(0) })) }
-  }
+  val picked = if (withFile) listOf(PickedFile("design-review.pdf", 482_000) { ByteArray(0) }) else files
+  if (picked.isNotEmpty()) LaunchedEffect(composer) { composer.attachFiles(picked) }
   Column { ChatInputView(composer) }
 }
 
@@ -192,6 +204,26 @@ private fun screenshot(): ByteArray {
   }
   val out = java.io.ByteArrayOutputStream()
   bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+  return out.toByteArray()
+}
+
+/** A video's first frame stand-in, square like the attach-time thumbnail, as JPEG bytes. */
+private fun videoFrame(): ByteArray {
+  val bitmap = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
+  val canvas = Canvas(bitmap)
+  canvas.drawColor(0xFFF4F5F7.toInt())
+  val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+  paint.color = 0xFF1F2937.toInt()
+  canvas.drawRect(0f, 0f, 256f, 40f, paint)
+  paint.color = 0xFFFFFFFF.toInt()
+  canvas.drawRoundRect(20f, 64f, 236f, 200f, 12f, 12f, paint)
+  paint.color = 0xFF2563EB.toInt()
+  canvas.drawRoundRect(40f, 160f, 216f, 184f, 8f, 8f, paint)
+  paint.color = 0xFF111827.toInt()
+  paint.textSize = 36f
+  canvas.drawText("$48.20", 40f, 120f, paint)
+  val out = java.io.ByteArrayOutputStream()
+  bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
   return out.toByteArray()
 }
 

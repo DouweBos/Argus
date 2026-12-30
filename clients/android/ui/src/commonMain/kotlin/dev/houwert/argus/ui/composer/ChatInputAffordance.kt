@@ -10,6 +10,8 @@ enum class ChatInputAffordance(val rawValue: String) {
   FileMention("file_mention"),
   /** A non-image file was picked from the attach button. */
   FileAttach("file_attach"),
+  /** An attach (picked, dropped or pasted) that added at least one video. */
+  VideoAttach("video_attach"),
   PermissionCycle("permission_cycle"),
   InterruptShortcut("interrupt_shortcut"),
   /** A suggested reply filled the input, by tap or Tab. */

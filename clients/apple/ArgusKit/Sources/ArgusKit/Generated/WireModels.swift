@@ -27846,31 +27846,6 @@ extension ArgusProtocol {
     }
   }
 
-  public struct UploadedAttachment: Codable, Sendable {
-    public var name: String
-    public var path: String
-    public var size: Double
-
-    enum CodingKeys: String, CodingKey {
-      case name = "name"
-      case path = "path"
-      case size = "size"
-    }
-
-    public init(name: String, path: String, size: Double) {
-      self.name = name
-      self.path = path
-      self.size = size
-    }
-
-    public func encode(to encoder: Encoder) throws {
-      var c = encoder.container(keyedBy: CodingKeys.self)
-      try c.encode(name, forKey: .name)
-      try c.encode(path, forKey: .path)
-      try c.encode(size, forKey: .size)
-    }
-  }
-
   public struct UsageCostTotals: Codable, Sendable {
     public var total: Double
     public var input: Double

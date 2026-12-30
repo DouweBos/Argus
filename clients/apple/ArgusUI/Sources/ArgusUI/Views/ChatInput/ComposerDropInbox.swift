@@ -63,7 +63,7 @@
       if !urls.isEmpty {
         let pictures = urls.filter(ImageAttachments.isImage).compactMap(ImageAttachments.pending(fromFile:))
         if !pictures.isEmpty, pictures.count == urls.count { return .images(pictures, pasted: false) }
-        return .files(urls)
+        return .files(urls, pasted: false)
       }
       return images.isEmpty ? nil : .images(images, pasted: false)
     }

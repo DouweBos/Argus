@@ -10389,13 +10389,6 @@ data class UpdateTeammateInput(
 )
 
 @Serializable
-data class UploadedAttachment(
-  @SerialName("name") val name: String,
-  @SerialName("path") val path: String,
-  @SerialName("size") val size: Double,
-)
-
-@Serializable
 data class UsageCostTotals(
   @SerialName("total") val total: Double,
   @SerialName("input") val input: Double,

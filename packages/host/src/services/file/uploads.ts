@@ -1,13 +1,7 @@
 /**
- * Attachment uploads — how a file dropped on the *client* reaches the host.
- *
- * In remote mode the renderer's `webUtils.getPathForFile` yields a path on the
- * laptop's disk, which means nothing to the Mac holding the worktree. The bytes
- * have to travel instead, so the renderer base64-encodes the drop and lands it
- * here; the returned host path is what gets @-mentioned to the agent.
- *
- * Uploads are staged under `ARGUS_HOME`, never inside the worktree — a dropped
- * PDF must not show up as an untracked file in the session's diff.
+ * Staging for chunked attachment uploads (the transfer channel), under
+ * `ARGUS_HOME` so they never show up in the session's diff, plus the limits
+ * and name rules `sessions.upload_attachment` shares.
  */
 
 import crypto from "node:crypto";
@@ -37,60 +31,6 @@ export const MAX_BASE64_UPLOAD_BYTES = 8 * 1024 * 1024;
 
 /** Staged uploads older than this are swept on the next upload. */
 const UPLOAD_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-
-export interface UploadedAttachment {
-  /** Absolute path on the host. */
-  path: string;
-  name: string;
-  size: number;
-}
-
-/**
- * Write base64 attachment bytes into this session's staging directory and
- * return the host-side path.
- *
- * @throws string if the session is unknown, the payload exceeds
- *   {@link MAX_BASE64_UPLOAD_BYTES}, or the write fails.
- */
-export async function uploadSessionAttachment(
-  id: string,
-  name: string,
-  dataBase64: string,
-): Promise<UploadedAttachment> {
-  if (!appState.sessions.has(id)) {
-    throw `Session not found: ${id}`;
-  }
-
-  // Reject on the encoded length first — decoding a hostile payload just to
-  // measure it is the allocation we are trying to avoid.
-  if (approximateDecodedBytes(dataBase64) > MAX_BASE64_UPLOAD_BYTES) {
-    throw tooLargeMessage(name, MAX_BASE64_UPLOAD_BYTES);
-  }
-
-  let bytes: Buffer;
-  try {
-    bytes = Buffer.from(dataBase64, "base64");
-  } catch {
-    throw `Attachment "${name}" is not valid base64`;
-  }
-  if (bytes.length > MAX_BASE64_UPLOAD_BYTES) {
-    throw tooLargeMessage(name, MAX_BASE64_UPLOAD_BYTES);
-  }
-
-  const dir = path.join(uploadsRoot(), id, crypto.randomUUID());
-  const target = path.join(dir, safeName(name));
-
-  await sweepExpired(path.join(uploadsRoot(), id));
-
-  try {
-    await fs.promises.mkdir(dir, { recursive: true });
-    await fs.promises.writeFile(target, bytes);
-  } catch (e) {
-    throw `Failed to stage attachment: ${String(e)}`;
-  }
-
-  return { path: target, name: path.basename(target), size: bytes.length };
-}
 
 /** Human-readable size, so the refusal says what to do about it. */
 export function tooLargeMessage(name: string, limit: number): string {

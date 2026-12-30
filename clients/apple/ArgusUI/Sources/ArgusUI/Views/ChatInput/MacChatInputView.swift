@@ -11,6 +11,7 @@
   struct MacChatInputView: View {
     @Environment(\.theme) var theme
     @Environment(HostStore.self) var host
+    @Environment(ImageViewerState.self) var viewer: ImageViewerState?
     @Environment(\.runnerSetup) var runnerSetup
     @Environment(\.composerTyping) var composerTyping
     @Environment(\.composerDropInbox) var dropInbox
@@ -161,7 +162,7 @@
             images: composer.images, elements: composer.elements, files: composer.files,
             removeElement: composer.removeElement, removeFile: composer.removeFile,
             setNote: { composer.setNote($1, forElement: $0) },
-            annotate: { annotating = $0 }
+            annotate: { annotating = $0 }, openVideo: { composer.openVideo($0, in: viewer) }
           ) { composer.removeImage($0) }
           .padding(.horizontal, 10)
           .padding(.top, 10)

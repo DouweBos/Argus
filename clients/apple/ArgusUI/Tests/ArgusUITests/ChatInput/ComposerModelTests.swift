@@ -118,6 +118,99 @@ struct ComposerModelTests {
     #expect(composer.canSend())
   }
 
+  private func temporaryFile(_ name: String, _ data: Data) throws -> URL {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let url = folder.appendingPathComponent(name)
+    try data.write(to: url)
+    return url
+  }
+
+  nonisolated private static let preview = VideoPreview(frame: Data([1]), duration: 7)
+
+  @Test("a mixed drop splits in one go: images as thumbnails, a video with its frame, the rest as files; the text is untouched")
+  func droppedFilesBecomeChips() async throws {
+    let composer = model()
+    composer.readVideoPreview = { _, name in name.hasSuffix(".mp4") ? Self.preview : nil }
+    var affordances: [ChatInputAffordance] = []
+    composer.onAffordance = { affordances.append($0) }
+    let png = try temporaryFile("shot.png", Data(base64Encoded: RemoteImageAttachment.pixel.data)!)
+    let pdf = try temporaryFile("spec.pdf", Data("%PDF".utf8))
+    let video = try temporaryFile("demo.mp4", Data([0]))
+    composer.receive(.files([png, pdf, video], pasted: false))
+    await settle()
+    #expect(composer.text.isEmpty)
+    #expect(composer.images.count == 1)
+    #expect(composer.files.map(\.name) == ["spec.pdf", "demo.mp4"])
+    #expect(composer.files.first { $0.name == "demo.mp4" }?.video == Self.preview)
+    #expect(composer.files.first { $0.name == "spec.pdf" }?.video == nil)
+    #expect(affordances == [.imageDrop, .fileDrop, .videoAttach])
+  }
+
+  @Test("files pasted from Finder attach as chips, never as text")
+  func pastedFilesBecomeChips() async throws {
+    let composer = model()
+    var affordances: [ChatInputAffordance] = []
+    composer.onAffordance = { affordances.append($0) }
+    let pdf = try temporaryFile("notes.pdf", Data("%PDF".utf8))
+    composer.receive(.files([pdf], pasted: true))
+    await settle()
+    #expect(composer.text.isEmpty)
+    #expect(composer.files.map(\.name) == ["notes.pdf"])
+    #expect(affordances == [.filePaste])
+  }
+
+  @Test("a video whose frame can't be read stays a file chip")
+  func videoWithoutFrame() async {
+    let composer = model()
+    composer.readVideoPreview = { _, _ in nil }
+    composer.attachFiles([("broken.mov", 1, .bytes(Data()))])
+    await settle()
+    #expect(composer.files.count == 1)
+    #expect(composer.files[0].video == nil)
+  }
+
+  @Test("a video goes as a path like any file, never as an image")
+  func videoSendsAsPath() async throws {
+    let composer = model()
+    composer.readVideoPreview = { _, _ in Self.preview }
+    composer.attachFiles([("demo.mp4", 1, .bytes(Data()))])
+    await settle()
+    composer.submit()
+    await settle()
+    let sent = try #require(host.sent.first)
+    #expect(sent.message == "Attached file: @.argus/attachments/x/demo.mp4")
+    #expect(sent.images.isEmpty)
+  }
+
+  @Test("a video thumbnail opens the image viewer on the uploaded path")
+  func openVideo() async throws {
+    let composer = model()
+    composer.readVideoPreview = { _, _ in Self.preview }
+    var affordances: [ChatInputAffordance] = []
+    composer.onAffordance = { affordances.append($0) }
+    composer.attachFiles([("demo.mp4", 1, .bytes(Data()))])
+    await settle()
+    let viewer = ImageViewerState()
+    composer.openVideo(try #require(composer.files.first), in: viewer)
+    #expect(viewer.file == ViewerFile(sessionId: "s1", path: ".argus/attachments/x/demo.mp4", kind: .video))
+    #expect(affordances.last == .videoOpened)
+  }
+
+  @Test("bytes that aren't a video give no frame")
+  func unreadableVideo() async {
+    #expect(await VideoPreview.read(from: .bytes(Data("nope".utf8)), name: "x.mp4") == nil)
+  }
+
+  @Test("a duration reads m:ss, h:mm:ss past an hour")
+  func videoDurationLabel() {
+    #expect(VideoPreview.durationLabel(7.2) == "0:07")
+    #expect(VideoPreview.durationLabel(83) == "1:23")
+    #expect(VideoPreview.durationLabel(3723) == "1:02:03")
+    #expect(VideoPreview.durationLabel(.nan) == "0:00")
+    #expect(VideoPreview.isVideo("A.MOV") && VideoPreview.isVideo("b.m4v") && !VideoPreview.isVideo("c.mkv"))
+  }
+
   @Test("a picked element sends its context and crop; the bubble shows a chip instead")
   func pickedElement() async throws {
     let composer = model()
@@ -886,10 +979,6 @@ final class FakeComposerHost: ComposerHost {
     let json = #"{"resolved_path":"\#(query)","entries":["#
       + names.map { #"{"name":"\#($0)","is_dir":false}"# }.joined(separator: ",") + "]}"
     return try? JSONDecoder().decode(RemoteMentionPathResult.self, from: Data(json.utf8))
-  }
-
-  func hostPaths(forDropped urls: [URL], sessionId: String?) async -> HostStore.DroppedFiles {
-    HostStore.DroppedFiles(paths: urls.map(\.path), errors: [])
   }
 
   /// Names that fail to upload; the rest land under `.argus/attachments/x/`.

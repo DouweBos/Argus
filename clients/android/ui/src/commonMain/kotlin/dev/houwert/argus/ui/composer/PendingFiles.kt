@@ -27,6 +27,10 @@ import dev.houwert.argus.ui.theme.ArgusTheme
 import dev.houwert.argus.ui.theme.argusFont
 import java.util.Locale
 import java.util.UUID
+import kotlin.math.roundToLong
+
+/** A video's first frame, square-cropped and encoded, and its length, read on this device when attached. */
+class VideoPreview(val thumbnail: ByteArray, val durationSeconds: Double?)
 
 /** A non-image file waiting to go out with the next message. */
 data class PendingFile(
@@ -35,10 +39,31 @@ data class PendingFile(
   /** Where the session's agent reads it; null while it uploads. */
   val path: String? = null,
   val id: String = UUID.randomUUID().toString(),
+  /** A video's frame and length; null for other files and for a video whose frame couldn't be read. */
+  val video: VideoPreview? = null,
+  /** The original on this device, to play a video from: a file path on the desktop, a content Uri on the phone. */
+  val source: String? = null,
 ) {
   val isUploading: Boolean get() = path == null
 
+  /** Shown as a video thumbnail; a video without a frame is an ordinary file chip with the video icon. */
+  val showsVideo: Boolean get() = video != null
+
   companion object {
+    private val VIDEO_EXTENSIONS = setOf("mp4", "mov", "m4v")
+
+    /** mp4, mov and m4v: the videos that get a thumbnail. */
+    fun isVideoName(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
+
+    /** "0:07", "1:23", "1:02:03": a video's length as its thumbnail shows it. */
+    fun formatDuration(seconds: Double): String {
+      val total = seconds.coerceAtLeast(0.0).roundToLong()
+      val h = total / 3600
+      val m = total % 3600 / 60
+      val s = total % 60
+      return if (h > 0) String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s) else String.format(Locale.ROOT, "%d:%02d", m, s)
+    }
+
     /** The line the message carries, so the agent knows to open them. */
     fun mentions(files: List<PendingFile>): String? {
       val paths = files.mapNotNull { it.path }

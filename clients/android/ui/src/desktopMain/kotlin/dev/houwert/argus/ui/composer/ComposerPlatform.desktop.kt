@@ -195,6 +195,7 @@ private fun ComposerCard(
     if (images.isNotEmpty() || files.isNotEmpty()) {
       AttachmentStrip(
         images, files, { composer.removeImage(it) }, { composer.removeFile(it) }, { editing = it },
+        { file -> file.source?.let { scope.launch { DesktopVideoPreview.play(it) } } },
         Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp),
       )
     }
@@ -269,6 +270,7 @@ private fun AttachmentStrip(
   onRemoveImage: (String) -> Unit,
   onRemoveFile: (String) -> Unit,
   onEditImage: (String) -> Unit,
+  onPlayVideo: (PendingFile) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   Row(modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp, end = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -280,7 +282,7 @@ private fun AttachmentStrip(
     }
     for (file in files) {
       Box {
-        PendingFileChip(file)
+        PendingAttachmentChip(file, onPlay = onPlayVideo)
         RemoveBadge("Remove ${file.name}", Modifier.align(Alignment.TopEnd)) { onRemoveFile(file.id) }
       }
     }

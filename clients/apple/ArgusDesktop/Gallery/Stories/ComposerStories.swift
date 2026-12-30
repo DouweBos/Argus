@@ -25,10 +25,15 @@
           .padding(12)
         },
         // Two files on the host and one still uploading, beside a picked element.
-        GalleryStory("composer/attachments", size: CGSize(width: 720, height: 0)) {
+        // A video with its first frame and length, a video whose frame couldn't be read, files, one uploading.
+        GalleryStory("composer/attachments", size: CGSize(width: 900, height: 0)) {
           AttachmentStrip(
             images: [], elements: [browser], files: [
-              PendingFile(name: "Q3 onboarding spec.pdf", size: 2_480_000, path: ".argus/attachments/a/spec.pdf"),
+              PendingFile(
+              name: "checkout-bug.mov", size: 7_400_000, path: ".argus/attachments/v/checkout-bug.mov",
+              video: .fixture(duration: 83)),
+            PendingFile(name: "corrupt-recording.mp4", size: 1_200_000, path: ".argus/attachments/w/corrupt-recording.mp4"),
+            PendingFile(name: "Q3 onboarding spec.pdf", size: 2_480_000, path: ".argus/attachments/a/spec.pdf"),
               PendingFile(name: "crash-log.txt", size: 18_400, path: ".argus/attachments/b/crash-log.txt"),
               PendingFile(name: "design-assets.zip", size: 6_900_000),
             ], remove: { _ in }

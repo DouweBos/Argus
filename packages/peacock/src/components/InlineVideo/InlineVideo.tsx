@@ -7,10 +7,20 @@ export interface InlineVideoProps {
   /** Null while the file is still being fetched. */
   src: string | null;
   error?: string | null;
+  /** Starts playing as soon as it can, e.g. opened from an attachment. */
+  autoPlay?: boolean;
+  /** Fills a viewer: centred, fitted to the window's height, no margin. */
+  fit?: boolean;
 }
 
 /** A video in the flow of text: a player once it's ready, its name while it loads. */
-export function InlineVideo({ error, label, src }: InlineVideoProps) {
+export function InlineVideo({
+  autoPlay,
+  error,
+  fit,
+  label,
+  src,
+}: InlineVideoProps) {
   if (error) {
     return (
       <span className={styles.placeholder}>
@@ -30,7 +40,8 @@ export function InlineVideo({ error, label, src }: InlineVideoProps) {
   return (
     <video
       aria-label={label}
-      className={styles.video}
+      autoPlay={autoPlay}
+      className={fit ? `${styles.video} ${styles.fit}` : styles.video}
       controls
       preload="metadata"
       src={src}

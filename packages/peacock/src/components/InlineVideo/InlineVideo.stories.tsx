@@ -29,3 +29,13 @@ export const Ready: Story = {
     src: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
   },
 };
+
+/** In a viewer, opened from an attachment: fitted and playing. */
+export const Fit: Story = {
+  args: {
+    label: "checkout-bug.mp4",
+    src: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+    autoPlay: true,
+    fit: true,
+  },
+};

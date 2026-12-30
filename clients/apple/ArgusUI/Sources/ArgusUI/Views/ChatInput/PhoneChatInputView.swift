@@ -9,6 +9,7 @@
   struct PhoneChatInputView: View {
     @Environment(\.theme) private var theme
     @Environment(HostStore.self) private var host
+    @Environment(ImageViewerState.self) private var viewer: ImageViewerState?
     @Environment(\.composerRedirect) private var redirect
     @Environment(\.composerFooter) private var footer
     @Environment(\.composerSimple) private var simple
@@ -206,7 +207,7 @@
             // On the button, so the menu's popover points at it rather than the composer's middle.
             .phoneAttach(
               isPresented: $showingAttachMenu, onAttach: { composer.attach($0, via: .imageAttach) },
-              onAttachFiles: composer.attachFiles)
+              onAttachFiles: { composer.attachFiles($0) })
         }
         if composer.isRunning {
           if composer.hasContent {
@@ -235,7 +236,8 @@
     private var attachmentStrip: some View {
       PhoneAttachmentStrip(
         images: composer.images, files: composer.files, onRemoveImage: composer.removeImage,
-        onRemoveFile: composer.removeFile, onEditImage: { editingImage = $0 }
+        onRemoveFile: composer.removeFile, onEditImage: { editingImage = $0 },
+        onOpenVideo: { composer.openVideo($0, in: viewer) }
       )
       .imageEditor(
         item: Binding(

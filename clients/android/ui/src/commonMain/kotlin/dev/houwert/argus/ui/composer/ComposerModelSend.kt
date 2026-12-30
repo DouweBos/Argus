@@ -204,15 +204,25 @@ internal suspend fun flattened(images: List<PendingImage>): List<RemoteImageAtta
 
 // Files
 
-/** A non-image file picked to attach: its name and bytes, read where only this device can reach. */
-class PickedFile(val name: String, val size: Long, val read: () -> ByteArray?)
+/**
+ * A non-image file picked to attach: its name and bytes, read where only this device can reach;
+ * a video also its frame and where to play it from.
+ */
+class PickedFile(
+  val name: String,
+  val size: Long,
+  val video: VideoPreview? = null,
+  val source: String? = null,
+  val read: () -> ByteArray?,
+)
 
 /** A chip each while it reaches the session's machine, dropped if it can't. */
 fun ComposerModel.attachFiles(picked: List<PickedFile>) {
   if (picked.isEmpty()) return
   onAffordance?.invoke(ChatInputAffordance.FileAttach)
+  if (picked.any { PendingFile.isVideoName(it.name) }) onAffordance?.invoke(ChatInputAffordance.VideoAttach)
   for (item in picked) {
-    val pending = PendingFile(item.name, item.size)
+    val pending = PendingFile(item.name, item.size, video = item.video, source = item.source)
     _files.value = _files.value + pending
     scope.launch {
       val path = host.hostPath(item.name, item.size, item.read, sessionId)

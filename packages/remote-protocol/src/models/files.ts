@@ -45,15 +45,6 @@ export const HostDirectoryListing = z.object({
 });
 export type HostDirectoryListing = z.infer<typeof HostDirectoryListing>;
 
-/** Where a client-side file landed after being uploaded to the host. */
-export const UploadedAttachment = z.object({
-  name: z.string(),
-  /** Absolute path on the host. */
-  path: z.string(),
-  size: z.number(),
-});
-export type UploadedAttachment = z.infer<typeof UploadedAttachment>;
-
 /** What sits at a path, for a remote git runner. */
 export const PathKind = z.object({ kind: z.enum(["file", "directory"]) });
 export type PathKind = z.infer<typeof PathKind>;
